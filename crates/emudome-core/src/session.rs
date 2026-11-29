@@ -86,8 +86,10 @@ pub enum Command {
     Screenshot,
     /// Writes what closing would, without closing: the in-game save, and the auto quick save
     /// when `saves.autoexit` is on (Android going to the background, where the process may be
-    /// killed without another word).
-    Flush,
+    /// killed without another word). The sender, when given, is told once those writes are
+    /// done (failed ones included: they are events of their own), so what is on the disk can
+    /// go on (the Drive push while the game runs); dropped unanswered if the session ends first.
+    Flush(Option<std::sync::mpsc::Sender<()>>),
     Stop,
 }
 

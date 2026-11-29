@@ -274,7 +274,7 @@ impl<C: Core> EmuLoop<C> {
             Command::SetRewindLength(seconds) => self.set_rewind_length(seconds),
             Command::SetFastAudio(policy) => self.set_fast_audio(policy),
             Command::Screenshot => self.screenshot(SystemTime::now()),
-            Command::Flush => self.flush(now),
+            Command::Flush(done) => self.flush(now, done),
             Command::Stop => return Flow::Stop,
         }
         Flow::Continue
@@ -465,11 +465,15 @@ impl<C: Core> EmuLoop<C> {
 
     /// What closing would write, without closing (Android going to the background, where the
     /// process may be killed after this): waited for, after what is queued.
-    fn flush(&mut self, now: Instant) {
+    fn flush(&mut self, now: Instant, done: Option<std::sync::mpsc::Sender<()>>) {
         self.io.sync();
         // Failures are logged and sent as events; the next flush tries again.
         let _ = self.exit_writes();
         self.last_sram_flush = now;
+        if let Some(done) = done {
+            // Nobody waits any more (timed out): nothing to tell.
+            let _ = done.send(());
+        }
     }
 
     // ---- Frames ----
@@ -1167,11 +1171,16 @@ mod tests {
     fn a_flush_writes_what_closing_would_and_the_game_goes_on() {
         let mut r = rig("loop-flush");
         r.frames(4);
-        assert_eq!(r.cmd(Command::Flush), Flow::Continue);
+        let (done, flushed) = std::sync::mpsc::channel();
+        assert_eq!(r.cmd(Command::Flush(Some(done))), Flow::Continue);
+        // Told once the writes are on the disk.
+        assert_eq!(flushed.try_recv(), Ok(()));
         assert_eq!(r.on_disk(&r.files.sram), Some(4));
         assert_eq!(r.on_disk(&r.files.slot(AUTO_SLOT)), Some(4));
         r.frames(1);
         assert_eq!(r.counter(), 5);
+        assert_eq!(r.cmd(Command::Flush(None)), Flow::Continue);
+        assert_eq!(r.on_disk(&r.files.sram), Some(5));
     }
 
     #[test]
@@ -1240,7 +1249,7 @@ mod tests {
         assert_eq!(crate::quick_slot::restore(&r.files), 1);
         r.frames(3);
         r.cmd(Command::SaveState(2));
-        r.cmd(Command::Flush);
+        r.cmd(Command::Flush(None));
         r.events();
         assert_eq!(std::fs::read(&path).unwrap(), b"{ broken");
         // A change the user makes is the one thing that writes it again.
