@@ -180,7 +180,7 @@ before working on any area listed here, and update it in the same commit as a ch
   (quick saves «Scegli», screenshots «Apri», temporary files «Svuota»). «Togli dal telefono» («… da questo
   dispositivo» off the phone) only for a game file in `<app local data>/games/` (a Drive download) that Drive has
   (asked of Drive before deleting; the button shows once `cloud_games` answered); the game stays in the library
-  unavailable (faded) and Cloud lists it «Solo su Drive» for «Scarica». A game of the user's folders shows
+  unavailable (faded) and Cloud lists it «Da scaricare» for «Scarica». A game of the user's folders shows
   «In <cartella>» and, on the desktop, «Apri la cartella» (`emudome_platform::open_folder`; Android: no button).
   Every deletion asks first (whatever `general.confirmdel` says) and never touches `game.sav`, backups or a core's
   own files. Temporary files are the document links (`<cache>/content`, Android), a Drive download's leftover
