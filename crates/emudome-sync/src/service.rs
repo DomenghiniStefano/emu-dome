@@ -16,6 +16,12 @@
 //!   in `sync/state.json` first, then [`CloudService::push_game`] sends its changes and takes
 //!   the marker off; only a push that went through takes the game off the list, so a push cut
 //!   off (the app quitting, no network) is done at the next start ([`CloudService::push_pending`]).
+//! - **EmuDome's folder** ([`crate::root`]): found by its tag wherever it is. After a sign-in
+//!   with no folder remembered, [`CloudService::ask_folder`] raises `chooseFolder` and the app
+//!   holds the sync at start until the user picks a folder found ([`CloudService::choose_folder`]),
+//!   makes one with a name ([`CloudService::create_folder`]) or leaves it to EmuDome
+//!   ([`CloudService::skip_folder`]: the oldest found, else «EmuDome»). The Cloud section renames
+//!   it ([`CloudService::rename_folder`]).
 //! - **On request**: «Sincronizza ora» ([`CloudService::sync_all`]: the settings, every game's
 //!   saves both ways, the library list), the games on Drive ([`CloudService::games`],
 //!   upload / download / remove of a game file), the devices, the conflicts and their answers.
@@ -41,12 +47,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 use ts_rs::TS;
 
-use crate::drive::{DriveApi, Properties, Quota, RemoteFile, ROOT};
-use crate::index::SyncIndex;
+use crate::drive::{DriveApi, Properties, Quota, RemoteFile};
+use crate::index::{RootFolder, SyncIndex};
 use crate::marker::{InUse, HEARTBEAT};
+use crate::root;
 use crate::sync::{
     excluded, library_snapshot, Area, Conflict, Device, Direction, Keep, LibraryGame, Outcome,
-    QuickSync, Syncer, GAMES_FOLDER, LIBRARY_FOLDER, ROOT_FOLDER,
+    QuickSync, Syncer, GAMES_FOLDER, LIBRARY_FOLDER,
 };
 use crate::time::now_ms;
 use crate::SyncError;
@@ -97,6 +104,60 @@ pub struct CloudStatus {
     /// The last failure (offline E07, access expired E08, Drive full E09, …), cleared by the
     /// next sync that goes through.
     pub error: Option<ErrorCode>,
+    /// EmuDome's folder on Drive as last found (its name from Drive); `None` before the first.
+    pub folder: Option<FolderRef>,
+    /// Just signed in with no folder remembered: the interface asks which folder to use (the
+    /// sync at start waits for the answer).
+    pub choose_folder: bool,
+    /// This system opens the folder on the Drive website (the desktop; not Android).
+    pub opens_links: bool,
+}
+
+/// EmuDome's folder on Drive, for the Cloud section's row. TypeScript: `CloudFolderRef`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export_to = "app/", rename = "CloudFolderRef")]
+pub struct FolderRef {
+    pub id: String,
+    pub name: String,
+    /// The folder on the Drive website («Apri in Google Drive»).
+    pub url: String,
+}
+
+impl FolderRef {
+    fn of(id: &str, name: &str) -> Self {
+        Self {
+            id: id.to_owned(),
+            name: name.to_owned(),
+            url: root::folder_url(id),
+        }
+    }
+}
+
+/// A folder of EmuDome found on Drive, for the folder question. TypeScript: `CloudFolder`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export_to = "app/", rename = "CloudFolder")]
+pub struct FolderDto {
+    pub id: String,
+    pub name: String,
+    /// Drive's `modifiedTime` of the folder (Unix ms).
+    pub modified: u64,
+    /// The devices whose library list is in it (their names).
+    pub devices: Vec<String>,
+    /// The folder this device uses now.
+    pub current: bool,
+}
+
+/// The folder question's data. TypeScript: `CloudFolders`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export_to = "app/", rename = "CloudFolders")]
+pub struct FoldersDto {
+    /// EmuDome's folders found on Drive, oldest first.
+    pub folders: Vec<FolderDto>,
+    /// The name EmuDome proposes for a new folder («EmuDome»).
+    pub default_name: String,
 }
 
 /// Where a game is, for the list «Giochi su Google Drive». TypeScript: `CloudGameState`.
@@ -442,6 +503,11 @@ struct Live {
     busy: u32,
     error: Option<ErrorCode>,
     activity: VecDeque<Activity>,
+    /// The index's folder, copied when it may have changed (the status is read without waiting
+    /// for a run to let go of the index).
+    folder: Option<RootFolder>,
+    /// The folder question is waiting for the user.
+    choose_folder: bool,
 }
 
 /// Lowers `busy` when a run ends, however it ends.
@@ -474,18 +540,25 @@ pub struct Flags {
     pub configured: bool,
     pub supported: bool,
     pub signed_in: bool,
+    /// This system opens a link in the browser («Apri in Google Drive»: the desktop).
+    pub opens_links: bool,
 }
 
 impl<D: DriveApi> CloudService<D> {
     pub fn new(drive: D, paths: Paths, device_name: String, notify: Notify) -> Self {
+        let index = SyncIndex::open(&paths.sync);
+        let live = Live {
+            folder: index.root().cloned(),
+            ..Live::default()
+        };
         Self {
-            index: tokio::sync::Mutex::new(SyncIndex::open(&paths.sync)),
+            index: tokio::sync::Mutex::new(index),
             state: Mutex::new(StateFile::open(&paths.sync)),
             drive,
             paths,
             device_name,
             notify,
-            live: Mutex::new(Live::default()),
+            live: Mutex::new(live),
             skips: Mutex::new(HashMap::new()),
         }
     }
@@ -511,6 +584,13 @@ impl<D: DriveApi> CloudService<D> {
             conflicts: state.data.conflicts.keys().cloned().collect(),
             pending: state.data.pending.iter().cloned().collect(),
             error: live.error.clone(),
+            folder: live
+                .folder
+                .as_ref()
+                .filter(|_| signed)
+                .map(|f| FolderRef::of(&f.id, &f.name)),
+            choose_folder: live.choose_folder && signed,
+            opens_links: flags.opens_links,
         }
     }
 
@@ -527,8 +607,19 @@ impl<D: DriveApi> CloudService<D> {
         live.quota = None;
         live.emudome_bytes = None;
         live.error = None;
+        live.choose_folder = false;
         drop(live);
         (self.notify)(Notice::Status);
+    }
+
+    /// Copies the index's folder for the status, unless a run holds the index (its own
+    /// [`CloudService::finish`] copies it then).
+    fn copy_folder(&self) {
+        if let Ok(index) = self.index.try_lock() {
+            let folder = index.root().cloned();
+            drop(index);
+            self.live.lock().folder = folder;
+        }
     }
 
     fn begin(&self) -> Busy<'_> {
@@ -562,6 +653,7 @@ impl<D: DriveApi> CloudService<D> {
         game: Option<&GameKey>,
         result: Result<T, SyncError>,
     ) -> Result<T, SyncError> {
+        self.copy_folder();
         match &result {
             Ok(_) => self.live.lock().error = None,
             Err(e) => {
@@ -659,6 +751,148 @@ impl<D: DriveApi> CloudService<D> {
         drop(live);
         (self.notify)(Notice::Status);
         Ok(())
+    }
+
+    /// Every file under EmuDome's folder (found, never made).
+    async fn tree(&self) -> Result<DriveTree, SyncError> {
+        let mut index = self.index.lock().await;
+        let root = root::resolve(&self.drive, &mut index, false).await?;
+        drop(index);
+        DriveTree::read(&self.drive, root.as_ref().map(|f| f.id.as_str())).await
+    }
+
+    // ---- EmuDome's folder ----
+
+    /// Right after a sign-in: with no folder remembered, the interface is to ask which one to
+    /// use (`chooseFolder`), and the caller holds the sync at start. False: a folder is known.
+    pub async fn ask_folder(&self) -> bool {
+        let known = self.index.lock().await.root().is_some();
+        if !known {
+            self.live.lock().choose_folder = true;
+            (self.notify)(Notice::Status);
+        }
+        !known
+    }
+
+    /// The folder question put off: EmuDome uses the oldest folder found, else makes «EmuDome»
+    /// at the first write.
+    pub fn skip_folder(&self) {
+        self.live.lock().choose_folder = false;
+        (self.notify)(Notice::Status);
+    }
+
+    /// The folders of EmuDome on Drive (tagged anywhere, or the older versions' `EmuDome` in
+    /// «My Drive»), oldest first, with the devices that published their list in each.
+    pub async fn folders(&self) -> Result<FoldersDto, SyncError> {
+        let result = async {
+            let found = root::candidates(&self.drive).await?.all();
+            let current = self.index.lock().await.root().map(|r| r.id.clone());
+            let mut out = Vec::with_capacity(found.len());
+            for f in found {
+                let devices = self.devices_in(&f.id).await?;
+                out.push(FolderDto {
+                    current: current.as_deref() == Some(f.id.as_str()),
+                    id: f.id,
+                    name: f.name,
+                    modified: f.modified,
+                    devices,
+                });
+            }
+            Ok(FoldersDto {
+                folders: out,
+                default_name: root::DEFAULT_NAME.to_owned(),
+            })
+        }
+        .await;
+        match result {
+            Ok(rows) => Ok(rows),
+            Err(e) => self.finish(None, Err(e)),
+        }
+    }
+
+    /// The names of the devices whose library list is in `folder`'s `library/`.
+    async fn devices_in(&self, folder: &str) -> Result<Vec<String>, SyncError> {
+        let Some(lists) = self
+            .drive
+            .find(folder, LIBRARY_FOLDER)
+            .await?
+            .filter(|f| f.folder)
+        else {
+            return Ok(Vec::new());
+        };
+        let mut names: Vec<String> = self
+            .drive
+            .list(&lists.id)
+            .await?
+            .into_iter()
+            .filter(|f| !f.folder)
+            .filter_map(|f| f.app_properties.get("deviceName").cloned())
+            .collect();
+        names.sort();
+        names.dedup();
+        Ok(names)
+    }
+
+    /// «Usa questa cartella»: the folder `id` (one of [`CloudService::folders`]) becomes
+    /// EmuDome's on this device. Another folder than before: the conflicts found in the old one
+    /// are dropped (the next sync looks again, with no base).
+    pub async fn choose_folder(&self, id: &str) -> Result<FolderRef, SyncError> {
+        let result = async {
+            let mut index = self.index.lock().await;
+            let before = index.root().map(|r| r.id.clone());
+            let folder = root::choose(&self.drive, &mut index, id).await?;
+            drop(index);
+            self.folder_changed(before.as_deref(), &folder.id)?;
+            Ok(folder)
+        }
+        .await;
+        self.folder_answered(result)
+    }
+
+    /// «Crea la cartella»: a new folder named `name` (trimmed, not empty) in «My Drive»,
+    /// EmuDome's from now on.
+    pub async fn create_folder(&self, name: &str) -> Result<FolderRef, SyncError> {
+        let result = async {
+            let mut index = self.index.lock().await;
+            let before = index.root().map(|r| r.id.clone());
+            let folder = root::create(&self.drive, &mut index, name).await?;
+            drop(index);
+            self.folder_changed(before.as_deref(), &folder.id)?;
+            Ok(folder)
+        }
+        .await;
+        self.folder_answered(result)
+    }
+
+    /// «Rinomina la cartella»: EmuDome's folder gets the name `name` (trimmed, not empty) on
+    /// Drive.
+    pub async fn rename_folder(&self, name: &str) -> Result<FolderRef, SyncError> {
+        let result = async {
+            let mut index = self.index.lock().await;
+            root::rename(&self.drive, &mut index, name).await
+        }
+        .await;
+        let folder = self.finish(None, result)?;
+        Ok(FolderRef::of(&folder.id, &folder.name))
+    }
+
+    /// The conflicts found in another folder say nothing about this one.
+    fn folder_changed(&self, before: Option<&str>, now: &str) -> Result<(), SyncError> {
+        if before.is_some_and(|b| b != now) {
+            self.state.lock().change(|d| d.conflicts.clear())?;
+        }
+        Ok(())
+    }
+
+    fn folder_answered(
+        &self,
+        result: Result<RemoteFile, SyncError>,
+    ) -> Result<FolderRef, SyncError> {
+        if result.is_ok() {
+            self.live.lock().choose_folder = false;
+        }
+        let folder = self.finish(None, result)?;
+        Ok(FolderRef::of(&folder.id, &folder.name))
     }
 
     // ---- The game flow ----
@@ -995,7 +1229,8 @@ impl<D: DriveApi> CloudService<D> {
             }
         }
         if prefs.saves && all_games {
-            let tree = DriveTree::read(&self.drive).await?;
+            let root = root::resolve(&self.drive, &mut index, false).await?;
+            let tree = DriveTree::read(&self.drive, root.as_ref().map(|f| f.id.as_str())).await?;
             let mut games: BTreeSet<GameKey> = tree.save_folders().into_iter().collect();
             games.extend(library.iter().map(|g| g.id.clone()));
             for key in games.into_iter().filter(|k| Some(k) != open) {
@@ -1033,8 +1268,9 @@ impl<D: DriveApi> CloudService<D> {
                 snapshot,
             )
             .await?;
+        let root = root::resolve(&self.drive, &mut index, false).await?;
         drop(index);
-        let tree = DriveTree::read(&self.drive).await?;
+        let tree = DriveTree::read(&self.drive, root.as_ref().map(|f| f.id.as_str())).await?;
         self.live.lock().emudome_bytes = Some(tree.bytes());
         self.state.lock().change(|d| d.last_sync = Some(now_ms()))?;
         Ok(())
@@ -1052,7 +1288,7 @@ impl<D: DriveApi> CloudService<D> {
     }
 
     async fn games_inner(&self, library: &[GameRecord]) -> Result<Vec<CloudGame>, SyncError> {
-        let tree = DriveTree::read(&self.drive).await?;
+        let tree = self.tree().await?;
         self.live.lock().emudome_bytes = Some(tree.bytes());
         let my_id = self.index.lock().await.device_id()?;
         let lists = self.device_lists(&tree).await;
@@ -1135,7 +1371,7 @@ impl<D: DriveApi> CloudService<D> {
         let name = rom_name(&game.id, &path);
         let mut index = self.index.lock().await;
         let device = self.device(&mut index)?;
-        let syncer = Syncer::new(&self.drive, &mut index, device.clone());
+        let mut syncer = Syncer::new(&self.drive, &mut index, device.clone());
         let folder = syncer
             .ensure_folder(&[GAMES_FOLDER.to_owned(), game.id.console().id().to_owned()])
             .await?;
@@ -1185,7 +1421,7 @@ impl<D: DriveApi> CloudService<D> {
     }
 
     async fn download_inner(&self, game: &GameKey) -> Result<PathBuf, SyncError> {
-        let tree = DriveTree::read(&self.drive).await?;
+        let tree = self.tree().await?;
         let rom = tree
             .game_files()
             .remove(game)
@@ -1235,7 +1471,7 @@ impl<D: DriveApi> CloudService<D> {
     pub async fn remove_game(&self, game: &GameKey) -> Result<(), SyncError> {
         let _busy = self.begin();
         let result = async {
-            let tree = DriveTree::read(&self.drive).await?;
+            let tree = self.tree().await?;
             let rom = tree
                 .game_files()
                 .remove(game)
@@ -1280,7 +1516,7 @@ impl<D: DriveApi> CloudService<D> {
     /// «I tuoi dispositivi»: every device that published its library list, this one first.
     pub async fn devices(&self) -> Result<Vec<DeviceDto>, SyncError> {
         let result = async {
-            let tree = DriveTree::read(&self.drive).await?;
+            let tree = self.tree().await?;
             let my_id = self.index.lock().await.device_id()?;
             let mut rows: Vec<DeviceDto> = self
                 .device_lists(&tree)
@@ -1473,8 +1709,9 @@ struct DriveTree {
 }
 
 impl DriveTree {
-    async fn read(drive: &impl DriveApi) -> Result<Self, SyncError> {
-        let Some(root) = drive.find(ROOT, ROOT_FOLDER).await?.filter(|f| f.folder) else {
+    /// The files under the folder `root` (none: no folder yet, nothing on Drive).
+    async fn read(drive: &impl DriveApi, root: Option<&str>) -> Result<Self, SyncError> {
+        let Some(root) = root else {
             return Ok(Self {
                 files: BTreeMap::new(),
             });
@@ -1487,7 +1724,7 @@ impl DriveTree {
             }
         }
         let mut files = BTreeMap::new();
-        let mut folders = vec![(root.id.clone(), String::new())];
+        let mut folders = vec![(root.to_owned(), String::new())];
         while let Some((id, prefix)) = folders.pop() {
             for f in children.get(id.as_str()).into_iter().flatten() {
                 let rel = format!("{prefix}{}", f.name);

@@ -606,6 +606,32 @@ impl<T: TokenSource> DriveApi for RestDrive<T> {
         .await
     }
 
+    async fn find_tagged(&self, key: &str, value: &str) -> Result<Vec<RemoteFile>, SyncError> {
+        self.list_query(format!(
+            "appProperties has {{ key={} and value={} }} and mimeType = {} and trashed = false",
+            quoted(key),
+            quoted(value),
+            quoted(FOLDER_MIME)
+        ))
+        .await
+    }
+
+    async fn rename(&self, id: &str, name: &str) -> Result<RemoteFile, SyncError> {
+        let url = format!("{}/{id}", self.files_url());
+        let body = json!({ "name": name });
+        self.file(
+            |t| {
+                self.http
+                    .patch(&url)
+                    .bearer_auth(t.expose())
+                    .query(&[("fields", FILE_FIELDS)])
+                    .json(&body)
+            },
+            0,
+        )
+        .await
+    }
+
     async fn create_folder(
         &self,
         parent: &str,

@@ -438,3 +438,44 @@ async fn a_game_file_streams_to_the_disk_lists_all_and_goes_to_the_trash() {
         "{missing:?}"
     );
 }
+
+#[tokio::test]
+async fn tagged_folders_are_asked_by_their_app_property_and_a_rename_patches_the_name() {
+    let server = MockServer::start(|r| match r.path() {
+        "/drive/v3/files" => Reply::json(
+            200,
+            json!({ "files": [{ "id": "r", "name": "Giochi", "parents": ["x"],
+                                "mimeType": "application/vnd.google-apps.folder",
+                                "appProperties": { "emudomeRoot": "1" } }] }),
+        ),
+        "/drive/v3/files/r" => Reply::json(
+            200,
+            json!({ "id": "r", "name": "Nuovo", "mimeType": "application/vnd.google-apps.folder" }),
+        ),
+        _ => Reply::bytes(404, b""),
+    })
+    .await;
+    let d = drive(&server);
+    let found = d.find_tagged("emudomeRoot", "1").await.unwrap();
+    assert_eq!(found.len(), 1);
+    assert!(found[0].folder);
+    assert_eq!(found[0].app_properties["emudomeRoot"], "1");
+    let reqs = server.requests();
+    assert_eq!(
+        reqs[0].query_value("q").as_deref(),
+        Some(
+            "appProperties has { key='emudomeRoot' and value='1' } and mimeType = \
+             'application/vnd.google-apps.folder' and trashed = false"
+        )
+    );
+    assert_eq!(
+        reqs[0].query_value("orderBy").as_deref(),
+        Some("createdTime")
+    );
+    let renamed = d.rename("r", "Nuovo").await.unwrap();
+    assert_eq!(renamed.name, "Nuovo");
+    let reqs = server.requests();
+    assert_eq!(reqs[1].method, "PATCH");
+    assert_eq!(reqs[1].path(), "/drive/v3/files/r");
+    assert_eq!(reqs[1].json(), json!({ "name": "Nuovo" }));
+}

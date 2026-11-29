@@ -108,6 +108,34 @@ impl FakeDrive {
         self.state.lock().trashed.clone()
     }
 
+    /// Moves a file or folder into `parent` as the user would on drive.google.com (same id, same
+    /// `appProperties`).
+    pub fn move_to(&self, id: &str, parent: &str) {
+        let mut state = self.state.lock();
+        if let Some(e) = state.files.get_mut(id) {
+            e.file.parents = vec![parent.to_owned()];
+        }
+        state.log.push((id.to_owned(), false));
+    }
+
+    /// Renames a file or folder as the user would on drive.google.com.
+    pub fn rename_as_user(&self, id: &str, name: &str) {
+        let mut state = self.state.lock();
+        if let Some(e) = state.files.get_mut(id) {
+            e.file.name = name.to_owned();
+        }
+        state.log.push((id.to_owned(), false));
+    }
+
+    /// Moves a file to the trash as the user would: gone for the app, as [`DriveApi::trash`].
+    pub fn trash_as_user(&self, id: &str) {
+        let mut state = self.state.lock();
+        if let Some(entry) = state.files.remove(id) {
+            state.trashed.push(entry.file);
+        }
+        state.log.push((id.to_owned(), true));
+    }
+
     /// Removes a file as another program would.
     pub fn remove(&self, id: &str) {
         let mut state = self.state.lock();
@@ -253,6 +281,30 @@ impl DriveApi for FakeDrive {
             .get(id)
             .map(|e| e.file.clone())
             .ok_or_else(|| SyncError::NotFound(format!("file {id}")))
+    }
+
+    async fn find_tagged(&self, key: &str, value: &str) -> Result<Vec<RemoteFile>, SyncError> {
+        let state = self.call()?;
+        let mut out: Vec<&Entry> = state
+            .files
+            .values()
+            .filter(|e| {
+                e.file.folder && e.file.app_properties.get(key).map(String::as_str) == Some(value)
+            })
+            .collect();
+        out.sort_by_key(|e| (e.created, e.file.id.clone()));
+        Ok(out.into_iter().map(|e| e.file.clone()).collect())
+    }
+
+    async fn rename(&self, id: &str, name: &str) -> Result<RemoteFile, SyncError> {
+        let mut state = self.call()?;
+        let now = state.tick();
+        let e = state.entry_mut(id)?;
+        e.file.name = name.to_owned();
+        e.file.modified = now;
+        let file = e.file.clone();
+        state.log.push((id.to_owned(), false));
+        Ok(file)
     }
 
     async fn create_folder(

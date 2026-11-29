@@ -140,6 +140,23 @@ pub trait DriveApi: Send + Sync {
 
     fn get(&self, id: &str) -> impl Future<Output = Result<RemoteFile, SyncError>> + Send;
 
+    /// The folders anywhere in Drive (not trashed) whose `appProperties` hold `key` = `value`,
+    /// oldest first: EmuDome's own folder, wherever the user moved it
+    /// (`appProperties has { key='…' and value='…' }`).
+    fn find_tagged(
+        &self,
+        key: &str,
+        value: &str,
+    ) -> impl Future<Output = Result<Vec<RemoteFile>, SyncError>> + Send;
+
+    /// Gives the file or folder `id` the name `name` (`PATCH {name}`): `drive.file` covers a
+    /// folder EmuDome made.
+    fn rename(
+        &self,
+        id: &str,
+        name: &str,
+    ) -> impl Future<Output = Result<RemoteFile, SyncError>> + Send;
+
     fn create_folder(
         &self,
         parent: &str,
