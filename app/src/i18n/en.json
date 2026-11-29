@@ -294,7 +294,7 @@
   },
   "cloud": {
     "signedOut": {
-      "title": "Play on the computer, carry on on the phone",
+      "title": "Play on one device, carry on on another",
       "lead": "EmuDome copies your saves and your settings to a folder in your Google Drive. No server of ours: the files stay in your account.",
       "saves": "In-game saves and quick saves, copied when a game opens and closes, every 10 minutes while you play and, on a phone, when you switch to another app",
       "settings": "Your settings, except the ones tied to one device",
@@ -585,10 +585,10 @@
     "settingInvalidValue": "Invalid value for “{name}”: back to the default.",
     "settingsWriteFailed": "Couldn’t save the settings. {cause}",
     "settingsReadFailed": "Couldn’t read the settings file, so the change wasn’t saved and the file was left as it is. {cause}",
-    "libraryFolderUnreachable": "The folder {path} can’t be reached: the drive may be disconnected. Reconnect it or choose another folder.",
+    "libraryFolderUnreachable": "Can’t open the folder {path}: it may have been moved or deleted, or be on a card or drive that’s disconnected. Reconnect it or choose another folder.",
     "libraryFolderPermissionLost": "EmuDome no longer has permission to read the folder {path}, so this game won’t start. Choose the folder again from the library: your games and saves stay as they are.",
     "libraryGameUnknown": "This game is no longer in the library. Search for games again from the library.",
-    "libraryGameUnavailable": "The game file can’t be found any more. Reconnect the drive or add its folder again.",
+    "libraryGameUnavailable": "The game file can’t be found any more. Check that it’s still in its folder, or add the folder again.",
     "libraryWriteFailed": "Couldn’t save the library. {cause}",
     "libraryReadFailed": "Couldn’t read the library file, so the change wasn’t saved and the file was left as it is. {cause}",
     "notificationsWriteFailed": "Couldn’t save the notifications. {cause}",
@@ -630,7 +630,7 @@
     "cloudRequestFailed": "Google Drive refused the request. Nothing was lost; try again later.",
     "cloudIndexReadFailed": "Couldn’t read the sync file, so sync is paused and the file was left as it is. {cause}",
     "cloudCredentialsUnavailable": "EmuDome can’t keep your Google sign-in on this computer. Turn on your system’s keyring or password manager, then sign in again.",
-    "cloudLinkNotOpened": "EmuDome couldn’t open your browser. Open drive.google.com yourself and look for the folder there.",
+    "cloudLinkNotOpened": "Couldn’t open Google Drive. Open it yourself (drive.google.com or the app) and look for the folder there.",
     "nativeVideoFallback": "Native video couldn’t start, so the game shows in the interface instead. You can keep playing; update your graphics driver and restart EmuDome to try again.",
     "hwRenderFallback": "3DS games can’t use the graphics card, so they run with the slower software renderer. Update your graphics driver and restart EmuDome to try again.",
     "graphicsApiUnavailable": "{api} can’t be used on this system, so EmuDome chose the graphics API by itself. Pick another one in Settings › Video and restart EmuDome, or update your graphics driver.",
@@ -654,24 +654,24 @@
   },
   "errorCauses": {
     "data": {
-      "notFound": "The drive with EmuDome’s data may be disconnected: connect it, then try again.",
+      "notFound": "Can’t find EmuDome’s data. If it’s on a card or an external drive, connect it, then try again.",
       "permissionDenied": "EmuDome isn’t allowed to use its data folder. Check the folder’s permissions, then try again.",
-      "other": "Check that the drive with EmuDome’s data is connected and has free space, then try again."
+      "other": "Check there’s free space for EmuDome’s data, then try again."
     },
     "logExportFailed": {
       "notFound": "That folder isn’t there any more. Choose another folder and try again.",
       "permissionDenied": "EmuDome isn’t allowed to write there. Choose another folder and try again.",
-      "other": "Check that the drive is connected and has free space, or choose another folder."
+      "other": "Check there’s free space, or choose another folder."
     },
     "romUnreadable": {
-      "notFound": "Can’t find the game file. Check that it’s still in its folder and that its drive is connected.",
+      "notFound": "Can’t find the game file. Check that it’s still in its folder, or add the folder again.",
       "permissionDenied": "EmuDome isn’t allowed to read the file. Choose its folder again.",
-      "other": "Couldn’t read the game file. Check that its drive is connected, then try again."
+      "other": "Couldn’t read the game file. Try again; if it still fails, add its folder again."
     },
     "saveFolderUnavailable": {
-      "notFound": "The drive with EmuDome’s data may be disconnected: connect it, then open the game again.",
+      "notFound": "Can’t find EmuDome’s data folder. If it’s on a card or an external drive, connect it, then open the game again.",
       "permissionDenied": "EmuDome isn’t allowed to write in its data folder. Check its permissions, then open the game again.",
-      "other": "Check that EmuDome’s data folder is on a connected drive with free space, then open the game again."
+      "other": "Check there’s free space for EmuDome’s data, then open the game again."
     },
     "biosUnreadable": {
       "notFound": "Can’t find this file. Check that it’s still there and choose it again.",
@@ -688,9 +688,9 @@
     },
     "cloudSignInFailed": {
       "browser": "EmuDome couldn’t open your browser. Set a default browser in your system, then try again.",
-      "timedOut": "It took too long. Try again, and complete it in the browser window that opens.",
+      "timedOut": "It took too long. Try again, and finish signing in on the Google page that opens.",
       "notGranted": "EmuDome wasn’t allowed to use Google Drive. Try again, and allow access to Drive on Google’s page.",
-      "other": "Try again, and complete it in the browser window that opens."
+      "other": "Try again, and finish signing in on the Google page that opens."
     }
   },
   "consoleShort": {

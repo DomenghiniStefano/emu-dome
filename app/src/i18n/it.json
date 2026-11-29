@@ -294,7 +294,7 @@
   },
   "cloud": {
     "signedOut": {
-      "title": "Gioca sul computer, continua sul telefono",
+      "title": "Gioca su un dispositivo, continua su un altro",
       "lead": "EmuDome copia i tuoi salvataggi e le tue impostazioni in una cartella del tuo Google Drive. Nessun server nostro: i file restano nel tuo account.",
       "saves": "Salvataggi del gioco e salvataggi rapidi, copiati quando apri e chiudi un gioco, ogni 10 minuti mentre giochi e, sul telefono, quando passi a un’altra app",
       "settings": "Le tue impostazioni, tranne quelle legate a un dispositivo",
@@ -585,10 +585,10 @@
     "settingInvalidValue": "Valore non valido per «{name}»: torno al valore predefinito.",
     "settingsWriteFailed": "Non riesco a salvare le impostazioni. {cause}",
     "settingsReadFailed": "Non riesco a leggere il file delle impostazioni, quindi la modifica non è stata salvata e il file è rimasto com’era. {cause}",
-    "libraryFolderUnreachable": "La cartella {path} non è raggiungibile: forse il disco è scollegato. Ricollegalo o scegli un’altra cartella.",
+    "libraryFolderUnreachable": "Non riesco ad aprire la cartella {path}: forse è stata spostata o cancellata, oppure è su una scheda o un disco scollegato. Ricollegala o scegli un’altra cartella.",
     "libraryFolderPermissionLost": "EmuDome non ha più il permesso di leggere la cartella {path}, quindi questo gioco non si avvia. Sceglila di nuovo dalla libreria: giochi e salvataggi restano come sono.",
     "libraryGameUnknown": "Questo gioco non è più nella libreria. Cerca di nuovo i giochi dalla libreria.",
-    "libraryGameUnavailable": "Il file del gioco non si trova più. Ricollega il disco o aggiungi di nuovo la sua cartella.",
+    "libraryGameUnavailable": "Il file del gioco non si trova più. Controlla che sia ancora nella sua cartella, oppure aggiungi di nuovo la cartella.",
     "libraryWriteFailed": "Non riesco a salvare la libreria. {cause}",
     "libraryReadFailed": "Non riesco a leggere il file della libreria, quindi la modifica non è stata salvata e il file è rimasto com’era. {cause}",
     "notificationsWriteFailed": "Non riesco a salvare le notifiche. {cause}",
@@ -630,7 +630,7 @@
     "cloudRequestFailed": "Google Drive ha rifiutato la richiesta. Non hai perso nulla; riprova più tardi.",
     "cloudIndexReadFailed": "Non riesco a leggere il file della sincronizzazione, quindi la sincronizzazione è in pausa e il file è rimasto com’era. {cause}",
     "cloudCredentialsUnavailable": "EmuDome non riesce a conservare l’accesso a Google su questo computer. Attiva il portachiavi o il gestore delle password del sistema, poi accedi di nuovo.",
-    "cloudLinkNotOpened": "EmuDome non è riuscito ad aprire il browser. Apri tu drive.google.com e cerca lì la cartella.",
+    "cloudLinkNotOpened": "Non riesco ad aprire Google Drive. Aprilo tu (drive.google.com o l’app) e cerca lì la cartella.",
     "nativeVideoFallback": "Il video nativo non è partito, quindi il gioco si vede nell’interfaccia. Puoi continuare a giocare; aggiorna il driver grafico e riavvia EmuDome per riprovare.",
     "hwRenderFallback": "I giochi 3DS non possono usare la scheda grafica, quindi usano il renderer software, più lento. Aggiorna il driver grafico e riavvia EmuDome per riprovare.",
     "graphicsApiUnavailable": "{api} non si può usare su questo sistema, quindi EmuDome ha scelto da sé l’API grafica. Scegline un’altra in Impostazioni › Video e riavvia EmuDome, oppure aggiorna il driver grafico.",
@@ -654,24 +654,24 @@
   },
   "errorCauses": {
     "data": {
-      "notFound": "Il disco con i dati di EmuDome potrebbe essere scollegato: collegalo, poi riprova.",
+      "notFound": "Non trovo i dati di EmuDome. Se sono su una scheda o un disco esterno, collegalo; poi riprova.",
       "permissionDenied": "EmuDome non ha il permesso di usare la sua cartella dei dati. Controlla i permessi della cartella, poi riprova.",
-      "other": "Controlla che il disco con i dati di EmuDome sia collegato e abbia spazio libero, poi riprova."
+      "other": "Controlla che ci sia spazio libero per i dati di EmuDome, poi riprova."
     },
     "logExportFailed": {
       "notFound": "Quella cartella non c’è più. Scegline un’altra e riprova.",
       "permissionDenied": "EmuDome non ha il permesso di scrivere lì. Scegli un’altra cartella e riprova.",
-      "other": "Controlla che il disco sia collegato e abbia spazio libero, oppure scegli un’altra cartella."
+      "other": "Controlla che ci sia spazio libero, oppure scegli un’altra cartella."
     },
     "romUnreadable": {
-      "notFound": "Non trovo il file del gioco. Controlla che sia ancora nella sua cartella e che il disco sia collegato.",
+      "notFound": "Non trovo il file del gioco. Controlla che sia ancora nella sua cartella, oppure aggiungi di nuovo la cartella.",
       "permissionDenied": "EmuDome non ha il permesso di leggere il file. Scegli di nuovo la sua cartella.",
-      "other": "Non riesco a leggere il file del gioco. Controlla che il disco sia collegato e riprova."
+      "other": "Non riesco a leggere il file del gioco. Riprova; se non va, aggiungi di nuovo la sua cartella."
     },
     "saveFolderUnavailable": {
-      "notFound": "Il disco con i dati di EmuDome potrebbe essere scollegato: collegalo, poi apri di nuovo il gioco.",
+      "notFound": "Non trovo la cartella dei dati di EmuDome. Se è su una scheda o un disco esterno, collegalo; poi apri di nuovo il gioco.",
       "permissionDenied": "EmuDome non ha il permesso di scrivere nella sua cartella dei dati. Controlla i permessi, poi apri di nuovo il gioco.",
-      "other": "Controlla che la cartella dei dati di EmuDome sia su un disco collegato e con spazio libero, poi apri di nuovo il gioco."
+      "other": "Controlla che ci sia spazio libero per i dati di EmuDome, poi apri di nuovo il gioco."
     },
     "biosUnreadable": {
       "notFound": "Non trovo questo file. Controlla che ci sia ancora e sceglilo di nuovo.",
@@ -688,9 +688,9 @@
     },
     "cloudSignInFailed": {
       "browser": "EmuDome non riesce ad aprire il browser. Imposta un browser predefinito nel sistema, poi riprova.",
-      "timedOut": "Ci è voluto troppo tempo. Riprova e completalo nella finestra del browser che si apre.",
+      "timedOut": "Ci è voluto troppo tempo. Riprova e completa l’accesso nella pagina di Google che si apre.",
       "notGranted": "EmuDome non ha avuto il permesso di usare Google Drive. Riprova e consenti l’accesso a Drive nella pagina di Google.",
-      "other": "Riprova e completalo nella finestra del browser che si apre."
+      "other": "Riprova e completa l’accesso nella pagina di Google che si apre."
     }
   },
   "consoleShort": {
