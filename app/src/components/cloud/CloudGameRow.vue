@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // One game of «Giochi su Google Drive» (Trello #31, mockup option A): cover, title, console and
-// size, the state pill (Su entrambi / Solo su Drive / Solo qui / Due versioni) and its action
+// size, the devices whose library has it, the state pill (Caricato su Drive / Da scaricare / Non
+// caricato / Salvataggi in conflitto: about the game file, except the conflict) and its action
 // (Carica / Scarica / Rimuovi da Drive, its icon alone with the words as its name and tooltip). While
 // the game file moves, a bar under its line.
 import { computed, type Component } from 'vue'
@@ -70,6 +71,9 @@ const transfer = computed(() => {
             console: t(`console.${game.console}`),
             size: sizeLabel(game.size),
           })
+        }}</span>
+        <span v-if="game.devices.length" class="text-caption text-ink-muted wrap-anywhere">{{
+          t('cloud.games.devices', { devices: game.devices.join(', ') })
         }}</span>
         <Progress
           v-if="busy && transfer"

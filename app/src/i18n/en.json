@@ -368,12 +368,13 @@
     },
     "games": {
       "state": {
-        "both": "On both",
-        "driveOnly": "Only on Drive",
-        "localOnly": "Only here",
-        "conflict": "Two versions"
+        "both": "Uploaded to Drive",
+        "driveOnly": "To download",
+        "localOnly": "Not uploaded",
+        "conflict": "Saves in conflict"
       },
       "meta": "{console} · {size}",
+      "devices": "In the library of {devices}",
       "upload": "Upload",
       "download": "Download",
       "remove": "Remove from Drive",

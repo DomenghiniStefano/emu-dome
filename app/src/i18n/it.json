@@ -368,12 +368,13 @@
     },
     "games": {
       "state": {
-        "both": "Su entrambi",
-        "driveOnly": "Solo su Drive",
-        "localOnly": "Solo qui",
-        "conflict": "Due versioni"
+        "both": "Caricato su Drive",
+        "driveOnly": "Da scaricare",
+        "localOnly": "Non caricato",
+        "conflict": "Salvataggi in conflitto"
       },
       "meta": "{console} · {size}",
+      "devices": "Nella libreria di {devices}",
       "upload": "Carica",
       "download": "Scarica",
       "remove": "Rimuovi da Drive",
