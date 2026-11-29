@@ -1,13 +1,15 @@
 // «Giochi su Google Drive» (Trello #31): the list, read when the tab opens and again after each
 // sync, and its three actions. «Carica» sends the game file to Drive, «Scarica» brings it into
 // this device's library, «Rimuovi da Drive» moves Drive's copy to its trash (the saves stay).
-// One action per game at a time; each answer replaces the game's row.
+// One action per game at a time (a second press is ignored, never queued; the row's button turns
+// meanwhile); each answer replaces the game's row, and each attempt says how it ended, a failure
+// the same as the last one included (`userAction`).
 import { onMounted, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { emu, type CloudGame, type GameId } from '@/emu'
 import { useToasts } from '@/composables/useToasts'
 import type { GameAction } from './cloud'
-import { applyGame, cloud, failCloud, loadGames } from './cloudState'
+import { applyGame, cloud, failCloud, loadGames, userAction } from './cloudState'
 
 const DONE: Record<GameAction, string> = {
   upload: 'cloud.games.uploaded',
@@ -38,20 +40,21 @@ export function useCloudGames() {
   async function act(g: CloudGame, action: GameAction) {
     if (busy.has(g.id)) return
     busy.add(g.id)
+    const run = {
+      upload: emu.cloud.upload,
+      download: emu.cloud.download,
+      remove: emu.cloud.remove,
+    }
     try {
-      const run = {
-        upload: emu.cloud.upload,
-        download: emu.cloud.download,
-        remove: emu.cloud.remove,
-      }
-      applyGame(await run[action](g.id))
-      toasts.notify(t(DONE[action], { title: g.title }))
-    } catch (e) {
-      failCloud(e)
+      const done = await userAction(async () => applyGame(await run[action](g.id)))
+      if (done) toasts.notify(t(DONE[action], { title: g.title }))
     } finally {
       busy.delete(g.id)
     }
   }
 
-  return { busy, act, reload }
+  /** «Riprova» after a first read failed: the user asked, so its failure is told again. */
+  const retry = () => void userAction(loadGames)
+
+  return { busy, act, reload, retry }
 }

@@ -73,7 +73,11 @@ onMounted(async () => {
         @sign-in="account.signIn"
       />
       <template v-else>
-        <CloudHeader :account="status.account" @sign-out="account.signOut" />
+        <CloudHeader
+          :account="status.account"
+          :signing-out="account.signingOut.value"
+          @sign-out="account.signOut"
+        />
         <CloudFolderRow
           v-if="status.folder"
           :folder="status.folder"
@@ -82,6 +86,7 @@ onMounted(async () => {
         <CloudStatusCard
           :status="status"
           :title-of="gameTitle"
+          :syncing-now="sync.syncing.value"
           @sync-now="sync.syncNow"
           @choose="sync.choose"
         />

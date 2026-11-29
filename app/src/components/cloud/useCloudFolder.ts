@@ -1,23 +1,20 @@
 // EmuDome's folder on Google Drive (docs/decisions.md, «EmuDome's folder on Drive»): the folder
 // question after a sign-in (the folders found, «Usa questa cartella», a new one by name, «Più
 // tardi») and the Cloud section's «Rinomina la cartella» / «Apri in Google Drive». Each answer is
-// the new status; a failure is told through failCloud.
-import { onMounted, ref } from 'vue'
+// the new status. Each is a user action (`userAction`): its button turns while it runs, a second
+// press is ignored, and every attempt says how it ended.
+import { computed, onMounted, ref } from 'vue'
 import { emu, type CloudFolder, type CloudStatus } from '@/emu'
 import { latest } from '@/lib/latest'
-import { applyStatus, failCloud } from './cloudState'
+import { applyStatus, failCloud, userAction } from './cloudState'
 import { firstChoice, nameReady } from './cloudFolder'
 
 /** A command that answers the status: applied, or its failure told. True when it went through. */
-async function answer(call: () => Promise<CloudStatus>): Promise<boolean> {
-  try {
-    applyStatus(await call())
-    return true
-  } catch (e) {
-    failCloud(e)
-    return false
-  }
-}
+const answer = (call: () => Promise<CloudStatus>): Promise<boolean> =>
+  userAction(async () => applyStatus(await call()))
+
+/** The folder question's three answers. */
+export type FolderAnswer = 'use' | 'create' | 'skip'
 
 /** The folder question: the folders found on Drive and the three answers. */
 export function useFolderQuestion() {
@@ -25,7 +22,9 @@ export function useFolderQuestion() {
   const folders = ref<CloudFolder[] | null>(null)
   const chosen = ref<string | null>(null)
   const name = ref('')
-  const busy = ref(false)
+  /** The answer being sent (its button turns); the others wait. */
+  const running = ref<FolderAnswer | null>(null)
+  const busy = computed(() => running.value !== null)
   const loads = latest()
 
   async function load() {
@@ -45,31 +44,33 @@ export function useFolderQuestion() {
   }
   onMounted(load)
 
-  async function run(call: () => Promise<CloudStatus>) {
-    if (busy.value) return
-    busy.value = true
+  async function run(which: FolderAnswer, call: () => Promise<CloudStatus>) {
+    if (running.value !== null) return
+    running.value = which
     try {
       await answer(call)
     } finally {
-      busy.value = false
+      running.value = null
     }
   }
 
   const use = () => {
     const id = chosen.value
-    if (id !== null) void run(() => emu.cloud.chooseFolder(id))
+    if (id !== null) void run('use', () => emu.cloud.chooseFolder(id))
   }
   const create = () => {
-    if (nameReady(name.value)) void run(() => emu.cloud.createFolder(name.value))
+    if (nameReady(name.value)) void run('create', () => emu.cloud.createFolder(name.value))
   }
-  const skip = () => void run(() => emu.cloud.skipFolder())
+  const skip = () => void run('skip', () => emu.cloud.skipFolder())
 
-  return { folders, chosen, name, busy, use, create, skip }
+  return { folders, chosen, name, running, busy, use, create, skip }
 }
 
 /** The Cloud section's folder row: rename it, open it on the Drive website. */
 export function useFolderRow() {
   const busy = ref(false)
+  /** «Apri in Google Drive» is asking the system to open it. */
+  const opening = ref(false)
 
   async function rename(name: string): Promise<boolean> {
     if (busy.value || !nameReady(name)) return false
@@ -82,12 +83,14 @@ export function useFolderRow() {
   }
 
   async function open() {
+    if (opening.value) return
+    opening.value = true
     try {
-      await emu.cloud.openFolder()
-    } catch (e) {
-      failCloud(e)
+      await userAction(() => emu.cloud.openFolder())
+    } finally {
+      opening.value = false
     }
   }
 
-  return { busy, rename, open }
+  return { busy, opening, rename, open }
 }

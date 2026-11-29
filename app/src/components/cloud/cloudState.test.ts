@@ -16,8 +16,10 @@ import {
   dropConflict,
   failCloud,
   inUseToAsk,
+  loadGames,
   loadStatus,
   PUSHED_VISIBLE_MS,
+  userAction,
 } from './cloudState'
 
 const bridge = vi.hoisted(() => ({
@@ -90,6 +92,57 @@ describe('failures', () => {
   })
 })
 
+describe('user actions', () => {
+  // The owner pressed «Carica» again after a failed upload and nothing happened: the failure was
+  // the one the status already told, so neither the status nor the command's rejection said it.
+  const unreadable = {
+    code: 'romUnreadable',
+    params: { file: 'Kirby.gba', path: 'content://x/Kirby.gba', cause: 'notFound' },
+  } as const
+
+  async function failedUpload() {
+    return userAction(async () => {
+      // As the backend does: the status meets the failure before the command answers.
+      applyStatus(status({ syncing: true }))
+      applyStatus(status({ error: unreadable, syncing: true }))
+      throw unreadable
+    })
+  }
+
+  it('tells every attempt’s failure, once each, the same failure again included', async () => {
+    expect(await failedUpload()).toBe(false)
+    expect(bridge.report).toHaveBeenCalledTimes(1)
+    expect(await failedUpload()).toBe(false)
+    expect(bridge.report).toHaveBeenCalledTimes(2)
+    expect(bridge.report).toHaveBeenLastCalledWith(unreadable)
+  })
+
+  it('a late status with the same failure tells nothing more', async () => {
+    await failedUpload()
+    applyStatus(status({ error: unreadable }))
+    expect(bridge.report).toHaveBeenCalledTimes(1)
+  })
+
+  it('answers true when it went through, and tells nothing', async () => {
+    expect(await userAction(async () => applyStatus(status({ lastSync: 5 })))).toBe(true)
+    expect(bridge.report).not.toHaveBeenCalled()
+  })
+
+  it('a failure met meanwhile by something else is told once the action went through', async () => {
+    const ok = await userAction(async () => applyStatus(status({ error: offline })))
+    expect(ok).toBe(true)
+    expect(bridge.report).toHaveBeenCalledTimes(1)
+    expect(bridge.report).toHaveBeenCalledWith(offline)
+  })
+
+  it('the background keeps its rule: the same failure is told once while it lasts', () => {
+    applyStatus(status({ error: offline }))
+    failCloud(offline)
+    applyStatus(status({ error: offline }))
+    expect(bridge.report).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('the status', () => {
   it('drops a status answer older than an event', async () => {
     let answer: (s: CloudStatus) => void = () => {}
@@ -140,6 +193,58 @@ describe('games', () => {
     applyGame(row)
     applyGame({ ...row, state: 'both', onDrive: true })
     expect(cloud.games).toEqual([{ ...row, state: 'both', onDrive: true }])
+  })
+})
+
+describe('reading the games', () => {
+  it('keeps the rows while they are read again, and says it is reading', async () => {
+    cloud.gamesLoaded = false
+    cloud.gamesError = null
+    let answer: (g: CloudGame[]) => void = () => {}
+    bridge.games.mockReturnValue(new Promise(r => (answer = r)))
+    const load = loadGames()
+    expect(cloud.gamesLoading).toBe(true)
+    answer([])
+    await load
+    expect(cloud.gamesLoading).toBe(false)
+    expect(cloud.gamesLoaded).toBe(true)
+  })
+
+  it('a first read that fails is kept for «Riprova», a later one leaves the rows', async () => {
+    cloud.gamesLoaded = false
+    cloud.gamesError = null
+    bridge.games.mockRejectedValue(offline)
+    await expect(loadGames()).rejects.toEqual(offline)
+    expect(cloud.gamesError).toEqual(offline)
+    expect(cloud.gamesLoading).toBe(false)
+    bridge.games.mockResolvedValue([])
+    await loadGames()
+    expect(cloud.gamesError).toBeNull()
+    bridge.games.mockRejectedValue(offline)
+    await expect(loadGames()).rejects.toEqual(offline)
+    expect(cloud.gamesError).toBeNull()
+    expect(cloud.gamesLoaded).toBe(true)
+  })
+
+  it('a row answered while a read runs ends the reading (the read is dropped)', async () => {
+    let answer: (g: CloudGame[]) => void = () => {}
+    bridge.games.mockReturnValue(new Promise(r => (answer = r)))
+    const load = loadGames()
+    applyGame({
+      id: id('09'),
+      title: 'B',
+      console: 'nds',
+      size: 1,
+      state: 'both',
+      here: true,
+      onDrive: true,
+      savesOnDrive: false,
+      devices: [],
+    })
+    expect(cloud.gamesLoading).toBe(false)
+    answer([])
+    await load
+    expect(cloud.games.map(g => g.id)).toContain(id('09'))
   })
 })
 

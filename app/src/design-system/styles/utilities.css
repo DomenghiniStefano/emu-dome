@@ -186,6 +186,22 @@
   }
 }
 
+/* A button whose action is running (ui/button `loading`: a Google Drive call): its icon, a
+   circle with a gap, turns once a second. With «Riduci le animazioni» it stands still (the
+   button's `aria-busy` still says it is working). The 1s loop is not a design system duration
+   yet (`duration-loop`, design). Turning moves the whole drawing: its strokes never overlap. */
+@keyframes busy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@utility animate-busy-spin {
+  animation: busy-spin 1s linear infinite;
+  :root[data-motion='reduce'] & {
+    animation: none;
+  }
+}
+
 /* A setting row opened from the search (X01, #32): lit in accent-soft, then back to nothing by
    the end of `duration-highlight`. «Riduci le animazioni» keeps the light without the fade. The
    colour is the theme's own variable (`--accent-soft`): the `--color-*` names are inlined by

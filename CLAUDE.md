@@ -620,9 +620,13 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          cloud (#31: CloudView, the Cloud section signed out / in with its status card and
                          tabs; cloudState.ts the app's copy of `CloudStatus`, the transfer running, the
                          Drive games, the G04 queue and G05's question, started by useCloudEvents in
-                         App.vue; CloudFlowOverlays G04 / G05 / G14's strip, CloudPull G03 in the starting
+                         App.vue; CloudFlowOverlays G04 / G05, CloudSyncSign G14 (the saves going up as a
+                         small sign in the top bar, never over the app), CloudPull G03 in the starting
                          scene, `clearToLaunch` before a library game opens; CloudDriveShelf the library's
-                         games only on Drive; cloud.ts the pure decisions, tested),
+                         games only on Drive; CloudListState a tab's list read from Drive (reading,
+                         failed with «Riprova», read again over its rows); `userAction` the user's own
+                         Drive actions: their button turns (Button `loading`), every attempt says how it
+                         ended; cloud.ts the pure decisions, tested),
                          search (X01 / X02, #32: SearchPalette, mounted once in App.vue, opens over its
                          host (useSearch.ts: the shell or the quick menu, Ctrl + K or Y); searchContext.ts
                          what can be chosen there, search.ts the matching, both pure, tested;

@@ -1,21 +1,46 @@
 // «I tuoi dispositivi» and «Attività recenti» (Trello #31): read when their tab opens and again
 // after each sync or status change that may have added to them. Rule 7: only the newest answer
-// is shown.
+// is shown. While a read runs `loading` says so (the rows shown stay); a first read that failed
+// keeps its failure in `error`, and `retry` (the user's «Riprova») reads again.
 import { onMounted, ref, watch, type Ref } from 'vue'
 import { emu, type CloudActivity, type CloudDevice } from '@/emu'
 import { latest } from '@/lib/latest'
-import { cloud, failCloud } from './cloudState'
+import { cloud, failCloud, userAction } from './cloudState'
 
-function useCloudList<T>(read: () => Promise<T[]>): { rows: Ref<T[] | null> } {
+export interface CloudList<T> {
+  /** Null until the first answer. */
+  rows: Ref<T[] | null>
+  loading: Ref<boolean>
+  error: Ref<unknown>
+  retry: () => void
+}
+
+function useCloudList<T>(read: () => Promise<T[]>): CloudList<T> {
   const rows = ref<T[] | null>(null) as Ref<T[] | null>
+  const loading = ref(false)
+  const error = ref<unknown>(null)
   const loads = latest()
-  async function load() {
+  /** One read; its failure is thrown to the caller, kept in `error` while nothing was read. */
+  async function read1() {
     const fresh = loads.next()
+    loading.value = true
     try {
       const got = await read()
-      if (fresh()) rows.value = got
+      if (!fresh()) return
+      rows.value = got
+      error.value = null
     } catch (e) {
-      if (fresh()) failCloud(e)
+      if (fresh() && rows.value === null) error.value = e
+      if (fresh()) throw e
+    } finally {
+      if (fresh()) loading.value = false
+    }
+  }
+  async function load() {
+    try {
+      await read1()
+    } catch (e) {
+      failCloud(e)
     }
   }
   onMounted(load)
@@ -28,7 +53,7 @@ function useCloudList<T>(read: () => Promise<T[]>): { rows: Ref<T[] | null> } {
     ],
     () => void load(),
   )
-  return { rows }
+  return { rows, loading, error, retry: () => void userAction(read1) }
 }
 
 /** Every device that published its library list, this one first. */

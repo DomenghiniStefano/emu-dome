@@ -1599,6 +1599,8 @@
     },
     async invoke(cmd, args) {
       window.__mockCalls.push(cmd);
+      // A command still running (its loader on screen): `pending` names the ones never answered.
+      if (scenario.pending?.includes(cmd)) return new Promise(() => {});
       if (cmd === "plugin:event|listen") {
         const ids = listeners.get(args.event) ?? [];
         listeners.set(args.event, [...ids, args.handler]);

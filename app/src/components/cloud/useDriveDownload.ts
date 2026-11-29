@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { emu, type CloudGame, type GameId, type LibraryGame } from '@/emu'
 import { useToasts } from '@/composables/useToasts'
 import { library, reloadLibrary } from '@/lib/library'
-import { applyGame, failCloud } from './cloudState'
+import { applyGame, userAction } from './cloudState'
 
 /** How long the library may take to list a downloaded game before the game is not opened. */
 export const LIBRARY_WAIT_MS = 20_000
@@ -48,13 +48,12 @@ export function useDriveDownload(play: (g: LibraryGame) => void) {
     if (downloading.value) return
     downloading.value = g.id
     try {
-      applyGame(await emu.cloud.download(g.id))
+      const done = await userAction(async () => applyGame(await emu.cloud.download(g.id)))
+      if (!done) return
       void reloadLibrary()
       const row = await libraryRow(g.id)
       if (row) play(row)
       else toasts.notify(t('cloud.drive.waiting', { title: g.title }))
-    } catch (e) {
-      failCloud(e)
     } finally {
       downloading.value = null
     }

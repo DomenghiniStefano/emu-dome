@@ -1078,6 +1078,20 @@ const CLOUD = {
     steps: [`__emit('cloud://progress', { phase: 'pushing', game: 'gba:01', done: 0, total: 0 })`],
     freeze: true,
   },
+  // The user's own Drive actions still running (`pending`: never answered): the list read for the
+  // first time, a game's «Carica», «Sincronizza ora».
+  "games-loading": { mock: { cloud: "in", pending: ["cloud_games"] }, steps: [toCloud] },
+  "games-busy": {
+    mock: { cloud: "in", pending: ["cloud_game_upload"] },
+    steps: [toCloud, `document.querySelector('main button[aria-label=Carica]').click()`],
+  },
+  "sync-busy": {
+    mock: { cloud: "in", pending: ["cloud_sync_now"] },
+    steps: [
+      toCloud,
+      `[...document.querySelectorAll('main button')].find(b => /Sincronizza ora/.test(b.textContent)).click()`,
+    ],
+  },
   library: { mock: { cloud: "in" }, steps: [`document.querySelector('main').scrollTop = 99999`] },
   "library-empty": { mock: { cloud: "in", emptyLibrary: true }, steps: [] },
   // The Drive folder question after a sign-in (two folders found), and «Rinomina la cartella».
@@ -1113,6 +1127,18 @@ for (const screen of ["out", "in", "g04", "library", "folder"])
     width: 390,
     height: 844,
   };
+
+// The Galaxy S23 upright and on its side (360 × 780): the sync's sign in the top bar while saves go
+// up (never over the tab bar), and the loaders of the user's own Drive actions.
+for (const screen of ["g14", "games-loading", "games-busy", "sync-busy"])
+  for (const [size, [width, height]] of Object.entries({ p780: [360, 780], l780: [780, 360] }))
+    SCENARIOS[`cloud-${screen}-phone-${size}`] = {
+      ...CLOUD[screen],
+      mock: { ...CLOUD[screen].mock, lang: "it", device: "phone" },
+      touch: true,
+      width,
+      height,
+    };
 
 /** A trusted key press, the pointer moved over an element, or the phone turned (`resize`:
  * [width, height], the way round following it). */

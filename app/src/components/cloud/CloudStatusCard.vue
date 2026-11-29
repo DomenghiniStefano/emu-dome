@@ -18,6 +18,8 @@ const props = defineProps<{
   status: CloudStatus
   /** A game's title by its id (the library's, else Drive's list), for the links. */
   titleOf: (id: GameId) => string
+  /** «Sincronizza ora» pressed here is running: the button turns. */
+  syncingNow: boolean
 }>()
 const emit = defineEmits<{ syncNow: []; choose: [GameId] }>()
 const { t } = useI18n()
@@ -77,7 +79,8 @@ const lastLine = computed(() => {
     <CloudSpace class="w-tile-min max-w-full" :status="status" />
     <Button
       :size="ButtonSize.Tall"
-      :disabled="status.syncing"
+      :disabled="status.syncing && !syncingNow"
+      :loading="syncingNow"
       :icon="RefreshCw"
       data-nav-initial
       @click="emit('syncNow')"

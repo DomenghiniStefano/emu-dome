@@ -417,6 +417,7 @@ async fn read_all(content: &Content) -> Result<Vec<u8>, SyncError> {
         Content::File { path, .. } => tokio::fs::read(path)
             .await
             .map_err(|e| SyncError::local(path, &e)),
+        Content::Source(s) => s.read_all().await,
     }
 }
 
@@ -439,6 +440,7 @@ async fn read_range(content: &Content, offset: u64, len: u64) -> Result<Vec<u8>,
             file.read_exact(&mut buf).await.map_err(local)?;
             Ok(buf)
         }
+        Content::Source(s) => s.read_range(offset, len).await,
     }
 }
 

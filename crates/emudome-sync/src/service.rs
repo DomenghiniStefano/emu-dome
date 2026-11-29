@@ -50,7 +50,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 use ts_rs::TS;
 
-use crate::drive::{DriveApi, Properties, Quota, RemoteFile};
+use crate::drive::{DriveApi, GameSource, Properties, Quota, RemoteFile};
 use crate::index::{RootFolder, SyncIndex};
 use crate::layout;
 use crate::marker::{InUse, HEARTBEAT};
@@ -514,13 +514,21 @@ struct Live {
     choose_folder: bool,
 }
 
-/// Lowers `busy` when a run ends, however it ends.
-struct Busy<'a>(&'a Mutex<Live>);
+/// Lowers `busy` when a run ends, however it ends, and tells the interface: the status a run's
+/// `finish` sent still counted it (`syncing`), and nothing else would send it again (a failed
+/// «Carica» left «Sincronizza ora» disabled and the card «in corso» until the next run).
+struct Busy<'a> {
+    live: &'a Mutex<Live>,
+    notify: &'a Notify,
+}
 
 impl Drop for Busy<'_> {
     fn drop(&mut self) {
-        let mut live = self.0.lock();
-        live.busy = live.busy.saturating_sub(1);
+        {
+            let mut live = self.live.lock();
+            live.busy = live.busy.saturating_sub(1);
+        }
+        (self.notify)(Notice::Status);
     }
 }
 
@@ -667,7 +675,10 @@ impl<D: DriveApi> CloudService<D> {
     fn begin(&self) -> Busy<'_> {
         self.live.lock().busy += 1;
         (self.notify)(Notice::Status);
-        Busy(&self.live)
+        Busy {
+            live: &self.live,
+            notify: &self.notify,
+        }
     }
 
     fn log(
@@ -1444,10 +1455,15 @@ impl<D: DriveApi> CloudService<D> {
     }
 
     /// «Carica»: the game file of `game` goes to `EmuDome/games/<console name>/<title>.<ext>`
-    /// (its key in its `appProperties` only), streamed from the disk, after checking Drive has
-    /// room for it (E09 otherwise). A file already there under the same key (the same content)
-    /// is not sent again.
-    pub async fn upload_game(&self, game: &GameRecord) -> Result<(), SyncError> {
+    /// (its key in its `appProperties` only), streamed from `source` (the app opens it: a path on
+    /// the desktop, a `content://` document on Android, which has no path to open here), after
+    /// checking Drive has room for it (E09 otherwise). A file already there under the same key
+    /// (the same content) is not sent again. A file that cannot be read is `romUnreadable`.
+    pub async fn upload_game(
+        &self,
+        game: &GameRecord,
+        source: GameSource,
+    ) -> Result<(), SyncError> {
         if self.folder_pending() {
             return self.finish(
                 Some(&game.id),
@@ -1457,7 +1473,7 @@ impl<D: DriveApi> CloudService<D> {
             );
         }
         let _busy = self.begin();
-        let result = self.upload_inner(game).await;
+        let result = self.upload_inner(game, source).await;
         self.progress(Phase::Done, Some(&game.id), 0, 0);
         if result.is_ok() {
             self.log(ActivityKind::Uploaded, Some(&game.id), 1, None);
@@ -1465,12 +1481,8 @@ impl<D: DriveApi> CloudService<D> {
         self.finish(Some(&game.id), result)
     }
 
-    async fn upload_inner(&self, game: &GameRecord) -> Result<(), SyncError> {
-        let path = PathBuf::from(&game.path);
-        let size = tokio::fs::metadata(&path)
-            .await
-            .map_err(|e| SyncError::local(&path, &e))?
-            .len();
+    async fn upload_inner(&self, game: &GameRecord, source: GameSource) -> Result<(), SyncError> {
+        let size = source.size;
         self.progress(Phase::Uploading, Some(&game.id), 0, size);
         let mut index = self.index.lock().await;
         let device = self.device(&mut index)?;
@@ -1487,10 +1499,7 @@ impl<D: DriveApi> CloudService<D> {
             return Ok(());
         }
         let taken: BTreeSet<String> = there.into_iter().map(|f| f.name).collect();
-        let ext = path
-            .extension()
-            .map(|e| e.to_string_lossy().to_lowercase())
-            .unwrap_or_default();
+        let ext = source.ext.clone();
         let title = layout::clean_title(game.shown_title());
         let name = layout::unique_name(title.as_deref().unwrap_or(layout::UNTITLED), &ext, &taken);
         let quota = self.drive.quota().await?;
@@ -1510,7 +1519,7 @@ impl<D: DriveApi> CloudService<D> {
                 &folder,
                 &name,
                 &props,
-                crate::drive::Content::File { path, size },
+                crate::drive::Content::Source(Arc::new(source)),
             )
             .await?;
         self.progress(Phase::Uploading, Some(&game.id), size, size);

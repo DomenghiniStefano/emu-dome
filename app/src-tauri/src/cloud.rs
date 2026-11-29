@@ -57,6 +57,7 @@ use emudome_sync::auth::{
     Auth, SecretStore, SystemAuthorizer, GRANT_MARKER, REFRESH_TOKEN_ACCOUNT, SIGN_IN_TIMEOUT,
 };
 use emudome_sync::drive::rest::RestDrive;
+use emudome_sync::drive::GameSource;
 use emudome_sync::loopback::{page, Pages};
 use emudome_sync::marker::InUse;
 use emudome_sync::oauth::{Endpoints, OAuthClient, Secret};
@@ -737,8 +738,22 @@ pub async fn cloud_game_upload(app: AppHandle, id: GameKey) -> Result<CloudGame,
         .into_iter()
         .find(|g| g.id == id && g.listed)
         .ok_or_else(|| ErrorCode::LibraryGameUnknown { id: id.to_string() })?;
-    service.upload_game(&record).await?;
+    let given = record.path.clone();
+    let source = crate::blocking(app.clone(), move |app| upload_source(app, &given)).await??;
+    service.upload_game(&record, source).await?;
     game_row(&service, &app, &id).await
+}
+
+/// The game file of «Carica», opened as a game opens (`GameFile`): a path, or on Android a
+/// `content://` document read through its descriptor (never by a path the sync could not open).
+/// Blocks on the document's provider. A file that cannot be opened is `romUnreadable` (or
+/// `documentNotLocal`), with its name and place as the user knows them.
+fn upload_source(app: &AppHandle, given: &str) -> Result<GameSource, ErrorCode> {
+    let file = crate::game::GameFile::open(app, given)?;
+    let reader = file.reader()?;
+    let size = reader.metadata().map_err(|e| file.unreadable(&e))?.len();
+    let (name, place) = file.shown();
+    Ok(GameSource::new(reader, size, file.path(), name, place))
 }
 
 /// «Scarica» / «Scarica e gioca»: the game file comes from Drive into

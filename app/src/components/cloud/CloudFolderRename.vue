@@ -39,7 +39,8 @@ function send() {
         :variant="ButtonVariant.Primary"
         :size="ButtonSize.Medium"
         :icon="Pencil"
-        :disabled="busy || !nameReady(text)"
+        :loading="busy"
+        :disabled="!busy && !nameReady(text)"
         @click="send"
       >
         {{ t('cloud.folder.renameDo') }}

@@ -13,6 +13,7 @@ import {
   progressOf,
   spaceBar,
   statusPill,
+  syncSign,
   transferShare,
 } from './cloud'
 
@@ -149,6 +150,18 @@ describe('transfers', () => {
     expect(transferShare(p({}))).toBeNull()
     expect(transferShare(p({ done: 25, total: 100 }))).toBe(25)
     expect(transferShare(p({ done: 150, total: 100 }))).toBe(100)
+  })
+
+  it('the top bar’s sign: saves going up, a sync, a push just done; nothing else', () => {
+    expect(syncSign(p({ phase: 'pushing' }), null)).toBe('pushing')
+    expect(syncSign(p({ phase: 'syncing', game: null }), null)).toBe('syncing')
+    expect(syncSign(null, id('aa'))).toBe('pushed')
+    expect(syncSign(p({ phase: 'pushing' }), id('aa'))).toBe('pushing')
+    // A pull (G03), a game file (its row's bar) and nothing at all show no sign.
+    expect(syncSign(p({ phase: 'pulling' }), null)).toBeNull()
+    expect(syncSign(p({ phase: 'uploading' }), null)).toBeNull()
+    expect(syncSign(p({ phase: 'downloading' }), null)).toBeNull()
+    expect(syncSign(null, null)).toBeNull()
   })
 
   it('finds the transfer of a phase and a game', () => {

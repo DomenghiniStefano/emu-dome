@@ -8,7 +8,7 @@ import type { CloudAccount } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Heading } from '@/design-system/components/heading'
 
-const props = defineProps<{ account: CloudAccount | null }>()
+const props = defineProps<{ account: CloudAccount | null; signingOut: boolean }>()
 const emit = defineEmits<{ signOut: [] }>()
 const { t } = useI18n()
 
@@ -26,6 +26,7 @@ const name = computed(
         :variant="ButtonVariant.Link"
         :size="ButtonSize.Text"
         :icon="LogOut"
+        :loading="signingOut"
         @click="emit('signOut')"
       >
         {{ t('cloud.header.signOut') }}

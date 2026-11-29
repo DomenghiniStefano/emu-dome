@@ -433,9 +433,12 @@
       "skip": "Gioca senza aspettare",
       "skipped": "Avvio con i salvataggi di questo dispositivo…"
     },
+    "list": {
+      "loading": "Lettura da Google Drive…",
+      "retry": "Riprova"
+    },
     "push": {
       "busy": "Copia dei salvataggi su Google Drive",
-      "hint": "· puoi continuare",
       "done": "Salvataggi copiati su Google Drive"
     },
     "drive": {

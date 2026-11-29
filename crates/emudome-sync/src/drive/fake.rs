@@ -265,6 +265,7 @@ async fn bytes_of(content: Content) -> Result<Vec<u8>, SyncError> {
         Content::File { path, .. } => tokio::fs::read(&path)
             .await
             .map_err(|e| SyncError::local(&path, &e)),
+        Content::Source(s) => s.read_all().await,
     }
 }
 

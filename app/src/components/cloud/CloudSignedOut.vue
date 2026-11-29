@@ -47,7 +47,8 @@ const POINTS = ['saves', 'settings', 'games'] as const
         <Button
           :variant="ButtonVariant.Primary"
           :size="ButtonSize.Large"
-          :disabled="blocked !== null || signingIn"
+          :disabled="blocked !== null"
+          :loading="signingIn"
           :icon="LogIn"
           data-nav-initial
           @click="emit('signIn')"

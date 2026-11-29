@@ -112,6 +112,17 @@ export function progressOf(
   return p && p.phase === phase && (game === null || p.game === game) ? p : null
 }
 
+/** What the top bar's sync sign shows: saves going up (after a game, at start, in the
+ * background), a sync running, or a push that just ended («Copiati»); null for nothing. Pulls
+ * (G03) and game files (their row's bar) are shown where they were asked for. */
+export type SyncSign = 'pushing' | 'syncing' | 'pushed'
+
+export function syncSign(p: CloudProgress | null, pushed: GameId | null): SyncSign | null {
+  if (p?.phase === 'pushing') return 'pushing'
+  if (p?.phase === 'syncing') return 'syncing'
+  return pushed === null ? null : 'pushed'
+}
+
 /** What a cover shows of a Drive game: the library's own row when this device has it, else its
  * title on the neutral surface (Drive knows no colour or picture). */
 export function coverOf(g: CloudGame, own: CoverGame | undefined): CoverGame {

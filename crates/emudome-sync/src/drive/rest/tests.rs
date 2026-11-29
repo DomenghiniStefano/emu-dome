@@ -9,7 +9,7 @@ use parking_lot::Mutex;
 use serde_json::json;
 
 use super::{RestDrive, StaticToken, CHUNK_UNIT};
-use crate::drive::{Content, DriveApi, Properties, TokenSource};
+use crate::drive::{Content, DriveApi, GameSource, Properties, TokenSource};
 use crate::oauth::Secret;
 use crate::test_http::{MockServer, Recorded, Reply, TestDir};
 use crate::SyncError;
@@ -214,6 +214,39 @@ async fn a_big_file_goes_up_in_chunks_and_resumes_after_an_interruption() {
     assert!(reqs[1..]
         .iter()
         .all(|r| r.header("authorization").is_none()));
+}
+
+#[tokio::test]
+async fn a_game_file_opened_by_the_app_goes_up_in_chunks_through_its_descriptor() {
+    // «Carica» on Android: the document is read through the file the app opened (no path), each
+    // chunk from its own offset, a lost chunk read again.
+    let total = (2 * CHUNK_UNIT + 1000) as usize;
+    let content: Vec<u8> = (0..total).map(|i| (i % 241) as u8).collect();
+    let up = Arc::new(Upload {
+        received: Mutex::new(Vec::new()),
+        puts: AtomicUsize::new(0),
+    });
+    let server = MockServer::start(resumable_server(up.clone(), total, |n| n == 1)).await;
+    let dir = TestDir::new("resumable-source");
+    dir.write("Kirby.gba", &content);
+    let file = std::fs::File::open(dir.path("Kirby.gba")).unwrap();
+    let source = GameSource::new(
+        file,
+        total as u64,
+        std::path::Path::new("Kirby.gba"),
+        "Kirby.gba".into(),
+        "content://provider/document/Kirby.gba".into(),
+    );
+    drive(&server)
+        .create(
+            "folder-1",
+            "Kirby.gba",
+            &Properties::new(),
+            Content::Source(Arc::new(source)),
+        )
+        .await
+        .unwrap();
+    assert_eq!(*up.received.lock(), content);
 }
 
 #[tokio::test]

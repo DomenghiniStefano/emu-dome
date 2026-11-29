@@ -217,7 +217,7 @@ onMounted(async () => {
     @close-answer="session.answerClose"
   />
 
-  <!-- Google Drive sync (#31): G05, G04 outside the game, G14's strip after a game closed. -->
+  <!-- Google Drive sync (#31): G05, G04 outside the game (the saves going up: AppTopBar's sign). -->
   <CloudFlowOverlays v-if="game || firstRun === false" :in-game="!!game" />
   <!-- The Drive folder question after a sign-in (the Cloud section or the first run's Drive row);
        the sync waits for its answer. -->

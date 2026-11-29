@@ -42,6 +42,10 @@ export const cloud = reactive({
   /** «Giochi su Google Drive»: replaced whole, never changed in place (not deeply reactive). */
   games: markRaw([]) as CloudGame[],
   gamesLoaded: false,
+  /** A read of the list is running (the first, or a reload over the rows shown). */
+  gamesLoading: false,
+  /** The first read failed (nothing to show yet): the list offers to read it again. */
+  gamesError: null as unknown,
   /** G04: the games with two versions waiting for an answer, the one shown first. */
   conflicts: [] as CloudGameConflict[],
   /** G05: the question shown. */
@@ -73,13 +77,24 @@ export async function loadStatus() {
 //
 // E07 offline, E08 access expired, E09 Drive full… arrive in the status (`error`) and as the
 // rejection of the command that met them: the toast says it once while the status keeps it, and
-// again only after it cleared and came back.
+// again only after it cleared and came back. That holds for what the app does by itself (a push
+// in the background, a list read again). An action the user started (a button: Carica, Sincronizza
+// ora…) always says how it ended, even when it failed the same way as the time before: its
+// failure is told by its own rejection (`userAction`), and the status it sends meanwhile tells
+// nothing, so it is never told twice.
 
 let told: string | null = null
+/** User actions running. */
+let acting = 0
+/** A status failure kept quiet while an action ran: told after it, if the action did not fail. */
+let held: CloudStatus['error'] = null
 
 function tellStatusError(s: CloudStatus) {
   const key = errorKey(s.error)
-  if (key !== null && key !== told) reportError(s.error)
+  if (key !== null && key !== told) {
+    if (acting > 0) held = s.error
+    else reportError(s.error)
+  }
   told = key
 }
 
@@ -90,6 +105,34 @@ export function failCloud(e: unknown) {
     return
   }
   reportError(e)
+}
+
+/**
+ * Runs a Drive action the user started (`run` applies its answer). Its failure is always told
+ * (the same failure again included), once; true when it went through. A failure the status met
+ * meanwhile in something else is told after it, when the action itself went through.
+ */
+export async function userAction(run: () => Promise<unknown>): Promise<boolean> {
+  acting++
+  let failed = false
+  try {
+    await run()
+    return true
+  } catch (e) {
+    failed = true
+    reportError(e)
+    if (isErrorCode(e)) told = e.code
+    return false
+  } finally {
+    acting--
+    if (acting === 0) {
+      const late = held
+      held = null
+      if (!failed && late && errorKey(cloud.status?.error ?? null) === errorKey(late)) {
+        reportError(late)
+      }
+    }
+  }
 }
 
 // ---- Transfers ----
@@ -116,17 +159,30 @@ export function applyProgress(p: CloudProgress) {
 
 const gameLoads = latest()
 
+/** Reads the list again. The rows shown stay meanwhile (`gamesLoading`); a first read that
+ * fails leaves `gamesError` for the list to offer another try. Throws the failure. */
 export async function loadGames() {
   const fresh = gameLoads.next()
-  const games = await emu.cloud.games()
-  if (!fresh()) return
-  cloud.games = markRaw(games)
-  cloud.gamesLoaded = true
+  cloud.gamesLoading = true
+  try {
+    const games = await emu.cloud.games()
+    if (!fresh()) return
+    cloud.games = markRaw(games)
+    cloud.gamesLoaded = true
+    cloud.gamesError = null
+  } catch (e) {
+    if (fresh() && !cloud.gamesLoaded) cloud.gamesError = e
+    throw e
+  } finally {
+    if (fresh()) cloud.gamesLoading = false
+  }
 }
 
 /** One game's row as a command answered it (Carica / Scarica / Rimuovi): it replaces ours. */
 export function applyGame(g: CloudGame) {
+  // A read still running is dropped: this row is newer than its answer.
   gameLoads.next()
+  cloud.gamesLoading = false
   const known = cloud.games.some(x => x.id === g.id)
   cloud.games = markRaw(known ? cloud.games.map(x => (x.id === g.id ? g : x)) : [...cloud.games, g])
 }
