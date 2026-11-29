@@ -185,6 +185,15 @@ and `SECURITY.md` (how to report a security problem privately).
 EmuDome is licensed under the GNU General Public License, version 3 **or (at your option) any later version**
 (GPL-3.0-or-later): see `LICENSE`. The libretro cores are separate projects with their own licenses; every
 third-party component and its license is listed in `THIRD_PARTY.md`.
+
+**Additional permission (GPL-3.0 section 7).** As an additional permission, the copyright holders of
+EmuDome give you permission to combine EmuDome's own code with the Google Play Services libraries
+(`com.google.android.gms`, used by the Android build to sign in to Google Drive), and to convey the
+combination, without the GPL's terms applying to those libraries. Their own licence (the Android Software
+Development Kit License) still applies to them, the GPL to all of EmuDome's code; this permission does not
+extend to any third-party code, the libretro cores included, which keep their own licences. If you modify
+EmuDome, you may extend this permission to your version, but you are not required to.
+
 EmuDome does not include or download Nintendo games, BIOS, firmware or keys.
 
 Nintendo, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS and Nintendo 3DS are trademarks of Nintendo.
