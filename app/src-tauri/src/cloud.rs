@@ -6,24 +6,28 @@
 //!
 //! - `cloud://status` (`CloudStatus`): the whole status, at every change;
 //! - `cloud://progress` (`CloudProgress`): a pull before launch (G03), a push after exit (G14),
-//!   a sync, a game file going up or down;
+//!   a sync, a game file going up or down, each with its game's title and whether its X can stop
+//!   it (`cloud_cancel`: a sync, a game file);
 //! - `cloud://conflict` (`CloudGameConflict`): a game whose save changed on both sides (G04);
 //! - `cloud://in-use` (`CloudInUseEvent`): a game opened while another device has it open,
 //!   opened without the G05 question (startup, «Open with»).
 //!
-//! The game flow, while signed in with `cloud.ssaves` on and `cloud.sauto` = `game`:
-//! - the interface asks `cloud_launch_check` before opening a library game (G05);
-//! - opening it pulls its saves first ([`before_launch`], in the open's blocking thread; G03's
-//!   «Gioca senza aspettare» is `cloud_skip_pull`), marks it pending, then claims the «in use»
-//!   marker and keeps its heartbeat while it runs ([`heartbeat_hooks`]);
-//! - once its thread ended (the exit writes done), its push starts in the background
-//!   ([`after_exit`]); the close never waits for it. A push cut off (the app quitting, no
-//!   network, a crash) is done at the next start ([`startup`]): the game stays pending until a
-//!   push goes through.
+//! The game flow, while signed in with `cloud.ssaves` on, each moment as its setting says
+//! (`emudome_sync::service::Moment`; all of them wait for Wi-Fi with `cloud.swifi` on a phone
+//! on mobile data, [`prefs`]):
+//! - the interface asks `cloud_launch_check` before opening a library game (G05), and the «in
+//!   use» marker is kept while it runs ([`heartbeat_hooks`]), whenever any moment moves a game's
+//!   saves by itself;
+//! - opening it pulls its saves first with `cloud.spull` ([`before_launch`], in the open's
+//!   blocking thread; G03's «Gioca senza aspettare» is `cloud_skip_pull`) and marks it pending;
+//! - once its thread ended (the exit writes done), its push starts in the background with
+//!   `cloud.spush` ([`after_exit`]); the close never waits for it. Without it, or with a push
+//!   cut off (the app quitting, no network, a crash), the game stays pending until a push goes
+//!   through: at the next start with `cloud.sstart` ([`startup`]) or «Sincronizza ora».
 //! - when the app goes to the background with the game open (Android), once the session's
-//!   flush wrote its saves, they are pushed too ([`push_running`]), and every [`PERIODIC_PUSH`]
-//!   while it runs: the marker stays and the game stays pending, so the push after its exit
-//!   still runs.
+//!   flush wrote its saves, they are pushed too with `cloud.sbg` ([`push_running`]), and every
+//!   `cloud.speriod` while it runs ([`start_periodic_push`]): the marker stays and the game stays
+//!   pending, so the push after its exit still runs.
 //!
 //! EmuDome's folder on Drive (`emudome_sync::root`): found by its tag wherever the user put it.
 //! A sign-in with no folder remembered on this device (or a start where that question was never
@@ -62,8 +66,8 @@ use emudome_sync::loopback::{page, Pages};
 use emudome_sync::marker::InUse;
 use emudome_sync::oauth::{Endpoints, OAuthClient, Secret};
 use emudome_sync::service::{
-    Activity, Choice, CloudGame, CloudService, CloudStatus, DeviceDto, Flags, FoldersDto,
-    GameConflict, GameRef, GameState, Notice, Paths, Prefs,
+    Choice, CloudGame, CloudService, CloudStatus, Flags, FoldersDto, GameConflict, GameRef,
+    GameState, Moment, Notice, Paths, Prefs,
 };
 use emudome_sync::sync::QuickSync;
 use emudome_sync::SyncError;
@@ -353,16 +357,53 @@ fn notify(app: &AppHandle, notice: Notice) {
 }
 
 /// The `cloud.*` settings a run follows, at the console's level when it is about one game
-/// (`cloud.squick` can be set per console).
+/// (`cloud.squick` can be set per console). «Solo con Wi-Fi» asks the system whether it is on
+/// Wi-Fi only when it is on (a phone; the desktop has no answer, and is never held back).
 fn prefs(app: &AppHandle, console: Option<ConsoleId>) -> Prefs {
     let scope = console.map_or(Scope::Global, |console| Scope::Console { console });
     let read = Reader::new(settings::resolver(app, &scope));
+    let network = !read.bool(keys::CLOUD_WIFI) || system::on_wifi() != Some(false);
+    if !network {
+        log::info!("cloud: on mobile data with «Solo con Wi-Fi»: the automatic moments wait");
+    }
     Prefs {
         saves: read.bool(keys::CLOUD_SAVES),
         quick: QuickSync::from_id(&read.text(keys::CLOUD_QUICK)),
         settings: read.bool(keys::CLOUD_SETTINGS),
-        auto: read.text(keys::CLOUD_AUTO) != "manual",
+        pull: read.bool(keys::CLOUD_PULL),
+        push: read.bool(keys::CLOUD_PUSH),
+        every: period(&read.text(keys::CLOUD_PERIOD)),
+        background: read.bool(keys::CLOUD_BACKGROUND),
+        start: read.bool(keys::CLOUD_START),
+        network,
     }
+}
+
+/// `cloud.speriod`'s option as an interval (`off`, or one nobody knows: none).
+fn period(id: &str) -> Option<std::time::Duration> {
+    let minutes = match id {
+        "5min" => 5,
+        "10min" => 10,
+        "30min" => 30,
+        other => {
+            if other != "off" {
+                log::warn!("cloud: unknown cloud.speriod {other}: no periodic push");
+            }
+            return None;
+        }
+    };
+    Some(std::time::Duration::from_secs(minutes * 60))
+}
+
+/// The interval of the open game's periodic push now (read at every tick of its thread, so a
+/// change applies without reopening the game). Not the whole [`prefs`]: no system call.
+fn periodic_interval(app: &AppHandle, console: ConsoleId) -> Option<std::time::Duration> {
+    let scope = Scope::Console { console };
+    let read = Reader::new(settings::resolver(app, &scope));
+    if !read.bool(keys::CLOUD_SAVES) {
+        return None;
+    }
+    period(&read.text(keys::CLOUD_PERIOD))
 }
 
 /// The game `id` as the notices name it (the library's title and play time).
@@ -425,7 +466,7 @@ fn start(app: &AppHandle, signed_in: bool) {
             }
         };
         notify(&app, Notice::Status);
-        // Failures are in the status and the activity (`cloud://status`).
+        // Failures are in the status (`cloud://status`).
         let account = service.refresh_account().await;
         // After a sign-in the folder question is asked even offline (it offers a new folder);
         // at a start, again if it was never answered (the app closed while it was open).
@@ -457,7 +498,8 @@ fn sync_at_start(app: &AppHandle, service: Arc<Service>) {
 /// a device whose data is new, goes up or comes down without waiting for each game to open.
 async fn run_sync_at_start(app: &AppHandle, service: &Service, full: bool) {
     let prefs = prefs(app, None);
-    if !prefs.auto {
+    if !prefs.allows(Moment::AtStart) {
+        log::info!("cloud: no sync at start (cloud.sstart, or waiting for Wi-Fi)");
         return;
     }
     let records = library::records(app);
@@ -482,13 +524,14 @@ pub fn before_launch(app: &AppHandle, game: &GameKey) {
         return;
     }
     let prefs = prefs(app, Some(game.console()));
-    if !(prefs.saves && prefs.auto) {
+    if !prefs.saves {
         return;
     }
     let Ok(service) = cloud.service(app) else {
         return;
     };
     let game = game_ref(app, game);
+    // `cloud.spull` off (or waiting for Wi-Fi): `pull_game` moves nothing.
     if let Err(e) = tauri::async_runtime::block_on(service.pull_game(&prefs, &game)) {
         log::info!("cloud: {} opens without its pull: {e}", game.key);
     }
@@ -506,16 +549,14 @@ pub fn after_exit(app: &AppHandle, game: &GameKey) -> Option<AfterEnd> {
     let (app, game) = (app.clone(), game.clone());
     Some(Box::new(move || {
         let prefs = prefs(&app, Some(game.console()));
-        if !(prefs.saves && prefs.auto) {
-            // `manual`: it stays pending for «Sincronizza ora».
-            return;
-        }
         let Ok(service) = app.state::<Cloud>().service(&app) else {
             return;
         };
         let game = game_ref(&app, &game);
         tauri::async_runtime::spawn(async move {
-            if let Err(e) = service.push_game(&prefs, &game).await {
+            // `cloud.spush` off (or waiting for Wi-Fi): it stays pending for the next start or
+            // «Sincronizza ora».
+            if let Err(e) = service.push_after_exit(&prefs, &game).await {
                 log::info!("cloud: {} not pushed yet: {e}", game.key);
             }
         });
@@ -525,8 +566,7 @@ pub fn after_exit(app: &AppHandle, game: &GameKey) -> Option<AfterEnd> {
 /// The app went to the background with `game` open (Android) and asked its session for a flush:
 /// once `flushed` says the writes are on the disk (at most [`CLOSE_TIMEOUT`]), its saves are
 /// pushed in the background, leaving its marker and its pending entry (the push after its exit
-/// still runs). Nothing while sync is off or its saves do not sync automatically; never waited
-/// for.
+/// still runs). Nothing while sync is off or `cloud.sbg` is; never waited for.
 pub fn push_running(app: &AppHandle, game: GameKey, flushed: std::sync::mpsc::Receiver<()>) {
     if !app.state::<Cloud>().active() {
         return;
@@ -539,15 +579,16 @@ pub fn push_running(app: &AppHandle, game: GameKey, flushed: std::sync::mpsc::Re
             return;
         }
         let prefs = prefs(&app, Some(game.console()));
-        if !(prefs.saves && prefs.auto) {
+        if !(prefs.saves && prefs.allows(Moment::Background)) {
             return;
         }
         let Ok(service) = app.state::<Cloud>().service(&app) else {
             return;
         };
         let game = game_ref(&app, &game);
-        // Failures are in the status and the activity (`cloud://status`).
-        if let Err(e) = tauri::async_runtime::block_on(service.push_running(&prefs, &game)) {
+        // Failures are in the status (`cloud://status`).
+        let pushed = service.push_running(&prefs, &game, Moment::Background);
+        if let Err(e) = tauri::async_runtime::block_on(pushed) {
             log::info!("cloud: {} not pushed in the background: {e}", game.key);
         }
     });
@@ -577,7 +618,7 @@ fn start_heartbeat(app: &AppHandle, game: &GameKey) {
         return;
     }
     let prefs = prefs(app, Some(game.console()));
-    if !(prefs.saves && prefs.auto) {
+    if !prefs.games_sync_by_themselves() {
         return;
     }
     let Ok(service) = cloud.service(app) else {
@@ -594,15 +635,13 @@ fn start_heartbeat(app: &AppHandle, game: &GameKey) {
     });
 }
 
-/// How often the open game's saves go up while it runs (only the files that changed): a
-/// session the system ends without warning (a phone switched off, a crash) loses at most
-/// this much on Drive. What is pushed is what the session last wrote (its periodic auto
-/// quick save and in-game save flush), so nothing is asked of the emulation thread.
-const PERIODIC_PUSH: std::time::Duration = std::time::Duration::from_secs(10 * 60);
-
-/// Every [`PERIODIC_PUSH`] while `game` runs, until `stop` (the heartbeat's: set when the game
-/// closes): its saves are pushed as by the app going to the background ([`push_running`]),
-/// keeping its marker and its pending entry.
+/// While `game` runs, every `cloud.speriod` (read again at every tick, so a change applies at
+/// once; off: nothing), until `stop` (the heartbeat's: set when the game closes): its saves are
+/// pushed as by the app going to the background ([`push_running`]), keeping its marker and its
+/// pending entry. Only the files that changed go up: a session the system ends without warning
+/// (a phone switched off, a crash) loses at most one interval on Drive. What is pushed is what
+/// the session last wrote (its periodic auto quick save and in-game save flush), so nothing is
+/// asked of the emulation thread.
 fn start_periodic_push(
     app: &AppHandle,
     service: Arc<Service>,
@@ -613,24 +652,35 @@ fn start_periodic_push(
     let named = game.to_string();
     let spawned = std::thread::Builder::new()
         .name("emudome-cloud-periodic".into())
-        .spawn(move || loop {
-            // Checked every second, so the thread ends with the game.
-            for _ in 0..PERIODIC_PUSH.as_secs() {
+        .spawn(move || {
+            let mut waited = 0u64;
+            loop {
+                // Checked every second, so the thread ends with the game.
+                std::thread::sleep(std::time::Duration::from_secs(1));
                 if stop.load(Ordering::SeqCst) {
                     return;
                 }
-                std::thread::sleep(std::time::Duration::from_secs(1));
-            }
-            let prefs = prefs(&app, Some(game.console()));
-            if !(prefs.saves && prefs.auto) {
-                continue;
-            }
-            let game_ref = game_ref(&app, &game);
-            // Failures are in the status and the activity (`cloud://status`); the game stays
-            // pending, so its push after exit sends everything anyway.
-            if let Err(e) = tauri::async_runtime::block_on(service.push_running(&prefs, &game_ref))
-            {
-                log::info!("cloud: {game} not pushed by the periodic push: {e}");
+                waited += 1;
+                // The setting, every 15 s (a settings read is a file stat or two).
+                if !waited.is_multiple_of(15) {
+                    continue;
+                }
+                let Some(every) = periodic_interval(&app, game.console()) else {
+                    waited = 0;
+                    continue;
+                };
+                if waited < every.as_secs() {
+                    continue;
+                }
+                waited = 0;
+                let prefs = prefs(&app, Some(game.console()));
+                let game_ref = game_ref(&app, &game);
+                // Failures are in the status (`cloud://status`); the game stays pending, so its
+                // push after exit sends everything anyway. Waiting for Wi-Fi: nothing.
+                let pushed = service.push_running(&prefs, &game_ref, Moment::WhilePlaying);
+                if let Err(e) = tauri::async_runtime::block_on(pushed) {
+                    log::info!("cloud: {game} not pushed by the periodic push: {e}");
+                }
             }
         });
     if let Err(e) = spawned {
@@ -710,16 +760,37 @@ pub async fn cloud_sign_out(app: AppHandle) -> Result<CloudStatus, ErrorCode> {
 }
 
 /// «Sincronizza ora»: the settings, every game's saves both ways (not the open game's), this
-/// device's library list, the account and its space. Answers the status after it.
+/// device's library list, the account and its space, whatever the moment settings and the
+/// network say (the user asked). Answers the status after it, stopped by its X too
+/// (`cloud_cancel`).
 #[tauri::command]
 pub async fn cloud_sync_now(app: AppHandle) -> Result<CloudStatus, ErrorCode> {
     let cloud = app.state::<Cloud>();
     let service = cloud.signed_service(&app)?;
     let records = library::records(&app);
-    service
+    let synced = service
         .sync_all(&prefs(&app, None), &records, open_game(&app).as_ref())
-        .await?;
+        .await;
+    unless_stopped(synced)?;
     Ok(cloud.status_now())
+}
+
+/// A transfer's result as the command answers it: stopped by its X is done, not a failure.
+fn unless_stopped<T: Default>(result: Result<T, SyncError>) -> Result<T, ErrorCode> {
+    match result {
+        Err(SyncError::Cancelled) => Ok(T::default()),
+        other => Ok(other?),
+    }
+}
+
+/// The X of a transfer: «Sincronizza ora» or the sync at start (`id` null), or the game file of
+/// `id` going up or down, stops before its next file or chunk; nothing is left half copied. The
+/// command that started it answers as usual (its row, the status). False: nothing of it runs.
+#[tauri::command]
+pub fn cloud_cancel(app: AppHandle, id: Option<GameKey>) -> bool {
+    app.state::<Cloud>()
+        .existing()
+        .is_some_and(|s| s.cancel(id.as_ref()))
 }
 
 /// «Giochi su Google Drive»: every library game and every game file on Drive.
@@ -740,7 +811,7 @@ pub async fn cloud_game_upload(app: AppHandle, id: GameKey) -> Result<CloudGame,
         .ok_or_else(|| ErrorCode::LibraryGameUnknown { id: id.to_string() })?;
     let given = record.path.clone();
     let source = crate::blocking(app.clone(), move |app| upload_source(app, &given)).await??;
-    service.upload_game(&record, source).await?;
+    unless_stopped(service.upload_game(&record, source).await)?;
     game_row(&service, &app, &id).await
 }
 
@@ -762,7 +833,12 @@ fn upload_source(app: &AppHandle, given: &str) -> Result<GameSource, ErrorCode> 
 #[tauri::command]
 pub async fn cloud_game_download(app: AppHandle, id: GameKey) -> Result<CloudGame, ErrorCode> {
     let service = app.state::<Cloud>().signed_service(&app)?;
-    let path = service.download_game(&id).await?;
+    let path = match service.download_game(&id).await {
+        Ok(path) => path,
+        // Stopped by its X: nothing came down, the row stays as it was.
+        Err(SyncError::Cancelled) => return game_row(&service, &app, &id).await,
+        Err(e) => return Err(e.into()),
+    };
     library::add_file(&app, path);
     let mut row = game_row(&service, &app, &id).await?;
     row.here = true;
@@ -779,22 +855,6 @@ pub async fn cloud_game_remove(app: AppHandle, id: GameKey) -> Result<CloudGame,
     let service = app.state::<Cloud>().signed_service(&app)?;
     service.remove_game(&id).await?;
     game_row(&service, &app, &id).await
-}
-
-/// «I tuoi dispositivi»: this device first, then the others by their last publication.
-#[tauri::command]
-pub async fn cloud_devices(app: AppHandle) -> Result<Vec<DeviceDto>, ErrorCode> {
-    let service = app.state::<Cloud>().signed_service(&app)?;
-    Ok(service.devices().await?)
-}
-
-/// «Attività recenti», newest first (this run's; empty before the first sync).
-#[tauri::command]
-pub fn cloud_activity(app: AppHandle) -> Vec<Activity> {
-    app.state::<Cloud>()
-        .existing()
-        .map(|s| s.activity())
-        .unwrap_or_default()
 }
 
 /// G04: the two versions of `id`; null when it has no conflict (any more).
@@ -826,12 +886,12 @@ pub async fn cloud_resolve(
 }
 
 /// G05, before opening a library game: whether another device has it open. `free` whenever
-/// sync is off, not signed in, or its saves do not sync automatically.
+/// sync is off, not signed in, or no moment moves its saves by itself.
 #[tauri::command]
 pub async fn cloud_launch_check(app: AppHandle, id: GameKey) -> Result<InUse, ErrorCode> {
     let cloud = app.state::<Cloud>();
     let prefs = prefs(&app, Some(id.console()));
-    let synced = cloud.active() && prefs.saves && prefs.auto;
+    let synced = cloud.active() && prefs.games_sync_by_themselves();
     if !synced {
         return Ok(InUse::Free);
     }
@@ -847,8 +907,11 @@ pub async fn cloud_folders(app: AppHandle) -> Result<FoldersDto, ErrorCode> {
     Ok(service.folders().await?)
 }
 
-/// «Usa questa cartella»: the folder `id` (one of `cloud_folders`) is EmuDome's on this device
-/// from now on; the sync at start follows. Answers the status.
+/// «Usa questa cartella» (the folder question, or «Cambia cartella» in the Cloud section): the
+/// folder `id` (one of `cloud_folders`) is EmuDome's on this device from now on; nothing is
+/// deleted on either side (the old folder stays on Drive as it is), the next sync compares this
+/// device's files with the new folder's from no base (a file that differs is a G04 question,
+/// never overwritten). The sync at start follows. Answers the status.
 #[tauri::command]
 pub async fn cloud_folder_choose(app: AppHandle, id: String) -> Result<CloudStatus, ErrorCode> {
     let cloud = app.state::<Cloud>();
