@@ -20,8 +20,11 @@
 //!   with no folder remembered, [`CloudService::ask_folder`] raises `chooseFolder` and the app
 //!   holds the sync at start until the user picks a folder found ([`CloudService::choose_folder`]),
 //!   makes one with a name ([`CloudService::create_folder`]) or leaves it to EmuDome
-//!   ([`CloudService::skip_folder`]: the oldest found, else «EmuDome»). The Cloud section renames
-//!   it ([`CloudService::rename_folder`]).
+//!   ([`CloudService::skip_folder`]: the oldest found, else «EmuDome»). Nothing is pulled or
+//!   pushed while the question is open, and a listing never answers it (`root::Want::Look`); a
+//!   start where it was never answered asks it again ([`CloudService::ask_folder_at_start`]).
+//!   The Cloud section renames it ([`CloudService::rename_folder`]). The folders inside it are
+//!   named by console and game title ([`crate::layout`]).
 //! - **On request**: «Sincronizza ora» ([`CloudService::sync_all`]: the settings, every game's
 //!   saves both ways, the library list), the games on Drive ([`CloudService::games`],
 //!   upload / download / remove of a game file), the devices, the conflicts and their answers.
@@ -49,8 +52,9 @@ use ts_rs::TS;
 
 use crate::drive::{DriveApi, Properties, Quota, RemoteFile};
 use crate::index::{RootFolder, SyncIndex};
+use crate::layout;
 use crate::marker::{InUse, HEARTBEAT};
-use crate::root;
+use crate::root::{self, Want};
 use crate::sync::{
     excluded, library_snapshot, Area, Conflict, Device, Direction, Keep, LibraryGame, Outcome,
     QuickSync, Syncer, GAMES_FOLDER, LIBRARY_FOLDER,
@@ -532,6 +536,9 @@ pub struct CloudService<D> {
     live: Mutex<Live>,
     /// The pulls before launch that «Gioca senza aspettare» can stop, by game.
     skips: Mutex<HashMap<GameKey, Arc<AtomicBool>>>,
+    /// The games' titles as the library shows them, learnt from what the app hands in: the
+    /// names of their folders on Drive (`crate::layout`).
+    titles: Mutex<BTreeMap<GameKey, String>>,
 }
 
 /// The account flags only the app knows (build, system, credential store).
@@ -560,7 +567,40 @@ impl<D: DriveApi> CloudService<D> {
             notify,
             live: Mutex::new(live),
             skips: Mutex::new(HashMap::new()),
+            titles: Mutex::new(BTreeMap::new()),
         }
+    }
+
+    /// Keeps the titles of `library`'s games for their folders on Drive.
+    fn learn_titles(&self, library: &[GameRecord]) {
+        let mut titles = self.titles.lock();
+        for g in library {
+            if let Some(t) = layout::clean_title(g.shown_title()) {
+                titles.insert(g.id.clone(), t);
+            }
+        }
+    }
+
+    /// Keeps `game`'s title (a key shown for want of a title is none).
+    fn learn_title(&self, game: &GameRef) {
+        if let Some(t) = layout::clean_title(&game.title) {
+            self.titles.lock().insert(game.key.clone(), t);
+        }
+    }
+
+    /// The titles learnt so far, for one syncer.
+    fn titles(&self) -> BTreeMap<GameKey, String> {
+        self.titles.lock().clone()
+    }
+
+    /// The folder question is waiting for the user: nothing is pulled into this device or
+    /// written into a folder on Drive until it is answered (the answer may be another folder).
+    fn folder_pending(&self) -> bool {
+        let pending = self.live.lock().choose_folder;
+        if pending {
+            log::info!("cloud: the folder question is open: nothing moves until it is answered");
+        }
+        pending
     }
 
     pub fn drive(&self) -> &D {
@@ -702,12 +742,14 @@ impl<D: DriveApi> CloudService<D> {
         })
     }
 
-    fn game_area(&self, game: &GameKey, prefs: &Prefs, play_time: Option<u64>) -> Area {
+    fn game_area(&self, game: &GameRef, prefs: &Prefs, play_time: Option<u64>) -> Area {
         let mut props = Properties::new();
         if let Some(t) = play_time {
             props.insert("playTime".into(), t.to_string());
         }
-        Area::game(&self.paths.saves_root, game, props).with_quick(prefs.quick)
+        Area::game(&self.paths.saves_root, &game.key, props)
+            .with_title(Some(&game.title))
+            .with_quick(prefs.quick)
     }
 
     /// Keeps what a run found about `game`'s conflicts, and tells the interface of new ones.
@@ -755,10 +797,11 @@ impl<D: DriveApi> CloudService<D> {
         Ok(())
     }
 
-    /// Every file under EmuDome's folder (found, never made).
+    /// Every file under EmuDome's folder (found, never made, never remembered: a listing does
+    /// not answer the folder question, [`Want::Look`]).
     async fn tree(&self) -> Result<DriveTree, SyncError> {
         let mut index = self.index.lock().await;
-        let root = root::resolve(&self.drive, &mut index, false).await?;
+        let root = root::resolve(&self.drive, &mut index, Want::Look).await?;
         drop(index);
         DriveTree::read(&self.drive, root.as_ref().map(|f| f.id.as_str())).await
     }
@@ -770,16 +813,40 @@ impl<D: DriveApi> CloudService<D> {
     pub async fn ask_folder(&self) -> bool {
         let known = self.index.lock().await.root().is_some();
         if !known {
-            self.live.lock().choose_folder = true;
-            (self.notify)(Notice::Status);
+            self.raise_folder_question();
         }
         !known
     }
 
-    /// The folder question put off: EmuDome uses the oldest folder found, else makes «EmuDome»
-    /// at the first write.
-    pub fn skip_folder(&self) {
+    /// At a start with a sign-in kept: the question is asked again when it was never answered
+    /// (no folder remembered, nothing ever synced: the app closed while it was open). A device
+    /// that synced before folders were remembered adopts its old folder instead, as before.
+    pub async fn ask_folder_at_start(&self) -> bool {
+        let index = self.index.lock().await;
+        let ask = index.root().is_none() && !index.has_entries();
+        drop(index);
+        if ask {
+            self.raise_folder_question();
+        }
+        ask
+    }
+
+    fn raise_folder_question(&self) {
+        self.live.lock().choose_folder = true;
+        (self.notify)(Notice::Status);
+    }
+
+    /// The folder question put off: EmuDome uses the oldest folder found, else makes «EmuDome»,
+    /// remembered now (else, offline, at the first write).
+    pub async fn skip_folder(&self) {
         self.live.lock().choose_folder = false;
+        let mut index = self.index.lock().await;
+        let result = root::resolve(&self.drive, &mut index, Want::Write).await;
+        drop(index);
+        if let Err(e) = result {
+            log::info!("cloud: the folder is remembered at the first write ({e})");
+        }
+        self.copy_folder();
         (self.notify)(Notice::Status);
     }
 
@@ -925,7 +992,9 @@ impl<D: DriveApi> CloudService<D> {
         };
         let device = self.device(&mut index)?;
         let area = Area::game(&self.paths.saves_root, game, Properties::new());
+        let titles = self.titles();
         let result = Syncer::new(&self.drive, &mut index, device)
+            .with_titles(&titles)
             .in_use(&area, now_ms())
             .await;
         drop(index);
@@ -936,9 +1005,10 @@ impl<D: DriveApi> CloudService<D> {
     /// `cloud://progress`), unless the settings say otherwise. Conflicts are kept for G04 and
     /// the game starts with this device's files.
     pub async fn pull_game(&self, prefs: &Prefs, game: &GameRef) -> Result<Outcome, SyncError> {
-        if !(prefs.saves && prefs.auto) {
+        if !(prefs.saves && prefs.auto) || self.folder_pending() {
             return Ok(Outcome::default());
         }
+        self.learn_title(game);
         let skip = self.skip_flag(&game.key);
         let _busy = self.begin();
         self.progress(Phase::Pulling, Some(&game.key), 0, 0);
@@ -968,11 +1038,13 @@ impl<D: DriveApi> CloudService<D> {
             return Ok(Outcome::default());
         };
         let device = self.device(&mut index)?;
-        let area = self.game_area(&game.key, prefs, None);
+        let area = self.game_area(game, prefs, None);
         let key = game.key.clone();
         let progress =
             move |done: u64, total: u64| self.progress(Phase::Pulling, Some(&key), done, total);
+        let titles = self.titles();
         let out = Syncer::new(&self.drive, &mut index, device)
+            .with_titles(&titles)
             .with_cancel(skip)
             .with_progress(&progress)
             .pull_before_launch(&area)
@@ -986,7 +1058,7 @@ impl<D: DriveApi> CloudService<D> {
     /// heartbeat. At the start (`first`), a marker of another device is told on `cloud://in-use`
     /// (the game was opened without the G05 question: startup, «Open with»).
     pub async fn claim(&self, prefs: &Prefs, game: &GameKey, first: bool) -> Result<(), SyncError> {
-        if !prefs.saves {
+        if !prefs.saves || self.folder_pending() {
             return Ok(());
         }
         let Some(mut index) = self.lock_index(None).await else {
@@ -995,7 +1067,8 @@ impl<D: DriveApi> CloudService<D> {
         let device = self.device(&mut index)?;
         let area = Area::game(&self.paths.saves_root, game, Properties::new());
         let now = now_ms();
-        let mut syncer = Syncer::new(&self.drive, &mut index, device);
+        let titles = self.titles();
+        let mut syncer = Syncer::new(&self.drive, &mut index, device).with_titles(&titles);
         if first {
             if let in_use @ InUse::Elsewhere { .. } = syncer.in_use(&area, now).await? {
                 (self.notify)(Notice::InUse(InUseEvent {
@@ -1046,6 +1119,11 @@ impl<D: DriveApi> CloudService<D> {
             (self.notify)(Notice::Status);
             return result.map(|()| Outcome::default());
         }
+        if self.folder_pending() {
+            // Stays pending: pushed once the question is answered.
+            return Ok(Outcome::default());
+        }
+        self.learn_title(game);
         let _busy = self.begin();
         self.progress(Phase::Pushing, Some(&game.key), 0, 0);
         let result = self.push_inner(prefs, game).await;
@@ -1066,11 +1144,13 @@ impl<D: DriveApi> CloudService<D> {
     async fn push_inner(&self, prefs: &Prefs, game: &GameRef) -> Result<Outcome, SyncError> {
         let mut index = self.index.lock().await;
         let device = self.device(&mut index)?;
-        let area = self.game_area(&game.key, prefs, game.play_time);
+        let area = self.game_area(game, prefs, game.play_time);
         let key = game.key.clone();
         let progress =
             move |done: u64, total: u64| self.progress(Phase::Pushing, Some(&key), done, total);
+        let titles = self.titles();
         let out = Syncer::new(&self.drive, &mut index, device)
+            .with_titles(&titles)
             .with_progress(&progress)
             .push_after_exit(&area)
             .await?;
@@ -1088,9 +1168,10 @@ impl<D: DriveApi> CloudService<D> {
     /// exit still runs and sends what changed since. Nothing when its saves do not sync
     /// automatically.
     pub async fn push_running(&self, prefs: &Prefs, game: &GameRef) -> Result<Outcome, SyncError> {
-        if !(prefs.saves && prefs.auto) {
+        if !(prefs.saves && prefs.auto) || self.folder_pending() {
             return Ok(Outcome::default());
         }
+        self.learn_title(game);
         let _busy = self.begin();
         self.progress(Phase::Pushing, Some(&game.key), 0, 0);
         let result = self.push_running_inner(prefs, game).await;
@@ -1115,11 +1196,13 @@ impl<D: DriveApi> CloudService<D> {
     ) -> Result<Outcome, SyncError> {
         let mut index = self.index.lock().await;
         let device = self.device(&mut index)?;
-        let area = self.game_area(&game.key, prefs, game.play_time);
+        let area = self.game_area(game, prefs, game.play_time);
         let key = game.key.clone();
         let progress =
             move |done: u64, total: u64| self.progress(Phase::Pushing, Some(&key), done, total);
+        let titles = self.titles();
         let out = Syncer::new(&self.drive, &mut index, device)
+            .with_titles(&titles)
             .with_progress(&progress)
             .push_while_running(&area)
             .await?;
@@ -1185,6 +1268,7 @@ impl<D: DriveApi> CloudService<D> {
                 play_time: Some(g.play_time_secs),
             })
             .collect();
+        self.learn_titles(library);
         self.push_pending(prefs, &games, open).await?;
         self.sync_run(prefs, library, open, false).await
     }
@@ -1196,6 +1280,10 @@ impl<D: DriveApi> CloudService<D> {
         open: Option<&GameKey>,
         all_games: bool,
     ) -> Result<(), SyncError> {
+        self.learn_titles(library);
+        if self.folder_pending() {
+            return Ok(());
+        }
         let _busy = self.begin();
         self.progress(Phase::Syncing, None, 0, 0);
         let result = self.sync_all_inner(prefs, library, open, all_games).await;
@@ -1221,8 +1309,10 @@ impl<D: DriveApi> CloudService<D> {
         let mut index = self.index.lock().await;
         let device = self.device(&mut index)?;
         let now = now_ms();
+        let titles = self.titles();
         if prefs.settings {
             let out = Syncer::new(&self.drive, &mut index, device.clone())
+                .with_titles(&titles)
                 .run(&Area::settings(&self.paths.settings), Direction::Both)
                 .await?;
             let moved = out.pulled.len() + out.pushed.len();
@@ -1231,7 +1321,7 @@ impl<D: DriveApi> CloudService<D> {
             }
         }
         if prefs.saves && all_games {
-            let root = root::resolve(&self.drive, &mut index, false).await?;
+            let root = root::resolve(&self.drive, &mut index, Want::Look).await?;
             let tree = DriveTree::read(&self.drive, root.as_ref().map(|f| f.id.as_str())).await?;
             let mut games: BTreeSet<GameKey> = tree.save_folders().into_iter().collect();
             games.extend(library.iter().map(|g| g.id.clone()));
@@ -1246,8 +1336,9 @@ impl<D: DriveApi> CloudService<D> {
                     play_time: record.map(|g| g.play_time_secs),
                     key: key.clone(),
                 };
-                let area = self.game_area(&key, prefs, game.play_time);
+                let area = self.game_area(&game, prefs, game.play_time);
                 let out = Syncer::new(&self.drive, &mut index, device.clone())
+                    .with_titles(&titles)
                     .run(&area, Direction::Both)
                     .await?;
                 if !out.pulled.is_empty() {
@@ -1264,13 +1355,14 @@ impl<D: DriveApi> CloudService<D> {
         }
         let snapshot = library_snapshot(&device, library.iter(), now);
         Syncer::new(&self.drive, &mut index, device.clone())
+            .with_titles(&titles)
             .publish(
                 &[LIBRARY_FOLDER.to_owned()],
                 &format!("{}.json", device.id),
                 snapshot,
             )
             .await?;
-        let root = root::resolve(&self.drive, &mut index, false).await?;
+        let root = root::resolve(&self.drive, &mut index, Want::Look).await?;
         drop(index);
         let tree = DriveTree::read(&self.drive, root.as_ref().map(|f| f.id.as_str())).await?;
         self.live.lock().emudome_bytes = Some(tree.bytes());
@@ -1290,6 +1382,7 @@ impl<D: DriveApi> CloudService<D> {
     }
 
     async fn games_inner(&self, library: &[GameRecord]) -> Result<Vec<CloudGame>, SyncError> {
+        self.learn_titles(library);
         let tree = self.tree().await?;
         self.live.lock().emudome_bytes = Some(tree.bytes());
         let my_id = self.index.lock().await.device_id()?;
@@ -1350,10 +1443,19 @@ impl<D: DriveApi> CloudService<D> {
         Ok(rows)
     }
 
-    /// «Carica»: the game file of `game` goes to `EmuDome/games/<console>/<hex>.<ext>`,
-    /// streamed from the disk, after checking Drive has room for it (E09 otherwise). A file
-    /// already there under the same key (the same content) is not sent again.
+    /// «Carica»: the game file of `game` goes to `EmuDome/games/<console name>/<title>.<ext>`
+    /// (its key in its `appProperties` only), streamed from the disk, after checking Drive has
+    /// room for it (E09 otherwise). A file already there under the same key (the same content)
+    /// is not sent again.
     pub async fn upload_game(&self, game: &GameRecord) -> Result<(), SyncError> {
+        if self.folder_pending() {
+            return self.finish(
+                Some(&game.id),
+                Err(SyncError::NotFound(
+                    "EmuDome's folder: the folder question is open".into(),
+                )),
+            );
+        }
         let _busy = self.begin();
         let result = self.upload_inner(game).await;
         self.progress(Phase::Done, Some(&game.id), 0, 0);
@@ -1370,18 +1472,27 @@ impl<D: DriveApi> CloudService<D> {
             .map_err(|e| SyncError::local(&path, &e))?
             .len();
         self.progress(Phase::Uploading, Some(&game.id), 0, size);
-        let name = rom_name(&game.id, &path);
         let mut index = self.index.lock().await;
         let device = self.device(&mut index)?;
-        let mut syncer = Syncer::new(&self.drive, &mut index, device.clone());
-        let folder = syncer
-            .ensure_folder(&[GAMES_FOLDER.to_owned(), game.id.console().id().to_owned()])
-            .await?;
+        self.learn_titles(std::slice::from_ref(game));
+        let titles = self.titles();
+        let mut syncer = Syncer::new(&self.drive, &mut index, device.clone()).with_titles(&titles);
+        let folder = syncer.games_folder(game.id.console()).await?;
         drop(syncer);
         drop(index);
-        if self.drive.find(&folder, &name).await?.is_some() {
+        let there = self.drive.list(&folder).await?;
+        if there.iter().any(|f| {
+            !f.folder && layout::game_file_key(f, Some(game.id.console())) == Some(game.id.clone())
+        }) {
             return Ok(());
         }
+        let taken: BTreeSet<String> = there.into_iter().map(|f| f.name).collect();
+        let ext = path
+            .extension()
+            .map(|e| e.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        let title = layout::clean_title(game.shown_title());
+        let name = layout::unique_name(title.as_deref().unwrap_or(layout::UNTITLED), &ext, &taken);
         let quota = self.drive.quota().await?;
         if !quota.fits(size) {
             return Err(SyncError::QuotaFull {
@@ -1571,6 +1682,10 @@ impl<D: DriveApi> CloudService<D> {
         game: &GameRef,
         choice: Choice,
     ) -> Result<(), SyncError> {
+        if self.folder_pending() {
+            // Asked again at the next sync, in the folder the user answers.
+            return Ok(());
+        }
         let _busy = self.begin();
         let result = async {
             let files = self
@@ -1583,7 +1698,7 @@ impl<D: DriveApi> CloudService<D> {
                 .unwrap_or_default();
             let mut index = self.index.lock().await;
             let device = self.device(&mut index)?;
-            let area = self.game_area(&game.key, prefs, game.play_time);
+            let area = self.game_area(game, prefs, game.play_time);
             let prefix = area.prefix();
             let keep = match choice {
                 Choice::Local => Keep::Local,
@@ -1591,7 +1706,8 @@ impl<D: DriveApi> CloudService<D> {
                 Choice::Both => Keep::Both,
             };
             let now = now_ms();
-            let mut syncer = Syncer::new(&self.drive, &mut index, device);
+            let titles = self.titles();
+            let mut syncer = Syncer::new(&self.drive, &mut index, device).with_titles(&titles);
             for file in &files {
                 let rel = file.path.strip_prefix(&prefix).unwrap_or(&file.path);
                 syncer.resolve(&area, rel, keep, now).await?;
@@ -1655,15 +1771,6 @@ struct DeviceList {
     games: Vec<LibraryGame>,
 }
 
-/// A game file's name on Drive: `<hex>.<ext>` (its key; never the file's own name).
-fn rom_name(game: &GameKey, path: &Path) -> String {
-    let ext = path
-        .extension()
-        .map(|e| e.to_string_lossy().to_lowercase())
-        .unwrap_or_default();
-    format!("{}.{ext}", game.hex())
-}
-
 /// A title as a file name: the characters no system allows replaced, kept short.
 fn clean_name(title: &str) -> String {
     let clean: String = title
@@ -1704,10 +1811,33 @@ fn free_name(dir: &Path, stem: &str, ext: &str) -> PathBuf {
 }
 
 /// Every file EmuDome has on Drive, read in one listing (`DriveApi::list_all`) and placed under
-/// its `EmuDome/` folder.
+/// its `EmuDome/` folder by logical path: a game's folder, a console's and a console's game files
+/// folder by their `appProperties` (`crate::layout`: `gba/<hex>/…`, `games/gba/…`) wherever
+/// they are and whatever they are called, the rest by name. The older versions' layout
+/// (`gba/<hex>/` by name) reads the same, before [`layout::migrate`] adopted it.
 struct DriveTree {
-    /// `/`-joined path under `EmuDome/` → file (folders too), the oldest of two with one name.
+    /// Logical `/`-joined path under `EmuDome/` → file (folders too), the first of two with one
+    /// path.
     files: BTreeMap<String, RemoteFile>,
+}
+
+/// Where the folder `f` of the EmuDome folder `root` is in a [`DriveTree`]: its tag's place, else
+/// `<prefix><name>`.
+fn tree_place(f: &RemoteFile, root: &str, prefix: &str) -> String {
+    let tag = |key: &str| {
+        let ours = f.app_properties.get(layout::ROOT_KEY).map(String::as_str) == Some(root);
+        f.app_properties.get(key).filter(|_| f.folder && ours)
+    };
+    if let Some(key) = tag(layout::GAME_KEY).and_then(|k| GameKey::parse(k).ok()) {
+        return format!("{}/{}", key.console().id(), key.hex());
+    }
+    if let Some(console) = tag(layout::CONSOLE_KEY).and_then(|c| ConsoleId::from_id(c)) {
+        return console.id().to_owned();
+    }
+    if let Some(console) = tag(layout::GAMES_CONSOLE_KEY).and_then(|c| ConsoleId::from_id(c)) {
+        return format!("{GAMES_FOLDER}/{}", console.id());
+    }
+    format!("{prefix}{}", f.name)
 }
 
 impl DriveTree {
@@ -1729,7 +1859,7 @@ impl DriveTree {
         let mut folders = vec![(root.to_owned(), String::new())];
         while let Some((id, prefix)) = folders.pop() {
             for f in children.get(id.as_str()).into_iter().flatten() {
-                let rel = format!("{prefix}{}", f.name);
+                let rel = tree_place(f, root, &prefix);
                 if f.folder {
                     folders.push((f.id.clone(), format!("{rel}/")));
                 }
@@ -1773,7 +1903,8 @@ impl DriveTree {
         })
     }
 
-    /// The game files under `games/<console>/`, by key.
+    /// The game files under `games/<console>/`, by key (their `game` property; an older
+    /// version's file also by its name `<hex>.<ext>`).
     fn game_files(&self) -> BTreeMap<GameKey, RemoteFile> {
         let prefix = format!("{GAMES_FOLDER}/");
         let mut out = BTreeMap::new();
@@ -1787,8 +1918,7 @@ impl DriveTree {
             if f.folder || name.contains('/') {
                 continue;
             }
-            let hex = name.split('.').next().unwrap_or(name);
-            if let Ok(key) = GameKey::parse(&format!("{console}:{hex}")) {
+            if let Some(key) = layout::game_file_key(f, ConsoleId::from_id(console)) {
                 out.entry(key).or_insert_with(|| f.clone());
             }
         }

@@ -38,7 +38,7 @@ impl Phone {
     fn game(&self) -> Area {
         let mut props = Properties::new();
         props.insert("playTime".into(), "3600".into());
-        Area::game(&self.dir.path("saves"), &game(), props)
+        Area::game(&self.dir.path("saves"), &game(), props).with_title(Some("My Game"))
     }
 
     fn save(&self, rel: &str, bytes: &[u8]) {
@@ -109,15 +109,17 @@ async fn a_first_push_mirrors_the_game_folder_and_another_device_pulls_it() {
         paths,
         vec![
             "EmuDome",
-            "EmuDome/gba",
-            "EmuDome/gba/1a2b",
-            "EmuDome/gba/1a2b/game.sav",
-            "EmuDome/gba/1a2b/melonDS DS",
-            "EmuDome/gba/1a2b/melonDS DS/dldi_sd_card.bin",
-            "EmuDome/gba/1a2b/slot1.state",
+            "EmuDome/Game Boy Advance",
+            "EmuDome/Game Boy Advance/My Game",
+            "EmuDome/Game Boy Advance/My Game/game.sav",
+            "EmuDome/Game Boy Advance/My Game/melonDS DS",
+            "EmuDome/Game Boy Advance/My Game/melonDS DS/dldi_sd_card.bin",
+            "EmuDome/Game Boy Advance/My Game/slot1.state",
         ]
     );
-    let sav = drive.at(&["EmuDome", "gba", "1a2b", "game.sav"]).unwrap();
+    let sav = drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
+        .unwrap();
     assert_eq!(sav.app_properties["game"], "gba:1a2b");
     assert_eq!(sav.app_properties["device"], "id-pc");
     assert_eq!(sav.app_properties["deviceName"], "pc");
@@ -165,7 +167,7 @@ async fn played_on_one_device_then_the_other_each_gets_the_newer_save() {
     assert_eq!(out.waiting, vec!["gba/1a2b/slot2.state"]);
     assert_eq!(pc.read("game.sav").unwrap(), b"v2-phone");
     assert!(drive
-        .at(&["EmuDome", "gba", "1a2b", "slot2.state"])
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "slot2.state"])
         .is_none());
 }
 
@@ -198,7 +200,11 @@ async fn played_on_both_is_asked_and_both_saves_survive_either_choice() {
     }
     assert_eq!(pc.read("game.sav").unwrap(), b"pc-progress");
     assert_eq!(
-        drive_content(&drive, &["EmuDome", "gba", "1a2b", "game.sav"]).unwrap(),
+        drive_content(
+            &drive,
+            &["EmuDome", "Game Boy Advance", "My Game", "game.sav"]
+        )
+        .unwrap(),
         b"phone-progress"
     );
 
@@ -209,13 +215,24 @@ async fn played_on_both_is_asked_and_both_saves_survive_either_choice() {
         .await
         .unwrap());
     assert_eq!(
-        drive_content(&drive, &["EmuDome", "gba", "1a2b", "game.sav"]).unwrap(),
+        drive_content(
+            &drive,
+            &["EmuDome", "Game Boy Advance", "My Game", "game.sav"]
+        )
+        .unwrap(),
         b"pc-progress"
     );
     assert_eq!(
         drive_content(
             &drive,
-            &["EmuDome", "gba", "1a2b", "conflicts", "5-phone", "game.sav"]
+            &[
+                "EmuDome",
+                "Game Boy Advance",
+                "My Game",
+                "conflicts",
+                "5-phone",
+                "game.sav"
+            ]
         )
         .unwrap(),
         b"phone-progress"
@@ -257,7 +274,13 @@ async fn played_on_both_is_asked_and_both_saves_survive_either_choice() {
         assert!(out.pulled.is_empty() && out.pushed.is_empty() && out.conflicts.is_empty());
     }
     assert!(drive
-        .at(&["EmuDome", "gba", "1a2b", "conflicts", "7-pc"])
+        .at(&[
+            "EmuDome",
+            "Game Boy Advance",
+            "My Game",
+            "conflicts",
+            "7-pc"
+        ])
         .is_none());
 }
 
@@ -332,7 +355,7 @@ async fn a_push_cut_off_at_any_call_leaves_drive_whole_and_finishes_later() {
         drive.offline_after(Some(cut));
         let result = pc.syncer(&drive).push_after_exit(&a).await;
         for n in names {
-            let path: Vec<&str> = ["EmuDome", "gba", "1a2b"]
+            let path: Vec<&str> = ["EmuDome", "Game Boy Advance", "My Game"]
                 .into_iter()
                 .chain(n.split('/'))
                 .collect();
@@ -357,7 +380,7 @@ async fn a_push_cut_off_at_any_call_leaves_drive_whole_and_finishes_later() {
             "cut {cut}: an interruption is no conflict"
         );
         for n in names {
-            let path: Vec<&str> = ["EmuDome", "gba", "1a2b"]
+            let path: Vec<&str> = ["EmuDome", "Game Boy Advance", "My Game"]
                 .into_iter()
                 .chain(n.split('/'))
                 .collect();
@@ -390,7 +413,11 @@ async fn a_full_drive_refuses_the_push_and_changes_nothing() {
         "{e:?}"
     );
     assert_eq!(
-        drive_content(&drive, &["EmuDome", "gba", "1a2b", "game.sav"]).unwrap(),
+        drive_content(
+            &drive,
+            &["EmuDome", "Game Boy Advance", "My Game", "game.sav"]
+        )
+        .unwrap(),
         b"12345"
     );
     assert_eq!(
@@ -423,7 +450,7 @@ async fn a_file_changed_between_plan_and_transfer_waits_for_the_next_sync() {
     let steps = pc.syncer(&drive).plan(&a).await.unwrap();
     assert_eq!(steps[0].decision, Decision::Push);
     let id = drive
-        .at(&["EmuDome", "gba", "1a2b", "game.sav"])
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
         .unwrap()
         .id;
     drive.overwrite(&id, b"from-elsewhere");
@@ -444,7 +471,7 @@ async fn deleted_on_one_side_comes_back_from_the_other() {
     pc.syncer(&drive).push_after_exit(&a).await.unwrap();
     fs::remove_file(pc.dir.path("saves/gba/1a2b/slot1.state")).unwrap();
     let id = drive
-        .at(&["EmuDome", "gba", "1a2b", "game.sav"])
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
         .unwrap()
         .id;
     drive.remove(&id);
@@ -453,7 +480,11 @@ async fn deleted_on_one_side_comes_back_from_the_other() {
     assert_eq!(out.pushed, vec!["gba/1a2b/game.sav"]);
     assert_eq!(pc.read("slot1.state").unwrap(), b"s1");
     assert_eq!(
-        drive_content(&drive, &["EmuDome", "gba", "1a2b", "game.sav"]).unwrap(),
+        drive_content(
+            &drive,
+            &["EmuDome", "Game Boy Advance", "My Game", "game.sav"]
+        )
+        .unwrap(),
         b"v1"
     );
 }
@@ -510,7 +541,11 @@ async fn a_push_while_the_game_runs_keeps_the_marker_and_the_push_after_exit_goe
     let out = phone.syncer(&drive).push_while_running(&a).await.unwrap();
     assert_eq!(out.pushed.len(), 2);
     assert_eq!(
-        drive_content(&drive, &["EmuDome", "gba", "1a2b", "game.sav"]).unwrap(),
+        drive_content(
+            &drive,
+            &["EmuDome", "Game Boy Advance", "My Game", "game.sav"]
+        )
+        .unwrap(),
         b"flushed-1"
     );
     assert!(matches!(

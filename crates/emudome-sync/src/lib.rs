@@ -16,6 +16,8 @@
 //!   decision.
 //! - [`root`]: EmuDome's folder on Drive, found by its tag wherever the user put it, the name the
 //!   user chose, the older versions' `EmuDome` adopted where it is.
+//! - [`layout`]: the folders under it, named for the user (consoles, game titles) and found by
+//!   their `appProperties`; the older versions' layout adopted in place.
 //! - [`decide`]: the conflict rule, a pure function of three checksums.
 //! - [`marker`]: «in use on <device>», a pure decision on a heartbeat.
 //! - [`sync`]: the Drive layout, the plan of a folder (a game's saves, the settings) and its
@@ -30,6 +32,7 @@ pub mod drive;
 mod error;
 pub mod http;
 pub mod index;
+pub mod layout;
 pub mod loopback;
 pub mod marker;
 pub mod oauth;
