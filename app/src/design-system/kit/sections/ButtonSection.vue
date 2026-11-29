@@ -3,6 +3,7 @@ import {
   Bell,
   ChevronLeft,
   ChevronRight,
+  CloudUpload,
   Ellipsis,
   EllipsisVertical,
   FastForward,
@@ -64,6 +65,16 @@ const PAD_STYLES = [
     </KitState>
     <KitState label="Soft · disabled">
       <Button disabled>Choose a folder</Button>
+    </KitState>
+    <KitState
+      label="Loading (a Google Drive action running): a turning circle for its icon, a press ignored, still focusable"
+    >
+      <div class="flex flex-wrap items-center gap-8">
+        <Button :icon="RefreshCw" loading>Sync now</Button>
+        <Button :variant="ButtonVariant.Primary" :icon="Save" loading>Save</Button>
+        <Button :size="ButtonSize.ToolIcon" :icon="CloudUpload" label="Upload" loading />
+        <Button :variant="ButtonVariant.Link" :size="ButtonSize.Text" loading>Sign out</Button>
+      </div>
     </KitState>
     <KitState label="Ghost · Small">
       <Button :variant="ButtonVariant.Ghost" :size="ButtonSize.Small">

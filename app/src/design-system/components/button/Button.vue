@@ -12,10 +12,16 @@
 // without `icon` names a button that draws its own picture in the slot (a glyph of its own size,
 // the bell with its dot): the slot shows, with the same name and tooltip. Neither is for
 // `as-child`, which renders the caller's element as it is.
+//
+// `loading`: the action it started is still running (a Google Drive call). Its icon turns into a
+// turning circle (one before the words when it has none), `aria-busy` says so, and a press is
+// ignored, never queued: the caller's click is not bound meanwhile. It stays focused and in the
+// controller's path (not `disabled`, which would drop the focus), and is not faded.
 import type { PrimitiveProps } from 'reka-ui'
 import type { Component, HTMLAttributes } from 'vue'
 import { Primitive } from 'reka-ui'
 import { computed, useAttrs } from 'vue'
+import { LoaderCircle } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
 import { Tooltip, useTooltip } from '@/design-system/components/tooltip'
 import { BUTTON_ICON_STROKE, buttonIconClass, buttonIconPx } from './icon'
@@ -37,6 +43,8 @@ interface Props extends PrimitiveProps {
   iconFilled?: boolean
   /** Set: the icon alone, and this its accessible name and tooltip. */
   label?: string
+  /** The action it started is running: a turning circle for its icon, presses ignored. */
+  loading?: boolean
   class?: HTMLAttributes['class']
 }
 
@@ -57,11 +65,18 @@ const tipText = computed(() =>
   typeof attrs.title === 'string' && attrs.title !== '' ? attrs.title : props.label,
 )
 const bound = computed(() => {
-  if (!hasTip.value) return attrs
+  if (!hasTip.value && !props.loading) return attrs
   const rest: Record<string, unknown> = {}
-  for (const [k, v] of Object.entries(attrs)) if (k !== 'title') rest[k] = v
+  for (const [k, v] of Object.entries(attrs)) {
+    if (hasTip.value && k === 'title') continue
+    // A second press while the action runs is dropped here, so no caller can queue one.
+    if (props.loading && k === 'onClick') continue
+    rest[k] = v
+  }
   return rest
 })
+/** The icon drawn: the caller's, or the turning circle while loading (even with no icon). */
+const shownIcon = computed(() => (props.loading ? LoaderCircle : props.icon))
 const listeners = computed(() => (hasTip.value ? tip.on : {}))
 </script>
 
@@ -74,17 +89,18 @@ const listeners = computed(() => (hasTip.value ? tip.on : {}))
     :as-child="asChild"
     :type="type"
     :aria-label="label"
+    :aria-busy="loading ? 'true' : undefined"
     v-bind="bound"
     :class="cn(buttonVariants({ variant, size, fade }), props.class)"
     v-on="listeners"
   >
     <component
-      :is="icon"
-      v-if="icon"
+      :is="shownIcon"
+      v-if="shownIcon"
       :size="iconPx"
-      :class="iconClass"
-      :stroke-width="iconFilled ? 0 : BUTTON_ICON_STROKE"
-      :fill="iconFilled ? 'currentColor' : 'none'"
+      :class="cn(iconClass, loading && 'animate-busy-spin')"
+      :stroke-width="iconFilled && !loading ? 0 : BUTTON_ICON_STROKE"
+      :fill="iconFilled && !loading ? 'currentColor' : 'none'"
       aria-hidden="true"
     />
     <slot v-if="label === undefined || !icon" />
