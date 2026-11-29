@@ -409,22 +409,43 @@
     ],
     entries,
   };
-  // `cloud` (#31): the Cloud page of the catalogue, for «Cosa sincronizzare».
+  // `cloud` (#31): the Cloud page of the catalogue (Settings › Cloud: what and when to sync).
   if (scenario.cloud) {
     const g = { levels: ["default", "global"], mostUsed: false, wired: true };
+    const phone = { ...g, platform: "phone" };
     const segments = (options) => choice("segments", options);
     entries.push(
       entry("cloud.acct", "cloud", { type: "action" }, null, g),
       entry("cloud.ssaves", "cloud", { type: "toggle" }, true, g),
-      entry("cloud.squick", "cloud", segments(["all", "last", "none"]), "all", g),
+      entry("cloud.squick", "cloud", segments(["all", "last", "none"]), "all", {
+        ...g,
+        levels: ["default", "global", "console"],
+        consoles: ["gb", "gbc", "gba", "nds", "3ds"],
+      }),
       entry("cloud.ssettings", "cloud", { type: "toggle" }, true, g),
-      entry("cloud.sauto", "cloud", segments(["game", "manual"]), "game", g),
+      entry("cloud.spull", "cloud", { type: "toggle" }, true, g),
+      entry("cloud.spush", "cloud", { type: "toggle" }, true, g),
+      entry("cloud.speriod", "cloud", segments(["off", "5min", "10min", "30min"]), "10min", g),
+      entry("cloud.sbg", "cloud", { type: "toggle" }, true, phone),
+      entry("cloud.sstart", "cloud", { type: "toggle" }, true, g),
+      entry("cloud.swifi", "cloud", { type: "toggle" }, true, { ...phone, perDevice: true }),
     );
     schema.pages.push("cloud");
     schema.sections.push(
       { page: "cloud", id: "account", keys: ["cloud.acct"] },
       { page: "cloud", id: "what", keys: ["cloud.ssaves", "cloud.squick", "cloud.ssettings"] },
-      { page: "cloud", id: "when", keys: ["cloud.sauto"] },
+      {
+        page: "cloud",
+        id: "when",
+        keys: [
+          "cloud.spull",
+          "cloud.spush",
+          "cloud.speriod",
+          "cloud.sbg",
+          "cloud.sstart",
+          "cloud.swifi",
+        ],
+      },
     );
   }
   // `layoutRows` (Trello #111): the pages of the two editor rows (their entries are added below).
@@ -1313,19 +1334,7 @@
             cloudGame("3ds:0a", "Coral Orbit", "3ds", 1.8 * GB, "driveOnly"),
           ]
         : [],
-      cloud_devices: signedIn
-        ? [
-            { id: "a", name: "DESKTOP-SALOTTO", updated: FIXED - HOUR, games: 5, thisDevice: true },
-            { id: "b", name: "Galaxy A71", updated: FIXED - day, games: 3, thisDevice: false },
-          ]
-        : [],
-      cloud_activity: signedIn
-        ? [
-            { at: FIXED - HOUR, kind: "pushed", game: "gba:01", files: 2, error: null },
-            { at: FIXED - 2 * HOUR, kind: "settings", game: null, files: 1, error: null },
-            { at: FIXED - day, kind: "failed", game: null, files: 0, error: offline },
-          ]
-        : [],
+      cloud_cancel: true,
       cloud_conflict: {
         id: "nds:02",
         title: "Dual Screen Tales",
@@ -1338,7 +1347,7 @@
         defaultName: "EmuDome",
         folders: signedIn
           ? [
-              { id: "f1", name: "EmuDome", modified: FIXED - day, devices: ["DESKTOP-SALOTTO"], current: false },
+              { id: "f1", name: "EmuDome", modified: FIXED - day, devices: ["DESKTOP-SALOTTO"], current: mode !== "folder" },
               { id: "f2", name: "Giochi", modified: FIXED - HOUR, devices: [], current: false },
             ]
           : [],

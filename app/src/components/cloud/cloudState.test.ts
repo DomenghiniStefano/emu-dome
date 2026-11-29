@@ -159,9 +159,23 @@ describe('the status', () => {
 describe('transfers', () => {
   it('keeps the transfer running and shows «Copiati» for a moment after a push', () => {
     vi.useFakeTimers()
-    applyProgress({ phase: 'pushing', game: id('01'), done: 0, total: 10 })
+    applyProgress({
+      phase: 'pushing',
+      game: id('01'),
+      title: null,
+      cancellable: false,
+      done: 0,
+      total: 10,
+    })
     expect(cloud.progress?.phase).toBe('pushing')
-    applyProgress({ phase: 'done', game: id('01'), done: 0, total: 0 })
+    applyProgress({
+      phase: 'done',
+      game: id('01'),
+      title: null,
+      cancellable: false,
+      done: 0,
+      total: 0,
+    })
     expect(cloud.progress).toBeNull()
     expect(cloud.pushed).toBe(id('01'))
     vi.advanceTimersByTime(PUSHED_VISIBLE_MS)
@@ -170,8 +184,22 @@ describe('transfers', () => {
   })
 
   it('shows nothing after a pull ends', () => {
-    applyProgress({ phase: 'pulling', game: id('01'), done: 0, total: 0 })
-    applyProgress({ phase: 'done', game: id('01'), done: 0, total: 0 })
+    applyProgress({
+      phase: 'pulling',
+      game: id('01'),
+      title: null,
+      cancellable: false,
+      done: 0,
+      total: 0,
+    })
+    applyProgress({
+      phase: 'done',
+      game: id('01'),
+      title: null,
+      cancellable: false,
+      done: 0,
+      total: 0,
+    })
     expect(cloud.pushed).toBeNull()
   })
 })

@@ -1,11 +1,11 @@
-// The Cloud section's decisions as pure functions (Trello #31): the status card's pill and
-// headline, the Drive space bar, a game's action in «Giochi su Google Drive», how long a game has
-// been open elsewhere (G05), how far a transfer is. Everything comes from the backend's
+// The Cloud section's decisions as pure functions (Trello #31): the status line, the Drive
+// space, a game's action in «Giochi su Google Drive», how long a game has been open elsewhere
+// (G05), how far a transfer is and which X stops it. Everything comes from the backend's
 // `CloudStatus` / `CloudGame` / `CloudProgress`: nothing here decides what is synced.
 import type {
-  CloudActivity,
   CloudGame,
   CloudGameState,
+  CloudPhase,
   CloudProgress,
   CloudStatus,
   ErrorCode,
@@ -13,24 +13,61 @@ import type {
 } from '@/emu'
 import type { CoverGame } from '@/components/cover/GameCover.vue'
 
-/** The status card's state, most pressing first. */
-export type StatusPill =
-  | { kind: 'syncing' }
+/** A transfer running, as the status line names it. */
+export interface TransferLine {
+  kind: 'transfer'
+  phase: Exclude<CloudPhase, 'done'>
+  /** The game it moves (null: a whole sync between two games). */
+  game: GameId | null
+  /** Its title as the backend named it; null: none named (the caller looks it up). */
+  title: string | null
+  /** 0–100 once its size is known; null before (no bar then, only the words). */
+  share: number | null
+  /** Its X can stop it. */
+  cancellable: boolean
+}
+
+/** The one status line of the Cloud section, most pressing first. */
+export type StatusLine =
+  | TransferLine
+  | { kind: 'busy' }
   | { kind: 'error'; error: ErrorCode }
   | { kind: 'conflicts'; n: number }
   | { kind: 'pending'; n: number }
   | { kind: 'synced' }
   | { kind: 'never' }
 
-/** What the status card says: a run going on, then a failure, then the games to choose, then
- * the games not on Drive yet, then all synced (or never synced since the sign-in). */
-export function statusPill(s: CloudStatus): StatusPill {
-  if (s.syncing) return { kind: 'syncing' }
+/** What the status line says: the transfer running (what it moves, how far), else a run with
+ * no transfer of its own (an account read, an answer to G04), then a failure, then the games to
+ * choose, then the games not on Drive yet, then all synced (or never synced since the sign-in). */
+export function statusLine(s: CloudStatus, p: CloudProgress | null): StatusLine {
+  if (p && p.phase !== 'done') {
+    return {
+      kind: 'transfer',
+      phase: p.phase,
+      game: p.game,
+      title: p.title,
+      share: transferShare(p),
+      cancellable: p.cancellable,
+    }
+  }
+  if (s.syncing) return { kind: 'busy' }
   if (s.error) return { kind: 'error', error: s.error }
   if (s.conflicts.length) return { kind: 'conflicts', n: s.conflicts.length }
   if (s.pending.length) return { kind: 'pending', n: s.pending.length }
   return s.lastSync === null ? { kind: 'never' } : { kind: 'synced' }
 }
+
+/** The message key of a transfer's words (its title filled in by the caller). */
+export function transferKey(t: TransferLine): string {
+  if (t.phase === 'syncing') return t.game ? 'cloud.transfer.syncingGame' : 'cloud.transfer.syncing'
+  return `cloud.transfer.${t.phase}`
+}
+
+/** Which transfer the X stops (`emu.cloud.cancel`): a sync is stopped whole, whichever game it is
+ * on (null); a game file by its game. */
+export const cancelTarget = (t: Pick<TransferLine, 'phase' | 'game'>): GameId | null =>
+  t.phase === 'syncing' ? null : t.game
 
 /** The Drive space bar: shares of the whole space (0–1) and the byte counts its labels show. */
 export interface SpaceBar {
@@ -135,22 +172,6 @@ export function coverOf(g: CloudGame, own: CoverGame | undefined): CoverGame {
       coverUrl: null,
     }
   )
-}
-
-/** One line of «Attività recenti»: its message key, the plural count and the game it names. */
-export interface ActivityLine {
-  key: string
-  n: number
-  /** The game named by the line; null: the line names none (settings, a whole sync). */
-  game: GameId | null
-}
-
-export function activityLine(a: CloudActivity): ActivityLine {
-  const n = a.files
-  if (a.kind === 'settings') return { key: 'cloud.activity.settings', n, game: null }
-  if (a.kind === 'failed' && a.game === null)
-    return { key: 'cloud.activity.failedAll', n, game: null }
-  return { key: `cloud.activity.${a.kind}`, n, game: a.game }
 }
 
 /** A cloud error's identity, for telling it once while it lasts (E07 / E08 / E09). */

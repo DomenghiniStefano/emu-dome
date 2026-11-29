@@ -333,6 +333,12 @@ pub enum ErrorCode {
     /// EmuDome's folder could not be opened on the Drive website: the system browser did not
     /// start (the system's text in the log), or this system opens no link (Android).
     CloudLinkNotOpened,
+    /// A Drive read the interface waits for (the games on Drive, the folders) did not answer in
+    /// time: nothing changed, «Riprova» asks again.
+    CloudTimedOut,
+    /// A transfer the user stopped (its X): nothing was left half copied on either side. The
+    /// commands answer it as done; the code exists so that no stop can read as a failure.
+    CloudCancelled,
     /// Health (`emu://health`, `diagnostics`): the native video could not start, the game is
     /// drawn in the interface's canvas instead. Each health code's reason is in the log only.
     NativeVideoFallback,

@@ -156,7 +156,7 @@ export const remapFor = (r: Route, g: Pick<LibraryGame, 'id' | 'console' | 'titl
  * (settings/rowJumps.ts, through useShellJump), and C01's «Controlli touch».
  */
 export type Jump =
-  /** The Cloud section: its first tab is «Giochi su Google Drive». */
+  /** The Cloud section, whose list is «Giochi su Google Drive». */
   | 'cloudGames'
   /** The library's grid with the hidden games shown. */
   | 'hiddenGames'
@@ -170,6 +170,9 @@ export type Jump =
   | 'touchEditor'
   /** Settings › Salvataggi with «Gestisci lo spazio» opened (E13's button, #29). */
   | 'manageSpace'
+  /** Settings › Cloud, its first sync row lit (the Cloud section's «Impostazioni di
+   * sincronizzazione»: what and when). */
+  | 'syncSettings'
 
 /** The route a jump leads to. */
 export function jumpTo(r: Route, j: Jump): Route {
@@ -203,6 +206,12 @@ export function jumpTo(r: Route, j: Jump): Route {
           row: j === 'touchEditor' ? 'touch.tedit' : 'saves.space',
           edit: true,
         },
+      }
+    case 'syncSettings':
+      return {
+        ...r,
+        section: 'settings',
+        arrival: { section: 'settings', game: null, row: 'cloud.ssaves' },
       }
   }
 }

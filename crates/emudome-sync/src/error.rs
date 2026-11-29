@@ -51,6 +51,11 @@ pub enum SyncError {
     /// The system's credential store refused (no Secret Service on a Linux desktop, a locked
     /// keyring): the sign-in cannot be kept.
     Credentials(String),
+    /// The user stopped the transfer (its X): nothing was left half written.
+    Cancelled,
+    /// A read the interface waits for (the games on Drive, the folders) took longer than its
+    /// limit; what it named.
+    TimedOut(String),
 }
 
 impl SyncError {
@@ -104,6 +109,8 @@ impl fmt::Display for SyncError {
             }
             SyncError::IndexReadFailed(_, d) => write!(f, "sync index unreadable: {d}"),
             SyncError::Credentials(d) => write!(f, "credential store: {d}"),
+            SyncError::Cancelled => f.write_str("stopped by the user"),
+            SyncError::TimedOut(d) => write!(f, "no answer in time: {d}"),
         }
     }
 }
@@ -137,12 +144,14 @@ impl From<SyncError> for ErrorCode {
             | SyncError::Local(..)
             | SyncError::GameUnreadable { .. }
             | SyncError::IndexReadFailed(..)
-            | SyncError::Credentials(_) => log::warn!("cloud: {e}"),
+            | SyncError::Credentials(_)
+            | SyncError::TimedOut(_) => log::warn!("cloud: {e}"),
             SyncError::NotConfigured
             | SyncError::NotSignedIn
             | SyncError::SignInUnsupported
             | SyncError::AccessExpired
-            | SyncError::QuotaFull { .. } => {}
+            | SyncError::QuotaFull { .. }
+            | SyncError::Cancelled => {}
         }
         match e {
             SyncError::NotConfigured => ErrorCode::CloudNotConfigured,
@@ -165,6 +174,8 @@ impl From<SyncError> for ErrorCode {
             },
             SyncError::IndexReadFailed(cause, _) => ErrorCode::CloudIndexReadFailed { cause },
             SyncError::Credentials(_) => ErrorCode::CloudCredentialsUnavailable,
+            SyncError::Cancelled => ErrorCode::CloudCancelled,
+            SyncError::TimedOut(_) => ErrorCode::CloudTimedOut,
         }
     }
 }
@@ -254,6 +265,11 @@ mod tests {
             (
                 SyncError::Credentials("no daemon".into()),
                 json!({ "code": "cloudCredentialsUnavailable" }),
+            ),
+            (SyncError::Cancelled, json!({ "code": "cloudCancelled" })),
+            (
+                SyncError::TimedOut("the games on Drive".into()),
+                json!({ "code": "cloudTimedOut" }),
             ),
         ];
         for (e, want) in cases {

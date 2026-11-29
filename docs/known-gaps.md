@@ -278,16 +278,20 @@ before working on any area listed here, and update it in the same commit as a ch
   in `sync/state.json` from its open until a push goes through, so a cut push, a quit or a crash is redone at the
   next start), at start the pending pushes, the settings and the library list (after a sign-in every game's saves
   both ways, as «Sincronizza ora»), «Sincronizza ora» (every game's
-  saves both ways, not the open game's), game files up / down / to Drive's trash on request only, devices, G04's
-  answers. `cloud.ssaves`, `cloud.squick`, `cloud.ssettings`, `cloud.sauto` are read; `cloud.swifi` is not (nothing
-  tells Wi-Fi from mobile data yet); `cloud.acct`, `cloud.space`, `cloud.sgames` are the account, space and games
-  rows. Android going to the background with a game open pushes its flushed saves (`push_running`; the marker
-  and the pending entry stay), and so does every 10 minutes while a game runs (`PERIODIC_PUSH`: what the
-  session last wrote, its periodic auto quick save and in-game save flush; a background app keeps pushing,
-  unchanged files cost only the listing). Not yet:
+  saves both ways, not the open game's), game files up / down / to Drive's trash on request only, G04's
+  answers; «Sincronizza ora» and a game file going up or down stop with their X (`cloud_cancel`). What moves is
+  `cloud.ssaves`, `cloud.squick`, `cloud.ssettings`; when, one setting per moment: `cloud.spull` (before a game
+  opens), `cloud.spush` (after it closes; off: it stays pending), `cloud.speriod` (off / 5 / 10 / 30 minutes while
+  it runs: what the session last wrote, its periodic auto quick save and in-game save flush; a background app
+  keeps pushing, unchanged files cost only the listing), `cloud.sbg` (phone: Android going to the background with
+  a game open pushes its flushed saves, `push_running`; the marker and the pending entry stay), `cloud.sstart`
+  (at start), `cloud.swifi` (phone: every automatic moment waits while Android says the network is not Wi-Fi or
+  wired, `CloudBridge.onWifi`, not run on a device yet; what the user starts goes on any network). Settings files
+  of layout 2 read `cloud.sauto` = `manual` as every moment off. `cloud.acct`, `cloud.space`, `cloud.sgames` are
+  the account, space and games rows. Screenshots do not sync (they live outside the game's saves folder). Not yet:
   pulled settings reach the open screens only when the settings store reads the file again (no `settings://changed`
-  for them); the activity list lives in memory (empty after a restart); a game file going up reports only its start
-  and end (no per-chunk progress), and a resumable upload resumes within its call, not after a restart; the
+  for them); a game file going up reports its progress at each 8 MiB chunk (none inside a small multipart one), and a
+  resumable upload resumes within its call, not after a restart; the
   download has no free-disk check before it starts; G04's `thumb` is always null; `games()` lists every app file
   in one `list_all` and downloads each device's library list (one request per device). Deletions never travel (a
   file missing on one side is copied back). The side background images (`<app data>/backgrounds/`) are not synced,
@@ -317,12 +321,12 @@ before working on any area listed here, and update it in the same commit as a ch
   TV shelves do not show them. After «Scarica e gioca» the game opens once `library://changed` lists it (20 s at
   most, else a notice). G04 shows outside the game only (its answer writes the saves the core holds); a conflict
   met while a game starts waits in the queue and in the status card. G04's versions have no picture (`thumb` is
-  null). «Cosa sincronizzare» edits at «Tutti i giochi» only (`cloud.squick` per console stays in Settings ›
-  Cloud). A failed `cloud_launch_check` never blocks an open. The first run's S06 «Accedi con Google» signs in the
+  null). What and when to sync are edited in Settings › Cloud only (the section links there). A failed `cloud_launch_check` never blocks an open. The first run's S06 «Accedi con Google» signs in the
   same way (`useCloudAccount`, `first-run/DriveRow.vue`), disabled with `cloudNotConfigured` /
   `cloudSignInUnsupported` where it cannot; the first run finishes without it. The folder question after a sign-in
-  (`CloudFolderDialog`, App.vue, over the first run too) and the Cloud section's folder row (`CloudFolderRow`,
-  `CloudFolderRename`) are functional placeholders, not designed yet.
+  (`CloudFolderDialog`, App.vue, over the first run too; the same dialog for «Cambia cartella»), the Cloud
+  section's folder row (`CloudFolderRow`, `CloudFolderRename`) and its single-column layout (head, status line,
+  games, links; no tabs, no devices or activity list) were built without a mockup, at the owner's request.
 - Android folders and files (Trello #47): not run on a device by the checks (the owner's UAT on the S23). A 3DS game
   (Azahar, `need_fullpath`) from a document whose descriptor cannot be opened again by path is refused
   (`documentNeedsPath`): the fix is serving it through libretro's VFS interface (the host has none yet), not a copy

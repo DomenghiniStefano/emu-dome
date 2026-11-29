@@ -2,14 +2,14 @@
 //! Drive, with the data surviving every interruption.
 
 use std::fs;
-use std::sync::atomic::AtomicBool;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, OnceLock, Weak};
 
 use emudome_core::library::GameRecord;
 use emudome_core::GameKey;
 use parking_lot::Mutex;
 
-use super::{Choice, CloudService, Flags, GameRef, GameState, Notice, Paths, Phase, Prefs};
+use super::{Choice, CloudService, Flags, GameRef, GameState, Moment, Notice, Paths, Phase, Prefs};
 use crate::drive::fake::FakeDrive;
 use crate::drive::GameSource;
 use crate::index::SyncIndex;
@@ -32,20 +32,56 @@ impl Peer {
         }
     }
 
+    fn paths(&self) -> Paths {
+        Paths {
+            saves_root: self.dir.path("saves"),
+            settings: self.dir.path("settings"),
+            sync: self.dir.path("sync"),
+            games: self.dir.path("games"),
+        }
+    }
+
     /// The service of one run (a new one = the app started again on the same folders).
     fn service(&self, drive: &FakeDrive, name: &str) -> CloudService<FakeDrive> {
         let notices = self.notices.clone();
         CloudService::new(
             drive.clone(),
-            Paths {
-                saves_root: self.dir.path("saves"),
-                settings: self.dir.path("settings"),
-                sync: self.dir.path("sync"),
-                games: self.dir.path("games"),
-            },
+            self.paths(),
             name.to_owned(),
             Arc::new(move |n| notices.lock().push(n)),
         )
+    }
+
+    /// A service whose user presses the X of the transfer named by the `at`-th progress notice
+    /// of `phase` (counted from 1), as that notice arrives.
+    fn stopping(&self, drive: &FakeDrive, phase: Phase, at: usize) -> Arc<CloudService<FakeDrive>> {
+        let me: Arc<OnceLock<Weak<CloudService<FakeDrive>>>> = Arc::default();
+        let seen = Arc::new(AtomicUsize::new(0));
+        let notices = self.notices.clone();
+        let slot = me.clone();
+        let s = Arc::new(CloudService::new(
+            drive.clone(),
+            self.paths(),
+            "PC".to_owned(),
+            Arc::new(move |n| {
+                if let Notice::Progress(p) = &n {
+                    if p.phase == phase && seen.fetch_add(1, Ordering::SeqCst) + 1 == at {
+                        assert!(p.cancellable, "{phase:?} offers its X");
+                        let service = slot.get().and_then(Weak::upgrade).unwrap();
+                        // A sync is stopped whole, whichever game it is on.
+                        let target = if p.phase == Phase::Syncing {
+                            None
+                        } else {
+                            p.game.as_ref()
+                        };
+                        assert!(service.cancel(target), "a transfer to stop");
+                    }
+                }
+                notices.lock().push(n);
+            }),
+        ));
+        assert!(me.set(Arc::downgrade(&s)).is_ok());
+        s
     }
 
     fn save(&self, rel: &str, bytes: &[u8]) {
@@ -116,21 +152,114 @@ async fn played_here_then_there_the_pull_before_launch_brings_the_newer_save() {
         .collect();
     assert_eq!(phases.first(), Some(&Phase::Pulling));
     assert_eq!(phases.last(), Some(&Phase::Done));
-    assert_eq!(d.activity()[0].kind, super::ActivityKind::Pulled);
+    // Every notice names the game by its title; a pull is not stopped by an X (G03 has its own).
+    assert!(deck.notices.lock().iter().all(|n| match n {
+        Notice::Progress(p) => p.title.as_deref() == Some("My Game") && !p.cancellable,
+        Notice::Status | Notice::Conflict(_) | Notice::InUse(_) => true,
+    }));
 
-    // `manual`: nothing moves by itself.
+    // «Prima di aprire un gioco» off, or waiting for Wi-Fi: nothing comes down by itself.
     pc.save("game.sav", b"pc-2");
+    s.push_game(&prefs, &game()).await.unwrap();
+    for off in [
+        Prefs {
+            pull: false,
+            ..prefs
+        },
+        Prefs {
+            network: false,
+            ..prefs
+        },
+    ] {
+        assert!(d.pull_game(&off, &game()).await.unwrap().pulled.is_empty());
+        assert_eq!(deck.read("game.sav").unwrap(), b"pc-1");
+    }
+    assert_eq!(d.pull_game(&prefs, &game()).await.unwrap().pulled.len(), 1);
+    assert_eq!(deck.read("game.sav").unwrap(), b"pc-2");
+}
+
+#[test]
+fn each_moment_follows_its_own_setting_and_wifi_waits_only_the_automatic_ones() {
+    let on = Prefs::default();
+    let all = [
+        Moment::BeforeLaunch,
+        Moment::AfterExit,
+        Moment::WhilePlaying,
+        Moment::Background,
+        Moment::AtStart,
+        Moment::OnRequest,
+    ];
+    assert!(all.iter().all(|m| on.allows(*m)));
     let manual = Prefs {
-        auto: false,
-        ..prefs
+        pull: false,
+        push: false,
+        every: None,
+        background: false,
+        start: false,
+        ..on
     };
-    assert!(d
-        .pull_game(&manual, &game())
+    for m in all {
+        assert_eq!(manual.allows(m), m == Moment::OnRequest, "{m:?}");
+    }
+    assert!(!manual.games_sync_by_themselves());
+    let mobile = Prefs {
+        network: false,
+        ..on
+    };
+    for m in all {
+        assert_eq!(mobile.allows(m), m == Moment::OnRequest, "{m:?}");
+    }
+    // One moment off leaves the others on.
+    let no_push = Prefs { push: false, ..on };
+    assert!(!no_push.allows(Moment::AfterExit));
+    assert!(no_push.allows(Moment::BeforeLaunch) && no_push.allows(Moment::AtStart));
+    assert!(no_push.games_sync_by_themselves());
+}
+
+#[tokio::test]
+async fn with_the_push_after_exit_off_the_game_stays_pending_until_a_sync() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("no-push-pc");
+    pc.dir.write("roms/My Game.gba", &[3u8; 64]);
+    let library = [record(&pc.dir.path("roms/My Game.gba"))];
+    pc.save("game.sav", b"played");
+    let s = pc.service(&drive, "PC");
+    s.mark_pending(&key()).unwrap();
+    let off = Prefs {
+        push: false,
+        ..Prefs::default()
+    };
+    assert!(s
+        .push_after_exit(&off, &game())
         .await
         .unwrap()
-        .pulled
+        .pushed
         .is_empty());
-    assert_eq!(deck.read("game.sav").unwrap(), b"pc-1");
+    assert!(
+        drive.tree().iter().all(|(_, f)| f.folder),
+        "nothing on Drive"
+    );
+    assert_eq!(s.status(ON).pending, vec![key()], "still pending");
+    // At start with `cloud.sstart` off, nothing either.
+    let no_start = Prefs {
+        start: false,
+        ..off
+    };
+    s.sync_start(&no_start, &library, None).await.unwrap();
+    assert_eq!(s.status(ON).pending, vec![key()]);
+    // «Sincronizza ora» sends it whatever the moments say.
+    s.sync_all(&no_start, &library, None).await.unwrap();
+    assert!(s.status(ON).pending.is_empty());
+    let sav = drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
+        .unwrap();
+    assert_eq!(drive.content(&sav.id).unwrap(), b"played");
+    // On: the push after exit goes up at once.
+    pc.save("game.sav", b"again");
+    s.mark_pending(&key()).unwrap();
+    s.push_after_exit(&Prefs::default(), &game()).await.unwrap();
+    assert_eq!(drive.content(&sav.id).unwrap(), b"again");
+    assert!(s.status(ON).pending.is_empty());
 }
 
 #[tokio::test]
@@ -530,11 +659,6 @@ async fn a_game_file_goes_up_comes_down_elsewhere_and_leaves_drive_only_when_ask
         "{left:?}"
     );
 
-    let devices = d.devices().await.unwrap();
-    assert_eq!(devices[0].name, "Deck");
-    assert!(devices[0].this_device);
-    assert!(devices.iter().any(|x| x.name == "PC" && x.games == 1));
-
     // «Rimuovi da Drive»: the game file to the trash; its saves and every local file stay.
     s.remove_game(&key()).await.unwrap();
     assert!(drive
@@ -592,10 +716,12 @@ async fn a_push_while_the_game_runs_keeps_it_pending_and_in_use_and_the_exit_pus
     phone.save("game.sav", b"flushed");
     phone.save("auto.state", &[3u8; 64]);
 
-    let out = s.push_running(&prefs, &game()).await.unwrap();
+    let out = s
+        .push_running(&prefs, &game(), Moment::Background)
+        .await
+        .unwrap();
     assert_eq!(out.pushed.len(), 2);
     assert_eq!(s.status(ON).pending, vec![key()], "still pending");
-    assert_eq!(s.activity()[0].kind, super::ActivityKind::Pushed);
     let p = pc.service(&drive, "PC");
     assert!(matches!(
         p.launch_check(&key()).await.unwrap(),
@@ -617,26 +743,51 @@ async fn a_push_while_the_game_runs_keeps_it_pending_and_in_use_and_the_exit_pus
     assert_eq!(pc.read("auto.state").unwrap(), vec![3u8; 64]);
     assert_eq!(phone.read("game.sav").unwrap(), b"at exit");
 
-    // `manual`, or saves not synced: nothing moves.
+    // The moment's setting off, waiting for Wi-Fi, or saves not synced: nothing moves.
     phone.save("game.sav", b"later");
-    for off in [
-        Prefs {
-            auto: false,
-            ..prefs
-        },
-        Prefs {
-            saves: false,
-            ..prefs
-        },
+    for (off, moment) in [
+        (
+            Prefs {
+                background: false,
+                ..prefs
+            },
+            Moment::Background,
+        ),
+        (
+            Prefs {
+                every: None,
+                ..prefs
+            },
+            Moment::WhilePlaying,
+        ),
+        (
+            Prefs {
+                network: false,
+                ..prefs
+            },
+            Moment::Background,
+        ),
+        (
+            Prefs {
+                saves: false,
+                ..prefs
+            },
+            Moment::WhilePlaying,
+        ),
     ] {
         assert!(s
-            .push_running(&off, &game())
+            .push_running(&off, &game(), moment)
             .await
             .unwrap()
             .pushed
             .is_empty());
     }
     assert_eq!(drive.content(&sav.id).unwrap(), b"at exit");
+    // The periodic push on: it goes up.
+    s.push_running(&prefs, &game(), Moment::WhilePlaying)
+        .await
+        .unwrap();
+    assert_eq!(drive.content(&sav.id).unwrap(), b"later");
 }
 
 #[tokio::test]
@@ -650,7 +801,7 @@ async fn a_push_while_the_game_runs_cut_off_at_any_call_loses_nothing() {
         phone.save("game.sav", b"flushed");
         phone.save("auto.state", &[5u8; 64]);
         drive.offline_after(Some(cut));
-        let first = s.push_running(&prefs, &game()).await;
+        let first = s.push_running(&prefs, &game(), Moment::Background).await;
         drive.offline_after(None);
         assert!(first.is_ok() || matches!(first, Err(SyncError::Offline(_))));
         assert_eq!(phone.read("game.sav").unwrap(), b"flushed");
@@ -824,7 +975,6 @@ async fn a_listing_before_the_folder_question_never_answers_it() {
     let p = phone.service(&drive, "Phone");
     let rows = p.games(&[]).await.unwrap();
     assert!(rows.is_empty());
-    p.devices().await.unwrap();
     assert_eq!(p.folders().await.unwrap().folders.len(), 1);
     assert_eq!(p.launch_check(&key()).await.unwrap(), InUse::Free);
     assert_eq!(p.status(ON).folder, None, "nothing remembered by a listing");
@@ -841,7 +991,7 @@ async fn a_listing_before_the_folder_question_never_answers_it() {
         .pushed
         .is_empty());
     assert!(p
-        .push_running(&prefs, &game())
+        .push_running(&prefs, &game(), Moment::Background)
         .await
         .unwrap()
         .pushed
@@ -908,4 +1058,205 @@ async fn a_question_left_open_is_asked_again_at_the_next_start() {
         .unwrap();
     drop(index);
     assert!(!old.service(&drive, "Old").ask_folder_at_start().await);
+}
+
+// ---- The X: a transfer the user stops ----
+
+/// Every file under `dir` (relative path → bytes), for «nothing changed here».
+fn files_under(dir: &std::path::Path) -> std::collections::BTreeMap<String, Vec<u8>> {
+    let mut out = std::collections::BTreeMap::new();
+    let mut todo = vec![dir.to_path_buf()];
+    while let Some(d) = todo.pop() {
+        for e in fs::read_dir(&d).into_iter().flatten().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                todo.push(p);
+            } else {
+                let rel = p.strip_prefix(dir).unwrap().to_string_lossy().into_owned();
+                out.insert(rel, fs::read(&p).unwrap());
+            }
+        }
+    }
+    out
+}
+
+#[tokio::test]
+async fn a_stopped_upload_leaves_no_game_file_on_drive_and_the_index_as_it_was() {
+    // Stopped as it starts (waiting for its turn) and as its file is read: either way no file
+    // on Drive, no failure in the status, the index untouched; «Carica» again goes through.
+    for at in [1, 2] {
+        let drive = FakeDrive::new();
+        let pc = Peer::new(&format!("stop-upload-{at}"));
+        pc.dir.write("roms/My Game.gba", &[3u8; 4096]);
+        let rec = record(&pc.dir.path("roms/My Game.gba"));
+        pc.save("game.sav", b"pc");
+        let s = pc.stopping(&drive, Phase::Uploading, at);
+        s.push_game(&Prefs::default(), &game()).await.unwrap();
+        let index = files_under(&pc.dir.path("sync"));
+        let on_drive = drive.tree().len();
+
+        let stopped = s.upload_game(&rec, source(&rec)).await;
+        assert_eq!(stopped, Err(SyncError::Cancelled), "stopped at notice {at}");
+        assert!(drive
+            .at(&["EmuDome", "games", "Game Boy Advance", "My Game.gba"])
+            .is_none());
+        assert!(
+            drive
+                .tree()
+                .iter()
+                .all(|(p, f)| f.folder || !p.contains("games")),
+            "no game file on Drive"
+        );
+        assert!(drive.tree().len() <= on_drive + 2, "at most its folders");
+        assert_eq!(files_under(&pc.dir.path("sync")), index, "index unchanged");
+        assert_eq!(s.status(ON).error, None, "a stop is no failure");
+        assert!(!s.status(ON).syncing);
+        assert!(!s.cancel(Some(&key())), "nothing left to stop");
+
+        s.upload_game(&rec, source(&rec)).await.unwrap();
+        let up = drive
+            .at(&["EmuDome", "games", "Game Boy Advance", "My Game.gba"])
+            .unwrap();
+        assert_eq!(drive.content(&up.id).unwrap(), vec![3u8; 4096]);
+        // The progress named the game and went to the end.
+        let last = pc
+            .notices
+            .lock()
+            .iter()
+            .filter_map(|n| match n {
+                Notice::Progress(p) if p.phase == Phase::Uploading => Some(p.clone()),
+                Notice::Progress(_) | Notice::Status | Notice::Conflict(_) | Notice::InUse(_) => {
+                    None
+                }
+            })
+            .next_back()
+            .unwrap();
+        assert_eq!(last.title.as_deref(), Some("My Game"));
+        assert_eq!((last.done, last.total), (4096, 4096));
+    }
+}
+
+#[tokio::test]
+async fn a_stopped_download_leaves_no_file_here_and_nothing_for_the_library() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("stop-download-pc");
+    pc.dir.write("roms/My Game.gba", &[3u8; 4096]);
+    let rec = record(&pc.dir.path("roms/My Game.gba"));
+    pc.service(&drive, "PC")
+        .upload_game(&rec, source(&rec))
+        .await
+        .unwrap();
+
+    // Stopped as the stream ends: the temporary file goes, nothing is renamed into place.
+    let deck = Peer::new("stop-download-deck");
+    let d = deck.stopping(&drive, Phase::Downloading, 2);
+    let stopped = d.download_game(&key()).await;
+    assert_eq!(stopped, Err(SyncError::Cancelled));
+    assert!(
+        files_under(&deck.dir.path("games")).is_empty(),
+        "{:?}",
+        files_under(&deck.dir.path("games")).keys()
+    );
+    assert_eq!(d.status(ON).error, None);
+    assert!(!d.status(ON).syncing);
+    // Stopped before it starts: the same.
+    let other = Peer::new("stop-download-early");
+    let e = other.stopping(&drive, Phase::Downloading, 1);
+    assert_eq!(e.download_game(&key()).await, Err(SyncError::Cancelled));
+    assert!(files_under(&other.dir.path("games")).is_empty());
+    // Asked again, it comes down whole.
+    let path = d.download_game(&key()).await.unwrap();
+    assert_eq!(fs::read(path).unwrap(), vec![3u8; 4096]);
+}
+
+#[tokio::test]
+async fn a_stopped_sync_moves_nothing_more_keeps_the_game_pending_and_the_index() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("stop-sync");
+    pc.dir.write("roms/My Game.gba", &[3u8; 64]);
+    let library = [record(&pc.dir.path("roms/My Game.gba"))];
+    pc.save("game.sav", b"first");
+    // Stopped as it reaches the game (notice 1 is the sync's start, 2 the game's).
+    let s = pc.stopping(&drive, Phase::Syncing, 2);
+    let stopped = s.sync_all(&Prefs::default(), &library, None).await;
+    assert_eq!(stopped, Err(SyncError::Cancelled));
+    assert!(drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
+        .is_none());
+    assert_eq!(s.status(ON).last_sync, None, "not a sync that went through");
+    assert_eq!(s.status(ON).error, None);
+    assert!(!s.cancel(None));
+
+    // Through, then a change stopped before its file: Drive and the index stay as they were,
+    // and the game stays pending.
+    s.sync_all(&Prefs::default(), &library, None).await.unwrap();
+    let sav = drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
+        .unwrap();
+    let last = s.status(ON).last_sync;
+    assert!(last.is_some());
+    let again = pc.stopping(&drive, Phase::Syncing, 2);
+    pc.save("game.sav", b"second");
+    again.mark_pending(&key()).unwrap();
+    let index = files_under(&pc.dir.path("sync"));
+    assert_eq!(
+        again.sync_all(&Prefs::default(), &library, None).await,
+        Err(SyncError::Cancelled)
+    );
+    assert_eq!(drive.content(&sav.id).unwrap(), b"first");
+    assert_eq!(pc.read("game.sav").unwrap(), b"second");
+    assert_eq!(again.status(ON).pending, vec![key()]);
+    let after = files_under(&pc.dir.path("sync"));
+    assert_eq!(
+        after.get("index.json"),
+        index.get("index.json"),
+        "index unchanged"
+    );
+    assert_eq!(again.status(ON).last_sync, last);
+    // «Sincronizza ora» again: it goes through.
+    again
+        .sync_all(&Prefs::default(), &library, None)
+        .await
+        .unwrap();
+    assert_eq!(drive.content(&sav.id).unwrap(), b"second");
+    assert!(again.status(ON).pending.is_empty());
+}
+
+#[tokio::test]
+async fn the_games_on_drive_answer_while_a_long_sync_holds_the_index_and_never_wait_forever() {
+    // The list read while «Sincronizza ora» runs (the cause of a list loading for minutes):
+    // with the folder and this device known, it answers without waiting for the sync.
+    let drive = FakeDrive::new();
+    let pc = Peer::new("list-while-sync");
+    pc.dir.write("roms/My Game.gba", &[3u8; 64]);
+    let rec = record(&pc.dir.path("roms/My Game.gba"));
+    pc.save("game.sav", b"pc");
+    let s = pc.service(&drive, "PC");
+    s.push_game(&Prefs::default(), &game()).await.unwrap();
+    let held = s.index.lock().await;
+    let rows = s
+        .games_within(
+            std::slice::from_ref(&rec),
+            std::time::Duration::from_secs(5),
+        )
+        .await
+        .unwrap();
+    assert_eq!(rows.len(), 1);
+    assert!(rows[0].saves_on_drive);
+    drop(held);
+
+    // A run that knows neither yet waits for the index, but only up to its limit: then it
+    // fails with its own code, and the status keeps it for «Riprova».
+    let fresh = pc.service(&drive, "PC");
+    let held = fresh.index.lock().await;
+    let late = fresh
+        .games_within(&[], std::time::Duration::from_millis(200))
+        .await;
+    assert!(matches!(late, Err(SyncError::TimedOut(_))), "{late:?}");
+    drop(held);
+    assert_eq!(
+        fresh.status(ON).error,
+        Some(emudome_core::ErrorCode::CloudTimedOut)
+    );
+    assert!(fresh.games(&[]).await.is_ok());
 }

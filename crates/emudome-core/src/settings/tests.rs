@@ -543,7 +543,7 @@ fn sync_rule_portable_values_are_in_the_synced_files_at_every_level_and_never_in
             file[PORTABLE]
         );
         // Each synced file says its layout and when its values changed.
-        assert_eq!(file["$schema"], json!(2));
+        assert_eq!(file["$schema"], json!(3));
         assert!(file["$changed"][PORTABLE].is_u64());
     }
     assert!(!dir.read("local/device.json").contains(PORTABLE));
@@ -655,7 +655,7 @@ fn sync_rule_per_device_values_keep_their_change_times_on_this_device() {
         .unwrap();
     let device: serde_json::Value = serde_json::from_str(&dir.read("local/device.json")).unwrap();
     assert!(device["console"]["gba"]["$changed"][PER_DEVICE].is_u64());
-    assert_eq!(device["$schema"], json!(2));
+    assert_eq!(device["$schema"], json!(3));
     assert!(!dir.path("synced/console/gba.json").exists());
 }
 
@@ -1078,8 +1078,9 @@ fn the_catalogue_has_the_entries_of_the_design_and_the_bios_rows() {
     // the game clock's offset and date rows (Trello #102), and `library.versions` in place of
     // `library.region` (owner, 2026-11-22, #102), plus «Se il controller si scollega»
     // (`touch.tlost`, E14, owner 2026-11-22, #29), plus the library's Lista / Griglia
-    // (`library.view`, owner 2026-11-22, #29), plus «Gestisci lo spazio» (`saves.space`, #29).
-    assert_eq!(ENTRIES.len(), 169);
+    // (`library.view`, owner 2026-11-22, #29), plus «Gestisci lo spazio» (`saves.space`, #29),
+    // plus «Quando» of the Drive sync as five rows in place of `cloud.sauto`.
+    assert_eq!(ENTRIES.len(), 173);
 }
 
 #[test]
@@ -2531,7 +2532,6 @@ fn the_entries_not_wired_yet_are_these() {
             "pad.gyro",
             "library.group",
             "library.covers",
-            "cloud.swifi",
             "bios.b3ds",
             "adv.advon",
             "adv.inputs",

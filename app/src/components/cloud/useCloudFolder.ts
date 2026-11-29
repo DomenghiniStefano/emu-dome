@@ -1,7 +1,8 @@
 // EmuDome's folder on Google Drive (docs/decisions.md, «EmuDome's folder on Drive»): the folder
 // question after a sign-in (the folders found, «Usa questa cartella», a new one by name, «Più
-// tardi») and the Cloud section's «Rinomina la cartella» / «Apri in Google Drive». Each answer is
-// the new status. Each is a user action (`userAction`): its button turns while it runs, a second
+// tardi»), the same question from the Cloud section's «Cambia cartella» (`done` closes it once an
+// answer went through), and its «Rinomina» / «Apri in Google Drive». Each answer is the new
+// status. Each is a user action (`userAction`): its button turns while it runs, a second
 // press is ignored, and every attempt says how it ended.
 import { computed, onMounted, ref } from 'vue'
 import { emu, type CloudFolder, type CloudStatus } from '@/emu'
@@ -16,8 +17,9 @@ const answer = (call: () => Promise<CloudStatus>): Promise<boolean> =>
 /** The folder question's three answers. */
 export type FolderAnswer = 'use' | 'create' | 'skip'
 
-/** The folder question: the folders found on Drive and the three answers. */
-export function useFolderQuestion() {
+/** The folder question: the folders found on Drive and the three answers. `done`: called once an
+ * answer went through (the Cloud section's «Cambia cartella» closes then). */
+export function useFolderQuestion(done: () => void = () => {}) {
   /** Null while Drive is asked. */
   const folders = ref<CloudFolder[] | null>(null)
   const chosen = ref<string | null>(null)
@@ -48,7 +50,7 @@ export function useFolderQuestion() {
     if (running.value !== null) return
     running.value = which
     try {
-      await answer(call)
+      if (await answer(call)) done()
     } finally {
       running.value = null
     }

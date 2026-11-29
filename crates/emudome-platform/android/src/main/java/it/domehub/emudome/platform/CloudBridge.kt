@@ -3,6 +3,8 @@ package it.domehub.emudome.platform
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -253,6 +255,18 @@ object CloudBridge {
             .filter { it.startsWith("system:") }
             .mapNotNull { store.getCertificate(it)?.encoded }
             .toTypedArray()
+    }
+
+    /**
+     * Whether the active network is Wi-Fi or wired («Solo con Wi-Fi», `cloud.swifi`): false on
+     * mobile data and with no network. Needs `ACCESS_NETWORK_STATE` (a normal permission).
+     */
+    @JvmStatic
+    fun onWifi(context: Context): Boolean {
+        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        val caps = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
     }
 
     /** The device's name as the user set it (Android 7.1+), else its maker and model. */

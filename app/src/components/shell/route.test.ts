@@ -106,6 +106,12 @@ describe('the shell route', () => {
       row: 'touch.tedit',
       edit: true,
     })
+    // The Cloud section's «Impostazioni di sincronizzazione»: Settings › Cloud, its row lit.
+    expect(arrivalFor(jumpTo(openSection(START, 'cloud'), 'syncSettings'), 'settings')).toEqual({
+      section: 'settings',
+      game: null,
+      row: 'cloud.ssaves',
+    })
   })
 
   it('an arrival is dropped once read; a route without one is left as it is', () => {

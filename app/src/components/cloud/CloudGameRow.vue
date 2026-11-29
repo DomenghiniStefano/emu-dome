@@ -1,12 +1,13 @@
 <script setup lang="ts">
-// One game of «Giochi su Google Drive» (Trello #31, mockup option A): cover, title, console and
-// size, the devices whose library has it, the state pill (Caricato su Drive / Da scaricare / Non
-// caricato / Salvataggi in conflitto: about the game file, except the conflict) and its action
-// (Carica / Scarica / Rimuovi da Drive, its icon alone with the words as its name and tooltip). While
-// the game file moves, a bar under its line.
+// One game of «Giochi su Google Drive» (Trello #31): cover, title, console and size, the devices
+// whose library has it, the state pill (Caricato su Drive / Da scaricare / Non caricato /
+// Salvataggi in conflitto: about the game file, except the conflict) and its action (Carica /
+// Scarica / Rimuovi da Drive, its icon alone with the words as its name and tooltip). While its
+// game file moves the action turns into an X («Annulla»: stops it, nothing left half copied), and
+// a bar shows how far it went once its size is known; until then the turning button says it.
 import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CloudDownload, CloudUpload, Trash2 } from '@lucide/vue'
+import { CloudDownload, CloudUpload, Trash2, X } from '@lucide/vue'
 import type { CloudGame } from '@/emu'
 import { Badge, BadgeSize, BadgeVariant } from '@/design-system/components/badge'
 import { Button, ButtonSize } from '@/design-system/components/button'
@@ -27,7 +28,7 @@ import {
 import { cloud } from './cloudState'
 
 const props = defineProps<{ game: CloudGame; busy: boolean }>()
-const emit = defineEmits<{ act: [GameAction] }>()
+const emit = defineEmits<{ act: [GameAction]; cancel: [] }>()
 const { t } = useI18n()
 
 const TONE: Record<GameTone, BadgeVariant> = {
@@ -50,6 +51,9 @@ const transfer = computed(() => {
   const up = progressOf(cloud.progress, 'uploading', props.game.id)
   return up ?? progressOf(cloud.progress, 'downloading', props.game.id)
 })
+const share = computed(() => transferShare(transfer.value))
+/** Its game file is moving and can be stopped. */
+const stoppable = computed(() => props.busy && (transfer.value?.cancellable ?? false))
 </script>
 
 <template>
@@ -76,9 +80,9 @@ const transfer = computed(() => {
           t('cloud.games.devices', { devices: game.devices.join(', ') })
         }}</span>
         <Progress
-          v-if="busy && transfer"
+          v-if="busy && share !== null"
           class="w-progress max-w-full"
-          :value="transferShare(transfer)"
+          :value="share"
           :label="game.title"
         />
       </div>
@@ -87,7 +91,14 @@ const transfer = computed(() => {
           {{ t(`cloud.games.state.${game.state}`) }}
         </Badge>
         <Button
-          v-if="action"
+          v-if="stoppable"
+          :size="ButtonSize.ToolIcon"
+          :icon="X"
+          :label="t('cloud.transfer.cancel')"
+          @click="emit('cancel')"
+        />
+        <Button
+          v-else-if="action"
           :size="ButtonSize.ToolIcon"
           :icon="ACTION_ICON[action]"
           :label="t(`cloud.games.${action}`)"

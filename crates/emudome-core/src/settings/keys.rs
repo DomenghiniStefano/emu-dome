@@ -201,7 +201,12 @@ pub const CORES_DS_BOOT: TextKey = TextKey::new("cores.mdsboot");
 pub const CLOUD_SAVES: BoolKey = BoolKey::new("cloud.ssaves");
 pub const CLOUD_QUICK: TextKey = TextKey::new("cloud.squick");
 pub const CLOUD_SETTINGS: BoolKey = BoolKey::new("cloud.ssettings");
-pub const CLOUD_AUTO: TextKey = TextKey::new("cloud.sauto");
+pub const CLOUD_PULL: BoolKey = BoolKey::new("cloud.spull");
+pub const CLOUD_PUSH: BoolKey = BoolKey::new("cloud.spush");
+pub const CLOUD_PERIOD: TextKey = TextKey::new("cloud.speriod");
+pub const CLOUD_BACKGROUND: BoolKey = BoolKey::new("cloud.sbg");
+pub const CLOUD_START: BoolKey = BoolKey::new("cloud.sstart");
+pub const CLOUD_WIFI: BoolKey = BoolKey::new("cloud.swifi");
 
 /// The `pad.*` settings the controller thread reads (`pads::settings_changed` follows them).
 pub const PAD_KEYS: [&str; 9] = [

@@ -1,28 +1,26 @@
 <script setup lang="ts">
-// The Cloud section (Trello #31, approved mockup «Cloud con Google Drive»). Before the sign-in:
-// what the sync does and «Accedi con Google» (CloudSignedOut). Signed in (option A): the head
-// with the account, EmuDome's folder on Drive (CloudFolderRow: rename, open), the status card,
-// then the tabs: Giochi su Google Drive, Cosa sincronizzare, I tuoi dispositivi, Attività recenti,
-// Come funziona.
+// The Cloud section (Trello #31). Before the sign-in: what the sync does and «Accedi con Google»
+// (CloudSignedOut). Signed in, one column and no tabs: the head with the account and EmuDome's
+// folder on Drive (CloudHeader: Esci, Cambia cartella, Rinomina, Apri in Google Drive), the one
+// status line (CloudStatusCard: what is moving and how far, with its X, or how things stand, and
+// «Sincronizza ora»), the games on Drive (CloudGames), and two quiet links: the sync settings
+// (Settings › Cloud: what and when) and «Come funziona».
 // The status is the app's (cloudState.ts, kept up to date by `cloud://status`); it is read again
 // when the section opens.
-// Controller: the shell's nav scope; its first control takes the first focus (`data-nav-initial`);
-// L1 / R1 change tab (this section's own `tab`, nav.ts `useNavSection`).
+// Controller: the shell's nav scope; «Sincronizza ora» takes the first focus (`data-nav-initial`).
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { cycle } from '@/lib/cycle'
+import { CircleHelp, SlidersHorizontal } from '@lucide/vue'
 import { useNavSection } from '@/nav'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { SectionPage, SectionWidth } from '@/design-system/components/section-page'
-import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/tabs'
-import CloudActivity from './CloudActivity.vue'
-import CloudDevices from './CloudDevices.vue'
-import CloudFolderRow from './CloudFolderRow.vue'
+import { useShellJump } from '@/components/shell/useShellJump'
+import CloudFolderDialog from './CloudFolderDialog.vue'
 import CloudGames from './CloudGames.vue'
 import CloudHeader from './CloudHeader.vue'
 import CloudHow from './CloudHow.vue'
 import CloudSignedOut from './CloudSignedOut.vue'
 import CloudStatusCard from './CloudStatusCard.vue'
-import CloudSyncSettings from './CloudSyncSettings.vue'
 import { cloud, failCloud, gameTitle, loadStatus } from './cloudState'
 import { useCloudAccount } from './useCloudAccount'
 import { useCloudSync } from './useCloudSync'
@@ -31,22 +29,15 @@ const { t } = useI18n()
 const status = computed(() => cloud.status)
 const account = useCloudAccount()
 const sync = useCloudSync()
+const jump = useShellJump()
 
-const TABS = ['games', 'sync', 'devices', 'activity', 'how'] as const
-type Tab = (typeof TABS)[number]
-const tab = ref<Tab>('games')
-/** Reka hands the tab chosen with a click, Enter or A. */
-function chooseTab(value: string | number) {
-  tab.value = TABS.find(x => x === value) ?? 'games'
-}
+/** «Cambia cartella»: the folder question, asked again from here. */
+const changingFolder = ref(false)
+/** «Come funziona»: its few lines in a dialog. */
+const howOpen = ref(false)
 
 const root = ref<HTMLElement | null>(null)
-useNavSection(root, {
-  tab: dir => {
-    if (!status.value?.signedIn) return false
-    tab.value = cycle(TABS, tab.value, dir)
-  },
-})
+useNavSection(root, {})
 
 onMounted(async () => {
   try {
@@ -59,7 +50,7 @@ onMounted(async () => {
 
 <template>
   <div ref="root" class="flex min-h-0 flex-1">
-    <!-- Signed in, the card and the lists grow with the window (no empty band on a large one). -->
+    <!-- Signed in, the card and the list grow with the window (no empty band on a large one). -->
     <SectionPage
       v-if="status"
       as="main"
@@ -75,33 +66,43 @@ onMounted(async () => {
       <template v-else>
         <CloudHeader
           :account="status.account"
-          :signing-out="account.signingOut.value"
-          @sign-out="account.signOut"
-        />
-        <CloudFolderRow
-          v-if="status.folder"
           :folder="status.folder"
           :opens-links="status.opensLinks"
+          :signing-out="account.signingOut.value"
+          @sign-out="account.signOut"
+          @change-folder="changingFolder = true"
         />
         <CloudStatusCard
           :status="status"
+          :progress="cloud.progress"
           :title-of="gameTitle"
           :syncing-now="sync.syncing.value"
           @sync-now="sync.syncNow"
           @choose="sync.choose"
+          @cancel="sync.cancel"
         />
-        <Tabs :model-value="tab" class="contents" @update:model-value="chooseTab">
-          <TabsList class="overflow-x-auto" :aria-label="t('cloud.tabs.label')">
-            <TabsTrigger v-for="tb in TABS" :key="tb" :value="tb">
-              {{ t(`cloud.tabs.${tb}`) }}
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-        <CloudGames v-if="tab === 'games'" />
-        <CloudSyncSettings v-else-if="tab === 'sync'" @open-games="tab = 'games'" />
-        <CloudDevices v-else-if="tab === 'devices'" />
-        <CloudActivity v-else-if="tab === 'activity'" />
-        <CloudHow v-else />
+        <CloudGames />
+        <div class="flex flex-wrap items-center gap-x-16 gap-y-4">
+          <Button
+            v-if="jump"
+            :variant="ButtonVariant.Link"
+            :size="ButtonSize.Text"
+            :icon="SlidersHorizontal"
+            @click="jump('syncSettings')"
+          >
+            {{ t('cloud.links.settings') }}
+          </Button>
+          <Button
+            :variant="ButtonVariant.Link"
+            :size="ButtonSize.Text"
+            :icon="CircleHelp"
+            @click="howOpen = true"
+          >
+            {{ t('cloud.links.how') }}
+          </Button>
+        </div>
+        <CloudFolderDialog v-if="changingFolder" changing @close="changingFolder = false" />
+        <CloudHow v-if="howOpen" @close="howOpen = false" />
       </template>
     </SectionPage>
   </div>

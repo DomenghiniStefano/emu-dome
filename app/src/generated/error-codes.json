@@ -70,6 +70,8 @@
   "cloudIndexReadFailed",
   "cloudCredentialsUnavailable",
   "cloudLinkNotOpened",
+  "cloudTimedOut",
+  "cloudCancelled",
   "nativeVideoFallback",
   "hwRenderFallback",
   "graphicsApiUnavailable",

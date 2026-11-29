@@ -27,16 +27,22 @@
 //!   named by console and game title ([`crate::layout`]).
 //! - **On request**: «Sincronizza ora» ([`CloudService::sync_all`]: the settings, every game's
 //!   saves both ways, the library list), the games on Drive ([`CloudService::games`],
-//!   upload / download / remove of a game file), the devices, the conflicts and their answers.
+//!   upload / download / remove of a game file), the conflicts and their answers.
+//! - **Which moments move saves by themselves** ([`Prefs`], [`Moment`]): before a game opens,
+//!   after it closes, every few minutes while it runs, when the app goes to the background, at
+//!   start; each a setting, all waiting for Wi-Fi on a phone with «Solo con Wi-Fi». What the
+//!   user asks for (`Moment::OnRequest`) always runs.
+//! - **Stopping** ([`CloudService::cancel`]): «Sincronizza ora», a game file going up or down
+//!   stop before their next file or chunk; nothing is left half written on either side (a
+//!   resumable upload not finished is no file on Drive; a download not finished is a temporary
+//!   file, deleted), and the index records only the files that went through.
 //!
 //! Data (engineering rule 1): a sync never deletes a local file; a conflict keeps both sides;
 //! every file is written with `write_atomic` (a downloaded game through a temporary file,
 //! checked against Drive's MD5, then renamed); `sync/state.json` and the index are never
 //! written over while they cannot be read. One identity: every game is its [`GameKey`].
-//!
-//! The activity list («Attività recenti») lives in memory for the run.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -62,10 +68,11 @@ use crate::sync::{
 use crate::time::now_ms;
 use crate::SyncError;
 
-/// How many entries «Attività recenti» keeps.
-pub const ACTIVITY_KEPT: usize = 50;
 /// The layout version written in `sync/state.json`.
 const STATE_SCHEMA: u64 = 1;
+/// How long a list the interface waits for (the games on Drive, the folders) may take: then it
+/// fails with `cloudTimedOut` and the interface offers «Riprova», never a bar without an end.
+pub const LIST_TIMEOUT: Duration = Duration::from_secs(60);
 
 // ---- What the interface sees ----
 
@@ -200,60 +207,6 @@ pub struct CloudGame {
     pub devices: Vec<String>,
 }
 
-/// One device that published its library list. TypeScript: `CloudDevice`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export_to = "app/", rename = "CloudDevice")]
-pub struct DeviceDto {
-    pub id: String,
-    pub name: String,
-    /// When it last published its list (Unix ms).
-    pub updated: u64,
-    /// How many games its library has.
-    pub games: u32,
-    pub this_device: bool,
-}
-
-/// What an entry of «Attività recenti» says happened. TypeScript: `CloudActivityKind`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export_to = "app/", rename = "CloudActivityKind")]
-pub enum ActivityKind {
-    /// Saves came down from Drive (`files` of them).
-    Pulled,
-    /// Saves went up to Drive.
-    Pushed,
-    /// The settings were synced.
-    Settings,
-    /// A save was found changed on both sides.
-    Conflict,
-    /// A conflict was answered.
-    Resolved,
-    /// A game file went up («Carica»).
-    Uploaded,
-    /// A game file came down («Scarica»).
-    Downloaded,
-    /// A game file was moved to Drive's trash («Rimuovi da Drive»).
-    Removed,
-    /// Something failed (`error` says what).
-    Failed,
-}
-
-/// One entry of «Attività recenti». TypeScript: `CloudActivity`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export_to = "app/", rename = "CloudActivity")]
-pub struct Activity {
-    /// Unix ms.
-    pub at: u64,
-    pub kind: ActivityKind,
-    /// The game, when it was about one.
-    pub game: Option<GameKey>,
-    /// Files moved (pulled / pushed / settings), else 0.
-    pub files: u32,
-    pub error: Option<ErrorCode>,
-}
-
 /// One side of a game's two versions (G04). TypeScript: `CloudVersion`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -324,8 +277,15 @@ pub enum Phase {
 pub struct Progress {
     pub phase: Phase,
     pub game: Option<GameKey>,
-    /// Bytes moved so far (0 until the first file ended for saves; a game file counts as it
-    /// streams down).
+    /// The game's title as the library shows it (Drive's for a game only there), so the
+    /// interface always says what moves; `None` for no game.
+    pub title: Option<String>,
+    /// The user can stop it ([`CloudService::cancel`]): «Sincronizza ora» and the sync at start,
+    /// a game file going up or down. A pull has G03's «Gioca senza aspettare»; a push of saves
+    /// is never stopped.
+    pub cancellable: bool,
+    /// Bytes moved so far (for saves, after each file; a game file as it streams down, or as
+    /// each chunk of a large one went up).
     pub done: u64,
     /// Bytes to move in all (0: nothing to move).
     pub total: u64,
@@ -357,6 +317,23 @@ pub type Notify = Arc<dyn Fn(Notice) + Send + Sync>;
 
 // ---- What the app hands in ----
 
+/// A moment the saves may move at by themselves, each its own setting.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Moment {
+    /// Before a game opens (`cloud.spull`).
+    BeforeLaunch,
+    /// After a game closed (`cloud.spush`).
+    AfterExit,
+    /// Every few minutes while a game runs (`cloud.speriod`).
+    WhilePlaying,
+    /// The app went to the background with a game open (`cloud.sbg`).
+    Background,
+    /// The app started, or a sign-in (`cloud.sstart`).
+    AtStart,
+    /// The user asked: «Sincronizza ora», a conflict's answer. Always allowed.
+    OnRequest,
+}
+
 /// The `cloud.*` settings a run follows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Prefs {
@@ -366,9 +343,45 @@ pub struct Prefs {
     pub quick: QuickSync,
     /// `cloud.ssettings`: the portable settings sync.
     pub settings: bool,
-    /// `cloud.sauto` = `game`: saves sync by themselves before a game starts and after it
-    /// closes (`manual`: only «Sincronizza ora»).
-    pub auto: bool,
+    /// `cloud.spull`: newer saves come down before a game opens.
+    pub pull: bool,
+    /// `cloud.spush`: a game's saves go up once it closed (off: it stays pending).
+    pub push: bool,
+    /// `cloud.speriod`: how often the open game's saves go up while it runs; `None`: never.
+    pub every: Option<Duration>,
+    /// `cloud.sbg`: the open game's saves go up when the app goes to the background.
+    pub background: bool,
+    /// `cloud.sstart`: the pending pushes, the settings and the library list at start.
+    pub start: bool,
+    /// The automatic moments may use the network now: false only on a phone on mobile data with
+    /// `cloud.swifi` on (the app asks the system).
+    pub network: bool,
+}
+
+impl Prefs {
+    /// Whether the saves may move by themselves at `moment` (what the user asks always may).
+    pub fn allows(&self, moment: Moment) -> bool {
+        if moment == Moment::OnRequest {
+            return true;
+        }
+        if !self.network {
+            return false;
+        }
+        match moment {
+            Moment::BeforeLaunch => self.pull,
+            Moment::AfterExit => self.push,
+            Moment::WhilePlaying => self.every.is_some(),
+            Moment::Background => self.background,
+            Moment::AtStart => self.start,
+            Moment::OnRequest => true,
+        }
+    }
+
+    /// Whether a game's saves move by themselves at any moment while it is played: its «in use»
+    /// marker is kept (G05) only then.
+    pub fn games_sync_by_themselves(&self) -> bool {
+        self.saves && (self.pull || self.push || self.every.is_some() || self.background)
+    }
 }
 
 impl Default for Prefs {
@@ -377,7 +390,12 @@ impl Default for Prefs {
             saves: true,
             quick: QuickSync::All,
             settings: true,
-            auto: true,
+            pull: true,
+            push: true,
+            every: Some(Duration::from_secs(10 * 60)),
+            background: true,
+            start: true,
+            network: true,
         }
     }
 }
@@ -506,7 +524,9 @@ struct Live {
     /// Runs in progress.
     busy: u32,
     error: Option<ErrorCode>,
-    activity: VecDeque<Activity>,
+    /// This device's id in the index, once read (a list of the games on Drive does not wait
+    /// for a long run to let go of the index just to read it).
+    device_id: Option<String>,
     /// The index's folder, copied when it may have changed (the status is read without waiting
     /// for a run to let go of the index).
     folder: Option<RootFolder>,
@@ -547,6 +567,10 @@ pub struct CloudService<D> {
     /// The games' titles as the library shows them, learnt from what the app hands in: the
     /// names of their folders on Drive (`crate::layout`).
     titles: Mutex<BTreeMap<GameKey, String>>,
+    /// The same titles as shown (not cleaned for a file name), for the progress notices.
+    shown: Mutex<BTreeMap<GameKey, String>>,
+    /// The transfers the user can stop, by game (`None`: «Sincronizza ora» / the sync at start).
+    cancels: Mutex<HashMap<Option<GameKey>, Arc<AtomicBool>>>,
 }
 
 /// The account flags only the app knows (build, system, credential store).
@@ -576,15 +600,19 @@ impl<D: DriveApi> CloudService<D> {
             live: Mutex::new(live),
             skips: Mutex::new(HashMap::new()),
             titles: Mutex::new(BTreeMap::new()),
+            shown: Mutex::new(BTreeMap::new()),
+            cancels: Mutex::new(HashMap::new()),
         }
     }
 
     /// Keeps the titles of `library`'s games for their folders on Drive.
     fn learn_titles(&self, library: &[GameRecord]) {
         let mut titles = self.titles.lock();
+        let mut shown = self.shown.lock();
         for g in library {
             if let Some(t) = layout::clean_title(g.shown_title()) {
                 titles.insert(g.id.clone(), t);
+                shown.insert(g.id.clone(), g.shown_title().to_owned());
             }
         }
     }
@@ -593,6 +621,38 @@ impl<D: DriveApi> CloudService<D> {
     fn learn_title(&self, game: &GameRef) {
         if let Some(t) = layout::clean_title(&game.title) {
             self.titles.lock().insert(game.key.clone(), t);
+            self.shown
+                .lock()
+                .insert(game.key.clone(), game.title.clone());
+        }
+    }
+
+    /// A transfer the user can stop starts: its flag, cleared (`game` `None`: a whole sync).
+    fn cancel_flag(&self, game: Option<&GameKey>) -> Arc<AtomicBool> {
+        let flag = Arc::new(AtomicBool::new(false));
+        self.cancels.lock().insert(game.cloned(), flag.clone());
+        flag
+    }
+
+    /// The transfer of `flag` ended: it can no longer be stopped.
+    fn drop_cancel(&self, game: Option<&GameKey>, flag: &Arc<AtomicBool>) {
+        let key = game.cloned();
+        let mut cancels = self.cancels.lock();
+        if cancels.get(&key).is_some_and(|f| Arc::ptr_eq(f, flag)) {
+            cancels.remove(&key);
+        }
+    }
+
+    /// The X of a transfer: «Sincronizza ora» or the sync at start (`game` `None`), or the game
+    /// file of `game` going up or down, stops before its next file or chunk (the one moving
+    /// finishes, or is thrown away whole). False: nothing of it is running.
+    pub fn cancel(&self, game: Option<&GameKey>) -> bool {
+        match self.cancels.lock().get(&game.cloned()) {
+            Some(flag) => {
+                flag.store(true, Ordering::SeqCst);
+                true
+            }
+            None => false,
         }
     }
 
@@ -644,11 +704,6 @@ impl<D: DriveApi> CloudService<D> {
         }
     }
 
-    /// «Attività recenti», newest first.
-    pub fn activity(&self) -> Vec<Activity> {
-        self.live.lock().activity.iter().cloned().collect()
-    }
-
     /// Forgets what belonged to the account (signed out): its name, space and last failure.
     /// The files and the index stay: signing in again goes on from them.
     pub fn signed_out(&self) {
@@ -681,26 +736,8 @@ impl<D: DriveApi> CloudService<D> {
         }
     }
 
-    fn log(
-        &self,
-        kind: ActivityKind,
-        game: Option<&GameKey>,
-        files: usize,
-        error: Option<ErrorCode>,
-    ) {
-        let mut live = self.live.lock();
-        live.activity.push_front(Activity {
-            at: now_ms(),
-            kind,
-            game: game.cloned(),
-            files: u32::try_from(files).unwrap_or(u32::MAX),
-            error,
-        });
-        live.activity.truncate(ACTIVITY_KEPT);
-    }
-
-    /// Records the end of a run: its failure (kept for the status and the activity), or a
-    /// success (clears the last failure).
+    /// Records the end of a run: its failure (kept for the status), or a success (clears the last
+    /// failure). A transfer the user stopped is neither: the last failure stays as it was.
     fn finish<T>(
         &self,
         game: Option<&GameKey>,
@@ -709,11 +746,13 @@ impl<D: DriveApi> CloudService<D> {
         self.copy_folder();
         match &result {
             Ok(_) => self.live.lock().error = None,
+            Err(SyncError::Cancelled) => {
+                log::info!("cloud: stopped by the user ({game:?})");
+            }
             Err(e) => {
                 let code = ErrorCode::from(e.clone());
                 log::warn!("cloud: {e}");
-                self.live.lock().error = Some(code.clone());
-                self.log(ActivityKind::Failed, game, 0, Some(code));
+                self.live.lock().error = Some(code);
             }
         }
         (self.notify)(Notice::Status);
@@ -721,12 +760,10 @@ impl<D: DriveApi> CloudService<D> {
     }
 
     fn progress(&self, phase: Phase, game: Option<&GameKey>, done: u64, total: u64) {
-        (self.notify)(Notice::Progress(Progress {
-            phase,
-            game: game.cloned(),
-            done,
-            total,
-        }));
+        let title = game.and_then(|g| self.shown.lock().get(g).cloned());
+        (self.notify)(Notice::Progress(progress_notice(
+            phase, game, title, done, total,
+        )));
     }
 
     /// The index, waited for; `None` once `cancel` is set while waiting (another run holds it).
@@ -747,8 +784,10 @@ impl<D: DriveApi> CloudService<D> {
     }
 
     fn device(&self, index: &mut SyncIndex) -> Result<Device, SyncError> {
+        let id = index.device_id()?;
+        self.live.lock().device_id = Some(id.clone());
         Ok(Device {
-            id: index.device_id()?,
+            id,
             name: self.device_name.clone(),
         })
     }
@@ -770,7 +809,7 @@ impl<D: DriveApi> CloudService<D> {
             return Ok(());
         }
         let found = !conflicts.is_empty();
-        let shown = conflicts.clone();
+        let listed = conflicts.clone();
         self.state.lock().change(|d| {
             if conflicts.is_empty() {
                 d.conflicts.remove(&game.key);
@@ -779,10 +818,9 @@ impl<D: DriveApi> CloudService<D> {
             }
         })?;
         if found {
-            self.log(ActivityKind::Conflict, Some(&game.key), shown.len(), None);
             (self.notify)(Notice::Conflict(game_conflict(
                 game,
-                shown,
+                listed,
                 &self.device_name,
             )));
         }
@@ -811,10 +849,41 @@ impl<D: DriveApi> CloudService<D> {
     /// Every file under EmuDome's folder (found, never made, never remembered: a listing does
     /// not answer the folder question, [`Want::Look`]).
     async fn tree(&self) -> Result<DriveTree, SyncError> {
-        let mut index = self.index.lock().await;
+        let (root, _) = self.listing_base().await?;
+        DriveTree::read(&self.drive, root.as_deref()).await
+    }
+
+    /// EmuDome's folder and this device's id for a listing: from the index when nothing holds
+    /// it, else the last ones read. A list the user waits for (the games on Drive) never waits
+    /// for a whole «Sincronizza ora» to let go of the index (the cause of a list loading for
+    /// minutes); it waits only when neither was read yet in this run.
+    async fn listing_base(&self) -> Result<(Option<String>, String), SyncError> {
+        if let Ok(index) = self.index.try_lock() {
+            return self.base_from(index).await;
+        }
+        let known = {
+            let live = self.live.lock();
+            (
+                live.folder.as_ref().map(|f| f.id.clone()),
+                live.device_id.clone(),
+            )
+        };
+        if let (Some(folder), Some(id)) = known {
+            return Ok((Some(folder), id));
+        }
+        let index = self.index.lock().await;
+        self.base_from(index).await
+    }
+
+    async fn base_from(
+        &self,
+        mut index: tokio::sync::MutexGuard<'_, SyncIndex>,
+    ) -> Result<(Option<String>, String), SyncError> {
         let root = root::resolve(&self.drive, &mut index, Want::Look).await?;
+        let id = index.device_id()?;
         drop(index);
-        DriveTree::read(&self.drive, root.as_ref().map(|f| f.id.as_str())).await
+        self.live.lock().device_id = Some(id.clone());
+        Ok((root.map(|f| f.id), id))
     }
 
     // ---- EmuDome's folder ----
@@ -864,7 +933,7 @@ impl<D: DriveApi> CloudService<D> {
     /// The folders of EmuDome on Drive (tagged anywhere, or the older versions' `EmuDome` in
     /// «My Drive»), oldest first, with the devices that published their list in each.
     pub async fn folders(&self) -> Result<FoldersDto, SyncError> {
-        let result = async {
+        let result = within(LIST_TIMEOUT, "the folders", async {
             let found = root::candidates(&self.drive).await?.all();
             let current = self.index.lock().await.root().map(|r| r.id.clone());
             let mut out = Vec::with_capacity(found.len());
@@ -882,7 +951,7 @@ impl<D: DriveApi> CloudService<D> {
                 folders: out,
                 default_name: root::DEFAULT_NAME.to_owned(),
             })
-        }
+        })
         .await;
         match result {
             Ok(rows) => Ok(rows),
@@ -1016,7 +1085,7 @@ impl<D: DriveApi> CloudService<D> {
     /// `cloud://progress`), unless the settings say otherwise. Conflicts are kept for G04 and
     /// the game starts with this device's files.
     pub async fn pull_game(&self, prefs: &Prefs, game: &GameRef) -> Result<Outcome, SyncError> {
-        if !(prefs.saves && prefs.auto) || self.folder_pending() {
+        if !(prefs.saves && prefs.allows(Moment::BeforeLaunch)) || self.folder_pending() {
             return Ok(Outcome::default());
         }
         self.learn_title(game);
@@ -1026,16 +1095,6 @@ impl<D: DriveApi> CloudService<D> {
         let result = self.pull_inner(prefs, game, &skip).await;
         self.skips.lock().remove(&game.key);
         self.progress(Phase::Done, Some(&game.key), 0, 0);
-        if let Ok(out) = &result {
-            if !out.pulled.is_empty() {
-                self.log(
-                    ActivityKind::Pulled,
-                    Some(&game.key),
-                    out.pulled.len(),
-                    None,
-                );
-            }
-        }
         self.finish(Some(&game.key), result)
     }
 
@@ -1069,7 +1128,7 @@ impl<D: DriveApi> CloudService<D> {
     /// heartbeat. At the start (`first`), a marker of another device is told on `cloud://in-use`
     /// (the game was opened without the G05 question: startup, «Open with»).
     pub async fn claim(&self, prefs: &Prefs, game: &GameKey, first: bool) -> Result<(), SyncError> {
-        if !prefs.saves || self.folder_pending() {
+        if !prefs.games_sync_by_themselves() || self.folder_pending() {
             return Ok(());
         }
         let Some(mut index) = self.lock_index(None).await else {
@@ -1119,8 +1178,24 @@ impl<D: DriveApi> CloudService<D> {
         result
     }
 
-    /// After `game` closed: its changes go up (G14) and its marker goes. Only a push that went
-    /// through takes it off the pending list.
+    /// After `game` closed, as the settings say (`cloud.spush`, «Solo con Wi-Fi»): its push
+    /// ([`CloudService::push_game`]), or nothing: it stays pending for the next start or
+    /// «Sincronizza ora». With its saves not synced it leaves the pending list either way.
+    pub async fn push_after_exit(
+        &self,
+        prefs: &Prefs,
+        game: &GameRef,
+    ) -> Result<Outcome, SyncError> {
+        if prefs.saves && !prefs.allows(Moment::AfterExit) {
+            log::info!("cloud: {} stays pending (no push after exit)", game.key);
+            return Ok(Outcome::default());
+        }
+        self.push_game(prefs, game).await
+    }
+
+    /// `game`'s changes go up (G14) and its marker goes, whatever the moment settings say (a
+    /// pending push at start, or after exit through [`CloudService::push_after_exit`]). Only a
+    /// push that went through takes it off the pending list.
     pub async fn push_game(&self, prefs: &Prefs, game: &GameRef) -> Result<Outcome, SyncError> {
         if !prefs.saves {
             // Nothing of it syncs: it waits for nothing either.
@@ -1139,16 +1214,6 @@ impl<D: DriveApi> CloudService<D> {
         self.progress(Phase::Pushing, Some(&game.key), 0, 0);
         let result = self.push_inner(prefs, game).await;
         self.progress(Phase::Done, Some(&game.key), 0, 0);
-        if let Ok(out) = &result {
-            if !out.pushed.is_empty() {
-                self.log(
-                    ActivityKind::Pushed,
-                    Some(&game.key),
-                    out.pushed.len(),
-                    None,
-                );
-            }
-        }
         self.finish(Some(&game.key), result)
     }
 
@@ -1173,13 +1238,18 @@ impl<D: DriveApi> CloudService<D> {
         Ok(out)
     }
 
-    /// While `game` runs, once the session flushed its exit writes (Android going to the
-    /// background, where the process may be killed without another word): its changes go up
-    /// (G14's progress), its «in use» marker stays, and it stays pending: the push after its
-    /// exit still runs and sends what changed since. Nothing when its saves do not sync
-    /// automatically.
-    pub async fn push_running(&self, prefs: &Prefs, game: &GameRef) -> Result<Outcome, SyncError> {
-        if !(prefs.saves && prefs.auto) || self.folder_pending() {
+    /// While `game` runs, at `moment` (Android going to the background once the session flushed
+    /// its exit writes, where the process may be killed without another word, or every few
+    /// minutes): its changes go up (G14's progress), its «in use» marker stays, and it stays
+    /// pending: the push after its exit still runs and sends what changed since. Nothing when
+    /// the settings leave that moment out.
+    pub async fn push_running(
+        &self,
+        prefs: &Prefs,
+        game: &GameRef,
+        moment: Moment,
+    ) -> Result<Outcome, SyncError> {
+        if !(prefs.saves && prefs.allows(moment)) || self.folder_pending() {
             return Ok(Outcome::default());
         }
         self.learn_title(game);
@@ -1187,16 +1257,6 @@ impl<D: DriveApi> CloudService<D> {
         self.progress(Phase::Pushing, Some(&game.key), 0, 0);
         let result = self.push_running_inner(prefs, game).await;
         self.progress(Phase::Done, Some(&game.key), 0, 0);
-        if let Ok(out) = &result {
-            if !out.pushed.is_empty() {
-                self.log(
-                    ActivityKind::Pushed,
-                    Some(&game.key),
-                    out.pushed.len(),
-                    None,
-                );
-            }
-        }
         self.finish(Some(&game.key), result)
     }
 
@@ -1264,13 +1324,16 @@ impl<D: DriveApi> CloudService<D> {
 
     /// At start (and after a sign-in): the pushes a previous run left pending, then the
     /// settings and this device's library list. The other games' saves wait for their own
-    /// launch or for «Sincronizza ora».
+    /// launch or for «Sincronizza ora». Nothing with `cloud.sstart` off (or waiting for Wi-Fi).
     pub async fn sync_start(
         &self,
         prefs: &Prefs,
         library: &[GameRecord],
         open: Option<&GameKey>,
     ) -> Result<(), SyncError> {
+        if !prefs.allows(Moment::AtStart) {
+            return Ok(());
+        }
         let games: Vec<GameRef> = library
             .iter()
             .map(|g| GameRef {
@@ -1296,8 +1359,12 @@ impl<D: DriveApi> CloudService<D> {
             return Ok(());
         }
         let _busy = self.begin();
+        let cancel = self.cancel_flag(None);
         self.progress(Phase::Syncing, None, 0, 0);
-        let result = self.sync_all_inner(prefs, library, open, all_games).await;
+        let result = self
+            .sync_all_inner(prefs, library, open, all_games, &cancel)
+            .await;
+        self.drop_cancel(None, &cancel);
         self.progress(Phase::Done, None, 0, 0);
         let result = self.finish(None, result);
         if result.is_ok() {
@@ -1310,26 +1377,34 @@ impl<D: DriveApi> CloudService<D> {
         result
     }
 
+    /// The sync's work; `cancel` (its X) stops it before the next file, and then before the
+    /// next game: what went through is recorded, the rest stays as it was (a game whose files did
+    /// not all move stays pending), and the last sync's time is not moved.
     async fn sync_all_inner(
         &self,
         prefs: &Prefs,
         library: &[GameRecord],
         open: Option<&GameKey>,
         all_games: bool,
+        cancel: &AtomicBool,
     ) -> Result<(), SyncError> {
-        let mut index = self.index.lock().await;
+        let stopped = || cancel.load(Ordering::SeqCst);
+        let mut index = self
+            .lock_index(Some(cancel))
+            .await
+            .ok_or(SyncError::Cancelled)?;
         let device = self.device(&mut index)?;
         let now = now_ms();
         let titles = self.titles();
         if prefs.settings {
-            let out = Syncer::new(&self.drive, &mut index, device.clone())
+            Syncer::new(&self.drive, &mut index, device.clone())
                 .with_titles(&titles)
+                .with_cancel(cancel)
                 .run(&Area::settings(&self.paths.settings), Direction::Both)
                 .await?;
-            let moved = out.pulled.len() + out.pushed.len();
-            if moved > 0 {
-                self.log(ActivityKind::Settings, None, moved, None);
-            }
+        }
+        if stopped() {
+            return Err(SyncError::Cancelled);
         }
         if prefs.saves && all_games {
             let root = root::resolve(&self.drive, &mut index, Want::Look).await?;
@@ -1337,6 +1412,9 @@ impl<D: DriveApi> CloudService<D> {
             let mut games: BTreeSet<GameKey> = tree.save_folders().into_iter().collect();
             games.extend(library.iter().map(|g| g.id.clone()));
             for key in games.into_iter().filter(|k| Some(k) != open) {
+                if stopped() {
+                    return Err(SyncError::Cancelled);
+                }
                 let record = library.iter().find(|g| g.id == key);
                 // Nothing on either side: nothing to plan (a library game never played).
                 if !self.paths.saves_root.join(key.dir()).is_dir() && !tree.has_saves(&key) {
@@ -1348,21 +1426,31 @@ impl<D: DriveApi> CloudService<D> {
                     key: key.clone(),
                 };
                 let area = self.game_area(&game, prefs, game.play_time);
+                if record.is_none() {
+                    self.shown.lock().insert(key.clone(), game.title.clone());
+                }
+                self.progress(Phase::Syncing, Some(&key), 0, 0);
+                let shown = key.clone();
+                let progress = move |done: u64, total: u64| {
+                    self.progress(Phase::Syncing, Some(&shown), done, total);
+                };
                 let out = Syncer::new(&self.drive, &mut index, device.clone())
                     .with_titles(&titles)
+                    .with_cancel(cancel)
+                    .with_progress(&progress)
                     .run(&area, Direction::Both)
                     .await?;
-                if !out.pulled.is_empty() {
-                    self.log(ActivityKind::Pulled, Some(&key), out.pulled.len(), None);
-                }
-                if !out.pushed.is_empty() {
-                    self.log(ActivityKind::Pushed, Some(&key), out.pushed.len(), None);
-                }
                 self.record_conflicts(&game, out.conflicts.clone())?;
-                self.state.lock().change(|d| {
-                    d.pending.remove(&key);
-                })?;
+                // Stopped halfway: some of its files may still be waiting.
+                if !stopped() {
+                    self.state.lock().change(|d| {
+                        d.pending.remove(&key);
+                    })?;
+                }
             }
+        }
+        if stopped() {
+            return Err(SyncError::Cancelled);
         }
         let snapshot = library_snapshot(&device, library.iter(), now);
         Syncer::new(&self.drive, &mut index, device.clone())
@@ -1385,7 +1473,16 @@ impl<D: DriveApi> CloudService<D> {
 
     /// «Giochi su Google Drive»: every game of the library and every game file on Drive.
     pub async fn games(&self, library: &[GameRecord]) -> Result<Vec<CloudGame>, SyncError> {
-        let result = self.games_inner(library).await;
+        self.games_within(library, LIST_TIMEOUT).await
+    }
+
+    /// [`CloudService::games`] with its time limit.
+    pub async fn games_within(
+        &self,
+        library: &[GameRecord],
+        limit: Duration,
+    ) -> Result<Vec<CloudGame>, SyncError> {
+        let result = within(limit, "the games on Drive", self.games_inner(library)).await;
         match result {
             Ok(games) => Ok(games),
             Err(e) => self.finish(None, Err(e)),
@@ -1394,9 +1491,9 @@ impl<D: DriveApi> CloudService<D> {
 
     async fn games_inner(&self, library: &[GameRecord]) -> Result<Vec<CloudGame>, SyncError> {
         self.learn_titles(library);
-        let tree = self.tree().await?;
+        let (root, my_id) = self.listing_base().await?;
+        let tree = DriveTree::read(&self.drive, root.as_deref()).await?;
         self.live.lock().emudome_bytes = Some(tree.bytes());
-        let my_id = self.index.lock().await.device_id()?;
         let lists = self.device_lists(&tree).await;
         let conflicts: BTreeSet<GameKey> =
             self.state.lock().data.conflicts.keys().cloned().collect();
@@ -1473,20 +1570,29 @@ impl<D: DriveApi> CloudService<D> {
             );
         }
         let _busy = self.begin();
-        let result = self.upload_inner(game, source).await;
+        let cancel = self.cancel_flag(Some(&game.id));
+        let result = self.upload_inner(game, source, &cancel).await;
+        self.drop_cancel(Some(&game.id), &cancel);
         self.progress(Phase::Done, Some(&game.id), 0, 0);
-        if result.is_ok() {
-            self.log(ActivityKind::Uploaded, Some(&game.id), 1, None);
-        }
         self.finish(Some(&game.id), result)
     }
 
-    async fn upload_inner(&self, game: &GameRecord, source: GameSource) -> Result<(), SyncError> {
+    /// The upload's work. `cancel` (its X) stops it before the next chunk is read: Drive makes
+    /// a file only when its last byte arrived, so a stopped upload leaves nothing there.
+    async fn upload_inner(
+        &self,
+        game: &GameRecord,
+        source: GameSource,
+        cancel: &Arc<AtomicBool>,
+    ) -> Result<(), SyncError> {
         let size = source.size;
-        self.progress(Phase::Uploading, Some(&game.id), 0, size);
-        let mut index = self.index.lock().await;
-        let device = self.device(&mut index)?;
         self.learn_titles(std::slice::from_ref(game));
+        self.progress(Phase::Uploading, Some(&game.id), 0, size);
+        let mut index = self
+            .lock_index(Some(cancel))
+            .await
+            .ok_or(SyncError::Cancelled)?;
+        let device = self.device(&mut index)?;
         let titles = self.titles();
         let mut syncer = Syncer::new(&self.drive, &mut index, device.clone()).with_titles(&titles);
         let folder = syncer.games_folder(game.id.console()).await?;
@@ -1514,6 +1620,23 @@ impl<D: DriveApi> CloudService<D> {
         props.insert("title".into(), game.shown_title().to_owned());
         props.insert("device".into(), device.id);
         props.insert("deviceName".into(), device.name);
+        if cancel.load(Ordering::SeqCst) {
+            return Err(SyncError::Cancelled);
+        }
+        let notify = self.notify.clone();
+        let (key, title) = (game.id.clone(), game.shown_title().to_owned());
+        let source = source.watched(
+            cancel.clone(),
+            Arc::new(move |done| {
+                notify(Notice::Progress(progress_notice(
+                    Phase::Uploading,
+                    Some(&key),
+                    Some(title.clone()),
+                    done,
+                    size,
+                )));
+            }),
+        );
         self.drive
             .create(
                 &folder,
@@ -1534,20 +1657,30 @@ impl<D: DriveApi> CloudService<D> {
     /// library.
     pub async fn download_game(&self, game: &GameKey) -> Result<PathBuf, SyncError> {
         let _busy = self.begin();
-        let result = self.download_inner(game).await;
+        let cancel = self.cancel_flag(Some(game));
+        let result = self.download_inner(game, &cancel).await;
+        self.drop_cancel(Some(game), &cancel);
         self.progress(Phase::Done, Some(game), 0, 0);
-        if result.is_ok() {
-            self.log(ActivityKind::Downloaded, Some(game), 1, None);
-        }
         self.finish(Some(game), result)
     }
 
-    async fn download_inner(&self, game: &GameKey) -> Result<PathBuf, SyncError> {
+    /// The download's work. `cancel` (its X) drops the stream at once and deletes the temporary
+    /// file: nothing reaches the games folder or the library.
+    async fn download_inner(
+        &self,
+        game: &GameKey,
+        cancel: &AtomicBool,
+    ) -> Result<PathBuf, SyncError> {
         let tree = self.tree().await?;
         let rom = tree
             .game_files()
             .remove(game)
             .ok_or_else(|| SyncError::NotFound(format!("the game file of {game}")))?;
+        if !self.shown.lock().contains_key(game) {
+            if let Some(t) = rom.app_properties.get("title") {
+                self.shown.lock().insert(game.clone(), t.clone());
+            }
+        }
         let total = rom.size.unwrap_or(0);
         self.progress(Phase::Downloading, Some(game), 0, total);
         let ext = rom.name.rsplit_once('.').map_or("", |(_, e)| e).to_owned();
@@ -1568,7 +1701,17 @@ impl<D: DriveApi> CloudService<D> {
         ));
         let key = game.clone();
         let progress = move |done: u64| self.progress(Phase::Downloading, Some(&key), done, total);
-        let written = self.drive.download_to(&rom.id, &temp, &progress).await;
+        let written = or_cancelled(self.drive.download_to(&rom.id, &temp, &progress), cancel)
+            .await
+            .unwrap_or(Err(SyncError::Cancelled))
+            .and_then(|w| {
+                // Stopped as the last bytes arrived: thrown away all the same.
+                if cancel.load(Ordering::SeqCst) {
+                    Err(SyncError::Cancelled)
+                } else {
+                    Ok(w)
+                }
+            });
         let written = match written {
             Ok(w) => w,
             Err(e) => {
@@ -1606,9 +1749,6 @@ impl<D: DriveApi> CloudService<D> {
             Ok(())
         }
         .await;
-        if result.is_ok() {
-            self.log(ActivityKind::Removed, Some(game), 1, None);
-        }
         self.finish(Some(game), result)
     }
 
@@ -1633,46 +1773,6 @@ impl<D: DriveApi> CloudService<D> {
             }
         }
         out
-    }
-
-    /// «I tuoi dispositivi»: every device that published its library list, this one first.
-    pub async fn devices(&self) -> Result<Vec<DeviceDto>, SyncError> {
-        let result = async {
-            let tree = self.tree().await?;
-            let my_id = self.index.lock().await.device_id()?;
-            let mut rows: Vec<DeviceDto> = self
-                .device_lists(&tree)
-                .await
-                .into_values()
-                .map(|l| DeviceDto {
-                    this_device: l.device_id == my_id,
-                    games: u32::try_from(l.games.len()).unwrap_or(u32::MAX),
-                    id: l.device_id,
-                    name: l.device_name,
-                    updated: l.updated,
-                })
-                .collect();
-            if !rows.iter().any(|d| d.this_device) {
-                rows.push(DeviceDto {
-                    id: my_id,
-                    name: self.device_name.clone(),
-                    updated: 0,
-                    games: 0,
-                    this_device: true,
-                });
-            }
-            rows.sort_by(|a, b| {
-                b.this_device
-                    .cmp(&a.this_device)
-                    .then(b.updated.cmp(&a.updated))
-            });
-            Ok(rows)
-        }
-        .await;
-        match result {
-            Ok(rows) => Ok(rows),
-            Err(e) => self.finish(None, Err(e)),
-        }
     }
 
     // ---- Conflicts ----
@@ -1735,10 +1835,53 @@ impl<D: DriveApi> CloudService<D> {
             Ok(files.len())
         }
         .await;
-        if let Ok(n) = &result {
-            self.log(ActivityKind::Resolved, Some(&game.key), *n, None);
-        }
         self.finish(Some(&game.key), result).map(|_| ())
+    }
+}
+
+/// A progress notice: who can stop it follows from its phase.
+fn progress_notice(
+    phase: Phase,
+    game: Option<&GameKey>,
+    title: Option<String>,
+    done: u64,
+    total: u64,
+) -> Progress {
+    Progress {
+        phase,
+        game: game.cloned(),
+        title,
+        cancellable: matches!(
+            phase,
+            Phase::Syncing | Phase::Uploading | Phase::Downloading
+        ),
+        done,
+        total,
+    }
+}
+
+/// `work`, or [`SyncError::TimedOut`] after `limit` (`work` dropped where it stands).
+async fn within<T>(
+    limit: Duration,
+    what: &str,
+    work: impl std::future::Future<Output = Result<T, SyncError>>,
+) -> Result<T, SyncError> {
+    tokio::time::timeout(limit, work)
+        .await
+        .unwrap_or_else(|_| Err(SyncError::TimedOut(what.to_owned())))
+}
+
+/// `work`, unless `cancel` is set first (looked at every 100 ms): then `None`, and `work` is
+/// dropped where it stands (a download's stream closed).
+async fn or_cancelled<F: std::future::Future>(work: F, cancel: &AtomicBool) -> Option<F::Output> {
+    let mut work = std::pin::pin!(work);
+    loop {
+        if cancel.load(Ordering::SeqCst) {
+            return None;
+        }
+        if let Ok(out) = tokio::time::timeout(Duration::from_millis(100), work.as_mut()).await {
+            return Some(out);
+        }
     }
 }
 
@@ -1774,8 +1917,6 @@ struct DeviceList {
     device_id: String,
     #[serde(default)]
     device_name: String,
-    #[serde(default)]
-    updated: u64,
     #[serde(default)]
     games: Vec<LibraryGame>,
 }

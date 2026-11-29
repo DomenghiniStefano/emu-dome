@@ -3,4 +3,7 @@
     <!-- The touch controls' vibration on a press (SystemBridge.vibrate, `touch.thapt`): a normal
          permission, granted at install, never asked. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Whether the phone is on Wi-Fi, for «Solo con Wi-Fi» (CloudBridge.onWifi, `cloud.swifi`):
+         a normal permission, granted at install, never asked. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 </manifest>
