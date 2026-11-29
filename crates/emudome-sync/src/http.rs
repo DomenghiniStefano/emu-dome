@@ -2,11 +2,9 @@
 //! the system's root certificates (`rustls-native-certs`: Windows' certificate store, the Linux
 //! certificate files).
 //!
-//! Android (Phase 4): `rustls-native-certs` finds no roots there, so every HTTPS request would
-//! fail the certificate check. The plan is to hand rustls Android's own trust store from the
-//! Kotlin side (`KeyStore.getInstance("AndroidCAStore")`, read once through
-//! `emudome-platform`) into [`client_with_roots`]; until then the Android sign-in is refused
-//! before any request ([`crate::SyncError::SignInUnsupported`]).
+//! Android: `rustls-native-certs` finds no roots there, so the app builds its client with
+//! [`client_with_roots`] and Android's own trust store (`AndroidCAStore`, the system's
+//! certificates, read on the Kotlin side through `emudome_platform::cloud::root_certificates`).
 
 use std::sync::Arc;
 use std::time::Duration;

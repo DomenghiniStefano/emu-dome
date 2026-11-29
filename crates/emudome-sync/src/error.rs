@@ -22,7 +22,8 @@ pub enum SyncError {
     /// The sign-in did not finish (why, as far as EmuDome can tell, and the technical text): the
     /// user refused, closed the browser, the time ran out, or Google refused the code.
     SignInFailed(SignInProblem, String),
-    /// Signing in is not possible on this system yet (Android: Phase 4).
+    /// Signing in is not possible on this system (a system without a sign-in flow; an Android
+    /// phone without Google Play Services, or with one too old).
     SignInUnsupported,
     /// The refresh token was revoked or expired (`invalid_grant`): sign in again.
     AccessExpired,
