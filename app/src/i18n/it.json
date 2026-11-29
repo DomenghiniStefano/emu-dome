@@ -296,12 +296,12 @@
     "signedOut": {
       "title": "Gioca sul computer, continua sul telefono",
       "lead": "EmuDome copia i tuoi salvataggi e le tue impostazioni in una cartella del tuo Google Drive. Nessun server nostro: i file restano nel tuo account.",
-      "saves": "Salvataggi del gioco e salvataggi rapidi, aggiornati all’avvio e alla chiusura di ogni gioco",
+      "saves": "Salvataggi del gioco e salvataggi rapidi, copiati quando apri e chiudi un gioco, ogni 10 minuti mentre giochi e, sul telefono, quando passi a un’altra app",
       "settings": "Le tue impostazioni, tranne quelle legate a un dispositivo",
       "games": "Se vuoi, anche i file dei giochi, uno per uno, per scaricarli sugli altri dispositivi",
       "signIn": "Accedi con Google",
       "privacy": "EmuDome vede solo i file che crea lui. Puoi uscire quando vuoi.",
-      "signingIn": "Completa l’accesso nella finestra del browser che si è aperta."
+      "signingIn": "Completa l’accesso nella finestra di Google che si è aperta."
     },
     "browser": {
       "done": "Accesso fatto. Puoi chiudere questa pagina e tornare a EmuDome.",
@@ -406,7 +406,7 @@
     },
     "how": {
       "folder": "EmuDome tiene tutto in una cartella «EmuDome» del tuo Google Drive. Non usa server suoi e non vede gli altri tuoi file.",
-      "when": "Quando apri un gioco, EmuDome scarica i suoi salvataggi più recenti; quando lo chiudi, copia i tuoi su Drive. «Sincronizza ora» fa entrambe le cose per tutti i giochi e sincronizza le impostazioni.",
+      "when": "Quando apri un gioco, EmuDome scarica i suoi salvataggi più recenti. Mentre giochi li copia su Drive ogni 10 minuti e, sul telefono, quando passi a un’altra app; quando chiudi il gioco li copia di nuovo. «Sincronizza ora» fa entrambe le cose per tutti i giochi e sincronizza le impostazioni.",
       "conflict": "Se un salvataggio cambia su due dispositivi prima che si sincronizzino, EmuDome ti chiede con quale continuare. L’altra versione resta tra i backup: non si perde niente.",
       "device": "Le impostazioni di un solo dispositivo restano su quel dispositivo e non vengono mai copiate.",
       "games": "I file dei giochi vanno su Drive solo quando li carichi tu, uno per uno."
@@ -1681,9 +1681,9 @@
       },
       "sauto": {
         "name": "Sincronizzazione automatica",
-        "desc": "Scarica prima di avviare un gioco e carica quando lo chiudi.",
+        "desc": "Scarica prima di avviare un gioco e carica mentre giochi e quando lo chiudi.",
         "option": {
-          "game": "All’avvio e alla chiusura di ogni gioco",
+          "game": "All’avvio, durante e alla chiusura di ogni gioco",
           "manual": "Solo manuale"
         }
       },
