@@ -276,7 +276,7 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          hotkeys.rs (controller routing: game / combos / menu navigation, the combo table),
                          keyboard.rs (the keyboard's fixed keys `KEYBOARD_SHORTCUTS` and `KeyRouter`: keys in
                          game → game buttons and the same hotkey actions as the controllers; pure, unit-tested),
-                         settings/ (settings engine: schema.rs types, catalog.rs the 169 entries,
+                         settings/ (settings engine: schema.rs types, catalog.rs the 173 entries,
                          mod.rs levels / resolve / session, store.rs files,
                          keys.rs the keys the Rust code reads, typed and checked against the catalogue when
                          compiled, and `Reader` (a value or the catalogue's default),
@@ -477,12 +477,16 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          `mark_pending` + `push_game` / `push_pending` (a game stays pending in
                          `<app data>/sync/state.json` until a push goes through), `sync_all` / `sync_start`,
                          `games` / `upload_game` (quota checked) / `download_game` (temp file, MD5, free
-                         name) / `remove_game` (Drive's trash), `devices`, `conflict` / `resolve`, the
+                         name) / `remove_game` (Drive's trash), `cancel` (the X of a sync or a game
+                         file: stops before its next file or chunk, nothing half written; `games` /
+                         `folders` end after `LIST_TIMEOUT` with `cloudTimedOut` and never wait for a
+                         long run's index), `Prefs` / `Moment` (each automatic moment its own setting,
+                         all waiting for Wi-Fi with `cloud.swifi`), `conflict` / `resolve`, the
                          folder question (`ask_folder` raises `chooseFolder` after a sign-in with no
                          folder remembered, `ask_folder_at_start` at a start where it was never
                          answered; nothing is pulled or pushed while it is open; `folders` /
                          `choose_folder` / `create_folder` / `skip_folder` (remembers the folder
-                         found, else makes «EmuDome»); `rename_folder`), the activity (in memory), every Cloud DTO;
+                         found, else makes «EmuDome»); `rename_folder`), every Cloud DTO;
                          tests on `FakeDrive`)
 app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, the per-game hooks, setup, the
                          command list, `blocking()` for heavy commands), game_session.rs (`GameSession`: the
@@ -534,12 +538,14 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          cloud.rs (Google Drive: the account in the system's flow (`SIGN_IN_FLOW`: the
                          refresh token through emudome_platform::cloud's credential store, or
                          Android's `PlayAuthorizer` + `GrantStore`), the `cloud_*` commands, the `cloud://` events, the
-                         `cloud.*` settings read into `Prefs`; the game flow's hooks: `before_launch`
-                         (pull in the open's thread, then pending), `heartbeat_hooks` (the marker while
-                         the game runs), `after_exit` (the push once the exit writes are done, in the
-                         background), `push_running` (Android going to the background: the open
-                         game's saves once its flush is on the disk; and every 10 minutes while it
-                         runs, `PERIODIC_PUSH`), `startup` (pending pushes,
+                         `cloud.*` settings read into `Prefs` (`cloud.swifi` asks
+                         `emudome_platform::cloud::on_wifi`); the game flow's hooks, each as its
+                         setting says: `before_launch` (`cloud.spull`: pull in the open's thread, then
+                         pending), `heartbeat_hooks` (the marker while the game runs), `after_exit`
+                         (`cloud.spush`: the push once the exit writes are done, in the background),
+                         `push_running` (`cloud.sbg`, Android going to the background: the open
+                         game's saves once its flush is on the disk; and every `cloud.speriod` while
+                         it runs, `start_periodic_push`), `startup` (`cloud.sstart`: pending pushes,
                          settings, library list; after a sign-in with no folder remembered it waits for
                          the folder question: `cloud_folders`, `cloud_folder_choose` / `_create` /
                          `_skip`, then the sync at start), `cloud_folder_rename`, `cloud_folder_open`
@@ -617,8 +623,9 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          ScreenshotGrid and «Adatta la copertina» CoverCrop, its geometry coverCrop.ts,
                          pure, tested; CoverCropDialog for the screenshot toast's «Usa come copertina»,
                          useCoverRequest), toasts, closing (the loader while a game closes),
-                         cloud (#31: CloudView, the Cloud section signed out / in with its status card and
-                         tabs; cloudState.ts the app's copy of `CloudStatus`, the transfer running, the
+                         cloud (#31: CloudView, the Cloud section signed out / in: its head with the
+                         folder (Cambia cartella), one status line with the transfer's X, the games on
+                         Drive, a link to Settings › Cloud; cloudState.ts the app's copy of `CloudStatus`, the transfer running, the
                          Drive games, the G04 queue and G05's question, started by useCloudEvents in
                          App.vue; CloudFlowOverlays G04 / G05, CloudSyncSign G14 (the saves going up as a
                          small sign in the top bar, never over the app), CloudPull G03 in the starting
@@ -807,7 +814,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   the arrival a section is opened for), held by App.vue and passed down as props; no module-level «mailbox»
   refs. Toasts and errors reach the user through `provide` / `inject` (`composables/useToasts.ts`:
   `useToasts`, `useErrorSink`), never through `error` / `notice` emits.
-- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 169 entries on 18 pages: key
+- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 173 entries on 18 pages: key
   `<prefix>.<key>`, page (its own field: «Avanzate» keeps the `perf.` / `cores.` / `adv.` keys), kind, default
   (with `default_rules`: another default on one device or for some consoles, first match wins, read by `resolve` at
   the Default level; e.g. `speed.rew` off on phones and for 3DS, Trello #89), accepted levels, per-device flag, platform
@@ -833,8 +840,9 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   with `libraryReadFailed`, the notifications and the sync index and state with theirs). A write reads the settings
   file again in full first, and the library, notifications and sync stores check theirs with `check_readable`: a
   file made unreadable after it was read (a permission taken away, a lock held elsewhere) keeps its mtime and size,
-  and is refused the same way. Every file says its layout (`"$schema": 2`, written on save; none = 0; older ones go
-  through `store.rs`'s `MIGRATIONS` in memory: 1 → 2 reads the old touch styles as the new ones) and is read again before use when its mtime or size changed. The
+  and is refused the same way. Every file says its layout (`"$schema": 3`, written on save; none = 0; older ones go
+  through `store.rs`'s `MIGRATIONS` in memory: 1 → 2 reads the old touch styles as the new ones, 2 → 3 the old
+  `cloud.sauto` as the sync's moments) and is read again before use when its mtime or size changed. The
   sync rules as they are today are tests (`settings/tests.rs`, «Sync rules»). Session = the quick menu's changes «in prova»:
   in memory, bound to the open game, committed to Game or Console (all or nothing), dropped on close.
   A game is its `GameKey` everywhere (settings, saves, library, the interface's `GameId`); a file opened by its path
