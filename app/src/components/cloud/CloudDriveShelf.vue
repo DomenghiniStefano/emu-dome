@@ -41,7 +41,9 @@ async function reload() {
   }
 }
 onMounted(reload)
-watch(() => [signedIn.value, cloud.status?.lastSync], reload)
+// Each value watched on its own: a getter returning a new array would fire at every status
+// event, and each reload asks Drive again (a request loop seen on a phone).
+watch([signedIn, () => cloud.status?.lastSync], reload)
 </script>
 
 <template>
