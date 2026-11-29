@@ -187,7 +187,9 @@ async fn changed_on_both_is_kept_for_g04_and_every_answer_keeps_both_versions() 
         .map(|(_, f)| drive.content(&f.id).unwrap())
         .collect();
     assert_eq!(on_drive, vec![b"pc".to_vec()], "and on Drive");
-    let sav = drive.at(&["EmuDome", "gba", "1a2b", "game.sav"]).unwrap();
+    let sav = drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
+        .unwrap();
     assert_eq!(drive.content(&sav.id).unwrap(), b"deck");
 }
 
@@ -253,10 +255,12 @@ async fn a_push_cut_off_at_any_call_stays_pending_and_the_next_start_finishes_it
             1
         );
         assert!(again.status(ON).pending.is_empty());
-        let sav = drive.at(&["EmuDome", "gba", "1a2b", "game.sav"]).unwrap();
+        let sav = drive
+            .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
+            .unwrap();
         assert_eq!(drive.content(&sav.id).unwrap(), b"after the session");
         assert!(drive
-            .at(&["EmuDome", "gba", "1a2b", "auto.state"])
+            .at(&["EmuDome", "Game Boy Advance", "My Game", "auto.state"])
             .is_some());
     }
 }
@@ -315,15 +319,17 @@ async fn quick_saves_follow_the_setting() {
         ..Prefs::default()
     };
     s.push_game(&none, &game()).await.unwrap();
-    assert!(drive.at(&["EmuDome", "gba", "1a2b", "game.sav"]).is_some());
     assert!(drive
-        .at(&["EmuDome", "gba", "1a2b", "quick-slot.json"])
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
         .is_some());
     assert!(drive
-        .at(&["EmuDome", "gba", "1a2b", "slot1.state"])
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "quick-slot.json"])
+        .is_some());
+    assert!(drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "slot1.state"])
         .is_none());
     assert!(drive
-        .at(&["EmuDome", "gba", "1a2b", "auto.state"])
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "auto.state"])
         .is_none());
     // `last`: the newest quick save only (auto.state written last, a second later).
     std::thread::sleep(std::time::Duration::from_millis(1100));
@@ -334,12 +340,14 @@ async fn quick_saves_follow_the_setting() {
     };
     s.push_game(&last, &game()).await.unwrap();
     assert!(drive
-        .at(&["EmuDome", "gba", "1a2b", "auto.state"])
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "auto.state"])
         .is_some());
     assert!(drive
-        .at(&["EmuDome", "gba", "1a2b", "slot1.state"])
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "slot1.state"])
         .is_none());
-    assert!(drive.at(&["EmuDome", "gba", "1a2b", "slot1.png"]).is_none());
+    assert!(drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "slot1.png"])
+        .is_none());
     // Saves off: nothing moves, and the game is no longer waiting.
     let off = Prefs {
         saves: false,
@@ -367,7 +375,9 @@ async fn a_game_file_goes_up_comes_down_elsewhere_and_leaves_drive_only_when_ask
         full,
         Err(SyncError::QuotaFull { needed: 4096, .. })
     ));
-    assert!(drive.at(&["EmuDome", "games", "gba", "1a2b.gba"]).is_none());
+    assert!(drive
+        .at(&["EmuDome", "games", "Game Boy Advance", "My Game.gba"])
+        .is_none());
     assert!(matches!(
         s.status(ON).error,
         Some(emudome_core::ErrorCode::CloudQuotaFull { .. })
@@ -377,14 +387,16 @@ async fn a_game_file_goes_up_comes_down_elsewhere_and_leaves_drive_only_when_ask
     let rows = s.games(std::slice::from_ref(&rec)).await.unwrap();
     assert_eq!(rows[0].state, GameState::LocalOnly);
     s.upload_game(&rec).await.unwrap();
-    let up = drive.at(&["EmuDome", "games", "gba", "1a2b.gba"]).unwrap();
+    let up = drive
+        .at(&["EmuDome", "games", "Game Boy Advance", "My Game.gba"])
+        .unwrap();
     assert_eq!(up.app_properties["title"], "My Game");
     s.upload_game(&rec).await.unwrap();
     assert_eq!(
         drive
             .tree()
             .iter()
-            .filter(|(p, _)| p.ends_with("1a2b.gba"))
+            .filter(|(p, _)| p.ends_with("My Game.gba"))
             .count(),
         1,
         "the same key is not sent twice"
@@ -441,9 +453,13 @@ async fn a_game_file_goes_up_comes_down_elsewhere_and_leaves_drive_only_when_ask
 
     // «Rimuovi da Drive»: the game file to the trash; its saves and every local file stay.
     s.remove_game(&key()).await.unwrap();
-    assert!(drive.at(&["EmuDome", "games", "gba", "1a2b.gba"]).is_none());
+    assert!(drive
+        .at(&["EmuDome", "games", "Game Boy Advance", "My Game.gba"])
+        .is_none());
     assert_eq!(drive.trashed().len(), 1);
-    assert!(drive.at(&["EmuDome", "gba", "1a2b", "game.sav"]).is_some());
+    assert!(drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
+        .is_some());
     assert!(pc.dir.path("roms/My Game.gba").is_file());
     let rows = s.games(std::slice::from_ref(&rec)).await.unwrap();
     assert_eq!(rows[0].state, GameState::LocalOnly);
@@ -501,7 +517,9 @@ async fn a_push_while_the_game_runs_keeps_it_pending_and_in_use_and_the_exit_pus
         p.launch_check(&key()).await.unwrap(),
         InUse::Elsewhere { ref name, .. } if name == "Phone"
     ));
-    let sav = drive.at(&["EmuDome", "gba", "1a2b", "game.sav"]).unwrap();
+    let sav = drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
+        .unwrap();
     assert_eq!(drive.content(&sav.id).unwrap(), b"flushed");
 
     // Played on, then closed.
@@ -566,9 +584,13 @@ async fn a_push_while_the_game_runs_cut_off_at_any_call_loses_nothing() {
         // The game closes; its push after exit sends everything.
         s.push_game(&prefs, &game()).await.unwrap();
         assert!(s.status(ON).pending.is_empty());
-        let sav = drive.at(&["EmuDome", "gba", "1a2b", "game.sav"]).unwrap();
+        let sav = drive
+            .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
+            .unwrap();
         assert_eq!(drive.content(&sav.id).unwrap(), b"flushed");
-        let state = drive.at(&["EmuDome", "gba", "1a2b", "auto.state"]).unwrap();
+        let state = drive
+            .at(&["EmuDome", "Game Boy Advance", "My Game", "auto.state"])
+            .unwrap();
         assert_eq!(drive.content(&state.id).unwrap(), vec![5u8; 64]);
     }
 }
@@ -665,7 +687,7 @@ async fn skipping_the_question_uses_the_folder_found_and_never_makes_a_second() 
     let phone = Peer::new("folder-skip-phone");
     let p = phone.service(&drive, "Phone");
     assert!(p.ask_folder().await);
-    p.skip_folder();
+    p.skip_folder().await;
     assert!(!p.status(ON).choose_folder);
     p.sync_all(&Prefs::default(), &[], None).await.unwrap();
     assert_eq!(phone.read("game.sav").unwrap(), b"sav");
@@ -696,4 +718,110 @@ async fn the_folder_shows_even_when_the_run_could_not_copy_it() {
     let shown = s.status(ON).folder.expect("the folder after a push");
     s.live.lock().folder = None;
     assert_eq!(s.status(ON).folder, Some(shown));
+}
+
+#[tokio::test]
+async fn a_listing_before_the_folder_question_never_answers_it() {
+    // Seen on a phone: right after the sign-in, the Cloud screen's game list found a test folder
+    // and remembered it before the question was asked, so the question never showed and the sync
+    // used that folder.
+    let drive = FakeDrive::new();
+    let pc = Peer::new("question-pc");
+    pc.save("game.sav", b"pc");
+    let s = pc.service(&drive, "PC");
+    s.mark_pending(&key()).unwrap();
+    s.push_game(&Prefs::default(), &game()).await.unwrap();
+    let pc_sav = drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
+        .unwrap();
+
+    let phone = Peer::new("question-phone");
+    phone.save("game.sav", b"phone");
+    let p = phone.service(&drive, "Phone");
+    let rows = p.games(&[]).await.unwrap();
+    assert!(rows.is_empty());
+    p.devices().await.unwrap();
+    assert_eq!(p.folders().await.unwrap().folders.len(), 1);
+    assert_eq!(p.launch_check(&key()).await.unwrap(), InUse::Free);
+    assert_eq!(p.status(ON).folder, None, "nothing remembered by a listing");
+    assert_eq!(SyncIndex::open(&phone.dir.path("sync")).root(), None);
+    assert!(p.ask_folder().await, "the question is asked");
+
+    // While it is open, nothing moves either way, and the game stays pending.
+    let prefs = Prefs::default();
+    p.mark_pending(&key()).unwrap();
+    assert!(p
+        .push_game(&prefs, &game())
+        .await
+        .unwrap()
+        .pushed
+        .is_empty());
+    assert!(p
+        .push_running(&prefs, &game())
+        .await
+        .unwrap()
+        .pushed
+        .is_empty());
+    assert!(p
+        .pull_game(&prefs, &game())
+        .await
+        .unwrap()
+        .pulled
+        .is_empty());
+    p.claim(&prefs, &key(), true).await.unwrap();
+    p.sync_all(&prefs, &[], None).await.unwrap();
+    assert_eq!(p.status(ON).pending, vec![key()]);
+    assert_eq!(phone.read("game.sav").unwrap(), b"phone");
+    assert_eq!(drive.content(&pc_sav.id).unwrap(), b"pc");
+    assert_eq!(s.launch_check(&key()).await.unwrap(), InUse::Free);
+    assert_eq!(p.status(ON).folder, None);
+
+    // Answered with a folder of its own: the phone's save goes there, the PC's stays as it was.
+    let made = p.create_folder("Telefono").await.unwrap();
+    assert_eq!(p.push_pending(&prefs, &[game()], None).await.unwrap(), 1);
+    assert!(p.status(ON).pending.is_empty());
+    let phone_sav = drive
+        .at(&["Telefono", "Game Boy Advance", "My Game", "game.sav"])
+        .unwrap();
+    assert_eq!(drive.content(&phone_sav.id).unwrap(), b"phone");
+    assert_eq!(drive.content(&pc_sav.id).unwrap(), b"pc");
+    assert_eq!(p.status(ON).folder.map(|f| f.id), Some(made.id));
+}
+
+#[tokio::test]
+async fn a_question_left_open_is_asked_again_at_the_next_start() {
+    let drive = FakeDrive::new();
+    let phone = Peer::new("question-again");
+    let p = phone.service(&drive, "Phone");
+    assert!(p.ask_folder().await);
+    drop(p);
+    // The app closed with the question open, and starts again with the sign-in kept.
+    let p = phone.service(&drive, "Phone");
+    assert!(p.ask_folder_at_start().await);
+    assert!(p.status(ON).choose_folder);
+    p.skip_folder().await;
+    assert!(!p.status(ON).choose_folder);
+    assert!(
+        p.status(ON).folder.is_some(),
+        "skipping remembers the folder EmuDome uses"
+    );
+    let p = phone.service(&drive, "Phone");
+    assert!(!p.ask_folder_at_start().await, "answered");
+
+    // A device that synced before folders were remembered is not asked: it adopts its folder.
+    let old = Peer::new("question-old");
+    let mut index = SyncIndex::open(&old.dir.path("sync"));
+    index
+        .set(
+            "gba/1a2b/game.sav",
+            crate::index::Entry {
+                id: "x".into(),
+                md5: "aa".into(),
+                modified: 1,
+                size: 1,
+            },
+        )
+        .unwrap();
+    drop(index);
+    assert!(!old.service(&drive, "Old").ask_folder_at_start().await);
 }

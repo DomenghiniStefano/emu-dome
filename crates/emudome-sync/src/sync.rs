@@ -7,11 +7,17 @@
 //!
 //! ```text
 //! EmuDome/
-//!   <console>/<hex>/...        a game's folder: saves/<console>/<hex>/ (its GameKey, rule 2)
+//!   <console name>/<title>/... a game's folder: saves/<console>/<hex>/, found by its key in
+//!                              its appProperties, never by its name ([`crate::layout`])
+//!   games/<console name>/...   the game files the user uploaded («Carica»)
 //!   settings/...               <app data>/settings/ (global, console, game files; never the
 //!                              per-device local-settings/)
 //!   library/<device id>.json   each device's list of games (`library_snapshot`)
 //! ```
+//!
+//! The index and the [`Outcome`]s name a game's files by their logical path
+//! (`<console>/<hex>/<file>`: its GameKey, rule 2), whatever its folder is called or wherever it
+//! is on Drive.
 //!
 //! What never syncs: `backups/` and `broken-*` (this device's own safety copies), `conflicts/`
 //! (the copies a conflict kept), the atomic writer's temporary files, files moved aside as
@@ -43,8 +49,9 @@ use ts_rs::TS;
 use crate::decide::{decide, Decision};
 use crate::drive::{md5_hex, Content, DriveApi, Properties, RemoteFile};
 use crate::index::{Entry, SyncIndex};
+use crate::layout;
 use crate::marker::{self, InUse, Marker};
-use crate::root;
+use crate::root::{self, Want};
 use crate::SyncError;
 /// Where a conflict's kept copies go, in an area (local and on Drive).
 pub const CONFLICTS: &str = "conflicts";
@@ -52,15 +59,10 @@ pub const CONFLICTS: &str = "conflicts";
 const READ_WHOLE: u64 = crate::drive::rest::MULTIPART_MAX;
 
 /// Where the game files themselves go when the user uploads one («Carica»):
-/// `EmuDome/games/<console>/<hex>.<ext>`, never synced on their own.
+/// `EmuDome/games/<console name>/<title>.<ext>`, never synced on their own.
 pub const GAMES_FOLDER: &str = "games";
 /// Where each device's library list goes: `EmuDome/library/<device id>.json`.
 pub const LIBRARY_FOLDER: &str = "library";
-
-/// The folder names of a game's saves under `EmuDome/`: `[<console>, <hex>]`.
-pub fn game_folder(game: &GameKey) -> Vec<String> {
-    vec![game.console().id().to_owned(), game.hex().to_owned()]
-}
 
 /// This device, as the other devices see it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -71,12 +73,21 @@ pub struct Device {
     pub name: String,
 }
 
+/// Where an area's mirror is under `EmuDome/`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Remote {
+    /// A game's folder, found by its key ([`layout::find_game`]); made named by `title` (a
+    /// clean one, [`layout::clean_title`]; none: the library's, else [`layout::UNTITLED`]).
+    Game { key: GameKey, title: Option<String> },
+    /// Folders by name under `EmuDome/` (`settings`).
+    Path(Vec<String>),
+}
+
 /// A local folder and its mirror under `EmuDome/`.
 #[derive(Clone, Debug)]
 pub struct Area {
     pub local: PathBuf,
-    /// Folder names under `EmuDome/`.
-    pub remote: Vec<String>,
+    pub remote: Remote,
     /// `appProperties` every file pushed from it carries (the game id, its play time, the core
     /// version), besides the device.
     pub props: Properties,
@@ -122,16 +133,29 @@ fn quick_stem(rel: &str) -> Option<&str> {
 }
 
 impl Area {
-    /// A game's saves folder (`<saves root>/<console>/<hex>/`) ↔ `EmuDome/<console>/<hex>/`.
+    /// A game's saves folder (`<saves root>/<console>/<hex>/`) ↔ its folder on Drive
+    /// (`EmuDome/<console name>/<title>/`, found by its key).
     pub fn game(saves_root: &Path, game: &GameKey, props: Properties) -> Self {
         let mut props = props;
         props.insert("game".into(), game.as_str().to_owned());
         Self {
             local: saves_root.join(game.dir()),
-            remote: game_folder(game),
+            remote: Remote::Game {
+                key: game.clone(),
+                title: None,
+            },
             props,
             quick: QuickSync::All,
         }
+    }
+
+    /// The same game area, its folder named `title` if it has to be made (a game key or an
+    /// empty title is no title).
+    pub fn with_title(mut self, title: Option<&str>) -> Self {
+        if let Remote::Game { title: t, .. } = &mut self.remote {
+            *t = title.and_then(layout::clean_title);
+        }
+        self
     }
 
     /// The same area syncing only the quick saves `quick` allows.
@@ -145,7 +169,7 @@ impl Area {
     pub fn settings(settings_dir: &Path) -> Self {
         Self {
             local: settings_dir.to_path_buf(),
-            remote: vec!["settings".into()],
+            remote: Remote::Path(vec!["settings".into()]),
             props: Properties::new(),
             quick: QuickSync::All,
         }
@@ -176,9 +200,13 @@ impl Area {
         remote.retain(|rel, _| keep(rel));
     }
 
-    /// The prefix of this area's paths in the index (`gba/<hex>/`).
+    /// The prefix of this area's paths in the index (`gba/<hex>/`): logical, whatever the
+    /// folder's name on Drive.
     pub fn prefix(&self) -> String {
-        format!("{}/", self.remote.join("/"))
+        match &self.remote {
+            Remote::Game { key, .. } => format!("{}/{}/", key.console().id(), key.hex()),
+            Remote::Path(path) => format!("{}/", path.join("/")),
+        }
     }
 
     fn local_path(&self, rel: &str) -> PathBuf {
@@ -278,8 +306,22 @@ pub struct Syncer<'a, D> {
     cancel: Option<&'a AtomicBool>,
     /// Told `(bytes done, bytes in all)` of the run's transfers, after each one.
     progress: Option<&'a (dyn Fn(u64, u64) + Send + Sync)>,
-    /// EmuDome's folder on Drive, once found ([`root::resolve`]): looked for once per syncer.
-    root: Option<String>,
+    /// EmuDome's folder on Drive, once found ([`root::resolve`]): looked for once per syncer
+    /// (again for a write when a lookup found it without the index remembering it).
+    root: Option<FoundRoot>,
+    /// The games' folders found or made by this syncer, by key.
+    games: BTreeMap<GameKey, String>,
+    /// The games' titles the caller knows (the library's): a folder made or adopted is named
+    /// by them.
+    titles: Option<&'a BTreeMap<GameKey, String>>,
+}
+
+/// EmuDome's folder as a syncer found it.
+#[derive(Clone, Debug)]
+struct FoundRoot {
+    id: String,
+    /// The index remembers it (chosen, made, or adopted by a write).
+    remembered: bool,
 }
 
 impl<'a, D: DriveApi> Syncer<'a, D> {
@@ -291,7 +333,15 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             cancel: None,
             progress: None,
             root: None,
+            games: BTreeMap::new(),
+            titles: None,
         }
+    }
+
+    /// A syncer that names the games' folders it makes or adopts from `titles`.
+    pub fn with_titles(mut self, titles: &'a BTreeMap<GameKey, String>) -> Self {
+        self.titles = Some(titles);
+        self
     }
 
     /// A run that stops before its next transfer once `flag` is set (a file already moving
@@ -315,7 +365,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
     pub async fn plan(&mut self, area: &Area) -> Result<Vec<Step>, SyncError> {
         self.index.readable()?;
         let mut local = scan_local(&area.local).await?;
-        let mut remote = match self.find_folder(&area.remote).await? {
+        let mut remote = match self.area_folder(area, false).await? {
             Some(folder) => self.list_tree(&folder).await?,
             None => BTreeMap::new(),
         };
@@ -455,11 +505,9 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                     let to = area.local_path(&format!("{CONFLICTS}/{}/{rel}", stamp(now, who)));
                     write_file(&to, bytes).await?;
                 }
-                let mut folder = area.remote.clone();
-                folder.push(CONFLICTS.into());
-                folder.push(stamp(now, who));
+                let mut folder = vec![CONFLICTS.to_owned(), stamp(now, who)];
                 folder.extend(dir.iter().map(|s| (*s).to_owned()));
-                let target = self.ensure_folder(&folder).await?;
+                let target = self.ensure_in_area(area, &folder).await?;
                 self.drive.copy(&remote.id, &target, name).await?;
                 // Drive's copy is now the one decided over: push over it.
                 let mut over = step.clone();
@@ -489,7 +537,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
 
     /// Whether the game of `area` is open on another device.
     pub async fn in_use(&mut self, area: &Area, now: u64) -> Result<InUse, SyncError> {
-        let Some(folder) = self.find_folder(&area.remote).await? else {
+        let Some(folder) = self.area_folder(area, false).await? else {
             return Ok(InUse::Free);
         };
         let folder = self.drive.get(&folder).await?;
@@ -502,7 +550,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
 
     /// Marks the game of `area` as open on this device, or refreshes this device's heartbeat.
     pub async fn claim(&mut self, area: &Area, now: u64) -> Result<(), SyncError> {
-        let folder = self.ensure_folder(&area.remote).await?;
+        let folder = self.ensure_in_area(area, &[]).await?;
         let current = self.drive.get(&folder).await?;
         let since = Marker::read(&current.app_properties)
             .filter(|m| m.device == self.device.id)
@@ -519,7 +567,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
 
     /// Takes this device's marker off the game of `area` (another device's is left alone).
     pub async fn release(&mut self, area: &Area) -> Result<(), SyncError> {
-        let Some(folder) = self.find_folder(&area.remote).await? else {
+        let Some(folder) = self.area_folder(area, false).await? else {
             return Ok(());
         };
         let current = self.drive.get(&folder).await?;
@@ -641,9 +689,8 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             Some(id) => self.drive.update(&id, &props, content).await?,
             None => {
                 let (dir, name) = split_rel(&step.rel);
-                let mut folder = area.remote.clone();
-                folder.extend(dir.iter().map(|s| (*s).to_owned()));
-                let parent = self.ensure_folder(&folder).await?;
+                let folder: Vec<String> = dir.iter().map(|s| (*s).to_owned()).collect();
+                let parent = self.ensure_in_area(area, &folder).await?;
                 self.drive.create(&parent, name, &props, content).await?
             }
         };
@@ -671,13 +718,29 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
     }
 
     /// The id of EmuDome's folder ([`root::resolve`]), made when missing only with `create`.
+    /// The first time a device uses a folder it remembers, what older versions left in it is
+    /// adopted ([`layout::migrate`]) before anything else is looked for in it.
     pub async fn root_id(&mut self, create: bool) -> Result<Option<String>, SyncError> {
-        if self.root.is_none() {
-            self.root = root::resolve(self.drive, self.index, create)
-                .await?
-                .map(|f| f.id);
+        if let Some(found) = &self.root {
+            if found.remembered || !create {
+                return Ok(Some(found.id.clone()));
+            }
         }
-        Ok(self.root.clone())
+        let want = if create { Want::Write } else { Want::Look };
+        let Some(folder) = root::resolve(self.drive, self.index, want).await? else {
+            self.root = None;
+            return Ok(None);
+        };
+        let remembered = self.index.root().is_some_and(|r| r.id == folder.id);
+        if remembered && !layout::is_current(&folder) {
+            let none = BTreeMap::new();
+            layout::migrate(self.drive, &folder, self.titles.unwrap_or(&none)).await?;
+        }
+        self.root = Some(FoundRoot {
+            id: folder.id.clone(),
+            remembered,
+        });
+        Ok(Some(folder.id))
     }
 
     /// The id of `EmuDome/<path...>`, if it exists.
@@ -694,12 +757,97 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         Ok(Some(id))
     }
 
-    /// The id of `EmuDome/<path...>`, made where missing.
-    pub async fn ensure_folder(&mut self, path: &[String]) -> Result<String, SyncError> {
-        let mut id = self
+    /// The id of `game`'s folder ([`layout::find_game`]: one query, wherever it is in EmuDome's
+    /// folder), made with `create` (named by `title`, else by the caller's titles). A folder an
+    /// older version named by the key's hex gets its title here once one is known.
+    async fn game_folder(
+        &mut self,
+        game: &GameKey,
+        title: Option<&str>,
+        create: bool,
+    ) -> Result<Option<String>, SyncError> {
+        // Before writing into it, EmuDome's folder is remembered (a lookup may have found it
+        // without remembering it).
+        let root = self.root_id(create).await?;
+        if let Some(id) = self.games.get(game) {
+            return Ok(Some(id.clone()));
+        }
+        let Some(root) = root else {
+            return Ok(None);
+        };
+        let title = title.map(str::to_owned).or_else(|| {
+            self.titles
+                .and_then(|t| t.get(game))
+                .and_then(|t| layout::clean_title(t))
+        });
+        let ours = self.root.as_ref().is_some_and(|r| r.remembered);
+        let id = match layout::find_game(self.drive, &root, game).await? {
+            Some(folder) => {
+                // Only in a folder this device uses: a lookup in one never chosen writes nothing.
+                if let (true, Some(title)) = (ours, &title) {
+                    layout::name_game(self.drive, &folder, game, title).await?;
+                }
+                folder.id
+            }
+            None if create => {
+                layout::create_game(self.drive, &root, game, title.as_deref())
+                    .await?
+                    .id
+            }
+            None => return Ok(None),
+        };
+        self.games.insert(game.clone(), id.clone());
+        Ok(Some(id))
+    }
+
+    /// The id of `area`'s folder on Drive, made with `create`.
+    async fn area_folder(
+        &mut self,
+        area: &Area,
+        create: bool,
+    ) -> Result<Option<String>, SyncError> {
+        match &area.remote {
+            Remote::Game { key, title } => self.game_folder(key, title.as_deref(), create).await,
+            Remote::Path(path) if create => self.ensure_folder(path).await.map(Some),
+            Remote::Path(path) => self.find_folder(path).await,
+        }
+    }
+
+    /// The id of `<area's folder>/<path...>`, made where missing.
+    async fn ensure_in_area(&mut self, area: &Area, path: &[String]) -> Result<String, SyncError> {
+        let base = self
+            .area_folder(area, true)
+            .await?
+            .ok_or_else(|| SyncError::NotFound("EmuDome's folder".into()))?;
+        self.ensure_under(base, path).await
+    }
+
+    /// The id of the folder of `console`'s game files (`EmuDome/games/<console name>/`), made
+    /// where missing.
+    pub async fn games_folder(
+        &mut self,
+        console: emudome_core::settings::ConsoleId,
+    ) -> Result<String, SyncError> {
+        let root = self
             .root_id(true)
             .await?
             .ok_or_else(|| SyncError::NotFound("EmuDome's folder".into()))?;
+        layout::ensure_games_console(self.drive, &root, console).await
+    }
+
+    /// The id of `EmuDome/<path...>`, made where missing.
+    pub async fn ensure_folder(&mut self, path: &[String]) -> Result<String, SyncError> {
+        let id = self
+            .root_id(true)
+            .await?
+            .ok_or_else(|| SyncError::NotFound("EmuDome's folder".into()))?;
+        self.ensure_under(id, path).await
+    }
+
+    /// The id of `<parent>/<path...>`, made where missing (found by name: the sub-folders of an
+    /// area keep the names its files have on the disk).
+    async fn ensure_under(&self, parent: String, path: &[String]) -> Result<String, SyncError> {
+        let mut id = parent;
         for name in path {
             id = match self.drive.find(&id, name).await?.filter(|f| f.folder) {
                 Some(f) => f.id,

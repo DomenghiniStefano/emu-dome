@@ -30,6 +30,8 @@ struct State {
     log: Vec<(String, bool)>,
     /// Calls still answered before going offline; `None`: always online.
     calls_left: Option<usize>,
+    /// Calls made so far (refused ones too): what a run costs in requests.
+    calls: usize,
     limit: Option<u64>,
     /// What [`DriveApi::trash`] moved to the trash, oldest first.
     trashed: Vec<RemoteFile>,
@@ -103,6 +105,12 @@ impl FakeDrive {
         state.log.push((id.to_owned(), false));
     }
 
+    /// How many calls were made so far (each one request on the real Drive, a listing's pages
+    /// aside).
+    pub fn calls(&self) -> usize {
+        self.state.lock().calls
+    }
+
     /// The files moved to the trash, oldest first.
     pub fn trashed(&self) -> Vec<RemoteFile> {
         self.state.lock().trashed.clone()
@@ -146,6 +154,7 @@ impl FakeDrive {
     /// One call: refused once offline.
     fn call(&self) -> Result<parking_lot::MutexGuard<'_, State>, SyncError> {
         let mut state = self.state.lock();
+        state.calls += 1;
         match state.calls_left {
             Some(0) => Err(SyncError::Offline("fake: offline".into())),
             Some(n) => {

@@ -1,12 +1,14 @@
 //! EmuDome's own folder on Drive (docs/decisions.md, «EmuDome's folder on Drive»): the folder
-//! everything else goes under (`<console>/<hex>/`, `settings/`, `library/`, `games/`).
+//! everything else goes under (the consoles' and games' folders of [`crate::layout`], `settings/`,
+//! `library/`, `games/`).
 //!
 //! EmuDome proposes its name («EmuDome») and the user may choose another, or pick a folder of
 //! EmuDome already on Drive (another device's, maybe moved into a sub-folder). The folder carries
 //! the `appProperties` key [`TAG`] = [`TAG_VALUE`], so it is found by it anywhere in Drive: the
 //! user may rename or move it on the Drive website or app and nothing breaks. With the
 //! `drive.file` scope only folders EmuDome made are seen: «pick a folder» means one of those.
-//! The sub-folders and the other `appProperties` keys stay fixed.
+//! The sub-folders are found by their own `appProperties` ([`crate::layout`]), `settings/` and
+//! `library/` by their fixed names.
 //!
 //! The sync index keeps the folder's id and name ([`crate::index::RootFolder`]): the id finds it
 //! again, the name is shown and used to make it again (Drive is the truth: the name is refreshed
@@ -22,6 +24,10 @@
 //!    where it is and adopted, never moved nor copied;
 //! 5. none: made in «My Drive» with the name kept in the index, else «EmuDome», and the tag
 //!    (only when the caller writes: a lookup alone makes nothing).
+//!
+//! Only a write ([`Want::Write`]), [`choose`], [`create`] and the upgrade of step 2 remember a
+//! folder the index does not have yet: a lookup ([`Want::Look`]) answers 3 or 4 read only, so a
+//! listing shown right after a sign-in never answers the folder question for the user.
 //!
 //! Whenever the folder becomes another one than the base was made in, the index forgets its
 //! entries in the same write ([`SyncIndex::set_root`]): with no base, two sides that differ are a
@@ -57,8 +63,10 @@ fn is_tagged(folder: &RemoteFile) -> bool {
     folder.app_properties.get(TAG).map(String::as_str) == Some(TAG_VALUE)
 }
 
+/// The `appProperties` of a folder EmuDome makes: the tag, and the layout of what goes under it
+/// (a new folder has nothing older to adopt, `crate::layout`).
 fn tag() -> Properties {
-    let mut props = Properties::new();
+    let mut props = crate::layout::root_props();
     props.insert(TAG.into(), TAG_VALUE.into());
     props
 }
@@ -117,12 +125,24 @@ fn remember(index: &mut SyncIndex, folder: &RemoteFile, keep_base: bool) -> Resu
     )
 }
 
-/// EmuDome's folder, in the order the module says; made when missing only with `create`.
+/// What the caller of [`resolve`] does with the folder.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Want {
+    /// Only reads (the Cloud screen's lists, a plan): makes nothing, tags nothing, and never
+    /// remembers a folder the index does not have yet; the folder that would be used is answered
+    /// read only (the folder question may still be open: the user's answer decides).
+    Look,
+    /// Writes into it (a push, a marker, a library list): made when missing, and remembered.
+    Write,
+}
+
+/// EmuDome's folder, in the order the module says; made when missing only with [`Want::Write`].
 pub async fn resolve(
     drive: &impl DriveApi,
     index: &mut SyncIndex,
-    create: bool,
+    want: Want,
 ) -> Result<Option<RemoteFile>, SyncError> {
+    let create = want == Want::Write;
     let tagged = drive.find_tagged(TAG, TAG_VALUE).await?;
     let known = index.root().cloned();
     if let Some(known) = &known {
@@ -148,6 +168,8 @@ pub async fn resolve(
     };
     let (folder, keep_base) = match (old, tagged.into_iter().next()) {
         (Some(old), _) if upgrading => (adopt(drive, old).await?, true),
+        // Never chosen on this device: a lookup answers it without remembering or tagging it.
+        (old, first) if known.is_none() && !create => return Ok(first.or(old)),
         (_, Some(first)) => (first, false),
         (Some(old), None) => (adopt(drive, old).await?, false),
         (None, None) if create => {
@@ -206,7 +228,7 @@ pub async fn rename(
     name: &str,
 ) -> Result<RemoteFile, SyncError> {
     let name = clean_name(name).ok_or_else(|| SyncError::Request("empty folder name".into()))?;
-    let folder = resolve(drive, index, false)
+    let folder = resolve(drive, index, Want::Look)
         .await?
         .ok_or_else(|| SyncError::NotFound("EmuDome's folder".into()))?;
     let renamed = drive.rename(&folder.id, &name).await?;

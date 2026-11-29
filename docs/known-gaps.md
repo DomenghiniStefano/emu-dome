@@ -301,9 +301,16 @@ before working on any area listed here, and update it in the same commit as a ch
   EmuDome's folder (`emudome_sync::root`, docs/decisions.md): found by its tag; choosing another folder forgets
   the index's base, so the next sync asks about every file that differs on the two sides (nothing is overwritten).
   Two devices that each made a folder before seeing the other's keep their own until the user picks the other
-  (`cloud_folders` lists both; nothing merges them); a device with no folder remembered uses the oldest. The
-  folder question lives in memory: the app quitting before it is answered leaves the next start's sync to the
-  folder found, else a new «EmuDome».
+  (`cloud_folders` lists both; nothing merges them); a device that skipped the question uses the oldest. The
+  folder question is asked again at the next start when the app quit before it was answered (no folder
+  remembered, nothing synced yet); nothing moves while it is open.
+  The folders under it (`emudome_sync::layout`, #186) are named by console and game title and found by their
+  `appProperties`: a build older than #186 looks for `gba/<hex>/` by name and makes a new folder beside the
+  renamed one (no fallback for older builds, by choice: every device is updated together). Two devices making
+  a game's folder at the very same moment make two; the oldest is the one every run uses after that (the other
+  keeps its files on Drive, nothing merges them). A game folder moved by hand into another EmuDome folder is not
+  that folder's (its `root` tag names the first one). A folder keeps the name it was made with when the game's
+  title changes in the library.
 - Cloud interface (Trello #31, `components/cloud`): the games only on Drive are a block «Solo su Google Drive»
   under the library's grid (and under L02), not tiles of the windowed grid, and «Scarica e gioca» lives there,
   not in the game details (a Drive-only game has no `LibraryGame`; open question for the owner on the card); the

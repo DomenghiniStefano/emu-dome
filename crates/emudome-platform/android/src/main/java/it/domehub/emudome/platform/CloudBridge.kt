@@ -143,11 +143,19 @@ object CloudBridge {
             val result = Identity.getAuthorizationClient(activity).getAuthorizationResultFromIntent(data)
             answerToken(request, result)
         } catch (e: ApiException) {
-            if (answer.resultCode == Activity.RESULT_CANCELED) {
-                Log.i(TAG, "cloud authorize #$request: consent refused (${e.statusCode})")
+            // Only the user closing or refusing the consent is CANCELLED. Google refusing the
+            // request comes back with RESULT_CANCELED too (status 8, INTERNAL_ERROR, when the
+            // package and its signing SHA-1 are not registered for the OAuth client): FAILED with
+            // its status as the detail (logged, never shown), so the user is not told they
+            // refused something they never saw.
+            if (e.statusCode == CommonStatusCodes.CANCELED) {
+                Log.i(TAG, "cloud authorize #$request: consent refused (result ${answer.resultCode})")
                 nativeCloudAuthorized(request, CANCELLED, null, null)
             } else {
-                answerFailure(request, e)
+                val status = CommonStatusCodes.getStatusCodeString(e.statusCode)
+                val detail = "$status (${e.statusCode}): ${e.message}"
+                Log.w(TAG, "cloud authorize #$request: consent failed (result ${answer.resultCode}), $detail")
+                nativeCloudAuthorized(request, FAILED, null, detail)
             }
         } catch (e: Exception) {
             answerFailure(request, e)

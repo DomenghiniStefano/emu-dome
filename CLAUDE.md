@@ -447,17 +447,30 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          empty); `resolve`: the remembered id while tagged and not trashed, the older
                          versions' `EmuDome` in «My Drive» for a device whose base was made there, a
                          tagged folder (the oldest), that `EmuDome` untagged (tagged where it is), else
-                         made only when writing; `candidates` / `choose` / `create` / `rename`;
-                         data-survival tests on `FakeDrive`), decide.rs (the
+                         made only when writing (`Want::Write`); a lookup (`Want::Look`) never
+                         remembers a folder the index does not have yet, so a listing never answers
+                         the folder question; `candidates` / `choose` / `create` / `rename`;
+                         data-survival tests on `FakeDrive`), layout.rs (#186: the folders under it
+                         named for the user: `Game Boy Advance/<title>/` for a game's saves (`Title (2)`
+                         for another game of the console with that title, «Game» with `untitled` until
+                         a title is known), `games/Game Boy Advance/<title>.<ext>` for the game files;
+                         the key only in appProperties (`gameKey`, `console`, `gamesConsole`, each with
+                         `root` = EmuDome's folder id), every folder found by them in one query, never
+                         by name; a folder keeps its name when the title changes; `migrate`: the older
+                         `gba/<hex>/` and `games/gba/<hex>.<ext>` tagged then renamed in place (same
+                         ids, titles from the library, the devices' lists, the game files), EmuDome's
+                         folder marked `layout` = `2` last; data-survival tests on `FakeDrive`),
+                         decide.rs (the
                          conflict rule: none / push / pull / conflict, pure, tested exhaustively),
                          marker.rs («in use on <device>»: appProperties of the game's Drive folder,
                          heartbeat 2 min, stale after 10), sync.rs (`Area` (a game's saves folder ↔
-                         `EmuDome/<console>/<hex>/`, settings ↔ `EmuDome/settings/`; `EmuDome/` is the
-                         folder root.rs finds, whatever its name and place), `Syncer`: plan,
+                         its folder found by layout.rs, settings ↔ `EmuDome/settings/`; `EmuDome/` is
+                         the folder root.rs finds, whatever its name and place; the index keeps
+                         logical paths `<console>/<hex>/<file>`), `Syncer`: plan,
                          pull before launch, push after exit, conflicts resolved keeping the other side
                          under `conflicts/` (or both sides, «Tieni entrambe»), `cloud.squick`'s quick
                          saves filter, a cancel flag and a progress callback, the library list
-                         `EmuDome/library/<device id>.json`, game files `EmuDome/games/<console>/<hex>.<ext>`;
+                         `EmuDome/library/<device id>.json`;
                          data-survival tests on `FakeDrive`), service.rs (#31: `CloudService`, the sync as
                          the app runs it, no Tauri: `pull_game` / `skip_pull`, `claim` / `heartbeat`,
                          `push_running` (the open game's flushed saves, marker and pending kept),
@@ -466,8 +479,10 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          `games` / `upload_game` (quota checked) / `download_game` (temp file, MD5, free
                          name) / `remove_game` (Drive's trash), `devices`, `conflict` / `resolve`, the
                          folder question (`ask_folder` raises `chooseFolder` after a sign-in with no
-                         folder remembered; `folders` / `choose_folder` / `create_folder` /
-                         `skip_folder`; `rename_folder`), the activity (in memory), every Cloud DTO;
+                         folder remembered, `ask_folder_at_start` at a start where it was never
+                         answered; nothing is pulled or pushed while it is open; `folders` /
+                         `choose_folder` / `create_folder` / `skip_folder` (remembers the folder
+                         found, else makes «EmuDome»); `rename_folder`), the activity (in memory), every Cloud DTO;
                          tests on `FakeDrive`)
 app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, the per-game hooks, setup, the
                          command list, `blocking()` for heavy commands), game_session.rs (`GameSession`: the

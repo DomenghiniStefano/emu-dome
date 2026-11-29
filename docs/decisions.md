@@ -49,8 +49,11 @@ Answers to the ten questions of `docs/customization.md` section 12. The desk che
   which folder to use: a folder of EmuDome already on Drive (another device's, wherever the user moved it), or a
   new one whose name EmuDome proposes («EmuDome»; trimmed, not empty). The Cloud section shows it with «Rinomina
   la cartella» (`PATCH {name}`) and «Apri in Google Drive». The folder is found by its `appProperties`
-  (`emudomeRoot` = `1`) anywhere in Drive, so the user may also rename or move it on the Drive website or app;
-  its sub-folders and the other `appProperties` keys stay fixed. The name is kept on the device (the sync index)
+  (`emudomeRoot` = `1`) anywhere in Drive, so the user may also rename or move it on the Drive website or app.
+  Inside it the folders are named for the user (#186): a console's name, then the game's title
+  (`Game Boy Advance/Pokémon Emerald/`, `games/Game Boy Advance/Pokémon Emerald.gba`); a game's key is never in a
+  name, only in the `appProperties` that find each folder, so these can be renamed or moved inside it too. The
+  `settings/` and `library/` folders keep fixed names. The name is kept on the device (the sync index)
   only to make and show the folder: Drive is the truth, and the name is refreshed whenever the folder is found. A
   folder already on Drive keeps its name. The `EmuDome` folder older versions made in «My Drive» is tagged where
   it is and adopted, never moved nor copied. No extra OAuth scope: `drive.file` covers renaming a folder EmuDome

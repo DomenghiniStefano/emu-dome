@@ -26,8 +26,8 @@
 //!   still runs.
 //!
 //! EmuDome's folder on Drive (`emudome_sync::root`): found by its tag wherever the user put it.
-//! A sign-in with no folder remembered on this device raises `chooseFolder` in the status and
-//! holds the sync at start until the user answers: `cloud_folder_choose` (a folder found by
+//! A sign-in with no folder remembered on this device (or a start where that question was never
+//! answered) raises `chooseFolder` in the status and holds every sync until the user answers: `cloud_folder_choose` (a folder found by
 //! `cloud_folders`), `cloud_folder_create` (a new one with a name) or `cloud_folder_skip` (the
 //! oldest found, else «EmuDome»); each answer starts the sync at start. The Cloud section renames
 //! it (`cloud_folder_rename`) and opens it on the Drive website (`cloud_folder_open`, the system
@@ -426,8 +426,14 @@ fn start(app: &AppHandle, signed_in: bool) {
         notify(&app, Notice::Status);
         // Failures are in the status and the activity (`cloud://status`).
         let account = service.refresh_account().await;
-        // After a sign-in the folder question is asked even offline (it offers a new folder).
-        if signed_in && service.ask_folder().await {
+        // After a sign-in the folder question is asked even offline (it offers a new folder);
+        // at a start, again if it was never answered (the app closed while it was open).
+        let ask = if signed_in {
+            service.ask_folder().await
+        } else {
+            service.ask_folder_at_start().await
+        };
+        if ask {
             return;
         }
         if account.is_err() {
@@ -848,13 +854,14 @@ pub async fn cloud_folder_create(app: AppHandle, name: String) -> Result<CloudSt
     Ok(cloud.status_now())
 }
 
-/// The folder question put off: EmuDome uses the oldest folder found, else makes «EmuDome»; the
-/// sync at start follows. Answers the status.
+/// The folder question put off: EmuDome uses the oldest folder found, else makes «EmuDome»
+/// (remembered now, or at the first write when Drive cannot be reached); the sync at start
+/// follows. Answers the status.
 #[tauri::command]
-pub fn cloud_folder_skip(app: AppHandle) -> Result<CloudStatus, ErrorCode> {
+pub async fn cloud_folder_skip(app: AppHandle) -> Result<CloudStatus, ErrorCode> {
     let cloud = app.state::<Cloud>();
     let service = cloud.signed_service(&app)?;
-    service.skip_folder();
+    service.skip_folder().await;
     sync_at_start(&app, service);
     Ok(cloud.status_now())
 }
