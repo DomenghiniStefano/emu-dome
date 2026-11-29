@@ -5,7 +5,9 @@ use std::fs;
 
 use emudome_core::GameKey;
 
-use super::{candidates, choose, clean_name, create, folder_url, rename, resolve, TAG, TAG_VALUE};
+use super::{
+    candidates, choose, clean_name, create, folder_url, rename, resolve, Want, TAG, TAG_VALUE,
+};
 use crate::drive::fake::FakeDrive;
 use crate::drive::{md5_hex, Content, DriveApi, Properties, ROOT};
 use crate::index::{Entry, SyncIndex};
@@ -91,7 +93,10 @@ async fn the_older_versions_folder_is_adopted_where_it_is_with_its_files_and_bas
         .unwrap();
     let before: Vec<String> = drive.tree().into_iter().map(|(p, _)| p).collect();
 
-    let found = resolve(&drive, &mut index, true).await.unwrap().unwrap();
+    let found = resolve(&drive, &mut index, Want::Write)
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(found.id, root_id, "the same folder, never a new one");
     assert_eq!(tagged(&drive), vec!["EmuDome"]);
     let after: Vec<String> = drive.tree().into_iter().map(|(p, _)| p).collect();
@@ -116,10 +121,13 @@ async fn a_lookup_makes_nothing_and_a_write_makes_the_tagged_folder() {
     let drive = FakeDrive::new();
     let dir = TestDir::new("root-none");
     let mut index = SyncIndex::open(&dir.path("sync"));
-    assert_eq!(resolve(&drive, &mut index, false).await.unwrap(), None);
+    assert_eq!(resolve(&drive, &mut index, Want::Look).await.unwrap(), None);
     assert!(drive.tree().is_empty());
     assert_eq!(index.root(), None);
-    let made = resolve(&drive, &mut index, true).await.unwrap().unwrap();
+    let made = resolve(&drive, &mut index, Want::Write)
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(made.name, "EmuDome");
     assert_eq!(made.parents, vec![ROOT.to_owned()]);
     assert_eq!(tagged(&drive), vec!["EmuDome"]);
@@ -146,7 +154,10 @@ async fn moved_and_renamed_on_drive_it_is_still_found_and_its_name_refreshed() {
     drive.move_to(&root.id, &mine.id);
     drive.rename_as_user(&root.id, "Salvataggi");
 
-    let found = resolve(&drive, &mut index, true).await.unwrap().unwrap();
+    let found = resolve(&drive, &mut index, Want::Write)
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(found.id, root.id);
     assert_eq!(index.root().unwrap().name, "Salvataggi");
     // Another device finds it too, by its tag.
@@ -178,7 +189,10 @@ async fn of_two_folders_the_oldest_is_used_until_the_user_chooses_the_other() {
     let new = drive.create_folder(ROOT, "Giochi", &props).await.unwrap();
     let dir = TestDir::new("root-two");
     let mut index = SyncIndex::open(&dir.path("sync"));
-    let found = resolve(&drive, &mut index, true).await.unwrap().unwrap();
+    let found = resolve(&drive, &mut index, Want::Write)
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(found.id, old.id);
     index
         .set(
@@ -199,7 +213,10 @@ async fn of_two_folders_the_oldest_is_used_until_the_user_chooses_the_other() {
         !index.has_entries(),
         "another folder: the base is forgotten"
     );
-    let again = resolve(&drive, &mut index, true).await.unwrap().unwrap();
+    let again = resolve(&drive, &mut index, Want::Write)
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(again.id, new.id, "the choice sticks");
     let all: Vec<String> = candidates(&drive)
         .await
@@ -252,8 +269,11 @@ async fn a_folder_trashed_on_drive_is_made_again_with_the_users_name_and_no_base
         )
         .unwrap();
     drive.trash_as_user(&made.id);
-    assert_eq!(resolve(&drive, &mut index, false).await.unwrap(), None);
-    let again = resolve(&drive, &mut index, true).await.unwrap().unwrap();
+    assert_eq!(resolve(&drive, &mut index, Want::Look).await.unwrap(), None);
+    let again = resolve(&drive, &mut index, Want::Write)
+        .await
+        .unwrap()
+        .unwrap();
     assert_ne!(again.id, made.id);
     assert_eq!(again.name, "Giochi");
     assert!(!index.has_entries());
