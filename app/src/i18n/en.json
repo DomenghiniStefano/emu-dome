@@ -433,9 +433,12 @@
       "skip": "Play without waiting",
       "skipped": "Starting with this device’s saves…"
     },
+    "list": {
+      "loading": "Reading Google Drive…",
+      "retry": "Try again"
+    },
     "push": {
       "busy": "Copying your saves to Google Drive",
-      "hint": "· you can carry on",
       "done": "Saves copied to Google Drive"
     },
     "drive": {

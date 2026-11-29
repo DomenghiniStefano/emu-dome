@@ -3,13 +3,15 @@
 // search everywhere (X01, #32) and the notifications' bell (X03) on the right. The search is a
 // field with its Ctrl K in the middle on the desktop, a magnifier beside the bell on the phone
 // (the owner, #29: not in the middle there); on its side the field stays, without its Ctrl K
-// (#105). Either opens the search (`search`). On the phone the
+// (#105). Either opens the search (`search`). Before them, while the saves go up to Google Drive,
+// the sync's small sign (CloudSyncSign: no clicks, nothing covered). On the phone the
 // bar reaches under the status bar: its glass behind it, its content below (`pt-safe-top`).
 import { useI18n } from 'vue-i18n'
 import { Search } from '@lucide/vue'
 import markSmall from '@/design-system/brand/emudome-mark-small.svg'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Kbd } from '@/design-system/components/kbd'
+import CloudSyncSign from '@/components/cloud/CloudSyncSign.vue'
 import NotificationBell from '@/components/notifications/NotificationBell.vue'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 
@@ -27,6 +29,7 @@ const layout = useDeviceLayout()
     <!-- The wordmark's 14px and -0.025em are off the type scale (design, spec Decision 5). -->
     <div class="text-wordmark">EmuDome</div>
     <div class="flex-1"></div>
+    <CloudSyncSign v-if="layout.phone.value" />
     <Button
       v-if="layout.phone.value"
       :variant="ButtonVariant.BarIcon"
@@ -52,6 +55,7 @@ const layout = useDeviceLayout()
         </template>
       </Button>
       <div class="flex-1"></div>
+      <CloudSyncSign />
     </template>
     <NotificationBell />
   </header>

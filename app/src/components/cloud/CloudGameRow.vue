@@ -87,7 +87,7 @@ const transfer = computed(() => {
           :size="ButtonSize.ToolIcon"
           :icon="ACTION_ICON[action]"
           :label="t(`cloud.games.${action}`)"
-          :disabled="busy"
+          :loading="busy"
           @click="emit('act', action)"
         />
       </div>

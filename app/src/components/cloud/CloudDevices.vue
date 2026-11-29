@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The tab «I tuoi dispositivi» (Trello #31): every device that published its library list on
-// Drive, this one first, with its game count and when it last published.
+// Drive, this one first, with its game count and when it last published. Read from Drive:
+// CloudListState says so until the first answer, and while it is read again over the rows.
 import { useI18n } from 'vue-i18n'
 import { MonitorSmartphone } from '@lucide/vue'
 import type { CloudDevice } from '@/emu'
@@ -9,10 +10,11 @@ import { Card, CardVariant } from '@/design-system/components/card'
 import RowColumns from '@/components/settings/RowColumns.vue'
 import { EmptyState, EmptyStateVariant } from '@/design-system/components/empty-state'
 import { saveWhenLabel } from '@/i18n/labels'
+import CloudListState from './CloudListState.vue'
 import { useCloudDevices } from './useCloudLists'
 
 const { t } = useI18n()
-const { rows } = useCloudDevices()
+const { rows, loading, error, retry } = useCloudDevices()
 
 const meta = (d: CloudDevice) =>
   t('cloud.devices.meta', {
@@ -25,8 +27,14 @@ const meta = (d: CloudDevice) =>
 </script>
 
 <template>
-  <template v-if="rows">
-    <Card v-if="rows.length" :variant="CardVariant.List">
+  <CloudListState
+    :loaded="rows !== null"
+    :loading="loading"
+    :error="error"
+    :label="t('cloud.tabs.devices')"
+    @retry="retry"
+  >
+    <Card v-if="rows?.length" :variant="CardVariant.List">
       <RowColumns>
         <div
           v-for="d in rows"
@@ -55,5 +63,5 @@ const meta = (d: CloudDevice) =>
       :variant="EmptyStateVariant.Card"
       :text="t('cloud.devices.empty')"
     />
-  </template>
+  </CloudListState>
 </template>

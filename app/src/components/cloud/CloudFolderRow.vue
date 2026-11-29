@@ -40,6 +40,7 @@ async function rename(name: string) {
       :variant="ButtonVariant.Link"
       :size="ButtonSize.Text"
       :icon="ExternalLink"
+      :loading="row.opening.value"
       @click="row.open"
     >
       {{ t('cloud.folder.open') }}

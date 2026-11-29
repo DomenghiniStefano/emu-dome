@@ -68,7 +68,8 @@ watch([signedIn, () => cloud.status?.lastSync], reload)
         <Button
           :variant="ButtonVariant.Primary"
           :size="ButtonSize.Large"
-          :disabled="downloading !== null"
+          :disabled="downloading !== null && downloading !== chosen.id"
+          :loading="downloading === chosen.id"
           :icon="Download"
           @click="downloadAndPlay(chosen)"
         >

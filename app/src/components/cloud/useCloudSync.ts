@@ -1,15 +1,22 @@
 // What the status card does (Trello #31): «Sincronizza ora» (every game's saves both ways, the
 // settings, the library list, the space), and «Scegli la versione di …», which reads the game's
-// two versions again and asks G04 (CloudConflictDialog).
+// two versions again and asks G04 (CloudConflictDialog). «Sincronizza ora» turns while it runs
+// (`syncing`); a second press is ignored, and every attempt says how it ended.
+import { ref } from 'vue'
 import { emu, type GameId } from '@/emu'
-import { applyStatus, askConflict, failCloud } from './cloudState'
+import { applyStatus, askConflict, failCloud, userAction } from './cloudState'
 
 export function useCloudSync() {
+  /** «Sincronizza ora» is running. */
+  const syncing = ref(false)
+
   async function syncNow() {
+    if (syncing.value) return
+    syncing.value = true
     try {
-      applyStatus(await emu.cloud.syncNow())
-    } catch (e) {
-      failCloud(e)
+      await userAction(async () => applyStatus(await emu.cloud.syncNow()))
+    } finally {
+      syncing.value = false
     }
   }
 
@@ -23,5 +30,5 @@ export function useCloudSync() {
     }
   }
 
-  return { syncNow, choose }
+  return { syncing, syncNow, choose }
 }
