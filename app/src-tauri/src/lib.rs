@@ -302,9 +302,16 @@ fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
             state.release_keyboard();
         }
         if emudome_platform::is_suspend(event) {
-            // The game keeps its state; NoGame (nothing open) is fine.
-            if state.games.send(Command::Flush).is_ok() {
+            // The game keeps its state; NoGame (nothing open) is fine. Once the flush is on the
+            // disk, its saves go to Drive (when sync is on), so the run is there even if the
+            // system ends the process without another word.
+            let game = state.games.in_use();
+            let (done, flushed) = std::sync::mpsc::channel();
+            if state.games.send(Command::Flush(Some(done))).is_ok() {
                 log::info!("in background: the open game's saves are flushed");
+                if let Some(game) = game {
+                    cloud::push_running(app, game, flushed);
+                }
             }
             background_pause::focus_changed(app, false);
         }

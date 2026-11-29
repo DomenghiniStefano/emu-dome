@@ -20,10 +20,21 @@
 //!   ([`after_exit`]); the close never waits for it. A push cut off (the app quitting, no
 //!   network, a crash) is done at the next start ([`startup`]): the game stays pending until a
 //!   push goes through.
+//! - when the app goes to the background with the game open (Android), once the session's
+//!   flush wrote its saves, they are pushed too ([`push_running`]): the marker stays and the game
+//!   stays pending, so the push after its exit still runs.
 //!
-//! The refresh token lives in the system's credential store (`emudome_platform::cloud`), under
-//! the service `it.domehub.emudome` and the account [`emudome_sync::auth::REFRESH_TOKEN_ACCOUNT`];
-//! never in a file or a log.
+//! The sign-in follows the system's flow (`emudome_platform::cloud::SIGN_IN_FLOW`):
+//! - **Loopback** (the desktop): the system browser and a loopback redirect; the refresh token
+//!   lives in the system's credential store, under the service `it.domehub.emudome` and the
+//!   account [`emudome_sync::auth::REFRESH_TOKEN_ACCOUNT`]; never in a file or a log. Needs the
+//!   build's OAuth client (`configured`).
+//! - **System** (Android): Google Play Services hands out the access tokens
+//!   ([`PlayAuthorizer`]); only whether a grant was given is kept ([`GrantStore`]); no client id
+//!   in the app, so always `configured`.
+//!
+//! The HTTP client trusts the roots the system hands over (Android's own store) or, without
+//! them, the ones `emudome_sync::http::client` reads itself (the desktop).
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -31,9 +42,11 @@ use std::sync::Arc;
 
 use emudome_core::settings::keys::{self, Reader};
 use emudome_core::settings::{ConsoleId, Scope};
-use emudome_core::{ErrorCode, GameKey};
+use emudome_core::{ErrorCode, GameKey, SignInProblem, CLOSE_TIMEOUT};
 use emudome_platform::cloud as system;
-use emudome_sync::auth::{Auth, SecretStore, REFRESH_TOKEN_ACCOUNT, SIGN_IN_TIMEOUT};
+use emudome_sync::auth::{
+    Auth, SecretStore, SystemAuthorizer, GRANT_MARKER, REFRESH_TOKEN_ACCOUNT, SIGN_IN_TIMEOUT,
+};
 use emudome_sync::drive::rest::RestDrive;
 use emudome_sync::loopback::{page, Pages};
 use emudome_sync::marker::InUse;
@@ -78,6 +91,63 @@ impl SecretStore for SystemStore {
     }
 }
 
+/// [`system::SignInFlow::System`]: Google Play Services' authorization hands out the tokens.
+struct PlayAuthorizer;
+
+/// What a failed authorization means for the sync. `Failed` (network, Google refused) fails the
+/// sign-in when the user asked for it, and is a failed request otherwise (the grant may still
+/// be there: the next sync tries again).
+fn authorize_error(e: system::AuthorizeError, interactive: bool) -> SyncError {
+    match e {
+        system::AuthorizeError::Cancelled => {
+            SyncError::SignInFailed(SignInProblem::NotGranted, "cancelled".into())
+        }
+        system::AuthorizeError::NeedsConsent => SyncError::AccessExpired,
+        system::AuthorizeError::Unavailable(detail) => {
+            log::warn!("cloud: the system cannot sign in: {detail}");
+            SyncError::SignInUnsupported
+        }
+        system::AuthorizeError::Failed(detail) if interactive => {
+            SyncError::SignInFailed(SignInProblem::Other, detail)
+        }
+        system::AuthorizeError::Failed(detail) => {
+            SyncError::Request(format!("authorize: {detail}"))
+        }
+    }
+}
+
+impl SystemAuthorizer for PlayAuthorizer {
+    fn authorize(&self, interactive: bool) -> Result<Secret, SyncError> {
+        system::authorize(interactive)
+            .map(Secret::new)
+            .map_err(|e| authorize_error(e, interactive))
+    }
+
+    fn clear(&self, token: &Secret) {
+        system::clear_token(token.expose());
+    }
+}
+
+/// [`system::SignInFlow::System`]: whether a grant was given, a flag in the app's private
+/// preferences (never a token).
+struct GrantStore;
+
+impl SecretStore for GrantStore {
+    fn load(&self) -> Result<Option<Secret>, SyncError> {
+        system::grant_kept()
+            .map(|kept| kept.then(|| Secret::new(GRANT_MARKER.to_owned())))
+            .map_err(store_error)
+    }
+
+    fn save(&self, _marker: &Secret) -> Result<(), SyncError> {
+        system::keep_grant(true).map_err(store_error)
+    }
+
+    fn delete(&self) -> Result<(), SyncError> {
+        system::keep_grant(false).map_err(store_error)
+    }
+}
+
 /// The account and the sync of this run, made at their first use (the HTTP client reads the
 /// system's certificates once).
 #[derive(Default)]
@@ -107,8 +177,13 @@ pub async fn on_drive(app: &AppHandle, id: &GameKey) -> Result<bool, ErrorCode> 
         .any(|g| &g.id == id && g.on_drive))
 }
 
+/// Whether sync can sign in in this build: the loopback flow needs the build's OAuth client, the
+/// system flow none.
 fn configured() -> bool {
-    OAuthClient::from_build().is_some()
+    match system::SIGN_IN_FLOW {
+        system::SignInFlow::Loopback => OAuthClient::from_build().is_some(),
+        system::SignInFlow::System => true,
+    }
 }
 
 impl Cloud {
@@ -117,12 +192,27 @@ impl Cloud {
         if let Some(a) = auth.as_ref() {
             return Ok(a.clone());
         }
-        let made = Arc::new(Auth::new(
-            emudome_sync::http::client()?,
-            Endpoints::google(),
-            OAuthClient::from_build(),
-            Arc::new(SystemStore),
-        ));
+        // The roots the system hands over (Android), else the ones the client reads itself.
+        let http = match system::root_certificates() {
+            Some(roots) => {
+                emudome_sync::http::client_with_roots(roots.into_iter().map(Into::into))?
+            }
+            None => emudome_sync::http::client()?,
+        };
+        let made = Arc::new(match system::SIGN_IN_FLOW {
+            system::SignInFlow::Loopback => Auth::new(
+                http,
+                Endpoints::google(),
+                OAuthClient::from_build(),
+                Arc::new(SystemStore),
+            ),
+            system::SignInFlow::System => Auth::with_system(
+                http,
+                Endpoints::google(),
+                Arc::new(PlayAuthorizer),
+                Arc::new(GrantStore),
+            ),
+        });
         *auth = Some(made.clone());
         Ok(made)
     }
@@ -378,6 +468,37 @@ pub fn after_exit(app: &AppHandle, game: &GameKey) -> Option<AfterEnd> {
     }))
 }
 
+/// The app went to the background with `game` open (Android) and asked its session for a flush:
+/// once `flushed` says the writes are on the disk (at most [`CLOSE_TIMEOUT`]), its saves are
+/// pushed in the background, leaving its marker and its pending entry (the push after its exit
+/// still runs). Nothing while sync is off or its saves do not sync automatically; never waited
+/// for.
+pub fn push_running(app: &AppHandle, game: GameKey, flushed: std::sync::mpsc::Receiver<()>) {
+    if !app.state::<Cloud>().active() {
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Err(e) = flushed.recv_timeout(CLOSE_TIMEOUT) {
+            // Timed out, or the session ended first (its push after exit takes over).
+            log::info!("cloud: {game} not pushed in the background: no flush ({e})");
+            return;
+        }
+        let prefs = prefs(&app, Some(game.console()));
+        if !(prefs.saves && prefs.auto) {
+            return;
+        }
+        let Ok(service) = app.state::<Cloud>().service(&app) else {
+            return;
+        };
+        let game = game_ref(&app, &game);
+        // Failures are in the status and the activity (`cloud://status`).
+        if let Err(e) = tauri::async_runtime::block_on(service.push_running(&prefs, &game)) {
+            log::info!("cloud: {} not pushed in the background: {e}", game.key);
+        }
+    });
+}
+
 /// The «in use» marker while a game runs: claimed when it opens, again every heartbeat, until
 /// it closes (its push after exit takes the marker off).
 pub fn heartbeat_hooks(app: &AppHandle) -> Hooks {
@@ -439,10 +560,11 @@ pub async fn cloud_status(app: AppHandle) -> Result<CloudStatus, ErrorCode> {
     Ok(cloud.status_now())
 }
 
-/// Signs in to Google Drive: the system browser opens Google's page, the user signs in there
-/// and the browser comes back to a local page showing `done` (or `failed`), the interface's
-/// texts. Waits up to five minutes. Then the account, the space and the sync at start follow in
-/// the background (`cloud://status`).
+/// Signs in to Google Drive. Desktop: the system browser opens Google's page, the user signs in
+/// there and the browser comes back to a local page showing `done` (or `failed`), the
+/// interface's texts. Android: Google Play Services shows its own account choice and consent
+/// (`done` / `failed` are not shown). Waits up to five minutes. Then the account, the space and
+/// the sync at start follow in the background (`cloud://status`).
 #[tauri::command]
 pub async fn cloud_sign_in(
     app: AppHandle,
@@ -611,4 +733,44 @@ pub fn cloud_skip_pull(app: AppHandle, id: GameKey) -> bool {
     app.state::<Cloud>()
         .existing()
         .is_some_and(|s| s.skip_pull(&id))
+}
+
+#[cfg(test)]
+mod tests {
+    use emudome_core::{ErrorCode, SignInProblem};
+    use emudome_platform::cloud::AuthorizeError;
+
+    use super::authorize_error;
+
+    #[test]
+    fn the_systems_refusals_reach_the_interface_as_their_codes() {
+        let code =
+            |e: AuthorizeError, interactive: bool| ErrorCode::from(authorize_error(e, interactive));
+        for interactive in [true, false] {
+            assert_eq!(
+                code(AuthorizeError::Cancelled, interactive),
+                ErrorCode::CloudSignInFailed {
+                    reason: SignInProblem::NotGranted
+                }
+            );
+            assert_eq!(
+                code(AuthorizeError::NeedsConsent, interactive),
+                ErrorCode::CloudAccessExpired
+            );
+            assert_eq!(
+                code(AuthorizeError::Unavailable("no Play".into()), interactive),
+                ErrorCode::CloudSignInUnsupported
+            );
+        }
+        assert_eq!(
+            code(AuthorizeError::Failed("net".into()), true),
+            ErrorCode::CloudSignInFailed {
+                reason: SignInProblem::Other
+            }
+        );
+        assert_eq!(
+            code(AuthorizeError::Failed("net".into()), false),
+            ErrorCode::CloudRequestFailed
+        );
+    }
 }
