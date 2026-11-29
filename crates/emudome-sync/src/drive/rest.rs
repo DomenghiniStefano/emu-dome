@@ -88,8 +88,14 @@ impl<T: TokenSource> RestDrive<T> {
             let token = self.tokens.token().await?;
             let token_ms = started.elapsed().as_millis();
             let request = build(&token).build().map_err(SyncError::from)?;
-            // Method and path only: never the token, never the query.
-            let what = format!("{} {}", request.method(), request.url().path());
+            // Method, path and the list's query (`q`: folder ids and names): never the token.
+            let q = request
+                .url()
+                .query_pairs()
+                .find(|(k, _)| k == "q")
+                .map(|(_, v)| format!(" q={}", v.chars().take(160).collect::<String>()))
+                .unwrap_or_default();
+            let what = format!("{} {}{q}", request.method(), request.url().path());
             let sent = std::time::Instant::now();
             let result = self.http.execute(request).await;
             log::debug!(
