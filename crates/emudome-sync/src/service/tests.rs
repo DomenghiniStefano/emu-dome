@@ -477,6 +477,102 @@ async fn the_marker_is_claimed_told_and_taken_off_by_the_push() {
 }
 
 #[tokio::test]
+async fn a_push_while_the_game_runs_keeps_it_pending_and_in_use_and_the_exit_push_finishes() {
+    // Data survival for the background push (engineering rule 1): the phone goes to the
+    // background with the game open, its flushed saves go up; the game stays pending and
+    // marked in use here, and the push after its exit still sends what changed since.
+    let drive = FakeDrive::new();
+    let phone = Peer::new("running-phone");
+    let pc = Peer::new("running-pc");
+    let prefs = Prefs::default();
+    let s = phone.service(&drive, "Phone");
+    s.mark_pending(&key()).unwrap();
+    s.claim(&prefs, &key(), true).await.unwrap();
+    phone.save("game.sav", b"flushed");
+    phone.save("auto.state", &[3u8; 64]);
+
+    let out = s.push_running(&prefs, &game()).await.unwrap();
+    assert_eq!(out.pushed.len(), 2);
+    assert_eq!(s.status(ON).pending, vec![key()], "still pending");
+    assert_eq!(s.activity()[0].kind, super::ActivityKind::Pushed);
+    let p = pc.service(&drive, "PC");
+    assert!(matches!(
+        p.launch_check(&key()).await.unwrap(),
+        InUse::Elsewhere { ref name, .. } if name == "Phone"
+    ));
+    let sav = drive.at(&["EmuDome", "gba", "1a2b", "game.sav"]).unwrap();
+    assert_eq!(drive.content(&sav.id).unwrap(), b"flushed");
+
+    // Played on, then closed.
+    phone.save("game.sav", b"at exit");
+    let out = s.push_game(&prefs, &game()).await.unwrap();
+    assert_eq!(out.pushed, vec!["gba/1a2b/game.sav".to_owned()]);
+    assert!(s.status(ON).pending.is_empty());
+    assert_eq!(p.launch_check(&key()).await.unwrap(), InUse::Free);
+    p.pull_game(&prefs, &game()).await.unwrap();
+    assert_eq!(pc.read("game.sav").unwrap(), b"at exit");
+    assert_eq!(pc.read("auto.state").unwrap(), vec![3u8; 64]);
+    assert_eq!(phone.read("game.sav").unwrap(), b"at exit");
+
+    // `manual`, or saves not synced: nothing moves.
+    phone.save("game.sav", b"later");
+    for off in [
+        Prefs {
+            auto: false,
+            ..prefs
+        },
+        Prefs {
+            saves: false,
+            ..prefs
+        },
+    ] {
+        assert!(s
+            .push_running(&off, &game())
+            .await
+            .unwrap()
+            .pushed
+            .is_empty());
+    }
+    assert_eq!(drive.content(&sav.id).unwrap(), b"at exit");
+}
+
+#[tokio::test]
+async fn a_push_while_the_game_runs_cut_off_at_any_call_loses_nothing() {
+    for cut in 0..12 {
+        let drive = FakeDrive::new();
+        let phone = Peer::new(&format!("running-cut-{cut}"));
+        let prefs = Prefs::default();
+        let s = phone.service(&drive, "Phone");
+        s.mark_pending(&key()).unwrap();
+        phone.save("game.sav", b"flushed");
+        phone.save("auto.state", &[5u8; 64]);
+        drive.offline_after(Some(cut));
+        let first = s.push_running(&prefs, &game()).await;
+        drive.offline_after(None);
+        assert!(first.is_ok() || matches!(first, Err(SyncError::Offline(_))));
+        assert_eq!(phone.read("game.sav").unwrap(), b"flushed");
+        assert_eq!(phone.read("auto.state").unwrap(), vec![5u8; 64]);
+        for (path, f) in drive.tree() {
+            if !f.folder {
+                let content = drive.content(&f.id).unwrap();
+                assert!(
+                    content == b"flushed" || content == vec![5u8; 64],
+                    "{path}: half a file on Drive"
+                );
+            }
+        }
+        assert_eq!(s.status(ON).pending, vec![key()], "cut {cut}: pending");
+        // The game closes; its push after exit sends everything.
+        s.push_game(&prefs, &game()).await.unwrap();
+        assert!(s.status(ON).pending.is_empty());
+        let sav = drive.at(&["EmuDome", "gba", "1a2b", "game.sav"]).unwrap();
+        assert_eq!(drive.content(&sav.id).unwrap(), b"flushed");
+        let state = drive.at(&["EmuDome", "gba", "1a2b", "auto.state"]).unwrap();
+        assert_eq!(drive.content(&state.id).unwrap(), vec![5u8; 64]);
+    }
+}
+
+#[tokio::test]
 async fn a_state_file_made_unreadable_after_it_was_read_is_never_written_over() {
     // Trello #178: read when the service starts, then made unreadable (a permission taken away,
     // a lock held elsewhere; here a folder in its place, which fails on every OS).

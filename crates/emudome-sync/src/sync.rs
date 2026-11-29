@@ -409,6 +409,12 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         Ok(out)
     }
 
+    /// While a game runs (Android going to the background, its exit writes flushed): this
+    /// device's changes go up and its «in use» marker stays (the game is still open here).
+    pub async fn push_while_running(&mut self, area: &Area) -> Result<Outcome, SyncError> {
+        self.run(area, Direction::Push).await
+    }
+
     /// Settles the conflict on `rel` keeping `keep`; the other side's content stays as a copy
     /// under `conflicts/<now>-<device>/<rel>` on the side it was on. `Ok(false)`: the file is
     /// no longer in conflict (it changed since the question): nothing was done, plan again.
