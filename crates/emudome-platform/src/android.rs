@@ -273,6 +273,8 @@ struct Java {
     vm: JavaVM,
     activity: GlobalRef,
     bridge: GlobalRef,
+    /// `CloudBridge` (the Drive sign-in, `cloud.rs`); `None` when it could not be loaded.
+    cloud: Option<GlobalRef>,
 }
 
 static JAVA: Mutex<Option<Arc<Java>>> = Mutex::new(None);
@@ -303,10 +305,20 @@ fn attach_bridge(
             },
         ],
     )?;
+    // The Drive sign-in on its own: a failure there leaves the bridge working.
+    let cloud = match crate::cloud::attach_android(env, loader) {
+        Ok(cloud) => Some(cloud),
+        Err(e) => {
+            log::error!("cloud bridge not attached (Drive sign-in): {e}");
+            clear_exception(env);
+            None
+        }
+    };
     *JAVA.lock() = Some(Arc::new(Java {
         vm: env.get_java_vm()?,
         activity: env.new_global_ref(activity)?,
         bridge: env.new_global_ref(&class)?,
+        cloud,
     }));
     env.call_static_method(
         &class,
@@ -326,7 +338,10 @@ fn attach_bridge(
 }
 
 /// A Java `String` that may be null.
-fn optional_string(env: &mut JNIEnv, value: JObject) -> jni::errors::Result<Option<String>> {
+pub(crate) fn optional_string(
+    env: &mut JNIEnv,
+    value: JObject,
+) -> jni::errors::Result<Option<String>> {
     if value.is_null() {
         return Ok(None);
     }
@@ -391,15 +406,33 @@ fn with_java<T>(
     what: &str,
     call: impl FnOnce(&mut JNIEnv, &JObject, &JClass) -> jni::errors::Result<T>,
 ) -> Result<T, String> {
+    with_class(what, |java| Some(&java.bridge), call)
+}
+
+/// [`with_java`] with `CloudBridge` in place of the bridge class (`cloud.rs`); an error when it
+/// could not be loaded at attach.
+pub(crate) fn with_cloud<T>(
+    what: &str,
+    call: impl FnOnce(&mut JNIEnv, &JObject, &JClass) -> jni::errors::Result<T>,
+) -> Result<T, String> {
+    with_class(what, |java| java.cloud.as_ref(), call)
+}
+
+fn with_class<T>(
+    what: &str,
+    class: fn(&Java) -> Option<&GlobalRef>,
+    call: impl FnOnce(&mut JNIEnv, &JObject, &JClass) -> jni::errors::Result<T>,
+) -> Result<T, String> {
     let java = JAVA
         .lock()
         .clone()
         .ok_or_else(|| format!("{what}: the activity is not attached yet"))?;
+    let class = class(&java).ok_or_else(|| format!("{what}: the class is not loaded"))?;
     let mut env = java
         .vm
         .attach_current_thread()
         .map_err(|e| format!("{what}: {e}"))?;
-    let bridge: &JClass = java.bridge.as_obj().into();
+    let bridge: &JClass = class.as_obj().into();
     let result = call(&mut env, java.activity.as_obj(), bridge);
     if result.is_err() {
         clear_exception(&mut env);
