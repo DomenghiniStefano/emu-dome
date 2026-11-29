@@ -7,8 +7,19 @@ import type { CloudPhase } from "./CloudPhase";
  */
 export type CloudProgress = { phase: CloudPhase, game: GameId | null, 
 /**
- * Bytes moved so far (0 until the first file ended for saves; a game file counts as it
- * streams down).
+ * The game's title as the library shows it (Drive's for a game only there), so the
+ * interface always says what moves; `None` for no game.
+ */
+title: string | null, 
+/**
+ * The user can stop it ([`CloudService::cancel`]): «Sincronizza ora» and the sync at start,
+ * a game file going up or down. A pull has G03's «Gioca senza aspettare»; a push of saves
+ * is never stopped.
+ */
+cancellable: boolean, 
+/**
+ * Bytes moved so far (for saves, after each file; a game file as it streams down, or as
+ * each chunk of a large one went up).
  */
 done: number, 
 /**

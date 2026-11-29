@@ -2026,15 +2026,81 @@
         "nds",
         "3ds"
       ],
-      "key": "cloud.sauto",
+      "key": "cloud.spull",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "cloud"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "cloud.spush",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "cloud"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "cloud.speriod",
       "kind": "choice",
       "levels": [
         "global"
       ],
       "options": [
-        "game",
-        "manual"
+        "off",
+        "5min",
+        "10min",
+        "30min"
       ],
+      "page": "cloud"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "cloud.sbg",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "cloud"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "cloud.sstart",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
       "page": "cloud"
     },
     {

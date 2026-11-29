@@ -30,7 +30,7 @@
 //! Every file says its layout's version under [`SCHEMA_KEY`] (`"$schema": 2`, written on each
 //! save; a file without it is version 0). A file read with an older version goes through
 //! [`migrate`] in memory before use (0 → 1 changes nothing: version 1 only adds the number;
-//! 1 → 2 renames the touch controls' styles); a file from a newer version is used as it is, its
+//! 1 → 2 renames the touch controls' styles; 2 → 3 turns `cloud.sauto` into the sync's moments); a file from a newer version is used as it is, its
 //! unknown keys kept and its number never lowered.
 //!
 //! What is in memory follows the disk: before each use, a file whose modification time or size
@@ -60,7 +60,7 @@ pub const CHANGED_KEY: &str = "$changed";
 pub const SCHEMA_KEY: &str = "$schema";
 
 /// The layout this version writes.
-pub const SCHEMA_VERSION: u64 = 2;
+pub const SCHEMA_VERSION: u64 = 3;
 
 /// The version a file's top-level object says (0 when it says none).
 fn schema_of(top: &Layer) -> u64 {
@@ -69,7 +69,8 @@ fn schema_of(top: &Layer) -> u64 {
 
 /// The steps from each layout to the next: `MIGRATIONS[n]` turns layout `n` into `n + 1`. A
 /// layout change adds its step here and raises [`SCHEMA_VERSION`].
-const MIGRATIONS: [fn(&mut Layer); SCHEMA_VERSION as usize] = [layout_0_to_1, layout_1_to_2];
+const MIGRATIONS: [fn(&mut Layer); SCHEMA_VERSION as usize] =
+    [layout_0_to_1, layout_1_to_2, layout_2_to_3];
 
 /// 0 → 1: the same layout; version 1 only adds `$schema`, written on the next save.
 fn layout_0_to_1(_top: &mut Layer) {}
@@ -88,6 +89,40 @@ fn layout_1_to_2(top: &mut Layer) {
             top.remove(SKIN);
         }
         Some(_) | None => {}
+    }
+}
+
+/// 2 → 3: the Drive sync's «when» was one choice, `cloud.sauto` (`game` / `manual`); it is one
+/// switch per moment now (`cloud.spull`, `cloud.spush`, `cloud.speriod`, `cloud.sbg`,
+/// `cloud.sstart`). `manual` (only «Sincronizza ora») is every moment off; `game` is their
+/// defaults, so nothing is written for it. The old key goes either way, with its change time.
+/// A moment already set in the file (a newer version wrote both) is left as it is.
+fn layout_2_to_3(top: &mut Layer) {
+    const AUTO: &str = "cloud.sauto";
+    let manual = top.get(AUTO).and_then(Json::as_str) == Some("manual");
+    top.remove(AUTO);
+    let changed = match top.get_mut(CHANGED_KEY) {
+        Some(Json::Object(changed)) => changed.remove(AUTO),
+        Some(_) | None => None,
+    };
+    if !manual {
+        return;
+    }
+    let off = [
+        ("cloud.spull", Json::Bool(false)),
+        ("cloud.spush", Json::Bool(false)),
+        ("cloud.speriod", Json::from("off")),
+        ("cloud.sbg", Json::Bool(false)),
+        ("cloud.sstart", Json::Bool(false)),
+    ];
+    for (key, value) in off {
+        if top.contains_key(key) {
+            continue;
+        }
+        top.insert(key.to_owned(), value);
+        if let (Some(at), Some(Json::Object(times))) = (&changed, top.get_mut(CHANGED_KEY)) {
+            times.insert(key.to_owned(), at.clone());
+        }
     }
 }
 
@@ -696,6 +731,60 @@ mod tests {
         assert_eq!(
             s.get(&FileId::Global, false, "touch.tskin"),
             Some(json!("outlines"))
+        );
+    }
+
+    #[test]
+    fn layout_3_reads_the_old_automatic_sync_as_one_switch_per_moment() {
+        // `manual`: every moment off, with the old key's change time; `game` (the default):
+        // nothing written, the moments keep their defaults. The old key goes either way.
+        let moments = [
+            ("cloud.spull", json!(false)),
+            ("cloud.spush", json!(false)),
+            ("cloud.speriod", json!("off")),
+            ("cloud.sbg", json!(false)),
+            ("cloud.sstart", json!(false)),
+        ];
+        for (old, manual) in [("manual", true), ("game", false)] {
+            let dir = TestDir::new("store-cloud-auto");
+            let file = json!({
+                "$schema": 2, "cloud.sauto": old, "audio.vol": 40,
+                "$changed": { "cloud.sauto": 1234 }
+            });
+            dir.write("synced/global.json", &file.to_string());
+            let mut s = store(&dir);
+            assert_eq!(s.get(&FileId::Global, false, "cloud.sauto"), None);
+            for (key, off) in &moments {
+                let want = manual.then(|| off.clone());
+                assert_eq!(s.get(&FileId::Global, false, key), want, "{old}: {key}");
+            }
+            s.apply(&FileId::Global, &[set("audio.vol", false, json!(50))])
+                .unwrap();
+            let saved = json_of(&dir, "synced/global.json");
+            assert_eq!(saved.get("cloud.sauto"), None);
+            assert_eq!(saved["$changed"].get("cloud.sauto"), None);
+            assert_eq!(saved["$schema"], json!(SCHEMA_VERSION));
+            if manual {
+                assert_eq!(saved["cloud.speriod"], json!("off"));
+                assert_eq!(saved["$changed"]["cloud.spull"], json!(1234));
+            } else {
+                assert_eq!(saved.get("cloud.spull"), None);
+            }
+        }
+        // A moment a newer version already wrote is kept as it is.
+        let dir = TestDir::new("store-cloud-auto-kept");
+        dir.write(
+            "synced/global.json",
+            r#"{ "$schema": 2, "cloud.sauto": "manual", "cloud.spull": true }"#,
+        );
+        let mut s = store(&dir);
+        assert_eq!(
+            s.get(&FileId::Global, false, "cloud.spull"),
+            Some(json!(true))
+        );
+        assert_eq!(
+            s.get(&FileId::Global, false, "cloud.spush"),
+            Some(json!(false))
         );
     }
 

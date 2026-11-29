@@ -799,9 +799,22 @@ pub static ENTRIES: &[Entry] = &[
     seg("cloud.squick", &["all", "last", "none"], "all", GC),
     sw("cloud.ssettings", true, G),
     link("cloud.sgames", G).carried_out(),
-    seg("cloud.sauto", &["game", "manual"], "game", G),
-    // Phone only, and nothing tells Wi-Fi from mobile data yet (nor can Android sign in).
-    sw("cloud.swifi", true, G).device().phone().not_wired(),
+    // When the saves move by themselves, one row per moment (in place of `cloud.sauto`, read as
+    // these by the settings files' layout 3, `store.rs`); all off = only «Sincronizza ora».
+    sw("cloud.spull", true, G),
+    sw("cloud.spush", true, G),
+    seg(
+        "cloud.speriod",
+        &["off", "5min", "10min", "30min"],
+        "10min",
+        G,
+    ),
+    // Android going to the background with a game open (`push_running` after the flush).
+    sw("cloud.sbg", true, G).phone(),
+    sw("cloud.sstart", true, G),
+    // The automatic moves wait for Wi-Fi on a phone (`emudome_platform::cloud::on_wifi`); what
+    // the user starts (Sincronizza ora, Carica, Scarica) goes on any network.
+    sw("cloud.swifi", true, G).device().phone(),
     // ---- Accessibilità (a11y) ----
     slider("a11y.textsize", 100, (80, 150, 10), Unit::Percent, G).device(),
     seg("a11y.motion", &["system", "on", "off"], "system", G),
@@ -1231,7 +1244,14 @@ pub static SECTIONS: &[Section] = &[
     Section {
         page: "cloud",
         id: "when",
-        keys: &["cloud.sauto", "cloud.swifi"],
+        keys: &[
+            "cloud.spull",
+            "cloud.spush",
+            "cloud.speriod",
+            "cloud.sbg",
+            "cloud.sstart",
+            "cloud.swifi",
+        ],
     },
     Section {
         page: "a11y",
@@ -1380,8 +1400,9 @@ mod tests {
     fn has_the_designs_entries_with_unique_keys_on_known_pages() {
         // The design's 155, plus five BIOS rows (Trello #89) and four game clock rows (#102);
         // `library.versions` took the place of `library.region` (#102), plus E14's
-        // `touch.tlost` (#29), plus `library.view` and `saves.space` (#29).
-        assert_eq!(ENTRIES.len(), 169);
+        // `touch.tlost` (#29), plus `library.view` and `saves.space` (#29), plus the Drive
+        // sync's five moments in place of `cloud.sauto`.
+        assert_eq!(ENTRIES.len(), 173);
         for (i, entry) in ENTRIES.iter().enumerate() {
             assert!(
                 ENTRIES[..i].iter().all(|other| other.key != entry.key),
