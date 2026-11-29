@@ -2,3 +2,4 @@
 -keep class it.domehub.emudome.platform.NativeSurface { *; }
 -keep class it.domehub.emudome.platform.SystemBridge { *; }
 -keep class it.domehub.emudome.platform.GamepadInput { *; }
+-keep class it.domehub.emudome.platform.CloudBridge { *; }
