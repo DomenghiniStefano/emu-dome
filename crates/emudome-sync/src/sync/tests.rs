@@ -497,6 +497,64 @@ async fn the_in_use_marker_tells_the_other_device_and_goes_at_exit() {
 }
 
 #[tokio::test]
+async fn a_push_while_the_game_runs_keeps_the_marker_and_the_push_after_exit_goes_on_from_it() {
+    let drive = FakeDrive::new();
+    let mut phone = Phone::new("phone");
+    let mut pc = Phone::new("pc");
+    let (a, b) = (phone.game(), pc.game());
+    phone.syncer(&drive).claim(&a, 1_000).await.unwrap();
+    phone.save("game.sav", b"flushed-1");
+    phone.save("auto.state", b"auto-1");
+
+    // The phone goes to the background: its flushed saves go up, the game is still open.
+    let out = phone.syncer(&drive).push_while_running(&a).await.unwrap();
+    assert_eq!(out.pushed.len(), 2);
+    assert_eq!(
+        drive_content(&drive, &["EmuDome", "gba", "1a2b", "game.sav"]).unwrap(),
+        b"flushed-1"
+    );
+    assert!(matches!(
+        pc.syncer(&drive).in_use(&b, 2_000).await.unwrap(),
+        InUse::Elsewhere { .. }
+    ));
+
+    // Played on, then closed: the push after exit sends only what changed since, and the
+    // marker goes.
+    phone.save("game.sav", b"at-exit");
+    let out = phone.syncer(&drive).push_after_exit(&a).await.unwrap();
+    assert_eq!(out.pushed, vec!["gba/1a2b/game.sav"]);
+    assert!(out.conflicts.is_empty());
+    assert_eq!(
+        pc.syncer(&drive).in_use(&b, 3_000).await.unwrap(),
+        InUse::Free
+    );
+
+    // The other device gets the newest of each file; nothing on the phone changed.
+    pc.syncer(&drive).pull_before_launch(&b).await.unwrap();
+    assert_eq!(pc.read("game.sav").unwrap(), b"at-exit");
+    assert_eq!(pc.read("auto.state").unwrap(), b"auto-1");
+    assert_eq!(phone.read("game.sav").unwrap(), b"at-exit");
+    assert_eq!(phone.read("auto.state").unwrap(), b"auto-1");
+}
+
+#[tokio::test]
+async fn a_push_while_the_game_runs_never_pulls_over_the_running_game() {
+    let drive = FakeDrive::new();
+    let mut phone = Phone::new("phone");
+    let mut pc = Phone::new("pc");
+    let (a, b) = (phone.game(), pc.game());
+    pc.save("slot1.state", b"pc-state");
+    pc.syncer(&drive).push_after_exit(&b).await.unwrap();
+
+    // Drive has a file the phone does not: a push while running leaves it for later.
+    phone.save("game.sav", b"phone");
+    let out = phone.syncer(&drive).push_while_running(&a).await.unwrap();
+    assert_eq!(out.pushed, vec!["gba/1a2b/game.sav"]);
+    assert_eq!(out.waiting, vec!["gba/1a2b/slot1.state"]);
+    assert!(phone.read("slot1.state").is_none());
+}
+
+#[tokio::test]
 async fn settings_sync_without_the_per_device_values() {
     let drive = FakeDrive::new();
     let mut pc = Phone::new("pc");

@@ -1,9 +1,15 @@
-//! The signed-in account of this device: where its refresh token is kept ([`SecretStore`]: the
-//! system's credential store in the app, [`MemoryStore`] in tests), the access token in memory,
-//! refreshed when it runs out, the sign-in and the sign-out.
+//! The signed-in account of this device, in one of two flows:
 //!
-//! The refresh token is the only thing kept, and only in the credential store: never in a file,
-//! a log or the sync index. Access tokens live in memory for their hour.
+//! - **Loopback** ([`Auth::new`], the desktop): the browser, a loopback redirect, PKCE; the
+//!   refresh token is kept in a [`SecretStore`] (the system's credential store in the app,
+//!   [`MemoryStore`] in tests) and access tokens are refreshed from it when they run out.
+//! - **System** ([`Auth::with_system`], Android): the system signs in and hands out access
+//!   tokens ([`SystemAuthorizer`]: Google Play Services in the app). No refresh token exists on
+//!   this side: the [`SecretStore`] keeps only a marker that a grant was given
+//!   ([`GRANT_MARKER`]), never a token.
+//!
+//! Nothing secret is ever kept in a file, a log or the sync index. Access tokens live in memory
+//! for their hour (loopback) or [`SYSTEM_TOKEN_LIFETIME`] (system).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -48,6 +54,37 @@ impl SecretStore for MemoryStore {
 /// How long the user has to finish the sign-in in the browser.
 pub const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 
+/// [`Auth::with_system`]: how long an access token from the [`SystemAuthorizer`] is used before
+/// another is asked for. Google's tokens last an hour; the system does not say when one was
+/// made (it may hand out a cached one), so it is taken for less, and a 401 asks again
+/// ([`Auth::invalidate`]).
+pub const SYSTEM_TOKEN_LIFETIME: Duration = Duration::from_secs(50 * 60);
+
+/// [`Auth::with_system`]: what the [`SecretStore`] keeps once a grant was given (a flag, never a
+/// token).
+pub const GRANT_MARKER: &str = "granted";
+
+/// [`Auth::with_system`]: the system that signs in and hands out access tokens for the
+/// `drive.file` scope (Google Play Services' authorization on Android). Its calls block:
+/// [`Auth`] makes them on a blocking thread.
+pub trait SystemAuthorizer: Send + Sync {
+    /// An access token. `interactive`: the system may ask the user (the sign-in button);
+    /// otherwise only a grant given before counts (none: [`SyncError::AccessExpired`]).
+    fn authorize(&self, interactive: bool) -> Result<Secret, SyncError>;
+    /// Forgets the cached `token` Drive refused, so the next [`SystemAuthorizer::authorize`]
+    /// gets another. Best effort.
+    fn clear(&self, token: &Secret);
+}
+
+/// How [`Auth`] signs in.
+enum Flow {
+    /// The browser, the loopback redirect, the refresh token in the store. `None`: a build
+    /// without an OAuth client ([`SyncError::NotConfigured`]).
+    Loopback(Option<OAuthClient>),
+    /// The system hands out access tokens; the store keeps [`GRANT_MARKER`] only.
+    System(Arc<dyn SystemAuthorizer>),
+}
+
 /// The account name the refresh token is kept under in the system's credential store (service
 /// `it.domehub.emudome`, `emudome_platform::cloud::CREDENTIAL_SERVICE`).
 pub const REFRESH_TOKEN_ACCOUNT: &str = "google-drive";
@@ -56,15 +93,16 @@ pub const REFRESH_TOKEN_ACCOUNT: &str = "google-drive";
 pub struct Auth {
     http: reqwest::Client,
     endpoints: Endpoints,
-    client: Option<OAuthClient>,
+    flow: Flow,
+    /// The refresh token (loopback) or [`GRANT_MARKER`] (system).
     store: Arc<dyn SecretStore>,
     /// The current access token; the async lock makes concurrent callers share one refresh.
     access: tokio::sync::Mutex<Option<AccessToken>>,
 }
 
 impl Auth {
-    /// `client` is `None` in a build without one ([`OAuthClient::from_build`]): everything then
-    /// answers [`SyncError::NotConfigured`].
+    /// The loopback flow. `client` is `None` in a build without one
+    /// ([`OAuthClient::from_build`]): everything then answers [`SyncError::NotConfigured`].
     pub fn new(
         http: reqwest::Client,
         endpoints: Endpoints,
@@ -74,7 +112,24 @@ impl Auth {
         Self {
             http,
             endpoints,
-            client,
+            flow: Flow::Loopback(client),
+            store,
+            access: tokio::sync::Mutex::new(None),
+        }
+    }
+
+    /// The system flow: `authorizer` hands out the access tokens, `store` keeps only whether a
+    /// grant was given. `endpoints` serves the revocation at sign-out.
+    pub fn with_system(
+        http: reqwest::Client,
+        endpoints: Endpoints,
+        authorizer: Arc<dyn SystemAuthorizer>,
+        store: Arc<dyn SecretStore>,
+    ) -> Self {
+        Self {
+            http,
+            endpoints,
+            flow: Flow::System(authorizer),
             store,
             access: tokio::sync::Mutex::new(None),
         }
@@ -84,22 +139,33 @@ impl Auth {
         &self.http
     }
 
-    /// Whether this build has an OAuth client.
+    /// Whether this build can sign in: the loopback flow needs an OAuth client, the system flow
+    /// none.
     pub fn configured(&self) -> bool {
-        self.client.is_some()
+        match &self.flow {
+            Flow::Loopback(client) => client.is_some(),
+            Flow::System(_) => true,
+        }
     }
 
-    fn client(&self) -> Result<&OAuthClient, SyncError> {
-        self.client.as_ref().ok_or(SyncError::NotConfigured)
+    /// The loopback flow's client; [`SyncError::NotConfigured`] without one. `None`: the system
+    /// flow.
+    fn client(&self) -> Result<Option<&OAuthClient>, SyncError> {
+        match &self.flow {
+            Flow::Loopback(client) => client.as_ref().ok_or(SyncError::NotConfigured).map(Some),
+            Flow::System(_) => Ok(None),
+        }
     }
 
-    /// Whether a refresh token is kept on this device (the account may still have revoked it:
-    /// the next request says so with [`SyncError::AccessExpired`]).
+    /// Whether a sign-in is kept on this device: a refresh token (loopback) or the grant's
+    /// marker (system). The account may still have revoked it: the next request says so with
+    /// [`SyncError::AccessExpired`].
     pub async fn signed_in(&self) -> Result<bool, SyncError> {
         self.client()?;
         Ok(self.load_refresh().await?.is_some())
     }
 
+    /// What the store keeps: the refresh token, or the grant's marker.
     async fn load_refresh(&self) -> Result<Option<Secret>, SyncError> {
         let store = self.store.clone();
         tokio::task::spawn_blocking(move || store.load())
@@ -114,13 +180,17 @@ impl Auth {
             .map_err(|e| SyncError::Credentials(e.to_string()))?
     }
 
-    /// A usable access token: the one in memory, else a new one from the refresh token.
+    /// A usable access token: the one in memory, else a new one (from the refresh token, or
+    /// asked of the system without showing anything).
     pub async fn access_token(&self) -> Result<Secret, SyncError> {
         let client = self.client()?;
         let mut access = self.access.lock().await;
         if let Some(token) = access.as_ref().filter(|t| t.fresh_at(time::now_ms())) {
             return Ok(token.token.clone());
         }
+        let Some(client) = client else {
+            return self.system_access(&mut access).await;
+        };
         let refresh = self.load_refresh().await?.ok_or(SyncError::NotSignedIn)?;
         let tokens = oauth::refresh(
             &self.http,
@@ -139,22 +209,51 @@ impl Auth {
         Ok(token)
     }
 
-    /// Forgets the access token in memory (Drive answered 401 with it): the next
-    /// [`Auth::access_token`] refreshes.
-    pub async fn invalidate(&self) {
-        *self.access.lock().await = None;
+    /// The system flow's new token: the grant's marker must be there ([`SyncError::NotSignedIn`]
+    /// otherwise), then the system is asked without showing anything.
+    async fn system_access(&self, access: &mut Option<AccessToken>) -> Result<Secret, SyncError> {
+        let authorizer = self.authorizer()?;
+        self.load_refresh().await?.ok_or(SyncError::NotSignedIn)?;
+        let token = system_authorize(authorizer, false).await?;
+        *access = Some(system_token(token.clone()));
+        Ok(token)
     }
 
-    /// The whole sign-in: listens on the loopback, has `open` show the authorization URL (the
-    /// system browser in the app; printed by `drive_probe --print-url`), waits up to `timeout`
-    /// for the redirect, exchanges the code and keeps the refresh token.
+    /// The system flow's authorizer.
+    fn authorizer(&self) -> Result<&Arc<dyn SystemAuthorizer>, SyncError> {
+        match &self.flow {
+            Flow::System(authorizer) => Ok(authorizer),
+            Flow::Loopback(_) => Err(SyncError::NotConfigured),
+        }
+    }
+
+    /// Forgets the access token in memory (Drive answered 401 with it): the next
+    /// [`Auth::access_token`] gets another. The system flow also has the system forget it (it
+    /// would hand out the same cached token again), before anyone can ask for a new one.
+    pub async fn invalidate(&self) {
+        let mut access = self.access.lock().await;
+        let Some(old) = access.take() else {
+            return;
+        };
+        if let Flow::System(authorizer) = &self.flow {
+            system_clear(authorizer, old.token).await;
+        }
+    }
+
+    /// The whole sign-in. Loopback: listens on the loopback, has `open` show the authorization
+    /// URL (the system browser in the app; printed by `drive_probe --print-url`), waits up to
+    /// `timeout` for the redirect, exchanges the code and keeps the refresh token. System: asks
+    /// the system, which may show its consent (`open` and `pages` are not used), waits up to
+    /// `timeout`, keeps the grant's marker and the token.
     pub async fn sign_in(
         &self,
         open: impl FnOnce(&str) -> Result<(), String>,
         pages: &Pages,
         timeout: Duration,
     ) -> Result<(), SyncError> {
-        let client = self.client()?;
+        let Some(client) = self.client()? else {
+            return self.sign_in_system(timeout).await;
+        };
         let loopback = Loopback::bind().await?;
         let redirect_uri = loopback.redirect_uri().to_owned();
         let pkce = Pkce::new()?;
@@ -184,20 +283,88 @@ impl Auth {
         Ok(())
     }
 
-    /// Signs this device out: the grant is revoked at Google (best effort: offline, the token
-    /// is forgotten all the same) and the refresh token leaves the credential store.
+    async fn sign_in_system(&self, timeout: Duration) -> Result<(), SyncError> {
+        let authorizer = self.authorizer()?;
+        let mut access = self.access.lock().await;
+        // On a timeout the system's call goes on in its thread; its answer is dropped.
+        let token = tokio::time::timeout(timeout, system_authorize(authorizer, true))
+            .await
+            .map_err(|_| SyncError::SignInFailed(SignInProblem::TimedOut, "timed out".into()))??;
+        self.save_refresh(Secret::new(GRANT_MARKER.to_owned()))
+            .await?;
+        *access = Some(system_token(token));
+        Ok(())
+    }
+
+    /// Signs this device out: the grant is revoked at Google (best effort: offline, it is
+    /// forgotten all the same) and what the store keeps goes. The system flow revokes with the
+    /// access token in memory, else one asked of the system without showing anything (revoking
+    /// an access token revokes its whole grant), and has the system forget that token.
     pub async fn sign_out(&self) -> Result<(), SyncError> {
-        *self.access.lock().await = None;
-        let Some(refresh) = self.load_refresh().await? else {
-            return Ok(());
-        };
-        if let Err(e) = oauth::revoke(&self.http, &self.endpoints, &refresh).await {
-            log::warn!("cloud: sign-out: the grant was not revoked at Google ({e})");
+        let mut access = self.access.lock().await;
+        let in_memory = access.take();
+        match &self.flow {
+            Flow::Loopback(_) => {
+                let Some(refresh) = self.load_refresh().await? else {
+                    return Ok(());
+                };
+                self.revoke(&refresh).await;
+            }
+            Flow::System(authorizer) => {
+                let token = match in_memory {
+                    Some(t) => Some(t.token),
+                    None => system_authorize(authorizer, false)
+                        .await
+                        .inspect_err(|e| {
+                            log::info!("cloud: sign-out: no token to revoke the grant with ({e})");
+                        })
+                        .ok(),
+                };
+                if let Some(token) = token {
+                    self.revoke(&token).await;
+                    system_clear(authorizer, token).await;
+                }
+            }
         }
         let store = self.store.clone();
         tokio::task::spawn_blocking(move || store.delete())
             .await
             .map_err(|e| SyncError::Credentials(e.to_string()))?
+    }
+
+    /// Revokes `token` at Google, best effort (logged).
+    async fn revoke(&self, token: &Secret) {
+        if let Err(e) = oauth::revoke(&self.http, &self.endpoints, token).await {
+            log::warn!("cloud: sign-out: the grant was not revoked at Google ({e})");
+        }
+    }
+}
+
+/// Asks `authorizer` for a token, on a blocking thread.
+async fn system_authorize(
+    authorizer: &Arc<dyn SystemAuthorizer>,
+    interactive: bool,
+) -> Result<Secret, SyncError> {
+    let authorizer = authorizer.clone();
+    tokio::task::spawn_blocking(move || authorizer.authorize(interactive))
+        .await
+        .map_err(|e| SyncError::Request(format!("authorize: {e}")))?
+}
+
+/// Has `authorizer` forget `token`, on a blocking thread; best effort (logged).
+async fn system_clear(authorizer: &Arc<dyn SystemAuthorizer>, token: Secret) {
+    let authorizer = authorizer.clone();
+    if let Err(e) = tokio::task::spawn_blocking(move || authorizer.clear(&token)).await {
+        log::warn!("cloud: a token was not cleared: {e}");
+    }
+}
+
+/// A token from the system, used for [`SYSTEM_TOKEN_LIFETIME`] from now.
+fn system_token(token: Secret) -> AccessToken {
+    let lifetime = u64::try_from(SYSTEM_TOKEN_LIFETIME.as_millis()).unwrap_or(u64::MAX);
+    AccessToken {
+        token,
+        expires_at: time::now_ms().saturating_add(lifetime),
     }
 }
 
@@ -209,7 +376,7 @@ mod tests {
     use emudome_core::SignInProblem;
     use serde_json::json;
 
-    use super::{Auth, MemoryStore, SecretStore};
+    use super::{Auth, MemoryStore, SecretStore, SystemAuthorizer, GRANT_MARKER};
     use crate::loopback::Pages;
     use crate::oauth::{Endpoints, OAuthClient, Secret, DRIVE_FILE_SCOPE};
     use crate::test_http::{MockServer, Reply};
@@ -388,6 +555,199 @@ mod tests {
         );
         offline.sign_out().await.unwrap();
         assert!(store.load().unwrap().is_none());
+    }
+
+    /// A system that hands out `token-<n>` (n counting the tokens given), or the error set.
+    #[derive(Default)]
+    struct FakeSystem {
+        calls: parking_lot::Mutex<Vec<String>>,
+        refuse: parking_lot::Mutex<Option<SyncError>>,
+        given: std::sync::atomic::AtomicUsize,
+    }
+
+    impl FakeSystem {
+        fn calls(&self) -> Vec<String> {
+            self.calls.lock().clone()
+        }
+    }
+
+    impl SystemAuthorizer for FakeSystem {
+        fn authorize(&self, interactive: bool) -> Result<Secret, SyncError> {
+            self.calls.lock().push(format!("authorize({interactive})"));
+            if let Some(e) = self.refuse.lock().clone() {
+                return Err(e);
+            }
+            let n = self.given.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+            Ok(Secret::new(format!("token-{n}")))
+        }
+
+        fn clear(&self, token: &Secret) {
+            self.calls.lock().push(format!("clear({})", token.expose()));
+        }
+    }
+
+    fn system_auth(server: &MockServer, system: Arc<FakeSystem>, store: Arc<MemoryStore>) -> Auth {
+        Auth::with_system(
+            crate::http::client().unwrap(),
+            endpoints(server),
+            system,
+            store,
+        )
+    }
+
+    #[tokio::test]
+    async fn the_system_sign_in_keeps_a_marker_and_never_a_token() {
+        let server = MockServer::start(|_| Reply::bytes(500, b"")).await;
+        let (system, store) = (
+            Arc::new(FakeSystem::default()),
+            Arc::new(MemoryStore::default()),
+        );
+        let auth = system_auth(&server, system.clone(), store.clone());
+        assert!(auth.configured());
+        assert!(!auth.signed_in().await.unwrap());
+        assert_eq!(
+            auth.access_token().await.unwrap_err(),
+            SyncError::NotSignedIn
+        );
+        assert!(system.calls().is_empty(), "not signed in: nothing asked");
+
+        auth.sign_in(
+            |_| panic!("no browser in the system flow"),
+            &Pages::plain(),
+            Duration::from_secs(10),
+        )
+        .await
+        .unwrap();
+        assert_eq!(store.load().unwrap().unwrap().expose(), GRANT_MARKER);
+        assert!(auth.signed_in().await.unwrap());
+        assert_eq!(auth.access_token().await.unwrap().expose(), "token-1");
+        assert_eq!(system.calls(), ["authorize(true)"], "the token is reused");
+        assert!(server.requests().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_refused_token_is_cleared_and_the_next_one_is_asked_without_showing_anything() {
+        let server = MockServer::start(|_| Reply::bytes(500, b"")).await;
+        let (system, store) = (
+            Arc::new(FakeSystem::default()),
+            Arc::new(MemoryStore::default()),
+        );
+        store.save(&Secret::new(GRANT_MARKER.into())).unwrap();
+        let auth = system_auth(&server, system.clone(), store.clone());
+        assert_eq!(auth.access_token().await.unwrap().expose(), "token-1");
+        auth.invalidate().await;
+        assert_eq!(auth.access_token().await.unwrap().expose(), "token-2");
+        assert_eq!(
+            system.calls(),
+            ["authorize(false)", "clear(token-1)", "authorize(false)"]
+        );
+        // The second time nothing is in memory: nothing to clear.
+        auth.invalidate().await;
+        auth.invalidate().await;
+        assert_eq!(&system.calls()[3..], ["clear(token-2)"]);
+
+        // The grant was taken back: sign in again.
+        *system.refuse.lock() = Some(SyncError::AccessExpired);
+        assert_eq!(
+            auth.access_token().await.unwrap_err(),
+            SyncError::AccessExpired
+        );
+    }
+
+    #[tokio::test]
+    async fn a_system_sign_in_refused_or_timed_out_keeps_nothing() {
+        let server = MockServer::start(|_| Reply::bytes(500, b"")).await;
+        let (system, store) = (
+            Arc::new(FakeSystem::default()),
+            Arc::new(MemoryStore::default()),
+        );
+        let auth = system_auth(&server, system.clone(), store.clone());
+        let refused = SyncError::SignInFailed(SignInProblem::NotGranted, "cancelled".into());
+        *system.refuse.lock() = Some(refused.clone());
+        let e = auth
+            .sign_in(|_| Ok(()), &Pages::plain(), Duration::from_secs(10))
+            .await
+            .unwrap_err();
+        assert_eq!(e, refused);
+        assert!(store.load().unwrap().is_none());
+
+        /// A system that never answers in time.
+        struct Slow;
+        impl SystemAuthorizer for Slow {
+            fn authorize(&self, _: bool) -> Result<Secret, SyncError> {
+                std::thread::sleep(Duration::from_millis(500));
+                Ok(Secret::new("late".into()))
+            }
+            fn clear(&self, _: &Secret) {}
+        }
+        let slow = Auth::with_system(
+            crate::http::client().unwrap(),
+            endpoints(&server),
+            Arc::new(Slow),
+            store.clone(),
+        );
+        let e = slow
+            .sign_in(|_| Ok(()), &Pages::plain(), Duration::from_millis(50))
+            .await
+            .unwrap_err();
+        assert_eq!(
+            e,
+            SyncError::SignInFailed(SignInProblem::TimedOut, "timed out".into())
+        );
+        assert!(store.load().unwrap().is_none());
+    }
+
+    #[tokio::test]
+    async fn the_system_sign_out_revokes_with_a_token_clears_it_and_forgets_the_grant() {
+        let server = MockServer::start(|_| Reply::bytes(200, b"")).await;
+        let (system, store) = (
+            Arc::new(FakeSystem::default()),
+            Arc::new(MemoryStore::default()),
+        );
+        let auth = system_auth(&server, system.clone(), store.clone());
+        auth.sign_in(|_| Ok(()), &Pages::plain(), Duration::from_secs(10))
+            .await
+            .unwrap();
+        auth.sign_out().await.unwrap();
+        assert!(store.load().unwrap().is_none());
+        assert!(!auth.signed_in().await.unwrap());
+        let revoke = &server.requests()[0];
+        assert_eq!(revoke.path(), "/revoke");
+        assert_eq!(revoke.form_value("token").as_deref(), Some("token-1"));
+        assert_eq!(system.calls(), ["authorize(true)", "clear(token-1)"]);
+
+        // No token in memory (a new run): one is asked without showing anything.
+        store.save(&Secret::new(GRANT_MARKER.into())).unwrap();
+        let next_run = system_auth(&server, system.clone(), store.clone());
+        next_run.sign_out().await.unwrap();
+        assert_eq!(
+            server.requests()[1].form_value("token").as_deref(),
+            Some("token-2")
+        );
+        assert_eq!(&system.calls()[2..], ["authorize(false)", "clear(token-2)"]);
+        assert!(store.load().unwrap().is_none());
+
+        // No grant any more at the system, and offline: the marker goes all the same.
+        store.save(&Secret::new(GRANT_MARKER.into())).unwrap();
+        *system.refuse.lock() = Some(SyncError::AccessExpired);
+        let port = std::net::TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port();
+        let offline = Auth::with_system(
+            crate::http::client().unwrap(),
+            Endpoints {
+                authorize: format!("http://127.0.0.1:{port}/a"),
+                token: format!("http://127.0.0.1:{port}/t"),
+                revoke: format!("http://127.0.0.1:{port}/r"),
+            },
+            system.clone(),
+            store.clone(),
+        );
+        offline.sign_out().await.unwrap();
+        assert!(store.load().unwrap().is_none());
+        assert_eq!(server.requests().len(), 2);
     }
 
     #[tokio::test]

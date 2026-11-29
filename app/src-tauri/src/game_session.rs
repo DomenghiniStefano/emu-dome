@@ -462,7 +462,7 @@ mod tests {
         assert!(!games.is_open());
         assert!(games.current().load().is_none());
         assert_eq!(
-            games.send(Command::Flush),
+            games.send(Command::Flush(None)),
             Err(emudome_core::ErrorCode::NoGame)
         );
         assert_eq!(games.in_use(), Some(game.clone()));
@@ -578,7 +578,7 @@ mod tests {
         let game = key("06");
         let shared = open(&games, &dir.0, &game, "e_libretro.dll", FakeCore::new());
         let files = GameFiles::new(&dir.0.join("saves"), &game);
-        assert_eq!(games.send(Command::Flush), Ok(()));
+        assert_eq!(games.send(Command::Flush(None)), Ok(()));
         // The in-game save comes first, then the auto quick save: once that one is there, the
         // flush is done. Written atomically: what is there is complete.
         wait_until("the flush", || files.slot(AUTO_SLOT).exists());

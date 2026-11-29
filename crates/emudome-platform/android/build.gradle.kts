@@ -1,5 +1,5 @@
 // EmuDome's Android glue: the SurfaceView under the WebView, the back button, games as documents
-// (see ../src/android.rs), the controllers (../src/pads/android.rs).
+// (see ../src/android.rs), the controllers (../src/pads/android.rs), the Drive sign-in (../src/cloud.rs).
 // Included in the app's Gradle project by tauri-build (DEP_EMUDOME_PLATFORM_ANDROID_LIBRARY_PATH).
 import groovy.json.JsonSlurper
 import java.security.MessageDigest
@@ -117,6 +117,13 @@ dependencies {
     // already ships AndroidX Activity (app/src-tauri/gen/android/app/build.gradle.kts, the same
     // version), so this library adds nothing to the APK and never moves the app's version.
     compileOnly("androidx.activity:activity:1.10.1")
+    // CloudBridge.kt: Google Drive sign-in through Google Identity Services' AuthorizationClient
+    // (Trello #137): the system hands out access tokens for the drive.file scope, no refresh token
+    // and no client id in the app. implementation, not compileOnly: it must reach the APK. A
+    // proprietary library (Android Software Development Kit License), allowed by the additional
+    // permission in README.md «License» and listed in THIRD_PARTY.md. 22.0.0: minSdk 24, no
+    // minimum compileSdk.
+    implementation("com.google.android.gms:play-services-auth:22.0.0")
 }
 
 kotlin {

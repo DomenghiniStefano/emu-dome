@@ -9,7 +9,9 @@
 //!   before its next file (the file already moving finishes, so nothing is half written).
 //!   Conflicts are listed, never touched: the game starts with this device's files.
 //! - **While it runs**: [`CloudService::claim`] writes this device's «in use» marker, again
-//!   every [`crate::marker::HEARTBEAT`].
+//!   every [`crate::marker::HEARTBEAT`]. When the app goes to the background (Android) and the
+//!   session flushed its exit writes, [`CloudService::push_running`] sends its changes and
+//!   leaves the marker and the pending entry as they are (the push after exit still runs).
 //! - **After it ended** (its exit writes done): [`CloudService::mark_pending`] records the game
 //!   in `sync/state.json` first, then [`CloudService::push_game`] sends its changes and takes
 //!   the marker off; only a push that went through takes the game off the list, so a push cut
@@ -841,6 +843,52 @@ impl<D: DriveApi> CloudService<D> {
         self.state.lock().change(|d| {
             d.pending.remove(&game.key);
         })?;
+        Ok(out)
+    }
+
+    /// While `game` runs, once the session flushed its exit writes (Android going to the
+    /// background, where the process may be killed without another word): its changes go up
+    /// (G14's progress), its «in use» marker stays, and it stays pending: the push after its
+    /// exit still runs and sends what changed since. Nothing when its saves do not sync
+    /// automatically.
+    pub async fn push_running(&self, prefs: &Prefs, game: &GameRef) -> Result<Outcome, SyncError> {
+        if !(prefs.saves && prefs.auto) {
+            return Ok(Outcome::default());
+        }
+        let _busy = self.begin();
+        self.progress(Phase::Pushing, Some(&game.key), 0, 0);
+        let result = self.push_running_inner(prefs, game).await;
+        self.progress(Phase::Done, Some(&game.key), 0, 0);
+        if let Ok(out) = &result {
+            if !out.pushed.is_empty() {
+                self.log(
+                    ActivityKind::Pushed,
+                    Some(&game.key),
+                    out.pushed.len(),
+                    None,
+                );
+            }
+        }
+        self.finish(Some(&game.key), result)
+    }
+
+    async fn push_running_inner(
+        &self,
+        prefs: &Prefs,
+        game: &GameRef,
+    ) -> Result<Outcome, SyncError> {
+        let mut index = self.index.lock().await;
+        let device = self.device(&mut index)?;
+        let area = self.game_area(&game.key, prefs, game.play_time);
+        let key = game.key.clone();
+        let progress =
+            move |done: u64, total: u64| self.progress(Phase::Pushing, Some(&key), done, total);
+        let out = Syncer::new(&self.drive, &mut index, device)
+            .with_progress(&progress)
+            .push_while_running(&area)
+            .await?;
+        drop(index);
+        self.record_conflicts(game, out.conflicts.clone())?;
         Ok(out)
     }
 

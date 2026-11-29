@@ -420,16 +420,21 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          cloud.rs (what the Drive sync needs from the system: `open_url` (the system
                          browser), `device_name`, the credential store (`keyring`: Windows Credential
                          Manager, Linux Secret Service over zbus) under the service `it.domehub.emudome`;
-                         Android and macOS answer `Unsupported`, the Android sign-in plan in its doc),
+                         Android and macOS answer `Unsupported` there; `SIGN_IN_FLOW`: the desktop's
+                         loopback, Android's system flow (`authorize` / `clear_token` from Google Play
+                         Services, `grant_kept` / `keep_grant`, `root_certificates`, #137),
                          `haptic` (a touch control's press: Android `SystemBridge.vibrate`, the
                          `VIBRATE` permission of the library's manifest; nothing on the desktop)
 crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (PKCE S256, the authorization
                          URL, code exchange, refresh, revoke; the client id and secret are build-time
                          values, `option_env!("EMUDOME_GOOGLE_CLIENT_ID" / "..._SECRET")`, none = sync not
                          configured), loopback.rs (the redirect on 127.0.0.1:<random port>, state
-                         checked), auth.rs (`Auth`: refresh token in a `SecretStore`, access token
-                         refreshed in memory, sign-in / sign-out), http.rs (reqwest 0.12 + rustls/ring,
-                         the system's root certificates), drive/ (`DriveApi`; rest.rs Drive REST v3:
+                         checked), auth.rs (`Auth`, two flows: `Auth::new` the loopback, refresh token
+                         in a `SecretStore`, access token refreshed in memory; `Auth::with_system` the
+                         system's (`SystemAuthorizer` hands out access tokens, the store keeps only
+                         `GRANT_MARKER`, a token used 50 min, a 401 clears it); sign-in / sign-out),
+                         http.rs (reqwest 0.12 + rustls/ring, the system's root certificates, or the
+                         ones handed over: `client_with_roots`, Android), drive/ (`DriveApi`; rest.rs Drive REST v3:
                          multipart up to 5 MiB, resumable chunks above, retries, 401 → new token,
                          `download_to` streamed to the disk, `list_all` (every app file in one listing),
                          `trash`; fake.rs `FakeDrive` in memory with failure injection), index.rs (the sync
@@ -445,6 +450,7 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          `EmuDome/library/<device id>.json`, game files `EmuDome/games/<console>/<hex>.<ext>`;
                          data-survival tests on `FakeDrive`), service.rs (#31: `CloudService`, the sync as
                          the app runs it, no Tauri: `pull_game` / `skip_pull`, `claim` / `heartbeat`,
+                         `push_running` (the open game's flushed saves, marker and pending kept),
                          `mark_pending` + `push_game` / `push_pending` (a game stays pending in
                          `<app data>/sync/state.json` until a push goes through), `sync_all` / `sync_start`,
                          `games` / `upload_game` (quota checked) / `download_game` (temp file, MD5, free
@@ -497,12 +503,15 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          notifications.rs (X03: the store of emudome_core::notifications, the
                          notifications_* commands, notifications://changed; `record` writes off the
                          caller's thread: gamepad.rs records a controller connected after start)
-                         cloud.rs (Google Drive: the account, the refresh token through
-                         emudome_platform::cloud, the `cloud_*` commands, the `cloud://` events, the
+                         cloud.rs (Google Drive: the account in the system's flow (`SIGN_IN_FLOW`: the
+                         refresh token through emudome_platform::cloud's credential store, or
+                         Android's `PlayAuthorizer` + `GrantStore`), the `cloud_*` commands, the `cloud://` events, the
                          `cloud.*` settings read into `Prefs`; the game flow's hooks: `before_launch`
                          (pull in the open's thread, then pending), `heartbeat_hooks` (the marker while
                          the game runs), `after_exit` (the push once the exit writes are done, in the
-                         background), `startup` (pending pushes, settings, library list))
+                         background), `push_running` (Android going to the background: the open
+                         game's saves once its flush is on the disk), `startup` (pending pushes,
+                         settings, library list))
                          updates.rs (#44: `UpdateFlow` carried out on the `emudome-updates` thread,
                          updates_status / _check / _later / _install, `updates://changed`, the
                          `updateReady` notification; installing refused while a game is open)
@@ -620,7 +629,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   and waits up to `CLOSE_TIMEOUT` (10 s) for the thread's exit writes: the `.sav` first, then the auto quick save
   with `saves.autoexit`. Android going to the background
   (`onPause`) sends `Command::Flush` (the same writes; the game keeps running, or pauses with `general.bgpause`
-  until `onResume`, `background_pause.rs`). A thread that does not stop in
+  until `onResume`, `background_pause.rs`); its sender is told once the writes are done, and with Drive sync on the
+  game's saves are then pushed in the background (`cloud::push_running`: the marker and the pending entry stay). A thread that does not stop in
   time, or is abandoned after E11, is let go: the session is dead (no file, no event, no `retro_unload_game` /
   `retro_deinit`) and its core is refused with `coreNeedsRestart` until the app restarts. With Drive sync on, the
   session's end-of-thread check (`AfterEnd`) also starts the game's push in the background (`cloud::after_exit`);

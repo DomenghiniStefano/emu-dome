@@ -7,11 +7,12 @@
 //!   zbus with `crypto-rust`: pure Rust, no libdbus, no OpenSSL). A desktop without a Secret
 //!   Service (no GNOME Keyring / KWallet daemon) refuses: the sign-in cannot be kept there
 //!   (to verify on such a system; not compiled on this machine, only on Linux).
-//! - Android (Phase 4): nothing yet. The plan: a Kotlin `CloudBridge` in `android/` calls Google
-//!   Identity Services' `AuthorizationClient.authorize()` with the `drive.file` scope and hands the
-//!   access token to Rust through JNI (no refresh token kept on the phone, no loopback, no
-//!   browser); `authorize()` gives a new token without asking while the grant lasts. Needs Play
-//!   Services and the Android OAuth client (#49) of the same Cloud project. Until then
+//! - Android (#137): [`SignInFlow::System`]. A Kotlin `CloudBridge` in `android/` calls Google
+//!   Identity Services' `AuthorizationClient.authorize()` (Google Play Services) with the
+//!   `drive.file` scope and hands the access token to Rust ([`authorize`]): no refresh token on
+//!   the phone, no loopback, no browser; `authorize(false)` gives a new token without asking
+//!   while the grant lasts. Only whether a grant was given is kept ([`grant_kept`]). Needs Play
+//!   Services and an Android OAuth client (package + signing SHA-1) in the Cloud project (#49).
 //!   [`open_url`] and the credential store answer [`CloudError::Unsupported`] there.
 //! - macOS: not built yet; the same `keyring` crate has its backend (`apple-native`).
 //!
@@ -177,7 +178,7 @@ mod imp {
     }
 
     pub fn device_name() -> Option<String> {
-        None
+        super::imp_flow::device_name()
     }
 
     pub fn credential_get(_account: &str) -> Result<Option<String>, CloudError> {
@@ -193,13 +194,379 @@ mod imp {
     }
 }
 
-/// Whether the sign-in can run on this system: the desktop's loopback flow; Android's comes in
-/// Phase 4.
+/// How this system signs in to Google Drive.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SignInFlow {
+    /// The desktop: the system browser ([`open_url`]), a loopback redirect, the refresh token in
+    /// the credential store ([`credential_get`]...).
+    Loopback,
+    /// Android: the system signs in and hands out access tokens ([`authorize`]); nothing is kept
+    /// on this side but whether a grant was given ([`grant_kept`]).
+    System,
+}
+
+/// The sign-in flow of this system.
+pub const SIGN_IN_FLOW: SignInFlow = if cfg!(target_os = "android") {
+    SignInFlow::System
+} else {
+    SignInFlow::Loopback
+};
+
+/// Whether the sign-in can run on this system (Windows, Linux, macOS's stub, Android).
 pub const SIGN_IN_SUPPORTED: bool = cfg!(any(
     target_os = "windows",
     target_os = "linux",
-    target_os = "macos"
+    target_os = "macos",
+    target_os = "android"
 ));
+
+/// Why [`authorize`] gave no token.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AuthorizeError {
+    /// The user closed or refused the consent (interactive only).
+    Cancelled,
+    /// Not interactive, and no grant is in place (never given, or revoked): sign in again.
+    NeedsConsent,
+    /// The system cannot sign in at all (no Google Play Services, an old version, or a system
+    /// without [`SignInFlow::System`]); technical text.
+    Unavailable(String),
+    /// Anything else (network, Google refused, the call failed); technical text.
+    Failed(String),
+}
+
+impl std::fmt::Display for AuthorizeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            AuthorizeError::Cancelled => f.write_str("cancelled"),
+            AuthorizeError::NeedsConsent => f.write_str("no grant in place"),
+            AuthorizeError::Unavailable(d) => write!(f, "unavailable: {d}"),
+            AuthorizeError::Failed(d) => write!(f, "failed: {d}"),
+        }
+    }
+}
+
+/// [`SignInFlow::System`]: an access token for the `drive.file` scope. `interactive`: the system
+/// may show its consent (the sign-in button); otherwise only a grant given before counts.
+/// Blocks until the system answers (the user, when interactive): never on the UI thread or the
+/// async runtime. [`AuthorizeError::Unavailable`] on a [`SignInFlow::Loopback`] system.
+pub fn authorize(interactive: bool) -> Result<String, AuthorizeError> {
+    imp_flow::authorize(interactive)
+}
+
+/// [`SignInFlow::System`]: forgets the cached `token` Drive refused (401), so the next
+/// [`authorize`] gets another. Blocks; best effort (logged). Nothing on the desktop.
+pub fn clear_token(token: &str) {
+    imp_flow::clear_token(token);
+}
+
+/// [`SignInFlow::System`]: whether a grant was given on this device (kept in the app's private
+/// preferences: a flag, never a token). [`CloudError::Unsupported`] on the desktop.
+pub fn grant_kept() -> Result<bool, CloudError> {
+    imp_flow::grant_kept()
+}
+
+/// [`SignInFlow::System`]: keeps (or forgets) that a grant was given.
+pub fn keep_grant(kept: bool) -> Result<(), CloudError> {
+    imp_flow::keep_grant(kept)
+}
+
+/// The system's root certificates (DER) when the HTTP client must be handed them: Android's
+/// own trust store (`AndroidCAStore`, the system's certificates only). `None` on the desktop,
+/// where `emudome_sync::http::client` reads the system's store by itself.
+pub fn root_certificates() -> Option<Vec<Vec<u8>>> {
+    imp_flow::root_certificates()
+}
+
+#[cfg(not(target_os = "android"))]
+mod imp_flow {
+    use super::{AuthorizeError, CloudError};
+
+    pub fn authorize(_interactive: bool) -> Result<String, AuthorizeError> {
+        Err(AuthorizeError::Unavailable(
+            "this system signs in through the browser".into(),
+        ))
+    }
+
+    pub fn clear_token(_token: &str) {}
+
+    pub fn grant_kept() -> Result<bool, CloudError> {
+        Err(CloudError::Unsupported)
+    }
+
+    pub fn keep_grant(_kept: bool) -> Result<(), CloudError> {
+        Err(CloudError::Unsupported)
+    }
+
+    pub fn root_certificates() -> Option<Vec<Vec<u8>>> {
+        None
+    }
+}
+
+/// The Android bridge's JNI registration, called by `android.rs` while it attaches.
+#[cfg(target_os = "android")]
+pub(crate) use imp_flow::attach as attach_android;
+
+// `CloudBridge.kt` through JNI (#137).
+#[cfg(target_os = "android")]
+mod imp_flow {
+    use std::ffi::c_void;
+    use std::sync::atomic::{AtomicI64, Ordering};
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    use jni::objects::{GlobalRef, JByteArray, JClass, JObject, JObjectArray, JValue};
+    use jni::sys::{jint, jlong};
+    use jni::{JNIEnv, NativeMethod};
+    use parking_lot::Mutex;
+
+    use super::{AuthorizeError, CloudError};
+    use crate::android::{clear_exception, load_class, optional_string, with_cloud};
+
+    const CLOUD_BRIDGE_CLASS: &str = "it.domehub.emudome.platform.CloudBridge";
+
+    // `CloudBridge`'s answer codes (its `OK`, `CANCELLED`...).
+    const OK: jint = 0;
+    const CANCELLED: jint = 1;
+    const NEEDS_CONSENT: jint = 2;
+    const UNAVAILABLE: jint = 3;
+    const FAILED: jint = 4;
+
+    /// How long an authorization waits: the user deciding on the consent, or Play Services alone.
+    const INTERACTIVE_TIMEOUT: Duration = Duration::from_secs(10 * 60);
+    const SILENT_TIMEOUT: Duration = Duration::from_secs(60);
+
+    type Answer = Result<String, AuthorizeError>;
+
+    /// One authorization at a time: its request number and the sender waiting for
+    /// `nativeCloudAuthorized`. A new one replaces it (the old one's receiver then fails); an
+    /// answer for another number is dropped.
+    static PENDING: Mutex<Option<(jlong, mpsc::Sender<Answer>)>> = Mutex::new(None);
+    static NEXT_REQUEST: AtomicI64 = AtomicI64::new(1);
+
+    /// Loads `CloudBridge` through the activity's class loader and registers its native method.
+    pub(crate) fn attach(env: &mut JNIEnv, loader: &JObject) -> jni::errors::Result<GlobalRef> {
+        let class = load_class(env, loader, CLOUD_BRIDGE_CLASS)?;
+        env.register_native_methods(
+            &class,
+            &[NativeMethod {
+                name: "nativeCloudAuthorized".into(),
+                sig: "(JILjava/lang/String;Ljava/lang/String;)V".into(),
+                fn_ptr: native_cloud_authorized as *mut c_void,
+            }],
+        )?;
+        log::info!("cloud bridge attached");
+        env.new_global_ref(&class)
+    }
+
+    /// `CloudBridge.nativeCloudAuthorized`, on any thread (the UI thread mostly).
+    extern "system" fn native_cloud_authorized(
+        mut env: JNIEnv,
+        _class: JClass,
+        request: jlong,
+        code: jint,
+        token: JObject,
+        detail: JObject,
+    ) {
+        let read = optional_string(&mut env, token)
+            .and_then(|token| Ok((token, optional_string(&mut env, detail)?)));
+        let answer = match read {
+            Ok((token, detail)) => answer(code, token, detail),
+            Err(e) => {
+                clear_exception(&mut env);
+                Err(AuthorizeError::Failed(format!("answer not read: {e}")))
+            }
+        };
+        // Never the token in the log: only what kind of answer it was.
+        match &answer {
+            Ok(_) => log::info!("cloud authorize #{request}: token received"),
+            Err(e) => log::info!("cloud authorize #{request}: {e}"),
+        }
+        let mut pending = PENDING.lock();
+        match pending.take() {
+            Some((waiting, tx)) if waiting == request => {
+                // The receiver may have timed out: nobody to tell then.
+                let _ = tx.send(answer);
+            }
+            Some(other) => {
+                *pending = Some(other);
+                log::warn!("cloud authorize #{request}: answered after a newer request, dropped");
+            }
+            None => log::warn!("cloud authorize #{request}: answered with nothing waiting"),
+        }
+    }
+
+    /// `CloudBridge`'s answer as [`super::authorize`]'s result.
+    fn answer(code: jint, token: Option<String>, detail: Option<String>) -> Answer {
+        let detail = detail.unwrap_or_default();
+        match code {
+            OK => token
+                .filter(|t| !t.is_empty())
+                .ok_or_else(|| AuthorizeError::Failed("no access token".into())),
+            CANCELLED => Err(AuthorizeError::Cancelled),
+            NEEDS_CONSENT => Err(AuthorizeError::NeedsConsent),
+            UNAVAILABLE => Err(AuthorizeError::Unavailable(detail)),
+            FAILED => Err(AuthorizeError::Failed(detail)),
+            other => Err(AuthorizeError::Failed(format!(
+                "unknown answer {other}: {detail}"
+            ))),
+        }
+    }
+
+    pub fn authorize(interactive: bool) -> Result<String, AuthorizeError> {
+        let request = NEXT_REQUEST.fetch_add(1, Ordering::Relaxed);
+        let (tx, rx) = mpsc::channel();
+        *PENDING.lock() = Some((request, tx));
+        log::info!("cloud authorize #{request}: asked (interactive {interactive})");
+        let asked = with_cloud("cloud authorize", |env, activity, class| {
+            env.call_static_method(
+                class,
+                "authorize",
+                "(Landroid/app/Activity;ZJ)V",
+                &[
+                    JValue::Object(activity),
+                    JValue::Bool(u8::from(interactive)),
+                    JValue::Long(request),
+                ],
+            )
+            .map(|_| ())
+        });
+        if let Err(e) = asked {
+            forget(request);
+            log::warn!("{e}");
+            return Err(AuthorizeError::Unavailable(e));
+        }
+        let timeout = if interactive {
+            INTERACTIVE_TIMEOUT
+        } else {
+            SILENT_TIMEOUT
+        };
+        match rx.recv_timeout(timeout) {
+            Ok(answer) => answer,
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                forget(request);
+                log::warn!("cloud authorize #{request}: no answer in {timeout:?}");
+                Err(AuthorizeError::Failed(format!(
+                    "no answer in {} s",
+                    timeout.as_secs()
+                )))
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => Err(AuthorizeError::Failed(
+                "replaced by a newer authorization".into(),
+            )),
+        }
+    }
+
+    /// Lets go of `request` if it is still the one waiting.
+    fn forget(request: jlong) {
+        let mut pending = PENDING.lock();
+        if pending
+            .as_ref()
+            .is_some_and(|(waiting, _)| *waiting == request)
+        {
+            *pending = None;
+        }
+    }
+
+    pub fn clear_token(token: &str) {
+        let result = with_cloud("cloud clear token", |env, activity, class| {
+            let token = env.new_string(token)?;
+            env.call_static_method(
+                class,
+                "clearToken",
+                "(Landroid/content/Context;Ljava/lang/String;)V",
+                &[JValue::Object(activity), JValue::Object(&token)],
+            )
+            .map(|_| ())
+        });
+        // The bridge logs its own outcome; only a call that did not reach it is logged here.
+        if let Err(e) = result {
+            log::warn!("{e}");
+        }
+    }
+
+    pub fn grant_kept() -> Result<bool, CloudError> {
+        with_cloud("cloud grant", |env, activity, class| {
+            env.call_static_method(
+                class,
+                "grantKept",
+                "(Landroid/content/Context;)Z",
+                &[JValue::Object(activity)],
+            )?
+            .z()
+        })
+        .map_err(CloudError::Failed)
+    }
+
+    pub fn keep_grant(kept: bool) -> Result<(), CloudError> {
+        let written = with_cloud("cloud grant", |env, activity, class| {
+            env.call_static_method(
+                class,
+                "keepGrant",
+                "(Landroid/content/Context;Z)Z",
+                &[JValue::Object(activity), JValue::Bool(u8::from(kept))],
+            )?
+            .z()
+        })
+        .map_err(CloudError::Failed)?;
+        if written {
+            log::info!("cloud grant kept: {kept}");
+            Ok(())
+        } else {
+            Err(CloudError::Failed(
+                "the app's preferences were not written".into(),
+            ))
+        }
+    }
+
+    pub fn root_certificates() -> Option<Vec<Vec<u8>>> {
+        let result = with_cloud("root certificates", |env, _activity, class| {
+            let array = JObjectArray::from(
+                env.call_static_method(class, "rootCertificates", "()[[B", &[])?
+                    .l()?,
+            );
+            let count = env.get_array_length(&array)?;
+            let mut certificates = Vec::new();
+            for i in 0..count {
+                let element = JByteArray::from(env.get_object_array_element(&array, i)?);
+                certificates.push(env.convert_byte_array(&element)?);
+                // A native thread frees its local references only when it detaches.
+                env.delete_local_ref(element)?;
+            }
+            Ok(certificates)
+        });
+        match result {
+            Ok(certificates) => {
+                log::info!("android root certificates: {}", certificates.len());
+                Some(certificates)
+            }
+            Err(e) => {
+                log::warn!("{e}");
+                None
+            }
+        }
+    }
+
+    pub fn device_name() -> Option<String> {
+        let name = with_cloud("device name", |env, activity, class| {
+            let name = env
+                .call_static_method(
+                    class,
+                    "deviceName",
+                    "(Landroid/content/Context;)Ljava/lang/String;",
+                    &[JValue::Object(activity)],
+                )?
+                .l()?;
+            optional_string(env, name)
+        });
+        match name {
+            Ok(name) => name,
+            Err(e) => {
+                log::warn!("{e}");
+                None
+            }
+        }
+    }
+}
 
 #[cfg(test)]
 mod tests {
