@@ -9,6 +9,7 @@
 use std::collections::BTreeMap;
 use std::future::Future;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use serde::Serialize;
 use ts_rs::TS;
@@ -52,6 +53,8 @@ pub enum Content {
         path: PathBuf,
         size: u64,
     },
+    /// A game file the app opened ([`GameSource`]): read through its descriptor, in chunks.
+    Source(Arc<GameSource>),
 }
 
 impl Content {
@@ -59,11 +62,99 @@ impl Content {
         match self {
             Content::Bytes(b) => b.len() as u64,
             Content::File { size, .. } => *size,
+            Content::Source(s) => s.size,
         }
     }
 
     pub fn is_empty(&self) -> bool {
         self.len() == 0
+    }
+}
+
+/// A game file for «Carica», opened by the app: a file on the disk, or (Android) a `content://`
+/// document read through its descriptor, which has no path the sync could open. The sync reads
+/// it by ranges and never opens it by itself; a failure names the file as the user knows it
+/// ([`SyncError::GameUnreadable`], which the interface gets as `romUnreadable`).
+#[derive(Debug)]
+pub struct GameSource {
+    /// The open file, read through duplicates of it (they share one position: every read seeks
+    /// first, and one upload reads its ranges one at a time).
+    file: std::fs::File,
+    /// Bytes.
+    pub size: u64,
+    /// The extension the file goes to Drive with, lowercase, without the dot ("" for none).
+    pub ext: String,
+    /// What the user calls the file: its name (a document's display name).
+    pub name: String,
+    /// Where it is, as the user knows it: a path, or a document's URI.
+    pub place: String,
+}
+
+impl GameSource {
+    /// `file`, open for reading, of `size` bytes; `named` gives its extension.
+    pub fn new(file: std::fs::File, size: u64, named: &Path, name: String, place: String) -> Self {
+        let ext = named
+            .extension()
+            .map(|e| e.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        Self {
+            file,
+            size,
+            ext,
+            name,
+            place,
+        }
+    }
+
+    /// The file at `path` (a library game on the desktop, the tests).
+    pub fn open(path: &Path) -> Result<Self, SyncError> {
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| path.display().to_string());
+        let place = path.display().to_string();
+        let fail = |e: std::io::Error| SyncError::game_unreadable(&name, &place, &e);
+        let file = std::fs::File::open(path).map_err(fail)?;
+        let size = file.metadata().map_err(fail)?.len();
+        Ok(Self::new(file, size, path, name, place))
+    }
+
+    /// This file failed with `e`.
+    fn failed(&self, e: &std::io::Error) -> SyncError {
+        SyncError::game_unreadable(&self.name, &self.place, e)
+    }
+
+    /// A duplicate of the file, at `offset`.
+    async fn at(&self, offset: u64) -> Result<tokio::fs::File, SyncError> {
+        use tokio::io::AsyncSeekExt;
+        let file = self.file.try_clone().map_err(|e| self.failed(&e))?;
+        let mut file = tokio::fs::File::from_std(file);
+        file.seek(std::io::SeekFrom::Start(offset))
+            .await
+            .map_err(|e| self.failed(&e))?;
+        Ok(file)
+    }
+
+    /// The whole file (a small one, sent in one request).
+    pub async fn read_all(&self) -> Result<Vec<u8>, SyncError> {
+        use tokio::io::AsyncReadExt;
+        let mut file = self.at(0).await?;
+        let mut buf = Vec::with_capacity(usize::try_from(self.size).unwrap_or(0));
+        file.read_to_end(&mut buf)
+            .await
+            .map_err(|e| self.failed(&e))?;
+        Ok(buf)
+    }
+
+    /// `len` bytes from `offset` (a chunk of a resumable upload).
+    pub async fn read_range(&self, offset: u64, len: usize) -> Result<Vec<u8>, SyncError> {
+        use tokio::io::AsyncReadExt;
+        let mut file = self.at(offset).await?;
+        let mut buf = vec![0u8; len];
+        file.read_exact(&mut buf)
+            .await
+            .map_err(|e| self.failed(&e))?;
+        Ok(buf)
     }
 }
 

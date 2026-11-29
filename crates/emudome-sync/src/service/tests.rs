@@ -11,6 +11,7 @@ use parking_lot::Mutex;
 
 use super::{Choice, CloudService, Flags, GameRef, GameState, Notice, Paths, Phase, Prefs};
 use crate::drive::fake::FakeDrive;
+use crate::drive::GameSource;
 use crate::index::SyncIndex;
 use crate::marker::InUse;
 use crate::sync::{Area, Device, QuickSync, Syncer};
@@ -358,6 +359,89 @@ async fn quick_saves_follow_the_setting() {
     assert!(s.status(ON).pending.is_empty());
 }
 
+/// The game file of `rec` as the app hands it to «Carica» on the desktop (opened by its path).
+fn source(rec: &GameRecord) -> GameSource {
+    GameSource::open(std::path::Path::new(&rec.path)).unwrap()
+}
+
+#[tokio::test]
+async fn a_game_file_opened_by_the_app_goes_up_whole_without_a_path() {
+    // Android: a library game is a `content://` document the sync cannot open by its "path";
+    // the app opens it and hands the open file over. Its bytes reach Drive as they are.
+    let drive = FakeDrive::new();
+    let pc = Peer::new("rom-doc");
+    let bytes: Vec<u8> = (0..300_000u32).map(|i| (i * 7 % 251) as u8).collect();
+    pc.dir.write("picked/Kirby.gba", &bytes);
+    let rec = GameRecord {
+        path: "content://com.android.externalstorage.documents/document/primary%3AKirby.gba".into(),
+        ..record(&pc.dir.path("roms/My Game.gba"))
+    };
+    let file = fs::File::open(pc.dir.path("picked/Kirby.gba")).unwrap();
+    let src = GameSource::new(
+        file,
+        bytes.len() as u64,
+        std::path::Path::new("Kirby.GBA"),
+        "Kirby.gba".into(),
+        rec.path.clone(),
+    );
+    let s = pc.service(&drive, "Phone");
+    s.upload_game(&rec, src).await.unwrap();
+    let up = drive
+        .at(&["EmuDome", "games", "Game Boy Advance", "My Game.gba"])
+        .unwrap();
+    assert_eq!(up.size, Some(bytes.len() as u64));
+    assert_eq!(up.md5, Some(crate::drive::md5_hex(&bytes)));
+    assert!(s.status(ON).error.is_none());
+}
+
+#[tokio::test]
+async fn a_game_file_that_cannot_be_read_is_the_games_own_error() {
+    // The file went away between the open and the read (a provider giving the permission back):
+    // `romUnreadable` with the document's name and URI, never the saves' `saveFileFailed`.
+    let drive = FakeDrive::new();
+    let pc = Peer::new("rom-gone");
+    pc.dir.write("picked/Kirby.gba", b"abc");
+    let rec = record(&pc.dir.path("roms/My Game.gba"));
+    let uri = "content://com.android.externalstorage.documents/document/primary%3AKirby.gba";
+    // A file opened for writing only: every read of it fails.
+    let file = fs::OpenOptions::new()
+        .write(true)
+        .open(pc.dir.path("picked/Kirby.gba"))
+        .unwrap();
+    let src = GameSource::new(
+        file,
+        3,
+        std::path::Path::new("Kirby.gba"),
+        "Kirby.gba".into(),
+        uri.into(),
+    );
+    let s = pc.service(&drive, "Phone");
+    let failed = s.upload_game(&rec, src).await;
+    assert!(
+        matches!(&failed, Err(SyncError::GameUnreadable { file, place, .. })
+            if file == "Kirby.gba" && place == uri),
+        "{failed:?}"
+    );
+    assert!(matches!(
+        s.status(ON).error,
+        Some(emudome_core::ErrorCode::RomUnreadable { .. })
+    ));
+    // Nothing half-sent, and the run is over: the status no longer says «in corso».
+    assert!(drive
+        .at(&["EmuDome", "games", "Game Boy Advance", "My Game.gba"])
+        .is_none());
+    assert!(!s.status(ON).syncing);
+    // A missing file opened by its path says so too.
+    let missing = GameSource::open(&pc.dir.path("roms/nowhere.gba")).unwrap_err();
+    assert!(matches!(
+        missing,
+        SyncError::GameUnreadable {
+            cause: emudome_core::IoCause::NotFound,
+            ..
+        }
+    ));
+}
+
 #[tokio::test]
 async fn a_game_file_goes_up_comes_down_elsewhere_and_leaves_drive_only_when_asked() {
     let drive = FakeDrive::new();
@@ -370,7 +454,7 @@ async fn a_game_file_goes_up_comes_down_elsewhere_and_leaves_drive_only_when_ask
 
     // Too big for the space left: refused before anything is sent.
     drive.set_limit(Some(1000));
-    let full = s.upload_game(&rec).await;
+    let full = s.upload_game(&rec, source(&rec)).await;
     assert!(matches!(
         full,
         Err(SyncError::QuotaFull { needed: 4096, .. })
@@ -386,12 +470,12 @@ async fn a_game_file_goes_up_comes_down_elsewhere_and_leaves_drive_only_when_ask
 
     let rows = s.games(std::slice::from_ref(&rec)).await.unwrap();
     assert_eq!(rows[0].state, GameState::LocalOnly);
-    s.upload_game(&rec).await.unwrap();
+    s.upload_game(&rec, source(&rec)).await.unwrap();
     let up = drive
         .at(&["EmuDome", "games", "Game Boy Advance", "My Game.gba"])
         .unwrap();
     assert_eq!(up.app_properties["title"], "My Game");
-    s.upload_game(&rec).await.unwrap();
+    s.upload_game(&rec, source(&rec)).await.unwrap();
     assert_eq!(
         drive
             .tree()

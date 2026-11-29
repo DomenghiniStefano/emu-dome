@@ -37,6 +37,14 @@ pub enum SyncError {
     NotFound(String),
     /// A local file could not be read or written (the cause, and the technical text).
     Local(IoCause, String),
+    /// The game file of «Carica» could not be read: what the user calls it, where it is (a path,
+    /// or a document's URI), the cause, and the technical text.
+    GameUnreadable {
+        file: String,
+        place: String,
+        cause: IoCause,
+        detail: String,
+    },
     /// The sync index is there but could not be read: nothing may be decided from it, and it is
     /// never written over until it reads again.
     IndexReadFailed(IoCause, String),
@@ -54,6 +62,17 @@ impl SyncError {
     /// A local failure that is not the file system's (a conversion, a serialization).
     pub fn local_other(detail: impl fmt::Display) -> Self {
         SyncError::Local(IoCause::Other, detail.to_string())
+    }
+
+    /// The game file `file` (what the user calls it) at `place` (a path or a document's URI)
+    /// failed with `e`.
+    pub fn game_unreadable(file: &str, place: &str, e: &std::io::Error) -> Self {
+        SyncError::GameUnreadable {
+            file: file.to_owned(),
+            place: place.to_owned(),
+            cause: IoCause::of(e),
+            detail: e.to_string(),
+        }
     }
 
     /// The sign-in failed for no reason EmuDome tells apart.
@@ -80,6 +99,9 @@ impl fmt::Display for SyncError {
             SyncError::Request(d) => write!(f, "Drive request failed: {d}"),
             SyncError::NotFound(d) => write!(f, "not found on Drive: {d}"),
             SyncError::Local(_, d) => write!(f, "local file: {d}"),
+            SyncError::GameUnreadable { place, detail, .. } => {
+                write!(f, "game file {place}: {detail}")
+            }
             SyncError::IndexReadFailed(_, d) => write!(f, "sync index unreadable: {d}"),
             SyncError::Credentials(d) => write!(f, "credential store: {d}"),
         }
@@ -113,6 +135,7 @@ impl From<SyncError> for ErrorCode {
             | SyncError::Request(_)
             | SyncError::NotFound(_)
             | SyncError::Local(..)
+            | SyncError::GameUnreadable { .. }
             | SyncError::IndexReadFailed(..)
             | SyncError::Credentials(_) => log::warn!("cloud: {e}"),
             SyncError::NotConfigured
@@ -133,6 +156,13 @@ impl From<SyncError> for ErrorCode {
             }
             SyncError::Request(_) | SyncError::NotFound(_) => ErrorCode::CloudRequestFailed,
             SyncError::Local(cause, _) => ErrorCode::SaveFileFailed { cause },
+            SyncError::GameUnreadable {
+                file, place, cause, ..
+            } => ErrorCode::RomUnreadable {
+                file,
+                path: place,
+                cause,
+            },
             SyncError::IndexReadFailed(cause, _) => ErrorCode::CloudIndexReadFailed { cause },
             SyncError::Credentials(_) => ErrorCode::CloudCredentialsUnavailable,
         }
@@ -202,6 +232,20 @@ mod tests {
             (
                 SyncError::local_other("bad range"),
                 json!({ "code": "saveFileFailed", "params": { "cause": "other" } }),
+            ),
+            // The game file of «Carica» (an Android document): the game's own code, its name
+            // and URI as values, never the saves' «disk unplugged».
+            (
+                SyncError::game_unreadable(
+                    "Kirby.gba",
+                    "content://com.android.externalstorage.documents/document/primary%3AKirby.gba",
+                    &std::io::Error::from(std::io::ErrorKind::NotFound),
+                ),
+                json!({ "code": "romUnreadable", "params": {
+                    "file": "Kirby.gba",
+                    "path": "content://com.android.externalstorage.documents/document/primary%3AKirby.gba",
+                    "cause": "notFound",
+                } }),
             ),
             (
                 SyncError::IndexReadFailed(IoCause::NotFound, "io".into()),

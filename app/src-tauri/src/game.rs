@@ -317,6 +317,30 @@ impl GameFile {
         self.document.as_ref()
     }
 
+    /// The file for reading, at its start: a document through its descriptor (its path may not
+    /// open, Android 17), a path opened. A failure is [`GameFile::unreadable`].
+    pub(crate) fn reader(&self) -> Result<std::fs::File, ErrorCode> {
+        let file = match &self.document {
+            Some(d) => d.reader(),
+            None => std::fs::File::open(&self.path),
+        };
+        file.map_err(|e| self.unreadable(&e))
+    }
+
+    /// What the user calls this file and where it is: a document's display name and URI, a
+    /// path's file name and the path.
+    pub(crate) fn shown(&self) -> (String, String) {
+        match &self.document {
+            Some(d) => (document_label(&self.given, d.name()), self.given.clone()),
+            None => (
+                self.path
+                    .file_name()
+                    .map_or_else(|| self.given.clone(), |n| n.to_string_lossy().into_owned()),
+                self.given.clone(),
+            ),
+        }
+    }
+
     /// This file cannot be read (`e`, logged): its name and where it is as the user knows them
     /// (a document's display name and URI, never the link EmuDome reads it through).
     pub(crate) fn unreadable(&self, e: &std::io::Error) -> ErrorCode {
