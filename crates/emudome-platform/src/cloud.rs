@@ -280,6 +280,15 @@ pub fn keep_grant(kept: bool) -> Result<(), CloudError> {
     imp_flow::keep_grant(kept)
 }
 
+/// Whether the device is on Wi-Fi (or a wired network) now, for «Solo con Wi-Fi»
+/// (`cloud.swifi`): Android's `ConnectivityManager`, through `CloudBridge.onWifi` (the
+/// `ACCESS_NETWORK_STATE` permission of the library's manifest). `None` where the question does
+/// not apply (the desktop) or the system did not answer (logged): the caller does not hold the
+/// sync back for it.
+pub fn on_wifi() -> Option<bool> {
+    imp_flow::on_wifi()
+}
+
 /// The system's root certificates (DER) when the HTTP client must be handed them: Android's
 /// own trust store (`AndroidCAStore`, the system's certificates only). `None` on the desktop,
 /// where `emudome_sync::http::client` reads the system's store by itself.
@@ -308,6 +317,10 @@ mod imp_flow {
     }
 
     pub fn root_certificates() -> Option<Vec<Vec<u8>>> {
+        None
+    }
+
+    pub fn on_wifi() -> Option<bool> {
         None
     }
 }
@@ -549,6 +562,26 @@ mod imp_flow {
                 log::info!("android root certificates: {}", certificates.len());
                 Some(certificates)
             }
+            Err(e) => {
+                log::warn!("{e}");
+                None
+            }
+        }
+    }
+
+    /// `CloudBridge.onWifi`: the active network's transport.
+    pub fn on_wifi() -> Option<bool> {
+        let asked = with_cloud("network", |env, activity, class| {
+            env.call_static_method(
+                class,
+                "onWifi",
+                "(Landroid/content/Context;)Z",
+                &[JValue::Object(activity)],
+            )?
+            .z()
+        });
+        match asked {
+            Ok(wifi) => Some(wifi),
             Err(e) => {
                 log::warn!("{e}");
                 None
