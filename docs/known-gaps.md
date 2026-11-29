@@ -276,7 +276,8 @@ before working on any area listed here, and update it in the same commit as a ch
   aspettare» stops it before its next file, a file already moving finishes), the «in use» marker and its heartbeat
   while the game runs, push after exit (background, after the exit writes; the close never waits; a game is pending
   in `sync/state.json` from its open until a push goes through, so a cut push, a quit or a crash is redone at the
-  next start), at start the pending pushes, the settings and the library list, «Sincronizza ora» (every game's
+  next start), at start the pending pushes, the settings and the library list (after a sign-in every game's saves
+  both ways, as «Sincronizza ora»), «Sincronizza ora» (every game's
   saves both ways, not the open game's), game files up / down / to Drive's trash on request only, devices, G04's
   answers. `cloud.ssaves`, `cloud.squick`, `cloud.ssettings`, `cloud.sauto` are read; `cloud.swifi` is not (nothing
   tells Wi-Fi from mobile data yet); `cloud.acct`, `cloud.space`, `cloud.sgames` are the account, space and games

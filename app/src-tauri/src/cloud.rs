@@ -432,28 +432,34 @@ fn start(app: &AppHandle, signed_in: bool) {
         if account.is_err() {
             return;
         }
-        run_sync_at_start(&app, &service).await;
+        run_sync_at_start(&app, &service, signed_in).await;
     });
 }
 
-/// The sync at start, in the background (the folder question answered).
+/// The sync after a sign-in, in the background (the folder question answered).
 fn sync_at_start(app: &AppHandle, service: Arc<Service>) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        run_sync_at_start(&app, &service).await;
+        run_sync_at_start(&app, &service, true).await;
     });
 }
 
-async fn run_sync_at_start(app: &AppHandle, service: &Service) {
+/// The sync at start: the light one (pending pushes, settings, library list), or after a
+/// sign-in (`full`) every game's saves both ways, so what was played while signed out, or on
+/// a device whose data is new, goes up or comes down without waiting for each game to open.
+async fn run_sync_at_start(app: &AppHandle, service: &Service, full: bool) {
     let prefs = prefs(app, None);
     if !prefs.auto {
         return;
     }
     let records = library::records(app);
-    if let Err(e) = service
-        .sync_start(&prefs, &records, open_game(app).as_ref())
-        .await
-    {
+    let open = open_game(app);
+    let result = if full {
+        service.sync_all(&prefs, &records, open.as_ref()).await
+    } else {
+        service.sync_start(&prefs, &records, open.as_ref()).await
+    };
+    if let Err(e) = result {
         log::info!("cloud: the sync at start did not finish: {e}");
     }
 }
