@@ -330,6 +330,9 @@ pub enum ErrorCode {
     /// The system's credential store refused (Linux without a Secret Service, a locked
     /// keyring): the Google sign-in cannot be kept on this device. The store's text in the log.
     CloudCredentialsUnavailable,
+    /// EmuDome's folder could not be opened on the Drive website: the system browser did not
+    /// start (the system's text in the log), or this system opens no link (Android).
+    CloudLinkNotOpened,
     /// Health (`emu://health`, `diagnostics`): the native video could not start, the game is
     /// drawn in the interface's canvas instead. Each health code's reason is in the log only.
     NativeVideoFallback,

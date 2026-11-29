@@ -19,8 +19,13 @@ function useCloudList<T>(read: () => Promise<T[]>): { rows: Ref<T[] | null> } {
     }
   }
   onMounted(load)
+  // Each value watched on its own: a getter returning a new array fires at every status event.
   watch(
-    () => [cloud.status?.lastSync, cloud.status?.syncing, cloud.status?.conflicts.length],
+    [
+      () => cloud.status?.lastSync,
+      () => cloud.status?.syncing,
+      () => cloud.status?.conflicts.length,
+    ],
     () => void load(),
   )
   return { rows }

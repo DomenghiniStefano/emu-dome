@@ -27,7 +27,7 @@ use emudome_sync::drive::rest::RestDrive;
 use emudome_sync::drive::{md5_hex, Content, DriveApi, Properties, RemoteFile, ROOT};
 use emudome_sync::loopback::Pages;
 use emudome_sync::oauth::{Endpoints, OAuthClient, Secret};
-use emudome_sync::sync::ROOT_FOLDER;
+use emudome_sync::root;
 use emudome_sync::SyncError;
 
 const PROBE_FOLDER: &str = "EmuDome-probe";
@@ -134,13 +134,17 @@ async fn run(command: &str, rest: &[String]) -> Result<(), SyncError> {
             auth.sign_out().await?;
             println!("signed out: the refresh token is gone from the credential store");
         }
-        "list" => match drive.find(ROOT, ROOT_FOLDER).await? {
-            None => println!("no {ROOT_FOLDER}/ folder yet"),
-            Some(root) => {
-                println!("{ROOT_FOLDER}/");
-                print_tree(&drive, &root.id, 1).await?;
+        "list" => {
+            // EmuDome's folders: tagged anywhere, or an older version's `EmuDome` in «My Drive».
+            let found = root::candidates(&drive).await?.all();
+            if found.is_empty() {
+                println!("no EmuDome folder yet");
             }
-        },
+            for folder in found {
+                println!("{}/ ({})", folder.name, folder.id);
+                print_tree(&drive, &folder.id, 1).await?;
+            }
+        }
         "quota" => print_quota(&drive).await?,
         "upload" => {
             let Some(file) = rest.first() else { usage() };

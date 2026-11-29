@@ -30,6 +30,7 @@ import type { BiosRow } from '@/generated/app/BiosRow'
 import type { CloudActivity } from '@/generated/app/CloudActivity'
 import type { CloudChoice } from '@/generated/app/CloudChoice'
 import type { CloudDevice } from '@/generated/app/CloudDevice'
+import type { CloudFolders } from '@/generated/app/CloudFolders'
 import type { CloudGame } from '@/generated/app/CloudGame'
 import type { CloudGameConflict } from '@/generated/app/CloudGameConflict'
 import type { CloudInUse } from '@/generated/app/CloudInUse'
@@ -185,6 +186,9 @@ export type { CloudActivityKind } from '@/generated/app/CloudActivityKind'
 export type { CloudChoice } from '@/generated/app/CloudChoice'
 export type { CloudConflict } from '@/generated/app/CloudConflict'
 export type { CloudDevice } from '@/generated/app/CloudDevice'
+export type { CloudFolder } from '@/generated/app/CloudFolder'
+export type { CloudFolderRef } from '@/generated/app/CloudFolderRef'
+export type { CloudFolders } from '@/generated/app/CloudFolders'
 export type { CloudGame } from '@/generated/app/CloudGame'
 export type { CloudGameConflict } from '@/generated/app/CloudGameConflict'
 export type { CloudGameState } from '@/generated/app/CloudGameState'
@@ -620,6 +624,18 @@ export const emu = {
     launchCheck: (id: GameId) => invoke<CloudInUse>('cloud_launch_check', { id }),
     /** G03's «Gioca senza aspettare»: false when no pull of that game is running. */
     skipPull: (id: GameId) => invoke<boolean>('cloud_skip_pull', { id }),
+    /** EmuDome's folders found on Drive (tagged anywhere, or an older version's «EmuDome»). */
+    folders: () => invoke<CloudFolders>('cloud_folders'),
+    /** «Usa questa cartella»: EmuDome's folder on this device from now on; the sync follows. */
+    chooseFolder: (id: string) => invoke<CloudStatus>('cloud_folder_choose', { id }),
+    /** «Crea la cartella»: a new folder in «My Drive» named `name` (trimmed, not empty). */
+    createFolder: (name: string) => invoke<CloudStatus>('cloud_folder_create', { name }),
+    /** The folder question put off: the oldest folder found, else «EmuDome». */
+    skipFolder: () => invoke<CloudStatus>('cloud_folder_skip'),
+    /** «Rinomina la cartella»: the folder's name on Drive (trimmed, not empty). */
+    renameFolder: (name: string) => invoke<CloudStatus>('cloud_folder_rename', { name }),
+    /** «Apri in Google Drive»: the folder in the system browser (`cloudLinkNotOpened`). */
+    openFolder: () => invoke<void>('cloud_folder_open'),
     /** The status changed (`cloud://status`): the whole status. */
     onStatus: (cb: (s: CloudStatus) => void): Promise<UnlistenFn> =>
       listen<CloudStatus>('cloud://status', e => cb(e.payload)),

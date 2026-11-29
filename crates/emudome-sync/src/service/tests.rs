@@ -83,6 +83,7 @@ const ON: Flags = Flags {
     configured: true,
     supported: true,
     signed_in: true,
+    opens_links: true,
 };
 
 #[tokio::test]
@@ -609,4 +610,90 @@ async fn an_unreadable_state_file_is_never_written_over() {
     assert!(other.dir.path("sync/state.json.unreadable").is_file());
     assert_eq!(s.status(ON).pending, vec![key()]);
     assert!(s.status(Flags::default()).account.is_none());
+}
+
+#[tokio::test]
+async fn after_a_sign_in_the_folder_is_asked_chosen_renamed_and_shown() {
+    let drive = FakeDrive::new();
+    // The PC made the folder and published its list there.
+    let pc = Peer::new("folder-pc");
+    let s = pc.service(&drive, "PC");
+    assert!(s.ask_folder().await, "nothing remembered yet");
+    assert!(s.status(ON).choose_folder);
+    let made = s.create_folder("  Giochi  ").await.unwrap();
+    assert_eq!(made.name, "Giochi");
+    assert!(made.url.ends_with(&made.id));
+    assert!(!s.status(ON).choose_folder, "answered");
+    s.sync_all(&Prefs::default(), &[], None).await.unwrap();
+    assert_eq!(s.status(ON).folder, Some(made.clone()));
+    assert!(drive.at(&["Giochi", "library"]).is_some());
+    assert!(!s.ask_folder().await, "remembered");
+
+    // The phone signs in: the PC's folder is offered, with the PC in it.
+    let phone = Peer::new("folder-phone");
+    let p = phone.service(&drive, "Phone");
+    assert!(p.ask_folder().await);
+    let found = p.folders().await.unwrap();
+    assert_eq!(found.default_name, "EmuDome");
+    let folders = found.folders;
+    assert_eq!(folders.len(), 1);
+    assert_eq!(folders[0].id, made.id);
+    assert_eq!(folders[0].devices, vec!["PC".to_owned()]);
+    assert!(!folders[0].current);
+    let chosen = p.choose_folder(&made.id).await.unwrap();
+    assert_eq!(chosen.id, made.id);
+    assert!(p.folders().await.unwrap().folders[0].current);
+
+    // Renamed from the phone: the PC shows Drive's name at its next run.
+    p.rename_folder("Salvataggi").await.unwrap();
+    assert_eq!(p.status(ON).folder.unwrap().name, "Salvataggi");
+    s.sync_all(&Prefs::default(), &[], None).await.unwrap();
+    assert_eq!(s.status(ON).folder.unwrap().name, "Salvataggi");
+    assert!(p.rename_folder("   ").await.is_err(), "never an empty name");
+    // Signed out: nothing of the account is shown.
+    assert_eq!(s.status(Flags::default()).folder, None);
+}
+
+#[tokio::test]
+async fn skipping_the_question_uses_the_folder_found_and_never_makes_a_second() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("folder-skip-pc");
+    pc.save("game.sav", b"sav");
+    let s = pc.service(&drive, "PC");
+    s.mark_pending(&key()).unwrap();
+    s.push_game(&Prefs::default(), &game()).await.unwrap();
+    let phone = Peer::new("folder-skip-phone");
+    let p = phone.service(&drive, "Phone");
+    assert!(p.ask_folder().await);
+    p.skip_folder();
+    assert!(!p.status(ON).choose_folder);
+    p.sync_all(&Prefs::default(), &[], None).await.unwrap();
+    assert_eq!(phone.read("game.sav").unwrap(), b"sav");
+    assert_eq!(
+        p.status(ON).folder.map(|f| f.id),
+        s.status(ON).folder.map(|f| f.id)
+    );
+    let roots: Vec<String> = drive
+        .tree()
+        .into_iter()
+        .filter(|(_, f)| f.app_properties.contains_key(crate::root::TAG))
+        .map(|(path, _)| path)
+        .collect();
+    assert_eq!(roots, vec!["EmuDome"]);
+}
+
+#[tokio::test]
+async fn the_folder_shows_even_when_the_run_could_not_copy_it() {
+    // A run copies the index's folder for the status only when nothing else holds the index;
+    // another call holding it then (the account, the library list) left the folder unshown on
+    // a phone that adopted the old `EmuDome` folder. The status reads it again.
+    let drive = FakeDrive::new();
+    let pc = Peer::new("folder-copy-pc");
+    pc.save("game.sav", b"sav");
+    let s = pc.service(&drive, "PC");
+    s.mark_pending(&key()).unwrap();
+    s.push_game(&Prefs::default(), &game()).await.unwrap();
+    let shown = s.status(ON).folder.expect("the folder after a push");
+    s.live.lock().folder = None;
+    assert_eq!(s.status(ON).folder, Some(shown));
 }

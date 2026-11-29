@@ -45,6 +45,16 @@ Answers to the ten questions of `docs/customization.md` section 12. The desk che
   - Later idea: PC → phone transfer over the local network (no Drive quota, good for large 3DS games).
   - Uploading the user's own games to the user's own Drive is not EmuDome distributing Nintendo files; the
     project rules in `CLAUDE.md` say so.
+- **EmuDome's folder on Drive: named by the user, found anywhere** (as Rapportino's D71). Connecting Drive asks
+  which folder to use: a folder of EmuDome already on Drive (another device's, wherever the user moved it), or a
+  new one whose name EmuDome proposes («EmuDome»; trimmed, not empty). The Cloud section shows it with «Rinomina
+  la cartella» (`PATCH {name}`) and «Apri in Google Drive». The folder is found by its `appProperties`
+  (`emudomeRoot` = `1`) anywhere in Drive, so the user may also rename or move it on the Drive website or app;
+  its sub-folders and the other `appProperties` keys stay fixed. The name is kept on the device (the sync index)
+  only to make and show the folder: Drive is the truth, and the name is refreshed whenever the folder is found. A
+  folder already on Drive keeps its name. The `EmuDome` folder older versions made in «My Drive» is tagged where
+  it is and adopted, never moved nor copied. No extra OAuth scope: `drive.file` covers renaming a folder EmuDome
+  made, and limits «pick a folder» to the folders EmuDome made on any device (no Google Picker).
 - **Game identity: content, never the file name.** GBA/GB/GBC: hash of the file; 3DS: title ID and remaster
   version (`.3dsx` homebrew: hash of the file); NDS: hash of the used area, so that trimmed and untrimmed dumps of
   the same game match (`emudome_core::library::identity`). Different regions/revisions are different games (the

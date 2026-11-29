@@ -1,7 +1,9 @@
-//! The sync itself: a local folder mirrored under Drive's `EmuDome/` folder ([`Area`]), planned
+//! The sync itself: a local folder mirrored under EmuDome's folder on Drive ([`Area`]), planned
 //! file by file with [`crate::decide`] and carried out by [`Syncer`].
 //!
-//! Drive layout (docs/feasibility.md, «Google Drive sync»):
+//! Drive layout (docs/feasibility.md, «Google Drive sync»). The top folder is the one
+//! [`crate::root`] finds by its tag, wherever the user put it and whatever its name («EmuDome»
+//! unless the user chose another); `EmuDome/` below stands for it:
 //!
 //! ```text
 //! EmuDome/
@@ -39,13 +41,11 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::decide::{decide, Decision};
-use crate::drive::{md5_hex, Content, DriveApi, Properties, RemoteFile, ROOT};
+use crate::drive::{md5_hex, Content, DriveApi, Properties, RemoteFile};
 use crate::index::{Entry, SyncIndex};
 use crate::marker::{self, InUse, Marker};
+use crate::root;
 use crate::SyncError;
-
-/// The visible folder in «My Drive» everything goes under.
-pub const ROOT_FOLDER: &str = "EmuDome";
 /// Where a conflict's kept copies go, in an area (local and on Drive).
 pub const CONFLICTS: &str = "conflicts";
 /// Files at most this big are read whole to be uploaded; bigger ones are streamed from the disk.
@@ -278,6 +278,8 @@ pub struct Syncer<'a, D> {
     cancel: Option<&'a AtomicBool>,
     /// Told `(bytes done, bytes in all)` of the run's transfers, after each one.
     progress: Option<&'a (dyn Fn(u64, u64) + Send + Sync)>,
+    /// EmuDome's folder on Drive, once found ([`root::resolve`]): looked for once per syncer.
+    root: Option<String>,
 }
 
 impl<'a, D: DriveApi> Syncer<'a, D> {
@@ -288,6 +290,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             device,
             cancel: None,
             progress: None,
+            root: None,
         }
     }
 
@@ -667,15 +670,19 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         props
     }
 
+    /// The id of EmuDome's folder ([`root::resolve`]), made when missing only with `create`.
+    pub async fn root_id(&mut self, create: bool) -> Result<Option<String>, SyncError> {
+        if self.root.is_none() {
+            self.root = root::resolve(self.drive, self.index, create)
+                .await?
+                .map(|f| f.id);
+        }
+        Ok(self.root.clone())
+    }
+
     /// The id of `EmuDome/<path...>`, if it exists.
-    pub async fn find_folder(&self, path: &[String]) -> Result<Option<String>, SyncError> {
-        let Some(mut id) = self
-            .drive
-            .find(ROOT, ROOT_FOLDER)
-            .await?
-            .filter(|f| f.folder)
-            .map(|f| f.id)
-        else {
+    pub async fn find_folder(&mut self, path: &[String]) -> Result<Option<String>, SyncError> {
+        let Some(mut id) = self.root_id(false).await? else {
             return Ok(None);
         };
         for name in path {
@@ -688,10 +695,12 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
     }
 
     /// The id of `EmuDome/<path...>`, made where missing.
-    pub async fn ensure_folder(&self, path: &[String]) -> Result<String, SyncError> {
-        let mut id = ROOT.to_owned();
-        let names = std::iter::once(ROOT_FOLDER).chain(path.iter().map(String::as_str));
-        for name in names {
+    pub async fn ensure_folder(&mut self, path: &[String]) -> Result<String, SyncError> {
+        let mut id = self
+            .root_id(true)
+            .await?
+            .ok_or_else(|| SyncError::NotFound("EmuDome's folder".into()))?;
+        for name in path {
             id = match self.drive.find(&id, name).await?.filter(|f| f.folder) {
                 Some(f) => f.id,
                 None => {

@@ -276,7 +276,8 @@ before working on any area listed here, and update it in the same commit as a ch
   aspettare» stops it before its next file, a file already moving finishes), the «in use» marker and its heartbeat
   while the game runs, push after exit (background, after the exit writes; the close never waits; a game is pending
   in `sync/state.json` from its open until a push goes through, so a cut push, a quit or a crash is redone at the
-  next start), at start the pending pushes, the settings and the library list, «Sincronizza ora» (every game's
+  next start), at start the pending pushes, the settings and the library list (after a sign-in every game's saves
+  both ways, as «Sincronizza ora»), «Sincronizza ora» (every game's
   saves both ways, not the open game's), game files up / down / to Drive's trash on request only, devices, G04's
   answers. `cloud.ssaves`, `cloud.squick`, `cloud.ssettings`, `cloud.sauto` are read; `cloud.swifi` is not (nothing
   tells Wi-Fi from mobile data yet); `cloud.acct`, `cloud.space`, `cloud.sgames` are the account, space and games
@@ -295,6 +296,12 @@ before working on any area listed here, and update it in the same commit as a ch
   Services answers `cloudSignInUnsupported`; the TLS roots are Android's own store (`root_certificates`). Not run
   against Google by the checks, and it needs the Android OAuth client in the Cloud project (#49). Linux: the Secret Service backend is not compiled or tried on this
   machine. The browser page after the sign-in shows the texts `cloud_sign_in` receives from the interface.
+  EmuDome's folder (`emudome_sync::root`, docs/decisions.md): found by its tag; choosing another folder forgets
+  the index's base, so the next sync asks about every file that differs on the two sides (nothing is overwritten).
+  Two devices that each made a folder before seeing the other's keep their own until the user picks the other
+  (`cloud_folders` lists both; nothing merges them); a device with no folder remembered uses the oldest. The
+  folder question lives in memory: the app quitting before it is answered leaves the next start's sync to the
+  folder found, else a new «EmuDome».
 - Cloud interface (Trello #31, `components/cloud`): the games only on Drive are a block «Solo su Google Drive»
   under the library's grid (and under L02), not tiles of the windowed grid, and «Scarica e gioca» lives there,
   not in the game details (a Drive-only game has no `LibraryGame`; open question for the owner on the card); the
@@ -304,7 +311,9 @@ before working on any area listed here, and update it in the same commit as a ch
   null). «Cosa sincronizzare» edits at «Tutti i giochi» only (`cloud.squick` per console stays in Settings ›
   Cloud). A failed `cloud_launch_check` never blocks an open. The first run's S06 «Accedi con Google» signs in the
   same way (`useCloudAccount`, `first-run/DriveRow.vue`), disabled with `cloudNotConfigured` /
-  `cloudSignInUnsupported` where it cannot; the first run finishes without it.
+  `cloudSignInUnsupported` where it cannot; the first run finishes without it. The folder question after a sign-in
+  (`CloudFolderDialog`, App.vue, over the first run too) and the Cloud section's folder row (`CloudFolderRow`,
+  `CloudFolderRename`) are functional placeholders, not designed yet.
 - Android folders and files (Trello #47): not run on a device by the checks (the owner's UAT on the S23). A 3DS game
   (Azahar, `need_fullpath`) from a document whose descriptor cannot be opened again by path is refused
   (`documentNeedsPath`): the fix is serving it through libretro's VFS interface (the host has none yet), not a copy

@@ -13,7 +13,8 @@
 //!   the phone, no loopback, no browser; `authorize(false)` gives a new token without asking
 //!   while the grant lasts. Only whether a grant was given is kept ([`grant_kept`]). Needs Play
 //!   Services and an Android OAuth client (package + signing SHA-1) in the Cloud project (#49).
-//!   [`open_url`] and the credential store answer [`CloudError::Unsupported`] there.
+//!   The credential store answers [`CloudError::Unsupported`] there; [`open_url`] is an
+//!   `ACTION_VIEW` intent.
 //! - macOS: not built yet; the same `keyring` crate has its backend (`apple-native`).
 //!
 //! The credential calls block (D-Bus, the Credential Manager): call them off the async runtime.
@@ -39,8 +40,9 @@ impl std::fmt::Display for CloudError {
     }
 }
 
-/// Opens `url` in the system's default browser, without waiting for it. Only on the user's own
-/// request (the sign-in button): it takes the focus.
+/// Opens `url` in the system's default browser (on Android: the app that handles it, Drive's
+/// for a Drive folder), without waiting for it. Only on the user's own request (the sign-in
+/// button, «Apri in Google Drive»): it takes the focus.
 pub fn open_url(url: &str) -> Result<(), CloudError> {
     imp::open_url(url)
 }
@@ -173,8 +175,8 @@ mod imp {
 mod imp {
     use super::CloudError;
 
-    pub fn open_url(_url: &str) -> Result<(), CloudError> {
-        Err(CloudError::Unsupported)
+    pub fn open_url(url: &str) -> Result<(), CloudError> {
+        super::imp_flow::open_url(url)
     }
 
     pub fn device_name() -> Option<String> {
@@ -214,6 +216,14 @@ pub const SIGN_IN_FLOW: SignInFlow = if cfg!(target_os = "android") {
 
 /// Whether the sign-in can run on this system (Windows, Linux, macOS's stub, Android).
 pub const SIGN_IN_SUPPORTED: bool = cfg!(any(
+    target_os = "windows",
+    target_os = "linux",
+    target_os = "macos",
+    target_os = "android"
+));
+
+/// Whether [`open_url`] can open a link on this system (every system built today).
+pub const OPENS_LINKS: bool = cfg!(any(
     target_os = "windows",
     target_os = "linux",
     target_os = "macos",
@@ -543,6 +553,26 @@ mod imp_flow {
                 log::warn!("{e}");
                 None
             }
+        }
+    }
+
+    /// `CloudBridge.openUrl`: an `ACTION_VIEW` intent (Drive's app or the browser).
+    pub fn open_url(url: &str) -> Result<(), CloudError> {
+        let opened = with_cloud("open link", |env, activity, class| {
+            let url = env.new_string(url)?;
+            env.call_static_method(
+                class,
+                "openUrl",
+                "(Landroid/app/Activity;Ljava/lang/String;)Z",
+                &[JValue::Object(activity), JValue::Object(&url)],
+            )?
+            .z()
+        })
+        .map_err(CloudError::Failed)?;
+        if opened {
+            Ok(())
+        } else {
+            Err(CloudError::Failed("no app opened the link".into()))
         }
     }
 

@@ -2,6 +2,8 @@ package it.domehub.emudome.platform
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
@@ -202,6 +204,22 @@ object CloudBridge {
             Log.i(TAG, "cloud token cleared")
         } catch (e: Exception) {
             Log.w(TAG, "cloud token not cleared: ${e.javaClass.name}: ${e.message}")
+        }
+    }
+
+    /**
+     * Opens [url] in the app that handles it (Google Drive's app for a Drive folder, else the
+     * browser): «Apri in Google Drive». False when nothing could open it. Any thread.
+     */
+    @JvmStatic
+    fun openUrl(activity: Activity, url: String): Boolean {
+        return try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            activity.startActivity(intent)
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "link not opened: ${e.javaClass.name}: ${e.message}")
+            false
         }
     }
 

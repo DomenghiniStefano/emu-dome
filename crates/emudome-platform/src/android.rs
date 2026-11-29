@@ -92,14 +92,21 @@ pub fn open_folder(_folder: &Path) -> std::io::Result<()> {
 }
 
 pub fn init_logging() {
+    // A debug build logs at debug level (each Drive request and its time, among others); a
+    // release build at info.
+    let level = if cfg!(debug_assertions) {
+        log::LevelFilter::Debug
+    } else {
+        log::LevelFilter::Info
+    };
     let logger = android_logger::AndroidLogger::new(
         android_logger::Config::default()
-            .with_max_level(log::LevelFilter::Info)
+            .with_max_level(level)
             .with_tag("EmuDome"),
     );
     // Also into the log file (`log_file.rs`), beside logcat.
     if log::set_boxed_logger(Box::new(crate::log_file::Tee::new(Box::new(logger)))).is_ok() {
-        log::set_max_level(log::LevelFilter::Info);
+        log::set_max_level(level);
     }
 }
 

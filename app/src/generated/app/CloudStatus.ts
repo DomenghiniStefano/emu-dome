@@ -2,6 +2,7 @@
 import type { ErrorCode } from "../ErrorCode";
 import type { GameId } from "../GameId";
 import type { CloudAccount } from "./CloudAccount";
+import type { CloudFolderRef } from "./CloudFolderRef";
 import type { DriveQuota } from "./DriveQuota";
 
 /**
@@ -54,4 +55,17 @@ pending: Array<GameId>,
  * The last failure (offline E07, access expired E08, Drive full E09, …), cleared by the
  * next sync that goes through.
  */
-error: ErrorCode | null, };
+error: ErrorCode | null, 
+/**
+ * EmuDome's folder on Drive as last found (its name from Drive); `None` before the first.
+ */
+folder: CloudFolderRef | null, 
+/**
+ * Just signed in with no folder remembered: the interface asks which folder to use (the
+ * sync at start waits for the answer).
+ */
+chooseFolder: boolean, 
+/**
+ * This system opens the folder on the Drive website (the desktop; not Android).
+ */
+opensLinks: boolean, };

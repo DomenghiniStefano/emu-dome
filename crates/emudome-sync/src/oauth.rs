@@ -289,7 +289,8 @@ pub async fn revoke(
     endpoints: &Endpoints,
     token: &Secret,
 ) -> Result<(), SyncError> {
-    post_form(http, &endpoints.revoke, &[("token", token.expose())])
+    // Google answers a revocation with `{}`: any success is one, its body is not a token reply.
+    post_form_bytes(http, &endpoints.revoke, &[("token", token.expose())])
         .await
         .map(|_| ())
         .map_err(|e| match e {
@@ -320,6 +321,24 @@ async fn post_form(
     url: &str,
     form: &[(&str, &str)],
 ) -> Result<Option<TokenReply>, TokenError> {
+    let bytes = post_form_bytes(http, url, form).await?;
+    if bytes.is_empty() {
+        return Ok(None);
+    }
+    serde_json::from_slice(&bytes).map(Some).map_err(|e| {
+        TokenError::Other(SyncError::Request(format!(
+            "token reply not understood: {e}"
+        )))
+    })
+}
+
+/// Posts `form` to `url`: the body of a success, whatever it holds (the revocation answers
+/// `{}`), or the endpoint's OAuth error.
+async fn post_form_bytes(
+    http: &reqwest::Client,
+    url: &str,
+    form: &[(&str, &str)],
+) -> Result<Vec<u8>, TokenError> {
     let body = url::form_urlencoded::Serializer::new(String::new())
         .extend_pairs(form)
         .finish();
@@ -339,14 +358,7 @@ async fn post_form(
         .await
         .map_err(|e| TokenError::Other(e.into()))?;
     if status.is_success() {
-        if bytes.is_empty() {
-            return Ok(None);
-        }
-        return serde_json::from_slice(&bytes).map(Some).map_err(|e| {
-            TokenError::Other(SyncError::Request(format!(
-                "token reply not understood: {e}"
-            )))
-        });
+        return Ok(bytes.to_vec());
     }
     match serde_json::from_slice::<ErrorReply>(&bytes) {
         Ok(e) if status.is_client_error() => Err(TokenError::Refused(match e.error_description {
@@ -379,8 +391,8 @@ mod tests {
     use serde_json::json;
 
     use super::{
-        authorization_url, exchange_code, random_token, refresh, Endpoints, OAuthClient, Pkce,
-        Secret, DRIVE_FILE_SCOPE,
+        authorization_url, exchange_code, random_token, refresh, revoke, Endpoints, OAuthClient,
+        Pkce, Secret, DRIVE_FILE_SCOPE,
     };
     use crate::test_http::{MockServer, Reply};
     use crate::SyncError;
@@ -570,5 +582,31 @@ mod tests {
             run("other").await.unwrap_err(),
             SyncError::Request("token endpoint: HTTP 503".into())
         );
+    }
+
+    #[tokio::test]
+    async fn a_revocation_google_answers_with_an_empty_object_went_through() {
+        // Seen on a phone: Google answers `{}`, which once read as a token reply was a failure.
+        let server = MockServer::start(|r| match r.path() {
+            "/revoke" => Reply::bytes(200, b"{}"),
+            _ => Reply::json(400, json!({ "error": "invalid_token" })),
+        })
+        .await;
+        let endpoints = Endpoints {
+            authorize: server.url("/authorize"),
+            token: server.url("/token"),
+            revoke: server.url("/revoke"),
+        };
+        let http = crate::http::client().unwrap();
+        revoke(&http, &endpoints, &Secret::new("t".into()))
+            .await
+            .unwrap();
+        let refused = Endpoints {
+            revoke: server.url("/other"),
+            ..endpoints
+        };
+        assert!(revoke(&http, &refused, &Secret::new("t".into()))
+            .await
+            .is_err());
     }
 }

@@ -84,8 +84,27 @@ impl<T: TokenSource> RestDrive<T> {
         let mut refreshed = false;
         let mut attempt = 1;
         loop {
+            let started = std::time::Instant::now();
             let token = self.tokens.token().await?;
-            let result = build(&token).send().await;
+            let token_ms = started.elapsed().as_millis();
+            let request = build(&token).build().map_err(SyncError::from)?;
+            // Method, path and the list's query (`q`: folder ids and names): never the token.
+            let q = request
+                .url()
+                .query_pairs()
+                .find(|(k, _)| k == "q")
+                .map(|(_, v)| format!(" q={}", v.chars().take(160).collect::<String>()))
+                .unwrap_or_default();
+            let what = format!("{} {}{q}", request.method(), request.url().path());
+            let sent = std::time::Instant::now();
+            let result = self.http.execute(request).await;
+            log::debug!(
+                "drive: {what} -> {} in {} ms (token {token_ms} ms, attempt {attempt})",
+                result
+                    .as_ref()
+                    .map_or_else(|_| "error".to_owned(), |r| r.status().as_u16().to_string()),
+                sent.elapsed().as_millis()
+            );
             let retry = match &result {
                 Ok(r) if r.status().as_u16() == 401 && !refreshed => {
                     self.tokens.invalidate().await;
@@ -600,6 +619,32 @@ impl<T: TokenSource> DriveApi for RestDrive<T> {
                     .get(&url)
                     .bearer_auth(t.expose())
                     .query(&[("fields", FILE_FIELDS)])
+            },
+            0,
+        )
+        .await
+    }
+
+    async fn find_tagged(&self, key: &str, value: &str) -> Result<Vec<RemoteFile>, SyncError> {
+        self.list_query(format!(
+            "appProperties has {{ key={} and value={} }} and mimeType = {} and trashed = false",
+            quoted(key),
+            quoted(value),
+            quoted(FOLDER_MIME)
+        ))
+        .await
+    }
+
+    async fn rename(&self, id: &str, name: &str) -> Result<RemoteFile, SyncError> {
+        let url = format!("{}/{id}", self.files_url());
+        let body = json!({ "name": name });
+        self.file(
+            |t| {
+                self.http
+                    .patch(&url)
+                    .bearer_auth(t.expose())
+                    .query(&[("fields", FILE_FIELDS)])
+                    .json(&body)
             },
             0,
         )

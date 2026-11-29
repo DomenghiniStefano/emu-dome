@@ -69,7 +69,7 @@ the user's image framed in «Adatta la copertina» (#85), screen effects (libras
 melonDS DS core (#45), and 3DS games open on Azahar (#46, first milestone: Vulkan on the app's device, frames read
 back to the CPU, encrypted games refused with E10), and the Google Drive sync (#20 backend; #31 wiring: pull
 before launch, heartbeat, push after exit, «Sincronizza ora», games on Drive, the `cloud_*` commands and
-`cloud://` events; the Cloud section, G03 / G04 / G05 / G14 and Drive-only games in the library), and the search everywhere
+`cloud://` events; the Cloud section, G03 / G04 / G05 / G14, Drive-only games in the library, and EmuDome's Drive folder named by the user and found by its tag wherever it is), and the search everywhere
 and the notification centre in the top bar (#32, X01–X03), and the release plumbing (#44: per-user installer, Linux
 package targets, the Android App Bundle, EmuDome updating itself with X06, the licences page, the log file and its
 export; no release built yet, see `docs/known-gaps.md`). The audit put its findings on Trello (#69–#83, P0 first): the P0 cards come
@@ -418,7 +418,7 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          `save_file` (the save dialog), `shipped_cores` (cores.lock's shipped cores, for
                          the licences page),
                          cloud.rs (what the Drive sync needs from the system: `open_url` (the system
-                         browser), `device_name`, the credential store (`keyring`: Windows Credential
+                         browser; Android an `ACTION_VIEW` intent), `device_name`, the credential store (`keyring`: Windows Credential
                          Manager, Linux Secret Service over zbus) under the service `it.domehub.emudome`;
                          Android and macOS answer `Unsupported` there; `SIGN_IN_FLOW`: the desktop's
                          loopback, Android's system flow (`authorize` / `clear_token` from Google Play
@@ -437,13 +437,23 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          ones handed over: `client_with_roots`, Android), drive/ (`DriveApi`; rest.rs Drive REST v3:
                          multipart up to 5 MiB, resumable chunks above, retries, 401 → new token,
                          `download_to` streamed to the disk, `list_all` (every app file in one listing),
-                         `trash`; fake.rs `FakeDrive` in memory with failure injection), index.rs (the sync
+                         `trash`, `find_tagged` (folders by an appProperty, anywhere), `rename`;
+                         fake.rs `FakeDrive` in memory with failure injection), index.rs (the sync
                          index `<app data>/sync/index.json`: last synced md5 / Drive id per file, the
-                         device id; write_atomic, unreadable never written over), decide.rs (the
+                         device id, EmuDome's folder (`root`: its id and name; another folder forgets
+                         the base in the same write); write_atomic, unreadable never written over),
+                         root.rs (EmuDome's folder on Drive: tagged `emudomeRoot` = `1`, found anywhere
+                         (moved, renamed on Drive), the user's name (default «EmuDome», trimmed, not
+                         empty); `resolve`: the remembered id while tagged and not trashed, the older
+                         versions' `EmuDome` in «My Drive» for a device whose base was made there, a
+                         tagged folder (the oldest), that `EmuDome` untagged (tagged where it is), else
+                         made only when writing; `candidates` / `choose` / `create` / `rename`;
+                         data-survival tests on `FakeDrive`), decide.rs (the
                          conflict rule: none / push / pull / conflict, pure, tested exhaustively),
                          marker.rs («in use on <device>»: appProperties of the game's Drive folder,
                          heartbeat 2 min, stale after 10), sync.rs (`Area` (a game's saves folder ↔
-                         `EmuDome/<console>/<hex>/`, settings ↔ `EmuDome/settings/`), `Syncer`: plan,
+                         `EmuDome/<console>/<hex>/`, settings ↔ `EmuDome/settings/`; `EmuDome/` is the
+                         folder root.rs finds, whatever its name and place), `Syncer`: plan,
                          pull before launch, push after exit, conflicts resolved keeping the other side
                          under `conflicts/` (or both sides, «Tieni entrambe»), `cloud.squick`'s quick
                          saves filter, a cancel flag and a progress callback, the library list
@@ -455,7 +465,10 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          `<app data>/sync/state.json` until a push goes through), `sync_all` / `sync_start`,
                          `games` / `upload_game` (quota checked) / `download_game` (temp file, MD5, free
                          name) / `remove_game` (Drive's trash), `devices`, `conflict` / `resolve`, the
-                         activity (in memory), every Cloud DTO; tests on `FakeDrive`)
+                         folder question (`ask_folder` raises `chooseFolder` after a sign-in with no
+                         folder remembered; `folders` / `choose_folder` / `create_folder` /
+                         `skip_folder`; `rename_folder`), the activity (in memory), every Cloud DTO;
+                         tests on `FakeDrive`)
 app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, the per-game hooks, setup, the
                          command list, `blocking()` for heavy commands), game_session.rs (`GameSession`: the
                          open game and what lives as long as it does, open / take / close / abandon; exit-path
@@ -511,7 +524,11 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          the game runs), `after_exit` (the push once the exit writes are done, in the
                          background), `push_running` (Android going to the background: the open
                          game's saves once its flush is on the disk), `startup` (pending pushes,
-                         settings, library list))
+                         settings, library list; after a sign-in with no folder remembered it waits for
+                         the folder question: `cloud_folders`, `cloud_folder_choose` / `_create` /
+                         `_skip`, then the sync at start), `cloud_folder_rename`, `cloud_folder_open`
+                         (the folder on the Drive website in the system browser; on Android an
+                         `ACTION_VIEW` intent, Drive's app; `opensLinks`; `cloudLinkNotOpened`))
                          updates.rs (#44: `UpdateFlow` carried out on the `emudome-updates` thread,
                          updates_status / _check / _later / _install, `updates://changed`, the
                          `updateReady` notification; installing refused while a game is open)

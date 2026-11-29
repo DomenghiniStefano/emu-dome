@@ -1,11 +1,11 @@
 //! The sync index: what this device last synced, one JSON file (`<app data>/sync/index.json`).
 //!
 //! `{ "$schema": 1, "deviceId": "...", "files": { "<path>": { "id", "md5", "modified", "size" } },
-//! "changesToken": "..." }` plus any key a newer version wrote (kept). `<path>` is the file's
-//! place under Drive's `EmuDome/` folder (`gba/<hex>/game.sav`, `settings/global.json`): the
-//! game's key, never a ROM path (rule 2). An entry says: at the last sync, the local file and
-//! the Drive file `id` both had `md5`; it is the base of the conflict decision
-//! ([`crate::decide`]).
+//! "changesToken": "...", "root": { "id", "name" } }` plus any key a newer version wrote (kept).
+//! `<path>` is the file's place under EmuDome's folder on Drive (`gba/<hex>/game.sav`,
+//! `settings/global.json`): the game's key, never a ROM path (rule 2). An entry says: at the
+//! last sync, the local file and the Drive file `id` both had `md5`; it is the base of the
+//! conflict decision ([`crate::decide`]).
 //!
 //! Written only through `emudome_core::write_atomic`, after every file synced, so an
 //! interruption leaves an index that matches what was done. A file that is not valid JSON is
@@ -18,6 +18,10 @@
 //!
 //! The device id (random, made once) lives here too: the index is this device's own and is
 //! never uploaded.
+//!
+//! So does EmuDome's folder on Drive (`"root": { "id", "name" }`, [`crate::root`]): the folder the
+//! entries' paths are under. Remembering another folder forgets the entries and the changes
+//! token in the same write ([`SyncIndex::set_root`]).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -31,6 +35,15 @@ use crate::SyncError;
 
 /// The layout version written in `$schema`.
 pub const SCHEMA_VERSION: u64 = 1;
+
+/// EmuDome's folder on Drive as this device last found it ([`crate::root`]): its id (what
+/// finds it again wherever the user moved it) and its name (shown, and used to make it again).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RootFolder {
+    pub id: String,
+    pub name: String,
+}
 
 /// One synced file as it was at its last sync.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -56,6 +69,8 @@ struct Data {
     files: BTreeMap<String, Entry>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     changes_token: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    root: Option<RootFolder>,
     /// Anything else a newer version wrote.
     #[serde(flatten)]
     other: Map<String, Json>,
@@ -182,6 +197,42 @@ impl SyncIndex {
             .inspect_err(|_| self.data.changes_token = before)
     }
 
+    /// EmuDome's folder on Drive as last found or chosen.
+    pub fn root(&self) -> Option<&RootFolder> {
+        self.data.root.as_ref()
+    }
+
+    /// Remembers `root` as EmuDome's folder. With `keep_base` false the entries and the changes
+    /// token are forgotten in the same write: they describe another folder's files, and with no
+    /// base two sides that differ are a conflict the user is asked about, never an overwrite.
+    pub fn set_root(&mut self, root: RootFolder, keep_base: bool) -> Result<(), SyncError> {
+        self.readable()?;
+        if self.data.root.as_ref() == Some(&root) && keep_base {
+            return Ok(());
+        }
+        let before_root = self.data.root.replace(root);
+        let (before_files, before_token) = if keep_base {
+            (None, None)
+        } else {
+            (
+                Some(std::mem::take(&mut self.data.files)),
+                self.data.changes_token.take(),
+            )
+        };
+        self.save().inspect_err(|_| {
+            self.data.root = before_root;
+            if let Some(files) = before_files {
+                self.data.files = files;
+                self.data.changes_token = before_token;
+            }
+        })
+    }
+
+    /// Whether any file was ever synced from this device.
+    pub fn has_entries(&self) -> bool {
+        !self.data.files.is_empty()
+    }
+
     /// Writes what is in memory, once the file is seen to be still readable
     /// (`emudome_core::check_readable`): one made unreadable since it was read (a permission
     /// taken away, a lock held elsewhere) is refused as a failed read, and read again first at
@@ -241,7 +292,7 @@ mod tests {
 
     use serde_json::{json, Value as Json};
 
-    use super::{Entry, SyncIndex};
+    use super::{Entry, RootFolder, SyncIndex};
     use crate::test_http::TestDir;
     use crate::SyncError;
 
@@ -292,6 +343,32 @@ mod tests {
             SyncIndex::open(&dir.path("sync")).get("gba/1a/game.sav"),
             None
         );
+    }
+
+    #[test]
+    fn the_root_folder_is_kept_and_another_one_forgets_the_base() {
+        let dir = TestDir::new("index-root");
+        let mut index = SyncIndex::open(&dir.path("sync"));
+        index.set("gba/1a/game.sav", entry("aa")).unwrap();
+        index.set_changes_token("7").unwrap();
+        let root = |id: &str, name: &str| RootFolder {
+            id: id.into(),
+            name: name.into(),
+        };
+        // The folder this device's base was made in: the base stays.
+        index.set_root(root("r1", "EmuDome"), true).unwrap();
+        assert_eq!(index.get("gba/1a/game.sav"), Some(&entry("aa")));
+        assert_eq!(
+            on_disk(&dir)["root"],
+            json!({ "id": "r1", "name": "EmuDome" })
+        );
+        // Another folder: the base and the changes token go in the same write.
+        index.set_root(root("r2", "Giochi"), false).unwrap();
+        assert!(!index.has_entries());
+        assert_eq!(index.changes_token(), None);
+        let again = SyncIndex::open(&dir.path("sync"));
+        assert_eq!(again.root(), Some(&root("r2", "Giochi")));
+        assert_eq!(again.get("gba/1a/game.sav"), None);
     }
 
     #[test]

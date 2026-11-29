@@ -28,6 +28,8 @@ import { useVideoMode } from '@/components/game/useVideoMode'
 import AppShell from '@/components/shell/AppShell.vue'
 import ClosingOverlay from '@/components/closing/ClosingOverlay.vue'
 import CloudFlowOverlays from '@/components/cloud/CloudFlowOverlays.vue'
+import CloudFolderDialog from '@/components/cloud/CloudFolderDialog.vue'
+import { cloud } from '@/components/cloud/cloudState'
 import FirstRun from '@/components/first-run/FirstRun.vue'
 import GameCanvas from '@/components/game/GameCanvas.vue'
 import GameFlowOverlays from '@/components/game/GameFlowOverlays.vue'
@@ -217,6 +219,9 @@ onMounted(async () => {
 
   <!-- Google Drive sync (#31): G05, G04 outside the game, G14's strip after a game closed. -->
   <CloudFlowOverlays v-if="game || firstRun === false" :in-game="!!game" />
+  <!-- The Drive folder question after a sign-in (the Cloud section or the first run's Drive row);
+       the sync waits for its answer. -->
+  <CloudFolderDialog v-if="!game && cloud.status?.chooseFolder" />
   <!-- The TV question (#30): a controller connected / the last one gone; not over the first run,
        nor while a game closes. -->
   <TvModeDialog

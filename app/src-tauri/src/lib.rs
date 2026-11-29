@@ -659,6 +659,12 @@ pub fn run() {
             cloud::cloud_resolve,
             cloud::cloud_launch_check,
             cloud::cloud_skip_pull,
+            cloud::cloud_folders,
+            cloud::cloud_folder_choose,
+            cloud::cloud_folder_create,
+            cloud::cloud_folder_skip,
+            cloud::cloud_folder_rename,
+            cloud::cloud_folder_open,
         ])
         .build(tauri::generate_context!())
         .expect("EmuDome failed to start")

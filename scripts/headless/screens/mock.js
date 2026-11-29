@@ -1256,13 +1256,14 @@
     ...cloudAnswers(),
   };
   // Google Drive sync (#31). `cloud`: "in" (signed in, synced), "conflict" (one game with two
-  // versions), "offline" (E07 in the status), "notConfigured" (a build without the Google
-  // client); anything else, or none, is signed out on a build that can sign in.
+  // versions), "offline" (E07 in the status), "folder" (just signed in: the Drive folder question,
+  // two folders found), "notConfigured" (a build without the Google client); anything else, or
+  // none, is signed out on a build that can sign in.
   function cloudAnswers() {
     const GB = 1024 ** 3;
     const HOUR = 3600000;
     const mode = scenario.cloud ?? "out";
-    const signedIn = ["in", "conflict", "offline"].includes(mode);
+    const signedIn = ["in", "conflict", "offline", "folder"].includes(mode);
     const offline = { code: "cloudOffline" };
     const status = {
       configured: mode !== "notConfigured",
@@ -1276,6 +1277,12 @@
       conflicts: mode === "conflict" ? ["nds:02"] : [],
       pending: [],
       error: mode === "offline" ? offline : null,
+      folder:
+        signedIn && mode !== "folder"
+          ? { id: "f1", name: "EmuDome", url: "https://drive.google.com/drive/folders/f1" }
+          : null,
+      chooseFolder: mode === "folder",
+      opensLinks: true,
     };
     const cloudGame = (id, title, console_, size, state) => ({
       id,
@@ -1327,6 +1334,15 @@
         remote: version("Galaxy A71", FIXED - day, 30 * 3600 + 48 * 60),
       },
       cloud_launch_check: { kind: "free" },
+      cloud_folders: {
+        defaultName: "EmuDome",
+        folders: signedIn
+          ? [
+              { id: "f1", name: "EmuDome", modified: FIXED - day, devices: ["DESKTOP-SALOTTO"], current: false },
+              { id: "f2", name: "Giochi", modified: FIXED - HOUR, devices: [], current: false },
+            ]
+          : [],
+      },
     };
   }
   // Game details (L05, L06) with something in them: quick saves, an in-game save with backups

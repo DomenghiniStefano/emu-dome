@@ -14,6 +14,8 @@
 //!   for big files) and in memory for the tests ([`drive::fake::FakeDrive`]).
 //! - [`index`]: what this device last synced (`<app data>/sync/index.json`), the base of every
 //!   decision.
+//! - [`root`]: EmuDome's folder on Drive, found by its tag wherever the user put it, the name the
+//!   user chose, the older versions' `EmuDome` adopted where it is.
 //! - [`decide`]: the conflict rule, a pure function of three checksums.
 //! - [`marker`]: «in use on <device>», a pure decision on a heartbeat.
 //! - [`sync`]: the Drive layout, the plan of a folder (a game's saves, the settings) and its
@@ -31,6 +33,7 @@ pub mod index;
 pub mod loopback;
 pub mod marker;
 pub mod oauth;
+pub mod root;
 pub mod service;
 pub mod sync;
 pub mod time;
