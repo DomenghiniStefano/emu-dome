@@ -280,7 +280,8 @@ before working on any area listed here, and update it in the same commit as a ch
   saves both ways, not the open game's), game files up / down / to Drive's trash on request only, devices, G04's
   answers. `cloud.ssaves`, `cloud.squick`, `cloud.ssettings`, `cloud.sauto` are read; `cloud.swifi` is not (nothing
   tells Wi-Fi from mobile data yet); `cloud.acct`, `cloud.space`, `cloud.sgames` are the account, space and games
-  rows. Not yet: a periodic push while playing (only the marker beats);
+  rows. Android going to the background with a game open pushes its flushed saves (`push_running`; the marker
+  and the pending entry stay). Not yet: a periodic push while playing (only the marker beats);
   pulled settings reach the open screens only when the settings store reads the file again (no `settings://changed`
   for them); the activity list lives in memory (empty after a restart); a game file going up reports only its start
   and end (no per-chunk progress), and a resumable upload resumes within its call, not after a restart; the
@@ -288,9 +289,11 @@ before working on any area listed here, and update it in the same commit as a ch
   in one `list_all` and downloads each device's library list (one request per device). Deletions never travel (a
   file missing on one side is copied back). The side background images (`<app data>/backgrounds/`) are not synced,
   so `video.surroundImg` is per device; a name whose file is missing draws the built-in background (`GameSurround.vue`)
-  and is logged. `changes.list` is implemented but no run uses it yet. Android: sign-in
-  refused (`cloudSignInUnsupported`; plan in `emudome-platform/src/cloud.rs`), so nothing syncs there, and no TLS
-  roots there (`emudome-sync/src/http.rs`). Linux: the Secret Service backend is not compiled or tried on this
+  and is logged. `changes.list` is implemented but no run uses it yet. Android (#137): the sign-in goes through
+  Google Play Services' authorization (`Auth::with_system`): no refresh token, only a flag that a grant was given;
+  an access token is used 50 minutes (the system gives no expiry) and a 401 clears it; a phone without Play
+  Services answers `cloudSignInUnsupported`; the TLS roots are Android's own store (`root_certificates`). Not run
+  against Google by the checks, and it needs the Android OAuth client in the Cloud project (#49). Linux: the Secret Service backend is not compiled or tried on this
   machine. The browser page after the sign-in shows the texts `cloud_sign_in` receives from the interface.
 - Cloud interface (Trello #31, `components/cloud`): the games only on Drive are a block «Solo su Google Drive»
   under the library's grid (and under L02), not tiles of the windowed grid, and «Scarica e gioca» lives there,
