@@ -103,7 +103,7 @@ pub fn is_output_key(key: &str) -> bool {
     key == keys::AUDIO_OUT.as_str() || key == keys::AUDIO_LATENCY.as_str()
 }
 
-/// `audio.out` or `audio.lat` changed (both per device, «Tutti i giochi» only).
+/// `audio.out` or `audio.lat` changed (both per device, Â«Tutti i giochiÂ» only).
 pub fn settings_changed(app: &tauri::AppHandle) {
     let Some(state) = app.try_state::<crate::AppState>() else {
         return;
@@ -113,7 +113,7 @@ pub fn settings_changed(app: &tauri::AppHandle) {
 }
 
 /// The names of the output devices the system lists now (`audio.out`'s options after
-/// «system»), each once, in the system's order.
+/// Â«systemÂ»), each once, in the system's order.
 pub fn output_names() -> anyhow::Result<Vec<String>> {
     let mut names: Vec<String> = Vec::new();
     for device in cpal::default_host().output_devices()? {
@@ -524,7 +524,7 @@ const REFILL_FADE_SECONDS: f64 = 0.005;
 ///
 /// An empty queue fades the sound out. Then, instead of playing each sample as it arrives (the
 /// queue would hover around empty, every late frame another fade and step: a crackle for the
-/// many seconds the ±0.5 % control needs to refill it), the output stays silent until the
+/// many seconds the Â±0.5 % control needs to refill it), the output stays silent until the
 /// queue holds its target again, then fades back in. A stall of the emulation thread (a 3DS
 /// quick save on Vulkan, Trello #98), a pause or a game's start is then one clean gap.
 struct Resampler {
@@ -704,7 +704,7 @@ impl Fill {
             return;
         };
         if shared.muted.load(std::sync::atomic::Ordering::Relaxed) {
-            // «Muto»: the samples are dropped, so unmuting does not play stale sound.
+            // Â«MutoÂ»: the samples are dropped, so unmuting does not play stale sound.
             reader.drain();
             out.fill(0.0);
             return;
@@ -723,33 +723,15 @@ impl Fill {
         };
         let queued = queued as f64;
         let fill_ms = queued / 2.0 / rate * 1000.0;
-        // Base ratio plus a correction proportional to the queue's fill level (±0.5%).
+        // Base ratio plus a correction proportional to the queue's fill level (Â±0.5%).
         let target = rate * target_seconds * 2.0;
         let fill_err = ((queued - target) / target).clamp(-1.0, 1.0);
         let ratio = 1.0 + 0.005 * fill_err;
         let step = rate / self.out_rate * ratio;
         let gain_step = (1.0 / (self.out_rate * REFILL_FADE_SECONDS)) as f32;
-        let mut underrun_frames = 0u64;
-        let mut discontinuities = 0u64;
-        let rs = &mut self.rs;
-        rs.begin(queued, target);
-        for frame in out.chunks_mut(self.channels) {
-            let [l, r] = rs.frame(step, gain_step, &mut underrun_frames, || reader.pop_frame());
-            if let Some(c) = &mut self.check {
-                discontinuities += u64::from(c.step(l));
-            }
-            match frame.len() {
-                1 => frame[0] = (l + r) * 0.5,
-                _ => {
-                    frame[0] = l;
-                    frame[1] = r;
-                    for c in frame.iter_mut().skip(2) {
-                        *c = 0.0;
-                    }
-                }
-            }
-            rs.pos += step;
-        }
+        self.rs.begin(queued, target);
+        let (underrun_frames, discontinuities) =
+            self.render(out, step, gain_step, || reader.pop_frame());
         drop(reader);
         let Some(metrics) = &self.metrics else {
             return;
@@ -771,6 +753,40 @@ impl Fill {
                 discontinuities,
             });
         }
+    }
+
+    /// Fills `out` with frames of `channels` samples read through `pop`, `step` input frames
+    /// per output frame: only [`Resampler::frame`] moves the read position (moved here too, the
+    /// queue was read twice as fast as the game wrote it, a gap every few ms, Trello #182).
+    /// Returns the underrun frames and, with the bench's tone, its breaks.
+    fn render(
+        &mut self,
+        out: &mut [f32],
+        step: f64,
+        gain_step: f32,
+        mut pop: impl FnMut() -> Option<[i16; 2]>,
+    ) -> (u64, u64) {
+        let mut underrun_frames = 0u64;
+        let mut discontinuities = 0u64;
+        for frame in out.chunks_mut(self.channels.max(1)) {
+            let [l, r] = self
+                .rs
+                .frame(step, gain_step, &mut underrun_frames, &mut pop);
+            if let Some(c) = &mut self.check {
+                discontinuities += u64::from(c.step(l));
+            }
+            match frame.len() {
+                1 => frame[0] = (l + r) * 0.5,
+                _ => {
+                    frame[0] = l;
+                    frame[1] = r;
+                    for c in frame.iter_mut().skip(2) {
+                        *c = 0.0;
+                    }
+                }
+            }
+        }
+        (underrun_frames, discontinuities)
     }
 }
 
@@ -854,7 +870,7 @@ fn build_stream(
     };
     let latency = prefs.latency();
     log::info!(
-        "audio: {} — {} Hz, {} channels, {:?}, buffer {}, queue target {} ms ({:?})",
+        "audio: {} â€” {} Hz, {} channels, {:?}, buffer {}, queue target {} ms ({:?})",
         info.name,
         out_rate,
         channels,
@@ -1007,6 +1023,51 @@ mod tests {
         prefs.set(Some("Headphones (USB)".into()), Latency::Low);
         assert_eq!(prefs.generation(), g + 1);
         assert_eq!(prefs.device().as_deref(), Some("Headphones (USB)"));
+    }
+
+    /// Trello #182: each output frame reads `step` input frames, not twice as many. At the
+    /// device's own rate (step 1) every callback reads as many frames as it plays, with no
+    /// underrun and the tone unbroken.
+    #[test]
+    fn a_callback_reads_the_queue_at_the_games_rate() {
+        use std::collections::VecDeque;
+
+        let rate = 48000.0;
+        let amplitude = 0.5;
+        let w = std::f64::consts::TAU * TEST_TONE_HZ / rate;
+        let mut queue: VecDeque<[i16; 2]> = (0..48_000u32)
+            .map(|n| {
+                let s = ((f64::from(n) * w).sin() * amplitude * 32767.0) as i16;
+                [s, s]
+            })
+            .collect();
+        let mut fill = Fill {
+            current: CurrentShared::default(),
+            prefs: Arc::new(AudioPrefs::new(None, Latency::Balanced)),
+            fixed_target: None,
+            out_rate: rate,
+            channels: 2,
+            rs: Resampler::new(),
+            game: 0,
+            tone: Some(amplitude as f32),
+            check: Some(ToneCheck::new(amplitude as f32, rate)),
+            metrics: None,
+        };
+        // Already refilled and at full gain: the steady state of a game playing.
+        fill.rs.begin(f64::INFINITY, 0.0);
+        fill.rs.gain = 1.0;
+        let gain_step = (1.0 / (rate * REFILL_FADE_SECONDS)) as f32;
+        let mut out = vec![0.0f32; 480 * 2];
+        let (mut underruns, mut breaks) = (0, 0);
+        for _ in 0..90 {
+            let (u, b) = fill.render(&mut out, 1.0, gain_step, || queue.pop_front());
+            underruns += u;
+            breaks += b;
+        }
+        // 90 callbacks of 480 frames read 43 200 frames (one more ahead for the interpolation).
+        let read = 48_000 - queue.len();
+        assert!((43_200..=43_202).contains(&read), "read {read} frames");
+        assert_eq!((underruns, breaks), (0, 0));
     }
 
     #[test]
