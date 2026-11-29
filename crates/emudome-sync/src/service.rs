@@ -567,8 +567,10 @@ impl<D: DriveApi> CloudService<D> {
         &self.drive
     }
 
-    /// The status, with the account flags the app knows.
+    /// The status, with the account flags the app knows. The folder is read from the index again
+    /// when nothing holds it (a run's own copy is skipped while another call holds the index).
     pub fn status(&self, flags: Flags) -> CloudStatus {
+        self.copy_folder();
         let live = self.live.lock();
         let state = self.state.lock();
         let signed = flags.configured && flags.supported && flags.signed_in;

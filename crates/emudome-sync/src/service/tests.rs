@@ -681,3 +681,19 @@ async fn skipping_the_question_uses_the_folder_found_and_never_makes_a_second() 
         .collect();
     assert_eq!(roots, vec!["EmuDome"]);
 }
+
+#[tokio::test]
+async fn the_folder_shows_even_when_the_run_could_not_copy_it() {
+    // A run copies the index's folder for the status only when nothing else holds the index;
+    // another call holding it then (the account, the library list) left the folder unshown on
+    // a phone that adopted the old `EmuDome` folder. The status reads it again.
+    let drive = FakeDrive::new();
+    let pc = Peer::new("folder-copy-pc");
+    pc.save("game.sav", b"sav");
+    let s = pc.service(&drive, "PC");
+    s.mark_pending(&key()).unwrap();
+    s.push_game(&Prefs::default(), &game()).await.unwrap();
+    let shown = s.status(ON).folder.expect("the folder after a push");
+    s.live.lock().folder = None;
+    assert_eq!(s.status(ON).folder, Some(shown));
+}
