@@ -27,9 +27,7 @@ import type { SettingsSchema } from '@/generated/SettingsSchema'
 import type { SettingsScope } from '@/generated/SettingsScope'
 import type { Speed } from '@/generated/Speed'
 import type { BiosRow } from '@/generated/app/BiosRow'
-import type { CloudActivity } from '@/generated/app/CloudActivity'
 import type { CloudChoice } from '@/generated/app/CloudChoice'
-import type { CloudDevice } from '@/generated/app/CloudDevice'
 import type { CloudFolders } from '@/generated/app/CloudFolders'
 import type { CloudGame } from '@/generated/app/CloudGame'
 import type { CloudGameConflict } from '@/generated/app/CloudGameConflict'
@@ -181,11 +179,8 @@ export type { TouchSetup } from '@/generated/TouchSetup'
 export type { ScreenPlacements } from '@/generated/app/ScreenPlacements'
 export type { BiosRow } from '@/generated/app/BiosRow'
 export type { CloudAccount } from '@/generated/app/CloudAccount'
-export type { CloudActivity } from '@/generated/app/CloudActivity'
-export type { CloudActivityKind } from '@/generated/app/CloudActivityKind'
 export type { CloudChoice } from '@/generated/app/CloudChoice'
 export type { CloudConflict } from '@/generated/app/CloudConflict'
-export type { CloudDevice } from '@/generated/app/CloudDevice'
 export type { CloudFolder } from '@/generated/app/CloudFolder'
 export type { CloudFolderRef } from '@/generated/app/CloudFolderRef'
 export type { CloudFolders } from '@/generated/app/CloudFolders'
@@ -611,10 +606,6 @@ export const emu = {
     download: (id: GameId) => invoke<CloudGame>('cloud_game_download', { id }),
     /** «Rimuovi da Drive»: the game file goes to Drive's trash; saves and local files stay. */
     remove: (id: GameId) => invoke<CloudGame>('cloud_game_remove', { id }),
-    /** «I tuoi dispositivi»: this device first. */
-    devices: () => invoke<CloudDevice[]>('cloud_devices'),
-    /** «Attività recenti», newest first (this run's). */
-    activity: () => invoke<CloudActivity[]>('cloud_activity'),
     /** G04: the two versions of a game's save; null when it has no conflict. */
     conflict: (id: GameId) => invoke<CloudGameConflict | null>('cloud_conflict', { id }),
     /** G04's answer (`saveGameOpen` while the game is open). */
@@ -624,6 +615,9 @@ export const emu = {
     launchCheck: (id: GameId) => invoke<CloudInUse>('cloud_launch_check', { id }),
     /** G03's «Gioca senza aspettare»: false when no pull of that game is running. */
     skipPull: (id: GameId) => invoke<boolean>('cloud_skip_pull', { id }),
+    /** The X of a transfer: a sync (`null`) or a game file going up or down stops before its
+     * next file or chunk; false when nothing of it runs. Its own command answers as usual. */
+    cancel: (id: GameId | null) => invoke<boolean>('cloud_cancel', { id }),
     /** EmuDome's folders found on Drive (tagged anywhere, or an older version's «EmuDome»). */
     folders: () => invoke<CloudFolders>('cloud_folders'),
     /** «Usa questa cartella»: EmuDome's folder on this device from now on; the sync follows. */

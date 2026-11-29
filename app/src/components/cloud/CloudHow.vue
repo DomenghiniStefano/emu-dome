@@ -1,11 +1,14 @@
 <script setup lang="ts">
-// The tab «Come funziona» (Trello #31): where the files go, when they move, what happens when a
-// save changed on two devices, what never syncs, and the game files.
+// «Come funziona» (Trello #31), from the Cloud section's link: where the files go, when they move,
+// what happens when a save changed on two devices, what never syncs, and the game files. A small
+// dialog (B, Esc or «Chiudi» close it), so the section itself stays one short column.
 import type { Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FolderLock, Gamepad2, MonitorSmartphone, RefreshCw, Split } from '@lucide/vue'
-import { Card } from '@/design-system/components/card'
+import { Button, ButtonSize } from '@/design-system/components/button'
+import FlowDialog from '@/components/game/FlowDialog.vue'
 
+const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
 
 const POINTS: { key: string; icon: Component }[] = [
@@ -18,12 +21,12 @@ const POINTS: { key: string; icon: Component }[] = [
 </script>
 
 <template>
-  <Card>
-    <ul class="m-0 flex list-none flex-col gap-12 p-0">
+  <FlowDialog :title="t('cloud.links.howTitle')" escape-closes @back="emit('close')">
+    <ul class="m-0 flex list-none flex-col gap-8 p-0">
       <li v-for="p in POINTS" :key="p.key" class="flex gap-8">
         <component
           :is="p.icon"
-          class="flex-none text-accent-text"
+          class="flex-none text-ink-muted"
           :size="18"
           :stroke-width="1.75"
           aria-hidden="true"
@@ -31,5 +34,10 @@ const POINTS: { key: string; icon: Component }[] = [
         <span>{{ t(`cloud.how.${p.key}`) }}</span>
       </li>
     </ul>
-  </Card>
+    <template #actions>
+      <Button :size="ButtonSize.Medium" data-nav-initial @click="emit('close')">
+        {{ t('cloud.links.close') }}
+      </Button>
+    </template>
+  </FlowDialog>
 </template>

@@ -296,7 +296,7 @@
     "signedOut": {
       "title": "Play on one device, carry on on another",
       "lead": "EmuDome copies your saves and your settings to a folder in your Google Drive. No server of ours: the files stay in your account.",
-      "saves": "In-game saves and quick saves, copied when a game opens and closes, every 10 minutes while you play and, on a phone, when you switch to another app",
+      "saves": "In-game saves and quick saves, copied when you open and close a game and while you play: you choose when",
       "settings": "Your settings, except the ones tied to one device",
       "games": "If you want, the game files too, one by one, to download them on your other devices",
       "signIn": "Sign in with Google",
@@ -321,25 +321,21 @@
       "create": "Create the folder",
       "later": "Later",
       "use": "Use this folder",
-      "current": "Folder on Google Drive: {name}",
-      "rename": "Rename the folder",
+      "current": "Folder: {name}",
+      "rename": "Rename",
       "open": "Open in Google Drive",
       "renameTitle": "Rename the folder",
       "cancel": "Cancel",
-      "renameDo": "Rename"
+      "renameDo": "Rename",
+      "change": "Change folder",
+      "changeTitle": "Change the Google Drive folder",
+      "changeText": "Pick another EmuDome folder or create a new one. Nothing is deleted: the previous folder stays on Drive as it is, and from now on EmuDome syncs with the new one.",
+      "inUse": "In use"
     },
     "header": {
       "account": "Google account: {name}",
       "accountUnknown": "your account",
       "signOut": "Sign out"
-    },
-    "pill": {
-      "syncing": "Syncing",
-      "error": "Needs attention",
-      "conflicts": "{n} to choose",
-      "pending": "{n} waiting",
-      "synced": "Synced",
-      "never": "Not synced yet"
     },
     "status": {
       "syncing": "Syncing now",
@@ -350,21 +346,15 @@
       "rest": "The rest is synced · last sync {when}",
       "last": "Last sync {when}",
       "choose": "Choose the version of {title}",
-      "syncNow": "Sync now"
+      "syncNow": "Sync now",
+      "syncedAt": "Everything is synced · {when}",
+      "busy": "Syncing with Google Drive…"
     },
     "space": {
-      "free": "Google Drive space · {free} free of {total}",
       "unlimited": "Google Drive space · no limit",
       "unknown": "Google Drive space · not measured yet",
-      "parts": "EmuDome {emudome} · Other files {other}"
-    },
-    "tabs": {
-      "label": "Parts of the Cloud section",
-      "games": "Games on Google Drive",
-      "sync": "What to sync",
-      "devices": "Your devices",
-      "activity": "Recent activity",
-      "how": "How it works"
+      "compact": "{free} free of {total} · EmuDome uses {emudome}",
+      "compactUnlimited": "Unlimited space · EmuDome uses {emudome}"
     },
     "games": {
       "state": {
@@ -381,33 +371,14 @@
       "empty": "No games on Google Drive yet. Upload a game from your library to download it on your other devices.",
       "uploaded": "{title} is on Google Drive.",
       "downloaded": "{title} is in your library.",
-      "removed": "{title} was taken off Google Drive: it’s in your Drive’s trash."
-    },
-    "devices": {
-      "this": "This device",
-      "meta": "{games} · {updated}",
-      "games": "{n} game | {n} games",
-      "updated": "updated {when}",
-      "never": "library not published yet",
-      "empty": "No device has published its library yet."
-    },
-    "activity": {
-      "pulled": "{title}: {n} file downloaded from Google Drive | {title}: {n} files downloaded from Google Drive",
-      "pushed": "{title}: {n} file copied to Google Drive | {title}: {n} files copied to Google Drive",
-      "settings": "Settings: {n} file synced | Settings: {n} files synced",
-      "conflict": "{title} has two versions of the same save",
-      "resolved": "{title}: version chosen",
-      "uploaded": "{title} uploaded to Google Drive",
-      "downloaded": "{title} downloaded from Google Drive",
-      "removed": "{title} taken off Google Drive",
-      "failed": "{title}: sync didn’t go through",
-      "someGame": "A game",
-      "failedAll": "Sync didn’t go through",
-      "empty": "No activity yet since EmuDome started."
+      "removed": "{title} was taken off Google Drive: it’s in your Drive’s trash.",
+      "title": "Games on Google Drive",
+      "loading": "Reading the games on Google Drive…",
+      "refreshing": "Updating the list…"
     },
     "how": {
       "folder": "EmuDome keeps everything in an “EmuDome” folder in your Google Drive. It uses no server of its own and doesn’t see your other files.",
-      "when": "When you open a game, EmuDome downloads its newest saves. While you play, it copies yours to Drive every 10 minutes and, on a phone, when you switch to another app; when you close the game, it copies them again. “Sync now” does both for every game, and syncs your settings.",
+      "when": "When you open a game, EmuDome downloads its newest saves, and copies them to Drive while you play and when you close it. You choose when in the sync settings; «Sync now» copies everything either way.",
       "conflict": "If a save changes on two devices before they sync, EmuDome asks which one to continue with. The other version stays among the backups: nothing is lost.",
       "device": "Settings that belong to one device stay on that device and are never copied.",
       "games": "Game files go to Drive only when you upload them, one by one."
@@ -421,7 +392,8 @@
       "meta": "{when} · {time}",
       "continueHere": "Continue with this device",
       "continueWith": "Continue with {device}",
-      "keepBoth": "Keep both"
+      "keepBoth": "Keep both",
+      "thisDevice": "This device"
     },
     "inUse": {
       "title": "{title} is open on {device}",
@@ -435,7 +407,6 @@
       "skipped": "Starting with this device’s saves…"
     },
     "list": {
-      "loading": "Reading Google Drive…",
       "retry": "Try again"
     },
     "push": {
@@ -449,6 +420,23 @@
       "size": "{size} from Google Drive",
       "downloading": "Downloading {title}…",
       "waiting": "{title} is downloaded: it shows up in your library in a moment."
+    },
+    "transfer": {
+      "pulling": "Downloading the saves of {title}",
+      "pushing": "Copying the saves of {title} to Drive",
+      "syncing": "Syncing with Google Drive",
+      "syncingGame": "Syncing {title}",
+      "uploading": "Uploading {title} to Drive",
+      "downloading": "Downloading {title}",
+      "running": "{text}…",
+      "share": "{text} · {percent}%",
+      "cancel": "Cancel"
+    },
+    "links": {
+      "settings": "Sync settings",
+      "how": "How it works",
+      "howTitle": "How syncing works",
+      "close": "Close"
     }
   },
   "hud": {
@@ -631,6 +619,8 @@
     "cloudIndexReadFailed": "Couldn’t read the sync file, so sync is paused and the file was left as it is. {cause}",
     "cloudCredentialsUnavailable": "EmuDome can’t keep your Google sign-in on this computer. Turn on your system’s keyring or password manager, then sign in again.",
     "cloudLinkNotOpened": "Couldn’t open Google Drive. Open it yourself (drive.google.com or the app) and look for the folder there.",
+    "cloudTimedOut": "Google Drive is taking too long to answer. Check the connection, then try again.",
+    "cloudCancelled": "Stopped. Nothing was left half copied.",
     "nativeVideoFallback": "Native video couldn’t start, so the game shows in the interface instead. You can keep playing; update your graphics driver and restart EmuDome to try again.",
     "hwRenderFallback": "3DS games can’t use the graphics card, so they run with the slower software renderer. Update your graphics driver and restart EmuDome to try again.",
     "graphicsApiUnavailable": "{api} can’t be used on this system, so EmuDome chose the graphics API by itself. Pick another one in Settings › Video and restart EmuDome, or update your graphics driver.",
@@ -744,7 +734,7 @@
       },
       "cloud": {
         "name": "Cloud",
-        "summary": "Google account, what to sync"
+        "summary": "Google account, what and when to sync"
       },
       "a11y": {
         "name": "Accessibility",
@@ -1660,11 +1650,11 @@
       },
       "ssaves": {
         "name": "In-game saves",
-        "desc": "Always recommended: they are tiny."
+        "desc": "What the game itself saves. Always worth it: they are tiny."
       },
       "squick": {
         "name": "Quick saves",
-        "desc": "Nintendo 3DS ones can take more than 100 MB.",
+        "desc": "Your quick saves and the automatic one on exit. Nintendo 3DS ones can take more than 100 MB.",
         "option": {
           "all": "All",
           "last": "Only the latest",
@@ -1673,7 +1663,7 @@
       },
       "ssettings": {
         "name": "Settings",
-        "desc": "Device-specific ones stay on that device."
+        "desc": "For all games, each console and each game. Device-specific ones stay on that device."
       },
       "sgames": {
         "name": "Games on Google Drive",
@@ -1683,17 +1673,35 @@
           "count": "{n} game · {size} | {n} games · {size}"
         }
       },
-      "sauto": {
-        "name": "Automatic sync",
-        "desc": "Downloads before a game starts, and uploads while you play and when you close it.",
+      "spull": {
+        "name": "Before opening a game",
+        "desc": "Downloads newer saves made on your other devices."
+      },
+      "spush": {
+        "name": "When you close a game",
+        "desc": "Uploads its saves to Google Drive."
+      },
+      "speriod": {
+        "name": "While you play",
+        "desc": "Uploads the open game’s saves this often, so a crash or a flat battery loses little.",
         "option": {
-          "game": "When each game starts, while you play and when it closes",
-          "manual": "Manual only"
+          "off": "Off",
+          "5min": "5 min",
+          "10min": "10 min",
+          "30min": "30 min"
         }
+      },
+      "sbg": {
+        "name": "When you switch to another app",
+        "desc": "Uploads the open game’s saves, in case the phone closes EmuDome."
+      },
+      "sstart": {
+        "name": "When EmuDome starts",
+        "desc": "Uploads what is still waiting and syncs your settings."
       },
       "swifi": {
         "name": "Wi-Fi only",
-        "desc": "Does not use mobile data for large files."
+        "desc": "Automatic copies wait for Wi-Fi. What you start yourself also uses mobile data."
       }
     },
     "a11y": {

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // The sync working in the background (Trello #31, G14): a small cloud in the shell's top bar,
 // pulsing while saves go up to Google Drive or a sync runs (after a game closed, at start, while a
-// game is in the background, every 10 minutes), a tick for a moment once a push is done. It
+// game is in the background or open: the moments `cloud.*` turns on), a tick for a moment once a
+// push is done. It stays while the Cloud section is open too: one small sign, the same everywhere
+// (the section's status line says the same thing in words). It
 // takes no clicks and covers nothing: it sits in the bar's row, beside the bell. It replaces the
 // strip at the bottom of the window, which covered the phone's tab bar. Its words are for
 // assistive technology only.

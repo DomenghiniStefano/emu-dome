@@ -1036,21 +1036,60 @@ for (const screen of ["topbar", "results", "bell"])
     height: 844,
   };
 
-// Google Drive sync (#31): the Cloud section signed out / not configured / signed in (each tab),
-// a conflict and G04, offline (E07), G05, G03 in the starting scene, G14's strip, and the
-// library's games only on Drive; at the smallest and the largest window, a light one and the
-// phone. The mock's `cloud` option sets the status.
+// Google Drive sync (#31): the Cloud section signed out / not configured / signed in, a conflict
+// and G04, offline (E07), G05, G03 in the starting scene, G14's strip, a sync and a game file
+// moving with their X, «Cambia cartella», «Come funziona», Settings › Cloud, and the library's
+// games only on Drive; at the smallest and the largest window, a light one and the phone. The
+// mock's `cloud` option sets the status.
 const toCloud = rail(3);
-const cloudTab = (n) => `__press(document.querySelectorAll('main [role=tab]')[${n}])`;
 const MIN = 60000;
+const clickText = (re) =>
+  `[...document.querySelectorAll('main button')].find(b => ${re}.test(b.textContent)).click()`;
+const progress = (p) =>
+  `__emit('cloud://progress', ${JSON.stringify({ title: null, cancellable: false, ...p })})`;
 const CLOUD = {
   out: { mock: { cloud: "out" }, steps: [toCloud] },
   "not-configured": { mock: { cloud: "notConfigured" }, steps: [toCloud] },
   in: { mock: { cloud: "in" }, steps: [toCloud] },
-  "tab-sync": { mock: { cloud: "in" }, steps: [toCloud, cloudTab(1)] },
-  "tab-devices": { mock: { cloud: "in" }, steps: [toCloud, cloudTab(2)] },
-  "tab-activity": { mock: { cloud: "in" }, steps: [toCloud, cloudTab(3)] },
-  "tab-how": { mock: { cloud: "in" }, steps: [toCloud, cloudTab(4)] },
+  how: { mock: { cloud: "in" }, steps: [toCloud, clickText("/Come funziona/")] },
+  "change-folder": { mock: { cloud: "in" }, steps: [toCloud, clickText("/Cambia cartella/")] },
+  // Settings › Cloud from the section's «Impostazioni di sincronizzazione»: what and when.
+  settings: {
+    mock: { cloud: "in" },
+    steps: [toCloud, clickText("/Impostazioni di sincronizzazione/")],
+  },
+  // A game file going up, 45 % (the row's X and the status line's), and «Sincronizza ora» on a
+  // game with its X; neither command answers (`pending`), the progress is the backend's event.
+  "upload-progress": {
+    mock: { cloud: "in", pending: ["cloud_game_upload"] },
+    steps: [
+      toCloud,
+      `document.querySelector('main button[aria-label=Carica]').click()`,
+      progress({
+        phase: "uploading",
+        game: "gb:03",
+        title: "Tiny Blocks",
+        cancellable: true,
+        done: 471859,
+        total: 1048576,
+      }),
+    ],
+  },
+  "sync-progress": {
+    mock: { cloud: "in", pending: ["cloud_sync_now"] },
+    steps: [
+      toCloud,
+      clickText("/Sincronizza ora/"),
+      progress({
+        phase: "syncing",
+        game: "nds:02",
+        title: "Dual Screen Tales",
+        cancellable: true,
+        done: 262144,
+        total: 1048576,
+      }),
+    ],
+  },
   conflict: { mock: { cloud: "conflict" }, steps: [toCloud] },
   g04: {
     mock: { cloud: "conflict" },
@@ -1070,12 +1109,12 @@ const CLOUD = {
     mock: { cloud: "in" },
     steps: [
       `import('/src/components/game/gameFlow.ts').then(m => { m.flow.launching = { title: 'Dual Screen Tales', colour: '#7a3b8c' } })`,
-      `__emit('cloud://progress', { phase: 'pulling', game: 'nds:02', done: 300000, total: 1000000 })`,
+      progress({ phase: "pulling", game: "nds:02", done: 300000, total: 1000000 }),
     ],
   },
   g14: {
     mock: { cloud: "in" },
-    steps: [`__emit('cloud://progress', { phase: 'pushing', game: 'gba:01', done: 0, total: 0 })`],
+    steps: [progress({ phase: "pushing", game: "gba:01", done: 0, total: 0 })],
     freeze: true,
   },
   // The user's own Drive actions still running (`pending`: never answered): the list read for the
@@ -1096,13 +1135,7 @@ const CLOUD = {
   "library-empty": { mock: { cloud: "in", emptyLibrary: true }, steps: [] },
   // The Drive folder question after a sign-in (two folders found), and «Rinomina la cartella».
   folder: { mock: { cloud: "folder" }, steps: [toCloud] },
-  "folder-rename": {
-    mock: { cloud: "in" },
-    steps: [
-      toCloud,
-      `[...document.querySelectorAll('main button')].find(b => /Rinomina la cartella|Rename the folder/.test(b.textContent)).click()`,
-    ],
-  },
+  "folder-rename": { mock: { cloud: "in" }, steps: [toCloud, clickText("/^\\s*Rinomina\\s*$/")] },
 };
 for (const [screen, s] of Object.entries(CLOUD))
   for (const [size, [width, height]] of Object.entries(SIZES))
@@ -1119,7 +1152,7 @@ for (const screen of ["out", "in", "g04"])
     width: SIZES.small[0],
     height: SIZES.small[1],
   };
-for (const screen of ["out", "in", "g04", "library", "folder"])
+for (const screen of ["out", "in", "g04", "library", "folder", "offline"])
   SCENARIOS[`cloud-${screen}-phone`] = {
     ...CLOUD[screen],
     mock: { ...CLOUD[screen].mock, lang: "it", device: "phone" },
@@ -1130,7 +1163,18 @@ for (const screen of ["out", "in", "g04", "library", "folder"])
 
 // The Galaxy S23 upright and on its side (360 × 780): the sync's sign in the top bar while saves go
 // up (never over the tab bar), and the loaders of the user's own Drive actions.
-for (const screen of ["g14", "games-loading", "games-busy", "sync-busy"])
+for (const screen of [
+  "g14",
+  "games-loading",
+  "games-busy",
+  "sync-busy",
+  "in",
+  "offline",
+  "upload-progress",
+  "sync-progress",
+  "change-folder",
+  "settings",
+])
   for (const [size, [width, height]] of Object.entries({ p780: [360, 780], l780: [780, 360] }))
     SCENARIOS[`cloud-${screen}-phone-${size}`] = {
       ...CLOUD[screen],

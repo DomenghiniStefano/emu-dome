@@ -27,7 +27,7 @@ const busy = ref(false)
 
 const deviceName = (side: Side) =>
   side === 'local'
-    ? t('cloud.devices.this')
+    ? t('cloud.conflict.thisDevice')
     : (props.conflict.remote.device ?? t('cloud.conflict.otherName'))
 const version = (side: Side): CloudVersion => props.conflict[side]
 const meta = (v: CloudVersion) =>

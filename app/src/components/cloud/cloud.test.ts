@@ -1,9 +1,9 @@
-// The Cloud section's pure decisions: the status card's pill, the space bar, a game's action and
-// tone, the Drive-only games, G05's minutes, a transfer's share.
+// The Cloud section's pure decisions: the status line, the space bar, a game's action and tone,
+// the Drive-only games, G05's minutes, a transfer's share and which X stops it.
 import { describe, expect, it } from 'vitest'
-import type { CloudActivity, CloudGame, CloudProgress, CloudStatus, GameId } from '@/emu'
+import type { CloudGame, CloudProgress, CloudStatus, GameId } from '@/emu'
 import {
-  activityLine,
+  cancelTarget,
   coverOf,
   driveOnly,
   errorKey,
@@ -12,9 +12,11 @@ import {
   minutesSince,
   progressOf,
   spaceBar,
-  statusPill,
+  statusLine,
   syncSign,
+  transferKey,
   transferShare,
+  type TransferLine,
 } from './cloud'
 
 const GB = 1024 ** 3
@@ -49,24 +51,71 @@ const game = (over: Partial<CloudGame>): CloudGame => ({
   ...over,
 })
 
-describe('statusPill', () => {
-  it('puts a run first, then a failure, the conflicts, the pending games', () => {
+const progress = (over: Partial<CloudProgress>): CloudProgress => ({
+  phase: 'uploading',
+  game: id('aa'),
+  title: 'Pocket Quest',
+  cancellable: true,
+  done: 0,
+  total: 0,
+  ...over,
+})
+
+describe('statusLine', () => {
+  it('puts a transfer first, then a run, a failure, the conflicts, the pending games', () => {
     const offline = { code: 'cloudOffline' } as const
-    expect(statusPill(status({ syncing: true, error: offline }))).toEqual({ kind: 'syncing' })
-    expect(statusPill(status({ error: offline, conflicts: [id('a')] }))).toEqual({
+    const busy = status({ syncing: true, error: offline })
+    expect(statusLine(busy, progress({ done: 45, total: 100 }))).toEqual({
+      kind: 'transfer',
+      phase: 'uploading',
+      game: id('aa'),
+      title: 'Pocket Quest',
+      share: 45,
+      cancellable: true,
+    })
+    expect(statusLine(busy, null)).toEqual({ kind: 'busy' })
+    expect(statusLine(busy, progress({ phase: 'done' }))).toEqual({ kind: 'busy' })
+    expect(statusLine(status({ error: offline, conflicts: [id('a')] }), null)).toEqual({
       kind: 'error',
       error: offline,
     })
-    expect(statusPill(status({ conflicts: [id('a'), id('b')], pending: [id('c')] }))).toEqual({
-      kind: 'conflicts',
-      n: 2,
-    })
-    expect(statusPill(status({ pending: [id('c')] }))).toEqual({ kind: 'pending', n: 1 })
+    const both = status({ conflicts: [id('a'), id('b')], pending: [id('c')] })
+    expect(statusLine(both, null)).toEqual({ kind: 'conflicts', n: 2 })
+    expect(statusLine(status({ pending: [id('c')] }), null)).toEqual({ kind: 'pending', n: 1 })
   })
 
   it('says synced, or never synced before the first sync', () => {
-    expect(statusPill(status())).toEqual({ kind: 'synced' })
-    expect(statusPill(status({ lastSync: null }))).toEqual({ kind: 'never' })
+    expect(statusLine(status(), null)).toEqual({ kind: 'synced' })
+    expect(statusLine(status({ lastSync: null }), null)).toEqual({ kind: 'never' })
+  })
+
+  it('has no share, so no bar, while the size is unknown', () => {
+    const line = statusLine(status({ syncing: true }), progress({ phase: 'pushing' }))
+    expect(line).toMatchObject({ kind: 'transfer', share: null })
+  })
+})
+
+describe('a transfer’s words and its X', () => {
+  const line = (over: Partial<TransferLine>): TransferLine => ({
+    kind: 'transfer',
+    phase: 'uploading',
+    game: id('aa'),
+    title: 'A',
+    share: null,
+    cancellable: true,
+    ...over,
+  })
+
+  it('names what moves', () => {
+    expect(transferKey(line({}))).toBe('cloud.transfer.uploading')
+    expect(transferKey(line({ phase: 'pulling' }))).toBe('cloud.transfer.pulling')
+    expect(transferKey(line({ phase: 'syncing' }))).toBe('cloud.transfer.syncingGame')
+    expect(transferKey(line({ phase: 'syncing', game: null }))).toBe('cloud.transfer.syncing')
+  })
+
+  it('stops a whole sync, or one game file', () => {
+    expect(cancelTarget(line({ phase: 'syncing' }))).toBeNull()
+    expect(cancelTarget(line({ phase: 'downloading' }))).toBe(id('aa'))
   })
 })
 
@@ -140,6 +189,8 @@ describe('transfers', () => {
   const p = (over: Partial<CloudProgress>): CloudProgress => ({
     phase: 'pulling',
     game: id('aa'),
+    title: null,
+    cancellable: false,
     done: 0,
     total: 0,
     ...over,
@@ -191,32 +242,6 @@ describe('coverOf', () => {
       cover: 'generated',
       coverUrl: null,
     })
-  })
-})
-
-describe('activityLine', () => {
-  const a = (over: Partial<CloudActivity>): CloudActivity => ({
-    at: 1,
-    kind: 'pulled',
-    game: id('aa'),
-    files: 3,
-    error: null,
-    ...over,
-  })
-
-  it('names the game and counts the files', () => {
-    expect(activityLine(a({}))).toEqual({ key: 'cloud.activity.pulled', n: 3, game: id('aa') })
-    expect(activityLine(a({ kind: 'removed', files: 0 }))).toEqual({
-      key: 'cloud.activity.removed',
-      n: 0,
-      game: id('aa'),
-    })
-  })
-
-  it('names no game for the settings or a whole sync that failed', () => {
-    expect(activityLine(a({ kind: 'settings', game: null })).game).toBeNull()
-    expect(activityLine(a({ kind: 'failed', game: null })).key).toBe('cloud.activity.failedAll')
-    expect(activityLine(a({ kind: 'failed' })).key).toBe('cloud.activity.failed')
   })
 })
 
