@@ -1080,6 +1080,15 @@ const CLOUD = {
   },
   library: { mock: { cloud: "in" }, steps: [`document.querySelector('main').scrollTop = 99999`] },
   "library-empty": { mock: { cloud: "in", emptyLibrary: true }, steps: [] },
+  // The Drive folder question after a sign-in (two folders found), and «Rinomina la cartella».
+  folder: { mock: { cloud: "folder" }, steps: [toCloud] },
+  "folder-rename": {
+    mock: { cloud: "in" },
+    steps: [
+      toCloud,
+      `[...document.querySelectorAll('main button')].find(b => /Rinomina la cartella|Rename the folder/.test(b.textContent)).click()`,
+    ],
+  },
 };
 for (const [screen, s] of Object.entries(CLOUD))
   for (const [size, [width, height]] of Object.entries(SIZES))
@@ -1096,7 +1105,7 @@ for (const screen of ["out", "in", "g04"])
     width: SIZES.small[0],
     height: SIZES.small[1],
   };
-for (const screen of ["out", "in", "g04", "library"])
+for (const screen of ["out", "in", "g04", "library", "folder"])
   SCENARIOS[`cloud-${screen}-phone`] = {
     ...CLOUD[screen],
     mock: { ...CLOUD[screen].mock, lang: "it", device: "phone" },

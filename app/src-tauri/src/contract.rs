@@ -49,6 +49,9 @@ fn generate() -> Result<Generated, String> {
     g.ts::<emudome_sync::service::CloudGame>()?;
     g.ts::<emudome_sync::service::GameState>()?;
     g.ts::<emudome_sync::service::DeviceDto>()?;
+    g.ts::<emudome_sync::service::FolderRef>()?;
+    g.ts::<emudome_sync::service::FolderDto>()?;
+    g.ts::<emudome_sync::service::FoldersDto>()?;
     g.ts::<emudome_sync::service::Activity>()?;
     g.ts::<emudome_sync::service::ActivityKind>()?;
     g.ts::<emudome_sync::service::GameConflict>()?;

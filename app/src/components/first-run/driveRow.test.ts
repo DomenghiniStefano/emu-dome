@@ -14,6 +14,9 @@ const status = (over: Partial<CloudStatus> = {}): CloudStatus => ({
   conflicts: [],
   pending: [],
   error: null,
+  folder: null,
+  chooseFolder: false,
+  opensLinks: true,
   ...over,
 })
 

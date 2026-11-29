@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // The Cloud section (Trello #31, approved mockup «Cloud con Google Drive»). Before the sign-in:
 // what the sync does and «Accedi con Google» (CloudSignedOut). Signed in (option A): the head
-// with the account, the status card, then the tabs: Giochi su Google Drive, Cosa sincronizzare,
-// I tuoi dispositivi, Attività recenti, Come funziona.
+// with the account, EmuDome's folder on Drive (CloudFolderRow: rename, open), the status card,
+// then the tabs: Giochi su Google Drive, Cosa sincronizzare, I tuoi dispositivi, Attività recenti,
+// Come funziona.
 // The status is the app's (cloudState.ts, kept up to date by `cloud://status`); it is read again
 // when the section opens.
 // Controller: the shell's nav scope; its first control takes the first focus (`data-nav-initial`);
@@ -15,6 +16,7 @@ import { SectionPage, SectionWidth } from '@/design-system/components/section-pa
 import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/tabs'
 import CloudActivity from './CloudActivity.vue'
 import CloudDevices from './CloudDevices.vue'
+import CloudFolderRow from './CloudFolderRow.vue'
 import CloudGames from './CloudGames.vue'
 import CloudHeader from './CloudHeader.vue'
 import CloudHow from './CloudHow.vue'
@@ -72,6 +74,11 @@ onMounted(async () => {
       />
       <template v-else>
         <CloudHeader :account="status.account" @sign-out="account.signOut" />
+        <CloudFolderRow
+          v-if="status.folder"
+          :folder="status.folder"
+          :opens-links="status.opensLinks"
+        />
         <CloudStatusCard
           :status="status"
           :title-of="gameTitle"

@@ -69,6 +69,7 @@
   "cloudRequestFailed",
   "cloudIndexReadFailed",
   "cloudCredentialsUnavailable",
+  "cloudLinkNotOpened",
   "nativeVideoFallback",
   "hwRenderFallback",
   "graphicsApiUnavailable",

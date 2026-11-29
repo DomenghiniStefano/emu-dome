@@ -24,6 +24,14 @@
 //!   flush wrote its saves, they are pushed too ([`push_running`]): the marker stays and the game
 //!   stays pending, so the push after its exit still runs.
 //!
+//! EmuDome's folder on Drive (`emudome_sync::root`): found by its tag wherever the user put it.
+//! A sign-in with no folder remembered on this device raises `chooseFolder` in the status and
+//! holds the sync at start until the user answers: `cloud_folder_choose` (a folder found by
+//! `cloud_folders`), `cloud_folder_create` (a new one with a name) or `cloud_folder_skip` (the
+//! oldest found, else «EmuDome»); each answer starts the sync at start. The Cloud section renames
+//! it (`cloud_folder_rename`) and opens it on the Drive website (`cloud_folder_open`, the system
+//! browser: the desktop only, `opensLinks` in the status).
+//!
 //! The sign-in follows the system's flow (`emudome_platform::cloud::SIGN_IN_FLOW`):
 //! - **Loopback** (the desktop): the system browser and a loopback redirect; the refresh token
 //!   lives in the system's credential store, under the service `it.domehub.emudome` and the
@@ -52,8 +60,8 @@ use emudome_sync::loopback::{page, Pages};
 use emudome_sync::marker::InUse;
 use emudome_sync::oauth::{Endpoints, OAuthClient, Secret};
 use emudome_sync::service::{
-    Activity, Choice, CloudGame, CloudService, CloudStatus, DeviceDto, Flags, GameConflict,
-    GameRef, GameState, Notice, Paths, Prefs,
+    Activity, Choice, CloudGame, CloudService, CloudStatus, DeviceDto, Flags, FoldersDto,
+    GameConflict, GameRef, GameState, Notice, Paths, Prefs,
 };
 use emudome_sync::sync::QuickSync;
 use emudome_sync::SyncError;
@@ -256,6 +264,7 @@ impl Cloud {
             configured: configured(),
             supported: system::SIGN_IN_SUPPORTED,
             signed_in: self.signed_in.load(Ordering::SeqCst),
+            opens_links: opens_links(),
         }
     }
 
@@ -298,6 +307,11 @@ impl Cloud {
     }
 }
 
+/// Whether this system opens a link («Apri in Google Drive», `system::open_url`).
+fn opens_links() -> bool {
+    system::OPENS_LINKS
+}
+
 /// The status before the service exists (nothing measured yet).
 fn empty_status(flags: Flags) -> CloudStatus {
     CloudStatus {
@@ -312,6 +326,9 @@ fn empty_status(flags: Flags) -> CloudStatus {
         conflicts: Vec::new(),
         pending: Vec::new(),
         error: None,
+        folder: None,
+        choose_folder: false,
+        opens_links: flags.opens_links,
     }
 }
 
@@ -378,9 +395,15 @@ async fn game_row(
 
 // ---- The game flow ----
 
-/// At start (and after a sign-in), off the event loop: whether a sign-in is kept, the account,
-/// the pushes a previous run could not finish, the settings and this device's library list.
+/// At start, off the event loop: whether a sign-in is kept, the account, the pushes a previous run
+/// could not finish, the settings and this device's library list.
 pub fn startup(app: &AppHandle) {
+    start(app, false);
+}
+
+/// The same after a sign-in (`signed_in`): with no folder remembered on this device, the sync
+/// waits for the folder question's answer (`chooseFolder`, then [`sync_at_start`]).
+fn start(app: &AppHandle, signed_in: bool) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let cloud = app.state::<Cloud>();
@@ -401,21 +424,38 @@ pub fn startup(app: &AppHandle) {
         };
         notify(&app, Notice::Status);
         // Failures are in the status and the activity (`cloud://status`).
-        if service.refresh_account().await.is_err() {
+        let account = service.refresh_account().await;
+        // After a sign-in the folder question is asked even offline (it offers a new folder).
+        if signed_in && service.ask_folder().await {
             return;
         }
-        let prefs = prefs(&app, None);
-        if !prefs.auto {
+        if account.is_err() {
             return;
         }
-        let records = library::records(&app);
-        if let Err(e) = service
-            .sync_start(&prefs, &records, open_game(&app).as_ref())
-            .await
-        {
-            log::info!("cloud: the sync at start did not finish: {e}");
-        }
+        run_sync_at_start(&app, &service).await;
     });
+}
+
+/// The sync at start, in the background (the folder question answered).
+fn sync_at_start(app: &AppHandle, service: Arc<Service>) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        run_sync_at_start(&app, &service).await;
+    });
+}
+
+async fn run_sync_at_start(app: &AppHandle, service: &Service) {
+    let prefs = prefs(app, None);
+    if !prefs.auto {
+        return;
+    }
+    let records = library::records(app);
+    if let Err(e) = service
+        .sync_start(&prefs, &records, open_game(app).as_ref())
+        .await
+    {
+        log::info!("cloud: the sync at start did not finish: {e}");
+    }
 }
 
 /// Before `game` opens (in the open's blocking thread, after the previous game closed): its
@@ -591,7 +631,7 @@ pub async fn cloud_sign_in(
         )
         .await?;
     cloud.signed_in.store(true, Ordering::SeqCst);
-    startup(&app);
+    start(&app, true);
     Ok(cloud.status_now())
 }
 
@@ -724,6 +764,74 @@ pub async fn cloud_launch_check(app: AppHandle, id: GameKey) -> Result<InUse, Er
     }
     let service = cloud.service(&app)?;
     Ok(service.launch_check(&id).await?)
+}
+
+/// EmuDome's folders on Drive for the folder question: tagged anywhere, or the `EmuDome` an older
+/// version made in «My Drive»; oldest first, each with the devices whose list is in it.
+#[tauri::command]
+pub async fn cloud_folders(app: AppHandle) -> Result<FoldersDto, ErrorCode> {
+    let service = app.state::<Cloud>().signed_service(&app)?;
+    Ok(service.folders().await?)
+}
+
+/// «Usa questa cartella»: the folder `id` (one of `cloud_folders`) is EmuDome's on this device
+/// from now on; the sync at start follows. Answers the status.
+#[tauri::command]
+pub async fn cloud_folder_choose(app: AppHandle, id: String) -> Result<CloudStatus, ErrorCode> {
+    let cloud = app.state::<Cloud>();
+    let service = cloud.signed_service(&app)?;
+    service.choose_folder(&id).await?;
+    sync_at_start(&app, service);
+    Ok(cloud.status_now())
+}
+
+/// «Crea la cartella»: a new folder named `name` (trimmed; the interface sends none empty) in «My
+/// Drive», EmuDome's from now on; the sync at start follows. Answers the status.
+#[tauri::command]
+pub async fn cloud_folder_create(app: AppHandle, name: String) -> Result<CloudStatus, ErrorCode> {
+    let cloud = app.state::<Cloud>();
+    let service = cloud.signed_service(&app)?;
+    service.create_folder(&name).await?;
+    sync_at_start(&app, service);
+    Ok(cloud.status_now())
+}
+
+/// The folder question put off: EmuDome uses the oldest folder found, else makes «EmuDome»; the
+/// sync at start follows. Answers the status.
+#[tauri::command]
+pub fn cloud_folder_skip(app: AppHandle) -> Result<CloudStatus, ErrorCode> {
+    let cloud = app.state::<Cloud>();
+    let service = cloud.signed_service(&app)?;
+    service.skip_folder();
+    sync_at_start(&app, service);
+    Ok(cloud.status_now())
+}
+
+/// «Rinomina la cartella»: EmuDome's folder gets the name `name` (trimmed) on Drive. Answers the
+/// status.
+#[tauri::command]
+pub async fn cloud_folder_rename(app: AppHandle, name: String) -> Result<CloudStatus, ErrorCode> {
+    let cloud = app.state::<Cloud>();
+    let service = cloud.signed_service(&app)?;
+    service.rename_folder(&name).await?;
+    Ok(cloud.status_now())
+}
+
+/// «Apri in Google Drive»: EmuDome's folder on the Drive website, in the system browser (only on
+/// the user's request: it takes the focus). `cloudLinkNotOpened` when the browser does not start
+/// or the system opens no link (Android: the button is not offered there).
+#[tauri::command]
+pub fn cloud_folder_open(app: AppHandle) -> Result<(), ErrorCode> {
+    let cloud = app.state::<Cloud>();
+    cloud.signed_service(&app)?;
+    let folder = cloud.status_now().folder.ok_or_else(|| {
+        log::warn!("cloud: no Drive folder found yet to open");
+        ErrorCode::CloudLinkNotOpened
+    })?;
+    system::open_url(&folder.url).map_err(|e| {
+        log::warn!("cloud: the Drive folder was not opened in the browser: {e}");
+        ErrorCode::CloudLinkNotOpened
+    })
 }
 
 /// G03's «Gioca senza aspettare»: the pull before `id` opens stops before its next file and the

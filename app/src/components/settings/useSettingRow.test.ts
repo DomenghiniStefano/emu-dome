@@ -141,6 +141,9 @@ describe('useSettingRow', () => {
       conflicts: [],
       pending: [],
       error: null,
+      folder: null,
+      chooseFolder: false,
+      opensLinks: true,
     }
     cloud.status = status
     const acct = setup(entry('cloud.acct')).row
