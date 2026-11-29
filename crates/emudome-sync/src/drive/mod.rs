@@ -9,6 +9,7 @@
 use std::collections::BTreeMap;
 use std::future::Future;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use serde::Serialize;
@@ -88,6 +89,22 @@ pub struct GameSource {
     pub name: String,
     /// Where it is, as the user knows it: a path, or a document's URI.
     pub place: String,
+    /// The upload's X and its progress, when the user can stop it ([`GameSource::watched`]).
+    watch: Option<Watch>,
+}
+
+/// Who watches a [`GameSource`] while it goes up: the flag of its X, and the bytes Drive holds.
+struct Watch {
+    cancel: Arc<AtomicBool>,
+    progress: Arc<dyn Fn(u64) + Send + Sync>,
+}
+
+impl std::fmt::Debug for Watch {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Watch")
+            .field("cancel", &self.cancel.load(Ordering::SeqCst))
+            .finish_non_exhaustive()
+    }
 }
 
 impl GameSource {
@@ -103,7 +120,32 @@ impl GameSource {
             ext,
             name,
             place,
+            watch: None,
         }
+    }
+
+    /// This file, read for an upload the user can stop: every read first tells `progress` the
+    /// bytes before the range it reads (what Drive acknowledged: a resumable upload asks for a
+    /// chunk only once the one before went through), then looks at `cancel`
+    /// ([`SyncError::Cancelled`] once set, so nothing more is sent and Drive makes no file).
+    pub fn watched(
+        mut self,
+        cancel: Arc<AtomicBool>,
+        progress: Arc<dyn Fn(u64) + Send + Sync>,
+    ) -> Self {
+        self.watch = Some(Watch { cancel, progress });
+        self
+    }
+
+    /// Before reading from `offset`: how far it went, and whether it was stopped.
+    fn before_read(&self, offset: u64) -> Result<(), SyncError> {
+        if let Some(w) = &self.watch {
+            (w.progress)(offset);
+            if w.cancel.load(Ordering::SeqCst) {
+                return Err(SyncError::Cancelled);
+            }
+        }
+        Ok(())
     }
 
     /// The file at `path` (a library game on the desktop, the tests).
@@ -138,6 +180,7 @@ impl GameSource {
     /// The whole file (a small one, sent in one request).
     pub async fn read_all(&self) -> Result<Vec<u8>, SyncError> {
         use tokio::io::AsyncReadExt;
+        self.before_read(0)?;
         let mut file = self.at(0).await?;
         let mut buf = Vec::with_capacity(usize::try_from(self.size).unwrap_or(0));
         file.read_to_end(&mut buf)
@@ -149,6 +192,7 @@ impl GameSource {
     /// `len` bytes from `offset` (a chunk of a resumable upload).
     pub async fn read_range(&self, offset: u64, len: usize) -> Result<Vec<u8>, SyncError> {
         use tokio::io::AsyncReadExt;
+        self.before_read(offset)?;
         let mut file = self.at(offset).await?;
         let mut buf = vec![0u8; len];
         file.read_exact(&mut buf)

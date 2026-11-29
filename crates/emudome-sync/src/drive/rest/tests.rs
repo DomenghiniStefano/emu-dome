@@ -250,6 +250,51 @@ async fn a_game_file_opened_by_the_app_goes_up_in_chunks_through_its_descriptor(
 }
 
 #[tokio::test]
+async fn a_stopped_upload_sends_no_more_chunks_and_never_finishes_the_file() {
+    // «Carica» stopped by its X after the first chunk went through: the second is never read
+    // or sent, so Drive never gets the last byte and makes no file. The progress said the
+    // bytes Drive held before each chunk.
+    let total = (2 * CHUNK_UNIT + 1000) as usize;
+    let content: Vec<u8> = (0..total).map(|i| (i % 239) as u8).collect();
+    let up = Arc::new(Upload {
+        received: Mutex::new(Vec::new()),
+        puts: AtomicUsize::new(0),
+    });
+    let server = MockServer::start(resumable_server(up.clone(), total, |_| false)).await;
+    let dir = TestDir::new("resumable-stopped");
+    dir.write("Kirby.gba", &content);
+    let cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let (stop, told) = (cancel.clone(), seen.clone());
+    let source = GameSource::open(&dir.path("Kirby.gba")).unwrap().watched(
+        cancel,
+        Arc::new(move |done| {
+            told.lock().push(done);
+            if done > 0 {
+                stop.store(true, Ordering::SeqCst);
+            }
+        }),
+    );
+    let e = drive(&server)
+        .create(
+            "folder-1",
+            "Kirby.gba",
+            &Properties::new(),
+            Content::Source(Arc::new(source)),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(e, SyncError::Cancelled);
+    assert_eq!(*seen.lock(), vec![0, CHUNK_UNIT]);
+    assert_eq!(
+        up.received.lock().len(),
+        CHUNK_UNIT as usize,
+        "one chunk only"
+    );
+    assert_eq!(up.puts.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
 async fn an_upload_that_never_gets_through_is_offline_and_changes_nothing() {
     let total = (CHUNK_UNIT + 10) as usize;
     let up = Arc::new(Upload {
