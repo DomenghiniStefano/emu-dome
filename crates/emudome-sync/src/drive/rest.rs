@@ -84,8 +84,21 @@ impl<T: TokenSource> RestDrive<T> {
         let mut refreshed = false;
         let mut attempt = 1;
         loop {
+            let started = std::time::Instant::now();
             let token = self.tokens.token().await?;
-            let result = build(&token).send().await;
+            let token_ms = started.elapsed().as_millis();
+            let request = build(&token).build().map_err(SyncError::from)?;
+            // Method and path only: never the token, never the query.
+            let what = format!("{} {}", request.method(), request.url().path());
+            let sent = std::time::Instant::now();
+            let result = self.http.execute(request).await;
+            log::debug!(
+                "drive: {what} -> {} in {} ms (token {token_ms} ms, attempt {attempt})",
+                result
+                    .as_ref()
+                    .map_or_else(|_| "error".to_owned(), |r| r.status().as_u16().to_string()),
+                sent.elapsed().as_millis()
+            );
             let retry = match &result {
                 Ok(r) if r.status().as_u16() == 401 && !refreshed => {
                     self.tokens.invalidate().await;
