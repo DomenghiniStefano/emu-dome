@@ -7,11 +7,12 @@
 //!   zbus with `crypto-rust`: pure Rust, no libdbus, no OpenSSL). A desktop without a Secret
 //!   Service (no GNOME Keyring / KWallet daemon) refuses: the sign-in cannot be kept there
 //!   (to verify on such a system; not compiled on this machine, only on Linux).
-//! - Android (Phase 4): nothing yet. The plan: a Kotlin `CloudBridge` in `android/` calls Google
-//!   Identity Services' `AuthorizationClient.authorize()` with the `drive.file` scope and hands the
-//!   access token to Rust through JNI (no refresh token kept on the phone, no loopback, no
-//!   browser); `authorize()` gives a new token without asking while the grant lasts. Needs Play
-//!   Services and the Android OAuth client (#49) of the same Cloud project. Until then
+//! - Android (#137): [`SignInFlow::System`]. A Kotlin `CloudBridge` in `android/` calls Google
+//!   Identity Services' `AuthorizationClient.authorize()` (Google Play Services) with the
+//!   `drive.file` scope and hands the access token to Rust ([`authorize`]): no refresh token on
+//!   the phone, no loopback, no browser; `authorize(false)` gives a new token without asking
+//!   while the grant lasts. Only whether a grant was given is kept ([`grant_kept`]). Needs Play
+//!   Services and an Android OAuth client (package + signing SHA-1) in the Cloud project (#49).
 //!   [`open_url`] and the credential store answer [`CloudError::Unsupported`] there.
 //! - macOS: not built yet; the same `keyring` crate has its backend (`apple-native`).
 //!
@@ -193,13 +194,137 @@ mod imp {
     }
 }
 
-/// Whether the sign-in can run on this system: the desktop's loopback flow; Android's comes in
-/// Phase 4.
+/// How this system signs in to Google Drive.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SignInFlow {
+    /// The desktop: the system browser ([`open_url`]), a loopback redirect, the refresh token in
+    /// the credential store ([`credential_get`]...).
+    Loopback,
+    /// Android: the system signs in and hands out access tokens ([`authorize`]); nothing is kept
+    /// on this side but whether a grant was given ([`grant_kept`]).
+    System,
+}
+
+/// The sign-in flow of this system.
+pub const SIGN_IN_FLOW: SignInFlow = if cfg!(target_os = "android") {
+    SignInFlow::System
+} else {
+    SignInFlow::Loopback
+};
+
+/// Whether the sign-in can run on this system (Windows, Linux, macOS's stub, Android).
 pub const SIGN_IN_SUPPORTED: bool = cfg!(any(
     target_os = "windows",
     target_os = "linux",
-    target_os = "macos"
+    target_os = "macos",
+    target_os = "android"
 ));
+
+/// Why [`authorize`] gave no token.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AuthorizeError {
+    /// The user closed or refused the consent (interactive only).
+    Cancelled,
+    /// Not interactive, and no grant is in place (never given, or revoked): sign in again.
+    NeedsConsent,
+    /// The system cannot sign in at all (no Google Play Services, an old version, or a system
+    /// without [`SignInFlow::System`]); technical text.
+    Unavailable(String),
+    /// Anything else (network, Google refused, the call failed); technical text.
+    Failed(String),
+}
+
+impl std::fmt::Display for AuthorizeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            AuthorizeError::Cancelled => f.write_str("cancelled"),
+            AuthorizeError::NeedsConsent => f.write_str("no grant in place"),
+            AuthorizeError::Unavailable(d) => write!(f, "unavailable: {d}"),
+            AuthorizeError::Failed(d) => write!(f, "failed: {d}"),
+        }
+    }
+}
+
+/// [`SignInFlow::System`]: an access token for the `drive.file` scope. `interactive`: the system
+/// may show its consent (the sign-in button); otherwise only a grant given before counts.
+/// Blocks until the system answers (the user, when interactive): never on the UI thread or the
+/// async runtime. [`AuthorizeError::Unavailable`] on a [`SignInFlow::Loopback`] system.
+pub fn authorize(interactive: bool) -> Result<String, AuthorizeError> {
+    imp_flow::authorize(interactive)
+}
+
+/// [`SignInFlow::System`]: forgets the cached `token` Drive refused (401), so the next
+/// [`authorize`] gets another. Blocks; best effort (logged). Nothing on the desktop.
+pub fn clear_token(token: &str) {
+    imp_flow::clear_token(token);
+}
+
+/// [`SignInFlow::System`]: whether a grant was given on this device (kept in the app's private
+/// preferences: a flag, never a token). [`CloudError::Unsupported`] on the desktop.
+pub fn grant_kept() -> Result<bool, CloudError> {
+    imp_flow::grant_kept()
+}
+
+/// [`SignInFlow::System`]: keeps (or forgets) that a grant was given.
+pub fn keep_grant(kept: bool) -> Result<(), CloudError> {
+    imp_flow::keep_grant(kept)
+}
+
+/// The system's root certificates (DER) when the HTTP client must be handed them: Android's
+/// own trust store (`AndroidCAStore`, the system's certificates only). `None` on the desktop,
+/// where `emudome_sync::http::client` reads the system's store by itself.
+pub fn root_certificates() -> Option<Vec<Vec<u8>>> {
+    imp_flow::root_certificates()
+}
+
+#[cfg(not(target_os = "android"))]
+mod imp_flow {
+    use super::{AuthorizeError, CloudError};
+
+    pub fn authorize(_interactive: bool) -> Result<String, AuthorizeError> {
+        Err(AuthorizeError::Unavailable(
+            "this system signs in through the browser".into(),
+        ))
+    }
+
+    pub fn clear_token(_token: &str) {}
+
+    pub fn grant_kept() -> Result<bool, CloudError> {
+        Err(CloudError::Unsupported)
+    }
+
+    pub fn keep_grant(_kept: bool) -> Result<(), CloudError> {
+        Err(CloudError::Unsupported)
+    }
+
+    pub fn root_certificates() -> Option<Vec<Vec<u8>>> {
+        None
+    }
+}
+
+// Filled by the Android stream (#137): `CloudBridge.kt` through JNI.
+#[cfg(target_os = "android")]
+mod imp_flow {
+    use super::{AuthorizeError, CloudError};
+
+    pub fn authorize(_interactive: bool) -> Result<String, AuthorizeError> {
+        Err(AuthorizeError::Unavailable("not implemented yet".into()))
+    }
+
+    pub fn clear_token(_token: &str) {}
+
+    pub fn grant_kept() -> Result<bool, CloudError> {
+        Ok(false)
+    }
+
+    pub fn keep_grant(_kept: bool) -> Result<(), CloudError> {
+        Err(CloudError::Unsupported)
+    }
+
+    pub fn root_certificates() -> Option<Vec<Vec<u8>>> {
+        None
+    }
+}
 
 #[cfg(test)]
 mod tests {
