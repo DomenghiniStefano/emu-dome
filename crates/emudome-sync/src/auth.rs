@@ -525,7 +525,8 @@ mod tests {
 
     #[tokio::test]
     async fn sign_out_revokes_and_forgets_even_offline() {
-        let server = MockServer::start(|_| Reply::bytes(200, b"")).await;
+        // Google's revocation answers `{}`.
+        let server = MockServer::start(|_| Reply::bytes(200, b"{}")).await;
         let store = Arc::new(MemoryStore::default());
         store.save(&Secret::new("rt".into())).unwrap();
         let auth = auth(&server, store.clone(), None);
@@ -699,7 +700,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_system_sign_out_revokes_with_a_token_clears_it_and_forgets_the_grant() {
-        let server = MockServer::start(|_| Reply::bytes(200, b"")).await;
+        let server = MockServer::start(|_| Reply::bytes(200, b"{}")).await;
         let (system, store) = (
             Arc::new(FakeSystem::default()),
             Arc::new(MemoryStore::default()),
