@@ -523,7 +523,8 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          (pull in the open's thread, then pending), `heartbeat_hooks` (the marker while
                          the game runs), `after_exit` (the push once the exit writes are done, in the
                          background), `push_running` (Android going to the background: the open
-                         game's saves once its flush is on the disk), `startup` (pending pushes,
+                         game's saves once its flush is on the disk; and every 10 minutes while it
+                         runs, `PERIODIC_PUSH`), `startup` (pending pushes,
                          settings, library list; after a sign-in with no folder remembered it waits for
                          the folder question: `cloud_folders`, `cloud_folder_choose` / `_create` /
                          `_skip`, then the sync at start), `cloud_folder_rename`, `cloud_folder_open`

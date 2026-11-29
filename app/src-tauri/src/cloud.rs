@@ -21,8 +21,9 @@
 //!   network, a crash) is done at the next start ([`startup`]): the game stays pending until a
 //!   push goes through.
 //! - when the app goes to the background with the game open (Android), once the session's
-//!   flush wrote its saves, they are pushed too ([`push_running`]): the marker stays and the game
-//!   stays pending, so the push after its exit still runs.
+//!   flush wrote its saves, they are pushed too ([`push_running`]), and every [`PERIODIC_PUSH`]
+//!   while it runs: the marker stays and the game stays pending, so the push after its exit
+//!   still runs.
 //!
 //! EmuDome's folder on Drive (`emudome_sync::root`): found by its tag wherever the user put it.
 //! A sign-in with no folder remembered on this device raises `chooseFolder` in the status and
@@ -580,9 +581,54 @@ fn start_heartbeat(app: &AppHandle, game: &GameKey) {
         old.store(true, Ordering::SeqCst);
     }
     let game = game.clone();
+    start_periodic_push(app, service.clone(), game.clone(), stop.clone());
     tauri::async_runtime::spawn(async move {
         service.heartbeat(&prefs, &game, &stop).await;
     });
+}
+
+/// How often the open game's saves go up while it runs (only the files that changed): a
+/// session the system ends without warning (a phone switched off, a crash) loses at most
+/// this much on Drive. What is pushed is what the session last wrote (its periodic auto
+/// quick save and in-game save flush), so nothing is asked of the emulation thread.
+const PERIODIC_PUSH: std::time::Duration = std::time::Duration::from_secs(10 * 60);
+
+/// Every [`PERIODIC_PUSH`] while `game` runs, until `stop` (the heartbeat's: set when the game
+/// closes): its saves are pushed as by the app going to the background ([`push_running`]),
+/// keeping its marker and its pending entry.
+fn start_periodic_push(
+    app: &AppHandle,
+    service: Arc<Service>,
+    game: GameKey,
+    stop: Arc<AtomicBool>,
+) {
+    let app = app.clone();
+    let named = game.to_string();
+    let spawned = std::thread::Builder::new()
+        .name("emudome-cloud-periodic".into())
+        .spawn(move || loop {
+            // Checked every second, so the thread ends with the game.
+            for _ in 0..PERIODIC_PUSH.as_secs() {
+                if stop.load(Ordering::SeqCst) {
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_secs(1));
+            }
+            let prefs = prefs(&app, Some(game.console()));
+            if !(prefs.saves && prefs.auto) {
+                continue;
+            }
+            let game_ref = game_ref(&app, &game);
+            // Failures are in the status and the activity (`cloud://status`); the game stays
+            // pending, so its push after exit sends everything anyway.
+            if let Err(e) = tauri::async_runtime::block_on(service.push_running(&prefs, &game_ref))
+            {
+                log::info!("cloud: {game} not pushed by the periodic push: {e}");
+            }
+        });
+    if let Err(e) = spawned {
+        log::warn!("cloud: no periodic push for {named}: {e}");
+    }
 }
 
 // ---- Commands ----

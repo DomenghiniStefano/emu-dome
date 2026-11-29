@@ -282,7 +282,9 @@ before working on any area listed here, and update it in the same commit as a ch
   answers. `cloud.ssaves`, `cloud.squick`, `cloud.ssettings`, `cloud.sauto` are read; `cloud.swifi` is not (nothing
   tells Wi-Fi from mobile data yet); `cloud.acct`, `cloud.space`, `cloud.sgames` are the account, space and games
   rows. Android going to the background with a game open pushes its flushed saves (`push_running`; the marker
-  and the pending entry stay). Not yet: a periodic push while playing (only the marker beats);
+  and the pending entry stay), and so does every 10 minutes while a game runs (`PERIODIC_PUSH`: what the
+  session last wrote, its periodic auto quick save and in-game save flush; a background app keeps pushing,
+  unchanged files cost only the listing). Not yet:
   pulled settings reach the open screens only when the settings store reads the file again (no `settings://changed`
   for them); the activity list lives in memory (empty after a restart); a game file going up reports only its start
   and end (no per-chunk progress), and a resumable upload resumes within its call, not after a restart; the

@@ -296,12 +296,12 @@
     "signedOut": {
       "title": "Play on the computer, carry on on the phone",
       "lead": "EmuDome copies your saves and your settings to a folder in your Google Drive. No server of ours: the files stay in your account.",
-      "saves": "In-game saves and quick saves, brought up to date when each game starts and closes",
+      "saves": "In-game saves and quick saves, copied when a game opens and closes, every 10 minutes while you play and, on a phone, when you switch to another app",
       "settings": "Your settings, except the ones tied to one device",
       "games": "If you want, the game files too, one by one, to download them on your other devices",
       "signIn": "Sign in with Google",
       "privacy": "EmuDome only sees the files it creates. You can sign out whenever you want.",
-      "signingIn": "Finish signing in in the browser window that opened."
+      "signingIn": "Finish signing in in the Google window that opened."
     },
     "browser": {
       "done": "You’re signed in. You can close this page and go back to EmuDome.",
@@ -406,7 +406,7 @@
     },
     "how": {
       "folder": "EmuDome keeps everything in an “EmuDome” folder in your Google Drive. It uses no server of its own and doesn’t see your other files.",
-      "when": "When you open a game, EmuDome downloads its newest saves; when you close it, it copies yours to Drive. “Sync now” does both for every game, and syncs your settings.",
+      "when": "When you open a game, EmuDome downloads its newest saves. While you play, it copies yours to Drive every 10 minutes and, on a phone, when you switch to another app; when you close the game, it copies them again. “Sync now” does both for every game, and syncs your settings.",
       "conflict": "If a save changes on two devices before they sync, EmuDome asks which one to continue with. The other version stays among the backups: nothing is lost.",
       "device": "Settings that belong to one device stay on that device and are never copied.",
       "games": "Game files go to Drive only when you upload them, one by one."
@@ -1681,9 +1681,9 @@
       },
       "sauto": {
         "name": "Automatic sync",
-        "desc": "Downloads before a game starts and uploads when you close it.",
+        "desc": "Downloads before a game starts, and uploads while you play and when you close it.",
         "option": {
-          "game": "When each game starts and closes",
+          "game": "When each game starts, while you play and when it closes",
           "manual": "Manual only"
         }
       },
