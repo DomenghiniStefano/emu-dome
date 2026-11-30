@@ -251,7 +251,7 @@ fn a_synced_value_set_back_to_its_default_leaves_the_file_with_the_others() {
 fn a_game_back_to_the_default_over_another_global_value_is_kept() {
     let dir = TestDir::new("eq-below-game");
     let mut s = settings(&dir);
-    let key = "video.scale";
+    let key = PORTABLE;
     let default = entry(key)
         .unwrap()
         .default_for(Device::Desktop, Some(ConsoleId::Gba))
@@ -432,7 +432,7 @@ fn per_device_values_never_reach_the_synced_files() {
     s.set(key, &Scope::Session, Value::Bool(true)).unwrap();
     s.commit_session(CommitTarget::Console).unwrap();
     // A portable value next to them, so the synced files exist.
-    s.set("video.scale", &Scope::Global, option("video.scale", 1))
+    s.set(PORTABLE, &Scope::Global, option(PORTABLE, 1))
         .unwrap();
 
     assert!(!synced_text(&dir).contains(key));
@@ -466,7 +466,7 @@ fn touch_layouts_stay_on_this_device_per_console_and_survive_a_restart() {
     // An invalid layout (no menu) is refused, and the saved one kept.
     let broken = Value::List(vec!["landscape/a:0.5,0.5,100,100,tap".to_owned()]);
     assert!(s.set(key, &console_scope(), broken).is_err());
-    s.set("video.scale", &Scope::Global, option("video.scale", 1))
+    s.set(PORTABLE, &Scope::Global, option(PORTABLE, 1))
         .unwrap();
 
     assert!(!synced_text(&dir).contains(key));
@@ -500,7 +500,7 @@ fn touch_screens_stay_on_this_device_at_the_console_level() {
     s.set(key, &console_scope(), placed).unwrap();
     let outside = Value::List(vec!["portrait/main:0,0,2,0.5".to_owned()]);
     assert!(s.set(key, &console_scope(), outside).is_err());
-    s.set("video.scale", &Scope::Global, option("video.scale", 1))
+    s.set(PORTABLE, &Scope::Global, option(PORTABLE, 1))
         .unwrap();
     assert!(!synced_text(&dir).contains(key));
 }
@@ -512,7 +512,7 @@ fn touch_screens_stay_on_this_device_at_the_console_level() {
 // changing its test.
 
 /// A portable entry and a per-device one, for the rules below.
-const PORTABLE: &str = "video.scale";
+const PORTABLE: &str = "video.filter";
 const PER_DEVICE: &str = "video.vsync";
 
 #[test]
@@ -543,7 +543,7 @@ fn sync_rule_portable_values_are_in_the_synced_files_at_every_level_and_never_in
             file[PORTABLE]
         );
         // Each synced file says its layout and when its values changed.
-        assert_eq!(file["$schema"], json!(3));
+        assert_eq!(file["$schema"], json!(4));
         assert!(file["$changed"][PORTABLE].is_u64());
     }
     assert!(!dir.read("local/device.json").contains(PORTABLE));
@@ -581,7 +581,7 @@ fn sync_rule_today_a_per_device_value_found_in_a_synced_file_is_ignored() {
     let dir = TestDir::new("sync-device-in-synced");
     dir.write(
         "synced/global.json",
-        &format!(r#"{{ "{PER_DEVICE}": false, "{PORTABLE}": "fill" }}"#),
+        &format!(r#"{{ "{PER_DEVICE}": false, "{PORTABLE}": "soft" }}"#),
     );
     let mut s = settings(&dir);
     let (value, level) = value_of(&mut s, PER_DEVICE, &Scope::Global);
@@ -597,7 +597,7 @@ fn sync_rule_today_a_portable_value_found_in_device_json_is_ignored() {
     let dir = TestDir::new("sync-portable-in-device");
     dir.write(
         "local/device.json",
-        &format!(r#"{{ "global": {{ "{PORTABLE}": "fill" }} }}"#),
+        &format!(r#"{{ "global": {{ "{PORTABLE}": "soft" }} }}"#),
     );
     let mut s = settings(&dir);
     let (_, level) = value_of(&mut s, PORTABLE, &Scope::Global);
@@ -622,6 +622,322 @@ fn sync_rule_the_side_background_image_stays_on_its_device() {
     assert_eq!(
         value_of(&mut s, key, &Scope::Session),
         (Some(Value::Text("cd34.png".into())), Level::Game)
+    );
+}
+
+// ---- Screen layouts and the touch look on this device only (Trello #196, layout 4) ----
+
+fn nds_scope() -> Scope {
+    Scope::Console {
+        console: ConsoleId::Nds,
+    }
+}
+
+fn nds_game() -> GameKey {
+    GameKey::parse("nds:0a1b").unwrap()
+}
+
+fn nds_game_scope() -> Scope {
+    Scope::Game {
+        console: ConsoleId::Nds,
+        game: nds_game(),
+    }
+}
+
+/// The JSON of a file under the test folder.
+fn json_file(dir: &TestDir, rel: &str) -> serde_json::Value {
+    serde_json::from_str(&dir.read(rel)).unwrap()
+}
+
+/// The synced files an older version (layout 3) wrote on this device: a value of the moved keys
+/// at each level, with its change time, beside a portable one.
+fn write_layout_3_files(dir: &TestDir) {
+    dir.write(
+        "synced/global.json",
+        r#"{ "$schema": 3, "video.scale": "fill", "touch.tskin": "outline",
+             "video.filter": "soft",
+             "$changed": { "video.scale": 1111, "video.filter": 1112 } }"#,
+    );
+    dir.write(
+        "synced/console/nds.json",
+        r#"{ "$schema": 3, "screens.gap": 90, "screens.cycle": ["side", "top_only"],
+             "video.aspect": "16_9", "$changed": { "screens.gap": 2222 } }"#,
+    );
+    dir.write(
+        &format!("synced/game/{}.json", nds_game().file_stem()),
+        r#"{ "$schema": 3, "screens.rot": "left", "audio.vol": 30 }"#,
+    );
+}
+
+#[test]
+fn screen_layouts_and_the_touch_look_are_per_device_and_controls_stay_synced() {
+    for key in super::store::DEVICE_KEYS_AT_4 {
+        assert!(entry(key).is_some_and(|e| e.per_device), "{key}");
+    }
+    // Already per device: the touch layouts.
+    for key in [
+        "touch.tedit",
+        "touch.tscreens",
+        "touch.tport",
+        "touch.tland",
+    ] {
+        assert!(entry(key).is_some_and(|e| e.per_device), "{key}");
+    }
+    // The controller's settings keep syncing.
+    for e in ENTRIES.iter().filter(|e| e.key.starts_with("pad.")) {
+        assert!(!e.per_device, "{}", e.key);
+    }
+    // Set now, they are written on this device only, at their level.
+    let dir = TestDir::new("device-screens-set");
+    let mut s = settings(&dir);
+    s.set("screens.gap", &nds_scope(), Value::Int(40)).unwrap();
+    s.set("video.scale", &Scope::Global, option("video.scale", 0))
+        .unwrap();
+    s.set("screens.rot", &nds_game_scope(), option("screens.rot", 1))
+        .unwrap();
+    s.set(PORTABLE, &Scope::Global, option(PORTABLE, 2))
+        .unwrap();
+    let synced = synced_text(&dir);
+    for key in ["screens.gap", "video.scale", "screens.rot"] {
+        assert!(!synced.contains(key), "{key}: {synced}");
+    }
+    let device = json_file(&dir, "local/device.json");
+    assert_eq!(device["console"]["nds"]["screens.gap"], json!(40));
+    assert_eq!(device["global"]["video.scale"], json!("fit"));
+    assert_eq!(
+        device["game"][nds_game().file_stem()]["screens.rot"],
+        json!("left")
+    );
+}
+
+#[test]
+fn values_saved_before_layout_4_are_read_back_on_this_device_and_the_synced_files_kept() {
+    let dir = TestDir::new("device-screens-move");
+    write_layout_3_files(&dir);
+    dir.write(
+        "local/device.json",
+        r#"{ "$schema": 3, "global": { "video.vsync": false } }"#,
+    );
+    let synced_before = synced_text(&dir);
+    let mut s = settings(&dir);
+    let text = |v: &str| (Some(Value::Text(v.into())), Level::Global);
+    assert_eq!(
+        value_of(&mut s, "video.scale", &Scope::Global),
+        text("fill")
+    );
+    assert_eq!(
+        value_of(&mut s, "touch.tskin", &Scope::Global),
+        text("outline")
+    );
+    assert_eq!(
+        value_of(&mut s, "screens.gap", &nds_scope()),
+        (Some(Value::Int(90)), Level::Console)
+    );
+    assert_eq!(
+        value_of(&mut s, "video.aspect", &nds_scope()),
+        (Some(option("video.aspect", 2)), Level::Console)
+    );
+    assert_eq!(
+        value_of(&mut s, "screens.rot", &nds_game_scope()),
+        (Some(option("screens.rot", 1)), Level::Game)
+    );
+    // Portable values are still read from the synced files.
+    assert_eq!(value_of(&mut s, PORTABLE, &Scope::Global), text("soft"));
+    assert_eq!(
+        value_of(&mut s, "audio.vol", &nds_game_scope()),
+        (Some(Value::Int(30)), Level::Game)
+    );
+    // Moved into device.json at the same levels, with their change times; its own value kept.
+    let device = json_file(&dir, "local/device.json");
+    assert_eq!(device["$schema"], json!(4));
+    assert_eq!(device["global"]["video.vsync"], json!(false));
+    assert_eq!(device["global"]["video.scale"], json!("fill"));
+    assert_eq!(device["global"]["$changed"]["video.scale"], json!(1111));
+    assert_eq!(device["global"].get("video.filter"), None);
+    assert_eq!(device["console"]["nds"]["screens.gap"], json!(90));
+    assert_eq!(
+        device["console"]["nds"]["$changed"]["screens.gap"],
+        json!(2222)
+    );
+    assert_eq!(
+        device["console"]["nds"]["screens.cycle"],
+        json!(["side", "top_only"])
+    );
+    assert_eq!(
+        device["game"][nds_game().file_stem()]["screens.rot"],
+        json!("left")
+    );
+    // The synced files are only read: an older version on another device still finds its values.
+    assert_eq!(synced_text(&dir), synced_before);
+    // A restart reads them from device.json; «Modificate di recente» keeps the moved time.
+    let mut fresh = settings(&dir);
+    assert_eq!(
+        value_of(&mut fresh, "video.scale", &Scope::Global),
+        text("fill")
+    );
+    assert!(fresh
+        .recent(20)
+        .iter()
+        .any(|r| r.key == "video.scale" && r.at == 1111));
+}
+
+#[test]
+fn the_move_happens_once_and_never_overrides_this_devices_values() {
+    let dir = TestDir::new("device-screens-once");
+    write_layout_3_files(&dir);
+    // A value this device already holds wins over the synced one.
+    dir.write(
+        "local/device.json",
+        r#"{ "$schema": 3, "console": { "nds": { "screens.gap": 12 } } }"#,
+    );
+    let mut s = settings(&dir);
+    assert_eq!(
+        value_of(&mut s, "screens.gap", &nds_scope()),
+        (Some(Value::Int(12)), Level::Console)
+    );
+    // Reset here: the synced value does not come back, at once or after a restart.
+    s.reset("video.scale", &Scope::Global).unwrap();
+    assert_eq!(
+        value_of(&mut s, "video.scale", &Scope::Global).1,
+        Level::Default
+    );
+    let mut fresh = settings(&dir);
+    assert_eq!(
+        value_of(&mut fresh, "video.scale", &Scope::Global).1,
+        Level::Default
+    );
+    assert_eq!(json_file(&dir, "local/device.json")["$schema"], json!(4));
+}
+
+#[test]
+fn a_new_device_never_takes_the_values_another_device_syncs() {
+    let dir = TestDir::new("device-screens-fresh");
+    // First start with this version: nothing synced yet. The first read settles the device.
+    let mut s = settings(&dir);
+    assert_eq!(
+        value_of(&mut s, "video.scale", &Scope::Global).1,
+        Level::Default
+    );
+    assert_eq!(json_file(&dir, "local/device.json")["$schema"], json!(4));
+    // Drive then brings another device's files, an older version's (layout 3) and this one's.
+    write_layout_3_files(&dir);
+    for mut s in [settings(&dir), s] {
+        for (key, scope) in [
+            ("video.scale", Scope::Global),
+            ("touch.tskin", Scope::Global),
+            ("screens.gap", nds_scope()),
+            ("screens.cycle", nds_scope()),
+            ("screens.rot", nds_game_scope()),
+        ] {
+            assert_eq!(value_of(&mut s, key, &scope).1, Level::Default, "{key}");
+        }
+        // The synced values of the other settings are this device's too.
+        assert_eq!(
+            value_of(&mut s, PORTABLE, &Scope::Global),
+            (Some(option(PORTABLE, 2)), Level::Global)
+        );
+    }
+}
+
+#[test]
+fn an_unreadable_synced_file_moves_nothing_and_is_tried_again() {
+    let dir = TestDir::new("device-screens-unreadable");
+    write_layout_3_files(&dir);
+    // A folder where the console's file should be: it cannot be read.
+    std::fs::rename(
+        dir.path("synced/console/nds.json"),
+        dir.path("nds.json.real"),
+    )
+    .unwrap();
+    dir.write("synced/console/nds.json/inside.txt", "kept");
+    let mut s = settings(&dir);
+    assert_eq!(
+        value_of(&mut s, "video.scale", &Scope::Global).1,
+        Level::Default
+    );
+    assert!(!dir.path("local/device.json").exists());
+    // A per-device value set meanwhile is saved, and the file stays below layout 4.
+    s.set("video.vsync", &Scope::Global, Value::Bool(false))
+        .unwrap();
+    let device = json_file(&dir, "local/device.json");
+    assert_eq!(device["$schema"], json!(3));
+    assert_eq!(device["global"].get("video.scale"), None);
+    assert_eq!(dir.read("synced/console/nds.json/inside.txt"), "kept");
+    // Readable again: the next start moves everything, nothing lost.
+    std::fs::remove_dir_all(dir.path("synced/console/nds.json")).unwrap();
+    std::fs::rename(
+        dir.path("nds.json.real"),
+        dir.path("synced/console/nds.json"),
+    )
+    .unwrap();
+    let mut fresh = settings(&dir);
+    assert_eq!(
+        value_of(&mut fresh, "video.scale", &Scope::Global),
+        (Some(Value::Text("fill".into())), Level::Global)
+    );
+    assert_eq!(
+        value_of(&mut fresh, "screens.gap", &nds_scope()),
+        (Some(Value::Int(90)), Level::Console)
+    );
+    let device = json_file(&dir, "local/device.json");
+    assert_eq!(device["$schema"], json!(4));
+    assert_eq!(device["global"]["video.vsync"], json!(false));
+}
+
+#[test]
+fn an_unreadable_device_file_is_never_written_and_moves_nothing() {
+    let dir = TestDir::new("device-screens-device-unreadable");
+    write_layout_3_files(&dir);
+    dir.write("local/device.json/inside.txt", "kept");
+    let synced_before = synced_text(&dir);
+    let mut s = settings(&dir);
+    assert_eq!(
+        value_of(&mut s, "video.scale", &Scope::Global).1,
+        Level::Default
+    );
+    assert!(matches!(
+        s.set("screens.gap", &nds_scope(), Value::Int(40)),
+        Err(ErrorCode::SettingsReadFailed { .. })
+    ));
+    assert_eq!(dir.read("local/device.json/inside.txt"), "kept");
+    assert_eq!(synced_text(&dir), synced_before);
+}
+
+#[test]
+fn a_device_file_made_unreadable_after_the_move_is_never_written_over() {
+    let dir = TestDir::new("device-screens-denied");
+    write_layout_3_files(&dir);
+    let mut s = settings(&dir);
+    assert_eq!(
+        value_of(&mut s, "screens.gap", &nds_scope()),
+        (Some(Value::Int(90)), Level::Console)
+    );
+    let before = dir.read("local/device.json");
+    let _denied = crate::atomic::deny_reads(&dir.path("local/device.json"));
+    assert!(matches!(
+        s.set("screens.gap", &nds_scope(), Value::Int(40)),
+        Err(ErrorCode::SettingsReadFailed { .. })
+    ));
+    assert_eq!(dir.read("local/device.json"), before);
+}
+
+#[test]
+fn old_game_files_named_by_path_move_under_their_name() {
+    // The game key migration (#70) renames `path-…` in device.json too, so it may run after.
+    let dir = TestDir::new("device-screens-path-game");
+    dir.write(
+        "synced/game/path-0123456789abcdef.json",
+        r#"{ "video.scale": "fill" }"#,
+    );
+    let mut s = settings(&dir);
+    assert_eq!(
+        value_of(&mut s, "video.scale", &Scope::Global).1,
+        Level::Default
+    );
+    let device = json_file(&dir, "local/device.json");
+    assert_eq!(
+        device["game"]["path-0123456789abcdef"]["video.scale"],
+        json!("fill")
     );
 }
 
@@ -655,7 +971,7 @@ fn sync_rule_per_device_values_keep_their_change_times_on_this_device() {
         .unwrap();
     let device: serde_json::Value = serde_json::from_str(&dir.read("local/device.json")).unwrap();
     assert!(device["console"]["gba"]["$changed"][PER_DEVICE].is_u64());
-    assert_eq!(device["$schema"], json!(3));
+    assert_eq!(device["$schema"], json!(4));
     assert!(!dir.path("synced/console/gba.json").exists());
 }
 
@@ -1687,18 +2003,18 @@ fn change_times_follow_the_value_into_its_file() {
     s.set("video.vsync", &Scope::Global, Value::Bool(false))
         .unwrap();
     at(2_000);
-    s.set("video.scale", &Scope::Global, option("video.scale", 1))
+    s.set(PORTABLE, &Scope::Global, option(PORTABLE, 1))
         .unwrap();
 
     assert!(!synced_text(&dir).contains("video.vsync"));
     let synced: serde_json::Value = serde_json::from_str(&dir.read("synced/global.json")).unwrap();
-    assert_eq!(synced["$changed"]["video.scale"], json!(2_000));
+    assert_eq!(synced["$changed"][PORTABLE], json!(2_000));
     let device: serde_json::Value = serde_json::from_str(&dir.read("local/device.json")).unwrap();
     assert_eq!(device["global"]["$changed"]["video.vsync"], json!(1_000));
     assert_eq!(
         recent_keys(&mut s),
         [
-            ("video.scale", Level::Global, 2_000),
+            (PORTABLE, Level::Global, 2_000),
             ("video.vsync", Level::Global, 1_000),
         ]
     );
