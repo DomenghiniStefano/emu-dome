@@ -86,7 +86,7 @@ const turning = computed(() => props.busy && transfer.value === null)
     <Button
       v-if="stoppable"
       class="flex-none"
-      :size="ButtonSize.Tool"
+      :size="ButtonSize.RowTool"
       :icon="X"
       @click="emit('cancel')"
     >
@@ -95,7 +95,7 @@ const turning = computed(() => props.busy && transfer.value === null)
     <Button
       v-else-if="action"
       class="flex-none"
-      :size="ButtonSize.Tool"
+      :size="ButtonSize.RowTool"
       :icon="ACTION_ICON[action]"
       :loading="turning"
       @click="emit('act', action)"

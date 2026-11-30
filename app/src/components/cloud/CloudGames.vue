@@ -63,7 +63,7 @@ const placeEmpty = computed(() => (chips.value[0]?.count ?? 0) === 0)
       <Heading as="h2" :variant="HeadingVariant.Overline">{{ t('cloud.games.title') }}</Heading>
       <Button
         v-if="cloud.gamesLoaded"
-        :size="ButtonSize.Tool"
+        :size="ButtonSize.RowTool"
         :icon="RefreshCw"
         :loading="cloud.gamesLoading"
         @click="refresh"

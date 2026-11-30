@@ -3,7 +3,19 @@
 // sizes the app uses, on the desktop and on the phone (touch density). The review board of the
 // text-only buttons was decided by the owner (2026-11-22) and carried by every screen, so it is
 // gone; the rule is in docs/frontend-conventions.md («Icons on buttons»).
-import { Check, FolderPlus, Pin, Play, Save, Share, Trash2, Undo2, X } from '@lucide/vue'
+import {
+  Check,
+  CloudUpload,
+  FolderPlus,
+  Pin,
+  Play,
+  RefreshCw,
+  Save,
+  Share,
+  Trash2,
+  Undo2,
+  X,
+} from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import KitSection from '@/design-system/kit/KitSection.vue'
 import KitState from '@/design-system/kit/KitState.vue'
@@ -94,6 +106,42 @@ import KitState from '@/design-system/kit/KitState.vue'
           class="before:outline-ring before:outline-ink-faint before:outline-dashed"
         />
         <Button :size="ButtonSize.RowAction" :icon="Play" icon-filled label="Gioca" />
+      </div>
+    </KitState>
+    <KitState
+      label="RowTool: a row's action with its words (Cloud «Carica», «Rimuovi dal cloud», «Aggiorna»): 24 on the desktop; on the phone 28 drawn, 44 to the touch (the dashed box)"
+    >
+      <div class="flex w-page max-w-full flex-col gap-8">
+        <div
+          v-for="density in ['desktop', 'touch']"
+          :key="density"
+          :data-density="density === 'touch' ? 'touch' : undefined"
+          class="flex flex-col rounded-card border border-line bg-surface-raised"
+        >
+          <div class="flex items-center justify-between gap-8 px-12 py-6">
+            <span class="text-caption text-ink-muted">Giochi</span>
+            <Button :size="ButtonSize.RowTool" :icon="RefreshCw">Aggiorna</Button>
+          </div>
+          <div class="flex items-center gap-8 border-t border-line px-12 py-6">
+            <div class="flex min-w-0 flex-1 flex-col gap-2">
+              <span class="font-medium">Pokémon Smeraldo</span>
+              <span class="text-caption text-ink-muted">GBA · 16 MB · solo qui</span>
+            </div>
+            <Button
+              :size="ButtonSize.RowTool"
+              :icon="CloudUpload"
+              class="touch:before:outline-ring touch:before:outline-ink-faint touch:before:outline-dashed"
+              >Carica</Button
+            >
+          </div>
+          <div class="flex items-center gap-8 border-t border-line px-12 py-6">
+            <div class="flex min-w-0 flex-1 flex-col gap-2">
+              <span class="font-medium">Golden Sun</span>
+              <span class="text-caption text-ink-muted">GBA · 8 MB · anche sul cloud</span>
+            </div>
+            <Button :size="ButtonSize.RowTool" :icon="Trash2">Rimuovi dal cloud</Button>
+          </div>
+        </div>
       </div>
     </KitState>
   </KitSection>
