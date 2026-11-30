@@ -357,12 +357,12 @@
       "signOut": "Esci"
     },
     "status": {
-      "syncing": "Sincronizzazione in corso",
+      "syncing": "Sincronizzo con Google Drive…",
       "conflicts": "{n} gioco ha due versioni da scegliere | {n} giochi hanno due versioni da scegliere",
-      "pending": "{n} gioco aspetta di essere copiato su Google Drive | {n} giochi aspettano di essere copiati su Google Drive",
-      "never": "Non hai ancora sincronizzato niente",
-      "rest": "Il resto è sincronizzato · ultima sincronizzazione {when}",
-      "last": "Ultima sincronizzazione {when}",
+      "pending": "{n} gioco ha salvataggi da inviare | {n} giochi hanno salvataggi da inviare",
+      "never": "Nessun salvataggio inviato finora",
+      "rest": "Gli altri sono al sicuro · ultimo aggiornamento {when}",
+      "last": "Ultimo aggiornamento {when}",
       "choose": "Scegli la versione di {title}",
       "syncNow": "Sincronizza ora",
       "busy": "Sincronizzo con Google Drive…",
@@ -380,7 +380,7 @@
       "meta": "{console} · {size} · {where}",
       "upload": "Carica",
       "download": "Scarica",
-      "remove": "Rimuovi da Drive",
+      "remove": "Rimuovi dal cloud",
       "uploaded": "{title} è su Google Drive.",
       "downloaded": "{title} è nella libreria.",
       "removed": "{title} è stato tolto da Google Drive: è nel cestino del tuo Drive.",
@@ -396,12 +396,12 @@
       "refresh": "Aggiorna",
       "note": {
         "onlyHere": "solo qui",
-        "alsoDrive": "anche su Google Drive",
-        "onlyDrive": "solo su Google Drive",
+        "alsoDrive": "anche sul cloud",
+        "onlyDrive": "solo sul cloud",
         "devices": "da {devices}",
         "alsoHere": "anche qui"
       },
-      "conflict": "Salvataggi in conflitto",
+      "conflict": "Due versioni",
       "empty": {
         "device": "Non ci sono giochi su questo dispositivo. Aggiungi una cartella nella libreria per vederli qui.",
         "drive": "Non ci sono ancora giochi su Google Drive. Caricane uno da «Questo dispositivo» per scaricarlo sugli altri dispositivi."
@@ -447,7 +447,7 @@
     },
     "transfer": {
       "pulling": "Scarico i salvataggi di {title}",
-      "pushing": "Copio i salvataggi di {title} su Drive",
+      "pushing": "Invio i salvataggi di {title}",
       "syncing": "Sincronizzo con Google Drive",
       "syncingGame": "Sincronizzo {title}",
       "uploading": "Carico {title} su Drive",

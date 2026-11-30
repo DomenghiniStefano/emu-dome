@@ -357,12 +357,12 @@
       "signOut": "Sign out"
     },
     "status": {
-      "syncing": "Syncing now",
+      "syncing": "Syncing with Google Drive…",
       "conflicts": "{n} game has two versions to choose from | {n} games have two versions to choose from",
-      "pending": "{n} game is waiting to be copied to Google Drive | {n} games are waiting to be copied to Google Drive",
-      "never": "Nothing synced yet",
-      "rest": "The rest is synced · last sync {when}",
-      "last": "Last sync {when}",
+      "pending": "{n} game has saves to send | {n} games have saves to send",
+      "never": "No saves sent yet",
+      "rest": "The others are safe · last update {when}",
+      "last": "Last update {when}",
       "choose": "Choose the version of {title}",
       "syncNow": "Sync now",
       "busy": "Syncing with Google Drive…",
@@ -380,7 +380,7 @@
       "meta": "{console} · {size} · {where}",
       "upload": "Upload",
       "download": "Download",
-      "remove": "Remove from Drive",
+      "remove": "Remove from the cloud",
       "uploaded": "{title} is on Google Drive.",
       "downloaded": "{title} is in your library.",
       "removed": "{title} was taken off Google Drive: it’s in your Drive’s trash.",
@@ -396,12 +396,12 @@
       "refresh": "Refresh",
       "note": {
         "onlyHere": "only here",
-        "alsoDrive": "also on Google Drive",
-        "onlyDrive": "only on Google Drive",
+        "alsoDrive": "also in the cloud",
+        "onlyDrive": "only in the cloud",
         "devices": "from {devices}",
         "alsoHere": "also here"
       },
-      "conflict": "Saves in conflict",
+      "conflict": "Two versions",
       "empty": {
         "device": "No games on this device. Add a folder in the library to see them here.",
         "drive": "No games on Google Drive yet. Upload one from «This device» to download it on your other devices."
@@ -447,7 +447,7 @@
     },
     "transfer": {
       "pulling": "Downloading the saves of {title}",
-      "pushing": "Copying the saves of {title} to Drive",
+      "pushing": "Sending the saves of {title}",
       "syncing": "Syncing with Google Drive",
       "syncingGame": "Syncing {title}",
       "uploading": "Uploading {title} to Drive",
