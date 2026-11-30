@@ -1,6 +1,8 @@
 // The sync's events, followed for the app's whole life (App.vue, Trello #31): the status, the
 // transfers (G03 / G14), the conflicts (G04), and a game opened while another device has it open
-// without G05 first (`cloud://in-use`: at startup, «Open with»). Stopped on unmount.
+// without G05 first (`cloud://in-use`: at startup, «Open with»). Stopped on unmount. The games
+// list read from Drive is forgotten when it is no longer the account's or the folder's (#190).
+import { watch } from 'vue'
 import { emu, type CloudInUseEvent } from '@/emu'
 import { reportError } from '@/lib/errors'
 import type { GameSession } from '@/components/game/useGameSession'
@@ -10,6 +12,8 @@ import {
   applyStatus,
   askConflict,
   askInUse,
+  cloud,
+  forgetGames,
   gameTitle,
   inUseToAsk,
   loadStatus,
@@ -17,6 +21,13 @@ import {
 
 export function useCloudEvents(session: GameSession) {
   const listeners = useListeners()
+
+  // Signed out, signed in again or another folder: the list was another Drive's. One string, so
+  // the many status events with the same account and folder change nothing.
+  watch(
+    () => (cloud.status?.signedIn ? `in:${cloud.status.folder?.id ?? ''}` : 'out'),
+    () => forgetGames(),
+  )
 
   /**
    * G05 after the open: the game is paused under the quick menu while the question shows;

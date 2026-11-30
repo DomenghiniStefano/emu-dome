@@ -138,6 +138,7 @@ describe('useSettingRow', () => {
       emudomeBytes: 1024 ** 3,
       syncing: false,
       lastSync: 1,
+      syncedGames: 0,
       conflicts: [],
       pending: [],
       error: null,

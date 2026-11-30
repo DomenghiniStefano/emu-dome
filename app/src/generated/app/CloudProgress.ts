@@ -25,4 +25,12 @@ done: number,
 /**
  * Bytes to move in all (0: nothing to move).
  */
-total: number, };
+total: number, 
+/**
+ * In a sync of several games: this game's place among them, from 1 («2 di 3 giochi»).
+ */
+step: number | null, 
+/**
+ * In a sync of several games: how many it moves.
+ */
+steps: number | null, };

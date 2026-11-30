@@ -14,7 +14,9 @@ import {
   clearToLaunch,
   cloud,
   dropConflict,
+  ensureGames,
   failCloud,
+  forgetGames,
   inUseToAsk,
   loadGames,
   loadStatus,
@@ -45,6 +47,7 @@ const status = (over: Partial<CloudStatus> = {}): CloudStatus => ({
   emudomeBytes: null,
   syncing: false,
   lastSync: null,
+  syncedGames: 0,
   conflicts: [],
   pending: [],
   error: null,
@@ -166,6 +169,8 @@ describe('transfers', () => {
       cancellable: false,
       done: 0,
       total: 10,
+      step: null,
+      steps: null,
     })
     expect(cloud.progress?.phase).toBe('pushing')
     applyProgress({
@@ -175,6 +180,8 @@ describe('transfers', () => {
       cancellable: false,
       done: 0,
       total: 0,
+      step: null,
+      steps: null,
     })
     expect(cloud.progress).toBeNull()
     expect(cloud.pushed).toBe(id('01'))
@@ -191,6 +198,8 @@ describe('transfers', () => {
       cancellable: false,
       done: 0,
       total: 0,
+      step: null,
+      steps: null,
     })
     applyProgress({
       phase: 'done',
@@ -199,6 +208,8 @@ describe('transfers', () => {
       cancellable: false,
       done: 0,
       total: 0,
+      step: null,
+      steps: null,
     })
     expect(cloud.pushed).toBeNull()
   })
@@ -218,9 +229,72 @@ describe('games', () => {
       savesOnDrive: false,
       devices: [],
     }
-    applyGame(row)
-    applyGame({ ...row, state: 'both', onDrive: true })
+    applyGame(row.id, row)
+    applyGame(row.id, { ...row, state: 'both', onDrive: true })
     expect(cloud.games).toEqual([{ ...row, state: 'both', onDrive: true }])
+    // Nothing of it left to list (taken off Drive, not here).
+    applyGame(row.id, null)
+    expect(cloud.games).toEqual([])
+  })
+})
+
+describe('one read of Drive for every screen', () => {
+  beforeEach(() => {
+    forgetGames()
+    bridge.games.mockReset()
+  })
+
+  it('reads once, then serves the last list while it is fresh', async () => {
+    bridge.games.mockResolvedValue([])
+    await ensureGames()
+    await ensureGames(Date.now() + 60_000)
+    expect(bridge.games).toHaveBeenCalledTimes(1)
+    // Older than a few minutes: read again.
+    await ensureGames(Date.now() + 10 * 60_000)
+    expect(bridge.games).toHaveBeenCalledTimes(2)
+  })
+
+  it('joins the read running instead of starting another', async () => {
+    let answer: (g: CloudGame[]) => void = () => {}
+    bridge.games.mockReturnValue(new Promise(r => (answer = r)))
+    const first = ensureGames()
+    const second = ensureGames()
+    const third = loadGames()
+    answer([])
+    await Promise.all([first, second, third])
+    expect(bridge.games).toHaveBeenCalledTimes(1)
+  })
+
+  it('forgets the list (signed out, another folder): the next screen reads again', async () => {
+    bridge.games.mockResolvedValue([])
+    await ensureGames()
+    forgetGames()
+    expect(cloud.gamesLoaded).toBe(false)
+    await ensureGames()
+    expect(bridge.games).toHaveBeenCalledTimes(2)
+  })
+
+  it('drops an answer that comes after the list was forgotten', async () => {
+    let answer: (g: CloudGame[]) => void = () => {}
+    bridge.games.mockReturnValue(new Promise(r => (answer = r)))
+    const load = loadGames()
+    forgetGames()
+    answer([
+      {
+        id: id('0a'),
+        title: 'Old account',
+        console: 'nds',
+        size: 1,
+        state: 'both',
+        here: true,
+        onDrive: true,
+        savesOnDrive: false,
+        devices: [],
+      },
+    ])
+    await load
+    expect(cloud.games).toEqual([])
+    expect(cloud.gamesLoaded).toBe(false)
   })
 })
 
@@ -258,7 +332,7 @@ describe('reading the games', () => {
     let answer: (g: CloudGame[]) => void = () => {}
     bridge.games.mockReturnValue(new Promise(r => (answer = r)))
     const load = loadGames()
-    applyGame({
+    applyGame(id('09'), {
       id: id('09'),
       title: 'B',
       console: 'nds',

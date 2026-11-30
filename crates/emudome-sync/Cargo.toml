@@ -34,6 +34,9 @@ rustls = { version = "0.23", default-features = false, features = [
 # rustls. Apache-2.0 OR ISC OR MIT. Android has none this way: see `http.rs` (Phase 4).
 rustls-native-certs = "0.8"
 tokio = { version = "1", features = ["rt", "net", "io-util", "time", "fs", "sync"] }
+# The devices' library lists read a few at a time (`buffer_unordered`). MIT OR Apache-2.0,
+# already in the build through reqwest.
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
 parking_lot = "0.12"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

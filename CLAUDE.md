@@ -480,8 +480,11 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          `push_running` (the open game's flushed saves, marker and pending kept),
                          `mark_pending` + `push_game` / `push_pending` (a game stays pending in
                          `<app data>/sync/state.json` until a push goes through), `sync_all` / `sync_start`,
-                         `games` / `upload_game` (quota checked) / `download_game` (temp file, MD5, free
-                         name) / `remove_game` (Drive's trash), `cancel` (the X of a sync or a game
+                         `games` (one `list_all` + one download per device's library list, a few at a
+                         time, never one per game; its rows kept) / `game_row` (a row after an action,
+                         from those rows, no Drive call, #187) / `upload_game` (quota checked) /
+                         `download_game` (temp file, MD5, free name) / `remove_game` (Drive's trash),
+                         `cancel` (the X of a sync or a game
                          file: stops before its next file or chunk, nothing half written; `games` /
                          `folders` end after `LIST_TIMEOUT` with `cloudTimedOut` and never wait for a
                          long run's index), `Prefs` / `Moment` (each automatic moment its own setting,
@@ -627,17 +630,25 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          ScreenshotGrid and «Adatta la copertina» CoverCrop, its geometry coverCrop.ts,
                          pure, tested; CoverCropDialog for the screenshot toast's «Usa come copertina»,
                          useCoverRequest), toasts, closing (the loader while a game closes),
-                         cloud (#31: CloudView, the Cloud section signed out / in: its head with the
-                         folder (Cambia cartella), one status line with the transfer's X, the games on
-                         Drive, a link to Settings › Cloud; cloudState.ts the app's copy of `CloudStatus`, the transfer running, the
-                         Drive games, the G04 queue and G05's question, started by useCloudEvents in
-                         App.vue; CloudFlowOverlays G04 / G05, CloudSyncSign G14 (the saves going up as a
-                         small sign in the top bar, never over the app), CloudPull G03 in the starting
-                         scene, `clearToLaunch` before a library game opens; CloudDriveShelf the library's
-                         games only on Drive; CloudListState a tab's list read from Drive (reading,
-                         failed with «Riprova», read again over its rows); `userAction` the user's own
-                         Drive actions: their button turns (Button `loading`), every attempt says how it
-                         ended; cloud.ts the pure decisions, tested),
+                         cloud (#31, #190: CloudView, the Cloud section signed out (CloudSignedOut:
+                         from the top, the sign-in then CloudHowPoints) / in: CloudHeader «Sincronizza
+                         ora»; CloudStatusCard the saves' status from local data only (what moves, «2 di
+                         3 giochi», «Annulla»; or «Salvataggi al sicuro», the last update and
+                         `CloudStatus.syncedGames`), its line Google Drive · folder with «Gestisci»
+                         (CloudManage: account, Esci, CloudFolderRow, space); CloudGames the two views
+                         «Questo dispositivo» / «Su cloud» (cloudGames.ts: the ones needing an action
+                         first, console chips and search, joined with the library, pure, tested;
+                         CloudGameRow); CloudSyncSettings Settings › Cloud «Quando» as rows, then the
+                         links; cloudState.ts the app's copy of `CloudStatus`, the transfer running, the
+                         games list (ONE read of Drive shared by every screen: `ensureGames` reads it when
+                         none or older than 5 min, `loadGames` «Aggiorna», a running read joined, an
+                         action's answer applied as its row, `forgetGames` on another account or folder),
+                         the G04 queue and G05's question, started by useCloudEvents in App.vue;
+                         CloudFlowOverlays G04 / G05, CloudSyncSign G14 (the saves going up as a small
+                         sign in the top bar, never over the app), CloudPull G03 in the starting scene,
+                         `clearToLaunch` before a library game opens; `userAction` the user's own Drive
+                         actions: their button turns (Button `loading`), every attempt says how it ended;
+                         cloud.ts the pure decisions, tested),
                          search (X01 / X02, #32: SearchPalette, mounted once in App.vue, opens over its
                          host (useSearch.ts: the shell or the quick menu, Ctrl + K or Y); searchContext.ts
                          what can be chosen there, search.ts the matching, both pure, tested;

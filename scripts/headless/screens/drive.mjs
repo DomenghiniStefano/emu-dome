@@ -185,7 +185,10 @@ const SCENARIOS = {
   // the date field opened by the keyboard (Enter), in light too, and at the small window. The
   // mock's fixed clock stops Vue's second handler of one event (its timestamp check), so a key
   // that two handlers share (Reka's left / right between segments) does not move here.
-  "settings-rtc-offset": { mock: { rtc: "offset" }, steps: [rail(4), openSaves] },
+  "settings-rtc-offset": {
+    mock: { rtc: "offset" },
+    steps: [rail(4), openSaves],
+  },
   "settings-rtc-fixed": { mock: { rtc: "fixed" }, steps: [rail(4), openSaves] },
   "settings-rtc-fixed-open": {
     mock: { rtc: "fixed" },
@@ -199,7 +202,11 @@ const SCENARIOS = {
   },
   "settings-rtc-fixed-open-light": {
     mock: { rtc: "fixed", theme: "light" },
-    steps: [rail(4), openSaves, `document.querySelector('[data-slot=date-time-field]').click()`],
+    steps: [
+      rail(4),
+      openSaves,
+      `document.querySelector('[data-slot=date-time-field]').click()`,
+    ],
   },
   "settings-rtc-fixed-small": {
     mock: { rtc: "fixed" },
@@ -211,7 +218,12 @@ const SCENARIOS = {
   // details' «Versioni» block (dark and light, the small window), the Library settings' switch.
   "lib-versions": { mock: { versions: true }, steps: [] },
   "lib-versions-light": { mock: { versions: true, theme: "light" }, steps: [] },
-  "lib-versions-small": { mock: { versions: true }, steps: [], width: 1024, height: 640 },
+  "lib-versions-small": {
+    mock: { versions: true },
+    steps: [],
+    width: 1024,
+    height: 640,
+  },
   // The library's view on the desktop (#29): the grid by default, unchanged; the list when the
   // user picks it in Settings (`library.view`), «Continua a giocare» kept above it.
   "lib-desk-grid": {
@@ -351,12 +363,7 @@ const SAVES_STATES = {
     steps: [rail(1), press(T.import), press(T.pick)],
   },
   "import-choose": {
-    steps: [
-      rail(1),
-      press(T.import),
-      press(T.pick),
-      press(T.other),
-    ],
+    steps: [rail(1), press(T.import), press(T.pick), press(T.other)],
   },
   conflict: { steps: [rail(1)], hash: "#conflict" },
   details: { steps: [`document.querySelector('[data-game] button').click()`] },
@@ -561,7 +568,8 @@ for (const [screen, s] of Object.entries(PHONE))
 const pointerPress = (expr) => `__press(${expr})`;
 const button = (text) =>
   `[...document.querySelectorAll('button, [role=radio]')].find(b => b.textContent.includes(${JSON.stringify(text)}))`;
-const tab = (n) => pointerPress(`document.querySelectorAll('[role=tab]')[${n}]`);
+const tab = (n) =>
+  pointerPress(`document.querySelectorAll('[role=tab]')[${n}]`);
 const padState = (held, axes = [0, 0, 0, 0, 0, 0]) =>
   `__mockEmit('emu://gamepad-state',{ pads: [{ id: 1, held: ${JSON.stringify(held)}, axes: ${JSON.stringify(axes)} }] })`;
 const remapChip = (n) =>
@@ -579,14 +587,22 @@ const CONTROLS = {
   "overview-held": { steps: [padState(["south", "r1"])] },
   "overview-keyboard": { steps: [keyboard] },
   remap: { steps: [pointerPress(button("Remap buttons"))] },
-  "remap-capture": { steps: [pointerPress(button("Remap buttons")), remapChip(1)] },
+  "remap-capture": {
+    steps: [pointerPress(button("Remap buttons")), remapChip(1)],
+  },
   "remap-conflict": {
-    steps: [pointerPress(button("Remap buttons")), remapChip(1), padState(["east"])],
+    steps: [
+      pointerPress(button("Remap buttons")),
+      remapChip(1),
+      padState(["east"]),
+    ],
   },
   "remap-held": {
     steps: [pointerPress(button("Remap buttons")), padState(["west", "l2"])],
   },
-  "remap-keyboard": { steps: [keyboard, pointerPress(button("Remap buttons"))] },
+  "remap-keyboard": {
+    steps: [keyboard, pointerPress(button("Remap buttons"))],
+  },
   shortcuts: { steps: [pointerPress(button("Edit shortcuts"))] },
   "shortcuts-capture": {
     steps: [pointerPress(button("Edit shortcuts")), shortcutChange(1)],
@@ -598,7 +614,9 @@ const CONTROLS = {
       padState(["l1"]),
     ],
   },
-  "shortcuts-keyboard": { steps: [keyboard, pointerPress(button("Edit shortcuts"))] },
+  "shortcuts-keyboard": {
+    steps: [keyboard, pointerPress(button("Edit shortcuts"))],
+  },
   sticks: {
     steps: [
       pointerPress(button("Sticks, triggers")),
@@ -842,11 +860,18 @@ for (const theme of ["dark", "black", "light"])
 // The other screens that render a setting row or a select field: the Controls tabs (C03, C04),
 // the quick menu's speeds (G16) and the first run's language.
 // A controller connected, then the overview's way into that tab.
-const padTab = (button) => [rail(2), `__clickText('button', ${JSON.stringify(button)})`];
+const padTab = (button) => [
+  rail(2),
+  `__clickText('button', ${JSON.stringify(button)})`,
+];
 const esc = `window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }))`;
 const ROW_HOSTS = {
   // `ui: "desktop"`: with a controller, Automatica would ask the TV question (#30) over them.
-  "ctl-shortcuts": { pad: true, ui: "desktop", steps: padTab("Modifica le scorciatoie") },
+  "ctl-shortcuts": {
+    pad: true,
+    ui: "desktop",
+    steps: padTab("Modifica le scorciatoie"),
+  },
   "ctl-sticks": { pad: true, ui: "desktop", steps: padTab("Stick, grilletti") },
   "qm-home": { inGame: true, steps: [esc] },
   "qm-speed": {
@@ -877,11 +902,19 @@ const TV_AUTO = { ui: "tv", pads: true };
 const padGone = `window.__emit('emu://gamepad-disconnected', { id: 1, name: 'Xbox Wireless Controller', family: 'xbox', vendor: 1118, product: 2835, battery: 80 })`;
 const TV = {
   "ask-connect": { mock: { pads: true }, steps: [], focus: true },
-  "ask-disconnect": { mock: { pads: true }, steps: [nav("confirm"), padGone], focus: true },
+  "ask-disconnect": {
+    mock: { pads: true },
+    steps: [nav("confirm"), padGone],
+    focus: true,
+  },
   "ask-game": { mock: { pads: true, game: "gba" }, steps: [], focus: true },
   lib: { mock: TV_AUTO, steps: [] },
   "lib-nopad": { mock: { ui: "tv" }, steps: [] },
-  "lib-shelf": { mock: TV_AUTO, steps: [nav("down"), nav("right"), nav("right")], focus: true },
+  "lib-shelf": {
+    mock: TV_AUTO,
+    steps: [nav("down"), nav("right"), nav("right")],
+    focus: true,
+  },
   "lib-shelf2": {
     mock: TV_AUTO,
     steps: [nav("down"), nav("down"), nav("right")],
@@ -903,7 +936,14 @@ const TV = {
   "lib-versions": {
     mock: { ...TV_AUTO, versions: true },
     // Hero, «Continua a giocare», «Preferiti», Game Boy, Game Boy Color, GBA, then DS.
-    steps: [nav("down"), nav("down"), nav("down"), nav("down"), nav("down"), nav("down")],
+    steps: [
+      nav("down"),
+      nav("down"),
+      nav("down"),
+      nav("down"),
+      nav("down"),
+      nav("down"),
+    ],
     focus: true,
   },
   saves: { mock: TV_AUTO, steps: [nav("next")] },
@@ -913,12 +953,26 @@ const TV = {
   // sheet of a long choice (the screen effects' six), and the scope's sheet.
   "settings-rows": {
     mock: { ...TV_AUTO, richSettings: true, wiredSettings: true },
-    steps: [nav("prev"), nav("right"), nav("down"), nav("down"), nav("down"), nav("right")],
+    steps: [
+      nav("prev"),
+      nav("right"),
+      nav("down"),
+      nav("down"),
+      nav("down"),
+      nav("right"),
+    ],
     focus: true,
   },
   "settings-sheet": {
     mock: { ...TV_AUTO, richSettings: true, wiredSettings: true },
-    steps: [nav("prev"), nav("down"), nav("confirm"), nav("right"), nav("down"), nav("confirm")],
+    steps: [
+      nav("prev"),
+      nav("down"),
+      nav("confirm"),
+      nav("right"),
+      nav("down"),
+      nav("confirm"),
+    ],
     focus: true,
   },
   "settings-scope": {
@@ -926,10 +980,17 @@ const TV = {
     steps: [nav("prev"), nav("right"), nav("confirm")],
     focus: true,
   },
-  qm: { mock: { ...TV_AUTO, game: "nds", slots: "full" }, steps: [`window.__emit('emu://menu')`] },
+  qm: {
+    mock: { ...TV_AUTO, game: "nds", slots: "full" },
+    steps: [`window.__emit('emu://menu')`],
+  },
   desktop: { mock: { pads: true }, steps: [] },
 };
-const TV_SIZES = { "720p": [1280, 720], "1080p": [1920, 1080], "4k": [3840, 2160] };
+const TV_SIZES = {
+  "720p": [1280, 720],
+  "1080p": [1920, 1080],
+  "4k": [3840, 2160],
+};
 for (const [name, s] of Object.entries(TV))
   for (const theme of ["dark", "light"])
     for (const [size, [width, height]] of Object.entries(TV_SIZES))
@@ -1010,7 +1071,10 @@ const SEARCH = {
   open: { steps: [openSearch] },
   results: { steps: [openSearch, typeQuery("schermi")] },
   none: { steps: [openSearch, typeQuery("tearing")] },
-  lit: { steps: [openSearch, typeQuery("sincron"), enterInQuery], freeze: true },
+  lit: {
+    steps: [openSearch, typeQuery("sincron"), enterInQuery],
+    freeze: true,
+  },
   bell: { steps: [openBell] },
 };
 for (const [screen, s] of Object.entries(SEARCH))
@@ -1036,23 +1100,52 @@ for (const screen of ["topbar", "results", "bell"])
     height: 844,
   };
 
-// Google Drive sync (#31): the Cloud section signed out / not configured / signed in, a conflict
-// and G04, offline (E07), G05, G03 in the starting scene, G14's strip, a sync and a game file
-// moving with their X, «Cambia cartella», «Come funziona», Settings › Cloud, and the library's
-// games only on Drive; at the smallest and the largest window, a light one and the phone. The
-// mock's `cloud` option sets the status.
+// Google Drive sync (#31, #190): the Cloud section signed out / not configured / signed in (the
+// games «Questo dispositivo» and «Su cloud», filtered), a conflict and G04, offline (E07), G05,
+// G03 in the starting scene, G14's strip, a sync (game 2 of 3) and a game file moving with their
+// «Annulla», «Gestisci» and «Cambia cartella», «Come funziona», Settings › Cloud; at the smallest
+// and the largest window, a light one and the phone. The mock's `cloud` option sets the status.
 const toCloud = rail(3);
 const MIN = 60000;
 const clickText = (re) =>
   `[...document.querySelectorAll('main button')].find(b => ${re}.test(b.textContent)).click()`;
+// A button of the dialog open, by its text.
+const clickDialog = (re) =>
+  `[...document.querySelectorAll('[role=dialog] button')].find(b => ${re}.test(b.textContent)).click()`;
 const progress = (p) =>
-  `__emit('cloud://progress', ${JSON.stringify({ title: null, cancellable: false, ...p })})`;
+  `__emit('cloud://progress', ${JSON.stringify({ title: null, cancellable: false, step: null, steps: null, ...p })})`;
+const manage = clickText("/Gestisci/");
+// «Su cloud»: the games on Drive.
+const driveView = clickText("/Su cloud/");
 const CLOUD = {
   out: { mock: { cloud: "out" }, steps: [toCloud] },
   "not-configured": { mock: { cloud: "notConfigured" }, steps: [toCloud] },
   in: { mock: { cloud: "in" }, steps: [toCloud] },
-  how: { mock: { cloud: "in" }, steps: [toCloud, clickText("/Come funziona/")] },
-  "change-folder": { mock: { cloud: "in" }, steps: [toCloud, clickText("/Cambia cartella/")] },
+  how: {
+    mock: { cloud: "in" },
+    steps: [toCloud, clickText("/Come funziona/")],
+  },
+  manage: { mock: { cloud: "in" }, steps: [toCloud, manage] },
+  "change-folder": {
+    mock: { cloud: "in" },
+    steps: [toCloud, manage, clickDialog("/Cambia cartella/")],
+  },
+  drive: { mock: { cloud: "in" }, steps: [toCloud, driveView] },
+  // «Su cloud», DS only, then «coral» typed: no game matches.
+  "drive-filter": {
+    mock: { cloud: "in" },
+    steps: [
+      toCloud,
+      driveView,
+      clickText("/\\bDS\\b/"),
+      `(() => { const i = document.querySelector('main input[type=search]'); i.value = 'coral'; i.dispatchEvent(new Event('input')) })()`,
+    ],
+  },
+  // The page scrolled to its end: the sync rows close it (#183).
+  end: {
+    mock: { cloud: "in" },
+    steps: [toCloud, `document.querySelector('main').scrollTop = 99999`],
+  },
   // Settings › Cloud from the section's «Impostazioni di sincronizzazione»: what and when.
   settings: {
     mock: { cloud: "in" },
@@ -1064,7 +1157,7 @@ const CLOUD = {
     mock: { cloud: "in", pending: ["cloud_game_upload"] },
     steps: [
       toCloud,
-      `document.querySelector('main button[aria-label=Carica]').click()`,
+      clickText("/^\\s*Carica\\s*$/"),
       progress({
         phase: "uploading",
         game: "gb:03",
@@ -1087,6 +1180,8 @@ const CLOUD = {
         cancellable: true,
         done: 262144,
         total: 1048576,
+        step: 2,
+        steps: 3,
       }),
     ],
   },
@@ -1109,7 +1204,12 @@ const CLOUD = {
     mock: { cloud: "in" },
     steps: [
       `import('/src/components/game/gameFlow.ts').then(m => { m.flow.launching = { title: 'Dual Screen Tales', colour: '#7a3b8c' } })`,
-      progress({ phase: "pulling", game: "nds:02", done: 300000, total: 1000000 }),
+      progress({
+        phase: "pulling",
+        game: "nds:02",
+        done: 300000,
+        total: 1000000,
+      }),
     ],
   },
   g14: {
@@ -1119,10 +1219,13 @@ const CLOUD = {
   },
   // The user's own Drive actions still running (`pending`: never answered): the list read for the
   // first time, a game's «Carica», «Sincronizza ora».
-  "games-loading": { mock: { cloud: "in", pending: ["cloud_games"] }, steps: [toCloud] },
+  "games-loading": {
+    mock: { cloud: "in", pending: ["cloud_games"] },
+    steps: [toCloud],
+  },
   "games-busy": {
     mock: { cloud: "in", pending: ["cloud_game_upload"] },
-    steps: [toCloud, `document.querySelector('main button[aria-label=Carica]').click()`],
+    steps: [toCloud, clickText("/^\\s*Carica\\s*$/")],
   },
   "sync-busy": {
     mock: { cloud: "in", pending: ["cloud_sync_now"] },
@@ -1131,11 +1234,12 @@ const CLOUD = {
       `[...document.querySelectorAll('main button')].find(b => /Sincronizza ora/.test(b.textContent)).click()`,
     ],
   },
-  library: { mock: { cloud: "in" }, steps: [`document.querySelector('main').scrollTop = 99999`] },
-  "library-empty": { mock: { cloud: "in", emptyLibrary: true }, steps: [] },
   // The Drive folder question after a sign-in (two folders found), and «Rinomina la cartella».
   folder: { mock: { cloud: "folder" }, steps: [toCloud] },
-  "folder-rename": { mock: { cloud: "in" }, steps: [toCloud, clickText("/^\\s*Rinomina\\s*$/")] },
+  "folder-rename": {
+    mock: { cloud: "in" },
+    steps: [toCloud, manage, clickDialog("/^\\s*Rinomina\\s*$/")],
+  },
 };
 for (const [screen, s] of Object.entries(CLOUD))
   for (const [size, [width, height]] of Object.entries(SIZES))
@@ -1152,7 +1256,7 @@ for (const screen of ["out", "in", "g04"])
     width: SIZES.small[0],
     height: SIZES.small[1],
   };
-for (const screen of ["out", "in", "g04", "library", "folder", "offline"])
+for (const screen of ["out", "in", "g04", "drive", "folder", "offline"])
   SCENARIOS[`cloud-${screen}-phone`] = {
     ...CLOUD[screen],
     mock: { ...CLOUD[screen].mock, lang: "it", device: "phone" },
@@ -1174,8 +1278,17 @@ for (const screen of [
   "sync-progress",
   "change-folder",
   "settings",
+  "out",
+  "manage",
+  "drive",
+  "drive-filter",
+  "end",
+  "conflict",
 ])
-  for (const [size, [width, height]] of Object.entries({ p780: [360, 780], l780: [780, 360] }))
+  for (const [size, [width, height]] of Object.entries({
+    p780: [360, 780],
+    l780: [780, 360],
+  }))
     SCENARIOS[`cloud-${screen}-phone-${size}`] = {
       ...CLOUD[screen],
       mock: { ...CLOUD[screen].mock, lang: "it", device: "phone" },
@@ -1307,7 +1420,11 @@ for (const [name, s] of Object.entries(SCENARIOS)) {
       returnByValue: true,
       awaitPromise: true,
     });
-    console.log(name, "probe", JSON.stringify(r.result?.result?.value ?? r.result));
+    console.log(
+      name,
+      "probe",
+      JSON.stringify(r.result?.result?.value ?? r.result),
+    );
   }
   const calls = await p.send("Runtime.evaluate", {
     expression: "JSON.stringify([...new Set(window.__mockCalls || [])])",

@@ -425,15 +425,28 @@
       entry("cloud.ssettings", "cloud", { type: "toggle" }, true, g),
       entry("cloud.spull", "cloud", { type: "toggle" }, true, g),
       entry("cloud.spush", "cloud", { type: "toggle" }, true, g),
-      entry("cloud.speriod", "cloud", segments(["off", "5min", "10min", "30min"]), "10min", g),
+      entry(
+        "cloud.speriod",
+        "cloud",
+        segments(["off", "5min", "10min", "30min"]),
+        "10min",
+        g,
+      ),
       entry("cloud.sbg", "cloud", { type: "toggle" }, true, phone),
       entry("cloud.sstart", "cloud", { type: "toggle" }, true, g),
-      entry("cloud.swifi", "cloud", { type: "toggle" }, true, { ...phone, perDevice: true }),
+      entry("cloud.swifi", "cloud", { type: "toggle" }, true, {
+        ...phone,
+        perDevice: true,
+      }),
     );
     schema.pages.push("cloud");
     schema.sections.push(
       { page: "cloud", id: "account", keys: ["cloud.acct"] },
-      { page: "cloud", id: "what", keys: ["cloud.ssaves", "cloud.squick", "cloud.ssettings"] },
+      {
+        page: "cloud",
+        id: "what",
+        keys: ["cloud.ssaves", "cloud.squick", "cloud.ssettings"],
+      },
       {
         page: "cloud",
         id: "when",
@@ -472,7 +485,15 @@
         "video",
         choice("cards", ["accelerated", "compatible"]),
         "accelerated",
-        { synonyms: ["schermo nero", "black screen", "nativo", "native", "webview"] },
+        {
+          synonyms: [
+            "schermo nero",
+            "black screen",
+            "nativo",
+            "native",
+            "webview",
+          ],
+        },
       ),
     );
     schema.pages.push("video");
@@ -491,10 +512,25 @@
   if (scenario.rtc) {
     const GM = ["default", "global", "game", "session"];
     const clock = { levels: GM, mostUsed: false, wired: true };
-    const offset = { ...clock, showIf: { key: "saves.rtc", values: ["offset"], not: false } };
-    const slider = (min, max, unit) => ({ type: "slider", min, max, step: 1, unit });
+    const offset = {
+      ...clock,
+      showIf: { key: "saves.rtc", values: ["offset"], not: false },
+    };
+    const slider = (min, max, unit) => ({
+      type: "slider",
+      min,
+      max,
+      step: 1,
+      unit,
+    });
     entries.push(
-      entry("saves.rtc", "saves", choice("segments", ["real", "offset", "fixed"]), "real", clock),
+      entry(
+        "saves.rtc",
+        "saves",
+        choice("segments", ["real", "offset", "fixed"]),
+        "real",
+        clock,
+      ),
       entry("saves.rtcdays", "saves", slider(-364, 364, "days"), 0, offset),
       entry("saves.rtchours", "saves", slider(-23, 23, "hours"), 0, offset),
       entry("saves.rtcminutes", "saves", slider(-59, 59, "minutes"), 0, offset),
@@ -503,7 +539,10 @@
         "saves",
         { type: "dateTime", minYear: 2000, maxYear: 2099 },
         "2004-01-01T00:00",
-        { ...clock, showIf: { key: "saves.rtc", values: ["fixed"], not: false } },
+        {
+          ...clock,
+          showIf: { key: "saves.rtc", values: ["fixed"], not: false },
+        },
       ),
     );
     schema.pages.push("saves");
@@ -511,7 +550,13 @@
     schema.sections.push({
       page: "saves",
       id: "ingame",
-      keys: ["saves.rtc", "saves.rtcdays", "saves.rtchours", "saves.rtcminutes", "saves.rtcdate"],
+      keys: [
+        "saves.rtc",
+        "saves.rtcdays",
+        "saves.rtchours",
+        "saves.rtcminutes",
+        "saves.rtcdate",
+      ],
     });
   }
   // `spaceRow` (#29): a Saves page with «Gestisci lo spazio» (`saves.space`, a link row).
@@ -525,7 +570,11 @@
     );
     schema.pages.push("saves");
     schema.groups.push({ id: "game", pages: ["saves"] });
-    schema.sections.push({ page: "saves", id: "folder", keys: ["saves.space"] });
+    schema.sections.push({
+      page: "saves",
+      id: "folder",
+      keys: ["saves.space"],
+    });
   }
   // `notifications` (X03, #32): what the bell shows, newest first, two unread.
   const notifications = scenario.notifications
@@ -546,7 +595,10 @@
           id: 1,
           at: Date.now() - 26 * 3_600_000,
           read: true,
-          notice: { kind: "controllerConnected", name: "Xbox Wireless Controller" },
+          notice: {
+            kind: "controllerConnected",
+            name: "Xbox Wireless Controller",
+          },
         },
       ]
     : [];
@@ -805,11 +857,17 @@
       ),
       // Settings › Libreria (#132): «Mostra i giochi nascosti» (wired) over «Copertine generate»,
       // a list nothing reads yet (its field faded with the row).
-      entry("library.hidden", "library", { type: "action", style: "link" }, null, {
-        levels: G,
-        mostUsed: false,
-        wired: true,
-      }),
+      entry(
+        "library.hidden",
+        "library",
+        { type: "action", style: "link" },
+        null,
+        {
+          levels: G,
+          mostUsed: false,
+          wired: true,
+        },
+      ),
       entry(
         "library.covers",
         "library",
@@ -863,7 +921,11 @@
         { page: "fx", id: "adjust", keys: ["fx.fxint"] },
         { page: "pad", id: "buttons", keys: ["pad.remap"] },
         { page: "library", id: "folders", keys: ["library.folders"] },
-        { page: "library", id: "view", keys: ["library.hidden", "library.covers"] },
+        {
+          page: "library",
+          id: "view",
+          keys: ["library.hidden", "library.covers"],
+        },
         { page: "presets", id: "ready", keys: ["presets.preset"] },
         { page: "presets", id: "file", keys: ["presets.export"] },
         { page: "bios", id: "gba", keys: ["bios.bgba"] },
@@ -1127,7 +1189,9 @@
     console: scenario.game === "nds" ? "NDS" : "GBA",
     // `game: "gb"` / `"3ds"` (the touch controls' scenarios, #29): the GBA game as that console.
     consoleId:
-      scenario.game === "nds" || scenario.game === "gb" || scenario.game === "3ds"
+      scenario.game === "nds" ||
+      scenario.game === "gb" ||
+      scenario.game === "3ds"
         ? scenario.game
         : "gba",
     core: scenario.game === "nds" ? "melondsds" : "mgba",
@@ -1198,7 +1262,11 @@
     library_get: library,
     notifications_list: notifications,
     // A build that cannot update itself (#44), as a dev build: no update card, no failure.
-    updates_status: { state: { state: "unavailable" }, checkedAt: null, prompt: false },
+    updates_status: {
+      state: { state: "unavailable" },
+      checkedAt: null,
+      prompt: false,
+    },
     // `screenshots: true` (#85): a GBA and a DS screenshot (both screens stacked), drawn as SVG
     // so no image file is needed; «Immagine tua» picks a tall picture.
     library_screenshots: scenario.screenshots
@@ -1295,12 +1363,17 @@
       emudomeBytes: signedIn ? 2.1 * GB : null,
       syncing: false,
       lastSync: signedIn ? FIXED - HOUR : null,
+      syncedGames: signedIn ? 12 : 0,
       conflicts: mode === "conflict" ? ["nds:02"] : [],
       pending: [],
       error: mode === "offline" ? offline : null,
       folder:
         signedIn && mode !== "folder"
-          ? { id: "f1", name: "EmuDome", url: "https://drive.google.com/drive/folders/f1" }
+          ? {
+              id: "f1",
+              name: "EmuDome",
+              url: "https://drive.google.com/drive/folders/f1",
+            }
           : null,
       chooseFolder: mode === "folder",
       opensLinks: true,
@@ -1347,8 +1420,20 @@
         defaultName: "EmuDome",
         folders: signedIn
           ? [
-              { id: "f1", name: "EmuDome", modified: FIXED - day, devices: ["DESKTOP-SALOTTO"], current: mode !== "folder" },
-              { id: "f2", name: "Giochi", modified: FIXED - HOUR, devices: [], current: false },
+              {
+                id: "f1",
+                name: "EmuDome",
+                modified: FIXED - day,
+                devices: ["DESKTOP-SALOTTO"],
+                current: mode !== "folder",
+              },
+              {
+                id: "f2",
+                name: "Giochi",
+                modified: FIXED - HOUR,
+                devices: [],
+                current: false,
+              },
             ]
           : [],
       },
@@ -1433,7 +1518,12 @@
   const TOP = n3ds ? { w: 400, h: 240 } : { w: 256, h: 192 };
   const BOTTOM = n3ds ? { w: 320, h: 240 } : { w: 256, h: 192 };
   const FRAME = dual ? { w: TOP.w, h: TOP.h + BOTTOM.h } : { w: 240, h: 160 };
-  const BOTTOM_SRC = { x: (TOP.w - BOTTOM.w) / 2, y: TOP.h, w: BOTTOM.w, h: BOTTOM.h };
+  const BOTTOM_SRC = {
+    x: (TOP.w - BOTTOM.w) / 2,
+    y: TOP.h,
+    w: BOTTOM.w,
+    h: BOTTOM.h,
+  };
   const frameBytes = () => {
     const px = new Uint8ClampedArray(FRAME.w * FRAME.h * 4);
     for (let y = 0; y < FRAME.h; y++)
@@ -1442,7 +1532,8 @@
         const [x0, y0, w, h] = lower
           ? [BOTTOM_SRC.x, BOTTOM_SRC.y, BOTTOM.w, BOTTOM.h]
           : [0, 0, dual ? TOP.w : FRAME.w, dual ? TOP.h : FRAME.h];
-        const edge = x < x0 + 4 || y < y0 + 4 || x >= x0 + w - 4 || y >= y0 + h - 4;
+        const edge =
+          x < x0 + 4 || y < y0 + 4 || x >= x0 + w - 4 || y >= y0 + h - 4;
         const colour = lower
           ? edge
             ? [200, 255, 245, 255]
@@ -1479,8 +1570,12 @@
     // `video.scale` (`screens::Scale`): fit at any scale, integer floored from 1×, fill stretched.
     const fit = Math.min(free.w / FRAME.w, free.h / FRAME.h);
     const scale = videoScale === "integer" && fit >= 1 ? Math.floor(fit) : fit;
-    const [w, h] = videoScale === "fill" ? [free.w, free.h] : [FRAME.w * scale, FRAME.h * scale];
-    const y = i.align === "bottom" ? free.y + free.h - h : free.y + (free.h - h) / 2;
+    const [w, h] =
+      videoScale === "fill"
+        ? [free.w, free.h]
+        : [FRAME.w * scale, FRAME.h * scale];
+    const y =
+      i.align === "bottom" ? free.y + free.h - h : free.y + (free.h - h) / 2;
     const whole = (v) => Math.floor(v + 1e-3);
     const dst = {
       x: whole(free.x + (free.w - w) / 2) / k,
@@ -1492,19 +1587,28 @@
       frameWidth: FRAME.w,
       frameHeight: FRAME.h,
       placements: [
-        { id: "main", src: { x: 0, y: 0, w: FRAME.w, h: FRAME.h }, dst, rotation: "none" },
+        {
+          id: "main",
+          src: { x: 0, y: 0, w: FRAME.w, h: FRAME.h },
+          dst,
+          rotation: "none",
+        },
       ],
     };
   };
   const dualPlacements = (area, i, free, k) => {
-    const between = Math.min(Math.max(i.between ?? 0, 0), 0.5) * area.height * k;
+    const between =
+      Math.min(Math.max(i.between ?? 0, 0), 0.5) * area.height * k;
     const portrait = area.height > area.width;
     const tops = { x: 0, y: 0, w: TOP.w, h: TOP.h };
     let top;
     let bottom;
     if (portrait) {
       const wide = Math.max(TOP.w, BOTTOM.w);
-      const s = Math.min(free.w / wide, (free.h - between) / (TOP.h + BOTTOM.h));
+      const s = Math.min(
+        free.w / wide,
+        (free.h - between) / (TOP.h + BOTTOM.h),
+      );
       const total = (TOP.h + BOTTOM.h) * s + between;
       let y0 =
         i.align === "top"
@@ -1519,7 +1623,12 @@
       }
       const x0 = Math.floor(free.x + (free.w - wide * s) / 2);
       y0 = Math.floor(y0);
-      top = { x: x0 + ((wide - TOP.w) / 2) * s, y: y0, w: TOP.w * s, h: TOP.h * s };
+      top = {
+        x: x0 + ((wide - TOP.w) / 2) * s,
+        y: y0,
+        w: TOP.w * s,
+        h: TOP.h * s,
+      };
       bottom = {
         x: x0 + ((wide - BOTTOM.w) / 2) * s,
         y: y0 + TOP.h * s + room,
@@ -1528,7 +1637,10 @@
       };
     } else {
       const tall = Math.max(TOP.h, BOTTOM.h);
-      const s = Math.min((free.w - between) / (TOP.w + BOTTOM.w), free.h / tall);
+      const s = Math.min(
+        (free.w - between) / (TOP.w + BOTTOM.w),
+        free.h / tall,
+      );
       const total = (TOP.w + BOTTOM.w) * s + between;
       const x0 = Math.floor(free.x + (free.w - total) / 2);
       const y0 = Math.floor(
@@ -1538,7 +1650,12 @@
             ? free.y + (free.h - tall * s) / 2
             : free.y + free.h - tall * s,
       );
-      top = { x: x0, y: y0 + ((tall - TOP.h) / 2) * s, w: TOP.w * s, h: TOP.h * s };
+      top = {
+        x: x0,
+        y: y0 + ((tall - TOP.h) / 2) * s,
+        w: TOP.w * s,
+        h: TOP.h * s,
+      };
       bottom = {
         x: x0 + TOP.w * s + between,
         y: y0 + ((tall - BOTTOM.h) / 2) * s,
@@ -1560,7 +1677,8 @@
   if (scenario.frame) {
     const realFetch = window.fetch.bind(window);
     window.fetch = async (url, init) => {
-      if (!String(url).includes("emu.localhost/frame")) return realFetch(url, init);
+      if (!String(url).includes("emu.localhost/frame"))
+        return realFetch(url, init);
       if (!String(url).endsWith("since=-1")) {
         await new Promise((r) => setTimeout(r, 200));
         return new Response(null, { status: 204 });
@@ -1667,7 +1785,10 @@
       if (cmd === "screens_set_phone") {
         window.__phonePlacement = args.screens;
         window.__videoInset = { inset: args.inset };
-        return { ...answers.screens_status, phonePlacement: args.screens.length > 0 };
+        return {
+          ...answers.screens_status,
+          phonePlacement: args.screens.length > 0,
+        };
       }
       // A game open (`game`): its stats (#124: a null answer read as a stats object threw in
       // gameFlow.ts). Not `running`, so the frame count that never moves is no hang (E11).
@@ -1692,12 +1813,37 @@
           gb: ["dpad", "b", "a", "select", "start", "menu"],
           gbc: ["dpad", "b", "a", "select", "start", "menu"],
           gba: ["l", "r", "dpad", "b", "a", "select", "start", "menu"],
-          nds: ["l", "r", "dpad", "y", "x", "b", "a", "select", "start", "menu"],
-          "3ds": ["l", "r", "circlePad", "dpad", "y", "x", "b", "a", "select", "start", "menu"],
+          nds: [
+            "l",
+            "r",
+            "dpad",
+            "y",
+            "x",
+            "b",
+            "a",
+            "select",
+            "start",
+            "menu",
+          ],
+          "3ds": [
+            "l",
+            "r",
+            "circlePad",
+            "dpad",
+            "y",
+            "x",
+            "b",
+            "a",
+            "select",
+            "start",
+            "menu",
+          ],
         }[args.console];
         return {
           available: of,
-          buttons: of.filter((id) => !["dpad", "circlePad", "menu"].includes(id)),
+          buttons: of.filter(
+            (id) => !["dpad", "circlePad", "menu"].includes(id),
+          ),
           portrait: { controls: [] },
           landscape: { controls: scenario.touchSaved ?? [] },
           sizeMin: 50,
@@ -1707,7 +1853,8 @@
         };
       }
       // The shell asks both at start (useShellEvents.ts): nothing moving, nothing broken.
-      if (cmd === "saves_migration_status") return { running: false, problem: null };
+      if (cmd === "saves_migration_status")
+        return { running: false, problem: null };
       if (cmd === "diagnostics") return [];
       // EmuDome's own update: nothing to say (no X06 card).
       if (cmd === "updates_status")
@@ -1724,7 +1871,9 @@
       if (cmd.startsWith("storage_")) {
         const GiB = 1024 ** 3;
         const MiB = 1024 ** 2;
-        const desk = (scenario.device ?? (scenario.phone ? "phone" : "desktop")) !== "phone";
+        const desk =
+          (scenario.device ?? (scenario.phone ? "phone" : "desktop")) !==
+          "phone";
         const free = scenario.storage === "low" ? 380 * MiB : 40 * GiB;
         const own = { games: 3.3 * GiB, quick: 3.1 * GiB, other: 2.4 * GiB };
         const app = { kind: "app" };
@@ -1742,7 +1891,8 @@
             gamesBytes: own.games,
             quickBytes: own.quick,
             otherBytes: own.other,
-            otherAppsBytes: 128 * GiB - free - own.games - own.quick - own.other,
+            otherAppsBytes:
+              128 * GiB - free - own.games - own.quick - own.other,
             games: [
               game("3ds:0a", "Coral Orbit", "3ds", 1.8 * GiB, app),
               game("nds:02", "Dual Screen Tales", "nds", 1.2 * GiB, app),

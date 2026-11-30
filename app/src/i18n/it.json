@@ -350,14 +350,15 @@
       "syncing": "Sincronizzazione in corso",
       "conflicts": "{n} gioco ha due versioni da scegliere | {n} giochi hanno due versioni da scegliere",
       "pending": "{n} gioco aspetta di essere copiato su Google Drive | {n} giochi aspettano di essere copiati su Google Drive",
-      "synced": "Tutto sincronizzato",
       "never": "Non hai ancora sincronizzato niente",
       "rest": "Il resto è sincronizzato · ultima sincronizzazione {when}",
       "last": "Ultima sincronizzazione {when}",
       "choose": "Scegli la versione di {title}",
       "syncNow": "Sincronizza ora",
-      "syncedAt": "Tutto sincronizzato · {when}",
-      "busy": "Sincronizzo con Google Drive…"
+      "busy": "Sincronizzo con Google Drive…",
+      "safe": "Salvataggi al sicuro",
+      "updated": "Ultimo aggiornamento {when} · {n} gioco | Ultimo aggiornamento {when} · {n} giochi",
+      "updatedNoGames": "Ultimo aggiornamento {when}"
     },
     "space": {
       "unlimited": "Spazio su Google Drive · senza limite",
@@ -366,24 +367,36 @@
       "compactUnlimited": "Spazio senza limite · EmuDome usa {emudome}"
     },
     "games": {
-      "state": {
-        "both": "Caricato su Drive",
-        "driveOnly": "Da scaricare",
-        "localOnly": "Non caricato",
-        "conflict": "Salvataggi in conflitto"
-      },
-      "meta": "{console} · {size}",
-      "devices": "Nella libreria di {devices}",
+      "meta": "{console} · {size} · {where}",
       "upload": "Carica",
       "download": "Scarica",
       "remove": "Rimuovi da Drive",
-      "empty": "Non ci sono ancora giochi su Google Drive. Carica un gioco della libreria per scaricarlo sugli altri dispositivi.",
       "uploaded": "{title} è su Google Drive.",
       "downloaded": "{title} è nella libreria.",
       "removed": "{title} è stato tolto da Google Drive: è nel cestino del tuo Drive.",
-      "title": "Giochi su Google Drive",
+      "title": "Giochi",
       "loading": "Leggo i giochi su Google Drive…",
-      "refreshing": "Aggiorno l’elenco…"
+      "refreshing": "Aggiorno l’elenco…",
+      "places": "Dove sono i giochi",
+      "place": {
+        "device": "Questo dispositivo",
+        "drive": "Su cloud"
+      },
+      "search": "Cerca un gioco",
+      "refresh": "Aggiorna",
+      "note": {
+        "onlyHere": "solo qui",
+        "alsoDrive": "anche su Google Drive",
+        "onlyDrive": "solo su Google Drive",
+        "devices": "da {devices}",
+        "alsoHere": "anche qui"
+      },
+      "conflict": "Salvataggi in conflitto",
+      "empty": {
+        "device": "Non ci sono giochi su questo dispositivo. Aggiungi una cartella nella libreria per vederli qui.",
+        "drive": "Non ci sono ancora giochi su Google Drive. Caricane uno da «Questo dispositivo» per scaricarlo sugli altri dispositivi."
+      },
+      "noMatch": "Nessun gioco corrisponde. Scegli un’altra console o cambia la ricerca."
     },
     "how": {
       "folder": "EmuDome tiene tutto in una cartella «EmuDome» del tuo Google Drive. Non usa server suoi e non vede gli altri tuoi file.",
@@ -422,14 +435,6 @@
       "busy": "Copia dei salvataggi su Google Drive",
       "done": "Salvataggi copiati su Google Drive"
     },
-    "drive": {
-      "title": "Solo su Google Drive",
-      "pick": "{title}, solo su Google Drive",
-      "play": "Scarica e gioca",
-      "size": "{size} da Google Drive",
-      "downloading": "Scaricamento di {title}…",
-      "waiting": "{title} è scaricato: compare nella libreria tra poco."
-    },
     "transfer": {
       "pulling": "Scarico i salvataggi di {title}",
       "pushing": "Copio i salvataggi di {title} su Drive",
@@ -437,15 +442,24 @@
       "syncingGame": "Sincronizzo {title}",
       "uploading": "Carico {title} su Drive",
       "downloading": "Scarico {title}",
-      "running": "{text}…",
-      "share": "{text} · {percent} %",
-      "cancel": "Annulla"
+      "cancel": "Annulla",
+      "step": "{step} di {steps} giochi",
+      "percent": "{percent} %"
     },
     "links": {
       "settings": "Impostazioni di sincronizzazione",
       "how": "Come funziona",
       "howTitle": "Come funziona la sincronizzazione",
       "close": "Chiudi"
+    },
+    "account": {
+      "folder": "Google Drive · cartella «{name}»",
+      "noFolder": "Google Drive · ancora nessuna cartella",
+      "manage": "Gestisci",
+      "title": "Account Google Drive"
+    },
+    "sync": {
+      "title": "Sincronizzazione"
     }
   },
   "hud": {
