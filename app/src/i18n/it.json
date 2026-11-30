@@ -257,7 +257,7 @@
       "sentAt": "Inviati {when}",
       "pending": "Da inviare",
       "changedSince": "Modificati dopo l’ultimo invio, {when}",
-      "notYet": "Non sono ancora su Google Drive",
+      "notYet": "Non ancora inviati",
       "conflict": "Due versioni diverse",
       "conflictWith": "Questo dispositivo e {device}",
       "conflictUnnamed": "Questo dispositivo e un altro",
@@ -267,14 +267,14 @@
       "send": "Invia ora",
       "choose": "Scegli",
       "openCloud": "Apri Cloud",
-      "syncedNow": "I salvataggi di {title} sono sincronizzati con Google Drive."
+      "syncedNow": "I salvataggi di {title} sono al sicuro."
     },
     "drive": {
-      "title": "Su Google Drive",
-      "onDrive": "Il gioco è anche su Google Drive",
-      "notOnDrive": "Il gioco non è su Google Drive",
+      "title": "Sul cloud",
+      "onDrive": "Il gioco è anche sul cloud",
+      "notOnDrive": "Il gioco non è sul cloud",
       "devices": "Anche su {devices}",
-      "unknown": "Apri Cloud per vedere se il gioco è su Google Drive"
+      "unknown": "Apri Cloud per vedere se il gioco è sul cloud"
     },
     "files": {
       "looksTitle": "COME APPARE",

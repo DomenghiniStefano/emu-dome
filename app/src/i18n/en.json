@@ -257,7 +257,7 @@
       "sentAt": "Sent {when}",
       "pending": "To send",
       "changedSince": "Changed after the last send, {when}",
-      "notYet": "They are not on Google Drive yet",
+      "notYet": "Not sent yet",
       "conflict": "Two different versions",
       "conflictWith": "This device and {device}",
       "conflictUnnamed": "This device and another one",
@@ -267,14 +267,14 @@
       "send": "Send now",
       "choose": "Choose",
       "openCloud": "Open Cloud",
-      "syncedNow": "The saves of {title} are synced with Google Drive."
+      "syncedNow": "The saves of {title} are safe."
     },
     "drive": {
-      "title": "On Google Drive",
-      "onDrive": "The game is on Google Drive too",
-      "notOnDrive": "The game is not on Google Drive",
+      "title": "In the cloud",
+      "onDrive": "The game is in the cloud too",
+      "notOnDrive": "The game is not in the cloud",
       "devices": "Also on {devices}",
-      "unknown": "Open Cloud to see whether the game is on Google Drive"
+      "unknown": "Open Cloud to see whether the game is in the cloud"
     },
     "files": {
       "looksTitle": "HOW IT LOOKS",
