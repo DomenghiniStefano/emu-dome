@@ -349,7 +349,8 @@
       "change": "Cambia cartella",
       "changeTitle": "Cambia la cartella su Google Drive",
       "changeText": "Scegli un’altra cartella di EmuDome o creane una nuova. Non si cancella niente: la cartella di prima resta su Drive com’è e da ora EmuDome sincronizza con quella nuova.",
-      "inUse": "In uso"
+      "inUse": "In uso",
+      "renamed": "La cartella ora si chiama «{name}»."
     },
     "header": {
       "account": "Account Google: {name}",
@@ -406,7 +407,13 @@
         "device": "Non ci sono giochi su questo dispositivo. Aggiungi una cartella nella libreria per vederli qui.",
         "drive": "Non ci sono ancora giochi su Google Drive. Caricane uno da «Questo dispositivo» per scaricarlo sugli altri dispositivi."
       },
-      "noMatch": "Nessun gioco corrisponde. Scegli un’altra console o cambia la ricerca."
+      "noMatch": "Nessun gioco corrisponde. Scegli un’altra console o cambia la ricerca.",
+      "refreshed": "Elenco dei giochi aggiornato.",
+      "stopped": {
+        "upload": "Caricamento di {title} annullato: su Google Drive non è rimasto niente.",
+        "download": "Download di {title} annullato: su questo dispositivo non è rimasto niente.",
+        "remove": "{title} è ancora su Google Drive. Riprova."
+      }
     },
     "how": {
       "folder": "EmuDome tiene tutto in una cartella «EmuDome» del tuo Google Drive. Non usa server suoi e non vede gli altri tuoi file.",
@@ -469,7 +476,9 @@
       "title": "Account Google Drive"
     },
     "sync": {
-      "title": "Sincronizzazione"
+      "title": "Sincronizzazione",
+      "done": "Salvataggi sincronizzati con Google Drive.",
+      "stopped": "Sincronizzazione annullata: quello che era già passato resta, il resto alla prossima."
     }
   },
   "hud": {

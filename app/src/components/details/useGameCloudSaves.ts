@@ -3,15 +3,16 @@
 // opens, for another game, and again whenever the sync's status changes (`cloud://status`: a push
 // after a game, a sync, a sign-in or out, a conflict found or answered) or a transfer ends.
 // Its actions: «Sincronizza ora» / «Invia ora» move this game's saves both ways
-// (`cloud_game_sync`, the button turning from the press, a toast saying how it ended); «Scegli»
+// (`cloud_game_sync`, the button turning from the press, a toast saying how it ended: synced,
+// stopped by the X, or its failure); «Scegli»
 // asks G04 with the game's two versions; the way to Cloud is the parent's.
 import { onMounted, ref, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { emu, type CloudSaves, type LibraryGame } from '@/emu'
 import { useToasts } from '@/composables/useToasts'
 import { latest } from '@/lib/latest'
-import { applyStatus, cloud, failCloud, userAction } from '@/components/cloud/cloudState'
-import { useCloudSync } from '@/components/cloud/useCloudSync'
+import { applyStatus, cloud, failCloud } from '@/components/cloud/cloudState'
+import { saySync, useCloudSync } from '@/components/cloud/useCloudSync'
 
 export function useGameCloudSaves(game: Ref<LibraryGame | null>) {
   const { t } = useI18n()
@@ -62,8 +63,15 @@ export function useGameCloudSaves(game: Ref<LibraryGame | null>) {
     if (!g || busy.value) return
     busy.value = true
     try {
-      const done = await userAction(async () => applyStatus(await emu.cloud.gameSync(g.id)))
-      if (done) toasts.notify(t('details.cloud.syncedNow', { title: g.title }))
+      await saySync(
+        async () => applyStatus(await emu.cloud.gameSync(g.id)),
+        end =>
+          toasts.notify(
+            t(end === 'done' ? 'details.cloud.syncedNow' : 'cloud.sync.stopped', {
+              title: g.title,
+            }),
+          ),
+      )
     } finally {
       busy.value = false
       await load()

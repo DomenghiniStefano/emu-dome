@@ -349,7 +349,8 @@
       "change": "Change folder",
       "changeTitle": "Change the Google Drive folder",
       "changeText": "Pick another EmuDome folder or create a new one. Nothing is deleted: the previous folder stays on Drive as it is, and from now on EmuDome syncs with the new one.",
-      "inUse": "In use"
+      "inUse": "In use",
+      "renamed": "The folder is now called “{name}”."
     },
     "header": {
       "account": "Google account: {name}",
@@ -406,7 +407,13 @@
         "device": "No games on this device. Add a folder in the library to see them here.",
         "drive": "No games on Google Drive yet. Upload one from «This device» to download it on your other devices."
       },
-      "noMatch": "No game matches. Choose another console or change the search."
+      "noMatch": "No game matches. Choose another console or change the search.",
+      "refreshed": "Games list refreshed.",
+      "stopped": {
+        "upload": "Upload of {title} stopped: nothing was left on Google Drive.",
+        "download": "Download of {title} stopped: nothing was left on this device.",
+        "remove": "{title} is still on Google Drive. Try again."
+      }
     },
     "how": {
       "folder": "EmuDome keeps everything in an “EmuDome” folder in your Google Drive. It uses no server of its own and doesn’t see your other files.",
@@ -469,7 +476,9 @@
       "title": "Google Drive account"
     },
     "sync": {
-      "title": "Syncing"
+      "title": "Syncing",
+      "done": "Saves synced with Google Drive.",
+      "stopped": "Sync stopped: what already went through stays, the rest goes next time."
     }
   },
   "hud": {
