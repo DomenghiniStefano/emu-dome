@@ -305,11 +305,11 @@ export const buttonVariants = cva(
         [ButtonVariant.Swatch]:
           'rounded-full border-0 aria-checked:outline-ring aria-checked:outline-offset-swatch aria-checked:outline-ink aria-checked:outline-solid',
         [ButtonVariant.PadSmoke]:
-          'border-0 bg-transparent fill-pad-smoke stroke-pad-smoke-edge text-pad-ink transition-none [-webkit-tap-highlight-color:transparent] touch-none active:fill-pad-smoke-held aria-pressed:fill-pad-smoke-held',
+          'border-0 bg-transparent fill-pad-smoke stroke-pad-smoke-edge text-pad-ink transition-none touch-none active:fill-pad-smoke-held aria-pressed:fill-pad-smoke-held',
         [ButtonVariant.PadOutline]:
-          'border-0 bg-transparent fill-none stroke-pad-outline-edge text-pad-ink transition-none [-webkit-tap-highlight-color:transparent] touch-none active:fill-pad-outline-held aria-pressed:fill-pad-outline-held',
+          'border-0 bg-transparent fill-none stroke-pad-outline-edge text-pad-ink transition-none touch-none active:fill-pad-outline-held aria-pressed:fill-pad-outline-held',
         [ButtonVariant.PhoneTab]:
-          'border-0 bg-transparent text-ink-muted [-webkit-tap-highlight-color:transparent] aria-[current=page]:text-accent-text',
+          'border-0 bg-transparent text-ink-muted aria-[current=page]:text-accent-text',
         [ButtonVariant.TvTab]:
           'border-0 bg-transparent text-ink-muted hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-bg',
         [ButtonVariant.TvRow]:

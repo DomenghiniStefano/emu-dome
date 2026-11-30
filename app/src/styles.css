@@ -44,6 +44,11 @@ body,
   /* An app, not a page: no double-tap zoom (pinch is off in index.html's viewport). Taps and
      scrolling are unchanged; the touch controls narrow it further with `touch-none`. */
   touch-action: manipulation;
+  /* Nor a browser's tap colour (Trello #189): Chromium paints a tapped button with a highlight of
+     its own, blue on a phone (#33b5e5 at 40%), grey on a computer's touch screen. A control shows
+     only the design system's own press (motion.css, the pads' `active:` fills). Inherited, so it
+     holds for every element. */
+  -webkit-tap-highlight-color: transparent;
 }
 * {
   box-sizing: border-box;
