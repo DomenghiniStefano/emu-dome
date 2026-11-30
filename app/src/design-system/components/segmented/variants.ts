@@ -7,8 +7,9 @@ export const SegmentedVariant = {
   // The same, every segment semibold (ControlsRemap: «Si applica a», «Disposizione A/B»).
   Strong: 'strong',
   // Equal segments on one row, a name and its value (quick menu speeds, G07). Owner, 2026-11-22
-  // («lo stacked è gigantesco»): the two sit on one line, a control high (the touch minimum on
-  // the phone), no longer one over the other; the name keeps the variant's name.
+  // («lo stacked è gigantesco»): the two sit on one line, a control high, no longer one over the
+  // other; the name keeps the variant's name. On the phone drawn a control high too, the touch
+  // minimum taken by an invisible area per segment (as ButtonSize.RowTool).
   Stacked: 'stacked',
   // A switch on a toolbar, beside its buttons (the phone library's Lista / Griglia, #29): one
   // row as tall as a control (the touch minimum on the phone, the segments filling it), never
@@ -47,7 +48,7 @@ export const segmentedItemVariants = cva('', {
       [SegmentedVariant.Strong]:
         'h-control-sm max-w-full cursor-pointer truncate rounded-badge border-0 bg-transparent px-8 font-sans font-semibold text-label text-ink-muted disabled:cursor-not-allowed data-[state=on]:bg-accent-soft data-[state=on]:font-semibold data-[state=on]:text-accent-text',
       [SegmentedVariant.Stacked]:
-        'grid h-control min-w-0 cursor-pointer grid-flow-col place-content-center items-baseline gap-x-4 rounded-badge border-0 bg-transparent px-8 disabled:cursor-not-allowed data-[state=on]:bg-accent-soft data-[state=on]:text-accent-text touch:h-touch touch:items-center',
+        'relative grid h-control min-w-0 cursor-pointer grid-flow-col place-content-center items-baseline gap-x-4 rounded-badge border-0 bg-transparent px-8 disabled:cursor-not-allowed data-[state=on]:bg-accent-soft data-[state=on]:text-accent-text touch:items-center touch:before:absolute touch:before:inset-x-0 touch:before:top-1/2 touch:before:h-touch touch:before:-translate-y-1/2',
       [SegmentedVariant.Bar]:
         'h-full cursor-pointer rounded-badge border-0 bg-transparent px-8 font-sans text-label text-ink-muted disabled:cursor-not-allowed data-[state=on]:bg-accent-soft data-[state=on]:font-semibold data-[state=on]:text-accent-text touch:px-10',
     },

@@ -91,7 +91,7 @@ const placeEmpty = computed(() => (chips.value[0]?.count ?? 0) === 0)
           :short="phone"
         />
         <label
-          class="flex h-control min-w-0 flex-1 basis-card-min items-center gap-8 rounded-control border border-line-strong bg-surface-raised px-8 text-ink-muted touch:h-touch"
+          class="flex h-control min-w-0 flex-1 basis-card-min items-center gap-8 rounded-control border border-line-strong bg-surface-raised px-8 text-ink-muted"
         >
           <Search :size="16" :stroke-width="1.75" aria-hidden="true" />
           <span class="sr-only">{{ t('cloud.games.search') }}</span>
