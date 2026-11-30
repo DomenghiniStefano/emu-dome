@@ -251,8 +251,15 @@ impl Cloud {
             games: games_dir(app).map_err(folder)?,
         };
         let notify_app = app.clone();
+        // The chunks of a game file going up: the same roots, no read timeout.
+        let upload_http = match system::root_certificates() {
+            Some(roots) => {
+                emudome_sync::http::upload_client_with_roots(roots.into_iter().map(Into::into))?
+            }
+            None => emudome_sync::http::upload_client()?,
+        };
         let made = Arc::new(CloudService::new(
-            RestDrive::new(auth.http().clone(), auth),
+            RestDrive::new(auth.http().clone(), upload_http, auth),
             paths,
             system::device_name(),
             Arc::new(move |notice| notify(&notify_app, notice)),

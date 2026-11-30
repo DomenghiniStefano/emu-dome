@@ -3,9 +3,14 @@
 //! - Small files (up to [`MULTIPART_MAX`]) go up in one multipart request (metadata + content).
 //! - Bigger ones use the resumable protocol: a session is opened (`uploadType=resumable`), the
 //!   content goes up in chunks of [`RestDrive::chunk`] bytes (a multiple of 256 KiB, as Drive
-//!   requires), and after an interruption (a dropped connection, a 5xx) the client asks the
-//!   session how much it holds (`Content-Range: bytes */<size>`) and goes on from there; a
-//!   session Drive no longer knows (404 / 410) is started again from the first byte.
+//!   requires), and after an interruption (a dropped connection, a 5xx, a chunk that stopped
+//!   moving for [`RestDrive::stall`]) the client asks the session how much it holds
+//!   (`Content-Range: bytes */<size>`) and goes on from there; a session Drive no longer knows
+//!   (404 / 410) is started again from the first byte. A chunk's body is streamed in pieces of
+//!   [`PIECE`] bytes, read as the connection takes them: a game file's progress and its X move
+//!   with each piece, not once a chunk, and no chunk is held in memory. Chunks go through the
+//!   upload client (`http::upload_client`), which has no read timeout: reqwest's would end a
+//!   chunk still going up on a slow line.
 //! - Every request carries the access token of the [`TokenSource`]; a 401 makes it get a new one
 //!   and the request is sent once more. 429, 5xx and Drive's rate-limit 403s are retried with a
 //!   growing pause.
@@ -14,8 +19,10 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::Arc;
 use std::time::Duration;
 
+use parking_lot::Mutex;
 use serde::Deserialize;
 use serde_json::{json, Value as Json};
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
@@ -31,6 +38,8 @@ use crate::SyncError;
 pub const MULTIPART_MAX: u64 = 5 * 1024 * 1024;
 /// Drive wants resumable chunks in multiples of this.
 pub const CHUNK_UNIT: u64 = 256 * 1024;
+/// Bytes of a chunk's body read and handed to the connection at a time.
+pub const PIECE: u64 = 1024 * 1024;
 /// How many times one request is tried in all (transient errors, a lost chunk).
 const ATTEMPTS: u32 = 5;
 /// The fields of a file every call asks for.
@@ -39,11 +48,17 @@ const FILE_FIELDS: &str = "id,name,parents,mimeType,md5Checksum,size,modifiedTim
 /// Drive REST v3 with the token of `T`.
 pub struct RestDrive<T> {
     http: reqwest::Client,
+    /// Resumable chunks only: no read timeout (`http::upload_client`).
+    upload_http: reqwest::Client,
     tokens: T,
     api: String,
     upload: String,
-    /// Bytes per resumable chunk (a multiple of [`CHUNK_UNIT`]).
+    /// Bytes per resumable chunk (a multiple of [`CHUNK_UNIT`]). Each one ends with Drive's
+    /// answer, a round trip: large, since a lost chunk resumes from what Drive holds anyway.
     pub chunk: u64,
+    /// A chunk that hands no piece to the connection for this long, or whose answer has not
+    /// come this long after its last piece, is lost (and resumed).
+    pub stall: Duration,
     /// Largest content sent in one multipart request ([`MULTIPART_MAX`]).
     pub multipart_max: u64,
     /// Pause before the first retry; doubled at each one.
@@ -51,10 +66,11 @@ pub struct RestDrive<T> {
 }
 
 impl<T: TokenSource> RestDrive<T> {
-    /// Google's Drive.
-    pub fn new(http: reqwest::Client, tokens: T) -> Self {
+    /// Google's Drive. `upload_http`: the client of the chunks (`http::upload_client`).
+    pub fn new(http: reqwest::Client, upload_http: reqwest::Client, tokens: T) -> Self {
         Self::with_base(
             http,
+            upload_http,
             tokens,
             "https://www.googleapis.com/drive/v3",
             "https://www.googleapis.com/upload/drive/v3",
@@ -62,13 +78,21 @@ impl<T: TokenSource> RestDrive<T> {
     }
 
     /// Another base URL (tests: a local server).
-    pub fn with_base(http: reqwest::Client, tokens: T, api: &str, upload: &str) -> Self {
+    pub fn with_base(
+        http: reqwest::Client,
+        upload_http: reqwest::Client,
+        tokens: T,
+        api: &str,
+        upload: &str,
+    ) -> Self {
         Self {
             http,
+            upload_http,
             tokens,
             api: api.trim_end_matches('/').to_owned(),
             upload: upload.trim_end_matches('/').to_owned(),
-            chunk: 32 * CHUNK_UNIT,
+            chunk: 256 * CHUNK_UNIT,
+            stall: Duration::from_secs(60),
             multipart_max: MULTIPART_MAX,
             retry_pause: Duration::from_millis(500),
         }
@@ -207,6 +231,7 @@ impl<T: TokenSource> RestDrive<T> {
             let bytes = read_all(&content).await?;
             return self.multipart(id, &metadata, bytes).await;
         }
+        let started = tokio::time::Instant::now();
         let mut restarts = 0;
         loop {
             let session = self.open_session(id, &metadata, size).await?;
@@ -216,7 +241,15 @@ impl<T: TokenSource> RestDrive<T> {
                     return Err(SyncError::Request("upload session lost".into()))
                 }
                 Err(Interrupted::Failed(e)) => return Err(e),
-                Ok(file) => return Ok(file),
+                Ok(file) => {
+                    let secs = started.elapsed().as_secs_f64();
+                    log::info!(
+                        "drive: uploaded {size} bytes in {secs:.1} s ({:.0} KiB/s, sessions \
+                         restarted {restarts})",
+                        size as f64 / 1024.0 / secs.max(0.001)
+                    );
+                    return Ok(file);
+                }
             }
         }
     }
@@ -311,20 +344,9 @@ impl<T: TokenSource> RestDrive<T> {
         let mut pause = self.retry_pause;
         loop {
             let end = (offset + self.chunk).min(size);
-            let bytes = read_range(content, offset, end - offset)
-                .await
-                .map_err(Interrupted::Failed)?;
-            let sent = self
-                .http
-                .put(session.expose())
-                .header(
-                    reqwest::header::CONTENT_RANGE,
-                    format!("bytes {offset}-{}/{size}", end - 1),
-                )
-                .body(bytes)
-                .send()
-                .await;
-            let lost = match sent {
+            let lost = match self.put_chunk(session, content, offset, end, size).await {
+                Err(Chunk::Unreadable(e)) => return Err(Interrupted::Failed(e)),
+                Err(Chunk::Lost) => true,
                 Ok(r) => match r.status().as_u16() {
                     200 | 201 => return file_from(r).await.map_err(Interrupted::Failed),
                     308 => {
@@ -338,7 +360,6 @@ impl<T: TokenSource> RestDrive<T> {
                         return Err(Interrupted::Failed(read_error(r).await.into_sync(size)));
                     }
                 },
-                Err(_) => true,
             };
             if lost {
                 failures += 1;
@@ -358,6 +379,81 @@ impl<T: TokenSource> RestDrive<T> {
                 }
             }
         }
+    }
+
+    /// Bytes `offset..end` of `content` to the session, streamed a [`PIECE`] at a time as the
+    /// connection takes them. Ends as [`Chunk::Lost`] when the connection fails or nothing moves
+    /// for [`RestDrive::stall`]; as [`Chunk::Unreadable`] when the content cannot be read (or
+    /// its X was pressed: [`SyncError::Cancelled`]).
+    async fn put_chunk(
+        &self,
+        session: &Secret,
+        content: &Content,
+        offset: u64,
+        end: u64,
+        size: u64,
+    ) -> Result<reqwest::Response, Chunk> {
+        let moved = Arc::new(Mutex::new(tokio::time::Instant::now()));
+        let unreadable: Arc<Mutex<Option<SyncError>>> = Arc::new(Mutex::new(None));
+        let pieces = futures_util::stream::try_unfold(
+            (content.clone(), offset, moved.clone(), unreadable.clone()),
+            move |(content, at, moved, unreadable)| async move {
+                if at >= end {
+                    return Ok(None);
+                }
+                let n = PIECE.min(end - at);
+                match read_range(&content, at, n).await {
+                    Ok(bytes) => {
+                        *moved.lock() = tokio::time::Instant::now();
+                        Ok(Some((bytes, (content, at + n, moved, unreadable))))
+                    }
+                    Err(e) => {
+                        *unreadable.lock() = Some(e);
+                        Err(std::io::Error::other(
+                            "the upload's content could not be read",
+                        ))
+                    }
+                }
+            },
+        );
+        let started = tokio::time::Instant::now();
+        let mut sent = Box::pin(
+            self.upload_http
+                .put(session.expose())
+                .header(
+                    reqwest::header::CONTENT_RANGE,
+                    format!("bytes {offset}-{}/{size}", end - 1),
+                )
+                .header(reqwest::header::CONTENT_LENGTH, end - offset)
+                .body(reqwest::Body::wrap_stream(pieces))
+                .send(),
+        );
+        let result = loop {
+            let until = *moved.lock() + self.stall;
+            match tokio::time::timeout_at(until, &mut sent).await {
+                Ok(result) => break result,
+                Err(_) if moved.lock().elapsed() >= self.stall => {
+                    log::info!(
+                        "drive: upload chunk {offset}-{end} of {size}: nothing moved for {} s",
+                        self.stall.as_secs()
+                    );
+                    return Err(Chunk::Lost);
+                }
+                Err(_) => {} // a piece went in meanwhile: wait on from it
+            }
+        };
+        if let Some(e) = unreadable.lock().take() {
+            return Err(Chunk::Unreadable(e));
+        }
+        let ms = started.elapsed().as_millis();
+        log::debug!(
+            "drive: upload chunk {offset}-{end} of {size} -> {} in {ms} ms ({} KiB/s)",
+            result
+                .as_ref()
+                .map_or_else(|_| "error".to_owned(), |r| r.status().as_u16().to_string()),
+            u128::from(end - offset) * 1000 / 1024 / ms.max(1)
+        );
+        result.map_err(|_| Chunk::Lost)
     }
 
     async fn session_status(&self, session: &Secret, size: u64) -> Result<Status, SyncError> {
@@ -381,6 +477,14 @@ enum Interrupted {
     /// Drive no longer knows the session: start a new one.
     SessionGone,
     Failed(SyncError),
+}
+
+/// How a chunk's request ended when it got no answer.
+enum Chunk {
+    /// The connection failed or stalled: ask the session where it stands.
+    Lost,
+    /// The content could not be read, or the upload was stopped: the upload ends.
+    Unreadable(SyncError),
 }
 
 enum Status {

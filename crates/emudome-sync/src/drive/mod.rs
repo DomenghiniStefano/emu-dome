@@ -125,8 +125,8 @@ impl GameSource {
     }
 
     /// This file, read for an upload the user can stop: every read first tells `progress` the
-    /// bytes before the range it reads (what Drive acknowledged: a resumable upload asks for a
-    /// chunk only once the one before went through), then looks at `cancel`
+    /// bytes before the range it reads (what went to the connection: a resumable upload reads a
+    /// piece only once the connection took the one before), then looks at `cancel`
     /// ([`SyncError::Cancelled`] once set, so nothing more is sent and Drive makes no file).
     pub fn watched(
         mut self,

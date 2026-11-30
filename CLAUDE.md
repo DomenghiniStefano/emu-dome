@@ -439,7 +439,9 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          `GRANT_MARKER`, a token used 50 min, a 401 clears it); sign-in / sign-out),
                          http.rs (reqwest 0.12 + rustls/ring, the system's root certificates, or the
                          ones handed over: `client_with_roots`, Android), drive/ (`DriveApi`; rest.rs Drive REST v3:
-                         multipart up to 5 MiB, resumable chunks above, retries, 401 → new token,
+                         multipart up to 5 MiB, resumable chunks of 64 MiB above, each streamed
+                         1 MiB at a time (the progress and the X follow each piece) on a client with
+                         no read timeout, a chunk that stops moving for 60 s resumed; retries, 401 → new token,
                          `download_to` streamed to the disk, `list_all` (every app file in one listing),
                          `trash`, `find_tagged` (folders by an appProperty, anywhere), `rename`;
                          fake.rs `FakeDrive` in memory with failure injection), index.rs (the sync
