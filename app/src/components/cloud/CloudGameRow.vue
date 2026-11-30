@@ -5,8 +5,10 @@
 // Scarica in «Su cloud») has its words; «Rimuovi da Drive» of a game in both places is its icon
 // alone, the words as its name and tooltip (#104). On the phone each is the touch minimum high
 // (Tool with its words, IconRow alone). While its game file moves the action turns
-// into «Annulla» (stops it, nothing left half copied), and a bar shows how far it went once its
-// size is known; until then the turning button says it.
+// into «Annulla» (stops it, nothing left half copied), and a bar shows how far it went: both
+// follow the file's own progress (`cloud.transfers`), from its first progress to its end, so
+// nothing else running meanwhile (a push, a sync) and no visit elsewhere changes them. Until the
+// file starts moving, and for «Rimuovi da Drive», the turning button says it.
 import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CloudDownload, CloudUpload, Trash2, X } from '@lucide/vue'
@@ -18,7 +20,7 @@ import GameCover from '@/components/cover/GameCover.vue'
 import { CoverSize } from '@/components/cover/variants'
 import { sizeLabel } from '@/i18n/labels'
 import { library } from '@/lib/library'
-import { coverOf, progressOf, transferShare, type GameAction } from './cloud'
+import { coverOf, transferShare, type GameAction } from './cloud'
 import { needsAction, placeNote, rowAction, type CloudPlace } from './cloudGames'
 import { cloud } from './cloudState'
 
@@ -42,13 +44,13 @@ const where = computed(() =>
     devices: props.game.devices.join(', '),
   }),
 )
-const transfer = computed(() => {
-  const up = progressOf(cloud.progress, 'uploading', props.game.id)
-  return up ?? progressOf(cloud.progress, 'downloading', props.game.id)
-})
+/** Its game file going up or down, null when none is. */
+const transfer = computed(() => cloud.transfers[props.game.id] ?? null)
 const share = computed(() => transferShare(transfer.value))
 /** Its game file is moving and can be stopped. */
-const stoppable = computed(() => props.busy && (transfer.value?.cancellable ?? false))
+const stoppable = computed(() => transfer.value?.cancellable ?? false)
+/** Its action runs and no file shows it yet. */
+const turning = computed(() => props.busy && transfer.value === null)
 </script>
 
 <template>
@@ -79,7 +81,7 @@ const stoppable = computed(() => props.busy && (transfer.value?.cancellable ?? f
         {{ t('cloud.games.conflict') }}
       </Badge>
       <Progress
-        v-if="busy && share !== null"
+        v-if="share !== null"
         class="w-progress max-w-full"
         :value="share"
         :label="game.title"
@@ -99,7 +101,7 @@ const stoppable = computed(() => props.busy && (transfer.value?.cancellable ?? f
       class="flex-none"
       :size="ButtonSize.Tool"
       :icon="ACTION_ICON[action]"
-      :loading="busy"
+      :loading="turning"
       @click="emit('act', action)"
     >
       {{ t(`cloud.games.${action}`) }}
@@ -110,7 +112,7 @@ const stoppable = computed(() => props.busy && (transfer.value?.cancellable ?? f
       :size="ButtonSize.IconRow"
       :icon="ACTION_ICON[action]"
       :label="t(`cloud.games.${action}`)"
-      :loading="busy"
+      :loading="turning"
       @click="emit('act', action)"
     />
   </div>

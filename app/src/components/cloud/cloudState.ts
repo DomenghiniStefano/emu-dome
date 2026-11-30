@@ -42,6 +42,11 @@ export const cloud = reactive({
   status: null as CloudStatus | null,
   /** The transfer running; null when none is (after its `done`). */
   progress: null as CloudProgress | null,
+  /** The game files going up or down (Carica / Scarica), by game, from their first progress to
+   * their `done`. Kept apart from `progress`, which a push, a pull or a sync running meanwhile
+   * takes over: a row's bar follows its own file only, and stays when the section is left and
+   * opened again. */
+  transfers: {} as Partial<Record<GameId, CloudProgress>>,
   /** G14: the game whose saves were just copied to Drive (the strip's «Copiati»), for a moment. */
   pushed: null as GameId | null,
   /** The games of the last list read from Drive (`cloud_games`): replaced whole, never changed
@@ -152,6 +157,10 @@ let pushedTimer: number | undefined
 
 export function applyProgress(p: CloudProgress) {
   const before = cloud.progress
+  if (p.game !== null) {
+    if (p.phase === 'uploading' || p.phase === 'downloading') cloud.transfers[p.game] = p
+    else if (p.phase === 'done') delete cloud.transfers[p.game]
+  }
   if (p.phase !== 'done') {
     cloud.progress = p
     return

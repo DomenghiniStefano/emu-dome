@@ -3,7 +3,7 @@
 // (asked only while signed in, never blocking on a failed check, an answer for the newest
 // question only), and the newest status answer winning.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CloudGame, CloudGameConflict, CloudStatus, GameId } from '@/emu'
+import type { CloudGame, CloudGameConflict, CloudProgress, CloudStatus, GameId } from '@/emu'
 import {
   answerInUse,
   applyGame,
@@ -72,6 +72,7 @@ beforeEach(() => {
   bridge.report.mockClear()
   cloud.conflicts = []
   cloud.progress = null
+  cloud.transfers = {}
   cloud.pushed = null
   if (cloud.inUse) answerInUse(false)
 })
@@ -212,6 +213,34 @@ describe('transfers', () => {
       steps: null,
     })
     expect(cloud.pushed).toBeNull()
+  })
+
+  it('keeps a game file’s progress through other transfers, until its own end', () => {
+    // «Carica» running while a push and a sync come and go: the row's bar never leaves.
+    const line = (over: Partial<CloudProgress>): CloudProgress => ({
+      phase: 'uploading',
+      game: id('01'),
+      title: null,
+      cancellable: true,
+      done: 0,
+      total: 100,
+      step: null,
+      steps: null,
+      ...over,
+    })
+    applyProgress(line({ done: 10 }))
+    applyProgress(line({ phase: 'pushing', game: id('02'), cancellable: false }))
+    applyProgress(line({ phase: 'done', game: id('02') }))
+    applyProgress(line({ phase: 'syncing', game: null }))
+    applyProgress(line({ phase: 'done', game: null }))
+    expect(cloud.transfers[id('01')]?.done).toBe(10)
+    applyProgress(line({ done: 40 }))
+    applyProgress(line({ phase: 'downloading', game: id('03'), done: 5 }))
+    expect(cloud.transfers[id('01')]?.done).toBe(40)
+    expect(cloud.transfers[id('03')]?.done).toBe(5)
+    applyProgress(line({ phase: 'done' }))
+    expect(cloud.transfers[id('01')]).toBeUndefined()
+    expect(cloud.transfers[id('03')]?.done).toBe(5)
   })
 })
 
