@@ -31,16 +31,16 @@ const proposed = ref('overview')
         <TabsList>
           <TabsTrigger value="saves">Saves</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
-          <TabsTrigger value="files">Files</TabsTrigger>
+          <TabsTrigger value="info">Information</TabsTrigger>
         </TabsList>
       </Tabs>
     </KitState>
-    <KitState label="Large on the phone: pills (control-md, 30)">
-      <Tabs v-model="pill" :size="TabsSize.Large" data-density="touch">
-        <TabsList class="gap-8 border-b-0">
+    <KitState label="Large on the phone: underlined, touch height (44), sharing the width">
+      <Tabs v-model="pill" :size="TabsSize.Large" data-density="touch" class="w-menu">
+        <TabsList>
           <TabsTrigger value="saves">Saves</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
-          <TabsTrigger value="files">Files</TabsTrigger>
+          <TabsTrigger value="settings">Settings · 3</TabsTrigger>
+          <TabsTrigger value="info">Information</TabsTrigger>
         </TabsList>
       </Tabs>
     </KitState>

@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import type { OverrideRow } from '@/components/details/gameOverrides'
 
-defineProps<{ row: OverrideRow; consoleName: string }>()
+defineProps<{ row: OverrideRow }>()
 
 const { t } = useI18n()
 </script>
@@ -16,9 +16,7 @@ const { t } = useI18n()
     <span class="size-6 flex-none rounded-full bg-accent-text" aria-hidden="true" />
     <div class="flex min-w-0 flex-1 flex-col gap-2">
       <span class="font-medium">{{ row.name }}</span>
-      <span v-if="row.base !== null" class="text-caption text-ink-muted">
-        {{ t('details.settings.base', { page: row.where, console: consoleName, value: row.base }) }}
-      </span>
+      <span class="text-caption text-ink-muted">{{ row.without }}</span>
     </div>
     <span class="font-semibold text-ink">{{ row.value }}</span>
     <Button :variant="ButtonVariant.GhostRegular" :size="ButtonSize.Small" class="flex-none">

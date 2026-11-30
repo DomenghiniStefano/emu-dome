@@ -2,7 +2,16 @@
 import type { LibraryGame } from '@/emu'
 
 /** The actions a «…» can list; each parent picks its own. */
-export type CoverMenuItem = 'cover' | 'rename' | 'favourite' | 'hide' | 'group'
+export type CoverMenuItem =
+  | 'cover'
+  | 'rename'
+  | 'favourite'
+  | 'hide'
+  | 'group'
+  /** The Settings section at «Solo questo gioco» (the game details, #120). */
+  | 'settings'
+  /** Button remapping (C02) at «Solo questo gioco» (the game details, #120). */
+  | 'remap'
 
 /**
  * The grouping action of a game (#192): `regroup` («Ripristina il raggruppamento automatico») on

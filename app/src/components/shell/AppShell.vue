@@ -268,6 +268,7 @@ provideShellJump(j => {
             @settings="g => go(settingsFor(route, g))"
             @remap="g => go(remapFor(route, g))"
             @version="g => go(openDetails(route, g.id))"
+            @cloud="go(openSection(route, 'cloud'))"
           />
           <LibraryView
             v-else-if="section === 'library'"

@@ -4,7 +4,9 @@
 // opens L12 and is offered from the game details only (design, #40); favourite and hide go
 // through `library.setFlags`. «Rinomina…» asks the parent for its dialog (GameRenameDialog);
 // `group` (#192) offers «Separa dal gruppo» on a game in a family of versions and «Ripristina il
-// raggruppamento automatico» on a game the user separated (neither on any other game).
+// raggruppamento automatico» on a game the user separated (neither on any other game);
+// `settings` / `remap` (#120, the game details) ask the parent for Settings or C02 at «Solo questo
+// gioco».
 // On the DropdownMenu primitive, hanging from the parent's «…» button (`anchor`); open while
 // mounted (the parent shows it with `v-if`, so a grid of covers holds no closed menus), closed by
 // the parent on `close` or after an action (each action's own closing, not Reka's, so the focus
@@ -13,7 +15,18 @@
 // click outside close it.
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
-import { EyeOff, Eye, Group, ImageIcon, Pencil, Star, StarOff, Ungroup } from '@lucide/vue'
+import {
+  EyeOff,
+  Eye,
+  Gamepad2,
+  Group,
+  ImageIcon,
+  Pencil,
+  SlidersHorizontal,
+  Star,
+  StarOff,
+  Ungroup,
+} from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import {
   DropdownMenu,
@@ -37,6 +50,10 @@ const emit = defineEmits<{
   rename: []
   /** «Separa dal gruppo» (true) / «Ripristina il raggruppamento automatico» (false). */
   separated: [boolean]
+  /** «Impostazioni solo per questo gioco». */
+  settings: []
+  /** «Rimappa i pulsanti per questo gioco». */
+  remap: []
   close: []
 }>()
 
@@ -68,6 +85,16 @@ const group = computed(() =>
       <DropdownMenuItem v-if="props.items.includes('rename')" @select.prevent="emit('rename')">
         <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuItem" :icon="Pencil">
           {{ t('library.menu.rename') }}
+        </Button>
+      </DropdownMenuItem>
+      <DropdownMenuItem v-if="props.items.includes('settings')" @select.prevent="emit('settings')">
+        <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuItem" :icon="SlidersHorizontal">
+          {{ t('library.menu.gameSettings') }}
+        </Button>
+      </DropdownMenuItem>
+      <DropdownMenuItem v-if="props.items.includes('remap')" @select.prevent="emit('remap')">
+        <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuItem" :icon="Gamepad2">
+          {{ t('library.menu.remap') }}
         </Button>
       </DropdownMenuItem>
       <DropdownMenuItem

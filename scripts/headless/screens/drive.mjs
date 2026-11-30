@@ -243,15 +243,27 @@ const SCENARIOS = {
   },
   "details-versions": {
     mock: { versions: true },
-    steps: [`document.querySelector('[data-game="nds:02"] button').click()`],
+    // «Versioni» is in «Informazioni», the last tab (#120).
+    steps: [
+      `document.querySelector('[data-game="nds:02"] button').click()`,
+      `[...document.querySelectorAll('[role=tab]')].at(-1).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))`,
+    ],
   },
   "details-versions-light": {
     mock: { versions: true, theme: "light" },
-    steps: [`document.querySelector('[data-game="nds:02"] button').click()`],
+    // «Versioni» is in «Informazioni», the last tab (#120).
+    steps: [
+      `document.querySelector('[data-game="nds:02"] button').click()`,
+      `[...document.querySelectorAll('[role=tab]')].at(-1).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))`,
+    ],
   },
   "details-versions-small": {
     mock: { versions: true },
-    steps: [`document.querySelector('[data-game="nds:02"] button').click()`],
+    // «Versioni» is in «Informazioni», the last tab (#120).
+    steps: [
+      `document.querySelector('[data-game="nds:02"] button').click()`,
+      `[...document.querySelectorAll('[role=tab]')].at(-1).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))`,
+    ],
     width: 1024,
     height: 640,
   },
@@ -629,41 +641,65 @@ for (const [view, c] of Object.entries(CONTROLS)) {
   }
 }
 
-// Game details (L04–L10), opened from a Library cover (its label in English or Italian, the
-// browser's language): every tab, empty and filled, the «…» menu, the focus ring, in each theme at
-// the smallest and the largest window; plus the phone in portrait (device «phone», 390 × 844).
-// Named `details-<state>-<theme>-<size>` and `details-phone-<tab>-<theme>`.
+// Game details (L04, #120), opened from a Library cover (its label in English or Italian, the
+// browser's language): the three tabs («Impostazioni» only with settings of the game's own), the
+// Cloud row's states (#190), the «…» menu, the focus ring, the sticky tab row, in each theme at
+// the smallest and the largest window; plus the phone upright (360 × 780) and on its side
+// (780 × 360). Named `details-<state>-<theme>-<size>` and `details-phone-<state>-<p780|l780>`.
 const openDetails = (title) =>
   `[...document.querySelectorAll('[aria-label]')].find(b => ['Open the details of ${title}', 'Apri i dettagli di ${title}'].includes(b.getAttribute('aria-label'))).click()`;
-// A tab by position: mousedown for Reka's trigger, click for a plain button.
+// A tab by position (negative: from the end): mousedown for Reka's trigger, click for a plain button.
 const detailsTab = (n) =>
-  `(() => { const t = document.querySelectorAll('[role=tab]')[${n}]; t.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); t.click() })()`;
-// The tab row at the top of the window, so a tab's content is in the shot.
-const toTabs = `document.querySelector('[role=tablist]').scrollIntoView({ block: 'start' })`;
+  `(() => { const all = [...document.querySelectorAll('[role=tab]')]; const t = all.at(${n}); if (!t) return false; t.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); t.click(); return true })()`;
 const showFocus = `document.documentElement.setAttribute('data-nav', '')`;
 // The details page's own scroller (the tab row's nearest scrolling ancestor) scrolled to `top`.
 const detailsScroll = (top) =>
   `(() => { let el = document.querySelector('[role=tablist]')?.parentElement; while (el && getComputedStyle(el).overflowY !== 'auto') el = el.parentElement; el?.scrollTo(0, ${top}); return !!el })()`;
+// #191: the tab row's place on screen kept before a change of tab, then checked after it.
+const keepTabRow = `(() => { const r = document.querySelector('[role=tablist]'); window.__tabTop = r.getBoundingClientRect().top; return true })()`;
+const tabRowKept = `Math.abs(document.querySelector('[role=tablist]').getBoundingClientRect().top - window.__tabTop) < 1`;
 const filled = { gameSaves: true, gameOverrides: true };
 const tabState = (title, tab, mock = {}) => ({
   mock,
-  steps: [
-    openDetails(title),
-    ...(tab === null ? [] : [detailsTab(tab)]),
-    toTabs,
-  ],
+  steps: [openDetails(title), ...(tab === null ? [] : [detailsTab(tab)])],
+});
+// The page scrolled down past the hero, then another tab: the tab row stays where it stuck.
+const switchScrolled = (title, tab, mock) => ({
+  mock,
+  steps: [openDetails(title), detailsScroll("1e6"), keepTabRow, detailsTab(tab), tabRowKept],
 });
 const DETAILS_STATES = {
   saves: { mock: filled, steps: [openDetails("Pocket Quest Advance")] },
-  "saves-tab": tabState("Pocket Quest Advance", null, filled),
   "saves-empty": tabState("Tiny Blocks", null),
+  "saves-cloud-in": tabState("Pocket Quest Advance", null, { ...filled, cloud: "in" }),
+  "saves-cloud-pending": tabState("Pocket Quest Advance", null, {
+    ...filled,
+    cloud: "in",
+    gameCloud: "pending",
+  }),
+  "saves-cloud-conflict": tabState("Pocket Quest Advance", null, {
+    ...filled,
+    cloud: "conflict",
+    gameCloud: "conflict",
+  }),
+  "saves-cloud-never": tabState("Pocket Quest Advance", null, {
+    ...filled,
+    cloud: "in",
+    gameCloud: "never",
+  }),
   settings: tabState("Pocket Quest Advance", 1, filled),
-  "settings-empty": tabState("Tiny Blocks", 1),
-  controls: tabState("Dual Screen Tales", 2, filled),
-  "controls-gba": tabState("Pocket Quest Advance", 2),
-  cheats: tabState("Star Pilot", 3),
-  patches: tabState("Star Pilot", 4),
-  files: tabState("Pocket Quest Advance", 5),
+  "settings-reset-all": {
+    mock: filled,
+    steps: [
+      openDetails("Pocket Quest Advance"),
+      detailsTab(1),
+      `(() => { const b = [...document.querySelectorAll('button')].find(e => /^(Reset all|Ripristina tutte)$/.test(e.textContent.trim())); b?.click(); return !!b })()`,
+    ],
+  },
+  "no-settings-tab": tabState("Tiny Blocks", null),
+  info: tabState("Pocket Quest Advance", -1, filled),
+  "info-cloud-in": tabState("Pocket Quest Advance", -1, { ...filled, cloud: "in" }),
+  "info-versions": tabState("Dual Screen Tales", -1, { versions: true }),
   menu: {
     mock: {},
     steps: [
@@ -672,7 +708,7 @@ const DETAILS_STATES = {
     ],
   },
   // The details page scrolled by 300 px and to the bottom: the tab row keeps its height
-  // (Trello #64: it used to shrink to its scrollbar once the page scrolled).
+  // (Trello #64) and stays at the top (sticky).
   "scroll-300": {
     mock: filled,
     steps: [openDetails("Pocket Quest Advance"), detailsScroll("300")],
@@ -681,6 +717,8 @@ const DETAILS_STATES = {
     mock: filled,
     steps: [openDetails("Pocket Quest Advance"), detailsScroll("1e6")],
   },
+  // #191: a change of tab never moves the page.
+  "switch-scrolled": switchScrolled("Pocket Quest Advance", -1, filled),
   // The focus ring on «Riprendi» (focused on opening), then on a tab.
   focus: {
     mock: filled,
@@ -694,7 +732,6 @@ const DETAILS_STATES = {
       detailsTab(1),
       showFocus,
       `document.querySelectorAll('[role=tab]')[2].focus()`,
-      toTabs,
     ],
     focus: true,
   },
@@ -712,29 +749,19 @@ for (const [state, s] of Object.entries(DETAILS_STATES)) {
     }
   }
 }
-for (const [state, s] of Object.entries({
-  saves: { mock: filled, steps: [openDetails("Pocket Quest Advance")] },
-  "saves-tab": tabState("Pocket Quest Advance", null, filled),
-  settings: tabState("Pocket Quest Advance", 1, filled),
-  controls: tabState("Dual Screen Tales", 2, filled),
-  cheats: tabState("Star Pilot", 3),
-  files: tabState("Pocket Quest Advance", 5),
-  "scroll-300": DETAILS_STATES["scroll-300"],
-  "scroll-end": DETAILS_STATES["scroll-end"],
-  menu: {
-    mock: {},
-    steps: [
-      openDetails("Pocket Quest Advance"),
-      `document.querySelector('[aria-haspopup=menu]').click()`,
-    ],
-  },
-})) {
-  for (const [themeName, theme] of Object.entries(DETAILS_THEMES)) {
-    SCENARIOS[`details-phone-${state}-${themeName}`] = {
+// The phone, upright and on its side, in Italian (the owner's language), dark.
+const DETAILS_PHONE = {
+  p780: { width: 360, height: 780, orientation: { type: "portraitPrimary", angle: 0 } },
+  l780: { width: 780, height: 360, orientation: { type: "landscapePrimary", angle: 90 } },
+};
+for (const [state, s] of Object.entries(DETAILS_STATES)) {
+  if (state.startsWith("focus")) continue;
+  for (const [size, frame] of Object.entries(DETAILS_PHONE)) {
+    SCENARIOS[`details-phone-${state}-${size}`] = {
       ...s,
-      mock: { ...s.mock, theme, device: "phone" },
-      width: 390,
-      height: 844,
+      mock: { ...s.mock, device: "phone", lang: "it" },
+      touch: true,
+      ...frame,
     };
   }
 }
@@ -778,13 +805,13 @@ const SETTINGS_HELPERS = `(() => {
 })()`;
 const page_ = (name) => `__clickText('nav button', ${JSON.stringify(name)})`;
 const consoleLevel = `(() => { const r = document.querySelectorAll('[role=region] [role=radio]')[1]; r && r.click(); return !!r })()`;
-// «Solo questo gioco»: back to the library, a game's details, its settings tab, «Apri tutte…».
+// «Solo questo gioco»: back to the library, a game's details, «…» › «Impostazioni solo per questo
+// gioco» (#120).
 const gameLevel = [
   rail(0),
   `(() => { const b = document.querySelector('[aria-label^="Apri i dettagli di"]'); b && b.click(); return !!b })()`,
-  // Reka tabs switch on mousedown, so a plain click() leaves the tab where it was.
-  `(() => { const t = [...document.querySelectorAll('[role=tab]')].find(e => e.textContent.trim().startsWith("Impostazioni")); t?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); t?.click(); return !!t })()`,
-  `__clickText('button', "Apri tutte le impostazioni")`,
+  `(() => { const b = document.querySelector('main [aria-haspopup=menu]'); b?.click(); return !!b })()`,
+  `__clickText('[role=menuitem] button, [role=menuitem]', "Impostazioni solo per questo gioco")`,
 ];
 const SETTINGS_SCENES = {
   overview: [],

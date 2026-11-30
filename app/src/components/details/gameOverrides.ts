@@ -1,5 +1,6 @@
-// L06: the settings a game has a value of its own for, as the tab lists them. Pure: the
-// translations come in as a `Translator`.
+// The game details' «Impostazioni» tab (#120): the settings a game has a value of its own for,
+// each with what the game gets without it (resolved by Rust, `without` / `withoutLevel`). Pure:
+// the translations come in as a `Translator`.
 import type { GameOverride, SettingEntry, SettingKey, SettingsSchema, SettingValue } from '@/emu'
 import { isShown, msg } from '@/lib/settingsModel'
 import type { Translator } from '@/i18n/message'
@@ -9,12 +10,10 @@ import { settingDateTimeLabel } from '@/i18n/labels'
 export interface OverrideRow {
   key: SettingKey
   name: string
-  /** The settings page it lives on. */
-  where: string
   /** The game's own value. */
   value: string
-  /** What every game of the console gets instead; null when the console has nothing set. */
-  base: string | null
+  /** «Senza: {value} ({source})»: what the game gets without it, and from where. */
+  without: string
 }
 
 /** A value as the settings pages name it. */
@@ -49,11 +48,36 @@ export function settingValueText(e: SettingEntry, v: SettingValue, { t, te }: Tr
   }
 }
 
+/** Where the value without the game's own comes from, in words. */
+function sourceText(level: GameOverride['withoutLevel'], consoleName: string, { t }: Translator) {
+  switch (level) {
+    case 'console':
+      return t('details.settings.source.console', { console: consoleName })
+    case 'global':
+      return t('details.settings.source.global')
+    case 'default':
+    case 'game':
+    case 'session':
+      return t('details.settings.source.default')
+  }
+}
+
+/**
+ * The value the game gets without its own: a list or a layout (bindings, screens) is named
+ * «Predefiniti» at the default, where its kind has that word, else as the game's own is.
+ */
+function withoutValue(e: SettingEntry, o: GameOverride, i18n: Translator): string {
+  const standard = `settings.${e.key}.value.default`
+  if (o.withoutLevel === 'default' && i18n.te(standard)) return i18n.t(standard)
+  return settingValueText(e, o.without, i18n)
+}
+
 /** The overrides the schema knows and shows now, in their order. */
 export function overrideRows(
   overrides: GameOverride[],
   schema: SettingsSchema | null,
   i18n: Translator,
+  consoleName: string,
 ): OverrideRow[] {
   if (!schema) return []
   const byKey = new Map(schema.entries.map(e => [e.key, e]))
@@ -64,9 +88,11 @@ export function overrideRows(
       {
         key: o.key,
         name: i18n.t(msg.name(o.key)),
-        where: i18n.t(msg.page(o.page)),
         value: settingValueText(e, o.value, i18n),
-        base: o.base === null ? null : settingValueText(e, o.base, i18n),
+        without: i18n.t('details.settings.without', {
+          value: withoutValue(e, o, i18n),
+          source: sourceText(o.withoutLevel, consoleName, i18n),
+        }),
       },
     ]
   })

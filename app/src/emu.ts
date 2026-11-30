@@ -31,6 +31,7 @@ import type { CloudChoice } from '@/generated/app/CloudChoice'
 import type { CloudFolders } from '@/generated/app/CloudFolders'
 import type { CloudGame } from '@/generated/app/CloudGame'
 import type { CloudGameConflict } from '@/generated/app/CloudGameConflict'
+import type { CloudSaves } from '@/generated/app/CloudSaves'
 import type { CloudInUse } from '@/generated/app/CloudInUse'
 import type { CloudInUseEvent } from '@/generated/app/CloudInUseEvent'
 import type { CloudProgress } from '@/generated/app/CloudProgress'
@@ -186,6 +187,8 @@ export type { CloudFolderRef } from '@/generated/app/CloudFolderRef'
 export type { CloudFolders } from '@/generated/app/CloudFolders'
 export type { CloudGame } from '@/generated/app/CloudGame'
 export type { CloudGameConflict } from '@/generated/app/CloudGameConflict'
+export type { CloudSaves } from '@/generated/app/CloudSaves'
+export type { CloudSavesState } from '@/generated/app/CloudSavesState'
 export type { CloudGameState } from '@/generated/app/CloudGameState'
 export type { CloudInUse } from '@/generated/app/CloudInUse'
 export type { CloudInUseEvent } from '@/generated/app/CloudInUseEvent'
@@ -397,9 +400,13 @@ export const emu = {
       invoke<SettingRow[]>('settings_page', { page, scope }),
     /** The `limit` values changed most recently, at any level, newest first. */
     recent: (limit: number) => invoke<SettingRecent[]>('settings_recent', { limit }),
-    /** L06: the values stored for one game (a `game` scope), with the console's. */
+    /** The details' «Impostazioni»: the values stored for one game (a `game` scope), each with
+     * what the game gets without it and from where. */
     gameOverrides: (scope: SettingsScope) =>
       invoke<GameOverride[]>('settings_game_overrides', { scope }),
+    /** «Ripristina tutte»: every value stored for one game removed, in one write. */
+    resetGame: (scope: Extract<SettingsScope, { level: 'game' }>) =>
+      invoke<void>('settings_reset_game', { console: scope.console, game: scope.game }),
     /** The open game's scope (null without one). */
     gameScope: () => invoke<SettingsScope | null>('settings_game_scope'),
     set: (key: SettingKey, scope: SettingsScope, value: SettingValue) =>
@@ -613,6 +620,10 @@ export const emu = {
     remove: (id: GameId) => invoke<CloudGame>('cloud_game_remove', { id }),
     /** G04: the two versions of a game's save; null when it has no conflict. */
     conflict: (id: GameId) => invoke<CloudGameConflict | null>('cloud_conflict', { id }),
+    /** The details' Cloud row: a game's saves as this device knows them (no Drive call). */
+    gameSaves: (id: GameId) => invoke<CloudSaves>('cloud_game_saves', { id }),
+    /** The details' «Sincronizza ora» / «Invia ora»: one game's saves both ways. */
+    gameSync: (id: GameId) => invoke<CloudStatus>('cloud_game_sync', { id }),
     /** G04's answer (`saveGameOpen` while the game is open). */
     resolve: (id: GameId, choice: CloudChoice) =>
       invoke<CloudStatus>('cloud_resolve', { id, choice }),

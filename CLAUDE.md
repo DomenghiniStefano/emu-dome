@@ -491,7 +491,10 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          answered; nothing is pulled or pushed while it is open; `folders` /
                          `choose_folder` / `create_folder` / `skip_folder` (remembers the folder
                          found, else makes «EmuDome»); `rename_folder`), every Cloud DTO;
-                         tests on `FakeDrive`)
+                         `game_saves` (#190: the game details' Cloud row from `state.json`, its last
+                         push per game `pushed`, else the sync index; no Drive call; `game_saves_row`
+                         pure) and `sync_game` (one game's saves both ways, the sync's X); tests on
+                         `FakeDrive`)
 app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, the per-game hooks, setup, the
                          command list, `blocking()` for heavy commands), game_session.rs (`GameSession`: the
                          open game and what lives as long as it does, open / take / close / abandon; exit-path
@@ -554,7 +557,9 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          the folder question: `cloud_folders`, `cloud_folder_choose` / `_create` /
                          `_skip`, then the sync at start), `cloud_folder_rename`, `cloud_folder_open`
                          (the folder on the Drive website in the system browser; on Android an
-                         `ACTION_VIEW` intent, Drive's app; `opensLinks`; `cloudLinkNotOpened`))
+                         `ACTION_VIEW` intent, Drive's app; `opensLinks`; `cloudLinkNotOpened`),
+                         `cloud_game_saves` (the game details' Cloud row, no Drive call) and
+                         `cloud_game_sync` (that game's saves both ways, refused while it is open))
                          updates.rs (#44: `UpdateFlow` carried out on the `emudome-updates` thread,
                          updates_status / _check / _later / _install, `updates://changed`, the
                          `updateReady` notification; installing refused while a game is open)
@@ -586,7 +591,13 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          camera's edge on its side, lib/phoneLayout.ts decides, #29), storage (E13's
                          StorageWarning, phone only; StoragePage «Gestisci lo spazio», its
                          SpaceCard, StorageGameRow, QuickSavesChooser, ScreenshotsGallery,
-                         StorageConfirm; storage.ts the pure decisions, tested), library, details, saves, settings, controls, quick-menu,
+                         StorageConfirm; storage.ts the pure decisions, tested), library,
+                         details (#120: the hero and three tabs, tabs.ts; «Impostazioni · n» only while the
+                         game has settings of its own, useGameOverrides, each row «Senza: …» from Rust's
+                         `GameOverride.without`; «Salvataggi» opens with GameCloudRow (cloudSavesRow.ts,
+                         useGameCloudSaves); «Informazioni» DetailsInfo with GameDriveFile; the tab row
+                         sticky, a change of tab keeps the page, `keptScroll`), saves, settings, controls,
+                         quick-menu,
                          game (GameCanvas: webview mode, the game flow,
                          useScreenStatus: the open game's `ScreenStatus` from `emu://screens`,
                          LidClosedCard: G15 «Coperchio chiuso»),
