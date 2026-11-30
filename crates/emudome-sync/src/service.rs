@@ -439,6 +439,10 @@ struct StateData {
     last_sync: Option<u64>,
     #[serde(default)]
     conflicts: BTreeMap<GameKey, Vec<Conflict>>,
+    /// When each game's saves last went up, or were found equal on Drive, through a run that
+    /// went through (Unix ms): the game details' «Inviati …» (#190). Older files have none.
+    #[serde(default)]
+    pushed: BTreeMap<GameKey, u64>,
     #[serde(flatten)]
     other: Map<String, Json>,
 }
@@ -1272,6 +1276,7 @@ impl<D: DriveApi> CloudService<D> {
         self.record_conflicts(game, out.conflicts.clone())?;
         self.state.lock().change(|d| {
             d.pending.remove(&game.key);
+            d.pushed.insert(game.key.clone(), now_ms());
         })?;
         Ok(out)
     }
@@ -1317,6 +1322,9 @@ impl<D: DriveApi> CloudService<D> {
             .await?;
         drop(index);
         self.record_conflicts(game, out.conflicts.clone())?;
+        self.state.lock().change(|d| {
+            d.pushed.insert(game.key.clone(), now_ms());
+        })?;
         Ok(out)
     }
 
@@ -1483,6 +1491,7 @@ impl<D: DriveApi> CloudService<D> {
                 if !stopped() {
                     self.state.lock().change(|d| {
                         d.pending.remove(&key);
+                        d.pushed.insert(key.clone(), now_ms());
                     })?;
                 }
             }
@@ -1866,6 +1875,7 @@ impl<D: DriveApi> CloudService<D> {
             self.state.lock().change(|d| {
                 if left.is_empty() {
                     d.conflicts.remove(&game.key);
+                    d.pushed.insert(game.key.clone(), now_ms());
                 } else {
                     d.conflicts.insert(game.key.clone(), left);
                 }
@@ -2126,3 +2136,150 @@ impl DriveTree {
 
 #[cfg(test)]
 mod tests;
+
+// ---- One game's saves: the game details' Cloud row (#190) ----
+
+/// What the game details' Cloud row says about one game's saves. TypeScript: `CloudSavesState`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export_to = "app/", rename = "CloudSavesState")]
+pub enum SavesState {
+    /// No row: this build or system has no sync, or `cloud.ssaves` is off.
+    Hidden,
+    /// Not signed in: «Mai inviati», and the way to Cloud.
+    SignedOut,
+    /// Signed in, never sent from this device and nothing waiting: «Mai inviati».
+    Never,
+    /// Sent (or found equal on Drive) at `at`, nothing waiting: «Sincronizza ora».
+    Synced,
+    /// Changed since the last push (sent at `at`, if ever): «Invia ora».
+    Pending,
+    /// Two versions (G04), the other one written by `device` if it said: «Scegli».
+    Conflict,
+}
+
+/// One game's saves as this device knows them, from its own files only (`sync/state.json`, the
+/// sync index): no Drive call. TypeScript: `CloudSaves`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export_to = "app/", rename = "CloudSaves")]
+pub struct GameSaves {
+    pub state: SavesState,
+    /// The last push that went through (Unix ms), if any.
+    pub at: Option<u64>,
+    /// The device that wrote Drive's version of a conflict, if it said.
+    pub device: Option<String>,
+}
+
+/// The row for a game, from what is known on this device. Pure.
+pub fn game_saves_row(
+    flags: Flags,
+    saves_on: bool,
+    pending: bool,
+    conflict: Option<&[Conflict]>,
+    pushed: Option<u64>,
+) -> GameSaves {
+    let row = |state, device| GameSaves {
+        state,
+        at: pushed,
+        device,
+    };
+    if !(flags.configured && flags.supported && saves_on) {
+        return row(SavesState::Hidden, None);
+    }
+    if !flags.signed_in {
+        return row(SavesState::SignedOut, None);
+    }
+    if let Some(files) = conflict {
+        let device = files.iter().find_map(|f| f.remote_device.clone());
+        return row(SavesState::Conflict, device);
+    }
+    if pending {
+        return row(SavesState::Pending, None);
+    }
+    match pushed {
+        Some(_) => row(SavesState::Synced, None),
+        None => row(SavesState::Never, None),
+    }
+}
+
+impl<D: DriveApi> CloudService<D> {
+    /// `game`'s Cloud row, read from `sync/state.json` as this run holds it (no Drive call). A game
+    /// with no push recorded (synced before the push times were kept, or whose saves only came
+    /// down) is sent as of its newest file in the sync index, when no run holds the index now.
+    pub fn game_saves(&self, flags: Flags, saves_on: bool, game: &GameKey) -> GameSaves {
+        let indexed = self.indexed_at(game);
+        let state = self.state.lock();
+        let d = &state.data;
+        game_saves_row(
+            flags,
+            saves_on,
+            d.pending.contains(game),
+            d.conflicts.get(game).map(Vec::as_slice),
+            d.pushed.get(game).copied().or(indexed),
+        )
+    }
+
+    /// The newest Drive time of `game`'s files in the sync index (both sides had them then);
+    /// `None` with none, or while a run holds the index (never waited for).
+    fn indexed_at(&self, game: &GameKey) -> Option<u64> {
+        let index = self.index.try_lock().ok()?;
+        let prefix = format!("{}/{}/", game.console().id(), game.hex());
+        index.under(&prefix).map(|(_, e)| e.modified).max()
+    }
+
+    /// The game details' «Sincronizza ora» / «Invia ora»: `game`'s saves both ways, whatever the
+    /// moment settings say (the user asked). Its X is the sync's (`cancel(None)`); stopped, the
+    /// game stays pending. Not for the open game (its files are in use: the app refuses it).
+    pub async fn sync_game(&self, prefs: &Prefs, game: &GameRef) -> Result<Outcome, SyncError> {
+        if !prefs.saves || self.folder_pending() {
+            return Ok(Outcome::default());
+        }
+        self.learn_title(game);
+        let _busy = self.begin();
+        let cancel = self.cancel_flag(None);
+        self.progress(Phase::Syncing, Some(&game.key), 0, 0);
+        let result = self.sync_game_inner(prefs, game, &cancel).await;
+        self.drop_cancel(None, &cancel);
+        self.progress(Phase::Done, Some(&game.key), 0, 0);
+        self.finish(Some(&game.key), result)
+    }
+
+    async fn sync_game_inner(
+        &self,
+        prefs: &Prefs,
+        game: &GameRef,
+        cancel: &AtomicBool,
+    ) -> Result<Outcome, SyncError> {
+        let mut index = self
+            .lock_index(Some(cancel))
+            .await
+            .ok_or(SyncError::Cancelled)?;
+        let device = self.device(&mut index)?;
+        let area = self.game_area(game, prefs, game.play_time);
+        let key = game.key.clone();
+        let progress =
+            move |done: u64, total: u64| self.progress(Phase::Syncing, Some(&key), done, total);
+        let titles = self.titles();
+        let out = Syncer::new(&self.drive, &mut index, device)
+            .with_titles(&titles)
+            .with_cancel(cancel)
+            .with_progress(&progress)
+            .run(&area, Direction::Both)
+            .await?;
+        drop(index);
+        self.record_conflicts(game, out.conflicts.clone())?;
+        // Stopped halfway: some of its files may still be waiting.
+        if cancel.load(Ordering::SeqCst) {
+            return Err(SyncError::Cancelled);
+        }
+        self.state.lock().change(|d| {
+            d.pending.remove(&game.key);
+            d.pushed.insert(game.key.clone(), now_ms());
+        })?;
+        Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod game_saves_tests;

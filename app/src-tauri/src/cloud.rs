@@ -66,8 +66,8 @@ use emudome_sync::loopback::{page, Pages};
 use emudome_sync::marker::InUse;
 use emudome_sync::oauth::{Endpoints, OAuthClient, Secret};
 use emudome_sync::service::{
-    Choice, CloudGame, CloudService, CloudStatus, Flags, FoldersDto, GameConflict, GameRef,
-    GameState, Moment, Notice, Paths, Prefs,
+    game_saves_row, Choice, CloudGame, CloudService, CloudStatus, Flags, FoldersDto, GameConflict,
+    GameRef, GameSaves as CloudSaves, GameState, Moment, Notice, Paths, Prefs,
 };
 use emudome_sync::sync::QuickSync;
 use emudome_sync::SyncError;
@@ -978,6 +978,36 @@ pub fn cloud_skip_pull(app: AppHandle, id: GameKey) -> bool {
     app.state::<Cloud>()
         .existing()
         .is_some_and(|s| s.skip_pull(&id))
+}
+
+/// The game details' Cloud row (#190): `id`'s saves as this device knows them (`sync/state.json`
+/// only, no Drive call): hidden without sync in this build or with `cloud.ssaves` off for its
+/// console, signed out, never sent, sent, waiting, or in conflict.
+#[tauri::command]
+pub fn cloud_game_saves(app: AppHandle, id: GameKey) -> Result<CloudSaves, ErrorCode> {
+    let cloud = app.state::<Cloud>();
+    let flags = cloud.flags();
+    let saves_on = prefs(&app, Some(id.console())).saves;
+    if !cloud.active() {
+        return Ok(game_saves_row(flags, saves_on, false, None, None));
+    }
+    Ok(cloud.service(&app)?.game_saves(flags, saves_on, &id))
+}
+
+/// The game details' «Sincronizza ora» / «Invia ora» (#190): `id`'s saves both ways, whatever the
+/// moment settings and the network say (the user asked); its X is the sync's (`cloud_cancel`
+/// with null). Refused with `saveGameOpen` while the game is open (its files are in use).
+/// Answers the status (a conflict found asks G04 through `cloud://conflict`).
+#[tauri::command]
+pub async fn cloud_game_sync(app: AppHandle, id: GameKey) -> Result<CloudStatus, ErrorCode> {
+    let cloud = app.state::<Cloud>();
+    let service = cloud.signed_service(&app)?;
+    if open_game(&app).as_ref() == Some(&id) {
+        return Err(ErrorCode::SaveGameOpen);
+    }
+    let prefs = prefs(&app, Some(id.console()));
+    unless_stopped(service.sync_game(&prefs, &game_ref(&app, &id)).await)?;
+    Ok(cloud.status_now())
 }
 
 #[cfg(test)]
