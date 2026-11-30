@@ -6,10 +6,12 @@
 // State in gameFlow.ts; App.vue reacts to the emitted choices.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import CloudLaunchWait from '@/components/cloud/CloudLaunchWait.vue'
 import CloudPull from '@/components/cloud/CloudPull.vue'
 import type { CloseAnswer } from './closeAsk'
 import { progressOf, transferShare } from '@/components/cloud/cloud'
 import { cloud } from '@/components/cloud/cloudState'
+import { waitShare } from '@/components/cloud/launchWait'
 import { flow } from './gameFlow'
 import CloseUnsavedDialog from './CloseUnsavedDialog.vue'
 import CrashDialog from './CrashDialog.vue'
@@ -43,6 +45,11 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const pull = computed(() => progressOf(cloud.progress, 'pulling', null))
+// #195: waiting for another device; its push's share once its size is known.
+const wait = computed(() => cloud.launchWait)
+const share = computed(() =>
+  wait.value ? waitShare(wait.value.done, wait.value.total) : transferShare(pull.value),
+)
 </script>
 
 <template>
@@ -50,10 +57,12 @@ const pull = computed(() => progressOf(cloud.progress, 'pulling', null))
     v-if="flow.launching"
     :title="flow.launching.title"
     :colour="flow.launching.colour"
-    :value="transferShare(pull)"
+    :value="share"
   >
+    <!-- #195: another device still has the game, or its saves are going up. -->
+    <CloudLaunchWait v-if="wait" :wait="wait" />
     <!-- G03 (#31): the newest saves coming down from Google Drive first. -->
-    <CloudPull v-if="pull" :progress="pull" />
+    <CloudPull v-else-if="pull" :progress="pull" />
     <div v-else class="text-ink-muted">{{ t('flow.starting') }}</div>
   </GameScene>
 

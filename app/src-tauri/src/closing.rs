@@ -6,21 +6,29 @@
 //! it returns; the game itself is taken out and ended through `GameSession` (`game_session.rs`).
 //! Locks: `flow` may be held while the game is taken, never the other way round (the worker
 //! drops `closing` before feeding the flow).
+//!
+//! Quitting while a closed game's saves still go up to Google Drive (#195, `cloud::after_exit`):
+//! the window is hidden at once and the app exits when the pushes end, or after
+//! `close_flow::PUSH_GRACE` (the decision `close_flow::wait_for_pushes`, pure and tested there);
+//! a push cut off there leaves the game pending for the next start.
 
-use std::sync::atomic::{AtomicI32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::time::{Duration, Instant};
 
-use emudome_core::close_flow::{Action, CloseFlow, Input, Purpose, SAVED_VISIBLE};
+use emudome_core::close_flow::{wait_for_pushes, Action, CloseFlow, Input, Purpose, SAVED_VISIBLE};
 use emudome_core::{Closed, ErrorCode, CLOSE_TIMEOUT};
 use parking_lot::{Condvar, Mutex};
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::cloud;
 use crate::game_session::Leaving;
 use crate::AppState;
 
 /// How often the worker looks at the game's thread between its timeouts: also the longest
 /// «Close anyway» waits for the worker to hand the session over.
 const POLL: Duration = Duration::from_millis(100);
+/// How often quitting looks whether the pushes to Drive ended.
+const PUSH_POLL: Duration = Duration::from_millis(200);
 
 /// The close flow's state in the app (a field of `AppState`).
 pub struct Closer {
@@ -34,6 +42,10 @@ pub struct Closer {
     wait_from: Mutex<Instant>,
     /// The exit code asked for (`app.exit(code)`, the bench's), used once the game is closed.
     exit_code: AtomicI32,
+    /// Quitting waits for the pushes to Drive (#195): set once the wait began.
+    awaiting_pushes: AtomicBool,
+    /// The wait for the pushes is over: the next exit request goes on.
+    pushes_waited: AtomicBool,
 }
 
 impl Default for Closer {
@@ -44,6 +56,8 @@ impl Default for Closer {
             closing: Mutex::new(None),
             wait_from: Mutex::new(Instant::now()),
             exit_code: AtomicI32::new(0),
+            awaiting_pushes: AtomicBool::new(false),
+            pushes_waited: AtomicBool::new(false),
         }
     }
 }
@@ -55,14 +69,61 @@ pub fn request_quit(app: &AppHandle, state: &AppState, code: Option<i32>) -> boo
         state.closer.exit_code.store(code, Ordering::SeqCst);
     }
     let game_open = state.games.is_open();
-    feed(
+    let proceed = feed(
         app,
         state,
         Input::Request {
             purpose: Purpose::Quit,
             game_open,
         },
-    )
+    );
+    if proceed && holds_for_pushes(app, state) {
+        // Nothing open: the pushes of the games closed before are what is left (#195).
+        exit_after_pushes(app, state);
+        return false;
+    }
+    proceed
+}
+
+/// Whether quitting now would cut a push to Drive short (and its wait is not over).
+fn holds_for_pushes(app: &AppHandle, state: &AppState) -> bool {
+    !state.closer.pushes_waited.load(Ordering::SeqCst) && cloud::pushes_running(app)
+}
+
+/// Exits with the code asked for, once the pushes to Drive of the games closed ended or after
+/// `PUSH_GRACE` (#195): the window is hidden meanwhile, so the app looks closed at once.
+// TODO(Trello #195 step 2): on Android a quit while a push runs is not held (the process may be
+// killed in the background anyway); the foreground service with its notification comes there.
+fn exit_after_pushes(app: &AppHandle, state: &AppState) {
+    let closer = &state.closer;
+    let code = closer.exit_code.load(Ordering::SeqCst);
+    if !holds_for_pushes(app, state) {
+        app.exit(code);
+        return;
+    }
+    if closer.awaiting_pushes.swap(true, Ordering::SeqCst) {
+        // Already waiting: its end exits.
+        return;
+    }
+    log::info!("quitting: the window hides while the saves go up to Google Drive");
+    if let Some(window) = app.get_window("main") {
+        if let Err(e) = window.hide() {
+            log::warn!("the window could not be hidden while the saves go up: {e}");
+        }
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let from = Instant::now();
+        while wait_for_pushes(cloud::pushes_running(&app), from.elapsed()) {
+            std::thread::sleep(PUSH_POLL);
+        }
+        if cloud::pushes_running(&app) {
+            log::warn!("quitting before the saves went up to Google Drive: they stay pending");
+        }
+        let state = app.state::<AppState>();
+        state.closer.pushes_waited.store(true, Ordering::SeqCst);
+        app.exit(state.closer.exit_code.load(Ordering::SeqCst));
+    });
 }
 
 /// Closes the open game (back to the library, or before opening another one) and waits until
@@ -136,7 +197,7 @@ fn feed(app: &AppHandle, state: &AppState, input: Input) -> bool {
             Action::Finish(purpose) => {
                 closer.finished.notify_all();
                 match purpose {
-                    Purpose::Quit => app.exit(closer.exit_code.load(Ordering::SeqCst)),
+                    Purpose::Quit => exit_after_pushes(app, state),
                     Purpose::Game => {}
                 }
             }

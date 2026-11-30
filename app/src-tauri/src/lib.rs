@@ -659,6 +659,8 @@ pub fn run() {
             cloud::cloud_resolve,
             cloud::cloud_launch_check,
             cloud::cloud_skip_pull,
+            cloud::cloud_skip_next_pull,
+            cloud::cloud_game_push,
             cloud::cloud_game_saves,
             cloud::cloud_game_sync,
             cloud::cloud_cancel,

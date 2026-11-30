@@ -3,4 +3,4 @@
 /**
  * Whether a game is in use, for this device. TypeScript: `CloudInUse`.
  */
-export type CloudInUse = { "kind": "free" } | { "kind": "here" } | { "kind": "elsewhere", name: string, since: number, beat: number, };
+export type CloudInUse = { "kind": "free" } | { "kind": "here" } | { "kind": "elsewhere", name: string, since: number, beat: number, } | { "kind": "closing", name: string, done: number, total: number, beat: number, } | { "kind": "notUploaded", name: string, closed: number, };

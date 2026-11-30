@@ -41,8 +41,11 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use emudome_core::GameKey;
+use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -50,7 +53,7 @@ use crate::decide::{decide, Decision};
 use crate::drive::{md5_hex, Content, DriveApi, Properties, RemoteFile};
 use crate::index::{Entry, SyncIndex};
 use crate::layout;
-use crate::marker::{self, InUse, Marker};
+use crate::marker::{self, InUse, Marker, Phase, CLOSING_REFRESH};
 use crate::root::{self, Want};
 use crate::SyncError;
 /// Where a conflict's kept copies go, in an area (local and on Drive).
@@ -314,6 +317,15 @@ pub struct Syncer<'a, D> {
     /// The games' titles the caller knows (the library's): a folder made or adopted is named
     /// by them.
     titles: Option<&'a BTreeMap<GameKey, String>>,
+    /// The last run's progress, `(bytes done, bytes in all)`: what the closing marker carries.
+    moved: Arc<Mutex<(u64, u64)>>,
+}
+
+/// A closing marker this device wrote, refreshed while its push runs.
+#[derive(Clone, Debug)]
+struct ClosingMark {
+    folder: String,
+    marker: Marker,
 }
 
 /// EmuDome's folder as a syncer found it.
@@ -335,6 +347,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             root: None,
             games: BTreeMap::new(),
             titles: None,
+            moved: Arc::new(Mutex::new((0, 0))),
         }
     }
 
@@ -397,6 +410,16 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
     /// Plans `area` and carries out the steps of `direction`. Conflicts are listed, not touched.
     pub async fn run(&mut self, area: &Area, direction: Direction) -> Result<Outcome, SyncError> {
         let steps = self.plan(area).await?;
+        self.carry_out(area, direction, steps).await
+    }
+
+    /// Carries out the planned `steps` of `area` that move in `direction`.
+    async fn carry_out(
+        &mut self,
+        area: &Area,
+        direction: Direction,
+        steps: Vec<Step>,
+    ) -> Result<Outcome, SyncError> {
         let prefix = area.prefix();
         let mut out = Outcome::default();
         let moves = |s: &Step| match s.decision {
@@ -411,6 +434,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         };
         let total: u64 = steps.iter().filter(|s| moves(s)).map(size).sum();
         let mut done = 0u64;
+        *self.moved.lock() = (0, total);
         for step in steps {
             let path = format!("{prefix}{}", step.rel);
             if moves(&step) && self.cancelled() {
@@ -440,6 +464,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                 Decision::Pull | Decision::Push => out.waiting.push(path),
             }
             if moves(&step) {
+                *self.moved.lock() = (done, total);
                 if let Some(progress) = self.progress {
                     progress(done, total);
                 }
@@ -454,12 +479,105 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         self.run(area, Direction::Pull).await
     }
 
-    /// After a game ended (its files written): this device's changes go up and its «in use»
-    /// marker goes.
-    pub async fn push_after_exit(&mut self, area: &Area) -> Result<Outcome, SyncError> {
-        let out = self.run(area, Direction::Push).await?;
-        self.release(area).await?;
-        Ok(out)
+    /// After a game ended (its files written), at `now` (Unix ms): its «in use» marker says it
+    /// closed and its saves are going up (with the push's progress, kept fresh while it runs),
+    /// this device's changes go up, and the marker goes. A push that fails leaves the marker
+    /// saying its saves did not go up ([`Phase::NotUploaded`]), for the other devices to tell.
+    /// Only this device's marker, or none, is ever written ([`marker::may_mark`]).
+    pub async fn push_after_exit(&mut self, area: &Area, now: u64) -> Result<Outcome, SyncError> {
+        let result = self.push_marked(area, now).await;
+        match result {
+            Ok(out) => {
+                self.release(area).await?;
+                Ok(out)
+            }
+            Err(e) => {
+                if let Err(m) = self.mark_closed(area, now, false).await {
+                    log::info!("cloud: the «not uploaded» marker was not written: {m}");
+                }
+                Err(e)
+            }
+        }
+    }
+
+    /// The push of [`Syncer::push_after_exit`]: planned first (nothing to send: no marker to
+    /// write), then the closing marker written and kept fresh while the files go up.
+    async fn push_marked(&mut self, area: &Area, now: u64) -> Result<Outcome, SyncError> {
+        let steps = self.plan(area).await?;
+        if !steps.iter().any(|s| s.decision == Decision::Push) {
+            return self.carry_out(area, Direction::Push, steps).await;
+        }
+        let marked = match self.mark_closed(area, now, true).await {
+            Ok(marked) => marked,
+            Err(e) => {
+                // The push goes on: it is what matters; it most likely fails the same way.
+                log::info!("cloud: the closing marker was not written: {e}");
+                None
+            }
+        };
+        let Some(mark) = marked else {
+            return self.carry_out(area, Direction::Push, steps).await;
+        };
+        let (drive, moved, stop) = (self.drive, self.moved.clone(), AtomicBool::new(false));
+        let device = self.device.id.clone();
+        let run = async {
+            let result = self.carry_out(area, Direction::Push, steps).await;
+            stop.store(true, Ordering::SeqCst);
+            result
+        };
+        let refresh = refresh_closing(drive, &device, mark, &moved, &stop);
+        futures_util::future::join(run, refresh).await.0
+    }
+
+    /// The game of `area` closed at `now` (Unix ms) and its push will not run (the settings,
+    /// «Solo con Wi-Fi» on mobile data): its «in use» marker says its saves did not go up, so
+    /// another device tells the user Drive's are older. Only this device's marker, or none.
+    pub async fn mark_not_uploaded(&mut self, area: &Area, now: u64) -> Result<(), SyncError> {
+        self.mark_closed(area, now, false).await.map(|_| ())
+    }
+
+    /// Writes this device's marker after the close at `now`: closing (`closing`) or not
+    /// uploaded, keeping the time of the close an earlier such marker of this device gave. None
+    /// when the game has no folder on Drive yet, or another device holds the marker.
+    async fn mark_closed(
+        &mut self,
+        area: &Area,
+        now: u64,
+        closing: bool,
+    ) -> Result<Option<ClosingMark>, SyncError> {
+        let Some(folder) = self.area_folder(area, false).await? else {
+            return Ok(None);
+        };
+        let current = Marker::read(&self.drive.get(&folder).await?.app_properties);
+        if !marker::may_mark(current.as_ref(), &self.device.id) {
+            log::info!("cloud: another device holds the marker: left alone");
+            return Ok(None);
+        }
+        let closed = current
+            .as_ref()
+            .and_then(|m| m.phase.closed())
+            .unwrap_or(now);
+        let phase = if closing {
+            Phase::Closing {
+                closed,
+                done: 0,
+                total: 0,
+            }
+        } else {
+            Phase::NotUploaded { closed }
+        };
+        let mark = Marker {
+            device: self.device.id.clone(),
+            name: self.device.name.clone(),
+            since: current.map_or(closed, |m| m.since),
+            beat: now,
+            phase,
+        };
+        self.drive.set_properties(&folder, &mark.set()).await?;
+        Ok(Some(ClosingMark {
+            folder,
+            marker: mark,
+        }))
     }
 
     /// While a game runs (Android going to the background, its exit writes flushed): this
@@ -552,14 +670,16 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
     pub async fn claim(&mut self, area: &Area, now: u64) -> Result<(), SyncError> {
         let folder = self.ensure_in_area(area, &[]).await?;
         let current = self.drive.get(&folder).await?;
+        // A marker of this device after an earlier close is a new session: since now.
         let since = Marker::read(&current.app_properties)
-            .filter(|m| m.device == self.device.id)
+            .filter(|m| m.device == self.device.id && m.phase == Phase::Open)
             .map_or(now, |m| m.since);
         let mine = Marker {
             device: self.device.id.clone(),
             name: self.device.name.clone(),
             since,
             beat: now,
+            phase: Phase::Open,
         };
         self.drive.set_properties(&folder, &mine.set()).await?;
         Ok(())
@@ -881,6 +1001,67 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             }
         }
         Ok(out)
+    }
+}
+
+/// While a push after exit runs: its closing marker written again as the push moves (looked at
+/// every [`CLOSING_REFRESH`]) and at least every [`marker::CLOSING_BEAT`], with the push's bytes
+/// done / in all, until `stop`. A device that took the marker over (played anyway) keeps it: the
+/// refresh stops. A failed write is tried again at the next look.
+async fn refresh_closing<D: DriveApi>(
+    drive: &D,
+    device: &str,
+    mark: ClosingMark,
+    moved: &Mutex<(u64, u64)>,
+    stop: &AtomicBool,
+) {
+    let started = Instant::now();
+    let Phase::Closing { closed, .. } = mark.marker.phase else {
+        return;
+    };
+    let (mut written, mut progress) = (mark.marker.beat, (0, 0));
+    loop {
+        // Looked at in small steps, so the push's end is never kept waiting.
+        let look = Instant::now();
+        while look.elapsed() < Duration::from_millis(CLOSING_REFRESH) {
+            if stop.load(Ordering::SeqCst) {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        let elapsed = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+        let now = mark.marker.beat.saturating_add(elapsed);
+        let at = *moved.lock();
+        if !marker::closing_refresh_due(written, progress, now, at) {
+            continue;
+        }
+        match drive.get(&mark.folder).await {
+            Ok(f) if marker::may_mark(Marker::read(&f.app_properties).as_ref(), device) => {}
+            Ok(_) => {
+                log::info!("cloud: another device took the marker over: no more refresh");
+                return;
+            }
+            Err(e) => {
+                log::info!("cloud: the closing marker was not read: {e}");
+                continue;
+            }
+        }
+        if stop.load(Ordering::SeqCst) {
+            return;
+        }
+        let fresh = Marker {
+            beat: now,
+            phase: Phase::Closing {
+                closed,
+                done: at.0,
+                total: at.1,
+            },
+            ..mark.marker.clone()
+        };
+        match drive.set_properties(&mark.folder, &fresh.set()).await {
+            Ok(_) => (written, progress) = (now, at),
+            Err(e) => log::info!("cloud: the closing marker was not refreshed: {e}"),
+        }
     }
 }
 

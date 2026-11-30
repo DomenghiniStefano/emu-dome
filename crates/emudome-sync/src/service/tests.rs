@@ -10,7 +10,8 @@ use emudome_core::GameKey;
 use parking_lot::Mutex;
 
 use super::{
-    Choice, CloudService, Flags, GameRef, GameState, Moment, Notice, Paths, Phase, Prefs, RowChange,
+    Choice, CloudService, Flags, GameRef, GameState, Moment, Notice, Paths, Phase, Prefs,
+    PushState, RowChange,
 };
 use crate::drive::fake::FakeDrive;
 use crate::drive::GameSource;
@@ -149,7 +150,7 @@ async fn played_here_then_there_the_pull_before_launch_brings_the_newer_save() {
         .iter()
         .filter_map(|n| match n {
             Notice::Progress(p) => Some(p.phase),
-            Notice::Status | Notice::Conflict(_) | Notice::InUse(_) => None,
+            Notice::Status | Notice::Conflict(_) | Notice::InUse(_) | Notice::Push(_) => None,
         })
         .collect();
     assert_eq!(phases.first(), Some(&Phase::Pulling));
@@ -157,7 +158,7 @@ async fn played_here_then_there_the_pull_before_launch_brings_the_newer_save() {
     // Every notice names the game by its title; a pull is not stopped by an X (G03 has its own).
     assert!(deck.notices.lock().iter().all(|n| match n {
         Notice::Progress(p) => p.title.as_deref() == Some("My Game") && !p.cancellable,
-        Notice::Status | Notice::Conflict(_) | Notice::InUse(_) => true,
+        Notice::Status | Notice::Conflict(_) | Notice::InUse(_) | Notice::Push(_) => true,
     }));
 
     // «Prima di aprire un gioco» off, or waiting for Wi-Fi: nothing comes down by itself.
@@ -293,7 +294,7 @@ async fn changed_on_both_is_kept_for_g04_and_every_answer_keeps_both_versions() 
         .iter()
         .find_map(|n| match n {
             Notice::Conflict(c) => Some(c.clone()),
-            Notice::Status | Notice::Progress(_) | Notice::InUse(_) => None,
+            Notice::Status | Notice::Progress(_) | Notice::InUse(_) | Notice::Push(_) => None,
         })
         .unwrap();
     assert_eq!(shown.title, "My Game");
@@ -840,7 +841,11 @@ async fn the_status_counts_the_games_synced_and_a_sync_says_which_game_of_how_ma
             Notice::Progress(p) if p.phase == Phase::Syncing && p.game.is_some() => {
                 Some((p.step, p.steps))
             }
-            Notice::Progress(_) | Notice::Status | Notice::Conflict(_) | Notice::InUse(_) => None,
+            Notice::Progress(_)
+            | Notice::Status
+            | Notice::Conflict(_)
+            | Notice::InUse(_)
+            | Notice::Push(_) => None,
         })
         .collect();
     assert!(steps.contains(&(Some(1), Some(2))), "{steps:?}");
@@ -1357,9 +1362,11 @@ async fn a_stopped_upload_leaves_no_game_file_on_drive_and_the_index_as_it_was()
             .iter()
             .filter_map(|n| match n {
                 Notice::Progress(p) if p.phase == Phase::Uploading => Some(p.clone()),
-                Notice::Progress(_) | Notice::Status | Notice::Conflict(_) | Notice::InUse(_) => {
-                    None
-                }
+                Notice::Progress(_)
+                | Notice::Status
+                | Notice::Conflict(_)
+                | Notice::InUse(_)
+                | Notice::Push(_) => None,
             })
             .next_back()
             .unwrap();
@@ -1491,4 +1498,150 @@ async fn the_games_on_drive_answer_while_a_long_sync_holds_the_index_and_never_w
         Some(emudome_core::ErrorCode::CloudTimedOut)
     );
     assert!(fresh.games(&[]).await.is_ok());
+}
+
+// ---- After the close (#195) ----
+
+/// The `cloud://push` states told for `game` so far.
+fn push_states(peer: &Peer) -> Vec<PushState> {
+    peer.notices
+        .lock()
+        .iter()
+        .filter_map(|n| match n {
+            Notice::Push(p) if p.id == key() && p.title == "My Game" => Some(p.state.clone()),
+            Notice::Push(_)
+            | Notice::Status
+            | Notice::Progress(_)
+            | Notice::Conflict(_)
+            | Notice::InUse(_) => None,
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn a_push_after_exit_is_told_and_another_device_waits_then_finds_it_free() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("after-pc");
+    let phone = Peer::new("after-phone");
+    let prefs = Prefs::default();
+    let s = pc.service(&drive, "PC");
+    s.claim(&prefs, &key(), true).await.unwrap();
+    pc.save("game.sav", b"played");
+    s.mark_pending(&key()).unwrap();
+    s.push_after_exit(&prefs, &game()).await.unwrap();
+    assert_eq!(push_states(&pc), vec![PushState::Started, PushState::Done]);
+    assert!(s.status(ON).pending.is_empty());
+    let p = phone.service(&drive, "Phone");
+    assert_eq!(p.launch_check(&key()).await.unwrap(), InUse::Free);
+    // A pending push at start is not the bar's: nothing told.
+    pc.save("game.sav", b"again");
+    s.mark_pending(&key()).unwrap();
+    s.push_game(&prefs, &game()).await.unwrap();
+    assert_eq!(push_states(&pc).len(), 2);
+}
+
+#[tokio::test]
+async fn a_push_after_exit_that_fails_is_told_marks_not_uploaded_and_riprova_clears_it() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("fail-pc");
+    let phone = Peer::new("fail-phone");
+    let prefs = Prefs::default();
+    let s = pc.service(&drive, "PC");
+    s.claim(&prefs, &key(), true).await.unwrap();
+    pc.save("game.sav", b"played");
+    s.mark_pending(&key()).unwrap();
+    drive.set_limit(Some(1));
+    assert!(s.push_after_exit(&prefs, &game()).await.is_err());
+    let states = push_states(&pc);
+    assert!(
+        matches!(
+            states.as_slice(),
+            [
+                PushState::Started,
+                PushState::Failed {
+                    error: emudome_core::ErrorCode::CloudQuotaFull { .. }
+                }
+            ]
+        ),
+        "{states:?}"
+    );
+    assert_eq!(s.status(ON).pending, vec![key()], "still pending");
+    let p = phone.service(&drive, "Phone");
+    assert!(matches!(
+        p.launch_check(&key()).await.unwrap(),
+        InUse::NotUploaded { ref name, .. } if name == "PC"
+    ));
+    // «Riprova» once there is room: told, pushed, the marker gone.
+    drive.set_limit(None);
+    s.push_again(&prefs, &game()).await.unwrap();
+    assert_eq!(push_states(&pc).last(), Some(&PushState::Done));
+    assert!(s.status(ON).pending.is_empty());
+    assert_eq!(p.launch_check(&key()).await.unwrap(), InUse::Free);
+    assert_eq!(pc.read("game.sav").unwrap(), b"played");
+}
+
+#[tokio::test]
+async fn a_push_left_for_later_by_the_settings_marks_not_uploaded_until_a_sync() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("later-pc");
+    let phone = Peer::new("later-phone");
+    pc.dir.write("roms/My Game.gba", &[3u8; 64]);
+    let library = [record(&pc.dir.path("roms/My Game.gba"))];
+    let s = pc.service(&drive, "PC");
+    // Pushed once before (its folder on Drive), then played with the push after exit off.
+    pc.save("game.sav", b"first");
+    s.push_game(&Prefs::default(), &game()).await.unwrap();
+    let off = Prefs {
+        push: false,
+        ..Prefs::default()
+    };
+    s.claim(&off, &key(), true).await.unwrap();
+    pc.save("game.sav", b"played");
+    s.mark_pending(&key()).unwrap();
+    s.push_after_exit(&off, &game()).await.unwrap();
+    assert!(push_states(&pc).is_empty(), "no bar: nothing ran");
+    let p = phone.service(&drive, "Phone");
+    assert!(matches!(
+        p.launch_check(&key()).await.unwrap(),
+        InUse::NotUploaded { ref name, .. } if name == "PC"
+    ));
+    // Waiting for Wi-Fi: the same.
+    let mobile = Prefs {
+        network: false,
+        ..Prefs::default()
+    };
+    s.push_after_exit(&mobile, &game()).await.unwrap();
+    assert!(matches!(
+        p.launch_check(&key()).await.unwrap(),
+        InUse::NotUploaded { .. }
+    ));
+    // «Sincronizza ora» sends it: the marker goes with the pending entry.
+    s.sync_all(&off, &library, None).await.unwrap();
+    assert!(s.status(ON).pending.is_empty());
+    assert_eq!(p.launch_check(&key()).await.unwrap(), InUse::Free);
+}
+
+#[tokio::test]
+async fn gioca_senza_aspettare_skips_the_next_pull_only() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("skipnext-pc");
+    let deck = Peer::new("skipnext-deck");
+    let prefs = Prefs::default();
+    pc.save("game.sav", b"pc");
+    pc.service(&drive, "PC")
+        .push_game(&prefs, &game())
+        .await
+        .unwrap();
+    let d = deck.service(&drive, "Deck");
+    d.skip_next_pull(&key());
+    assert!(d
+        .pull_game(&prefs, &game())
+        .await
+        .unwrap()
+        .pulled
+        .is_empty());
+    assert_eq!(deck.read("game.sav"), None);
+    // The next launch pulls as usual.
+    assert_eq!(d.pull_game(&prefs, &game()).await.unwrap().pulled.len(), 1);
+    assert_eq!(deck.read("game.sav").unwrap(), b"pc");
 }

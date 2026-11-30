@@ -9,21 +9,28 @@
 //!   a sync, a game file going up or down, each with its game's title and whether its X can stop
 //!   it (`cloud_cancel`: a sync, a game file);
 //! - `cloud://conflict` (`CloudGameConflict`): a game whose save changed on both sides (G04);
-//! - `cloud://in-use` (`CloudInUseEvent`): a game opened while another device has it open,
-//!   opened without the G05 question (startup, «Open with»).
+//! - `cloud://in-use` (`CloudInUseEvent`): a game opened while another device has it open (or
+//!   closed there with its saves still going up, or not uploaded), opened without the G05
+//!   question (startup, «Open with»);
+//! - `cloud://push` (`CloudPushEvent`): the push after a game closed, or its «Riprova»
+//!   (`cloud_game_push`), from its start to its end (#195: the bar at the bottom of the shell).
 //!
 //! The game flow, while signed in with `cloud.ssaves` on, each moment as its setting says
 //! (`emudome_sync::service::Moment`; all of them wait for Wi-Fi with `cloud.swifi` on a phone
 //! on mobile data, [`prefs`]):
-//! - the interface asks `cloud_launch_check` before opening a library game (G05), and the «in
-//!   use» marker is kept while it runs ([`heartbeat_hooks`]), whenever any moment moves a game's
-//!   saves by itself;
+//! - the interface asks `cloud_launch_check` before opening a library game (G05; again every few
+//!   seconds while it waits for another device to close it or to finish its push, #195), and
+//!   the «in use» marker is kept while it runs ([`heartbeat_hooks`]), whenever any moment moves
+//!   a game's saves by itself; «Gioca senza aspettare» on that wait is `cloud_skip_next_pull`;
 //! - opening it pulls its saves first with `cloud.spull` ([`before_launch`], in the open's
 //!   blocking thread; G03's «Gioca senza aspettare» is `cloud_skip_pull`) and marks it pending;
 //! - once its thread ended (the exit writes done), its push starts in the background with
-//!   `cloud.spush` ([`after_exit`]); the close never waits for it. Without it, or with a push
-//!   cut off (the app quitting, no network, a crash), the game stays pending until a push goes
-//!   through: at the next start with `cloud.sstart` ([`startup`]) or «Sincronizza ora».
+//!   `cloud.spush` ([`after_exit`]), its marker saying «closing» while it runs; the close never
+//!   waits for it. Without it, or with a push that failed, the marker says «not uploaded» and
+//!   the game stays pending until a push goes through: at the next start with `cloud.sstart`
+//!   ([`startup`]), «Sincronizza ora», or the bar's «Riprova». Quitting while such a push runs
+//!   lets it finish with the window already hidden, for at most `PUSH_GRACE`
+//!   ([`pushes_running`], `closing.rs`); one cut off there stays pending.
 //! - when the app goes to the background with the game open (Android), once the session's
 //!   flush wrote its saves, they are pushed too with `cloud.sbg` ([`push_running`]), and every
 //!   `cloud.speriod` while it runs ([`start_periodic_push`]): the marker stays and the game stays
@@ -50,7 +57,7 @@
 //! them, the ones `emudome_sync::http::client` reads itself (the desktop).
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use emudome_core::settings::keys::{self, Reader};
@@ -172,6 +179,31 @@ pub struct Cloud {
     signed_in: AtomicBool,
     /// The heartbeat of the open game: set to stop it.
     heartbeat: Mutex<Option<Arc<AtomicBool>>>,
+    /// The pushes of a closed game running now (after its exit, or its «Riprova»): quitting
+    /// lets them finish first ([`pushes_running`]).
+    pushes: Arc<AtomicUsize>,
+}
+
+/// One push of a closed game counted in [`Cloud::pushes`] while it lives.
+struct PushGuard(Arc<AtomicUsize>);
+
+impl PushGuard {
+    fn new(pushes: &Arc<AtomicUsize>) -> Self {
+        pushes.fetch_add(1, Ordering::SeqCst);
+        Self(pushes.clone())
+    }
+}
+
+impl Drop for PushGuard {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+/// Whether a push of a closed game is running now: quitting waits for it (`closing.rs`).
+pub fn pushes_running(app: &AppHandle) -> bool {
+    app.try_state::<Cloud>()
+        .is_some_and(|c| c.pushes.load(Ordering::SeqCst) > 0)
 }
 
 /// EmuDome's own games folder, `<app local data>/games/`: where «Scarica» puts a game from
@@ -358,6 +390,7 @@ fn notify(app: &AppHandle, notice: Notice) {
         Notice::Progress(p) => app.emit(events::CLOUD_PROGRESS, p),
         Notice::Conflict(c) => app.emit(events::CLOUD_CONFLICT, c),
         Notice::InUse(u) => app.emit(events::CLOUD_IN_USE, u),
+        Notice::Push(p) => app.emit(events::CLOUD_PUSH, p),
     };
     if let Err(e) = sent {
         log::warn!("cloud event not sent to the interface: {e}");
@@ -555,22 +588,27 @@ pub fn before_launch(app: &AppHandle, game: &GameKey) {
     }
 }
 
-/// Once `game`'s thread ended (its exit writes done): its push, in the background. The close
-/// flow never waits for it. `None` while sync is off.
+/// Once `game`'s thread ended (its exit writes done): its push, in the background, counted in
+/// [`pushes_running`] from before it is spawned (so a quit that follows the close sees it). The
+/// close flow never waits for it; quitting does, for a while (`closing.rs`). `None` while sync
+/// is off.
 pub fn after_exit(app: &AppHandle, game: &GameKey) -> Option<AfterEnd> {
     if !app.state::<Cloud>().active() {
         return None;
     }
     let (app, game) = (app.clone(), game.clone());
     Some(Box::new(move || {
+        let cloud = app.state::<Cloud>();
         let prefs = prefs(&app, Some(game.console()));
-        let Ok(service) = app.state::<Cloud>().service(&app) else {
+        let Ok(service) = cloud.service(&app) else {
             return;
         };
         let game = game_ref(&app, &game);
+        let guard = PushGuard::new(&cloud.pushes);
         tauri::async_runtime::spawn(async move {
+            let _guard = guard;
             // `cloud.spush` off (or waiting for Wi-Fi): it stays pending for the next start or
-            // «Sincronizza ora».
+            // «Sincronizza ora», its marker saying its saves did not go up.
             if let Err(e) = service.push_after_exit(&prefs, &game).await {
                 log::info!("cloud: {} not pushed yet: {e}", game.key);
             }
@@ -909,8 +947,35 @@ pub async fn cloud_resolve(
     Ok(cloud.status_now())
 }
 
-/// G05, before opening a library game: whether another device has it open. `free` whenever
-/// sync is off, not signed in, or no moment moves its saves by itself.
+/// «Riprova» on the bar of a push after exit that failed (#195): `id`'s saves go up again,
+/// whatever the moment settings and the network say (the user asked), told on `cloud://push`
+/// (its end on the bar; the answer is the status). Refused with `saveGameOpen` while the game is
+/// open (its files are in use).
+#[tauri::command]
+pub async fn cloud_game_push(app: AppHandle, id: GameKey) -> Result<CloudStatus, ErrorCode> {
+    let cloud = app.state::<Cloud>();
+    let service = cloud.signed_service(&app)?;
+    if open_game(&app).as_ref() == Some(&id) {
+        return Err(ErrorCode::SaveGameOpen);
+    }
+    let prefs = prefs(&app, Some(id.console()));
+    let _guard = PushGuard::new(&cloud.pushes);
+    service.push_again(&prefs, &game_ref(&app, &id)).await?;
+    Ok(cloud.status_now())
+}
+
+/// «Gioca senza aspettare» while a game waits for another device's push (#195): the game opens
+/// now with this device's saves, its pull before launch skipped. Nothing while sync is off.
+#[tauri::command]
+pub fn cloud_skip_next_pull(app: AppHandle, id: GameKey) {
+    if let Some(service) = app.state::<Cloud>().existing() {
+        service.skip_next_pull(&id);
+    }
+}
+
+/// G05, before opening a library game (and every few seconds while it waits, #195): whether
+/// another device has it open, is pushing its saves, or closed it without pushing them. `free`
+/// whenever sync is off, not signed in, or no moment moves its saves by itself.
 #[tauri::command]
 pub async fn cloud_launch_check(app: AppHandle, id: GameKey) -> Result<InUse, ErrorCode> {
     let cloud = app.state::<Cloud>();

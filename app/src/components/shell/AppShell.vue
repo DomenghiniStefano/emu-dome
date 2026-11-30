@@ -42,6 +42,7 @@ import { cn } from '@/design-system/lib/cn'
 import { ignore, report } from '@/lib/errors'
 import { useNavScope } from '@/nav'
 import { emu, type LibraryGame, type SettingKey } from '@/emu'
+import CloudPushBars from '@/components/cloud/CloudPushBars.vue'
 import CloudView from '@/components/cloud/CloudView.vue'
 import ControlsView from '@/components/controls/ControlsView.vue'
 import GameDetails from '@/components/details/GameDetails.vue'
@@ -314,5 +315,7 @@ provideShellJump(j => {
     </div>
     <!-- X06: a new version ready to install (inside the nav scope: reachable by the steps). -->
     <UpdateReadyCard />
+    <!-- #195: a closed game's saves going up to Drive, at the bottom, inside the nav scope. -->
+    <CloudPushBars />
   </div>
 </template>

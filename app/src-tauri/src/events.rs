@@ -58,3 +58,6 @@ pub const CLOUD_PROGRESS: &str = "cloud://progress";
 pub const CLOUD_CONFLICT: &str = "cloud://conflict";
 /// A game opened while another device has it open (G05): `CloudInUseEvent`.
 pub const CLOUD_IN_USE: &str = "cloud://in-use";
+/// The push after a game closed, or its «Riprova», from its start to its end (#195):
+/// `CloudPushEvent`.
+pub const CLOUD_PUSH: &str = "cloud://push";
