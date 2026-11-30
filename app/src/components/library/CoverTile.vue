@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One game of the grid (#59 item 2): a click on the cover opens its details (L04), as does a
 // right click; with the pointer over it or the focus in it, a ring, «Gioca» (starts the game)
-// and «…» (CoverMenu: favourite, hide). A game that is not reachable (E01) is shown faded and
+// and «…» (CoverMenu: rename, favourite, hide, separate from the group or back in it). A game that is not reachable (E01) is shown faded and
 // not launchable.
 //
 // The cover's click area stops above the action strip, so the controller reaches «Gioca» and
@@ -34,6 +34,8 @@ const emit = defineEmits<{
   toggleMenu: [Event]
   closeMenu: []
   flags: [{ favourite?: boolean; hidden?: boolean }]
+  rename: []
+  separated: [boolean]
 }>()
 
 const { t } = useI18n()
@@ -101,9 +103,11 @@ const meta = computed(() => gamePlayedLabel(props.game))
           <CoverMenu
             v-if="menuOpen"
             :game="game"
-            :items="['favourite', 'hide']"
+            :items="['rename', 'favourite', 'hide', 'group']"
             :anchor="moreEl"
             @flags="f => emit('flags', f)"
+            @rename="emit('rename')"
+            @separated="s => emit('separated', s)"
             @close="emit('closeMenu')"
           />
         </div>

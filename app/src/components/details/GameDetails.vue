@@ -3,7 +3,9 @@
 // the Library section. L04 on top (DetailsHero); under it six tabs: L05 Salvataggi, L06
 // Impostazioni del gioco, L07 Controlli, L08 Codici trucco and L09 Patch e traduzioni (not built
 // yet: the reason, X05), L10 File e informazioni. «…» offers L12 «Scegli la copertina…», which is
-// reachable from here only (design, #40), as does «Cambia…» in L10.
+// reachable from here only (design, #40), as does «Cambia…» in L10; «Rinomina…»
+// (GameRenameDialog) and «Separa dal gruppo» / «Ripristina il raggruppamento automatico» (#192).
+// «Versioni» › «Mostra questa in libreria» switches the details to that version (`version`).
 // Phone in portrait (device phone, as the settings schema tells it): the tabs as scrolling pills.
 //
 // Controller / keyboard: the shell's nav scope covers it; this view's own steps (nav.ts
@@ -16,6 +18,7 @@ import { useErrorSink } from '@/composables/useToasts'
 import { library, unavailableError } from '@/lib/library'
 import { Tabs, TabsList, TabsSize, TabsTrigger } from '@/design-system/components/tabs'
 import CoverPicker from '@/components/cover/CoverPicker.vue'
+import GameRenameDialog from '@/components/cover/GameRenameDialog.vue'
 import DetailsControls from './DetailsControls.vue'
 import DetailsFiles from './DetailsFiles.vue'
 import DetailsSaves from './DetailsSaves.vue'
@@ -44,6 +47,8 @@ const emit = defineEmits<{
   settings: [LibraryGame]
   /** L07: button remapping (C02) at «Solo questo gioco». */
   remap: [LibraryGame]
+  /** «Versioni» › «Mostra questa in libreria» (#192): the details of that version. */
+  version: [LibraryGame]
 }>()
 
 const { t } = useI18n()
@@ -88,11 +93,27 @@ async function setFlags(flags: { favourite?: boolean; hidden?: boolean }) {
   }
 }
 
-// L12, from «…» or from L10 «Cambia…»; closing it puts the focus on «…».
+/** «Separa dal gruppo» / «Ripristina il raggruppamento automatico» (#192). */
+async function setSeparated(separated: boolean) {
+  const g = game.value
+  if (!g) return
+  try {
+    await emu.library.setSeparated(g.id, separated)
+  } catch (e) {
+    failWith(e)
+  }
+}
+
+// L12, from «…» or from L10 «Cambia…», and «Rinomina…»; closing them puts the focus on «…».
 const hero = ref<InstanceType<typeof DetailsHero> | null>(null)
 const pickingCover = ref(false)
+const renaming = ref(false)
 function closeCoverPicker() {
   pickingCover.value = false
+  void nextTick(() => hero.value?.focusMore())
+}
+function closeRename() {
+  renaming.value = false
   void nextTick(() => hero.value?.focusMore())
 }
 
@@ -135,6 +156,8 @@ onMounted(async () => {
       @play="play"
       @cover="pickingCover = true"
       @flags="setFlags"
+      @rename="renaming = true"
+      @separated="setSeparated"
     />
 
     <!-- #102: the game's regional versions, when it has some. -->
@@ -142,6 +165,7 @@ onMounted(async () => {
       class="px-section-x pb-20 touch:px-section-touch"
       :game="game"
       @play="playVersion"
+      @show="g => emit('version', g)"
     />
 
     <!-- `contents`: the tab row stays an item of this column, as the panel does. -->
@@ -197,5 +221,6 @@ onMounted(async () => {
     </SectionPage>
 
     <CoverPicker v-if="pickingCover" :game="game" @close="closeCoverPicker" />
+    <GameRenameDialog v-if="renaming" :game="game" @close="closeRename" />
   </div>
 </template>

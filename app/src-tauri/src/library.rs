@@ -136,7 +136,7 @@ pub(crate) fn last_played_game(app: &AppHandle) -> Option<GameDto> {
     let lib = state.lib.lock();
     let game = crate::startup::last_played(lib.games())?;
     let there = emudome_platform::is_content_uri(&game.path) || Path::new(&game.path).is_file();
-    there.then(|| GameDto::new(game))
+    there.then(|| GameDto::new(game, &lib))
 }
 
 /// At startup: a scan if `library.scanstart`, and the folder watcher if `library.watch`.
@@ -172,9 +172,9 @@ pub(crate) struct GameDto {
     favourite: bool,
     hidden: bool,
     last_state_thumb_url: Option<String>,
-    /// «Nome mostrato» is the user's (L10).
+    /// The name is the user's («Rinomina», #192).
     renamed: bool,
-    /// The ROM's own title, what «Nome mostrato» goes back to.
+    /// The ROM's own title, what «Ripristina il nome originale» goes back to.
     rom_title: String,
     /// Game code from the header (L10 «Codice del gioco»).
     code: Option<String>,
@@ -183,10 +183,12 @@ pub(crate) struct GameDto {
     region: Option<Region>,
     /// The core that runs it (`mgba`, `melondsds`, `azahar`).
     core: &'static str,
+    /// The user separated it from its group (#192): «Ripristina il raggruppamento automatico».
+    separated: bool,
 }
 
 impl GameDto {
-    fn new(g: &GameRecord) -> Self {
+    fn new(g: &GameRecord, lib: &Library) -> Self {
         let cover_url = match g.cover {
             CoverKind::Generated => None,
             CoverKind::Icon | CoverKind::User => Some(emudome_platform::protocol_url(
@@ -219,6 +221,7 @@ impl GameDto {
             version: g.version,
             region: region(g.code.as_deref()),
             core: core_of(g.console),
+            separated: lib.is_separated(&g.id),
         }
     }
 }
@@ -257,8 +260,8 @@ pub(crate) enum LibraryChanged {
     Games { games: Vec<GameDto> },
     /// Anything may have changed (a scan, a folder removed): the whole library.
     All { library: LibraryDto },
-    /// The families changed (a pin, a game launched, hidden or shown, `library.versions`): the
-    /// whole list.
+    /// The families changed (a pin, a game launched, hidden or shown, separated from its group or
+    /// back in it, `library.versions`): the whole list.
     Families { families: Vec<Family> },
 }
 
@@ -387,7 +390,7 @@ fn emit_games(app: &AppHandle, state: &LibraryState, ids: &[&GameKey]) {
     let games = {
         let lib = state.lib.lock();
         ids.iter()
-            .filter_map(|id| lib.game(id).ok().map(GameDto::new))
+            .filter_map(|id| lib.game(id).ok().map(|g| GameDto::new(g, &lib)))
             .collect()
     };
     emit_changed(app, LibraryChanged::Games { games });
@@ -1158,7 +1161,7 @@ fn library_dto(app: &AppHandle, state: &LibraryState) -> LibraryDto {
     let folder_list = folders(app);
     let (games, families, remembered) = {
         let lib = state.lib.lock();
-        let games: Vec<GameDto> = lib.games().map(GameDto::new).collect();
+        let games: Vec<GameDto> = lib.games().map(|g| GameDto::new(g, &lib)).collect();
         let remembered: HashMap<String, String> = folder_list
             .iter()
             .filter_map(|f| Some((f.clone(), lib.folder_name(f)?.to_owned())))
@@ -1534,7 +1537,22 @@ pub fn library_pin_version(
     Ok(())
 }
 
-/// «Nome mostrato» (L10); blank goes back to the ROM's title.
+/// «Separa dal gruppo» (`separated`) / «Ripristina il raggruppamento automatico» (#192): the
+/// game's row (its `separated`) and the families change.
+#[tauri::command]
+pub fn library_set_separated(
+    app: AppHandle,
+    state: State<'_, LibraryState>,
+    id: GameKey,
+    separated: bool,
+) -> Result<(), ErrorCode> {
+    state.lib.lock().set_separated(&id, separated)?;
+    emit_games(&app, &state, &[&id]);
+    emit_families(&app, &state);
+    Ok(())
+}
+
+/// «Rinomina» (#192; L10's «Nome mostrato» before); blank goes back to the ROM's title.
 #[tauri::command]
 pub fn library_set_name(
     app: AppHandle,

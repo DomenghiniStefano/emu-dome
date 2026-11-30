@@ -220,6 +220,7 @@ const game = (over: Partial<LibraryGame>): LibraryGame => ({
   hidden: false,
   lastStateThumbUrl: null,
   renamed: false,
+  separated: false,
   romTitle: 'POCKETQUEST',
   code: 'APQE',
   version: 0,

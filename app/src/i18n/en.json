@@ -178,7 +178,17 @@
       "favourite": "Add to favourites",
       "unfavourite": "Remove from favourites",
       "hide": "Hide from the library",
-      "unhide": "Show in the library"
+      "unhide": "Show in the library",
+      "rename": "Rename…",
+      "separate": "Separate from the group",
+      "regroup": "Restore automatic grouping"
+    },
+    "rename": {
+      "title": "Rename the game",
+      "name": "Name",
+      "save": "Save",
+      "cancel": "Cancel",
+      "reset": "Restore the original name"
     }
   },
   "details": {
@@ -259,7 +269,6 @@
     },
     "files": {
       "looksTitle": "HOW IT LOOKS",
-      "name": "Shown name",
       "cover": "Cover",
       "coverChange": "Change…",
       "fileTitle": "GAME FILE",

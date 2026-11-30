@@ -13,11 +13,11 @@ export type LibraryGame = {
  */
 id: GameId, console: ConsoleId, title: string, path: string, folder: string | null, size: number, available: boolean, playTimeSecs: number, lastPlayed: number | null, addedAt: number, cover: CoverKind, coverUrl: string | null, hasIcon: boolean, colour: string, favourite: boolean, hidden: boolean, lastStateThumbUrl: string | null, 
 /**
- * «Nome mostrato» is the user's (L10).
+ * The name is the user's («Rinomina», #192).
  */
 renamed: boolean, 
 /**
- * The ROM's own title, what «Nome mostrato» goes back to.
+ * The ROM's own title, what «Ripristina il nome originale» goes back to.
  */
 romTitle: string, 
 /**
@@ -31,4 +31,8 @@ version: number | null, region: GameRegion | null,
 /**
  * The core that runs it (`mgba`, `melondsds`, `azahar`).
  */
-core: string, };
+core: string, 
+/**
+ * The user separated it from its group (#192): «Ripristina il raggruppamento automatico».
+ */
+separated: boolean, };

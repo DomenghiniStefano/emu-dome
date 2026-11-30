@@ -16,7 +16,9 @@
 //!   region letter [`super::region`] does not know, Game Boy / Game Boy Color (their header has a
 //!   title, a licensee and a Japan / overseas flag, which EmuDome does not read: a title alone
 //!   also matches hacks and other games, so nothing is grouped rather than something wrongly),
-//!   and a game the user hid (it shows on its own when hidden games are shown).
+//!   a game the user hid (it shows on its own when hidden games are shown), and a game the user
+//!   separated from its group («Separa dal gruppo», [`Separated`], Trello #192: a romhack keeps
+//!   its original's code, so it is another game the rule cannot tell apart).
 //!
 //! Two dumps with the same code and region (revisions, or a good and a bad dump) are one family
 //! too.
@@ -29,8 +31,14 @@
 //! 3. else, in a family never launched, the version added to the library first;
 //! 4. then the content id, so two equal ones never swap.
 //!
-//! The other versions follow in the same order. Pure: the caller passes the games and the pins;
-//! the library's store keeps the pins (`Library::pin_version`).
+//! # In which order the versions are listed (Trello #192: rows never jump)
+//!
+//! By region, Europe, USA, Japan first, then the other regions, then a code naming none
+//! ([`region_rank`]); in one region the version added first, then the content id. Fixed: choosing
+//! or launching another version never moves a row.
+//!
+//! Pure: the caller passes the games, the pins and the separations; the library's store keeps
+//! them (`Library::pin_version`, `Library::set_separated`).
 
 use std::cmp::{Ordering, Reverse};
 use std::collections::{BTreeMap, BTreeSet};
@@ -38,7 +46,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::details::region;
+use super::details::{region, Region};
 use super::store::GameRecord;
 use crate::settings::ConsoleId;
 use crate::GameKey;
@@ -73,6 +81,10 @@ impl<'a> From<&'a GameRecord> for Member<'a> {
 /// The versions the user pinned («Mostra questa in libreria»), by content id.
 pub type Pins = BTreeSet<GameKey>;
 
+/// The games the user separated from their group («Separa dal gruppo», Trello #192), by content
+/// id: each one its own game whatever its code says.
+pub type Separated = BTreeSet<GameKey>;
+
 /// One game in several versions (two or more). TypeScript: `GameFamily` (generated).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -82,7 +94,7 @@ pub struct Family {
     pub id: String,
     /// The version the library shows, and its tile starts.
     pub shown: GameKey,
-    /// Every version, the shown one first, then by the same order.
+    /// Every version, in the rows' fixed order ([`region_rank`], then added first, then id).
     pub versions: Vec<GameKey>,
     /// `shown` is the user's pin.
     pub pinned: bool,
@@ -124,31 +136,48 @@ pub fn family_key(console: ConsoleId, code: Option<&str>) -> Option<String> {
 }
 
 /// The families among `games`: only those with two or more versions, in the order of their ids.
-pub fn families<'a>(games: impl IntoIterator<Item = Member<'a>>, pins: &Pins) -> Vec<Family> {
-    let mut by_key: BTreeMap<String, Vec<Member<'a>>> = BTreeMap::new();
-    for g in games.into_iter().filter(|g| !g.hidden) {
-        if let Some(key) = family_key(g.console, g.code) {
-            by_key.entry(key).or_default().push(g);
-        }
-    }
+/// A hidden game and a game in `separated` are never in one.
+pub fn families<'a>(
+    games: impl IntoIterator<Item = Member<'a>>,
+    pins: &Pins,
+    separated: &Separated,
+) -> Vec<Family> {
+    let by_key = games
+        .into_iter()
+        .filter(|g| !g.hidden && !separated.contains(g.id))
+        .filter_map(|g| Some((family_key(g.console, g.code)?, g)))
+        .fold(
+            BTreeMap::<String, Vec<Member<'a>>>::new(),
+            |mut by_key, (key, g)| {
+                by_key.entry(key).or_default().push(g);
+                by_key
+            },
+        );
     by_key
         .into_iter()
         .filter(|(_, members)| members.len() > 1)
-        .map(|(id, mut members)| {
-            members.sort_by(before);
-            let pin = members.iter().position(|m| pins.contains(m.id));
-            if let Some(i) = pin {
-                let pinned = members.remove(i);
-                members.insert(0, pinned);
-            }
-            Family {
-                id,
-                shown: members[0].id.clone(),
-                versions: members.iter().map(|m| m.id.clone()).collect(),
-                pinned: pin.is_some(),
-            }
-        })
+        .filter_map(|(id, members)| family(id, members, pins))
         .collect()
+}
+
+/// One family: the version shown (a pin, else [`before`]'s first), the rows in [`in_rows`] order.
+fn family(id: String, mut members: Vec<Member<'_>>, pins: &Pins) -> Option<Family> {
+    let pinned = members
+        .iter()
+        .filter(|m| pins.contains(m.id))
+        .min_by(|a, b| before(a, b));
+    let shown = pinned
+        .or_else(|| members.iter().min_by(|a, b| before(a, b)))?
+        .id
+        .clone();
+    let pinned = pinned.is_some();
+    members.sort_by(in_rows);
+    Some(Family {
+        id,
+        shown,
+        pinned,
+        versions: members.iter().map(|m| m.id.clone()).collect(),
+    })
 }
 
 /// `a` before `b`: launched more recently; never launched after any launched one, the one
@@ -164,9 +193,35 @@ fn before(a: &Member<'_>, b: &Member<'_>) -> Ordering {
     key(a).cmp(&key(b)).then_with(|| a.id.cmp(b.id))
 }
 
+/// The rows' order: by [`region_rank`], then the version added first, then the content id.
+fn in_rows(a: &Member<'_>, b: &Member<'_>) -> Ordering {
+    let key = |m: &Member<'_>| (region_rank(region(m.code)), m.added_at);
+    key(a).cmp(&key(b)).then_with(|| a.id.cmp(b.id))
+}
+
+/// Where a region's versions go in the rows: Europe, USA, Japan, then the others, then none.
+pub fn region_rank(region: Option<Region>) -> u8 {
+    match region {
+        Some(Region::Europe) => 0,
+        Some(Region::Usa) => 1,
+        Some(Region::Japan) => 2,
+        Some(Region::World) => 3,
+        Some(Region::Italy) => 4,
+        Some(Region::Germany) => 5,
+        Some(Region::France) => 6,
+        Some(Region::Spain) => 7,
+        Some(Region::Netherlands) => 8,
+        Some(Region::Australia) => 9,
+        Some(Region::Korea) => 10,
+        Some(Region::China) => 11,
+        None => 12,
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{families, family_key, Member, Pins};
+    use super::{families, family_key, region_rank, Member, Pins, Separated};
+    use crate::library::Region;
     use crate::settings::ConsoleId;
     use crate::GameKey;
 
@@ -178,6 +233,14 @@ mod tests {
     type Game = (u8, ConsoleId, Option<&'static str>, Option<u64>, u64);
 
     fn run(games: &[Game], pins: &[GameKey]) -> Vec<(String, GameKey, Vec<GameKey>, bool)> {
+        run_separated(games, pins, &[])
+    }
+
+    fn run_separated(
+        games: &[Game],
+        pins: &[GameKey],
+        separated: &[GameKey],
+    ) -> Vec<(String, GameKey, Vec<GameKey>, bool)> {
         let keys: Vec<GameKey> = games.iter().map(|g| key(g.1, g.0)).collect();
         let members = games.iter().zip(&keys).map(|(g, id)| Member {
             id,
@@ -188,7 +251,8 @@ mod tests {
             hidden: false,
         });
         let pins: Pins = pins.iter().cloned().collect();
-        families(members, &pins)
+        let separated: Separated = separated.iter().cloned().collect();
+        families(members, &pins, &separated)
             .into_iter()
             .map(|f| (f.id, f.shown, f.versions, f.pinned))
             .collect()
@@ -256,7 +320,7 @@ mod tests {
         let k = |n| key(GBA, n);
         assert_eq!(
             run(&games, &[]),
-            [("gba:BPE".into(), k(2), vec![k(2), k(1), k(3)], false)]
+            [("gba:BPE".into(), k(2), vec![k(3), k(2), k(1)], false)]
         );
     }
 
@@ -268,12 +332,13 @@ mod tests {
             (3, NDS, Some("ADAP"), None, 20),
         ];
         let k = |n| key(NDS, n);
-        assert_eq!(run(&games, &[])[0].2, [k(2), k(3), k(1)]);
+        assert_eq!(run(&games, &[])[0].1, k(2));
         // Added at the same time (one scan): the content id decides, always the same way.
         let twins = [
             (9, NDS, Some("ADAE"), None, 10),
             (8, NDS, Some("ADAP"), None, 10),
         ];
+        assert_eq!(run(&twins, &[])[0].1, key(NDS, 8));
         assert_eq!(run(&twins, &[])[0].2, [key(NDS, 8), key(NDS, 9)]);
     }
 
@@ -286,7 +351,7 @@ mod tests {
         let k = |n| key(GBA, n);
         assert_eq!(
             run(&games, &[]),
-            [("gba:AXV".into(), k(2), vec![k(2), k(1)], false)]
+            [("gba:AXV".into(), k(2), vec![k(1), k(2)], false)]
         );
     }
 
@@ -300,7 +365,7 @@ mod tests {
         let k = |n| key(N3DS, n);
         assert_eq!(
             run(&games, &[]),
-            [("3ds:CTR-AJR".into(), k(1), vec![k(1), k(2)], false)]
+            [("3ds:CTR-AJR".into(), k(1), vec![k(2), k(1)], false)]
         );
     }
 
@@ -323,12 +388,79 @@ mod tests {
         let k = |n| key(GBA, n);
         assert_eq!(
             run(&games, &[k(1)]),
-            [("gba:BPE".into(), k(1), vec![k(1), k(2), k(3)], true)]
+            [("gba:BPE".into(), k(1), vec![k(3), k(2), k(1)], true)]
         );
         // A pin of another family, or of a game that is not in one, changes nothing here.
         assert_eq!(run(&games, &[key(GBA, 9)])[0].1, k(2));
         // Two pins in one family (a file written elsewhere): the one launched last wins.
         assert_eq!(run(&games, &[k(1), k(3)])[0].1, k(3));
+    }
+
+    #[test]
+    fn the_rows_keep_their_place_whichever_version_is_shown() {
+        // Japan added first, Europe launched last, USA pinned: always EU, US, JP.
+        let games = [
+            (1, GBA, Some("BPEJ"), Some(100), 1),
+            (2, GBA, Some("BPEE"), None, 3),
+            (3, GBA, Some("BPEP"), Some(900), 2),
+        ];
+        let k = |n| key(GBA, n);
+        let rows = vec![k(3), k(2), k(1)];
+        assert_eq!(run(&games, &[])[0].2, rows);
+        assert_eq!(run(&games, &[k(2)])[0].2, rows);
+        assert_eq!(run(&games, &[k(1)])[0].2, rows);
+        let replayed = [
+            (1, GBA, Some("BPEJ"), Some(999), 1),
+            (2, GBA, Some("BPEE"), None, 3),
+            (3, GBA, Some("BPEP"), Some(900), 2),
+        ];
+        assert_eq!(run(&replayed, &[])[0].1, k(1));
+        assert_eq!(run(&replayed, &[])[0].2, rows);
+    }
+
+    #[test]
+    fn the_rows_go_europe_usa_japan_then_the_rest_then_none() {
+        let games = [
+            (1, GBA, Some("BPEK"), None, 0), // Korea
+            (2, GBA, Some("BPEJ"), None, 0),
+            (3, GBA, Some("BPEI"), None, 0), // Italy
+            (4, GBA, Some("BPEE"), None, 0),
+            (5, GBA, Some("BPEP"), None, 0),
+            (6, GBA, Some("BPED"), None, 0), // Germany
+        ];
+        let k = |n| key(GBA, n);
+        assert_eq!(run(&games, &[])[0].2, [k(5), k(4), k(2), k(3), k(6), k(1)]);
+        // Two dumps of one region: the one added first, then the content id.
+        let dumps = [
+            (7, GBA, Some("BPEP"), None, 5),
+            (8, GBA, Some("BPEP"), None, 1),
+            (6, GBA, Some("BPEP"), None, 5),
+        ];
+        assert_eq!(run(&dumps, &[])[0].2, [k(8), k(6), k(7)]);
+        assert!(region_rank(Some(Region::China)) < region_rank(None));
+    }
+
+    #[test]
+    fn a_separated_game_is_its_own_game() {
+        let games = [
+            (1, GBA, Some("BPRE"), Some(500), 1), // FireRed
+            (2, GBA, Some("BPRE"), Some(900), 2), // a hack of it, same code
+            (3, GBA, Some("BPRE"), None, 3),      // another hack
+        ];
+        let k = |n| key(GBA, n);
+        // The hack launched last was shown: the family shows the next one.
+        assert_eq!(
+            run_separated(&games, &[], &[k(2)]),
+            [("gba:BPR".into(), k(1), vec![k(1), k(3)], false)]
+        );
+        // Both hacks separated: no family is left, every game its own tile.
+        assert!(run_separated(&games, &[], &[k(2), k(3)]).is_empty());
+        // A pin of a separated game shows nothing; the others' pin still wins.
+        assert_eq!(run_separated(&games, &[k(2)], &[k(2)])[0].1, k(1));
+        assert!(!run_separated(&games, &[k(2)], &[k(2)])[0].3);
+        assert_eq!(run_separated(&games, &[k(3)], &[k(2)])[0].1, k(3));
+        // A separation of a game in no family, or of another console's game, changes nothing.
+        assert_eq!(run_separated(&games, &[], &[key(NDS, 1)]), run(&games, &[]));
     }
 
     #[test]
@@ -351,10 +483,15 @@ mod tests {
                 m(&c, "BPEJ", false),
             ],
             &Pins::new(),
+            &Separated::new(),
         );
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].versions, [a.clone(), c.clone()]);
-        let alone = families([m(&a, "BPEE", false), m(&b, "BPEP", true)], &Pins::new());
+        let alone = families(
+            [m(&a, "BPEE", false), m(&b, "BPEP", true)],
+            &Pins::new(),
+            &Separated::new(),
+        );
         assert!(alone.is_empty());
     }
 
@@ -389,6 +526,7 @@ mod tests {
                 hidden: false,
             }),
             &Pins::new(),
+            &Separated::new(),
         );
         assert_eq!(out.len(), 5_000);
         assert!(out.iter().all(|f| f.versions.len() == 2));

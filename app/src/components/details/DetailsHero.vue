@@ -25,6 +25,10 @@ const emit = defineEmits<{
   /** «Scegli la copertina…»: L12. */
   cover: []
   flags: [{ favourite?: boolean; hidden?: boolean }]
+  /** «Rinomina…» (#192). */
+  rename: []
+  /** «Separa dal gruppo» / «Ripristina il raggruppamento automatico» (#192). */
+  separated: [boolean]
 }>()
 
 const { t } = useI18n()
@@ -45,7 +49,7 @@ const unavailable = computed(() =>
 
 const more = ref<InstanceType<typeof GameMoreButton> | null>(null)
 defineExpose({
-  /** The focus back on «…» (the cover picker closed). */
+  /** The focus back on «…» (the cover picker or the rename dialog closed). */
   focusMore: () => more.value?.focus(),
 })
 </script>
@@ -69,9 +73,11 @@ defineExpose({
         ref="more"
         :game="game"
         phone
-        :items="['cover', 'favourite', 'hide']"
+        :items="['cover', 'rename', 'favourite', 'hide', 'group']"
         @cover="emit('cover')"
         @flags="flags => emit('flags', flags)"
+        @rename="emit('rename')"
+        @separated="s => emit('separated', s)"
       />
     </div>
     <Button
@@ -117,9 +123,11 @@ defineExpose({
             ref="more"
             :game="game"
             :phone="false"
-            :items="['cover', 'hide']"
+            :items="['cover', 'rename', 'hide', 'group']"
             @cover="emit('cover')"
             @flags="flags => emit('flags', flags)"
+            @rename="emit('rename')"
+            @separated="s => emit('separated', s)"
           />
         </div>
         <p v-if="!game.available" class="m-0 text-caption text-warning">

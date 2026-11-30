@@ -334,11 +334,15 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          unrecognised; on `library://scan` done, said by L11 only after a folder the user
                          picked, `lib/library.ts`);
                          store.rs library.json, games never deleted, the user's version pins, the
-                         picked Android folders' names (`folderNames`);
+                         games the user separated from their group (`separatedGames`, by content
+                         id, #192), the picked Android folders' names (`folderNames`), the user's
+                         name for a game («Rinomina», `GameRecord.name`);
                          group.rs the regional versions of one game as a family (GBA / NDS code
-                         and 3DS product code without the region letter; never homebrew, GB / GBC
-                         or hidden games), the version shown: the user's pin, else the one
-                         launched last, else the one added first (#102); pure, unit-tested)
+                         and 3DS product code without the region letter; never homebrew, GB / GBC,
+                         hidden games or games the user separated, #192), the version shown: the
+                         user's pin, else the one launched last, else the one added first (#102);
+                         the rows in a fixed order: Europe, USA, Japan, the other regions, none,
+                         then added first (`region_rank`, #192); pure, unit-tested)
                          first_run.rs (first run: its steps, whether to show it; pure, unit-tested)
                          storage.rs («Gestisci lo spazio», #29: sizes walked without following links,
                          the quick saves (`auto.state` / `slotN.state` with their thumbnail and

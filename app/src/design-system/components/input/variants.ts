@@ -5,7 +5,7 @@ export const InputVariant = {
   // A text field of its own (SettingRow `.textfield`): 200 wide, a control high, an edge on surface-raised.
   Field: 'field',
   // The same box as wide as its container, the placeholder muted, faded when disabled
-  // (DetailsFiles «Nome mostrato»).
+  // (GameRenameDialog «Rinomina»).
   Block: 'block',
   // The bare text inside a box drawn by its container (the search box of Settings, with its
   // icon): no edge, no fill, no outline, taking the room left. The browser's own small padding

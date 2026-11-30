@@ -21,6 +21,16 @@ describe('versionRows', () => {
     ])
   })
 
+  it('keeps the rows in place when another version is on the tile (#192)', () => {
+    const games = [game('jp'), game('eu'), game('us')]
+    const shownJp = versionRows({ ...family, shown: id('jp'), pinned: true }, games)
+    expect(shownJp.map(r => [r.game.id, r.inLibrary])).toEqual([
+      [id('us'), false],
+      [id('eu'), false],
+      [id('jp'), true],
+    ])
+  })
+
   it('leaves out a version the library no longer lists, and is empty with no family', () => {
     expect(versionRows(family, [game('us'), game('jp')]).map(r => r.game.id)).toEqual([
       id('us'),
