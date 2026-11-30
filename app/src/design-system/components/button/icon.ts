@@ -10,6 +10,7 @@ export const BUTTON_ICON_STROKE = 1.75
 
 const PX_14: ButtonSize[] = [
   ButtonSize.Small,
+  ButtonSize.RowTool,
   ButtonSize.Compact,
   ButtonSize.IconSmall,
   ButtonSize.IconRow,

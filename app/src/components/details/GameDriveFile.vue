@@ -97,7 +97,7 @@ const act = (a: GameAction) => files.act(props.game.id, props.game.title, a)
       </div>
       <Button
         v-if="transfer?.stoppable"
-        :size="ButtonSize.CardAction"
+        :size="ButtonSize.RowTool"
         :icon="X"
         class="flex-none"
         @click="files.cancel(game.id)"
@@ -106,7 +106,7 @@ const act = (a: GameAction) => files.act(props.game.id, props.game.title, a)
       </Button>
       <Button
         v-else-if="action"
-        :size="ButtonSize.CardAction"
+        :size="ButtonSize.RowTool"
         :icon="ACTION[action].icon"
         :loading="busy && !transfer"
         class="flex-none"

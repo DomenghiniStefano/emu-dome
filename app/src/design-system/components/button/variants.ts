@@ -206,6 +206,12 @@ export const ButtonSize = {
   // minimum on the phone), and one with its icon alone (a square of the same height).
   Tool: 'tool',
   ToolIcon: 'toolIcon',
+  // An action with its words on a list row or beside a list's title (the Cloud section's
+  // «Carica» / «Scarica» / «Rimuovi dal cloud» / «Annulla», «Aggiorna»; a phone shows no tooltip,
+  // so a misreadable icon keeps its words): control-sm drawn, and on the phone control drawn
+  // with the touch minimum taken by an invisible area as wide as the button (as RowAction), so a
+  // row's action stays small next to its text.
+  RowTool: 'rowTool',
   // A section of the phone's tab bar (#29): an equal share of the bar, at least the touch
   // minimum tall and wide, icon over name.
   PhoneTab: 'phoneTab',
@@ -375,6 +381,8 @@ export const buttonVariants = cva(
         [ButtonSize.PadSystem]: 'relative h-pad-system-h w-pad-system p-0 text-pad-system',
         [ButtonSize.Tool]: 'h-control gap-6 px-8 touch:h-touch touch:px-12',
         [ButtonSize.ToolIcon]: 'size-control p-0 touch:size-touch',
+        [ButtonSize.RowTool]:
+          'relative h-control-sm gap-4 px-6 touch:h-control touch:px-8 touch:before:absolute touch:before:inset-x-0 touch:before:top-1/2 touch:before:h-touch touch:before:-translate-y-1/2',
         [ButtonSize.PhoneTab]: 'min-h-touch min-w-touch flex-1 basis-0 flex-col gap-2 px-2 py-4',
         [ButtonSize.TvTab]: 'h-tv-tab gap-12 rounded-full px-24 text-tv-label',
         [ButtonSize.TvRow]:

@@ -76,7 +76,8 @@ reads the same in every file, and a move changes only the moved file's importers
   main action and the actions of a dialog, card, banner or step foot are icon + words; actions repeated
   on every row or tile and toolbars are the icon alone, except where the icon alone could be misread
   (refresh, sync, remove): those take their words too, since a phone shows no Tooltip (the Cloud
-  section's «Aggiorna» and row actions, the details' «Sincronizza ora»); links, option pickers whose words are the value,
+  section's «Aggiorna» and row actions, the details' «Sincronizza ora»), at `ButtonSize.RowTool`
+  (small drawn, the touch minimum taken by an invisible area, as RowAction); links, option pickers whose words are the value,
   tabs, page lists, click areas and the gamepad's keys stay words. A dialog's quiet way out («Annulla»,
   «Chiudi», «Non ora») stays words, so the main action stands out. The phone list's play button is
   `ButtonSize.RowAction`: 32 drawn, 44 to the touch.

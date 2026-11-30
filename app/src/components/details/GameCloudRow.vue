@@ -57,7 +57,7 @@ const tone = computed(() => (view.value ? TONE[view.value.tone] : null))
     <Button
       v-if="view.action === 'sync'"
       :variant="ButtonVariant.Soft"
-      :size="ButtonSize.CardAction"
+      :size="ButtonSize.RowTool"
       :icon="RefreshCw"
       :loading="busy"
       class="flex-none"
@@ -67,7 +67,7 @@ const tone = computed(() => (view.value ? TONE[view.value.tone] : null))
     </Button>
     <Button
       v-else-if="view.action === 'send'"
-      :size="ButtonSize.CardAction"
+      :size="ButtonSize.RowTool"
       :icon="CloudUpload"
       :loading="busy"
       class="flex-none"
@@ -77,7 +77,7 @@ const tone = computed(() => (view.value ? TONE[view.value.tone] : null))
     </Button>
     <Button
       v-else-if="view.action === 'choose'"
-      :size="ButtonSize.CardAction"
+      :size="ButtonSize.RowTool"
       :loading="busy"
       class="flex-none"
       @click="choose"
