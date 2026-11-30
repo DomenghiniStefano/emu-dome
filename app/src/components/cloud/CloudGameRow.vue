@@ -3,7 +3,8 @@
 // here, also on Google Drive, from the devices whose library has it…), a conflict of its saves
 // when there is one, and its action. The action the view is for (Carica in «Questo dispositivo»,
 // Scarica in «Su cloud») has its words; «Rimuovi da Drive» of a game in both places is its icon
-// alone, the words as its name and tooltip (#104). While its game file moves the action turns
+// alone, the words as its name and tooltip (#104). On the phone each is the touch minimum high
+// (Tool with its words, IconRow alone). While its game file moves the action turns
 // into «Annulla» (stops it, nothing left half copied), and a bar shows how far it went once its
 // size is known; until then the turning button says it.
 import { computed, type Component } from 'vue'
@@ -87,7 +88,7 @@ const stoppable = computed(() => props.busy && (transfer.value?.cancellable ?? f
     <Button
       v-if="stoppable"
       class="flex-none"
-      :size="ButtonSize.Small"
+      :size="ButtonSize.Tool"
       :icon="X"
       @click="emit('cancel')"
     >
@@ -96,7 +97,7 @@ const stoppable = computed(() => props.busy && (transfer.value?.cancellable ?? f
     <Button
       v-else-if="action && main"
       class="flex-none"
-      :size="ButtonSize.Small"
+      :size="ButtonSize.Tool"
       :icon="ACTION_ICON[action]"
       :loading="busy"
       @click="emit('act', action)"
@@ -106,7 +107,7 @@ const stoppable = computed(() => props.busy && (transfer.value?.cancellable ?? f
     <Button
       v-else-if="action"
       class="flex-none"
-      :size="ButtonSize.ToolIcon"
+      :size="ButtonSize.IconRow"
       :icon="ACTION_ICON[action]"
       :label="t(`cloud.games.${action}`)"
       :loading="busy"
