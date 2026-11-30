@@ -11,6 +11,7 @@ const status = (over: Partial<CloudStatus> = {}): CloudStatus => ({
   emudomeBytes: null,
   syncing: false,
   lastSync: null,
+  syncedGames: 0,
   conflicts: [],
   pending: [],
   error: null,

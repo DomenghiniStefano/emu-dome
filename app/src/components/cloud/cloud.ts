@@ -1,16 +1,8 @@
-// The Cloud section's decisions as pure functions (Trello #31): the status line, the Drive
-// space, a game's action in «Giochi su Google Drive», how long a game has been open elsewhere
-// (G05), how far a transfer is and which X stops it. Everything comes from the backend's
+// The Cloud section's decisions as pure functions (Trello #31, #190): the saves' status line,
+// the Drive space, how long a game has been open elsewhere (G05), how far a transfer is and which
+// X stops it. The games' two views are cloudGames.ts's. Everything comes from the backend's
 // `CloudStatus` / `CloudGame` / `CloudProgress`: nothing here decides what is synced.
-import type {
-  CloudGame,
-  CloudGameState,
-  CloudPhase,
-  CloudProgress,
-  CloudStatus,
-  ErrorCode,
-  GameId,
-} from '@/emu'
+import type { CloudGame, CloudPhase, CloudProgress, CloudStatus, ErrorCode, GameId } from '@/emu'
 import type { CoverGame } from '@/components/cover/GameCover.vue'
 
 /** A transfer running, as the status line names it. */
@@ -25,6 +17,9 @@ export interface TransferLine {
   share: number | null
   /** Its X can stop it. */
   cancellable: boolean
+  /** In a sync of several games: this one's place among them, from 1, and how many. */
+  step: number | null
+  steps: number | null
 }
 
 /** The one status line of the Cloud section, most pressing first. */
@@ -34,12 +29,13 @@ export type StatusLine =
   | { kind: 'error'; error: ErrorCode }
   | { kind: 'conflicts'; n: number }
   | { kind: 'pending'; n: number }
-  | { kind: 'synced' }
+  | { kind: 'synced'; at: number; games: number }
   | { kind: 'never' }
 
-/** What the status line says: the transfer running (what it moves, how far), else a run with
- * no transfer of its own (an account read, an answer to G04), then a failure, then the games to
- * choose, then the games not on Drive yet, then all synced (or never synced since the sign-in). */
+/** What the status line says, from what this device knows (no call to Drive): the transfer
+ * running (what it moves, which game of how many, how far), else a run with no transfer of its
+ * own (an account read, an answer to G04), then a failure, then the games to choose, then the
+ * games not on Drive yet, then the saves safe with when and how many games (or never synced). */
 export function statusLine(s: CloudStatus, p: CloudProgress | null): StatusLine {
   if (p && p.phase !== 'done') {
     return {
@@ -49,13 +45,17 @@ export function statusLine(s: CloudStatus, p: CloudProgress | null): StatusLine 
       title: p.title,
       share: transferShare(p),
       cancellable: p.cancellable,
+      step: p.step,
+      steps: p.steps,
     }
   }
   if (s.syncing) return { kind: 'busy' }
   if (s.error) return { kind: 'error', error: s.error }
   if (s.conflicts.length) return { kind: 'conflicts', n: s.conflicts.length }
   if (s.pending.length) return { kind: 'pending', n: s.pending.length }
-  return s.lastSync === null ? { kind: 'never' } : { kind: 'synced' }
+  return s.lastSync === null
+    ? { kind: 'never' }
+    : { kind: 'synced', at: s.lastSync, games: s.syncedGames }
 }
 
 /** The message key of a transfer's words (its title filled in by the caller). */
@@ -105,29 +105,9 @@ export function spaceBar(s: CloudStatus): SpaceBar | null {
   }
 }
 
-/** What a row of «Giochi su Google Drive» offers: the file up, the file down, the file off
- * Drive (its saves stay), or nothing. */
+/** What a row of the games offers: the file up, the file down, the file off Drive (its saves
+ * stay). */
 export type GameAction = 'upload' | 'download' | 'remove'
-
-export function gameAction(g: CloudGame): GameAction | null {
-  if (g.state === 'localOnly') return 'upload'
-  if (g.state === 'driveOnly') return 'download'
-  return g.onDrive ? 'remove' : null
-}
-
-/** The pill of a game's state, by tone: in both places is the good one, two versions the one to
- * look at. */
-export type GameTone = 'ok' | 'warn' | 'quiet'
-export function gameTone(state: CloudGameState): GameTone {
-  if (state === 'both') return 'ok'
-  if (state === 'conflict') return 'warn'
-  return 'quiet'
-}
-
-/** The games only on Drive, not in this device's library: the library's «Solo su Google Drive». */
-export function driveOnly(games: readonly CloudGame[]): CloudGame[] {
-  return games.filter(g => g.state === 'driveOnly' && !g.here)
-}
 
 /** G05 «Da N minuti»: whole minutes since `since`, at least 1. */
 export function minutesSince(since: number, now = Date.now()): number {

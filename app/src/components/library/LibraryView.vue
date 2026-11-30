@@ -25,7 +25,6 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FunnelX, TriangleAlert } from '@lucide/vue'
-import CloudDriveShelf from '@/components/cloud/CloudDriveShelf.vue'
 import TvLibrary from '@/components/library/tv/TvLibrary.vue'
 import { Button } from '@/design-system/components/button'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
@@ -248,7 +247,5 @@ const shelves = computed(
     </template>
     <!-- #192: «…» › «Rinomina…» of a cover. -->
     <GameRenameDialog v-if="renaming" :game="renaming" @close="closeRename" />
-    <!-- #31: the games only on Google Drive, «Scarica e gioca». -->
-    <CloudDriveShelf v-if="library.loaded" @play="g => open(g)" />
   </div>
 </template>

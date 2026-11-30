@@ -1,12 +1,13 @@
 // «Gestisci lo spazio» (Trello #29): the screen's state. The sizes come first (`storage_breakdown`,
-// Rust walks the folders off the event loop); which games Drive has comes after, when the user is
-// signed in (`cloud_games`, a network call the screen never waits for: until it answers no game
-// offers «Togli dal telefono»). Every deletion asks Rust, then reads the sizes again. An older
-// answer than the latest request is dropped (rule 7).
+// Rust walks the folders off the event loop); which games Drive has comes from the Cloud
+// section's shared list (cloudState.ts, #190: the last one read while fresh, else read once, a
+// network call the screen never waits for: until it answers no game offers «Togli dal
+// telefono»). Every deletion asks Rust, then reads the sizes again. An older answer than the
+// latest request is dropped (rule 7).
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { emu, type GameId, type StorageBreakdown, type StorageGame } from '@/emu'
-import { cloud } from '@/components/cloud/cloudState'
+import { cloud, ensureGames } from '@/components/cloud/cloudState'
 import { useErrorSink, useToasts } from '@/composables/useToasts'
 import { sizeLabel } from '@/i18n/labels'
 import { ignore } from '@/lib/errors'
@@ -19,11 +20,13 @@ export function useStorage() {
   const toasts = useToasts()
   const failWith = useErrorSink()
   const breakdown = ref<StorageBreakdown | null>(null)
-  const onDrive = ref<ReadonlySet<GameId>>(new Set())
+  /** The games whose file Drive has, from the shared list (none while signed out). */
+  const onDrive = computed<ReadonlySet<GameId>>(() =>
+    cloud.status?.signedIn ? onDriveSet(cloud.games) : new Set(),
+  )
   /** A deletion running: every action waits. */
   const busy = ref(false)
   const loads = latest()
-  const driveLoads = latest()
 
   async function load() {
     const fresh = loads.next()
@@ -37,11 +40,8 @@ export function useStorage() {
 
   function loadDrive() {
     if (!cloud.status?.signedIn) return
-    const fresh = driveLoads.next()
     ignore(
-      emu.cloud.games().then(games => {
-        if (fresh()) onDrive.value = onDriveSet(games)
-      }),
+      ensureGames(),
       'Drive unreachable: no game offers «Togli dal telefono» (the screen says nothing else)',
     )
   }

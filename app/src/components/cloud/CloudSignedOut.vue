@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The Cloud section before the sign-in (Trello #31, mockup section 1): what the sync does in
-// three points and «Accedi con Google». A build without the Google client (`configured` false)
+// three points and «Accedi con Google», then how it works (CloudHowPoints). From the top of the
+// section, never centred in it: no empty band above and below on the phone (#183). A build without the Google client (`configured` false)
 // or a system that cannot sign in yet (`supported` false, Android) keeps the button disabled and
 // says why with the existing `cloudNotConfigured` / `cloudSignInUnsupported` texts.
 import { computed } from 'vue'
@@ -10,6 +11,7 @@ import type { CloudStatus, ErrorCode } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Heading, HeadingVariant } from '@/design-system/components/heading'
 import { errorText } from '@/i18n/labels'
+import CloudHowPoints from './CloudHowPoints.vue'
 
 const props = defineProps<{ status: CloudStatus; signingIn: boolean }>()
 const emit = defineEmits<{ signIn: [] }>()
@@ -27,7 +29,7 @@ const POINTS = ['saves', 'settings', 'games'] as const
 </script>
 
 <template>
-  <div class="grid flex-1 place-items-center">
+  <div class="flex flex-col gap-24">
     <section class="flex w-full max-w-lead flex-col gap-12">
       <Heading as="h1" :variant="HeadingVariant.Display">{{ t('cloud.signedOut.title') }}</Heading>
       <p class="m-0 text-lead text-ink-muted">{{ t('cloud.signedOut.lead') }}</p>
@@ -61,6 +63,10 @@ const POINTS = ['saves', 'settings', 'games'] as const
       </div>
       <p v-if="blocked" class="m-0 text-ink-muted">{{ errorText(blocked) }}</p>
       <p v-else-if="failure" class="m-0 text-danger" role="alert">{{ errorText(failure) }}</p>
+    </section>
+    <section class="flex w-full max-w-lead flex-col gap-8">
+      <Heading as="h2" :variant="HeadingVariant.Overline">{{ t('cloud.links.howTitle') }}</Heading>
+      <CloudHowPoints />
     </section>
   </div>
 </template>

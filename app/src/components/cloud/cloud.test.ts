@@ -1,14 +1,11 @@
-// The Cloud section's pure decisions: the status line, the space bar, a game's action and tone,
-// the Drive-only games, G05's minutes, a transfer's share and which X stops it.
+// The Cloud section's pure decisions: the status line, the space bar,
+// G05's minutes, a transfer's share and which X stops it.
 import { describe, expect, it } from 'vitest'
 import type { CloudGame, CloudProgress, CloudStatus, GameId } from '@/emu'
 import {
   cancelTarget,
   coverOf,
-  driveOnly,
   errorKey,
-  gameAction,
-  gameTone,
   minutesSince,
   progressOf,
   spaceBar,
@@ -29,6 +26,7 @@ const status = (over: Partial<CloudStatus> = {}): CloudStatus => ({
   emudomeBytes: null,
   syncing: false,
   lastSync: 1,
+  syncedGames: 0,
   conflicts: [],
   pending: [],
   error: null,
@@ -58,6 +56,8 @@ const progress = (over: Partial<CloudProgress>): CloudProgress => ({
   cancellable: true,
   done: 0,
   total: 0,
+  step: null,
+  steps: null,
   ...over,
 })
 
@@ -72,6 +72,8 @@ describe('statusLine', () => {
       title: 'Pocket Quest',
       share: 45,
       cancellable: true,
+      step: null,
+      steps: null,
     })
     expect(statusLine(busy, null)).toEqual({ kind: 'busy' })
     expect(statusLine(busy, progress({ phase: 'done' }))).toEqual({ kind: 'busy' })
@@ -84,9 +86,21 @@ describe('statusLine', () => {
     expect(statusLine(status({ pending: [id('c')] }), null)).toEqual({ kind: 'pending', n: 1 })
   })
 
-  it('says synced, or never synced before the first sync', () => {
-    expect(statusLine(status(), null)).toEqual({ kind: 'synced' })
+  it('says synced with when and how many games, or never synced before the first sync', () => {
+    expect(statusLine(status({ lastSync: 7, syncedGames: 12 }), null)).toEqual({
+      kind: 'synced',
+      at: 7,
+      games: 12,
+    })
     expect(statusLine(status({ lastSync: null }), null)).toEqual({ kind: 'never' })
+  })
+
+  it('says which game of how many a sync is on', () => {
+    const line = statusLine(
+      status({ syncing: true }),
+      progress({ phase: 'syncing', step: 2, steps: 3, cancellable: true }),
+    )
+    expect(line).toMatchObject({ kind: 'transfer', step: 2, steps: 3 })
   })
 
   it('has no share, so no bar, while the size is unknown', () => {
@@ -103,6 +117,8 @@ describe('a transfer’s words and its X', () => {
     title: 'A',
     share: null,
     cancellable: true,
+    step: null,
+    steps: null,
     ...over,
   })
 
@@ -151,31 +167,6 @@ describe('spaceBar', () => {
   })
 })
 
-describe('gameAction and gameTone', () => {
-  it('uploads a game only here, downloads one only on Drive, removes one on Drive', () => {
-    expect(gameAction(game({ state: 'localOnly', onDrive: false }))).toBe('upload')
-    expect(gameAction(game({ state: 'driveOnly', here: false }))).toBe('download')
-    expect(gameAction(game({ state: 'both' }))).toBe('remove')
-    expect(gameAction(game({ state: 'conflict' }))).toBe('remove')
-    expect(gameAction(game({ state: 'conflict', onDrive: false }))).toBeNull()
-  })
-
-  it('marks both places good and two versions to look at', () => {
-    expect(gameTone('both')).toBe('ok')
-    expect(gameTone('conflict')).toBe('warn')
-    expect(gameTone('driveOnly')).toBe('quiet')
-    expect(gameTone('localOnly')).toBe('quiet')
-  })
-})
-
-describe('driveOnly', () => {
-  it('keeps the games only on Drive and not in this library', () => {
-    const only = game({ id: id('01'), state: 'driveOnly', here: false })
-    const games = [only, game({ id: id('02') }), game({ id: id('03'), state: 'localOnly' })]
-    expect(driveOnly(games)).toEqual([only])
-  })
-})
-
 describe('minutesSince', () => {
   it('counts whole minutes, at least one', () => {
     expect(minutesSince(0, 12 * 60_000 + 20_000)).toBe(12)
@@ -193,6 +184,8 @@ describe('transfers', () => {
     cancellable: false,
     done: 0,
     total: 0,
+    step: null,
+    steps: null,
     ...over,
   })
 

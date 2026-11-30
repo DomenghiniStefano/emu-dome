@@ -1,11 +1,14 @@
 <script setup lang="ts">
-// The Cloud section's one status line (Trello #31): always says what it refers to.
-// - Something moving: what and for which game («Carico Pokémon Platino su Drive · 45 %»), a bar
-//   only once its size is known (never an empty one), and an X for what the user can stop (a sync,
-//   a game file going up or down: `cancellable`).
-// - Otherwise how things stand: a failure (E07 / E08 / E09… in their own texts), the games with two
-//   versions with a link to choose each, the games waiting for Drive, all synced with when.
-// Under it the Drive space in one line, and on the side «Sincronizza ora».
+// The saves' general status at the top of the Cloud section (#190), from what this device knows
+// (the status and the transfer events: no call to Drive):
+// - something moving: what and for which game («Sincronizzo Pokémon Platino»), which game of how
+//   many and how far («2 di 3 giochi · 45 %»), a bar once its size is known (never an empty
+//   one), and «Annulla» for what the user can stop (a sync, a game file going up or down);
+// - otherwise how things stand: a failure (E07 / E08 / E09… in their own texts), the games with
+//   two versions with a link to choose each, the games waiting for Drive, or «Salvataggi al
+//   sicuro» with the last update and how many games.
+// Under it, in one line, Google Drive and EmuDome's folder, with «Gestisci» (account, folder,
+// space: CloudManage).
 import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -15,6 +18,7 @@ import {
   CloudDownload,
   CloudUpload,
   RefreshCw,
+  Settings2,
   TriangleAlert,
   X,
 } from '@lucide/vue'
@@ -22,15 +26,8 @@ import type { CloudProgress, CloudStatus, GameId } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Card } from '@/design-system/components/card'
 import { Progress } from '@/design-system/components/progress'
-import { errorText, saveWhenLabel, sizeLabel } from '@/i18n/labels'
-import {
-  cancelTarget,
-  spaceBar,
-  statusLine,
-  transferKey,
-  type StatusLine,
-  type TransferLine,
-} from './cloud'
+import { errorText, saveWhenLabel } from '@/i18n/labels'
+import { cancelTarget, statusLine, transferKey, type StatusLine, type TransferLine } from './cloud'
 
 const props = defineProps<{
   status: CloudStatus
@@ -38,10 +35,8 @@ const props = defineProps<{
   progress: CloudProgress | null
   /** A game's title by its id (the library's, else Drive's list), for the words and links. */
   titleOf: (id: GameId) => string
-  /** «Sincronizza ora» pressed here is running: the button turns. */
-  syncingNow: boolean
 }>()
-const emit = defineEmits<{ syncNow: []; choose: [GameId]; cancel: [GameId | null] }>()
+const emit = defineEmits<{ choose: [GameId]; cancel: [GameId | null]; manage: [] }>()
 const { t } = useI18n()
 
 const line = computed<StatusLine>(() => statusLine(props.status, props.progress))
@@ -82,10 +77,7 @@ const icon = computed<StateIcon>(() => {
 
 function transferText(tr: TransferLine): string {
   const title = tr.title ?? (tr.game ? props.titleOf(tr.game) : '')
-  const text = t(transferKey(tr), { title })
-  return tr.share === null
-    ? t('cloud.transfer.running', { text })
-    : t('cloud.transfer.share', { text, percent: Math.round(tr.share) })
+  return t(transferKey(tr), { title })
 }
 
 const headline = computed(() => {
@@ -94,53 +86,60 @@ const headline = computed(() => {
   if (l.kind === 'error') return errorText(l.error)
   if (l.kind === 'conflicts' || l.kind === 'pending')
     return t(`cloud.status.${l.kind}`, { n: l.n }, l.n)
-  if (l.kind === 'synced' && props.status.lastSync !== null)
-    return t('cloud.status.syncedAt', { when: saveWhenLabel(props.status.lastSync) })
+  if (l.kind === 'synced') return t('cloud.status.safe')
   return t(`cloud.status.${l.kind}`)
 })
 
-/** When the last sync went through, where the headline does not already say it. */
-const lastLine = computed(() => {
+/** «2 di 3 giochi»: in a sync of more than one game. */
+function stepText(tr: TransferLine): string | null {
+  if (tr.step === null || tr.steps === null || tr.steps < 2) return null
+  return t('cloud.transfer.step', { step: tr.step, steps: tr.steps })
+}
+
+/** A transfer's second line: which game of how many, how far. */
+function transferDetail(tr: TransferLine): string | null {
+  const share =
+    tr.share === null ? null : t('cloud.transfer.percent', { percent: Math.round(tr.share) })
+  const parts = [stepText(tr), share].filter((p): p is string => p !== null)
+  return parts.length ? parts.join(' · ') : null
+}
+
+/** Under the headline: a transfer's detail, else when the saves last went through. */
+const detail = computed(() => {
+  const l = line.value
+  if (l.kind === 'transfer') return transferDetail(l)
+  if (l.kind === 'synced') {
+    const when = saveWhenLabel(l.at)
+    return l.games > 0
+      ? t('cloud.status.updated', { when, n: l.games }, l.games)
+      : t('cloud.status.updatedNoGames', { when })
+  }
   const at = props.status.lastSync
-  const kind = line.value.kind
-  if (at === null || kind === 'synced' || kind === 'transfer' || kind === 'busy') return null
+  if (at === null || l.kind === 'busy' || l.kind === 'never') return null
   const when = saveWhenLabel(at)
-  return kind === 'conflicts' ? t('cloud.status.rest', { when }) : t('cloud.status.last', { when })
+  return l.kind === 'conflicts'
+    ? t('cloud.status.rest', { when })
+    : t('cloud.status.last', { when })
 })
 
-/** The Drive space in one line, once Drive measured it. */
-const spaceLine = computed(() => {
-  const bar = spaceBar(props.status)
-  if (!bar) return null
-  const emudome = sizeLabel(bar.emudomeBytes)
-  if (bar.limit === null || bar.free === null) return t('cloud.space.compactUnlimited', { emudome })
-  return t('cloud.space.compact', {
-    free: sizeLabel(bar.free),
-    total: sizeLabel(bar.limit),
-    emudome,
-  })
-})
+/** The account line: Google Drive and EmuDome's folder once Drive named it. */
+const where = computed(() =>
+  props.status.folder
+    ? t('cloud.account.folder', { name: props.status.folder.name })
+    : t('cloud.account.noFolder'),
+)
 </script>
 
 <template>
-  <Card class="flex-row flex-wrap items-center gap-x-16 gap-y-8">
-    <div class="flex min-w-0 flex-1 basis-tile-min items-start gap-8">
+  <Card class="gap-8">
+    <div class="flex min-w-0 items-start gap-8">
       <!-- The pulse is on the container: the strokes fade together, never overlapping. -->
       <span class="flex flex-none" :class="[icon.ink, icon.moving && 'animate-save-pulse']">
         <component :is="icon.is" :size="20" :stroke-width="1.75" aria-hidden="true" />
       </span>
-      <div class="flex min-w-0 flex-1 flex-col gap-4">
+      <div class="flex min-w-0 flex-1 flex-col gap-2">
         <span class="min-w-0 text-label-lead wrap-anywhere" role="status">{{ headline }}</span>
-        <Progress
-          v-if="transfer && transfer.share !== null"
-          class="w-full"
-          :value="transfer.share"
-          :label="headline"
-        />
-        <span v-if="lastLine" class="text-caption text-ink-muted">{{ lastLine }}</span>
-        <span v-if="spaceLine" class="text-caption text-ink-muted tabular-nums">{{
-          spaceLine
-        }}</span>
+        <span v-if="detail" class="text-caption text-ink-muted tabular-nums">{{ detail }}</span>
         <div v-if="status.conflicts.length" class="mt-4 flex flex-wrap gap-x-16 gap-y-4">
           <Button
             v-for="id in status.conflicts"
@@ -156,21 +155,32 @@ const spaceLine = computed(() => {
       <Button
         v-if="transfer?.cancellable"
         class="flex-none"
-        :size="ButtonSize.ToolIcon"
+        :size="ButtonSize.Small"
         :icon="X"
-        :label="t('cloud.transfer.cancel')"
         @click="emit('cancel', cancelTarget(transfer))"
-      />
+      >
+        {{ t('cloud.transfer.cancel') }}
+      </Button>
     </div>
-    <Button
-      :size="ButtonSize.Tall"
-      :disabled="status.syncing && !syncingNow"
-      :loading="syncingNow"
-      :icon="RefreshCw"
-      data-nav-initial
-      @click="emit('syncNow')"
+    <Progress
+      v-if="transfer && transfer.share !== null"
+      class="w-full"
+      :value="transfer.share"
+      :label="headline"
+    />
+    <div
+      class="flex min-w-0 flex-wrap items-center gap-x-8 gap-y-4 border-t border-line pt-8 text-caption text-ink-muted"
     >
-      {{ t('cloud.status.syncNow') }}
-    </Button>
+      <Cloud class="flex-none" :size="14" :stroke-width="1.75" aria-hidden="true" />
+      <span class="min-w-0 flex-1 wrap-anywhere">{{ where }}</span>
+      <Button
+        :variant="ButtonVariant.Link"
+        :size="ButtonSize.Text"
+        :icon="Settings2"
+        @click="emit('manage')"
+      >
+        {{ t('cloud.account.manage') }}
+      </Button>
+    </div>
   </Card>
 </template>
