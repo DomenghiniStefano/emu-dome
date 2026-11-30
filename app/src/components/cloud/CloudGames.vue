@@ -2,7 +2,8 @@
 // The Cloud section's games (#190): two views, «Questo dispositivo» and «Su cloud», each with
 // every game of its place, those needing an action on top (here: not on Drive yet, «Carica»; on
 // the cloud: missing here, «Scarica»), then the ones in both places (cloudGames.ts). The console
-// chips and the search field filter the view; «Aggiorna» reads Drive again. The list is the shared
+// chips and the search field filter the view; «Aggiorna» (icon and words: a phone has no
+// tooltip) reads Drive again. The list is the shared
 // one (cloudState.ts), joined with the library as it is now (a game added or removed since the
 // read shows at once, without asking Drive). Its state is always said in words: until the first
 // answer one line «Leggo i giochi su Google Drive…» with a turning icon (nothing to measure); a
@@ -62,12 +63,13 @@ const placeEmpty = computed(() => (chips.value[0]?.count ?? 0) === 0)
       <Heading as="h2" :variant="HeadingVariant.Overline">{{ t('cloud.games.title') }}</Heading>
       <Button
         v-if="cloud.gamesLoaded"
-        :size="ButtonSize.ToolIcon"
+        :size="ButtonSize.Tool"
         :icon="RefreshCw"
-        :label="t('cloud.games.refresh')"
         :loading="cloud.gamesLoading"
         @click="refresh"
-      />
+      >
+        {{ t('cloud.games.refresh') }}
+      </Button>
     </div>
     <Segmented
       :model-value="place"
@@ -108,9 +110,9 @@ const placeEmpty = computed(() => (chips.value[0]?.count ?? 0) === 0)
             :key="g.id"
             :game="g"
             :place="place"
-            :busy="busy.has(g.id)"
-            @act="a => act(g, a)"
-            @cancel="cancel(g)"
+            :busy="busy(g.id)"
+            @act="a => act(g.id, g.title, a)"
+            @cancel="cancel(g.id)"
           />
         </RowColumns>
       </Card>

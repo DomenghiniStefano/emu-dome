@@ -98,7 +98,11 @@ async fn run(command: &str, rest: &[String]) -> Result<(), SyncError> {
         client,
         Arc::new(SystemStore),
     ));
-    let drive = RestDrive::new(auth.http().clone(), auth.clone());
+    let drive = RestDrive::new(
+        auth.http().clone(),
+        emudome_sync::http::upload_client()?,
+        auth.clone(),
+    );
     match command {
         "status" => {
             let signed_in = auth.signed_in().await?;

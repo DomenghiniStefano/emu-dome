@@ -5,7 +5,9 @@
 // status. Each is a user action (`userAction`): its button turns while it runs, a second
 // press is ignored, and every attempt says how it ended.
 import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { emu, type CloudFolder, type CloudStatus } from '@/emu'
+import { useToasts } from '@/composables/useToasts'
 import { latest } from '@/lib/latest'
 import { applyStatus, failCloud, userAction } from './cloudState'
 import { firstChoice, nameReady } from './cloudFolder'
@@ -70,6 +72,8 @@ export function useFolderQuestion(done: () => void = () => {}) {
 
 /** The Cloud section's folder row: rename it, open it on the Drive website. */
 export function useFolderRow() {
+  const { t } = useI18n()
+  const toasts = useToasts()
   const busy = ref(false)
   /** «Apri in Google Drive» is asking the system to open it. */
   const opening = ref(false)
@@ -78,7 +82,9 @@ export function useFolderRow() {
     if (busy.value || !nameReady(name)) return false
     busy.value = true
     try {
-      return await answer(() => emu.cloud.renameFolder(name))
+      const done = await answer(() => emu.cloud.renameFolder(name))
+      if (done) toasts.notify(t('cloud.folder.renamed', { name: name.trim() }))
+      return done
     } finally {
       busy.value = false
     }

@@ -8,7 +8,7 @@ use std::time::Duration;
 use parking_lot::Mutex;
 use serde_json::json;
 
-use super::{RestDrive, StaticToken, CHUNK_UNIT};
+use super::{RestDrive, StaticToken, CHUNK_UNIT, PIECE};
 use crate::drive::{Content, DriveApi, GameSource, Properties, TokenSource};
 use crate::oauth::Secret;
 use crate::test_http::{MockServer, Recorded, Reply, TestDir};
@@ -17,6 +17,7 @@ use crate::SyncError;
 fn drive(server: &MockServer) -> RestDrive<StaticToken> {
     let mut d = RestDrive::with_base(
         crate::http::client().unwrap(),
+        crate::http::upload_client().unwrap(),
         StaticToken(Secret::new("tok".into())),
         &server.url("/drive/v3"),
         &server.url("/upload/drive/v3"),
@@ -295,6 +296,89 @@ async fn a_stopped_upload_sends_no_more_chunks_and_never_finishes_the_file() {
 }
 
 #[tokio::test]
+async fn a_chunk_moves_the_progress_piece_by_piece() {
+    // A chunk of two pieces: the progress moves as each piece goes to the connection, not once
+    // a chunk (a 64 MiB chunk would otherwise hold the bar still for its whole trip).
+    let total = (2 * PIECE + 1000) as usize;
+    let content: Vec<u8> = (0..total).map(|i| (i % 233) as u8).collect();
+    let up = Arc::new(Upload {
+        received: Mutex::new(Vec::new()),
+        puts: AtomicUsize::new(0),
+    });
+    let server = MockServer::start(resumable_server(up.clone(), total, |_| false)).await;
+    let dir = TestDir::new("resumable-pieces");
+    dir.write("Kirby.gba", &content);
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let told = seen.clone();
+    let source = GameSource::open(&dir.path("Kirby.gba")).unwrap().watched(
+        Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        Arc::new(move |done| told.lock().push(done)),
+    );
+    let mut d = drive(&server);
+    d.chunk = 2 * PIECE;
+    d.create(
+        "folder-1",
+        "Kirby.gba",
+        &Properties::new(),
+        Content::Source(Arc::new(source)),
+    )
+    .await
+    .unwrap();
+    assert_eq!(*up.received.lock(), content);
+    assert_eq!(*seen.lock(), vec![0, PIECE, 2 * PIECE]);
+    assert_eq!(up.puts.load(Ordering::SeqCst), 2, "two chunks");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_chunk_that_stops_moving_is_resumed_from_where_drive_stands() {
+    // The first chunk gets no answer: after `stall` the client gives it up, asks the session
+    // where it stands and sends it again. No read timeout of the client's ends a chunk.
+    let total = (CHUNK_UNIT + 10) as usize;
+    let content: Vec<u8> = (0..total).map(|i| (i % 229) as u8).collect();
+    let up = Arc::new(Upload {
+        received: Mutex::new(Vec::new()),
+        puts: AtomicUsize::new(0),
+    });
+    let answer = resumable_server(up.clone(), total, |_| false);
+    let hung = Arc::new(AtomicUsize::new(0));
+    let first = hung.clone();
+    let server = MockServer::start(move |r: &Recorded| {
+        let chunk = r.path() == "/session/1"
+            && r.header("content-range")
+                .is_some_and(|c| !c.starts_with("bytes */"));
+        if chunk && first.fetch_add(1, Ordering::SeqCst) == 0 {
+            // Holds the connection past the stall, keeps nothing.
+            std::thread::sleep(Duration::from_millis(600));
+            return Reply::bytes(503, b"");
+        }
+        answer(r)
+    })
+    .await;
+    let mut d = drive(&server);
+    d.stall = Duration::from_millis(150);
+    let made = d
+        .create(
+            "folder-1",
+            "auto.state",
+            &Properties::new(),
+            Content::Bytes(content.clone()),
+        )
+        .await
+        .unwrap();
+    assert_eq!(made.id, "big");
+    assert_eq!(*up.received.lock(), content);
+    let statuses = server
+        .requests()
+        .iter()
+        .filter(|r| {
+            r.header("content-range")
+                .is_some_and(|c| c.starts_with("bytes */"))
+        })
+        .count();
+    assert_eq!(statuses, 1, "asked where the session stood after the stall");
+}
+
+#[tokio::test]
 async fn an_upload_that_never_gets_through_is_offline_and_changes_nothing() {
     let total = (CHUNK_UNIT + 10) as usize;
     let up = Arc::new(Upload {
@@ -393,6 +477,7 @@ async fn a_401_gets_a_new_token_once() {
     });
     let d = RestDrive::with_base(
         crate::http::client().unwrap(),
+        crate::http::upload_client().unwrap(),
         tokens.clone(),
         &server.url("/drive/v3"),
         &server.url("/upload/drive/v3"),

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // The game details' Cloud row (#190), first in «Salvataggi»: this game's saves on Google Drive,
 // from this device's own sync state (useGameCloudSaves; opening the tab never calls Drive). Its
-// icon, two lines (cloudSavesRow.ts) and one action: «Sincronizza ora» (the icon alone, its words
-// as name and tooltip), «Invia ora», «Scegli» (G04), or the way to Cloud to sign in. The
+// icon, two lines (cloudSavesRow.ts) and one action: «Sincronizza ora», «Invia ora» (icon and
+// words: a phone has no tooltip), «Scegli» (G04), or the way to Cloud to sign in. The
 // action's button turns from the press until its answer. No row without sync in this build, or
 // with the saves sync off.
 import { computed, toRef, type Component } from 'vue'
@@ -57,13 +57,14 @@ const tone = computed(() => (view.value ? TONE[view.value.tone] : null))
     <Button
       v-if="view.action === 'sync'"
       :variant="ButtonVariant.Soft"
-      :size="ButtonSize.IconRow"
+      :size="ButtonSize.CardAction"
       :icon="RefreshCw"
-      :label="t('details.cloud.syncNow')"
       :loading="busy"
       class="flex-none"
       @click="sync"
-    />
+    >
+      {{ t('details.cloud.syncNow') }}
+    </Button>
     <Button
       v-else-if="view.action === 'send'"
       :size="ButtonSize.CardAction"

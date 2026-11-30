@@ -439,7 +439,9 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          `GRANT_MARKER`, a token used 50 min, a 401 clears it); sign-in / sign-out),
                          http.rs (reqwest 0.12 + rustls/ring, the system's root certificates, or the
                          ones handed over: `client_with_roots`, Android), drive/ (`DriveApi`; rest.rs Drive REST v3:
-                         multipart up to 5 MiB, resumable chunks above, retries, 401 → new token,
+                         multipart up to 5 MiB, resumable chunks of 64 MiB above, each streamed
+                         1 MiB at a time (the progress and the X follow each piece) on a client with
+                         no read timeout, a chunk that stops moving for 60 s resumed; retries, 401 → new token,
                          `download_to` streamed to the disk, `list_all` (every app file in one listing),
                          `trash`, `find_tagged` (folders by an appProperty, anywhere), `rename`;
                          fake.rs `FakeDrive` in memory with failure injection), index.rs (the sync
@@ -649,7 +651,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          (CloudManage: account, Esci, CloudFolderRow, space); CloudGames the two views
                          «Questo dispositivo» / «Su cloud» (cloudGames.ts: the ones needing an action
                          first, console chips and search, joined with the library, pure, tested;
-                         CloudGameRow); CloudSyncSettings Settings › Cloud «Quando» as rows, then the
+                         CloudGameRow; useGameFileActions: Carica / Scarica / Rimuovi, shared with the details, the games acting and a toast at every end); CloudSyncSettings Settings › Cloud «Quando» as rows, then the
                          links; cloudState.ts the app's copy of `CloudStatus`, the transfer running, the
                          games list (ONE read of Drive shared by every screen: `ensureGames` reads it when
                          none or older than 5 min, `loadGames` «Aggiorna», a running read joined, an
@@ -1120,6 +1122,8 @@ key of the wrong kind.
   it cannot see a reader that is missing.
 - A control does what it says: the `dead-button` scanner rule sees that an action is bound, not that the handler
   does something or that a parent listens to the event it emits; a feature not ready is disabled with its reason.
+- Every action the user starts says how it ended: done (a toast saying what happened), stopped by its X, or its
+  failure; a screen that changes visibly at the end (a dialog closing, the signed-in view) says it by itself.
 - A control whose action may be slow (a Drive call, a file read or write, a scan, a core loading, any awaited
   command) shows it is working on the press, before anything is awaited: Button's `loading`, the flow's scene or
   strip, a progress line. Never a wait with nothing on screen (owner, 2026-11-30; #188, audit #194).
@@ -1130,7 +1134,7 @@ key of the wrong kind.
 - The design system's tokens and look (graphite, accent only on the main action, glass, Lucide icons).
 - Which form a button takes (#104, docs/frontend-conventions.md «Icons on buttons»): main actions and the actions of
   dialogs, cards, banners and step feet icon + words; repeated row / tile actions and toolbars the icon alone with
-  `label`; links, option pickers, tabs' words, page lists, click areas and pad keys words; a dialog's quiet way out
+  `label`, except an icon that could be misread (refresh, sync, remove): icon + words, a phone shows no tooltip; links, option pickers, tabs' words, page lists, click areas and pad keys words; a dialog's quiet way out
   words. Its icon goes through Button's `icon`, not the slot.
 - What the conventions scanner cannot see: a length in % / vh / vw, an icon size passed as a prop (`:size="14"`), a
   `style` binding, a look-only `phone` / `touch` prop read in `<script>` or passed down to a child.
