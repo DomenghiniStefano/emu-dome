@@ -1168,7 +1168,7 @@ const CLOUD = {
       `(() => { const i = document.querySelector('main input[type=search]'); i.value = 'coral'; i.dispatchEvent(new Event('input')) })()`,
     ],
   },
-  // The page scrolled to its end: the sync rows close it (#183).
+  // The page scrolled to its end: the games close it (#183).
   end: {
     mock: { cloud: "in" },
     steps: [toCloud, `document.querySelector('main').scrollTop = 99999`],

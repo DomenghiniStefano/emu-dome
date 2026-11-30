@@ -1,31 +1,34 @@
 <script setup lang="ts">
-// The Cloud section's last part (#190): when the saves move by themselves, as the same rows as
-// Settings › Cloud «Quando» at «Tutti i giochi» (the schema's section, the rows this device has),
-// then the links to every sync setting and to «Come funziona». It closes the page, so a short list
-// of games leaves no empty band on the phone (#183).
+// The Cloud section's «Sincronizza da solo» (#31, #190): when the saves move by themselves, in one
+// line read from the rows of Settings › Cloud «Quando» as this device has them («All'apertura,
+// alla chiusura, ogni 10 min · solo con Wi-Fi»; none on: only «Sincronizza ora»), and «Modifica»,
+// which opens those rows in Settings › Cloud. The page keeps the rows out: it says how things
+// stand, the switches live with the other settings.
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CircleHelp, SlidersHorizontal } from '@lucide/vue'
-import { emu, type SettingEntry, type SettingRow, type SettingsSchema } from '@/emu'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Card, CardVariant } from '@/design-system/components/card'
-import { Heading, HeadingVariant } from '@/design-system/components/heading'
-import RowColumns from '@/components/settings/RowColumns.vue'
-import SettingRowView from '@/components/settings/SettingRow.vue'
-import { useGlobalSettings } from '@/components/controls/useGlobalSettings'
+import { Clock, Pencil } from '@lucide/vue'
+import { emu, type SettingRow, type SettingsSchema } from '@/emu'
+import { Button, ButtonSize } from '@/design-system/components/button'
+import { Card } from '@/design-system/components/card'
 import { useShellJump } from '@/components/shell/useShellJump'
 import { useErrorSink } from '@/composables/useToasts'
 import { settingsUnder, useSettingsChanged } from '@/composables/useSettingsChanged'
 import { latest } from '@/lib/latest'
-import { GLOBAL, isShown, loadSchema, platformIncludes, showIfHolds } from '@/lib/settingsModel'
+import {
+  GLOBAL,
+  isShown,
+  loadSchema,
+  msg,
+  platformIncludes,
+  showIfHolds,
+} from '@/lib/settingsModel'
+import { syncSummary } from './syncSummary'
 
-const emit = defineEmits<{ how: [] }>()
-const { t } = useI18n()
+const { t, te } = useI18n()
 const failWith = useErrorSink()
-const settings = useGlobalSettings(failWith)
 const jump = useShellJump()
 
-/** The Settings page and section these rows are (`catalog.rs`). */
+/** The Settings page and section the line is read from (`catalog.rs`). */
 const PAGE = 'cloud'
 const SECTION = 'when'
 
@@ -53,55 +56,54 @@ onMounted(async () => {
 })
 useSettingsChanged(settingsUnder(`${PAGE}.`), () => void loadRows())
 
-const entries = computed<SettingEntry[]>(() => {
+/** The section's keys this device shows, in the catalogue's order. */
+const keys = computed<string[]>(() => {
   const s = schema.value
   if (!s) return []
-  const keys = s.sections.find(x => x.page === PAGE && x.id === SECTION)?.keys ?? []
-  return keys
-    .map(k => s.entries.find(e => e.key === k))
-    .filter((e): e is SettingEntry => e !== undefined)
-    .filter(e => isShown(e, s) && platformIncludes(e.platform, s.device))
-    .filter(e => showIfHolds(e, key => rows.value[key]?.value))
+  const inSection = s.sections.find(x => x.page === PAGE && x.id === SECTION)?.keys ?? []
+  return inSection.filter(k => {
+    const e = s.entries.find(x => x.key === k)
+    return (
+      e !== undefined &&
+      isShown(e, s) &&
+      platformIncludes(e.platform, s.device) &&
+      showIfHolds(e, key => rows.value[key]?.value)
+    )
+  })
+})
+
+/** A moment's words: its own short text (`cloud.sync.moment.<name>`), else the setting's name. */
+function momentText(key: string, option?: string): string {
+  const own = `cloud.sync.moment.${key.slice(`${PAGE}.`.length)}`
+  if (!te(own)) return t(msg.name(key))
+  return t(own, { every: option === undefined ? '' : t(msg.option(key, option)) })
+}
+
+const line = computed<string | null>(() => {
+  if (!schema.value || keys.value.length === 0) return null
+  const s = syncSummary(keys.value.map(key => ({ key, value: rows.value[key]?.value })))
+  if (s.moments.length === 0) return t('cloud.sync.never')
+  const words = s.moments.map(m => momentText(m.key, m.option)).join(', ')
+  const sentence = words.charAt(0).toUpperCase() + words.slice(1)
+  return s.wifiOnly ? t('cloud.sync.wifiOnly', { moments: sentence }) : sentence
 })
 </script>
 
 <template>
-  <section class="flex flex-col gap-8">
-    <Heading as="h2" :variant="HeadingVariant.Overline">{{ t('cloud.sync.title') }}</Heading>
-    <Card v-if="schema && entries.length" :variant="CardVariant.List">
-      <RowColumns>
-        <SettingRowView
-          v-for="e in entries"
-          :key="e.key"
-          :entry="e"
-          :row="rows[e.key]"
-          :schema="schema"
-          level="global"
-          :level-name="() => t('settingsUi.scope.global')"
-          :scoped="false"
-          @set="v => settings.set(e.key, v)"
-          @reset="settings.reset(e.key)"
-        />
-      </RowColumns>
-    </Card>
-    <div class="flex flex-wrap items-center gap-x-16 gap-y-4">
-      <Button
-        v-if="jump"
-        :variant="ButtonVariant.Link"
-        :size="ButtonSize.Text"
-        :icon="SlidersHorizontal"
-        @click="jump('syncSettings')"
-      >
-        {{ t('cloud.links.settings') }}
-      </Button>
-      <Button
-        :variant="ButtonVariant.Link"
-        :size="ButtonSize.Text"
-        :icon="CircleHelp"
-        @click="emit('how')"
-      >
-        {{ t('cloud.links.how') }}
-      </Button>
+  <Card v-if="line" class="flex-row items-center gap-8">
+    <Clock class="flex-none text-ink-muted" :size="18" :stroke-width="1.75" aria-hidden="true" />
+    <div class="flex min-w-0 flex-1 flex-col gap-2">
+      <span class="font-medium">{{ t('cloud.sync.auto') }}</span>
+      <span class="text-caption text-ink-muted">{{ line }}</span>
     </div>
-  </section>
+    <Button
+      v-if="jump"
+      class="flex-none"
+      :size="ButtonSize.RowTool"
+      :icon="Pencil"
+      @click="jump('syncSettings')"
+    >
+      {{ t('cloud.sync.edit') }}
+    </Button>
+  </Card>
 </template>

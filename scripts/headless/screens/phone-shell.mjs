@@ -24,6 +24,9 @@ const fpsRow = `(() => { const r = document.querySelector('[data-setting-key="vi
 /** A toast pushed into the app's list (the one the toast stack injects), kept for 10 minutes. */
 const toast = (text, kind) =>
   `(() => { const l = document.querySelector('[aria-live=polite]').__vueParentComponent.setupState.toasts.list; l.value = [...l.value, { id: 1e6 + l.value.length, text: ${JSON.stringify(text)}, kind: '${kind}', ms: 600000 }]; return true })()`;
+/** The page's scrolling box down by `px`. */
+const scrollBy = (px) =>
+  `(() => { for (const el of document.querySelectorAll('main, [data-slot=section-page], *')) if (el.scrollHeight > el.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) el.scrollTop += ${px}; return true })()`;
 const scrollEnd = `(() => { for (const el of document.querySelectorAll('main, [data-slot=section-page], *')) if (el.scrollHeight > el.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) el.scrollTop = el.scrollHeight; return true })()`;
 
 const SHELL = {
@@ -126,6 +129,15 @@ const SHELL = {
     ],
   },
   cloud: { mock: {}, steps: [section(3)] },
+  // Signed in (#31, #190): the page from its top, then scrolled by a screen, then to its end.
+  "cloud-in": { mock: { cloud: "in" }, steps: [section(3)] },
+  "cloud-in-mid": { mock: { cloud: "in" }, steps: [section(3), scrollBy(600)] },
+  "cloud-in-end": { mock: { cloud: "in" }, steps: [section(3), scrollEnd] },
+  // «Come funziona» opened with a tap.
+  "cloud-in-how": {
+    mock: { cloud: "in" },
+    steps: [section(3), clickMain("^Come funziona$")],
+  },
   // Every row kind of the test schema (#124): still the phone's one column and its tab bar.
   "settings-rich": { mock: { richSettings: true }, steps: [section(4)] },
   "settings-rich-page": {
