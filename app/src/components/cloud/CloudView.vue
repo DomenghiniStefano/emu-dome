@@ -1,40 +1,52 @@
 <script setup lang="ts">
-// The Cloud section (Trello #31). Before the sign-in: what the sync does and «Accedi con Google»
-// (CloudSignedOut). Signed in, one column and no tabs: the head with the account and EmuDome's
-// folder on Drive (CloudHeader: Esci, Cambia cartella, Rinomina, Apri in Google Drive), the one
-// status line (CloudStatusCard: what is moving and how far, with its X, or how things stand, and
-// «Sincronizza ora»), the games on Drive (CloudGames), and two quiet links: the sync settings
-// (Settings › Cloud: what and when) and «Come funziona».
+// The Cloud section (Trello #31, #190). Before the sign-in: what the sync does, «Accedi con
+// Google» and how it works (CloudSignedOut). Signed in, one column and no tabs, nothing read from
+// Drive to say how the saves stand:
+// - the head, «Cloud» and «Sincronizza ora» (CloudHeader);
+// - the saves' status (CloudStatusCard): what is moving (which game, which of how many, how far,
+//   «Annulla»), or how things stand («Salvataggi al sicuro», the last update and how many games,
+//   the games waiting, the conflicts), with Google Drive and its folder and «Gestisci»
+//   (CloudManage: the account, Esci, the folder, the space);
+// - the games, «Questo dispositivo» / «Su cloud» (CloudGames: the one read of Drive, shared);
+// - when the saves move by themselves (CloudSyncSettings), which closes the page: no empty band.
 // The status is the app's (cloudState.ts, kept up to date by `cloud://status`); it is read again
 // when the section opens.
 // Controller: the shell's nav scope; «Sincronizza ora» takes the first focus (`data-nav-initial`).
 import { computed, onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { CircleHelp, SlidersHorizontal } from '@lucide/vue'
 import { useNavSection } from '@/nav'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { SectionPage, SectionWidth } from '@/design-system/components/section-page'
-import { useShellJump } from '@/components/shell/useShellJump'
 import CloudFolderDialog from './CloudFolderDialog.vue'
 import CloudGames from './CloudGames.vue'
 import CloudHeader from './CloudHeader.vue'
 import CloudHow from './CloudHow.vue'
+import CloudManage from './CloudManage.vue'
 import CloudSignedOut from './CloudSignedOut.vue'
 import CloudStatusCard from './CloudStatusCard.vue'
+import CloudSyncSettings from './CloudSyncSettings.vue'
 import { cloud, failCloud, gameTitle, loadStatus } from './cloudState'
 import { useCloudAccount } from './useCloudAccount'
 import { useCloudSync } from './useCloudSync'
 
-const { t } = useI18n()
 const status = computed(() => cloud.status)
 const account = useCloudAccount()
 const sync = useCloudSync()
-const jump = useShellJump()
 
-/** «Cambia cartella»: the folder question, asked again from here. */
+/** «Gestisci»: the account, the folder and the space in a dialog. */
+const managing = ref(false)
+/** «Cambia cartella»: the folder question, asked again from «Gestisci». */
 const changingFolder = ref(false)
 /** «Come funziona»: its few lines in a dialog. */
 const howOpen = ref(false)
+
+function changeFolder() {
+  managing.value = false
+  changingFolder.value = true
+}
+
+async function signOut() {
+  await account.signOut()
+  if (!cloud.status?.signedIn) managing.value = false
+}
 
 const root = ref<HTMLElement | null>(null)
 useNavSection(root, {})
@@ -50,7 +62,7 @@ onMounted(async () => {
 
 <template>
   <div ref="root" class="flex min-h-0 flex-1">
-    <!-- Signed in, the card and the list grow with the window (no empty band on a large one). -->
+    <!-- Signed in, the cards and the list grow with the window (no empty band on a large one). -->
     <SectionPage
       v-if="status"
       as="main"
@@ -65,45 +77,31 @@ onMounted(async () => {
       />
       <template v-else>
         <CloudHeader
-          :account="status.account"
-          :folder="status.folder"
-          :opens-links="status.opensLinks"
-          :signing-out="account.signingOut.value"
-          @sign-out="account.signOut"
-          @change-folder="changingFolder = true"
+          :syncing-now="sync.syncing.value"
+          :busy="status.syncing"
+          @sync-now="sync.syncNow"
         />
         <CloudStatusCard
           :status="status"
           :progress="cloud.progress"
           :title-of="gameTitle"
-          :syncing-now="sync.syncing.value"
-          @sync-now="sync.syncNow"
           @choose="sync.choose"
           @cancel="sync.cancel"
+          @manage="managing = true"
         />
         <CloudGames />
-        <div class="flex flex-wrap items-center gap-x-16 gap-y-4">
-          <Button
-            v-if="jump"
-            :variant="ButtonVariant.Link"
-            :size="ButtonSize.Text"
-            :icon="SlidersHorizontal"
-            @click="jump('syncSettings')"
-          >
-            {{ t('cloud.links.settings') }}
-          </Button>
-          <Button
-            :variant="ButtonVariant.Link"
-            :size="ButtonSize.Text"
-            :icon="CircleHelp"
-            @click="howOpen = true"
-          >
-            {{ t('cloud.links.how') }}
-          </Button>
-        </div>
+        <CloudSyncSettings @how="howOpen = true" />
+        <CloudManage
+          v-if="managing"
+          :status="status"
+          :signing-out="account.signingOut.value"
+          @close="managing = false"
+          @sign-out="signOut"
+          @change-folder="changeFolder"
+        />
         <CloudFolderDialog v-if="changingFolder" changing @close="changingFolder = false" />
-        <CloudHow v-if="howOpen" @close="howOpen = false" />
       </template>
+      <CloudHow v-if="howOpen" @close="howOpen = false" />
     </SectionPage>
   </div>
 </template>

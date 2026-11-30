@@ -184,8 +184,9 @@ before working on any area listed here, and update it in the same commit as a ch
   bar of games / quick saves / EmuDome's other files / other apps), the games here from the heaviest, «Altri dati»
   (quick saves «Scegli», screenshots «Apri», temporary files «Svuota»). «Togli dal telefono» («… da questo
   dispositivo» off the phone) only for a game file in `<app local data>/games/` (a Drive download) that Drive has
-  (asked of Drive before deleting; the button shows once `cloud_games` answered); the game stays in the library
-  unavailable (faded) and Cloud lists it «Da scaricare» for «Scarica». A game of the user's folders shows
+  (the Cloud section's shared list of the games on Drive, read once if none is fresh; the button shows once it
+  answered); the game stays in the library
+  unavailable (faded) and Cloud's «Su cloud» lists it first, with «Scarica». A game of the user's folders shows
   «In <cartella>» and, on the desktop, «Apri la cartella» (`emudome_platform::open_folder`; Android: no button).
   Every deletion asks first (whatever `general.confirmdel` says) and never touches `game.sav`, backups or a core's
   own files. Temporary files are the document links (`<cache>/content`, Android), a Drive download's leftover
@@ -299,7 +300,9 @@ before working on any area listed here, and update it in the same commit as a ch
   for them); a game file going up reports its progress at each 8 MiB chunk (none inside a small multipart one), and a
   resumable upload resumes within its call, not after a restart; the
   download has no free-disk check before it starts; G04's `thumb` is always null; `games()` lists every app file
-  in one `list_all` and downloads each device's library list (one request per device). Deletions never travel (a
+  in one `list_all` and downloads each device's library list (one request per device, 4 at a time; a test holds
+  the count, #190): many devices still mean many requests, and nothing lists them only when needed. A game file
+  that reached Drive just as its X was pressed is there although its row says it is not, until the next list. Deletions never travel (a
   file missing on one side is copied back). The side background images (`<app data>/backgrounds/`) are not synced,
   so `video.surroundImg` is per device; a name whose file is missing draws the built-in background (`GameSurround.vue`)
   and is logged. `changes.list` is implemented but no run uses it yet. Android (#137): the sign-in goes through
@@ -321,27 +324,32 @@ before working on any area listed here, and update it in the same commit as a ch
   keeps its files on Drive, nothing merges them). A game folder moved by hand into another EmuDome folder is not
   that folder's (its `root` tag names the first one). A folder keeps the name it was made with when the game's
   title changes in the library.
-- Game details and Drive (#120, #190): the details' «Informazioni» › «Su Google Drive» reads the Cloud section's
-  list as it is (`cloud.games`) and never reads Drive itself: before that list was read in the run it only offers
-  the way to Cloud. Its Cloud row in «Salvataggi» says «Inviati …» from this device's last push of the game
-  (`state.json`'s `pushed`), else from the newest of its files in the sync index (saves that only came down, or
-  synced before the push times were kept); while a run holds the index that fallback is skipped and the row says
-  «Mai inviati» until the run's status reads it again. No row with `cloud.ssaves` off.
-- Cloud interface (Trello #31, `components/cloud`): the games only on Drive are a block «Solo su Google Drive»
-  under the library's grid (and under L02), not tiles of the windowed grid, and «Scarica e gioca» lives there,
-  not in the game details (a Drive-only game has no `LibraryGame`; open question for the owner on the card); the
-  TV shelves do not show them. After «Scarica e gioca» the game opens once `library://changed` lists it (20 s at
-  most, else a notice). G04 shows outside the game only (its answer writes the saves the core holds); a conflict
+- Game details and the cloud (#120, #190): the details' «Informazioni» › «Sul cloud» reads the shared games list
+  (`ensureGames`: the last read, or one running, or a new one when older than 5 minutes). Its Cloud row in
+  «Salvataggi» says «Inviati …» from this device's last push of the game (`state.json`'s `pushed`), else from the
+  newest of its files in the sync index (saves that only came down, or synced before the push times were kept);
+  while a run holds the index that fallback is skipped and the row says «Mai inviati» until the run's status reads
+  it again. No row with `cloud.ssaves` off.
+- Cloud interface (Trello #31, #190, `components/cloud`): the games only on Drive are in the Cloud section only
+  («Su cloud», «Scarica»), not in the library (the owner's choice: the library shows what can be played now);
+  a downloaded game joins the library and is not opened by itself. The games list is one read of Drive shared by
+  the Cloud section, «Gestisci lo spazio» and the game's details, read again only with «Aggiorna», when older than
+  5 minutes, or after another account or folder; a sync does not read it again (its saves-on-Drive flags wait
+  for the next read). The saves' status line counts the games with saves in this device's index, not Drive's.
+  The rows' «Carica» / «Scarica» show their words, «Rimuovi da Drive» its icon alone (as the approved picture
+  shows; #104 would have every repeated row action as an icon alone). G04 shows outside the game only (its answer writes the saves the core holds); a conflict
   met while a game starts waits in the queue and in the status card. G04's versions have no picture (`thumb` is
-  null). What and when to sync are edited in Settings › Cloud only (the section links there). A failed `cloud_launch_check` never blocks an open; it runs under G01, shown on the press
+  null). When to sync is also in the Cloud section (Settings › Cloud «Quando» as rows); what to sync only in
+  Settings › Cloud (the section links there). A failed `cloud_launch_check` never blocks an open; it runs under G01, shown on the press
   (#188), is one Drive request with EmuDome's folder and the device known, never waits for a run holding the sync
   index, and gives up after 5 s (`LAUNCH_CHECK_LIMIT`): another device's marker missed then (or in a folder whose
   older layout is not adopted yet) is told once the game runs (`cloud://in-use`). The first run's S06 «Accedi con Google» signs in the
   same way (`useCloudAccount`, `first-run/DriveRow.vue`), disabled with `cloudNotConfigured` /
   `cloudSignInUnsupported` where it cannot; the first run finishes without it. The folder question after a sign-in
   (`CloudFolderDialog`, App.vue, over the first run too; the same dialog for «Cambia cartella»), the Cloud
-  section's folder row (`CloudFolderRow`, `CloudFolderRename`) and its single-column layout (head, status line,
-  games, links; no tabs, no devices or activity list) were built without a mockup, at the owner's request.
+  section's folder row (`CloudFolderRow`, `CloudFolderRename`, in «Gestisci») and its single-column layout (head,
+  saves' status, the games' two views, the sync rows; no tabs, no devices or activity list) follow the owner's
+  picture of #190 (C1 / C2); not run on a phone or with a real Google account by the checks.
 - Android folders and files (Trello #47): not run on a device by the checks (the owner's UAT on the S23). A 3DS game
   (Azahar, `need_fullpath`) from a document whose descriptor cannot be opened again by path is refused
   (`documentNeedsPath`): the fix is serving it through libretro's VFS interface (the host has none yet), not a copy

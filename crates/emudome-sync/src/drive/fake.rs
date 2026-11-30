@@ -32,6 +32,8 @@ struct State {
     calls_left: Option<usize>,
     /// Calls made so far (refused ones too): what a run costs in requests.
     calls: usize,
+    /// The same, by the `DriveApi` method called.
+    calls_by: BTreeMap<&'static str, usize>,
     limit: Option<u64>,
     /// What [`DriveApi::trash`] moved to the trash, oldest first.
     trashed: Vec<RemoteFile>,
@@ -111,6 +113,11 @@ impl FakeDrive {
         self.state.lock().calls
     }
 
+    /// How many calls of the `DriveApi` method `method` (`"list_all"`, `"download"`…) were made.
+    pub fn calls_of(&self, method: &str) -> usize {
+        self.state.lock().calls_by.get(method).copied().unwrap_or(0)
+    }
+
     /// The files moved to the trash, oldest first.
     pub fn trashed(&self) -> Vec<RemoteFile> {
         self.state.lock().trashed.clone()
@@ -151,10 +158,11 @@ impl FakeDrive {
         state.log.push((id.to_owned(), true));
     }
 
-    /// One call: refused once offline.
-    fn call(&self) -> Result<parking_lot::MutexGuard<'_, State>, SyncError> {
+    /// One call of `method`: refused once offline.
+    fn call(&self, method: &'static str) -> Result<parking_lot::MutexGuard<'_, State>, SyncError> {
         let mut state = self.state.lock();
         state.calls += 1;
+        *state.calls_by.entry(method).or_default() += 1;
         match state.calls_left {
             Some(0) => Err(SyncError::Offline("fake: offline".into())),
             Some(n) => {
@@ -271,7 +279,7 @@ async fn bytes_of(content: Content) -> Result<Vec<u8>, SyncError> {
 
 impl DriveApi for FakeDrive {
     async fn list(&self, parent: &str) -> Result<Vec<RemoteFile>, SyncError> {
-        let state = self.call()?;
+        let state = self.call("list")?;
         Ok(state
             .children(parent)
             .into_iter()
@@ -280,12 +288,12 @@ impl DriveApi for FakeDrive {
     }
 
     async fn find(&self, parent: &str, name: &str) -> Result<Option<RemoteFile>, SyncError> {
-        let state = self.call()?;
+        let state = self.call("find")?;
         Ok(state.child(parent, name).map(|e| e.file.clone()))
     }
 
     async fn get(&self, id: &str) -> Result<RemoteFile, SyncError> {
-        let state = self.call()?;
+        let state = self.call("get")?;
         state
             .files
             .get(id)
@@ -294,7 +302,7 @@ impl DriveApi for FakeDrive {
     }
 
     async fn find_tagged(&self, key: &str, value: &str) -> Result<Vec<RemoteFile>, SyncError> {
-        let state = self.call()?;
+        let state = self.call("find_tagged")?;
         let mut out: Vec<&Entry> = state
             .files
             .values()
@@ -307,7 +315,7 @@ impl DriveApi for FakeDrive {
     }
 
     async fn rename(&self, id: &str, name: &str) -> Result<RemoteFile, SyncError> {
-        let mut state = self.call()?;
+        let mut state = self.call("rename")?;
         let now = state.tick();
         let e = state.entry_mut(id)?;
         e.file.name = name.to_owned();
@@ -323,7 +331,7 @@ impl DriveApi for FakeDrive {
         name: &str,
         props: &Properties,
     ) -> Result<RemoteFile, SyncError> {
-        let mut state = self.call()?;
+        let mut state = self.call("create_folder")?;
         state.parent_exists(parent)?;
         Ok(state.insert(
             RemoteFile {
@@ -345,7 +353,7 @@ impl DriveApi for FakeDrive {
         content: Content,
     ) -> Result<RemoteFile, SyncError> {
         let bytes = bytes_of(content).await?;
-        let mut state = self.call()?;
+        let mut state = self.call("create")?;
         state.parent_exists(parent)?;
         state.check_room(bytes.len() as u64, 0)?;
         Ok(state.insert(
@@ -366,7 +374,7 @@ impl DriveApi for FakeDrive {
         content: Content,
     ) -> Result<RemoteFile, SyncError> {
         let bytes = bytes_of(content).await?;
-        let mut state = self.call()?;
+        let mut state = self.call("update")?;
         let old = state.entry_mut(id)?.content.len() as u64;
         state.check_room(bytes.len() as u64, old)?;
         let now = state.tick();
@@ -388,7 +396,7 @@ impl DriveApi for FakeDrive {
         id: &str,
         props: &BTreeMap<String, Option<String>>,
     ) -> Result<RemoteFile, SyncError> {
-        let mut state = self.call()?;
+        let mut state = self.call("set_properties")?;
         let e = state.entry_mut(id)?;
         for (k, v) in props {
             match v {
@@ -404,7 +412,7 @@ impl DriveApi for FakeDrive {
     }
 
     async fn copy(&self, id: &str, parent: &str, name: &str) -> Result<RemoteFile, SyncError> {
-        let mut state = self.call()?;
+        let mut state = self.call("copy")?;
         state.parent_exists(parent)?;
         let (file, content) = {
             let e = state
@@ -426,7 +434,7 @@ impl DriveApi for FakeDrive {
     }
 
     async fn download(&self, id: &str) -> Result<Vec<u8>, SyncError> {
-        let state = self.call()?;
+        let state = self.call("download")?;
         state
             .files
             .get(id)
@@ -452,14 +460,14 @@ impl DriveApi for FakeDrive {
     }
 
     async fn list_all(&self) -> Result<Vec<RemoteFile>, SyncError> {
-        let state = self.call()?;
+        let state = self.call("list_all")?;
         let mut out: Vec<&Entry> = state.files.values().collect();
         out.sort_by_key(|e| (e.created, e.file.id.clone()));
         Ok(out.into_iter().map(|e| e.file.clone()).collect())
     }
 
     async fn trash(&self, id: &str) -> Result<(), SyncError> {
-        let mut state = self.call()?;
+        let mut state = self.call("trash")?;
         let entry = state
             .files
             .remove(id)
@@ -470,7 +478,7 @@ impl DriveApi for FakeDrive {
     }
 
     async fn quota(&self) -> Result<Quota, SyncError> {
-        let state = self.call()?;
+        let state = self.call("quota")?;
         Ok(Quota {
             limit: state.limit,
             usage: state.usage(),
@@ -478,7 +486,7 @@ impl DriveApi for FakeDrive {
     }
 
     async fn account(&self) -> Result<Account, SyncError> {
-        let _state = self.call()?;
+        let _state = self.call("account")?;
         Ok(Account {
             name: Some("Fake".into()),
             email: Some("fake@example.com".into()),
@@ -486,12 +494,12 @@ impl DriveApi for FakeDrive {
     }
 
     async fn changes_start(&self) -> Result<String, SyncError> {
-        let state = self.call()?;
+        let state = self.call("changes_start")?;
         Ok(state.log.len().to_string())
     }
 
     async fn changes(&self, token: &str) -> Result<ChangesPage, SyncError> {
-        let state = self.call()?;
+        let state = self.call("changes")?;
         let from: usize = token
             .parse()
             .map_err(|_| SyncError::Request(format!("bad page token {token:?}")))?;

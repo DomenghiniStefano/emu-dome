@@ -360,14 +360,15 @@
       "syncing": "Syncing now",
       "conflicts": "{n} game has two versions to choose from | {n} games have two versions to choose from",
       "pending": "{n} game is waiting to be copied to Google Drive | {n} games are waiting to be copied to Google Drive",
-      "synced": "Everything is synced",
       "never": "Nothing synced yet",
       "rest": "The rest is synced · last sync {when}",
       "last": "Last sync {when}",
       "choose": "Choose the version of {title}",
       "syncNow": "Sync now",
-      "syncedAt": "Everything is synced · {when}",
-      "busy": "Syncing with Google Drive…"
+      "busy": "Syncing with Google Drive…",
+      "safe": "Your saves are safe",
+      "updated": "Last update {when} · {n} game | Last update {when} · {n} games",
+      "updatedNoGames": "Last update {when}"
     },
     "space": {
       "unlimited": "Google Drive space · no limit",
@@ -376,24 +377,36 @@
       "compactUnlimited": "Unlimited space · EmuDome uses {emudome}"
     },
     "games": {
-      "state": {
-        "both": "Uploaded to Drive",
-        "driveOnly": "To download",
-        "localOnly": "Not uploaded",
-        "conflict": "Saves in conflict"
-      },
-      "meta": "{console} · {size}",
-      "devices": "In the library of {devices}",
+      "meta": "{console} · {size} · {where}",
       "upload": "Upload",
       "download": "Download",
       "remove": "Remove from Drive",
-      "empty": "No games on Google Drive yet. Upload a game from your library to download it on your other devices.",
       "uploaded": "{title} is on Google Drive.",
       "downloaded": "{title} is in your library.",
       "removed": "{title} was taken off Google Drive: it’s in your Drive’s trash.",
-      "title": "Games on Google Drive",
+      "title": "Games",
       "loading": "Reading the games on Google Drive…",
-      "refreshing": "Updating the list…"
+      "refreshing": "Updating the list…",
+      "places": "Where the games are",
+      "place": {
+        "device": "This device",
+        "drive": "On the cloud"
+      },
+      "search": "Search a game",
+      "refresh": "Refresh",
+      "note": {
+        "onlyHere": "only here",
+        "alsoDrive": "also on Google Drive",
+        "onlyDrive": "only on Google Drive",
+        "devices": "from {devices}",
+        "alsoHere": "also here"
+      },
+      "conflict": "Saves in conflict",
+      "empty": {
+        "device": "No games on this device. Add a folder in the library to see them here.",
+        "drive": "No games on Google Drive yet. Upload one from «This device» to download it on your other devices."
+      },
+      "noMatch": "No game matches. Choose another console or change the search."
     },
     "how": {
       "folder": "EmuDome keeps everything in an “EmuDome” folder in your Google Drive. It uses no server of its own and doesn’t see your other files.",
@@ -432,14 +445,6 @@
       "busy": "Copying your saves to Google Drive",
       "done": "Saves copied to Google Drive"
     },
-    "drive": {
-      "title": "Only on Google Drive",
-      "pick": "{title}, only on Google Drive",
-      "play": "Download and play",
-      "size": "{size} from Google Drive",
-      "downloading": "Downloading {title}…",
-      "waiting": "{title} is downloaded: it shows up in your library in a moment."
-    },
     "transfer": {
       "pulling": "Downloading the saves of {title}",
       "pushing": "Copying the saves of {title} to Drive",
@@ -447,15 +452,24 @@
       "syncingGame": "Syncing {title}",
       "uploading": "Uploading {title} to Drive",
       "downloading": "Downloading {title}",
-      "running": "{text}…",
-      "share": "{text} · {percent}%",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "step": "{step} of {steps} games",
+      "percent": "{percent}%"
     },
     "links": {
       "settings": "Sync settings",
       "how": "How it works",
       "howTitle": "How syncing works",
       "close": "Close"
+    },
+    "account": {
+      "folder": "Google Drive · folder «{name}»",
+      "noFolder": "Google Drive · no folder yet",
+      "manage": "Manage",
+      "title": "Google Drive account"
+    },
+    "sync": {
+      "title": "Syncing"
     }
   },
   "hud": {

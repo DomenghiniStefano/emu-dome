@@ -1,11 +1,15 @@
 // Google Drive sync as the interface sees it (Trello #31): one reactive copy of the backend's
 // `CloudStatus` (kept up to date by `cloud://status`), the transfer running (`cloud://progress`),
-// the games of «Giochi su Google Drive» (also the library's Drive-only ones), the G04 questions
-// waiting, and the G05 question asked before a game opens. App.vue starts it once
-// (useCloudEvents); the Cloud section, the game flow and the library read `cloud`.
+// the games on Drive and here, the G04 questions waiting, and the G05 question asked before a
+// game opens. App.vue starts it once (useCloudEvents); the Cloud section, the game flow, the
+// game's details and «Gestisci lo spazio» read `cloud`.
 //
-// The games list is replaced whole on every change, never changed in place (`markRaw`), like the
-// library's.
+// The games list (#190) is ONE read of Drive shared by every screen: `ensureGames` reads it when
+// there is none or it is older than `GAMES_MAX_AGE_MS`, else the last one serves; `loadGames`
+// reads it again («Aggiorna»); a read already running is joined, never doubled. An action answers
+// its own row (`applyGame`), so it never reads the list again. Signing out or another folder
+// forgets it (`forgetGames`). It is replaced whole on every change, never changed in place
+// (`markRaw`), like the library's.
 import { markRaw, reactive } from 'vue'
 import {
   emu,
@@ -20,6 +24,7 @@ import { reportError } from '@/lib/errors'
 import { latest } from '@/lib/latest'
 import { library } from '@/lib/library'
 import { errorKey } from './cloud'
+import { gamesStale } from './cloudGames'
 
 /** G05: a game open on another device. `opened`: the game already runs here (it was opened
  * without the check: at startup, «Open with»), so «Annulla» closes it. */
@@ -39,9 +44,13 @@ export const cloud = reactive({
   progress: null as CloudProgress | null,
   /** G14: the game whose saves were just copied to Drive (the strip's «Copiati»), for a moment. */
   pushed: null as GameId | null,
-  /** «Giochi su Google Drive»: replaced whole, never changed in place (not deeply reactive). */
+  /** The games of the last list read from Drive (`cloud_games`): replaced whole, never changed
+   * in place (not deeply reactive). */
   games: markRaw([]) as CloudGame[],
   gamesLoaded: false,
+  /** When the list was read (Unix ms); null: not read since the start, the sign-in or a folder
+   * change. */
+  gamesAt: null as number | null,
   /** A read of the list is running (the first, or a reload over the rows shown). */
   gamesLoading: false,
   /** The first read failed (nothing to show yet): the list offers to read it again. */
@@ -158,10 +167,10 @@ export function applyProgress(p: CloudProgress) {
 // ---- Games on Drive ----
 
 const gameLoads = latest()
+/** The read running, joined by a second caller. */
+let reading: Promise<void> | null = null
 
-/** Reads the list again. The rows shown stay meanwhile (`gamesLoading`); a first read that
- * fails leaves `gamesError` for the list to offer another try. Throws the failure. */
-export async function loadGames() {
+async function readGames() {
   const fresh = gameLoads.next()
   cloud.gamesLoading = true
   try {
@@ -169,6 +178,7 @@ export async function loadGames() {
     if (!fresh()) return
     cloud.games = markRaw(games)
     cloud.gamesLoaded = true
+    cloud.gamesAt = Date.now()
     cloud.gamesError = null
   } catch (e) {
     if (fresh() && !cloud.gamesLoaded) cloud.gamesError = e
@@ -178,13 +188,54 @@ export async function loadGames() {
   }
 }
 
-/** One game's row as a command answered it (Carica / Scarica / Rimuovi): it replaces ours. */
-export function applyGame(g: CloudGame) {
-  // A read still running is dropped: this row is newer than its answer.
+/** Reads the list again («Aggiorna»), or joins the read running. The rows shown stay meanwhile
+ * (`gamesLoading`); a first read that fails leaves `gamesError` for the list to offer another
+ * try. Throws the failure. */
+export function loadGames(): Promise<void> {
+  if (reading) return reading
+  const run = readGames()
+  reading = run
+  const done = () => {
+    if (reading === run) reading = null
+  }
+  run.then(done, done)
+  return run
+}
+
+/** The list for a screen that shows it: the last one while fresh, else read (once). */
+export function ensureGames(now = Date.now()): Promise<void> {
+  if (cloud.gamesLoaded && !gamesStale(cloud.gamesAt, now)) return Promise.resolve()
+  return loadGames()
+}
+
+/** Forgets the list (signed out, another folder): the next screen reads the new one. */
+export function forgetGames() {
   gameLoads.next()
+  reading = null
+  cloud.games = markRaw([])
+  cloud.gamesLoaded = false
   cloud.gamesLoading = false
-  const known = cloud.games.some(x => x.id === g.id)
-  cloud.games = markRaw(known ? cloud.games.map(x => (x.id === g.id ? g : x)) : [...cloud.games, g])
+  cloud.gamesError = null
+  cloud.gamesAt = null
+}
+
+/** One game's row as an action answered it (Carica / Scarica / Rimuovi, or stopped by its X):
+ * it replaces ours; null: nothing of it is left to list. */
+export function applyGame(id: GameId, row: CloudGame | null) {
+  // A read still running is dropped: this row is newer than its answer.
+  if (reading) {
+    gameLoads.next()
+    reading = null
+    cloud.gamesLoading = false
+  }
+  cloud.games = markRaw(withRow(cloud.games, id, row))
+}
+
+/** `games` with the row of `id` replaced by `row` (added when new, taken out when null). */
+function withRow(games: readonly CloudGame[], id: GameId, row: CloudGame | null): CloudGame[] {
+  if (row === null) return games.filter(x => x.id !== id)
+  if (games.some(x => x.id === id)) return games.map(x => (x.id === id ? row : x))
+  return [...games, row]
 }
 
 /** A game's title: the library's (the name the user gave it), else Drive's list, else its id. */

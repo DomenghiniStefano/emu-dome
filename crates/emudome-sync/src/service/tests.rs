@@ -9,7 +9,9 @@ use emudome_core::library::GameRecord;
 use emudome_core::GameKey;
 use parking_lot::Mutex;
 
-use super::{Choice, CloudService, Flags, GameRef, GameState, Moment, Notice, Paths, Phase, Prefs};
+use super::{
+    Choice, CloudService, Flags, GameRef, GameState, Moment, Notice, Paths, Phase, Prefs, RowChange,
+};
 use crate::drive::fake::FakeDrive;
 use crate::drive::GameSource;
 use crate::index::SyncIndex;
@@ -671,6 +673,181 @@ async fn a_game_file_goes_up_comes_down_elsewhere_and_leaves_drive_only_when_ask
     assert!(pc.dir.path("roms/My Game.gba").is_file());
     let rows = s.games(std::slice::from_ref(&rec)).await.unwrap();
     assert_eq!(rows[0].state, GameState::LocalOnly);
+}
+
+/// `n` library games with no file of their own (`gba:0001`…): only their rows matter.
+fn records(n: u16) -> Vec<GameRecord> {
+    (1..=n)
+        .map(|i| {
+            serde_json::from_value(serde_json::json!({
+                "id": format!("gba:{i:04x}"), "console": "gba", "title": "GAME", "name": format!("Game {i}"),
+                "path": format!("/roms/game-{i}.gba"), "folder": null, "size": 1024,
+                "mtime": 1, "available": true, "listed": true, "playTimeSecs": 0, "lastPlayed": null,
+                "addedAt": 1, "cover": "generated", "userCover": null, "coverRev": 0, "hasIcon": false,
+                "favourite": false, "hidden": false, "code": null, "version": null
+            }))
+            .unwrap()
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn a_list_of_the_games_reads_drive_once_and_one_list_per_device_whatever_the_games() {
+    // The owner's rule (#190): one read of Drive per screen, never one per row.
+    let drive = FakeDrive::new();
+    let names = ["PC", "Deck", "Phone"];
+    let peers: Vec<Peer> = names
+        .iter()
+        .map(|n| Peer::new(&format!("count-{n}")))
+        .collect();
+    for (peer, name) in peers.iter().zip(names) {
+        peer.service(&drive, name)
+            .sync_all(&Prefs::default(), &records(3), None)
+            .await
+            .unwrap();
+    }
+    let pc = &peers[0];
+    pc.dir.write("roms/My Game.gba", &[3u8; 4096]);
+    let rec = record(&pc.dir.path("roms/My Game.gba"));
+    let s = pc.service(&drive, "PC");
+    s.upload_game(&rec, source(&rec)).await.unwrap();
+
+    let cost = |library: Vec<GameRecord>| {
+        let s = &s;
+        let drive = drive.clone();
+        async move {
+            let (lists, downloads, all) = (
+                drive.calls_of("list_all"),
+                drive.calls_of("download"),
+                drive.calls(),
+            );
+            let rows = s.games(&library).await.unwrap();
+            (
+                rows.len(),
+                drive.calls_of("list_all") - lists,
+                drive.calls_of("download") - downloads,
+                drive.calls() - all,
+            )
+        }
+    };
+    let (few_rows, few_lists, few_downloads, few_calls) = cost(records(2)).await;
+    let (many_rows, many_lists, many_downloads, many_calls) = cost(records(60)).await;
+    assert_eq!(
+        (few_rows, many_rows),
+        (3, 61),
+        "the library's games and Drive's file"
+    );
+    assert_eq!((few_lists, many_lists), (1, 1), "one listing of Drive");
+    assert_eq!(
+        (few_downloads, many_downloads),
+        (3, 3),
+        "one library list per device, none per game"
+    );
+    assert_eq!(few_calls, many_calls, "the same requests for 2 games or 60");
+}
+
+#[tokio::test]
+async fn an_action_answers_its_row_without_reading_drive_again() {
+    // #187: «Carica», «Scarica», «Rimuovi da Drive» and their X answered their row with a whole
+    // new list of Drive (10–20 s on a phone), the row's button turning meanwhile.
+    let drive = FakeDrive::new();
+    let pc = Peer::new("row-pc");
+    pc.dir.write("roms/My Game.gba", &[3u8; 4096]);
+    let rec = record(&pc.dir.path("roms/My Game.gba"));
+    let lib = std::slice::from_ref(&rec);
+    let s = pc.service(&drive, "PC");
+    let listed = s.games(lib).await.unwrap();
+    assert_eq!(listed[0].state, GameState::LocalOnly);
+
+    s.upload_game(&rec, source(&rec)).await.unwrap();
+    let calls = drive.calls();
+    let up = s.game_row(lib, &key(), RowChange::Uploaded).unwrap();
+    assert_eq!(
+        (up.state, up.here, up.on_drive),
+        (GameState::Both, true, true)
+    );
+    // Stopped by its X: the row as it was.
+    assert_eq!(
+        s.game_row(lib, &key(), RowChange::Unchanged),
+        Some(up.clone())
+    );
+    assert_eq!(drive.calls(), calls, "no call to Drive for the rows");
+    assert_eq!(
+        s.games(lib).await.unwrap(),
+        vec![up],
+        "what a new list says"
+    );
+
+    s.remove_game(&key()).await.unwrap();
+    let calls = drive.calls();
+    let off = s.game_row(lib, &key(), RowChange::Removed).unwrap();
+    assert_eq!((off.state, off.on_drive), (GameState::LocalOnly, false));
+    assert_eq!(drive.calls(), calls);
+
+    // Another device: the game only on Drive comes down, then a game only on Drive goes off it
+    // and leaves nothing to list.
+    s.upload_game(&rec, source(&rec)).await.unwrap();
+    let deck = Peer::new("row-deck");
+    let d = deck.service(&drive, "Deck");
+    assert_eq!(d.games(&[]).await.unwrap()[0].state, GameState::DriveOnly);
+    d.download_game(&key()).await.unwrap();
+    let calls = drive.calls();
+    let down = d.game_row(&[], &key(), RowChange::Downloaded).unwrap();
+    assert_eq!((down.state, down.here), (GameState::Both, true));
+    assert_eq!(drive.calls(), calls);
+    let other = Peer::new("row-other");
+    let o = other.service(&drive, "Other");
+    o.games(&[]).await.unwrap();
+    o.remove_game(&key()).await.unwrap();
+    assert_eq!(o.game_row(&[], &key(), RowChange::Removed), None);
+    // A game never listed: its library row, here only.
+    let fresh = Peer::new("row-fresh").service(&drive, "Fresh");
+    let row = fresh.game_row(lib, &key(), RowChange::Unchanged).unwrap();
+    assert_eq!(
+        (row.state, row.title.as_str()),
+        (GameState::LocalOnly, "My Game")
+    );
+    let unknown = Peer::new("row-unknown").service(&drive, "Unknown");
+    assert_eq!(unknown.game_row(&[], &key(), RowChange::Unchanged), None);
+}
+
+#[tokio::test]
+async fn the_status_counts_the_games_synced_and_a_sync_says_which_game_of_how_many() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("steps-pc");
+    pc.save("game.sav", b"one");
+    pc.dir.write("saves/gba/3c4d/game.sav", b"two");
+    let library: Vec<GameRecord> = ["gba:1a2b", "gba:3c4d"]
+        .iter()
+        .map(|id| GameRecord {
+            id: GameKey::parse(id).unwrap(),
+            ..records(1).remove(0)
+        })
+        .collect();
+    let s = pc.service(&drive, "PC");
+    assert_eq!(s.status(ON).synced_games, 0);
+    s.sync_all(&Prefs::default(), &library, None).await.unwrap();
+    assert_eq!(
+        s.status(ON).synced_games,
+        2,
+        "two games' saves in the index"
+    );
+    let steps: Vec<(Option<u32>, Option<u32>)> = pc
+        .notices
+        .lock()
+        .iter()
+        .filter_map(|n| match n {
+            Notice::Progress(p) if p.phase == Phase::Syncing && p.game.is_some() => {
+                Some((p.step, p.steps))
+            }
+            Notice::Progress(_) | Notice::Status | Notice::Conflict(_) | Notice::InUse(_) => None,
+        })
+        .collect();
+    assert!(steps.contains(&(Some(1), Some(2))), "{steps:?}");
+    assert!(steps.contains(&(Some(2), Some(2))), "{steps:?}");
+    assert!(steps.iter().all(|(_, of)| *of == Some(2)), "{steps:?}");
+    // Read again by a new run (the app started again): the index says the same.
+    assert_eq!(pc.service(&drive, "PC").status(ON).synced_games, 2);
 }
 
 #[tokio::test]

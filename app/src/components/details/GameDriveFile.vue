@@ -1,24 +1,26 @@
 <script setup lang="ts">
-// The details' «Informazioni» › «Su Google Drive» (#190): whether the game file is on Drive too,
-// from the Cloud section's list as it is (`cloud.games`, read-only here: the details never read
-// Drive for it), with its action: «Carica», «Scarica» (the file is not on this device any more)
-// or «Rimuovi da Drive», the button turning from the press until its answer, which replaces the
-// game's row in the shared list, and a toast saying how it went (`userAction`). Before the list
-// was read in this run, the way to Cloud. Shown only while signed in.
-import { computed, ref } from 'vue'
+// The details' «Informazioni» › «Sul cloud» (#190): whether the game file is on Drive too, from
+// the games list the Cloud section shares (`ensureGames`: the last read, one running, or a new
+// one when older than 5 minutes), with its action: «Carica», «Scarica» (the file is not on this
+// device any more) or «Rimuovi da Drive», the button turning from the press until its answer,
+// which replaces the game's row in the shared list (`applyGame`), and a toast when it happened
+// (`userAction` tells a failure). While the list is read, its words; when the read failed, the
+// way to Cloud. Shown only while signed in.
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronRight, CloudCheck, Cloud, CloudDownload, CloudUpload, Trash2 } from '@lucide/vue'
-import { emu, type CloudGame, type LibraryGame } from '@/emu'
+import { emu, type CloudGame, type GameId, type LibraryGame } from '@/emu'
 import { useToasts } from '@/composables/useToasts'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Card } from '@/design-system/components/card'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
-import { applyGame, cloud, userAction } from '@/components/cloud/cloudState'
-import { gameAction, type GameAction } from '@/components/cloud/cloud'
+import { applyGame, cloud, ensureGames, failCloud, userAction } from '@/components/cloud/cloudState'
+import type { GameAction } from '@/components/cloud/cloud'
+import { rowAction } from '@/components/cloud/cloudGames'
 
 const props = defineProps<{ game: LibraryGame }>()
 const emit = defineEmits<{
-  /** The Cloud section: the list of the games on Drive is read there. */
+  /** The Cloud section, when the list could not be read here. */
   cloud: []
 }>()
 
@@ -26,13 +28,26 @@ const { t } = useI18n()
 const toasts = useToasts()
 
 const signedIn = computed(() => cloud.status?.signedIn ?? false)
+
+/** The shared list, read when it is missing or old (never once per opening of the details). */
+async function readList() {
+  if (!signedIn.value) return
+  try {
+    await ensureGames()
+  } catch (e) {
+    failCloud(e)
+  }
+}
+onMounted(() => void readList())
+watch(signedIn, () => void readList())
+
 const row = computed<CloudGame | null>(() =>
   cloud.gamesLoaded ? (cloud.games.find(g => g.id === props.game.id) ?? null) : null,
 )
 /** The list was read and does not have the game: it is not on Drive. */
 const onDrive = computed(() => row.value?.onDrive ?? false)
 const action = computed<GameAction | null>(() =>
-  row.value ? gameAction(row.value) : cloud.gamesLoaded ? 'upload' : null,
+  row.value ? rowAction(row.value) : cloud.gamesLoaded ? 'upload' : null,
 )
 const devices = computed(() => row.value?.devices ?? [])
 
@@ -42,14 +57,32 @@ const ACTION = {
   remove: { icon: Trash2, words: 'cloud.games.remove', done: 'cloud.games.removed' },
 } as const
 
+/** Whether the answer says the action happened (a stopped transfer answers the row unchanged). */
+function happened(a: GameAction, after: CloudGame | null): boolean {
+  if (a === 'upload') return after?.onDrive ?? false
+  if (a === 'download') return after?.here ?? false
+  return !(after?.onDrive ?? false)
+}
+
+const RUN: Record<GameAction, (id: GameId) => Promise<CloudGame | null>> = {
+  upload: id => emu.cloud.upload(id),
+  download: id => emu.cloud.download(id),
+  remove: id => emu.cloud.remove(id),
+}
+
 const busy = ref(false)
 async function act(a: GameAction) {
   if (busy.value) return
   busy.value = true
-  const run = { upload: emu.cloud.upload, download: emu.cloud.download, remove: emu.cloud.remove }
+  const id = props.game.id
   try {
-    const done = await userAction(async () => applyGame(await run[a](props.game.id)))
-    if (done) toasts.notify(t(ACTION[a].done, { title: props.game.title }))
+    const answer: { row: CloudGame | null } = { row: null }
+    const done = await userAction(async () => {
+      answer.row = await RUN[a](id)
+      applyGame(id, answer.row)
+    })
+    if (done && happened(a, answer.row))
+      toasts.notify(t(ACTION[a].done, { title: props.game.title }))
   } finally {
     busy.value = false
   }
@@ -77,6 +110,9 @@ async function act(a: GameAction) {
             {{ t('details.drive.devices', { devices: devices.join(', ') }) }}
           </span>
         </template>
+        <span v-else-if="cloud.gamesLoading" class="text-ink-muted">
+          {{ t('cloud.games.loading') }}
+        </span>
         <span v-else class="text-ink-muted">{{ t('details.drive.unknown') }}</span>
       </div>
       <Button
@@ -90,7 +126,7 @@ async function act(a: GameAction) {
         {{ t(ACTION[action].words) }}
       </Button>
       <Button
-        v-else
+        v-else-if="!cloud.gamesLoading"
         :variant="ButtonVariant.GhostRegular"
         :size="ButtonSize.IconRow"
         :icon="ChevronRight"

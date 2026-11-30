@@ -610,14 +610,17 @@ export const emu = {
     signOut: () => invoke<CloudStatus>('cloud_sign_out'),
     /** «Sincronizza ora»: settings, every game's saves (not the open game's), the library list. */
     syncNow: () => invoke<CloudStatus>('cloud_sync_now'),
-    /** «Giochi su Google Drive»: every library game and every game file on Drive. */
+    /** The games here and on Drive: one listing of Drive plus one download per device's list,
+     * never one per game. Read through `cloudState.ts` (`ensureGames`), shared by every screen. */
     games: () => invoke<CloudGame[]>('cloud_games'),
-    /** «Carica»: the game file goes to Drive (`cloudQuotaFull` when it does not fit). */
-    upload: (id: GameId) => invoke<CloudGame>('cloud_game_upload', { id }),
+    /** «Carica»: the game file goes to Drive (`cloudQuotaFull` when it does not fit). Each action
+     * answers its row without reading Drive again (as it was when stopped by its X); null:
+     * nothing of the game is left to list. */
+    upload: (id: GameId) => invoke<CloudGame | null>('cloud_game_upload', { id }),
     /** «Scarica»: the game file comes here and joins the library (`library://changed`). */
-    download: (id: GameId) => invoke<CloudGame>('cloud_game_download', { id }),
+    download: (id: GameId) => invoke<CloudGame | null>('cloud_game_download', { id }),
     /** «Rimuovi da Drive»: the game file goes to Drive's trash; saves and local files stay. */
-    remove: (id: GameId) => invoke<CloudGame>('cloud_game_remove', { id }),
+    remove: (id: GameId) => invoke<CloudGame | null>('cloud_game_remove', { id }),
     /** G04: the two versions of a game's save; null when it has no conflict. */
     conflict: (id: GameId) => invoke<CloudGameConflict | null>('cloud_conflict', { id }),
     /** The details' Cloud row: a game's saves as this device knows them (no Drive call). */
