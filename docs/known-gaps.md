@@ -321,7 +321,10 @@ before working on any area listed here, and update it in the same commit as a ch
   TV shelves do not show them. After «Scarica e gioca» the game opens once `library://changed` lists it (20 s at
   most, else a notice). G04 shows outside the game only (its answer writes the saves the core holds); a conflict
   met while a game starts waits in the queue and in the status card. G04's versions have no picture (`thumb` is
-  null). What and when to sync are edited in Settings › Cloud only (the section links there). A failed `cloud_launch_check` never blocks an open. The first run's S06 «Accedi con Google» signs in the
+  null). What and when to sync are edited in Settings › Cloud only (the section links there). A failed `cloud_launch_check` never blocks an open; it runs under G01, shown on the press
+  (#188), is one Drive request with EmuDome's folder and the device known, never waits for a run holding the sync
+  index, and gives up after 5 s (`LAUNCH_CHECK_LIMIT`): another device's marker missed then (or in a folder whose
+  older layout is not adopted yet) is told once the game runs (`cloud://in-use`). The first run's S06 «Accedi con Google» signs in the
   same way (`useCloudAccount`, `first-run/DriveRow.vue`), disabled with `cloudNotConfigured` /
   `cloudSignInUnsupported` where it cannot; the first run finishes without it. The folder question after a sign-in
   (`CloudFolderDialog`, App.vue, over the first run too; the same dialog for «Cambia cartella»), the Cloud
