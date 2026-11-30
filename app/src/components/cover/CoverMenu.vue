@@ -2,7 +2,9 @@
 // «…» of a game (board L01 «Altre azioni» on a cover, #59 item 2; L04 in the game details): the
 // game's actions that have a backend today, those listed in `items`. «Scegli la copertina…»
 // opens L12 and is offered from the game details only (design, #40); favourite and hide go
-// through `library.setFlags`.
+// through `library.setFlags`. «Rinomina…» asks the parent for its dialog (GameRenameDialog);
+// `group` (#192) offers «Separa dal gruppo» on a game in a family of versions and «Ripristina il
+// raggruppamento automatico» on a game the user separated (neither on any other game).
 // On the DropdownMenu primitive, hanging from the parent's «…» button (`anchor`); open while
 // mounted (the parent shows it with `v-if`, so a grid of covers holds no closed menus), closed by
 // the parent on `close` or after an action (each action's own closing, not Reka's, so the focus
@@ -10,7 +12,8 @@
 // Controller / keyboard: the menu's own nav scope while open, the first item focused; B / Esc / a
 // click outside close it.
 import { useI18n } from 'vue-i18n'
-import { EyeOff, Eye, ImageIcon, Star, StarOff } from '@lucide/vue'
+import { computed } from 'vue'
+import { EyeOff, Eye, Group, ImageIcon, Pencil, Star, StarOff, Ungroup } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import {
   DropdownMenu,
@@ -18,20 +21,32 @@ import {
   DropdownMenuItem,
 } from '@/design-system/components/dropdown-menu'
 import type { LibraryGame } from '@/emu'
+import { libraryFamilies } from '@/lib/library'
+import { type CoverMenuItem, groupAction } from './coverMenu'
 
 const props = defineProps<{
   game: LibraryGame
-  items: Array<'cover' | 'favourite' | 'hide'>
+  items: CoverMenuItem[]
   /** The «…» button the menu hangs from. */
   anchor: HTMLElement | null
 }>()
 const emit = defineEmits<{
   cover: []
   flags: [{ favourite?: boolean; hidden?: boolean }]
+  /** «Rinomina…»: the parent opens GameRenameDialog. */
+  rename: []
+  /** «Separa dal gruppo» (true) / «Ripristina il raggruppamento automatico» (false). */
+  separated: [boolean]
   close: []
 }>()
 
 const { t } = useI18n()
+
+const group = computed(() =>
+  props.items.includes('group')
+    ? groupAction(props.game, libraryFamilies.value.byGame.has(props.game.id))
+    : null,
+)
 </script>
 
 <template>
@@ -48,6 +63,11 @@ const { t } = useI18n()
           data-nav-initial
         >
           {{ t('library.menu.cover') }}
+        </Button>
+      </DropdownMenuItem>
+      <DropdownMenuItem v-if="props.items.includes('rename')" @select.prevent="emit('rename')">
+        <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuItem" :icon="Pencil">
+          {{ t('library.menu.rename') }}
         </Button>
       </DropdownMenuItem>
       <DropdownMenuItem
@@ -72,6 +92,15 @@ const { t } = useI18n()
           :icon="props.game.hidden ? Eye : EyeOff"
         >
           {{ t(props.game.hidden ? 'library.menu.unhide' : 'library.menu.hide') }}
+        </Button>
+      </DropdownMenuItem>
+      <DropdownMenuItem v-if="group" @select.prevent="emit('separated', group === 'separate')">
+        <Button
+          :variant="ButtonVariant.Menu"
+          :size="ButtonSize.MenuItem"
+          :icon="group === 'separate' ? Ungroup : Group"
+        >
+          {{ t(group === 'separate' ? 'library.menu.separate' : 'library.menu.regroup') }}
         </Button>
       </DropdownMenuItem>
     </DropdownMenuContent>

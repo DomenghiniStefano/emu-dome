@@ -178,7 +178,17 @@
       "favourite": "Aggiungi ai preferiti",
       "unfavourite": "Togli dai preferiti",
       "hide": "Nascondi dalla libreria",
-      "unhide": "Mostra nella libreria"
+      "unhide": "Mostra nella libreria",
+      "rename": "Rinomina…",
+      "separate": "Separa dal gruppo",
+      "regroup": "Ripristina il raggruppamento automatico"
+    },
+    "rename": {
+      "title": "Rinomina il gioco",
+      "name": "Nome",
+      "save": "Salva",
+      "cancel": "Annulla",
+      "reset": "Ripristina il nome originale"
     }
   },
   "details": {
@@ -259,7 +269,6 @@
     },
     "files": {
       "looksTitle": "COME APPARE",
-      "name": "Nome mostrato",
       "cover": "Copertina",
       "coverChange": "Cambia…",
       "fileTitle": "FILE DEL GIOCO",

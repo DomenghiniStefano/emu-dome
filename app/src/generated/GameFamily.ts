@@ -14,7 +14,7 @@ id: string,
  */
 shown: GameId, 
 /**
- * Every version, the shown one first, then by the same order.
+ * Every version, in the rows' fixed order ([`region_rank`], then added first, then id).
  */
 versions: Array<GameId>, 
 /**

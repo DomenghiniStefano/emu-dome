@@ -8,16 +8,21 @@ import { Ellipsis, EllipsisVertical } from '@lucide/vue'
 import type { LibraryGame } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import CoverMenu from '@/components/cover/CoverMenu.vue'
+import type { CoverMenuItem } from '@/components/cover/coverMenu'
 
 defineProps<{
   game: LibraryGame
   phone: boolean
-  items: Array<'cover' | 'favourite' | 'hide'>
+  items: CoverMenuItem[]
 }>()
 const emit = defineEmits<{
   /** «Scegli la copertina…»: L12. */
   cover: []
   flags: [{ favourite?: boolean; hidden?: boolean }]
+  /** «Rinomina…»: GameRenameDialog. */
+  rename: []
+  /** «Separa dal gruppo» / «Ripristina il raggruppamento automatico» (#192). */
+  separated: [boolean]
 }>()
 
 const { t } = useI18n()
@@ -39,6 +44,14 @@ function setFlags(flags: { favourite?: boolean; hidden?: boolean }) {
 function chooseCover() {
   open.value = false
   emit('cover')
+}
+function rename() {
+  open.value = false
+  emit('rename')
+}
+function setSeparated(separated: boolean) {
+  close()
+  emit('separated', separated)
 }
 defineExpose({ focus })
 </script>
@@ -64,6 +77,8 @@ defineExpose({ focus })
       :anchor="(trigger?.$el as HTMLElement | undefined) ?? null"
       @cover="chooseCover"
       @flags="setFlags"
+      @rename="rename"
+      @separated="setSeparated"
       @close="close"
     />
   </div>

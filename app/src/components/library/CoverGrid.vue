@@ -42,6 +42,10 @@ const emit = defineEmits<{
   toggleMenu: [LibraryGame, Event]
   closeMenu: []
   flags: [LibraryGame, { favourite?: boolean; hidden?: boolean }]
+  /** «Rinomina…» (#192). */
+  rename: [LibraryGame]
+  /** «Separa dal gruppo» / «Ripristina il raggruppamento automatico» (#192). */
+  separated: [LibraryGame, boolean]
   /** The pointer or the focus is on this game: its cover tints the haze. */
   foreground: [LibraryGame]
 }>()
@@ -97,6 +101,8 @@ watch(visible, shown => {
         @toggle-menu="e => emit('toggleMenu', g, e)"
         @close-menu="emit('closeMenu')"
         @flags="f => emit('flags', g, f)"
+        @rename="emit('rename', g)"
+        @separated="s => emit('separated', g, s)"
       />
     </template>
   </div>

@@ -56,6 +56,7 @@ function game(over: Partial<LibraryGame> & Pick<LibraryGame, 'id' | 'console' | 
     hidden: false,
     lastStateThumbUrl: null,
     renamed: false,
+    separated: false,
     romTitle: over.title,
     code: 'ABCD',
     version: 0,

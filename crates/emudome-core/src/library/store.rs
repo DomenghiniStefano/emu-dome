@@ -1,8 +1,9 @@
 //! The library database: one JSON file, `library.json`, in a folder the shell chooses.
 //!
 //! `{ "games": { "<id>": GameRecord }, "hashCache": { "<path>": CacheEntry }, "versionPins":
-//! ["<id>"], "folderNames": { "<tree URI>": "<name>" } }` (the pins and the picked Android
-//! folders' names only when there are some), plus any key a newer version wrote (kept). Games are never deleted: a game whose file or folder is gone is
+//! ["<id>"], "separatedGames": ["<id>"], "folderNames": { "<tree URI>": "<name>" } }` (the pins,
+//! the games separated from their group and the picked Android folders' names only when there
+//! are some), plus any key a newer version wrote (kept). Games are never deleted: a game whose file or folder is gone is
 //! kept with `available: false`; one whose folder left `library.folders` is kept with
 //! `listed: false` (hidden from the interface), so its play time, flags and cover come back with
 //! it. Written atomically (`crate::write_atomic`). A file that cannot be parsed is moved aside
@@ -21,7 +22,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 use ts_rs::TS;
 
-use super::group::{families, family_key, Family, Member, Pins};
+use super::group::{families, family_key, Family, Member, Pins, Separated};
 use super::identity::Identity;
 use super::scan::{ScanOutcome, Skipped};
 use crate::settings::ConsoleId;
@@ -71,7 +72,7 @@ pub struct GameRecord {
     pub hidden: bool,
     pub code: Option<String>,
     pub version: Option<u16>,
-    /// «Nome mostrato» (L10): the user's name for the game, over the header's `title`.
+    /// «Rinomina» (#192, L10 before): the user's name for the game, over the header's `title`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
 }
@@ -83,7 +84,7 @@ impl GameRecord {
     }
 }
 
-/// Longest «Nome mostrato», in characters.
+/// Longest name «Rinomina» keeps, in characters.
 pub const NAME_MAX: usize = 128;
 
 /// A file already identified: reused while its size and modification time do not change.
@@ -115,6 +116,11 @@ struct Db {
     /// whole file aside.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     version_pins: BTreeSet<String>,
+    /// The games the user separated from their group («Separa dal gruppo», Trello #192), by
+    /// content id: never in a family whatever their code says. Text like the pins; an older
+    /// file has none.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    separated_games: BTreeSet<String>,
     /// The display names of the picked Android folders of `library.folders` (tree URI → name),
     /// as last read from the provider: shown when it cannot be asked any more (the read
     /// permission taken back, Trello #141). Optional: an older file has none.
@@ -363,7 +369,7 @@ impl Library {
         self.save()
     }
 
-    /// «Nome mostrato» (L10). Blank, or the same as the ROM's title, goes back to the ROM's title;
+    /// «Rinomina» (#192). Blank, or the same as the ROM's title, goes back to the ROM's title;
     /// spaces around are dropped and a name longer than [`NAME_MAX`] is cut.
     pub fn set_name(&mut self, id: &GameKey, name: &str) -> Result<(), ErrorCode> {
         let game = self.game_mut(id)?;
@@ -432,18 +438,59 @@ impl Library {
             .collect()
     }
 
-    /// The families of regional versions among the games shown (Trello #102).
+    /// The games the user separated from their group.
+    pub fn separated(&self) -> Separated {
+        self.db
+            .separated_games
+            .iter()
+            .filter_map(|id| GameKey::parse(id).ok())
+            .collect()
+    }
+
+    /// `id` was separated from its group («Separa dal gruppo»).
+    pub fn is_separated(&self, id: &GameKey) -> bool {
+        self.db.separated_games.contains(id.as_str())
+    }
+
+    /// The families of regional versions among the games shown (Trello #102), the games the
+    /// user separated left out (#192).
     pub fn families(&self) -> Vec<Family> {
-        families(self.games().map(Member::from), &self.pins())
+        families(
+            self.games().map(Member::from),
+            &self.pins(),
+            &self.separated(),
+        )
+    }
+
+    /// «Separa dal gruppo» (`separated`, Trello #192): `id` becomes a game of its own, never in
+    /// a family, and its own pin goes (the family shows its next version; restoring the group
+    /// is automatic, the other versions' pin kept). Not `separated`: «Ripristina il
+    /// raggruppamento automatico», `id` follows the rule again. Stored by content id, so it
+    /// survives rescans and a moved file; allowed on any game (one in no family, a hidden one:
+    /// kept, harmless). Nothing is written when nothing changes.
+    pub fn set_separated(&mut self, id: &GameKey, separated: bool) -> Result<(), ErrorCode> {
+        self.game_mut(id)?;
+        if self.is_separated(id) == separated {
+            return Ok(());
+        }
+        if separated {
+            self.db.separated_games.insert(id.as_str().to_owned());
+            self.db.version_pins.remove(id.as_str());
+        } else {
+            self.db.separated_games.remove(id.as_str());
+        }
+        self.save()
     }
 
     /// «Mostra questa in libreria» (`pin`): the library shows `id` for its family, whichever was
     /// launched last; any other pin of the family goes. Not `pin`: the family goes back to the
     /// version launched last.
-    /// A game in no family has nothing to pin (nothing changes, nothing is written).
+    /// A game in no family, or separated from its group, has nothing to pin (nothing changes,
+    /// nothing is written).
     pub fn pin_version(&mut self, id: &GameKey, pin: bool) -> Result<(), ErrorCode> {
         let game = self.game_mut(id)?;
-        let Some(family) = family_key(game.console, game.code.as_deref()) else {
+        let family = family_key(game.console, game.code.as_deref());
+        let Some(family) = family.filter(|_| !self.is_separated(id)) else {
             return Ok(());
         };
         // Every game of the family, shown or not: an unlisted one's pin would come back with it.

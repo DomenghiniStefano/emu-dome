@@ -447,12 +447,17 @@ export const emu = {
     screenshots: (id: GameId) => invoke<GameScreenshot[]>('library_screenshots', { id }),
     setFlags: (id: GameId, flags: { favourite?: boolean; hidden?: boolean }) =>
       invoke<void>('library_set_flags', { id, ...flags }),
-    /** «Nome mostrato» (L10); blank goes back to the ROM's title. */
+    /** «Rinomina» (#192); blank goes back to the ROM's title. */
     setName: (id: GameId, name: string) => invoke<void>('library_set_name', { id, name }),
     /** «Mostra questa in libreria» (#102): the library shows `id` for its family; `pin` false
      * gives the family back to the version launched last. Arrives as `library://changed`
      * `families`. */
     pinVersion: (id: GameId, pin: boolean) => invoke<void>('library_pin_version', { id, pin }),
+    /** «Separa dal gruppo» (`separated`) / «Ripristina il raggruppamento automatico» (#192): the
+     * game is a game of its own, or follows the automatic grouping again. Arrives as
+     * `library://changed`: its row (`separated`), then the families. */
+    setSeparated: (id: GameId, separated: boolean) =>
+      invoke<void>('library_set_separated', { id, separated }),
     onScan: (cb: (e: LibraryScanEvent) => void): Promise<UnlistenFn> =>
       listen<LibraryScanEvent>('library://scan', e => cb(e.payload)),
     /** What changed in the library: some games' rows (cover, flags, name, play time), or all of

@@ -49,6 +49,7 @@ import ScanProgress from './ScanProgress.vue'
 import ScanSummary from './ScanSummary.vue'
 import UnreachableBanner from './UnreachableBanner.vue'
 import { useCoverMenu } from './useCoverMenu'
+import GameRenameDialog from '@/components/cover/GameRenameDialog.vue'
 import { useForegroundGame } from './useForegroundGame'
 import { useLibraryFilters } from './useLibraryFilters'
 import { useLibraryFocus } from './useLibraryFocus'
@@ -94,7 +95,8 @@ async function resetFilters() {
 const recent = computed(() => recentlyPlayed(library.games))
 const resume = useResumePoints(recent, failWith)
 const foreground = useForegroundGame(recent, games)
-const { menuFor, toggleMenu, closeMenu, setFlags } = useCoverMenu(failWith)
+const { menuFor, toggleMenu, closeMenu, setFlags, setSeparated, renaming, rename, closeRename } =
+  useCoverMenu(failWith)
 
 /** The phone (upright or on its side): its toolbar, no «Continua a giocare», «Riprendi» in place. */
 const { touchDensity: phone } = useDeviceLayout()
@@ -224,6 +226,8 @@ const shelves = computed(
         @toggle-menu="toggleMenu"
         @close-menu="closeMenu"
         @flags="setFlags"
+        @rename="rename"
+        @separated="setSeparated"
         @foreground="foreground"
       />
       <div v-if="games.length === 0" class="flex flex-wrap items-center gap-8">
@@ -242,6 +246,8 @@ const shelves = computed(
         {{ t('library.unreachable.hint') }}
       </p>
     </template>
+    <!-- #192: «…» › «Rinomina…» of a cover. -->
+    <GameRenameDialog v-if="renaming" :game="renaming" @close="closeRename" />
     <!-- #31: the games only on Google Drive, «Scarica e gioca». -->
     <CloudDriveShelf v-if="library.loaded" @play="g => open(g)" />
   </div>

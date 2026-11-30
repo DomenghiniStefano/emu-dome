@@ -1,7 +1,7 @@
 // Game details › «Versioni» (#102, mockup «Versioni regionali in libreria»): the regional versions
 // of the game's family, one row each: region, that version's title, play time, last played; the
-// version on the library's tile marked «In libreria», the others with «Gioca questa» and «Mostra
-// questa in libreria». Pure: the components turn the keys into text.
+// version on the library's tile marked «In libreria», the others with «Mostra questa in libreria»;
+// every row «Gioca questa» and «Separa dal gruppo» (#192). Pure: the components turn the keys into text.
 import type { GameFamily, GameRegion, LibraryGame } from '@/emu'
 
 export interface VersionRow {
@@ -10,8 +10,9 @@ export interface VersionRow {
   inLibrary: boolean
 }
 
-/** The rows, in the family's order (the tile's version first); versions the library no longer
- * lists are left out. None when the game is in no family. */
+/** The rows, in the family's fixed order (by region, Rust's `group::region_rank`: the tile's
+ * version keeps its place, #192); versions the library no longer lists are left out. None when
+ * the game is in no family. */
 export function versionRows(family: GameFamily | undefined, games: LibraryGame[]): VersionRow[] {
   if (!family) return []
   const byId = new Map(games.map(g => [g.id, g]))

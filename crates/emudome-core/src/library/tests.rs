@@ -1165,7 +1165,11 @@ fn the_library_groups_regional_versions_and_never_a_homebrew() {
     assert_eq!(families.len(), 1);
     assert_eq!(families[0].id, "gba:BSY");
     assert_eq!(families[0].shown, us, "the version launched last");
-    assert_eq!(families[0].versions, [us.clone(), jp.clone(), eu.clone()]);
+    assert_eq!(
+        families[0].versions,
+        [eu.clone(), us.clone(), jp.clone()],
+        "the rows by region, whichever is shown"
+    );
     assert!(!families[0].pinned);
     assert!(families.iter().all(|f| !f.versions.contains(&homebrew)));
     // Each version keeps its own row: identity, play time, saves stay per dump.
@@ -1191,7 +1195,7 @@ fn a_pinned_version_survives_reopening_and_one_pin_per_family() {
         "a pin wins over the version launched last"
     );
     assert!(family.pinned);
-    assert_eq!(family.versions[..2], [us.clone(), eu.clone()]);
+    assert_eq!(family.versions, [eu.clone(), us.clone(), jp.clone()]);
     // Back to the version launched last.
     lib.pin_version(&eu, false).unwrap();
     let lib2 = Library::open(&dir.path("db"));
@@ -1233,6 +1237,102 @@ fn a_pin_is_refused_while_the_database_cannot_be_read() {
     let mut lib = Library::open(&dir.path("db"));
     assert!(matches!(
         lib.pin_version(&eu, true),
+        Err(ErrorCode::LibraryReadFailed { .. })
+    ));
+    assert_eq!(dir.read("db/library.json/inside.txt"), "kept");
+}
+
+#[test]
+fn a_separated_game_stays_its_own_through_reopening_and_rescans() {
+    let dir = TestDir::new("lib-separated");
+    let (mut lib, [eu, us, jp, homebrew]) = three_regions(&dir);
+    lib.mark_played(&us, 50).unwrap();
+    lib.pin_version(&jp, true).unwrap();
+    // The pinned, shown version leaves: its pin goes, the family shows the one launched last.
+    lib.set_separated(&jp, true).unwrap();
+    assert!(lib.is_separated(&jp));
+    assert!(lib.pins().is_empty());
+    let family = &lib.families()[0];
+    assert_eq!(family.versions, [eu.clone(), us.clone()]);
+    assert_eq!(family.shown, us);
+    // A separated game has nothing to pin.
+    let before = dir.read("db/library.json");
+    lib.pin_version(&jp, true).unwrap();
+    assert_eq!(dir.read("db/library.json"), before);
+    // Kept by content id: the file moved and the library scanned again, the app reopened.
+    fs::create_dir_all(dir.path("roms/moved")).unwrap();
+    fs::rename(dir.path("roms/jp.gba"), dir.path("roms/moved/jp.gba")).unwrap();
+    drop(lib);
+    let mut lib = Library::open(&dir.path("db"));
+    run(&mut lib, &[&dir.path("roms")], 2);
+    assert!(lib.game(&jp).unwrap().path.contains("moved"));
+    assert!(lib.is_separated(&jp));
+    assert_eq!(lib.families()[0].versions, [eu.clone(), us.clone()]);
+    // The last but one leaves: no family is left, the remaining game's pin harmless.
+    lib.pin_version(&eu, true).unwrap();
+    lib.set_separated(&us, true).unwrap();
+    assert!(lib.families().is_empty());
+    assert!(lib.pins().contains(&eu));
+    // A game in no family, and a hidden one, can be separated: kept, harmless.
+    lib.set_separated(&homebrew, true).unwrap();
+    lib.set_flags(&us, None, Some(true)).unwrap();
+    assert!(lib.is_separated(&us));
+    assert!(lib.families().is_empty());
+    // Back to the automatic rule: the family returns, the pin that was kept wins again.
+    lib.set_flags(&us, None, Some(false)).unwrap();
+    for id in [&eu, &us, &jp] {
+        lib.set_separated(id, false).unwrap();
+    }
+    let family = &lib.families()[0];
+    assert_eq!(family.versions, [eu.clone(), us.clone(), jp.clone()]);
+    assert_eq!(family.shown, eu);
+    assert!(family.pinned);
+    assert!(!lib.is_separated(&us));
+    assert!(lib.is_separated(&homebrew));
+    // Nothing changes, nothing is written; an unknown game is refused.
+    let before = dir.read("db/library.json");
+    lib.set_separated(&us, false).unwrap();
+    assert_eq!(dir.read("db/library.json"), before);
+    assert!(matches!(
+        lib.set_separated(&GameKey::new(ConsoleId::Gba, "ab").unwrap(), true),
+        Err(ErrorCode::LibraryGameUnknown { .. })
+    ));
+}
+
+#[test]
+fn an_older_library_has_no_separations_and_an_id_not_read_is_skipped() {
+    let dir = TestDir::new("lib-separated-older");
+    let (mut lib, [eu, us, ..]) = three_regions(&dir);
+    lib.set_separated(&us, true).unwrap();
+    drop(lib);
+    let text = dir.read("db/library.json");
+    let mut json: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(json["separatedGames"], serde_json::json!([us.as_str()]));
+    // A file written before #192: no key, nothing separated, the file still reads.
+    json.as_object_mut().unwrap().remove("separatedGames");
+    dir.write("db/library.json", &json.to_string());
+    let lib = Library::open(&dir.path("db"));
+    assert_eq!(lib.games().count(), 4);
+    assert!(lib.separated().is_empty());
+    assert_eq!(lib.families()[0].versions.len(), 3);
+    // An id this version cannot parse is skipped, the others kept.
+    json["separatedGames"] = serde_json::json!(["not a key", eu.as_str()]);
+    dir.write("db/library.json", &json.to_string());
+    let lib = Library::open(&dir.path("db"));
+    assert!(lib.separated().len() == 1 && lib.is_separated(&eu));
+    assert_eq!(lib.families()[0].versions.len(), 2);
+}
+
+#[test]
+fn a_separation_is_refused_while_the_database_cannot_be_read() {
+    let dir = TestDir::new("lib-separated-read-failed");
+    let (lib, [eu, ..]) = three_regions(&dir);
+    drop(lib);
+    fs::rename(dir.path("db/library.json"), dir.path("db/away.json")).unwrap();
+    dir.write("db/library.json/inside.txt", "kept");
+    let mut lib = Library::open(&dir.path("db"));
+    assert!(matches!(
+        lib.set_separated(&eu, true),
         Err(ErrorCode::LibraryReadFailed { .. })
     ));
     assert_eq!(dir.read("db/library.json/inside.txt"), "kept");

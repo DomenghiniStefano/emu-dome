@@ -1,5 +1,7 @@
 // The «…» menu of a cover (CoverMenu): one open at a time, the focus back on its button when it
-// closes, favourite and hide through `library.setFlags`.
+// closes (or when the rename dialog it opened closes), favourite and hide through
+// `library.setFlags`, «Rinomina…» (GameRenameDialog, `renaming`) and «Separa dal gruppo» /
+// «Ripristina il raggruppamento automatico» (#192) through `library.setSeparated`.
 import { nextTick, ref } from 'vue'
 import { emu, type LibraryGame } from '@/emu'
 import type { ErrorSink } from '@/i18n/labels'
@@ -7,6 +9,8 @@ import type { ErrorSink } from '@/i18n/labels'
 export function useCoverMenu(onError: ErrorSink) {
   /** The id of the game whose menu is open. */
   const menuFor = ref<string | null>(null)
+  /** The game the rename dialog is open for. */
+  const renaming = ref<LibraryGame | null>(null)
   let menuButton: HTMLElement | null = null
 
   function toggleMenu(g: LibraryGame, e: Event) {
@@ -26,5 +30,24 @@ export function useCoverMenu(onError: ErrorSink) {
     }
   }
 
-  return { menuFor, toggleMenu, closeMenu, setFlags }
+  async function setSeparated(g: LibraryGame, separated: boolean) {
+    closeMenu()
+    try {
+      await emu.library.setSeparated(g.id, separated)
+    } catch (e) {
+      onError(e)
+    }
+  }
+  /** «Rinomina…»: the menu closes, the dialog takes the focus. */
+  function rename(g: LibraryGame) {
+    menuFor.value = null
+    renaming.value = g
+  }
+  /** The rename dialog closed: the focus back on the «…» it came from. */
+  function closeRename() {
+    renaming.value = null
+    void nextTick(() => menuButton?.focus())
+  }
+
+  return { menuFor, toggleMenu, closeMenu, setFlags, setSeparated, renaming, rename, closeRename }
 }

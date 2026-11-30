@@ -100,11 +100,16 @@ before working on any area listed here, and update it in the same commit as a ch
   core's first frame it retries every 200 ms and draws nothing meanwhile.
 - Regional versions (Trello #102): with `library.versions` on (default), Rust groups them
   (`library::group`, `Library::families`) and sends them with the library and as `library://changed` `families`
-  (after a pin, a launch, a game hidden or shown, the switch); the pins are `versionPins` in `library.json`
-  (`library_pin_version`). The interface indexes them once per change (`lib/families.ts`, `libraryFamilies`): the
+  (after a pin, a launch, a game hidden or shown or separated, the switch); the pins are `versionPins` in
+  `library.json` (`library_pin_version`), the games the user separated from their group `separatedGames`
+  (`library_set_separated`, #192: «Separa dal gruppo» on a version's row and in a game's «…», «Ripristina il
+  raggruppamento automatico» on a separated game; a romhack keeps its original's code, so only the user can tell
+  it apart). The interface indexes them once per change (`lib/families.ts`, `libraryFamilies`): the
   desk's grid and the TV shelves show one tile per family (a deck behind it, the square «N versioni» tag),
-  «Continua a giocare» and the search the versions themselves, and the details' «Versioni» block lists them with
-  «Gioca questa» / «Mostra questa in libreria». No region rule (`library.region` is gone). Game Boy / Game Boy
+  «Continua a giocare» and the search the versions themselves, and the details' «Versioni» block lists them in a
+  fixed order (by region) with «Gioca questa», «Separa dal gruppo» and «Mostra questa in libreria», which switches
+  the details to that version. The phone's list and the TV shelves have no «…» (no «Rinomina…», no «Separa dal
+  gruppo» there; the details have both). No region rule (`library.region` is gone). Game Boy / Game Boy
   Color are never grouped (the header's licensee and Japan / overseas flag are not read). On a TV shelf the
   focused cover's ring hides most of the deck behind it.
 - Window, video and audio settings (Trello #100): `video.winsize` «free» is not remembered across starts (a start
