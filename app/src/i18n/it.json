@@ -181,7 +181,9 @@
       "unhide": "Mostra nella libreria",
       "rename": "Rinomina…",
       "separate": "Separa dal gruppo",
-      "regroup": "Ripristina il raggruppamento automatico"
+      "regroup": "Ripristina il raggruppamento automatico",
+      "gameSettings": "Impostazioni solo per questo gioco",
+      "remap": "Rimappa i pulsanti per questo gioco"
     },
     "rename": {
       "title": "Rinomina il gioco",
@@ -196,7 +198,6 @@
     "tabsLabel": "Sezioni dei dettagli del gioco",
     "meta": "{time} di gioco · ultima partita {when}",
     "metaShort": "{time} · {when}",
-    "notYet": "Questa sezione arriva con un prossimo aggiornamento.",
     "versions": {
       "title": "Versioni",
       "inLibrary": "In libreria",
@@ -223,18 +224,8 @@
     },
     "tabs": {
       "saves": "Salvataggi",
-      "settings": "Impostazioni del gioco",
-      "settingsShort": "Impostazioni",
-      "controls": "Controlli",
-      "cheats": "Codici trucco",
-      "patches": "Patch e traduzioni",
-      "files": "File e informazioni"
-    },
-    "cheats": {
-      "lead": "I codici trucco cambiano il gioco mentre gira. Alcuni possono bloccarlo: fai un salvataggio rapido prima di provarli."
-    },
-    "patches": {
-      "lead": "Una patch (IPS, UPS o BPS) modifica il gioco, ad esempio per tradurlo. EmuDome la applica senza toccare il tuo file originale."
+      "settingsCount": "Impostazioni · {n}",
+      "info": "Informazioni"
     },
     "saves": {
       "quickHint": "Un salvataggio rapido è una foto esatta della partita",
@@ -246,26 +237,44 @@
       "showBackups": "Mostra i backup"
     },
     "settings": {
-      "lead": "Solo le impostazioni che per questo gioco sono diverse da quelle di tutti i giochi {console}.",
-      "noIdentity": "Le impostazioni solo per questo gioco non sono disponibili per questo file.",
-      "openAll": "Apri tutte le impostazioni di questo gioco",
-      "base": "{page} · per tutti i giochi {console}: {value}",
-      "baseShort": "Per tutti i giochi {console}: {value}",
-      "none": "Questo gioco usa le stesse impostazioni di tutti i giochi {console}.",
+      "lead": "Valgono solo per {title}. Il resto è come per tutti i giochi.",
+      "without": "Senza: {value} ({source})",
+      "source": {
+        "console": "tutti i giochi {console}",
+        "global": "tutti i giochi",
+        "default": "predefinito"
+      },
+      "more": "Cambia altre impostazioni",
+      "resetAll": "Ripristina tutte",
+      "resetAllTitle": "Ripristinare tutte le impostazioni di questo gioco?",
+      "resetAllText": "{title} torna alle impostazioni di tutti i giochi.",
+      "cancel": "Annulla",
       "on": "Attivo",
       "off": "Disattivo"
     },
-    "controls": {
-      "padTitle": "CONTROLLER E TASTIERA",
-      "remapInherited": "Rimappatura: come per tutti i giochi {console}",
-      "remapOwn": "Rimappatura: solo per questo gioco",
-      "remapLead": "Puoi cambiare i pulsanti solo per questo gioco senza toccare gli altri.",
-      "remap": "Rimappa i pulsanti per questo gioco",
-      "turboTitle": "PRESSIONE RIPETUTA (TURBO)",
-      "touchTitle": "CONTROLLI TOUCH (TELEFONO)",
-      "touchLead": "Si personalizzano dal telefono, sopra il gioco in pausa.",
-      "pointerTitle": "TOCCO SULLO SCHERMO INFERIORE",
-      "pointerLead": "Con il controller: stick destro come cursore, R3 per toccare."
+    "cloud": {
+      "synced": "Salvataggi su Google Drive",
+      "sentAt": "Inviati {when}",
+      "pending": "Da inviare",
+      "changedSince": "Modificati dopo l’ultimo invio, {when}",
+      "notYet": "Non ancora inviati",
+      "conflict": "Due versioni diverse",
+      "conflictWith": "Questo dispositivo e {device}",
+      "conflictUnnamed": "Questo dispositivo e un altro",
+      "never": "Mai inviati",
+      "signIn": "Accedi a Google in Cloud per tenerli al sicuro",
+      "syncNow": "Sincronizza ora",
+      "send": "Invia ora",
+      "choose": "Scegli",
+      "openCloud": "Apri Cloud",
+      "syncedNow": "I salvataggi di {title} sono al sicuro."
+    },
+    "drive": {
+      "title": "Sul cloud",
+      "onDrive": "Il gioco è anche sul cloud",
+      "notOnDrive": "Il gioco non è sul cloud",
+      "devices": "Anche su {devices}",
+      "unknown": "Apri Cloud per vedere se il gioco è sul cloud"
     },
     "files": {
       "looksTitle": "COME APPARE",
@@ -274,6 +283,7 @@
       "fileTitle": "FILE DEL GIOCO",
       "onComputer": "Su questo computer",
       "onPhone": "Su questo telefono",
+      "playTime": "Tempo di gioco",
       "region": "Regione",
       "version": "Versione",
       "code": "Codice del gioco",
@@ -1198,9 +1208,9 @@
         "name": "Velocità all’avvio",
         "desc": "La velocità con cui parte ogni gioco.",
         "option": {
-          "0_5": "0,5×",
           "1": "1×",
-          "2": "2×"
+          "2": "2×",
+          "0_5": "0,5×"
         }
       },
       "ffmode": {
@@ -1249,10 +1259,10 @@
         "name": "Riduci il ritardo dei controlli (run-ahead)",
         "desc": "Calcola i fotogrammi in anticipo per una risposta più pronta. Pesa sul processore.",
         "option": {
-          "off": "Spento",
           "1": "1 fotogramma",
           "2": "2 fotogrammi",
-          "3": "3 fotogrammi"
+          "3": "3 fotogrammi",
+          "off": "Spento"
         }
       }
     },
@@ -2097,12 +2107,12 @@
         "name": "Salta fotogrammi se il dispositivo è lento",
         "desc": "Mantiene la velocità giusta disegnando meno immagini.",
         "option": {
-          "auto": "Automatico",
-          "never": "Mai",
           "1": "1",
           "2": "2",
           "3": "3",
-          "4": "4"
+          "4": "4",
+          "auto": "Automatico",
+          "never": "Mai"
         }
       },
       "jit": {

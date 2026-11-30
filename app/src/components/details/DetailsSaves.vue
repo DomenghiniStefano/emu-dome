@@ -1,9 +1,8 @@
 <script setup lang="ts">
-// Game details › Salvataggi (L05, board «Dettagli» desktop and «Tel-Dettagli»): on the left the
-// quick saves of this game as slot tiles (the one SlotTile, #59 item 3: «Gioca da qui» and «…»,
-// which opens V03), on the right the in-game save (InGameSaveCard).
-// Phone in portrait: the slots two per row, then the in-game save card.
-// The board's Google Drive line waits for the sync (Cloud).
+// Game details › Salvataggi (L05, #120): first this game's saves on Google Drive (GameCloudRow,
+// #190), then the in-game save (InGameSaveCard) and the quick saves as slot tiles (the one
+// SlotTile, #59 item 3: «Gioca da qui» and «…», which opens V03), side by side on a computer.
+// Phone in portrait: one column, the slots two per row.
 //
 // Controller / keyboard: the shell's nav scope; V03 opens its own.
 import { nextTick, onMounted, ref, watch } from 'vue'
@@ -12,6 +11,7 @@ import { AUTO_SLOT, type GameSaves, type LibraryGame, type QuickSave } from '@/e
 import { useErrorSink } from '@/composables/useToasts'
 import { saveWhenLabel } from '@/i18n/labels'
 import { loadGameSaves } from './gameSaves'
+import GameCloudRow from './GameCloudRow.vue'
 import InGameSaveCard from './InGameSaveCard.vue'
 import QuickSaveDialog from '@/components/saves/QuickSaveDialog.vue'
 import SlotTile from '@/components/saves/SlotTile.vue'
@@ -25,6 +25,8 @@ const emit = defineEmits<{
   import: []
   /** A quick save was deleted: «Riprendi» may change. */
   changed: []
+  /** The Cloud row's way to sign in. */
+  cloud: []
 }>()
 
 const { t } = useI18n()
@@ -73,8 +75,18 @@ async function onChanged() {
 
 <template>
   <div
-    class="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start gap-16 touch:grid-cols-1 touch:gap-10"
+    class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] items-start gap-16 touch:grid-cols-1 touch:gap-10"
   >
+    <GameCloudRow class="col-span-full" :game="game" @cloud="emit('cloud')" />
+
+    <InGameSaveCard
+      :game="game"
+      :saves="saves"
+      :phone="phone"
+      @backups="emit('backups')"
+      @import="emit('import')"
+    />
+
     <section class="flex flex-col gap-8">
       <div class="flex items-center justify-between gap-8">
         <Heading as="h2" :variant="HeadingVariant.Overline">{{ t('saves.quickTitle') }}</Heading>
@@ -99,14 +111,6 @@ async function onChanged() {
       </div>
       <p v-else-if="saves" class="m-0 text-ink-muted">{{ t('saves.noQuick') }}</p>
     </section>
-
-    <InGameSaveCard
-      :game="game"
-      :saves="saves"
-      :phone="phone"
-      @backups="emit('backups')"
-      @import="emit('import')"
-    />
 
     <QuickSaveDialog
       v-if="quick"

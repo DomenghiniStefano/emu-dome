@@ -23,6 +23,10 @@ const emit = defineEmits<{
   rename: []
   /** «Separa dal gruppo» / «Ripristina il raggruppamento automatico» (#192). */
   separated: [boolean]
+  /** «Impostazioni solo per questo gioco». */
+  settings: []
+  /** «Rimappa i pulsanti per questo gioco». */
+  remap: []
 }>()
 
 const { t } = useI18n()
@@ -48,6 +52,12 @@ function chooseCover() {
 function rename() {
   open.value = false
   emit('rename')
+}
+/** Leaves the details for another section: the menu closes, the focus goes with the section. */
+function leave(to: 'settings' | 'remap') {
+  open.value = false
+  if (to === 'settings') emit('settings')
+  else emit('remap')
 }
 function setSeparated(separated: boolean) {
   close()
@@ -79,6 +89,8 @@ defineExpose({ focus })
       @flags="setFlags"
       @rename="rename"
       @separated="setSeparated"
+      @settings="leave('settings')"
+      @remap="leave('remap')"
       @close="close"
     />
   </div>

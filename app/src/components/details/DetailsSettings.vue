@@ -1,118 +1,91 @@
 <script setup lang="ts">
-// Game details › Impostazioni del gioco (L06, board «Dettagli» desktop and «Tel-Dettagli»): only
-// the settings this game has a value of its own for (`settings_game_overrides`), each an
-// OverrideRow; above them «Apri tutte le impostazioni di questo gioco», the Settings section at
-// «Solo questo gioco».
+// Game details › «Impostazioni · n» (#120), shown only while the game has settings of its own
+// (the rows come from GameDetails' useGameOverrides, which also counts them for the tab): a lead
+// saying they hold for this game only, one OverrideRow each (the game's value, «Senza: …» what it
+// gets without it, «Ripristina»), then «Cambia altre impostazioni» (the Settings section at «Solo
+// questo gioco») and «Ripristina tutte», asked first (FlowDialog). Per-game controls
+// (`pad.remap`, `pad.pointer`…) are rows like any other.
 //
-// Controller / keyboard: the shell's nav scope.
-import { computed, onMounted, ref, watch } from 'vue'
+// Controller / keyboard: the shell's nav scope; the dialog has its own while open (B cancels).
+import { nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  emu,
-  type GameOverride,
-  type LibraryGame,
-  type SettingKey,
-  type SettingsSchema,
-} from '@/emu'
-import { useSettingsChanged } from '@/composables/useSettingsChanged'
-import { gameScopeOf } from '@/lib/gameDetails'
-import { useErrorSink } from '@/composables/useToasts'
-import { loadSchema } from '@/lib/settingsModel'
-import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { SlidersHorizontal, Undo2 } from '@lucide/vue'
+import type { LibraryGame, SettingKey } from '@/emu'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { DialogTone } from '@/design-system/components/dialog'
+import FlowDialog from '@/components/game/FlowDialog.vue'
+import DetailsAction from './DetailsAction.vue'
 import DetailsCard from './DetailsCard.vue'
-import { overrideRows } from './gameOverrides'
+import type { OverrideRow as Row } from './gameOverrides'
 import OverrideRow from './OverrideRow.vue'
 
-const props = defineProps<{ game: LibraryGame; phone: boolean }>()
+defineProps<{ game: LibraryGame; rows: Row[]; phone: boolean }>()
 const emit = defineEmits<{
-  /** «Apri tutte le impostazioni di questo gioco». */
+  /** One row's «Ripristina». */
+  reset: [key: SettingKey]
+  /** «Ripristina tutte», confirmed. */
+  resetAll: []
+  /** «Cambia altre impostazioni». */
   open: []
 }>()
 
-const { t, te } = useI18n()
-const failWith = useErrorSink()
+const { t } = useI18n()
 
-const scope = computed(() => gameScopeOf(props.game))
-const consoleName = computed(() => t(`console.${props.game.console}`))
-const schema = ref<SettingsSchema | null>(null)
-const overrides = ref<GameOverride[]>([])
-const loaded = ref(false)
-const rows = computed(() => overrideRows(overrides.value, schema.value, { t, te }))
-
-async function load() {
-  const s = scope.value
-  if (!s) {
-    overrides.value = []
-    loaded.value = true
-    return
-  }
-  try {
-    schema.value ??= await loadSchema()
-    const found = await emu.settings.gameOverrides(s)
-    // Rule 7: the details show another game now; its own load shows.
-    if (scope.value.game !== s.game) return
-    overrides.value = found
-  } catch (e) {
-    if (scope.value.game !== s.game) return
-    failWith(e)
-  }
-  loaded.value = true
+const asking = ref(false)
+const resetAllButton = ref<InstanceType<typeof DetailsAction> | null>(null)
+function closeAsk() {
+  asking.value = false
+  void nextTick(() => (resetAllButton.value?.$el as HTMLElement | undefined)?.focus())
 }
-watch(scope, () => void load())
-
-async function reset(key: SettingKey) {
-  const s = scope.value
-  if (!s) return
-  try {
-    await emu.settings.reset(key, s)
-  } catch (e) {
-    failWith(e)
-  }
-  await load()
+function confirmResetAll() {
+  // The tab goes with its last row: the details show «Salvataggi» and take the focus there.
+  asking.value = false
+  emit('resetAll')
 }
-
-onMounted(() => void load())
-useSettingsChanged(
-  c => c.level === 'game',
-  () => void load(),
-)
 </script>
 
 <template>
   <div class="flex flex-col gap-8">
-    <div
-      class="flex items-center justify-between gap-12 touch:flex-col touch:items-start touch:justify-start"
-    >
-      <p class="m-0 text-ink-muted">
-        {{
-          scope
-            ? t('details.settings.lead', { console: consoleName })
-            : t('details.settings.noIdentity')
-        }}
-      </p>
-      <Button
-        :variant="ButtonVariant.Link"
-        :size="ButtonSize.Bare"
-        :fade="ButtonFade.None"
-        class="flex-none"
-        :disabled="!scope"
-        @click="emit('open')"
-      >
-        {{ t('details.settings.openAll') }}
-      </Button>
-    </div>
-    <DetailsCard v-if="rows.length" class="divide-y divide-line overflow-hidden p-0 touch:p-0">
+    <p class="m-0 text-ink-muted">{{ t('details.settings.lead', { title: game.title }) }}</p>
+    <DetailsCard class="divide-y divide-line overflow-hidden p-0 touch:p-0">
       <OverrideRow
         v-for="r in rows"
         :key="r.key"
         :row="r"
-        :console-name="consoleName"
         :phone="phone"
-        @reset="reset(r.key)"
+        @reset="emit('reset', r.key)"
       />
     </DetailsCard>
-    <DetailsCard v-else-if="loaded && scope" as="p" class="m-0 text-ink-muted">
-      {{ t('details.settings.none', { console: consoleName }) }}
-    </DetailsCard>
+    <div class="flex flex-wrap gap-8">
+      <DetailsAction :icon="SlidersHorizontal" @click="emit('open')">
+        {{ t('details.settings.more') }}
+      </DetailsAction>
+      <DetailsAction ref="resetAllButton" :icon="Undo2" @click="asking = true">
+        {{ t('details.settings.resetAll') }}
+      </DetailsAction>
+    </div>
+
+    <FlowDialog
+      v-if="asking"
+      :title="t('details.settings.resetAllTitle')"
+      :tone="DialogTone.Danger"
+      escape-closes
+      @back="closeAsk"
+    >
+      <p class="m-0">{{ t('details.settings.resetAllText', { title: game.title }) }}</p>
+      <template #actions>
+        <Button :size="ButtonSize.Medium" data-nav-initial @click="closeAsk">
+          {{ t('details.settings.cancel') }}
+        </Button>
+        <Button
+          :variant="ButtonVariant.Danger"
+          :size="ButtonSize.Medium"
+          :icon="Undo2"
+          @click="confirmResetAll"
+        >
+          {{ t('details.settings.resetAll') }}
+        </Button>
+      </template>
+    </FlowDialog>
   </div>
 </template>

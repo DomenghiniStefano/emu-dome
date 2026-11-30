@@ -171,22 +171,19 @@ export const OVERRIDES: OverrideRow[] = [
   {
     key: 'video.aspect',
     name: 'Proporzioni',
-    where: 'Video',
     value: '16:9 allargato',
-    base: '4:3',
+    without: 'Senza: 4:3 (tutti i giochi Game Boy Advance)',
   },
   {
     key: 'speed.rew',
     name: 'Riavvolgimento',
-    where: 'Velocità',
     value: 'Disattivo',
-    base: null,
+    without: 'Senza: Attivo (predefinito)',
   },
   {
     key: 'fx.fxpick',
     name: 'Effetto schermo con un nome molto lungo che non entra nella riga',
-    where: 'Effetti schermo',
     value: 'CRT curvo con bagliore e maschera d’ombra',
-    base: 'Nessuno',
+    without: 'Senza: Nessuno (tutti i giochi)',
   },
 ]

@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { SettingEntry, SettingKey, SettingKind, SettingsSchema } from '@/emu'
+import type {
+  GameOverride,
+  SettingEntry,
+  SettingKey,
+  SettingKind,
+  SettingsSchema,
+  SettingValue,
+} from '@/emu'
 import { overrideRows, settingValueText } from './gameOverrides'
 import type { Translator } from '@/i18n/message'
 
@@ -86,51 +93,79 @@ describe('overrideRows', () => {
     pages: [],
     groups: [],
     sections: [],
-    entries: [filter, entry('later.thing' as SettingKey, { type: 'toggle' }, 2)],
+    entries: [
+      filter,
+      entry('pad.remap', { type: 'bindings', table: 'remap' }),
+      entry('later.thing' as SettingKey, { type: 'toggle' }, 2),
+    ],
   } as unknown as SettingsSchema
+  const override = (
+    key: SettingKey,
+    value: SettingValue,
+    without: SettingValue,
+    withoutLevel: GameOverride['withoutLevel'],
+  ): GameOverride => ({ key, page: key.split('.')[0]!, value, without, withoutLevel })
 
-  it('names each override with its page and both values', () => {
+  it('names each override with its value and what the game gets without it', () => {
     const rows = overrideRows(
-      [{ key: 'video.filter', page: 'video', value: 'sharp', base: 'smooth' }],
+      [override('video.filter', 'sharp', 'smooth', 'console')],
       schema,
       i18n,
+      'Game Boy Advance',
     )
     expect(rows).toEqual([
       {
         key: 'video.filter',
         name: 'settings.video.filter.name',
-        where: 'settings.pages.video.name',
         value: 'sharp',
-        base: 'settings.video.filter.option.smooth',
+        without:
+          'details.settings.without{"value":"settings.video.filter.option.smooth","source":"details.settings.source.console{\\"console\\":\\"Game Boy Advance\\"}"}',
       },
     ])
   })
 
-  it('keeps a null base when the console has nothing set', () => {
-    const [row] = overrideRows(
-      [{ key: 'video.filter', page: 'video', value: 'sharp', base: null }],
+  it('says where the value without it comes from: every game, or the default', () => {
+    const [global, fallback] = overrideRows(
+      [
+        override('video.filter', 'sharp', 'smooth', 'global'),
+        override('video.filter', 'sharp', 'smooth', 'default'),
+      ],
       schema,
       i18n,
+      'GBA',
     )
-    expect(row?.base).toBeNull()
+    expect(global?.without).toContain('details.settings.source.global')
+    expect(fallback?.without).toContain('details.settings.source.default')
+  })
+
+  it('never leaves the value without it empty: a default binding list is named as such', () => {
+    const known = new Set(['settings.pad.remap.value.custom', 'settings.pad.remap.value.default'])
+    const words: Translator = { ...i18n, te: key => known.has(key) }
+    const [row] = overrideRows([override('pad.remap', 'x', 'y', 'default')], schema, words, 'GBA')
+    expect(row?.value).toBe('settings.pad.remap.value.custom')
+    expect(row?.without).toContain('settings.pad.remap.value.default')
+    // Set for every game: their own list, as custom as the game's.
+    const [set] = overrideRows([override('pad.remap', 'x', 'y', 'global')], schema, words, 'GBA')
+    expect(set?.without).toContain('settings.pad.remap.value.custom')
   })
 
   it('leaves out keys the schema does not know or does not show yet', () => {
     const rows = overrideRows(
       [
         // Keys of another version of the catalogue: not in SettingKey on purpose.
-        { key: 'gone.key' as SettingKey, page: 'gone', value: true, base: null },
-        { key: 'later.thing' as SettingKey, page: 'later', value: true, base: null },
+        override('gone.key' as SettingKey, true, false, 'default'),
+        override('later.thing' as SettingKey, true, false, 'default'),
       ],
       schema,
       i18n,
+      'GBA',
     )
     expect(rows).toEqual([])
   })
 
   it('has nothing before the schema is loaded', () => {
     expect(
-      overrideRows([{ key: 'video.filter', page: 'video', value: 'x', base: null }], null, i18n),
+      overrideRows([override('video.filter', 'x', 'smooth', 'default')], null, i18n, 'GBA'),
     ).toEqual([])
   })
 })

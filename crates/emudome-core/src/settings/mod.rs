@@ -89,8 +89,8 @@ pub struct PageValue {
     pub changed: bool,
 }
 
-/// A value stored for one game (Game details L06, «Impostazioni del gioco»), with what every game
-/// of its console gets instead. TypeScript: `GameOverride` (generated).
+/// A value stored for one game (the game details' «Impostazioni» tab), with what the game would
+/// get without it. TypeScript: `GameOverride` (generated).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct GameOverride {
@@ -99,8 +99,12 @@ pub struct GameOverride {
     /// The settings page it is shown on.
     pub page: &'static str,
     pub value: Value,
-    /// The value resolved at the console's level: «Per tutti i giochi <console>: …».
-    pub base: Option<Value>,
+    /// What the game gets without its own value: the weaker levels the entry accepts, then the
+    /// Default with its `default_rules` for the game's console and this device («Senza: …»).
+    pub without: Value,
+    /// Where `without` comes from: Console («tutti i giochi <console>»), Global («tutti i
+    /// giochi») or Default («predefinito»).
+    pub without_level: Level,
 }
 
 /// The quick menu's changes «in prova» for the open game.
@@ -373,11 +377,14 @@ impl Settings {
         out
     }
 
-    /// Every value stored at the Game level for `game`, in the catalogue's order, each with the
-    /// value its console's games get (L06). Entries without a value are left out.
+    /// Every value stored at the Game level for `game`, in the catalogue's order, each with what
+    /// the game would get without it (`without_game`). Entries without a value are left out.
     pub fn game_overrides(&mut self, console: ConsoleId, game: &GameKey) -> Vec<GameOverride> {
         let file = FileId::Game(game.clone());
-        let console_scope = Scope::Console { console };
+        let scope = Scope::Game {
+            console,
+            game: game.clone(),
+        };
         let mut out = Vec::new();
         for entry in catalog::ENTRIES
             .iter()
@@ -386,21 +393,65 @@ impl Settings {
             let Some(value) = self.stored(entry, Level::Game, Some(&file)) else {
                 continue;
             };
-            let base = match self.resolve_entry(entry, &console_scope) {
-                Ok(r) => r.value,
-                Err(e) => {
-                    log::warn!("{}: no console value ({e:?})", entry.key);
-                    None
-                }
+            // Every entry with a value has a default (the catalogue's tests): never missing.
+            let Some((without, without_level)) = self.without_game(entry, &scope) else {
+                log::warn!("{}: no value without the game's own", entry.key);
+                continue;
             };
             out.push(GameOverride {
                 key: entry.key,
                 page: entry.page,
                 value,
-                base,
+                without,
+                without_level,
             });
         }
         out
+    }
+
+    /// «Ripristina tutte» (the game details' «Impostazioni» tab): every value stored for `game` at
+    /// the Game level removed, in one write of its file. Returns the keys that had one (none:
+    /// nothing written).
+    pub fn reset_game(
+        &mut self,
+        console: ConsoleId,
+        game: &GameKey,
+    ) -> Result<Vec<&'static str>, ErrorCode> {
+        let at = (self.clock)();
+        let changes: Vec<Change<'static>> = self
+            .game_overrides(console, game)
+            .into_iter()
+            .filter_map(|o| known(o.key).ok())
+            .map(|entry| Change {
+                key: entry.key,
+                per_device: entry.per_device,
+                value: None,
+                at: Some(at),
+            })
+            .collect();
+        if changes.is_empty() {
+            return Ok(Vec::new());
+        }
+        self.store.apply(&FileId::Game(game.clone()), &changes)?;
+        Ok(changes.iter().map(|c| c.key).collect())
+    }
+
+    /// The value `entry` would have for the game of `scope` with nothing stored at the Game level,
+    /// and the level it would come from: the Console and Global levels the entry accepts, then
+    /// the Default as seen from the game (its console's and this device's rules).
+    fn without_game(&mut self, entry: &Entry, scope: &Scope) -> Option<(Value, Level)> {
+        let chain = self.chain(scope).ok()?;
+        let found = chain
+            .into_iter()
+            .filter(|(level, _)| *level != Level::Game && entry.levels.accepts(*level))
+            .find_map(|(level, file)| {
+                self.stored(entry, level, file.as_ref())
+                    .map(|value| (value, level))
+            });
+        found.or_else(|| {
+            self.default_of(entry, scope)
+                .map(|value| (value, Level::Default))
+        })
     }
 
     /// The change that stores `value` for `entry` at `scope`'s level (a file level). A value equal

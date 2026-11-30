@@ -181,7 +181,9 @@
       "unhide": "Show in the library",
       "rename": "Rename…",
       "separate": "Separate from the group",
-      "regroup": "Restore automatic grouping"
+      "regroup": "Restore automatic grouping",
+      "gameSettings": "Settings for this game only",
+      "remap": "Remap the buttons for this game"
     },
     "rename": {
       "title": "Rename the game",
@@ -196,7 +198,6 @@
     "tabsLabel": "Game details sections",
     "meta": "{time} played · last played {when}",
     "metaShort": "{time} · {when}",
-    "notYet": "This section arrives in a future update.",
     "versions": {
       "title": "Versions",
       "inLibrary": "In the library",
@@ -223,18 +224,8 @@
     },
     "tabs": {
       "saves": "Saves",
-      "settings": "Game settings",
-      "settingsShort": "Settings",
-      "controls": "Controls",
-      "cheats": "Cheat codes",
-      "patches": "Patches and translations",
-      "files": "Files and information"
-    },
-    "cheats": {
-      "lead": "Cheat codes change the game while it runs. Some can freeze it: make a quick save before you try them."
-    },
-    "patches": {
-      "lead": "A patch (IPS, UPS or BPS) changes the game, for example to translate it. EmuDome applies it without touching your original file."
+      "settingsCount": "Settings · {n}",
+      "info": "Information"
     },
     "saves": {
       "quickHint": "A quick save is an exact snapshot of the game",
@@ -246,26 +237,44 @@
       "showBackups": "Show backups"
     },
     "settings": {
-      "lead": "Only the settings that differ for this game from all {console} games.",
-      "noIdentity": "Settings for this game only aren’t available for this file.",
-      "openAll": "Open all the settings of this game",
-      "base": "{page} · for all {console} games: {value}",
-      "baseShort": "For all {console} games: {value}",
-      "none": "This game uses the same settings as all {console} games.",
+      "lead": "They apply only to {title}. Everything else is as for all games.",
+      "without": "Without: {value} ({source})",
+      "source": {
+        "console": "all {console} games",
+        "global": "all games",
+        "default": "default"
+      },
+      "more": "Change other settings",
+      "resetAll": "Reset all",
+      "resetAllTitle": "Reset all the settings of this game?",
+      "resetAllText": "{title} goes back to the settings of all games.",
+      "cancel": "Cancel",
       "on": "On",
       "off": "Off"
     },
-    "controls": {
-      "padTitle": "CONTROLLER AND KEYBOARD",
-      "remapInherited": "Remapping: same as all {console} games",
-      "remapOwn": "Remapping: this game only",
-      "remapLead": "You can change the buttons for this game only, without touching the others.",
-      "remap": "Remap the buttons for this game",
-      "turboTitle": "RAPID FIRE (TURBO)",
-      "touchTitle": "TOUCH CONTROLS (PHONE)",
-      "touchLead": "You customise them on your phone, over the paused game.",
-      "pointerTitle": "TOUCHING THE BOTTOM SCREEN",
-      "pointerLead": "With the controller: right stick as a cursor, R3 to touch."
+    "cloud": {
+      "synced": "Saves on Google Drive",
+      "sentAt": "Sent {when}",
+      "pending": "To send",
+      "changedSince": "Changed after the last send, {when}",
+      "notYet": "Not sent yet",
+      "conflict": "Two different versions",
+      "conflictWith": "This device and {device}",
+      "conflictUnnamed": "This device and another one",
+      "never": "Never sent",
+      "signIn": "Sign in to Google in Cloud to keep them safe",
+      "syncNow": "Sync now",
+      "send": "Send now",
+      "choose": "Choose",
+      "openCloud": "Open Cloud",
+      "syncedNow": "The saves of {title} are safe."
+    },
+    "drive": {
+      "title": "In the cloud",
+      "onDrive": "The game is in the cloud too",
+      "notOnDrive": "The game is not in the cloud",
+      "devices": "Also on {devices}",
+      "unknown": "Open Cloud to see whether the game is in the cloud"
     },
     "files": {
       "looksTitle": "HOW IT LOOKS",
@@ -274,6 +283,7 @@
       "fileTitle": "GAME FILE",
       "onComputer": "On this computer",
       "onPhone": "On this phone",
+      "playTime": "Play time",
       "region": "Region",
       "version": "Version",
       "code": "Game code",
@@ -1198,9 +1208,9 @@
         "name": "Speed at start",
         "desc": "The speed every game starts at.",
         "option": {
-          "0_5": "0.5×",
           "1": "1×",
-          "2": "2×"
+          "2": "2×",
+          "0_5": "0.5×"
         }
       },
       "ffmode": {
@@ -1249,10 +1259,10 @@
         "name": "Reduce input delay (run-ahead)",
         "desc": "Computes frames ahead for a quicker response. Uses more processor.",
         "option": {
-          "off": "Off",
           "1": "1 frame",
           "2": "2 frames",
-          "3": "3 frames"
+          "3": "3 frames",
+          "off": "Off"
         }
       }
     },
@@ -2097,12 +2107,12 @@
         "name": "Skip frames on a slow device",
         "desc": "Keeps the right speed by drawing fewer images.",
         "option": {
-          "auto": "Automatic",
-          "never": "Never",
           "1": "1",
           "2": "2",
           "3": "3",
-          "4": "4"
+          "4": "4",
+          "auto": "Automatic",
+          "never": "Never"
         }
       },
       "jit": {

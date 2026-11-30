@@ -3,9 +3,8 @@ import { cva } from 'class-variance-authority'
 export const TabsSize = {
   // A section's tabs (ControlsView: `tab`).
   Default: 'default',
-  // The game details' tabs (GameDetails: `tab-lg`). On the phone tabs that scroll sideways (board
-  // «Tel-Dettagli»): control-md (pending design), a 14px label on the caller's line, raised and
-  // edged, a control's corners; the active one on accent-soft in accent text, no underline.
+  // The game details' tabs (GameDetails: `tab-lg`), underlined everywhere (owner, #120). On the
+  // phone the touch target's height, and the tabs share the row's width: three fit at 360 px.
   Large: 'large',
 } as const
 export type TabsSize = (typeof TabsSize)[keyof typeof TabsSize]
@@ -18,8 +17,7 @@ export const tabsTriggerVariants = cva(
     variants: {
       size: {
         [TabsSize.Default]: 'h-tab',
-        [TabsSize.Large]:
-          'h-tab-lg touch:h-control-md touch:rounded-control touch:border touch:border-line touch:bg-surface-raised touch:px-12 touch:text-cta-inline touch:font-medium touch:text-ink touch:data-[state=active]:border-accent-edge touch:data-[state=active]:bg-accent-soft touch:data-[state=active]:text-accent-text touch:data-[state=active]:shadow-none',
+        [TabsSize.Large]: 'h-tab-lg touch:h-touch touch:min-w-0 touch:flex-1 touch:px-4',
       },
     },
     defaultVariants: { size: TabsSize.Default },

@@ -1788,15 +1788,15 @@ fn game_overrides_list_the_game_values_with_the_console_value_beside() {
         .unwrap();
 
     let list = s.game_overrides(ConsoleId::Gba, &game());
-    let seen: Vec<(&str, Value, Option<Value>)> = list
+    let seen: Vec<(&str, Value, Value, Level)> = list
         .iter()
-        .map(|o| (o.key, o.value.clone(), o.base.clone()))
+        .map(|o| (o.key, o.value.clone(), o.without.clone(), o.without_level))
         .collect();
     assert_eq!(
         seen,
         vec![
-            (scale, option(scale, 0), Some(option(scale, 2))),
-            (vol, Value::Int(30), Some(Value::Int(50))),
+            (scale, option(scale, 0), option(scale, 2), Level::Console),
+            (vol, Value::Int(30), Value::Int(50), Level::Global),
         ]
     );
     assert_eq!(list[0].page, "video");
@@ -1813,6 +1813,88 @@ fn game_overrides_list_the_game_values_with_the_console_value_beside() {
         .map(|o| o.key)
         .collect();
     assert_eq!(keys, vec![vol]);
+}
+
+#[test]
+fn reset_game_removes_every_value_of_that_game_only_in_one_write() {
+    let dir = TestDir::new("reset-game");
+    let mut s = settings(&dir);
+    let other = GameKey::parse("gba:0de7").unwrap();
+    let other_scope = Scope::Game {
+        console: ConsoleId::Gba,
+        game: other.clone(),
+    };
+    s.set("video.scale", &game_scope(), option("video.scale", 0))
+        .unwrap();
+    s.set("audio.vol", &game_scope(), Value::Int(30)).unwrap();
+    s.set("audio.vol", &other_scope, Value::Int(20)).unwrap();
+    s.set("audio.vol", &Scope::Global, Value::Int(50)).unwrap();
+
+    let mut keys = s.reset_game(ConsoleId::Gba, &game()).unwrap();
+    keys.sort_unstable();
+    assert_eq!(keys, vec!["audio.vol", "video.scale"]);
+    assert!(s.game_overrides(ConsoleId::Gba, &game()).is_empty());
+    assert_eq!(
+        value_of(&mut s, "audio.vol", &game_scope()),
+        (Some(Value::Int(50)), Level::Global)
+    );
+    // The other game and «Tutti i giochi» keep theirs, on disk too.
+    let mut again = settings(&dir);
+    assert_eq!(again.game_overrides(ConsoleId::Gba, &other).len(), 1);
+    assert!(again.game_overrides(ConsoleId::Gba, &game()).is_empty());
+    // Nothing left: nothing to write, nothing said.
+    assert!(again
+        .reset_game(ConsoleId::Gba, &game())
+        .unwrap()
+        .is_empty());
+}
+
+#[test]
+fn game_overrides_say_what_the_game_gets_without_its_value_down_to_the_default() {
+    let dir = TestDir::new("overrides-without");
+    let mut s = settings(&dir);
+    // Nothing at the console's level nor at «Tutti i giochi»: the default, never nothing.
+    s.set("speed.rew", &game_scope(), Value::Bool(false))
+        .unwrap();
+    // A 3DS game: the default has a rule of its own for 3DS (rewind off), and that is what the
+    // game gets without its value.
+    let n3ds = GameKey::parse("3ds:7e57").unwrap();
+    let n3ds_scope = Scope::Game {
+        console: ConsoleId::N3ds,
+        game: n3ds.clone(),
+    };
+    s.set("speed.rew", &n3ds_scope, Value::Bool(true)).unwrap();
+
+    let gba = s.game_overrides(ConsoleId::Gba, &game());
+    assert_eq!(gba.len(), 1);
+    assert_eq!(
+        (gba[0].without.clone(), gba[0].without_level),
+        (Value::Bool(true), Level::Default)
+    );
+    let n3ds_list = s.game_overrides(ConsoleId::N3ds, &n3ds);
+    assert_eq!(n3ds_list.len(), 1);
+    assert_eq!(n3ds_list[0].value, Value::Bool(true));
+    assert_eq!(
+        (n3ds_list[0].without.clone(), n3ds_list[0].without_level),
+        (Value::Bool(false), Level::Default)
+    );
+
+    // Set for every game, then for every GBA game: each is what the game falls back to (the
+    // game's own value stays stored as it was).
+    s.set("speed.rew", &Scope::Global, Value::Bool(false))
+        .unwrap();
+    let gba = s.game_overrides(ConsoleId::Gba, &game());
+    assert_eq!(
+        (gba[0].without.clone(), gba[0].without_level),
+        (Value::Bool(false), Level::Global)
+    );
+    s.set("speed.rew", &console_scope(), Value::Bool(true))
+        .unwrap();
+    let gba = s.game_overrides(ConsoleId::Gba, &game());
+    assert_eq!(
+        (gba[0].without.clone(), gba[0].without_level),
+        (Value::Bool(true), Level::Console)
+    );
 }
 
 // ---- Game Boy / Game Boy Color core options (core_values.rs) ----

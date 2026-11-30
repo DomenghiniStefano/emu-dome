@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// OverrideRow (details/OverrideRow.vue): L06, one setting with a value of this game's own, in the
-// card DetailsSettings puts the rows in.
+// OverrideRow (details/OverrideRow.vue): the details' «Impostazioni», one setting with a value of
+// this game's own and what it gets without it, in the card DetailsSettings puts the rows in.
 import DetailsCard from '@/components/details/DetailsCard.vue'
 import OverrideRow from '@/components/details/OverrideRow.vue'
 import KitIssue from '@/design-system/kit/KitIssue.vue'
@@ -15,31 +15,17 @@ const noop = () => {}
 
 <template>
   <KitSection title="Override row" :group="KitGroup.Library">
-    <KitState label="Desktop: a console value, none, a long name and value">
+    <KitState label="Desktop: from the console, the default, every game, a long name and value">
       <div class="w-page-md max-w-full">
         <DetailsCard class="divide-y divide-line overflow-hidden p-0">
-          <OverrideRow
-            v-for="r in OVERRIDES"
-            :key="r.key"
-            :row="r"
-            console-name="Game Boy Advance"
-            :phone="false"
-            @reset="noop"
-          />
+          <OverrideRow v-for="r in OVERRIDES" :key="r.key" :row="r" :phone="false" @reset="noop" />
         </DetailsCard>
       </div>
     </KitState>
     <KitState label="Phone structure (desktop density): the value under the name">
       <div class="w-tile-min">
         <DetailsCard class="divide-y divide-line overflow-hidden p-0">
-          <OverrideRow
-            v-for="r in OVERRIDES"
-            :key="r.key"
-            :row="r"
-            console-name="Game Boy Advance"
-            phone
-            @reset="noop"
-          />
+          <OverrideRow v-for="r in OVERRIDES" :key="r.key" :row="r" phone @reset="noop" />
         </DetailsCard>
       </div>
     </KitState>
@@ -56,7 +42,6 @@ const noop = () => {}
                 v-for="r in OVERRIDES.slice(0, 2)"
                 :key="r.key"
                 :row="r"
-                console-name="Game Boy Advance"
                 :phone="false"
                 @reset="noop"
               />
@@ -70,7 +55,6 @@ const noop = () => {}
                 v-for="r in OVERRIDES.slice(0, 2)"
                 :key="r.key"
                 :row="r"
-                console-name="Game Boy Advance"
               />
             </DetailsCard>
           </div>

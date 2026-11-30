@@ -1476,9 +1476,35 @@
   }
   if (scenario.gameOverrides) {
     answers.settings_game_overrides = [
-      { key: "general.bgpause", page: "general", value: false, base: true },
-      { key: "a11y.textsize", page: "a11y", value: 120, base: null },
+      {
+        key: "general.bgpause",
+        page: "general",
+        value: false,
+        without: true,
+        withoutLevel: "default",
+      },
+      {
+        key: "a11y.textsize",
+        page: "a11y",
+        value: 120,
+        without: 100,
+        withoutLevel: "global",
+      },
     ];
+  }
+  // The details' Cloud row (#190): from the sync's mode (`cloud`), or one state (`gameCloud`:
+  // "synced", "pending", "conflict", "never", "signedOut", "hidden").
+  {
+    const mode = scenario.cloud ?? "out";
+    const signedIn = ["in", "conflict", "offline"].includes(mode);
+    const fallback = mode === "notConfigured" ? "hidden" : signedIn ? "synced" : "signedOut";
+    const state = scenario.gameCloud ?? fallback;
+    const at = { synced: FIXED - 5 * 60000, pending: FIXED - 2 * 3600000 }[state] ?? null;
+    answers.cloud_game_saves = {
+      state,
+      at,
+      device: state === "conflict" ? "Galaxy A71" : null,
+    };
   }
   const callbacks = new Map();
   /** event name -> the callback ids listening to it, for `__mockEmit`. */

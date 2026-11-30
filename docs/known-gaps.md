@@ -275,7 +275,8 @@ before working on any area listed here, and update it in the same commit as a ch
   `emudome_platform::azahar_user_dirs`), which the app sees only after the session, by comparing that folder's
   entries before and after (`n3ds::fallback`, `coreSavedOutsideGame` on `emu://health`, read only): a write there by
   another program (the standalone Azahar) during the session looks the same, and nothing is moved back.
-  Cheats (L08) and patches (L09) have no backend yet. Screen effects run on the native video path only.
+  Cheats (L08) and patches (L09) have no backend yet, and no tab in the game details until they do (#120). Screen
+  effects run on the native video path only.
 - Google Drive sync (Trello #20 backend, #31 wiring; `crates/emudome-sync`, `app/src-tauri/src/cloud.rs`): tested on
   `FakeDrive` and a local mock server, never against Google by the checks (`drive_probe` and the app's real sign-in
   are the owner's UAT). Wired: pull before launch (in the open, before anything reads the saves; «Gioca senza
@@ -323,6 +324,12 @@ before working on any area listed here, and update it in the same commit as a ch
   keeps its files on Drive, nothing merges them). A game folder moved by hand into another EmuDome folder is not
   that folder's (its `root` tag names the first one). A folder keeps the name it was made with when the game's
   title changes in the library.
+- Game details and the cloud (#120, #190): the details' «Informazioni» › «Sul cloud» reads the shared games list
+  (`ensureGames`: the last read, or one running, or a new one when older than 5 minutes). Its Cloud row in
+  «Salvataggi» says «Inviati …» from this device's last push of the game (`state.json`'s `pushed`), else from the
+  newest of its files in the sync index (saves that only came down, or synced before the push times were kept);
+  while a run holds the index that fallback is skipped and the row says «Mai inviati» until the run's status reads
+  it again. No row with `cloud.ssaves` off.
 - Cloud interface (Trello #31, #190, `components/cloud`): the games only on Drive are in the Cloud section only
   («Su cloud», «Scarica»), not in the library (the owner's choice: the library shows what can be played now);
   a downloaded game joins the library and is not opened by itself. The games list is one read of Drive shared by

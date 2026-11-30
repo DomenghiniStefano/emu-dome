@@ -29,6 +29,10 @@ const emit = defineEmits<{
   rename: []
   /** «Separa dal gruppo» / «Ripristina il raggruppamento automatico» (#192). */
   separated: [boolean]
+  /** «Impostazioni solo per questo gioco» (#120). */
+  settings: []
+  /** «Rimappa i pulsanti per questo gioco» (#120). */
+  remap: []
 }>()
 
 const { t } = useI18n()
@@ -73,11 +77,13 @@ defineExpose({
         ref="more"
         :game="game"
         phone
-        :items="['cover', 'rename', 'favourite', 'hide', 'group']"
+        :items="['cover', 'rename', 'settings', 'remap', 'favourite', 'hide', 'group']"
         @cover="emit('cover')"
         @flags="flags => emit('flags', flags)"
         @rename="emit('rename')"
         @separated="s => emit('separated', s)"
+        @settings="emit('settings')"
+        @remap="emit('remap')"
       />
     </div>
     <Button
@@ -123,11 +129,13 @@ defineExpose({
             ref="more"
             :game="game"
             :phone="false"
-            :items="['cover', 'rename', 'hide', 'group']"
+            :items="['cover', 'rename', 'settings', 'remap', 'hide', 'group']"
             @cover="emit('cover')"
             @flags="flags => emit('flags', flags)"
             @rename="emit('rename')"
             @separated="s => emit('separated', s)"
+            @settings="emit('settings')"
+            @remap="emit('remap')"
           />
         </div>
         <p v-if="!game.available" class="m-0 text-caption text-warning">

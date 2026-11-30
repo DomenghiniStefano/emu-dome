@@ -255,14 +255,31 @@ pub fn settings_game_scope(state: State<'_, SettingsState>) -> Option<Scope> {
     state.0.lock().session_scope()
 }
 
-/// Game details › «Impostazioni del gioco» (L06): the values stored for one game, each with
-/// the value of its console's games. Any other scope has none.
+/// Game details › «Impostazioni»: the values stored for one game, each with what the game would
+/// get without it and from where. Any other scope has none.
 #[tauri::command]
 pub fn settings_game_overrides(state: State<'_, SettingsState>, scope: Scope) -> Vec<GameOverride> {
     match scope {
         Scope::Game { console, game } => state.0.lock().game_overrides(console, &game),
         Scope::Global | Scope::Console { .. } | Scope::Session => Vec::new(),
     }
+}
+
+/// Game details › «Ripristina tutte»: every value stored for one game removed in one write
+/// (`settings://changed` for its keys, at the Game level).
+#[tauri::command]
+pub fn settings_reset_game(
+    app: AppHandle,
+    state: State<'_, SettingsState>,
+    console: ConsoleId,
+    game: GameKey,
+) -> Result<(), ErrorCode> {
+    let keys = state.0.lock().reset_game(console, &game)?;
+    emit_changed(&app, &keys, Level::Game);
+    for key in &keys {
+        crate::library::on_setting_changed(&app, key);
+    }
+    Ok(())
 }
 
 /// Stores a value at the scope's level (`{ level: 'session' }`: «in prova», in memory).

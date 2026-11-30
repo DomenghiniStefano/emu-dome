@@ -1,10 +1,11 @@
 <script setup lang="ts">
-// L10 «File del gioco»: where the file is on this device and its size, then region, version, game
-// code, the identity (SHA-1, or the title ID of a 3DS game) and the emulation engine.
+// «Informazioni» › «File del gioco»: where the file is on this device and its size, then the play
+// time (once played), region, version, game code, the identity (SHA-1, or the title ID of a 3DS
+// game) and the emulation engine.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { LibraryGame, SettingDevice } from '@/emu'
-import { sizeLabel } from '@/i18n/labels'
+import { playTimeLabel, sizeLabel } from '@/i18n/labels'
 import DetailsCard from './DetailsCard.vue'
 import { deviceLine, gameFacts } from './gameFiles'
 import { Heading, HeadingVariant } from '@/design-system/components/heading'
@@ -14,7 +15,14 @@ const props = defineProps<{ game: LibraryGame; device?: SettingDevice | null }>(
 const { t } = useI18n()
 
 const onDevice = computed(() => deviceLine(props.device, t))
-const facts = computed(() => gameFacts(props.game, t))
+const facts = computed(() => [
+  ...(props.game.lastPlayed === null
+    ? []
+    : [
+        { label: t('details.files.playTime'), value: playTimeLabel(props.game.playTimeSecs, true) },
+      ]),
+  ...gameFacts(props.game, t),
+])
 </script>
 
 <template>
