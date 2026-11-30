@@ -7,18 +7,29 @@
 // A click on the scrim does nothing. In the game flow Escape does nothing either: B (or the safe
 // exit's button) is the way out, and Escape keeps its meaning in App.vue (the quick menu in game).
 // A dialog outside the game (Saves) sets `escapeCloses`: Escape is its safe exit, like B.
+//
+// Three actions or more take `footer` DialogFooterLayout.Stack: one column on the phone, the main
+// action on top (#195). `icon`: a Lucide icon before the title, in the title's tone.
+import type { Component } from 'vue'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
+  DialogFooterLayout,
   DialogTitle,
   DialogTone,
 } from '@/design-system/components/dialog'
 
 const props = withDefaults(
-  defineProps<{ title: string; tone?: DialogTone; escapeCloses?: boolean }>(),
-  { tone: DialogTone.Default, escapeCloses: false },
+  defineProps<{
+    title: string
+    tone?: DialogTone
+    escapeCloses?: boolean
+    footer?: DialogFooterLayout
+    icon?: Component | null
+  }>(),
+  { tone: DialogTone.Default, escapeCloses: false, footer: DialogFooterLayout.Row, icon: null },
 )
 const emit = defineEmits<{ back: [] }>()
 
@@ -29,11 +40,14 @@ const onEscape = (e: Event) => (props.escapeCloses ? undefined : keepOpen(e))
 <template>
   <Dialog :open="true" @update:open="open => open || emit('back')">
     <DialogContent alert @escape-key-down="onEscape" @interact-outside="keepOpen">
-      <DialogTitle :tone="tone">{{ title }}</DialogTitle>
+      <DialogTitle :tone="tone" :class="icon ? 'flex items-center gap-8' : undefined">
+        <component :is="icon" v-if="icon" class="flex-none" :size="20" aria-hidden="true" />
+        {{ title }}
+      </DialogTitle>
       <DialogDescription as="div" class="flex flex-col gap-6">
         <slot />
       </DialogDescription>
-      <DialogFooter><slot name="actions" /></DialogFooter>
+      <DialogFooter :layout="footer"><slot name="actions" /></DialogFooter>
     </DialogContent>
   </Dialog>
 </template>

@@ -5,4 +5,10 @@ export { default as DialogDescription } from './DialogDescription.vue'
 export { default as DialogFooter } from './DialogFooter.vue'
 export { default as DialogTitle } from './DialogTitle.vue'
 export { default as DialogTrigger } from './DialogTrigger.vue'
-export { DialogDescriptionSize, DialogSize, DialogTitleSize, DialogTone } from './variants'
+export {
+  DialogDescriptionSize,
+  DialogFooterLayout,
+  DialogSize,
+  DialogTitleSize,
+  DialogTone,
+} from './variants'
