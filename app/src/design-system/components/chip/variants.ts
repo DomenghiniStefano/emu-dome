@@ -2,8 +2,10 @@ import type { VariantProps } from 'class-variance-authority'
 import { cva } from 'class-variance-authority'
 
 export const ChipVariant = {
-  // A filter of a list (LibraryView `.chip`): a control high, a chosen one on accent-soft with a soft
-  // accent edge. On the phone the touch minimum high (#29).
+  // A filter of a list (the library's and the Cloud section's consoles): a control high, a chosen
+  // one on accent-soft with a soft accent edge. On the phone drawn at control too, the touch
+  // minimum taken by an invisible area as wide as the chip (as ButtonSize.RowTool), so a row of
+  // filters stays small above the list.
   Filter: 'filter',
   // An option of a multiple choice (SettingRow `.chip`): control-sm, a chosen one edged in accent-text.
   Option: 'option',
@@ -20,7 +22,7 @@ export const chipVariants = cva(
     variants: {
       variant: {
         [ChipVariant.Filter]:
-          'h-control px-8 enabled:hover:not-data-selected:bg-surface-hover data-selected:border-accent-edge touch:h-touch touch:px-10',
+          'relative h-control px-8 enabled:hover:not-data-selected:bg-surface-hover data-selected:border-accent-edge touch:before:absolute touch:before:inset-x-0 touch:before:top-1/2 touch:before:h-touch touch:before:-translate-y-1/2',
         [ChipVariant.Option]: 'h-control-sm px-8 data-selected:border-accent-text',
       },
     },

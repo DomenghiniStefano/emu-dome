@@ -1,14 +1,17 @@
 <script setup lang="ts">
 // The Cloud section (Trello #31, #190). Before the sign-in: what the sync does, «Accedi con
 // Google» and how it works (CloudSignedOut). Signed in, one column and no tabs, nothing read from
-// Drive to say how the saves stand:
+// Drive to say how the saves stand, what the user needs to know first on top:
 // - the head, «Cloud» and «Sincronizza ora» (CloudHeader);
 // - the saves' status (CloudStatusCard): what is moving (which game, which of how many, how far,
 //   «Annulla»), or how things stand («Salvataggi al sicuro», the last update and how many games,
 //   the games waiting, the conflicts), with Google Drive and its folder and «Gestisci»
 //   (CloudManage: the account, Esci, the folder, the space);
-// - the games, «Questo dispositivo» / «Su cloud» (CloudGames: the one read of Drive, shared);
-// - when the saves move by themselves (CloudSyncSettings), which closes the page: no empty band.
+// - «Come funziona», closed until tapped (CloudHowFold);
+// - when the saves move by themselves, in one line with «Modifica» to Settings › Cloud
+//   (CloudSyncSummary);
+// - the games, «Questo dispositivo» / «Su cloud» (CloudGames: the one read of Drive, shared),
+//   which close the page.
 // The status is the app's (cloudState.ts, kept up to date by `cloud://status`); it is read again
 // when the section opens.
 // Controller: the shell's nav scope; «Sincronizza ora» takes the first focus (`data-nav-initial`).
@@ -18,11 +21,11 @@ import { SectionPage, SectionWidth } from '@/design-system/components/section-pa
 import CloudFolderDialog from './CloudFolderDialog.vue'
 import CloudGames from './CloudGames.vue'
 import CloudHeader from './CloudHeader.vue'
-import CloudHow from './CloudHow.vue'
+import CloudHowFold from './CloudHowFold.vue'
 import CloudManage from './CloudManage.vue'
 import CloudSignedOut from './CloudSignedOut.vue'
 import CloudStatusCard from './CloudStatusCard.vue'
-import CloudSyncSettings from './CloudSyncSettings.vue'
+import CloudSyncSummary from './CloudSyncSummary.vue'
 import { cloud, failCloud, gameTitle, loadStatus } from './cloudState'
 import { useCloudAccount } from './useCloudAccount'
 import { useCloudSync } from './useCloudSync'
@@ -35,8 +38,6 @@ const sync = useCloudSync()
 const managing = ref(false)
 /** «Cambia cartella»: the folder question, asked again from «Gestisci». */
 const changingFolder = ref(false)
-/** «Come funziona»: its few lines in a dialog. */
-const howOpen = ref(false)
 
 function changeFolder() {
   managing.value = false
@@ -89,8 +90,9 @@ onMounted(async () => {
           @cancel="sync.cancel"
           @manage="managing = true"
         />
+        <CloudHowFold />
+        <CloudSyncSummary />
         <CloudGames />
-        <CloudSyncSettings @how="howOpen = true" />
         <CloudManage
           v-if="managing"
           :status="status"
@@ -101,7 +103,6 @@ onMounted(async () => {
         />
         <CloudFolderDialog v-if="changingFolder" changing @close="changingFolder = false" />
       </template>
-      <CloudHow v-if="howOpen" @close="howOpen = false" />
     </SectionPage>
   </div>
 </template>

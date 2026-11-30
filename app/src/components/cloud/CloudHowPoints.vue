@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // How the sync works, in five points (Trello #31): where the files go, when they move, what
 // happens when a save changed on two devices, what never syncs, and the game files. Shown in
-// «Come funziona» (CloudHow) and on the signed-out page (CloudSignedOut).
+// «Come funziona» (CloudHowFold) and on the signed-out page (CloudSignedOut).
 import type { Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FolderLock, Gamepad2, MonitorSmartphone, RefreshCw, Split } from '@lucide/vue'

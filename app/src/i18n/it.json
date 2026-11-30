@@ -478,7 +478,18 @@
     "sync": {
       "title": "Sincronizzazione",
       "done": "Salvataggi sincronizzati con Google Drive.",
-      "stopped": "Sincronizzazione annullata: quello che era già passato resta, il resto alla prossima."
+      "stopped": "Sincronizzazione annullata: quello che era già passato resta, il resto alla prossima.",
+      "auto": "Sincronizza da solo",
+      "edit": "Modifica",
+      "never": "Mai da solo: i salvataggi si copiano solo con «Sincronizza ora».",
+      "wifiOnly": "{moments} · solo con Wi-Fi",
+      "moment": {
+        "spull": "all’apertura di un gioco",
+        "spush": "alla chiusura",
+        "speriod": "ogni {every} mentre giochi",
+        "sbg": "quando cambi app",
+        "sstart": "all’avvio di EmuDome"
+      }
     }
   },
   "hud": {

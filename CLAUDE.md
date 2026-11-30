@@ -648,11 +648,14 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          ora»; CloudStatusCard the saves' status from local data only (what moves, «2 di
                          3 giochi», «Annulla»; or «Salvataggi al sicuro», the last update and
                          `CloudStatus.syncedGames`), its line Google Drive · folder with «Gestisci»
-                         (CloudManage: account, Esci, CloudFolderRow, space); CloudGames the two views
-                         «Questo dispositivo» / «Su cloud» (cloudGames.ts: the ones needing an action
-                         first, console chips and search, joined with the library, pure, tested;
-                         CloudGameRow; useGameFileActions: Carica / Scarica / Rimuovi, shared with the details, the games acting and a toast at every end); CloudSyncSettings Settings › Cloud «Quando» as rows, then the
-                         links; cloudState.ts the app's copy of `CloudStatus`, the transfer running, the
+                         (CloudManage: account, Esci, CloudFolderRow, space); CloudHowFold «Come
+                         funziona», closed until tapped (CloudHowPoints); CloudSyncSummary «Sincronizza
+                         da solo»: Settings › Cloud «Quando» in one line (syncSummary.ts, pure, tested)
+                         and «Modifica» to that page; CloudGames the two views «Questo dispositivo» /
+                         «Su cloud» (cloudGames.ts: the ones needing an action first, console chips and
+                         search, joined with the library, pure, tested; CloudGameRow;
+                         useGameFileActions: Carica / Scarica / Rimuovi, shared with the details, the
+                         games acting and a toast at every end), closing the page; cloudState.ts the app's copy of `CloudStatus`, the transfer running, the
                          games list (ONE read of Drive shared by every screen: `ensureGames` reads it when
                          none or older than 5 min, `loadGames` «Aggiorna», a running read joined, an
                          action's answer applied as its row, `forgetGames` on another account or folder),

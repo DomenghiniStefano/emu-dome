@@ -478,7 +478,18 @@
     "sync": {
       "title": "Syncing",
       "done": "Saves synced with Google Drive.",
-      "stopped": "Sync stopped: what already went through stays, the rest goes next time."
+      "stopped": "Sync stopped: what already went through stays, the rest goes next time.",
+      "auto": "Syncs by itself",
+      "edit": "Edit",
+      "never": "Never by itself: saves are copied only with “Sync now”.",
+      "wifiOnly": "{moments} · Wi-Fi only",
+      "moment": {
+        "spull": "when a game opens",
+        "spush": "when it closes",
+        "speriod": "every {every} while you play",
+        "sbg": "when you switch apps",
+        "sstart": "when EmuDome starts"
+      }
     }
   },
   "hud": {
