@@ -887,15 +887,22 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   levels give there, the Default with its `default_rules` included, removes the key at that level instead of
   storing it, so a row set back to its default is no longer «Modificato»; one that differs (a game back to the
   default while its console has another value) is stored. Files: `<app data>/settings/{global,console/<id>,game/<console>-<hex>}.json` (synced later),
-  per-device values in `<app local data>/local-settings/device.json` (never synced); atomic writes, unknown keys
+  per-device values in `<app local data>/local-settings/device.json` (never synced: the DS / 3DS screens'
+  `screens.cycle` / `custom` / `ratio` / `gap` / `rot`, `video.scale`, `video.aspect`, the touch layouts and the
+  controls' look `touch.tskin` / `topac` / `thide` / `thapt` among them, #196; the controller's `pad.*` sync); atomic writes, unknown keys
   kept, invalid values ignored with a `settingInvalidValue` log; a file that is there but cannot be read is never
   written over (writes to it refused with `settingsReadFailed` until it reads again; the library does the same
   with `libraryReadFailed`, the notifications and the sync index and state with theirs). A write reads the settings
   file again in full first, and the library, notifications and sync stores check theirs with `check_readable`: a
   file made unreadable after it was read (a permission taken away, a lock held elsewhere) keeps its mtime and size,
-  and is refused the same way. Every file says its layout (`"$schema": 3`, written on save; none = 0; older ones go
+  and is refused the same way. Every file says its layout (`"$schema": 4`, written on save; none = 0; older ones go
   through `store.rs`'s `MIGRATIONS` in memory: 1 → 2 reads the old touch styles as the new ones, 2 → 3 the old
-  `cloud.sauto` as the sync's moments) and is read again before use when its mtime or size changed. The
+  `cloud.sauto` as the sync's moments; 3 → 4 is the device file's: once per device, before it is first written as
+  layout 4, it takes the values of `DEVICE_KEYS_AT_4` (the keys made per device in #196) from this device's synced
+  files at the same level, with their change times, the synced files left as they are for older versions and a
+  per-device key never read from them; a synced file that cannot be read moves nothing and keeps device.json below
+  4 to try again; a device first started on layout 4 moves nothing, so another device's synced values never become
+  its own) and is read again before use when its mtime or size changed. The
   sync rules as they are today are tests (`settings/tests.rs`, «Sync rules»). Session = the quick menu's changes «in prova»:
   in memory, bound to the open game, committed to Game or Console (all or nothing), dropped on close.
   A game is its `GameKey` everywhere (settings, saves, library, the interface's `GameId`); a file opened by its path

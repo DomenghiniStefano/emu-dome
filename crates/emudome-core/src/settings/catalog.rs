@@ -387,7 +387,11 @@ pub static ENTRIES: &[Entry] = &[
     // ---- Video (video) ----
     // Whole pixels on a computer; on a phone as large as the room allows (owner, 2026-11-22,
     // Trello #105: «per i giochi teniamo default tutta la larghezza»). `screens::Scale`.
+    // Per device, like the rest of the picture's size and shape and the DS / 3DS screens (Trello
+    // #196): a phone's choice is wrong on a tablet. Moved out of the synced files once (store.rs,
+    // layout 4).
     seg("video.scale", &["fit", "integer", "fill"], "integer", ALL)
+        .device()
         .most_used()
         .defaults(&[DefaultRule {
             device: Some(Device::Phone),
@@ -399,7 +403,8 @@ pub static ENTRIES: &[Entry] = &[
         &["original", "4_3", "16_9"],
         "original",
         ALL,
-    ),
+    )
+    .device(),
     seg("video.filter", &["none", "light", "soft"], "light", ALL),
     cards(
         "video.surround",
@@ -515,6 +520,7 @@ pub static ENTRIES: &[Entry] = &[
         &["vertical", "side", "big_small", "top_only"],
         CG,
     )
+    .device()
     .defaults(&[DefaultRule {
         device: Some(Device::Phone),
         consoles: &[],
@@ -522,7 +528,8 @@ pub static ENTRIES: &[Entry] = &[
     }])
     .for_consoles(TWO_SCREENS)
     .phase(2),
-    // Per console, not global (owner, 2026-11-21): a DS layout never stretches a 3DS screen.
+    // Per console, not global (owner, 2026-11-21): a DS layout never stretches a 3DS screen. The
+    // layouts and their cycle are per device (Trello #196): they fit one screen.
     // Phase 1, ahead of its page (Trello #111): the C09 editor opens from Settings without a
     // game, the only row of «Schermi di DS e 3DS» shown before phase 2.
     e(
@@ -531,12 +538,15 @@ pub static ENTRIES: &[Entry] = &[
         DefaultValue::List(&[]),
         CG,
     )
+    .device()
     .for_consoles(TWO_SCREENS),
     slider("screens.ratio", 70, (50, 90, 5), Unit::Percent, CG)
+        .device()
         .for_consoles(TWO_SCREENS)
         .phase(2),
     // Its «Come sul DS» button sets 90 px (the real gap at 1×).
     slider("screens.gap", 0, (0, 120, 1), Unit::Px, CG)
+        .device()
         .for_consoles(TWO_SCREENS)
         .phase(2),
     seg(
@@ -545,6 +555,7 @@ pub static ENTRIES: &[Entry] = &[
         "none",
         GM,
     )
+    .device()
     .for_consoles(TWO_SCREENS)
     .phase(2),
     seg("screens.swap", &["toggle", "hold"], "toggle", G)
@@ -703,10 +714,14 @@ pub static ENTRIES: &[Entry] = &[
     // whole; the old `glass` / `outlines` / `contrast` are read as these (store.rs, layout 2).
     // Imported skins (`.deltaskin`, RetroArch overlays) are Phase 5. Phase 1 (owner, 2026-11-22:
     // the style is picked in Settings now), shown before phase 4 like `touch.tedit`.
-    seg("touch.tskin", &["smoke", "outline"], "smoke", G).phone(),
+    // The controls' look is per device like their layout (Trello #196).
+    seg("touch.tskin", &["smoke", "outline"], "smoke", G)
+        .device()
+        .phone(),
     // Multiplies the style's own fade (each style draws the controls at about 60 %): at 100 they
     // show as the style draws them.
     slider("touch.topac", 100, (10, 100, 5), Unit::Percent, ALL)
+        .device()
         .phone()
         .phase(4),
     // «Vibrazione» (Trello #114): the touch controls' vibration on a press, on or off; the only
@@ -718,6 +733,7 @@ pub static ENTRIES: &[Entry] = &[
         .phone()
         .show_if("touch.tvib", &["true"]),
     seg("touch.thide", &["never", "5s", "10s"], "never", G)
+        .device()
         .phone()
         .phase(4),
     sw("touch.tpad", true, G).phone().phase(4),
@@ -1459,6 +1475,8 @@ mod tests {
 
     #[test]
     fn the_most_used_are_six_global_phase_one_values_for_every_device() {
+        // Shown on every device; `video.scale`'s value is each device's own (Trello #196), the
+        // others are synced.
         let most: Vec<&str> = ENTRIES
             .iter()
             .filter(|e| e.most_used)
@@ -1481,7 +1499,12 @@ mod tests {
             assert!(entry.levels.global, "{} is shown at Global", entry.key);
             assert_eq!(entry.phase, 1, "{}", entry.key);
             assert_eq!(entry.platform, Platform::All, "{}", entry.key);
-            assert!(!entry.per_device, "{}", entry.key);
+            assert_eq!(
+                entry.per_device,
+                entry.key == "video.scale",
+                "{}",
+                entry.key
+            );
         }
     }
 }

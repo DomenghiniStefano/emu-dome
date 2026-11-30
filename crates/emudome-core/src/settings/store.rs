@@ -27,11 +27,22 @@
 //! per-device entries. A reset records its time too (the value went back to the weaker level).
 //! Older versions see `$changed` as an unknown key and keep it.
 //!
-//! Every file says its layout's version under [`SCHEMA_KEY`] (`"$schema": 2`, written on each
+//! Every file says its layout's version under [`SCHEMA_KEY`] (`"$schema": 4`, written on each
 //! save; a file without it is version 0). A file read with an older version goes through
 //! [`migrate`] in memory before use (0 → 1 changes nothing: version 1 only adds the number;
-//! 1 → 2 renames the touch controls' styles; 2 → 3 turns `cloud.sauto` into the sync's moments); a file from a newer version is used as it is, its
+//! 1 → 2 renames the touch controls' styles; 2 → 3 turns `cloud.sauto` into the sync's moments;
+//! 3 → 4 changes nothing within one file); a file from a newer version is used as it is, its
 //! unknown keys kept and its number never lowered.
+//!
+//! Layout 4 is the device file's: the keys of [`DEVICE_KEYS_AT_4`] were synced up to layout 3
+//! and are per device from it (Trello #196: a screen layout fits one screen). A device file below
+//! layout 4 (or none at all) takes, once, the values this device's synced files hold for those
+//! keys, each at its own level, with their change times (`Store::move_to_device`); only then is
+//! it written as layout 4. The synced files are left as they are: older versions on other devices
+//! still read them, and this version never reads a per-device key from a synced file. When a
+//! synced file cannot be read nothing is moved, and the device file stays below layout 4 to try
+//! again. A device first started with this version finds no synced values yet and moves nothing,
+//! so what another device syncs later never becomes this one's.
 //!
 //! What is in memory follows the disk: before each use, a file whose modification time or size
 //! changed since it was read (another process, sync, the user) is read again, so a change made
@@ -60,7 +71,28 @@ pub const CHANGED_KEY: &str = "$changed";
 pub const SCHEMA_KEY: &str = "$schema";
 
 /// The layout this version writes.
-pub const SCHEMA_VERSION: u64 = 3;
+pub const SCHEMA_VERSION: u64 = 4;
+
+/// The device file's layout from which the keys of [`DEVICE_KEYS_AT_4`] live in it.
+const DEVICE_KEYS_LAYOUT: u64 = 4;
+
+/// The keys that were synced up to layout 3 and are per device from layout 4 (Trello #196): the
+/// DS / 3DS screens, the picture's size and shape, the touch controls' look. Each one is per
+/// device in the catalogue (`settings/tests.rs`). `touch.thapt` was per device already; it is
+/// listed so that a value an older version may have left in a synced file is kept too.
+pub const DEVICE_KEYS_AT_4: &[&str] = &[
+    "screens.cycle",
+    "screens.custom",
+    "screens.ratio",
+    "screens.gap",
+    "screens.rot",
+    "video.scale",
+    "video.aspect",
+    "touch.tskin",
+    "touch.topac",
+    "touch.thide",
+    "touch.thapt",
+];
 
 /// The version a file's top-level object says (0 when it says none).
 fn schema_of(top: &Layer) -> u64 {
@@ -70,7 +102,7 @@ fn schema_of(top: &Layer) -> u64 {
 /// The steps from each layout to the next: `MIGRATIONS[n]` turns layout `n` into `n + 1`. A
 /// layout change adds its step here and raises [`SCHEMA_VERSION`].
 const MIGRATIONS: [fn(&mut Layer); SCHEMA_VERSION as usize] =
-    [layout_0_to_1, layout_1_to_2, layout_2_to_3];
+    [layout_0_to_1, layout_1_to_2, layout_2_to_3, layout_3_to_4];
 
 /// 0 → 1: the same layout; version 1 only adds `$schema`, written on the next save.
 fn layout_0_to_1(_top: &mut Layer) {}
@@ -126,6 +158,10 @@ fn layout_2_to_3(top: &mut Layer) {
     }
 }
 
+/// 3 → 4: nothing within one file. The keys of [`DEVICE_KEYS_AT_4`] move from the synced files
+/// into the device file, across files, by the store (`Store::move_to_device`).
+fn layout_3_to_4(_top: &mut Layer) {}
+
 /// Brings a file's top-level object read from an older layout to [`SCHEMA_VERSION`], in memory
 /// (the file itself changes on its next save). A newer file is left as it is.
 fn migrate(top: &mut Layer) {
@@ -138,6 +174,18 @@ fn migrate(top: &mut Layer) {
 /// Before a save: the file says the layout it is in (a newer file keeps its number).
 fn stamp_schema(top: &mut Layer) {
     let version = schema_of(top).max(SCHEMA_VERSION);
+    top.insert(SCHEMA_KEY.to_owned(), Json::from(version));
+}
+
+/// Before a save of the device file: as [`stamp_schema`], except that a device file the keys of
+/// [`DEVICE_KEYS_AT_4`] were not moved into yet stays below layout 4, so the move is tried again.
+fn stamp_device_schema(top: &mut Layer) {
+    let schema = schema_of(top);
+    let version = if schema >= DEVICE_KEYS_LAYOUT {
+        schema.max(SCHEMA_VERSION)
+    } else {
+        schema.max(DEVICE_KEYS_LAYOUT - 1)
+    };
     top.insert(SCHEMA_KEY.to_owned(), Json::from(version));
 }
 
@@ -308,7 +356,7 @@ impl Store {
         }
         if let Some(mut layers) = device {
             apply_to(layers.layer_mut(file), &device_changes);
-            stamp_schema(&mut layers.other);
+            stamp_device_schema(&mut layers.other);
             write_json(&self.device_file, &layers)?;
             self.device = Some(Cached {
                 value: layers,
@@ -403,9 +451,16 @@ impl Store {
         let path = self.device_file.clone();
         let now = stamp(&path);
         if self.device.as_ref().is_none_or(|c| c.stamp != now) {
+            let mut now = now;
             let layers = match self.read::<DeviceLayers>(&path) {
                 Ok(mut layers) => {
                     migrate(&mut layers.other);
+                    if schema_of(&layers.other) < DEVICE_KEYS_LAYOUT
+                        && self.move_to_device(&mut layers)
+                    {
+                        // Written by the move: the stamp it has now.
+                        now = stamp(&path);
+                    }
                     layers
                 }
                 Err(e) => {
@@ -425,6 +480,123 @@ impl Store {
                 stamp: None,
             })
             .value)
+    }
+
+    /// Once per device (layout 4, the module comment): the values the synced files hold for the
+    /// keys of [`DEVICE_KEYS_AT_4`] copied into `layers` at the same level, with their change
+    /// times, and the device file written as layout 4, even with nothing to move (so a later
+    /// pull of another device's values is never taken for this one's). A value the device file
+    /// has already is kept. Every synced file is read first: one that cannot be read, or a game
+    /// folder that cannot be listed, moves and writes nothing, and so does a failed write; the
+    /// next read of the device file tries again. The synced files are only read. True when the
+    /// device file was written.
+    fn move_to_device(&mut self, layers: &mut DeviceLayers) -> bool {
+        let Some(found) = self.synced_values_to_move() else {
+            return false;
+        };
+        let mut moved = layers.clone();
+        let mut count = 0usize;
+        for (place, layer) in found {
+            let times = match layer.get(CHANGED_KEY) {
+                Some(Json::Object(times)) => times.clone(),
+                Some(_) | None => Map::new(),
+            };
+            for key in DEVICE_KEYS_AT_4 {
+                let Some(value) = layer.get(*key) else {
+                    continue;
+                };
+                let target = match &place {
+                    Place::Global => &mut moved.global,
+                    Place::Console(id) => moved.console.entry(id.clone()).or_default(),
+                    Place::Game(stem) => moved.game.entry(stem.clone()).or_default(),
+                };
+                if target.contains_key(*key) {
+                    continue;
+                }
+                target.insert((*key).to_owned(), value.clone());
+                count += 1;
+                if let Some(at) = times.get(*key) {
+                    let record = target
+                        .entry(CHANGED_KEY.to_owned())
+                        .or_insert_with(|| Json::Object(Map::new()));
+                    if !record.is_object() {
+                        *record = Json::Object(Map::new());
+                    }
+                    if let Json::Object(record) = record {
+                        record
+                            .entry((*key).to_owned())
+                            .or_insert_with(|| at.clone());
+                    }
+                }
+            }
+        }
+        let version = schema_of(&moved.other).max(SCHEMA_VERSION);
+        moved
+            .other
+            .insert(SCHEMA_KEY.to_owned(), Json::from(version));
+        // A failed write is logged by `write_json`; the move is tried again at the next read.
+        if write_json(&self.device_file, &moved).is_err() {
+            return false;
+        }
+        log::info!(
+            "settings: {count} values moved from the synced files into {} (layout {DEVICE_KEYS_LAYOUT})",
+            self.device_file.display()
+        );
+        *layers = moved;
+        true
+    }
+
+    /// Every synced file's layer (migrated in memory) and where its values go in the device
+    /// file; `None` when one cannot be read or the game folder cannot be listed (logged).
+    fn synced_values_to_move(&mut self) -> Option<Vec<(Place, Layer)>> {
+        let mut files = vec![(Place::Global, self.synced_path(&FileId::Global))];
+        for console in ConsoleId::ALL {
+            files.push((
+                Place::Console(console.id().to_owned()),
+                self.synced_path(&FileId::Console(console)),
+            ));
+        }
+        let games = self.synced_dir.join("game");
+        let not_listed = |e: std::io::Error| {
+            log::warn!(
+                "settingsReadFailed: {}: {e}; per-device values not moved yet",
+                games.display()
+            );
+        };
+        match fs::read_dir(&games) {
+            Ok(entries) => {
+                for entry in entries {
+                    let path = match entry {
+                        Ok(entry) => entry.path(),
+                        Err(e) => {
+                            not_listed(e);
+                            return None;
+                        }
+                    };
+                    if path.extension().is_none_or(|e| e != "json") || path.is_dir() {
+                        continue;
+                    }
+                    // Every game file, the old `path-…` ones included: the game key migration
+                    // renames those in the device file as well.
+                    if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                        files.push((Place::Game(stem.to_owned()), path.clone()));
+                    }
+                }
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => {
+                not_listed(e);
+                return None;
+            }
+        }
+        let mut found = Vec::with_capacity(files.len());
+        for (place, path) in files {
+            // An unreadable file is logged by `read`; nothing moves until every file reads.
+            let mut layer = self.read::<Layer>(&path).ok()?;
+            migrate(&mut layer);
+            found.push((place, layer));
+        }
+        Some(found)
     }
 
     /// Reads a file: missing (or moved aside) gives the default; unreadable gives
@@ -453,6 +625,13 @@ impl Store {
             }
         }
     }
+}
+
+/// Where a synced file's values go in the device file: the level, by its name there.
+enum Place {
+    Global,
+    Console(String),
+    Game(String),
 }
 
 /// What reading a settings file gave.

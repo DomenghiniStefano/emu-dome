@@ -307,7 +307,9 @@ before working on any area listed here, and update it in the same commit as a ch
   that reached Drive just as its X was pressed is there although its row says it is not, until the next list. Deletions never travel (a
   file missing on one side is copied back). The side background images (`<app data>/backgrounds/`) are not synced,
   so `video.surroundImg` is per device; a name whose file is missing draws the built-in background (`GameSurround.vue`)
-  and is logged. `changes.list` is implemented but no run uses it yet. Android (#137): the sign-in goes through
+  and is logged. The screen layouts (`screens.*` of the DS / 3DS, `video.scale`, `video.aspect`) and the touch
+  controls' look stay on each device (#196, for now): a device that ran an older build took them from Drive, so its
+  first start on layout 4 keeps the values its synced files held then, which may be another device's. `changes.list` is implemented but no run uses it yet. Android (#137): the sign-in goes through
   Google Play Services' authorization (`Auth::with_system`): no refresh token, only a flag that a grant was given;
   an access token is used 50 minutes (the system gives no expiry) and a 401 clears it; a phone without Play
   Services answers `cloudSignInUnsupported`; the TLS roots are Android's own store (`root_certificates`). Not run
