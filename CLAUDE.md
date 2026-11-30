@@ -1098,6 +1098,9 @@ key of the wrong kind.
   it cannot see a reader that is missing.
 - A control does what it says: the `dead-button` scanner rule sees that an action is bound, not that the handler
   does something or that a parent listens to the event it emits; a feature not ready is disabled with its reason.
+- A control whose action may be slow (a Drive call, a file read or write, a scan, a core loading, any awaited
+  command) shows it is working on the press, before anything is awaited: Button's `loading`, the flow's scene or
+  strip, a progress line. Never a wait with nothing on screen (owner, 2026-11-30; #188, audit #194).
 - Every menu is fully usable with the controller: a new screen registers `useNavScope` (`app/src/nav.ts`)
   and marks its first element; the routing itself is unit-tested (`hotkeys.rs`), the scope tree and the primitives'
   keys too (`nav.test.ts`, `design-system/components/nav.test.ts`), the screens are not.
