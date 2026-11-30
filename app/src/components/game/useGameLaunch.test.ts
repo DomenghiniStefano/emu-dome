@@ -312,6 +312,33 @@ describe('useGameLaunch', () => {
     expect(bridge.libraryOpen).toHaveBeenCalledWith(minish.id)
   })
 
+  it('#188: G01 shows on the press, while G05 is checked, not only once the core loads', async () => {
+    const { launch, session } = setup()
+    let release!: (play: boolean) => void
+    bridge.clearToLaunch.mockImplementationOnce(
+      () => new Promise<boolean>(resolve => (release = resolve)),
+    )
+    const opening = launch.openLibraryGame(minish)
+    // Nothing awaited yet: the scene is already there, over the game's colour.
+    expect(flow.launching).toEqual({ title: minish.title, colour: minish.colour })
+    expect(bridge.libraryOpen).not.toHaveBeenCalled()
+    release(true)
+    await opening
+    expect(flow.launching).toBeNull()
+    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, false)
+
+    // «Annulla» on G05: the scene goes, back where the user was.
+    bridge.clearToLaunch.mockImplementationOnce(
+      () => new Promise<boolean>(resolve => (release = resolve)),
+    )
+    const refused = launch.openLibraryGame(minish)
+    expect(flow.launching).not.toBeNull()
+    release(false)
+    await refused
+    expect(flow.launching).toBeNull()
+    expect(bridge.libraryOpen).toHaveBeenCalledOnce()
+  })
+
   it('a second launch while one is opening is dropped', async () => {
     const { launch, session } = setup()
     const first = launch.openLibraryGame(minish)

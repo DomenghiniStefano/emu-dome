@@ -59,7 +59,7 @@ use ts_rs::TS;
 use crate::drive::{DriveApi, GameSource, Properties, Quota, RemoteFile};
 use crate::index::{RootFolder, SyncIndex};
 use crate::layout;
-use crate::marker::{InUse, HEARTBEAT};
+use crate::marker::{self, InUse, Marker, HEARTBEAT};
 use crate::root::{self, Want};
 use crate::sync::{
     excluded, library_snapshot, Area, Conflict, Device, Direction, Keep, LibraryGame, Outcome,
@@ -73,6 +73,10 @@ const STATE_SCHEMA: u64 = 1;
 /// How long a list the interface waits for (the games on Drive, the folders) may take: then it
 /// fails with `cloudTimedOut` and the interface offers «Riprova», never a bar without an end.
 pub const LIST_TIMEOUT: Duration = Duration::from_secs(60);
+
+/// How long the G05 check before a game opens may take (#188): past it the game opens, and the
+/// marker read once it runs still tells another device's (`cloud://in-use`).
+pub const LAUNCH_CHECK_LIMIT: Duration = Duration::from_secs(5);
 
 // ---- What the interface sees ----
 
@@ -1065,20 +1069,54 @@ impl<D: DriveApi> CloudService<D> {
         }
     }
 
-    /// Whether `game` is open on another device (G05): asked before it opens.
+    /// Whether `game` is open on another device (G05): asked before it opens, while the loading
+    /// scene shows. One request (#188): the game's folder found by its tag carries the marker;
+    /// EmuDome's folder and this device's id are the ones known, so a run holding the index
+    /// (a sync at start, the last game's push) is never waited for. Past [`LAUNCH_CHECK_LIMIT`]
+    /// the game opens: the marker read at its start ([`CloudService::claim`]) still tells.
     pub async fn launch_check(&self, game: &GameKey) -> Result<InUse, SyncError> {
-        let Some(mut index) = self.lock_index(None).await else {
+        self.launch_check_within(game, LAUNCH_CHECK_LIMIT).await
+    }
+
+    /// [`CloudService::launch_check`] with its time limit.
+    pub async fn launch_check_within(
+        &self,
+        game: &GameKey,
+        limit: Duration,
+    ) -> Result<InUse, SyncError> {
+        match within(limit, "the in-use check", self.in_use_now(game)).await {
+            Err(SyncError::TimedOut(what)) => {
+                log::info!("cloud: {game} opens without {what}: it took too long");
+                Ok(InUse::Free)
+            }
+            result => self.finish(Some(game), result),
+        }
+    }
+
+    async fn in_use_now(&self, game: &GameKey) -> Result<InUse, SyncError> {
+        let (root, device) = self.launch_base().await?;
+        let Some(root) = root else {
             return Ok(InUse::Free);
         };
-        let device = self.device(&mut index)?;
-        let area = Area::game(&self.paths.saves_root, game, Properties::new());
-        let titles = self.titles();
-        let result = Syncer::new(&self.drive, &mut index, device)
-            .with_titles(&titles)
-            .in_use(&area, now_ms())
-            .await;
-        drop(index);
-        self.finish(Some(game), result)
+        let folder = layout::find_game(&self.drive, &root, game).await?;
+        let held = folder
+            .as_ref()
+            .and_then(|f| Marker::read(&f.app_properties));
+        Ok(marker::in_use(held.as_ref(), &device, now_ms()))
+    }
+
+    /// EmuDome's folder and this device's id for the launch check: the remembered folder, with
+    /// no Drive call, when nothing holds the index; else as a listing finds them.
+    async fn launch_base(&self) -> Result<(Option<String>, String), SyncError> {
+        if let Ok(mut index) = self.index.try_lock() {
+            if let Some(root) = index.root().map(|r| r.id.clone()) {
+                let id = index.device_id()?;
+                drop(index);
+                self.live.lock().device_id = Some(id.clone());
+                return Ok((Some(root), id));
+            }
+        }
+        self.listing_base().await
     }
 
     /// Before `game` starts: Drive's newer saves come here (G03, progress on

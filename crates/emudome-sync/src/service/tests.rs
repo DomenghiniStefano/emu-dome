@@ -702,6 +702,61 @@ async fn the_marker_is_claimed_told_and_taken_off_by_the_push() {
 }
 
 #[tokio::test]
+async fn the_launch_check_is_one_drive_request_and_never_waits_for_a_running_sync() {
+    // #188: the check before a game opens kept the press waiting behind a whole sync holding
+    // the index (and resolved EmuDome's folder by a search each time). With the folder and this
+    // device known, it answers at once in one request, while a run holds the index.
+    let drive = FakeDrive::new();
+    let pc = Peer::new("check-pc");
+    let phone = Peer::new("check-phone");
+    let prefs = Prefs::default();
+    let s = pc.service(&drive, "PC");
+    pc.save("game.sav", b"pc");
+    s.push_game(&prefs, &game()).await.unwrap();
+    // The phone synced once (its folder remembered), then the PC opened the game.
+    let p = phone.service(&drive, "Phone");
+    phone.save("slot1.state", b"phone");
+    p.push_game(&prefs, &game()).await.unwrap();
+    s.claim(&prefs, &key(), false).await.unwrap();
+
+    let held = p.index.lock().await;
+    let before = drive.calls();
+    assert!(matches!(
+        p.launch_check(&key()).await.unwrap(),
+        InUse::Elsewhere { ref name, .. } if name == "PC"
+    ));
+    assert_eq!(drive.calls() - before, 1, "one request per launch check");
+    drop(held);
+
+    // This device's own marker (here), or none (free): still one request.
+    let before = drive.calls();
+    assert_eq!(s.launch_check(&key()).await.unwrap(), InUse::Here);
+    assert_eq!(drive.calls() - before, 1);
+    let other = GameKey::parse("gba:ffff").unwrap();
+    let before = drive.calls();
+    assert_eq!(p.launch_check(&other).await.unwrap(), InUse::Free);
+    assert_eq!(drive.calls() - before, 1);
+}
+
+#[tokio::test]
+async fn a_launch_check_that_cannot_answer_in_time_lets_the_game_open() {
+    // A device that knows neither its folder nor its id yet waits for the index, but only up to
+    // the check's limit: then the game opens (the marker read at its start still tells, on
+    // `cloud://in-use`), and no failure is kept for the status.
+    let drive = FakeDrive::new();
+    let pc = Peer::new("check-late");
+    let s = pc.service(&drive, "PC");
+    let held = s.index.lock().await;
+    let answer = s
+        .launch_check_within(&key(), std::time::Duration::from_millis(200))
+        .await
+        .unwrap();
+    assert_eq!(answer, InUse::Free);
+    drop(held);
+    assert_eq!(s.status(ON).error, None);
+}
+
+#[tokio::test]
 async fn a_push_while_the_game_runs_keeps_it_pending_and_in_use_and_the_exit_push_finishes() {
     // Data survival for the background push (engineering rule 1): the phone goes to the
     // background with the game open, its flushed saves go up; the game stays pending and
