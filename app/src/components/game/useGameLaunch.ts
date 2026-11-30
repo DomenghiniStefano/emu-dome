@@ -1,5 +1,5 @@
 // Opening a game (a file, a library game, the one given at startup) through the game flow:
-// G01 while the core loads, G02 if it cannot start, E04 if its in-game save is unreadable, the
+// G01 from the press until the core loaded (G05 asked over it), G02 if it cannot start, E04 if its in-game save is unreadable, the
 // resume question, and starting again after E11.
 import { useI18n } from 'vue-i18n'
 import { AUTO_SLOT, emu, type GameId, type GameInfo, type LibraryGame } from '@/emu'
@@ -23,7 +23,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
   let starting = false
 
   /** Opens the game; resolves whether it runs. `before`: a question first (G05), inside the one
-   * launch at a time; false opens nothing. */
+   * launch at a time and under G01; false opens nothing. */
   async function start(
     launch: Launch,
     resumeAuto = false,
@@ -32,8 +32,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
     if (starting) return false
     starting = true
     try {
-      if (before && !(await before())) return false
-      const info = await openCore(launch)
+      const info = await load(launch, before)
       if (!info) return false
       last = launch
       const { opened } = launch
@@ -50,10 +49,25 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
     }
   }
 
-  /** The core loads the game under G01; a failure is G02, or E04 for an unreadable save. */
-  async function openCore(launch: Launch): Promise<GameInfo | null> {
-    const { opened, title, colour } = launch
+  /**
+   * G01 from the press (#188): set before anything is awaited, so the check before the open (G05,
+   * a Drive request) and the core's load are one wait on screen. «Annulla» on G05 takes it away:
+   * back where the user was.
+   */
+  async function load(launch: Launch, before?: () => Promise<boolean>): Promise<GameInfo | null> {
+    const { title, colour } = launch
     flow.launching = { title, colour }
+    try {
+      if (before && !(await before())) return null
+      return await openCore(launch)
+    } finally {
+      flow.launching = null
+    }
+  }
+
+  /** The core loads the game; a failure is G02, or E04 for an unreadable save. */
+  async function openCore(launch: Launch): Promise<GameInfo | null> {
+    const { opened, title } = launch
     try {
       return opened.kind === 'path'
         ? await emu.openGame(opened.path)
@@ -67,8 +81,6 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
         flow.startError = { title, ...failure.problem }
       }
       return null
-    } finally {
-      flow.launching = null
     }
   }
 
