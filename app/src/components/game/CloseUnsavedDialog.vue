@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { Power, Save } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { CloseAnswer } from './closeAsk'
+import { DialogFooterLayout } from '@/design-system/components/dialog'
 import FlowDialog from './FlowDialog.vue'
 
 const props = defineProps<{
@@ -22,7 +23,7 @@ const back = () => props.saving || emit('answer', CloseAnswer.Cancel)
 </script>
 
 <template>
-  <FlowDialog :title="t('flow.unsaved.title')" @back="back">
+  <FlowDialog :title="t('flow.unsaved.title')" :footer="DialogFooterLayout.Stack" @back="back">
     <p class="m-0">{{ autosave ? t('flow.unsaved.textAuto') : t('flow.unsaved.textLost') }}</p>
     <template #actions>
       <Button

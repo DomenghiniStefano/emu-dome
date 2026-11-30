@@ -104,3 +104,26 @@ export const dialogTitleVariants = cva('m-0 wrap-anywhere', {
   defaultVariants: { tone: DialogTone.Default, size: DialogTitleSize.Dialog },
 })
 export type DialogTitleVariants = VariantProps<typeof dialogTitleVariants>
+
+export const DialogFooterLayout = {
+  // One row at the end, wrapping when it must: a dialog's actions.
+  Row: 'row',
+  // Three actions or more (G05 «Aspetta» / «Gioca comunque» / «Annulla», #195; E03, «Chiudere
+  // senza salvare?»): the same row on the desktop; on the phone one column at the end, the last
+  // action (the main one) on top, each drawn at its own compact height with the touch minimum
+  // taken by an invisible area (as ButtonSize.RowTool), 16 apart so the areas never overlap: no
+  // two rows of buttons squeezed together, no slabs.
+  Stack: 'stack',
+} as const
+export type DialogFooterLayout = (typeof DialogFooterLayout)[keyof typeof DialogFooterLayout]
+
+export const dialogFooterVariants = cva('mt-4 flex flex-wrap justify-end gap-6', {
+  variants: {
+    layout: {
+      [DialogFooterLayout.Row]: '',
+      [DialogFooterLayout.Stack]:
+        'touch:flex-col-reverse touch:flex-nowrap touch:items-end touch:gap-16 touch:*:relative touch:*:before:absolute touch:*:before:inset-x-0 touch:*:before:top-1/2 touch:*:before:h-touch touch:*:before:-translate-y-1/2',
+    },
+  },
+  defaultVariants: { layout: DialogFooterLayout.Row },
+})

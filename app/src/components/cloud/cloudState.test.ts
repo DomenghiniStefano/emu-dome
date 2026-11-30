@@ -2,12 +2,14 @@
 // push, G04's questions (a newer one for the same game replaces the older), G05 before an open
 // (asked only while signed in, never blocking on a failed check, an answer for the newest
 // question only), and the newest status answer winning.
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CloudGame, CloudGameConflict, CloudProgress, CloudStatus, GameId } from '@/emu'
 import {
   answerInUse,
+  answerWait,
   applyGame,
   applyProgress,
+  applyPush,
   applyStatus,
   askConflict,
   askInUse,
@@ -21,18 +23,28 @@ import {
   loadGames,
   loadStatus,
   PUSHED_VISIBLE_MS,
+  retryPush,
   userAction,
 } from './cloudState'
+import { POLL_MS } from './launchWait'
 
 const bridge = vi.hoisted(() => ({
   status: vi.fn(),
   launchCheck: vi.fn(),
+  skipNextPull: vi.fn(),
+  gamePush: vi.fn(),
   games: vi.fn(),
   report: vi.fn(),
 }))
 vi.mock('@/emu', () => ({
   emu: {
-    cloud: { status: bridge.status, launchCheck: bridge.launchCheck, games: bridge.games },
+    cloud: {
+      status: bridge.status,
+      launchCheck: bridge.launchCheck,
+      skipNextPull: bridge.skipNextPull,
+      gamePush: bridge.gamePush,
+      games: bridge.games,
+    },
   },
 }))
 vi.mock('@/lib/errors', () => ({ reportError: bridge.report }))
@@ -74,7 +86,9 @@ beforeEach(() => {
   cloud.progress = null
   cloud.transfers = {}
   cloud.pushed = null
-  if (cloud.inUse) answerInUse(false)
+  if (cloud.inUse) answerInUse('cancel')
+  answerWait('cancel')
+  cloud.pushBars = []
 })
 
 describe('failures', () => {
@@ -413,8 +427,8 @@ describe('G05', () => {
     bridge.launchCheck.mockResolvedValue({ kind: 'elsewhere', name: 'Phone', since: 5, beat: 9 })
     const asked = clearToLaunch(g)
     await flush()
-    expect(cloud.inUse).toEqual({ ...g, device: 'Phone', since: 5, opened: false })
-    answerInUse(true)
+    expect(cloud.inUse).toEqual({ ...g, kind: 'open', device: 'Phone', at: 5, opened: false })
+    answerInUse('play')
     expect(await asked).toBe(true)
     expect(cloud.inUse).toBeNull()
     // Its own `cloud://in-use` is not asked again.
@@ -422,11 +436,137 @@ describe('G05', () => {
   })
 
   it('answers an older question «Annulla» when a newer one comes', async () => {
-    const first = askInUse({ ...g, device: 'A', since: 1, opened: false })
-    const second = askInUse({ ...g, id: id('02'), device: 'B', since: 1, opened: true })
-    expect(await first).toBe(false)
-    answerInUse(false)
-    expect(await second).toBe(false)
+    const first = askInUse({ ...g, kind: 'open', device: 'A', at: 1, opened: false })
+    const second = askInUse({ ...g, id: id('02'), kind: 'open', device: 'B', at: 1, opened: true })
+    expect(await first).toBe('cancel')
+    answerInUse('cancel')
+    expect(await second).toBe('cancel')
     expect(inUseToAsk(id('02'))).toBe(true)
+  })
+})
+
+describe('the wait for another device (#195)', () => {
+  const g = { id: id('01'), title: 'Dual' }
+  const closing = (done: number) => ({ kind: 'closing', name: 'Phone', done, total: 10, beat: 1 })
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('waits while the other device pushes, shows how far, and opens once its saves came', async () => {
+    bridge.launchCheck
+      .mockResolvedValueOnce(closing(2))
+      .mockResolvedValueOnce(closing(6))
+      .mockResolvedValueOnce({ kind: 'free' })
+    const opened = clearToLaunch(g)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(cloud.launchWait).toMatchObject({
+      id: g.id,
+      reason: 'closing',
+      device: 'Phone',
+      done: 2,
+      total: 10,
+    })
+    await vi.advanceTimersByTimeAsync(POLL_MS)
+    expect(cloud.launchWait?.done).toBe(6)
+    await vi.advanceTimersByTimeAsync(POLL_MS)
+    expect(await opened).toBe(true)
+    expect(cloud.launchWait).toBeNull()
+    expect(bridge.launchCheck).toHaveBeenCalledTimes(3)
+    expect(bridge.skipNextPull).not.toHaveBeenCalled()
+  })
+
+  it('opens now without the pull on «Gioca senza aspettare», and nothing on «Annulla»', async () => {
+    bridge.launchCheck.mockResolvedValue(closing(1))
+    const skipped = clearToLaunch(g)
+    await vi.advanceTimersByTimeAsync(0)
+    answerWait('skip')
+    expect(await skipped).toBe(true)
+    expect(bridge.skipNextPull).toHaveBeenCalledWith(g.id)
+    const cancelled = clearToLaunch(g)
+    await vi.advanceTimersByTimeAsync(0)
+    answerWait('cancel')
+    expect(await cancelled).toBe(false)
+    expect(cloud.launchWait).toBeNull()
+  })
+
+  it('waits after «Aspetta» for the other device to close, then for its push', async () => {
+    bridge.launchCheck
+      .mockResolvedValueOnce({ kind: 'elsewhere', name: 'Phone', since: 5, beat: 9 })
+      .mockResolvedValueOnce({ kind: 'elsewhere', name: 'Phone', since: 5, beat: 9 })
+      .mockResolvedValueOnce(closing(3))
+      .mockResolvedValueOnce({ kind: 'free' })
+    const opened = clearToLaunch(g)
+    await vi.advanceTimersByTimeAsync(0)
+    answerInUse('wait')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(cloud.launchWait?.reason).toBe('open')
+    expect(cloud.inUse).toBeNull()
+    await vi.advanceTimersByTimeAsync(POLL_MS)
+    expect(cloud.launchWait?.reason).toBe('closing')
+    await vi.advanceTimersByTimeAsync(POLL_MS)
+    expect(await opened).toBe(true)
+  })
+
+  it('asks about saves not uploaded there, and opens when the checks keep failing', async () => {
+    bridge.launchCheck.mockResolvedValueOnce({ kind: 'notUploaded', name: 'Phone', closed: 7 })
+    const asked = clearToLaunch(g)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(cloud.inUse).toMatchObject({ kind: 'notUploaded', device: 'Phone', at: 7 })
+    answerInUse('cancel')
+    expect(await asked).toBe(false)
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    bridge.launchCheck.mockResolvedValueOnce(closing(1)).mockRejectedValue(offline)
+    const opened = clearToLaunch(g)
+    await vi.advanceTimersByTimeAsync(POLL_MS * 4)
+    expect(await opened).toBe(true)
+    warn.mockRestore()
+  })
+
+  it('drops an older wait once a newer open starts (rule 7)', async () => {
+    bridge.launchCheck.mockResolvedValue(closing(1))
+    const older = clearToLaunch(g)
+    await vi.advanceTimersByTimeAsync(0)
+    bridge.launchCheck.mockResolvedValue({ kind: 'free' })
+    const newer = clearToLaunch({ id: id('02'), title: 'Other' })
+    await vi.advanceTimersByTimeAsync(POLL_MS)
+    expect(await newer).toBe(true)
+    expect(await older).toBe(false)
+  })
+})
+
+describe('the bar of a push after the close (#195)', () => {
+  const started = { id: id('01'), title: 'Dual', state: { kind: 'started' } } as const
+
+  it('tells a failure on its bar, never again as a toast from the status', () => {
+    applyPush(started)
+    applyPush({ ...started, state: { kind: 'failed', error: offline } })
+    applyStatus(status({ error: offline }))
+    expect(bridge.report).not.toHaveBeenCalled()
+    expect(cloud.pushBars.map(b => b.state)).toEqual(['failed'])
+  })
+
+  it('turns «Riprova» at once, and shows a refusal before the push as its failure', async () => {
+    applyPush({ ...started, state: { kind: 'failed', error: offline } })
+    bridge.gamePush.mockRejectedValueOnce({ code: 'cloudNotSignedIn' })
+    const retried = retryPush(id('01'))
+    expect(cloud.pushBars[0]).toMatchObject({ state: 'pushing', retrying: true })
+    await retried
+    expect(cloud.pushBars[0]).toMatchObject({
+      state: 'failed',
+      error: { code: 'cloudNotSignedIn' },
+    })
+    // Pushed this time: its events end it.
+    bridge.gamePush.mockResolvedValueOnce(status())
+    const again = retryPush(id('01'))
+    applyPush(started)
+    expect(cloud.pushBars[0]).toMatchObject({ state: 'pushing', retrying: true })
+    applyPush({ ...started, state: { kind: 'done' } })
+    await again
+    expect(cloud.pushBars[0]).toMatchObject({ state: 'done', retrying: false })
   })
 })

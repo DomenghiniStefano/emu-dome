@@ -281,7 +281,9 @@ before working on any area listed here, and update it in the same commit as a ch
   `FakeDrive` and a local mock server, never against Google by the checks (`drive_probe` and the app's real sign-in
   are the owner's UAT). Wired: pull before launch (in the open, before anything reads the saves; «Gioca senza
   aspettare» stops it before its next file, a file already moving finishes), the «in use» marker and its heartbeat
-  while the game runs, push after exit (background, after the exit writes; the close never waits; a game is pending
+  while the game runs, then «closing» with the push's progress and «not uploaded» when the push fails or the settings
+  leave it for later (#195: another device waits in its starting scene, or asks), push after exit (background, after
+  the exit writes; the close never waits, a quit on the desktop waits up to 60 s with the window hidden; a game is pending
   in `sync/state.json` from its open until a push goes through, so a cut push, a quit or a crash is redone at the
   next start), at start the pending pushes, the settings and the library list (after a sign-in every game's saves
   both ways, as «Sincronizza ora»), «Sincronizza ora» (every game's
@@ -345,7 +347,12 @@ before working on any area listed here, and update it in the same commit as a ch
   Settings › Cloud (the section links there). A failed `cloud_launch_check` never blocks an open; it runs under G01, shown on the press
   (#188), is one Drive request with EmuDome's folder and the device known, never waits for a run holding the sync
   index, and gives up after 5 s (`LAUNCH_CHECK_LIMIT`): another device's marker missed then (or in a folder whose
-  older layout is not adopted yet) is told once the game runs (`cloud://in-use`). The first run's S06 «Accedi con Google» signs in the
+  older layout is not adopted yet) is told once the game runs (`cloud://in-use`; a device still pushing is not told
+  then: its saves come with the next open). #195 not yet: Android does not hold a push when the app goes away (the
+  foreground service and its notification are step 2), no system notification on either side, the push's bar counts
+  bytes only (no file count: the progress carries none), the library's rows show no push state, and a closing marker
+  is written once the sync index is free (a sync at start holding it delays it). The wait in the starting scene
+  checks again every 3 s and opens the game after 3 failed checks in a row (as a failed check before the open). The first run's S06 «Accedi con Google» signs in the
   same way (`useCloudAccount`, `first-run/DriveRow.vue`), disabled with `cloudNotConfigured` /
   `cloudSignInUnsupported` where it cannot; the first run finishes without it. The folder question after a sign-in
   (`CloudFolderDialog`, App.vue, over the first run too; the same dialog for «Cambia cartella»), the Cloud

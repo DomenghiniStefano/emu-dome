@@ -142,7 +142,7 @@ async fn moved_and_renamed_on_drive_it_is_still_found_and_its_name_refreshed() {
     let mut index = SyncIndex::open(&dir.path("sync"));
     let area = Area::game(&dir.path("saves"), &key(), Properties::new());
     Syncer::new(&drive, &mut index, device("pc"))
-        .push_after_exit(&area)
+        .push_after_exit(&area, 5_000)
         .await
         .unwrap();
     let root = index.root().unwrap().clone();

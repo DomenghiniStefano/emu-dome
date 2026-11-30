@@ -469,7 +469,15 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          decide.rs (the
                          conflict rule: none / push / pull / conflict, pure, tested exhaustively),
                          marker.rs («in use on <device>»: appProperties of the game's Drive folder,
-                         heartbeat 2 min, stale after 10), sync.rs (`Area` (a game's saves folder ↔
+                         three phases, #195: open (heartbeat 2 min, stale after 10: free), closing
+                         (written once the game's thread ended, before its push, with the push's
+                         bytes, refreshed while it runs, at least every 30 s; removed when the push
+                         went through; silent for 2 min: not uploaded) and not uploaded (the push
+                         failed or the settings left it for later; never stale, cleared by a push
+                         or a sync of that game); the phase in keys of its own tied to the beat, so
+                         an older build sees the four `inUse*` keys as before; only this device's
+                         marker or none is ever turned to a phase after the close; `in_use` pure,
+                         tested), sync.rs (`Area` (a game's saves folder ↔
                          its folder found by layout.rs, settings ↔ `EmuDome/settings/`; `EmuDome/` is
                          the folder root.rs finds, whatever its name and place; the index keeps
                          logical paths `<console>/<hex>/<file>`), `Syncer`: plan,
@@ -480,6 +488,10 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          data-survival tests on `FakeDrive`), service.rs (#31: `CloudService`, the sync as
                          the app runs it, no Tauri: `pull_game` / `skip_pull`, `claim` / `heartbeat`,
                          `push_running` (the open game's flushed saves, marker and pending kept),
+                         `push_after_exit` (the marker «closing» then gone, or «not uploaded» when
+                         the push fails or the settings leave it; its start and end on `cloud://push`,
+                         `PushEvent`) and `push_again` (the bar's «Riprova»), `skip_next_pull`
+                         (the launch wait's «Gioca senza aspettare»),
                          `mark_pending` + `push_game` / `push_pending` (a game stays pending in
                          `<app data>/sync/state.json` until a push goes through), `sync_all` / `sync_start`,
                          `games` (one `list_all` + one download per device's library list, a few at a
@@ -554,7 +566,10 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          `emudome_platform::cloud::on_wifi`); the game flow's hooks, each as its
                          setting says: `before_launch` (`cloud.spull`: pull in the open's thread, then
                          pending), `heartbeat_hooks` (the marker while the game runs), `after_exit`
-                         (`cloud.spush`: the push once the exit writes are done, in the background),
+                         (`cloud.spush`: the push once the exit writes are done, in the background,
+                         counted in `pushes_running`: quitting hides the window and waits for it up
+                         to `close_flow::PUSH_GRACE`, 60 s, closing.rs; not on Android yet),
+                         `cloud_game_push` (the bar's «Riprova»), `cloud_skip_next_pull`,
                          `push_running` (`cloud.sbg`, Android going to the background: the open
                          game's saves once its flush is on the disk; and every `cloud.speriod` while
                          it runs, `start_periodic_push`), `startup` (`cloud.sstart`: pending pushes,
@@ -660,8 +675,13 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          none or older than 5 min, `loadGames` «Aggiorna», a running read joined, an
                          action's answer applied as its row, `forgetGames` on another account or folder),
                          the G04 queue and G05's question, started by useCloudEvents in App.vue;
-                         CloudFlowOverlays G04 / G05, CloudSyncSign G14 (the saves going up as a small
-                         sign in the top bar, never over the app), CloudPull G03 in the starting scene,
+                         CloudFlowOverlays G04 / G05 (G05 with «Aspetta», and the «saves not uploaded»
+                         question, #195), CloudSyncSign G14 (the saves going up as a small
+                         sign in the top bar, never over the app), CloudPushBars (#195: a closed game's
+                         push at the bottom of the shell once it lasts 2 s, «Salvataggi su Drive», or its
+                         failure with «Riprova»; pushBar.ts, pure, tested), CloudPull G03 in the starting
+                         scene, CloudLaunchWait there too (#195: waiting for another device to close the
+                         game or finish its push, the check again every 3 s; launchWait.ts, pure, tested),
                          `clearToLaunch` before a library game opens; `userAction` the user's own Drive
                          actions: their button turns (Button `loading`), every attempt says how it ended;
                          cloud.ts the pure decisions, tested),
@@ -709,7 +729,9 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   time, or is abandoned after E11, is let go: the session is dead (no file, no event, no `retro_unload_game` /
   `retro_deinit`) and its core is refused with `coreNeedsRestart` until the app restarts. With Drive sync on, the
   session's end-of-thread check (`AfterEnd`) also starts the game's push in the background (`cloud::after_exit`);
-  nothing waits for it, and a game let go or ended by `RunEvent::Exit` stays pending for the next start.
+  closing the game never waits for it; quitting does, with the window hidden, for at most `close_flow::PUSH_GRACE`
+  (60 s, desktop; `closing.rs`), and a game let go, ended by `RunEvent::Exit` or cut off there stays pending for the
+  next start.
 - Writes while the game runs (quick saves, the periodic auto quick save and `.sav` flush, «Annulla» of a save,
   screenshots, the game's quick slot) go to the session's I/O worker (`session/io.rs`, thread `emudome-io`): the emulation thread only
   serializes and copies the bytes; the worker reads what the slot held, writes atomically, encodes the PNG and sends
@@ -909,6 +931,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   `saves://migration`, `emu://effect-error`, `notifications://changed` (the whole list, newest first),
   `cloud://status` (the whole `CloudStatus`), `cloud://progress` (`CloudProgress`: pull G03, push G14, sync,
   a game file moving), `cloud://conflict` (`CloudGameConflict`, G04), `cloud://in-use` (`CloudInUseEvent`, G05),
+  `cloud://push` (`CloudPushEvent`: the push after a game closed, or its «Riprova», started / done / failed, #195),
   `settings://changed` (`{ key, level }`), `emu://core-restart` (`{ settings }`: keys waiting for the game to be
   opened again), `emu://bios-fallback` (an `ErrorCode`: a setting asked for system files that are not in place),
   `emu://closing` (`{ phase, purpose, error }`: a game closing, see «Closing with a game open» below),

@@ -95,7 +95,11 @@ async fn a_first_push_mirrors_the_game_folder_and_another_device_pulls_it() {
     pc.save("broken-1.sav", b"broken");
     pc.save(".game.sav.1-1.emudome-tmp", b"tmp");
     let area = pc.game();
-    let out = pc.syncer(&drive).push_after_exit(&area).await.unwrap();
+    let out = pc
+        .syncer(&drive)
+        .push_after_exit(&area, 5_000)
+        .await
+        .unwrap();
     assert_eq!(
         out.pushed,
         vec![
@@ -154,11 +158,15 @@ async fn played_on_one_device_then_the_other_each_gets_the_newer_save() {
     let mut phone = Phone::new("phone");
     pc.save("game.sav", b"v1");
     let (a, b) = (pc.game(), phone.game());
-    pc.syncer(&drive).push_after_exit(&a).await.unwrap();
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
     phone.syncer(&drive).pull_before_launch(&b).await.unwrap();
 
     phone.save("game.sav", b"v2-phone");
-    let out = phone.syncer(&drive).push_after_exit(&b).await.unwrap();
+    let out = phone
+        .syncer(&drive)
+        .push_after_exit(&b, 5_000)
+        .await
+        .unwrap();
     assert_eq!(out.pushed, vec!["gba/1a2b/game.sav"]);
     // A pull run leaves this device's changes for later, a push run Drive's.
     pc.save("slot2.state", b"pc-state");
@@ -178,13 +186,17 @@ async fn played_on_both_is_asked_and_both_saves_survive_either_choice() {
     let mut phone = Phone::new("phone");
     pc.save("game.sav", b"base");
     let (a, b) = (pc.game(), phone.game());
-    pc.syncer(&drive).push_after_exit(&a).await.unwrap();
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
     phone.syncer(&drive).pull_before_launch(&b).await.unwrap();
 
     // Both play offline from the same base.
     pc.save("game.sav", b"pc-progress");
     phone.save("game.sav", b"phone-progress");
-    phone.syncer(&drive).push_after_exit(&b).await.unwrap();
+    phone
+        .syncer(&drive)
+        .push_after_exit(&b, 5_000)
+        .await
+        .unwrap();
 
     // The PC finds a conflict: nothing moves, either way.
     for direction in [Direction::Pull, Direction::Push, Direction::Both] {
@@ -255,7 +267,11 @@ async fn played_on_both_is_asked_and_both_saves_survive_either_choice() {
     // PC as a copy.
     pc.save("game.sav", b"pc-2");
     phone.save("game.sav", b"phone-2");
-    phone.syncer(&drive).push_after_exit(&b).await.unwrap();
+    phone
+        .syncer(&drive)
+        .push_after_exit(&b, 5_000)
+        .await
+        .unwrap();
     assert!(pc
         .syncer(&drive)
         .resolve(&a, "game.sav", Keep::Remote, 7)
@@ -304,12 +320,12 @@ async fn a_pull_cut_off_at_any_call_leaves_whole_files_and_finishes_later() {
             pc.save(n, format!("old-{n}").as_bytes());
         }
         let (a, b) = (pc.game(), phone.game());
-        pc.syncer(&drive).push_after_exit(&a).await.unwrap();
+        pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
         phone.syncer(&drive).pull_before_launch(&b).await.unwrap();
         for n in names {
             pc.save(n, format!("new-{n}").as_bytes());
         }
-        pc.syncer(&drive).push_after_exit(&a).await.unwrap();
+        pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
 
         drive.offline_after(Some(cut));
         let result = phone.syncer(&drive).pull_before_launch(&b).await;
@@ -346,14 +362,14 @@ async fn a_push_cut_off_at_any_call_leaves_drive_whole_and_finishes_later() {
             pc.save(n, format!("old-{n}").as_bytes());
         }
         let a = pc.game();
-        pc.syncer(&drive).push_after_exit(&a).await.unwrap();
+        pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
         for n in names {
             pc.save(n, format!("new-{n}").as_bytes());
         }
         pc.save("slot9.state", b"brand new");
 
         drive.offline_after(Some(cut));
-        let result = pc.syncer(&drive).push_after_exit(&a).await;
+        let result = pc.syncer(&drive).push_after_exit(&a, 5_000).await;
         for n in names {
             let path: Vec<&str> = ["EmuDome", "Game Boy Advance", "My Game"]
                 .into_iter()
@@ -374,7 +390,7 @@ async fn a_push_cut_off_at_any_call_leaves_drive_whole_and_finishes_later() {
             break;
         }
         drive.offline_after(None);
-        let out = pc.syncer(&drive).push_after_exit(&a).await.unwrap();
+        let out = pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
         assert!(
             out.conflicts.is_empty(),
             "cut {cut}: an interruption is no conflict"
@@ -404,10 +420,14 @@ async fn a_full_drive_refuses_the_push_and_changes_nothing() {
     let mut pc = Phone::new("pc");
     pc.save("game.sav", b"12345");
     let a = pc.game();
-    pc.syncer(&drive).push_after_exit(&a).await.unwrap();
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
     drive.set_limit(Some(6));
     pc.save("game.sav", b"1234567890");
-    let e = pc.syncer(&drive).push_after_exit(&a).await.unwrap_err();
+    let e = pc
+        .syncer(&drive)
+        .push_after_exit(&a, 5_000)
+        .await
+        .unwrap_err();
     assert!(
         matches!(e, SyncError::QuotaFull { needed: 10, .. }),
         "{e:?}"
@@ -433,10 +453,10 @@ async fn a_file_changed_between_plan_and_transfer_waits_for_the_next_sync() {
     let mut phone = Phone::new("phone");
     pc.save("game.sav", b"v1");
     let (a, b) = (pc.game(), phone.game());
-    pc.syncer(&drive).push_after_exit(&a).await.unwrap();
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
     phone.syncer(&drive).pull_before_launch(&b).await.unwrap();
     pc.save("game.sav", b"v2");
-    pc.syncer(&drive).push_after_exit(&a).await.unwrap();
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
 
     // The phone plans a pull, then its own game writes the save before the transfer.
     let steps = phone.syncer(&drive).plan(&b).await.unwrap();
@@ -468,7 +488,7 @@ async fn deleted_on_one_side_comes_back_from_the_other() {
     pc.save("game.sav", b"v1");
     pc.save("slot1.state", b"s1");
     let a = pc.game();
-    pc.syncer(&drive).push_after_exit(&a).await.unwrap();
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
     fs::remove_file(pc.dir.path("saves/gba/1a2b/slot1.state")).unwrap();
     let id = drive
         .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
@@ -520,7 +540,7 @@ async fn the_in_use_marker_tells_the_other_device_and_goes_at_exit() {
         InUse::Elsewhere { .. }
     ));
     pc.save("game.sav", b"x");
-    pc.syncer(&drive).push_after_exit(&a).await.unwrap();
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
     assert_eq!(
         phone.syncer(&drive).in_use(&b, 130_000).await.unwrap(),
         InUse::Free
@@ -556,7 +576,11 @@ async fn a_push_while_the_game_runs_keeps_the_marker_and_the_push_after_exit_goe
     // Played on, then closed: the push after exit sends only what changed since, and the
     // marker goes.
     phone.save("game.sav", b"at-exit");
-    let out = phone.syncer(&drive).push_after_exit(&a).await.unwrap();
+    let out = phone
+        .syncer(&drive)
+        .push_after_exit(&a, 5_000)
+        .await
+        .unwrap();
     assert_eq!(out.pushed, vec!["gba/1a2b/game.sav"]);
     assert!(out.conflicts.is_empty());
     assert_eq!(
@@ -579,7 +603,7 @@ async fn a_push_while_the_game_runs_never_pulls_over_the_running_game() {
     let mut pc = Phone::new("pc");
     let (a, b) = (phone.game(), pc.game());
     pc.save("slot1.state", b"pc-state");
-    pc.syncer(&drive).push_after_exit(&b).await.unwrap();
+    pc.syncer(&drive).push_after_exit(&b, 5_000).await.unwrap();
 
     // Drive has a file the phone does not: a push while running leaves it for later.
     phone.save("game.sav", b"phone");
@@ -653,4 +677,172 @@ async fn the_library_list_says_what_the_device_has_never_where() {
             .len(),
         1
     );
+}
+
+// ---- The marker after the close (#195) ----
+
+#[tokio::test]
+async fn the_marker_says_closing_while_the_push_runs_and_goes_when_it_went_through() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let mut phone = Phone::new("phone");
+    let (a, b) = (pc.game(), phone.game());
+    pc.syncer(&drive).claim(&a, 1_000).await.unwrap();
+    // As the push starts: closing, since the close, nothing measured yet.
+    pc.syncer(&drive)
+        .mark_closed(&a, 4_000, true)
+        .await
+        .unwrap();
+    assert_eq!(
+        phone.syncer(&drive).in_use(&b, 5_000).await.unwrap(),
+        InUse::Closing {
+            name: "pc".into(),
+            done: 0,
+            total: 0,
+            beat: 4_000
+        }
+    );
+    // The push itself writes it (before its files), then takes it off once they went up.
+    pc.save("game.sav", b"x");
+    let writes = drive.calls_of("set_properties");
+    let out = pc.syncer(&drive).push_after_exit(&a, 4_000).await.unwrap();
+    assert_eq!(out.pushed, vec!["gba/1a2b/game.sav"]);
+    assert_eq!(
+        drive.calls_of("set_properties") - writes,
+        2,
+        "closing, then cleared"
+    );
+    assert_eq!(
+        phone.syncer(&drive).in_use(&b, 5_000).await.unwrap(),
+        InUse::Free
+    );
+    assert_eq!(
+        drive_content(
+            &drive,
+            &["EmuDome", "Game Boy Advance", "My Game", "game.sav"]
+        )
+        .unwrap(),
+        b"x"
+    );
+}
+
+#[tokio::test]
+async fn a_push_that_fails_leaves_the_marker_saying_not_uploaded_until_one_goes_through() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let mut phone = Phone::new("phone");
+    let (a, b) = (pc.game(), phone.game());
+    pc.syncer(&drive).claim(&a, 1_000).await.unwrap();
+    pc.save("game.sav", b"played");
+    drive.set_limit(Some(1));
+    let e = pc
+        .syncer(&drive)
+        .push_after_exit(&a, 4_000)
+        .await
+        .unwrap_err();
+    assert!(matches!(e, SyncError::QuotaFull { .. }), "{e:?}");
+    // Whatever the time: Drive's saves stay older until this device pushes.
+    for now in [5_000, 10_000_000] {
+        assert_eq!(
+            phone.syncer(&drive).in_use(&b, now).await.unwrap(),
+            InUse::NotUploaded {
+                name: "pc".into(),
+                closed: 4_000
+            }
+        );
+    }
+    assert_eq!(pc.read("game.sav").unwrap(), b"played", "nothing lost here");
+    // A later push (at start, «Riprova») keeps the time of the close while it runs, then clears.
+    drive.set_limit(None);
+    pc.syncer(&drive).push_after_exit(&a, 9_000).await.unwrap();
+    assert_eq!(
+        phone.syncer(&drive).in_use(&b, 10_000).await.unwrap(),
+        InUse::Free
+    );
+}
+
+#[tokio::test]
+async fn a_push_left_for_later_marks_not_uploaded_and_a_sync_clears_it() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let mut phone = Phone::new("phone");
+    let (a, b) = (pc.game(), phone.game());
+    pc.syncer(&drive).claim(&a, 1_000).await.unwrap();
+    pc.syncer(&drive)
+        .mark_not_uploaded(&a, 3_000)
+        .await
+        .unwrap();
+    assert_eq!(
+        phone.syncer(&drive).in_use(&b, 4_000).await.unwrap(),
+        InUse::NotUploaded {
+            name: "pc".into(),
+            closed: 3_000
+        }
+    );
+    // Played again here: the marker is open again, a new session.
+    pc.syncer(&drive).claim(&a, 6_000).await.unwrap();
+    assert_eq!(
+        phone.syncer(&drive).in_use(&b, 7_000).await.unwrap(),
+        InUse::Elsewhere {
+            name: "pc".into(),
+            since: 6_000,
+            beat: 6_000
+        }
+    );
+    pc.syncer(&drive).release(&a).await.unwrap();
+    assert_eq!(
+        phone.syncer(&drive).in_use(&b, 7_000).await.unwrap(),
+        InUse::Free
+    );
+}
+
+#[tokio::test]
+async fn another_devices_marker_is_never_touched_after_the_close() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let mut phone = Phone::new("phone");
+    let (a, b) = (pc.game(), phone.game());
+    pc.save("game.sav", b"pc");
+    pc.syncer(&drive).push_after_exit(&a, 1_000).await.unwrap();
+    // The phone plays it (anyway) while the PC closes its own session.
+    phone.syncer(&drive).claim(&b, 2_000).await.unwrap();
+    pc.save("game.sav", b"pc-2");
+    pc.syncer(&drive).push_after_exit(&a, 3_000).await.unwrap();
+    pc.syncer(&drive)
+        .mark_not_uploaded(&a, 3_000)
+        .await
+        .unwrap();
+    assert!(pc
+        .syncer(&drive)
+        .mark_closed(&a, 3_000, true)
+        .await
+        .unwrap()
+        .is_none());
+    drive.set_limit(Some(1));
+    pc.save("game.sav", b"pc-3");
+    assert!(pc.syncer(&drive).push_after_exit(&a, 4_000).await.is_err());
+    assert_eq!(
+        pc.syncer(&drive).in_use(&a, 5_000).await.unwrap(),
+        InUse::Elsewhere {
+            name: "phone".into(),
+            since: 2_000,
+            beat: 2_000
+        }
+    );
+    assert_eq!(
+        phone.syncer(&drive).in_use(&b, 5_000).await.unwrap(),
+        InUse::Here
+    );
+}
+
+#[tokio::test]
+async fn a_push_with_nothing_to_send_writes_no_closing_marker() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let a = pc.game();
+    pc.save("game.sav", b"x");
+    pc.syncer(&drive).push_after_exit(&a, 1_000).await.unwrap();
+    let writes = drive.calls_of("set_properties");
+    pc.syncer(&drive).push_after_exit(&a, 2_000).await.unwrap();
+    assert_eq!(drive.calls_of("set_properties"), writes);
 }

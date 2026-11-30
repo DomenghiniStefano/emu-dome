@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { Hourglass, Play } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Card, CardDescription, CardTitle } from '@/design-system/components/card'
 import {
@@ -9,6 +10,7 @@ import {
   DialogDescription,
   DialogDescriptionSize,
   DialogFooter,
+  DialogFooterLayout,
   DialogSize,
   DialogTitle,
   DialogTitleSize,
@@ -53,6 +55,28 @@ const openTv = ref(false)
         <Button :variant="ButtonVariant.Primary" :size="ButtonSize.Medium">Try again</Button>
       </div>
     </KitState>
+    <KitState
+      label="Three actions (DialogFooterLayout.Stack): one row here; with touch density one column at the end, the main action on top, drawn compact with the 44 touch area kept (G05, E03, «Chiudere senza salvare?»)"
+    >
+      <DialogFooter :layout="DialogFooterLayout.Stack">
+        <Button :variant="ButtonVariant.Ghost" :size="ButtonSize.Medium">Cancel</Button>
+        <Button :size="ButtonSize.Medium" :icon="Play" icon-filled>Play anyway</Button>
+        <Button :variant="ButtonVariant.Primary" :size="ButtonSize.Medium" :icon="Hourglass">
+          Wait
+        </Button>
+      </DialogFooter>
+    </KitState>
+    <div data-density="touch">
+      <KitState label="The same footer with touch density (the phone)">
+        <DialogFooter :layout="DialogFooterLayout.Stack">
+          <Button :variant="ButtonVariant.Ghost" :size="ButtonSize.Medium">Cancel</Button>
+          <Button :size="ButtonSize.Medium" :icon="Play" icon-filled>Play anyway</Button>
+          <Button :variant="ButtonVariant.Primary" :size="ButtonSize.Medium" :icon="Hourglass">
+            Wait
+          </Button>
+        </DialogFooter>
+      </KitState>
+    </div>
     <KitState label="Danger tone, Medium actions (FlowDialog)">
       <Dialog v-model:open="openDanger">
         <DialogTrigger as-child>

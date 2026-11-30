@@ -436,9 +436,34 @@
     },
     "inUse": {
       "title": "{title} è aperto su {device}",
-      "text": "Da {n} minuto. Se giochi anche qui, i due salvataggi potrebbero diventare diversi e dovrai scegliere quale tenere. | Da {n} minuti. Se giochi anche qui, i due salvataggi potrebbero diventare diversi e dovrai scegliere quale tenere.",
+      "text": "Da {n} minuto. Chiudilo lì e i salvataggi arrivano qui da soli. Se giochi anche qui, dovrai scegliere quale tenere. | Da {n} minuti. Chiudilo lì e i salvataggi arrivano qui da soli. Se giochi anche qui, dovrai scegliere quale tenere.",
       "cancel": "Annulla",
-      "play": "Gioca comunque"
+      "play": "Gioca comunque",
+      "wait": "Aspetta",
+      "olderTitle": "Su Drive ci sono salvataggi più vecchi",
+      "olderText": "{device} ha chiuso il gioco {when} ma non è riuscito a caricare i salvataggi. Apri EmuDome su quel dispositivo con la rete e i salvataggi arrivano."
+    },
+    "launchWait": {
+      "closing": "{device} sta caricando i salvataggi. Il gioco parte appena arrivano.",
+      "open": "Aspetto che chiudi il gioco su {device}. Parte appena arrivano i salvataggi.",
+      "amount": "{done} di {total}",
+      "cancel": "Annulla"
+    },
+    "pushBar": {
+      "pushing": "Carico i salvataggi di {title}",
+      "starting": "Preparo i file",
+      "amount": "{done} di {total}",
+      "done": "Salvataggi su Drive",
+      "doneText": "{title} · puoi continuare su un altro dispositivo",
+      "failed": "Salvataggi non caricati",
+      "retry": "Riprova",
+      "dismiss": "Chiudi",
+      "reason": {
+        "offline": "Nessuna connessione. Premi Riprova quando torni online.",
+        "timedOut": "Google Drive non risponde. Premi Riprova tra poco.",
+        "quotaFull": "Il tuo Drive è pieno. Libera spazio, poi premi Riprova.",
+        "signedOut": "L’accesso a Google Drive è scaduto. Accedi di nuovo dalla sezione Cloud."
+      }
     },
     "pull": {
       "text": "Scaricamento dei salvataggi più recenti…",

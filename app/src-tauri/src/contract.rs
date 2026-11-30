@@ -59,6 +59,8 @@ fn generate() -> Result<Generated, String> {
     g.ts::<emudome_sync::service::Progress>()?;
     g.ts::<emudome_sync::service::Phase>()?;
     g.ts::<emudome_sync::service::InUseEvent>()?;
+    g.ts::<emudome_sync::service::PushEvent>()?;
+    g.ts::<emudome_sync::service::PushState>()?;
     g.ts::<emudome_sync::drive::Quota>()?;
     g.ts::<emudome_sync::marker::InUse>()?;
     g.ts::<emudome_sync::sync::Conflict>()?;

@@ -78,3 +78,9 @@ export function useShellAreaReport(el: Ref<HTMLElement | null>, active: () => bo
     area.value = null
   })
 }
+
+/** The room the shell reports (null on the desktop and TV), for something placed like the
+ * toasts from inside the shell (cloud/CloudPushBars, #195). */
+export function useShellArea(): Readonly<Ref<ShellArea | null>> {
+  return inject(KEY, null) ?? ref(null)
+}

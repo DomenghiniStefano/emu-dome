@@ -13,6 +13,7 @@ import { AUTO_SLOT, emu, type LibraryGame, type QuickSave } from '@/emu'
 import { useErrorSink, useToasts } from '@/composables/useToasts'
 import { saveWhenLabel, sizeLabel } from '@/i18n/labels'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { DialogFooterLayout } from '@/design-system/components/dialog'
 import FlowDialog from '@/components/game/FlowDialog.vue'
 import SaveThumb from './SaveThumb.vue'
 import { askBeforeDelete } from './askBeforeDelete'
@@ -75,6 +76,7 @@ async function deleteIt() {
   <FlowDialog
     v-if="!confirmDelete"
     :title="slotName(quick.slot)"
+    :footer="DialogFooterLayout.Stack"
     escape-closes
     @back="emit('close')"
   >

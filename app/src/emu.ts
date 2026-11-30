@@ -35,6 +35,7 @@ import type { CloudSaves } from '@/generated/app/CloudSaves'
 import type { CloudInUse } from '@/generated/app/CloudInUse'
 import type { CloudInUseEvent } from '@/generated/app/CloudInUseEvent'
 import type { CloudProgress } from '@/generated/app/CloudProgress'
+import type { CloudPushEvent } from '@/generated/app/CloudPushEvent'
 import type { CloudStatus } from '@/generated/app/CloudStatus'
 import type { ControlsBindings } from '@/generated/app/ControlsBindings'
 import type { CoreRestart } from '@/generated/app/CoreRestart'
@@ -194,6 +195,8 @@ export type { CloudInUse } from '@/generated/app/CloudInUse'
 export type { CloudInUseEvent } from '@/generated/app/CloudInUseEvent'
 export type { CloudPhase } from '@/generated/app/CloudPhase'
 export type { CloudProgress } from '@/generated/app/CloudProgress'
+export type { CloudPushEvent } from '@/generated/app/CloudPushEvent'
+export type { CloudPushState } from '@/generated/app/CloudPushState'
 export type { CloudStatus } from '@/generated/app/CloudStatus'
 export type { CloudVersion } from '@/generated/app/CloudVersion'
 export type { DriveQuota } from '@/generated/app/DriveQuota'
@@ -630,10 +633,18 @@ export const emu = {
     /** G04's answer (`saveGameOpen` while the game is open). */
     resolve: (id: GameId, choice: CloudChoice) =>
       invoke<CloudStatus>('cloud_resolve', { id, choice }),
-    /** G05, before opening a library game: `elsewhere` when another device has it open. */
+    /** G05, before opening a library game, and every few seconds while it waits (#195):
+     * `elsewhere` (open on another device), `closing` (its saves going up there), `notUploaded`
+     * (closed there, its saves not on Drive). */
     launchCheck: (id: GameId) => invoke<CloudInUse>('cloud_launch_check', { id }),
     /** G03's «Gioca senza aspettare»: false when no pull of that game is running. */
     skipPull: (id: GameId) => invoke<boolean>('cloud_skip_pull', { id }),
+    /** «Gioca senza aspettare» on the wait for another device's push (#195): the game's next
+     * pull is skipped, it opens with this device's saves. */
+    skipNextPull: (id: GameId) => invoke<void>('cloud_skip_next_pull', { id }),
+    /** «Riprova» on the bar of a push after exit that failed (#195): the game's saves go up
+     * again, told on `onPush` (`saveGameOpen` while the game is open). */
+    gamePush: (id: GameId) => invoke<CloudStatus>('cloud_game_push', { id }),
     /** The X of a transfer: a sync (`null`) or a game file going up or down stops before its
      * next file or chunk; false when nothing of it runs. Its own command answers as usual. */
     cancel: (id: GameId | null) => invoke<boolean>('cloud_cancel', { id }),
@@ -661,6 +672,9 @@ export const emu = {
     /** A game opened while another device has it open (`cloud://in-use`), without G05 first. */
     onInUse: (cb: (e: CloudInUseEvent) => void): Promise<UnlistenFn> =>
       listen<CloudInUseEvent>('cloud://in-use', e => cb(e.payload)),
+    /** The push after a game closed, or its «Riprova» (`cloud://push`), from start to end. */
+    onPush: (cb: (e: CloudPushEvent) => void): Promise<UnlistenFn> =>
+      listen<CloudPushEvent>('cloud://push', e => cb(e.payload)),
   },
   /** What is not working now (native video, surface, audio output, controllers, a stopped thread). */
   diagnostics: () => invoke<ErrorCode[]>('diagnostics'),

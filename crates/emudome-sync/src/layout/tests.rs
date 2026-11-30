@@ -284,7 +284,11 @@ async fn the_older_layout_is_renamed_in_place_and_nothing_moves_again() {
     // The untitled one gets its title at the first run that knows it; a title changed later
     // renames nothing.
     let area = phone.area(&key("gba:3c4d"), Some("Other Game"));
-    phone.syncer(&drive).push_after_exit(&area).await.unwrap();
+    phone
+        .syncer(&drive)
+        .push_after_exit(&area, 5_000)
+        .await
+        .unwrap();
     assert_eq!(
         at(&old.untitled_sav),
         "EmuDome/Game Boy Advance/Other Game/game.sav"
@@ -295,7 +299,11 @@ async fn the_older_layout_is_renamed_in_place_and_nothing_moves_again() {
         .unwrap();
     assert!(!renamed.app_properties.contains_key(UNTITLED_KEY));
     let area = phone.area(&key("gba:3c4d"), Some("Another Title"));
-    phone.syncer(&drive).push_after_exit(&area).await.unwrap();
+    phone
+        .syncer(&drive)
+        .push_after_exit(&area, 5_000)
+        .await
+        .unwrap();
     assert_eq!(
         at(&old.untitled_sav),
         "EmuDome/Game Boy Advance/Other Game/game.sav"
@@ -369,7 +377,10 @@ async fn a_folder_the_user_renamed_and_moved_is_still_the_games() {
     let game = key("gba:1a2b");
     pc.save(&game, "game.sav", b"sav-1");
     let area = pc.area(&game, Some("My Game"));
-    pc.syncer(&drive).push_after_exit(&area).await.unwrap();
+    pc.syncer(&drive)
+        .push_after_exit(&area, 5_000)
+        .await
+        .unwrap();
     let root = pc.index.root().unwrap().id.clone();
     let made = drive
         .at(&["EmuDome", "Game Boy Advance", "My Game"])
@@ -379,7 +390,11 @@ async fn a_folder_the_user_renamed_and_moved_is_still_the_games() {
     drive.rename_as_user(&made.id, "Il mio gioco");
 
     pc.save(&game, "game.sav", b"sav-2");
-    let out = pc.syncer(&drive).push_after_exit(&area).await.unwrap();
+    let out = pc
+        .syncer(&drive)
+        .push_after_exit(&area, 5_000)
+        .await
+        .unwrap();
     assert_eq!(out.pushed, vec!["gba/1a2b/game.sav"]);
     let sav = drive
         .at(&["EmuDome", "Preferiti", "Il mio gioco", "game.sav"])
@@ -407,7 +422,10 @@ async fn two_games_with_one_title_get_a_number_and_two_devices_share_one_folder(
     for (game, bytes) in [("gba:1a2b", b"a"), ("gba:3c4d", b"b"), ("gb:5e6f", b"c")] {
         pc.save(&key(game), "game.sav", bytes);
         let area = pc.area(&key(game), Some("Tetris"));
-        pc.syncer(&drive).push_after_exit(&area).await.unwrap();
+        pc.syncer(&drive)
+            .push_after_exit(&area, 5_000)
+            .await
+            .unwrap();
     }
     assert!(drive
         .at(&["EmuDome", "Game Boy Advance", "Tetris", "game.sav"])
@@ -453,11 +471,17 @@ async fn a_run_costs_a_few_requests() {
     let game = key("gba:1a2b");
     pc.save(&game, "game.sav", b"sav");
     let area = pc.area(&game, Some("My Game"));
-    pc.syncer(&drive).push_after_exit(&area).await.unwrap();
+    pc.syncer(&drive)
+        .push_after_exit(&area, 5_000)
+        .await
+        .unwrap();
 
     // Nothing changed: EmuDome's folder, the game's folder (one query), its listing, the marker.
     let before = drive.calls();
-    pc.syncer(&drive).push_after_exit(&area).await.unwrap();
+    pc.syncer(&drive)
+        .push_after_exit(&area, 5_000)
+        .await
+        .unwrap();
     assert_eq!(drive.calls() - before, 4, "push with nothing to send");
     let before = drive.calls();
     pc.syncer(&drive).pull_before_launch(&area).await.unwrap();

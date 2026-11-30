@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
 import { cn } from '@/design-system/lib/cn'
+import { DialogFooterLayout, dialogFooterVariants } from './variants'
 
-const props = defineProps<{ class?: HTMLAttributes['class'] }>()
+const props = withDefaults(
+  defineProps<{ layout?: DialogFooterLayout; class?: HTMLAttributes['class'] }>(),
+  { layout: DialogFooterLayout.Row, class: undefined },
+)
 </script>
 
 <template>
-  <div data-slot="dialog-footer" :class="cn('mt-4 flex flex-wrap justify-end gap-6', props.class)">
+  <div data-slot="dialog-footer" :class="cn(dialogFooterVariants({ layout }), props.class)">
     <slot />
   </div>
 </template>

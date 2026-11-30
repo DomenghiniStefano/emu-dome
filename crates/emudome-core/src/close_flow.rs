@@ -29,6 +29,17 @@ use crate::ErrorCode;
 /// How long «Saved» stays on screen before the app exits (or the game goes), so it is read.
 pub const SAVED_VISIBLE: Duration = Duration::from_millis(600);
 
+/// How long quitting waits, its window already hidden, for a closed game's saves still going up
+/// to Google Drive (#195): a push of a few quick saves takes seconds; past this the app exits
+/// and the game stays pending for the next start.
+pub const PUSH_GRACE: Duration = Duration::from_secs(60);
+
+/// Whether quitting keeps waiting for the pushes to Drive: while one runs (`running`), for at
+/// most [`PUSH_GRACE`] since the wait began (`waited`).
+pub fn wait_for_pushes(running: bool, waited: Duration) -> bool {
+    running && waited < PUSH_GRACE
+}
+
 /// What the close is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -277,7 +288,9 @@ fn transition(state: State, input: Input) -> (State, Vec<Action>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{Action, CloseFlow, Input, Phase, Progress, Purpose};
+    use std::time::Duration;
+
+    use super::{wait_for_pushes, Action, CloseFlow, Input, Phase, Progress, Purpose, PUSH_GRACE};
     use crate::ErrorCode;
 
     fn shown(phase: Phase, purpose: Purpose) -> Action {
@@ -507,5 +520,16 @@ mod tests {
             serde_json::to_value(progress).unwrap(),
             serde_json::json!({ "phase": "timeout", "purpose": "quit", "error": null })
         );
+    }
+
+    #[test]
+    fn quitting_waits_for_the_pushes_to_drive_for_a_while_only() {
+        assert!(
+            !wait_for_pushes(false, Duration::ZERO),
+            "nothing running: exit"
+        );
+        assert!(wait_for_pushes(true, Duration::ZERO));
+        assert!(wait_for_pushes(true, PUSH_GRACE - Duration::from_millis(1)));
+        assert!(!wait_for_pushes(true, PUSH_GRACE), "past the grace: exit");
     }
 }

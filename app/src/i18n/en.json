@@ -436,9 +436,34 @@
     },
     "inUse": {
       "title": "{title} is open on {device}",
-      "text": "For {n} minute. If you play here too, the two saves could become different and you’ll have to choose which one to keep. | For {n} minutes. If you play here too, the two saves could become different and you’ll have to choose which one to keep.",
+      "text": "For {n} minute. Close it there and the saves come here by themselves. If you play here too, you’ll have to choose which saves to keep. | For {n} minutes. Close it there and the saves come here by themselves. If you play here too, you’ll have to choose which saves to keep.",
       "cancel": "Cancel",
-      "play": "Play anyway"
+      "play": "Play anyway",
+      "wait": "Wait",
+      "olderTitle": "Drive has older saves",
+      "olderText": "{device} closed the game {when} but could not upload its saves. Open EmuDome on that device with a connection and the saves will arrive."
+    },
+    "launchWait": {
+      "closing": "{device} is uploading the saves. The game starts as soon as they arrive.",
+      "open": "Waiting for you to close the game on {device}. It starts as soon as the saves arrive.",
+      "amount": "{done} of {total}",
+      "cancel": "Cancel"
+    },
+    "pushBar": {
+      "pushing": "Uploading the saves of {title}",
+      "starting": "Getting the files ready",
+      "amount": "{done} of {total}",
+      "done": "Saves on Drive",
+      "doneText": "{title} · you can go on on another device",
+      "failed": "Saves not uploaded",
+      "retry": "Retry",
+      "dismiss": "Close",
+      "reason": {
+        "offline": "No connection. Press Retry once you are back online.",
+        "timedOut": "Google Drive is not answering. Press Retry in a moment.",
+        "quotaFull": "Your Drive is full. Free some space, then press Retry.",
+        "signedOut": "Your Google Drive access expired. Sign in again from the Cloud section."
+      }
     },
     "pull": {
       "text": "Downloading the newest saves…",

@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ClipboardCopy, Library, Play } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { DialogTone } from '@/design-system/components/dialog'
+import { DialogFooterLayout, DialogTone } from '@/design-system/components/dialog'
 import type { ConsoleId } from '@/emu'
 import { timeAgoLabel } from '@/i18n/labels'
 import FlowDialog from './FlowDialog.vue'
@@ -26,7 +26,12 @@ const savedLine = computed(() =>
 </script>
 
 <template>
-  <FlowDialog :title="t('flow.crashTitle')" :tone="DialogTone.Danger" @back="emit('library')">
+  <FlowDialog
+    :title="t('flow.crashTitle')"
+    :tone="DialogTone.Danger"
+    :footer="DialogFooterLayout.Stack"
+    @back="emit('library')"
+  >
     <p class="m-0">
       {{ t('flow.crashText', { console: t(`console.${consoleId}`) }) }}
       {{ savedLine }}
