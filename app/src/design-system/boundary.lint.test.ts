@@ -16,8 +16,9 @@ const INSIDE = 'src/design-system/lib/lint-fixture.ts'
 const KIT = 'src/design-system/kit/lint-fixture.ts'
 const FEATURE = 'src/components/library/lint-fixture.ts'
 
-// The first lint loads the TypeScript parser and the whole config: slow on a busy machine.
-describe('design system boundary', { timeout: 60_000 }, () => {
+// The first lint loads the TypeScript parser and the whole config: about 2 s, but over 60 s on a
+// machine short of memory (seen in the full check, Trello #193). The limit only stops a hang.
+describe('design system boundary', { timeout: 180_000 }, () => {
   it('refuses an import of the app from inside the design system', async () => {
     expect(await refused("import { x } from '@/emu'", INSIDE)).toBe(1)
     expect(await refused("import { x } from '@/lib/settingsModel'", INSIDE)).toBe(1)
