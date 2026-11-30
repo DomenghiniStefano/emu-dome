@@ -44,6 +44,11 @@ syncing: boolean,
  */
 lastSync: number | null, 
 /**
+ * How many games have saves synced from this device (the index's, no Drive call): the
+ * Cloud section's «{n} giochi».
+ */
+syncedGames: number, 
+/**
  * The games with two versions of a save (G04), as the last sync of each found them.
  */
 conflicts: Array<GameId>, 

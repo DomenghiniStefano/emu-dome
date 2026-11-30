@@ -51,6 +51,7 @@ use std::time::Duration;
 use emudome_core::library::GameRecord;
 use emudome_core::settings::ConsoleId;
 use emudome_core::{ErrorCode, GameKey, IoCause};
+use futures_util::stream::{self, StreamExt};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
@@ -73,6 +74,9 @@ const STATE_SCHEMA: u64 = 1;
 /// How long a list the interface waits for (the games on Drive, the folders) may take: then it
 /// fails with `cloudTimedOut` and the interface offers «Riprova», never a bar without an end.
 pub const LIST_TIMEOUT: Duration = Duration::from_secs(60);
+
+/// How many devices' library lists a list of the games on Drive reads at once.
+const LIST_READS: usize = 4;
 
 /// How long the G05 check before a game opens may take (#188): past it the game opens, and the
 /// marker read once it runs still tells another device's (`cloud://in-use`).
@@ -112,6 +116,9 @@ pub struct CloudStatus {
     pub syncing: bool,
     /// The end of the last sync that went through (Unix ms).
     pub last_sync: Option<u64>,
+    /// How many games have saves synced from this device (the index's, no Drive call): the
+    /// Cloud section's «{n} giochi».
+    pub synced_games: u32,
     /// The games with two versions of a save (G04), as the last sync of each found them.
     pub conflicts: Vec<GameKey>,
     /// The games whose changes have not reached Drive yet (pushed at the next sync or start).
@@ -211,6 +218,33 @@ pub struct CloudGame {
     pub devices: Vec<String>,
 }
 
+/// What an action did to a game's file, so its row is answered without reading Drive again
+/// ([`CloudService::game_row`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RowChange {
+    /// «Carica» went through: the file is on Drive.
+    Uploaded,
+    /// «Scarica» went through: the file is here.
+    Downloaded,
+    /// «Rimuovi da Drive» went through: the file is off Drive.
+    Removed,
+    /// Stopped by its X: nothing moved.
+    Unchanged,
+}
+
+/// Where a game is, from its conflict and its two places.
+fn row_state(conflict: bool, here: bool, on_drive: bool) -> GameState {
+    if conflict {
+        GameState::Conflict
+    } else if here && on_drive {
+        GameState::Both
+    } else if here {
+        GameState::LocalOnly
+    } else {
+        GameState::DriveOnly
+    }
+}
+
 /// One side of a game's two versions (G04). TypeScript: `CloudVersion`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -293,6 +327,10 @@ pub struct Progress {
     pub done: u64,
     /// Bytes to move in all (0: nothing to move).
     pub total: u64,
+    /// In a sync of several games: this game's place among them, from 1 («2 di 3 giochi»).
+    pub step: Option<u32>,
+    /// In a sync of several games: how many it moves.
+    pub steps: Option<u32>,
 }
 
 /// `cloud://in-use`: a game being opened is open on another device (G05). TypeScript:
@@ -536,6 +574,8 @@ struct Live {
     folder: Option<RootFolder>,
     /// The folder question is waiting for the user.
     choose_folder: bool,
+    /// The index's games with saves synced, copied with the folder.
+    synced_games: u32,
 }
 
 /// Lowers `busy` when a run ends, however it ends, and tells the interface: the status a run's
@@ -575,6 +615,9 @@ pub struct CloudService<D> {
     shown: Mutex<BTreeMap<GameKey, String>>,
     /// The transfers the user can stop, by game (`None`: «Sincronizza ora» / the sync at start).
     cancels: Mutex<HashMap<Option<GameKey>, Arc<AtomicBool>>>,
+    /// The rows of the last list of the games on Drive, each changed by the actions since: an
+    /// action answers its row from here, never by reading Drive again (#187).
+    rows: Mutex<BTreeMap<GameKey, CloudGame>>,
 }
 
 /// The account flags only the app knows (build, system, credential store).
@@ -592,6 +635,7 @@ impl<D: DriveApi> CloudService<D> {
         let index = SyncIndex::open(&paths.sync);
         let live = Live {
             folder: index.root().cloned(),
+            synced_games: index.synced_games(),
             ..Live::default()
         };
         Self {
@@ -606,6 +650,7 @@ impl<D: DriveApi> CloudService<D> {
             titles: Mutex::new(BTreeMap::new()),
             shown: Mutex::new(BTreeMap::new()),
             cancels: Mutex::new(HashMap::new()),
+            rows: Mutex::new(BTreeMap::new()),
         }
     }
 
@@ -695,6 +740,7 @@ impl<D: DriveApi> CloudService<D> {
             emudome_bytes: live.emudome_bytes.filter(|_| signed),
             syncing: live.busy > 0,
             last_sync: state.data.last_sync,
+            synced_games: live.synced_games,
             conflicts: state.data.conflicts.keys().cloned().collect(),
             pending: state.data.pending.iter().cloned().collect(),
             error: live.error.clone(),
@@ -718,6 +764,7 @@ impl<D: DriveApi> CloudService<D> {
         live.error = None;
         live.choose_folder = false;
         drop(live);
+        self.rows.lock().clear();
         (self.notify)(Notice::Status);
     }
 
@@ -726,8 +773,11 @@ impl<D: DriveApi> CloudService<D> {
     fn copy_folder(&self) {
         if let Ok(index) = self.index.try_lock() {
             let folder = index.root().cloned();
+            let synced = index.synced_games();
             drop(index);
-            self.live.lock().folder = folder;
+            let mut live = self.live.lock();
+            live.folder = folder;
+            live.synced_games = synced;
         }
     }
 
@@ -768,6 +818,16 @@ impl<D: DriveApi> CloudService<D> {
         (self.notify)(Notice::Progress(progress_notice(
             phase, game, title, done, total,
         )));
+    }
+
+    /// A sync's progress on `game`, the `step`-th of `steps` games («2 di 3 giochi»).
+    fn sync_progress(&self, game: &GameKey, (step, steps): (u32, u32), done: u64, total: u64) {
+        let title = self.shown.lock().get(game).cloned();
+        (self.notify)(Notice::Progress(Progress {
+            step: Some(step),
+            steps: Some(steps),
+            ..progress_notice(Phase::Syncing, Some(game), title, done, total)
+        }));
     }
 
     /// The index, waited for; `None` once `cancel` is set while waiting (another run holds it).
@@ -1449,15 +1509,18 @@ impl<D: DriveApi> CloudService<D> {
             let tree = DriveTree::read(&self.drive, root.as_ref().map(|f| f.id.as_str())).await?;
             let mut games: BTreeSet<GameKey> = tree.save_folders().into_iter().collect();
             games.extend(library.iter().map(|g| g.id.clone()));
-            for key in games.into_iter().filter(|k| Some(k) != open) {
+            // Nothing on either side: nothing to plan (a library game never played).
+            let games: Vec<GameKey> = games
+                .into_iter()
+                .filter(|k| Some(k) != open)
+                .filter(|k| self.paths.saves_root.join(k.dir()).is_dir() || tree.has_saves(k))
+                .collect();
+            let steps = u32::try_from(games.len()).unwrap_or(u32::MAX);
+            for (n, key) in (1u32..).zip(games) {
                 if stopped() {
                     return Err(SyncError::Cancelled);
                 }
                 let record = library.iter().find(|g| g.id == key);
-                // Nothing on either side: nothing to plan (a library game never played).
-                if !self.paths.saves_root.join(key.dir()).is_dir() && !tree.has_saves(&key) {
-                    continue;
-                }
                 let game = GameRef {
                     title: record.map_or_else(|| key.to_string(), |g| g.shown_title().to_owned()),
                     play_time: record.map(|g| g.play_time_secs),
@@ -1467,10 +1530,10 @@ impl<D: DriveApi> CloudService<D> {
                 if record.is_none() {
                     self.shown.lock().insert(key.clone(), game.title.clone());
                 }
-                self.progress(Phase::Syncing, Some(&key), 0, 0);
+                self.sync_progress(&key, (n, steps), 0, 0);
                 let shown = key.clone();
                 let progress = move |done: u64, total: u64| {
-                    self.progress(Phase::Syncing, Some(&shown), done, total);
+                    self.sync_progress(&shown, (n, steps), done, total);
                 };
                 let out = Syncer::new(&self.drive, &mut index, device.clone())
                     .with_titles(&titles)
@@ -1567,15 +1630,7 @@ impl<D: DriveApi> CloudService<D> {
                         .map(|g| g.size)
                         .or_else(|| rom.and_then(|f| f.size))
                         .unwrap_or(0),
-                    state: if conflicts.contains(&key) {
-                        GameState::Conflict
-                    } else if here && on_drive {
-                        GameState::Both
-                    } else if here {
-                        GameState::LocalOnly
-                    } else {
-                        GameState::DriveOnly
-                    },
+                    state: row_state(conflicts.contains(&key), here, on_drive),
                     saves_on_drive: tree.has_saves(&key),
                     here,
                     on_drive,
@@ -1584,9 +1639,56 @@ impl<D: DriveApi> CloudService<D> {
                     id: key,
                 }
             })
-            .collect();
+            .collect::<Vec<CloudGame>>();
+        *self.rows.lock() = rows.iter().map(|r| (r.id.clone(), r.clone())).collect();
         (self.notify)(Notice::Status);
         Ok(rows)
+    }
+
+    /// The row of `game` after an action (`change`), from the last list and the library, with no
+    /// call to Drive: an action's button stops turning as soon as the action ended (#187).
+    /// `None`: nothing of it is left to list (its file neither here nor on Drive).
+    pub fn game_row(
+        &self,
+        library: &[GameRecord],
+        game: &GameKey,
+        change: RowChange,
+    ) -> Option<CloudGame> {
+        let record = library.iter().find(|g| &g.id == game && g.listed);
+        let known = self.rows.lock().get(game).cloned();
+        let base = known.or_else(|| {
+            record.map(|g| CloudGame {
+                id: g.id.clone(),
+                title: g.shown_title().to_owned(),
+                console: g.id.console(),
+                size: g.size,
+                state: GameState::LocalOnly,
+                here: true,
+                on_drive: false,
+                saves_on_drive: false,
+                devices: Vec::new(),
+            })
+        })?;
+        let (here, on_drive) = match change {
+            RowChange::Uploaded => (base.here, true),
+            RowChange::Downloaded => (true, base.on_drive),
+            RowChange::Removed => (base.here, false),
+            RowChange::Unchanged => (base.here, base.on_drive),
+        };
+        if !here && !on_drive {
+            self.rows.lock().remove(game);
+            return None;
+        }
+        let conflict = self.state.lock().data.conflicts.contains_key(game);
+        let row = CloudGame {
+            title: record.map_or(base.title.clone(), |g| g.shown_title().to_owned()),
+            state: row_state(conflict, here, on_drive),
+            here,
+            on_drive,
+            ..base
+        };
+        self.rows.lock().insert(game.clone(), row.clone());
+        Some(row)
     }
 
     /// «Carica»: the game file of `game` goes to `EmuDome/games/<console name>/<title>.<ext>`
@@ -1615,8 +1717,8 @@ impl<D: DriveApi> CloudService<D> {
         self.finish(Some(&game.id), result)
     }
 
-    /// The upload's work. `cancel` (its X) stops it before the next chunk is read: Drive makes
-    /// a file only when its last byte arrived, so a stopped upload leaves nothing there.
+    /// The upload's work. `cancel` (its X) stops it at once, the chunk going up included: Drive
+    /// makes a file only when its last byte arrived, so a stopped upload leaves nothing there.
     async fn upload_inner(
         &self,
         game: &GameRecord,
@@ -1675,14 +1777,18 @@ impl<D: DriveApi> CloudService<D> {
                 )));
             }),
         );
-        self.drive
-            .create(
-                &folder,
-                &name,
-                &props,
-                crate::drive::Content::Source(Arc::new(source)),
-            )
-            .await?;
+        // The X drops the request where it stands (#187: a large chunk going up kept the row's
+        // button turning until it arrived): a file Drive has not received whole is no file. One
+        // that arrived just as the X was pressed is found by its key at the next «Carica».
+        let upload = self.drive.create(
+            &folder,
+            &name,
+            &props,
+            crate::drive::Content::Source(Arc::new(source)),
+        );
+        or_cancelled(upload, cancel)
+            .await
+            .unwrap_or(Err(SyncError::Cancelled))?;
         self.progress(Phase::Uploading, Some(&game.id), size, size);
         let mut live = self.live.lock();
         live.emudome_bytes = live.emudome_bytes.map(|b| b + size);
@@ -1792,25 +1898,35 @@ impl<D: DriveApi> CloudService<D> {
 
     // ---- Devices ----
 
-    /// The library lists on Drive, by device id (an unreadable one left out, logged).
+    /// The library lists on Drive, by device id (an unreadable one left out, logged): one
+    /// download per device, [`LIST_READS`] at a time.
     async fn device_lists(&self, tree: &DriveTree) -> BTreeMap<String, DeviceList> {
-        let mut out = BTreeMap::new();
-        for file in tree.library_lists() {
-            let bytes = match self.drive.download(&file.id).await {
-                Ok(b) => b,
-                Err(e) => {
-                    log::warn!("cloud: library list {}: {e}", file.name);
-                    continue;
-                }
-            };
-            match serde_json::from_slice::<DeviceList>(&bytes) {
-                Ok(list) => {
-                    out.insert(list.device_id.clone(), list);
-                }
-                Err(e) => log::warn!("cloud: library list {} not understood: {e}", file.name),
-            }
-        }
-        out
+        // Owned files: a closure over borrowed ones makes the future not `Send` for every
+        // lifetime, which a Tauri command needs.
+        let files: Vec<RemoteFile> = tree.library_lists().into_iter().cloned().collect();
+        let lists: Vec<Option<DeviceList>> = stream::iter(files)
+            .map(|file| async move { self.device_list(&file).await })
+            .buffer_unordered(LIST_READS)
+            .collect()
+            .await;
+        lists
+            .into_iter()
+            .flatten()
+            .map(|list| (list.device_id.clone(), list))
+            .collect()
+    }
+
+    /// One device's library list; `None` (logged) when it cannot be read or understood.
+    async fn device_list(&self, file: &RemoteFile) -> Option<DeviceList> {
+        let bytes = self
+            .drive
+            .download(&file.id)
+            .await
+            .map_err(|e| log::warn!("cloud: library list {}: {e}", file.name))
+            .ok()?;
+        serde_json::from_slice::<DeviceList>(&bytes)
+            .map_err(|e| log::warn!("cloud: library list {} not understood: {e}", file.name))
+            .ok()
     }
 
     // ---- Conflicts ----
@@ -1895,6 +2011,8 @@ fn progress_notice(
         ),
         done,
         total,
+        step: None,
+        steps: None,
     }
 }
 

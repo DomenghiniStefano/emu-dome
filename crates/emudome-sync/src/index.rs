@@ -23,11 +23,11 @@
 //! entries' paths are under. Remembering another folder forgets the entries and the changes
 //! token in the same write ([`SyncIndex::set_root`]).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use emudome_core::IoCause;
+use emudome_core::{GameKey, IoCause};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
@@ -74,6 +74,14 @@ struct Data {
     /// Anything else a newer version wrote.
     #[serde(flatten)]
     other: Map<String, Json>,
+}
+
+/// The `<console>/<hex>` part of a synced path that is a game's, else `None`.
+fn game_folder(path: &str) -> Option<&str> {
+    let mut parts = path.splitn(3, '/');
+    let (console, hex, _) = (parts.next()?, parts.next()?, parts.next()?);
+    GameKey::parse(&format!("{console}:{hex}")).ok()?;
+    Some(&path[..console.len() + 1 + hex.len()])
 }
 
 /// The index of this device.
@@ -233,6 +241,18 @@ impl SyncIndex {
         !self.data.files.is_empty()
     }
 
+    /// How many games have a file synced (a path `<console>/<hex>/…` whose first two parts are
+    /// a game's key; the settings and the library lists are not games).
+    pub fn synced_games(&self) -> u32 {
+        let games: BTreeSet<&str> = self
+            .data
+            .files
+            .keys()
+            .filter_map(|path| game_folder(path))
+            .collect();
+        u32::try_from(games.len()).unwrap_or(u32::MAX)
+    }
+
     /// Writes what is in memory, once the file is seen to be still readable
     /// (`emudome_core::check_readable`): one made unreadable since it was read (a permission
     /// taken away, a lock held elsewhere) is refused as a failed read, and read again first at
@@ -343,6 +363,24 @@ mod tests {
             SyncIndex::open(&dir.path("sync")).get("gba/1a/game.sav"),
             None
         );
+    }
+
+    #[test]
+    fn counts_the_games_synced_not_the_settings_or_the_lists() {
+        let dir = TestDir::new("index-games");
+        let mut index = SyncIndex::open(&dir.path("sync"));
+        assert_eq!(index.synced_games(), 0);
+        for path in [
+            "gba/1a2b/game.sav",
+            "gba/1a2b/slot1.state",
+            "nds/3c4d/game.sav",
+            "settings/global.json",
+            "library/device.json",
+            "gba/not-hex/game.sav",
+        ] {
+            index.set(path, entry("aa")).unwrap();
+        }
+        assert_eq!(index.synced_games(), 2);
     }
 
     #[test]

@@ -66,8 +66,8 @@ use emudome_sync::loopback::{page, Pages};
 use emudome_sync::marker::InUse;
 use emudome_sync::oauth::{Endpoints, OAuthClient, Secret};
 use emudome_sync::service::{
-    Choice, CloudGame, CloudService, CloudStatus, Flags, FoldersDto, GameConflict, GameRef,
-    GameState, Moment, Notice, Paths, Prefs,
+    Choice, CloudGame, CloudService, CloudStatus, Flags, FoldersDto, GameConflict, GameRef, Moment,
+    Notice, Paths, Prefs, RowChange,
 };
 use emudome_sync::sync::QuickSync;
 use emudome_sync::SyncError;
@@ -329,6 +329,7 @@ fn empty_status(flags: Flags) -> CloudStatus {
         emudome_bytes: None,
         syncing: false,
         last_sync: None,
+        synced_games: 0,
         conflicts: Vec::new(),
         pending: Vec::new(),
         error: None,
@@ -422,18 +423,25 @@ fn open_game(app: &AppHandle) -> Option<GameKey> {
     app.try_state::<AppState>().and_then(|s| s.games.in_use())
 }
 
-/// The row of `id` in «Giochi su Google Drive».
-async fn game_row(
+/// The row of `id` after an action, from the last list and the library: never a new read of
+/// Drive, so the row's button stops turning as soon as the action ended (#187). `None`: nothing
+/// of it is left to list.
+fn game_row(
     service: &Service,
     app: &AppHandle,
     id: &GameKey,
-) -> Result<CloudGame, ErrorCode> {
-    service
-        .games(&library::records(app))
-        .await?
-        .into_iter()
-        .find(|g| &g.id == id)
-        .ok_or_else(|| ErrorCode::LibraryGameUnknown { id: id.to_string() })
+    change: RowChange,
+) -> Option<CloudGame> {
+    service.game_row(&library::records(app), id, change)
+}
+
+/// What an action's result did to its game's file: stopped by its X, nothing.
+fn row_change(result: Result<(), SyncError>, done: RowChange) -> Result<RowChange, ErrorCode> {
+    match result {
+        Ok(()) => Ok(done),
+        Err(SyncError::Cancelled) => Ok(RowChange::Unchanged),
+        Err(e) => Err(e.into()),
+    }
 }
 
 // ---- The game flow ----
@@ -801,9 +809,12 @@ pub async fn cloud_games(app: AppHandle) -> Result<Vec<CloudGame>, ErrorCode> {
 }
 
 /// «Carica»: the game file goes to Drive (streamed; E09 `cloudQuotaFull` first when it does not
-/// fit). Answers its row.
+/// fit). Answers its row (as it was when stopped by its X).
 #[tauri::command]
-pub async fn cloud_game_upload(app: AppHandle, id: GameKey) -> Result<CloudGame, ErrorCode> {
+pub async fn cloud_game_upload(
+    app: AppHandle,
+    id: GameKey,
+) -> Result<Option<CloudGame>, ErrorCode> {
     let service = app.state::<Cloud>().signed_service(&app)?;
     let record = library::records(&app)
         .into_iter()
@@ -811,8 +822,11 @@ pub async fn cloud_game_upload(app: AppHandle, id: GameKey) -> Result<CloudGame,
         .ok_or_else(|| ErrorCode::LibraryGameUnknown { id: id.to_string() })?;
     let given = record.path.clone();
     let source = crate::blocking(app.clone(), move |app| upload_source(app, &given)).await??;
-    unless_stopped(service.upload_game(&record, source).await)?;
-    game_row(&service, &app, &id).await
+    let change = row_change(
+        service.upload_game(&record, source).await,
+        RowChange::Uploaded,
+    )?;
+    Ok(game_row(&service, &app, &id, change))
 }
 
 /// The game file of «Carica», opened as a game opens (`GameFile`): a path, or on Android a
@@ -827,34 +841,37 @@ fn upload_source(app: &AppHandle, given: &str) -> Result<GameSource, ErrorCode> 
     Ok(GameSource::new(reader, size, file.path(), name, place))
 }
 
-/// «Scarica» / «Scarica e gioca»: the game file comes from Drive into
+/// «Scarica»: the game file comes from Drive into
 /// `<app local data>/games/<console>/` (streamed, checked, never over another file) and joins
-/// the library (`library://changed` when it is in). Answers its row, already «Su entrambi».
+/// the library (`library://changed` when it is in). Answers its row, already here.
 #[tauri::command]
-pub async fn cloud_game_download(app: AppHandle, id: GameKey) -> Result<CloudGame, ErrorCode> {
+pub async fn cloud_game_download(
+    app: AppHandle,
+    id: GameKey,
+) -> Result<Option<CloudGame>, ErrorCode> {
     let service = app.state::<Cloud>().signed_service(&app)?;
-    let path = match service.download_game(&id).await {
-        Ok(path) => path,
+    let change = match service.download_game(&id).await {
+        Ok(path) => {
+            library::add_file(&app, path);
+            RowChange::Downloaded
+        }
         // Stopped by its X: nothing came down, the row stays as it was.
-        Err(SyncError::Cancelled) => return game_row(&service, &app, &id).await,
+        Err(SyncError::Cancelled) => RowChange::Unchanged,
         Err(e) => return Err(e.into()),
     };
-    library::add_file(&app, path);
-    let mut row = game_row(&service, &app, &id).await?;
-    row.here = true;
-    if row.state == GameState::DriveOnly {
-        row.state = GameState::Both;
-    }
-    Ok(row)
+    Ok(game_row(&service, &app, &id, change))
 }
 
 /// «Rimuovi da Drive»: the game file goes to Drive's trash; its saves and everything on this
-/// device stay. Answers its row (`libraryGameUnknown` when nothing of it is left to list).
+/// device stay. Answers its row (null when nothing of it is left to list).
 #[tauri::command]
-pub async fn cloud_game_remove(app: AppHandle, id: GameKey) -> Result<CloudGame, ErrorCode> {
+pub async fn cloud_game_remove(
+    app: AppHandle,
+    id: GameKey,
+) -> Result<Option<CloudGame>, ErrorCode> {
     let service = app.state::<Cloud>().signed_service(&app)?;
-    service.remove_game(&id).await?;
-    game_row(&service, &app, &id).await
+    let change = row_change(service.remove_game(&id).await, RowChange::Removed)?;
+    Ok(game_row(&service, &app, &id, change))
 }
 
 /// G04: the two versions of `id`; null when it has no conflict (any more).
