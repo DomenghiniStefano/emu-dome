@@ -172,9 +172,9 @@
     folders: scenario.emptyLibrary
       ? []
       : [
-          { path: "C:/Games", reachable: true },
+          { path: "C:/Games", name: null, access: "reachable" },
           ...(scenario.unreachableFolder
-            ? [{ path: "D:/Old games", reachable: false }]
+            ? [{ path: "D:/Old games", name: null, access: "unreachable" }]
             : []),
         ],
     scanning: !!scenario.scanning,
