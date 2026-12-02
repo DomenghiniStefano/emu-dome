@@ -602,6 +602,7 @@ pub fn run() {
             bios::bios_choose,
             bios::bios_status,
             settings::settings_choose_background,
+            settings::settings_background_name,
             pads::gamepad_list,
             pads::gamepad_watch,
             pads::gamepad_capture,

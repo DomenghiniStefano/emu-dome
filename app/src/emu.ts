@@ -265,6 +265,9 @@ export const frameUrl = convertFileSrc('frame', 'emu')
 /** URL of an image the user chose as background (`video.surroundImg` holds its file name). */
 export const backgroundUrl = (name: string) =>
   `${convertFileSrc('background', 'emu')}/${encodeURIComponent(name)}`
+/** The thumbnail of that image, for the Settings tile (the whole image when it has none). */
+export const backgroundThumbUrl = (name: string) =>
+  `${convertFileSrc('background-thumb', 'emu')}/${encodeURIComponent(name)}`
 
 export const emu = {
   startupGame: () => invoke<string | null>('startup_game'),
@@ -424,6 +427,9 @@ export const emu = {
      * app's backgrounds and stored at `scope`. Resolves false if the picker was cancelled. */
     chooseBackground: (scope: SettingsScope) =>
       invoke<boolean>('settings_choose_background', { scope }),
+    /** The file name a chosen background image was picked under (`video.surroundImg`'s value),
+     * or null when it is not kept (an older choice): the row then says «Immagine scelta». */
+    backgroundName: (name: string) => invoke<string | null>('settings_background_name', { name }),
     onChanged: (cb: (e: SettingsChanged) => void): Promise<UnlistenFn> =>
       listen<SettingsChanged>('settings://changed', e => cb(e.payload)),
     /** Settings that wait for the game to be opened again (`emu://core-restart`). */

@@ -149,6 +149,16 @@ describe('card previews and swatches', () => {
     expect(cardPreview('video.surround', 'black', 3)).toBe(SURROUND_CARDS.black)
   })
 
+  it('draws the chosen image over the stripes of «Immagine tua», the stripes alone without one', () => {
+    const tile = cardPreview('video.surround', 'image', 4, 'http://emu.localhost/thumb.jpg')
+    expect(tile).toContain('url("http://emu.localhost/thumb.jpg")')
+    expect(tile).toContain(SURROUND_CARDS.image)
+    expect(cardPreview('video.surround', 'image', 4)).toBe(SURROUND_CARDS.image)
+    expect(cardPreview('video.surround', 'black', 0, 'http://emu.localhost/thumb.jpg')).toBe(
+      SURROUND_CARDS.black,
+    )
+  })
+
   it('gives other cards a hue by position, round the list', () => {
     expect(cardPreview('fx.fxpick', 'crt', 0)).toBe(cardPreview('fx.fxpick', 'lcd', 6))
     expect(cardPreview('fx.fxpick', 'crt', 0)).not.toBe(cardPreview('fx.fxpick', 'crt', 1))

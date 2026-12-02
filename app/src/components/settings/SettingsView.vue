@@ -373,6 +373,9 @@ useSettingsChanged(EVERY_SETTING, store.onChanged)
             :class="lit === e.key ? 'animate-row-highlight' : undefined"
             :entry="e"
             :row="values[sec.page]?.[e.key]"
+            :image-row="
+              e.key === 'video.surround' ? values[sec.page]?.['video.surroundImg'] : undefined
+            "
             :schema="schema"
             :level="effective"
             :level-name="levelName"

@@ -131,8 +131,14 @@ const CARD_PREVIEWS: Record<string, string> = {
 }
 const PREVIEW_HUES = ['#2f5d8a', '#4f6b2e', '#3d6b3a', '#8a3b2f', '#5b3f8c', '#245f7a']
 
-/** The preview of option `id`, the `index`-th card of setting `key`. */
-export function cardPreview(key: string, id: string, index: number): string {
+/**
+ * The preview of option `id`, the `index`-th card of setting `key`. «Immagine tua» shows the
+ * chosen image's thumbnail (`image`, a URL) over its stripes: where the image does not load (it
+ * is not on this device) the stripes show through, as they did before a choice.
+ */
+export function cardPreview(key: string, id: string, index: number, image?: string | null): string {
+  if (image && key === 'video.surround' && id === 'image')
+    return `center / cover no-repeat url("${image}"), ${SURROUND_CARDS.image}`
   return CARD_PREVIEWS[`${key}.${id}`] ?? PREVIEW_HUES[index % PREVIEW_HUES.length] ?? ''
 }
 

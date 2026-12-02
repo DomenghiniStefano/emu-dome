@@ -973,7 +973,7 @@
           "cover": "Colore della copertina",
           "blur": "Gioco sfocato",
           "builtin": "Sfondo pronto",
-          "image": "Immagine tua"
+          "image": "Seleziona immagine"
         },
         "optionDesc": {
           "black": "Niente distrazioni",
@@ -1007,6 +1007,7 @@
         "name": "Immagine di sfondo",
         "desc": "JPG o PNG; si adatta allo schermo.",
         "button": "Scegli un’immagine…",
+        "buttonOther": "Seleziona altra immagine",
         "value": {
           "none": "Nessuna immagine scelta",
           "chosen": "Immagine scelta"

@@ -220,6 +220,32 @@ pub fn make(bytes: &[u8], view: CoverView) -> Result<Vec<u8>, ErrorCode> {
     encode(&render(&source, view)?)
 }
 
+/// Longest side of a background's thumbnail, in pixels (the Settings tile is far smaller).
+pub const THUMB_SIDE: u32 = 320;
+
+/// The size of a thumbnail of a `width` × `height` image: its longer side at most [`THUMB_SIDE`],
+/// the shape kept, never enlarged.
+pub fn thumb_size(width: u32, height: u32) -> (u32, u32) {
+    let long = width.max(height);
+    if long <= THUMB_SIDE || long == 0 {
+        return (width.max(1), height.max(1));
+    }
+    let scale = |side: u32| {
+        let fitted = u64::from(side) * u64::from(THUMB_SIDE) / u64::from(long);
+        u32::try_from(fitted).unwrap_or(THUMB_SIDE).max(1)
+    };
+    (scale(width), scale(height))
+}
+
+/// A thumbnail of the source `bytes`, as JPEG bytes (`thumb_size`): what the Settings tile draws
+/// instead of the whole image. Alpha is dropped, as the cover does.
+pub fn thumbnail(bytes: &[u8]) -> Result<Vec<u8>, ErrorCode> {
+    let source = decode(bytes)?;
+    let (width, height) = thumb_size(source.width(), source.height());
+    let small = imageops::resize(&source, width, height, FilterType::Triangle);
+    encode(&DynamicImage::ImageRgba8(small).into_rgb8())
+}
+
 #[cfg(test)]
 mod tests {
     use std::io::Cursor;
@@ -381,5 +407,47 @@ mod tests {
         // A view past the image is the backdrop alone, not an error.
         let cover = make(&png, view(40.0, 0.0, 20.0, 30.0)).unwrap();
         assert!(!is_red(pixel(&cover, 300, 450)));
+    }
+}
+
+#[cfg(test)]
+mod thumb_tests {
+    use std::io::Cursor;
+
+    use image::{ImageFormat, RgbaImage};
+
+    use super::{dimensions, thumb_size, thumbnail, THUMB_SIDE};
+
+    fn png(width: u32, height: u32) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        RgbaImage::new(width, height)
+            .write_to(&mut Cursor::new(&mut bytes), ImageFormat::Png)
+            .unwrap();
+        bytes
+    }
+
+    #[test]
+    fn a_large_image_shrinks_to_the_side_keeping_its_shape() {
+        assert_eq!(thumb_size(1600, 800), (THUMB_SIDE, THUMB_SIDE / 2));
+        assert_eq!(thumb_size(800, 1600), (THUMB_SIDE / 2, THUMB_SIDE));
+        assert_eq!(thumb_size(8192, 1), (THUMB_SIDE, 1));
+    }
+
+    #[test]
+    fn a_small_image_is_not_enlarged() {
+        assert_eq!(thumb_size(100, 50), (100, 50));
+        assert_eq!(thumb_size(THUMB_SIDE, THUMB_SIDE), (THUMB_SIDE, THUMB_SIDE));
+    }
+
+    #[test]
+    fn the_thumbnail_is_a_small_jpeg_of_the_image() {
+        let thumb = thumbnail(&png(1200, 600)).unwrap();
+        assert!(thumb.starts_with(&[0xFF, 0xD8, 0xFF]), "a JPEG");
+        assert_eq!(dimensions(&thumb).unwrap(), (THUMB_SIDE, THUMB_SIDE / 2));
+    }
+
+    #[test]
+    fn a_picture_that_is_not_an_image_has_no_thumbnail() {
+        assert!(thumbnail(b"not an image").is_err());
     }
 }

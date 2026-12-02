@@ -775,7 +775,11 @@ fn image_ext(bytes: &[u8]) -> Option<&'static str> {
 /// (`emudome_platform::pick_image`: the desktop's file dialog, Android's document picker), at
 /// most [`MAX_COVER_BYTES`] read, PNG / JPEG / WebP by its signature, with its extension. `None`
 /// when cancelled. Refused with `coverInvalid` and the reason; the file's own error in the log.
-pub(crate) fn pick_image(app: &AppHandle) -> Result<Option<(Vec<u8>, &'static str)>, ErrorCode> {
+/// A picked image: its bytes, its extension and the file name the picker gave (the provider's
+/// display name on Android), kept for a background's name (`settings.rs`).
+pub(crate) type PickedBytes = (Vec<u8>, &'static str, Option<String>);
+
+pub(crate) fn pick_image(app: &AppHandle) -> Result<Option<PickedBytes>, ErrorCode> {
     let picked = match emudome_platform::pick_image(app, MAX_COVER_BYTES) {
         Ok(Some(picked)) => picked,
         Ok(None) => return Ok(None),
@@ -798,7 +802,7 @@ pub(crate) fn pick_image(app: &AppHandle) -> Result<Option<(Vec<u8>, &'static st
             format!("{:?}: not a PNG, JPEG or WebP image", picked.name),
         )
     })?;
-    Ok(Some((picked.bytes, ext)))
+    Ok(Some((picked.bytes, ext, picked.name)))
 }
 
 /// The bytes of an image file on disk (a screenshot made a cover), at most [`MAX_COVER_BYTES`],
@@ -1445,7 +1449,7 @@ pub async fn library_pick_cover_image(app: AppHandle) -> Result<Option<PickedDto
 }
 
 fn pick_cover_image(app: &AppHandle) -> Result<Option<PickedDto>, ErrorCode> {
-    let Some((bytes, ext)) = pick_image(app)? else {
+    let Some((bytes, ext, _name)) = pick_image(app)? else {
         return Ok(None);
     };
     let mime = ext_type(ext);

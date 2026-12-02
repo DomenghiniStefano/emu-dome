@@ -973,7 +973,7 @@
           "cover": "Cover colour",
           "blur": "Blurred game",
           "builtin": "Built-in background",
-          "image": "Your image"
+          "image": "Select image"
         },
         "optionDesc": {
           "black": "No distractions",
@@ -1007,6 +1007,7 @@
         "name": "Background image",
         "desc": "JPG or PNG; fits the screen.",
         "button": "Choose an image…",
+        "buttonOther": "Choose another image",
         "value": {
           "none": "No image chosen",
           "chosen": "Image chosen"

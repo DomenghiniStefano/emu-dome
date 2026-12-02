@@ -15,6 +15,8 @@ defineProps<{
   apply: boolean
   /** The chosen option (a single choice). */
   value: string
+  /** The thumbnail of the chosen background image, for «Immagine tua» (`video.surround`). */
+  imageUrl?: string | null
   disabled: boolean
   /** The whole row has no backend yet (presets): every card says so on hover. */
   notYet: boolean
@@ -51,7 +53,7 @@ function cardDesc(o: RowOption): string {
       <span
         class="block h-thumb rounded-control border border-line"
         aria-hidden="true"
-        :style="{ background: cardPreview(settingKey, o.id, i) }"
+        :style="{ background: cardPreview(settingKey, o.id, i, imageUrl) }"
       ></span>
       <span class="font-semibold">{{ o.text }}</span>
       <CardDescription v-if="o.desc || o.notYet">{{ cardDesc(o) }}</CardDescription>
