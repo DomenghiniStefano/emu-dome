@@ -4,14 +4,17 @@
 // (it usually sleeps): EmuDome does not pause it. «Apri il coperchio» opens it again, and so do
 // the controller's shortcut (L3 + Select by default, read from the bindings) and the quick menu.
 // The game keeps the controller while the card shows, so the card's button is for the mouse and
-// the keyboard; the hint names the shortcut.
-import { onMounted, ref } from 'vue'
+// the keyboard; the hint names the controller's shortcut, only while a controller is connected
+// (Trello #163: the touch way is the button, the key names follow #118's rule).
+import { computed, onMounted, ref } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { Laptop, PanelTopOpen } from '@lucide/vue'
 import { emu, type Pos } from '@/emu'
 import { Button, ButtonVariant } from '@/design-system/components/button'
 import { Heading, HeadingVariant } from '@/design-system/components/heading'
 import { Kbd } from '@/design-system/components/kbd'
+import { useKeysShown } from '@/composables/useKeysShown'
+import { uiMode } from '@/composables/useUiMode'
 import { posName } from '@/lib/controls'
 
 const emit = defineEmits<{ open: [] }>()
@@ -20,6 +23,9 @@ const { t } = useI18n()
 const button = ref<{ $el: HTMLElement } | null>(null)
 /** The lid's shortcut, null while unknown or unbound (no hint then). */
 const shortcut = ref<{ modifier: Pos; pos: Pos } | null>(null)
+const keysShown = useKeysShown()
+/** The controller's combo is named only with a controller connected (and its keys shown). */
+const comboShown = computed(() => keysShown.value.controller && uiMode.pad !== null)
 
 onMounted(async () => {
   button.value?.$el.focus()
@@ -49,7 +55,7 @@ onMounted(async () => {
         {{ t('flow.lid.open') }}
       </Button>
       <I18nT
-        v-if="shortcut"
+        v-if="shortcut && comboShown"
         keypath="flow.lid.hint"
         tag="span"
         class="text-caption text-ink-muted"

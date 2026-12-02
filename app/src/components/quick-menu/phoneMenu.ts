@@ -9,7 +9,6 @@ import {
   Gamepad2,
   Gauge,
   Hand,
-  Laptop,
   Power,
   RefreshCw,
   Rewind,
@@ -20,6 +19,7 @@ import {
 } from '@lucide/vue'
 import type { ScreenStatus } from '@/emu'
 import { QuickMenuView } from './view'
+import { lidAction } from './tools'
 
 export const StripId = {
   /** Rewinds while held (`speed.rew` on for this game only). */
@@ -108,7 +108,7 @@ export interface MoreRow {
   label: string
   /** The page it opens (a chevron at its end); none: an action. */
   page?: QuickMenuView
-  /** A row that stays on (swap, the lid): whether it is on now. */
+  /** A row that stays on (swap): whether it is on now. */
   pressed?: boolean
 }
 
@@ -119,8 +119,9 @@ export interface MoreContext {
   screens: ScreenStatus | null
 }
 
-/** The rows of «Altro», top to bottom; «Riavvia il gioco» last. «Chiudi il gioco» is in the
- * strip (Trello #121), one tap from the first level. */
+/** The rows of «Altro», top to bottom; the lid last on every console that has one (Trello #163),
+ * after «Riavvia il gioco». «Chiudi il gioco» is in the strip (Trello #121), one tap from the
+ * first level. */
 export function moreRows(c: MoreContext): MoreRow[] {
   const list: MoreRow[] = [
     { id: MoreId.Saves, icon: SaveAll, label: 'qm.savesPage', page: QuickMenuView.Slots },
@@ -152,16 +153,13 @@ export function moreRows(c: MoreContext): MoreRow[] {
       label: 'qm.swapScreens',
       pressed: c.screens?.swapped ?? false,
     })
-    // Only where the core has a lid (melonDS DS; Azahar has none).
-    if (c.screens?.lidSupported ?? true)
-      list.push({
-        id: MoreId.CloseLid,
-        icon: Laptop,
-        label: 'qm.closeLid',
-        pressed: c.screens?.lidClosed ?? false,
-      })
   }
   list.push({ id: MoreId.Restart, icon: RefreshCw, label: 'qm.reset' })
+  // Only where the core has a lid (melonDS DS; Azahar has none). Last, so its place does not move
+  // with the other rows (Trello #163).
+  if (c.dualScreen && (c.screens?.lidSupported ?? true)) {
+    list.push({ id: MoreId.CloseLid, ...lidAction(c.screens?.lidClosed ?? false) })
+  }
   return list
 }
 

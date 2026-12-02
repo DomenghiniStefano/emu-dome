@@ -98,15 +98,32 @@ describe('moreRows', () => {
     expect(rows.find(r => r.id === MoreId.Layout)?.label).toBe('qm.editLayout')
   })
 
-  it('adds swap and the lid on a DS, pressed as the screens are', () => {
-    const rows = moreRows({
+  it('adds swap and the lid on a DS, the lid last, named for what a tap does', () => {
+    const open = moreRows({
       dualScreen: true,
       screens: status({ swapped: true, lidSupported: true, lidClosed: false }),
     })
-    expect(rows.map(r => r.id)).toContain(MoreId.CloseLid)
-    expect(rows.find(r => r.id === MoreId.SwapScreens)?.pressed).toBe(true)
-    expect(rows.find(r => r.id === MoreId.CloseLid)?.pressed).toBe(false)
-    expect(rows.at(-1)?.id).toBe(MoreId.Restart)
+    expect(open.map(r => r.id)).toContain(MoreId.CloseLid)
+    expect(open.find(r => r.id === MoreId.SwapScreens)?.pressed).toBe(true)
+    expect(open.find(r => r.id === MoreId.CloseLid)?.label).toBe('qm.closeLid')
+    expect(open.find(r => r.id === MoreId.CloseLid)?.pressed).toBeUndefined()
+    // Trello #163: the lid is the last row, after «Riavvia il gioco».
+    expect(open.at(-1)?.id).toBe(MoreId.CloseLid)
+    expect(open.at(-2)?.id).toBe(MoreId.Restart)
+
+    const closed = moreRows({
+      dualScreen: true,
+      screens: status({ swapped: false, lidSupported: true, lidClosed: true }),
+    })
+    expect(closed.find(r => r.id === MoreId.CloseLid)?.label).toBe('qm.openLid')
+  })
+
+  it('keeps the other rows in their places whatever the lid does (Trello #163)', () => {
+    const ids = (dualScreen: boolean) =>
+      moreRows({ dualScreen, screens: status({ lidSupported: true, lidClosed: true }) })
+        .map(r => r.id)
+        .filter(id => id !== MoreId.SwapScreens && id !== MoreId.CloseLid)
+    expect(ids(true)).toEqual(ids(false))
   })
 
   it('leaves the lid out where the core has none (3DS)', () => {
