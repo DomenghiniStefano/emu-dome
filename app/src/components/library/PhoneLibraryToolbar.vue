@@ -22,6 +22,8 @@ defineProps<{
   chips: ConsoleChip[]
   sort: Sort
   show: Record<ShowKey, boolean>
+  /** The folder picker is open: «Aggiungi giochi» turns. */
+  adding?: boolean
 }>()
 const consoleFilter = defineModel<ConsoleId | 'all'>('console', { required: true })
 const view = defineModel<GamesView>('view', { required: true })
@@ -78,6 +80,7 @@ async function turnOff(k: ShowKey) {
         :size="ButtonSize.ToolIcon"
         :icon="Plus"
         :label="t('library.addGames')"
+        :loading="adding"
         @click="emit('addFolder')"
       />
     </div>

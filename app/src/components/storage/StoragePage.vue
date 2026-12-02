@@ -63,11 +63,17 @@ useNavSection(root, {
 })
 onMounted(() => root.value && focusInitial(root.value))
 
+// The question stays open while the deletion runs: its confirm button turns. The toast and the
+// new sizes say how it went; a second press or the way out meanwhile is ignored.
 async function confirm() {
   const a = asking.value
+  if (!a || store.busy.value) return
+  if (a.kind === 'game') await store.removeGame(a.game)
+  else await store.clearTemp()
   asking.value = null
-  if (a?.kind === 'game') await store.removeGame(a.game)
-  else if (a?.kind === 'temp') await store.clearTemp()
+}
+function cancel() {
+  if (!store.busy.value) asking.value = null
 }
 </script>
 
@@ -101,6 +107,7 @@ async function confirm() {
             :game="g"
             :action="store.actionOf(g)"
             :busy="store.busy.value"
+            :opening="store.opening.value === g.id"
             :remove-label="removeLabel"
             @remove="asking = { kind: 'game', game: g }"
             @open-folder="store.openFolder(g)"
@@ -206,8 +213,9 @@ async function confirm() {
       :text="t('storage.page.askRemoveText')"
       :confirm="removeLabel"
       :icon="Trash2"
+      :busy="store.busy.value"
       @confirm="confirm"
-      @cancel="asking = null"
+      @cancel="cancel"
     />
     <StorageConfirm
       v-else-if="asking?.kind === 'temp'"
@@ -215,8 +223,9 @@ async function confirm() {
       :text="t('storage.page.askTempText')"
       :confirm="t('storage.page.empty')"
       :icon="Eraser"
+      :busy="store.busy.value"
       @confirm="confirm"
-      @cancel="asking = null"
+      @cancel="cancel"
     />
   </div>
 </template>

@@ -150,24 +150,35 @@ function playSlot(slot: number) {
   if (g) emit('openGame', g, slot)
 }
 
+/** The in-game save's export is running (its button turns). */
+const exporting = ref(false)
+/** The backup being restored (its button turns), its name. */
+const restoring = ref<string | null>(null)
+
 async function exportInGame() {
   const g = selected.value
-  if (!g) return
+  if (!g || exporting.value) return
+  exporting.value = true
   try {
     if (await emu.saves.export(g.id, { kind: 'inGame' })) toasts.notify(t('saves.exported'))
   } catch (e) {
     fail(e)
+  } finally {
+    exporting.value = false
   }
 }
 
 async function restore(name: string) {
   const g = selected.value
-  if (!g) return
+  if (!g || restoring.value !== null) return
+  restoring.value = name
   try {
     await emu.saves.restore(g.id, name)
     toasts.notify(t('saves.restored'))
   } catch (e) {
     fail(e)
+  } finally {
+    restoring.value = null
   }
   await refresh()
 }
@@ -190,7 +201,7 @@ const importer = useSaveImport(settings.slotCount, fail, async g => {
   selectedId.value = g.id
   await refresh()
 })
-const { candidate, target, targetFound, targetSaves, choosingGame, importing } = importer
+const { candidate, target, targetFound, targetSaves, choosingGame, importing, picking } = importer
 const gamesByTitle = computed(() => sortByTitle(library.games))
 
 function startImport() {
@@ -272,6 +283,7 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void shortcut.load())
           :target-found="targetFound"
           :target-saves="targetSaves"
           :importing="importing"
+          :picking="picking"
           @pick-file="importer.pickFile"
           @choose-game="choosingGame = true"
           @cancel="cancelImport"
@@ -283,6 +295,8 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void shortcut.load())
           :game="selected"
           :saves="details"
           :detail="overview.detailOf(selected)"
+          :exporting="exporting"
+          :restoring="restoring"
           @open-details="emit('openDetails', selected)"
           @export-in-game="exportInGame"
           @play="playSlot"

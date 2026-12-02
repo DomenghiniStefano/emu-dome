@@ -8,7 +8,8 @@ import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/bu
 import { EmptyState, EmptyStateVariant } from '@/design-system/components/empty-state'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 
-defineProps<{ error: string | null }>()
+// `choosing`: the folder picker is open; its button turns.
+defineProps<{ error: string | null; choosing?: boolean }>()
 const emit = defineEmits<{ chooseFolder: []; openFile: [] }>()
 
 const { t } = useI18n()
@@ -28,6 +29,7 @@ const { coarse } = useDeviceLayout()
         :variant="ButtonVariant.Primary"
         :size="ButtonSize.Medium"
         :icon="FolderOpen"
+        :loading="choosing"
         data-nav-initial
         @click="emit('chooseFolder')"
       >

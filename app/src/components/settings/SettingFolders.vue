@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The game folders (`folders`, `library.folders`): changed through the library, which rescans
 // and updates the setting.
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Folder, FolderPlus, X } from '@lucide/vue'
 import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
@@ -11,19 +12,31 @@ import { folderLabel, library } from '@/lib/library'
 defineProps<{ folders: string[]; addText: string; disabled: boolean }>()
 const { t } = useI18n()
 const failWith = useErrorSink()
+/** The folder picker is open: «Aggiungi cartella» turns. */
+const adding = ref(false)
+/** The folder being removed: its button turns. */
+const removing = ref<string | null>(null)
 
 async function remove(path: string) {
+  if (removing.value !== null) return
+  removing.value = path
   try {
     await emu.library.removeFolder(path)
   } catch (e) {
     failWith(e)
+  } finally {
+    removing.value = null
   }
 }
 async function add() {
+  if (adding.value) return
+  adding.value = true
   try {
     await emu.library.chooseFolder()
   } catch (e) {
     failWith(e)
+  } finally {
+    adding.value = false
   }
 }
 </script>
@@ -47,6 +60,7 @@ async function add() {
         :icon="X"
         :label="t('settings.library.folders.value.remove')"
         :disabled="disabled"
+        :loading="removing === path"
         @click="remove(path)"
       />
     </div>
@@ -56,6 +70,7 @@ async function add() {
       class="self-start"
       :icon="FolderPlus"
       :disabled="disabled"
+      :loading="adding"
       @click="add"
     >
       {{ addText }}

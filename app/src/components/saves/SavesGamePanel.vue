@@ -23,6 +23,10 @@ const props = defineProps<{
   saves: GameSaves
   /** What the game has saved, as the list says it. */
   detail: string
+  /** The in-game save's export is running: its button turns. */
+  exporting?: boolean
+  /** The backup being restored (its name): its button turns. */
+  restoring?: string | null
 }>()
 const emit = defineEmits<{
   openDetails: []
@@ -73,7 +77,12 @@ const inGameLine = computed(() =>
     <LabelledBlock title-as="h3" :title="t('saves.inGameTitle')">
       <Card :pad="CardPad.Snug" class="flex-row items-center gap-8">
         <span class="min-w-0 flex-1 tabular-nums">{{ inGameLine }}</span>
-        <Button v-if="saves.inGame" :icon="Share" @click="emit('exportInGame')">
+        <Button
+          v-if="saves.inGame"
+          :icon="Share"
+          :loading="exporting"
+          @click="emit('exportInGame')"
+        >
           {{ t('saves.export') }}
         </Button>
       </Card>
@@ -112,6 +121,7 @@ const inGameLine = computed(() =>
       <SaveBackups
         v-if="saves.backups.length"
         :backups="saves.backups"
+        :restoring="restoring"
         @restore="name => emit('restore', name)"
       />
       <p v-else class="m-0 text-ink-muted">{{ t('saves.noBackups') }}</p>

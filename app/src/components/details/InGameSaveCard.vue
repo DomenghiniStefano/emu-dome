@@ -2,7 +2,7 @@
 // L05's side card: the in-game save (last change, backups; a set-aside unreadable one, E04) with
 // «Mostra i backup» (the Saves section on this game), «Importa…» (V05 for this game) and
 // «Esporta…». Phone in portrait: the last change in one line, no export.
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { History as HistoryIcon, Import, Share, TriangleAlert } from '@lucide/vue'
 import { emu, type GameSaves, type LibraryGame } from '@/emu'
@@ -38,12 +38,19 @@ const backupsLine = computed(() => {
     : t('saves.noBackups')
 })
 
+/** The export is running: its button turns, a second press is ignored. */
+const exporting = ref(false)
+
 async function exportInGame() {
+  if (exporting.value) return
+  exporting.value = true
   try {
     if (await emu.saves.export(props.game.id, { kind: 'inGame' }))
       toasts.notify(t('saves.exported'))
   } catch (e) {
     failWith(e)
+  } finally {
+    exporting.value = false
   }
 }
 </script>
@@ -78,7 +85,12 @@ async function exportInGame() {
         {{ t('details.saves.showBackups') }}
       </DetailsAction>
       <DetailsAction :icon="Import" @click="emit('import')">{{ t('saves.import') }}</DetailsAction>
-      <DetailsAction v-if="!phone && saves?.inGame" :icon="Share" @click="exportInGame">
+      <DetailsAction
+        v-if="!phone && saves?.inGame"
+        :icon="Share"
+        :loading="exporting"
+        @click="exportInGame"
+      >
         {{ t('saves.export') }}
       </DetailsAction>
     </div>

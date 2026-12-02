@@ -34,7 +34,7 @@ function setup(key: SettingKey, disabled = false) {
         () => key,
         () => disabled,
         page,
-      )
+      ).choose
       return () => h('div')
     },
   })

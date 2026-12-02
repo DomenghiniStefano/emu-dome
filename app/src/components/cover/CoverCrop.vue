@@ -132,7 +132,8 @@ const imageStyle = computed(() =>
         :variant="ButtonVariant.Primary"
         :size="ButtonSize.Medium"
         :icon="Check"
-        :disabled="busy || !place"
+        :disabled="!place"
+        :loading="busy"
         @click="crop.use"
       >
         {{ t('library.cover.use') }}
