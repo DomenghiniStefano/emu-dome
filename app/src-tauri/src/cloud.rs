@@ -391,6 +391,11 @@ fn notify(app: &AppHandle, notice: Notice) {
         Notice::Conflict(c) => app.emit(events::CLOUD_CONFLICT, c),
         Notice::InUse(u) => app.emit(events::CLOUD_IN_USE, u),
         Notice::Push(p) => app.emit(events::CLOUD_PUSH, p),
+        // Not an event: the library keeps it and sends the rows whose total changed (#185).
+        Notice::OtherDevices(others) => {
+            library::apply_other_devices(app, &others);
+            Ok(())
+        }
     };
     if let Err(e) = sent {
         log::warn!("cloud event not sent to the interface: {e}");
@@ -559,6 +564,10 @@ async fn run_sync_at_start(app: &AppHandle, service: &Service, full: bool) {
     };
     if let Err(e) = result {
         log::info!("cloud: the sync at start did not finish: {e}");
+    }
+    // The other devices' play time, so the library shows every device's total (#185).
+    if let Err(e) = service.read_other_devices().await {
+        log::info!("cloud: the other devices' play time not read: {e}");
     }
 }
 

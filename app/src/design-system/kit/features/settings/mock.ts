@@ -211,6 +211,8 @@ const game = (over: Partial<LibraryGame>): LibraryGame => ({
   available: true,
   playTimeSecs: 3600 * 12,
   lastPlayed: null,
+  playHereSecs: 3600 * 12,
+  playElsewhere: [],
   addedAt: 0,
   cover: 'generated',
   coverUrl: null,

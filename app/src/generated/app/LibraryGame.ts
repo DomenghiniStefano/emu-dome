@@ -3,6 +3,7 @@ import type { ConsoleId } from "../ConsoleId";
 import type { CoverKind } from "../CoverKind";
 import type { GameId } from "../GameId";
 import type { GameRegion } from "../GameRegion";
+import type { PlayElsewhere } from "../PlayElsewhere";
 
 /**
  * TypeScript: `LibraryGame` (generated).
@@ -11,7 +12,23 @@ export type LibraryGame = {
 /**
  * The game's one identity (`GameId` in app/src/emu.ts): its saves and settings too.
  */
-id: GameId, console: ConsoleId, title: string, path: string, folder: string | null, size: number, available: boolean, playTimeSecs: number, lastPlayed: number | null, addedAt: number, cover: CoverKind, coverUrl: string | null, hasIcon: boolean, colour: string, favourite: boolean, hidden: boolean, lastStateThumbUrl: string | null, 
+id: GameId, console: ConsoleId, title: string, path: string, folder: string | null, size: number, available: boolean, 
+/**
+ * Every device's time (#185): this one's and the other devices' as Drive last said.
+ */
+playTimeSecs: number, 
+/**
+ * The latest play on any device (#185).
+ */
+lastPlayed: number | null, 
+/**
+ * This device's own share of `play_time_secs`.
+ */
+playHereSecs: number, 
+/**
+ * The other devices' shares, by device name (the game details).
+ */
+playElsewhere: Array<PlayElsewhere>, addedAt: number, cover: CoverKind, coverUrl: string | null, hasIcon: boolean, colour: string, favourite: boolean, hidden: boolean, lastStateThumbUrl: string | null, 
 /**
  * The name is the user's («Rinomina», #192).
  */

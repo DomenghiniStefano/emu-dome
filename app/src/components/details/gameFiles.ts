@@ -28,6 +28,28 @@ export function deviceLine(device: SettingDevice | null | undefined, t: Translat
 }
 
 /**
+ * The play time once played: every device's total, then, when another device played it too,
+ * this device's share and each other device's (Trello #185). `time` formats seconds.
+ */
+export function playFacts(
+  game: LibraryGame,
+  t: Translator['t'],
+  time: (secs: number) => string,
+): GameFact[] {
+  if (game.lastPlayed === null) return []
+  const total = { label: t('details.files.playTime'), value: time(game.playTimeSecs) }
+  if (game.playElsewhere.length === 0) return [total]
+  return [
+    total,
+    { label: t('details.files.playHere'), value: time(game.playHereSecs) },
+    ...game.playElsewhere.map(e => ({
+      label: t('details.files.playOn', { device: e.device }),
+      value: time(e.playTimeSecs),
+    })),
+  ]
+}
+
+/**
  * Region, version and game code when the header has them, then the identity (the SHA-1 of a
  * GB, GBC, GBA or NDS game; the title ID of a 3DS game) and the emulation engine.
  */

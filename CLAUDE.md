@@ -336,7 +336,12 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          store.rs library.json, games never deleted, the user's version pins, the
                          games the user separated from their group (`separatedGames`, by content
                          id, #192), the picked Android folders' names (`folderNames`), the user's
-                         name for a game («Rinomina», `GameRecord.name`);
+                         name for a game («Rinomina», `GameRecord.name`), the other devices' play
+                         time by game id (`playElsewhere`, #185);
+                         elsewhere.rs the time played on the user's other devices from their library
+                         lists on Drive: `merge` (a list read replaces its entries, one unread is kept,
+                         one gone drops), `total` (the library shows every device's sum and latest
+                         play; a reinstalled device's old list counts as another device); pure, tested;
                          group.rs the regional versions of one game as a family (GBA / NDS code
                          and 3DS product code without the region letter; never homebrew, GB / GBC,
                          hidden games or games the user separated, #192), the version shown: the
@@ -495,7 +500,9 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          `mark_pending` + `push_game` / `push_pending` (a game stays pending in
                          `<app data>/sync/state.json` until a push goes through), `sync_all` / `sync_start`,
                          `games` (one `list_all` + one download per device's library list, a few at a
-                         time, never one per game; its rows kept) / `game_row` (a row after an action,
+                         time, never one per game; its rows kept; the other devices' lists told as
+                         `Notice::OtherDevices`, also by `read_other_devices` after the sync at start,
+                         #185) / `game_row` (a row after an action,
                          from those rows, no Drive call, #187) / `upload_game` (quota checked) /
                          `download_game` (temp file, MD5, free name) / `remove_game` (Drive's trash),
                          `cancel` (the X of a sync or a game
@@ -588,7 +595,8 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          dirs.rs (the data folders: Tauri's, EMUDOME_DATA_DIR, or the old identifier's for a
                          run whose copy did not finish), data_move.rs (that copy, first thing in setup)
                          library.rs (library commands, background scans, library://scan and library://changed,
-                         play time, covers on emu://cover/<id>, library.watch with notify on desktop, Android's
+                         play time (every device's total in the rows, each device's share for the
+                         details, `apply_other_devices`, #185), covers on emu://cover/<id>, library.watch with notify on desktop, Android's
                          picked document trees walked through `PlatformDocuments` (#47); user
                          covers made by `emudome_core::cover` and written with write_atomic as
                          `covers/<console>-<hex>.user-<rev>.jpg`: the picked image kept in memory on
