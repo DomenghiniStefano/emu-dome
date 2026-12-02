@@ -340,13 +340,13 @@
       "create": "Create the folder",
       "later": "Later",
       "use": "Use this folder",
-      "current": "Folder: {name}",
+      "label": "Folder on Drive",
       "rename": "Rename",
-      "open": "Open in Google Drive",
+      "open": "Open in Drive",
       "renameTitle": "Rename the folder",
       "cancel": "Cancel",
       "renameDo": "Rename",
-      "change": "Change folder",
+      "change": "Change",
       "changeTitle": "Change the Google Drive folder",
       "changeText": "Pick another EmuDome folder or create a new one. Nothing is deleted: the previous folder stays on Drive as it is, and from now on EmuDome syncs with the new one.",
       "inUse": "In use",
@@ -374,8 +374,9 @@
     "space": {
       "unlimited": "Google Drive space · no limit",
       "unknown": "Google Drive space · not measured yet",
-      "compact": "{free} free of {total} · EmuDome uses {emudome}",
-      "compactUnlimited": "Unlimited space · EmuDome uses {emudome}"
+      "compactUnlimited": "Unlimited space · EmuDome uses {emudome}",
+      "emudome": "EmuDome {size}",
+      "free": "{free} free of {total}"
     },
     "games": {
       "meta": "{console} · {size} · {where}",

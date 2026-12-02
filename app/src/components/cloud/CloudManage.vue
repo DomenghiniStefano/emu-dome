@@ -1,68 +1,87 @@
 <script setup lang="ts">
-// «Gestisci» of the Cloud section's account line (#190): the Google account with «Esci», EmuDome's
-// folder on Drive (CloudFolderRow: Cambia cartella, Rinomina, Apri in Google Drive) and the Drive
-// space as last measured. A small dialog (B, Esc or «Chiudi» close it), so the section keeps the
-// saves' status, the games and the sync settings.
+// «Gestisci» of the Cloud section's account line (#190), compact: the title with its X, the Google
+// account (a round initial, name and email) with «Esci» in danger ink, EmuDome's folder on Drive
+// (CloudFolderRow: Rinomina, Cambia, Apri in Drive) and the Drive space as last measured
+// (CloudSpace). A sheet rising from the bottom on the phone, a dialog elsewhere
+// (DialogSize.Sheet); the X, B, Esc and a tap outside close it. The section keeps the saves'
+// status, the games and the sync settings.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { LogOut } from '@lucide/vue'
+import { LogOut, User, X } from '@lucide/vue'
 import type { CloudStatus } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import FlowDialog from '@/components/game/FlowDialog.vue'
-import { sizeLabel } from '@/i18n/labels'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogSize,
+  DialogTitle,
+} from '@/design-system/components/dialog'
 import CloudFolderRow from './CloudFolderRow.vue'
-import { spaceBar } from './cloud'
+import CloudSpace from './CloudSpace.vue'
+import { accountInitial } from './cloud'
 
 const props = defineProps<{ status: CloudStatus; signingOut: boolean }>()
 const emit = defineEmits<{ close: []; signOut: []; changeFolder: [] }>()
 const { t } = useI18n()
 
+const account = computed(() => props.status.account)
+const initial = computed(() => accountInitial(account.value))
+/** The first line: the name, else the email, else «il tuo account». */
 const name = computed(
-  () =>
-    props.status.account?.name ?? props.status.account?.email ?? t('cloud.header.accountUnknown'),
+  () => account.value?.name ?? account.value?.email ?? t('cloud.header.accountUnknown'),
 )
-
-/** The Drive space in one line, once Drive measured it. */
-const spaceLine = computed(() => {
-  const bar = spaceBar(props.status)
-  if (!bar) return t('cloud.space.unknown')
-  const emudome = sizeLabel(bar.emudomeBytes)
-  if (bar.limit === null || bar.free === null) return t('cloud.space.compactUnlimited', { emudome })
-  return t('cloud.space.compact', {
-    free: sizeLabel(bar.free),
-    total: sizeLabel(bar.limit),
-    emudome,
-  })
-})
+/** The second line: the email, when the first one is the name. */
+const email = computed(() => (account.value?.name ? account.value.email : null))
 </script>
 
 <template>
-  <FlowDialog :title="t('cloud.account.title')" escape-closes @back="emit('close')">
-    <div class="flex flex-col gap-12">
-      <div class="flex flex-wrap items-center justify-between gap-x-12 gap-y-4">
-        <span class="min-w-0 wrap-anywhere">{{ t('cloud.header.account', { name }) }}</span>
-        <Button
-          :variant="ButtonVariant.Link"
-          :size="ButtonSize.Text"
-          :icon="LogOut"
-          :loading="signingOut"
-          @click="emit('signOut')"
-        >
-          {{ t('cloud.header.signOut') }}
-        </Button>
+  <Dialog :open="true" @update:open="open => open || emit('close')">
+    <DialogContent :size="DialogSize.Sheet">
+      <div class="flex items-center justify-between gap-8">
+        <DialogTitle>{{ t('cloud.account.title') }}</DialogTitle>
+        <DialogClose as-child>
+          <Button
+            :variant="ButtonVariant.Ghost"
+            :size="ButtonSize.IconRow"
+            :icon="X"
+            :label="t('cloud.links.close')"
+            data-nav-initial
+          />
+        </DialogClose>
       </div>
-      <CloudFolderRow
-        v-if="status.folder"
-        :folder="status.folder"
-        :opens-links="status.opensLinks"
-        @change="emit('changeFolder')"
-      />
-      <span class="text-caption text-ink-muted tabular-nums">{{ spaceLine }}</span>
-    </div>
-    <template #actions>
-      <Button :size="ButtonSize.Medium" data-nav-initial @click="emit('close')">
-        {{ t('cloud.links.close') }}
-      </Button>
-    </template>
-  </FlowDialog>
+      <DialogDescription as="div" class="flex flex-col gap-12 text-label">
+        <div class="flex items-center gap-8">
+          <span
+            class="flex size-control-sm flex-none items-center justify-center rounded-full bg-surface-raised text-caption font-semibold text-ink"
+            aria-hidden="true"
+          >
+            <template v-if="initial">{{ initial }}</template>
+            <User v-else :size="14" :stroke-width="1.75" />
+          </span>
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="truncate text-body text-ink">{{ name }}</span>
+            <span v-if="email" class="truncate text-caption text-ink-muted">{{ email }}</span>
+          </span>
+          <Button
+            :variant="ButtonVariant.Danger"
+            :size="ButtonSize.RowTool"
+            :icon="LogOut"
+            :loading="signingOut"
+            @click="emit('signOut')"
+          >
+            {{ t('cloud.header.signOut') }}
+          </Button>
+        </div>
+        <CloudFolderRow
+          v-if="status.folder"
+          :folder="status.folder"
+          :opens-links="status.opensLinks"
+          @change="emit('changeFolder')"
+        />
+        <CloudSpace :status="status" />
+      </DialogDescription>
+    </DialogContent>
+  </Dialog>
 </template>

@@ -150,6 +150,9 @@
      notch), more if the system says so. */
   --spacing-safe-top: env(safe-area-inset-top, 0px);
   --spacing-safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* A dialog sheet's padding at the bottom (DialogSize.Sheet on the phone): the dialog's own,
+     or the system's bar when it is taller. */
+  --spacing-sheet-bottom: max(var(--spacing-dialog-pad), env(safe-area-inset-bottom, 0px));
   --spacing-tabbar-bottom: max(var(--spacing-4), env(safe-area-inset-bottom, 0px));
   --spacing-safe-left: env(safe-area-inset-left, 0px);
   --spacing-safe-right: env(safe-area-inset-right, 0px);

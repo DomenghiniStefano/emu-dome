@@ -663,7 +663,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          ora»; CloudStatusCard the saves' status from local data only (what moves, «2 di
                          3 giochi», «Annulla»; or «Salvataggi al sicuro», the last update and
                          `CloudStatus.syncedGames`), its line Google Drive · folder with «Gestisci»
-                         (CloudManage: account, Esci, CloudFolderRow, space); CloudHowFold «Come
+                         (CloudManage, a sheet on the phone: account, Esci, CloudFolderRow, CloudSpace); CloudHowFold «Come
                          funziona», closed until tapped (CloudHowPoints); CloudSyncSummary «Sincronizza
                          da solo»: Settings › Cloud «Quando» in one line (syncSummary.ts, pure, tested)
                          and «Modifica» to that page; CloudGames the two views «Questo dispositivo» /

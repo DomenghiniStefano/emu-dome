@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The dialog's panel over its scrim: thick glass, centred; 520px at most (FlowDialog), or wide
-// over a blurred screen (`DialogSize.Wide`, L12). `alert`: an alert dialog (the game flow).
+// over a blurred screen (`DialogSize.Wide`, L12), or a sheet rising from the bottom on the phone
+// (`DialogSize.Sheet`). `alert`: an alert dialog (the game flow).
 //
 // With the app's navigation:
 // - the first focus goes to the `data-nav-initial` control when there is one (else Reka's first
@@ -65,6 +66,7 @@ function onClose(e: Event) {
       <DialogContent
         ref="content"
         data-slot="dialog-content"
+        :data-size="size"
         v-bind="{ ...forwarded, ...$attrs }"
         :role="alert ? 'alertdialog' : 'dialog'"
         :class="cn(dialogContentVariants({ size }), props.class)"

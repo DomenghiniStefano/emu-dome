@@ -9,6 +9,8 @@ import {
   minutesSince,
   progressOf,
   spaceBar,
+  accountInitial,
+  shareWidth,
   statusLine,
   syncSign,
   transferKey,
@@ -242,5 +244,25 @@ describe('errorKey', () => {
   it('is the code, or null', () => {
     expect(errorKey(null)).toBeNull()
     expect(errorKey({ code: 'cloudAccessExpired' })).toBe('cloudAccessExpired')
+  })
+})
+
+describe('accountInitial', () => {
+  it('takes the name first, then the email, in capitals', () => {
+    expect(accountInitial({ name: 'stefano', email: 'x@example.com' })).toBe('S')
+    expect(accountInitial({ name: null, email: 'mario@example.com' })).toBe('M')
+    expect(accountInitial({ name: '  ', email: 'élan@example.com' })).toBe('É')
+  })
+  it('is null when Drive said neither', () => {
+    expect(accountInitial(null)).toBeNull()
+    expect(accountInitial({ name: null, email: null })).toBeNull()
+  })
+})
+
+describe('shareWidth', () => {
+  it('is a percentage clamped to the bar', () => {
+    expect(shareWidth(0.25)).toBe('25%')
+    expect(shareWidth(-1)).toBe('0%')
+    expect(shareWidth(2)).toBe('100%')
   })
 })

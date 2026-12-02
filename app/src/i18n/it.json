@@ -340,13 +340,13 @@
       "create": "Crea la cartella",
       "later": "Più tardi",
       "use": "Usa questa cartella",
-      "current": "Cartella: {name}",
+      "label": "Cartella su Drive",
       "rename": "Rinomina",
-      "open": "Apri in Google Drive",
+      "open": "Apri in Drive",
       "renameTitle": "Rinomina la cartella",
       "cancel": "Annulla",
       "renameDo": "Rinomina",
-      "change": "Cambia cartella",
+      "change": "Cambia",
       "changeTitle": "Cambia la cartella su Google Drive",
       "changeText": "Scegli un’altra cartella di EmuDome o creane una nuova. Non si cancella niente: la cartella di prima resta su Drive com’è e da ora EmuDome sincronizza con quella nuova.",
       "inUse": "In uso",
@@ -374,8 +374,9 @@
     "space": {
       "unlimited": "Spazio su Google Drive · senza limite",
       "unknown": "Spazio su Google Drive · non ancora misurato",
-      "compact": "{free} liberi di {total} · EmuDome usa {emudome}",
-      "compactUnlimited": "Spazio senza limite · EmuDome usa {emudome}"
+      "compactUnlimited": "Spazio senza limite · EmuDome usa {emudome}",
+      "emudome": "EmuDome {size}",
+      "free": "{free} liberi di {total}"
     },
     "games": {
       "meta": "{console} · {size} · {where}",

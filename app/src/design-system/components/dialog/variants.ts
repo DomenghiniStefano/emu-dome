@@ -26,6 +26,11 @@ export const DialogSize = {
   // glass over the blurred screen behind, no edge, corners or padding of its own (the sheet
   // lays out its column).
   TvSheet: 'tvSheet',
+  // A small panel of a section's own things (the Cloud section's «Gestisci»): Default on the
+  // desktop and in TV mode; on the phone a sheet that rises from the bottom edge, the window's
+  // whole width, square at the bottom, kept clear of the system's bar (`sheet-bottom`). Its
+  // rise is motion.css's (`data-size="sheet"`).
+  Sheet: 'sheet',
 } as const
 export type DialogSize = (typeof DialogSize)[keyof typeof DialogSize]
 
@@ -39,6 +44,7 @@ export const dialogOverlayVariants = cva('fixed inset-0 z-dialog grid bg-scrim p
       [DialogSize.Palette]:
         'grid-cols-[minmax(0,1fr)] items-start justify-items-center pt-palette-top touch:pt-12',
       [DialogSize.TvSheet]: 'grid-cols-[minmax(0,1fr)] p-0 backdrop-blur-dim',
+      [DialogSize.Sheet]: 'grid-cols-[minmax(0,1fr)] place-items-center touch:items-end touch:p-0',
     },
   },
   defaultVariants: { size: DialogSize.Default },
@@ -52,6 +58,8 @@ export const dialogContentVariants = cva('glass-thick flex flex-col', {
       [DialogSize.Palette]: 'max-h-full w-panel max-w-full gap-0 overflow-hidden p-0',
       [DialogSize.TvSheet]:
         'size-full min-h-0 gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none',
+      [DialogSize.Sheet]:
+        'max-h-full w-full max-w-dialog gap-12 overflow-auto p-dialog-pad touch:max-w-none touch:rounded-b-none touch:border-b-0 touch:pb-sheet-bottom',
     },
   },
   defaultVariants: { size: DialogSize.Default },

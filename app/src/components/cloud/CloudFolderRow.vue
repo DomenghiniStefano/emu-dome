@@ -1,14 +1,14 @@
 <script setup lang="ts">
-// The Cloud section's folder row (docs/decisions.md, «EmuDome's folder on Drive»): the name of
-// EmuDome's folder on Google Drive (Drive's: renamed or moved there, it is still found),
-// «Cambia cartella» (the folder question again: another folder found, or a new one; nothing is
-// deleted), «Rinomina» (a small dialog with the name) and «Apri in Google Drive» (the system
-// browser; not offered where the system opens no link, Android).
+// The folder of «Gestisci» (docs/decisions.md, «EmuDome's folder on Drive»): one line with the
+// name of EmuDome's folder on Google Drive (Drive's: renamed or moved there, it is still found),
+// then one row of equal actions, neutral: «Rinomina» (a small dialog with the name), «Cambia»
+// (the folder question again: another folder found, or a new one; nothing is deleted) and «Apri
+// in Drive» (the system browser; not offered where the system opens no link).
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ExternalLink, FolderSync, Pencil } from '@lucide/vue'
+import { ExternalLink, Folder, FolderSync, Pencil } from '@lucide/vue'
 import type { CloudFolderRef } from '@/emu'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize } from '@/design-system/components/button'
 import CloudFolderRename from './CloudFolderRename.vue'
 import { useFolderRow } from './useCloudFolder'
 
@@ -24,36 +24,41 @@ async function rename(name: string) {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-x-12 gap-y-4 text-caption text-ink-muted">
-    <span class="min-w-0 wrap-anywhere">{{
-      t('cloud.folder.current', { name: folder.name })
-    }}</span>
-    <Button
-      :variant="ButtonVariant.Link"
-      :size="ButtonSize.Text"
-      :icon="FolderSync"
-      @click="emit('change')"
-    >
-      {{ t('cloud.folder.change') }}
-    </Button>
-    <Button
-      :variant="ButtonVariant.Link"
-      :size="ButtonSize.Text"
-      :icon="Pencil"
-      @click="renaming = true"
-    >
-      {{ t('cloud.folder.rename') }}
-    </Button>
-    <Button
-      v-if="opensLinks"
-      :variant="ButtonVariant.Link"
-      :size="ButtonSize.Text"
-      :icon="ExternalLink"
-      :loading="row.opening.value"
-      @click="row.open"
-    >
-      {{ t('cloud.folder.open') }}
-    </Button>
+  <div class="flex flex-col gap-6">
+    <div class="flex min-w-0 items-center gap-6">
+      <Folder class="flex-none text-ink-muted" :size="16" :stroke-width="1.75" aria-hidden="true" />
+      <span class="flex-none text-ink-muted">{{ t('cloud.folder.label') }}</span>
+      <span class="min-w-0 truncate text-ink">{{ folder.name }}</span>
+    </div>
+    <!-- Equal shares of the row; one whose words need more takes them, never cut. -->
+    <div class="flex gap-6">
+      <Button
+        class="flex-1 basis-0"
+        :size="ButtonSize.RowTool"
+        :icon="Pencil"
+        @click="renaming = true"
+      >
+        {{ t('cloud.folder.rename') }}
+      </Button>
+      <Button
+        class="flex-1 basis-0"
+        :size="ButtonSize.RowTool"
+        :icon="FolderSync"
+        @click="emit('change')"
+      >
+        {{ t('cloud.folder.change') }}
+      </Button>
+      <Button
+        v-if="opensLinks"
+        class="flex-1 basis-0"
+        :size="ButtonSize.RowTool"
+        :icon="ExternalLink"
+        :loading="row.opening.value"
+        @click="row.open"
+      >
+        {{ t('cloud.folder.open') }}
+      </Button>
+    </div>
     <CloudFolderRename
       v-if="renaming"
       :name="folder.name"

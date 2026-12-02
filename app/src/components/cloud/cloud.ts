@@ -69,6 +69,17 @@ export function transferKey(t: TransferLine): string {
 export const cancelTarget = (t: Pick<TransferLine, 'phase' | 'game'>): GameId | null =>
   t.phase === 'syncing' ? null : t.game
 
+/** The letter on the account's round mark («Gestisci»): the first letter of the account's name,
+ * else of its email, in capitals; null when Drive said neither (the mark then shows a person). */
+export function accountInitial(account: { name: string | null; email: string | null } | null) {
+  const from = account?.name?.trim() || account?.email?.trim() || ''
+  const first = Array.from(from)[0]
+  return first ? first.toLocaleUpperCase() : null
+}
+
+/** A share of the space bar (0–1) as a CSS width. */
+export const shareWidth = (share: number) => `${Math.min(100, Math.max(0, share * 100))}%`
+
 /** The Drive space bar: shares of the whole space (0–1) and the byte counts its labels show. */
 export interface SpaceBar {
   /** EmuDome's own files, as a share of the space. */

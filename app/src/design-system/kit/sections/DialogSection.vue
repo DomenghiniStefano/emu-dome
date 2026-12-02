@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Hourglass, Play } from '@lucide/vue'
+import { Hourglass, LogOut, Play, X } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Card, CardDescription, CardTitle } from '@/design-system/components/card'
 import {
@@ -26,6 +26,7 @@ const openDanger = ref(false)
 const openWarning = ref(false)
 const openWide = ref(false)
 const openTv = ref(false)
+const openSheet = ref(false)
 </script>
 
 <template>
@@ -138,6 +139,35 @@ const openTv = ref(false)
               <Button :size="ButtonSize.Medium" data-nav-initial>Close</Button>
             </DialogClose>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </KitState>
+    <KitState
+      label="Sheet (the Cloud section's «Manage»): a dialog here; with touch density (the phone) a sheet rising from the bottom edge, the window's whole width. Its title has the X, no footer"
+    >
+      <Dialog v-model:open="openSheet">
+        <DialogTrigger as-child>
+          <Button>Google Drive account</Button>
+        </DialogTrigger>
+        <DialogContent :size="DialogSize.Sheet">
+          <div class="flex items-center justify-between gap-8">
+            <DialogTitle>Google Drive account</DialogTitle>
+            <DialogClose as-child>
+              <Button
+                :variant="ButtonVariant.Ghost"
+                :size="ButtonSize.IconRow"
+                :icon="X"
+                label="Close"
+                data-nav-initial
+              />
+            </DialogClose>
+          </div>
+          <DialogDescription as="div" class="flex items-center justify-between gap-8">
+            <span class="truncate text-ink">player@example.com</span>
+            <Button :variant="ButtonVariant.Danger" :size="ButtonSize.RowTool" :icon="LogOut">
+              Sign out
+            </Button>
+          </DialogDescription>
         </DialogContent>
       </Dialog>
     </KitState>

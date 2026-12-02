@@ -58,6 +58,15 @@
 [data-slot='dialog-content'][data-state='open'] {
   animation: enter-pop 180ms var(--ease-out);
 }
+@keyframes enter-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+/* A sheet on the phone (DialogSize.Sheet) rises from the bottom edge instead of popping. */
+[data-density='touch'] [data-slot='dialog-content'][data-size='sheet'][data-state='open'] {
+  animation: enter-sheet 220ms var(--ease-out);
+}
 [data-slot='popover-content'][data-state='open'],
 [data-slot='select-content'][data-state='open'],
 [data-slot='dropdown-menu-content'][data-state='open'] {
