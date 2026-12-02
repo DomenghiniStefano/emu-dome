@@ -1008,7 +1008,8 @@
         "desc": "JPG or PNG; fits the screen.",
         "button": "Choose an image…",
         "value": {
-          "none": "No image chosen"
+          "none": "No image chosen",
+          "chosen": "Image chosen"
         }
       },
       "surroundDim": {

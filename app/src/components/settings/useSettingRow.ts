@@ -177,6 +177,18 @@ export function useSettingRow(props: SettingRowInput) {
     props.entry.kind.type === 'file' && FILE_PICKERS[key.value] ? chosenFileName(value.value) : '',
   )
 
+  /** A background image (`video.surroundImg`) is stored as a copy under a hash name, not under
+   * the file's own name: the row says that one is chosen, not what it is called. */
+  const imageChosen = computed(() =>
+    key.value === 'video.surroundImg' && value.value
+      ? t('settings.video.surroundImg.value.chosen')
+      : '',
+  )
+
+  /** What a file row says beside its button: the file's name, else that an image is chosen, else
+   * that none is. */
+  const fileState = computed(() => fileName.value || imageChosen.value || noFile.value)
+
   const buttonText = computed(() => {
     const k = key.value
     // Both open the Cloud section, where the sign-in and «Esci» are.
@@ -207,5 +219,5 @@ export function useSettingRow(props: SettingRowInput) {
     ]
   })
 
-  return { key, value, state, name, desc, noFile, fileName, buttonText, options }
+  return { key, value, state, name, desc, noFile, fileName, fileState, buttonText, options }
 }
