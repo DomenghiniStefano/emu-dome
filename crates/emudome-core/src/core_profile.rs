@@ -202,13 +202,10 @@ pub enum Lid {
     /// No lid, or no way to close it through libretro.
     Unsupported,
     /// The core flips its lid when `press` goes down while `hold` is held (one flip per press);
-    /// the shell presses both for a moment ([`LID_PRESS`]). `press` also reaches the game then.
+    /// the shell presses both for a few frames the core runs (`crate::lid::press_chord`, #166).
+    /// `press` also reaches the game then.
     Chord { hold: Button, press: Button },
 }
-
-/// How long the shell holds a lid chord: a few frames, so the core's next polls see it go down
-/// even when a frame is late. A paused game polls nothing and misses it.
-pub const LID_PRESS: std::time::Duration = std::time::Duration::from_millis(100);
 
 impl Lid {
     pub fn supported(self) -> bool {

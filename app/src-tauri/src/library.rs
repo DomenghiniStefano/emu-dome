@@ -162,8 +162,14 @@ pub(crate) struct GameDto {
     folder: Option<String>,
     size: u64,
     available: bool,
+    /// Every device's time (#185): this one's and the other devices' as Drive last said.
     play_time_secs: u64,
+    /// The latest play on any device (#185).
     last_played: Option<u64>,
+    /// This device's own share of `play_time_secs`.
+    play_here_secs: u64,
+    /// The other devices' shares, by device name (the game details).
+    play_elsewhere: Vec<library::PlayElsewhere>,
     added_at: u64,
     cover: CoverKind,
     cover_url: Option<String>,
@@ -196,6 +202,7 @@ impl GameDto {
                 &format!("cover/{}?v={}", g.id.file_stem(), g.cover_rev),
             )),
         };
+        let (play_time_secs, last_played) = lib.total_play(g);
         Self {
             id: g.id.clone(),
             console: g.console,
@@ -204,8 +211,10 @@ impl GameDto {
             folder: g.folder.clone(),
             size: g.size,
             available: g.available,
-            play_time_secs: g.play_time_secs,
-            last_played: g.last_played,
+            play_time_secs,
+            last_played,
+            play_here_secs: g.play_time_secs,
+            play_elsewhere: lib.play_elsewhere(&g.id).to_vec(),
             added_at: g.added_at,
             cover: g.cover,
             cover_url,
@@ -1023,6 +1032,29 @@ pub fn end_play(app: &AppHandle) {
         log::warn!("play time of {id}: {e:?}");
     }
     emit_games(app, &state, &[&id]);
+}
+
+/// The other devices' play time as the sync just read it (#185): kept in the library, and the
+/// rows whose total changed sent again.
+pub fn apply_other_devices(app: &AppHandle, others: &library::OtherDevices) {
+    let Some(state) = app.try_state::<LibraryState>() else {
+        return;
+    };
+    let changed = match state.lib.lock().set_play_elsewhere(others) {
+        Ok(changed) => changed,
+        Err(e) => {
+            log::warn!("play time of the other devices not kept: {e:?}");
+            return;
+        }
+    };
+    let shown: Vec<&GameKey> = changed.iter().collect();
+    if !shown.is_empty() {
+        log::info!(
+            "library: play time of {} games from the other devices",
+            shown.len()
+        );
+        emit_games(app, &state, &shown);
+    }
 }
 
 /// The library game whose file is `path`: its key and title.

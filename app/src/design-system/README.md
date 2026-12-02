@@ -104,7 +104,7 @@ What decides *when* a theme or a layout applies is the app's, not the design sys
 
 This folder imports nothing of the app except `@/nav` (the controller keys the primitives take) and
 `@/generated/…` (the Rust contract's types and the settings catalogue). ESLint refuses anything else
-(`app/eslint.config.js`, tested in `boundary.lint.test.ts`). `kit/` is the exception: it shows the feature
+(`app/eslint.config.js`, tested in `src/lib/lintRules.lint.test.ts`). `kit/` is the exception: it shows the feature
 components too.
 
 ## Checks

@@ -42,6 +42,9 @@
      - sheet: the phone's sheet lifted off the game above it. */
   --shadow-panel: inset 0 1px 0 var(--glass-edge), 0 32px 96px #000000a6;
   --shadow-sheet: 0 -24px 64px #0000008c;
+  /* Pending design: the shadow under a glyph alone (ButtonVariant.Glyph), so the library's play
+     triangle reads over a light cover. */
+  --glyph-shadow: 0 1px 3px #000000b3;
 }
 
 @theme {

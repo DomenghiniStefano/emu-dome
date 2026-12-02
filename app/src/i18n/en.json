@@ -284,6 +284,8 @@
       "onComputer": "On this computer",
       "onPhone": "On this phone",
       "playTime": "Play time",
+      "playHere": "On this device",
+      "playOn": "On {device}",
       "region": "Region",
       "version": "Version",
       "code": "Game code",

@@ -8,16 +8,20 @@
 //!   the user's name for a game.
 //! - `details.rs`: what Game details › File e informazioni (L10) derives: region, core.
 //! - `group.rs`: the regional versions of one game as a family, the version shown (#102).
+//! - `elsewhere.rs`: the time played on the user's other devices, from their lists on Drive
+//!   (#185): the library shows the total.
 //!
 //! Pure logic and file I/O only: the Tauri commands are in `app/src-tauri/src/library.rs`.
 
 mod details;
+pub mod elsewhere;
 pub mod group;
 pub mod identity;
 pub mod scan;
 mod store;
 
 pub use details::{console_phase_pending, core_of, open_extensions, opens, region, Region};
+pub use elsewhere::{DevicePlays, OtherDevices, PlayElsewhere, PlayedGame};
 pub use group::Family;
 pub use identity::{
     console_of_extension, identify, identify_file, read_icon, read_icon_file, Icon, Identity,

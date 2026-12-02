@@ -7,7 +7,8 @@ use sha1::{Digest, Sha1};
 
 use super::{
     console_of_extension, core_of, cover_colour, identify, identify_cached, open_extensions,
-    read_icon, region, scan, CoverKind, Library, Region, ScanInput,
+    read_icon, region, scan, CoverKind, DevicePlays, Library, OtherDevices, PlayedGame, Region,
+    ScanInput,
 };
 use crate::settings::test_dir::TestDir;
 use crate::settings::ConsoleId;
@@ -1333,6 +1334,89 @@ fn a_separation_is_refused_while_the_database_cannot_be_read() {
     let mut lib = Library::open(&dir.path("db"));
     assert!(matches!(
         lib.set_separated(&eu, true),
+        Err(ErrorCode::LibraryReadFailed { .. })
+    ));
+    assert_eq!(dir.read("db/library.json/inside.txt"), "kept");
+}
+
+// ---- The time played on the other devices (Trello #185) ----
+
+fn other_devices(game: &GameKey, secs: u64) -> OtherDevices {
+    OtherDevices {
+        read: vec![DevicePlays {
+            device_id: "old-install".into(),
+            device: "Galaxy A71".into(),
+            games: vec![PlayedGame {
+                id: game.clone(),
+                play_time_secs: secs,
+                last_played: Some(9_000),
+            }],
+        }],
+        present: ["old-install".to_owned()].into(),
+    }
+}
+
+#[test]
+fn the_other_devices_time_survives_reopening_and_adds_to_this_ones() {
+    let dir = TestDir::new("lib-elsewhere");
+    let (mut lib, [eu, us, ..]) = three_regions(&dir);
+    lib.add_play_time(&eu, 600).unwrap();
+    lib.mark_played(&eu, 1_000).unwrap();
+    // A game not in the library yet (its folder not picked again) keeps its time too.
+    let away = GameKey::parse("gba:00ff").unwrap();
+    let mut now = other_devices(&eu, 3_600);
+    now.read[0].games.push(PlayedGame {
+        id: away.clone(),
+        play_time_secs: 60,
+        last_played: None,
+    });
+    let changed = lib.set_play_elsewhere(&now).unwrap();
+    assert_eq!(changed, {
+        let mut both = vec![eu.clone(), away.clone()];
+        both.sort();
+        both
+    });
+    drop(lib);
+    let mut lib = Library::open(&dir.path("db"));
+    let game = lib.game(&eu).unwrap().clone();
+    // This device's own time is unchanged: it is what its own list on Drive says.
+    assert_eq!(game.play_time_secs, 600);
+    assert_eq!(lib.total_play(&game), (4_200, Some(9_000)));
+    assert_eq!(lib.play_elsewhere(&away).len(), 1);
+    assert!(lib.play_elsewhere(&us).is_empty());
+    // The same read again changes and writes nothing.
+    let before = dir.read("db/library.json");
+    assert!(lib.set_play_elsewhere(&now).unwrap().is_empty());
+    assert_eq!(dir.read("db/library.json"), before);
+}
+
+#[test]
+fn an_older_library_has_no_time_elsewhere() {
+    let dir = TestDir::new("lib-elsewhere-older");
+    let (lib, [eu, ..]) = three_regions(&dir);
+    drop(lib);
+    let mut json: serde_json::Value = serde_json::from_str(&dir.read("db/library.json")).unwrap();
+    assert!(
+        json.get("playElsewhere").is_none(),
+        "not written while empty"
+    );
+    json["playElsewhere"] = serde_json::json!({});
+    dir.write("db/library.json", &json.to_string());
+    let lib = Library::open(&dir.path("db"));
+    let game = lib.game(&eu).unwrap().clone();
+    assert_eq!(lib.total_play(&game), (0, None));
+}
+
+#[test]
+fn the_time_elsewhere_is_refused_while_the_database_cannot_be_read() {
+    let dir = TestDir::new("lib-elsewhere-read-failed");
+    let (lib, [eu, ..]) = three_regions(&dir);
+    drop(lib);
+    fs::rename(dir.path("db/library.json"), dir.path("db/away.json")).unwrap();
+    dir.write("db/library.json/inside.txt", "kept");
+    let mut lib = Library::open(&dir.path("db"));
+    assert!(matches!(
+        lib.set_play_elsewhere(&other_devices(&eu, 60)),
         Err(ErrorCode::LibraryReadFailed { .. })
     ));
     assert_eq!(dir.read("db/library.json/inside.txt"), "kept");

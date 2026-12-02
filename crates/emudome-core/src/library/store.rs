@@ -126,6 +126,11 @@ struct Db {
     /// permission taken back, Trello #141). Optional: an older file has none.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     folder_names: BTreeMap<String, String>,
+    /// The time played on the user's other devices, by game id, as their library lists on
+    /// Drive last said (Trello #185, `elsewhere.rs`): kept for games not in the library too, so
+    /// one that comes back has its time at once. Optional: an older file has none.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    play_elsewhere: super::elsewhere::Elsewhere,
     /// Anything else a newer version wrote.
     #[serde(flatten)]
     other: Map<String, Json>,
@@ -427,6 +432,49 @@ impl Library {
         let game = self.game_mut(id)?;
         game.play_time_secs = game.play_time_secs.saturating_add(secs);
         self.save()
+    }
+
+    /// The time `id` was played on the user's other devices (#185), by device name.
+    pub fn play_elsewhere(&self, id: &GameKey) -> &[super::elsewhere::PlayElsewhere] {
+        self.db
+            .play_elsewhere
+            .get(id.as_str())
+            .map_or(&[], Vec::as_slice)
+    }
+
+    /// `id`'s play time and last play on every device: this one's and the others' (#185).
+    pub fn total_play(&self, game: &GameRecord) -> (u64, Option<u64>) {
+        super::elsewhere::total(
+            game.play_time_secs,
+            game.last_played,
+            self.play_elsewhere(&game.id),
+        )
+    }
+
+    /// The other devices' time after a read of Drive (`elsewhere::merge`). Returns the games
+    /// whose time changed; nothing is written when none did.
+    pub fn set_play_elsewhere(
+        &mut self,
+        now: &super::elsewhere::OtherDevices,
+    ) -> Result<Vec<GameKey>, ErrorCode> {
+        self.ensure_readable()?;
+        let merged = super::elsewhere::merge(&self.db.play_elsewhere, now);
+        let changed: Vec<GameKey> = self
+            .db
+            .play_elsewhere
+            .keys()
+            .chain(merged.keys())
+            .filter(|id| self.db.play_elsewhere.get(*id) != merged.get(*id))
+            .filter_map(|id| GameKey::parse(id).ok())
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        if changed.is_empty() {
+            return Ok(changed);
+        }
+        self.db.play_elsewhere = merged;
+        self.save()?;
+        Ok(changed)
     }
 
     /// The versions the user pinned in their families.

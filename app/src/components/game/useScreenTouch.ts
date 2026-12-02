@@ -7,7 +7,8 @@ import { isInterfaceTarget, pointerArgs } from './screenTouch'
 
 /**
  * While `active` (a DS game, no menu open), the primary pointer on the game is the stylus:
- * pressed from `pointerdown` to `pointerup`, followed while it moves.
+ * pressed from `pointerdown` to `pointerup`, followed while it moves. Meanwhile `data-stylus` on
+ * <html> turns the page's own gestures off (styles.css), so a drag is never cancelled as a scroll.
  */
 export function useScreenTouch(active: () => boolean, mode: Ref<VideoMode>, inset: () => InsetPx) {
   let pressed: number | null = null
@@ -31,12 +32,14 @@ export function useScreenTouch(active: () => boolean, mode: Ref<VideoMode>, inse
   }
 
   function attach() {
+    document.documentElement.dataset.stylus = ''
     window.addEventListener('pointerdown', onDown)
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
     window.addEventListener('pointercancel', onUp)
   }
   function detach() {
+    delete document.documentElement.dataset.stylus
     window.removeEventListener('pointerdown', onDown)
     window.removeEventListener('pointermove', onMove)
     window.removeEventListener('pointerup', onUp)

@@ -12,7 +12,7 @@ System artifact linked from `CLAUDE.md`.
   raw `<button>` / `<input>` is written), `lib/` (`cn`, `themeKeys`, `colour`, `accent`, `useDensity`), `brand/`,
   `kit/` (the Kit page). It imports nothing of the app but `@/nav` and `@/generated/…`; `kit/` is the exception
   (it shows the feature components too). Held by ESLint (`app/eslint.config.js`, its fixture test
-  `app/src/design-system/boundary.lint.test.ts`).
+  `app/src/lib/lintRules.lint.test.ts`).
 - `components/<feature>/`: everything one feature is, together: its screen root (`library/LibraryView.vue`,
   `quick-menu/QuickMenu.vue`…), its parts, its composables (`useX.ts`), its pure modules (`x.ts`) and their
   tests. A screen composes panels, a panel composes primitives. A component another feature reuses stays
@@ -45,7 +45,7 @@ reads the same in every file, and a move changes only the moved file's importers
   (logged only, with the reason), `settle(p)` (awaited, reported, the sequence goes on). `main.ts`
   installs `catchEverything` (Vue's `errorHandler`, `unhandledrejection`) as the last net. ESLint
   refuses `void emu.x()` and a bare `emu.x()` statement; blind spots: an alias, a wrapper, a
-  `.then()` without `.catch` (`app/eslint.config.js`, fixture in `lib/errors.lint.test.ts`).
+  `.then()` without `.catch` (`app/eslint.config.js`, fixture in `lib/lintRules.lint.test.ts`).
 - **No error relays**: a component that does not show a failure itself sends it to `useErrorSink()`
   (logged, then a toast) and a notice to `useToasts().notify`; both are `provide`d once by App.vue
   (`composables/useToasts.ts`). No `error` / `notice` emits passed up from parent to parent. The toast
@@ -54,6 +54,18 @@ reads the same in every file, and a move changes only the moved file's importers
   from `lib/latest.ts` (`latest()`, `latestBy()`) and applies its answer, or shows its error, only
   if still fresh. Held by review.
 - A count goes through vue-i18n's plural form (`"{n} game | {n} games"`, `t(key, { n }, n)`).
+
+## Watchers
+
+- **No `watch` on a getter that returns an array** (Trello #184): `watch(() => [a, b], cb)` builds a
+  new array at every run, so Vue sees a change each time anything the getter reads is replaced, equal
+  values included, and runs `cb` again (a Drive list once reloaded in a loop). Watch an array of
+  sources, `watch([() => a, () => b], cb)` (each compared on its own, `cb` gets the same tuple), or a
+  getter returning a primitive key (`` () => `${id}:${lastPlayed}` ``, `JSON.stringify` of a value whose
+  contents matter). Checked by ESLint (`WATCH_ARRAY_GETTER` in `app/eslint.config.js`, fixture in
+  `lib/lintRules.lint.test.ts`); blind spots: `watch` under another name, an array built elsewhere
+  (`return pair`, `.map`, a helper), a `return` inside an `if` or a loop, and an object literal
+  (`() => ({ a, b })`), which has the same problem and is held by review.
 
 ## Primitives (`design-system/components/`)
 

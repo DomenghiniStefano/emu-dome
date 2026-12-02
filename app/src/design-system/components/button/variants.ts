@@ -102,6 +102,11 @@ export const ButtonVariant = {
   // The strip's «Chiudi il gioco» (Trello #121): Strip with its icon and words in danger ink.
   // With ButtonSize.Strip.
   StripDanger: 'stripDanger',
+  // A game's play button in the phone's library (owner, 2026-12-02): the glyph alone, in accent,
+  // no fill and no edge, on every game of the list and of the compact grid («Riprendi» on the game
+  // played last looks the same). A soft shadow under it (`glyph-shadow`) keeps it readable over a
+  // cover. With ButtonSize.Glyph.
+  Glyph: 'glyph',
 } as const
 export type ButtonVariant = (typeof ButtonVariant)[keyof typeof ButtonVariant]
 
@@ -142,6 +147,9 @@ export const ButtonSize = {
   // invisible 44 square centred on it (`before:`, whatever the edge's width). Positioned
   // (`relative`) for that area; a caller's `absolute` replaces it.
   RowAction: 'rowAction',
+  // ButtonVariant.Glyph's box: RowAction's (32 drawn, the touch's 44 around it on the phone), its
+  // icon larger (24), since the glyph is all there is to see.
+  Glyph: 'glyph',
   // A section of the rail: 64 x 48, icon over name.
   Rail: 'rail',
   // The actions over a cover (control-md), «Gioca» and the square «…».
@@ -329,6 +337,8 @@ export const buttonVariants = cva(
         [ButtonVariant.Strip]:
           'bg-transparent text-ink-muted hover:bg-surface-hover aria-pressed:border-line-strong aria-pressed:bg-surface-hover aria-pressed:text-ink [&_svg]:text-ink',
         [ButtonVariant.StripDanger]: 'bg-transparent text-danger hover:bg-surface-hover',
+        [ButtonVariant.Glyph]:
+          'glyph-shadow border-0 bg-transparent text-accent hover:text-accent-hover',
       },
       size: {
         [ButtonSize.Small]: 'h-control-sm gap-4 px-6 touch:text-label-lead',
@@ -343,6 +353,8 @@ export const buttonVariants = cva(
         [ButtonSize.IconTouch]: 'size-touch p-0',
         [ButtonSize.IconRow]: 'size-control-sm p-0 touch:size-touch',
         [ButtonSize.RowAction]:
+          'relative size-control-lg p-0 touch:before:absolute touch:before:top-1/2 touch:before:left-1/2 touch:before:size-touch touch:before:-translate-1/2',
+        [ButtonSize.Glyph]:
           'relative size-control-lg p-0 touch:before:absolute touch:before:top-1/2 touch:before:left-1/2 touch:before:size-touch touch:before:-translate-1/2',
         [ButtonSize.Rail]: 'h-48 w-rail-item flex-col gap-3 p-0',
         [ButtonSize.CoverAction]: 'h-control-md px-6 py-px',

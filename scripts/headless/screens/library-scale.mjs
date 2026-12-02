@@ -243,10 +243,23 @@ if (checking) {
     ),
     true,
   );
+  // A game that cannot start (its folder unreachable) has no step on its play button: one more
+  // row down until a game that can, so the play button's step is always tried.
+  const startable = () =>
+    js(
+      `!document.querySelector('[data-game="' + __at().game + '"] [data-cover-part="play"]')?.hasAttribute('aria-disabled')`,
+    );
+  for (let i = 0; i < 7 && phone && !(await startable()); i++)
+    await js("__step('down')");
   await js("__step('right')");
-  if (list) {
-    check("right: the row's «Gioca»", (await js("__at()")).part, "play");
-    if (side) {
+  if (phone) {
+    // The list's row and the compact grid's tile both lead to their play button (2026-12-02).
+    check(
+      list ? "right: the row's «Gioca»" : "right: the tile's play button",
+      (await js("__at()")).part,
+      "play",
+    );
+    if (list && side) {
       const from = (await js("__at()")).game;
       await js("__step('right')");
       const to = await js("__at()");
@@ -262,7 +275,11 @@ if (checking) {
       });
     }
     await js("__step('left')");
-    check("left: back on the row", (await js("__at()")).part, "cover");
+    check(
+      "left: back on the row or the cover",
+      (await js("__at()")).part,
+      "cover",
+    );
   } else {
     check("right: the next cover", (await js("__at()")).part, "cover");
   }
@@ -302,7 +319,7 @@ if (checking) {
   await focusFirst();
   const parked = await js("__at()");
   // Where a step down from it lands: its «Gioca» on the desk, the next row (the list) or the
-  // cover below (the compact grid, no «Riprendi» on the first game here) on the phone.
+  // cover below (the compact grid: down never stops on a tile's play button) on the phone.
   const topIds = await js("__ids()");
   const cols = await js(
     `getComputedStyle(${grid}).gridTemplateColumns.trim().split(/\\s+/).length`,

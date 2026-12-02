@@ -21,7 +21,8 @@
 # "skipped" with the reason so the summary never reads all green:
 # - the Android clippy steps (one more full compilation each);
 # - `cargo test` runs only the workspace packages changed since the branch left develop (committed,
-#   staged, unstaged or untracked), or all of them when a shared manifest changed. It cannot see a
+#   staged, unstaged or untracked), or all of them when a shared manifest changed
+#   (scripts/rust-packages.mjs: every workspace member, from `cargo metadata`). It cannot see a
 #   test of another package broken at run time by the change (clippy --all-targets still compiles
 #   every test).
 # The full check, without --fast, is what the merge rule asks for (CLAUDE.md).
@@ -125,27 +126,12 @@ keystore_files() {
 run 'cargo fmt' cargo fmt --all --check
 run 'cargo clippy' cargo clippy --workspace --all-targets -- -D warnings
 
-# For --fast: the `-p <package>` arguments of the workspace packages changed since the merge base
-# with develop, `--workspace` when a shared manifest changed (or there is no develop to compare
-# with), nothing when no Rust package changed.
+# For --fast: the cargo arguments of the workspace packages the branch changed (its commits and the
+# working tree, against where it left develop), one per line; nothing when no Rust package changed.
+# scripts/rust-packages.mjs says how and what it cannot see (its self-test is a step of its own, in
+# the gates below); when it cannot answer, the whole workspace is tested.
 changed_packages() {
-	base=$(git merge-base HEAD develop 2>/dev/null) || {
-		printf -- '--workspace\n'
-		return
-	}
-	found=$({
-		git diff --name-only "$base"
-		git ls-files --others --exclude-standard
-	} | sed -n -E \
-		-e 's#^(Cargo\.toml|Cargo\.lock|clippy\.toml|\.cargo/.*)$#--workspace#p' \
-		-e 's#^crates/(libretro-sys|emudome-core|emudome-platform)/.*#-p \1#p' \
-		-e 's#^app/src-tauri/.*#-p emudome#p' |
-		sort -u)
-	if printf '%s\n' "$found" | grep -qx -- '--workspace'; then
-		printf -- '--workspace\n'
-	else
-		printf '%s\n' "$found" | grep -v '^$'
-	fi
+	node scripts/rust-packages.mjs changed || printf -- '--workspace\n'
 }
 
 if [ "$fast" -eq 1 ]; then
@@ -277,6 +263,11 @@ run 'version in one place' node scripts/versions.mjs --self-test
 # repository) and latest.json's shape (version, signature, download address). --self-test only:
 # the real keys exist only in the owner's release environment. What it cannot see is in the script.
 run 'update manifest and release keys' node scripts/updater-manifest.mjs --self-test
+
+# --- --fast's package list (Trello #193): the changed-file → package map on fixtures, and every
+# workspace member's folder and every file a member includes from outside it mapped to that member.
+# In the full check too, so a map broken by a new member is seen before someone relies on --fast.
+run "--fast's Rust package map" node scripts/rust-packages.mjs --self-test
 
 # --- Frontend (app/)
 run_script typecheck

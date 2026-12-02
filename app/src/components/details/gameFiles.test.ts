@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { LibraryGame } from '@/emu'
-import { coverDescription, deviceLine, gameFacts } from './gameFiles'
+import { coverDescription, deviceLine, gameFacts, playFacts } from './gameFiles'
 
-const t = (key: string) => key
+const t = (key: string, values?: Record<string, unknown>) =>
+  values ? `${key} ${JSON.stringify(values)}` : key
 
 const game = (over: Partial<LibraryGame>): LibraryGame =>
   ({
@@ -59,5 +60,40 @@ describe('deviceLine', () => {
     expect(deviceLine('phone', t)).toBe('details.files.onPhone')
     expect(deviceLine('desktop', t)).toBe('details.files.onComputer')
     expect(deviceLine(null, t)).toBe('details.files.onComputer')
+  })
+})
+
+describe('playFacts', () => {
+  const time = (secs: number) => `${secs}s`
+  const played = (over: Partial<LibraryGame>) =>
+    game({ lastPlayed: 1, playTimeSecs: 90, playHereSecs: 90, playElsewhere: [], ...over })
+
+  it('says nothing for a game never played', () => {
+    expect(playFacts(game({ lastPlayed: null, playElsewhere: [] }), t, time)).toEqual([])
+  })
+
+  it('gives the total alone when only this device played it', () => {
+    expect(playFacts(played({}), t, time)).toEqual([
+      { label: 'details.files.playTime', value: '90s' },
+    ])
+  })
+
+  it('gives the total, this device and each other device when others played it (#185)', () => {
+    const facts = playFacts(
+      played({
+        playTimeSecs: 7290,
+        playHereSecs: 90,
+        playElsewhere: [
+          { deviceId: 'old', device: 'Galaxy A71', playTimeSecs: 7200, lastPlayed: 5 },
+        ],
+      }),
+      t,
+      time,
+    )
+    expect(facts).toEqual([
+      { label: 'details.files.playTime', value: '7290s' },
+      { label: 'details.files.playHere', value: '90s' },
+      { label: 'details.files.playOn {"device":"Galaxy A71"}', value: '7200s' },
+    ])
   })
 })

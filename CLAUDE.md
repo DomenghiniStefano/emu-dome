@@ -276,6 +276,8 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          `check_readable`: a store writing its copy in memory over a file first checks
                          that the file can still be read),
                          hotkeys.rs (controller routing: game / combos / menu navigation, the combo table),
+                         lid.rs (#166: a core's lid chord pressed for `LID_FRAMES` frames the core runs,
+                         then let go as long, so a press asked while paused reaches it; tested),
                          keyboard.rs (the keyboard's fixed keys `KEYBOARD_SHORTCUTS` and `KeyRouter`: keys in
                          game → game buttons and the same hotkey actions as the controllers; pure, unit-tested),
                          settings/ (settings engine: schema.rs types, catalog.rs the 173 entries,
@@ -338,7 +340,12 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          store.rs library.json, games never deleted, the user's version pins, the
                          games the user separated from their group (`separatedGames`, by content
                          id, #192), the picked Android folders' names (`folderNames`), the user's
-                         name for a game («Rinomina», `GameRecord.name`);
+                         name for a game («Rinomina», `GameRecord.name`), the other devices' play
+                         time by game id (`playElsewhere`, #185);
+                         elsewhere.rs the time played on the user's other devices from their library
+                         lists on Drive: `merge` (a list read replaces its entries, one unread is kept,
+                         one gone drops), `total` (the library shows every device's sum and latest
+                         play; a reinstalled device's old list counts as another device); pure, tested;
                          group.rs the regional versions of one game as a family (GBA / NDS code
                          and 3DS product code without the region letter; never homebrew, GB / GBC,
                          hidden games or games the user separated, #192), the version shown: the
@@ -500,7 +507,9 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          `mark_pending` + `push_game` / `push_pending` (a game stays pending in
                          `<app data>/sync/state.json` until a push goes through), `sync_all` / `sync_start`,
                          `games` (one `list_all` + one download per device's library list, a few at a
-                         time, never one per game; its rows kept) / `game_row` (a row after an action,
+                         time, never one per game; its rows kept; the other devices' lists told as
+                         `Notice::OtherDevices`, also by `read_other_devices` after the sync at start,
+                         #185) / `game_row` (a row after an action,
                          from those rows, no Drive call, #187) / `upload_game` (quota checked) /
                          `download_game` (temp file, MD5, free name) / `remove_game` (Drive's trash),
                          `cancel` (the X of a sync or a game
@@ -593,7 +602,8 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          dirs.rs (the data folders: Tauri's, EMUDOME_DATA_DIR, or the old identifier's for a
                          run whose copy did not finish), data_move.rs (that copy, first thing in setup)
                          library.rs (library commands, background scans, library://scan and library://changed,
-                         play time, covers on emu://cover/<id>, library.watch with notify on desktop, Android's
+                         play time (every device's total in the rows, each device's share for the
+                         details, `apply_other_devices`, #185), covers on emu://cover/<id>, library.watch with notify on desktop, Android's
                          picked document trees walked through `PlatformDocuments` (#47); user
                          covers made by `emudome_core::cover` and written with write_atomic as
                          `covers/<console>-<hex>.user-<rev>.jpg`: the picked image kept in memory on
@@ -855,8 +865,10 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   focus on the grid (no ring) and gets it back when rendered again. Measured headless with 3005 / 10 005 mock
   games (`scripts/headless/screens/library-scale.mjs`): a d-pad step 64 / 146 ms before, under 1 ms after.
   The phone's list (`GameList.vue`, one column of `GameRow`s, two on its side: #105) is the same windowing, its
-  steps `listStep` (by row in the same column, a row ↔ its button ↔ the next column's row), and the compact
-  grid's `compactStep` (`CompactTile`, «Riprendi» in a corner); `library-scale.mjs --phone [--grid]` measures
+  steps `listStep` (by row in the same column, a row ↔ its button ↔ the next column's row), which the compact
+  grid (`CompactTile`, every tile's play button in its corner) follows too; the phone's play buttons are the
+  accent glyph alone on every game (`ButtonVariant.Glyph`, owner 2026-12-02), «Riprendi» on the game played
+  last looking the same; `library-scale.mjs --phone [--grid]` measures
   and checks them at 412 × 892 (under 1 ms a step, 3005 / 10 005), `--phone --side` the two-column list at
   780 × 360 (at least 6 games in view).
 - Navigation in the interface: `app/src/nav.ts`. A screen calls `useNavScope(root, { back, autofocus })`
@@ -1098,7 +1110,7 @@ Apply them to every change, including small ones, and say in the card when a rul
 Which of these a script will check, and when: Trello #72 (phase 1 done: Android clippy, the cfg gate with
 `desktop` / `mobile` and target tables, exact pins; still open: phase 2 moves the gate's exceptions, Linux, the merge rule).
 Rule 5 is checked by #73 (the generated contract below; what is still typed by hand is listed there). Rule 6's `void emu.x()` / bare `emu.x()` is refused by ESLint
-(#74, `app/eslint.config.js`, its fixture in `app/src/lib/errors.lint.test.ts`): a call hands its promise to
+(#74, `app/eslint.config.js`, its fixture in `app/src/lib/lintRules.lint.test.ts`): a call hands its promise to
 `report` / `ignore` / `settle` (`app/src/lib/errors.ts`) or awaits it, and `catchEverything` (main.ts) reports what
 escapes. Until then the others hold by review (listed below).
 
@@ -1117,7 +1129,14 @@ whole workspace when an NDK is found, else skipped),
 `THIRD_PARTY.md`'s generated tables equal to a fresh run of `scripts/third-party-tables.mjs --check` (blind spots: a
 stale `app/node_modules`, the spike's workspace, the hand-written sections), one version (`scripts/versions.mjs`:
 the workspace `Cargo.toml` version equal in `app/package.json` and `tauri.conf.json`, every member inheriting it),
-`vue-tsc`, ESLint (the import style and no dropped `emu.*` call included), Prettier (`format:check`), Vitest (`pnpm test`), the design system conventions
+`--fast`'s package map (`scripts/rust-packages.mjs --self-test`: every workspace member's folder, and each file a
+member includes from outside it, maps to that member; `--fast` diffs the branch's commits and working tree against
+where it left develop; blind spot: a file a test reads at run time from outside its package, listed by hand),
+`vue-tsc`, ESLint (the import style, no dropped `emu.*` call, and no `watch` on a getter that returns an array
+(#184: `watch(() => [a, b], cb)` runs its callback at every re-run, equal values included; an array of sources
+`watch([() => a, () => b], cb)` or a primitive key instead; blind spots: `watch` under another name, an array built
+elsewhere or returned from inside an `if`, an object literal; the rules' fixtures in `app/src/lib/lintRules.lint.test.ts`)
+included), Prettier (`format:check`), Vitest (`pnpm test`), the design system conventions
 (`scripts/scan-conventions.mjs`, blocking in every file: no literal colour, alpha modifier or `dark:` in classes, no
 px / rem / em length or bracketed opacity, z-index, duration or curve in a class, no bare-number opacity / z-index /
 duration / edge width / outline offset, no `!` override, no string variant, no raw `<button>` / `<input>` outside
@@ -1196,7 +1215,8 @@ review-only list above. A rule in neither place is the thing this section exists
 - Modern console style, dark theme:
   - neutral graphite, the colour comes from the covers;
   - amber (`accent`, the app icon's #faa40f, dark text on it; `general.accent` offers four other
-    swatches) only on the main action. For these colours the repo's tokens (`colors.css`,
+    swatches) only on the main action, and as the play glyph of every game in the phone's library
+    (`ButtonVariant.Glyph`, owner 2026-12-02). For these colours the repo's tokens (`colors.css`,
     `design-system/lib/accent.ts`) are the reference, not the design system artifact;
   - glass for panels and menus;
   - Lucide icons, no emoji.

@@ -150,7 +150,11 @@ async fn played_here_then_there_the_pull_before_launch_brings_the_newer_save() {
         .iter()
         .filter_map(|n| match n {
             Notice::Progress(p) => Some(p.phase),
-            Notice::Status | Notice::Conflict(_) | Notice::InUse(_) | Notice::Push(_) => None,
+            Notice::Status
+            | Notice::Conflict(_)
+            | Notice::InUse(_)
+            | Notice::Push(_)
+            | Notice::OtherDevices(_) => None,
         })
         .collect();
     assert_eq!(phases.first(), Some(&Phase::Pulling));
@@ -158,7 +162,11 @@ async fn played_here_then_there_the_pull_before_launch_brings_the_newer_save() {
     // Every notice names the game by its title; a pull is not stopped by an X (G03 has its own).
     assert!(deck.notices.lock().iter().all(|n| match n {
         Notice::Progress(p) => p.title.as_deref() == Some("My Game") && !p.cancellable,
-        Notice::Status | Notice::Conflict(_) | Notice::InUse(_) | Notice::Push(_) => true,
+        Notice::Status
+        | Notice::Conflict(_)
+        | Notice::InUse(_)
+        | Notice::Push(_)
+        | Notice::OtherDevices(_) => true,
     }));
 
     // «Prima di aprire un gioco» off, or waiting for Wi-Fi: nothing comes down by itself.
@@ -294,7 +302,11 @@ async fn changed_on_both_is_kept_for_g04_and_every_answer_keeps_both_versions() 
         .iter()
         .find_map(|n| match n {
             Notice::Conflict(c) => Some(c.clone()),
-            Notice::Status | Notice::Progress(_) | Notice::InUse(_) | Notice::Push(_) => None,
+            Notice::Status
+            | Notice::Progress(_)
+            | Notice::InUse(_)
+            | Notice::Push(_)
+            | Notice::OtherDevices(_) => None,
         })
         .unwrap();
     assert_eq!(shown.title, "My Game");
@@ -845,7 +857,8 @@ async fn the_status_counts_the_games_synced_and_a_sync_says_which_game_of_how_ma
             | Notice::Status
             | Notice::Conflict(_)
             | Notice::InUse(_)
-            | Notice::Push(_) => None,
+            | Notice::Push(_)
+            | Notice::OtherDevices(_) => None,
         })
         .collect();
     assert!(steps.contains(&(Some(1), Some(2))), "{steps:?}");
@@ -1366,7 +1379,8 @@ async fn a_stopped_upload_leaves_no_game_file_on_drive_and_the_index_as_it_was()
                 | Notice::Status
                 | Notice::Conflict(_)
                 | Notice::InUse(_)
-                | Notice::Push(_) => None,
+                | Notice::Push(_)
+                | Notice::OtherDevices(_) => None,
             })
             .next_back()
             .unwrap();
@@ -1513,7 +1527,8 @@ fn push_states(peer: &Peer) -> Vec<PushState> {
             | Notice::Status
             | Notice::Progress(_)
             | Notice::Conflict(_)
-            | Notice::InUse(_) => None,
+            | Notice::InUse(_)
+            | Notice::OtherDevices(_) => None,
         })
         .collect()
 }
@@ -1644,4 +1659,59 @@ async fn gioca_senza_aspettare_skips_the_next_pull_only() {
     // The next launch pulls as usual.
     assert_eq!(d.pull_game(&prefs, &game()).await.unwrap().pulled.len(), 1);
     assert_eq!(deck.read("game.sav").unwrap(), b"pc");
+}
+
+#[tokio::test]
+async fn the_other_devices_play_time_is_told_without_this_devices_own_list() {
+    let drive = FakeDrive::new();
+    let prefs = Prefs::default();
+    // The phone's earlier install played the game and published its list.
+    let old = Peer::new("elsewhere-old");
+    old.save("game.sav", b"sav");
+    let rom = old.dir.path("roms/game.gba");
+    old.dir.write("roms/game.gba", b"rom");
+    let mut played = record(&rom);
+    played.play_time_secs = 7_200;
+    played.last_played = Some(5_000);
+    old.service(&drive, "Galaxy A71")
+        .sync_all(&prefs, std::slice::from_ref(&played), None)
+        .await
+        .unwrap();
+    // The new install (another device id) publishes its own list too, then reads the others.
+    let new = Peer::new("elsewhere-new");
+    let s = new.service(&drive, "Galaxy A71");
+    let mut fresh = record(&rom);
+    fresh.play_time_secs = 30;
+    s.sync_all(&prefs, std::slice::from_ref(&fresh), None)
+        .await
+        .unwrap();
+    new.notices.lock().clear();
+    s.read_other_devices().await.unwrap();
+    let told: Vec<_> = new
+        .notices
+        .lock()
+        .iter()
+        .filter_map(|n| match n {
+            Notice::OtherDevices(o) => Some(o.clone()),
+            Notice::Status
+            | Notice::Progress(_)
+            | Notice::Conflict(_)
+            | Notice::InUse(_)
+            | Notice::Push(_) => None,
+        })
+        .collect();
+    assert_eq!(told.len(), 1);
+    let others = &told[0];
+    assert_eq!(
+        others.present.len(),
+        1,
+        "only the earlier install: {others:?}"
+    );
+    assert_eq!(others.read.len(), 1);
+    let device = &others.read[0];
+    assert_eq!(device.device, "Galaxy A71");
+    assert_eq!(device.games.len(), 1);
+    assert_eq!(device.games[0].id, key());
+    assert_eq!(device.games[0].play_time_secs, 7_200);
+    assert_eq!(device.games[0].last_played, Some(5_000));
 }

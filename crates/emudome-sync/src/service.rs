@@ -52,7 +52,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use emudome_core::library::GameRecord;
+use emudome_core::library::{DevicePlays, GameRecord, OtherDevices, PlayedGame};
 use emudome_core::settings::ConsoleId;
 use emudome_core::{ErrorCode, GameKey, IoCause};
 use futures_util::stream::{self, StreamExt};
@@ -387,6 +387,8 @@ pub enum Notice {
     Conflict(GameConflict),
     InUse(InUseEvent),
     Push(PushEvent),
+    /// The other devices' library lists were read (#185): their play time, for the library.
+    OtherDevices(OtherDevices),
 }
 
 /// The closure the notices go to.
@@ -1730,6 +1732,7 @@ impl<D: DriveApi> CloudService<D> {
         let tree = DriveTree::read(&self.drive, root.as_deref()).await?;
         self.live.lock().emudome_bytes = Some(tree.bytes());
         let lists = self.device_lists(&tree).await;
+        (self.notify)(Notice::OtherDevices(other_devices(&tree, &lists, &my_id)));
         let conflicts: BTreeSet<GameKey> =
             self.state.lock().data.conflicts.keys().cloned().collect();
         let roms = tree.game_files();
@@ -2050,6 +2053,23 @@ impl<D: DriveApi> CloudService<D> {
             .collect()
     }
 
+    /// The other devices' library lists, read for their play time (#185, at start: the library
+    /// shows the total) and told as [`Notice::OtherDevices`]. One listing of EmuDome's folder and
+    /// one download per device; nothing while no folder is known.
+    pub async fn read_other_devices(&self) -> Result<(), SyncError> {
+        if self.folder_pending() {
+            return Ok(());
+        }
+        let (root, my_id) = self.listing_base().await?;
+        if root.is_none() {
+            return Ok(());
+        }
+        let tree = DriveTree::read(&self.drive, root.as_deref()).await?;
+        let lists = self.device_lists(&tree).await;
+        (self.notify)(Notice::OtherDevices(other_devices(&tree, &lists, &my_id)));
+        Ok(())
+    }
+
     /// One device's library list; `None` (logged) when it cannot be read or understood.
     async fn device_list(&self, file: &RemoteFile) -> Option<DeviceList> {
         let bytes = self
@@ -2210,6 +2230,39 @@ struct DeviceList {
     device_name: String,
     #[serde(default)]
     games: Vec<LibraryGame>,
+}
+
+/// The other devices' lists as the library takes them (#185): every list on Drive but this
+/// device's (`my_id`), the ones read with their games.
+fn other_devices(
+    tree: &DriveTree,
+    lists: &BTreeMap<String, DeviceList>,
+    my_id: &str,
+) -> OtherDevices {
+    let present = tree
+        .library_lists()
+        .into_iter()
+        .filter_map(|f| f.name.strip_suffix(".json").map(str::to_owned))
+        .filter(|id| id != my_id)
+        .collect();
+    let read = lists
+        .values()
+        .filter(|list| list.device_id != my_id)
+        .map(|list| DevicePlays {
+            device_id: list.device_id.clone(),
+            device: list.device_name.clone(),
+            games: list
+                .games
+                .iter()
+                .map(|g| PlayedGame {
+                    id: g.id.clone(),
+                    play_time_secs: g.play_time_secs,
+                    last_played: g.last_played,
+                })
+                .collect(),
+        })
+        .collect();
+    OtherDevices { read, present }
 }
 
 /// A title as a file name: the characters no system allows replaced, kept short.

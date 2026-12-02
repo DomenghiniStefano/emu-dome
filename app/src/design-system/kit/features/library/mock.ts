@@ -47,6 +47,8 @@ function game(over: Partial<LibraryGame> & Pick<LibraryGame, 'id' | 'console' | 
     available: true,
     playTimeSecs: 2 * HOUR,
     lastPlayed: NOW - DAY,
+    playHereSecs: 2 * HOUR,
+    playElsewhere: [],
     addedAt: NOW - 30 * DAY,
     cover: 'generated',
     coverUrl: null,
