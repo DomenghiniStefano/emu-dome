@@ -274,6 +274,8 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          `check_readable`: a store writing its copy in memory over a file first checks
                          that the file can still be read),
                          hotkeys.rs (controller routing: game / combos / menu navigation, the combo table),
+                         lid.rs (#166: a core's lid chord pressed for `LID_FRAMES` frames the core runs,
+                         then let go as long, so a press asked while paused reaches it; tested),
                          keyboard.rs (the keyboard's fixed keys `KEYBOARD_SHORTCUTS` and `KeyRouter`: keys in
                          game → game buttons and the same hotkey actions as the controllers; pure, unit-tested),
                          settings/ (settings engine: schema.rs types, catalog.rs the 173 entries,

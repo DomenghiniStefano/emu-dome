@@ -130,9 +130,13 @@ before working on any area listed here, and update it in the same commit as a ch
   rectangles unturned: with `screens.rot` set, the game shows them turned as a whole. The G15 card's button is
   for the mouse and the keyboard: while the card shows the game keeps the controller, and the card names the
   lid's shortcut instead. The lid exists on melonDS DS only (its L2 + Y
-  chord, pressed by the shell for 100 ms: the game sees Y in those frames, a paused game misses it, and the
-  shell's «closed» is its own count, not read back from the core, so a state loaded across a lid change shows
-  it the wrong way); Azahar has none (`pad.lid` unsupported on 3DS). The screen effects run once on the whole
+  chord, pressed by the shell for 6 frames the core runs, then let go for 6, one press at a time, so a press
+  asked while paused reaches the core when the game runs again (#166, `emudome_core::lid`): the game sees Y in
+  those frames, and the shell's «closed» is its own count, not read back from the core. melonDS keeps the lid
+  out of its states (`NDS.cpp`: `TODO: save KeyInput`) while a sleeping console's state stays asleep: a state
+  saved with the lid closed (closing the game with the lid closed writes the auto quick save so) opens with the
+  lid open and the game asleep, black, until the lid is closed and opened again (L3 + Select twice); EmuDome
+  does not record the lid beside a state yet); Azahar has none (`pad.lid` unsupported on 3DS). The screen effects run once on the whole
   frame, so a curved CRT bends the frame as the core stacks it, not each screen. `screens.gap` is in the frame's
   pixels, so an upscaled frame (Azahar's internal resolution) gets a thinner gap. `pad.pointer`'s right-stick
   cursor has no backend (the mouse and touch go through `pointer`). No keyboard key for swap, layout or lid.
@@ -216,7 +220,11 @@ before working on any area listed here, and update it in the same commit as a ch
   (Trello #92). melonDS DS for Android is built by EmuDome too (upstream's asset has 4 KB pages,
   refused by Google Play), from v1.4.0's source archive and the pinned archives of the libraries its CMake fetches
   (`build.dependencies`, configured with `FETCHCONTENT_FULLY_DISCONNECTED`), published as `cores-melondsds-f394adb`;
-  its Windows and Linux files are still upstream's release assets. Azahar is fetchable but not packaged (Phase 3):
+  its Windows and Linux files are still upstream's release assets. On Android it logs «Failed to allocate memory
+  using ftruncate! (Invalid argument)» at start (#165): melonDS's fastmem area (`ARMJIT_Memory.cpp`) is made
+  already sized by `ASharedMemory_create`, and the `ftruncate` it runs after on every system fails on that
+  ashmem descriptor (not a regular file); nothing reacts to it, the JIT and fastmem stay on: harmless, unchanged
+  upstream. Azahar is fetchable but not packaged (Phase 3):
   a core this build does not ship for its platform (`cores.lock` `ship` off, or no build there;
   `emudome_platform::core_shipped`) and no folder holds is `CoreLookupError::NotShipped` in a release and on
   Android, and opening its game says `coreUnavailable` («Nintendo 3DS isn't available on this device yet»), not a

@@ -29,6 +29,7 @@ pub mod hw_render;
 pub mod input;
 pub mod keyboard;
 pub mod library;
+pub mod lid;
 pub mod migration;
 pub mod n3ds;
 pub mod nds;

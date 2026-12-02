@@ -17,8 +17,7 @@
 
 use std::sync::Arc;
 
-use emudome_core::core_profile::{CoreId, Lid, LID_PRESS};
-use emudome_core::input::Source;
+use emudome_core::core_profile::{CoreId, Lid};
 use emudome_core::screens::{
     Area, CustomLayout, CustomScreen, Inset, Layout, LayoutId, Placement, ScreenSession,
     ScreenSettings, ScreenStatus, Split,
@@ -218,8 +217,15 @@ fn shared(app: &AppHandle) -> Option<Arc<Shared>> {
     app.try_state::<AppState>()?.games.current().load_full()
 }
 
-/// Presses the core's lid chord for [`LID_PRESS`], then lets it go (on a thread of its own: the
-/// caller never waits).
+/// The lid presses run one at a time, in the order asked (close then open: two edges).
+static LID_PRESSES: Mutex<()> = Mutex::new(());
+
+/// How often a press waiting for the core's frames looks at them.
+const LID_POLL: std::time::Duration = std::time::Duration::from_millis(8);
+
+/// Presses the core's lid chord for a few frames the core runs (`emudome_core::lid`, #166), on a
+/// thread of its own: the caller never waits. A press asked while the game is paused (the quick
+/// menu) reaches the core when it runs again; one asked for a game that has gone since is let go.
 fn press_lid(app: &AppHandle, lid: Lid) {
     let Lid::Chord { hold, press } = lid else {
         return;
@@ -227,16 +233,18 @@ fn press_lid(app: &AppHandle, lid: Lid) {
     let Some(shared) = shared(app) else {
         return;
     };
-    shared.input.set(Source::Shell, hold, true);
-    shared.input.set(Source::Shell, press, true);
+    let app = app.clone();
     let spawned = std::thread::Builder::new()
         .name("emudome-lid".into())
         .spawn(move || {
-            std::thread::sleep(LID_PRESS);
-            shared.input.release(Source::Shell);
+            let _one_at_a_time = LID_PRESSES.lock();
+            let alive = || self::shared(&app).is_some_and(|now| Arc::ptr_eq(&now, &shared));
+            if !emudome_core::lid::press_chord(&shared, hold, press, &alive, LID_POLL) {
+                log::info!("lid chord not delivered: the game closed first");
+            }
         });
     if let Err(e) = spawned {
-        log::warn!("lid chord not released by its thread: {e}");
+        log::warn!("lid chord not pressed, no thread: {e}");
     }
 }
 
