@@ -1090,7 +1090,7 @@ Apply them to every change, including small ones, and say in the card when a rul
 Which of these a script will check, and when: Trello #72 (phase 1 done: Android clippy, the cfg gate with
 `desktop` / `mobile` and target tables, exact pins; still open: phase 2 moves the gate's exceptions, Linux, the merge rule).
 Rule 5 is checked by #73 (the generated contract below; what is still typed by hand is listed there). Rule 6's `void emu.x()` / bare `emu.x()` is refused by ESLint
-(#74, `app/eslint.config.js`, its fixture in `app/src/lib/errors.lint.test.ts`): a call hands its promise to
+(#74, `app/eslint.config.js`, its fixture in `app/src/lib/lintRules.lint.test.ts`): a call hands its promise to
 `report` / `ignore` / `settle` (`app/src/lib/errors.ts`) or awaits it, and `catchEverything` (main.ts) reports what
 escapes. Until then the others hold by review (listed below).
 
@@ -1109,7 +1109,14 @@ found, else skipped),
 `THIRD_PARTY.md`'s generated tables equal to a fresh run of `scripts/third-party-tables.mjs --check` (blind spots: a
 stale `app/node_modules`, the spike's workspace, the hand-written sections), one version (`scripts/versions.mjs`:
 the workspace `Cargo.toml` version equal in `app/package.json` and `tauri.conf.json`, every member inheriting it),
-`vue-tsc`, ESLint (the import style and no dropped `emu.*` call included), Prettier (`format:check`), Vitest (`pnpm test`), the design system conventions
+`--fast`'s package map (`scripts/rust-packages.mjs --self-test`: every workspace member's folder, and each file a
+member includes from outside it, maps to that member; `--fast` diffs the branch's commits and working tree against
+where it left develop; blind spot: a file a test reads at run time from outside its package, listed by hand),
+`vue-tsc`, ESLint (the import style, no dropped `emu.*` call, and no `watch` on a getter that returns an array
+(#184: `watch(() => [a, b], cb)` runs its callback at every re-run, equal values included; an array of sources
+`watch([() => a, () => b], cb)` or a primitive key instead; blind spots: `watch` under another name, an array built
+elsewhere or returned from inside an `if`, an object literal; the rules' fixtures in `app/src/lib/lintRules.lint.test.ts`)
+included), Prettier (`format:check`), Vitest (`pnpm test`), the design system conventions
 (`scripts/scan-conventions.mjs`, blocking in every file: no literal colour, alpha modifier or `dark:` in classes, no
 px / rem / em length or bracketed opacity, z-index, duration or curve in a class, no bare-number opacity / z-index /
 duration / edge width / outline offset, no `!` override, no string variant, no raw `<button>` / `<input>` outside

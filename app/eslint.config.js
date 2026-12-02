@@ -16,12 +16,38 @@ const RELATIVE_ELSEWHERE = '[value=/^\\.\\.\\x2F|^\\.\\x2F[^?]*\\x2F/]'
 // Errors never vanish (CLAUDE.md, engineering rule 6): a bridge call whose promise is dropped,
 // `void emu.x()` or a bare `emu.x()` statement, loses its failure. Hand it to `report` / `ignore`
 // (src/lib/errors.ts), or await it where the error is handled. Seen failing on its fixture in
-// src/lib/errors.lint.test.ts. Blind spots: a call through an alias (`const c = emu.controls`),
+// src/lib/lintRules.lint.test.ts. Blind spots: a call through an alias (`const c = emu.controls`),
 // through a wrapper (`void load()` where `load` lets the bridge's error out), and `.then()`
 // without a `.catch`; the global handlers (lib/errors.ts `catchEverything`) still report those.
 const DROPPED_EMU_CALL = 'Hand the promise to report() / ignore() (src/lib/errors.ts) or await it.'
 const EMU_CALL =
   "CallExpression:matches([callee.object.name='emu'], [callee.object.object.name='emu'])"
+
+// No `watch(() => [a, b], cb)` (Trello #184): the getter builds a new array at every run, so Vue
+// sees a new value each time anything it reads is replaced, equal values included, and runs the
+// callback again (a Drive list once reloaded in a loop, 189 calls in 90 s). Watch an array of
+// sources, `watch([() => a, () => b], cb)`, which Vue compares one by one, or a getter returning a
+// primitive key. Refused: watch's first argument a getter (arrow or `function`) whose expression
+// body, or a `return` directly in its block body, is an array literal, bare or inside up to two of
+// `as const` / `satisfies` / `<T>`. Seen failing on its fixture in src/lib/lintRules.lint.test.ts.
+// Blind spots: `watch` imported under another name, an array built elsewhere (`return pair`,
+// `[a].concat(b)`, a helper), a `return` nested in an `if` or a loop, and an object literal
+// (`() => ({ a, b })`), which has the same problem and is left to review.
+const WATCH_ARRAY_GETTER =
+  'This getter builds a new array at every run, so Vue sees a change each time and runs the callback again: watch an array of sources, `watch([() => a, () => b], cb)`, or return a primitive key.'
+const WATCH_GETTER =
+  "CallExpression[callee.name='watch'] > :matches(ArrowFunctionExpression, FunctionExpression):first-child"
+const TS_WRAPPER = ':matches(TSAsExpression, TSSatisfiesExpression, TSTypeAssertion)'
+// Where the getter gives its value back: its expression body, or a `return` in its block body.
+const GIVEN_BACK = [
+  { parent: WATCH_GETTER, field: 'body' },
+  { parent: `${WATCH_GETTER} > BlockStatement > ReturnStatement`, field: 'argument' },
+]
+const WATCH_ARRAY_GETTER_SELECTORS = GIVEN_BACK.flatMap(({ parent, field }) => [
+  `${parent} > ArrayExpression.${field}`,
+  `${parent} > ${TS_WRAPPER}.${field} > ArrayExpression.expression`,
+  `${parent} > ${TS_WRAPPER}.${field} > ${TS_WRAPPER}.expression > ArrayExpression.expression`,
+])
 
 export default withVueTs(
   {
@@ -51,7 +77,8 @@ export default withVueTs(
     // `@/path` for anything else, so a path reads the same in every file and survives a move.
     // Covers `import` / `export … from`, `import()` and `vi.mock`. Blind spot: a path that is not
     // a plain string literal (built at runtime, a template string). The same rule list refuses a
-    // dropped bridge call (DROPPED_EMU_CALL above).
+    // dropped bridge call (DROPPED_EMU_CALL above) and a watch on a getter that returns an array
+    // (WATCH_ARRAY_GETTER above).
     files: ['src/**/*.{ts,vue}'],
     rules: {
       'no-restricted-imports': [
@@ -69,6 +96,10 @@ export default withVueTs(
           selector: `:matches(UnaryExpression[operator='void'], ExpressionStatement) > ${EMU_CALL}`,
           message: DROPPED_EMU_CALL,
         },
+        ...WATCH_ARRAY_GETTER_SELECTORS.map(selector => ({
+          selector,
+          message: WATCH_ARRAY_GETTER,
+        })),
       ],
     },
   },
@@ -78,7 +109,7 @@ export default withVueTs(
     // the settings catalogue), so it can be read, and one day moved, on its own. The Kit is the
     // declared exception: it shows the feature components too. Repeats the import-style pattern
     // above (a later block replaces a rule's options). Seen failing on its fixture in
-    // src/design-system/boundary.lint.test.ts. Blind spot: `import()` and `vi.mock` paths.
+    // src/lib/lintRules.lint.test.ts. Blind spot: `import()` and `vi.mock` paths.
     files: ['src/design-system/**/*.{ts,vue}'],
     ignores: ['src/design-system/kit/**'],
     rules: {

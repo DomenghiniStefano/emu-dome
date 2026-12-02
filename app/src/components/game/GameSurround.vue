@@ -162,11 +162,9 @@ async function compose() {
     }
   }
 }
-watch(
-  () => [props.mode, props.gameSize, props.inset, win.value] as const,
-  () => void compose(),
-  { immediate: true },
-)
+watch([() => props.mode, () => props.gameSize, () => props.inset, win], () => void compose(), {
+  immediate: true,
+})
 let stopScreens: (() => void) | null = null
 onMounted(async () => {
   stopScreens = await emu.screens.onChanged(() => void compose())

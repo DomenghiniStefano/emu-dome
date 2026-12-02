@@ -54,7 +54,7 @@ export function useControllerLoss(o: LossOptions) {
   const waiting = ref(false)
 
   watch(
-    () => [o.device(), o.menuOpen(), o.busy(), o.choice()] as const,
+    [() => o.device(), () => o.menuOpen(), () => o.busy(), () => o.choice()],
     ([device, menuOpen, busy, choice]) => {
       Object.assign(context, { device, inGame: true, menuOpen, busy, choice })
       // The quick menu takes over: it pauses and resumes the game itself.

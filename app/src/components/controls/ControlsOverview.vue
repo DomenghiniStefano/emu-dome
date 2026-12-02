@@ -80,10 +80,12 @@ async function load() {
   }
 }
 watch(family, () => void load())
+// A key of their contents: a row replaced with an equal value asks nothing, a real change of the
+// combos or the remap (replaced or changed in place) asks for the bindings again.
 watch(
-  () => [props.globalRows['pad.combos']?.value, props.globalRows['pad.remap']?.value],
+  () =>
+    JSON.stringify([props.globalRows['pad.combos']?.value, props.globalRows['pad.remap']?.value]),
   () => void load(),
-  { deep: true },
 )
 onMounted(() => void load())
 
