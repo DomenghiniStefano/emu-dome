@@ -4,16 +4,20 @@
 // screen is in front, where the layout is saved, Annulla / Salva («Annulla», the quiet way out,
 // stays words, #104). «Riduci» (Select) folds it into
 // the pill at the top. The state is the editor's (useScreenEditor); this panel only shows it.
+// Its height is the window's room under its corner (#175): the header and the Annulla / Salva
+// footer stay in view, only the sections between them scroll (the popover's #106 parts).
 import { useI18n } from 'vue-i18n'
 import { ChevronDown, Save } from '@lucide/vue'
 import type { CustomScreen, ScreenLayoutId } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { POPOVER_PANEL_BODY, POPOVER_PANEL_FOOTER } from '@/design-system/components/popover'
 import { Heading, HeadingVariant } from '@/design-system/components/heading'
 import { Input, InputVariant } from '@/design-system/components/input'
 import { Kbd, KbdSize } from '@/design-system/components/kbd'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import { Switch } from '@/design-system/components/switch'
+import { cn } from '@/design-system/lib/cn'
 import { posName } from '@/lib/controls'
 import { inputMode } from '@/lib/inputMode'
 import { fromPercent, percent, type EditorScreen, type Field } from './screenEditor'
@@ -76,9 +80,9 @@ function onTarget(to: string) {
 <template>
   <div
     v-bind="panelMark"
-    class="flex max-h-[calc(100vh-var(--spacing-window-margin))] w-editor-panel flex-col gap-12 overflow-y-auto p-card-pad glass-thick"
+    class="flex max-h-[calc(100vh-var(--spacing-12)-var(--spacing-window-margin))] w-editor-panel flex-col gap-12 p-card-pad glass-thick"
   >
-    <div class="flex items-start gap-8">
+    <div class="flex flex-none items-start gap-8">
       <div class="flex min-w-0 flex-1 flex-col gap-4">
         <Heading as="h2" :variant="HeadingVariant.PageTitle">{{ t('screenEditor.title') }}</Heading>
         <span class="text-caption text-ink-muted">{{ t('screenEditor.lead') }}</span>
@@ -96,59 +100,61 @@ function onTarget(to: string) {
       </Button>
     </div>
 
-    <LabelledBlock :title="t('screenEditor.startFrom')" title-as="h3">
-      <div class="grid grid-cols-2 gap-8">
-        <Button
-          v-for="id in STARTS"
-          :key="id"
-          :variant="ButtonVariant.Soft"
-          class="min-w-0"
-          @click="emit('start', id)"
-        >
-          <span class="truncate">{{ t(`screenEditor.start.${id}`) }}</span>
-        </Button>
-      </div>
-    </LabelledBlock>
-
-    <LabelledBlock v-if="screen" :title="screenName" title-as="h3">
-      <div class="grid grid-cols-2 gap-8">
-        <label v-for="f in FIELDS" :key="f" class="flex min-w-0 flex-col gap-4">
-          <span class="text-caption text-ink-muted">{{ t(`screenEditor.field.${f}`) }}</span>
-          <Input
-            :variant="InputVariant.Block"
+    <div data-slot="editor-body" :class="cn(POPOVER_PANEL_BODY, 'gap-12')">
+      <LabelledBlock :title="t('screenEditor.startFrom')" title-as="h3">
+        <div class="grid grid-cols-2 gap-8">
+          <Button
+            v-for="id in STARTS"
+            :key="id"
+            :variant="ButtonVariant.Soft"
             class="min-w-0"
-            inputmode="decimal"
-            :model-value="shown(screen[f])"
-            @change="(e: Event) => onField(f, e, screen!)"
-          />
+            @click="emit('start', id)"
+          >
+            <span class="truncate">{{ t(`screenEditor.start.${id}`) }}</span>
+          </Button>
+        </div>
+      </LabelledBlock>
+
+      <LabelledBlock v-if="screen" :title="screenName" title-as="h3">
+        <div class="grid grid-cols-2 gap-8">
+          <label v-for="f in FIELDS" :key="f" class="flex min-w-0 flex-col gap-4">
+            <span class="text-caption text-ink-muted">{{ t(`screenEditor.field.${f}`) }}</span>
+            <Input
+              :variant="InputVariant.Block"
+              class="min-w-0"
+              inputmode="decimal"
+              :model-value="shown(screen[f])"
+              @change="(e: Event) => onField(f, e, screen!)"
+            />
+          </label>
+        </div>
+        <label class="flex items-center justify-between gap-12">
+          <span>{{ t('screenEditor.keep') }}</span>
+          <Switch v-model="keep" />
         </label>
-      </div>
-      <label class="flex items-center justify-between gap-12">
-        <span>{{ t('screenEditor.keep') }}</span>
-        <Switch v-model="keep" />
-      </label>
-      <label class="flex items-center justify-between gap-12">
-        <span>{{ t('screenEditor.snap') }}</span>
-        <Switch v-model="snap" />
-      </label>
-      <div v-if="twoScreens && front" class="flex items-center justify-between gap-12">
-        <span>{{ t('screenEditor.front') }}</span>
-        <Segmented :model-value="front" @update:model-value="onFront">
-          <SegmentedItem value="top">{{ names.top }}</SegmentedItem>
-          <SegmentedItem value="bottom">{{ names.bottom }}</SegmentedItem>
+        <label class="flex items-center justify-between gap-12">
+          <span>{{ t('screenEditor.snap') }}</span>
+          <Switch v-model="snap" />
+        </label>
+        <div v-if="twoScreens && front" class="flex items-center justify-between gap-12">
+          <span>{{ t('screenEditor.front') }}</span>
+          <Segmented :model-value="front" @update:model-value="onFront">
+            <SegmentedItem value="top">{{ names.top }}</SegmentedItem>
+            <SegmentedItem value="bottom">{{ names.bottom }}</SegmentedItem>
+          </Segmented>
+        </div>
+      </LabelledBlock>
+
+      <LabelledBlock :title="t('screenEditor.appliesTo')" title-as="h3">
+        <Segmented v-if="live" :model-value="target" @update:model-value="onTarget">
+          <SegmentedItem value="console">{{ consoleScope }}</SegmentedItem>
+          <SegmentedItem value="game">{{ t('screenEditor.thisGame') }}</SegmentedItem>
         </Segmented>
-      </div>
-    </LabelledBlock>
+        <span v-else>{{ scopeName }}</span>
+      </LabelledBlock>
+    </div>
 
-    <LabelledBlock :title="t('screenEditor.appliesTo')" title-as="h3">
-      <Segmented v-if="live" :model-value="target" @update:model-value="onTarget">
-        <SegmentedItem value="console">{{ consoleScope }}</SegmentedItem>
-        <SegmentedItem value="game">{{ t('screenEditor.thisGame') }}</SegmentedItem>
-      </Segmented>
-      <span v-else>{{ scopeName }}</span>
-    </LabelledBlock>
-
-    <div class="flex justify-end gap-8">
+    <div data-slot="editor-footer" :class="cn(POPOVER_PANEL_FOOTER, 'flex-row justify-end gap-8')">
       <Button :variant="ButtonVariant.Ghost" :disabled="busy" @click="emit('cancel')">
         {{ t('screenEditor.cancel') }}
       </Button>
