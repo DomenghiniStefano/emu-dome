@@ -489,17 +489,26 @@ pub fn pick_document() -> Result<Option<PickedDocument>, ContentError> {
     imp::pick_document()
 }
 
-/// An image the user picked ([`pick_image`]): its bytes, read once, and its file name.
+/// A file the user picked ([`pick_image`], [`pick_save_file`]): its bytes, read once, and its file
+/// name.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PickedImage {
+pub struct PickedFile {
     pub bytes: Vec<u8>,
     /// The file name (the provider's display name on Android), for the log.
     pub name: Option<String>,
 }
 
-/// Why a picked image could not be read ([`pick_image`]).
+/// What a file picker offers: the image types (covers, backgrounds), or any file for a save
+/// (saves have no MIME type on Android; the extension is checked by the caller).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PickKind {
+    Image,
+    Save,
+}
+
+/// Why a picked file could not be read ([`pick_image`], [`pick_save_file`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PickImageError {
+pub enum PickFileError {
     /// Larger than the limit asked for: never read whole. `size` is what was known of it (the
     /// file's size, or more than the limit when the provider does not say).
     TooLarge { size: u64 },
@@ -511,16 +520,41 @@ pub enum PickImageError {
 }
 
 /// Lets the user pick one image (PNG, JPEG or WebP: a cover, a background) and reads it, at most
-/// `limit` bytes: a larger file is [`PickImageError::TooLarge`] and is never read into memory
+/// `limit` bytes: a larger file is [`PickFileError::TooLarge`] and is never read into memory
 /// whole. `Ok(None)` when the user cancels. The desktop: the file dialog, the file read by path.
 /// Android: the system's picker (`ACTION_OPEN_DOCUMENT` with the image types), the document read
 /// once through its descriptor, its read permission not kept. Blocks until the user answers:
 /// never call it on the main thread. The caller checks the bytes are an image.
-pub fn pick_image(
+pub fn pick_image(app: &tauri::AppHandle, limit: u64) -> Result<Option<PickedFile>, PickFileError> {
+    imp::pick_read(app, PickKind::Image, limit)
+}
+
+/// Lets the user pick one save file (any file: `.sav`, `.srm`, `.dsv`, `.duc`, the caller checks
+/// the extension) and reads it, at most `limit` bytes, as [`pick_image`] does. The desktop: the
+/// file dialog. Android: `ACTION_OPEN_DOCUMENT` with every file offered (saves have no MIME type),
+/// the document read once through its descriptor, its permission not kept. Blocks until the user
+/// answers: never call it on the main thread.
+pub fn pick_save_file(
     app: &tauri::AppHandle,
     limit: u64,
-) -> Result<Option<PickedImage>, PickImageError> {
-    imp::pick_image(app, limit)
+) -> Result<Option<PickedFile>, PickFileError> {
+    imp::pick_read(app, PickKind::Save, limit)
+}
+
+/// A folder the user picked for save imports: a path (the desktop's file dialog) or a picked
+/// document tree (Android: its `content://` URI, read through [`list_document_tree`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PickedFolder {
+    Path(PathBuf),
+    Tree(String),
+}
+
+/// Shows the system's folder picker for a folder of save files. Android: `ACTION_OPEN_DOCUMENT_TREE`
+/// with the read permission persisted (the caller gives it back when the import is done, with
+/// [`release_document_tree`]). `Ok(None)` when cancelled. Blocks until the user answers: never call
+/// it on the main thread.
+pub fn pick_save_folder(app: &tauri::AppHandle) -> Result<Option<PickedFolder>, ContentError> {
+    imp::pick_save_folder(app)
 }
 
 /// The children of one folder of the picked tree `tree`: its root when `dir` is `None`, else the

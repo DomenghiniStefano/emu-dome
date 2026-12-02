@@ -27,7 +27,7 @@ const game = (id: string, title: string, path: string) => ({ id, title, path }) 
 const zelda = game('gba:01', 'The Minish Cap', 'C:/roms/minish.gba')
 const mario = game('gba:02', 'mario kart', 'C:/roms/mk.gba')
 const file = (fileName: string): ImportCandidate => ({
-  path: `C:/downloads/${fileName}`,
+  handle: `picked:${fileName}`,
   fileName,
   format: 'raw' as ImportCandidate['format'],
   size: 8192,
@@ -110,7 +110,7 @@ describe('useSaveImport', () => {
     bridge.importPick.mockResolvedValueOnce(file('minish.sav'))
     await importer.pickFile()
     await importer.run()
-    expect(bridge.import).toHaveBeenCalledWith('C:/downloads/minish.sav', zelda.id)
+    expect(bridge.import).toHaveBeenCalledWith('picked:minish.sav', zelda.id)
     expect(imported).toHaveBeenCalledWith(zelda)
 
     bridge.import.mockRejectedValueOnce({ code: 'io' })

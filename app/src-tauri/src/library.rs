@@ -22,12 +22,13 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use emudome_core::cover::{self, CoverView};
 use emudome_core::library::{
-    self, core_of, cover_colour, region, CoverKind, DocEntry, Documents, Family, GameRecord,
-    Identity, Library, NotAGame, OpenedDocument, Region, ScanInput, ScanReport, Skipped,
+    self, core_of, cover_colour, region, CoverKind, DocEntry, DocumentError, Documents, Family,
+    GameRecord, Identity, Library, NotAGame, OpenedDocument, Region, ScanInput, ScanReport,
+    Skipped,
 };
 use emudome_core::settings::{keys, ConsoleId, Scope, Value};
 use emudome_core::{ErrorCode, GameKey, ImageProblem, IoCause};
-use emudome_platform::PickImageError;
+use emudome_platform::PickFileError;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -355,7 +356,7 @@ fn settings(app: &AppHandle) -> keys::Reader<impl Fn(&str) -> Option<Value> + '_
 }
 
 /// `library.folders` of this device.
-fn folders(app: &AppHandle) -> Vec<String> {
+pub(crate) fn folders(app: &AppHandle) -> Vec<String> {
     settings(app).list(keys::LIBRARY_FOLDERS)
 }
 
@@ -594,13 +595,13 @@ fn run_scan(app: &AppHandle, state: &LibraryState) {
 
 /// The picked document trees as the scan reads them: listed and opened through the platform
 /// (Android's Storage Access Framework). The desktop has none.
-struct PlatformDocuments {
+pub(crate) struct PlatformDocuments {
     /// The app's private cache, where an opened document's named link goes.
     cache: Option<PathBuf>,
 }
 
 impl PlatformDocuments {
-    fn new(app: &AppHandle) -> Self {
+    pub(crate) fn new(app: &AppHandle) -> Self {
         let cache = app
             .path()
             .app_cache_dir()
@@ -610,10 +611,24 @@ impl PlatformDocuments {
     }
 }
 
+/// A platform document failure as the core's `DocumentError`: its kind kept for the interface.
+pub(crate) fn document_error(uri: &str, e: emudome_platform::ContentError) -> DocumentError {
+    match e {
+        emudome_platform::ContentError::Unreadable { kind, detail } => DocumentError {
+            kind,
+            detail: format!("{uri}: {detail}"),
+        },
+        unavailable @ (emudome_platform::ContentError::Unsupported
+        | emudome_platform::ContentError::NotLocal) => {
+            DocumentError::other(format!("{uri}: {unavailable:?}"))
+        }
+    }
+}
+
 impl Documents for PlatformDocuments {
-    fn children(&self, tree: &str, dir: Option<&str>) -> Result<Vec<DocEntry>, String> {
-        let entries = emudome_platform::list_document_tree(tree, dir)
-            .map_err(|e| format!("{tree}: {e:?}"))?;
+    fn children(&self, tree: &str, dir: Option<&str>) -> Result<Vec<DocEntry>, DocumentError> {
+        let entries =
+            emudome_platform::list_document_tree(tree, dir).map_err(|e| document_error(tree, e))?;
         Ok(entries
             .into_iter()
             .map(|e| DocEntry {
@@ -626,14 +641,16 @@ impl Documents for PlatformDocuments {
             .collect())
     }
 
-    fn open(&self, uri: &str) -> Result<OpenedDocument, String> {
+    fn open(&self, uri: &str) -> Result<OpenedDocument, DocumentError> {
         let cache = self
             .cache
             .as_deref()
-            .ok_or_else(|| format!("{uri}: no cache folder"))?;
-        let doc =
-            emudome_platform::open_content(uri, cache).map_err(|e| format!("{uri}: {e:?}"))?;
-        let file = doc.reader().map_err(|e| format!("{uri}: {e}"))?;
+            .ok_or_else(|| DocumentError::other(format!("{uri}: no cache folder")))?;
+        let doc = emudome_platform::open_content(uri, cache).map_err(|e| document_error(uri, e))?;
+        let file = doc.reader().map_err(|e| DocumentError {
+            kind: e.kind(),
+            detail: format!("{uri}: {e}"),
+        })?;
         Ok(OpenedDocument {
             file,
             hold: Box::new(doc),
@@ -783,13 +800,13 @@ pub(crate) fn pick_image(app: &AppHandle) -> Result<Option<PickedBytes>, ErrorCo
     let picked = match emudome_platform::pick_image(app, MAX_COVER_BYTES) {
         Ok(Some(picked)) => picked,
         Ok(None) => return Ok(None),
-        Err(PickImageError::TooLarge { size }) => {
+        Err(PickFileError::TooLarge { size }) => {
             return Err(cover::invalid(
                 ImageProblem::TooLarge,
                 format!("picked image: {size} bytes or more, limit {MAX_COVER_BYTES}"),
             ))
         }
-        Err(PickImageError::Unreadable { kind, detail }) => {
+        Err(PickFileError::Unreadable { kind, detail }) => {
             return Err(cover::invalid(
                 ImageProblem::Missing,
                 format!("picked image not read ({kind:?}): {detail}"),

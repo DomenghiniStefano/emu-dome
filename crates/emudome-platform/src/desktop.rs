@@ -7,9 +7,9 @@ use raw_window_handle::{DisplayHandle, HandleError, HasWindowHandle, WindowHandl
 
 use crate::content::read_at_most;
 use crate::{
-    BackListener, ContentError, ContentFile, DataDirs, PickImageError, PickedDocument, PickedImage,
-    SurfaceListener, TreeEntry, WindowMode, WindowOptions, WindowRoom, OLD_IDENTIFIER,
-    WINDOW_MIN_SIZE, WINDOW_SIZE,
+    BackListener, ContentError, ContentFile, DataDirs, PickFileError, PickKind, PickedDocument,
+    PickedFile, PickedFolder, SurfaceListener, TreeEntry, WindowMode, WindowOptions, WindowRoom,
+    OLD_IDENTIFIER, WINDOW_MIN_SIZE, WINDOW_SIZE,
 };
 
 /// The system's data folders are `<base>/<identifier>` (`%APPDATA%` and `%LOCALAPPDATA%` on
@@ -120,28 +120,45 @@ pub fn pick_file(app: &tauri::AppHandle, filter: &str, extensions: &[&str]) -> O
         .ok()
 }
 
-/// The file dialog for one image; the file read by path, its size checked first.
-pub fn pick_image(
+/// The file dialog for one file of `kind`; the file read by path, its size checked first.
+pub fn pick_read(
     app: &tauri::AppHandle,
+    kind: PickKind,
     limit: u64,
-) -> Result<Option<PickedImage>, PickImageError> {
-    let Some(path) = pick_file(app, "Image", &["png", "jpg", "jpeg", "webp"]) else {
+) -> Result<Option<PickedFile>, PickFileError> {
+    let picked = match kind {
+        PickKind::Image => pick_file(app, "Image", &["png", "jpg", "jpeg", "webp"]),
+        PickKind::Save => pick_file(app, "Save", &["sav", "srm", "dsv", "duc"]),
+    };
+    let Some(path) = picked else {
         return Ok(None);
     };
-    let unreadable = |e: std::io::Error| PickImageError::Unreadable {
+    let unreadable = |e: std::io::Error| PickFileError::Unreadable {
         kind: e.kind(),
         detail: format!("{}: {e}", path.display()),
     };
     let file = std::fs::File::open(&path).map_err(unreadable)?;
     let size = file.metadata().map_err(unreadable)?.len();
     if size > limit {
-        return Err(PickImageError::TooLarge { size });
+        return Err(PickFileError::TooLarge { size });
     }
     let bytes = read_at_most(file, limit)?;
-    log::info!("image picked: {} ({} bytes)", path.display(), bytes.len());
-    Ok(Some(PickedImage {
+    log::info!("file picked: {} ({} bytes)", path.display(), bytes.len());
+    Ok(Some(PickedFile {
         bytes,
         name: path.file_name().map(|n| n.to_string_lossy().into_owned()),
+    }))
+}
+
+/// The folder dialog; the folder is a path.
+pub fn pick_save_folder(app: &tauri::AppHandle) -> Result<Option<PickedFolder>, ContentError> {
+    use tauri_plugin_dialog::DialogExt;
+    let picked = app.dialog().file().blocking_pick_folder();
+    Ok(picked.and_then(|p| {
+        p.into_path()
+            .inspect_err(|e| log::warn!("picked folder: {e}"))
+            .ok()
+            .map(PickedFolder::Path)
     }))
 }
 

@@ -672,6 +672,7 @@
     "saveGameOpen": "This game is open. Close it and try again.",
     "saveImportInvalid": "This file isn’t a save EmuDome can import. Choose a .sav, .dsv or .duc file.",
     "saveFileFailed": "Couldn’t use the save file. {cause}",
+    "saveSourceUnreadable": "{cause}",
     "gameUnidentified": "This file isn’t a game EmuDome can recognise: its header doesn’t match its console. Check that it’s a complete, working dump.",
     "gameEncrypted": "This 3DS game is encrypted, and EmuDome plays decrypted games only. Decrypt it with your own console, then open it again.",
     "savePathTooLong": "This game can’t start: its save folder ({folder}) is too deep. The emulator needs paths of {length} characters there, and Windows allows {limit}. Turn on long paths in Windows (the “Enable Win32 long paths” policy), restart EmuDome, then open the game again.",
@@ -745,6 +746,11 @@
       "notFound": "Can’t find EmuDome’s data folder. If it’s on a card or an external drive, connect it, then open the game again.",
       "permissionDenied": "EmuDome isn’t allowed to write in its data folder. Check its permissions, then open the game again.",
       "other": "Check there’s free space for EmuDome’s data, then open the game again."
+    },
+    "saveSourceUnreadable": {
+      "notFound": "Can’t find the save file. It may have been moved or deleted: pick it again.",
+      "permissionDenied": "EmuDome isn’t allowed to read the save file. Pick it again.",
+      "other": "Couldn’t read the save file. Pick it again; if it still fails, copy it to the phone’s storage first."
     },
     "biosUnreadable": {
       "notFound": "Can’t find this file. Check that it’s still there and choose it again.",

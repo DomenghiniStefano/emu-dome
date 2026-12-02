@@ -45,7 +45,7 @@ export function useFirstRunImports(onError: ErrorSink) {
     const found = imports.value[what].found
     if (!found) return Promise.resolve()
     return work(what, 'import', async () => {
-      const n = await emu.saves.importMany(found.matches)
+      const n = await emu.saves.importMany(found.folder, found.matches)
       imports.value = { ...imports.value, [what]: { found, imported: n } }
     })
   }
