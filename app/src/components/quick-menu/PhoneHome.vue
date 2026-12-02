@@ -33,6 +33,12 @@ const props = defineProps<{
   saved: { slot: number; thumb: string | null } | null
   /** A load that can be undone («Caricato lo slot 2»), else null. */
   undoLoadText: string | null
+  /** A save asked here is not written yet («Salva rapido» turns); a load is running («Carica
+   * rapido» turns); the «Annulla» of a save and of a load are running. */
+  saving?: boolean
+  loading?: boolean
+  undoing?: boolean
+  undoingLoad?: boolean
 }>()
 const emit = defineEmits<{
   quickSave: []
@@ -95,8 +101,19 @@ onBeforeUnmount(release)
 </script>
 
 <template>
-  <UndoLoadBanner v-if="undoLoadText" :text="undoLoadText" @undo="emit('undoLoad')" />
-  <SavedLine v-else-if="saved" :saved="saved.slot" :thumb="saved.thumb" @undo="emit('undoSave')" />
+  <UndoLoadBanner
+    v-if="undoLoadText"
+    :text="undoLoadText"
+    :undoing="undoingLoad"
+    @undo="emit('undoLoad')"
+  />
+  <SavedLine
+    v-else-if="saved"
+    :saved="saved.slot"
+    :thumb="saved.thumb"
+    :undoing="undoing"
+    @undo="emit('undoSave')"
+  />
 
   <!-- Upright: the row of three. -->
   <div v-if="!side" class="grid grid-cols-3 gap-8">
@@ -105,6 +122,7 @@ onBeforeUnmount(release)
       :variant="ButtonVariant.Soft"
       :size="ButtonSize.QuickTile"
       :icon="Save"
+      :loading="saving"
       @click="emit('quickSave')"
     >
       <span class="flex min-w-0 max-w-full flex-col">
@@ -119,6 +137,7 @@ onBeforeUnmount(release)
       :size="ButtonSize.QuickTile"
       :icon="RotateCcw"
       :disabled="loadOff"
+      :loading="loading"
       @click="emit('quickLoad')"
     >
       <span class="flex min-w-0 max-w-full flex-col">
@@ -144,6 +163,7 @@ onBeforeUnmount(release)
       :variant="ButtonVariant.Soft"
       :size="ButtonSize.QuickRow"
       :icon="Save"
+      :loading="saving"
       @click="emit('quickSave')"
     >
       <span class="truncate font-semibold">{{ t('qm.quickSave') }}</span>
@@ -155,6 +175,7 @@ onBeforeUnmount(release)
       :variant="ButtonVariant.Soft"
       :size="ButtonSize.QuickTileGrow"
       :disabled="loadOff"
+      :loading="loading"
       @click="emit('quickLoad')"
     >
       <SaveThumb

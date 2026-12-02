@@ -18,8 +18,12 @@ export const flow = reactive({
   launching: null as null | { title: string; colour: string | null },
   /** G02: the game could not start: why, and the file or folder it is about. */
   startError: null as null | ({ title: string } & StartProblem),
-  /** E04: the in-game save could not be read and was set aside; `backupAt` = newest backup. */
-  saveBroken: null as null | { title: string; backupAt: number | null },
+  /** E04: the in-game save could not be read and was set aside; `backupAt` = newest backup.
+   * `busy`: «Usa il backup» is copying the backup in (its button turns, the others wait). */
+  saveBroken: null as null | { title: string; backupAt: number | null; busy?: boolean },
+  /** A quick menu action sent to the core and not answered yet: «Carica» and «Annulla il
+   * caricamento» (the menu's button turns), «Riavvia» (the core restarts). Null when none. */
+  menuAction: null as null | 'load' | 'undoLoad' | 'restart',
   /** G06: «Esc o Home per il menu rapido», fades after 4 s. */
   hint: false,
   /** «Riprendi» asked at start (`saves.resume` = ask, an auto quick save exists). */

@@ -178,19 +178,24 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
   }
   /** «Usa il backup di …»: the newest backup becomes the in-game save, then the game opens. */
   async function useLatestBackup() {
-    const b = takeBroken()
-    if (!b) return
+    // The dialog stays up while the backup is copied in (its button turns), then the game opens.
+    if (!broken || flow.saveBroken?.busy) return
+    const b = broken
+    if (flow.saveBroken) flow.saveBroken.busy = true
     try {
       await emu.saves.restoreLatest(b.game)
     } catch (e) {
+      takeBroken()
       flow.startError = { title: b.launch.title, ...startProblem(e) }
       return
     }
+    takeBroken()
     await start(b.launch)
   }
   /** «Gioca senza salvataggio»: the unreadable save is already set aside, so the game opens
    * without one. */
   async function playWithoutSave() {
+    if (flow.saveBroken?.busy) return
     const b = takeBroken()
     if (b) await start(b.launch)
   }

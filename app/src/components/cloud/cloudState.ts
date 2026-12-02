@@ -361,6 +361,9 @@ export function askInUse(ask: InUseAsk): Promise<InUseAnswer> {
 }
 
 export function answerInUse(a: InUseAnswer) {
+  // Answered already (the dialog closes on the first press): a second press changes nothing,
+  // so `accepted` keeps the game the user chose to play.
+  if (answer === null) return
   const id = cloud.inUse?.id ?? null
   cloud.inUse = null
   if (a === 'play') accepted = id

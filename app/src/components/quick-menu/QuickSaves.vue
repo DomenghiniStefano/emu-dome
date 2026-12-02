@@ -29,6 +29,11 @@ const props = defineProps<{
   /** G08: every slot, and the backups' row. */
   all?: boolean
   touch?: boolean
+  /** A save asked here is not written yet (Salva turns); a load is running (Carica turns); the
+   * «Annulla» of a save is running. */
+  saving?: boolean
+  loading?: boolean
+  undoing?: boolean
 }>()
 const emit = defineEmits<{
   pick: [number]
@@ -79,6 +84,7 @@ const moreMark = { [FocusMark.MoreSlots]: '', ...openerMark(QuickMenuView.Slots)
         class="min-w-0"
         :disabled="chosenEmpty || loadBlock !== null"
         :icon="RotateCcw"
+        :loading="loading"
         @click="emit('load')"
       >
         {{ say(loadLabel(chosen, chosenEmpty)) }}
@@ -95,6 +101,7 @@ const moreMark = { [FocusMark.MoreSlots]: '', ...openerMark(QuickMenuView.Slots)
         :size="ButtonSize.Menu"
         class="min-w-0"
         :icon="Save"
+        :loading="saving"
         @click="emit('save')"
       >
         {{ t('qm.saveSlot', { slot: chosen }) }}
@@ -114,6 +121,7 @@ const moreMark = { [FocusMark.MoreSlots]: '', ...openerMark(QuickMenuView.Slots)
         :size="ButtonSize.Text"
         class="mx-4"
         :icon="Undo2"
+        :loading="undoing"
         @click="emit('undoSave')"
       >
         {{ t('qm.undoSave') }}

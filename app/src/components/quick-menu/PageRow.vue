@@ -4,7 +4,7 @@
 // («Slot rapido: 1»), and rows that act instead of leading (no chevron), some staying on
 // (`pressed`: «Scambia gli schermi», the lid).
 import type { Component } from 'vue'
-import { ChevronRight } from '@lucide/vue'
+import { ChevronRight, LoaderCircle } from '@lucide/vue'
 import { Card, CardVariant } from '@/design-system/components/card'
 
 withDefaults(
@@ -18,8 +18,10 @@ withDefaults(
     leads?: boolean
     /** A row that stays on: whether it is on now (`aria-pressed`). */
     pressed?: boolean
+    /** The action the row started is running: its icon turns (as Button's `loading`). */
+    busy?: boolean
   }>(),
-  { leads: true, value: undefined, pressed: undefined },
+  { leads: true, value: undefined, pressed: undefined, busy: false },
 )
 defineEmits<{ click: [Event] }>()
 </script>
@@ -31,6 +33,7 @@ defineEmits<{ click: [Event] }>()
     :disabled="disabled"
     :selected="pressed"
     :aria-pressed="pressed"
+    :aria-busy="busy ? 'true' : undefined"
     class="min-w-0 gap-8"
     @click="$emit('click', $event)"
   >
@@ -38,7 +41,12 @@ defineEmits<{ click: [Event] }>()
       class="grid size-control-sm shrink-0 place-items-center rounded-control bg-surface-raised text-ink-muted"
       aria-hidden="true"
     >
-      <component :is="icon" :size="18" :stroke-width="1.75" />
+      <component
+        :is="busy ? LoaderCircle : icon"
+        :size="18"
+        :stroke-width="1.75"
+        :class="busy && 'animate-busy-spin'"
+      />
     </span>
     <span class="min-w-0 flex-1 truncate font-semibold">{{ label }}</span>
     <span v-if="value" class="shrink-0 text-caption text-ink-muted tabular-nums">{{ value }}</span>

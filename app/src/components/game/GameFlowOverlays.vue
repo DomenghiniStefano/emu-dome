@@ -100,6 +100,7 @@ const share = computed(() =>
     v-if="flow.saveBroken"
     :title="flow.saveBroken.title"
     :backup-at="flow.saveBroken.backupAt"
+    :busy="flow.saveBroken.busy"
     @use="emit('brokenUse')"
     @play="emit('brokenPlay')"
     @close="emit('brokenClose')"

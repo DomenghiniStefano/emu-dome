@@ -9,6 +9,7 @@ import type { GameState } from './gameState'
 import type { useGameSettings } from './useGameSettings'
 import type { Toasts } from '@/composables/useToasts'
 import { screenshotName, type CoverRequest } from '@/components/cover/useCoverRequest'
+import { flow } from './gameFlow'
 
 export function useGameEvents(
   state: GameState,
@@ -46,22 +47,31 @@ export function useGameEvents(
 
   /** Carica in the quick menu: loads the slot and resumes at once; `stateLoaded` shows G17. */
   async function loadFromMenu(slot: number) {
+    // A press while the last menu action runs is ignored (its button shows it turning).
+    if (flow.menuAction !== null) return
     menuLoad = slot
+    flow.menuAction = 'load'
     try {
       await emu.loadState(slot)
     } catch (e) {
       menuLoad = null
       toasts.failWith(e)
       return
+    } finally {
+      flow.menuAction = null
     }
     await game.setMenu(false)
   }
 
   async function undoLoad() {
+    if (flow.menuAction !== null) return
+    flow.menuAction = 'undoLoad'
     try {
       await emu.undoLoad()
     } catch (e) {
       toasts.failWith(e)
+    } finally {
+      flow.menuAction = null
     }
   }
 

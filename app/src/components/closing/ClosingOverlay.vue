@@ -24,6 +24,7 @@ const emit = defineEmits<{ wait: []; closeAnyway: [] }>()
       v-if="view.ask"
       :key="view.ask.kind"
       :ask="view.ask"
+      :answering="view.answering"
       @wait="emit('wait')"
       @close-anyway="emit('closeAnyway')"
     />

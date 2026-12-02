@@ -9,6 +9,8 @@ import { Card, CardPad } from '@/design-system/components/card'
 defineProps<{
   /** What was loaded («Caricato dallo slot 2»). */
   text: string
+  /** The «Annulla» is running: its button turns. */
+  undoing?: boolean
 }>()
 defineEmits<{ undo: [] }>()
 
@@ -23,6 +25,7 @@ const { t } = useI18n()
       :size="ButtonSize.MenuCompact"
       class="min-w-0"
       :icon="RotateCcw"
+      :loading="undoing"
       @click="$emit('undo')"
     >
       {{ t('qm.undoLoad') }}

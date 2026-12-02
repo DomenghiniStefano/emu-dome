@@ -47,7 +47,7 @@ const back = () => props.saving || emit('answer', CloseAnswer.Cancel)
         :variant="ButtonVariant.Primary"
         :size="ButtonSize.Medium"
         :icon="Save"
-        :disabled="saving"
+        :loading="saving"
         data-nav-initial
         @click="emit('answer', CloseAnswer.Save)"
       >

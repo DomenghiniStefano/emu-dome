@@ -5,11 +5,16 @@ import { emu, type ClosingProgress } from '@/emu'
 import { flow } from '@/components/game/gameFlow'
 import { useListeners } from '@/composables/useListeners'
 import type { Toasts } from '@/composables/useToasts'
-import { closingView } from './closing'
+import { closingView, type ClosingView } from './closing'
 
 export function useClosing(toasts: Toasts) {
   const progress = ref<ClosingProgress | null>(null)
-  const view = computed(() => closingView(progress.value))
+  /** The question's answer being sent: its button turns, a second press is ignored. */
+  const answering = ref<'wait' | 'closeAnyway' | null>(null)
+  const view = computed<ClosingView>(() => ({
+    ...closingView(progress.value),
+    answering: answering.value,
+  }))
   const listeners = useListeners()
 
   async function listen() {
@@ -24,19 +29,27 @@ export function useClosing(toasts: Toasts) {
 
   /** «Wait»: keep waiting for the saves. */
   async function wait() {
+    if (answering.value !== null) return
+    answering.value = 'wait'
     try {
       await emu.closeWait()
     } catch (e) {
       toasts.failWith(e)
+    } finally {
+      answering.value = null
     }
   }
 
   /** «Close anyway»: close without the saves still missing. */
   async function closeAnyway() {
+    if (answering.value !== null) return
+    answering.value = 'closeAnyway'
     try {
       await emu.closeAnyway()
     } catch (e) {
       toasts.failWith(e)
+    } finally {
+      answering.value = null
     }
   }
 

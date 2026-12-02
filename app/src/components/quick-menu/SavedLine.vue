@@ -13,6 +13,8 @@ defineProps<{
   saved: number
   /** The saved frame, once the slots are read again; null until then. */
   thumb: string | null
+  /** The «Annulla» is running: its button turns. */
+  undoing?: boolean
 }>()
 defineEmits<{ undo: [] }>()
 
@@ -30,6 +32,7 @@ const { t } = useI18n()
       :variant="ButtonVariant.Soft"
       :size="ButtonSize.Tool"
       :icon="Undo2"
+      :loading="undoing"
       @click="$emit('undo')"
     >
       {{ t('qm.undoSave') }}

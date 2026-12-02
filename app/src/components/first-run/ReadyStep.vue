@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { Card, CardVariant } from '@/design-system/components/card'
 import type { FolderImport } from '@/emu'
 import type { ImportState } from './imports'
+import type { ImportAction } from './useFirstRunImports'
 import { readyCovers } from './library'
 import { library } from '@/lib/library'
 import GameCover from '@/components/cover/GameCover.vue'
@@ -15,11 +16,17 @@ import DriveRow from './DriveRow.vue'
 import StepLayout from './StepLayout.vue'
 import { Heading, HeadingVariant } from '@/design-system/components/heading'
 
-defineProps<{
+const props = defineProps<{
   phone: boolean
   imports: Record<FolderImport, ImportState>
   busy: boolean
+  /** The row's action running, by folder: the row's button turns. */
+  running: { what: FolderImport; kind: ImportAction } | null
 }>()
+
+/** The action running in one folder's row, null for the other row. */
+const runningIn = (what: FolderImport): ImportAction | null =>
+  props.running?.what === what ? props.running.kind : null
 const emit = defineEmits<{ pick: [what: FolderImport]; import: [what: FolderImport] }>()
 const { t } = useI18n()
 
@@ -45,6 +52,7 @@ const count = computed(() => library.games.length)
         :hint="t('firstRun.ready.desmumeHint')"
         :state="imports.desmume"
         :busy="busy"
+        :running="runningIn('desmume')"
         @pick="emit('pick', 'desmume')"
         @import="emit('import', 'desmume')"
       />
@@ -54,6 +62,7 @@ const count = computed(() => library.games.length)
         :hint="t('firstRun.ready.otherDesc')"
         :state="imports.any"
         :busy="busy"
+        :running="runningIn('any')"
         @pick="emit('pick', 'any')"
         @import="emit('import', 'any')"
       />

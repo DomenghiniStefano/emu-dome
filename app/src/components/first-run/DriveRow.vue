@@ -61,7 +61,8 @@ onMounted(async () => {
         v-else
         :fade="ButtonFade.Dim"
         :icon="LogIn"
-        :disabled="row.kind !== 'signedOut'"
+        :loading="row.kind === 'signingIn'"
+        :disabled="row.kind !== 'signedOut' && row.kind !== 'signingIn'"
         @click="account.signIn"
       >
         {{ t('firstRun.ready.driveSignIn') }}

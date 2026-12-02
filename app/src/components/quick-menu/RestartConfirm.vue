@@ -7,6 +7,8 @@ import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/bu
 import { FocusMark } from './view'
 import { Heading, HeadingVariant } from '@/design-system/components/heading'
 
+/** The restart is running (the core starts over): its button turns. */
+defineProps<{ restarting?: boolean }>()
 const emit = defineEmits<{ cancel: []; confirm: [] }>()
 
 const { t } = useI18n()
@@ -31,6 +33,7 @@ const initial = { [FocusMark.SubInitial]: '' }
       :size="ButtonSize.Menu"
       class="min-w-0"
       :icon="RefreshCw"
+      :loading="restarting"
       @click="emit('confirm')"
     >
       {{ t('qm.restartConfirm') }}
