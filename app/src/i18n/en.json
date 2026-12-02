@@ -2484,6 +2484,7 @@
     "fullscreen": "Full screen",
     "swapScreens": "Swap screens",
     "closeLid": "Close the lid",
+    "openLid": "Open the lid",
     "lidUnsupported": "This game’s emulator can’t close the lid.",
     "layout": "Screen layout",
     "layoutPhone": {

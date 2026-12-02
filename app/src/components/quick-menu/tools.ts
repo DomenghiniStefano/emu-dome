@@ -1,7 +1,24 @@
 // The tools of the quick menu (Strumenti): which ones a game gets, and why one cannot be used.
 import type { Component } from 'vue'
-import { ArrowDownUp, Camera, Laptop, Maximize, RefreshCw, VolumeX } from '@lucide/vue'
+import {
+  ArrowDownUp,
+  Camera,
+  Laptop,
+  Maximize,
+  PanelTopOpen,
+  RefreshCw,
+  VolumeX,
+} from '@lucide/vue'
 import type { ScreenStatus } from '@/emu'
+
+/** The lid row's icon and label as the lid is now (Trello #163): «Chiudi» while it is open,
+ * «Apri» while it is closed, so the row names what the tap will do. Shared by «Strumenti» and
+ * «Altro». */
+export function lidAction(lidClosed: boolean): { icon: Component; label: string } {
+  return lidClosed
+    ? { icon: PanelTopOpen, label: 'qm.openLid' }
+    : { icon: Laptop, label: 'qm.closeLid' }
+}
 
 export const ToolId = {
   Screenshot: 'shot',
@@ -22,7 +39,7 @@ export interface Tool {
   available: boolean
   /** Why an unavailable tool cannot be used here (message key); none: no backend yet. */
   why?: string
-  /** A tool that stays on (Muto, A schermo intero, Scambia, the lid): whether it is on now. */
+  /** A tool that stays on (Muto, A schermo intero, Scambia): whether it is on now. */
   pressed?: boolean
 }
 
@@ -64,11 +81,9 @@ export function quickTools(c: ToolContext): Tool[] {
       },
       {
         id: ToolId.CloseLid,
-        icon: Laptop,
-        label: 'qm.closeLid',
+        ...lidAction(c.screens?.lidClosed ?? false),
         available: lid,
         ...(lid ? {} : { why: 'qm.lidUnsupported' }),
-        pressed: c.screens?.lidClosed ?? false,
       },
     )
   }

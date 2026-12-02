@@ -132,7 +132,7 @@ describe('tools', () => {
   it('has no full screen on the phone', () => {
     expect(quickTools({ ...base, phone: true }).map(t => t.id)).not.toContain(ToolId.Fullscreen)
   })
-  it('adds swap and the lid for NDS and 3DS, pressed while they are on', () => {
+  it('adds swap and the lid for NDS and 3DS; the lid is named for what a tap does', () => {
     const tools = quickTools({ ...base, dualScreen: true })
     expect(tools).toHaveLength(6)
     expect(toolsNotYet(tools)).toEqual([])
@@ -143,7 +143,10 @@ describe('tools', () => {
       screens: screens({ swapped: true, lidClosed: true }),
     })
     expect(on.find(t => t.id === ToolId.SwapScreens)?.pressed).toBe(true)
-    expect(on.find(t => t.id === ToolId.CloseLid)?.pressed).toBe(true)
+    // Trello #163: closed, the tap opens it, and the row says so (no «pressed» state for the lid).
+    expect(on.find(t => t.id === ToolId.CloseLid)?.label).toBe('qm.openLid')
+    expect(on.find(t => t.id === ToolId.CloseLid)?.pressed).toBeUndefined()
+    expect(tools.find(t => t.id === ToolId.CloseLid)?.label).toBe('qm.closeLid')
     expect(toolsNotYet(quickTools(base))).toEqual([])
   })
   it('disables the lid with the reason where the emulator has none (3DS)', () => {

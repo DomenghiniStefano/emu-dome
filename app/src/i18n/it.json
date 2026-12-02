@@ -2484,6 +2484,7 @@
     "fullscreen": "A schermo intero",
     "swapScreens": "Scambia gli schermi",
     "closeLid": "Chiudi il coperchio",
+    "openLid": "Apri il coperchio",
     "lidUnsupported": "L’emulatore di questo gioco non può chiudere il coperchio.",
     "layout": "Disposizione degli schermi",
     "layoutPhone": {

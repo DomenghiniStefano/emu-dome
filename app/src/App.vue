@@ -151,7 +151,7 @@ onMounted(async () => {
       @inset="session.setInset"
       @paused="p => (session.paused.value = p)"
     />
-    <LidClosedCard v-if="screens.status.value?.lidClosed && !menuOpen" @open="screens.toggleLid" />
+    <LidClosedCard v-if="screens.shown.value?.lidClosed && !menuOpen" @open="screens.toggleLid" />
     <QuickMenu
       v-if="menuOpen && !flow.ending"
       :game="game"
@@ -163,7 +163,7 @@ onMounted(async () => {
       :undo-load-slot="settings.undoAllowed ? session.undoLoadSlot.value : null"
       :muted="session.muted.value"
       :fullscreen="session.fullscreen.value"
-      :screens="screens.status.value"
+      :screens="screens.shown.value"
       @video-mode="setVideoMode"
       @resume="session.setMenu(false)"
       @speed="session.setSpeed"
