@@ -855,8 +855,10 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   focus on the grid (no ring) and gets it back when rendered again. Measured headless with 3005 / 10 005 mock
   games (`scripts/headless/screens/library-scale.mjs`): a d-pad step 64 / 146 ms before, under 1 ms after.
   The phone's list (`GameList.vue`, one column of `GameRow`s, two on its side: #105) is the same windowing, its
-  steps `listStep` (by row in the same column, a row ↔ its button ↔ the next column's row), and the compact
-  grid's `compactStep` (`CompactTile`, «Riprendi» in a corner); `library-scale.mjs --phone [--grid]` measures
+  steps `listStep` (by row in the same column, a row ↔ its button ↔ the next column's row), which the compact
+  grid (`CompactTile`, every tile's play button in its corner) follows too; the phone's play buttons are the
+  accent glyph alone on every game (`ButtonVariant.Glyph`, owner 2026-12-02), «Riprendi» on the game played
+  last looking the same; `library-scale.mjs --phone [--grid]` measures
   and checks them at 412 × 892 (under 1 ms a step, 3005 / 10 005), `--phone --side` the two-column list at
   780 × 360 (at least 6 games in view).
 - Navigation in the interface: `app/src/nav.ts`. A screen calls `useNavScope(root, { back, autofocus })`
@@ -1203,7 +1205,8 @@ review-only list above. A rule in neither place is the thing this section exists
 - Modern console style, dark theme:
   - neutral graphite, the colour comes from the covers;
   - amber (`accent`, the app icon's #faa40f, dark text on it; `general.accent` offers four other
-    swatches) only on the main action. For these colours the repo's tokens (`colors.css`,
+    swatches) only on the main action, and as the play glyph of every game in the phone's library
+    (`ButtonVariant.Glyph`, owner 2026-12-02). For these colours the repo's tokens (`colors.css`,
     `design-system/lib/accent.ts`) are the reference, not the design system artifact;
   - glass for panels and menus;
   - Lucide icons, no emoji.

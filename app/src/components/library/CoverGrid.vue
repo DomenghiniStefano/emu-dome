@@ -1,15 +1,15 @@
 <script setup lang="ts">
 // The cover grid of «I tuoi giochi»: as many columns as fit, each at least `capsule-medium`.
 // `compact` (the phone, #29, mockup «Libreria sul telefono» B): CompactTile, each at least
-// `capsule-touch` upright (three columns) and `capsule-touch-side` on its side (five or six), the
-// game played last with «Riprendi» in its cover's corner (`resumeId`).
+// `capsule-touch` upright (three columns) and `capsule-touch-side` on its side (five or six), each
+// with its play button in the cover's corner, «Riprendi» on the game played last (`resumeId`).
 // Always rendered, empty too: the view's gaps around it stay the same.
 //
 // Windowed (Trello #91, useCoverWindow.ts): only the rows near the screen are in the DOM, the
 // grid's padding stands for the others, so the scroll height is the whole list's. The covers
 // still load lazily (GameCover). The grid holds the focus itself (no ring) only while its
 // focused tile is scrolled out of the DOM. The controller and the arrows move inside it by row and
-// column (useCoverGridNav.ts; the compact grid by coverGridNav.ts `compactStep`), and leave it at
+// column (useCoverGridNav.ts; the compact grid by the list's steps, coverGridNav.ts `listStep`), and leave it at
 // its edges by nav.ts's spatial rule.
 import { ref, watch } from 'vue'
 import type { GameId, LibraryGame } from '@/emu'
@@ -17,7 +17,7 @@ import { versionCount } from '@/lib/families'
 import { libraryFamilies } from '@/lib/library'
 import CompactTile from './CompactTile.vue'
 import CoverTile from './CoverTile.vue'
-import { compactStep, coverStep, type CellStep } from './coverGridNav'
+import { coverStep, listStep, type CellStep } from './coverGridNav'
 import { useCoverGridNav } from './useCoverGridNav'
 import { useCoverWindow } from './useCoverWindow'
 
@@ -54,12 +54,11 @@ const grid = ref<HTMLElement | null>(null)
 const win = useCoverWindow(grid, () => props.games, props.anchor)
 const { visible, style } = win
 const step: CellStep = (from, dir, shape) =>
-  props.compact ? compactStep(from, dir, shape) : coverStep(from, dir, shape)
+  props.compact ? listStep(from, dir, shape) : coverStep(from, dir, shape)
 useCoverGridNav(grid, () => props.games, win, {
   step,
-  // The compact grid's one button is «Riprendi»; the desk's tiles have «Gioca» when they can start.
-  playable: (games, i) =>
-    props.compact ? games[i]?.id === props.resumeId : (games[i]?.available ?? false),
+  // A tile's play button is a step of its own when the game can start (the list's rule).
+  playable: (games, i) => games[i]?.available ?? false,
 })
 
 // A «…» menu whose tile leaves the DOM closes with it.
@@ -84,6 +83,7 @@ watch(visible, shown => {
         @mouseenter="emit('foreground', g)"
         @focusin="emit('foreground', g)"
         @details="emit('details', g)"
+        @play="emit('play', g)"
         @resume="emit('resume', g)"
       />
     </template>

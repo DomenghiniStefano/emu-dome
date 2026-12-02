@@ -3,13 +3,13 @@
 // «Libreria sul telefono» B): the cover without its title (the ROM icon larger, the console's
 // short name and «N versioni» on it, a deck behind a family of regional versions, #102), the
 // title and when it was played under it. A tap on the cover (a right click too) opens the game's
-// details (L04). The game played last, when it has a save to pick up from, has «Riprendi» in the
-// cover's corner: an accent square with the play icon (ButtonSize.RowAction, #104: 32 drawn,
-// 44 to the touch). A game that is not reachable (E01) is
-// faded.
+// details (L04). Every tile has its play button in the cover's corner, the list's glyph
+// (ButtonVariant.Glyph, owner 2026-12-02: the triangle in accent, no box, 44 to the touch): «Riprendi» (from the newest save) on the game played last when it has a save
+// to pick up from, «Gioca» on the others. A game that is not reachable (E01) is faded, and its
+// button says why it cannot start.
 //
-// Focusable parts for the windowed grid (`data-cover-part`, coverGridNav.ts `compactStep`): the
-// cover, and «Riprendi» on its tile.
+// Focusable parts for the windowed grid (`data-cover-part`, coverGridNav.ts `listStep`, the
+// list's steps): the cover, and its play button.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Play } from '@lucide/vue'
@@ -30,7 +30,7 @@ const props = withDefaults(
   }>(),
   { resume: false, versions: 0 },
 )
-const emit = defineEmits<{ details: []; resume: [] }>()
+const emit = defineEmits<{ details: []; play: []; resume: [] }>()
 
 const { t } = useI18n()
 
@@ -62,15 +62,15 @@ const meta = computed(() => gamePlayedLabel(props.game))
         @click="emit('details')"
       ></Button>
       <Button
-        v-if="resume"
-        :variant="ButtonVariant.Primary"
-        :size="ButtonSize.RowAction"
+        :variant="ButtonVariant.Glyph"
+        :size="ButtonSize.Glyph"
         :icon="Play"
         icon-filled
-        :label="t('library.hero.resume')"
+        :label="t(resume ? 'library.hero.resume' : 'library.hero.play')"
         class="absolute right-6 bottom-6"
         data-cover-part="play"
-        @click="emit('resume')"
+        :aria-disabled="off || undefined"
+        @click="resume ? emit('resume') : emit('play')"
       />
     </div>
     <div class="flex min-w-0 flex-col" :class="{ 'opacity-missing-label': off }">

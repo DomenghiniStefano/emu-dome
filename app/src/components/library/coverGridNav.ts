@@ -9,7 +9,7 @@
 // - a strip lands on «Gioca», or on «…» when the game cannot be played («Gioca» aria-disabled).
 // `null`: the step leaves the grid (top row up, first column left, last column right, last row
 // down), and nav.ts moves spatially from there (toolbar, «Continua a giocare», the rail).
-// The phone's list and compact grid (#29) have their own steps below (`listStep`, `compactStep`).
+// The phone's list and compact grid (#29) have their own steps below (`listStep`: the compact grid moves as the list).
 import type { Direction } from '@/nav'
 
 /** The focusable parts of a tile, top to bottom, left to right. */
@@ -88,7 +88,9 @@ export type CellStep = (from: CoverCell, dir: Direction, g: GridShape) => CoverC
 
 /**
  * The phone's list (#29, GameRow.vue): one game per row, its row (`cover`, the click area) and,
- * at its right, «Gioca» / «Riprendi» (`play`, when `playable`; no «…»). On its side the list has
+ * at its right, «Gioca» / «Riprendi» (`play`, when `playable`; no «…»). The phone's compact grid
+ * (CompactTile.vue) moves the same way: each tile its cover and the play button in its corner
+ * (owner, 2026-12-02: every tile has one), so a column is one step a row. On its side the list has
  * two columns of rows (#105): `cols` games side by side. Up / down move by row and keep the side
  * (a row without its button takes the row; the last game when the row below is shorter); left /
  * right go between a row and its button, and on to the next column's row (its button going
@@ -118,45 +120,6 @@ export function listStep(from: CoverCell, dir: Direction, g: GridShape): CoverCe
       return g.playable(index - 1) ? play(index - 1) : cover(index - 1)
     case 'right':
       if (from.part === 'cover' && g.playable(index)) return play(index)
-      return index < rowLast ? cover(index + 1) : null
-  }
-}
-
-/**
- * The phone's compact grid (#29, CompactTile.vue): each tile is its cover (`cover`), and
- * the one tile with «Riprendi» (`playable`) has it in the cover's corner (`play`). Covers move by
- * row and column; down from that cover goes to its «Riprendi» first, then to the cover below;
- * up or left from «Riprendi» back to its cover, right to the next cover in the row. Off the
- * grid's edges: null.
- */
-export function compactStep(from: CoverCell, dir: Direction, g: GridShape): CoverCell | null {
-  const cols = Math.max(1, g.cols)
-  const { index } = from
-  if (index < 0 || index >= g.count) return null
-  const col = index % cols
-  const rowFirst = index - col
-  const rowLast = Math.min(rowFirst + cols, g.count) - 1
-  const cover = (i: number): CoverCell => ({ index: i, part: 'cover' })
-  const below = rowFirst + cols < g.count ? cover(Math.min(index + cols, g.count - 1)) : null
-  if (from.part === 'play') {
-    switch (dir) {
-      case 'up':
-      case 'left':
-        return cover(index)
-      case 'down':
-        return below
-      case 'right':
-        return index < rowLast ? cover(index + 1) : null
-    }
-  }
-  switch (dir) {
-    case 'up':
-      return index >= cols ? cover(index - cols) : null
-    case 'down':
-      return g.playable(index) ? { index, part: 'play' } : below
-    case 'left':
-      return index > rowFirst ? cover(index - 1) : null
-    case 'right':
       return index < rowLast ? cover(index + 1) : null
   }
 }

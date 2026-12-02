@@ -71,6 +71,11 @@
     --cover-3 var(--duration-ambient) var(--ease-out);
 }
 
+/* A glyph alone over a picture (ButtonVariant.Glyph, the library's play triangle). */
+@utility glyph-shadow {
+  filter: drop-shadow(var(--glyph-shadow));
+}
+
 /* The accent's glow around an icon (the current section on the rail): 60% of the accent. */
 @utility glow-icon {
   filter: drop-shadow(0 0 6px color-mix(in srgb, var(--violet) 60%, transparent));

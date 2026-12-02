@@ -2,8 +2,9 @@
 // One game of the library's list (#29, the phone's default view, mockup «Libreria sul telefono»
 // A): a small cover, the title on one line, the console's short name, «N versioni» for a family
 // of regional versions (#102) and when it was played, then its play button at the right, the
-// triangle alone (#104, ButtonSize.RowAction: no taller than the text, 44 to the touch): «Riprendi»
-// (the view's main action, accent) on the game played last when it has a save to pick up from,
+// glyph alone (ButtonVariant.Glyph, owner 2026-12-02: the triangle in accent, no box, the same on
+// every row and on the compact grid's tiles; no taller than the text, 44 to the touch):
+// «Riprendi» (from the newest save) on the game played last when it has a save to pick up from,
 // «Gioca» on the others, the words its name and tooltip. A tap on the row (a right click too) opens the game's details (L04).
 // A game that is not reachable (E01) is faded, and its button says why it cannot start.
 //
@@ -76,8 +77,8 @@ const meta = computed(() => gamePlayedLabel(props.game))
       </div>
     </div>
     <Button
-      :variant="resume ? ButtonVariant.Primary : ButtonVariant.Soft"
-      :size="ButtonSize.RowAction"
+      :variant="ButtonVariant.Glyph"
+      :size="ButtonSize.Glyph"
       :icon="Play"
       icon-filled
       :label="t(resume ? 'library.hero.resume' : 'library.hero.play')"

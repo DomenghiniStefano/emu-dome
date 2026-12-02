@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Direction } from '@/nav'
-import {
-  compactStep,
-  coverStep,
-  listStep,
-  type CoverCell,
-  type CoverPart,
-  type GridShape,
-} from './coverGridNav'
+import { coverStep, listStep, type CoverCell, type CoverPart, type GridShape } from './coverGridNav'
 
 // 4 columns, 10 games: rows 0–3, 4–7, 8–9. Game 5 cannot be played («Gioca» disabled).
 const shape: GridShape = { cols: 4, count: 10, playable: i => i !== 5 }
@@ -129,25 +122,23 @@ describe('the phone’s list on its side, two columns (#105)', () => {
   })
 })
 
-describe('the phone’s compact grid (#29)', () => {
-  // 3 columns, 7 games: rows 0–2, 3–5, 6. Game 1 has «Riprendi» in its corner.
-  const grid: GridShape = { cols: 3, count: 7, playable: i => i === 1 }
-  const go = (from: CoverCell, dir: Direction) => compactStep(from, dir, grid)
-  it('covers by row and column, the last game under a shorter row', () => {
-    expect(go(at(0, 'cover'), 'right')).toEqual(at(1, 'cover'))
-    expect(go(at(2, 'cover'), 'right')).toBeNull()
-    expect(go(at(3, 'cover'), 'left')).toBeNull()
-    expect(go(at(4, 'cover'), 'up')).toEqual(at(1, 'cover'))
+describe('the phone’s compact grid (#29): the list’s steps, a play button on every tile', () => {
+  // 3 columns, 7 games: rows 0–2, 3–5, 6. Game 4 cannot start (its folder is unreachable).
+  const grid: GridShape = { cols: 3, count: 7, playable: i => i !== 4 }
+  const go = (from: CoverCell, dir: Direction) => listStep(from, dir, grid)
+  it('goes down a column one row a step, the play button never in the way', () => {
     expect(go(at(0, 'cover'), 'down')).toEqual(at(3, 'cover'))
-    expect(go(at(5, 'cover'), 'down')).toEqual(at(6, 'cover'))
-    expect(go(at(6, 'cover'), 'down')).toBeNull()
-    expect(go(at(2, 'cover'), 'up')).toBeNull()
-  })
-  it('down from the cover with «Riprendi» lands on it first, then on the cover below', () => {
-    expect(go(at(1, 'cover'), 'down')).toEqual(at(1, 'play'))
+    expect(go(at(3, 'cover'), 'down')).toEqual(at(6, 'cover'))
     expect(go(at(1, 'play'), 'down')).toEqual(at(4, 'cover'))
-    expect(go(at(1, 'play'), 'up')).toEqual(at(1, 'cover'))
-    expect(go(at(1, 'play'), 'left')).toEqual(at(1, 'cover'))
-    expect(go(at(1, 'play'), 'right')).toEqual(at(2, 'cover'))
+    expect(go(at(5, 'cover'), 'up')).toEqual(at(2, 'cover'))
+  })
+  it('goes across a row cover, its play button, the next cover', () => {
+    expect(go(at(0, 'cover'), 'right')).toEqual(at(0, 'play'))
+    expect(go(at(0, 'play'), 'right')).toEqual(at(1, 'cover'))
+    expect(go(at(1, 'cover'), 'left')).toEqual(at(0, 'play'))
+    expect(go(at(0, 'play'), 'left')).toEqual(at(0, 'cover'))
+    // A game that cannot start has no step on its button.
+    expect(go(at(4, 'cover'), 'right')).toEqual(at(5, 'cover'))
+    expect(go(at(2, 'play'), 'right')).toBeNull()
   })
 })

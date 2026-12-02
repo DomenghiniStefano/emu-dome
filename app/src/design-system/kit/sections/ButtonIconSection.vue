@@ -109,6 +109,39 @@ import KitState from '@/design-system/kit/KitState.vue'
       </div>
     </KitState>
     <KitState
+      label="Glyph: the library's play button on the phone (2026-12-02), the triangle alone in accent, the same on every game; 44 to the touch (the dashed box), a shadow keeps it readable over a cover"
+    >
+      <div class="flex flex-wrap items-center gap-12">
+        <div
+          data-density="touch"
+          class="flex w-page max-w-full items-center gap-12 rounded-card border border-line bg-surface-raised py-8 pr-8 pl-control-pad"
+        >
+          <div class="flex min-w-0 flex-1 flex-col gap-2">
+            <span class="truncate font-semibold">Pokémon Smeraldo</span>
+            <span class="truncate text-caption text-ink-muted">GBA · ieri</span>
+          </div>
+          <Button
+            :variant="ButtonVariant.Glyph"
+            :size="ButtonSize.Glyph"
+            :icon="Play"
+            icon-filled
+            label="Riprendi"
+            class="before:outline-ring before:outline-ink-faint before:outline-dashed"
+          />
+        </div>
+        <div data-density="touch" class="relative size-capsule-touch rounded-card bg-ink">
+          <Button
+            :variant="ButtonVariant.Glyph"
+            :size="ButtonSize.Glyph"
+            :icon="Play"
+            icon-filled
+            label="Gioca"
+            class="absolute right-6 bottom-6"
+          />
+        </div>
+      </div>
+    </KitState>
+    <KitState
       label="RowTool: a row's action with its words (Cloud «Carica», «Rimuovi dal cloud», «Aggiorna»): 24 on the desktop; on the phone 28 drawn, 44 to the touch (the dashed box)"
     >
       <div class="flex w-page max-w-full flex-col gap-8">
