@@ -1,8 +1,12 @@
 //! Screenshots (L3 + B, F12, quick menu › Strumenti): the game's frame as a PNG at the core's
 //! native resolution, in the game's own screenshots folder, keyed by its [`GameKey`] (engineering
 //! rule 2, Trello #85): `<saves root>/screenshots/<console>/<hex>/<YYYY-MM-DD_HH-MM-SS>.png`,
-//! the time in UTC (no time zone database here; the name only has to sort and stay unique),
-//! `-2`, `-3`... when taken within the same second. Outside the game's saves folder on purpose:
+//! the device's local time at the moment of the shot (the name is what the user sees in the
+//! folder, Trello #158; [`local_offset`]), `-2`, `-3`... when the name is taken already (two shots
+//! within the same second, or the hour repeated when summer time ends). The names sort by time
+//! except across that repeated hour or a change of the device's zone; the interface orders and
+//! dates the shots by their file's time ([`Shot::taken_ms`]), never by the name. Files named in
+//! UTC before #158 keep their names. Outside the game's saves folder on purpose:
 //! screenshots are not synced with the saves and never count against a core's path budget.
 //!
 //! Before #85 they were `<saves root>/screenshots/<ROM file stem> <YYYY-MM-DD HH-MM-SS>.png`;
@@ -28,10 +32,16 @@ pub fn game_dir(saves_root: &Path, game: &GameKey) -> PathBuf {
     screenshots_dir(saves_root).join(game.dir())
 }
 
-/// `YYYY-MM-DD HH-MM-SS` (UTC) of a Unix time in seconds.
-pub fn timestamp(unix_secs: u64) -> String {
-    let days = unix_secs / 86_400;
-    let secs = unix_secs % 86_400;
+/// `YYYY-MM-DD HH-MM-SS` of a Unix time in seconds, at `offset_secs` from UTC (the local offset
+/// at that moment, [`local_offset`]; 0 = UTC). A local time before 1970 reads as
+/// 1970-01-01 00-00-00.
+pub fn timestamp(unix_secs: u64, offset_secs: i32) -> String {
+    let local = i64::try_from(unix_secs)
+        .unwrap_or(i64::MAX)
+        .saturating_add(i64::from(offset_secs));
+    let local = u64::try_from(local).unwrap_or(0);
+    let days = local / 86_400;
+    let secs = local % 86_400;
     let (y, m, d) = civil_from_days(days);
     format!(
         "{y:04}-{m:02}-{d:02} {:02}-{:02}-{:02}",
@@ -55,15 +65,31 @@ fn civil_from_days(days: u64) -> (u64, u64, u64) {
     (y, m, d)
 }
 
-/// Writes `png` as a new screenshot into the game's folder `dir` and answers its path. Never
+/// The device's offset from UTC at `at`, in seconds, summer time included: the system's time
+/// zone as jiff reads it (Windows' zone mapped to the IANA database jiff bundles there, the
+/// zoneinfo files on Linux, `persist.sys.timezone` on Android; UTC when it finds none). Reads
+/// the system: called on the I/O worker, never on the emulation thread.
+pub fn local_offset(at: SystemTime) -> i32 {
+    offset_in(&jiff::tz::TimeZone::system(), at)
+}
+
+/// The offset of `zone` from UTC at `at`, in seconds; 0 for a time jiff cannot represent.
+fn offset_in(zone: &jiff::tz::TimeZone, at: SystemTime) -> i32 {
+    jiff::Timestamp::try_from(at)
+        .map(|t| zone.to_offset(t).seconds())
+        .unwrap_or(0)
+}
+
+/// Writes `png` as a new screenshot into the game's folder `dir` and answers its path, named by
+/// `now` at `offset_secs` from UTC ([`timestamp`]; the session passes [`local_offset`]). Never
 /// replaces a file.
-pub fn write(dir: &Path, png: &[u8], now: SystemTime) -> io::Result<PathBuf> {
+pub fn write(dir: &Path, png: &[u8], now: SystemTime, offset_secs: i32) -> io::Result<PathBuf> {
     std::fs::create_dir_all(dir)?;
     let secs = now
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
-    let base = timestamp(secs).replace(' ', "_");
+    let base = timestamp(secs, offset_secs).replace(' ', "_");
     for n in 1u32.. {
         let name = if n == 1 {
             format!("{base}.png")
@@ -199,17 +225,71 @@ pub fn legacy_name(name: &str) -> Option<(String, String)> {
 mod tests {
     use std::time::{Duration, UNIX_EPOCH};
 
-    use super::{file, game_dir, is_name, legacy_name, list, screenshots_dir, timestamp, write};
+    use super::{
+        file, game_dir, is_name, legacy_name, list, offset_in, screenshots_dir, timestamp, write,
+    };
     use crate::settings::test_dir::TestDir;
     use crate::GameKey;
 
+    const CET: i32 = 3600;
+    const EST: i32 = -5 * 3600;
+    const EDT: i32 = -4 * 3600;
+
     #[test]
-    fn timestamps_are_utc_dates() {
-        assert_eq!(timestamp(0), "1970-01-01 00-00-00");
+    fn timestamps_at_utc_are_utc_dates() {
+        assert_eq!(timestamp(0, 0), "1970-01-01 00-00-00");
         // 2000-02-29 (leap day) 12:34:56.
-        assert_eq!(timestamp(951_827_696), "2000-02-29 12-34-56");
+        assert_eq!(timestamp(951_827_696, 0), "2000-02-29 12-34-56");
         // 2026-11-18 23:59:59.
-        assert_eq!(timestamp(1_795_046_399), "2026-11-18 23-59-59");
+        assert_eq!(timestamp(1_795_046_399, 0), "2026-11-18 23-59-59");
+    }
+
+    #[test]
+    fn timestamps_are_the_local_time_at_the_offset_given() {
+        // Trello #158: 2026-11-24 20:03:26 UTC, taken at 21:03:26 in Italy (CET).
+        assert_eq!(timestamp(1_795_550_606, CET), "2026-11-24 21-03-26");
+        // New York in winter, the same instant as 23:59:59 UTC.
+        assert_eq!(timestamp(1_795_046_399, EST), "2026-11-18 18-59-59");
+        // 03:00 UTC is still the day before in New York.
+        assert_eq!(timestamp(1_795_057_200, EST), "2026-11-18 22-00-00");
+        // 23:30 UTC is already the next day in Italy.
+        assert_eq!(timestamp(1_795_044_600, CET), "2026-11-19 00-30-00");
+        // A half-hour zone into the next year: 2026-12-31 23:30 UTC in India (+05:30).
+        assert_eq!(timestamp(1_798_759_800, 19_800), "2027-01-01 05-00-00");
+        // Nothing before 1970.
+        assert_eq!(timestamp(0, EST), "1970-01-01 00-00-00");
+    }
+
+    #[test]
+    fn the_offset_follows_the_zone_and_its_summer_time() {
+        let at = |secs: u64| UNIX_EPOCH + Duration::from_secs(secs);
+        let zone = |name: &str| jiff::tz::TimeZone::get(name).unwrap();
+        let rome = zone("Europe/Rome");
+        // 2026-11-24 20:03:26 UTC: winter, +01:00.
+        assert_eq!(offset_in(&rome, at(1_795_550_606)), CET);
+        // 2026-07-01 12:00 UTC: summer, +02:00.
+        assert_eq!(offset_in(&rome, at(1_782_907_200)), 2 * 3600);
+        let new_york = zone("America/New_York");
+        assert_eq!(offset_in(&new_york, at(1_795_550_606)), EST);
+        assert_eq!(offset_in(&new_york, at(1_782_907_200)), EDT);
+        assert_eq!(offset_in(&jiff::tz::TimeZone::UTC, at(1_795_550_606)), 0);
+    }
+
+    #[test]
+    fn screenshots_are_named_in_local_time_and_the_repeated_hour_never_replaces() {
+        let dir = TestDir::new("screenshot-local");
+        let shots = dir.path("shots");
+        let at = |secs: u64| UNIX_EPOCH + Duration::from_secs(secs);
+        let cet = write(&shots, b"cet", at(951_827_696), CET).unwrap();
+        assert!(cet.ends_with("2000-02-29_13-34-56.png"), "{cet:?}");
+        // Summer time ends in New York on 2026-11-01: 01:30 comes twice, an hour apart (05:30
+        // UTC at -04:00, then 06:30 UTC at -05:00). Same name, the second one numbered.
+        let summer = write(&shots, b"edt", at(1_793_511_000), EDT).unwrap();
+        let winter = write(&shots, b"est", at(1_793_514_600), EST).unwrap();
+        assert!(summer.ends_with("2026-11-01_01-30-00.png"), "{summer:?}");
+        assert!(winter.ends_with("2026-11-01_01-30-00-2.png"), "{winter:?}");
+        assert_eq!(std::fs::read(&summer).unwrap(), b"edt");
+        assert_eq!(std::fs::read(&winter).unwrap(), b"est");
     }
 
     #[test]
@@ -222,8 +302,8 @@ mod tests {
             screenshots_dir(&dir.path("saves")).join("gba").join("1a2b")
         );
         let now = UNIX_EPOCH + Duration::from_secs(951_827_696);
-        let first = write(&shots, b"one", now).unwrap();
-        let second = write(&shots, b"two", now).unwrap();
+        let first = write(&shots, b"one", now, 0).unwrap();
+        let second = write(&shots, b"two", now, 0).unwrap();
         assert_eq!(first.parent(), Some(shots.as_path()));
         assert!(first.ends_with("2000-02-29_12-34-56.png"));
         assert!(second.ends_with("2000-02-29_12-34-56-2.png"));
@@ -243,7 +323,7 @@ mod tests {
         let dir = TestDir::new("screenshot-list");
         let shots = dir.path("shots");
         let png = crate::rgba_png(3, 2, &[0u8; 3 * 2 * 4]).unwrap();
-        write(&shots, &png, UNIX_EPOCH).unwrap();
+        write(&shots, &png, UNIX_EPOCH, 0).unwrap();
         dir.write("shots/notes.txt", "x");
         dir.write("shots/.hidden.png", "x");
         let listed = list(&shots).unwrap();

@@ -355,18 +355,24 @@ fn guard<R>(what: &str, fallback: R, f: impl FnOnce() -> R) -> R {
     }
 }
 
-/// The core's log lines (`GET_LOG_INTERFACE`), to EmuDome's log under the target `core`.
-///
-/// The C logger is variadic (`level, fmt, ...`) and stable Rust cannot read the arguments: the
-/// format string is logged as it is (`%s`, `%d` left unfilled). Enough to see what the core
-/// says and when; the arguments need a C shim, which would put C code in this crate.
-unsafe extern "C" fn core_log(level: c_uint, fmt: *const c_char) {
+extern "C" {
+    /// The logger handed to the cores (`GET_LOG_INTERFACE`, Trello #159), in C because it is
+    /// variadic (`csrc/core_log.c`, built by `build.rs`): it formats the line with `vsnprintf`
+    /// into a fixed buffer on its stack (at most 1023 bytes, a longer one cut and
+    /// ended with ` [...]`, never inside a UTF-8 character), strips the trailing newline and
+    /// hands the text to [`emudome_core_log_line`].
+    fn emudome_core_log(level: c_uint, fmt: *const c_char, ...);
+}
+
+/// A core's log line formatted by the C logger ([`emudome_core_log`]), to EmuDome's log under
+/// the target `core`, at the core's level. Called only from that C code (hence `no_mangle`).
+#[no_mangle]
+unsafe extern "C" fn emudome_core_log_line(level: c_uint, text: *const c_char) {
     guard("log", (), || {
-        if fmt.is_null() {
+        if text.is_null() {
             return;
         }
-        let text = CStr::from_ptr(fmt).to_string_lossy();
-        let text = text.trim_end();
+        let text = CStr::from_ptr(text).to_string_lossy();
         match level {
             RETRO_LOG_DEBUG => log::debug!(target: "core", "{text}"),
             RETRO_LOG_INFO => log::info!(target: "core", "{text}"),
@@ -482,7 +488,7 @@ unsafe fn environment_in(slot: &SlotState, raw: c_uint, data: *mut c_void) -> bo
         RETRO_ENVIRONMENT_GET_LOG_INTERFACE => answer(
             data,
             retro_log_callback {
-                log: Some(core_log),
+                log: Some(emudome_core_log),
             },
         ),
         // Shown nowhere yet (no on-screen messages in game): logged.
@@ -841,7 +847,8 @@ fn read_input(s: &Snapshot, port: c_uint, device: c_uint, index: c_uint, id: c_u
 
 #[cfg(test)]
 mod tests {
-    use std::ffi::{c_void, CString};
+    use std::ffi::{c_void, CStr, CString};
+    use std::os::raw::{c_char, c_int};
     use std::sync::Arc;
 
     use libretro_sys::{
@@ -849,7 +856,8 @@ mod tests {
         RETRO_ENVIRONMENT_GET_LOG_INTERFACE, RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY,
         RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, RETRO_ENVIRONMENT_SET_GEOMETRY,
         RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS,
-        RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO, RETRO_LANGUAGE_ENGLISH,
+        RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO, RETRO_LANGUAGE_ENGLISH, RETRO_LOG_DEBUG,
+        RETRO_LOG_ERROR, RETRO_LOG_INFO, RETRO_LOG_WARN,
     };
 
     use super::{CallbackCtx, Slot, SLOTS};
@@ -858,6 +866,10 @@ mod tests {
     /// The slots are static: the tests that claim them run one at a time, so a slot freed by one
     /// is not taken by another before it looks.
     static SERIAL: parking_lot::Mutex<()> = parking_lot::const_mutex(());
+
+    /// The longest line the C logger hands over, in bytes: its buffer (`LINE_BUFFER` in
+    /// `csrc/core_log.c`) less the closing NUL.
+    const LOG_LINE_MAX: usize = 1023;
 
     fn ctx() -> (Arc<Shared>, CallbackCtx) {
         let shared = Arc::new(Shared::default());
@@ -966,7 +978,8 @@ mod tests {
             )
         });
         let line = CString::new("core says %s\n").unwrap();
-        unsafe { (log.log.unwrap())(1, line.as_ptr()) };
+        let word = CString::new("hello").unwrap();
+        unsafe { (log.log.unwrap())(1, line.as_ptr(), word.as_ptr()) };
 
         // An unknown quirk bit is zeroed; the known ones are kept and recorded.
         let mut quirks: u64 = (1 << 2) | (1 << 40);
@@ -1117,5 +1130,140 @@ mod tests {
         // Other ports read nothing.
         assert_eq!(unsafe { (cb.input_state)(1, RETRO_DEVICE_JOYPAD, 0, 8) }, 0);
         slot.release();
+    }
+
+    extern "C" {
+        /// The C logger's formatting alone, into the caller's buffer (`csrc/core_log.c`).
+        fn emudome_core_log_format(buf: *mut c_char, cap: usize, fmt: *const c_char, ...);
+    }
+
+    /// The line the C logger would hand over: `call` gets a buffer as large as the logger's.
+    fn formatted(call: impl FnOnce(*mut c_char, usize)) -> String {
+        let mut buf: Vec<c_char> = vec![0; LOG_LINE_MAX + 1];
+        call(buf.as_mut_ptr(), buf.len());
+        unsafe { CStr::from_ptr(buf.as_ptr()) }
+            .to_string_lossy()
+            .into_owned()
+    }
+
+    fn c(s: &str) -> CString {
+        CString::new(s).unwrap()
+    }
+
+    #[test]
+    fn core_log_lines_are_formatted_with_their_arguments() {
+        let (fmt, core, what) = (c("%s: %s\n"), c("mGBA"), c("loading the ROM"));
+        let line = formatted(|buf, cap| unsafe {
+            emudome_core_log_format(buf, cap, fmt.as_ptr(), core.as_ptr(), what.as_ptr())
+        });
+        assert_eq!(line, "mGBA: loading the ROM");
+
+        let fmt = c("%d frames, %u%% done, 0x%04x\r\n");
+        let line = formatted(|buf, cap| unsafe {
+            emudome_core_log_format(buf, cap, fmt.as_ptr(), -3_i32, 50_u32, 0xbeef_u32)
+        });
+        assert_eq!(line, "-3 frames, 50% done, 0xbeef");
+
+        let fmt = c("no arguments at all");
+        let line = formatted(|buf, cap| unsafe { emudome_core_log_format(buf, cap, fmt.as_ptr()) });
+        assert_eq!(line, "no arguments at all");
+    }
+
+    #[test]
+    fn a_long_core_log_line_is_cut_with_a_marker_never_inside_a_character() {
+        let fmt = c("%s");
+        let long = c(&"a".repeat(3000));
+        let line = formatted(|buf, cap| unsafe {
+            emudome_core_log_format(buf, cap, fmt.as_ptr(), long.as_ptr())
+        });
+        // The buffer holds LOG_LINE_MAX bytes: the text up to where the marker still fits.
+        assert_eq!(line, format!("{} [...]", "a".repeat(LOG_LINE_MAX - 6)));
+
+        // Two-byte characters: the cut would fall inside one, so it moves back to its start.
+        let accents = c(&"é".repeat(1000));
+        let line = formatted(|buf, cap| unsafe {
+            emudome_core_log_format(buf, cap, fmt.as_ptr(), accents.as_ptr())
+        });
+        assert_eq!(line, format!("{} [...]", "é".repeat(508)));
+
+        // A line that fits exactly is kept whole.
+        let exact = c(&"b".repeat(LOG_LINE_MAX));
+        let line = formatted(|buf, cap| unsafe {
+            emudome_core_log_format(buf, cap, fmt.as_ptr(), exact.as_ptr())
+        });
+        assert_eq!(line, "b".repeat(LOG_LINE_MAX));
+    }
+
+    /// The `core` lines EmuDome's log received, for the tests that look for their own text.
+    static LINES: parking_lot::Mutex<Vec<(log::Level, String)>> =
+        parking_lot::const_mutex(Vec::new());
+
+    struct Capture;
+
+    impl log::Log for Capture {
+        fn enabled(&self, metadata: &log::Metadata) -> bool {
+            metadata.target() == "core"
+        }
+
+        fn log(&self, record: &log::Record) {
+            if record.target() == "core" {
+                LINES
+                    .lock()
+                    .push((record.level(), record.args().to_string()));
+            }
+        }
+
+        fn flush(&self) {}
+    }
+
+    static CAPTURE: Capture = Capture;
+
+    #[test]
+    fn the_logger_handed_to_the_core_logs_the_formatted_line_at_its_level() {
+        let _serial = SERIAL.lock();
+        // The only logger of this test binary; another test may have set it already.
+        let _ = log::set_logger(&CAPTURE);
+        log::set_max_level(log::LevelFilter::Trace);
+        let (_shared, ctx) = ctx();
+        let slot = Slot::claim(ctx).unwrap();
+        let env = slot.callbacks().environment;
+        let mut cb = retro_log_callback { log: None };
+        assert!(unsafe {
+            env(
+                RETRO_ENVIRONMENT_GET_LOG_INTERFACE,
+                &mut cb as *mut _ as *mut c_void,
+            )
+        });
+        let log = cb.log.unwrap();
+        let fmt = c("#159 %s line %d\n");
+        for level in [
+            RETRO_LOG_DEBUG,
+            RETRO_LOG_INFO,
+            RETRO_LOG_WARN,
+            RETRO_LOG_ERROR,
+            7,
+        ] {
+            let word = c(&format!("level{level}"));
+            let n = c_int::try_from(level).unwrap();
+            unsafe { log(level, fmt.as_ptr(), word.as_ptr(), n) };
+        }
+        slot.release();
+        let lines: Vec<(log::Level, String)> = LINES
+            .lock()
+            .iter()
+            .filter(|(_, text)| text.contains("#159 level"))
+            .cloned()
+            .collect();
+        let line = |level: log::Level, text: &str| (level, text.to_owned());
+        assert_eq!(
+            lines,
+            vec![
+                line(log::Level::Debug, "#159 level0 line 0"),
+                line(log::Level::Info, "#159 level1 line 1"),
+                line(log::Level::Warn, "#159 level2 line 2"),
+                line(log::Level::Error, "#159 level3 line 3"),
+                line(log::Level::Info, "[level 7] #159 level7 line 7"),
+            ]
+        );
     }
 }

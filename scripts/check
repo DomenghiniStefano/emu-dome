@@ -152,9 +152,10 @@ fi
 
 # --- The other targets (CLAUDE.md, engineering rule 8: green on Windows is not green).
 # Android: clippy for aarch64-linux-android, in two parts. The crates with no C code for the target
-# (libretro-sys, emudome-core, emudome-platform: where the Android code lives) need only the Rust
-# target. The whole workspace also needs the Android NDK: the app's dependencies build C / C++ for
-# Android (glslang-sys, under librashader); its clang goes on PATH for that command only. A machine
+# (libretro-sys, emudome-platform: where the Android code lives) need only the Rust target. The
+# whole workspace also needs the Android NDK: emudome-core builds its libretro log shim
+# (crates/emudome-core/csrc/core_log.c) and the app's dependencies C / C++ (glslang-sys, under
+# librashader) for Android; its clang goes on PATH for that command only. A machine
 # without them says "skipped" with the reason. Cannot see what only links or runs on a device
 # (cargo check does not link), nor the Kotlin side (Gradle).
 android_target=aarch64-linux-android
@@ -197,12 +198,12 @@ if [ "$fast" -eq 1 ]; then
 	skip 'cargo clippy: android' '--fast: run the full check before merging'
 elif rustup target list --installed 2>/dev/null | grep -qx "$android_target"; then
 	run 'cargo clippy: android, crates without C code' \
-		cargo clippy --target "$android_target" -p libretro-sys -p emudome-core -p emudome-platform -- -D warnings
+		cargo clippy --target "$android_target" -p libretro-sys -p emudome-platform -- -D warnings
 	ndk=$(android_ndk)
 	if [ -n "$ndk" ]; then
 		run 'cargo clippy: android, workspace' android_workspace "$ndk"
 	else
-		skip 'cargo clippy: android, workspace' 'no Android NDK (set ANDROID_NDK_HOME or NDK_HOME, or install it under <Android SDK>/ndk/): the app builds C++ for Android (glslang-sys)'
+		skip 'cargo clippy: android, workspace' 'no Android NDK (set ANDROID_NDK_HOME or NDK_HOME, or install it under <Android SDK>/ndk/): emudome-core builds C (its log shim) and the app C++ (glslang-sys) for Android'
 	fi
 else
 	skip 'cargo clippy: android' "the Rust target is not installed: rustup target add $android_target"

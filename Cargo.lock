@@ -1400,7 +1400,9 @@ name = "emudome-core"
 version = "0.0.10"
 dependencies = [
  "anyhow",
+ "cc",
  "image",
+ "jiff",
  "libloading 0.9.1",
  "libretro-sys",
  "log",

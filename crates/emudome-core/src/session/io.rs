@@ -147,8 +147,13 @@ impl Worker {
                     .to_png()
                     .map_err(|e| (crate::IoCause::Other, e.to_string()))
                     .and_then(|png| {
-                        crate::screenshot::write(&dir, &png, at)
-                            .map_err(|e| (crate::IoCause::of(&e), e.to_string()))
+                        crate::screenshot::write(
+                            &dir,
+                            &png,
+                            at,
+                            crate::screenshot::local_offset(at),
+                        )
+                        .map_err(|e| (crate::IoCause::of(&e), e.to_string()))
                     });
                 self.send(match res {
                     Ok(path) => Event::ScreenshotSaved {

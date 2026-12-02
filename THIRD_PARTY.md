@@ -88,6 +88,7 @@ bundle lists, `cores/SOURCES.md`, the Gradle build and this file (each core's co
 | keyring | the Drive sign-in's refresh token in the system's credential store (`emudome-platform`) | MIT OR Apache-2.0 | Windows: Credential Manager; Linux: Secret Service over zbus (MIT), pure Rust. |
 | libloading | loading the cores | ISC | |
 | image, png | covers from the user's image or a screenshot (PNG / JPEG / WebP), screenshots | MIT OR Apache-2.0 | |
+| jiff (`jiff`, `jiff-tzdb-platform`, `jiff-tzdb`) | the device's local time for the screenshots' names (`emudome-core/src/screenshot.rs`, Trello #158) | Unlicense OR MIT | On Windows jiff-tzdb bundles the IANA time zone database (public domain); Linux and Android read the system's. |
 | ts-rs | the Rust ↔ TypeScript contract: TypeScript types generated from the Rust types | MIT | The generated files in `app/src/generated/` are EmuDome's. |
 | Vue 3, vue-i18n | interface | MIT | |
 | Lucide icons (`@lucide/vue`) | interface icons | ISC | Lucide includes icons derived from Feather (MIT); both notices are in the package. |
