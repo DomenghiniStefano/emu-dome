@@ -295,7 +295,8 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          options, screen split, HW-render needs and the renderer option (`Renderer`:
                          Azahar Vulkan or Software), save model, how deep its own files go under the
                          game's folder (`save_depth`), settings it cannot honour, how it closes the lid
-                         (`Lid`: melonDS DS its L2 + Y chord, Azahar none); nothing matches a core
+                         (`Lid`: melonDS DS its L2 + Y chord, Azahar none; the controller's L3 + Select
+                         is EmuDome's own combo, `docs/combo-tasti.md`); nothing matches a core
                          by its name string)
                          screens.rs (NDS / 3DS screens composed by EmuDome, #28: `Split` cuts the frame,
                          `compose` places each screen, `touch_at` / `pointer_value` map a touch back;
