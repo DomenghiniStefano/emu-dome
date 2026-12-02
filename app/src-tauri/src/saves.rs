@@ -6,15 +6,22 @@
 //! Every command waits for the one-time move of the old save names first (`crate::migration`).
 
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use emudome_core::saves::{self, BackupReason, FolderImport, ImportFormat, SaveHealth};
+use emudome_core::library::DocumentError;
+use emudome_core::saves::{
+    self, BackupReason, FolderImport, ImportFailure, ImportFormat, SaveHealth,
+};
 use emudome_core::settings::{keys, Scope};
-use emudome_core::{ErrorCode, GameKey};
+use emudome_core::{ErrorCode, GameKey, IoCause};
+use emudome_platform::{ContentError, PickFileError, PickedFolder};
+use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 use ts_rs::TS;
 
+use crate::library::PlatformDocuments;
 use crate::settings::SettingsState;
 use crate::AppState;
 
@@ -34,6 +41,43 @@ fn file_failed(e: std::io::Error) -> ErrorCode {
 fn import_invalid(e: saves::ImportError) -> ErrorCode {
     log::warn!("saveImportInvalid: {e}");
     ErrorCode::SaveImportInvalid
+}
+
+/// `saveSourceUnreadable`: a save file (`file`, at `path`) or the folder picked for imports could
+/// not be read. The OS's text goes to the log only.
+fn source_unreadable(file: &str, path: &str, kind: std::io::ErrorKind, detail: &str) -> ErrorCode {
+    log::warn!("saveSourceUnreadable {path}: {detail}");
+    ErrorCode::SaveSourceUnreadable {
+        file: file.to_owned(),
+        path: path.to_owned(),
+        cause: IoCause::from(kind),
+    }
+}
+
+/// `saveSourceUnreadable` for a document of `file` at `path` the platform could not read.
+fn document_failed(file: &str, path: &str, e: DocumentError) -> ErrorCode {
+    source_unreadable(file, path, e.kind, &e.detail)
+}
+
+/// `saveSourceUnreadable` for a picker that failed (no file name or path to show).
+fn picker_failed(e: ContentError) -> ErrorCode {
+    match e {
+        ContentError::Unreadable { kind, detail } => source_unreadable("", "", kind, &detail),
+        unavailable @ (ContentError::Unsupported | ContentError::NotLocal) => source_unreadable(
+            "",
+            "",
+            std::io::ErrorKind::Other,
+            &format!("{unavailable:?}"),
+        ),
+    }
+}
+
+/// The import's own failures as their codes: an invalid save, or the save folder not written.
+fn import_failure(e: ImportFailure) -> ErrorCode {
+    match e {
+        ImportFailure::Invalid(e) => import_invalid(e),
+        ImportFailure::Write(e) => file_failed(e),
+    }
 }
 
 /// `saves.backups`: how many backups of each in-game save to keep (0 = none).
@@ -157,7 +201,9 @@ pub struct GameSavesDto {
 #[serde(rename_all = "camelCase")]
 #[ts(export_to = "app/", rename = "ImportCandidate")]
 pub struct ImportDto {
-    path: String,
+    /// What `saves_import` takes back: the file is held in memory until another one is picked
+    /// (Android keeps no permission to a picked file, so it is not read again).
+    handle: String,
     file_name: String,
     format: ImportFormat,
     /// Bytes of the save inside the file.
@@ -369,58 +415,105 @@ fn export_name(app: &AppHandle, game: &GameKey, what: &ExportWhat) -> String {
     }
 }
 
-/// V05 step 1: picks a file and recognises it. `None` = cancelled.
-#[tauri::command]
-pub async fn saves_import_pick(app: AppHandle) -> Result<Option<ImportDto>, ErrorCode> {
-    let Some(file) = pick_import_file(&app) else {
-        return Ok(None);
+/// The file picked for an import (V05), read once and held until it is imported or another file
+/// is picked.
+struct PickedImport {
+    id: u64,
+    name: String,
+    bytes: Vec<u8>,
+}
+
+static PICKED_IMPORT: Mutex<Option<PickedImport>> = Mutex::new(None);
+static PICK_SEQ: AtomicU64 = AtomicU64::new(0);
+
+/// `saveSourceUnreadable` for a picker that failed, or `saveImportInvalid` for a file too large
+/// to be a save.
+fn pick_failed(e: PickFileError) -> ErrorCode {
+    match e {
+        PickFileError::TooLarge { size } => {
+            log::warn!("saveImportInvalid: picked file of {size} bytes");
+            ErrorCode::SaveImportInvalid
+        }
+        PickFileError::Unreadable { kind, detail } => source_unreadable("", "", kind, &detail),
+    }
+}
+
+/// V05 step 1 on a blocking thread: the picker, the file read once, recognised. `None` = cancelled.
+fn pick_import(app: &AppHandle) -> Result<Option<ImportDto>, ErrorCode> {
+    let picked = match emudome_platform::pick_save_file(app, saves::MAX_IMPORT_BYTES) {
+        Ok(Some(picked)) => picked,
+        Ok(None) => return Ok(None),
+        Err(e) => return Err(pick_failed(e)),
     };
-    let file_name = file
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let bytes = std::fs::read(&file).map_err(file_failed)?;
-    let (format, data) = saves::parse_import(&bytes, &file_name).map_err(import_invalid)?;
+    let file_name = picked.name.unwrap_or_default();
+    let (format, data) = saves::parse_import(&picked.bytes, &file_name).map_err(import_invalid)?;
+    let size = data.len() as u64;
+    let id = PICK_SEQ.fetch_add(1, Ordering::Relaxed) + 1;
+    *PICKED_IMPORT.lock() = Some(PickedImport {
+        id,
+        name: file_name.clone(),
+        bytes: picked.bytes,
+    });
     Ok(Some(ImportDto {
-        path: file.to_string_lossy().into_owned(),
+        handle: format!("picked:{id}"),
         file_name,
         format,
-        size: data.len() as u64,
+        size,
     }))
 }
 
-/// V05 «Importa e sostituisci»: `file` becomes the in-game save of `game`; the current one
-/// becomes a backup first.
+/// V05 step 1: picks a file and recognises it. `None` = cancelled.
+#[tauri::command]
+pub async fn saves_import_pick(app: AppHandle) -> Result<Option<ImportDto>, ErrorCode> {
+    crate::blocking(app, pick_import).await?
+}
+
+/// The file behind `handle` (from [`saves_import_pick`]): its name and bytes. Another file picked
+/// since replaces it: then it is no longer held.
+fn held_import(handle: &str) -> Result<(String, Vec<u8>), ErrorCode> {
+    let id = handle
+        .strip_prefix("picked:")
+        .and_then(|n| n.parse::<u64>().ok());
+    let held = PICKED_IMPORT.lock();
+    match held.as_ref() {
+        Some(picked) if Some(picked.id) == id => Ok((picked.name.clone(), picked.bytes.clone())),
+        Some(_) | None => Err(file_failed(std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            format!("picked file {handle} is no longer held"),
+        ))),
+    }
+}
+
+/// V05 «Importa e sostituisci»: the picked file becomes the in-game save of `game`; the current
+/// one becomes a backup first.
 #[tauri::command]
 pub async fn saves_import(app: AppHandle, file: String, game: GameKey) -> Result<(), ErrorCode> {
     crate::blocking(app, move |app| {
         crate::migration::wait(app);
-        import_one(app, &app.state::<AppState>(), Path::new(&file), &game)
+        let state = app.state::<AppState>();
+        ensure_closed(&state, &game)?;
+        let (name, bytes) = held_import(&file)?;
+        saves::import_file(
+            &state.save_dir(),
+            &game,
+            &name,
+            &bytes,
+            now_ms(),
+            keep_backups(app),
+        )
+        .map_err(import_failure)
     })
     .await?
-}
-
-fn import_one(
-    app: &AppHandle,
-    state: &AppState,
-    file: &Path,
-    game: &GameKey,
-) -> Result<(), ErrorCode> {
-    ensure_closed(state, game)?;
-    let file_name = file
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let bytes = std::fs::read(file).map_err(file_failed)?;
-    let (_, data) = saves::parse_import(&bytes, &file_name).map_err(import_invalid)?;
-    saves::import(&state.save_dir(), game, &data, now_ms(), keep_backups(app)).map_err(file_failed)
 }
 
 /// A found save paired with its game. TypeScript: `SaveMatch` (generated).
 #[derive(Serialize, Deserialize, TS)]
 #[ts(export_to = "app/", rename = "SaveMatch")]
 pub struct MatchDto {
+    /// Where the save is: a path (the desktop) or a document URI (Android).
     file: String,
+    /// Its file name: the extension tells the format.
+    name: String,
     game: GameKey,
 }
 
@@ -436,54 +529,170 @@ pub struct FolderSavesDto {
     matches: Vec<MatchDto>,
 }
 
+/// The modification time of a document, Unix ms (0 = the provider does not say).
+fn mtime_of(ms: u64) -> Option<SystemTime> {
+    (ms > 0).then(|| UNIX_EPOCH + Duration::from_millis(ms))
+}
+
+/// The file name of a library game's ROM: its path's, or a picked document's display name.
+fn rom_file_name(app: &AppHandle, game: &GameKey) -> Option<String> {
+    let path = crate::library::path_of(app, game)?;
+    let text = path.to_string_lossy();
+    if emudome_platform::is_content_uri(&text) {
+        emudome_platform::document_name(&text)
+    } else {
+        path.file_name().map(|n| n.to_string_lossy().into_owned())
+    }
+}
+
+/// The saves of the picked folder, read where they are: a desktop path or a document of a tree.
+fn read_at(docs: &PlatformDocuments, at: &str) -> Option<Vec<u8>> {
+    if emudome_platform::is_content_uri(at) {
+        saves::read_import_document(docs, at)
+            .inspect_err(|e| log::warn!("save document {at}: {e}"))
+            .ok()
+    } else {
+        std::fs::read(at)
+            .inspect_err(|e| log::warn!("save file {at}: {e}"))
+            .ok()
+    }
+}
+
 /// First run S06 (DeSmuME, «Un’altra cartella o un altro emulatore»): picks a folder and pairs
 /// the saves in it with the library games `games` by the file name of their ROM, as other
-/// emulators name saves. `None` = cancelled.
+/// emulators name saves. The folder's read permission (Android) is given back by
+/// [`saves_import_many`]. `None` = cancelled.
 #[tauri::command]
 pub async fn saves_import_folder(
     app: AppHandle,
     what: FolderImport,
     games: Vec<GameKey>,
-) -> Option<FolderSavesDto> {
-    let folder = crate::library::pick_folder(&app)?;
-    let found = saves::find_saves(&folder, what);
-    let roms: Vec<(GameKey, PathBuf)> = games
-        .into_iter()
-        .filter_map(|g| Some((g.clone(), crate::library::path_of(&app, &g)?)))
+) -> Result<Option<FolderSavesDto>, ErrorCode> {
+    crate::blocking(app, move |app| folder_saves(app, what, &games)).await?
+}
+
+fn folder_saves(
+    app: &AppHandle,
+    what: FolderImport,
+    games: &[GameKey],
+) -> Result<Option<FolderSavesDto>, ErrorCode> {
+    let folder = match emudome_platform::pick_save_folder(app) {
+        Ok(Some(folder)) => folder,
+        Ok(None) => return Ok(None),
+        Err(e) => return Err(picker_failed(e)),
+    };
+    let docs = PlatformDocuments::new(app);
+    let (label, listed) = match folder {
+        PickedFolder::Path(dir) => {
+            let at = dir.to_string_lossy().into_owned();
+            let listed = saves::list_dir(&dir)
+                .map_err(|e| source_unreadable("", &at, e.kind(), &e.to_string()))?;
+            (at, listed)
+        }
+        PickedFolder::Tree(tree) => {
+            use emudome_core::library::Documents;
+            let children = docs.children(&tree, None).map_err(|e| {
+                // A folder whose permission the system took back (uninstall with the data kept,
+                // a revoked grant) cannot be listed: the interface says so, not a generic failure.
+                if emudome_platform::document_tree_permitted(&tree) == Some(false) {
+                    source_unreadable(
+                        "",
+                        &tree,
+                        std::io::ErrorKind::PermissionDenied,
+                        "permission given back",
+                    )
+                } else {
+                    document_failed("", &tree, e)
+                }
+            })?;
+            let listed = children
+                .into_iter()
+                .filter(|c| !c.dir)
+                .map(|c| saves::Listed {
+                    at: c.uri,
+                    name: c.name,
+                    modified: mtime_of(c.mtime),
+                })
+                .collect();
+            (tree, listed)
+        }
+    };
+    let found = saves::find_saves(listed, what, |at| read_at(&docs, at));
+    let roms: Vec<(String, GameKey)> = games
+        .iter()
+        .filter_map(|g| Some((rom_file_name(app, g)?, g.clone())))
         .collect();
-    let paths: Vec<PathBuf> = roms.iter().map(|(_, p)| p.clone()).collect();
-    let matches = saves::match_saves(&found, &paths)
+    let matches = saves::match_saves(&found, &roms)
         .into_iter()
-        .filter_map(|m| {
-            let (game, _) = roms.iter().find(|(_, p)| *p == m.game)?;
-            Some(MatchDto {
-                file: m.file.to_string_lossy().into_owned(),
-                game: game.clone(),
-            })
+        .map(|m| MatchDto {
+            file: m.file.at,
+            name: m.file.name,
+            game: m.game,
         })
         .collect();
-    Some(FolderSavesDto {
-        folder: folder.to_string_lossy().into_owned(),
+    Ok(Some(FolderSavesDto {
+        folder: label,
         found: found.len(),
         matches,
-    })
+    }))
+}
+
+/// The bytes of one save file of an import: a document (read through its descriptor), or a path.
+fn read_save(app: &AppHandle, at: &str, name: &str) -> Result<Vec<u8>, ErrorCode> {
+    if emudome_platform::is_content_uri(at) {
+        let docs = PlatformDocuments::new(app);
+        saves::read_import_document(&docs, at).map_err(|e| document_failed(name, at, e))
+    } else {
+        std::fs::read(at).map_err(file_failed)
+    }
+}
+
+fn import_match(app: &AppHandle, state: &AppState, m: &MatchDto) -> Result<(), ErrorCode> {
+    ensure_closed(state, &m.game)?;
+    let bytes = read_save(app, &m.file, &m.name)?;
+    saves::import_file(
+        &state.save_dir(),
+        &m.game,
+        &m.name,
+        &bytes,
+        now_ms(),
+        keep_backups(app),
+    )
+    .map_err(import_failure)
+}
+
+/// Gives the read permission of a picked folder back after its import, unless the library keeps
+/// that folder (its games need the permission). Nothing on the desktop.
+fn release_folder(app: &AppHandle, folder: &str) {
+    if emudome_platform::is_content_uri(folder)
+        && !crate::library::folders(app).iter().any(|f| f == folder)
+    {
+        emudome_platform::release_document_tree(folder);
+    }
 }
 
 /// Imports every pair (each current in-game save becomes a backup first). Answers how many
-/// were imported; the first failure stops and is the error.
+/// were imported; the first failure stops and is the error. `folder` is the picked folder the
+/// pairs came from: its permission is given back afterwards, whatever the outcome.
 #[tauri::command]
-pub async fn saves_import_many(app: AppHandle, matches: Vec<MatchDto>) -> Result<usize, ErrorCode> {
+pub async fn saves_import_many(
+    app: AppHandle,
+    matches: Vec<MatchDto>,
+    folder: String,
+) -> Result<usize, ErrorCode> {
     crate::blocking(app, move |app| {
         crate::migration::wait(app);
         let state = app.state::<AppState>();
-        matches.iter().try_fold(0, |done, m| {
-            import_one(app, &state, Path::new(&m.file), &m.game).map(|()| done + 1)
-        })
+        let done = matches
+            .iter()
+            .try_fold(0, |done, m| import_match(app, &state, m).map(|()| done + 1));
+        release_folder(app, &folder);
+        done
     })
     .await?
 }
 
-// ---- Native pickers (desktop; Android has no file-path pickers: TODO with the SAF) ----
+// ---- Native save dialog (export; the pickers of imports are in emudome_platform) ----
 
 #[cfg(desktop)]
 fn pick_save_target(app: &AppHandle, name: &str) -> Option<PathBuf> {
@@ -499,28 +708,8 @@ fn pick_save_target(app: &AppHandle, name: &str) -> Option<PathBuf> {
         .ok()
 }
 
-#[cfg(desktop)]
-fn pick_import_file(app: &AppHandle) -> Option<PathBuf> {
-    use tauri_plugin_dialog::DialogExt;
-    let picked = app
-        .dialog()
-        .file()
-        .add_filter("Save", &["sav", "srm", "dsv", "duc"])
-        .blocking_pick_file()?;
-    picked
-        .into_path()
-        .inspect_err(|e| log::warn!("import file: {e}"))
-        .ok()
-}
-
 #[cfg(mobile)]
 fn pick_save_target(_app: &AppHandle, _name: &str) -> Option<PathBuf> {
     log::warn!("save dialog not available on this platform yet");
-    None
-}
-
-#[cfg(mobile)]
-fn pick_import_file(_app: &AppHandle) -> Option<PathBuf> {
-    log::warn!("file picker not available on this platform yet");
     None
 }

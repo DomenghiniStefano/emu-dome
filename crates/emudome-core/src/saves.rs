@@ -301,7 +301,7 @@ pub struct SlotContent {
 fn read_if_any(path: &Path) -> io::Result<Option<Vec<u8>>> {
     match std::fs::read(path) {
         Ok(bytes) => Ok(Some(bytes)),
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(e),
     }
 }
@@ -312,7 +312,7 @@ fn put_back(path: &Path, bytes: Option<&[u8]>) -> io::Result<()> {
         Some(b) => write_atomic(path, b),
         None => match std::fs::remove_file(path) {
             Ok(()) => Ok(()),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
             Err(e) => Err(e),
         },
     }
@@ -353,7 +353,7 @@ pub fn backup(
     let files = GameFiles::new(save_dir, game);
     let data = match std::fs::read(&files.sram) {
         Ok(d) => d,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(e),
     };
     let dir = backups_dir(&files);
@@ -408,7 +408,7 @@ pub fn restore(
     let files = GameFiles::new(save_dir, game);
     if parse_backup(name).is_none() {
         return Err(io::Error::new(
-            io::ErrorKind::NotFound,
+            std::io::ErrorKind::NotFound,
             format!("{name} is not a backup of this game"),
         ));
     }
@@ -443,7 +443,7 @@ pub fn delete_quick(save_dir: &Path, game: &GameKey, slot: u8) -> io::Result<()>
         ("record", files.meta(slot)),
     ] {
         match std::fs::remove_file(path) {
-            Err(e) if e.kind() != io::ErrorKind::NotFound => {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
                 log::warn!("{what} of slot {slot} not removed: {e}")
             }
             Ok(()) | Err(_) => {}
@@ -473,7 +473,7 @@ pub fn check_in_game(save_dir: &Path, game: &GameKey) -> SaveHealth {
     let files = GameFiles::new(save_dir, game);
     let meta = match std::fs::metadata(&files.sram) {
         Ok(m) => m,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return SaveHealth::Missing,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return SaveHealth::Missing,
         Err(e) => return SaveHealth::Broken(e.to_string()),
     };
     if !meta.is_file() {
@@ -558,6 +558,9 @@ const DSV_FOOTER: usize = 82 + 24 + 16;
 const DUC_ID: &[u8] = b"ARDS000000000001";
 const DUC_HEADER: usize = 500;
 
+/// Largest file an import reads whole: a save plus the longest wrapper (`.duc`'s header).
+pub const MAX_IMPORT_BYTES: u64 = MAX_SAVE_BYTES + DUC_HEADER as u64;
+
 /// The raw save inside an imported file, chosen by its extension.
 pub fn parse_import(bytes: &[u8], file_name: &str) -> Result<(ImportFormat, Vec<u8>), ImportError> {
     let ext = Path::new(file_name)
@@ -567,7 +570,7 @@ pub fn parse_import(bytes: &[u8], file_name: &str) -> Result<(ImportFormat, Vec<
     if bytes.is_empty() {
         return Err(ImportError::Empty);
     }
-    if bytes.len() as u64 > MAX_SAVE_BYTES + DUC_HEADER as u64 {
+    if bytes.len() as u64 > MAX_IMPORT_BYTES {
         return Err(ImportError::TooLarge(bytes.len() as u64));
     }
     let (format, data) = match ext.as_str() {
@@ -623,86 +626,150 @@ impl FolderImport {
     }
 }
 
-/// A save file found in a folder that [`parse_import`] accepts.
+/// A file of a folder as the import sees it: where it is (a path on the desktop, a document URI
+/// on Android), its name (the file name, or a document's display name) and its last change.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FoundSave {
-    pub path: PathBuf,
+pub struct Listed {
+    pub at: String,
+    pub name: String,
     pub modified: Option<SystemTime>,
 }
 
-/// A found save and the game (ROM path) it belongs to.
+/// A save file found in a folder that [`parse_import`] accepts.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SaveMatch {
-    pub file: PathBuf,
-    pub game: PathBuf,
+pub struct FoundSave {
+    pub at: String,
+    pub name: String,
+    pub modified: Option<SystemTime>,
 }
 
-fn lower_ext(path: &Path) -> String {
-    path.extension()
-        .map(|e| e.to_string_lossy().to_lowercase())
-        .unwrap_or_default()
+/// A found save and the game it belongs to (by the game's key, given by the caller).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SaveMatch<G> {
+    pub file: FoundSave,
+    pub game: G,
 }
 
-fn lower_stem(path: &Path) -> String {
-    path.file_stem()
-        .map(|e| e.to_string_lossy().to_lowercase())
-        .unwrap_or_default()
+/// The lowercase stem and extension of a file name (`Gioco.NDS` → `gioco`, `nds`).
+fn split_name(name: &str) -> (String, String) {
+    let path = Path::new(name);
+    let lower = |part: Option<&std::ffi::OsStr>| {
+        part.map(|p| p.to_string_lossy().to_lowercase())
+            .unwrap_or_default()
+    };
+    (lower(path.file_stem()), lower(path.extension()))
 }
 
-/// The saves directly inside `dir` (not in subfolders) that `what` reads and that can be
-/// imported, sorted by path. A folder that cannot be read gives none.
-pub fn find_saves(dir: &Path, what: FolderImport) -> Vec<FoundSave> {
-    let mut found: Vec<FoundSave> = std::fs::read_dir(dir)
-        .inspect_err(|e| log::warn!("save folder {}: {e}", dir.display()))
-        .into_iter()
-        .flatten()
+/// The files directly inside the folder `dir` (not in its subfolders), as [`Listed`] with their
+/// paths as `at`. `Err` when the folder cannot be read.
+pub fn list_dir(dir: &Path) -> io::Result<Vec<Listed>> {
+    let entries = std::fs::read_dir(dir)?;
+    Ok(entries
         .filter_map(Result::ok)
-        .map(|entry| entry.path())
-        .filter(|path| path.is_file() && what.takes(&lower_ext(path)))
-        .filter(|path| {
-            let name = path
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            std::fs::read(path)
-                .ok()
-                .is_some_and(|bytes| parse_import(&bytes, &name).is_ok())
+        .filter_map(|entry| {
+            let meta = entry.metadata().ok()?;
+            if !meta.is_file() {
+                return None;
+            }
+            Some(Listed {
+                at: entry.path().to_string_lossy().into_owned(),
+                name: entry.file_name().to_string_lossy().into_owned(),
+                modified: meta.modified().ok(),
+            })
         })
-        .map(|path| FoundSave {
-            modified: std::fs::metadata(&path).and_then(|m| m.modified()).ok(),
-            path,
+        .collect())
+}
+
+/// The saves among `files` that `what` reads and that [`parse_import`] accepts, sorted by name.
+/// `read` gives a file's bytes (`None` when it cannot be read: left out, and logged by the
+/// caller's reader). Only the extension decides what is read at all.
+pub fn find_saves(
+    files: Vec<Listed>,
+    what: FolderImport,
+    read: impl Fn(&str) -> Option<Vec<u8>>,
+) -> Vec<FoundSave> {
+    let mut found: Vec<FoundSave> = files
+        .into_iter()
+        .filter(|f| what.takes(&split_name(&f.name).1))
+        .filter(|f| read(&f.at).is_some_and(|bytes| parse_import(&bytes, &f.name).is_ok()))
+        .map(|f| FoundSave {
+            at: f.at,
+            name: f.name,
+            modified: f.modified,
         })
         .collect();
-    found.sort_by(|a, b| a.path.cmp(&b.path));
+    found.sort_by(|a, b| a.name.cmp(&b.name));
     found
 }
 
 /// Pairs found saves with games by file name, as emulators name them (`Gioco.nds` ↔
-/// `Gioco.dsv`), ignoring case. `.dsv` and `.duc` are Nintendo DS formats: only `.nds` games
-/// take them. A game gets one save: the newest one when several match. Ordered by game.
-pub fn match_saves(found: &[FoundSave], games: &[PathBuf]) -> Vec<SaveMatch> {
-    let mut matches: Vec<SaveMatch> = games
+/// `Gioco.dsv`), ignoring case. `games` are the games' file names with their keys. `.dsv` and
+/// `.duc` are Nintendo DS formats: only `.nds` games take them. A game gets one save: the newest
+/// one when several match. Matches in the order of `games`.
+pub fn match_saves<G: Clone>(found: &[FoundSave], games: &[(String, G)]) -> Vec<SaveMatch<G>> {
+    games
         .iter()
-        .filter_map(|game| {
-            let stem = lower_stem(game);
-            let nds = lower_ext(game) == "nds";
+        .filter_map(|(game_name, game)| {
+            let (stem, ext) = split_name(game_name);
+            let nds = ext == "nds";
             found
                 .iter()
-                .filter(|f| lower_stem(&f.path) == stem)
-                .filter(|f| nds || !matches!(lower_ext(&f.path).as_str(), "dsv" | "duc"))
+                .filter(|f| split_name(&f.name).0 == stem)
+                .filter(|f| nds || !matches!(split_name(&f.name).1.as_str(), "dsv" | "duc"))
                 .fold(None::<&FoundSave>, |best, f| match best {
                     Some(b) if b.modified >= f.modified => Some(b),
                     Some(_) | None => Some(f),
                 })
                 .map(|f| SaveMatch {
-                    file: f.path.clone(),
+                    file: f.clone(),
                     game: game.clone(),
                 })
         })
-        .collect();
-    matches.sort_by(|a, b| a.game.cmp(&b.game));
-    matches.dedup_by(|a, b| a.game == b.game);
-    matches
+        .collect()
+}
+
+/// Why a save file could not be imported: not a save EmuDome can import, or the save folder
+/// could not be written.
+#[derive(Debug)]
+pub enum ImportFailure {
+    /// The bytes are not a save (empty, too large, not the format of their extension).
+    Invalid(ImportError),
+    /// The save folder could not be written.
+    Write(io::Error),
+}
+
+/// Reads the document `uri` whole, at most what an import takes ([`MAX_IMPORT_BYTES`] and one
+/// more byte, so [`parse_import`] refuses a larger one).
+pub fn read_import_document(
+    docs: &dyn crate::library::Documents,
+    uri: &str,
+) -> Result<Vec<u8>, crate::library::DocumentError> {
+    use std::io::Read;
+    let doc = docs.open(uri)?;
+    let mut bytes = Vec::new();
+    let mut file = doc.file;
+    (&mut file)
+        .take(MAX_IMPORT_BYTES + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| crate::library::DocumentError {
+            kind: e.kind(),
+            detail: format!("{uri}: {e}"),
+        })?;
+    Ok(bytes)
+}
+
+/// Imports the save file `name` with `bytes` as the in-game save of `game`: parsed by its
+/// extension, the current save becomes a backup first ([`import`]).
+pub fn import_file(
+    save_dir: &Path,
+    game: &GameKey,
+    name: &str,
+    bytes: &[u8],
+    now_ms: u64,
+    keep: usize,
+) -> Result<(), ImportFailure> {
+    let (_, data) = parse_import(bytes, name).map_err(ImportFailure::Invalid)?;
+    import(save_dir, game, &data, now_ms, keep).map_err(ImportFailure::Write)
 }
 
 // ---- Auto quick save (`saves.autoq`) ----
@@ -730,14 +797,13 @@ pub fn autosave_every(option: &str) -> Option<std::time::Duration> {
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
-
     use super::{
         backup, backups, check_in_game, core_versions, delete_quick, find_saves, game_saves,
-        import, is_outdated, match_saves, note_core_version, parse_backup, parse_import, restore,
-        set_aside, slot_meta, with_core_version, write_slot_meta, BackupReason, CoreVersions,
-        FolderImport, FoundSave, ImportError, ImportFormat, SaveHealth, SaveMatch, SlotContent,
-        SlotMeta, DSV_COOKIE, DSV_FOOTER, DSV_TEXT, DUC_HEADER, DUC_ID,
+        import, import_file, is_outdated, list_dir, match_saves, note_core_version, parse_backup,
+        parse_import, read_import_document, restore, set_aside, slot_meta, with_core_version,
+        write_slot_meta, BackupReason, CoreVersions, FolderImport, FoundSave, ImportError,
+        ImportFailure, ImportFormat, SaveHealth, SlotContent, SlotMeta, DSV_COOKIE, DSV_FOOTER,
+        DSV_TEXT, DUC_HEADER, DUC_ID,
     };
     use crate::core::GameFiles;
     use crate::settings::test_dir::TestDir;
@@ -1084,9 +1150,10 @@ mod tests {
         ));
     }
 
-    fn found(path: &str, secs: u64) -> FoundSave {
+    fn found(name: &str, secs: u64) -> FoundSave {
         FoundSave {
-            path: PathBuf::from(path),
+            at: format!("/d/{name}"),
+            name: name.to_owned(),
             modified: Some(std::time::UNIX_EPOCH + std::time::Duration::from_secs(secs)),
         }
     }
@@ -1094,48 +1161,47 @@ mod tests {
     #[test]
     fn saves_match_games_by_file_name() {
         let found = [
-            found("/d/Battery/Lanterna.dsv", 10),
-            found("/d/Battery/ALTRO GIOCO.dsv", 10),
-            found("/d/Battery/Nessuno.dsv", 10),
+            found("Lanterna.dsv", 10),
+            found("ALTRO GIOCO.dsv", 10),
+            found("Nessuno.dsv", 10),
         ];
         let games = [
-            PathBuf::from("/g/lanterna.nds"),
-            PathBuf::from("/g/Altro gioco.nds"),
-            PathBuf::from("/g/Senza.nds"),
+            ("lanterna.nds".to_owned(), 1),
+            ("Altro gioco.nds".to_owned(), 2),
+            ("Senza.nds".to_owned(), 3),
         ];
-        assert_eq!(
-            match_saves(&found, &games),
-            vec![
-                SaveMatch {
-                    file: PathBuf::from("/d/Battery/ALTRO GIOCO.dsv"),
-                    game: PathBuf::from("/g/Altro gioco.nds"),
-                },
-                SaveMatch {
-                    file: PathBuf::from("/d/Battery/Lanterna.dsv"),
-                    game: PathBuf::from("/g/lanterna.nds"),
-                },
-            ]
-        );
+        let matches = match_saves(&found, &games);
+        let pairs: Vec<(&str, i32)> = matches
+            .iter()
+            .map(|m| (m.file.name.as_str(), m.game))
+            .collect();
+        assert_eq!(pairs, [("Lanterna.dsv", 1), ("ALTRO GIOCO.dsv", 2)]);
+    }
+
+    #[test]
+    fn a_document_name_pairs_with_its_game_whatever_the_suffix_case() {
+        // Android's document names: the save and the ROM carry the same stem, another extension.
+        let found = [found("Pokemon Unbound (v2.1.1.1).sav", 10)];
+        let games = [("Pokemon Unbound (v2.1.1.1).gba".to_owned(), 7)];
+        let matches = match_saves(&found, &games);
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].file.name, "Pokemon Unbound (v2.1.1.1).sav");
+        assert_eq!(matches[0].game, 7);
+        assert!(match_saves(&found, &[("Pokemon Unbound.gba".to_owned(), 7)]).is_empty());
     }
 
     #[test]
     fn ds_formats_go_to_ds_games_only_and_the_newest_wins() {
         let found = [
-            found("/d/Lanterna.dsv", 10),
-            found("/d/Lanterna.sav", 20),
-            found("/d/Volo.dsv", 30),
+            found("Lanterna.dsv", 10),
+            found("Lanterna.sav", 20),
+            found("Volo.dsv", 30),
         ];
-        let games = [
-            PathBuf::from("/g/Lanterna.nds"),
-            PathBuf::from("/g/Volo.gba"),
-        ];
-        assert_eq!(
-            match_saves(&found, &games),
-            vec![SaveMatch {
-                file: PathBuf::from("/d/Lanterna.sav"),
-                game: PathBuf::from("/g/Lanterna.nds"),
-            }]
-        );
+        let games = [("Lanterna.nds".to_owned(), 1), ("Volo.gba".to_owned(), 2)];
+        let matches = match_saves(&found, &games);
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].file.name, "Lanterna.sav");
+        assert_eq!(matches[0].game, 1);
     }
 
     #[test]
@@ -1148,14 +1214,120 @@ mod tests {
         write(&dir, "Battery/note.txt", b"hello");
         write(&dir, "Battery/sub/Dentro.dsv", &dsv(&save));
         let names = |what| -> Vec<String> {
-            find_saves(&dir.path("Battery"), what)
-                .iter()
-                .filter_map(|f| f.path.file_name().map(|n| n.to_string_lossy().into_owned()))
+            let listed = list_dir(&dir.path("Battery")).unwrap();
+            find_saves(listed, what, |at| std::fs::read(at).ok())
+                .into_iter()
+                .map(|f| f.name)
                 .collect()
         };
         assert_eq!(names(FolderImport::Desmume), ["Lanterna.dsv"]);
         assert_eq!(names(FolderImport::Any), ["Lanterna.dsv", "Volo.sav"]);
-        assert!(find_saves(&dir.path("missing"), FolderImport::Any).is_empty());
+        assert!(list_dir(&dir.path("missing")).is_err());
+    }
+
+    /// Documents held in memory by name; each opened one is a real file in the test folder.
+    struct FakeDocs {
+        dir: TestDir,
+        files: Vec<(String, Result<Vec<u8>, std::io::ErrorKind>)>,
+    }
+
+    impl crate::library::Documents for FakeDocs {
+        fn children(
+            &self,
+            tree: &str,
+            _dir: Option<&str>,
+        ) -> Result<Vec<crate::library::DocEntry>, crate::library::DocumentError> {
+            Err(crate::library::DocumentError::other(format!(
+                "{tree}: no tree"
+            )))
+        }
+
+        fn open(
+            &self,
+            uri: &str,
+        ) -> Result<crate::library::OpenedDocument, crate::library::DocumentError> {
+            let Some((_, data)) = self.files.iter().find(|(u, _)| u == uri) else {
+                return Err(crate::library::DocumentError {
+                    kind: std::io::ErrorKind::NotFound,
+                    detail: format!("{uri}: gone"),
+                });
+            };
+            let bytes = data.clone().map_err(|kind| crate::library::DocumentError {
+                kind,
+                detail: format!("{uri}: refused"),
+            })?;
+            let path = self
+                .dir
+                .path(&format!("docs/{}", uri.replace(['/', ':'], "_")));
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, bytes).unwrap();
+            Ok(crate::library::OpenedDocument {
+                file: std::fs::File::open(&path).unwrap(),
+                hold: Box::new(()),
+            })
+        }
+    }
+
+    #[test]
+    fn a_save_document_is_read_and_imported_with_the_old_save_kept() {
+        let dir = TestDir::new("import-document");
+        let save_dir = dir.path("saves");
+        let game = &lanterna();
+        write(&dir, "saves/gba/1a/game.sav", b"old save");
+        let save = vec![0xCD; 512];
+        let docs = FakeDocs {
+            dir: TestDir::new("import-document-files"),
+            files: vec![("content://doc/1".to_owned(), Ok(dsv(&save)))],
+        };
+        let bytes = read_import_document(&docs, "content://doc/1").unwrap();
+        import_file(&save_dir, game, "Lanterna.dsv", &bytes, 9, 5).unwrap();
+        assert_eq!(
+            std::fs::read(GameFiles::new(&save_dir, game).sram).unwrap(),
+            save
+        );
+        let kept = backups(&save_dir, game);
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept[0].reason, BackupReason::Import);
+        assert_eq!(
+            std::fs::read(
+                GameFiles::new(&save_dir, game)
+                    .dir()
+                    .join("backups")
+                    .join(&kept[0].name)
+            )
+            .unwrap(),
+            b"old save"
+        );
+    }
+
+    #[test]
+    fn a_document_that_cannot_be_read_says_why_and_nothing_is_written() {
+        let dir = TestDir::new("import-document-refused");
+        let save_dir = dir.path("saves");
+        let docs = FakeDocs {
+            dir: TestDir::new("import-document-refused-files"),
+            files: vec![(
+                "content://doc/2".to_owned(),
+                Err(std::io::ErrorKind::PermissionDenied),
+            )],
+        };
+        let refused = read_import_document(&docs, "content://doc/2").unwrap_err();
+        assert_eq!(refused.kind, std::io::ErrorKind::PermissionDenied);
+        let gone = read_import_document(&docs, "content://doc/3").unwrap_err();
+        assert_eq!(gone.kind, std::io::ErrorKind::NotFound);
+        assert!(!save_dir.exists());
+    }
+
+    #[test]
+    fn an_empty_or_unknown_file_is_refused_before_anything_is_written() {
+        let dir = TestDir::new("import-invalid");
+        let save_dir = dir.path("saves");
+        let game = &lanterna();
+        assert!(matches!(
+            import_file(&save_dir, game, "Lanterna.zip", &[1, 2, 3], 1, 5),
+            Err(ImportFailure::Invalid(ImportError::UnknownExtension(_)))
+        ));
+        assert!(!save_dir.exists());
     }
 
     #[test]

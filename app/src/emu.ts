@@ -509,8 +509,9 @@ export const emu = {
     /** Picks a folder and pairs its saves with the library `games` by their ROM's file name; null = cancelled. */
     importFolder: (what: FolderImport, games: GameId[]) =>
       invoke<FolderSaves | null>('saves_import_folder', { what, games }),
-    /** Imports every pair; resolves how many were imported. */
-    importMany: (matches: SaveMatch[]) => invoke<number>('saves_import_many', { matches }),
+    /** Imports every pair, then gives the picked `folder`'s permission back; resolves how many were imported. */
+    importMany: (folder: string, matches: SaveMatch[]) =>
+      invoke<number>('saves_import_many', { folder, matches }),
     /** Where the one-time move of old save names stands (asked once at start). */
     migration: () => invoke<SavesMigration>('saves_migration_status'),
     /** The one-time move ended (`saves://migration`). */

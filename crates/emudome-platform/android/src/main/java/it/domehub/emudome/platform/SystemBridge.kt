@@ -32,7 +32,7 @@ import java.io.FileNotFoundException
  *   which gives Rust a file descriptor (no copy: a 3DS game is GBs).
  * - The system's pickers (Trello #47): a folder of games ([pickTree], `ACTION_OPEN_DOCUMENT_TREE`)
  *   or one game file ([pickDocument], `ACTION_OPEN_DOCUMENT`), or one image ([pickImage]: a
- *   cover or a background), answered through
+ *   cover or a background), or one save file to import ([pickSave], every file offered), answered through
  *   [nativeDocumentPicked]; a picked folder's documents listed one folder per call ([listTree]).
  */
 object SystemBridge {
@@ -264,6 +264,18 @@ object SystemBridge {
             ActivityResultContracts.OpenDocument(),
             arrayOf("image/png", "image/jpeg", "image/webp"),
         ) { uri ->
+            uri.toString() to displayName(activity, uri.toString())
+        }
+    }
+
+    /**
+     * Shows the system's file picker (`ACTION_OPEN_DOCUMENT`) for one save file. Saves have no MIME
+     * type, so every file is offered (Rust checks the extension and the bytes). Read once, right
+     * after the pick, so its permission is not persisted. Any thread.
+     */
+    @JvmStatic
+    fun pickSave(activity: Activity) {
+        showPicker(activity, ActivityResultContracts.OpenDocument(), arrayOf("*/*")) { uri ->
             uri.toString() to displayName(activity, uri.toString())
         }
     }

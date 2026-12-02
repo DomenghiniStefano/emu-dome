@@ -4,4 +4,12 @@ import type { GameId } from "../GameId";
 /**
  * A found save paired with its game. TypeScript: `SaveMatch` (generated).
  */
-export type SaveMatch = { file: string, game: GameId, };
+export type SaveMatch = { 
+/**
+ * Where the save is: a path (the desktop) or a document URI (Android).
+ */
+file: string, 
+/**
+ * Its file name: the extension tells the format.
+ */
+name: string, game: GameId, };

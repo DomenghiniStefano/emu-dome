@@ -4,7 +4,12 @@ import type { ImportFormat } from "../ImportFormat";
 /**
  * TypeScript: `ImportCandidate` (generated). The file chosen in V05, already read and recognised.
  */
-export type ImportCandidate = { path: string, fileName: string, format: ImportFormat, 
+export type ImportCandidate = { 
+/**
+ * What `saves_import` takes back: the file is held in memory until another one is picked
+ * (Android keeps no permission to a picked file, so it is not read again).
+ */
+handle: string, fileName: string, format: ImportFormat, 
 /**
  * Bytes of the save inside the file.
  */

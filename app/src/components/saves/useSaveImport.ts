@@ -76,7 +76,7 @@ export function useSaveImport(
     if (!c || !g || importing.value) return
     importing.value = true
     try {
-      await emu.saves.import(c.path, g.id)
+      await emu.saves.import(c.handle, g.id)
       await imported(g)
     } catch (e) {
       fail(e)

@@ -255,6 +255,14 @@ pub enum ErrorCode {
     /// A save file could not be read, written, copied or deleted (`cause`; `Other` when no
     /// file was at fault, e.g. the emulation thread ended before its exit writes).
     SaveFileFailed { cause: IoCause },
+    /// A save file to import, or the folder picked for imports, could not be read: `file` is its
+    /// name (a document's display name; empty when none), `path` where it is (a document's URI,
+    /// or the path on the desktop), `cause` why. The OS's text goes to the log only.
+    SaveSourceUnreadable {
+        file: String,
+        path: String,
+        cause: IoCause,
+    },
     /// The one-time move of the saves and settings named the old way (by ROM file name, by
     /// path hash) to the game key could not run or stopped on an error. Nothing was lost: what
     /// was not moved is where it was, and it is tried again at the next start. The errors are

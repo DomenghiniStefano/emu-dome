@@ -96,25 +96,55 @@ pub struct OpenedDocument {
     pub hold: Box<dyn Send>,
 }
 
+/// Why a document could not be listed or opened: `kind` says which failure the interface tells
+/// (not found, permission refused, other), `detail` is for the log only.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DocumentError {
+    pub kind: std::io::ErrorKind,
+    pub detail: String,
+}
+
+impl DocumentError {
+    /// A failure that is not the document's own (the platform, a missing feature): kind `Other`.
+    pub fn other(detail: impl Into<String>) -> Self {
+        Self {
+            kind: std::io::ErrorKind::Other,
+            detail: detail.into(),
+        }
+    }
+}
+
+impl std::fmt::Display for DocumentError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.detail)
+    }
+}
+
+impl std::error::Error for DocumentError {}
+
 /// The document trees, as the platform sees them.
 pub trait Documents {
     /// The children of `dir` (a folder's [`DocEntry::uri`]) in `tree`, of its root for `None`.
     /// `Err` when it cannot be listed (for the root: the tree is unreachable).
-    fn children(&self, tree: &str, dir: Option<&str>) -> Result<Vec<DocEntry>, String>;
+    fn children(&self, tree: &str, dir: Option<&str>) -> Result<Vec<DocEntry>, DocumentError>;
     /// Opens the document `uri` for reading.
-    fn open(&self, uri: &str) -> Result<OpenedDocument, String>;
+    fn open(&self, uri: &str) -> Result<OpenedDocument, DocumentError>;
 }
 
 /// Where no document tree exists (the desktop, the tests of plain folders).
 struct NoDocuments;
 
 impl Documents for NoDocuments {
-    fn children(&self, tree: &str, _dir: Option<&str>) -> Result<Vec<DocEntry>, String> {
-        Err(format!("{tree}: document trees are not supported here"))
+    fn children(&self, tree: &str, _dir: Option<&str>) -> Result<Vec<DocEntry>, DocumentError> {
+        Err(DocumentError::other(format!(
+            "{tree}: document trees are not supported here"
+        )))
     }
 
-    fn open(&self, uri: &str) -> Result<OpenedDocument, String> {
-        Err(format!("{uri}: documents are not supported here"))
+    fn open(&self, uri: &str) -> Result<OpenedDocument, DocumentError> {
+        Err(DocumentError::other(format!(
+            "{uri}: documents are not supported here"
+        )))
     }
 }
 
@@ -345,7 +375,7 @@ impl Walker<'_> {
             None => self
                 .documents
                 .open(&entry.uri)
-                .map_err(|e| identity::NotAGame::Io(std::io::Error::other(e)))
+                .map_err(|e| identity::NotAGame::Io(std::io::Error::new(e.kind, e.detail)))
                 .and_then(|mut doc| identity::identify_file(name, &mut doc.file)),
         };
         let DocEntry {

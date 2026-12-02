@@ -1451,13 +1451,19 @@ impl FakeTree {
 }
 
 impl super::Documents for FakeTree {
-    fn children(&self, tree: &str, dir: Option<&str>) -> Result<Vec<super::DocEntry>, String> {
+    fn children(
+        &self,
+        tree: &str,
+        dir: Option<&str>,
+    ) -> Result<Vec<super::DocEntry>, super::DocumentError> {
         assert_eq!(tree, TREE);
         if !self.reachable.get() {
-            return Err(format!("{tree}: permission gone"));
+            return Err(super::DocumentError::other(format!(
+                "{tree}: permission gone"
+            )));
         }
         let folder = dir.map_or_else(|| self.root.clone(), |d| self.file_of(d));
-        let entries = fs::read_dir(&folder).map_err(|e| e.to_string())?;
+        let entries = fs::read_dir(&folder).map_err(doc_error)?;
         Ok(entries
             .map(|e| {
                 let e = e.unwrap();
@@ -1475,13 +1481,21 @@ impl super::Documents for FakeTree {
             .collect())
     }
 
-    fn open(&self, uri: &str) -> Result<super::OpenedDocument, String> {
+    fn open(&self, uri: &str) -> Result<super::OpenedDocument, super::DocumentError> {
         self.opened.set(self.opened.get() + 1);
-        let file = fs::File::open(self.file_of(uri)).map_err(|e| e.to_string())?;
+        let file = fs::File::open(self.file_of(uri)).map_err(doc_error)?;
         Ok(super::OpenedDocument {
             file,
             hold: Box::new(()),
         })
+    }
+}
+
+/// The fake tree's failures as the platform gives them: the kind kept.
+fn doc_error(e: std::io::Error) -> super::DocumentError {
+    super::DocumentError {
+        kind: e.kind(),
+        detail: e.to_string(),
     }
 }
 

@@ -30,8 +30,8 @@ use crate::content::{
     fd_path, link_dir, link_name, open_failure, parse_tree_children, read_at_most, LINKS_DIR,
 };
 use crate::{
-    BackListener, ContentError, ContentFile, DataDirs, ExternalSurface, PickImageError,
-    PickedDocument, PickedImage, SurfaceEvent, SurfaceListener, TreeEntry, WindowMode,
+    BackListener, ContentError, ContentFile, DataDirs, ExternalSurface, PickFileError, PickKind,
+    PickedDocument, PickedFile, PickedFolder, SurfaceEvent, SurfaceListener, TreeEntry, WindowMode,
     WindowOptions, WindowRoom,
 };
 
@@ -621,18 +621,24 @@ pub fn pick_document() -> Result<Option<PickedDocument>, ContentError> {
     Ok(picked)
 }
 
-pub fn pick_image(
+/// One file of `kind` from the system's picker (`SystemBridge.pickImage` / `pickSave`), read once.
+pub fn pick_read(
     _app: &tauri::AppHandle,
+    kind: PickKind,
     limit: u64,
-) -> Result<Option<PickedImage>, PickImageError> {
-    let unreadable = |detail: String| PickImageError::Unreadable {
+) -> Result<Option<PickedFile>, PickFileError> {
+    let unreadable = |detail: String| PickFileError::Unreadable {
         kind: std::io::ErrorKind::Other,
         detail,
     };
-    let picked = pick("image picker", |env, activity, bridge| {
+    let (what, method) = match kind {
+        PickKind::Image => ("image picker", "pickImage"),
+        PickKind::Save => ("save picker", "pickSave"),
+    };
+    let picked = pick(what, |env, activity, bridge| {
         env.call_static_method(
             bridge,
-            "pickImage",
+            method,
             "(Landroid/app/Activity;)V",
             &[JValue::Object(activity)],
         )
@@ -640,12 +646,12 @@ pub fn pick_image(
     })
     .map_err(|e| unreadable(format!("{e:?}")))?;
     let Some(picked) = picked else {
-        log::info!("android image picker cancelled");
+        log::info!("android {what} cancelled");
         return Ok(None);
     };
     let uri = picked.uri;
     // Opened once, its permission not kept: the bytes are all EmuDome keeps of it.
-    let fd = with_java("image", |env, activity, bridge| {
+    let fd = with_java("picked file", |env, activity, bridge| {
         let juri = env.new_string(&uri)?;
         env.call_static_method(
             bridge,
@@ -657,7 +663,7 @@ pub fn pick_image(
     })
     .map_err(unreadable)?;
     if fd < 0 {
-        return Err(PickImageError::Unreadable {
+        return Err(PickFileError::Unreadable {
             kind: open_failure(fd),
             detail: format!("the provider did not open {uri} (code {fd}; logcat, tag EmuDome)"),
         });
@@ -667,24 +673,30 @@ pub fn pick_image(
     // A size the descriptor tells is checked first; a stream (size 0) is bounded by the read.
     let size = file.metadata().map(|m| m.len()).unwrap_or(0);
     if size > limit {
-        return Err(PickImageError::TooLarge { size });
+        return Err(PickFileError::TooLarge { size });
     }
     let bytes = read_at_most(file, limit).map_err(|e| match e {
-        PickImageError::Unreadable { kind, detail } => PickImageError::Unreadable {
+        PickFileError::Unreadable { kind, detail } => PickFileError::Unreadable {
             kind,
             detail: format!("{uri}: {detail}"),
         },
-        too_large @ PickImageError::TooLarge { .. } => too_large,
+        too_large @ PickFileError::TooLarge { .. } => too_large,
     })?;
     log::info!(
-        "android image picked: {:?} {uri} ({} bytes)",
+        "android picked file: {:?} {uri} ({} bytes)",
         picked.name,
         bytes.len()
     );
-    Ok(Some(PickedImage {
+    Ok(Some(PickedFile {
         bytes,
         name: picked.name,
     }))
+}
+
+/// The folder picker for save imports: the tree, its read permission persisted (given back by
+/// the caller when the import is done).
+pub fn pick_save_folder(_app: &tauri::AppHandle) -> Result<Option<PickedFolder>, ContentError> {
+    Ok(pick_document_tree(None)?.map(|picked| PickedFolder::Tree(picked.uri)))
 }
 
 pub fn list_document_tree(tree: &str, dir: Option<&str>) -> Result<Vec<TreeEntry>, ContentError> {
