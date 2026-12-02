@@ -60,15 +60,22 @@ export function useCloudSync() {
     }
   }
 
+  /** The game whose «Scegli la versione» is being read from Drive (its link turns). */
+  const choosingId = ref<GameId | null>(null)
+
   async function choose(id: GameId) {
+    if (choosingId.value !== null) return
+    choosingId.value = id
     try {
       const c = await emu.cloud.conflict(id)
       // Null: already resolved (on another device, or by a sync meanwhile); the status follows.
       if (c) askConflict(c)
     } catch (e) {
       failCloud(e)
+    } finally {
+      choosingId.value = null
     }
   }
 
-  return { syncing, syncNow, cancel, choose }
+  return { syncing, choosingId, syncNow, cancel, choose }
 }

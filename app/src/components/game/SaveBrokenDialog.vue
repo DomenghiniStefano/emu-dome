@@ -13,6 +13,8 @@ defineProps<{
   title: string
   /** Unix ms of the newest backup; null: there is none. */
   backupAt: number | null
+  /** «Usa il backup» is copying the backup in: its button turns, the others wait. */
+  busy?: boolean
 }>()
 const emit = defineEmits<{ use: []; play: []; close: [] }>()
 const { t } = useI18n()
@@ -30,13 +32,20 @@ const { t } = useI18n()
     <p v-else class="m-0">{{ t('flow.brokenNoBackup', { game: title }) }}</p>
     <template #actions>
       <template v-if="backupAt !== null">
-        <Button :size="ButtonSize.Medium" :icon="Play" icon-filled @click="emit('play')">
+        <Button
+          :size="ButtonSize.Medium"
+          :icon="Play"
+          icon-filled
+          :disabled="busy"
+          @click="emit('play')"
+        >
           {{ t('flow.brokenPlay') }}
         </Button>
         <Button
           :variant="ButtonVariant.Primary"
           :size="ButtonSize.Medium"
           :icon="ArchiveRestore"
+          :loading="busy"
           data-nav-initial
           @click="emit('use')"
         >

@@ -76,7 +76,19 @@ export function useGameEnding(state: GameState) {
    * first, then G14. True once the game closed; false when it stays open (the question's
    * «Annulla», a quick save that failed, the game gone meanwhile).
    */
+  /** A request in hand (its stats read, the question, the close): a second press is ignored. */
+  let deciding = false
   async function requestClose(): Promise<boolean> {
+    if (deciding) return false
+    deciding = true
+    try {
+      return await decideClose()
+    } finally {
+      deciding = false
+    }
+  }
+
+  async function decideClose(): Promise<boolean> {
     const playing = game.value
     if (!playing || flow.closeAsk || flow.ending) return false
     let now: Stats | null = null

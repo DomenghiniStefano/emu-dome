@@ -14,6 +14,8 @@ import type { ClosingAsk } from './closing'
 const props = withDefaults(
   defineProps<{
     ask: ClosingAsk
+    /** The answer sent and not answered yet: its button turns, the other waits. */
+    answering?: 'wait' | 'closeAnyway' | null
     /**
      * Takes the focus and the steps when shown. Off on the Kit page, which shows several among the
      * other primitives: there it is a part of the page (a nav section), not a scope of its own.
@@ -68,6 +70,8 @@ else useNavSection(root, { back })
         :variant="ButtonVariant.Danger"
         :size="ButtonSize.Medium"
         :icon="X"
+        :loading="answering === 'closeAnyway'"
+        :disabled="answering === 'wait'"
         :data-nav-initial="ask.kind === 'failed' ? '' : undefined"
         @click="emit('closeAnyway')"
       >
@@ -78,6 +82,8 @@ else useNavSection(root, { back })
         :variant="ButtonVariant.Primary"
         :size="ButtonSize.Medium"
         :icon="Hourglass"
+        :loading="answering === 'wait'"
+        :disabled="answering === 'closeAnyway'"
         data-nav-initial
         @click="emit('wait')"
       >

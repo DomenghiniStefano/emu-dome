@@ -35,6 +35,8 @@ const props = defineProps<{
   progress: CloudProgress | null
   /** A game's title by its id (the library's, else Drive's list), for the words and links. */
   titleOf: (id: GameId) => string
+  /** The game whose versions are being read from Drive («Scegli la versione»), null when none. */
+  choosing: GameId | null
 }>()
 const emit = defineEmits<{ choose: [GameId]; cancel: [GameId | null]; manage: [] }>()
 const { t } = useI18n()
@@ -146,6 +148,7 @@ const where = computed(() =>
             :key="id"
             :variant="ButtonVariant.Link"
             :size="ButtonSize.Text"
+            :loading="choosing === id"
             @click="emit('choose', id)"
           >
             {{ t('cloud.status.choose', { title: titleOf(id) }) }}

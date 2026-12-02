@@ -86,6 +86,7 @@ onMounted(async () => {
           :status="status"
           :progress="cloud.progress"
           :title-of="gameTitle"
+          :choosing="sync.choosingId.value"
           @choose="sync.choose"
           @cancel="sync.cancel"
           @manage="managing = true"

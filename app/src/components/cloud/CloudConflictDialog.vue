@@ -23,7 +23,9 @@ const SIDES: Side[] = ['local', 'remote']
 const chosen = ref<Side>(
   props.conflict.remote.modified > props.conflict.local.modified ? 'remote' : 'local',
 )
-const busy = ref(false)
+/** The choice being sent (its button turns); the other button waits until it is answered. */
+const running = ref<CloudChoice | null>(null)
+const busy = computed(() => running.value !== null)
 
 const deviceName = (side: Side) =>
   side === 'local'
@@ -49,15 +51,15 @@ function choose(value: unknown) {
 }
 
 async function resolve(choice: CloudChoice) {
-  if (busy.value) return
-  busy.value = true
+  if (running.value !== null) return
+  running.value = choice
   try {
     applyStatus(await emu.cloud.resolve(props.conflict.id, choice))
     dropConflict(props.conflict.id)
   } catch (e) {
     failCloud(e)
   } finally {
-    busy.value = false
+    running.value = null
   }
 }
 </script>
@@ -101,14 +103,21 @@ async function resolve(choice: CloudChoice) {
       </RadioGroupItem>
     </RadioGroup>
     <template #actions>
-      <Button :size="ButtonSize.Medium" :icon="Copy" :disabled="busy" @click="resolve('both')">
+      <Button
+        :size="ButtonSize.Medium"
+        :icon="Copy"
+        :loading="running === 'both'"
+        :disabled="busy && running !== 'both'"
+        @click="resolve('both')"
+      >
         {{ t('cloud.conflict.keepBoth') }}
       </Button>
       <Button
         :variant="ButtonVariant.Primary"
         :size="ButtonSize.Medium"
         :icon="Check"
-        :disabled="busy"
+        :loading="running !== null && running !== 'both'"
+        :disabled="busy && running === 'both'"
         @click="resolve(chosen)"
       >
         {{ continueText }}

@@ -38,6 +38,7 @@ import type {
 import ScreenEditor from '@/components/screen-editor/ScreenEditor.vue'
 import TouchEditor from '@/components/touch/TouchEditor.vue'
 import { NO_INSET, type InsetPx } from '@/components/game/inset'
+import { flow } from '@/components/game/gameFlow'
 
 import { useNavScope } from '@/nav'
 import { inputMode } from '@/lib/inputMode'
@@ -173,6 +174,8 @@ const {
   save,
   loadChosen,
   undoSave,
+  saving,
+  undoing,
 } = useQuickSlots({
   count: () => slotCount(settingValue('saves.slots')),
   initial: props.currentSlot,
@@ -181,11 +184,15 @@ const {
   onError: failWith,
 })
 const { combos, modifier, boundCount, load: loadShortcuts } = useControllerShortcuts(failWith)
-const { view, open, back, home, focusChosenSlot } = useQuickMenuNavigation(root, {
+const { view, open, back, focusChosenSlot } = useQuickMenuNavigation(root, {
   resume: () => emit('resume'),
   home: () => void loadSlots(),
   parent: v => (phone.value ? phoneParent(v) : QuickMenuView.Home),
 })
+
+/** The quick menu action the core has not answered yet («Carica», «Annulla il caricamento»,
+ * «Riavvia»): its button turns (gameFlow.ts). */
+const menuAction = computed(() => flow.menuAction)
 
 // ---- Layout: desktop panel, G09 bar, phone sheet, phone side panel ----
 const layout = useDeviceLayout()
@@ -359,7 +366,8 @@ function runTool(tool: Tool, e: Event) {
   }
 }
 function restart() {
-  home()
+  // Not home() first: the confirmation stays up with its button turning until the core has
+  // started over, and the menu closes then (a failure leaves it there to try again).
   emit('reset')
 }
 
@@ -532,7 +540,12 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
       :role="view === QuickMenuView.Restart ? 'alertdialog' : 'dialog'"
       :aria-label="view === QuickMenuView.Restart ? t('qm.restartTitle') : t('qm.label')"
     >
-      <RestartConfirm v-if="view === QuickMenuView.Restart" @cancel="back" @confirm="restart" />
+      <RestartConfirm
+        v-if="view === QuickMenuView.Restart"
+        :restarting="menuAction === 'restart'"
+        @cancel="back"
+        @confirm="restart"
+      />
 
       <template v-else>
         <header v-if="!phone && view === QuickMenuView.Home" class="flex items-baseline gap-8">
@@ -543,6 +556,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         <UndoLoadBanner
           v-if="!phone && showUndoLoad && view === QuickMenuView.Home"
           :text="loadedText"
+          :undoing="menuAction === 'undoLoad'"
           @undo="emit('undoLoad')"
         />
 
@@ -571,6 +585,10 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
             :strip="strip"
             :saved="savedLine"
             :undo-load-text="showUndoLoad ? loadedText : null"
+            :saving="saving"
+            :loading="menuAction === 'load'"
+            :undoing="undoing"
+            :undoing-load="menuAction === 'undoLoad'"
             @quick-save="save(currentSlot)"
             @quick-load="emit('load', currentSlot)"
             @resume="emit('resume')"
@@ -595,6 +613,10 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
             :saved-slot="savedSlot"
             :load-block="game.stateLoadBlock"
             :undo-load-slot="undoableLoad"
+            :saving="saving"
+            :loading="menuAction === 'load'"
+            :undoing="undoing"
+            :undoing-load="menuAction === 'undoLoad'"
             :last-saved="lastSaved"
             @pick="pick"
             @load="loadChosen"
@@ -614,6 +636,9 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
             :load-block="game.stateLoadBlock"
             :all="view === QuickMenuView.Slots"
             :touch="phone"
+            :saving="saving"
+            :loading="menuAction === 'load'"
+            :undoing="undoing"
             @pick="pick"
             @more="e => open(QuickMenuView.Slots, e)"
             @load="loadChosen"

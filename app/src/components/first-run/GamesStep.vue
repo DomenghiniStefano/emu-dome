@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // S02 Games: the library folders (`library.folders`) and the scan in the same step, with the
 // games found per console.
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Folder, FolderPlus, X } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
@@ -19,15 +19,29 @@ const { t } = useI18n()
 const toasts = useToasts()
 const failWith = useErrorSink()
 
+/** The folder being added (the picker, then its scan) and the one being removed: their buttons turn. */
+const adding = ref(false)
+const removing = ref<string | null>(null)
+
 async function addFolder() {
-  const failed = await chooseFolder()
-  if (failed) toasts.fail(failed)
+  if (adding.value) return
+  adding.value = true
+  try {
+    const failed = await chooseFolder()
+    if (failed) toasts.fail(failed)
+  } finally {
+    adding.value = false
+  }
 }
 async function removeFolder(path: string) {
+  if (removing.value !== null) return
+  removing.value = path
   try {
     await emu.library.removeFolder(path)
   } catch (e) {
     failWith(e)
+  } finally {
+    removing.value = null
   }
 }
 
@@ -62,6 +76,7 @@ const found = computed(() => library.progress?.found ?? 0)
           :icon="X"
           :label="t('firstRun.games.removeFolder', { path: f.name ?? t('library.folderUnnamed') })"
           :title="t('firstRun.games.remove')"
+          :loading="removing === f.path"
           @click="removeFolder(f.path)"
         />
       </li>
@@ -70,6 +85,7 @@ const found = computed(() => library.progress?.found ?? 0)
       :size="ButtonSize.Tall"
       class="self-start"
       :icon="FolderPlus"
+      :loading="adding"
       :data-nav-initial="library.folders.length ? undefined : ''"
       @click="addFolder"
     >
