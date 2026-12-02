@@ -51,6 +51,9 @@ const props = defineProps<{
   scoped: boolean
   /** The console of the scope being edited (none at «Tutti i giochi»). */
   console?: ConsoleId | null
+  /** `video.surround` (its «Immagine tua» tile): the page's `video.surroundImg` row, for the
+   * chosen image's thumbnail. */
+  imageRow?: SettingRow
   /** Quick menu: no per-row reset or «Come in …» (the bar at the bottom handles the changes). */
   compact?: boolean
   /** Shown instead of the description (T01 «Usate più spesso»: the page the setting is on). */
@@ -74,7 +77,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const { key, value, state, name, desc, fileState, buttonText, options } = useSettingRow(props)
+const { key, value, state, name, desc, fileState, buttonText, options, thumb } =
+  useSettingRow(props)
 const kind = computed(() => props.entry.kind)
 /** The icon on the row's own button, by its kind (#104). */
 const actionIcon = computed(() => rowActionIcon(kind.value))
@@ -269,6 +273,7 @@ const choose = useRowChoose(
       :options="options"
       :apply="kind.type === 'apply'"
       :value="String(value ?? '')"
+      :image-url="thumb"
       :disabled="disabled"
       :not-yet="state.notYet"
       @set="set"

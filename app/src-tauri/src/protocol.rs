@@ -4,6 +4,7 @@
 //! - `emu://frame?since=N`: the latest frame as raw RGBA, for the webview's canvas;
 //! - `emu://cover/<id>`: covers (`library.rs`);
 //! - `emu://background/<name>`: the user's background, `video.surroundImg` (`settings.rs`);
+//! - `emu://background-thumb/<name>`: its thumbnail, for the Settings tile (the copy if none);
 //! - `emu://slot/<n>`: slot thumbnails of the open game;
 //! - `emu://savethumb/<game>/<n>`: those of any game, for the Saves section (`saves.rs`);
 //! - `emu://screenshot/<game>/<name>`: a game's screenshots, for «Da uno screenshot» (`library.rs`);
@@ -22,6 +23,7 @@ enum Route<'a> {
     Frame,
     Cover(&'a str),
     Background(&'a str),
+    BackgroundThumb(&'a str),
     SaveThumb(&'a str),
     SlotThumb(&'a str),
     Screenshot(&'a str),
@@ -34,6 +36,8 @@ fn route(path: &str) -> Route<'_> {
         Route::Cover(id)
     } else if let Some(name) = path.strip_prefix("/background/") {
         Route::Background(name)
+    } else if let Some(name) = path.strip_prefix("/background-thumb/") {
+        Route::BackgroundThumb(name)
     } else if let Some(rest) = path.strip_prefix("/savethumb/") {
         Route::SaveThumb(rest)
     } else if let Some(slot) = path.strip_prefix("/slot/") {
@@ -55,6 +59,7 @@ pub fn handle(app: &AppHandle, req: &Request<Vec<u8>>) -> Response<Vec<u8>> {
         Route::Frame => frame_response(app, req),
         Route::Cover(id) => library::cover_response(app, id),
         Route::Background(name) => settings::background_response(app, name),
+        Route::BackgroundThumb(name) => settings::background_thumb_response(app, name),
         Route::SaveThumb(rest) => saves::thumb_response(app, rest),
         Route::SlotThumb(slot) => slot_thumb_response(app, slot),
         Route::Screenshot(rest) => library::screenshot_response(app, rest),
@@ -154,6 +159,10 @@ mod tests {
         assert_eq!(route("/frame"), Route::Frame);
         assert_eq!(route("/cover/gba-0a1b"), Route::Cover("gba-0a1b"));
         assert_eq!(route("/background/sky.png"), Route::Background("sky.png"));
+        assert_eq!(
+            route("/background-thumb/sky.png"),
+            Route::BackgroundThumb("sky.png")
+        );
         assert_eq!(
             route("/savethumb/gba-0a1b/3"),
             Route::SaveThumb("gba-0a1b/3")

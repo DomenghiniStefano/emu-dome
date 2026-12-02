@@ -362,13 +362,91 @@ fn background_name(bytes: &[u8], ext: &str) -> String {
     format!("{hex}.{ext}")
 }
 
+/// The longest a background's shown name may be, in characters.
+const LABEL_CHARS: usize = 80;
+
+/// The name a picked image is shown by: the last part of the picker's name (a path's file name,
+/// never the folder), without control characters, `LABEL_CHARS` at most. `None` when nothing is
+/// left. Only the name is shown, never a path or a content URI (CLAUDE.md, #173).
+fn background_label(raw: &str) -> Option<String> {
+    let last = raw.rsplit(['/', '\\']).next().unwrap_or_default();
+    let clean: String = last
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(LABEL_CHARS)
+        .collect();
+    let clean = clean.trim();
+    (!clean.is_empty()).then(|| clean.to_owned())
+}
+
+/// The file that keeps the name a background was picked under, beside its copy (`<name>.name`).
+/// The thumbnail is `<name>.thumb.jpg`, the same way (`thumbnail_file`).
+fn name_file(dir: &std::path::Path, name: &str) -> std::path::PathBuf {
+    dir.join(format!("{name}.name"))
+}
+
+/// The thumbnail file of a background copy (`<name>.thumb.jpg`).
+fn thumbnail_file(dir: &std::path::Path, name: &str) -> std::path::PathBuf {
+    dir.join(format!("{name}.thumb.jpg"))
+}
+
+/// Writes a small file kept beside a background copy. Failing is logged and not an error: the
+/// copy and the choice stand, and the interface only shows less (the name, the thumbnail).
+fn write_beside(path: &std::path::Path, bytes: &[u8]) {
+    if let Err(e) = emudome_core::write_atomic(path, bytes) {
+        log::warn!("background file {} not written: {e}", path.display());
+    }
+}
+
+/// The name a background was picked under, for the row («sfondo.png»). `None` when the image was
+/// chosen before names were kept, or the name is missing: the row then says «Immagine scelta».
+#[tauri::command]
+pub async fn settings_background_name(
+    app: AppHandle,
+    name: String,
+) -> Result<Option<String>, ErrorCode> {
+    crate::blocking(app, move |app| {
+        let dir = backgrounds_dir(app)?;
+        let file = crate::dirs::file_in(&dir, &format!("{name}.name"))?;
+        match std::fs::read_to_string(&file) {
+            Ok(raw) => background_label(&raw),
+            Err(e) => {
+                if e.kind() != std::io::ErrorKind::NotFound {
+                    log::warn!("background name {}: {e}", file.display());
+                }
+                None
+            }
+        }
+    })
+    .await
+}
+
+/// `emu://background-thumb/<name>`: the thumbnail of a background copy, or the copy itself when
+/// it has none (chosen before thumbnails, or the thumbnail could not be made).
+pub fn background_thumb_response(app: &AppHandle, name: &str) -> tauri::http::Response<Vec<u8>> {
+    use tauri::http::{header, Response};
+    let thumb = backgrounds_dir(app)
+        .and_then(|dir| crate::dirs::file_in(&dir, &format!("{name}.thumb.jpg")))
+        .and_then(|file| std::fs::read(file).ok());
+    match thumb {
+        Some(bytes) => Response::builder()
+            .header(header::CONTENT_TYPE, "image/jpeg")
+            .header(header::CACHE_CONTROL, "max-age=31536000, immutable")
+            .body(bytes)
+            .unwrap_or_else(crate::response_error),
+        None => background_response(app, name),
+    }
+}
+
 /// «Scegli un’immagine…»: opens the system's image picker (`library::pick_image`), copies the image into the backgrounds folder and
-/// stores its name in `video.surroundImg` at `scope`. `false` if the picker was cancelled.
+/// stores its name in `video.surroundImg` at `scope`. The picker's file name and a thumbnail are
+/// kept beside the copy, best effort: without them the interface shows «Immagine scelta» and the
+/// full image. `false` if the picker was cancelled.
 #[tauri::command]
 pub async fn settings_choose_background(app: AppHandle, scope: Scope) -> Result<bool, ErrorCode> {
     // Off the event loop's workers: the picker waits for the user.
     let picked = crate::blocking(app.clone(), crate::library::pick_image).await??;
-    let Some((bytes, ext)) = picked else {
+    let Some((bytes, ext, shown)) = picked else {
         return Ok(false);
     };
     let name = background_name(&bytes, ext);
@@ -384,6 +462,13 @@ pub async fn settings_choose_background(app: AppHandle, scope: Scope) -> Result<
             cause: emudome_core::IoCause::of(&e),
         }
     })?;
+    if let Some(label) = shown.as_deref().and_then(background_label) {
+        write_beside(&name_file(&dir, &name), label.as_bytes());
+    }
+    match emudome_core::cover::thumbnail(&bytes) {
+        Ok(jpeg) => write_beside(&thumbnail_file(&dir, &name), &jpeg),
+        Err(e) => log::warn!("background {name}: no thumbnail: {e:?}"),
+    }
     let state = app.state::<SettingsState>();
     let level = state
         .0
@@ -424,7 +509,35 @@ pub fn background_response(app: &AppHandle, name: &str) -> tauri::http::Response
 
 #[cfg(test)]
 mod tests {
-    use super::background_name;
+    use super::{background_label, background_name, LABEL_CHARS};
+
+    #[test]
+    fn a_picked_image_is_shown_by_its_file_name_only() {
+        assert_eq!(
+            background_label("C:\\Users\\me\\Pictures\\sfondo.png").as_deref(),
+            Some("sfondo.png")
+        );
+        assert_eq!(
+            background_label("/storage/emulated/0/DCIM/foto.jpg").as_deref(),
+            Some("foto.jpg")
+        );
+        // A content URI's name is its display name, never the URI.
+        assert_eq!(
+            background_label("content://media/external/images/12").as_deref(),
+            Some("12")
+        );
+        assert_eq!(background_label("  ").as_deref(), None);
+        assert_eq!(
+            background_label("bell\u{7}.png").as_deref(),
+            Some("bell.png")
+        );
+        let long = "a".repeat(200);
+        assert_eq!(
+            background_label(&long).map(|s| s.chars().count()),
+            Some(LABEL_CHARS)
+        );
+    }
+
     use crate::dirs::file_name_ok;
 
     #[test]

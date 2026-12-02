@@ -4,6 +4,7 @@
 import { computed, onMounted, ref, watch, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
+  backgroundThumbUrl,
   emu,
   type ConsoleId,
   type SettingEntry,
@@ -44,6 +45,9 @@ export interface RowOption {
 export interface SettingRowInput {
   entry: SettingEntry
   row: SettingRow | undefined
+  /** `video.surround` only: the page's `video.surroundImg` row, whose image the «Immagine tua»
+   * tile shows as a thumbnail. */
+  imageRow?: SettingRow | undefined
   schema: SettingsSchema
   level: SettingLevel
   scoped: boolean
@@ -177,20 +181,57 @@ export function useSettingRow(props: SettingRowInput) {
     props.entry.kind.type === 'file' && FILE_PICKERS[key.value] ? chosenFileName(value.value) : '',
   )
 
-  /** A background image (`video.surroundImg`) is stored as a copy under a hash name, not under
-   * the file's own name: the row says that one is chosen, not what it is called. */
-  const imageChosen = computed(() =>
-    key.value === 'video.surroundImg' && value.value
-      ? t('settings.video.surroundImg.value.chosen')
+  /** The copy of the background image (`video.surroundImg`'s value: a hash name, never a path),
+   * '' when none is chosen. The tile and the row both follow it. */
+  const imageFile = computed(() => {
+    if (key.value === 'video.surroundImg') return typeof value.value === 'string' ? value.value : ''
+    if (key.value === 'video.surround') {
+      const v = props.imageRow?.value
+      return typeof v === 'string' ? v : ''
+    }
+    return ''
+  })
+
+  /** The name the chosen image was picked under (`settings_background_name`), once it is read.
+   * Null when none is kept: the row then says that an image is chosen. */
+  const imageLabel = ref<string | null>(null)
+  if (key.value === 'video.surroundImg')
+    watch(
+      imageFile,
+      file => {
+        imageLabel.value = null
+        if (!file) return
+        report(
+          emu.settings.backgroundName(file).then(label => {
+            if (imageFile.value === file) imageLabel.value = label
+          }),
+        )
+      },
+      { immediate: true },
+    )
+
+  /** The row's file name for a chosen background image; «Immagine scelta» while the name is read
+   * or when it is not kept. */
+  const imageState = computed(() =>
+    key.value === 'video.surroundImg' && imageFile.value
+      ? imageLabel.value || t('settings.video.surroundImg.value.chosen')
       : '',
   )
 
-  /** What a file row says beside its button: the file's name, else that an image is chosen, else
+  /** The thumbnail of the chosen image, drawn in the «Immagine tua» tile (`video.surround`). */
+  const thumb = computed(() =>
+    key.value === 'video.surround' && imageFile.value ? backgroundThumbUrl(imageFile.value) : null,
+  )
+
+  /** What a file row says beside its button: the file's name, else the chosen image's name, else
    * that none is. */
-  const fileState = computed(() => fileName.value || imageChosen.value || noFile.value)
+  const fileState = computed(() => fileName.value || imageState.value || noFile.value)
 
   const buttonText = computed(() => {
     const k = key.value
+    // Another image replaces a chosen one («Seleziona altra immagine»).
+    if (k === 'video.surroundImg' && imageFile.value)
+      return t('settings.video.surroundImg.buttonOther')
     // Both open the Cloud section, where the sign-in and «Esci» are.
     if (k === 'cloud.acct')
       return cloud.status?.signedIn
@@ -219,5 +260,17 @@ export function useSettingRow(props: SettingRowInput) {
     ]
   })
 
-  return { key, value, state, name, desc, noFile, fileName, fileState, buttonText, options }
+  return {
+    key,
+    value,
+    state,
+    name,
+    desc,
+    noFile,
+    fileName,
+    fileState,
+    buttonText,
+    options,
+    thumb,
+  }
 }

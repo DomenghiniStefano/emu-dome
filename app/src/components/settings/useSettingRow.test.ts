@@ -7,9 +7,18 @@ import { refreshBiosStatus } from '@/lib/biosStatus'
 import { cloud } from '@/components/cloud/cloudState'
 import { useSettingRow, type SettingRowInput } from './useSettingRow'
 
-const bridge = vi.hoisted(() => ({ appVersion: vi.fn(), biosStatus: vi.fn() }))
+const bridge = vi.hoisted(() => ({
+  appVersion: vi.fn(),
+  biosStatus: vi.fn(),
+  backgroundName: vi.fn<(name: string) => Promise<string | null>>(async () => null),
+}))
 vi.mock('@/emu', () => ({
-  emu: { appVersion: bridge.appVersion, bios: { status: bridge.biosStatus } },
+  backgroundThumbUrl: (name: string) => `thumb:${name}`,
+  emu: {
+    appVersion: bridge.appVersion,
+    bios: { status: bridge.biosStatus },
+    settings: { backgroundName: bridge.backgroundName },
+  },
 }))
 
 const t = (key: string, params: Record<string, unknown> = {}) => i18n.global.t(key, params)
@@ -199,6 +208,49 @@ describe('useSettingRow', () => {
     expect(setup(fileEntry('video.surroundImg')).row.fileState.value).toBe(
       t('settings.video.surroundImg.value.none'),
     )
+  })
+
+  it('a chosen background image shows the name it was picked under, and the button says another', async () => {
+    bridge.backgroundName.mockResolvedValueOnce('sfondo.png')
+    const row: SettingRow = {
+      key: 'video.surroundImg',
+      value: '3f9a0c1d.png',
+      source: 'global',
+      changed: true,
+    }
+    const chosen = setup(fileEntry('video.surroundImg'), { row }).row
+    await flush()
+    expect(bridge.backgroundName).toHaveBeenCalledWith('3f9a0c1d.png')
+    expect(chosen.fileState.value).toBe('sfondo.png')
+    expect(chosen.buttonText.value).toBe(t('settings.video.surroundImg.buttonOther'))
+  })
+
+  it('a chosen image with no name kept says it is chosen; none chosen keeps the first button', async () => {
+    bridge.backgroundName.mockResolvedValueOnce(null)
+    const row: SettingRow = {
+      key: 'video.surroundImg',
+      value: 'old0name.png',
+      source: 'global',
+      changed: true,
+    }
+    const kept = setup(fileEntry('video.surroundImg'), { row }).row
+    await flush()
+    expect(kept.fileState.value).toBe(t('settings.video.surroundImg.value.chosen'))
+    const none = setup(fileEntry('video.surroundImg')).row
+    expect(none.buttonText.value).toBe(t('settings.video.surroundImg.button'))
+  })
+
+  it('the «Immagine tua» tile shows the thumbnail of the page’s chosen image, or the stripes', () => {
+    const imageRow: SettingRow = {
+      key: 'video.surroundImg',
+      value: '3f9a0c1d.png',
+      source: 'global',
+      changed: true,
+    }
+    const tile = setup(entry('video.surround'), { imageRow }).row
+    expect(tile.thumb.value).toBe('thumb:3f9a0c1d.png')
+    expect(setup(entry('video.surround')).row.thumb.value).toBeNull()
+    expect(setup(entry('video.surroundSet')).row.thumb.value).toBeNull()
   })
 
   it('a file with its own name shows the name first', () => {
