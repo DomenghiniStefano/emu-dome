@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { FolderOpen, Import } from '@lucide/vue'
 import { Button, ButtonFade } from '@/design-system/components/button'
 import { canImport, importLine, type ImportState } from './imports'
+import type { ImportAction } from './useFirstRunImports'
 import ReadyRow from './ReadyRow.vue'
 
 const props = defineProps<{
@@ -13,7 +14,10 @@ const props = defineProps<{
   /** What the line says before a folder is picked. */
   hint: string
   state: ImportState
+  /** Any row's action is running: this row's buttons wait. */
   busy: boolean
+  /** The action this row runs now (its button turns), null when none. */
+  running: ImportAction | null
 }>()
 const emit = defineEmits<{ pick: []; import: [] }>()
 const { t } = useI18n()
@@ -45,7 +49,8 @@ const matches = computed(() => props.state.found?.matches.length ?? 0)
         v-if="canImport(state)"
         :fade="ButtonFade.Dim"
         :icon="Import"
-        :disabled="busy"
+        :loading="running === 'import'"
+        :disabled="busy && running !== 'import'"
         @click="emit('import')"
       >
         {{ t('firstRun.ready.import', { n: matches }, matches) }}
@@ -54,7 +59,8 @@ const matches = computed(() => props.state.found?.matches.length ?? 0)
         v-else
         :fade="ButtonFade.Dim"
         :icon="FolderOpen"
-        :disabled="busy"
+        :loading="running === 'pick'"
+        :disabled="busy && running !== 'pick'"
         @click="emit('pick')"
       >
         {{ t('library.chooseFolder') }}

@@ -97,7 +97,7 @@ function set(v: SettingValue) {
 }
 
 /** A file or action row's button (useRowChoose): here, or the page's. */
-const choose = useRowChoose(
+const { choose, busy: choosing } = useRowChoose(
   () => key.value,
   () => disabled.value,
   { openCloud: () => emit('openCloud'), choose: () => emit('choose') },
@@ -237,6 +237,7 @@ const choose = useRowChoose(
           :file-state="fileState"
           :not-yet="state.notYet"
           :disabled="disabled"
+          :loading="choosing"
           @choose="choose"
         />
         <SettingSwatches

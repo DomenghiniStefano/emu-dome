@@ -16,6 +16,8 @@ defineProps<{
   initialChip: boolean
   sort: Sort
   show: Record<ShowKey, boolean>
+  /** The folder picker is open: «Aggiungi giochi» turns. */
+  adding?: boolean
 }>()
 const consoleFilter = defineModel<ConsoleId | 'all'>('console', { required: true })
 const emit = defineEmits<{ sort: [Sort]; toggle: [ShowKey]; reset: []; addFolder: [] }>()
@@ -37,7 +39,7 @@ const { t } = useI18n()
         @toggle="k => emit('toggle', k)"
         @reset="emit('reset')"
       />
-      <Button :icon="Plus" @click="emit('addFolder')">
+      <Button :icon="Plus" :loading="adding" @click="emit('addFolder')">
         {{ t('library.addGames') }}
       </Button>
     </div>

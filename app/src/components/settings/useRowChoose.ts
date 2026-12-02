@@ -6,6 +6,7 @@
 // out (`video.surroundImg`'s picker at the page's scope, `about.lic`'s licences page), which the
 // row asks for with `choose`. Before Trello #112 the TV row sent every one of them to the page,
 // which opened the background image's picker for «Cerca aggiornamenti» and «Licenze».
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { SettingKey } from '@/emu'
 import { useShellJump } from '@/components/shell/useShellJump'
@@ -30,29 +31,32 @@ export function useRowChoose(
   const toasts = useToasts()
   // Outside the shell (the Kit page) there is nowhere to lead to.
   const jumpTo = useShellJump()
+  /** The action or the picker is running (its button turns); a press meanwhile is ignored. */
+  const busy = ref(false)
 
-  return async function choose() {
-    if (disabled()) return
+  async function choose(): Promise<void> {
+    if (disabled() || busy.value) return
     const k = key()
     if (k === 'cloud.acct') return page.openCloud()
     const jump = ROW_JUMPS[k]
     if (jump) return jumpTo?.(jump)
     const act = ROW_ACTIONS[k]
-    if (act) {
-      try {
+    const pick = FILE_PICKERS[k]
+    if (!act && !pick) return page.choose()
+    busy.value = true
+    try {
+      if (act) {
         const done = await act()
         if (done) toasts.notify(t(done.key, done.params ?? {}))
-      } catch (e) {
-        failWith(e)
+      } else {
+        await pick?.()
       }
-      return
-    }
-    const pick = FILE_PICKERS[k]
-    if (!pick) return page.choose()
-    try {
-      await pick()
     } catch (e) {
       failWith(e)
+    } finally {
+      busy.value = false
     }
   }
+
+  return { choose, busy }
 }

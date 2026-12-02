@@ -20,6 +20,8 @@ const props = defineProps<{
   targetFound: boolean
   targetSaves: GameSaves | null
   importing: boolean
+  /** The file picker is open: its button turns. */
+  picking?: boolean
 }>()
 const emit = defineEmits<{ pickFile: []; chooseGame: []; cancel: []; import: [] }>()
 
@@ -50,7 +52,7 @@ const replaced = computed(() => (props.target ? (props.targetSaves?.inGame ?? nu
     </div>
     <Card class="gap-10">
       <ImportStep :n="1" :title="t('saves.importer.file')" :detail="fileLine" :done="!!candidate">
-        <Button :icon="FileIcon" data-nav-initial @click="emit('pickFile')">
+        <Button :icon="FileIcon" data-nav-initial :loading="picking" @click="emit('pickFile')">
           {{ candidate ? t('saves.importer.change') : t('saves.importer.pick') }}
         </Button>
       </ImportStep>
@@ -70,7 +72,8 @@ const replaced = computed(() => (props.target ? (props.targetSaves?.inGame ?? nu
           :variant="ButtonVariant.Primary"
           :size="ButtonSize.Large"
           :icon="Import"
-          :disabled="!candidate || !target || importing"
+          :disabled="!candidate || !target"
+          :loading="importing"
           @click="emit('import')"
         >
           {{ targetSaves?.inGame ? t('saves.importer.replace') : t('saves.importer.go') }}

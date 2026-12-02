@@ -40,7 +40,7 @@ const { steps, step, index, mainKey, refresh, next, back } = useFirstRunSteps(pa
 const { phone } = useDeviceLayout()
 const language = useLanguageChoice(failWith)
 const tester = usePadTester(pads, () => step.value === 'controller', failWith)
-const { imports, busy, pickFolder, importAll } = useFirstRunImports(failWith)
+const { imports, busy, running, pickFolder, importAll } = useFirstRunImports(failWith)
 
 // ---- Navigation ----
 const root = ref<HTMLElement | null>(null)
@@ -111,6 +111,7 @@ onBeforeUnmount(() => {
         :phone="phone"
         :imports="imports"
         :busy="busy"
+        :running="running"
         @pick="pickFolder"
         @import="importAll"
       />

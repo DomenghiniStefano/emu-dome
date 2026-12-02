@@ -32,6 +32,12 @@ const props = defineProps<{
   undoLoadSlot: number | null
   /** The slot of the last save that can be undone, else null. */
   lastSaved: number | null
+  /** A save asked here is not written yet (Salva turns); a load is running (Carica turns); the
+   * «Annulla» of a save and of a load are running. */
+  saving?: boolean
+  loading?: boolean
+  undoing?: boolean
+  undoingLoad?: boolean
 }>()
 const emit = defineEmits<{
   pick: [number]
@@ -86,6 +92,7 @@ const undoLoadValue = computed(() =>
         class="min-w-0"
         :disabled="chosenEmpty || loadBlock !== null"
         :icon="RotateCcw"
+        :loading="loading"
         @click="emit('load')"
       >
         {{ t('qm.load') }}
@@ -97,6 +104,7 @@ const undoLoadValue = computed(() =>
         class="min-w-0"
         :disabled="autoChosen"
         :icon="Save"
+        :loading="saving"
         @click="emit('save')"
       >
         {{ t('qm.save') }}
@@ -121,6 +129,7 @@ const undoLoadValue = computed(() =>
       v-if="savedSlot !== null"
       :saved="savedSlot"
       :thumb="savedThumb"
+      :undoing="undoing"
       @undo="emit('undoSave')"
     />
   </LabelledBlock>
@@ -133,6 +142,7 @@ const undoLoadValue = computed(() =>
         :value="undoLoadValue"
         :leads="false"
         :disabled="undoLoadSlot === null"
+        :busy="undoingLoad"
         @click="emit('undoLoad')"
       />
       <PageRow
@@ -141,6 +151,7 @@ const undoLoadValue = computed(() =>
         :value="lastSaved === null ? undefined : t('qm.slot', { slot: lastSaved })"
         :leads="false"
         :disabled="lastSaved === null"
+        :busy="undoing"
         @click="emit('undoSave')"
       />
     </div>

@@ -39,12 +39,12 @@ describe('useClosing', () => {
   it('follows the close and expects the core to stop while it runs', async () => {
     const { closing, send } = await setup()
     send({ phase: 'saving', purpose: 'quit', error: null })
-    expect(closing.view.value).toEqual({ status: 'saving', ask: null })
+    expect(closing.view.value).toEqual({ status: 'saving', ask: null, answering: null })
     expect(flow.ending).toBe(true)
     send({ phase: 'saved', purpose: 'quit', error: null })
     expect(closing.view.value.status).toBe('saved')
     send({ phase: 'closed', purpose: 'game', error: null })
-    expect(closing.view.value).toEqual({ status: null, ask: null })
+    expect(closing.view.value).toEqual({ status: null, ask: null, answering: null })
     expect(flow.ending).toBe(false)
   })
 

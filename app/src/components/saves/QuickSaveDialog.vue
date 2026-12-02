@@ -44,12 +44,20 @@ const savedLine = computed(() =>
     : sizeLabel(props.quick.size),
 )
 
+/** The export or the delete is running: its button turns, a second press is ignored. */
+const exporting = ref(false)
+const deleting = ref(false)
+
 async function exportIt() {
+  if (exporting.value) return
+  exporting.value = true
   try {
     if (await emu.saves.export(props.game.id, { kind: 'quick', slot: props.quick.slot }))
       toasts.notify(t('saves.exported'))
   } catch (e) {
     failWith(e)
+  } finally {
+    exporting.value = false
   }
 }
 
@@ -60,12 +68,16 @@ async function startDelete() {
 }
 
 async function deleteIt() {
+  if (deleting.value) return
+  deleting.value = true
   // Emits `changed` before `close`: the parent unmounts this dialog on it.
   try {
     await emu.saves.deleteQuick(props.game.id, props.quick.slot)
     toasts.notify(t('saves.deleted'))
   } catch (e) {
     failWith(e)
+  } finally {
+    deleting.value = false
   }
   emit('changed')
   emit('close')
@@ -89,11 +101,12 @@ async function deleteIt() {
         v-if="quick.slot !== AUTO_SLOT"
         :size="ButtonSize.Medium"
         :icon="Trash2"
+        :loading="deleting"
         @click="startDelete"
       >
         {{ t('saves.quick.delete') }}
       </Button>
-      <Button :size="ButtonSize.Medium" :icon="Share" @click="exportIt">
+      <Button :size="ButtonSize.Medium" :icon="Share" :loading="exporting" @click="exportIt">
         {{ t('saves.export') }}
       </Button>
       <!-- The quiet way out stays words (#104), so the main action stands out. -->
@@ -129,6 +142,7 @@ async function deleteIt() {
         :variant="ButtonVariant.Danger"
         :size="ButtonSize.Medium"
         :icon="Trash2"
+        :loading="deleting"
         @click="deleteIt"
       >
         {{ t('saves.quick.deleteConfirm', { slot: quick.slot }) }}

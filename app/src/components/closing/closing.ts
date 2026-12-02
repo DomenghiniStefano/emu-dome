@@ -17,6 +17,8 @@ export interface ClosingView {
    */
   status: 'saving' | 'saved' | null
   ask: ClosingAsk | null
+  /** The answer sent to the question and not answered yet (set by useClosing): its button turns. */
+  answering?: 'wait' | 'closeAnyway' | null
 }
 
 const NOTHING: ClosingView = { status: null, ask: null }

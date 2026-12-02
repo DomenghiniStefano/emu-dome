@@ -142,7 +142,7 @@ const nextLabel = computed(() =>
         :variant="ButtonVariant.Primary"
         :size="ButtonSize.Medium"
         :icon="goesOn ? ArrowRight : Check"
-        :disabled="busy"
+        :loading="busy"
         @click="emit('next')"
       >
         {{ nextLabel }}

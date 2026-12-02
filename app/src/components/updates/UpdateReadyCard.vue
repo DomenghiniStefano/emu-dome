@@ -29,9 +29,14 @@ watch(busy, b => {
   if (!b) pressed.value = false
 })
 
+// The press turns the button at once (Button `loading`), a second press is ignored. `install`
+// answers at once and the state comes on `updates://changed`; a refusal leaves no state behind,
+// so the button goes back to the offer.
 async function restart() {
+  if (pressed.value) return
   pressed.value = true
   await install()
+  if (!busy.value) pressed.value = false
 }
 </script>
 
@@ -60,7 +65,7 @@ async function restart() {
         :variant="ButtonVariant.Primary"
         :size="ButtonSize.Small"
         :icon="RefreshCw"
-        :disabled="busy"
+        :loading="pressed"
         @click="restart"
       >
         {{ busy ? t('updates.installing') : t('updates.restart') }}

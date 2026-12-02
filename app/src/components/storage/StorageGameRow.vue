@@ -21,6 +21,8 @@ const props = defineProps<{
   game: StorageGame
   action: GameAction
   busy: boolean
+  /** This game's folder is being opened: its button turns. */
+  opening?: boolean
   /** «Togli dal telefono», or «… da questo dispositivo» off the phone. */
   removeLabel: string
 }>()
@@ -77,6 +79,7 @@ const where = computed(() => {
       :size="ButtonSize.IconRow"
       :icon="FolderOpen"
       :label="t('storage.page.openFolder')"
+      :loading="opening"
       @click="emit('openFolder')"
     />
   </li>

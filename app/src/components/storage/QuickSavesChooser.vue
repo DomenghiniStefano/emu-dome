@@ -55,8 +55,10 @@ function toggle(key: string) {
   picked.value = next
 }
 
+// The question stays open while the deletion runs (its confirm button turns); the way out is
+// ignored meanwhile, and a second press cannot start a second deletion.
 async function remove() {
-  asking.value = false
+  if (busy.value) return
   busy.value = true
   try {
     const n = await emu.storage.deleteQuick(chosen.value)
@@ -65,10 +67,14 @@ async function remove() {
     failWith(e)
   } finally {
     busy.value = false
+    asking.value = false
     picked.value = new Set()
     emit('changed')
     await load()
   }
+}
+function cancelAsk() {
+  if (!busy.value) asking.value = false
 }
 </script>
 
@@ -154,8 +160,9 @@ async function remove() {
       :text="t('storage.quick.askText')"
       :confirm="t('storage.quick.askConfirm')"
       :icon="Trash2"
+      :busy="busy"
       @confirm="remove"
-      @cancel="asking = false"
+      @cancel="cancelAsk"
     />
   </div>
 </template>

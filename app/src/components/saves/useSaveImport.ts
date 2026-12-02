@@ -49,7 +49,12 @@ export function useSaveImport(
     await setTarget(g)
   }
 
+  /** The file picker is open (its button turns). */
+  const picking = ref(false)
+
   async function pickFile() {
+    if (picking.value) return
+    picking.value = true
     try {
       const c = await emu.saves.importPick()
       if (!c) return
@@ -60,6 +65,8 @@ export function useSaveImport(
       if (match) await setTarget(match)
     } catch (e) {
       fail(e)
+    } finally {
+      picking.value = false
     }
   }
 
@@ -92,6 +99,7 @@ export function useSaveImport(
     targetSaves,
     choosingGame,
     importing,
+    picking,
     reset,
     resetFor,
     pickFile,

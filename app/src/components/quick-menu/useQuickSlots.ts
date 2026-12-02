@@ -24,8 +24,11 @@ export function useQuickSlots(o: QuickSlotsOptions) {
   /** The slot of the last save seen while the menu is open (here or with a shortcut), until it is
    * undone: the phone's «Annulla l'ultimo salvataggio». */
   const lastSaved = ref<number | null>(null)
-  /** The slot a save asked here is going to, until its event arrives. */
-  let saving: number | null = null
+  /** The slot a save asked here is going to, until its event arrives (Salva turns meanwhile). */
+  const savingSlot = ref<number | null>(null)
+  const saving = computed(() => savingSlot.value !== null)
+  /** «Annulla» of a save is running (its line's button turns). */
+  const undoing = ref(false)
 
   async function load() {
     try {
@@ -44,7 +47,9 @@ export function useQuickSlots(o: QuickSlotsOptions) {
   }
   /** Saves to the chosen slot, or to `slot` (the phone's «Salva rapido»: the quick slot). */
   function save(slot: number = chosen.value) {
-    saving = slot
+    // A second press while the first save is not written yet is ignored.
+    if (savingSlot.value !== null) return
+    savingSlot.value = slot
     savedSlot.value = null
     o.onSave(slot)
   }
@@ -53,19 +58,23 @@ export function useQuickSlots(o: QuickSlotsOptions) {
     if (!chosenEmpty.value) o.onLoad(chosen.value)
   }
   async function undoSave() {
+    if (undoing.value) return
+    undoing.value = true
     try {
       await emu.undoSave()
     } catch (e) {
       o.onError(e)
+    } finally {
+      undoing.value = false
     }
   }
 
   /** A save done here or with a shortcut: refresh the dates and thumbnails. */
   function onEvent(ev: EmuEvent) {
     if (ev.type === 'stateSaved') {
-      if (ev.slot === saving) savedSlot.value = ev.slot
+      if (ev.slot === savingSlot.value) savedSlot.value = ev.slot
       if (ev.slot !== AUTO_SLOT) lastSaved.value = ev.slot
-      saving = null
+      savingSlot.value = null
       void load()
     }
     if (ev.type === 'saveUndone') {
@@ -73,7 +82,7 @@ export function useQuickSlots(o: QuickSlotsOptions) {
       lastSaved.value = null
       void load()
     }
-    if (ev.type === 'error') saving = null
+    if (ev.type === 'error') savingSlot.value = null
   }
   const listeners = useListeners()
   onMounted(() => void listeners.add(emu.onEvent(onEvent)))
@@ -85,6 +94,8 @@ export function useQuickSlots(o: QuickSlotsOptions) {
     autoChosen,
     savedSlot,
     lastSaved,
+    saving,
+    undoing,
     load,
     pick,
     save,
