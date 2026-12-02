@@ -1,18 +1,24 @@
 <script setup lang="ts">
 // G03 inside the starting scene (Trello #31): the newest saves come down from Drive before the
-// game opens. «Gioca senza aspettare» stops the pull before its next file and the game opens with
-// this device's saves. Mounted only while a pull runs (GameFlowOverlays), with a nav scope of
-// its own so A presses the button.
-import { ref } from 'vue'
+// game opens. It says it checks Drive until the pull knows of something to download (its total,
+// #197): saves already equal on both sides are not downloaded. «Gioca senza aspettare» stops the
+// pull before its next file and the game opens with this device's saves. Mounted only while a
+// pull runs (GameFlowOverlays), with a nav scope of its own so A presses the button.
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { SkipForward } from '@lucide/vue'
 import { emu, type CloudProgress } from '@/emu'
 import { Button, ButtonSize } from '@/design-system/components/button'
 import { useNavScope } from '@/nav'
+import { transferShare } from './cloud'
 import { failCloud } from './cloudState'
 
 const props = defineProps<{ progress: CloudProgress }>()
 const { t } = useI18n()
+
+const text = computed(() =>
+  transferShare(props.progress) === null ? t('cloud.pull.checking') : t('cloud.pull.text'),
+)
 
 const root = ref<HTMLElement | null>(null)
 useNavScope(root, { autofocus: true })
@@ -33,7 +39,7 @@ async function skip() {
 <template>
   <div ref="root" class="flex flex-col items-center gap-8">
     <p class="m-0 text-center text-ink-muted">
-      {{ skipped ? t('cloud.pull.skipped') : t('cloud.pull.text') }}
+      {{ skipped ? t('cloud.pull.skipped') : text }}
     </p>
     <Button
       :size="ButtonSize.Medium"

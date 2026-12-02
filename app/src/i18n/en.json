@@ -467,6 +467,7 @@
       }
     },
     "pull": {
+      "checking": "Checking your saves on Drive…",
       "text": "Downloading the newest saves…",
       "skip": "Play without waiting",
       "skipped": "Starting with this device’s saves…"
@@ -479,6 +480,7 @@
       "done": "Saves copied to Google Drive"
     },
     "transfer": {
+      "checking": "Checking the saves of {title}",
       "pulling": "Downloading the saves of {title}",
       "pushing": "Sending the saves of {title}",
       "syncing": "Syncing with Google Drive",

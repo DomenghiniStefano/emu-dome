@@ -61,6 +61,9 @@ export function statusLine(s: CloudStatus, p: CloudProgress | null): StatusLine 
 /** The message key of a transfer's words (its title filled in by the caller). */
 export function transferKey(t: TransferLine): string {
   if (t.phase === 'syncing') return t.game ? 'cloud.transfer.syncingGame' : 'cloud.transfer.syncing'
+  // A pull first checks Drive: «downloading» only once it knows of something to download (its
+  // total told, #197); saves already equal on both sides are never downloaded.
+  if (t.phase === 'pulling' && t.share === null) return 'cloud.transfer.checking'
   return `cloud.transfer.${t.phase}`
 }
 

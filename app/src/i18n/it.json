@@ -467,6 +467,7 @@
       }
     },
     "pull": {
+      "checking": "Controllo i salvataggi su Drive…",
       "text": "Scaricamento dei salvataggi più recenti…",
       "skip": "Gioca senza aspettare",
       "skipped": "Avvio con i salvataggi di questo dispositivo…"
@@ -479,6 +480,7 @@
       "done": "Salvataggi copiati su Google Drive"
     },
     "transfer": {
+      "checking": "Controllo i salvataggi di {title}",
       "pulling": "Scarico i salvataggi di {title}",
       "pushing": "Invio i salvataggi di {title}",
       "syncing": "Sincronizzo con Google Drive",

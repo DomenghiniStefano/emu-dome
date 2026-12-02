@@ -680,7 +680,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          sign in the top bar, never over the app), CloudPushBars (#195: a closed game's
                          push at the bottom of the shell once it lasts 2 s, «Salvataggi su Drive», or its
                          failure with «Riprova»; pushBar.ts, pure, tested), CloudPull G03 in the starting
-                         scene, CloudLaunchWait there too (#195: waiting for another device to close the
+                         scene («Controllo…» until the pull tells its total, #197), CloudLaunchWait there too (#195: waiting for another device to close the
                          game or finish its push, the check again every 3 s; launchWait.ts, pure, tested),
                          `clearToLaunch` before a library game opens; `userAction` the user's own Drive
                          actions: their button turns (Button `loading`), every attempt says how it ended;

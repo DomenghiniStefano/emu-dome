@@ -126,9 +126,15 @@ describe('a transfer’s words and its X', () => {
 
   it('names what moves', () => {
     expect(transferKey(line({}))).toBe('cloud.transfer.uploading')
-    expect(transferKey(line({ phase: 'pulling' }))).toBe('cloud.transfer.pulling')
+    expect(transferKey(line({ phase: 'pulling', share: 0 }))).toBe('cloud.transfer.pulling')
     expect(transferKey(line({ phase: 'syncing' }))).toBe('cloud.transfer.syncingGame')
     expect(transferKey(line({ phase: 'syncing', game: null }))).toBe('cloud.transfer.syncing')
+  })
+
+  it('says a pull is checking Drive until it knows of something to download (#197)', () => {
+    expect(transferKey(line({ phase: 'pulling' }))).toBe('cloud.transfer.checking')
+    expect(transferKey(line({ phase: 'pulling', share: 0 }))).toBe('cloud.transfer.pulling')
+    expect(transferKey(line({ phase: 'pushing' }))).toBe('cloud.transfer.pushing')
   })
 
   it('stops a whole sync, or one game file', () => {

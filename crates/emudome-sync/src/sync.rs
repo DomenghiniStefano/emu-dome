@@ -377,7 +377,9 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
     /// The decision for every file of `area`, nothing changed.
     pub async fn plan(&mut self, area: &Area) -> Result<Vec<Step>, SyncError> {
         self.index.readable()?;
+        let started = Instant::now();
         let mut local = scan_local(&area.local).await?;
+        let scanned = started.elapsed();
         let mut remote = match self.area_folder(area, false).await? {
             Some(folder) => self.list_tree(&folder).await?,
             None => BTreeMap::new(),
@@ -387,7 +389,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         let mut rels: Vec<&String> = local.keys().chain(remote.keys()).collect();
         rels.sort();
         rels.dedup();
-        Ok(rels
+        let steps: Vec<Step> = rels
             .into_iter()
             .map(|rel| {
                 let l = local.get(rel);
@@ -404,7 +406,19 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                     remote: r.cloned(),
                 }
             })
-            .collect())
+            .collect();
+        let count = |d: Decision| steps.iter().filter(|s| s.decision == d).count();
+        log::info!(
+            "cloud: plan {prefix}: {} in sync, {} to pull, {} to push, {} in conflict \
+             (local scan {} ms, Drive {} ms)",
+            count(Decision::InSync),
+            count(Decision::Pull),
+            count(Decision::Push),
+            count(Decision::Conflict),
+            scanned.as_millis(),
+            started.elapsed().saturating_sub(scanned).as_millis(),
+        );
+        Ok(steps)
     }
 
     /// Plans `area` and carries out the steps of `direction`. Conflicts are listed, not touched.
@@ -433,8 +447,16 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             Decision::InSync | Decision::Conflict => 0,
         };
         let total: u64 = steps.iter().filter(|s| moves(s)).map(size).sum();
+        let started = Instant::now();
         let mut done = 0u64;
         *self.moved.lock() = (0, total);
+        // The total as soon as it is known, before the first file moves: the interface says
+        // «downloading» only from here (#197), and checks Drive until then.
+        if total > 0 {
+            if let Some(progress) = self.progress {
+                progress(0, total);
+            }
+        }
         for step in steps {
             let path = format!("{prefix}{}", step.rel);
             if moves(&step) && self.cancelled() {
@@ -469,6 +491,16 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                     progress(done, total);
                 }
             }
+        }
+        if total > 0 {
+            let ms = started.elapsed().as_millis();
+            log::info!(
+                "cloud: {direction:?} {prefix}: {} pulled, {} pushed, {done} of {total} bytes \
+                 in {ms} ms ({} KiB/s)",
+                out.pulled.len(),
+                out.pushed.len(),
+                u128::from(done) * 1000 / 1024 / ms.max(1),
+            );
         }
         Ok(out)
     }

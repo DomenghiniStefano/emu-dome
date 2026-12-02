@@ -846,3 +846,68 @@ async fn a_push_with_nothing_to_send_writes_no_closing_marker() {
     pc.syncer(&drive).push_after_exit(&a, 2_000).await.unwrap();
     assert_eq!(drive.calls_of("set_properties"), writes);
 }
+
+#[tokio::test]
+async fn saves_already_equal_on_both_sides_are_never_downloaded_again() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    pc.save("game.sav", b"same");
+    pc.save("slot1.state", b"state");
+    let a = pc.game();
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
+
+    // Synced before: the index knows the content.
+    let out = pc.syncer(&drive).pull_before_launch(&a).await.unwrap();
+    assert!(out.pulled.is_empty(), "{:?}", out.pulled);
+    assert_eq!(drive.calls_of("download"), 0);
+
+    // Never synced on this device (a new index), the same bytes already here: still nothing.
+    let mut phone = Phone::new("phone");
+    phone.save("game.sav", b"same");
+    phone.save("slot1.state", b"state");
+    let b = phone.game();
+    let out = phone.syncer(&drive).pull_before_launch(&b).await.unwrap();
+    assert!(out.pulled.is_empty(), "{:?}", out.pulled);
+    assert!(out.conflicts.is_empty());
+    assert_eq!(drive.calls_of("download"), 0);
+    assert_eq!(
+        phone.index.get("gba/1a2b/game.sav").unwrap().md5,
+        md5_hex(b"same"),
+        "recorded as synced"
+    );
+}
+
+#[tokio::test]
+async fn a_run_tells_its_total_before_the_first_file_moves() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    pc.save("game.sav", b"12345");
+    pc.save("slot1.state", b"123");
+    let a = pc.game();
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
+
+    let mut phone = Phone::new("phone");
+    let b = phone.game();
+    let told = std::sync::Mutex::new(Vec::new());
+    let progress = |done: u64, total: u64| told.lock().unwrap().push((done, total));
+    phone
+        .syncer(&drive)
+        .with_progress(&progress)
+        .pull_before_launch(&b)
+        .await
+        .unwrap();
+    let told = told.into_inner().unwrap();
+    assert_eq!(told.first(), Some(&(0, 8)), "{told:?}");
+    assert_eq!(told.last(), Some(&(8, 8)), "{told:?}");
+
+    // Nothing to move: nothing told, the total stays unknown.
+    let told = std::sync::Mutex::new(Vec::new());
+    let progress = |done: u64, total: u64| told.lock().unwrap().push((done, total));
+    phone
+        .syncer(&drive)
+        .with_progress(&progress)
+        .pull_before_launch(&b)
+        .await
+        .unwrap();
+    assert!(told.into_inner().unwrap().is_empty());
+}
