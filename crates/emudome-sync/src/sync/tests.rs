@@ -462,7 +462,12 @@ async fn a_file_changed_between_plan_and_transfer_waits_for_the_next_sync() {
     let steps = phone.syncer(&drive).plan(&b).await.unwrap();
     assert_eq!(steps[0].decision, Decision::Pull);
     phone.save("game.sav", b"phone-wrote");
-    assert!(!phone.syncer(&drive).pull(&b, &steps[0]).await.unwrap());
+    assert!(phone
+        .syncer(&drive)
+        .pull(&b, &steps[0])
+        .await
+        .unwrap()
+        .is_none());
     assert_eq!(phone.read("game.sav").unwrap(), b"phone-wrote");
 
     // The PC plans a push, then Drive's copy changes before the upload.
@@ -474,7 +479,12 @@ async fn a_file_changed_between_plan_and_transfer_waits_for_the_next_sync() {
         .unwrap()
         .id;
     drive.overwrite(&id, b"from-elsewhere");
-    assert!(!pc.syncer(&drive).push(&a, &steps[0]).await.unwrap());
+    assert!(pc
+        .syncer(&drive)
+        .push(&a, &steps[0])
+        .await
+        .unwrap()
+        .is_none());
     assert_eq!(drive.content(&id).unwrap(), b"from-elsewhere");
     // Next sync: both changed, so it asks.
     let out = pc.syncer(&drive).run(&a, Direction::Both).await.unwrap();
@@ -910,4 +920,77 @@ async fn a_run_tells_its_total_before_the_first_file_moves() {
         .await
         .unwrap();
     assert!(told.into_inner().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_transfer_is_logged_by_its_logical_path_and_size_never_a_local_one() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let mut phone = Phone::new("phone");
+    pc.save("game.sav", b"12345");
+    let (a, b) = (pc.game(), phone.game());
+
+    let steps = pc.syncer(&drive).plan(&a).await.unwrap();
+    let pushed = pc
+        .syncer(&drive)
+        .push(&a, &steps[0])
+        .await
+        .unwrap()
+        .expect("the push went through");
+    assert_eq!(pushed.path, "gba/1a2b/game.sav");
+    assert_eq!(pushed.bytes, 5);
+    assert_eq!(pushed.mode, "multipart");
+    let line = pushed.line();
+    assert!(
+        line.starts_with("cloud: Push gba/1a2b/game.sav: 5 bytes in "),
+        "{line}"
+    );
+    assert!(line.ends_with(" KiB/s, multipart)"), "{line}");
+    assert!(!line.contains("sync-pc") && !line.contains('\\'), "{line}");
+
+    let steps = phone.syncer(&drive).plan(&b).await.unwrap();
+    let pulled = phone
+        .syncer(&drive)
+        .pull(&b, &steps[0])
+        .await
+        .unwrap()
+        .expect("the pull went through");
+    assert_eq!(pulled.path, "gba/1a2b/game.sav");
+    assert_eq!(pulled.bytes, 5);
+    assert_eq!(pulled.line().split(' ').nth(1), Some("Pull"));
+    assert!(
+        pulled.line().ends_with(" KiB/s, download)"),
+        "{}",
+        pulled.line()
+    );
+}
+
+#[test]
+fn a_transfer_line_gives_kib_per_second_and_an_upload_above_the_multipart_limit_is_resumable() {
+    let t = super::Transfer {
+        direction: "Push",
+        path: "nds/abc/auto.state".into(),
+        bytes: 100 * 1024,
+        ms: 1_000,
+        mode: "resumable",
+    };
+    assert_eq!(
+        t.line(),
+        "cloud: Push nds/abc/auto.state: 102400 bytes in 1000 ms (100 KiB/s, resumable)"
+    );
+    // A zero-millisecond transfer does not divide by zero.
+    let instant = super::Transfer { ms: 0, ..t };
+    assert!(
+        instant.line().contains("(100000 KiB/s, resumable)"),
+        "{}",
+        instant.line()
+    );
+    assert_eq!(
+        super::upload_mode(crate::drive::rest::MULTIPART_MAX),
+        "multipart"
+    );
+    assert_eq!(
+        super::upload_mode(crate::drive::rest::MULTIPART_MAX + 1),
+        "resumable"
+    );
 }
