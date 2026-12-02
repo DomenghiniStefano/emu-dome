@@ -26,6 +26,8 @@ export function useStorage() {
   )
   /** A deletion running: every action waits. */
   const busy = ref(false)
+  /** The game whose folder is being opened (its row's button turns). */
+  const opening = ref<GameId | null>(null)
   const loads = latest()
 
   async function load() {
@@ -82,10 +84,14 @@ export function useStorage() {
     )
 
   async function openFolder(g: StorageGame) {
+    if (opening.value !== null) return
+    opening.value = g.id
     try {
       await emu.storage.openFolder(g.id)
     } catch (e) {
       failWith(e)
+    } finally {
+      opening.value = null
     }
   }
 
@@ -94,5 +100,5 @@ export function useStorage() {
     loadDrive()
   })
 
-  return { breakdown, games, busy, actionOf, load, run, removeGame, clearTemp, openFolder }
+  return { breakdown, games, busy, opening, actionOf, load, run, removeGame, clearTemp, openFolder }
 }

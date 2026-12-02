@@ -14,6 +14,8 @@ defineProps<{
   fileState: string
   notYet: boolean
   disabled: boolean
+  /** The row's action or picker is running: its button turns. */
+  loading?: boolean
 }>()
 const emit = defineEmits<{ choose: [] }>()
 const { t } = useI18n()
@@ -40,6 +42,7 @@ const { t } = useI18n()
       :fade="ButtonFade.None"
       :icon="icon"
       :disabled="disabled"
+      :loading="loading"
       @click="emit('choose')"
     >
       {{ text }}

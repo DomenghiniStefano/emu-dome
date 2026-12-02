@@ -11,7 +11,8 @@ import { Button } from '@/design-system/components/button'
 import LibraryBanner from './LibraryBanner.vue'
 import type { UnreachableFolder } from './libraryView'
 
-const props = defineProps<{ folder: UnreachableFolder }>()
+// `replacing`: the folder picker is open for this folder; its button turns.
+const props = defineProps<{ folder: UnreachableFolder; replacing?: boolean }>()
 const emit = defineEmits<{ replace: [] }>()
 
 const { t } = useI18n()
@@ -35,7 +36,7 @@ const text = computed(() =>
       <FolderX class="flex-none text-warning" :size="18" :stroke-width="1.75" aria-hidden="true" />
       <span class="min-w-0 wrap-anywhere">{{ text }}</span>
     </span>
-    <Button class="ml-auto" :icon="FolderOpen" @click="emit('replace')">
+    <Button class="ml-auto" :icon="FolderOpen" :loading="replacing" @click="emit('replace')">
       {{ t(permissionLost ? 'library.permissionLost.choose' : 'library.unreachable.choose') }}
     </Button>
   </LibraryBanner>

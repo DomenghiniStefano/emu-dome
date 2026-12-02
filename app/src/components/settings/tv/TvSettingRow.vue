@@ -11,7 +11,7 @@
 // A locked row stays focusable, faded, so its description can say why.
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronLeft, ChevronRight } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, LoaderCircle } from '@lucide/vue'
 import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import type {
   ConsoleId,
@@ -163,7 +163,7 @@ async function confirm() {
   // A file or action row: as the desk's button does (useRowChoose).
   if (k.type === 'file' || k.type === 'action') await choose()
 }
-const choose = useRowChoose(
+const { choose, busy: choosing } = useRowChoose(
   () => key.value,
   () => disabled.value,
   { openCloud: () => emit('openCloud'), choose: () => emit('choose') },
@@ -269,6 +269,13 @@ const note = computed(() =>
       ></span>
       <span class="truncate text-ink group-focus:font-semibold">{{ valueText }}</span>
       <span v-if="actionText" class="truncate">{{ actionText }}</span>
+      <!-- The row's action or picker is running (useRowChoose): a turning circle, as Button's. -->
+      <LoaderCircle
+        v-if="choosing"
+        class="size-tv-glyph flex-none animate-busy-spin"
+        :stroke-width="2.25"
+        aria-hidden="true"
+      />
       <ChevronRight
         v-if="inPlace"
         :class="cn('invisible size-tv-glyph flex-none', !disabled && 'group-focus:visible')"

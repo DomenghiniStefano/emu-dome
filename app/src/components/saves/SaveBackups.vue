@@ -9,7 +9,8 @@ import { Button, ButtonSize } from '@/design-system/components/button'
 import { Card, CardVariant } from '@/design-system/components/card'
 import RowColumns from '@/components/settings/RowColumns.vue'
 
-defineProps<{ backups: SaveBackup[] }>()
+// `restoring`: the backup being restored, its button turns.
+defineProps<{ backups: SaveBackup[]; restoring?: string | null }>()
 const emit = defineEmits<{ restore: [name: string] }>()
 
 const { t } = useI18n()
@@ -29,6 +30,7 @@ const { t } = useI18n()
           :size="ButtonSize.ToolIcon"
           :icon="ArchiveRestore"
           :label="t('saves.restore')"
+          :loading="restoring === b.name"
           @click="emit('restore', b.name)"
         />
       </div>

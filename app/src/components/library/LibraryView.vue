@@ -120,13 +120,30 @@ const resumeGame = (g: LibraryGame) => open(g, resume.value[g.id]?.slot ?? undef
 
 // ---- Folders: L02 / «Aggiungi giochi», E01 ----
 
+/** The folder picker is open (the add buttons turn); a second press meanwhile is ignored. */
+const adding = ref(false)
+/** The unreachable folder being replaced (its banner's button turns): its path. */
+const replacing = ref<string | null>(null)
+
 async function addFolder() {
-  const failed = await chooseFolder()
-  if (failed) toasts.fail(failed)
+  if (adding.value) return
+  adding.value = true
+  try {
+    const failed = await chooseFolder()
+    if (failed) toasts.fail(failed)
+  } finally {
+    adding.value = false
+  }
 }
 async function replace(folder: UnreachableFolder) {
-  const failed = await replaceFolder(folder.path, folder.access === 'permissionLost')
-  if (failed) toasts.fail(failed)
+  if (replacing.value !== null) return
+  replacing.value = folder.path
+  try {
+    const failed = await replaceFolder(folder.path, folder.access === 'permissionLost')
+    if (failed) toasts.fail(failed)
+  } finally {
+    replacing.value = null
+  }
 }
 const unreachable = computed(() => unreachableFolders(library.folders, library.games))
 
@@ -150,7 +167,13 @@ const shelves = computed(
   <!-- In TV mode the shell leaves the library flush (its shelves reach the edge): the desk's
        view keeps its own room. -->
   <div v-else ref="root" class="flex flex-1 flex-col gap-16 tv:p-32">
-    <UnreachableBanner v-for="f in unreachable" :key="f.path" :folder="f" @replace="replace(f)" />
+    <UnreachableBanner
+      v-for="f in unreachable"
+      :key="f.path"
+      :folder="f"
+      :replacing="replacing === f.path"
+      @replace="replace(f)"
+    />
     <ScanProgress v-if="library.scanning" :progress="library.progress" />
     <ScanSummary
       v-if="library.summary"
@@ -161,6 +184,7 @@ const shelves = computed(
     <LibraryEmpty
       v-if="library.loaded && library.games.length === 0"
       :error="library.error"
+      :choosing="adding"
       @choose-folder="addFolder"
       @open-file="emit('openFile')"
     />
@@ -173,6 +197,7 @@ const shelves = computed(
         :chips="chips"
         :sort="sort"
         :show="show"
+        :adding="adding"
         @update:view="setView"
         @sort="setSort"
         @toggle="toggleShow"
@@ -194,6 +219,7 @@ const shelves = computed(
           :initial-chip="!recent.length"
           :sort="sort"
           :show="show"
+          :adding="adding"
           @sort="setSort"
           @toggle="toggleShow"
           @reset="resetFilters"

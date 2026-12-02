@@ -8,7 +8,9 @@ import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/bu
 import { DialogTone } from '@/design-system/components/dialog'
 import FlowDialog from '@/components/game/FlowDialog.vue'
 
-defineProps<{ title: string; text: string; confirm: string; icon: Component }>()
+// `busy`: the deletion runs while the dialog stays open; its confirm button turns (Button
+// `loading`) and the page ignores the way out meanwhile.
+defineProps<{ title: string; text: string; confirm: string; icon: Component; busy?: boolean }>()
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
 const { t } = useI18n()
 </script>
@@ -24,6 +26,7 @@ const { t } = useI18n()
         :variant="ButtonVariant.Danger"
         :size="ButtonSize.Medium"
         :icon="icon"
+        :loading="busy"
         @click="emit('confirm')"
       >
         {{ confirm }}
