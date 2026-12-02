@@ -155,8 +155,9 @@ cargo test -p emudome-core hotkeys::<name>    # one test
 EMUDOME_BLESS=1 cargo test -p emudome-core contract   # write app/src/generated/ again after a DTO / catalogue / ErrorCode
 EMUDOME_BLESS=1 cargo test -p emudome contract        # change (PowerShell: $env:EMUDOME_BLESS=1; ...); review, commit
 cargo clippy --workspace --all-targets -- -D warnings
-cargo clippy --target aarch64-linux-android -p libretro-sys -p emudome-core -p emudome-platform -- -D warnings
-                                              # Android without the NDK (the whole workspace needs it: glslang-sys)
+cargo clippy --target aarch64-linux-android -p libretro-sys -p emudome-platform -- -D warnings
+                                              # Android without the NDK (emudome-core's log shim and the
+                                              # whole workspace need its clang: csrc/core_log.c, glslang-sys)
 cargo fmt --all
 cargo run -p emudome-core --example headless -- <core> tools/test-rom/emudome-test.gba   # windowless core host
                                               # (--release ... --timing 20 --rewind 30: per-frame work p50/p99/max)
@@ -191,8 +192,9 @@ cargo run -p emudome-sync --example drive_probe -- status|sign-in [--print-url]|
   (`gen/android/app/build.gradle.kts`); without them, or with the keystore inside the repo, the release build stops.
   Never a keystore or a password in the repo (licence rule 6; `scripts/check` refuses keystore files).
 - Android check: the whole workspace for `aarch64-linux-android` needs the NDK (`ANDROID_NDK_HOME` / `NDK_HOME`, or
-  `ANDROID_HOME/ndk/<version>`): librashader's glslang-sys builds C++ for the target. Without it the check runs
-  the crates with no C code and says the rest is skipped. Linux is checked only by running the check on Linux (WSL).
+  `ANDROID_HOME/ndk/<version>`): librashader's glslang-sys builds C++ for the target, and emudome-core its libretro
+  log shim (`csrc/core_log.c`). Without it the check runs the crates with no C code (libretro-sys, emudome-platform)
+  and says the rest is skipped. Linux is checked only by running the check on Linux (WSL).
 - `crates/hw-render-spike` is its own workspace (root `exclude`): `cargo run --release --manifest-path
   crates/hw-render-spike/Cargo.toml -- ...`; the checks never build it.
 - The SDL3 build needs CMake. If it is not on PATH, set `CMAKE` for that command only (VS Build Tools 2022 ships one).
@@ -365,7 +367,10 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          `migration-70/report.json`, marker `migration-70/done`; and, by the same rules, of
                          the screenshots named by ROM stem, `run_screenshots`, `migration-85/`; unit-tested)
                          screenshot.rs (screenshots keyed by the game, #85:
-                         `saves/screenshots/<console>/<hex>/<YYYY-MM-DD_HH-MM-SS>.png`, outside the game's
+                         `saves/screenshots/<console>/<hex>/<YYYY-MM-DD_HH-MM-SS>.png` in the device's local
+                         time at the shot (#158: `local_offset`, the system's zone through jiff; the name
+                         from a time and an offset, pure, tested; older files keep their UTC names; the
+                         interface dates them by the file's time, never the name), outside the game's
                          saves folder (not synced, not in a core's path budget); listing, plain-name check)
                          quick_slot.rs (each game's quick slot, #110: `quick-slot.json` in its saves folder,
                          `{ "$schema": 1, "slot": n }`, synced with the saves (not a quick save for
@@ -713,7 +718,10 @@ app/src                  Vue interface, placed as «Interface structure» says: 
 - The interface never touches the core: it calls the Tauri commands, which send `Command` to the `Session`.
   The core runs on its own thread. The libretro callbacks find their context through the loaded core's slot
   (`callbacks.rs`: 8 static slots, one callback set per slot), so calls from a core's own threads reach it and
-  a core let go keeps its slot, empty, forever. A `need_fullpath` core (Azahar) gets the game's path only: the
+  a core let go keeps its slot, empty, forever. The core's logger (`GET_LOG_INTERFACE`) is variadic C, so it is
+  C: `crates/emudome-core/csrc/core_log.c` (built by its `build.rs` with `cc`) formats the line with `vsnprintf`
+  into a 1 KiB stack buffer (cut with ` [...]`, the trailing newline stripped) and hands it to Rust
+  (`emudome_core_log_line`), logged under the target `core` at the core's level (#159). A `need_fullpath` core (Azahar) gets the game's path only: the
   host never reads its file (`GameContent`, `core.rs`).
 - The open game is one `GameSession` (`app/src-tauri/src/game_session.rs`): the `Session`, `CurrentShared`, the
   key of the game whose files are in use (until its thread ended), and the per-game parts as `Hooks` started in
@@ -1103,8 +1111,8 @@ skipped because this machine lacks a tool ("green, except the skipped steps abov
 version (`scripts/node-version.mjs`, against `engines.node` in `app/package.json`) and stops there on a wrong one.
 
 **Checked**: `cargo fmt`, clippy with the workspace lints (no `unwrap`, no `_ =>` on enums, no glob imports),
-clippy for Android (`aarch64-linux-android`: the crates with no C code always, the whole workspace when an NDK is
-found, else skipped),
+clippy for Android (`aarch64-linux-android`: the crates with no C code (libretro-sys, emudome-platform) always, the
+whole workspace when an NDK is found, else skipped),
 `cargo test`, the licence check (`cargo deny check licenses` with `deny.toml`, `scripts/npm-licenses.mjs`),
 `THIRD_PARTY.md`'s generated tables equal to a fresh run of `scripts/third-party-tables.mjs --check` (blind spots: a
 stale `app/node_modules`, the spike's workspace, the hand-written sections), one version (`scripts/versions.mjs`:

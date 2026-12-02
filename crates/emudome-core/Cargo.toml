@@ -31,3 +31,12 @@ sha1 = "0.10"
 # TypeScript types of the DTOs (`contract.rs`, app/src/generated/). MIT. Its warning about serde
 # attributes it cannot read (`try_from`, `into`) is off: those types carry `#[ts(type = ..)]`.
 ts-rs = { version = "12.0", features = ["no-serde-warnings"] }
+# The device's offset from UTC for the screenshots' names (`screenshot.rs`, Trello #158): the
+# system's time zone on Windows (the IANA database bundled there, jiff-tzdb), Linux and Android.
+# Unlicense OR MIT; already shipped through env_logger, so no new licence.
+jiff = "0.2"
+
+[build-dependencies]
+# The C shim of the libretro log callback (`csrc/core_log.c`, Trello #159): a variadic C function
+# stable Rust cannot define. MIT OR Apache-2.0; already used by the app's other C builds.
+cc = "1"

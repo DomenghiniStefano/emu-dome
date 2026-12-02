@@ -108,12 +108,10 @@ pub const RETRO_SERIALIZATION_QUIRK_SINGLE_SESSION: u64 = 1 << 4;
 pub const RETRO_SERIALIZATION_QUIRK_ENDIAN_DEPENDENT: u64 = 1 << 5;
 pub const RETRO_SERIALIZATION_QUIRK_PLATFORM_DEPENDENT: u64 = 1 << 6;
 
-/// `retro_log_printf_t`. In C it is variadic (`level, fmt, ...`); stable Rust cannot define a
-/// variadic function, so the host's logger is declared with the two named arguments only and
-/// ignores the rest. Sound on the ABIs EmuDome targets (Windows x64, System V x86-64, AArch64
-/// AAPCS64, Apple arm64): named arguments are passed the same way to a variadic and to a fixed
-/// function, and a callee may leave the variadic ones unread.
-pub type retro_log_printf_t = unsafe extern "C" fn(level: c_uint, fmt: *const c_char);
+/// `retro_log_printf_t`: variadic C (`level, fmt, ...`), as in `libretro.h`. Stable Rust can call
+/// such a function and hold a pointer to one, not define one: the host's logger is C
+/// (`emudome-core`'s `csrc/core_log.c`).
+pub type retro_log_printf_t = unsafe extern "C" fn(level: c_uint, fmt: *const c_char, ...);
 
 /// `GET_LOG_INTERFACE`: the frontend fills in its logger.
 #[repr(C)]
