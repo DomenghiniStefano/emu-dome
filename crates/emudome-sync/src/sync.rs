@@ -50,7 +50,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::decide::{decide, Decision};
-use crate::drive::{md5_hex, Content, DriveApi, Properties, RemoteFile};
+use crate::drive::{md5_hex, rest, Content, DriveApi, Properties, RemoteFile};
 use crate::index::{Entry, SyncIndex};
 use crate::layout;
 use crate::marker::{self, InUse, Marker, Phase, CLOSING_REFRESH};
@@ -290,6 +290,57 @@ pub struct Outcome {
     pub waiting: Vec<String>,
 }
 
+/// One file's transfer in one direction (#197): what the log says about it, one line.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Transfer {
+    /// `Push` or `Pull`.
+    pub direction: &'static str,
+    /// The logical path the index keeps (`<console>/<key>/<file>`), never a local path.
+    pub path: String,
+    pub bytes: u64,
+    /// The Drive call alone (a download, or the upload's request), not the local writes.
+    pub ms: u128,
+    /// `multipart` or `resumable` for an upload (`drive::rest`'s rule), `download` for a pull.
+    pub mode: &'static str,
+}
+
+impl Transfer {
+    fn new(
+        direction: &'static str,
+        path: String,
+        bytes: u64,
+        elapsed: Duration,
+        mode: &'static str,
+    ) -> Self {
+        Self {
+            direction,
+            path,
+            bytes,
+            ms: elapsed.as_millis(),
+            mode,
+        }
+    }
+
+    /// The log line, e.g. `cloud: Push gba/1a2b/game.sav: 5 bytes in 12 ms (0 KiB/s, multipart)`.
+    pub fn line(&self) -> String {
+        let kib_per_s = u128::from(self.bytes) * 1000 / 1024 / self.ms.max(1);
+        format!(
+            "cloud: {} {}: {} bytes in {} ms ({kib_per_s} KiB/s, {})",
+            self.direction, self.path, self.bytes, self.ms, self.mode
+        )
+    }
+}
+
+/// How an upload of `size` bytes goes up: one multipart request, or a resumable session. The
+/// same rule as `drive::rest`'s upload.
+fn upload_mode(size: u64) -> &'static str {
+    if size <= rest::MULTIPART_MAX {
+        "multipart"
+    } else {
+        "resumable"
+    }
+}
+
 /// Which side the user keeps in a conflict. The other is kept as a copy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Keep {
@@ -470,14 +521,16 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                 Decision::InSync => self.record_in_sync(&path, &step)?,
                 Decision::Conflict => out.conflicts.push(conflict_of(&path, &step)),
                 Decision::Pull if direction != Direction::Push => {
-                    if self.pull(area, &step).await? {
+                    if let Some(transfer) = self.pull(area, &step).await? {
+                        log::info!("{}", transfer.line());
                         out.pulled.push(path);
                     } else {
                         out.waiting.push(path);
                     }
                 }
                 Decision::Push if direction != Direction::Pull => {
-                    if self.push(area, &step).await? {
+                    if let Some(transfer) = self.push(area, &step).await? {
+                        log::info!("{}", transfer.line());
                         out.pushed.push(path);
                     } else {
                         out.waiting.push(path);
@@ -662,9 +715,10 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                 // Drive's copy is now the one decided over: push over it.
                 let mut over = step.clone();
                 over.remote = Some(remote.clone());
-                if !self.push(area, &over).await? {
+                let Some(transfer) = self.push(area, &over).await? else {
                     return Ok(false);
-                }
+                };
+                log::info!("{}", transfer.line());
             }
             Keep::Remote => {
                 let from = area.local_path(rel);
@@ -677,9 +731,10 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                     return Ok(false);
                 }
                 write_file(&to, bytes).await?;
-                if !self.pull(area, &step).await? {
+                let Some(transfer) = self.pull(area, &step).await? else {
                     return Ok(false);
-                }
+                };
+                log::info!("{}", transfer.line());
             }
         }
         Ok(true)
@@ -774,12 +829,15 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
 
     /// Brings Drive's copy of `step` here. `Ok(false)`: the local file changed since the plan
     /// (left for the next sync).
-    async fn pull(&mut self, area: &Area, step: &Step) -> Result<bool, SyncError> {
+    async fn pull(&mut self, area: &Area, step: &Step) -> Result<Option<Transfer>, SyncError> {
         let remote = step
             .remote
             .as_ref()
             .ok_or_else(|| SyncError::Request("pull without a Drive file".into()))?;
+        let logical = format!("{}{}", area.prefix(), step.rel);
+        let started = Instant::now();
         let bytes = self.drive.download(&remote.id).await?;
+        let elapsed = started.elapsed();
         let md5 = md5_hex(&bytes);
         if remote.md5.as_deref() != Some(md5.as_str()) {
             return Err(SyncError::Request(format!(
@@ -790,12 +848,12 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         let path = area.local_path(&step.rel);
         let now_local = local_md5(&path).await?;
         if now_local.as_deref() != step.local.as_ref().map(|l| l.md5.as_str()) {
-            return Ok(false);
+            return Ok(None);
         }
         let size = bytes.len() as u64;
         write_file(&path, bytes).await?;
         self.index.set(
-            &format!("{}{}", area.prefix(), step.rel),
+            &logical,
             Entry {
                 id: remote.id.clone(),
                 md5,
@@ -803,21 +861,24 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                 size,
             },
         )?;
-        Ok(true)
+        Ok(Some(Transfer::new(
+            "Pull", logical, size, elapsed, "download",
+        )))
     }
 
-    /// Sends this device's copy of `step` to Drive. `Ok(false)`: one side changed since the
+    /// Sends this device's copy of `step` to Drive. `Ok(None)`: one side changed since the
     /// plan (left for the next sync).
-    async fn push(&mut self, area: &Area, step: &Step) -> Result<bool, SyncError> {
+    async fn push(&mut self, area: &Area, step: &Step) -> Result<Option<Transfer>, SyncError> {
         let local = step
             .local
             .as_ref()
             .ok_or_else(|| SyncError::Request("push without a local file".into()))?;
+        let logical = format!("{}{}", area.prefix(), step.rel);
         let path = area.local_path(&step.rel);
         let content = if local.size <= READ_WHOLE {
             let bytes = read_file(&path).await?;
             if md5_hex(&bytes) != local.md5 {
-                return Ok(false);
+                return Ok(None);
             }
             Content::Bytes(bytes)
         } else {
@@ -830,20 +891,27 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         let existing = match &step.remote {
             Some(planned) => match self.drive.get(&planned.id).await {
                 Ok(now) if now.md5 == planned.md5 => Some(now.id),
-                Ok(_) => return Ok(false),
+                Ok(_) => return Ok(None),
                 // Gone from Drive since the plan: made again.
                 Err(SyncError::NotFound(_)) => None,
                 Err(e) => return Err(e),
             },
             None => None,
         };
-        let made = match existing {
-            Some(id) => self.drive.update(&id, &props, content).await?,
+        let size = content.len();
+        let (made, elapsed) = match existing {
+            Some(id) => {
+                let started = Instant::now();
+                let made = self.drive.update(&id, &props, content).await?;
+                (made, started.elapsed())
+            }
             None => {
                 let (dir, name) = split_rel(&step.rel);
                 let folder: Vec<String> = dir.iter().map(|s| (*s).to_owned()).collect();
                 let parent = self.ensure_in_area(area, &folder).await?;
-                self.drive.create(&parent, name, &props, content).await?
+                let started = Instant::now();
+                let made = self.drive.create(&parent, name, &props, content).await?;
+                (made, started.elapsed())
             }
         };
         let md5 = made
@@ -851,7 +919,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             .clone()
             .ok_or_else(|| SyncError::Request("Drive gave no checksum".into()))?;
         self.index.set(
-            &format!("{}{}", area.prefix(), step.rel),
+            &logical,
             Entry {
                 id: made.id,
                 md5,
@@ -859,7 +927,13 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                 size: made.size.unwrap_or(local.size),
             },
         )?;
-        Ok(true)
+        Ok(Some(Transfer::new(
+            "Push",
+            logical,
+            size,
+            elapsed,
+            upload_mode(size),
+        )))
     }
 
     fn device_props(&self, area_props: &Properties) -> Properties {

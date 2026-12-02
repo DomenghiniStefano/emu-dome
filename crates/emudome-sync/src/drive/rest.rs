@@ -243,7 +243,9 @@ impl<T: TokenSource> RestDrive<T> {
                 Err(Interrupted::Failed(e)) => return Err(e),
                 Ok(file) => {
                     let secs = started.elapsed().as_secs_f64();
-                    log::info!(
+                    // The per-file line is the sync's (`cloud: Push <path>`, sync.rs); this one
+                    // keeps the session restarts for a diagnosis.
+                    log::debug!(
                         "drive: uploaded {size} bytes in {secs:.1} s ({:.0} KiB/s, sessions \
                          restarted {restarts})",
                         size as f64 / 1024.0 / secs.max(0.001)
