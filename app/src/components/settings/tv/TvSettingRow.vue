@@ -57,8 +57,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, te } = useI18n()
-const { key, value, state, name, desc, noFile, fileName, buttonText, options } =
-  useSettingRow(props)
+const { key, value, state, name, desc, fileState, buttonText, options } = useSettingRow(props)
 const kind = computed(() => props.entry.kind)
 const edit = computed(() => tvEdit(props.entry))
 const disabled = computed(() => state.value.disabled)
@@ -98,7 +97,7 @@ const valueText = computed(() => {
         : t('settingsUi.none')
     }
     case 'file':
-      return fileName.value || noFile.value
+      return fileState.value
     case 'bindings':
       return t('settingsUi.openControls')
     default:

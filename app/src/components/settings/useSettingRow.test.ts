@@ -187,6 +187,30 @@ describe('useSettingRow', () => {
     expect(setup(fileEntry('video.surroundImg'), { row }).row.fileName.value).toBe('')
   })
 
+  it('a background image chosen says so, never the stored copy’s hash name', () => {
+    const row: SettingRow = {
+      key: 'video.surroundImg',
+      value: '3f9a0c1d.png',
+      source: 'global',
+      changed: true,
+    }
+    const chosen = setup(fileEntry('video.surroundImg'), { row }).row
+    expect(chosen.fileState.value).toBe(t('settings.video.surroundImg.value.chosen'))
+    expect(setup(fileEntry('video.surroundImg')).row.fileState.value).toBe(
+      t('settings.video.surroundImg.value.none'),
+    )
+  })
+
+  it('a file with its own name shows the name first', () => {
+    const row: SettingRow = {
+      key: 'fx.fxfile',
+      value: 'C:\\fx\\crt.slangp',
+      source: 'global',
+      changed: true,
+    }
+    expect(setup(fileEntry('fx.fxfile'), { row }).row.fileState.value).toBe('crt.slangp')
+  })
+
   it('words the button: sign in, use your BIOS file, the row’s own, or none', () => {
     expect(setup(entry('cloud.acct')).row.buttonText.value).toBe(
       t('settings.cloud.acct.value.signIn'),

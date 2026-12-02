@@ -74,8 +74,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const { key, value, state, name, desc, noFile, fileName, buttonText, options } =
-  useSettingRow(props)
+const { key, value, state, name, desc, fileState, buttonText, options } = useSettingRow(props)
 const kind = computed(() => props.entry.kind)
 /** The icon on the row's own button, by its kind (#104). */
 const actionIcon = computed(() => rowActionIcon(kind.value))
@@ -231,7 +230,7 @@ const choose = useRowChoose(
           v-else-if="kind.type === 'file' || kind.type === 'action'"
           :text="buttonText"
           :icon="actionIcon"
-          :file-state="fileName || noFile"
+          :file-state="fileState"
           :not-yet="state.notYet"
           :disabled="disabled"
           @choose="choose"
