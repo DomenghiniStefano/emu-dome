@@ -735,7 +735,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          the G04 queue and G05's question, started by useCloudEvents in App.vue;
                          CloudFlowOverlays G04 / G05 (G05 with «Aspetta», and the «saves not uploaded»
                          question, #195), CloudSyncSign G14 (the saves going up as a small
-                         sign in the top bar, never over the app), CloudPushBars (#195: a closed game's
+                         sign in the top bar, never over the app; on the phone a tap opens
+                         CloudSyncSheet, the saves' status card in a sheet, #212), CloudPushBars (#195: a closed game's
                          push at the bottom of the shell once it lasts 2 s, «Salvataggi su Drive», or its
                          failure with «Riprova»; pushBar.ts, pure, tested), CloudPull G03 in the starting
                          scene («Controllo…» until the pull tells its total, #197), CloudLaunchWait there too (#195: waiting for another device to close the
@@ -748,12 +749,17 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          what can be chosen there, search.ts the matching, both pure, tested;
                          useSearchSources the actions, settings and games; the quick menu's side is
                          quick-menu/useMenuSearch.ts),
-                         notifications (X03: NotificationBell in the top bar, its panel; notifications.ts
+                         notifications (X03: NotificationBell in the top bar, its panel on the desktop
+                         and TV (a second press closes it, #212); on the phone NotificationsPage in the
+                         sections' room instead (#212, AppShell's `notices`: any move closes it), the
+                         update offered there as its notice's action (`offersUpdate`); the rows shared,
+                         useNoticeRows + NoticeContent; notifications.ts
                          the words, pure, tested; `noticeJump`: the «Novità» notice opens its page
                          through the shell's jump), about (`about.lic`'s licences page, a functional
                          placeholder; NewsPage `about.news`, «Novità», #209: every version's notes, the
-                         installed one marked, news.ts pure, tested), updates (X06, the update card in the shell; the shared status in
-                         composables/useUpdates.ts);
+                         installed one marked, news.ts pure, tested), updates (X06, the update card in the shell, not on the phone
+                         (#212: the notifications page offers it there); the shared status in
+                         composables/useUpdates.ts, the offer and its press in useUpdateOffer.ts);
                          design-system/ (the whole design system, its map in design-system/README.md:
                          index.css the entry, tokens/ one file per family, styles/utilities.css the named
                          looks, components/ the primitives, lib/ cn / themeKeys / colour / accent /

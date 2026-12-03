@@ -5,44 +5,22 @@
 // main action «Riavvia e aggiorna». It lives in the shell only, so it never shows in game (it
 // waits until the library is back). Controller: inside the shell's nav scope, reached by the
 // normal spatial steps (nav.ts), no focus taken when it appears. In TV mode it sits over the TV
-// button bar (shell/TvButtonBar.vue), lined up with the bar's edge.
-import { computed, ref, watch } from 'vue'
+// button bar (shell/TvButtonBar.vue), lined up with the bar's edge. Not on the phone (#212): there
+// it covered the tab bar, and the offer is its notification's action on the notifications page.
 import { useI18n } from 'vue-i18n'
 import { Clock, RefreshCw } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { useUpdates } from '@/composables/useUpdates'
-import { installing, stateVersion } from '@/lib/updates'
+import { useDeviceLayout } from '@/composables/useDeviceLayout'
+import { useUpdateOffer } from '@/composables/useUpdateOffer'
 
 const { t } = useI18n()
-const { status, later, install } = useUpdates()
-
-/** «Riavvia e aggiorna» was pressed: the card stays while the update downloads or installs. */
-const pressed = ref(false)
-const state = computed(() => status.value?.state ?? null)
-const busy = computed(() => !!state.value && installing(state.value))
-const version = computed(() => (state.value ? stateVersion(state.value) : null))
-const shown = computed(
-  () => !!version.value && (!!status.value?.prompt || (pressed.value && busy.value)),
-)
-// A failure (or a newer offer) ends the wait: the card shows the offer again or goes.
-watch(busy, b => {
-  if (!b) pressed.value = false
-})
-
-// The press turns the button at once (Button `loading`), a second press is ignored. `install`
-// answers at once and the state comes on `updates://changed`; a refusal leaves no state behind,
-// so the button goes back to the offer.
-async function restart() {
-  if (pressed.value) return
-  pressed.value = true
-  await install()
-  if (!busy.value) pressed.value = false
-}
+const layout = useDeviceLayout()
+const { version, busy, pressed, shown, later, restart } = useUpdateOffer()
 </script>
 
 <template>
   <section
-    v-if="shown"
+    v-if="shown && !layout.touchDensity.value"
     class="pointer-events-auto fixed right-12 bottom-12 z-toast tv:right-tv-edge tv:bottom-tv-over-bar flex max-w-toast flex-col gap-8 rounded-card p-card-pad glass-thick"
     :aria-label="t('updates.title')"
     aria-live="polite"

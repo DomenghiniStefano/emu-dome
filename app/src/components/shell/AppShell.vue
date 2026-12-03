@@ -48,6 +48,7 @@ import ControlsView from '@/components/controls/ControlsView.vue'
 import GameDetails from '@/components/details/GameDetails.vue'
 import GameUnavailableDialog from '@/components/library/GameUnavailableDialog.vue'
 import LibraryView from '@/components/library/LibraryView.vue'
+import NotificationsPage from '@/components/notifications/NotificationsPage.vue'
 import SavesView from '@/components/saves/SavesView.vue'
 import { SHELL } from '@/components/search/searchContext'
 import { useSearchHost } from '@/components/search/useSearch'
@@ -183,14 +184,24 @@ watch(
   { flush: 'post' },
 )
 
+/**
+ * The phone's notifications page (X03, #212), opened by the bell: shown in the sections' room in
+ * place of the section, which stays where it was underneath. Any move closes it (a tab, a jump,
+ * a game's details); its own back and B do too (NotificationsPage).
+ */
+const notices = ref(false)
+
 /** A move: the section left goes onto the trail (route.ts `moved`). */
-const go = (to: Route) => (route.value = moved(route.value, to))
+function go(to: Route) {
+  notices.value = false
+  route.value = moved(route.value, to)
+}
 
 /** Mounts of the section shown by picking it again: it starts again at its root. */
 const visits = ref(0)
 /** A rail item or tab: the section at its root (route.ts `pickSection`). */
 function pick(s: Section) {
-  if (s === section.value && details.value === null) visits.value++
+  if (s === section.value && details.value === null && !notices.value) visits.value++
   go(pickSection(route.value, s))
 }
 
@@ -225,7 +236,7 @@ provideShellJump(j => {
       @pick="pick"
     />
     <div class="flex min-h-0 min-w-0 flex-1 flex-col">
-      <AppTopBar v-if="!uiMode.tv" @search="openSearch" />
+      <AppTopBar v-if="!uiMode.tv" @search="openSearch" @notices="notices = true" />
       <!-- E13 (#29): the phone almost full, under the top bar. -->
       <StorageWarning v-if="layout.touchDensity.value && !uiMode.tv" />
       <!-- TV mode only: not the `v-else` of the warning above, or the desktop shows them too. -->
@@ -249,11 +260,11 @@ provideShellJump(j => {
              `visits`: the section shown, picked again, mounts again at its root.
              «Riduci le animazioni» cuts it to its last frame (styles.css). -->
         <main
-          :key="`${details ?? section}:${visits}`"
+          :key="`${notices ? 'notices' : (details ?? section)}:${visits}`"
           :class="
             cn(
               'flex min-w-0 flex-1 flex-col animate-[enter-rise_var(--transition-duration-fast)_var(--ease-out)]',
-              isFlush(section, details !== null, uiMode.tv)
+              !notices && isFlush(section, details !== null, uiMode.tv)
                 ? 'overflow-hidden p-0'
                 : 'overflow-auto p-16',
               // TV mode: the sections not laid out for it yet (Saves, Controls, Cloud, a game's
@@ -262,8 +273,9 @@ provideShellJump(j => {
             )
           "
         >
+          <NotificationsPage v-if="notices" @close="notices = false" />
           <GameDetails
-            v-if="details"
+            v-else-if="details"
             :id="details"
             :key="details"
             @back="go(closeDetails(route))"

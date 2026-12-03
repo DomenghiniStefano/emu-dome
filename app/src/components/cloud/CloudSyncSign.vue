@@ -2,19 +2,25 @@
 // The sync working in the background (Trello #31, G14): a small cloud in the shell's top bar,
 // pulsing while saves go up to Google Drive or a sync runs (after a game closed, at start, while a
 // game is in the background or open: the moments `cloud.*` turns on), a tick for a moment once a
-// push is done. It stays while the Cloud section is open too: one small sign, the same everywhere
-// (the section's status line says the same thing in words). It
-// takes no clicks and covers nothing: it sits in the bar's row, beside the bell. It replaces the
-// strip at the bottom of the window, which covered the phone's tab bar. Its words are for
-// assistive technology only.
-import { computed } from 'vue'
+// push is done (CloudSyncGlyph). It stays while the Cloud section is open too: one small sign, the
+// same everywhere (the section's status line says the same thing in words). It covers nothing: it
+// sits in the bar's row, beside the bell. It replaces the strip at the bottom of the window, which
+// covered the phone's tab bar. On the desktop it takes no clicks, its words for assistive
+// technology only; on the phone a tap opens what moves (CloudSyncSheet, #212), which stays open
+// after the sign goes.
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, CloudUpload } from '@lucide/vue'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { useDeviceLayout } from '@/composables/useDeviceLayout'
+import CloudSyncGlyph from './CloudSyncGlyph.vue'
+import CloudSyncSheet from './CloudSyncSheet.vue'
 import { syncSign, type SyncSign } from './cloud'
 import { cloud } from './cloudState'
 
 const { t } = useI18n()
+const layout = useDeviceLayout()
 const sign = computed(() => syncSign(cloud.progress, cloud.pushed))
+const sheet = ref(false)
 
 const WORDS: Record<SyncSign, string> = {
   pushing: 'cloud.push.busy',
@@ -24,18 +30,21 @@ const WORDS: Record<SyncSign, string> = {
 </script>
 
 <template>
-  <span v-if="sign" class="grid size-control flex-none place-items-center" role="status">
-    <Check
-      v-if="sign === 'pushed'"
-      class="text-success"
-      :size="20"
-      :stroke-width="1.75"
-      aria-hidden="true"
-    />
-    <!-- The pulse is on the container: the strokes fade together, never overlapping. -->
-    <span v-else class="flex animate-save-pulse text-ink-muted" aria-hidden="true">
-      <CloudUpload :size="20" :stroke-width="1.75" />
+  <template v-if="sign">
+    <Button
+      v-if="layout.touchDensity.value"
+      :variant="ButtonVariant.BarIcon"
+      :size="ButtonSize.Icon"
+      :label="t(WORDS[sign])"
+      aria-haspopup="dialog"
+      @click="sheet = true"
+    >
+      <CloudSyncGlyph :sign="sign" />
+    </Button>
+    <span v-else class="grid size-control flex-none place-items-center" role="status">
+      <CloudSyncGlyph :sign="sign" />
+      <span class="sr-only">{{ t(WORDS[sign]) }}</span>
     </span>
-    <span class="sr-only">{{ t(WORDS[sign]) }}</span>
-  </span>
+  </template>
+  <CloudSyncSheet v-if="sheet" @close="sheet = false" />
 </template>

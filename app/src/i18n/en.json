@@ -531,6 +531,9 @@
         "sbg": "when you switch apps",
         "sstart": "when EmuDome starts"
       }
+    },
+    "sheet": {
+      "title": "Saves on Google Drive"
     }
   },
   "hud": {
@@ -2945,7 +2948,8 @@
     "updateReady": "EmuDome {version} is ready",
     "updateReadySub": "Restart to update",
     "news": "What's new in EmuDome {version}",
-    "newsSub": "See what changed"
+    "newsSub": "See what changed",
+    "back": "Back"
   },
   "search": {
     "title": "Search",

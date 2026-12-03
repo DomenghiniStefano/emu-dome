@@ -1,10 +1,12 @@
 <script setup lang="ts">
 // X03 (mockup «Ricerca e notifiche», approved 2026-11-21): the top bar's bell with the unread
-// count (accent badge), opening a thick glass panel under it: «Notifiche» with «Segna tutte come
-// lette» (its icon alone, #104), then every notification, newest first, unread ones in semibold, a coloured dot per kind.
-// They stay until read: choosing one marks it read; a new version's «Novità» notice (#209) also
-// closes the panel and opens Settings › Informazioni › Novità (the shell's jump). In game only the short toasts show (G13);
-// the same events are found here afterwards.
+// count (accent badge). On the desktop and in TV mode it opens a thick glass panel under it:
+// «Notifiche» with «Segna tutte come lette» (its icon alone, #104), then every notification,
+// newest first (NoticeContent). A second press closes it (#212). On the phone it opens the
+// notifications page instead (`page`, NotificationsPage, #212): a page reads and scrolls better
+// there than a panel. They stay until read: choosing one marks it read; a new version's «Novità»
+// notice (#209) also closes the panel and opens Settings › Informazioni › Novità (the shell's
+// jump). In game only the short toasts show (G13); the same events are found here afterwards.
 // Controller: the panel is a Popover (its nav scope: d-pad through the items, A reads one, B
 // closes); closing puts the focus back on the bell.
 import { computed, nextTick, ref } from 'vue'
@@ -13,23 +15,16 @@ import { Bell, CheckCheck } from '@lucide/vue'
 import { Badge, BadgeSize, BadgeVariant } from '@/design-system/components/badge'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Popover, PopoverContent, PopoverVariant } from '@/design-system/components/popover'
-import { saveWhenLabel, timeAgoLabel } from '@/i18n/labels'
-import { cn } from '@/design-system/lib/cn'
-import { useShellJump } from '@/components/shell/useShellJump'
+import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import type { Notification } from '@/emu'
-import { NoticeTone, badgeText, noticeJump, noticeView, noticeWhen } from './notifications'
-import { useNotifications } from './useNotifications'
+import NoticeContent from './NoticeContent.vue'
+import { badgeText } from './notifications'
+import { useNoticeRows } from './useNoticeRows'
 
+const emit = defineEmits<{ page: [] }>()
 const { t } = useI18n()
-const { list, unread, markRead, markAllRead } = useNotifications()
-const jump = useShellJump()
-
-const DOT: Record<NoticeTone, string> = {
-  [NoticeTone.Success]: 'bg-success',
-  [NoticeTone.Warning]: 'bg-warning',
-  [NoticeTone.Accent]: 'bg-accent',
-  [NoticeTone.Faint]: 'bg-ink-faint',
-}
+const layout = useDeviceLayout()
+const { rows, unread, markAllRead, refresh, choose } = useNoticeRows()
 
 const open = ref(false)
 const button = ref<InstanceType<typeof Button> | null>(null)
@@ -39,27 +34,15 @@ function close() {
   void nextTick(() => buttonEl.value?.focus())
 }
 
-// Read once per opening: «5 minuti fa» does not tick while the panel is open.
-const now = ref(Date.now())
 function toggle() {
+  if (layout.touchDensity.value) return emit('page')
   if (open.value) return close()
-  now.value = Date.now()
+  refresh()
   open.value = true
 }
-async function choose(n: Notification) {
-  if (!n.read) await markRead(n.id)
-  const to = noticeJump(n)
-  if (!to || !jump) return
-  open.value = false
-  jump(to)
+async function pick(n: Notification) {
+  if (await choose(n)) open.value = false
 }
-const rows = computed(() =>
-  list.value.map(n => ({
-    n,
-    view: noticeView(n, { t }),
-    when: noticeWhen(n.at, now.value, { ago: timeAgoLabel, time: saveWhenLabel }),
-  })),
-)
 </script>
 
 <template>
@@ -69,8 +52,8 @@ const rows = computed(() =>
       :variant="ButtonVariant.BarIcon"
       :size="ButtonSize.Icon"
       :label="t('notifications.bell', { n: unread }, unread)"
-      :aria-expanded="open"
-      aria-haspopup="dialog"
+      :aria-expanded="layout.touchDensity.value ? undefined : open"
+      :aria-haspopup="layout.touchDensity.value ? undefined : 'dialog'"
       @click="toggle"
     >
       <Bell :size="20" :stroke-width="1.75" aria-hidden="true" />
@@ -97,7 +80,7 @@ const rows = computed(() =>
           :icon="CheckCheck"
           :label="t('notifications.markAll')"
           :disabled="unread === 0"
-          :data-nav-initial="list.length === 0 ? '' : undefined"
+          :data-nav-initial="rows.length === 0 ? '' : undefined"
           @click="markAllRead"
         />
       </div>
@@ -108,14 +91,9 @@ const rows = computed(() =>
           :variant="ButtonVariant.Result"
           :size="ButtonSize.Notice"
           :data-nav-initial="i === 0 ? '' : undefined"
-          @click="choose(r.n)"
+          @click="pick(r.n)"
         >
-          <span :class="cn('mt-5 size-8 flex-none rounded-full', DOT[r.view.tone])"></span>
-          <span class="flex min-w-0 flex-1 flex-col gap-2">
-            <span :class="r.n.read ? 'font-medium' : 'font-semibold'">{{ r.view.title }}</span>
-            <span class="text-caption text-ink-muted">{{ r.view.sub }}</span>
-          </span>
-          <span class="flex-none text-caption whitespace-nowrap text-ink-muted">{{ r.when }}</span>
+          <NoticeContent :view="r.view" :read="r.n.read" :when="r.when" />
         </Button>
       </div>
       <div v-else class="px-8 pb-8 text-ink-muted">{{ t('notifications.empty') }}</div>
