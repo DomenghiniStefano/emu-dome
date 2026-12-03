@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readyCovers } from './library'
+import { readyCovers, showsSearch } from './library'
 
 describe('readyCovers', () => {
   it('takes three visible games by title', () => {
@@ -11,5 +11,19 @@ describe('readyCovers', () => {
       { title: 'Echo', hidden: false },
     ]
     expect(readyCovers(games).map(g => g.title)).toEqual(['Bravo', 'Charlie', 'Delta'])
+  })
+})
+
+describe('showsSearch', () => {
+  const none = { scanning: false, folders: [], games: [] }
+
+  it('shows the search as soon as it runs, before the first folder is listed', () => {
+    expect(showsSearch({ ...none, scanning: true })).toBe(true)
+  })
+
+  it('stays once there are folders or games, and hides before anything was added', () => {
+    expect(showsSearch({ ...none, folders: [{}] })).toBe(true)
+    expect(showsSearch({ ...none, games: [{}] })).toBe(true)
+    expect(showsSearch(none)).toBe(false)
   })
 })
