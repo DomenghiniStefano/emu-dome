@@ -101,6 +101,11 @@ reads the same in every file, and a move changes only the moved file's importers
 density. It is where a primitive or variant is tried before a screen uses it, and what
 `scripts/headless/kit-nav.mjs` drives in a real browser.
 
+Input reads its text itself instead of Vue's `v-model` directive (#169): only the keyboard's own
+composing steps (`isComposing`) wait for `compositionend`, so a search field's «×» empties the text
+even while an Android keyboard composes the word. Tested in `components/input/composition.test.ts`
+and, with the browser's own «×» on a phone-sized touch screen, `scripts/headless/search-clear.mjs`.
+
 ## Tokens (`design-system/tokens/`)
 
 Tailwind v4 reads the token files in `@theme` with its default scales **reset** (`--<namespace>-*:
