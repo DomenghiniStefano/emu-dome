@@ -1,4 +1,12 @@
 {
+  "0.0.17": {
+    "en": [
+      "On your phone the search fills the whole screen and stays clear of the camera, with an arrow to go back."
+    ],
+    "it": [
+      "Sul telefono la ricerca occupa tutto lo schermo e resta lontana dalla fotocamera, con una freccia per tornare indietro."
+    ]
+  },
   "0.0.16": {
     "en": [
       "On your phone the bell opens a page with all your notifications, and a new version is offered there instead of a card over the tabs.",
