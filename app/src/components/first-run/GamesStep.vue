@@ -14,6 +14,7 @@ import { useErrorSink } from '@/composables/useToasts'
 import { useAddGames } from '@/composables/useAddGames'
 import { consoleCounts, countByConsole } from '@/lib/consoleCounts'
 import { library } from '@/lib/library'
+import { showsSearch } from './library'
 import StepLayout from './StepLayout.vue'
 import { Heading, HeadingVariant } from '@/design-system/components/heading'
 
@@ -91,7 +92,7 @@ const found = computed(() => library.progress?.found ?? 0)
         {{ t('firstRun.games.addFiles') }}
       </Button>
     </div>
-    <template v-if="library.folders.length || library.games.length">
+    <template v-if="showsSearch(library)">
       <Progress :value="library.scanning ? null : 100" :label="t('firstRun.games.progress')" />
       <p v-if="library.scanning" class="m-0 text-ink-muted tabular-nums">
         {{ t('library.scan.found', { found }, found) }}

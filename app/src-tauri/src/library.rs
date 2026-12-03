@@ -1349,6 +1349,11 @@ fn choose_folder(app: &AppHandle, start: Option<&str>) -> Result<Option<String>,
     };
     add_folders(app, std::slice::from_ref(&folder))?;
     start_scan(app);
+    // The folder shows at once, by its name, while its games are searched: the scan tells the
+    // whole library again only once it ends (a large folder on Android takes a while).
+    if let Some(state) = app.try_state::<LibraryState>() {
+        emit_all(app, &state);
+    }
     Ok(Some(folder))
 }
 
