@@ -4,7 +4,8 @@
 // field with its Ctrl K in the middle on the desktop, a magnifier beside the bell on the phone
 // (the owner, #29: not in the middle there); on its side the field stays, without its Ctrl K
 // (#105). Either opens the search (`search`). Before them, while the saves go up to Google Drive,
-// the sync's small sign (CloudSyncSign: no clicks, nothing covered). On the phone the
+// the sync's small sign (CloudSyncSign; on the phone a tap says what moves, #212). The bell opens
+// its panel, or on the phone the notifications page (`notices`, #212). On the phone the
 // bar reaches under the status bar: its glass behind it, its content below (`pt-safe-top`).
 import { useI18n } from 'vue-i18n'
 import { Search } from '@lucide/vue'
@@ -15,7 +16,7 @@ import CloudSyncSign from '@/components/cloud/CloudSyncSign.vue'
 import NotificationBell from '@/components/notifications/NotificationBell.vue'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 
-const emit = defineEmits<{ search: [] }>()
+const emit = defineEmits<{ search: []; notices: [] }>()
 const { t } = useI18n()
 const layout = useDeviceLayout()
 </script>
@@ -57,6 +58,6 @@ const layout = useDeviceLayout()
       <div class="flex-1"></div>
       <CloudSyncSign />
     </template>
-    <NotificationBell />
+    <NotificationBell @page="emit('notices')" />
   </header>
 </template>

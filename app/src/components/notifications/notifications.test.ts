@@ -6,6 +6,7 @@ import {
   noticeJump,
   noticeView,
   noticeWhen,
+  offersUpdate,
   unreadCount,
 } from './notifications'
 
@@ -57,6 +58,21 @@ describe('notifications', () => {
     })
     expect(noticeJump(n)).toBe('news')
     expect(noticeJump(pad(1, false))).toBeNull()
+  })
+
+  it('a new version’s notice offers the update only while that version is the one offered (#212)', () => {
+    const ready = (version: string): Notification => ({
+      id: 4,
+      at: 0,
+      read: false,
+      notice: { kind: 'updateReady', version },
+    })
+    expect(offersUpdate(ready('0.0.16'), '0.0.16')).toBe(true)
+    // An older notice, a newer version offered since, or none offered (installed, put off).
+    expect(offersUpdate(ready('0.0.15'), '0.0.16')).toBe(false)
+    expect(offersUpdate(ready('0.0.16'), null)).toBe(false)
+    // Another kind never does.
+    expect(offersUpdate(pad(1, false), '0.0.16')).toBe(false)
   })
 
   it('counts the unread ones, and the badge stops at 99+', () => {

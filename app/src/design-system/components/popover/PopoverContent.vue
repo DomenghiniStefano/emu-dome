@@ -7,7 +7,9 @@
 // - its nav scope (PopoverNavScope) keeps the steps inside and focuses its `data-nav-initial`
 //   control on opening (Reka's own first focus is turned off);
 // - B is `back`, Esc and a click outside are Reka's: all three close it through `open`;
-// - a press on the button itself is not «outside»: the button toggles it on its click;
+// - a press on the button itself is not «outside», nor is the focus moving onto it (the press
+//   focuses it, and Reka closed it on that focus before the click opened it again, #212): the
+//   button toggles it on its click;
 // - the focus is not moved on closing: the screen puts it back on its button.
 //
 // A Panel is never taller than the room Reka leaves it (#106): the default slot is its body,
@@ -43,7 +45,7 @@ const forwarded = useForwardPropsEmits({}, emits)
 const reference = computed(() => (props.anchor ? zoomedReference(props.anchor) : undefined))
 const boundary = zoomedBoundary()
 
-function onPointerDownOutside(e: CustomEvent<{ originalEvent: PointerEvent }>) {
+function onInteractOutside(e: CustomEvent<{ originalEvent: PointerEvent | FocusEvent }>) {
   const target = e.detail.originalEvent.target
   if (target instanceof Node && props.anchor?.contains(target)) e.preventDefault()
 }
@@ -63,7 +65,7 @@ function onPointerDownOutside(e: CustomEvent<{ originalEvent: PointerEvent }>) {
       :class="popoverVariants({ variant })"
       @open-auto-focus.prevent
       @close-auto-focus.prevent
-      @pointer-down-outside="onPointerDownOutside"
+      @interact-outside="onInteractOutside"
     >
       <PopoverNavScope>
         <template v-if="variant === PopoverVariant.Panel">

@@ -52,6 +52,12 @@ export function noticeView(n: Notification, { t }: Pick<Translator, 't'>): Notic
 export const noticeJump = (n: Notification): 'news' | null =>
   n.notice.kind === 'news' ? 'news' : null
 
+/** The phone's page (#212): a new version's notice carries «Riavvia e aggiorna» while that very
+ * version is still the one offered (`offered`: useUpdateOffer's, null when none); an older
+ * notice, or one installed or put off, is only words. */
+export const offersUpdate = (n: Notification, offered: string | null): boolean =>
+  n.notice.kind === 'updateReady' && offered !== null && n.notice.version === offered
+
 export const unreadCount = (list: readonly Notification[]) => list.filter(n => !n.read).length
 
 /** The bell's badge: the count, «99+» past it; empty when nothing is unread (no badge). */

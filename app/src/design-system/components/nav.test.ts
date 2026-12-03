@@ -581,6 +581,21 @@ describe('Popover', () => {
     return open
   }
 
+  it('a second press on its button closes it: the focus moving onto the button is not «outside» (#212)', async () => {
+    const open = mountPopover()
+    one('#toggle').focus()
+    dispatchNav('confirm')
+    await settle()
+    expect(open.value).toBe(true)
+    // A press focuses the button before its click: Reka sees the focus leave the panel.
+    one('#toggle').focus()
+    await settle()
+    expect(open.value).toBe(true)
+    one('#toggle').click()
+    await settle()
+    expect(open.value).toBe(false)
+  })
+
   it('opens on A with its data-nav-initial control focused; B closes it, not the screen', async () => {
     const screenBack = vi.fn()
     const open = mountPopover(screenBack)

@@ -531,6 +531,9 @@
         "sbg": "quando cambi app",
         "sstart": "all’avvio di EmuDome"
       }
+    },
+    "sheet": {
+      "title": "Salvataggi su Google Drive"
     }
   },
   "hud": {
@@ -2945,7 +2948,8 @@
     "updateReady": "EmuDome {version} è pronto",
     "updateReadySub": "Riavvia per aggiornare",
     "news": "Novità di EmuDome {version}",
-    "newsSub": "Scopri cosa è cambiato"
+    "newsSub": "Scopri cosa è cambiato",
+    "back": "Indietro"
   },
   "search": {
     "title": "Cerca",

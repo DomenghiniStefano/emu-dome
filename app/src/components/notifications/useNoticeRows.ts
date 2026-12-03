@@ -1,0 +1,39 @@
+// X03's list as rows, shared by the bell's panel (desktop, TV) and the phone's notifications page
+// (#212): each notification in words with when it happened, and what choosing one does (marked
+// read; a new version's «Novità» notice opens that page, through the shell's jump). `now` is read
+// once per opening (`refresh`): «5 minuti fa» does not tick while the list is shown.
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { saveWhenLabel, timeAgoLabel } from '@/i18n/labels'
+import { useShellJump } from '@/components/shell/useShellJump'
+import type { Notification } from '@/emu'
+import { noticeJump, noticeView, noticeWhen } from './notifications'
+import { useNotifications } from './useNotifications'
+
+export function useNoticeRows() {
+  const { t } = useI18n()
+  const { list, unread, markRead, markAllRead } = useNotifications()
+  const jump = useShellJump()
+
+  const now = ref(Date.now())
+  const refresh = () => (now.value = Date.now())
+
+  const rows = computed(() =>
+    list.value.map(n => ({
+      n,
+      view: noticeView(n, { t }),
+      when: noticeWhen(n.at, now.value, { ago: timeAgoLabel, time: saveWhenLabel }),
+    })),
+  )
+
+  /** Marks `n` read; true when it led elsewhere (the caller closes its list). */
+  async function choose(n: Notification): Promise<boolean> {
+    if (!n.read) await markRead(n.id)
+    const to = noticeJump(n)
+    if (!to || !jump) return false
+    jump(to)
+    return true
+  }
+
+  return { rows, unread, markAllRead, refresh, choose }
+}
