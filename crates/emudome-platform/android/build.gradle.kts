@@ -1,5 +1,6 @@
 // EmuDome's Android glue: the SurfaceView under the WebView, the back button, games as documents
-// (see ../src/android.rs), the controllers (../src/pads/android.rs), the Drive sign-in (../src/cloud.rs).
+// (see ../src/android.rs), the controllers (../src/pads/android.rs), the Drive sign-in (../src/cloud.rs),
+// Google Play's in-app updates (../src/updater.rs).
 // Included in the app's Gradle project by tauri-build (DEP_EMUDOME_PLATFORM_ANDROID_LIBRARY_PATH).
 import groovy.json.JsonSlurper
 import java.security.MessageDigest
@@ -124,6 +125,13 @@ dependencies {
     // permission in README.md «License» and listed in THIRD_PARTY.md. 22.0.0: minSdk 24, no
     // minimum compileSdk.
     implementation("com.google.android.gms:play-services-auth:22.0.0")
+    // UpdateBridge.kt: EmuDome updating itself through Google Play's In-App Updates, flexible flow
+    // (Trello #209). implementation: it must reach the APK. Proprietary (Play Core Software
+    // Development Kit Terms of Service, as its POM and core-common's declare), allowed by the
+    // same additional permission in README.md «License» and listed in THIRD_PARTY.md. It brings
+    // play-services-basement / -tasks (already there through play-services-auth) and
+    // com.google.android.play:core-common.
+    implementation("com.google.android.play:app-update:2.1.0")
 }
 
 kotlin {

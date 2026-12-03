@@ -1,12 +1,16 @@
-//! EmuDome updating itself (Trello #44): `emudome_core::updates::UpdateFlow` carried out.
+//! EmuDome updating itself (Trello #44; Android through Google Play, #209):
+//! `emudome_core::updates::UpdateFlow` carried out.
 //!
-//! One thread, `emudome-updates`, does the slow steps (asking the release server, downloading,
-//! starting the installer: `emudome_platform::updater`) one at a time, and wakes once a minute
-//! for the automatic check of `general.updates`; the commands only change the flow and wake it.
+//! One thread, `emudome-updates`, does the slow steps (asking the release server or Google Play,
+//! downloading, starting the installer: `emudome_platform::updater`) one at a time, and wakes
+//! once a minute for the automatic check of `general.updates`; the commands only change the flow
+//! and wake it.
 //! Every change sends the whole `UpdateStatus` on `updates://changed`. A version ready to install
 //! is also recorded as a notification (`Notice::UpdateReady`, once per version per run). X06
 //! (the interface) shows it outside the game only; installing refuses while a game is open
-//! (`updateGameOpen`): the restart never cuts a game's saves.
+//! (`updateGameOpen`): the restart never cuts a game's saves. On Android Google Play asks the user
+//! in its own sheet when the download starts (`updater::STORE_ASKS_FIRST`); a no there puts the
+//! offer off, with no error.
 
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::Arc;
@@ -15,8 +19,8 @@ use std::time::Duration;
 use emudome_core::notifications::Notice;
 use emudome_core::settings::{keys, Scope};
 use emudome_core::updates::{UpdateAction, UpdateFlow, UpdatePolicy, UpdateStatus};
-use emudome_core::ErrorCode;
-use emudome_platform::updater::{self, DownloadedUpdate, FoundUpdate, UpdateError};
+use emudome_core::{ErrorCode, PlayUpdateProblem};
+use emudome_platform::updater::{self, DownloadedUpdate, FoundStage, FoundUpdate, UpdateError};
 use parking_lot::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -50,6 +54,11 @@ pub struct Updates {
 /// Starts the updater thread (once, in setup) and returns its state.
 pub fn start(app: &AppHandle) -> Updates {
     let flow = UpdateFlow::new(updater::CONFIGURED, policy(app));
+    let flow = if updater::STORE_ASKS_FIRST {
+        flow.with_store_consent()
+    } else {
+        flow
+    };
     let (tx, rx) = channel();
     let updates = Updates {
         inner: Arc::new(Mutex::new(Inner {
@@ -169,12 +178,19 @@ fn carry_out_all(app: &AppHandle, updates: &Updates, first: Option<UpdateAction>
     }
 }
 
-/// The code of a step that failed: no updater as itself, any other failure as `failed` (its
-/// text is in the log, written by the caller).
+/// The code of a step that failed: no updater as itself, Google Play's refusals as theirs, any
+/// other failure as `failed` (its text is in the log, written by the caller). `Declined` is not a
+/// failure: the download step handles it before.
 fn code_of(e: UpdateError, failed: ErrorCode) -> ErrorCode {
     match e {
         UpdateError::Unavailable => ErrorCode::UpdateUnavailable,
-        UpdateError::Failed(_) => failed,
+        UpdateError::NotAllowed => ErrorCode::UpdatePlayFailed {
+            reason: PlayUpdateProblem::NotAllowed,
+        },
+        UpdateError::NotInstalled(_) => ErrorCode::UpdatePlayFailed {
+            reason: PlayUpdateProblem::NotInstalled,
+        },
+        UpdateError::Declined | UpdateError::Failed(_) => failed,
     }
 }
 
@@ -186,13 +202,25 @@ fn carry_out(app: &AppHandle, updates: &Updates, action: UpdateAction) -> Option
             let mut inner = updates.inner.lock();
             let found = match result {
                 Ok(found) => {
-                    let version = found.as_ref().map(|f| f.version().to_owned());
-                    if let Some(v) = &version {
-                        log::info!("update: version {v} is available");
-                    }
+                    let version = found.as_ref().map(|f| (f.version().to_owned(), f.stage()));
                     inner.found = found;
                     inner.downloaded = None;
-                    Ok(version)
+                    match version {
+                        Some((v, FoundStage::New)) => {
+                            log::info!("update: version {v} is available");
+                            Ok(Some(v))
+                        }
+                        // Accepted in an earlier run: the download step takes it up.
+                        Some((v, FoundStage::Downloading | FoundStage::Downloaded)) => {
+                            log::info!("update: version {v} already on its way, taken up");
+                            return inner.flow.resumed(v, now_ms());
+                        }
+                        None => Ok(None),
+                    }
+                }
+                Err(UpdateError::Unavailable) => {
+                    log::info!("update: this installation cannot update itself");
+                    Err(ErrorCode::UpdateUnavailable)
                 }
                 Err(e) => {
                     log::warn!("update check failed: {e:?}");
@@ -219,6 +247,11 @@ fn carry_out(app: &AppHandle, updates: &Updates, action: UpdateAction) -> Option
                     log::info!("update: version {version} downloaded and verified");
                     inner.downloaded = Some(bytes);
                     Ok(())
+                }
+                Err(UpdateError::Declined) => {
+                    log::info!("update: version {version} declined on Google Play's sheet");
+                    inner.flow.download_declined(version);
+                    return None;
                 }
                 Err(e) => {
                     log::warn!("update download failed: {e:?}");

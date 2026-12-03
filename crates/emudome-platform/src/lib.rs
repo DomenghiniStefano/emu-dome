@@ -18,6 +18,7 @@ mod cpu;
 pub mod log_file;
 pub mod pads;
 mod paths;
+mod play_update;
 mod storage;
 pub mod updater;
 

@@ -127,6 +127,16 @@ pub fn startup_game() -> Option<String> {
     game.clone().flatten()
 }
 
+/// Waits (at most `timeout`) until the system bridge's attach has run, whatever came of it, as
+/// [`startup_game`] does: for the threads that start with the app and call a bridge at once (the
+/// updater's first check).
+pub(crate) fn wait_attached(timeout: Duration) {
+    let mut game = STARTUP_GAME.lock();
+    if game.is_none() {
+        STARTUP_READ.wait_for(&mut game, timeout);
+    }
+}
+
 fn set_startup_game(game: Option<String>) {
     *STARTUP_GAME.lock() = Some(game);
     STARTUP_READ.notify_all();
@@ -274,6 +284,7 @@ fn attach_jni(env: &mut JNIEnv, activity: &JObject, webview: &JObject) -> jni::e
 // ---- SystemBridge: the back button, the launch intent's game, `content://` documents ----
 
 const SYSTEM_BRIDGE_CLASS: &str = "it.domehub.emudome.platform.SystemBridge";
+const UPDATE_BRIDGE_CLASS: &str = "it.domehub.emudome.platform.UpdateBridge";
 
 /// What the document calls need from any thread: the VM, the activity (a `Context`) and the
 /// bridge class (loaded once through the app's class loader, which a native thread cannot reach).
@@ -283,6 +294,9 @@ struct Java {
     bridge: GlobalRef,
     /// `CloudBridge` (the Drive sign-in, `cloud.rs`); `None` when it could not be loaded.
     cloud: Option<GlobalRef>,
+    /// `UpdateBridge` (Google Play's in-app updates, `updater.rs`); `None` when it could not be
+    /// loaded.
+    update: Option<GlobalRef>,
 }
 
 static JAVA: Mutex<Option<Arc<Java>>> = Mutex::new(None);
@@ -327,11 +341,26 @@ fn attach_bridge(
             None
         }
     };
+    // Google Play's in-app updates on their own too.
+    let update = match load_class(env, loader, UPDATE_BRIDGE_CLASS)
+        .and_then(|class| env.new_global_ref(class))
+    {
+        Ok(update) => {
+            log::info!("update bridge attached");
+            Some(update)
+        }
+        Err(e) => {
+            log::error!("update bridge not attached (Google Play updates): {e}");
+            clear_exception(env);
+            None
+        }
+    };
     *JAVA.lock() = Some(Arc::new(Java {
         vm: env.get_java_vm()?,
         activity: env.new_global_ref(activity)?,
         bridge: env.new_global_ref(&class)?,
         cloud,
+        update,
     }));
     env.call_static_method(
         &class,
@@ -429,6 +458,15 @@ pub(crate) fn with_cloud<T>(
     call: impl FnOnce(&mut JNIEnv, &JObject, &JClass) -> jni::errors::Result<T>,
 ) -> Result<T, String> {
     with_class(what, |java| java.cloud.as_ref(), call)
+}
+
+/// [`with_java`] with `UpdateBridge` in place of the bridge class (`updater.rs`); an error when
+/// it could not be loaded at attach.
+pub(crate) fn with_update<T>(
+    what: &str,
+    call: impl FnOnce(&mut JNIEnv, &JObject, &JClass) -> jni::errors::Result<T>,
+) -> Result<T, String> {
+    with_class(what, |java| java.update.as_ref(), call)
 }
 
 fn with_class<T>(

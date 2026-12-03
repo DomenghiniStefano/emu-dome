@@ -52,7 +52,7 @@ pub mod video_sink;
 pub use atomic::{check_readable, write_atomic};
 pub use console::ConsoleId;
 pub use core::{GameFiles, StartError};
-pub use error::{ErrorCode, ImageProblem, IoCause, SignInProblem};
+pub use error::{ErrorCode, ImageProblem, IoCause, PlayUpdateProblem, SignInProblem};
 pub use frame::{rgba_png, Frame};
 pub use game_key::GameKey;
 pub use session::{

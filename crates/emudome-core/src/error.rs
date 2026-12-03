@@ -7,7 +7,8 @@
 //! Vitest test holds against both message files (`crate::contract`). No code carries the OS's
 //! or a library's text for the interface (Trello #128): a file that could not be read or written
 //! is told by its name or path and an [`IoCause`], each a value of its own; a failure EmuDome can
-//! tell apart further has a small reason enum ([`ImageProblem`], [`SignInProblem`]); the
+//! tell apart further has a small reason enum ([`ImageProblem`], [`SignInProblem`],
+//! [`PlayUpdateProblem`]); the
 //! technical text goes to the log where the failure happens. The one `detail` left
 //! (`effectNotLoaded`, the shader compiler's text) is not shown by the interface.
 
@@ -94,6 +95,18 @@ pub enum SignInProblem {
     NotGranted,
     /// Anything else (Google refused the code, the local redirect could not listen).
     Other,
+}
+
+/// Why Google Play did not update EmuDome (`updatePlayFailed`, Android, Trello #209): one text
+/// per reason (`errorReasons.updatePlayFailed.<reason>`). Play's own code and message in the log.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum PlayUpdateProblem {
+    /// Play does not allow the download or the install in the phone's state now (low battery,
+    /// low storage).
+    NotAllowed,
+    /// Play downloaded the new version but did not install it.
+    NotInstalled,
 }
 
 impl ErrorCode {
@@ -377,8 +390,8 @@ pub enum ErrorCode {
     /// internal error (a panic caught in a build that unwinds; a release build aborts instead).
     ThreadStopped { thread: String },
     /// This build of EmuDome cannot update itself: it was built without the update key (a local
-    /// or development build), or it runs where updates come from the store (Android, Google
-    /// Play). Trello #44.
+    /// or development build). Trello #44. (Android, not installed from Google Play, says it by
+    /// the update's state, never as an error: Trello #209.)
     UpdateUnavailable,
     /// Looking for a new version failed (offline, the release server's answer: in the log).
     UpdateCheckFailed,
@@ -393,6 +406,9 @@ pub enum ErrorCode {
     /// «Riavvia e aggiorna» while a game is open: the game is closed first (its saves), never
     /// cut by the restart.
     UpdateGameOpen,
+    /// Android: Google Play did not update EmuDome; `reason` says why (Play's code in the log).
+    /// Trello #209.
+    UpdatePlayFailed { reason: PlayUpdateProblem },
     /// No log file to export: logging to a file could not start in this run (the data folder).
     LogUnavailable,
     /// The log could not be written where the user chose (`cause`).

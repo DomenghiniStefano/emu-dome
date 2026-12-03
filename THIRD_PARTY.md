@@ -9,8 +9,8 @@ The licence check in `scripts/check` (`cargo deny check licenses` with `deny.tom
 The cores, fonts, icons and test ROM below are not packages: they are reviewed by hand here.
 
 Nothing incompatible with GPL-3.0-or-later was found; the notes column says where a point needs care.
-The one proprietary component, Google Play Services in the Android build (below, «Google Play
-Services»), is there under the additional permission in `README.md` «License».
+The proprietary components, Google Play Services and Google Play's in-app updates in the Android build
+(below, «Google Play Services»), are there under the additional permission in `README.md` «License».
 
 ## Emulation cores (libretro)
 
@@ -180,12 +180,14 @@ The Android build signs in to Google Drive through Google Identity Services' `Au
 (`crates/emudome-platform/android/src/main/java/it/domehub/emudome/platform/CloudBridge.kt`,
 Trello #137): Google Play Services on the phone hands out access tokens for the `drive.file` scope,
 with no refresh token, browser or client id in the app. The desktop builds do not contain it (they
-sign in through the browser, `emudome-sync`).
+sign in through the browser, `emudome-sync`). The Android build also updates itself through Google
+Play's In-App Updates (`UpdateBridge.kt`, Trello #209); the desktop builds use Tauri's updater.
 
 | Component | Used for | Licence | Notes |
 | --- | --- | --- | --- |
 | `com.google.android.gms:play-services-auth` 22.0.0 and what it brings: `play-services-auth-base`, `play-services-auth-api-phone`, `play-services-base`, `play-services-basement`, `play-services-tasks`, `play-services-fido` | the Drive sign-in on Android | Android Software Development Kit License (https://developer.android.com/studio/terms.html), as each POM declares it: **proprietary**, not GPL-compatible by itself | Declared in `crates/emudome-platform/android/build.gradle.kts` (`implementation`), downloaded by Gradle from Google's Maven at build time and compiled into the APK; not in the repository. Allowed by the additional permission under GPL-3.0 section 7 in `README.md` «License», which covers EmuDome's own code only. Its AARs carry their own notices (`third_party_licenses.txt`: Apache-2.0, BSD and MIT components such as Protocol Buffers, Guava, Kotlin); the app's licences page does not show them yet. |
 | AndroidX `fragment`, `loader` (and the `core`, `lifecycle`, `savedstate` versions they ask for), kotlinx-coroutines (`core`, `android`, `play-services`), Guava `listenablefuture`, JetBrains `annotations` | pulled in by play-services-auth | Apache-2.0 | Downloaded by Gradle at build time and compiled into the APK; the versions resolve together with the app's own (`app/build.gradle.kts`). Compatible with GPL-3.0-or-later. |
+| `com.google.android.play:app-update` 2.1.0 and what it brings: `com.google.android.play:core-common` 2.0.3 (`play-services-basement` and `play-services-tasks` are play-services-auth's, above) | EmuDome updating itself on Android through Google Play's In-App Updates (`UpdateBridge.kt`, Trello #209) | Play Core Software Development Kit Terms of Service (https://developer.android.com/guide/playcore/license), as both POMs declare it: **proprietary**, not GPL-compatible by itself | Declared in `crates/emudome-platform/android/build.gradle.kts` (`implementation`), downloaded by Gradle from Google's Maven at build time and compiled into the APK; not in the repository. Allowed by the additional permission under GPL-3.0 section 7 in `README.md` «License», which covers EmuDome's own code only. Its AAR carries its own notices (`third_party_licenses.txt`); the app's licences page does not show them yet. core-common adds an activity of Play's (`PlayCoreDialogWrapperActivity`, not exported) to the app's manifest. |
 
 ### Platform components (not shipped by EmuDome)
 

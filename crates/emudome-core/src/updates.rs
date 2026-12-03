@@ -1,17 +1,25 @@
-//! Updates of EmuDome itself (Trello #44): when to look for a new version, what to do with one,
-//! and what the interface shows, as a pure state machine. Every time is passed in (ms since the
-//! Unix epoch); the shell (`app/src-tauri/src/updates.rs`) carries out the actions it returns
-//! (the network, the installer) and reports back.
+//! Updates of EmuDome itself (Trello #44, Android #209): when to look for a new version, what to
+//! do with one, and what the interface shows, as a pure state machine. Every time is passed in
+//! (ms since the Unix epoch); the shell (`app/src-tauri/src/updates.rs`) carries out the actions
+//! it returns (the network, the installer; Google Play on Android) and reports back.
 //!
-//! `general.updates` (per device, desktop only) decides:
+//! `general.updates` (per device) decides:
 //! - **auto**: look at start and every [`CHECK_EVERY_MS`], download a new version in the
 //!   background, then offer it (X06 «Aggiornamento disponibile»: restart to install);
 //! - **ask**: look the same way and offer it; the download starts only on «Riavvia e aggiorna»;
 //! - **off**: never look by itself; «Controlla ora» (`about.upd`) still looks once.
 //!
-//! A build without the update key, and Android (updates from Google Play), cannot update itself:
-//! the state is [`UpdateState::Unavailable`] and every request answers
-//! [`ErrorCode::UpdateUnavailable`].
+//! Google Play asks the user itself before any download ([`UpdateFlow::with_store_consent`]):
+//! there **auto** offers the version as **ask** does, and once the user accepted on Play's sheet
+//! the download and the restart follow without another press. A download Play kept from an
+//! earlier run is taken up where it is ([`UpdateFlow::resumed`]); the user saying no on Play's
+//! sheet puts the offer off like «Più tardi» ([`UpdateFlow::download_declined`]).
+//!
+//! A desktop build without the update key cannot update itself: the state is
+//! [`UpdateState::Unavailable`] and every request answers [`ErrorCode::UpdateUnavailable`]. An
+//! Android app not installed from Google Play learns it at its first check, which answers
+//! [`ErrorCode::UpdateUnavailable`]: the state turns [`UpdateState::Unavailable`] then, never
+//! [`UpdateState::Failed`], so nothing is shown as an error.
 
 use serde::Serialize;
 use ts_rs::TS;
@@ -105,6 +113,9 @@ pub enum UpdateAction {
 #[derive(Debug, Clone)]
 pub struct UpdateFlow {
     configured: bool,
+    /// The store asks the user before any download (Google Play): `auto` does not download by
+    /// itself.
+    store_consent: bool,
     policy: UpdatePolicy,
     state: UpdateState,
     /// When the last check started (for the next automatic one).
@@ -121,6 +132,7 @@ impl UpdateFlow {
     pub fn new(configured: bool, policy: UpdatePolicy) -> Self {
         Self {
             configured,
+            store_consent: false,
             policy,
             state: if configured {
                 UpdateState::Idle
@@ -132,6 +144,19 @@ impl UpdateFlow {
             later: None,
             install_wanted: false,
         }
+    }
+
+    /// The store asks the user before any download (Google Play, Android).
+    pub fn with_store_consent(mut self) -> Self {
+        self.store_consent = true;
+        self
+    }
+
+    /// This build turned out not to update itself (Android: not installed from Google Play).
+    fn become_unavailable(&mut self) {
+        self.configured = false;
+        self.state = UpdateState::Unavailable;
+        self.install_wanted = false;
     }
 
     pub fn status(&self) -> UpdateStatus {
@@ -237,7 +262,7 @@ impl UpdateFlow {
         match found {
             Ok(Some(version)) => {
                 self.checked_at = Some(now);
-                if self.policy == UpdatePolicy::Auto {
+                if self.policy == UpdatePolicy::Auto && !self.store_consent {
                     self.state = UpdateState::Downloading {
                         version: version.clone(),
                     };
@@ -249,9 +274,29 @@ impl UpdateFlow {
                 self.checked_at = Some(now);
                 self.state = UpdateState::UpToDate;
             }
+            Err(ErrorCode::UpdateUnavailable) => self.become_unavailable(),
             Err(error) => self.state = UpdateState::Failed { error },
         }
         None
+    }
+
+    /// The check found `version` already on its way on this device (Google Play: accepted in an
+    /// earlier run, downloading or downloaded): the download step takes it up where it is (at
+    /// once when it is done), then it is offered.
+    pub fn resumed(&mut self, version: String, now: u64) -> Option<UpdateAction> {
+        self.checked_at = Some(now);
+        self.state = UpdateState::Downloading {
+            version: version.clone(),
+        };
+        Some(UpdateAction::Download { version })
+    }
+
+    /// The user said no on the store's own question (or stopped its download): `version` stays
+    /// available, its offer put off as with «Più tardi». Not a failure.
+    pub fn download_declined(&mut self, version: String) {
+        self.install_wanted = false;
+        self.later = Some(version.clone());
+        self.state = UpdateState::Available { version };
     }
 
     /// The download of `version` ended (verified when `Ok`).
@@ -270,6 +315,10 @@ impl UpdateFlow {
             }
             Ok(()) => {
                 self.state = UpdateState::Ready { version };
+                None
+            }
+            Err(ErrorCode::UpdateUnavailable) => {
+                self.become_unavailable();
                 None
             }
             Err(error) => {
@@ -519,6 +568,103 @@ mod tests {
         f.set_policy(UpdatePolicy::Off);
         assert_eq!(f.policy(), UpdatePolicy::Off);
         assert!(f.status().prompt);
+    }
+
+    #[test]
+    fn play_asks_first_so_auto_offers_and_the_restart_follows_the_download() {
+        let mut f = UpdateFlow::new(true, UpdatePolicy::Auto).with_store_consent();
+        assert_eq!(f.tick(T0), Some(UpdateAction::Check));
+        assert_eq!(
+            f.checked(Ok(Some(v("0.0.15"))), T0),
+            None,
+            "no download by itself"
+        );
+        assert!(f.status().prompt);
+        // «Riavvia e aggiorna»: Play's sheet, the download, then the install with no new press.
+        assert_eq!(
+            f.install(),
+            Ok(Some(UpdateAction::Download {
+                version: v("0.0.15")
+            }))
+        );
+        assert_eq!(
+            f.downloaded(v("0.0.15"), Ok(())),
+            Some(UpdateAction::Install {
+                version: v("0.0.15")
+            })
+        );
+    }
+
+    #[test]
+    fn no_on_plays_sheet_puts_the_offer_off_like_later() {
+        let mut f = UpdateFlow::new(true, UpdatePolicy::Ask).with_store_consent();
+        f.tick(T0);
+        f.checked(Ok(Some(v("0.0.15"))), T0);
+        f.install().unwrap();
+        f.download_declined(v("0.0.15"));
+        let s = f.status();
+        assert_eq!(
+            s.state,
+            UpdateState::Available {
+                version: v("0.0.15")
+            }
+        );
+        assert!(!s.prompt, "put off until the next start");
+        // Pressed again (the version is still offered by «Controlla ora»): Play asks again, and
+        // a second no queues no install.
+        assert_eq!(
+            f.install(),
+            Ok(Some(UpdateAction::Download {
+                version: v("0.0.15")
+            }))
+        );
+        f.download_declined(v("0.0.15"));
+        assert_eq!(
+            f.tick(T0 + CHECK_EVERY_MS),
+            None,
+            "a version is waiting: not looked for"
+        );
+    }
+
+    #[test]
+    fn a_download_kept_from_an_earlier_run_is_taken_up() {
+        let mut f = UpdateFlow::new(true, UpdatePolicy::Off).with_store_consent();
+        assert_eq!(f.check_now(T0), Ok(Some(UpdateAction::Check)));
+        assert_eq!(
+            f.resumed(v("0.0.15"), T0 + 1),
+            Some(UpdateAction::Download {
+                version: v("0.0.15")
+            })
+        );
+        assert_eq!(f.status().checked_at, Some(T0 + 1));
+        assert!(!f.status().prompt, "not offered while it downloads");
+        assert_eq!(
+            f.downloaded(v("0.0.15"), Ok(())),
+            None,
+            "offered, not installed"
+        );
+        assert!(f.status().prompt);
+    }
+
+    #[test]
+    fn not_installed_from_play_turns_unavailable_without_an_error() {
+        let mut f = UpdateFlow::new(true, UpdatePolicy::Ask).with_store_consent();
+        assert_eq!(f.tick(T0), Some(UpdateAction::Check));
+        assert_eq!(f.checked(Err(ErrorCode::UpdateUnavailable), T0), None);
+        assert_eq!(f.status().state, UpdateState::Unavailable);
+        assert_eq!(f.tick(T0 + CHECK_EVERY_MS), None, "never looks again");
+        assert_eq!(f.check_now(T0), Err(ErrorCode::UpdateUnavailable));
+        // The same answer at the download.
+        let mut f = UpdateFlow::new(true, UpdatePolicy::Ask).with_store_consent();
+        f.tick(T0);
+        f.checked(Ok(Some(v("0.0.15"))), T0);
+        f.install().unwrap();
+        assert_eq!(
+            f.downloaded(v("0.0.15"), Err(ErrorCode::UpdateUnavailable)),
+            None
+        );
+        assert_eq!(f.status().state, UpdateState::Unavailable);
+        assert!(!f.status().prompt);
     }
 
     #[test]

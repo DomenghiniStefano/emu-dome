@@ -188,9 +188,11 @@ third-party component and its license is listed in `THIRD_PARTY.md`.
 
 **Additional permission (GPL-3.0 section 7).** As an additional permission, the copyright holders of
 EmuDome give you permission to combine EmuDome's own code with the Google Play Services libraries
-(`com.google.android.gms`, used by the Android build to sign in to Google Drive), and to convey the
-combination, without the GPL's terms applying to those libraries. Their own licence (the Android Software
-Development Kit License) still applies to them, the GPL to all of EmuDome's code; this permission does not
+(`com.google.android.gms`, used by the Android build to sign in to Google Drive) and the Google Play Core
+libraries (`com.google.android.play`: `app-update` and the `core-common` it brings, used by the Android build to
+update itself through Google Play), and to convey the combination, without the GPL's terms applying to those
+libraries. Their own licences (the Android Software Development Kit License, the Play Core Software Development
+Kit Terms of Service) still apply to them, the GPL to all of EmuDome's code; this permission does not
 extend to any third-party code, the libretro cores included, which keep their own licences. If you modify
 EmuDome, you may extend this permission to your version, but you are not required to.
 

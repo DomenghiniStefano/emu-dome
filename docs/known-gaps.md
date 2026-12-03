@@ -239,7 +239,11 @@ before working on any area listed here, and update it in the same commit as a ch
   per-user NSIS installer, data kept on uninstall unless the uninstaller's box is ticked, unsigned (SmartScreen).
   Linux: AppImage and deb targets, never built (no Linux here; mGBA for Linux unpinned, #92). Android: `-Bundle`
   builds the AAB, run only as `-DryRun`. Updates: Tauri's updater from GitHub Releases' `latest.json`, signed with
-  the owner's key (made outside the repo); a build without `EMUDOME_UPDATER_PUBKEY` cannot update itself. Its TLS
+  the owner's key (made outside the repo); a build without `EMUDOME_UPDATER_PUBKEY` cannot update itself. Android
+  updates through Google Play's In-App Updates (#209): `UpdateBridge.kt` was written on a PC that cannot compile
+  Kotlin, its first compile is the stage build, and the flow (Play's sheet, the background download,
+  `completeUpdate()`) has not been run on a phone yet; `general.updates` = automatic cannot download without Play's
+  sheet, so it offers like «ask first» there. Its TLS
   is the system's (`native-tls`), not rustls, until the owner decides on `webpki-root-certs`
   (CDLA-Permissive-2.0). The licences page and X06 are functional placeholders for the owner's design; the
   licence texts are read from the package (a development build reads the repo's files; Android has none yet).
