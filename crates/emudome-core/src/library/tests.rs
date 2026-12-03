@@ -460,6 +460,7 @@ fn input(folders: &[&Path], lib: &Library) -> ScanInput {
         folders: folders.iter().map(|f| f.to_path_buf()).collect(),
         trees: Vec::new(),
         files: lib.single_files(),
+        documents: Vec::new(),
         cache: lib.cache().clone(),
     }
 }
@@ -526,6 +527,7 @@ fn rescan_uses_the_cache_while_size_and_mtime_hold() {
             folders: vec![dir.path("roms")],
             trees: Vec::new(),
             files: Vec::new(),
+            documents: Vec::new(),
             cache: cache.clone(),
         },
         &mut |_, _| {},
@@ -542,6 +544,7 @@ fn rescan_uses_the_cache_while_size_and_mtime_hold() {
             folders: vec![dir.path("roms")],
             trees: Vec::new(),
             files: Vec::new(),
+            documents: Vec::new(),
             cache,
         },
         &mut |_, _| {},
@@ -659,6 +662,7 @@ fn single_files_are_rechecked_by_every_scan() {
             folders: Vec::new(),
             trees: Vec::new(),
             files: vec![path.clone()],
+            documents: Vec::new(),
             cache: Default::default(),
         },
         &mut |_, _| {},
@@ -1481,6 +1485,24 @@ impl super::Documents for FakeTree {
             .collect())
     }
 
+    fn entry(&self, uri: &str) -> Result<super::DocEntry, super::DocumentError> {
+        if !self.reachable.get() {
+            return Err(super::DocumentError {
+                kind: std::io::ErrorKind::PermissionDenied,
+                detail: format!("{uri}: permission gone"),
+            });
+        }
+        let path = self.file_of(uri);
+        let meta = fs::metadata(&path).map_err(doc_error)?;
+        Ok(super::DocEntry {
+            uri: uri.to_owned(),
+            name: path.file_name().unwrap().to_string_lossy().into_owned(),
+            size: meta.len(),
+            mtime: 1000,
+            dir: meta.is_dir(),
+        })
+    }
+
     fn open(&self, uri: &str) -> Result<super::OpenedDocument, super::DocumentError> {
         self.opened.set(self.opened.get() + 1);
         let file = fs::File::open(self.file_of(uri)).map_err(doc_error)?;
@@ -1505,6 +1527,7 @@ fn scan_tree(lib: &mut Library, tree: &FakeTree) -> super::ScanReport {
             folders: Vec::new(),
             trees: vec![TREE.to_owned()],
             files: Vec::new(),
+            documents: Vec::new(),
             cache: lib.cache().clone(),
         },
         tree,
@@ -1593,10 +1616,111 @@ fn without_documents_a_tree_is_unreachable() {
             folders: Vec::new(),
             trees: vec![TREE.to_owned()],
             files: Vec::new(),
+            documents: Vec::new(),
             cache: Default::default(),
         },
         &mut |_, _| {},
     );
     assert_eq!(outcome.unreachable, vec![TREE.to_owned()]);
     assert_eq!(outcome.folders, vec![TREE.to_owned()]);
+}
+
+// ---- Documents added on their own (Android: picked with «Aggiungi dei file») ----
+
+/// Scans only the documents `uris`, picked one by one: no folder, no tree.
+fn scan_documents(lib: &mut Library, docs: &FakeTree, uris: &[String]) -> super::ScanReport {
+    let outcome = super::scan_with_documents(
+        ScanInput {
+            folders: Vec::new(),
+            trees: Vec::new(),
+            files: Vec::new(),
+            documents: uris.to_vec(),
+            cache: lib.cache().clone(),
+        },
+        docs,
+        &mut |_, _| {},
+    );
+    lib.apply_scan(outcome, 0).unwrap()
+}
+
+#[test]
+fn a_document_added_on_its_own_joins_the_library_with_no_folder() {
+    let dir = TestDir::new("lib-doc-single");
+    write(&dir, "dl/Pocket Quest.gba", &gba_rom("ONE", 0));
+    write(&dir, "dl/notes.txt", b"hello");
+    let docs = FakeTree::new(dir.path("dl"));
+    let gba = format!("{TREE}/document/Pocket Quest.gba");
+    let txt = format!("{TREE}/document/notes.txt");
+    let mut lib = Library::open(&dir.path("db"));
+    let report = scan_documents(&mut lib, &docs, &[gba.clone(), txt]);
+    assert_eq!((report.found, report.added), (1, 1));
+    assert!(report.unreachable.is_empty(), "a document is not a folder");
+    assert_eq!(docs.opened.get(), 1, "the text file is never opened");
+    let game = lib.games().next().unwrap();
+    assert_eq!(game.path, gba);
+    assert_eq!(game.folder, None);
+    assert!(game.available && game.listed);
+    // Its title from the document's name; the same key as the file on disk.
+    assert_eq!(game.title, "Pocket Quest");
+    assert_eq!(
+        game.id,
+        identify(&dir.path("dl/Pocket Quest.gba")).unwrap().id
+    );
+    // The next scan finds it among the single files and reads it from the cache.
+    let again: Vec<String> = lib
+        .single_files()
+        .iter()
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(again, vec![gba.clone()]);
+    scan_documents(&mut lib, &docs, &again);
+    assert_eq!(docs.opened.get(), 1, "unchanged: served from the cache");
+}
+
+#[test]
+fn a_document_on_its_own_that_cannot_be_read_stays_with_its_play_time() {
+    let dir = TestDir::new("lib-doc-lost");
+    write(&dir, "dl/a.gba", &gba_rom("ONE", 0));
+    let docs = FakeTree::new(dir.path("dl"));
+    let uri = format!("{TREE}/document/a.gba");
+    let mut lib = Library::open(&dir.path("db"));
+    scan_documents(&mut lib, &docs, std::slice::from_ref(&uri));
+    let id = lib.games().next().unwrap().id.clone();
+    lib.add_play_time(&id, 60).unwrap();
+
+    // The permission taken back: unavailable, kept, its cache entry kept for its return.
+    docs.reachable.set(false);
+    scan_documents(&mut lib, &docs, std::slice::from_ref(&uri));
+    let game = lib.game(&id).unwrap();
+    assert!(!game.available);
+    assert!(game.listed);
+    assert_eq!(game.play_time_secs, 60);
+    assert!(
+        lib.cache().contains_key(&uri),
+        "kept for when it comes back"
+    );
+
+    docs.reachable.set(true);
+    assert_eq!(
+        scan_documents(&mut lib, &docs, std::slice::from_ref(&uri)).added,
+        0
+    );
+    assert!(lib.game(&id).unwrap().available);
+    assert_eq!(docs.opened.get(), 1, "back unchanged: still from the cache");
+}
+
+#[test]
+fn without_documents_a_document_on_its_own_is_not_found() {
+    let outcome = scan(
+        ScanInput {
+            folders: Vec::new(),
+            trees: Vec::new(),
+            files: Vec::new(),
+            documents: vec![format!("{TREE}/document/a.gba")],
+            cache: Default::default(),
+        },
+        &mut |_, _| {},
+    );
+    assert!(outcome.found.is_empty());
+    assert!(outcome.unreachable.is_empty());
 }

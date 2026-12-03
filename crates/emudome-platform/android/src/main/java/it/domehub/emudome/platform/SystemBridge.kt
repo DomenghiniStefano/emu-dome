@@ -33,7 +33,9 @@ import java.io.FileNotFoundException
  * - The system's pickers (Trello #47): a folder of games ([pickTree], `ACTION_OPEN_DOCUMENT_TREE`)
  *   or one game file ([pickDocument], `ACTION_OPEN_DOCUMENT`), or one image ([pickImage]: a
  *   cover or a background), or one save file to import ([pickSave], every file offered), answered through
- *   [nativeDocumentPicked]; a picked folder's documents listed one folder per call ([listTree]).
+ *   [nativeDocumentPicked]; several game files to add to the library ([pickDocuments]), answered
+ *   through [nativeDocumentsPicked]; a picked folder's documents listed one folder per call
+ *   ([listTree]), a document picked on its own read by [documentEntry].
  */
 object SystemBridge {
     private const val TAG = "EmuDome"
@@ -45,6 +47,13 @@ object SystemBridge {
     /** A picker's answer: the document or tree picked and its display name, or nulls (cancelled). */
     @JvmStatic
     external fun nativeDocumentPicked(uri: String?, name: String?)
+
+    /**
+     * A picker of several documents answered: URI and display name of each, flattened ("" when
+     * the name is not known), or null (cancelled).
+     */
+    @JvmStatic
+    external fun nativeDocumentsPicked(fields: Array<String>?)
 
     @JvmStatic
     fun attach(activity: Activity) {
@@ -280,15 +289,63 @@ object SystemBridge {
         }
     }
 
+    /**
+     * Shows the system's file picker (`ACTION_OPEN_DOCUMENT`, several files at once) for game
+     * files to add to the library: every file offered (ROMs have no registered MIME types; Rust
+     * checks the extension). Each document keeps its read permission across restarts (persisted),
+     * so the library finds it again at every scan. Unlike a folder, a file can be picked from
+     * `Download` (Android 11+ refuses that folder as a tree). Any thread.
+     */
+    @JvmStatic
+    fun pickDocuments(activity: Activity) {
+        launchPicker(
+            activity,
+            ActivityResultContracts.OpenMultipleDocuments(),
+            arrayOf("*/*"),
+            cancelled = { nativeDocumentsPicked(null) },
+        ) { uris ->
+            val fields = ArrayList<String>(uris.size * 2)
+            for (uri in uris) {
+                persistRead(activity, uri)
+                fields.add(uri.toString())
+                fields.add(displayName(activity, uri.toString()) ?: "")
+            }
+            nativeDocumentsPicked(if (uris.isEmpty()) null else fields.toTypedArray())
+        }
+    }
+
+    /** A picker of one document, answered through [nativeDocumentPicked]. */
     private fun <I> showPicker(
         activity: Activity,
         contract: ActivityResultContract<I, Uri?>,
         input: I,
         answer: (Uri) -> Pair<String, String?>,
     ) {
+        launchPicker(activity, contract, input, cancelled = { nativeDocumentPicked(null, null) }) { uri ->
+            val picked = try {
+                uri?.let(answer)
+            } catch (e: Exception) {
+                Log.w(TAG, "picked document not read: $uri: $e")
+                null
+            }
+            nativeDocumentPicked(picked?.first, picked?.second)
+        }
+    }
+
+    /**
+     * Shows a picker; [answer] gets its result on a background thread (it may query the
+     * provider). [cancelled] when it cannot be shown.
+     */
+    private fun <I, O> launchPicker(
+        activity: Activity,
+        contract: ActivityResultContract<I, O>,
+        input: I,
+        cancelled: () -> Unit,
+        answer: (O) -> Unit,
+    ) {
         val owner = activity as? ComponentActivity ?: run {
             Log.e(TAG, "not a ComponentActivity: no picker")
-            nativeDocumentPicked(null, null)
+            cancelled()
             return
         }
         activity.runOnUiThread {
@@ -297,24 +354,23 @@ object SystemBridge {
                 // Registered without a lifecycle owner (allowed once the activity started) and
                 // unregistered by hand. The activity is not recreated on rotation
                 // (configChanges in the app's manifest), so the answer comes back here.
-                val launcher = owner.activityResultRegistry.register(PICKER_KEY, contract) { uri ->
+                val launcher = owner.activityResultRegistry.register(PICKER_KEY, contract) { result ->
                     picker?.unregister()
                     picker = null
                     Thread {
-                        val picked = try {
-                            uri?.let(answer)
+                        try {
+                            answer(result)
                         } catch (e: Exception) {
-                            Log.w(TAG, "picked document not read: $uri: $e")
-                            null
+                            Log.w(TAG, "picker's answer not read: $e")
+                            cancelled()
                         }
-                        nativeDocumentPicked(picked?.first, picked?.second)
                     }.start()
                 }
                 picker = launcher
                 launcher.launch(input)
             } catch (e: Exception) {
                 Log.e(TAG, "picker not shown: $e")
-                nativeDocumentPicked(null, null)
+                cancelled()
             }
         }
     }
@@ -402,6 +458,37 @@ object SystemBridge {
             }
         } catch (e: Exception) {
             Log.w(TAG, "folder not listed: $tree ${dir ?: "(root)"}: $e")
+            null
+        }
+    }
+
+    /**
+     * A document picked on its own (a game file added with «Aggiungi dei file»), as [listTree]
+     * gives a folder's children: its URI, display name, size, last modified (Unix ms, "0" when
+     * unknown), "d" or "f". Null when it cannot be read (its permission given back, the file
+     * gone): Rust marks its game unavailable. Not on the UI thread.
+     */
+    @JvmStatic
+    fun documentEntry(context: Context, uri: String): Array<String>? {
+        return try {
+            val columns = arrayOf(
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_SIZE,
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                DocumentsContract.Document.COLUMN_MIME_TYPE,
+            )
+            context.contentResolver.query(Uri.parse(uri), columns, null, null, null)?.use { c ->
+                if (!c.moveToFirst()) return null
+                arrayOf(
+                    uri,
+                    c.getString(0) ?: "",
+                    if (c.isNull(1)) "0" else c.getLong(1).toString(),
+                    if (c.isNull(2)) "0" else c.getLong(2).toString(),
+                    if (c.getString(3) == DocumentsContract.Document.MIME_TYPE_DIR) "d" else "f",
+                )
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "document not read: $uri: $e")
             null
         }
     }

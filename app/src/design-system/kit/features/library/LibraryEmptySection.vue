@@ -13,12 +13,12 @@ const ERROR = 'La cartella D:/Giochi non si può leggere. Controlla i permessi e
   <KitSection title="Empty library" :group="KitGroup.Library">
     <KitState label="No games">
       <div class="flex w-page-md max-w-full">
-        <LibraryEmpty :error="null" @choose-folder="noop" @open-file="noop" />
+        <LibraryEmpty :error="null" @choose-folder="noop" @add-files="noop" />
       </div>
     </KitState>
     <KitState label="The folder could not be added">
       <div class="flex w-page-md max-w-full">
-        <LibraryEmpty :error="ERROR" @choose-folder="noop" @open-file="noop" />
+        <LibraryEmpty :error="ERROR" @choose-folder="noop" @add-files="noop" />
       </div>
     </KitState>
   </KitSection>

@@ -218,6 +218,10 @@ pub enum ErrorCode {
     /// Android when the app was uninstalled with its data kept): picking it again is enough.
     /// `path` is what the interface shows (the folder's name).
     LibraryFolderPermissionLost { path: String },
+    /// A picked Android folder whose permission is gone and that Android no longer lets an app
+    /// pick (`Download`, a storage's root): its games move to a subfolder picked instead, or are
+    /// added as files. `path` is what the interface shows (the folder's name).
+    LibraryFolderBlocked { path: String },
     /// No game in the library has this id.
     LibraryGameUnknown { id: String },
     /// The game is in the library but its file cannot be reached now.

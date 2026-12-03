@@ -115,7 +115,6 @@ onMounted(async () => {
   <AppShell
     v-else-if="!game && firstRun === false"
     v-model="route"
-    @open-file="launch.openFile()"
     @open-game="launch.openLibraryGame"
   />
 

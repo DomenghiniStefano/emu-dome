@@ -89,16 +89,23 @@ pub(crate) enum FolderAccess {
     /// it back when the app is uninstalled, even with its data kept): picking it again is
     /// enough, its games and saves are keyed by their content.
     PermissionLost,
+    /// A picked Android folder whose permission is gone and that Android 11 and later no longer
+    /// let an app pick (`Download`, a volume's root, `Android/data`;
+    /// `emudome_platform::document_tree_blocked`): picking it again cannot work. Its games move
+    /// to a subfolder, or are added as files.
+    Blocked,
 }
 
 impl FolderAccess {
     /// A picked tree after a scan: `listed` whether it could be listed, `permitted` whether
-    /// the app still holds its read permission (`None` when the system cannot tell).
-    fn of_tree(listed: bool, permitted: Option<bool>) -> Self {
-        match (listed, permitted) {
-            (true, _) => Self::Reachable,
-            (false, Some(false)) => Self::PermissionLost,
-            (false, Some(true) | None) => Self::Unreachable,
+    /// the app still holds its read permission (`None` when the system cannot tell), `blocked`
+    /// whether Android refuses the folder to the picker.
+    fn of_tree(listed: bool, permitted: Option<bool>, blocked: bool) -> Self {
+        match (listed, permitted, blocked) {
+            (true, _, _) => Self::Reachable,
+            (false, Some(false) | None, true) => Self::Blocked,
+            (false, Some(false), false) => Self::PermissionLost,
+            (false, Some(true), _) | (false, None, false) => Self::Unreachable,
         }
     }
 }
@@ -517,12 +524,20 @@ fn run_scan(app: &AppHandle, state: &LibraryState) {
     }
     let input = {
         let lib = state.lib.lock();
-        let mut files = lib.single_files();
-        files.append(&mut state.pending.lock());
+        let mut singles = lib.single_files();
+        singles.append(&mut state.pending.lock());
+        // A file added on its own is a path (the desktop) or a document (Android's picker).
+        let (documents, files): (Vec<PathBuf>, Vec<PathBuf>) = singles
+            .into_iter()
+            .partition(|f| emudome_platform::is_content_uri(&f.to_string_lossy()));
         ScanInput {
             folders: paths.into_iter().map(PathBuf::from).collect(),
             trees: trees.clone(),
             files,
+            documents: documents
+                .into_iter()
+                .map(|d| d.to_string_lossy().into_owned())
+                .collect(),
             cache: lib.cache().clone(),
         }
     };
@@ -547,14 +562,22 @@ fn run_scan(app: &AppHandle, state: &LibraryState) {
             } else {
                 emudome_platform::document_tree_permitted(tree)
             };
-            (tree, FolderAccess::of_tree(listed, permitted))
+            let blocked = emudome_platform::document_tree_blocked(tree);
+            (tree, FolderAccess::of_tree(listed, permitted, blocked))
         })
         .collect();
     {
         let mut seen = state.trees.lock();
         for (tree, access) in accesses {
-            if access == FolderAccess::PermissionLost {
-                log::warn!("library scan: tree {tree}: read permission no longer held");
+            match access {
+                FolderAccess::PermissionLost => {
+                    log::warn!("library scan: tree {tree}: read permission no longer held");
+                }
+                FolderAccess::Blocked => log::warn!(
+                    "library scan: tree {tree}: read permission no longer held, and Android no \
+                     longer lets the folder be picked"
+                ),
+                FolderAccess::Reachable | FolderAccess::Unreachable => {}
             }
             seen.entry(tree.clone()).or_default().access = access;
         }
@@ -639,6 +662,17 @@ impl Documents for PlatformDocuments {
                 dir: e.dir,
             })
             .collect())
+    }
+
+    fn entry(&self, uri: &str) -> Result<DocEntry, DocumentError> {
+        let e = emudome_platform::document_entry(uri).map_err(|e| document_error(uri, e))?;
+        Ok(DocEntry {
+            uri: e.uri,
+            name: e.name,
+            size: e.size,
+            mtime: e.mtime,
+            dir: e.dir,
+        })
     }
 
     fn open(&self, uri: &str) -> Result<OpenedDocument, DocumentError> {
@@ -1375,6 +1409,48 @@ pub fn library_add_paths(
     Ok(())
 }
 
+/// «Aggiungi dei file»: game files added to the library one by one, as a folder's games are
+/// (the desktop's file dialog, several at once; Android's document picker, each read
+/// permission persisted, which can pick files where a folder is refused: `Download`). The files
+/// with a game's extension join the next scan, started now; L11 says what it added and what it
+/// skipped. Answers how many files were picked (`None`: cancelled). Off the event loop: it waits
+/// for the user.
+#[tauri::command]
+pub async fn library_add_files(app: AppHandle, filter: String) -> Result<Option<u32>, ErrorCode> {
+    crate::blocking(app, move |app| add_files_now(app, &filter)).await?
+}
+
+fn add_files_now(app: &AppHandle, filter: &str) -> Result<Option<u32>, ErrorCode> {
+    let picked: Vec<PathBuf> = if emudome_platform::DOCUMENT_PICKERS {
+        emudome_platform::pick_documents()
+            .unwrap_or_else(|e| {
+                log::warn!("files picker: {e:?}");
+                Vec::new()
+            })
+            .into_iter()
+            // A document whose name is not known is read by the scan, which checks its name too.
+            .filter(|d| {
+                d.name
+                    .as_deref()
+                    .is_none_or(|n| library::identity::is_rom(Path::new(n)))
+            })
+            .map(|d| PathBuf::from(d.uri))
+            .collect()
+    } else {
+        let extensions = library::open_extensions();
+        emudome_platform::pick_files(app, filter, &extensions)
+    };
+    if picked.is_empty() {
+        return Ok(None);
+    }
+    let count = u32::try_from(picked.len()).unwrap_or(u32::MAX);
+    log::info!("library: {count} files added on their own");
+    let state = app.state::<LibraryState>();
+    state.pending.lock().extend(picked);
+    start_scan(app);
+    Ok(Some(count))
+}
+
 /// Rescans every folder in the background.
 #[tauri::command]
 pub fn library_scan(app: AppHandle) {
@@ -1667,24 +1743,40 @@ mod tests {
 
     #[test]
     fn a_tree_without_its_permission_says_so_and_only_then() {
-        // Listed: reachable whatever the permission says.
+        // Listed: reachable whatever the permission says, a folder Android now refuses included.
         for permitted in [Some(true), Some(false), None] {
-            assert_eq!(
-                FolderAccess::of_tree(true, permitted),
-                FolderAccess::Reachable
-            );
+            for blocked in [false, true] {
+                assert_eq!(
+                    FolderAccess::of_tree(true, permitted, blocked),
+                    FolderAccess::Reachable
+                );
+            }
         }
         // Not listed: the permission given back is told apart; anything else is unreachable.
         assert_eq!(
-            FolderAccess::of_tree(false, Some(false)),
+            FolderAccess::of_tree(false, Some(false), false),
             FolderAccess::PermissionLost
         );
         assert_eq!(
-            FolderAccess::of_tree(false, Some(true)),
+            FolderAccess::of_tree(false, Some(true), false),
             FolderAccess::Unreachable
         );
         assert_eq!(
-            FolderAccess::of_tree(false, None),
+            FolderAccess::of_tree(false, None, false),
+            FolderAccess::Unreachable
+        );
+        // A folder Android no longer lets an app pick (Download): picking it again cannot work.
+        assert_eq!(
+            FolderAccess::of_tree(false, Some(false), true),
+            FolderAccess::Blocked
+        );
+        assert_eq!(
+            FolderAccess::of_tree(false, None, true),
+            FolderAccess::Blocked
+        );
+        // Still permitted yet not listed: something else, as for any folder.
+        assert_eq!(
+            FolderAccess::of_tree(false, Some(true), true),
             FolderAccess::Unreachable
         );
     }

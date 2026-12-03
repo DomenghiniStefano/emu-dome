@@ -2,14 +2,14 @@
 // The library's toolbar on the phone (#29, owner 2026-11-22, mockup «Libreria sul telefono»): the
 // console chips by their short names on one row that scrolls sideways; under it, from the
 // content's edge, the order (L03, its name alone, as wide as the row leaves it), the Lista /
-// Griglia switch (`library.view`, this device's) and «Aggiungi giochi» as a square «+». On its
+// Griglia switch (`library.view`, this device's) and «+ Aggiungi» (a folder or files,
+// AddGamesMenu). On its
 // side, one row for both. No heading: the tab bar or the side column already says Libreria.
 // The L03 switches that are on lead the chips' row (ActiveShowChips, #132): a tap turns one off,
 // and the focus goes back to «Tutti».
 import { nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Plus } from '@lucide/vue'
-import { Button, ButtonSize } from '@/design-system/components/button'
+import { ButtonSize } from '@/design-system/components/button'
 import { Segmented, SegmentedItem, SegmentedVariant } from '@/design-system/components/segmented'
 import type { ConsoleId } from '@/emu'
 import { GAMES_VIEWS, isGamesView, type ConsoleChip, type GamesView } from './libraryView'
@@ -17,17 +17,24 @@ import type { ShowKey, Sort } from './librarySort'
 import ActiveShowChips from './ActiveShowChips.vue'
 import ConsoleChips from './ConsoleChips.vue'
 import SortFilterButton from './SortFilterButton.vue'
+import AddGamesMenu from './AddGamesMenu.vue'
 
 defineProps<{
   chips: ConsoleChip[]
   sort: Sort
   show: Record<ShowKey, boolean>
-  /** The folder picker is open: «Aggiungi giochi» turns. */
+  /** A picker is open: «Aggiungi» turns. */
   adding?: boolean
 }>()
 const consoleFilter = defineModel<ConsoleId | 'all'>('console', { required: true })
 const view = defineModel<GamesView>('view', { required: true })
-const emit = defineEmits<{ sort: [Sort]; toggle: [ShowKey]; reset: []; addFolder: [] }>()
+const emit = defineEmits<{
+  sort: [Sort]
+  toggle: [ShowKey]
+  reset: []
+  addFolder: []
+  addFiles: []
+}>()
 
 const { t } = useI18n()
 
@@ -76,12 +83,12 @@ async function turnOff(k: ShowKey) {
           {{ t(`settings.library.view.option.${id}`) }}
         </SegmentedItem>
       </Segmented>
-      <Button
-        :size="ButtonSize.ToolIcon"
-        :icon="Plus"
-        :label="t('library.addGames')"
-        :loading="adding"
-        @click="emit('addFolder')"
+      <AddGamesMenu
+        short
+        :size="ButtonSize.Tool"
+        :adding="adding"
+        @add-folder="emit('addFolder')"
+        @add-files="emit('addFiles')"
       />
     </div>
   </div>

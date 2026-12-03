@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// «I tuoi giochi» over the grid: the console chips, the order and L03, «Aggiungi giochi».
+// «I tuoi giochi» over the grid: the console chips, the order and L03, «Aggiungi giochi» (a folder
+// or files, AddGamesMenu).
 import { useI18n } from 'vue-i18n'
-import { Plus } from '@lucide/vue'
-import { Button } from '@/design-system/components/button'
 import type { ConsoleId } from '@/emu'
+import AddGamesMenu from './AddGamesMenu.vue'
 import type { ShowKey, Sort } from './librarySort'
 import ConsoleChips from './ConsoleChips.vue'
 import type { ConsoleChip } from './libraryView'
@@ -16,11 +16,17 @@ defineProps<{
   initialChip: boolean
   sort: Sort
   show: Record<ShowKey, boolean>
-  /** The folder picker is open: «Aggiungi giochi» turns. */
+  /** A picker is open: «Aggiungi giochi» turns. */
   adding?: boolean
 }>()
 const consoleFilter = defineModel<ConsoleId | 'all'>('console', { required: true })
-const emit = defineEmits<{ sort: [Sort]; toggle: [ShowKey]; reset: []; addFolder: [] }>()
+const emit = defineEmits<{
+  sort: [Sort]
+  toggle: [ShowKey]
+  reset: []
+  addFolder: []
+  addFiles: []
+}>()
 
 const { t } = useI18n()
 </script>
@@ -39,9 +45,11 @@ const { t } = useI18n()
         @toggle="k => emit('toggle', k)"
         @reset="emit('reset')"
       />
-      <Button :icon="Plus" :loading="adding" @click="emit('addFolder')">
-        {{ t('library.addGames') }}
-      </Button>
+      <AddGamesMenu
+        :adding="adding"
+        @add-folder="emit('addFolder')"
+        @add-files="emit('addFiles')"
+      />
     </div>
   </div>
 </template>

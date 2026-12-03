@@ -27,7 +27,8 @@ use parking_lot::{Condvar, Mutex};
 use raw_window_handle::{DisplayHandle, HandleError};
 
 use crate::content::{
-    fd_path, link_dir, link_name, open_failure, parse_tree_children, read_at_most, LINKS_DIR,
+    fd_path, link_dir, link_name, open_failure, parse_picked, parse_tree_children, read_at_most,
+    LINKS_DIR,
 };
 use crate::{
     BackListener, ContentError, ContentFile, DataDirs, ExternalSurface, PickFileError, PickKind,
@@ -310,6 +311,11 @@ fn attach_bridge(
                 sig: "(Ljava/lang/String;Ljava/lang/String;)V".into(),
                 fn_ptr: native_document_picked as *mut c_void,
             },
+            NativeMethod {
+                name: "nativeDocumentsPicked".into(),
+                sig: "([Ljava/lang/String;)V".into(),
+                fn_ptr: native_documents_picked as *mut c_void,
+            },
         ],
     )?;
     // The Drive sign-in on its own: a failure there leaves the bridge working.
@@ -530,9 +536,10 @@ pub fn open_content(uri: &str, cache_dir: &Path) -> Result<ContentFile, ContentE
     })
 }
 
-/// One pick at a time: the sender of the pick waiting for `nativeDocumentPicked`. A new pick
-/// replaces it (the old one's receiver then sees a cancel).
-static PICKED: Mutex<Option<std::sync::mpsc::Sender<Option<PickedDocument>>>> = Mutex::new(None);
+/// One pick at a time: the sender of the pick waiting for `nativeDocumentPicked` /
+/// `nativeDocumentsPicked` (what was picked; empty = cancelled). A new pick replaces it (the old
+/// one's receiver then sees a cancel).
+static PICKED: Mutex<Option<std::sync::mpsc::Sender<Vec<PickedDocument>>>> = Mutex::new(None);
 
 /// How long a pick waits for the user before it counts as cancelled (the thread is let go).
 const PICK_TIMEOUT: Duration = Duration::from_secs(30 * 60);
@@ -555,6 +562,25 @@ extern "system" fn native_document_picked(
             None
         }
     };
+    answer_pick(picked.into_iter().collect());
+}
+
+/// `SystemBridge.nativeDocumentsPicked`: a picker of several documents answered (null when
+/// cancelled), on a background thread: URI and name of each, flattened.
+extern "system" fn native_documents_picked(mut env: JNIEnv, _class: JClass, fields: JObject) {
+    let picked = match read_string_array(&mut env, fields) {
+        Ok(fields) => parse_picked(&fields.unwrap_or_default()),
+        Err(e) => {
+            log::warn!("picked documents not read: {e}");
+            clear_exception(&mut env);
+            Vec::new()
+        }
+    };
+    answer_pick(picked);
+}
+
+/// Hands a picker's answer to the pick waiting for it.
+fn answer_pick(picked: Vec<PickedDocument>) {
     match PICKED.lock().take() {
         Some(tx) => {
             // The receiver may have timed out: nobody to tell then.
@@ -564,11 +590,42 @@ extern "system" fn native_document_picked(
     }
 }
 
-/// Shows a picker (`SystemBridge.<method>`, called by `show`) and waits for its answer.
+/// A Java `String[]` that may be null, its elements read one by one (each local reference freed
+/// at once: a folder may hold thousands).
+fn read_string_array(
+    env: &mut JNIEnv,
+    answer: JObject,
+) -> jni::errors::Result<Option<Vec<String>>> {
+    if answer.is_null() {
+        return Ok(None);
+    }
+    let array = JObjectArray::from(answer);
+    let len = env.get_array_length(&array)?;
+    let mut fields = Vec::with_capacity(usize::try_from(len).unwrap_or_default());
+    for i in 0..len {
+        let element = JString::from(env.get_object_array_element(&array, i)?);
+        let text: String = env.get_string(&element)?.into();
+        env.delete_local_ref(element)?;
+        fields.push(text);
+    }
+    Ok(Some(fields))
+}
+
+/// Shows a picker of one document (`SystemBridge.<method>`, called by `show`) and waits for its
+/// answer.
 fn pick(
     what: &str,
     show: impl FnOnce(&mut JNIEnv, &JObject, &JClass) -> jni::errors::Result<()>,
 ) -> Result<Option<PickedDocument>, ContentError> {
+    Ok(pick_many(what, show)?.into_iter().next())
+}
+
+/// Shows a picker (`SystemBridge.<method>`, called by `show`) and waits for its answer: what was
+/// picked, empty when cancelled.
+fn pick_many(
+    what: &str,
+    show: impl FnOnce(&mut JNIEnv, &JObject, &JClass) -> jni::errors::Result<()>,
+) -> Result<Vec<PickedDocument>, ContentError> {
     let (tx, rx) = std::sync::mpsc::channel();
     *PICKED.lock() = Some(tx);
     with_java(what, show).map_err(ContentError::unreadable)?;
@@ -576,7 +633,7 @@ fn pick(
         Ok(picked) => Ok(picked),
         Err(e) => {
             log::warn!("{what}: no answer ({e}), taken as cancelled");
-            Ok(None)
+            Ok(Vec::new())
         }
     }
 }
@@ -617,6 +674,25 @@ pub fn pick_document() -> Result<Option<PickedDocument>, ContentError> {
     match &picked {
         Some(p) => log::info!("android file picked: {:?} {}", p.name, p.uri),
         None => log::info!("android file picker cancelled"),
+    }
+    Ok(picked)
+}
+
+pub fn pick_documents() -> Result<Vec<PickedDocument>, ContentError> {
+    let picked = pick_many("files picker", |env, activity, bridge| {
+        env.call_static_method(
+            bridge,
+            "pickDocuments",
+            "(Landroid/app/Activity;)V",
+            &[JValue::Object(activity)],
+        )
+        .map(|_| ())
+    })?;
+    if picked.is_empty() {
+        log::info!("android files picker cancelled");
+    }
+    for p in &picked {
+        log::info!("android file picked: {:?} {}", p.name, p.uri);
     }
     Ok(picked)
 }
@@ -718,20 +794,7 @@ pub fn list_document_tree(tree: &str, dir: Option<&str>) -> Result<Vec<TreeEntry
                 ],
             )?
             .l()?;
-        if answer.is_null() {
-            return Ok(None);
-        }
-        let array = JObjectArray::from(answer);
-        let len = env.get_array_length(&array)?;
-        let mut fields = Vec::with_capacity(usize::try_from(len).unwrap_or_default());
-        for i in 0..len {
-            let element = JString::from(env.get_object_array_element(&array, i)?);
-            let text: String = env.get_string(&element)?.into();
-            // One local reference per element: freed now, a folder may hold thousands.
-            env.delete_local_ref(element)?;
-            fields.push(text);
-        }
-        Ok(Some(fields))
+        read_string_array(env, answer)
     })
     .map_err(ContentError::unreadable)?;
     match fields {
@@ -741,6 +804,30 @@ pub fn list_document_tree(tree: &str, dir: Option<&str>) -> Result<Vec<TreeEntry
              gone; logcat, tag EmuDome)"
         ))),
     }
+}
+
+pub fn document_entry(uri: &str) -> Result<TreeEntry, ContentError> {
+    let fields = with_java("document entry", |env, activity, bridge| {
+        let juri = env.new_string(uri)?;
+        let answer = env
+            .call_static_method(
+                bridge,
+                "documentEntry",
+                "(Landroid/content/Context;Ljava/lang/String;)[Ljava/lang/String;",
+                &[JValue::Object(activity), JValue::Object(&juri)],
+            )?
+            .l()?;
+        read_string_array(env, answer)
+    })
+    .map_err(ContentError::unreadable)?;
+    fields
+        .and_then(|fields| parse_tree_children(&fields).into_iter().next())
+        .ok_or_else(|| {
+            ContentError::unreadable(format!(
+                "{uri}: the document could not be read (permission given back, or the file is \
+                 gone; logcat, tag EmuDome)"
+            ))
+        })
 }
 
 /// `SystemBridge.<method>(Context, String): String?`, logged on failure.
@@ -922,6 +1009,12 @@ pub fn create_window(
 pub fn pick_file(_app: &tauri::AppHandle, _filter: &str, _extensions: &[&str]) -> Option<PathBuf> {
     log::warn!("file picker not available on this platform yet");
     None
+}
+
+/// Android picks game files as documents ([`pick_documents`]), never as paths.
+pub fn pick_files(_app: &tauri::AppHandle, _filter: &str, _extensions: &[&str]) -> Vec<PathBuf> {
+    log::warn!("path file picker not available on this platform: documents are picked");
+    Vec::new()
 }
 
 pub fn save_file(

@@ -1,16 +1,17 @@
 <script setup lang="ts">
 // Library with no games (design L02, Stati board): choose a folder (the backend adds and scans
-// it), drag games or folders onto the window (App.vue), or open a single file the Phase 0 way.
+// it), choose files (each joins the library on its own: where Android refuses a folder, Download,
+// its files can still be chosen), or drag games or folders onto the window (App.vue).
 // On a touch screen nothing can be dragged onto the window: the lead does not offer it (#29).
 import { useI18n } from 'vue-i18n'
-import { File as FileIcon, FolderOpen, Library } from '@lucide/vue'
+import { FilePlus, FolderOpen, Library } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { EmptyState, EmptyStateVariant } from '@/design-system/components/empty-state'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 
-// `choosing`: the folder picker is open; its button turns.
-defineProps<{ error: string | null; choosing?: boolean }>()
-const emit = defineEmits<{ chooseFolder: []; openFile: [] }>()
+// `choosing` / `addingFiles`: the folder / files picker is open; its button turns.
+defineProps<{ error: string | null; choosing?: boolean; addingFiles?: boolean }>()
+const emit = defineEmits<{ chooseFolder: []; addFiles: [] }>()
 
 const { t } = useI18n()
 const { coarse } = useDeviceLayout()
@@ -35,8 +36,13 @@ const { coarse } = useDeviceLayout()
       >
         {{ t('library.chooseFolder') }}
       </Button>
-      <Button :size="ButtonSize.Medium" :icon="FileIcon" @click="emit('openFile')">
-        {{ t('library.openFile') }}
+      <Button
+        :size="ButtonSize.Medium"
+        :icon="FilePlus"
+        :loading="addingFiles"
+        @click="emit('addFiles')"
+      >
+        {{ t('library.chooseFiles') }}
       </Button>
       <template #footer>
         <p v-if="error" class="m-0 text-danger" role="alert">{{ error }}</p>

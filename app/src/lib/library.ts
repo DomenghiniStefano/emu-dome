@@ -72,23 +72,58 @@ export function folderLabel(folders: LibraryFolder[], path: string, unnamed: str
 }
 
 /**
- * Why a game that is not available does not start: a folder whose read permission Android took
- * back says so (#138: picking the folder again is enough), anything else is the file not found.
- * `unnamed` as in `folderLabel`.
+ * Why a game that is not available does not start, and the folder it concerns: a picked Android
+ * folder Android no longer lets EmuDome read nor pick again (`blocked`: Download), one whose read
+ * permission Android took back (`permissionLost`, #138: picking it again is enough), a folder that
+ * cannot be reached (`unreachable`: moved, a disk unplugged), or the file itself gone (`missing`:
+ * from a reachable folder, or a file added on its own).
  */
+export type UnavailableReason =
+  | { kind: 'blocked' | 'permissionLost' | 'unreachable'; folder: LibraryFolder }
+  | { kind: 'missing'; folder: null }
+
+export function unavailableReason(
+  game: Pick<LibraryGame, 'folder'>,
+  folders: LibraryFolder[],
+): UnavailableReason {
+  const folder = folders.find(f => f.path === game.folder)
+  switch (folder?.access) {
+    case 'blocked':
+    case 'permissionLost':
+    case 'unreachable':
+      return { kind: folder.access, folder }
+    case 'reachable':
+    case undefined:
+      return { kind: 'missing', folder: null }
+  }
+}
+
+/** The text of [unavailableReason]: `unnamed` as in `folderLabel`. */
 export function unavailableError(
   game: Pick<LibraryGame, 'id' | 'folder'>,
   folders: LibraryFolder[],
   unnamed: string,
 ): ErrorCode {
-  const folder = folders.find(f => f.path === game.folder)
-  if (folder?.access === 'permissionLost') {
-    return {
-      code: 'libraryFolderPermissionLost',
-      params: { path: folderLabel(folders, folder.path, unnamed) },
-    }
+  const reason = unavailableReason(game, folders)
+  switch (reason.kind) {
+    case 'blocked':
+      return {
+        code: 'libraryFolderBlocked',
+        params: { path: folderLabel(folders, reason.folder.path, unnamed) },
+      }
+    case 'permissionLost':
+      return {
+        code: 'libraryFolderPermissionLost',
+        params: { path: folderLabel(folders, reason.folder.path, unnamed) },
+      }
+    case 'unreachable':
+      return {
+        code: 'libraryFolderUnreachable',
+        params: { path: folderLabel(folders, reason.folder.path, unnamed) },
+      }
+    case 'missing':
+      return { code: 'libraryGameUnavailable', params: { id: game.id } }
   }
-  return { code: 'libraryGameUnavailable', params: { id: game.id } }
 }
 
 let before: Set<GameId> | null = null
@@ -215,6 +250,23 @@ export async function chooseFolder(): Promise<string | null> {
   picked = true
   try {
     if ((await emu.library.chooseFolder()) === null) picked = false
+    return null
+  } catch (e) {
+    picked = false
+    return errorText(e)
+  }
+}
+
+/**
+ * «Scegli dei file»: game files join the library one by one (the desktop's file dialog, Android's
+ * document picker: where a folder is refused, Download, its files can still be picked), then a
+ * scan; L11 says what it added and skipped. `filter` names the dialog's file type. Errors come
+ * back as text.
+ */
+export async function addFiles(filter: string): Promise<string | null> {
+  picked = true
+  try {
+    if ((await emu.library.addFiles(filter)) === null) picked = false
     return null
   } catch (e) {
     picked = false

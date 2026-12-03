@@ -4,7 +4,8 @@
 // «Salvataggi» shows its saves), then «I tuoi giochi»: the console chips, the order
 // (`library.sort`, Global) and the L03 panel, the cover grid. Around it: E01 banners for folders
 // that are not reachable (their games stay, faded), the scan progress, L11 «N giochi aggiunti»
-// after a scan. A cover's click opens its game details (L04, #34); back from the details focuses
+// after a scan. A game that cannot start says why and offers the way back (GameUnavailableDialog,
+// AppShell's). A cover's click opens its game details (L04, #34); back from the details focuses
 // the cover again (`returnTo`, from the shell's route). No games at all: L02 (LibraryEmpty).
 //
 // Controller / keyboard: the shell's nav scope covers this view; L03 and «…» open their own.
@@ -14,7 +15,7 @@
 //
 // The phone (#29, owner 2026-11-22, mockup «Libreria sul telefono»): no «Continua a giocare»
 // and no heading; its own toolbar (PhoneLibraryToolbar: short console names, the order, Lista /
-// Griglia, a square «+»); the games as a list (GameList, the phone's default) or a compact grid
+// Griglia, «+ Aggiungi»); the games as a list (GameList, the phone's default) or a compact grid
 // (CoverGrid `compact`), as `library.view` says for this device. The game played last carries
 // «Riprendi» on its row or cover (`resumeTarget`), the others «Gioca» (the list) or nothing (the
 // grid). The desktop shows the list too when the user picks it in Settings, with «Continua a
@@ -29,9 +30,11 @@ import TvLibrary from '@/components/library/tv/TvLibrary.vue'
 import { Button } from '@/design-system/components/button'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { uiMode } from '@/composables/useUiMode'
-import { useErrorSink, useToasts } from '@/composables/useToasts'
+import { useErrorSink } from '@/composables/useToasts'
+import { useAddGames } from '@/composables/useAddGames'
+import { useGameUnavailable } from '@/composables/useGameUnavailable'
 import type { GameId, LibraryGame } from '@/emu'
-import { chooseFolder, library, replaceFolder, unavailableError } from '@/lib/library'
+import { library } from '@/lib/library'
 import ContinuePlaying from './ContinuePlaying.vue'
 import CoverGrid from './CoverGrid.vue'
 import GameList from './GameList.vue'
@@ -71,12 +74,11 @@ const emit = defineEmits<{
   openSaves: [LibraryGame]
   /** L04: the game's details. */
   details: [LibraryGame]
-  openFile: []
 }>()
 
 const { t } = useI18n()
-const toasts = useToasts()
 const failWith = useErrorSink()
+const unavailable = useGameUnavailable()
 
 const root = ref<HTMLElement | null>(null)
 
@@ -107,10 +109,10 @@ const resumeId = computed(() => (phone.value ? resumeTarget(recent.value, resume
 const anchor = props.returnTo
 useLibraryFocus(root, anchor, () => view.value !== null)
 
-/** Opens a game, or says why not when its folder is not reachable. */
+/** Opens a game, or says why not (its folder or file not reachable) with the way back. */
 function open(g: LibraryGame, slot?: number) {
   if (!g.available) {
-    failWith(unavailableError(g, library.folders, t('library.folderUnnamed')))
+    unavailable.ask(g)
     return
   }
   emit('open', g, slot)
@@ -118,33 +120,14 @@ function open(g: LibraryGame, slot?: number) {
 /** «Riprendi»: from where `useResumePoints` found the newest save. */
 const resumeGame = (g: LibraryGame) => open(g, resume.value[g.id]?.slot ?? undefined)
 
-// ---- Folders: L02 / «Aggiungi giochi», E01 ----
+// ---- Folders and files: L02 / «Aggiungi giochi», E01 ----
 
-/** The folder picker is open (the add buttons turn); a second press meanwhile is ignored. */
-const adding = ref(false)
-/** The unreachable folder being replaced (its banner's button turns): its path. */
-const replacing = ref<string | null>(null)
-
-async function addFolder() {
-  if (adding.value) return
-  adding.value = true
-  try {
-    const failed = await chooseFolder()
-    if (failed) toasts.fail(failed)
-  } finally {
-    adding.value = false
-  }
-}
-async function replace(folder: UnreachableFolder) {
-  if (replacing.value !== null) return
-  replacing.value = folder.path
-  try {
-    const failed = await replaceFolder(folder.path, folder.access === 'permissionLost')
-    if (failed) toasts.fail(failed)
-  } finally {
-    replacing.value = null
-  }
-}
+const { busy, addFolder, addFiles, replaceFolder } = useAddGames()
+/** A picker of «Aggiungi giochi» is open: its button turns. */
+const adding = computed(() => busy.value?.kind === 'folder' || busy.value?.kind === 'files')
+/** E01: the picker replacing this folder is open (its button turns). */
+const replacing = (f: UnreachableFolder) =>
+  busy.value?.kind === 'replace' && busy.value.path === f.path
 const unreachable = computed(() => unreachableFolders(library.folders, library.games))
 
 // L11 seen: leaving the view closes it, as its close button does.
@@ -171,8 +154,10 @@ const shelves = computed(
       v-for="f in unreachable"
       :key="f.path"
       :folder="f"
-      :replacing="replacing === f.path"
-      @replace="replace(f)"
+      :replacing="replacing(f)"
+      :adding-files="busy?.kind === 'files'"
+      @replace="replaceFolder(f.path, f.access === 'permissionLost')"
+      @add-files="addFiles"
     />
     <ScanProgress v-if="library.scanning" :progress="library.progress" />
     <ScanSummary
@@ -184,9 +169,10 @@ const shelves = computed(
     <LibraryEmpty
       v-if="library.loaded && library.games.length === 0"
       :error="library.error"
-      :choosing="adding"
+      :choosing="busy?.kind === 'folder'"
+      :adding-files="busy?.kind === 'files'"
       @choose-folder="addFolder"
-      @open-file="emit('openFile')"
+      @add-files="addFiles"
     />
 
     <template v-else-if="library.loaded">
@@ -203,6 +189,7 @@ const shelves = computed(
         @toggle="toggleShow"
         @reset="resetFilters"
         @add-folder="addFolder"
+        @add-files="addFiles"
       />
       <template v-else-if="view">
         <ContinuePlaying
@@ -224,6 +211,7 @@ const shelves = computed(
           @toggle="toggleShow"
           @reset="resetFilters"
           @add-folder="addFolder"
+          @add-files="addFiles"
         />
       </template>
       <!-- Until `library.view` is read (after the device, both from the settings schema), no

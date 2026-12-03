@@ -229,9 +229,17 @@ cargo run -p emudome-sync --example drive_probe -- status|sign-in [--print-url]|
   it cannot be listed (permission given back, folder gone; `LibraryFolder.access`: `permissionLost` when the app no
   longer holds the tree's persisted permission, `SystemBridge.treePermitted`, as after an uninstall that kept the data,
   #138: E01 then says to pick it again, its picker opening on that folder (`library_choose_folder`'s `start`, the
-  picker's `EXTRA_INITIAL_URI`), and picking the same folder keeps its entry and games), its persisted
-  permission given back when removed; not
-  watched (rescan at start / on demand). A document that does not open says why (`SystemBridge.openDocument`'s
+  picker's `EXTRA_INITIAL_URI`), and picking the same folder keeps its entry and games; `blocked` when, besides, the
+  folder is one Android 11+ refuses to the picker: `Download`, a volume's root, `Android/data` / `obb`,
+  `emudome_platform::document_tree_blocked`: E01 says to move the games into a subfolder or choose the files), its
+  persisted permission given back when removed; not
+  watched (rescan at start / on demand). «Aggiungi giochi» offers a folder or files: «Scegli dei file»
+  (`library_add_files`) is `SystemBridge.pickDocuments` (`ACTION_OPEN_DOCUMENT`, several at once, each permission
+  persisted; files can be picked from `Download`), each game a library record with no folder (`GameRecord.folder`
+  `None`), read again at every scan through `SystemBridge.documentEntry` (`ScanInput::documents`; unreadable: the game
+  unavailable, its cache entry kept); the desktop's file dialog gives paths (`ScanInput::files`). A library game that
+  cannot start asks why and offers the way back (`GameUnavailableDialog`, `unavailableReason`: blocked,
+  permissionLost, unreachable, missing). A document that does not open says why (`SystemBridge.openDocument`'s
   negative codes: not found, permission denied, other, read from the exception's cause chain and from the
   `FileNotFoundException` a provider names only in an `IllegalArgumentException`'s message;
   `ContentError::Unreadable`'s `kind`, the `IoCause` of
