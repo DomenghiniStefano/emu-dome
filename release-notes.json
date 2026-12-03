@@ -1,4 +1,16 @@
 {
+  "0.0.16": {
+    "en": [
+      "On your phone the bell opens a page with all your notifications, and a new version is offered there instead of a card over the tabs.",
+      "Tap the cloud at the top while your saves go up to Google Drive to see what is moving.",
+      "A second click on the bell now closes its list."
+    ],
+    "it": [
+      "Sul telefono la campanella apre una pagina con tutte le notifiche, e la versione nuova ti viene proposta lì invece che con una card sopra le schede.",
+      "Mentre i salvataggi vanno su Google Drive, tocca la nuvola in alto per vedere cosa sta caricando.",
+      "Un secondo clic sulla campanella ora chiude il suo elenco."
+    ]
+  },
   "0.0.15": {
     "en": [
       "What's new in each version is in Settings › About › What's new, and a notification tells you when there is something to read.",
@@ -12,7 +24,11 @@
     ]
   },
   "0.0.14": {
-    "en": ["On Android EmuDome now updates through Google Play: when a new version is out, it offers it to you."],
-    "it": ["Su Android EmuDome ora si aggiorna da Google Play: quando esce una versione nuova, te la propone."]
+    "en": [
+      "On Android EmuDome now updates through Google Play: when a new version is out, it offers it to you."
+    ],
+    "it": [
+      "Su Android EmuDome ora si aggiorna da Google Play: quando esce una versione nuova, te la propone."
+    ]
   }
 }
