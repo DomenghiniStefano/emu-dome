@@ -106,6 +106,13 @@ describe('the shell route', () => {
       row: 'touch.tedit',
       edit: true,
     })
+    // X03's notice of a new version: Settings › Informazioni with «Novità» open (#209).
+    expect(arrivalFor(jumpTo(from, 'news'), 'settings')).toEqual({
+      section: 'settings',
+      game: null,
+      row: 'about.news',
+      edit: true,
+    })
     // The Cloud section's «Impostazioni di sincronizzazione»: Settings › Cloud, its row lit.
     expect(arrivalFor(jumpTo(openSection(START, 'cloud'), 'syncSettings'), 'settings')).toEqual({
       section: 'settings',

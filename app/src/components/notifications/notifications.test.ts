@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Notification } from '@/emu'
-import { NoticeTone, badgeText, noticeView, noticeWhen, unreadCount } from './notifications'
+import {
+  NoticeTone,
+  badgeText,
+  noticeJump,
+  noticeView,
+  noticeWhen,
+  unreadCount,
+} from './notifications'
 
 const t = (key: string) => `<${key}>`
 const pad = (id: number, read: boolean, name = 'Xbox Wireless Controller'): Notification => ({
@@ -33,6 +40,23 @@ describe('notifications', () => {
       sub: '<notifications.updateReadySub>',
       tone: NoticeTone.Accent,
     })
+  })
+
+  it('the notes of a new version name it and lead to the «Novità» page; the others lead nowhere', () => {
+    const tv = (key: string, p?: Record<string, unknown>) => `<${key}${p ? JSON.stringify(p) : ''}>`
+    const n: Notification = {
+      id: 3,
+      at: 0,
+      read: false,
+      notice: { kind: 'news', version: '0.0.15' },
+    }
+    expect(noticeView(n, { t: tv })).toEqual({
+      title: '<notifications.news{"version":"0.0.15"}>',
+      sub: '<notifications.newsSub>',
+      tone: NoticeTone.Faint,
+    })
+    expect(noticeJump(n)).toBe('news')
+    expect(noticeJump(pad(1, false))).toBeNull()
   })
 
   it('counts the unread ones, and the badge stops at 99+', () => {

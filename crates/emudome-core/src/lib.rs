@@ -33,6 +33,7 @@ pub mod lid;
 pub mod migration;
 pub mod n3ds;
 pub mod nds;
+pub mod news;
 pub mod notifications;
 pub mod quick_slot;
 pub mod rewind;

@@ -17,6 +17,7 @@ import type { GameId } from '@/generated/GameId'
 import type { GameOverride } from '@/generated/GameOverride'
 import type { NavAction } from '@/generated/NavAction'
 import type { Notification } from '@/generated/Notification'
+import type { ReleaseNotes } from '@/generated/ReleaseNotes'
 import type { UpdateStatus } from '@/generated/UpdateStatus'
 import type { PadFamily } from '@/generated/PadFamily'
 import type { SettingKey } from '@/generated/SettingKey'
@@ -136,6 +137,7 @@ export type { ImportFormat } from '@/generated/ImportFormat'
 export type { NavAction } from '@/generated/NavAction'
 export type { Notice } from '@/generated/Notice'
 export type { Notification } from '@/generated/Notification'
+export type { ReleaseNotes } from '@/generated/ReleaseNotes'
 export type { PadFamily } from '@/generated/PadFamily'
 export type { Pos } from '@/generated/Pos'
 export type { SettingDevice } from '@/generated/SettingDevice'
@@ -604,6 +606,8 @@ export const emu = {
     licenceText: (id: string, file: string) => invoke<string>('about_licence_text', { id, file }),
     /** `about.log`: the log through the save dialog; the file's name, or null when cancelled. */
     exportLog: () => invoke<string | null>('about_export_log'),
+    /** `about.news` («Novità», #209): every version's notes, newest first. */
+    news: () => invoke<ReleaseNotes[]>('news_list'),
   },
   notifications: {
     /** Every notification, newest first. */

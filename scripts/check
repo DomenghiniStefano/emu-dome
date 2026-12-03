@@ -264,6 +264,12 @@ run 'version in one place' node scripts/versions.mjs --self-test
 # the real keys exist only in the owner's release environment. What it cannot see is in the script.
 run 'update manifest and release keys' node scripts/updater-manifest.mjs --self-test
 
+# --- The release notes (Trello #209): release-notes.json, the app's «Novità» and Google Play's
+# «What's new»; every entry complete (en and it lines, x.y.z, Play's 500 characters) and Play's
+# files written as the upload reads them. --self-test feeds it broken inputs first. The entry of
+# the version Cargo.toml names is held by emudome-core's news test; a new version's by release.mjs.
+run 'release notes' node scripts/release-notes.mjs --self-test
+
 # --- --fast's package list (Trello #193): the changed-file → package map on fixtures, and every
 # workspace member's folder and every file a member includes from outside it mapped to that member.
 # In the full check too, so a map broken by a new member is seen before someone relies on --fast.

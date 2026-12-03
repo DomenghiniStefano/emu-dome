@@ -104,6 +104,24 @@ to end yet: no release exists.
   - `latest.json` is written by `node scripts/updater-manifest.mjs write` from the built packages and their
     `.sig` files, and uploaded to the release with them.
 
+## Release notes («Novità»)
+
+Every version has its notes in `release-notes.json` at the repository's root (#209), written **before** the
+release: `{ "<x.y.z>": { "en": ["…"], "it": ["…"] } }`, newest version first, one short line per change, for the
+user (what they will notice, addressed with «tu» in Italian, no exclamation marks), the same number of lines in
+each language. The same lines become:
+
+- the app's «Novità» (Settings › Informazioni › Novità), every version the build carries, read at build time
+  (`emudome_core::news`); and, once per device on the first start of a new version, a notification in the bell
+  (X03), unless `general.news` is off. A fresh install tells nothing: everything is new there.
+- Google Play's «What's new» of the upload: `play-release.yml` runs `node scripts/release-notes.mjs whatsnew`
+  before the build, which writes `whatsnew-en-US` and `whatsnew-it-IT` (a bullet per line, at most 500
+  characters a language, Play's limit) for the upload's `whatsNewDirectory`.
+
+`release.mjs` refuses a release while the new version has no complete entry (`--dry-run` says so too), the check
+runs `release-notes.mjs --self-test` on the whole file, and emudome-core's test fails when the version in
+`Cargo.toml` has none. Desktop: `updater-manifest.mjs write --notes` still takes its text by hand.
+
 ## Test builds (Google Play's internal testing)
 
 The 0.0.x versions go to testers through Google Play's internal testing track (no review, up to 100 testers
@@ -113,7 +131,7 @@ and `main.yml` share):
 (r0adkll/upload-google-play, MIT, pinned to a commit), the AAB also kept 14 days as the run's artifact.
 
 `node scripts/release.mjs internal [--version patch|minor|major|x.y.z] [--dry-run]`, from `develop` in the main
-worktree: it raises the version (the patch by default; Play refuses a versionCode it has seen), commits
+worktree, once the new version's lines are in `release-notes.json` (above): it raises the version (the patch by default; Play refuses a versionCode it has seen), commits
 `chore: <version>`, runs the full check on that commit (the merge rule), pushes `develop` and then `develop` to
 `stage`: the run builds and uploads. A failed check pushes nothing; a failed run uploads nothing.
 

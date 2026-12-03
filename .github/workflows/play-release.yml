@@ -64,6 +64,14 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      # Google Play's «What's new» of this version, from release-notes.json (Trello #209), one
+      # file per language (whatsnew-en-US, whatsnew-it-IT), read by the upload below. Written
+      # first: a version without notes stops before the build.
+      - name: Release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: node scripts/release-notes.mjs whatsnew "$VERSION" "$RUNNER_TEMP/whatsnew"
+
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: app/package.json
@@ -121,6 +129,7 @@ jobs:
           releaseName: ${{ steps.version.outputs.version }}
           track: ${{ inputs.track }}
           status: completed
+          whatsNewDirectory: ${{ runner.temp }}/whatsnew
 
       - name: Tag the release
         if: inputs.tag
