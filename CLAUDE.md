@@ -744,7 +744,9 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          `clearToLaunch` before a library game opens; `userAction` the user's own Drive
                          actions: their button turns (Button `loading`), every attempt says how it ended;
                          cloud.ts the pure decisions, tested),
-                         search (X01 / X02, #32: SearchPalette, mounted once in App.vue, opens over its
+                         search (X01 / X02, #32: SearchPalette, on the phone the whole screen clear
+                         of the bars and the camera with «back» before the field (#214,
+                         `DialogSize.Palette`), mounted once in App.vue, opens over its
                          host (useSearch.ts: the shell or the quick menu, Ctrl + K or Y); searchContext.ts
                          what can be chosen there, search.ts the matching, both pure, tested;
                          useSearchSources the actions, settings and games; the quick menu's side is

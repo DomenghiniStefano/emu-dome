@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // X01 / X02, the search everywhere (mockup «Ricerca e notifiche», approved 2026-11-21): a thick
-// glass panel near the top of the window, over a scrim; the field on top, the results grouped
+// glass panel near the top of the window, over a scrim (on the phone the whole screen, clear of
+// the system's bars and the camera, with «back» before the field, #214); the field on top, the results grouped
 // Azioni / Impostazioni / Giochi, the hints at the bottom. Nothing found: «Nessun risultato per
 // «…»» with «Forse cercavi:» from the catalogue's synonyms (search.ts).
 //
@@ -18,16 +19,26 @@
 // result has the focus goes on in the field. Before anything is typed, the games played last.
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Search } from '@lucide/vue'
-import { Dialog, DialogContent, DialogSize, DialogTitle } from '@/design-system/components/dialog'
+import { ArrowLeft, Search } from '@lucide/vue'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogSize,
+  DialogTitle,
+} from '@/design-system/components/dialog'
 import { Input, InputVariant } from '@/design-system/components/input'
 import { Kbd } from '@/design-system/components/kbd'
+import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import SearchResult from './SearchResult.vue'
 import { SHELL } from './searchContext'
 import { searchHost, searchState } from './useSearch'
 import { useSearchSources, type SearchItem } from './useSearchSources'
 
 const { t } = useI18n()
+/** The phone (#214): the whole screen, and the way back before the field instead of the lens. */
+const layout = useDeviceLayout()
 const open = computed({
   get: () => searchState.open,
   set: now => (searchState.open = now),
@@ -102,7 +113,16 @@ function typeInField(e: KeyboardEvent) {
     <DialogContent :size="DialogSize.Palette" :aria-describedby="undefined" @keydown="typeInField">
       <DialogTitle class="sr-only">{{ t('search.title') }}</DialogTitle>
       <div class="flex h-control-lg flex-none items-center gap-8 border-b border-line px-12">
+        <DialogClose v-if="layout.touchDensity.value" as-child>
+          <Button
+            :variant="ButtonVariant.Ghost"
+            :size="ButtonSize.IconRow"
+            :icon="ArrowLeft"
+            :label="t('search.close')"
+          />
+        </DialogClose>
         <Search
+          v-else
           class="flex-none text-ink-muted"
           :size="20"
           :stroke-width="1.75"
