@@ -93,6 +93,10 @@ const found = computed(() => library.progress?.found ?? 0)
       </Button>
     </div>
     <template v-if="showsSearch(library)">
+      <!-- What runs, in words, from the moment the picker closed: the bar alone says little. -->
+      <p v-if="library.scanning" class="m-0 font-medium" role="status">
+        {{ t('library.scan.title') }}
+      </p>
       <Progress :value="library.scanning ? null : 100" :label="t('firstRun.games.progress')" />
       <p v-if="library.scanning" class="m-0 text-ink-muted tabular-nums">
         {{ t('library.scan.found', { found }, found) }}
