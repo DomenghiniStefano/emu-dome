@@ -173,6 +173,15 @@ export type Jump =
   /** Settings › Cloud, its first sync row lit (the Cloud section's «Impostazioni di
    * sincronizzazione»: what and when). */
   | 'syncSettings'
+  /** Settings › Informazioni with «Novità» opened (X03's notice of a new version, #209). */
+  | 'news'
+
+/** The Settings row whose editor or page a jump opens. */
+const EDITED_ROWS = {
+  touchEditor: 'touch.tedit',
+  manageSpace: 'saves.space',
+  news: 'about.news',
+} as const satisfies Partial<Record<Jump, SettingKey>>
 
 /** The route a jump leads to. */
 export function jumpTo(r: Route, j: Jump): Route {
@@ -197,15 +206,11 @@ export function jumpTo(r: Route, j: Jump): Route {
       }
     case 'touchEditor':
     case 'manageSpace':
+    case 'news':
       return {
         ...r,
         section: 'settings',
-        arrival: {
-          section: 'settings',
-          game: null,
-          row: j === 'touchEditor' ? 'touch.tedit' : 'saves.space',
-          edit: true,
-        },
+        arrival: { section: 'settings', game: null, row: EDITED_ROWS[j], edit: true },
       }
     case 'syncSettings':
       return {

@@ -79,7 +79,7 @@ before launch, heartbeat, push after exit, «Sincronizza ora», games on Drive, 
 `cloud://` events; the Cloud section, G03 / G04 / G05 / G14, Drive-only games in the library, and EmuDome's Drive folder named by the user and found by its tag wherever it is), and the search everywhere
 and the notification centre in the top bar (#32, X01–X03), and the release plumbing (#44: per-user installer, Linux
 package targets, the Android App Bundle, EmuDome updating itself with X06 (on Android through Google Play's
-In-App Updates, #209), the licences page, the log file and its export; no release built yet, see
+In-App Updates, #209), «Novità» from `release-notes.json` (#209), the licences page, the log file and its export; no release built yet, see
 `docs/known-gaps.md`). The audit put its findings on Trello (#69–#83, P0 first): the P0 cards come
 before any new feature.
 
@@ -139,7 +139,11 @@ node scripts/third-party-tables.mjs --write   # after a dependency change (and p
 node scripts/release.mjs internal|production [--version patch|minor|major|x.y.z] [--dry-run]
                                               # a release from develop: version raised and committed, full check,
                                               # develop pushed, then to stage (Play internal test) or main (Play
-                                              # production after approval); 0.0.x test builds, 1.0.0 the first
+                                              # production after approval); 0.0.x test builds, 1.0.0 the first;
+                                              # refused while release-notes.json has no entry for the new version
+node scripts/release-notes.mjs check|whatsnew|--self-test   # release-notes.json (#209): the app's «Novità»
+                                              # and Google Play's «What's new» (whatsnew-en-US / -it-IT, written
+                                              # by play-release.yml); write the next version's lines before a release
 node scripts/versions.mjs [bump|print]       # the version, written only in Cargo.toml's [workspace.package];
                                               # the Android build passes it to Tauri (--config)
 git config core.hooksPath scripts/git-hooks   # once per clone: pre-commit runs the fast checks
@@ -296,7 +300,7 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          then let go as long, so a press asked while paused reaches it; tested),
                          keyboard.rs (the keyboard's fixed keys `KEYBOARD_SHORTCUTS` and `KeyRouter`: keys in
                          game → game buttons and the same hotkey actions as the controllers; pure, unit-tested),
-                         settings/ (settings engine: schema.rs types, catalog.rs the 173 entries,
+                         settings/ (settings engine: schema.rs types, catalog.rs the 175 entries,
                          mod.rs levels / resolve / session, store.rs files,
                          keys.rs the keys the Rust code reads, typed and checked against the catalogue when
                          compiled, and `Reader` (a value or the catalogue's default),
@@ -386,6 +390,12 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          first, at most 100, a newer kind kept unlisted; `Store` on
                          `<app local data>/notifications.json`, `$schema` 1, write_atomic, unreadable
                          never written over; unit-tested)
+                         news.rs («Novità», #209: every version's notes from `release-notes.json` at the
+                         repo's root, read at build time (`include_str!`), newest first, `ReleaseNotes`;
+                         `announce`: whether a start tells the new version in X03 (once per device, not on
+                         a fresh install, `general.news`), the marker `<app local data>/news/told`
+                         written with write_atomic, unreadable never written over; the tests hold every
+                         entry complete, within Play's 500 characters, and this build's version there)
                          close_flow.rs (closing with a game open: the state machine; pure, unit-tested)
                          game_key.rs (`GameKey`, the one identity of a game: the library's content id;
                          saves in `saves/<console>/<hex>/` (`GameFiles`), settings `game/<console>-<hex>.json`)
@@ -598,7 +608,11 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          `storage_open_folder`)
                          notifications.rs (X03: the store of emudome_core::notifications, the
                          notifications_* commands, notifications://changed; `record` writes off the
-                         caller's thread: gamepad.rs records a controller connected after start)
+                         caller's thread: gamepad.rs records a controller connected after start;
+                         `record_now` on the caller's, for news.rs)
+                         news.rs (#209: `news_list`, every version's notes; at each start, off the setup's
+                         thread, `Notice::News` for a new version as emudome_core::news decides, then
+                         the marker)
                          cloud.rs (Google Drive: the account in the system's flow (`SIGN_IN_FLOW`: the
                          refresh token through emudome_platform::cloud's credential store, or
                          Android's `PlayAuthorizer` + `GrantStore`), the `cloud_*` commands, the `cloud://` events, the
@@ -735,8 +749,10 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          useSearchSources the actions, settings and games; the quick menu's side is
                          quick-menu/useMenuSearch.ts),
                          notifications (X03: NotificationBell in the top bar, its panel; notifications.ts
-                         the words, pure, tested), about (`about.lic`'s licences page, a functional
-                         placeholder), updates (X06, the update card in the shell; the shared status in
+                         the words, pure, tested; `noticeJump`: the «Novità» notice opens its page
+                         through the shell's jump), about (`about.lic`'s licences page, a functional
+                         placeholder; NewsPage `about.news`, «Novità», #209: every version's notes, the
+                         installed one marked, news.ts pure, tested), updates (X06, the update card in the shell; the shared status in
                          composables/useUpdates.ts);
                          design-system/ (the whole design system, its map in design-system/README.md:
                          index.css the entry, tokens/ one file per family, styles/utilities.css the named
@@ -916,7 +932,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   the arrival a section is opened for), held by App.vue and passed down as props; no module-level «mailbox»
   refs. Toasts and errors reach the user through `provide` / `inject` (`composables/useToasts.ts`:
   `useToasts`, `useErrorSink`), never through `error` / `notice` emits.
-- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 173 entries on 18 pages: key
+- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 175 entries on 18 pages: key
   `<prefix>.<key>`, page (its own field: «Avanzate» keeps the `perf.` / `cores.` / `adv.` keys), kind, default
   (with `default_rules`: another default on one device or for some consoles, first match wins, read by `resolve` at
   the Default level; e.g. `speed.rew` off on phones and for 3DS, Trello #89), accepted levels, per-device flag, platform

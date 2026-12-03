@@ -5,8 +5,9 @@
 //! The file is `<app local data>/notifications.json`: per device, never synced, like
 //! `local-settings/device.json`. Recording happens off the thread that saw the event (the
 //! controllers' thread must not wait for the disk); the commands run on a blocking thread.
-//! What records a notification today: a controller connected while EmuDome runs (gamepad.rs), and
-//! a new version of EmuDome ready to install (updates.rs, X06). Sync done and cover not found have
+//! What records a notification today: a controller connected while EmuDome runs (gamepad.rs),
+//! a new version of EmuDome ready to install (updates.rs, X06), and the first start of a new
+//! version with notes («Novità», news.rs). Sync done and cover not found have
 //! no event yet.
 
 use std::sync::Arc;
@@ -68,16 +69,23 @@ fn now_ms() -> u64 {
 /// Records `notice` on a blocking thread and tells the interface. A failure is logged: the
 /// short toast the interface showed for the same event already told the user.
 pub fn record(app: &AppHandle, notice: Notice) {
-    let Some(state) = app.try_state::<Notifications>().map(|s| s.inner().clone()) else {
-        return;
-    };
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        match state.with(None, |s| s.record(notice, now_ms()).map(Some)) {
-            Ok(_) => changed(&app, &state),
-            Err(e) => log::warn!("notification not recorded: {e:?}"),
+        if let Err(e) = record_now(&app, notice) {
+            log::warn!("notification not recorded: {e:?}");
         }
     });
+}
+
+/// Records `notice` on this thread (a blocking one) and tells the interface: for a caller that
+/// must know it was written before going on (`news.rs` writes its marker after it).
+pub fn record_now(app: &AppHandle, notice: Notice) -> Result<(), ErrorCode> {
+    let Some(state) = app.try_state::<Notifications>().map(|s| s.inner().clone()) else {
+        return Ok(());
+    };
+    state.with(None, |s| s.record(notice, now_ms()).map(Some))?;
+    changed(app, &state);
+    Ok(())
 }
 
 /// Every notification, newest first.

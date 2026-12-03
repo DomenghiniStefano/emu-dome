@@ -39,6 +39,7 @@ mod hotkeys;
 mod hw_render;
 mod library;
 mod migration;
+mod news;
 mod notifications;
 mod pads;
 mod protocol;
@@ -462,6 +463,8 @@ pub fn run() {
             app.manage(notifications::open(app.handle()));
             // After the settings (`general.updates`) and the notifications (X06's record).
             app.manage(updates::start(app.handle()));
+            // After the notifications, which it records into, and the settings (`general.news`).
+            news::start(app.handle());
             let hotkeys =
                 hotkeys::HotkeyRunner::new(app.handle().clone(), current.clone(), pads.clone());
             // After `attach_system`: on Android the pads come through the activity it reached.
@@ -642,6 +645,7 @@ pub fn run() {
             notifications::notifications_list,
             notifications::notifications_mark_read,
             notifications::notifications_mark_all_read,
+            news::news_list,
             cloud::cloud_status,
             cloud::cloud_sign_in,
             cloud::cloud_sign_out,

@@ -38,8 +38,19 @@ export function noticeView(n: Notification, { t }: Pick<Translator, 't'>): Notic
         sub: t('notifications.updateReadySub'),
         tone: NoticeTone.Accent,
       }
+    case 'news':
+      return {
+        title: t('notifications.news', { version: n.notice.version }),
+        sub: t('notifications.newsSub'),
+        tone: NoticeTone.Faint,
+      }
   }
 }
+
+/** Where choosing a notification leads, besides marking it read: the «Novità» page for a new
+ * version's notice (#209); nowhere for the others. */
+export const noticeJump = (n: Notification): 'news' | null =>
+  n.notice.kind === 'news' ? 'news' : null
 
 export const unreadCount = (list: readonly Notification[]) => list.filter(n => !n.read).length
 

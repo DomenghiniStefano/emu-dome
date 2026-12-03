@@ -6,7 +6,9 @@
 //       A release (1.0.0 and later): Google Play's production track after the owner's approval in GitHub Actions,
 //       through `main` (.github/workflows/main.yml), which tags the commit v<version>.
 //
-// Steps: on `develop`, clean, not behind origin/develop; the version raised in Cargo.toml (default: the patch;
+// Steps: on `develop`, clean, not behind origin/develop, `release-notes.json` holding the new
+// version's entry (scripts/release-notes.mjs: the app's «Novità» and Google Play's «What's new»);
+// the version raised in Cargo.toml (default: the patch;
 // scripts/versions.mjs) and committed as `chore: <version>`; the full check on that commit (the merge rule: the
 // same list as ./scripts/check.ps1); then `develop` pushed, and `develop` pushed to `stage` or `main` (a
 // fast-forward: nothing is ever committed on those two). --dry-run prints the plan and changes nothing.
@@ -17,6 +19,7 @@
 
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { notesProblems } from './release-notes.mjs'
 import { currentVersion, nextVersion, raiseVersion } from './versions.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -92,15 +95,16 @@ function plan({ target, version }) {
 function release({ target, version, dryRun }) {
   const problems = preflight()
   if (problems.length > 0) stop(problems.join('\n'))
-  const refused = versionProblem(target, nextVersion(version))
-  if (refused) stop(refused)
+  const next = nextVersion(version)
+  const refused = [versionProblem(target, next), ...notesProblems(next)].filter(Boolean)
+  if (refused.length > 0) stop(refused.join('\n'))
   const steps = plan({ target, version })
   steps.forEach((s, i) => console.log(`${i + 1}. ${s}`))
   if (dryRun) {
     console.log('dry run: nothing changed')
     return
   }
-  const next = raiseVersion(version)
+  raiseVersion(version)
   gitShown('add', 'Cargo.toml', 'Cargo.lock')
   gitShown('commit', '--quiet', '-m', `chore: ${next}`)
   if (!runCheck()) {

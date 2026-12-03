@@ -249,7 +249,10 @@ before working on any area listed here, and update it in the same commit as a ch
   is the system's (`native-tls`), not rustls, until the owner decides on `webpki-root-certs`
   (CDLA-Permissive-2.0). The licences page and X06 are functional placeholders for the owner's design; the
   licence texts are read from the package (a development build reads the repo's files; Android has none yet).
-  `about.log` is desktop only (no save dialog on Android).
+  `about.log` is desktop only (no save dialog on Android). «Novità» (#209): the page (`about.news`) is a
+  functional placeholder in the licences page's form, and the notice of a new version has not been seen on a
+  phone yet; Google Play's «What's new» in Italian (`whatsnew-it-IT`) is uploaded whether or not the store listing
+  has Italian, which only an upload can tell; the desktop's `latest.json` notes are still written by hand.
 - The game key migration (Trello #70) leaves in place, and reports, what facts cannot give to one game (a file name
   shared by several library games, no library game, the new place already taken); the app no longer reads those.
   The core's save directory is now the game's own folder, so melonDS DS's DLDI / DSi SD card images are per game

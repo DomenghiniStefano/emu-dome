@@ -1768,6 +1768,22 @@
         "nds",
         "3ds"
       ],
+      "key": "general.news",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "general"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
       "key": "library.folders",
       "kind": "folders",
       "levels": [
@@ -3119,6 +3135,22 @@
         "3ds"
       ],
       "key": "about.ver",
+      "kind": "action",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "about"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "about.news",
       "kind": "action",
       "levels": [
         "global"

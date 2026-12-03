@@ -1677,6 +1677,10 @@
           "ask": "Chiedi prima",
           "off": "Spenti"
         }
+      },
+      "news": {
+        "name": "Segnala le novità",
+        "desc": "Una notifica quando una versione nuova porta delle novità. Le trovi sempre in Informazioni."
       }
     },
     "library": {
@@ -2254,6 +2258,11 @@
       "ver": {
         "name": "Versione",
         "desc": "{version}"
+      },
+      "news": {
+        "name": "Novità",
+        "desc": "Cosa è cambiato in ogni versione.",
+        "button": "Mostra"
       },
       "upd": {
         "name": "Aggiornamenti",
@@ -2934,7 +2943,9 @@
     "empty": "Nessuna notifica",
     "controllerConnected": "Controller collegato",
     "updateReady": "EmuDome {version} è pronto",
-    "updateReadySub": "Riavvia per aggiornare"
+    "updateReadySub": "Riavvia per aggiornare",
+    "news": "Novità di EmuDome {version}",
+    "newsSub": "Scopri cosa è cambiato"
   },
   "search": {
     "title": "Cerca",
@@ -3101,6 +3112,11 @@
       "coreLine": "{consoles} · {spdx} · versione {version}",
       "componentsLine": "Le librerie con cui è fatto EmuDome, ciascuna con la sua licenza",
       "source": "Codice sorgente: {url}"
+    },
+    "news": {
+      "title": "Novità",
+      "version": "Versione {version}",
+      "installed": "Installata"
     }
   }
 }

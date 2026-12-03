@@ -36,6 +36,9 @@ pub enum Notice {
     /// A new version of EmuDome is ready to install (X06, Trello #44): downloaded with
     /// `general.updates` on automatic, found with «ask first». `version` as the release names it.
     UpdateReady { version: String },
+    /// The first start of a new version with notes on this device («Novità», Trello #209):
+    /// choosing it opens Settings › Informazioni › Novità. Only with `general.news` on.
+    News { version: String },
 }
 
 /// One notification. TypeScript: `Notification` (generated).

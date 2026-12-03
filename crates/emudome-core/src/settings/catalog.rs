@@ -772,6 +772,9 @@ pub static ENTRIES: &[Entry] = &[
     // updater, Google Play's in-app updates on Android (#209; there Play asks before any
     // download, so `auto` offers like `ask`).
     seg("general.updates", &["auto", "ask", "off"], "ask", G).device(),
+    // Read at each start (app/src-tauri/src/news.rs, Trello #209): off, a new version's «Novità»
+    // is not told in the notification centre; the page stays in Informazioni.
+    sw("general.news", true, G).device(),
     // ---- Libreria (library) ----
     e("library.folders", Kind::Folders, DefaultValue::List(&[]), G).device(),
     sw("library.scanstart", true, G).device(),
@@ -962,6 +965,9 @@ pub static ENTRIES: &[Entry] = &[
     // ---- Informazioni (about) ----
     // The app's version, as Tauri reports it (useSettingRow, `emu.appVersion`).
     info("about.ver", G).carried_out(),
+    // «Novità» (Trello #209): every version's notes from `release-notes.json`, a page in the
+    // page's place like the licences.
+    link("about.news", G).carried_out(),
     // «Controlla ora»: one check whatever `general.updates` says (Trello #44; Android through
     // Google Play, #209).
     act("about.upd", G).carried_out(),
@@ -1222,6 +1228,7 @@ pub static SECTIONS: &[Section] = &[
             "general.bgpause",
             "general.confirmdel",
             "general.updates",
+            "general.news",
         ],
     },
     Section {
@@ -1392,7 +1399,7 @@ pub static SECTIONS: &[Section] = &[
     Section {
         page: "about",
         id: "app",
-        keys: &["about.ver", "about.upd"],
+        keys: &["about.ver", "about.news", "about.upd"],
     },
     Section {
         page: "about",
@@ -1417,7 +1424,7 @@ mod tests {
         // `library.versions` took the place of `library.region` (#102), plus E14's
         // `touch.tlost` (#29), plus `library.view` and `saves.space` (#29), plus the Drive
         // sync's five moments in place of `cloud.sauto`.
-        assert_eq!(ENTRIES.len(), 173);
+        assert_eq!(ENTRIES.len(), 175);
         for (i, entry) in ENTRIES.iter().enumerate() {
             assert!(
                 ENTRIES[..i].iter().all(|other| other.key != entry.key),

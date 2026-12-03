@@ -1,0 +1,18 @@
+{
+  "0.0.15": {
+    "en": [
+      "What's new in each version is in Settings › About › What's new, and a notification tells you when there is something to read.",
+      "The × in search fields now clears them even while the keyboard is still typing a word.",
+      "Touch layout: if the screens were swapped, saving keeps them exactly where you placed them."
+    ],
+    "it": [
+      "Le novità di ogni versione sono in Impostazioni › Informazioni › Novità, e una notifica ti avvisa quando c'è qualcosa da leggere.",
+      "La × dei campi di ricerca ora li svuota anche mentre la tastiera sta ancora scrivendo una parola.",
+      "Disposizione touch: se gli schermi erano scambiati, salvando restano esattamente dove li hai messi."
+    ]
+  },
+  "0.0.14": {
+    "en": ["On Android EmuDome now updates through Google Play: when a new version is out, it offers it to you."],
+    "it": ["Su Android EmuDome ora si aggiorna da Google Play: quando esce una versione nuova, te la propone."]
+  }
+}

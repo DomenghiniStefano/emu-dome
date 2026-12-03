@@ -20,6 +20,7 @@ import { useI18n } from 'vue-i18n'
 import { ChevronLeft, Info } from '@lucide/vue'
 import type { ConsoleId, SettingEntry, SettingKey, SettingRecent, SettingsSchema } from '@/emu'
 import LicencesPage from '@/components/about/LicencesPage.vue'
+import NewsPage from '@/components/about/NewsPage.vue'
 import StoragePage from '@/components/storage/StoragePage.vue'
 import ScreenEditor from '@/components/screen-editor/ScreenEditor.vue'
 import TouchEditor from '@/components/touch/TouchEditor.vue'
@@ -184,12 +185,13 @@ function closeEditor() {
   void nextTick(() => editOpener?.focus())
 }
 
-// `about.lic` (Trello #44): the licences page in the page's place; `saves.space` (#29):
-// «Gestisci lo spazio» there too. Closed, the focus goes back to the row's button. Another row's
+// `about.lic` (Trello #44): the licences page in the page's place; `about.news` (#209): the
+// «Novità» page; `saves.space` (#29): «Gestisci lo spazio» there too. Closed, the focus goes back to the row's button. Another row's
 // `choose` is the background image's picker.
-type AsidePage = 'licences' | 'space'
+type AsidePage = 'licences' | 'news' | 'space'
 const ASIDE_ROWS: Partial<Record<SettingKey, AsidePage>> = {
   'about.lic': 'licences',
+  'about.news': 'news',
   'saves.space': 'space',
 }
 const aside = ref<AsidePage | null>(null)
@@ -263,6 +265,7 @@ useSettingsChanged(EVERY_SETTING, store.onChanged)
     <div v-if="uiMode.tv && aside" class="flex min-h-0 flex-1 flex-col tv:zoom-tv">
       <SectionPage as="main" :width="SectionWidth.Full">
         <LicencesPage v-if="aside === 'licences'" @close="closeAside" />
+        <NewsPage v-else-if="aside === 'news'" @close="closeAside" />
         <StoragePage v-else @close="closeAside" />
       </SectionPage>
     </div>
@@ -312,6 +315,7 @@ useSettingsChanged(EVERY_SETTING, store.onChanged)
         </Button>
       </div>
       <LicencesPage v-if="aside === 'licences'" @close="closeAside" />
+      <NewsPage v-else-if="aside === 'news'" @close="closeAside" />
       <StoragePage v-else-if="aside === 'space'" @close="closeAside" />
       <SettingsOverview
         v-else-if="page === OVERVIEW && !searching"

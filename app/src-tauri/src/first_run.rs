@@ -33,10 +33,15 @@ fn write_marker(app: &AppHandle) -> Result<(), ErrorCode> {
     emudome_core::write_atomic(&path, b"1\n").map_err(failed)
 }
 
+/// Whether the first run was finished on this device (its marker is there).
+pub(crate) fn done(app: &AppHandle) -> bool {
+    marker(app).is_some_and(|p| p.is_file())
+}
+
 /// Whether the interface starts with the first run.
 #[tauri::command]
 pub fn first_run_show(app: AppHandle) -> bool {
-    let done = marker(&app).is_some_and(|p| p.is_file());
+    let done = done(&app);
     let set_up = crate::library::is_set_up(&app);
     if set_up && !done {
         if let Err(e) = write_marker(&app) {

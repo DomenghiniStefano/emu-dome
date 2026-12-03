@@ -515,6 +515,7 @@ mod tests {
         g.ts::<crate::touch::Setup>().unwrap();
         g.ts::<crate::touch::Orientation>().unwrap();
         g.ts::<crate::notifications::Notification>().unwrap();
+        g.ts::<crate::news::ReleaseNotes>().unwrap();
         g.ts::<crate::updates::UpdateStatus>().unwrap();
         let codes = error_codes(g.get("ErrorCode.ts").unwrap());
         g.file("error-codes.json", pretty(&json!(codes)));
