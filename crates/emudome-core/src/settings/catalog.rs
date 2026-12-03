@@ -768,11 +768,10 @@ pub static ENTRIES: &[Entry] = &[
     seg("general.start", &["library", "last_game"], "library", G),
     sw("general.bgpause", true, G).device(),
     sw("general.confirmdel", true, G),
-    // Read by the shell's updater (`emudome_core::updates`, Trello #44). Desktop only: Android
-    // updates come from Google Play.
-    seg("general.updates", &["auto", "ask", "off"], "ask", G)
-        .device()
-        .pc(),
+    // Read by the shell's updater (`emudome_core::updates`, Trello #44): the desktop's own
+    // updater, Google Play's in-app updates on Android (#209; there Play asks before any
+    // download, so `auto` offers like `ask`).
+    seg("general.updates", &["auto", "ask", "off"], "ask", G).device(),
     // ---- Libreria (library) ----
     e("library.folders", Kind::Folders, DefaultValue::List(&[]), G).device(),
     sw("library.scanstart", true, G).device(),
@@ -963,9 +962,9 @@ pub static ENTRIES: &[Entry] = &[
     // ---- Informazioni (about) ----
     // The app's version, as Tauri reports it (useSettingRow, `emu.appVersion`).
     info("about.ver", G).carried_out(),
-    // «Controlla ora»: one check whatever `general.updates` says (Trello #44). Desktop only, like
-    // the updates themselves.
-    act("about.upd", G).pc().carried_out(),
+    // «Controlla ora»: one check whatever `general.updates` says (Trello #44; Android through
+    // Google Play, #209).
+    act("about.upd", G).carried_out(),
     info("about.emgba", G),
     info("about.emds", G).phase(2),
     info("about.emaz", G).phase(3),

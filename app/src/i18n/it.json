@@ -731,6 +731,7 @@
     "updateInstallFailed": "L’aggiornamento non è partito. EmuDome resta com’è: riprova, oppure scaricalo dalla pagina delle versioni di EmuDome.",
     "updateNotReady": "Non c’è ancora un aggiornamento pronto. Controlla in Impostazioni › Informazioni.",
     "updateGameOpen": "Chiudi prima il gioco, poi riavvia per aggiornare. I salvataggi restano come sono.",
+    "updatePlayFailed": "Google Play non ha aggiornato EmuDome. {reason}",
     "logUnavailable": "In questa sessione non c’è un file di registro. Riavvia EmuDome e riprova.",
     "logExportFailed": "Non riesco a salvare il registro. {cause}",
     "licenceUnreadable": "Non riesco a leggere questa licenza. Reinstalla EmuDome per riaverla.",
@@ -771,6 +772,10 @@
     }
   },
   "errorReasons": {
+    "updatePlayFailed": {
+      "notAllowed": "Il telefono ha poca batteria o poco spazio. Caricalo o libera un po’ di spazio, poi riprova.",
+      "notInstalled": "Riprova, oppure aggiorna EmuDome dal Play Store."
+    },
     "coverInvalid": {
       "format": "Questa immagine non si apre. Scegli un’immagine PNG, JPG o WebP.",
       "tooLarge": "Questa immagine è troppo grande. Scegline una sotto i 16 MB e gli 8192 pixel per lato.",
@@ -1666,7 +1671,7 @@
       },
       "updates": {
         "name": "Aggiornamenti di EmuDome",
-        "desc": "Su Android gli aggiornamenti arrivano dal Play Store.",
+        "desc": "Su Android gli aggiornamenti arrivano da Google Play, che ti chiede prima di scaricarli.",
         "option": {
           "auto": "Automatici",
           "ask": "Chiedi prima",

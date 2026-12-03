@@ -8,7 +8,7 @@
 //
 // Every list is a Record over the generated types, so a code, a cause or a reason Rust adds is a
 // type error here until it is listed; parity.test.ts holds every text against both message files.
-import type { ErrorCode, ImageProblem, IoCause, SignInProblem } from '@/emu'
+import type { ErrorCode, ImageProblem, IoCause, PlayUpdateProblem, SignInProblem } from '@/emu'
 
 /** An `ErrorCode` that carries a `cause`. */
 export type WithCause = Extract<ErrorCode, { params: { cause: IoCause } }>
@@ -63,6 +63,10 @@ export const REASON_CODES = {
     notGranted: true,
     other: true,
   } satisfies Record<SignInProblem, true>,
+  updatePlayFailed: {
+    notAllowed: true,
+    notInstalled: true,
+  } satisfies Record<PlayUpdateProblem, true>,
 }
 
 export type ReasonCode = keyof typeof REASON_CODES

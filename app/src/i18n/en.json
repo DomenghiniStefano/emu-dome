@@ -731,6 +731,7 @@
     "updateInstallFailed": "The update couldn’t start. EmuDome stays as it is; try again, or download it from the EmuDome releases page.",
     "updateNotReady": "No update is ready yet. Check for updates in Settings › About.",
     "updateGameOpen": "Close the game first, then restart to update. Your saves stay as they are.",
+    "updatePlayFailed": "Google Play didn’t update EmuDome. {reason}",
     "logUnavailable": "There’s no log file in this session. Restart EmuDome and try again.",
     "logExportFailed": "Couldn’t save the log. {cause}",
     "licenceUnreadable": "Couldn’t read this licence. Reinstall EmuDome to get it back.",
@@ -771,6 +772,10 @@
     }
   },
   "errorReasons": {
+    "updatePlayFailed": {
+      "notAllowed": "Your phone is low on battery or storage. Charge it or free up some space, then try again.",
+      "notInstalled": "Try again, or update EmuDome from the Play Store."
+    },
     "coverInvalid": {
       "format": "This image can’t be opened. Choose a PNG, JPG or WebP image.",
       "tooLarge": "This image is too large. Choose one under 16 MB and 8192 pixels a side.",
@@ -1666,7 +1671,7 @@
       },
       "updates": {
         "name": "EmuDome updates",
-        "desc": "On Android, updates come from the Play Store.",
+        "desc": "On Android, updates come from Google Play, which asks you before downloading them.",
         "option": {
           "auto": "Automatic",
           "ask": "Ask first",

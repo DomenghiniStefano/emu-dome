@@ -5,7 +5,8 @@ import { ref } from 'vue'
 import type { ErrorCode, UpdateState, UpdateStatus } from '@/emu'
 import type { Message } from '@/i18n/message'
 
-/** This build cannot update itself (no update key, or Android): `general.updates` is locked. */
+/** This build cannot update itself (no update key; on Android, not installed from Google Play):
+ * `general.updates` is locked. */
 export const updateUnavailable = ref(false)
 
 /** The rows that only make sense where EmuDome updates itself. */

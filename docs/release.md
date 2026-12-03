@@ -77,8 +77,19 @@ to end yet: no release exists.
   key built into the app, and runs it. `general.updates` (per device) says when: automatic (look at start and
   every 6 hours, download in the background, then X06 offers «Riavvia e aggiorna»), ask first (look, offer; the
   download starts on «Riavvia e aggiorna»), off (only «Controlla ora» in Settings › Informazioni looks). Never in
-  game: the card waits for the library, and installing refuses while a game is open. Android updates come from
-  Google Play (the rows are desktop only).
+  game: the card waits for the library, and installing refuses while a game is open.
+- **Android updates** (#209): Google Play's In-App Updates, flexible flow (`UpdateBridge.kt` in
+  `crates/emudome-platform/android`, `com.google.android.play:app-update` under the README's section 7
+  permission), behind the same `updater.rs` and the same rows, X06 and `updateReady` notification. Play tells
+  testers of the internal track nothing when a build goes up: the app does, at start and every 6 hours. Play asks
+  the user in its own sheet before any download, so `general.updates` = automatic offers the version as «ask
+  first» does; after a yes on Play's sheet the download runs in the background and the restart follows by itself
+  (refused while a game is open). A no on Play's sheet puts the offer off until the next start, with no error.
+  Play installs on `completeUpdate()`, which restarts the app. An app not installed from Google Play (a debug
+  build put on with adb) learns it at its first check and shows the rows disabled («This version of EmuDome can't
+  update itself»), no error. To try it: install from the internal track, upload a build with a higher version,
+  open the app (Play may take a while to see the new build; opening the Play Store's page of the app refreshes
+  it).
   - The **public key** is a build-time value, `EMUDOME_UPDATER_PUBKEY` (like the Google client id): a build
     without it cannot update itself and says so (`general.updates` disabled, «This version of EmuDome can't
     update itself»). `tauri.conf.json` keeps `plugins.updater.pubkey` empty on purpose. `EMUDOME_UPDATER_ENDPOINT`

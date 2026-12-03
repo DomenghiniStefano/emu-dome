@@ -78,8 +78,9 @@ back to the CPU, encrypted games refused with E10), and the Google Drive sync (#
 before launch, heartbeat, push after exit, «Sincronizza ora», games on Drive, the `cloud_*` commands and
 `cloud://` events; the Cloud section, G03 / G04 / G05 / G14, Drive-only games in the library, and EmuDome's Drive folder named by the user and found by its tag wherever it is), and the search everywhere
 and the notification centre in the top bar (#32, X01–X03), and the release plumbing (#44: per-user installer, Linux
-package targets, the Android App Bundle, EmuDome updating itself with X06, the licences page, the log file and its
-export; no release built yet, see `docs/known-gaps.md`). The audit put its findings on Trello (#69–#83, P0 first): the P0 cards come
+package targets, the Android App Bundle, EmuDome updating itself with X06 (on Android through Google Play's
+In-App Updates, #209), the licences page, the log file and its export; no release built yet, see
+`docs/known-gaps.md`). The audit put its findings on Trello (#69–#83, P0 first): the P0 cards come
 before any new feature.
 
 Git: `develop` is the integration branch, checked out in the main worktree; work happens on branches in
@@ -377,6 +378,9 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          every in-game save surviving each)
                          updates.rs (EmuDome updating itself, #44: `UpdateFlow`, `general.updates` auto / ask /
                          off as a state machine, every time passed in; `UpdateStatus` for the interface;
+                         Google Play asking first (#209, `with_store_consent`: auto offers like ask, the
+                         restart follows the download), a download taken up from an earlier run, a no on
+                         Play's sheet as «Più tardi», not installed from Play = unavailable, no error;
                          pure, unit-tested)
                          notifications.rs (X03, #32: `Notice` codes + values, `Notifications` newest
                          first, at most 100, a newer kind kept unlisted; `Store` on
@@ -432,6 +436,9 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          SystemBridge: the back button, the launch intent's game, `content://` documents,
                          the folder / file / image pickers and the tree listing (#47);
                          GamepadInput: the controllers' key / motion events and device list;
+                         CloudBridge: the Drive sign-in (#137); UpdateBridge: Google Play's in-app
+                         updates (#209, `com.google.android.play:app-update`, blocking calls from the
+                         updater thread);
                          jniLibs: only the cores.lock files from cores/android/<abi>/, sha256-checked);
                          pads/ (the controllers, #47: `PadSource` (open / poll / read), `PadEvent`,
                          `PadReading` (buttons by position, six axes in SDL's ranges); sdl.rs SDL3 on the
@@ -444,7 +451,10 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          names it, and is the path of a `need_fullpath` core when it opens; the
                          listing of a picked tree parsed; pure parts tested),
                          updater.rs (#44: Tauri's updater plugin on the desktop, registered only when built
-                         with `EMUDOME_UPDATER_PUBKEY`; check / download / install; Android: unavailable),
+                         with `EMUDOME_UPDATER_PUBKEY`; check / download / install; Android (#209): Google
+                         Play's In-App Updates, flexible flow, through UpdateBridge.kt, Play's answers read
+                         in play_update.rs (pure, tested on every system; the versionCode read back as
+                         `x.y.z`); `STORE_ASKS_FIRST`),
                          log_file.rs (every log line also into `<app local data>/logs/emudome.log`, written
                          by the `emudome-log` thread, never by the thread that logs; bounded),
                          `save_file` (the save dialog), `shipped_cores` (cores.lock's shipped cores, for
@@ -612,7 +622,8 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          `cloud_game_sync` (that game's saves both ways, refused while it is open))
                          updates.rs (#44: `UpdateFlow` carried out on the `emudome-updates` thread,
                          updates_status / _check / _later / _install, `updates://changed`, the
-                         `updateReady` notification; installing refused while a game is open)
+                         `updateReady` notification; installing refused while a game is open; Android
+                         through Google Play, #209: Play's refusals as `updatePlayFailed`)
                          about.rs (#44: the licences page's rows from Cargo.toml + cores.lock +
                          THIRD_PARTY.md and their packaged texts, about_export_log through the save dialog)
                          dirs.rs (the data folders: Tauri's, EMUDOME_DATA_DIR, or the old identifier's for a

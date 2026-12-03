@@ -3,3 +3,4 @@
 -keep class it.domehub.emudome.platform.SystemBridge { *; }
 -keep class it.domehub.emudome.platform.GamepadInput { *; }
 -keep class it.domehub.emudome.platform.CloudBridge { *; }
+-keep class it.domehub.emudome.platform.UpdateBridge { *; }
