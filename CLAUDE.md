@@ -642,7 +642,9 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          key beside it, console level, per device, never synced, so older builds read
                          `touch.tedit` untouched; `Layouts::read` joins the two) at the console's level,
                          each given orientation's `touch.tport` / `touch.tland` to `custom`, all in one
-                         `Settings::set_many` write; one invalid layout refuses the whole save),
+                         `Settings::set_many` write; one invalid layout refuses the whole save; over
+                         an open game of that console whose placement is drawn swapped, the swap then
+                         ends, the picture kept, #179: `ScreenSession::placement_saved`),
                          touch_stick (the Circle Pad), haptic)
                          contract.rs (test only: the shell's DTOs generated into app/src/generated/app/)
 app/src                  Vue interface, placed as «Interface structure» says: main.ts, App.vue (the root),

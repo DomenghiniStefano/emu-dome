@@ -86,7 +86,9 @@ fn saved_layouts(
 /// C06's «Salva»: each layout given (controls and screens) becomes `console`'s layout for its
 /// orientation (an orientation not given is kept as stored), and each given orientation's choice
 /// (`touch.tport` / `touch.tland`) turns to `custom` for the console, so the game shows it at
-/// once; all in one write. An empty `screens` clears that orientation's placement. One layout with
+/// once; all in one write. An empty `screens` clears that orientation's placement. Over an open
+/// game of `console` whose placement is drawn swapped, the swap then ends (#179,
+/// `screens::touch_layouts_saved`). One layout with
 /// a control or screen the console's games do not have, or otherwise invalid, refuses the whole
 /// save with `settingInvalidValue`.
 #[tauri::command]
@@ -120,6 +122,9 @@ pub(crate) fn touch_set_layouts(
         .collect();
         (settings.set_many(&scope, &values)?, choices)
     };
+    // Before the change is told: the interface then sends the saved placement, which the game
+    // draws unswapped, as the editor showed it (#179).
+    crate::screens::touch_layouts_saved(&app, console);
     let written: Vec<&str> = [tedit, tscreens].into_iter().chain(choices).collect();
     crate::settings::emit_changed(&app, &written, level);
     Ok(())
