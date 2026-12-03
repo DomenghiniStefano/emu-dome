@@ -1524,6 +1524,29 @@ impl ScreenSession {
         self.set_swapped(!self.swapped)
     }
 
+    /// The touch editor (C06) saved its layout over this game (#179). The editor shows each
+    /// screen in the frame named after it, so a placement drawn swapped would put each screen in
+    /// the other's rectangle once saved: while the phone's placement is drawn swapped, the swap
+    /// ends and the placement drawn now is exchanged with it, so the picture does not move and
+    /// the saved placement, sent next, is the one already drawn. False: nothing changed (not
+    /// swapped, or no phone placement drawn: the editor then showed the layout as the game draws
+    /// it, swapped or not).
+    pub fn placement_saved(&mut self) -> bool {
+        if !self.swapped || self.phone.is_empty() {
+            return false;
+        }
+        self.swapped = false;
+        self.phone = self
+            .phone
+            .iter()
+            .map(|s| CustomScreen {
+                id: s.id.other(),
+                ..*s
+            })
+            .collect();
+        true
+    }
+
     fn set_swapped(&mut self, swapped: bool) -> bool {
         let changed = self.dual_screen && self.swapped != swapped;
         if changed {
@@ -3248,6 +3271,64 @@ mod tests {
             ds(&s.layout(), area(360.0, 780.0)),
             ds(&custom, area(360.0, 780.0))
         );
+    }
+
+    #[test]
+    fn saving_c06_over_a_swapped_placement_ends_the_swap_and_keeps_the_picture() {
+        // #179: the editor stores each rectangle by the screen it names (the top screen in the
+        // upper half) and, over the game swapped, sends it exchanged so the game shows it that
+        // way while editing.
+        let saved = vec![
+            cs(ScreenId::Top, 0.0, 0.0, 1.0, 0.4),
+            cs(ScreenId::Bottom, 0.0, 0.5, 1.0, 0.4),
+        ];
+        let exchanged: Vec<CustomScreen> = saved
+            .iter()
+            .map(|c| CustomScreen {
+                id: c.id.other(),
+                ..*c
+            })
+            .collect();
+        let mut s = ScreenSession::new(ScreenSettings::default(), true, false);
+        assert!(s.toggle_swap());
+        s.set_phone_placement(exchanged).unwrap();
+        let editing = ds(&s.layout(), area(360.0, 780.0));
+        // The top screen is drawn in the upper half, as the editor showed it.
+        let as_saved = Layout {
+            arrangement: Arrangement::Custom(
+                saved
+                    .iter()
+                    .map(|c| (c.id, rect(c.x, c.y, c.w, c.h)))
+                    .collect(),
+            ),
+            ..Layout::default()
+        };
+        assert_eq!(editing, ds(&as_saved, area(360.0, 780.0)));
+
+        assert!(s.placement_saved());
+        assert!(!s.status().swapped);
+        // Nothing moves on the save, and the saved placement sent next changes nothing.
+        assert_eq!(ds(&s.layout(), area(360.0, 780.0)), editing);
+        assert_eq!(s.set_phone_placement(saved), Some(false));
+        assert_eq!(ds(&s.layout(), area(360.0, 780.0)), editing);
+    }
+
+    #[test]
+    fn saving_c06_keeps_the_swap_without_a_placement_or_without_a_swap() {
+        // No placement drawn: the editor showed the layout as the game draws it, swapped.
+        let mut s = ScreenSession::new(ScreenSettings::default(), true, false);
+        assert!(s.toggle_swap());
+        assert!(!s.placement_saved());
+        assert!(s.status().swapped);
+        // Not swapped: nothing to end.
+        let mut s = ScreenSession::new(ScreenSettings::default(), true, false);
+        s.set_phone_placement(vec![
+            cs(ScreenId::Top, 0.0, 0.0, 1.0, 0.4),
+            cs(ScreenId::Bottom, 0.0, 0.5, 1.0, 0.4),
+        ])
+        .unwrap();
+        assert!(!s.placement_saved());
+        assert!(!s.status().swapped);
     }
 
     #[test]

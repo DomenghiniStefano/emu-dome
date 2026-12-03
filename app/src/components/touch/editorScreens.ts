@@ -69,7 +69,8 @@ export const otherScreen = (id: ScreenId): ScreenId =>
  * each screen in the other one's rectangle. Over a swapped game the editor shows each screen in
  * its own rectangle (so the frame «Schermo superiore» holds the top screen's picture), so what it
  * sends and what Rust starts it from go through this exchange; with no swap they pass unchanged.
- * Its own inverse.
+ * Its own inverse. «Salva» with a placement ends the game's swap (#179, Rust's
+ * `ScreenSession::placement_saved`), so the game then draws the screens as the editor showed them.
  */
 export function asShown(screens: readonly CustomScreen[], swapped: boolean): CustomScreen[] {
   return swapped ? screens.map(s => ({ ...s, id: otherScreen(s.id) })) : [...screens]

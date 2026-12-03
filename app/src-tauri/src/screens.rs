@@ -120,11 +120,25 @@ fn change<R>(app: &AppHandle, f: impl FnOnce(&mut ScreenSession) -> R) -> Option
 where
     R: Changed,
 {
+    change_of(app, None, f)
+}
+
+/// [`change`] on the open game only when it is a `console` game (`None`: any game).
+fn change_of<R>(
+    app: &AppHandle,
+    console: Option<ConsoleId>,
+    f: impl FnOnce(&mut ScreenSession) -> R,
+) -> Option<R>
+where
+    R: Changed,
+{
     let state = app.try_state::<ScreensState>()?;
     let renderer = renderer(app);
     let (result, status) = {
         let mut guard = state.0.lock();
-        let open = guard.as_mut()?;
+        let open = guard
+            .as_mut()
+            .filter(|o| console.is_none_or(|c| o.console == c))?;
         let result = f(&mut open.session);
         // Sent under the lock, so a concurrent change never overtakes this one at the renderer (a
         // channel send: nothing heavy under the lock).
@@ -352,6 +366,13 @@ pub fn screens_set_layout(app: AppHandle, layout: LayoutId) -> Result<ScreenStat
 pub fn screens_swap(app: AppHandle) -> Result<ScreenStatus, ErrorCode> {
     change(&app, ScreenSession::toggle_swap).ok_or(ErrorCode::NoGame)?;
     Ok(current(&app).1)
+}
+
+/// C06's «Salva» wrote the touch layouts of `console` (#179): over an open game of that console
+/// whose phone placement is drawn swapped, the swap ends with the picture kept where the editor
+/// showed it (`ScreenSession::placement_saved`). Nothing with no such game.
+pub fn touch_layouts_saved(app: &AppHandle, console: ConsoleId) {
+    change_of(app, Some(console), ScreenSession::placement_saved);
 }
 
 /// Closes or opens the lid (quick menu › Strumenti, like L3 + Select).

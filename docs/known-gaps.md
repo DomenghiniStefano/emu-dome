@@ -62,7 +62,9 @@ before working on any area listed here, and update it in the same commit as a ch
   while the touch controls are in use, not in what they leave; with the quick menu open its screens, taken
   together, are fitted into the room left (never past their size). Each stored rectangle is the console's screen
   it names; a placement saved by an earlier build while the game showed its screens swapped holds them
-  exchanged until it is saved again. Not
+  exchanged until it is saved again. Saving a placement over a game showing its screens swapped ends the
+  swap (#179): the game then draws them where the editor showed them (the swap lasts only while the game is
+  open, so nothing stored changes). Not
   yet: guides only to the window's centre lines (not to other elements' edges); the safe edge (camera, bars) is a
   dashed line, a screen may still go past it; the placement ignores `video.aspect` / `video.scale`; the reset of
   the `touch.tedit` row leaves `touch.tscreens` stored (used only with saved controls) until the editor's
