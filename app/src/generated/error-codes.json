@@ -31,6 +31,7 @@
   "settingsReadFailed",
   "libraryFolderUnreachable",
   "libraryFolderPermissionLost",
+  "libraryFolderBlocked",
   "libraryGameUnknown",
   "libraryGameUnavailable",
   "libraryWriteFailed",

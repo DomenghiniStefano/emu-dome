@@ -23,8 +23,11 @@ pub struct ScanInput {
     /// `library.folders` that are picked document trees (Android `content://` tree URIs),
     /// walked through the [`Documents`] given to [`scan_with_documents`].
     pub trees: Vec<String>,
-    /// Single files (added by drag and drop), checked one by one.
+    /// Single files (added by drag and drop, or with «Aggiungi dei file»), checked one by one.
     pub files: Vec<PathBuf>,
+    /// Single documents (Android: files picked with «Aggiungi dei file», `content://` document
+    /// URIs), checked one by one through [`Documents::entry`].
+    pub documents: Vec<String>,
     pub cache: HashCache,
 }
 
@@ -127,6 +130,9 @@ pub trait Documents {
     /// The children of `dir` (a folder's [`DocEntry::uri`]) in `tree`, of its root for `None`.
     /// `Err` when it cannot be listed (for the root: the tree is unreachable).
     fn children(&self, tree: &str, dir: Option<&str>) -> Result<Vec<DocEntry>, DocumentError>;
+    /// One document picked on its own (its name, size and time): `Err` when it cannot be read
+    /// (gone, or its permission taken back).
+    fn entry(&self, uri: &str) -> Result<DocEntry, DocumentError>;
     /// Opens the document `uri` for reading.
     fn open(&self, uri: &str) -> Result<OpenedDocument, DocumentError>;
 }
@@ -138,6 +144,12 @@ impl Documents for NoDocuments {
     fn children(&self, tree: &str, _dir: Option<&str>) -> Result<Vec<DocEntry>, DocumentError> {
         Err(DocumentError::other(format!(
             "{tree}: document trees are not supported here"
+        )))
+    }
+
+    fn entry(&self, uri: &str) -> Result<DocEntry, DocumentError> {
+        Err(DocumentError::other(format!(
+            "{uri}: documents are not supported here"
         )))
     }
 
@@ -156,7 +168,8 @@ pub fn scan(input: ScanInput, progress: &mut dyn FnMut(usize, usize)) -> ScanOut
     scan_with_documents(input, &NoDocuments, progress)
 }
 
-/// Walks the folders, the document trees through `documents`, and the files.
+/// Walks the folders, the document trees through `documents`, the files and the single
+/// documents.
 /// `progress(checked, found)` is called after every ROM file.
 pub fn scan_with_documents(
     input: ScanInput,
@@ -205,6 +218,19 @@ pub fn scan_with_documents(
     for file in &input.files {
         walker.file(file, None);
     }
+    // A single document that cannot be read is not found (its game stays, unavailable) and
+    // keeps its cache entry, as an unreachable folder's games keep theirs.
+    let mut reached_documents = Vec::new();
+    for uri in &input.documents {
+        match documents.entry(uri) {
+            Ok(entry) if !entry.dir => {
+                walker.document(None, entry);
+                reached_documents.push(uri.as_str());
+            }
+            Ok(_) => log::warn!("library scan: {uri} is a folder, not a game file"),
+            Err(e) => log::warn!("library scan: document unreachable: {e}"),
+        }
+    }
     // Cache entries of reachable folders and single files not seen now are gone; the others
     // (unreachable folders) are kept for when they come back.
     let Walker {
@@ -218,7 +244,8 @@ pub fn scan_with_documents(
         let p = Path::new(&path);
         let checked_now = reachable.iter().any(|f| p.starts_with(f))
             || reachable_trees.iter().any(|t| in_tree(&path, t))
-            || input.files.iter().any(|f| f.as_path() == p);
+            || input.files.iter().any(|f| f.as_path() == p)
+            || reached_documents.contains(&path.as_str());
         if !checked_now {
             cache.entry(path).or_insert(entry);
         }
@@ -348,7 +375,7 @@ impl Walker<'_> {
         entries.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.uri.cmp(&b.uri)));
         for entry in entries {
             if !entry.dir {
-                self.document(tree, entry);
+                self.document(Some(tree), entry);
             } else if depth >= MAX_TREE_DEPTH {
                 log::warn!("library scan: {} not walked: too deep", entry.uri);
             } else {
@@ -360,7 +387,8 @@ impl Walker<'_> {
         }
     }
 
-    fn document(&mut self, tree: &str, entry: DocEntry) {
+    /// One document: of the tree `tree`, or picked on its own (`None`).
+    fn document(&mut self, tree: Option<&str>, entry: DocEntry) {
         let name = Path::new(&entry.name);
         if !identity::is_rom(name) {
             return;
@@ -385,7 +413,7 @@ impl Walker<'_> {
             mtime,
             ..
         } = entry;
-        self.record(uri, Some(tree), size, mtime, identity, &name);
+        self.record(uri, tree, size, mtime, identity, &name);
     }
 
     fn file(&mut self, path: &Path, folder: Option<&str>) {

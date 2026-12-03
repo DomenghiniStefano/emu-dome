@@ -82,6 +82,49 @@ pub fn document_tree_label(tree: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// The provider of the device's own storage and SD cards: its tree ids are `<volume>:<path>`.
+const EXTERNAL_STORAGE: &str = "com.android.externalstorage.documents";
+/// The Downloads provider: its root's tree id is `downloads`.
+const DOWNLOADS: &str = "com.android.providers.downloads.documents";
+
+/// Whether Android 11 and later refuse the picked folder `tree` to an app (the folder picker says
+/// «Can't use this folder» and offers no way to pick it): a volume's root, the main volume's
+/// `Download` folder, the Downloads provider's root, and `Android/data` / `Android/obb` with
+/// what is under them (developer.android.com, «Access documents and other files from shared
+/// storage»). A folder picked there before keeps working while its permission lasts; once it is
+/// taken back (the app uninstalled with its data kept), the only ways are a subfolder or the
+/// files picked one by one. A subfolder of `Download` is allowed.
+pub fn document_tree_blocked(tree: &str) -> bool {
+    let Some(rest) = tree
+        .get(CONTENT_SCHEME.len()..)
+        .filter(|_| is_content_uri(tree))
+    else {
+        return false;
+    };
+    let Some((authority, after)) = rest.split_once("/tree/") else {
+        return false;
+    };
+    let id = percent_decode(after.split('/').next().unwrap_or_default());
+    if authority == DOWNLOADS {
+        return id == "downloads";
+    }
+    if authority != EXTERNAL_STORAGE {
+        return false;
+    }
+    let Some((volume, path)) = id.split_once(':') else {
+        return false;
+    };
+    let segments: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
+    match segments.as_slice() {
+        [] => true,
+        [download] => volume == "primary" && download.eq_ignore_ascii_case("Download"),
+        [android, private, ..] => {
+            android.eq_ignore_ascii_case("Android")
+                && (private.eq_ignore_ascii_case("data") || private.eq_ignore_ascii_case("obb"))
+        }
+    }
+}
+
 /// The folder of the app's cache holding the links (removed whole at the first open of a
 /// process: what a killed process left behind).
 pub(crate) const LINKS_DIR: &str = "content";
@@ -181,11 +224,25 @@ pub(crate) fn parse_tree_children(fields: &[String]) -> Vec<crate::TreeEntry> {
         .collect()
 }
 
+/// `SystemBridge.nativeDocumentsPicked`'s flattened answer, URI and display name of each
+/// document, as picks: an empty name is none; a trailing URI without its name is dropped.
+pub(crate) fn parse_picked(fields: &[String]) -> Vec<crate::PickedDocument> {
+    fields
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|[uri, name]| crate::PickedDocument {
+            uri: uri.clone(),
+            name: (!name.is_empty()).then(|| name.clone()),
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
-        document_tree_label, fd_path, is_content_uri, link_dir, link_name, open_failure,
-        parse_tree_children, percent_decode, read_at_most,
+        document_tree_blocked, document_tree_label, fd_path, is_content_uri, link_dir, link_name,
+        open_failure, parse_picked, parse_tree_children, percent_decode, read_at_most,
     };
     use crate::PickFileError;
     use std::io::ErrorKind;
@@ -343,5 +400,69 @@ mod tests {
         );
         assert_ne!(link_dir(cache, 42), link_dir(cache, 43));
         assert_eq!(fd_path(7), Path::new("/proc/self/fd/7"));
+    }
+
+    #[test]
+    fn the_folders_android_refuses_to_an_app_are_told_apart() {
+        let ext = "content://com.android.externalstorage.documents/tree/";
+        for blocked in [
+            "primary%3A",
+            "primary%3ADownload",
+            "primary%3Adownload%2F",
+            "1234-5678%3A",
+            "primary%3AAndroid%2Fdata",
+            "primary%3AAndroid%2Fobb%2Fsome.game",
+        ] {
+            assert!(
+                document_tree_blocked(&format!("{ext}{blocked}")),
+                "{blocked}"
+            );
+        }
+        assert!(document_tree_blocked(
+            "content://com.android.providers.downloads.documents/tree/downloads"
+        ));
+        for allowed in [
+            "primary%3ADownload%2FGiochi",
+            "primary%3AGames",
+            "primary%3AAndroid",
+            "primary%3AAndroid%2Fmedia",
+            "1234-5678%3ADownload",
+        ] {
+            assert!(
+                !document_tree_blocked(&format!("{ext}{allowed}")),
+                "{allowed}"
+            );
+        }
+        // A subfolder picked through the Downloads provider, another app's folder, not a tree.
+        assert!(!document_tree_blocked(
+            "content://com.android.providers.downloads.documents/tree/raw%3A%2Fstorage%2Femulated%2F0%2FDownload%2FGiochi"
+        ));
+        assert!(!document_tree_blocked(
+            "content://com.google.android.apps.docs.storage/tree/acc%3D1%3Bdoc%3Dabc"
+        ));
+        assert!(!document_tree_blocked(
+            "content://com.android.externalstorage.documents/document/primary%3ADownload"
+        ));
+        assert!(!document_tree_blocked("C:/Games/Download"));
+    }
+
+    #[test]
+    fn picked_documents_come_as_uri_and_name_pairs() {
+        let fields: Vec<String> = [
+            "content://a/1",
+            "A.gba",
+            "content://a/2",
+            "",
+            "content://a/3",
+        ]
+        .map(str::to_owned)
+        .to_vec();
+        let picked = parse_picked(&fields);
+        assert_eq!(picked.len(), 2, "the URI without its name is dropped");
+        assert_eq!(picked[0].uri, "content://a/1");
+        assert_eq!(picked[0].name.as_deref(), Some("A.gba"));
+        assert_eq!(picked[1].uri, "content://a/2");
+        assert_eq!(picked[1].name, None);
+        assert!(parse_picked(&[]).is_empty());
     }
 }

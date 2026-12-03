@@ -1,38 +1,29 @@
 <script setup lang="ts">
 // S02 Games: the library folders (`library.folders`) and the scan in the same step, with the
-// games found per console.
+// games found per console. Files can be chosen too (each joins the library on its own): where
+// Android refuses a folder (Download), its files can still be chosen.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Folder, FolderPlus, X } from '@lucide/vue'
+import { FilePlus, Folder, FolderPlus, X } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Card, CardVariant } from '@/design-system/components/card'
 import { Progress } from '@/design-system/components/progress'
 import { StatTile } from '@/design-system/components/stat-tile'
 import { emu } from '@/emu'
-import { useErrorSink, useToasts } from '@/composables/useToasts'
+import { useErrorSink } from '@/composables/useToasts'
+import { useAddGames } from '@/composables/useAddGames'
 import { consoleCounts, countByConsole } from '@/lib/consoleCounts'
-import { chooseFolder, library } from '@/lib/library'
+import { library } from '@/lib/library'
 import StepLayout from './StepLayout.vue'
 import { Heading, HeadingVariant } from '@/design-system/components/heading'
 
 const { t } = useI18n()
-const toasts = useToasts()
 const failWith = useErrorSink()
 
-/** The folder being added (the picker, then its scan) and the one being removed: their buttons turn. */
-const adding = ref(false)
+/** The picker open (a folder or files) and the folder being removed: their buttons turn. */
+const { busy, addFolder, addFiles } = useAddGames()
 const removing = ref<string | null>(null)
 
-async function addFolder() {
-  if (adding.value) return
-  adding.value = true
-  try {
-    const failed = await chooseFolder()
-    if (failed) toasts.fail(failed)
-  } finally {
-    adding.value = false
-  }
-}
 async function removeFolder(path: string) {
   if (removing.value !== null) return
   removing.value = path
@@ -81,17 +72,26 @@ const found = computed(() => library.progress?.found ?? 0)
         />
       </li>
     </Card>
-    <Button
-      :size="ButtonSize.Tall"
-      class="self-start"
-      :icon="FolderPlus"
-      :loading="adding"
-      :data-nav-initial="library.folders.length ? undefined : ''"
-      @click="addFolder"
-    >
-      {{ t('firstRun.games.add') }}
-    </Button>
-    <template v-if="library.folders.length">
+    <div class="flex flex-wrap gap-8">
+      <Button
+        :size="ButtonSize.Tall"
+        :icon="FolderPlus"
+        :loading="busy?.kind === 'folder'"
+        :data-nav-initial="library.folders.length ? undefined : ''"
+        @click="addFolder"
+      >
+        {{ t('firstRun.games.add') }}
+      </Button>
+      <Button
+        :size="ButtonSize.Tall"
+        :icon="FilePlus"
+        :loading="busy?.kind === 'files'"
+        @click="addFiles"
+      >
+        {{ t('firstRun.games.addFiles') }}
+      </Button>
+    </div>
+    <template v-if="library.folders.length || library.games.length">
       <Progress :value="library.scanning ? null : 100" :label="t('firstRun.games.progress')" />
       <p v-if="library.scanning" class="m-0 text-ink-muted tabular-nums">
         {{ t('library.scan.found', { found }, found) }}

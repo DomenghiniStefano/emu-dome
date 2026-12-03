@@ -46,6 +46,7 @@ import CloudPushBars from '@/components/cloud/CloudPushBars.vue'
 import CloudView from '@/components/cloud/CloudView.vue'
 import ControlsView from '@/components/controls/ControlsView.vue'
 import GameDetails from '@/components/details/GameDetails.vue'
+import GameUnavailableDialog from '@/components/library/GameUnavailableDialog.vue'
 import LibraryView from '@/components/library/LibraryView.vue'
 import SavesView from '@/components/saves/SavesView.vue'
 import { SHELL } from '@/components/search/searchContext'
@@ -54,6 +55,7 @@ import SettingsView from '@/components/settings/SettingsView.vue'
 import StorageWarning from '@/components/storage/StorageWarning.vue'
 import UpdateReadyCard from '@/components/updates/UpdateReadyCard.vue'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
+import { provideGameUnavailable } from '@/composables/useGameUnavailable'
 import { ShellNav } from '@/lib/phoneLayout'
 import AppRail from './AppRail.vue'
 import AppTopBar from './AppTopBar.vue'
@@ -85,7 +87,6 @@ import { useShellAreaReport } from './useShellArea'
 import { provideShellJump } from './useShellJump'
 
 const emit = defineEmits<{
-  openFile: []
   /** `slot`: a quick save to load once the game runs (Saves, V03). */
   openGame: [game: LibraryGame, slot?: number]
 }>()
@@ -195,6 +196,9 @@ function pick(s: Section) {
 
 // A button of a section that leads to another (#112: Settings' rows of a feature that lives
 // elsewhere, C01's «Controlli touch»): the section mounts for its arrival.
+// A library game that cannot start: why, and the way back (the library and the details ask it).
+const unavailable = provideGameUnavailable()
+
 provideShellJump(j => {
   const to = jumpTo(route.value, j)
   if (to.section === section.value) visits.value++
@@ -278,7 +282,6 @@ provideShellJump(j => {
             @open="(g, slot) => emit('openGame', g, slot)"
             @open-saves="g => go(savesFor(route, g.id))"
             @details="g => go(openDetails(route, g.id))"
-            @open-file="emit('openFile')"
           />
           <SavesView
             v-else-if="section === 'saves'"
@@ -317,5 +320,10 @@ provideShellJump(j => {
     <UpdateReadyCard />
     <!-- #195: a closed game's saves going up to Drive, at the bottom, inside the nav scope. -->
     <CloudPushBars />
+    <GameUnavailableDialog
+      v-if="unavailable.game.value"
+      :game="unavailable.game.value"
+      @close="unavailable.close"
+    />
   </div>
 </template>

@@ -21,7 +21,8 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { emu, type GameId, type LibraryGame } from '@/emu'
 import { useErrorSink } from '@/composables/useToasts'
-import { library, unavailableError } from '@/lib/library'
+import { library } from '@/lib/library'
+import { useGameUnavailable } from '@/composables/useGameUnavailable'
 import { Tabs, TabsList, TabsSize, TabsTrigger } from '@/design-system/components/tabs'
 import CoverPicker from '@/components/cover/CoverPicker.vue'
 import GameRenameDialog from '@/components/cover/GameRenameDialog.vue'
@@ -58,6 +59,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const failWith = useErrorSink()
+/** A game that cannot start says why and offers the way back (AppShell's dialog). */
+const unavailable = useGameUnavailable()
 
 const game = computed(() => library.games.find(g => g.id === props.id) ?? null)
 // The game left the library (its folder removed): back to the grid.
@@ -74,7 +77,7 @@ function play() {
   const g = game.value
   if (!g) return
   if (!g.available) {
-    failWith(unavailableError(g, library.folders, t('library.folderUnnamed')))
+    unavailable.ask(g)
     return
   }
   emit('play', g, resume.value?.slot ?? undefined)
@@ -83,7 +86,7 @@ function play() {
 /** «Versioni» › «Gioca questa» (#102): that version, or why it cannot start. */
 function playVersion(g: LibraryGame) {
   if (!g.available) {
-    failWith(unavailableError(g, library.folders, t('library.folderUnnamed')))
+    unavailable.ask(g)
     return
   }
   emit('play', g)

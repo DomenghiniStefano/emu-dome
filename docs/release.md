@@ -110,7 +110,10 @@ A build from Google Play and a debug build (`android-build`, adb) are signed wit
 install one over the other, and the switch means uninstalling, which deletes the app's private folder (every save,
 state, setting and the library). The manifest's `hasFragileUserData` makes the uninstall ask whether to keep that
 data, but data kept that way is only taken back by a build with the same signature. Copy what matters out first
-(each game's «Esporta…» in the saves) before going from one to the other.
+(each game's «Esporta…» in the saves) before going from one to the other. The question is the system's uninstall
+dialog: uninstalling from the launcher (long press › Disinstalla) or Settings › App asks it; Google Play's own
+«Disinstalla» button does not, and deletes the data. Even with the data kept, Android takes back the folders' and
+files' read permissions (the library shows them as to be chosen again).
 
 Once, by the owner, before the first run:
 - Play Console (the DomeHub account): create the app `it.domehub.emudome`, turn on Play App Signing, and upload the

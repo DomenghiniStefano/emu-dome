@@ -120,6 +120,24 @@ pub fn pick_file(app: &tauri::AppHandle, filter: &str, extensions: &[&str]) -> O
         .ok()
 }
 
+pub fn pick_files(app: &tauri::AppHandle, filter: &str, extensions: &[&str]) -> Vec<PathBuf> {
+    use tauri_plugin_dialog::DialogExt;
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter(filter, extensions)
+        .blocking_pick_files()
+        .unwrap_or_default();
+    picked
+        .into_iter()
+        .filter_map(|p| {
+            p.into_path()
+                .inspect_err(|e| log::warn!("picked file: {e}"))
+                .ok()
+        })
+        .collect()
+}
+
 /// The file dialog for one file of `kind`; the file read by path, its size checked first.
 pub fn pick_read(
     app: &tauri::AppHandle,
@@ -194,6 +212,14 @@ pub fn pick_document_tree(_start: Option<&str>) -> Result<Option<PickedDocument>
 }
 
 pub fn pick_document() -> Result<Option<PickedDocument>, ContentError> {
+    Err(ContentError::Unsupported)
+}
+
+pub fn pick_documents() -> Result<Vec<PickedDocument>, ContentError> {
+    Err(ContentError::Unsupported)
+}
+
+pub fn document_entry(_uri: &str) -> Result<TreeEntry, ContentError> {
     Err(ContentError::Unsupported)
 }
 

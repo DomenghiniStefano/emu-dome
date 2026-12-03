@@ -10,6 +10,7 @@ import type {
   LibraryScanEvent,
 } from '@/emu'
 import {
+  addFiles,
   applyLibraryChange,
   chooseFolder,
   folderLabel,
@@ -18,6 +19,7 @@ import {
   replaceFolder,
   startLibrary,
   unavailableError,
+  unavailableReason,
 } from './library'
 
 type Listener<T> = (e: T) => void
@@ -25,6 +27,7 @@ const bridge = vi.hoisted(() => ({
   get: vi.fn(),
   choose: vi.fn(),
   remove: vi.fn(),
+  addFiles: vi.fn(),
   changed: [] as Array<(e: unknown) => void>,
   scan: [] as Array<(e: unknown) => void>,
 }))
@@ -34,6 +37,7 @@ vi.mock('@/emu', () => ({
       get: bridge.get,
       chooseFolder: bridge.choose,
       removeFolder: bridge.remove,
+      addFiles: bridge.addFiles,
       onChanged: (cb: Listener<unknown>) => {
         bridge.changed.push(cb)
         return Promise.resolve(() => {})
@@ -224,6 +228,34 @@ describe('a scan (L11)', () => {
   })
 })
 
+describe('addFiles («Scegli dei file»)', () => {
+  it('asks Rust for the files with the dialog filter, and says what their scan skipped', async () => {
+    await startLibrary()
+    bridge.addFiles.mockResolvedValue(3)
+    expect(await addFiles('Games')).toBeNull()
+    expect(bridge.addFiles).toHaveBeenCalledWith('Games')
+    scan({ phase: 'started' } as LibraryScanEvent)
+    scan(done(0, 0, 1))
+    await flush()
+    expect(library.summary?.skipped).toEqual({ encrypted: 0, unrecognised: 1 })
+  })
+
+  it('says nothing of the next scan when the picker was closed', async () => {
+    await startLibrary()
+    bridge.addFiles.mockResolvedValue(null)
+    expect(await addFiles('Games')).toBeNull()
+    scan({ phase: 'started' } as LibraryScanEvent)
+    scan(done(0, 0, 1))
+    await flush()
+    expect(library.summary).toBeNull()
+  })
+
+  it('gives the failure back as text', async () => {
+    bridge.addFiles.mockRejectedValue({ code: 'libraryWriteFailed', params: { cause: 'other' } })
+    expect(await addFiles('Games')).toEqual(expect.any(String))
+  })
+})
+
 const NONE = { encrypted: 0, unrecognised: 0 }
 const done = (added: number, encrypted = 0, unrecognised = 0) =>
   ({
@@ -282,12 +314,56 @@ describe('replaceFolder (E01)', () => {
 })
 
 describe('unavailableError', () => {
+  const old: LibraryFolder = { path: 'D:/Old', name: 'D:/Old', access: 'unreachable' }
+  const roms: LibraryFolder = {
+    path: 'content://x/tree/primary%3AROMs',
+    name: 'ROMs',
+    access: 'permissionLost',
+  }
+  const blocked: LibraryFolder = {
+    path: 'content://x/tree/primary%3ADownload',
+    name: 'Download',
+    access: 'blocked',
+  }
   const folders: LibraryFolder[] = [
-    { path: 'D:/Old', name: 'D:/Old', access: 'unreachable' },
-    { path: 'content://x/tree/primary%3AROMs', name: 'ROMs', access: 'permissionLost' },
+    old,
+    { path: 'D:/Here', name: 'D:/Here', access: 'reachable' },
+    roms,
     { path: 'content://x/tree/primary%3ANoName', name: null, access: 'permissionLost' },
+    blocked,
   ]
   const at = (folder: string | null) => ({ id: 'gba:0a1b' as GameId, folder })
+
+  it('tells why with the folder it concerns', () => {
+    expect(unavailableReason(at(blocked.path), folders)).toEqual({
+      kind: 'blocked',
+      folder: blocked,
+    })
+    expect(unavailableReason(at('D:/Old'), folders)).toEqual({
+      kind: 'unreachable',
+      folder: old,
+    })
+    expect(unavailableReason(at('content://x/tree/primary%3AROMs'), folders)).toEqual({
+      kind: 'permissionLost',
+      folder: roms,
+    })
+    // Its folder is there: the file itself is gone. A single file has no folder.
+    expect(unavailableReason(at('D:/Here'), folders)).toEqual({ kind: 'missing', folder: null })
+    expect(unavailableReason(at(null), folders)).toEqual({ kind: 'missing', folder: null })
+  })
+
+  it('says Android no longer lets the folder be used (Download)', () => {
+    expect(
+      unavailableError(at('content://x/tree/primary%3ADownload'), folders, 'Chosen folder'),
+    ).toEqual({ code: 'libraryFolderBlocked', params: { path: 'Download' } })
+  })
+
+  it('says the folder cannot be reached', () => {
+    expect(unavailableError(at('D:/Old'), folders, 'Chosen folder')).toEqual({
+      code: 'libraryFolderUnreachable',
+      params: { path: 'D:/Old' },
+    })
+  })
 
   it('says the permission was taken back, with the folder as shown (#138)', () => {
     expect(
@@ -300,7 +376,7 @@ describe('unavailableError', () => {
 
   it('says the file is not found otherwise', () => {
     const notFound = { code: 'libraryGameUnavailable', params: { id: 'gba:0a1b' } }
-    expect(unavailableError(at('D:/Old'), folders, 'Chosen folder')).toEqual(notFound)
+    expect(unavailableError(at('D:/Here'), folders, 'Chosen folder')).toEqual(notFound)
     // A single file, outside any folder.
     expect(unavailableError(at(null), folders, 'Chosen folder')).toEqual(notFound)
   })

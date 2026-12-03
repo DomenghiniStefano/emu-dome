@@ -52,10 +52,11 @@
     "emptyLead": "Choose the folder where you keep your Game Boy, Game Boy Advance, Nintendo DS and Nintendo 3DS games, or drag them here.",
     "emptyLeadTouch": "Choose the folder where you keep your Game Boy, Game Boy Advance, Nintendo DS and Nintendo 3DS games.",
     "chooseFolder": "Choose a folder…",
-    "openFile": "Open a file…",
+    "chooseFiles": "Choose files…",
     "dialogFilter": "GBA games",
     "folderUnnamed": "Chosen folder",
     "addGames": "Add games",
+    "addGamesShort": "Add",
     "yourGames": "Your games",
     "filterConsole": "Filter by console",
     "all": "All",
@@ -120,6 +121,16 @@
     "permissionLost": {
       "text": "EmuDome no longer has permission to read the folder {path}. Choose it again: your games and saves stay as they are.",
       "choose": "Choose the folder again"
+    },
+    "blocked": {
+      "text": "Android no longer lets EmuDome read the folder {path}. Move the games into a subfolder and choose that, or choose the files one by one: your saves and play time stay as they are.",
+      "files": "Choose the files"
+    },
+    "unavailable": {
+      "titleFolder": "Game folder can’t be reached",
+      "titleMissing": "Game not found",
+      "cancel": "Cancel",
+      "addFile": "Add the file"
     },
     "cover": {
       "choose": "Choose the cover for {title}",
@@ -657,9 +668,10 @@
     "settingsWriteFailed": "Couldn’t save the settings. {cause}",
     "settingsReadFailed": "Couldn’t read the settings file, so the change wasn’t saved and the file was left as it is. {cause}",
     "libraryFolderUnreachable": "Can’t open the folder {path}: it may have been moved or deleted, or be on a card or drive that’s disconnected. Reconnect it or choose another folder.",
-    "libraryFolderPermissionLost": "EmuDome no longer has permission to read the folder {path}, so this game won’t start. Choose the folder again from the library: your games and saves stay as they are.",
+    "libraryFolderPermissionLost": "EmuDome no longer has permission to read the folder {path}, so this game won’t start. Choose the folder again: your games and saves stay as they are.",
+    "libraryFolderBlocked": "Android no longer lets EmuDome read the folder {path}, so this game won’t start. Move the games into a subfolder and choose that, or choose the files one by one: your saves and play time stay as they are.",
     "libraryGameUnknown": "This game is no longer in the library. Search for games again from the library.",
-    "libraryGameUnavailable": "The game file can’t be found any more. Check that it’s still in its folder, or add the folder again.",
+    "libraryGameUnavailable": "The game file can’t be found any more. Check that it’s still there, or add it again.",
     "libraryWriteFailed": "Couldn’t save the library. {cause}",
     "libraryReadFailed": "Couldn’t read the library file, so the change wasn’t saved and the file was left as it is. {cause}",
     "notificationsWriteFailed": "Couldn’t save the notifications. {cause}",
@@ -2871,6 +2883,7 @@
       "remove": "Remove",
       "removeFolder": "Remove {path}",
       "add": "Add a folder…",
+      "addFiles": "Choose files…",
       "progress": "Searching for games",
       "background": "You can go ahead: the search goes on in the background."
     },

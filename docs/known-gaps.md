@@ -375,7 +375,12 @@ before working on any area listed here, and update it in the same commit as a ch
   of GBs. `save_file` (exports) and the path pickers of screen effect presets, BIOS files and the saves import
   folder have no Android picker yet (`ACTION_CREATE_DOCUMENT` would write through a descriptor, not
   `write_atomic`'s rename); an image for a cover or the background has one (`emudome_platform::pick_image`). A tree game's details (L10) show its document URI as the path, and the saves import pairs
-  saves with ROMs by file stem, which a URI does not have. Single files picked with «Apri un file» keep their
-  persisted permission for good (Android caps an app's persisted grants). Providers that load their listing
+  saves with ROMs by file stem, which a URI does not have. Single files picked with «Apri un file» or added with
+  «Scegli dei file» keep their persisted permission for good (Android caps an app's persisted grants, 512 since
+  Android 11): a library of hundreds of single files can reach the cap, and no screen yet removes a game added on
+  its own (or gives its permission back). A folder Android refuses to the picker (`Download`, a volume's root) cannot
+  be picked again once its permission is gone: E01 and the game's dialog say to move the games into a subfolder or
+  choose the files, nothing moves them for the user. The multi-file picker and `documentEntry` are not run on a
+  device by the checks. Providers that load their listing
   asynchronously (cloud folders, `EXTRA_LOADING`) are listed as they first answer.
 

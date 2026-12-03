@@ -21,7 +21,7 @@ mod paths;
 mod storage;
 pub mod updater;
 
-pub use content::{document_tree_label, is_content_uri, percent_decode};
+pub use content::{document_tree_blocked, document_tree_label, is_content_uri, percent_decode};
 pub use cores::{shipped_cores, CoreLookupError, ShippedCore};
 pub use paths::{long_paths_enabled, long_paths_policy, path_limits, PathLimits};
 pub use storage::{disk_space, DiskSpace};
@@ -332,6 +332,13 @@ pub fn pick_file(app: &tauri::AppHandle, filter: &str, extensions: &[&str]) -> O
     imp::pick_file(app, filter, extensions)
 }
 
+/// The file dialog for several files with `extensions` (the desktop's «Aggiungi dei file»):
+/// the paths picked, empty when cancelled. Blocks until the user answers. Empty on Android,
+/// which picks documents ([`pick_documents`]).
+pub fn pick_files(app: &tauri::AppHandle, filter: &str, extensions: &[&str]) -> Vec<PathBuf> {
+    imp::pick_files(app, filter, extensions)
+}
+
 /// Asks the user where to save a file, proposing `name` and offering the extensions
 /// `extensions` (listed as `filter`). `None` when the user cancels, or where no save dialog exists
 /// yet (Android: logged; the system's document picker comes later).
@@ -489,6 +496,14 @@ pub fn pick_document() -> Result<Option<PickedDocument>, ContentError> {
     imp::pick_document()
 }
 
+/// Shows the system's file picker for several documents (Android: `ACTION_OPEN_DOCUMENT` with
+/// `EXTRA_ALLOW_MULTIPLE`, every file offered, each read permission persisted): what was picked,
+/// empty when cancelled. Blocks until the user answers. [`ContentError::Unsupported`] on the
+/// desktop.
+pub fn pick_documents() -> Result<Vec<PickedDocument>, ContentError> {
+    imp::pick_documents()
+}
+
 /// A file the user picked ([`pick_image`], [`pick_save_file`]): its bytes, read once, and its file
 /// name.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -583,6 +598,13 @@ pub fn document_tree_permitted(tree: &str) -> Option<bool> {
 /// library). Nothing on the desktop.
 pub fn release_document_tree(tree: &str) {
     imp::release_document_tree(tree);
+}
+
+/// One `content://` document picked on its own, as a folder's listing gives its children: its
+/// name, size and time. [`ContentError::Unreadable`] when it cannot be read (permission given
+/// back, file gone); [`ContentError::Unsupported`] on the desktop. Blocks on the provider.
+pub fn document_entry(uri: &str) -> Result<TreeEntry, ContentError> {
+    imp::document_entry(uri)
 }
 
 /// The display name of the `content://` document `uri` (its file name, as the provider tells

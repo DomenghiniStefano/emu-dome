@@ -52,10 +52,11 @@
     "emptyLead": "Scegli la cartella dove tieni i tuoi giochi Game Boy, Game Boy Advance, Nintendo DS e Nintendo 3DS, oppure trascinali qui.",
     "emptyLeadTouch": "Scegli la cartella dove tieni i tuoi giochi Game Boy, Game Boy Advance, Nintendo DS e Nintendo 3DS.",
     "chooseFolder": "Scegli una cartella…",
-    "openFile": "Apri un file…",
+    "chooseFiles": "Scegli dei file…",
     "dialogFilter": "Giochi GBA",
     "folderUnnamed": "Cartella scelta",
     "addGames": "Aggiungi giochi",
+    "addGamesShort": "Aggiungi",
     "yourGames": "I tuoi giochi",
     "filterConsole": "Filtra per console",
     "all": "Tutti",
@@ -120,6 +121,16 @@
     "permissionLost": {
       "text": "EmuDome non ha più il permesso di leggere la cartella {path}. Sceglila di nuovo: giochi e salvataggi restano come sono.",
       "choose": "Scegli di nuovo la cartella"
+    },
+    "blocked": {
+      "text": "Android non lascia più leggere a EmuDome la cartella {path}. Sposta i giochi in una sottocartella e sceglila, oppure scegli i file uno per uno: salvataggi e tempo di gioco restano come sono.",
+      "files": "Scegli i file"
+    },
+    "unavailable": {
+      "titleFolder": "Cartella del gioco non raggiungibile",
+      "titleMissing": "Gioco non trovato",
+      "cancel": "Annulla",
+      "addFile": "Aggiungi il file"
     },
     "cover": {
       "choose": "Scegli la copertina di {title}",
@@ -657,9 +668,10 @@
     "settingsWriteFailed": "Non riesco a salvare le impostazioni. {cause}",
     "settingsReadFailed": "Non riesco a leggere il file delle impostazioni, quindi la modifica non è stata salvata e il file è rimasto com’era. {cause}",
     "libraryFolderUnreachable": "Non riesco ad aprire la cartella {path}: forse è stata spostata o cancellata, oppure è su una scheda o un disco scollegato. Ricollegala o scegli un’altra cartella.",
-    "libraryFolderPermissionLost": "EmuDome non ha più il permesso di leggere la cartella {path}, quindi questo gioco non si avvia. Sceglila di nuovo dalla libreria: giochi e salvataggi restano come sono.",
+    "libraryFolderPermissionLost": "EmuDome non ha più il permesso di leggere la cartella {path}, quindi questo gioco non si avvia. Sceglila di nuovo: giochi e salvataggi restano come sono.",
+    "libraryFolderBlocked": "Android non lascia più leggere a EmuDome la cartella {path}, quindi questo gioco non si avvia. Sposta i giochi in una sottocartella e sceglila, oppure scegli i file uno per uno: salvataggi e tempo di gioco restano come sono.",
     "libraryGameUnknown": "Questo gioco non è più nella libreria. Cerca di nuovo i giochi dalla libreria.",
-    "libraryGameUnavailable": "Il file del gioco non si trova più. Controlla che sia ancora nella sua cartella, oppure aggiungi di nuovo la cartella.",
+    "libraryGameUnavailable": "Il file del gioco non si trova più. Controlla che ci sia ancora, oppure aggiungilo di nuovo.",
     "libraryWriteFailed": "Non riesco a salvare la libreria. {cause}",
     "libraryReadFailed": "Non riesco a leggere il file della libreria, quindi la modifica non è stata salvata e il file è rimasto com’era. {cause}",
     "notificationsWriteFailed": "Non riesco a salvare le notifiche. {cause}",
@@ -2871,6 +2883,7 @@
       "remove": "Rimuovi",
       "removeFolder": "Rimuovi {path}",
       "add": "Aggiungi una cartella…",
+      "addFiles": "Scegli dei file…",
       "progress": "Ricerca dei giochi",
       "background": "Puoi andare avanti: la ricerca continua in background."
     },

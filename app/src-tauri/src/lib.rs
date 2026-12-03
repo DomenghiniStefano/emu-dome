@@ -611,6 +611,7 @@ pub fn run() {
             pads::controls_bindings,
             library::library_get,
             library::library_choose_folder,
+            library::library_add_files,
             library::library_remove_folder,
             library::library_add_paths,
             library::library_scan,

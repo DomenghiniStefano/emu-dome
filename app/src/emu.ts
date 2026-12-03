@@ -445,6 +445,10 @@ export const emu = {
     chooseFolder: (start?: string) =>
       invoke<string | null>('library_choose_folder', { start: start ?? null }),
     removeFolder: (path: string) => invoke<void>('library_remove_folder', { path }),
+    /** «Scegli dei file»: the file dialog (Android: the document picker, several files); the
+     * game files join the library one by one, then a scan. How many were picked; null =
+     * cancelled. `filter`: the dialog's name for the file type. */
+    addFiles: (filter: string) => invoke<number | null>('library_add_files', { filter }),
     /** Drag and drop: folders join `library.folders`, files are added one by one. Then a scan. */
     addPaths: (paths: string[]) => invoke<void>('library_add_paths', { paths }),
     /** Rescans every folder in the background; progress on `library://scan`. */

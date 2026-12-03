@@ -1242,6 +1242,15 @@ mod tests {
             )))
         }
 
+        fn entry(
+            &self,
+            uri: &str,
+        ) -> Result<crate::library::DocEntry, crate::library::DocumentError> {
+            Err(crate::library::DocumentError::other(format!(
+                "{uri}: not used by the imports"
+            )))
+        }
+
         fn open(
             &self,
             uri: &str,
