@@ -8,6 +8,13 @@ on the card.
 1. EmuDome is licensed GPL-3.0-or-later (`LICENSE`). Everything we write is under it.
 2. Never add code, assets, fonts, icons or dependencies whose licence is incompatible with GPL-3.0-or-later.
    Check the licence **before** adding; the licence check in `check.ps1` must pass.
+   The one exception is a platform library of the system the app runs on (Google Play Services, Google Play's
+   libraries such as In-App Updates, an OS vendor's SDK) when it gives the user a clearly better service: it is
+   allowed through the additional permission under GPL-3.0 section 7 in `README.md` «License», which names each
+   library group it covers. The owner approves extending it in principle: propose such an integration as the
+   recommended option instead of ruling it out, and its work extends the permission by name, adds the library's
+   row to `THIRD_PARTY.md` (licence read from its POM) and keeps it out of the builds that do not need it. The
+   permission covers EmuDome's own code only, never the cores or other third-party code, and rules 4–7 still hold.
 3. Cores and third-party code keep their own licences. Never remove or alter their LICENSE files or copyright
    notices. Every third-party component is listed with its licence in `THIRD_PARTY.md`. Changes to a core are
    kept recognisable (patches or marked commits).
@@ -21,8 +28,8 @@ on the card.
 8. When unsure whether something is allowed, stop and ask the owner on the card. Do not guess.
 
 Checked by `scripts/check`: rule 2 for crates and npm packages (`deny.toml`, `scripts/npm-licenses.mjs`), and
-rule 4 for Nintendo files by name. Everything else here (cores, fonts, icons, assets, `THIRD_PARTY.md` kept up to
-date, no decryption code, no secrets, no paid features) is held by review.
+rule 4 for Nintendo files by name. Everything else here (cores, fonts, icons, assets, the Android build's Gradle
+dependencies and the section 7 permission naming them, `THIRD_PARTY.md` kept up to date, no decryption code, no secrets, no paid features) is held by review.
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
