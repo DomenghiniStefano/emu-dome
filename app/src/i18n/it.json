@@ -2982,7 +2982,8 @@
       "esc": "Esc",
       "up": "↑",
       "down": "↓"
-    }
+    },
+    "close": "Chiudi la ricerca"
   },
   "screenEditor": {
     "title": "Disposizione degli schermi",

@@ -19,8 +19,10 @@ export const DialogSize = {
   // not design system values yet (design, spec Decision 5).
   Wide: 'wide',
   // The search everywhere (X01, #32): the panel's width, near the top of the window
-  // (`palette-top`, the whole width on the phone), no padding of its own (its rows are edge to
-  // edge); its list scrolls when the window is short.
+  // (`palette-top`), no padding of its own (its rows are edge to edge); its list scrolls when the
+  // window is short. On the phone (#214) the whole screen, no edge or corners, kept clear of the
+  // system's bars and the camera (`safe-*`), so the field sits under the status bar, never under
+  // the camera, and the results fill the rest.
   Palette: 'palette',
   // A choice from the sofa (Settings in TV mode, #30, TvChoiceSheet): the whole screen, the
   // glass over the blurred screen behind, no edge, corners or padding of its own (the sheet
@@ -42,7 +44,7 @@ export const dialogOverlayVariants = cva('fixed inset-0 z-dialog grid bg-scrim p
       [DialogSize.Default]: 'grid-cols-[minmax(0,1fr)] place-items-center',
       [DialogSize.Wide]: 'grid-cols-[minmax(0,1fr)] place-items-center backdrop-blur-dim',
       [DialogSize.Palette]:
-        'grid-cols-[minmax(0,1fr)] items-start justify-items-center pt-palette-top touch:pt-12',
+        'grid-cols-[minmax(0,1fr)] items-start justify-items-center pt-palette-top touch:p-0',
       [DialogSize.TvSheet]: 'grid-cols-[minmax(0,1fr)] p-0 backdrop-blur-dim',
       [DialogSize.Sheet]: 'grid-cols-[minmax(0,1fr)] place-items-center touch:items-end touch:p-0',
     },
@@ -55,7 +57,8 @@ export const dialogContentVariants = cva('glass-thick flex flex-col', {
     size: {
       [DialogSize.Default]: 'w-full max-w-dialog gap-8 p-dialog-pad',
       [DialogSize.Wide]: 'max-h-full w-panel max-w-full gap-8 overflow-auto p-dialog-pad',
-      [DialogSize.Palette]: 'max-h-full w-panel max-w-full gap-0 overflow-hidden p-0',
+      [DialogSize.Palette]:
+        'max-h-full w-panel max-w-full gap-0 overflow-hidden p-0 touch:size-full touch:max-h-none touch:rounded-none touch:border-0 touch:pt-safe-top touch:pr-safe-right touch:pb-safe-bottom touch:pl-safe-left',
       [DialogSize.TvSheet]:
         'size-full min-h-0 gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none',
       [DialogSize.Sheet]:

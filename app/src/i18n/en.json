@@ -2982,7 +2982,8 @@
       "esc": "Esc",
       "up": "↑",
       "down": "↓"
-    }
+    },
+    "close": "Close search"
   },
   "screenEditor": {
     "title": "Screen layout",
