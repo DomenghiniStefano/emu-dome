@@ -401,9 +401,9 @@ pub enum ErrorCode {
     /// The installer of the new version could not be started (in the log): EmuDome stays as it
     /// is.
     UpdateInstallFailed,
-    /// «Riavvia e aggiorna» with no new version found yet.
+    /// «Aggiorna l’app» with no new version found yet.
     UpdateNotReady,
-    /// «Riavvia e aggiorna» while a game is open: the game is closed first (its saves), never
+    /// «Aggiorna l’app» while a game is open: the game is closed first (its saves), never
     /// cut by the restart.
     UpdateGameOpen,
     /// Android: Google Play did not update EmuDome; `reason` says why (Play's code in the log).

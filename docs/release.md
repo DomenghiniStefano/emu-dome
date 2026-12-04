@@ -75,8 +75,8 @@ to end yet: no release exists.
   (`https://github.com/DomenghiniStefano/emu-dome/releases/latest/download/latest.json`; the cores' releases are
   pre-releases, so they never count), downloads the package it names, checks its signature against the public
   key built into the app, and runs it. `general.updates` (per device) says when: automatic (look at start and
-  every 6 hours, download in the background, then X06 offers «Riavvia e aggiorna»), ask first (look, offer; the
-  download starts on «Riavvia e aggiorna»), off (only «Controlla ora» in Settings › Informazioni looks). Never in
+  every 6 hours, download in the background, then X06 offers «Aggiorna l’app»), ask first (look, offer; the
+  download starts on «Aggiorna l’app»), off (only «Controlla ora» in Settings › Informazioni looks). Never in
   game: the card waits for the library, and installing refuses while a game is open.
 - **Android updates** (#209): Google Play's In-App Updates, flexible flow (`UpdateBridge.kt` in
   `crates/emudome-platform/android`, `com.google.android.play:app-update` under the README's section 7

@@ -6,7 +6,8 @@
 //! once a minute for the automatic check of `general.updates`; the commands only change the flow
 //! and wake it.
 //! Every change sends the whole `UpdateStatus` on `updates://changed`. A version ready to install
-//! is also recorded as a notification (`Notice::UpdateReady`, once per version per run). X06
+//! is also the one update notice in the notification centre (`Notice::UpdateReady`, replacing
+//! any older one; `notifications::offer_update`). X06
 //! (the interface) shows it outside the game only; installing refuses while a game is open
 //! (`updateGameOpen`): the restart never cuts a game's saves. On Android Google Play asks the user
 //! in its own sheet when the download starts (`updater::STORE_ASKS_FIRST`); a no there puts the
@@ -16,7 +17,6 @@ use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::Arc;
 use std::time::Duration;
 
-use emudome_core::notifications::Notice;
 use emudome_core::settings::{keys, Scope};
 use emudome_core::updates::{UpdateAction, UpdateFlow, UpdatePolicy, UpdateStatus};
 use emudome_core::{ErrorCode, PlayUpdateProblem};
@@ -141,7 +141,7 @@ impl Updates {
             (inner.flow.status(), notice)
         };
         if let Some(version) = notice {
-            crate::notifications::record(app, Notice::UpdateReady { version });
+            crate::notifications::offer_update(app, version);
         }
         if let Err(e) = app.emit(events::UPDATES_CHANGED, status.clone()) {
             log::warn!("{} not delivered: {e}", events::UPDATES_CHANGED);
@@ -318,7 +318,7 @@ pub fn updates_later(app: AppHandle, state: tauri::State<'_, Updates>) -> Update
         .unwrap_or_else(|_| state.status())
 }
 
-/// X06 «Riavvia e aggiorna»: installs the downloaded version (downloads it first with «ask
+/// X06 «Aggiorna l’app»: installs the downloaded version (downloads it first with «ask
 /// first») and restarts. Refused while a game is open.
 #[tauri::command]
 pub fn updates_install(

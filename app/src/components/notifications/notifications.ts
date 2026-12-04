@@ -52,9 +52,9 @@ export function noticeView(n: Notification, { t }: Pick<Translator, 't'>): Notic
 export const noticeJump = (n: Notification): 'news' | null =>
   n.notice.kind === 'news' ? 'news' : null
 
-/** The phone's page (#212): a new version's notice carries «Riavvia e aggiorna» while that very
- * version is still the one offered (`offered`: useUpdateOffer's, null when none); an older
- * notice, or one installed or put off, is only words. */
+/** The phone's page (#212): the update notice carries «Aggiorna l’app» while its version is the
+ * one offered or on its way (`offered`: useUpdateOffer's, null when none), put off with «Più
+ * tardi» or not; a notice of another version, or one installed, is only words. */
 export const offersUpdate = (n: Notification, offered: string | null): boolean =>
   n.notice.kind === 'updateReady' && offered !== null && n.notice.version === offered
 
