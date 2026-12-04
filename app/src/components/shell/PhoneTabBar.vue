@@ -10,7 +10,8 @@ import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/bu
 import { SECTION_ICONS, SECTIONS, type Section } from './sections'
 
 const props = defineProps<{
-  current: Section
+  /** The section shown; none while a page over the sections is (the notifications, the search). */
+  current: Section | null
   /** The current section focuses a control of its own first. */
   contentHasInitial: boolean
 }>()

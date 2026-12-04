@@ -13,7 +13,8 @@ import type { CameraSide } from '@/lib/phoneLayout'
 import { SECTION_ICONS, SECTIONS, type Section } from './sections'
 
 const props = defineProps<{
-  current: Section
+  /** The section shown; none while a page over the sections is (the notifications, the search). */
+  current: Section | null
   /** The current section focuses a control of its own first. */
   contentHasInitial: boolean
   /** The phone on its side: the window's edge the rail sits on, the camera's. */

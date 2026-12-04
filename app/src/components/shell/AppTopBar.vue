@@ -5,7 +5,8 @@
 // (the owner, #29: not in the middle there); on its side the field stays, without its Ctrl K
 // (#105). Either opens the search (`search`). Before them, while the saves go up to Google Drive,
 // the sync's small sign (CloudSyncSign; on the phone a tap says what moves, #212). The bell opens
-// its panel, or on the phone the notifications page (`notices`, #212). On the phone the
+// its panel, or on the phone the notifications page (`notices`, #212). The one open is lit
+// (`notices`, `searching`) while the tabs light none (owner, 2026-12-04). On the phone the
 // bar reaches under the status bar: its glass behind it, its content below (`pt-safe-top`).
 import { useI18n } from 'vue-i18n'
 import { Search } from '@lucide/vue'
@@ -16,6 +17,12 @@ import CloudSyncSign from '@/components/cloud/CloudSyncSign.vue'
 import NotificationBell from '@/components/notifications/NotificationBell.vue'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 
+defineProps<{
+  /** The phone's notifications page is open: the bell is lit. */
+  notices: boolean
+  /** The search is open: the phone's magnifier is lit. */
+  searching: boolean
+}>()
 const emit = defineEmits<{ search: []; notices: [] }>()
 const { t } = useI18n()
 const layout = useDeviceLayout()
@@ -36,6 +43,8 @@ const layout = useDeviceLayout()
       :variant="ButtonVariant.BarIcon"
       :size="ButtonSize.Icon"
       :aria-label="t('search.field')"
+      aria-haspopup="dialog"
+      :aria-expanded="searching"
       @click="emit('search')"
     >
       <Search :size="20" :stroke-width="1.75" aria-hidden="true" />
@@ -58,6 +67,6 @@ const layout = useDeviceLayout()
       <div class="flex-1"></div>
       <CloudSyncSign />
     </template>
-    <NotificationBell @page="emit('notices')" />
+    <NotificationBell :page-open="notices" @page="emit('notices')" />
   </header>
 </template>
