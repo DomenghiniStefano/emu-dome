@@ -199,7 +199,13 @@ mod imp {
         crate::android::wait_attached(ATTACH_WAIT);
         let answer = call_longs("check")?;
         log::info!("update check: Google Play answered {answer:?}");
-        play_update::check(&answer).map(|found| found.map(Found))
+        let installed = play_update::installed_code().ok_or_else(|| {
+            UpdateError::Failed(format!(
+                "check: this build's version {} has no versionCode",
+                env!("CARGO_PKG_VERSION")
+            ))
+        })?;
+        play_update::check(&answer, installed).map(|found| found.map(Found))
     }
 
     pub fn download(_found: &Found) -> Result<Downloaded, UpdateError> {

@@ -6,7 +6,7 @@
 //! `general.updates` (per device) decides:
 //! - **auto**: look at start and every [`CHECK_EVERY_MS`], download a new version in the
 //!   background, then offer it (X06 «Aggiornamento disponibile»: restart to install);
-//! - **ask**: look the same way and offer it; the download starts only on «Riavvia e aggiorna»;
+//! - **ask**: look the same way and offer it; the download starts only on «Aggiorna l’app»;
 //! - **off**: never look by itself; «Controlla ora» (`about.upd`) still looks once.
 //!
 //! Google Play asks the user itself before any download ([`UpdateFlow::with_store_consent`]):
@@ -123,7 +123,7 @@ pub struct UpdateFlow {
     checked_at: Option<u64>,
     /// The version «Più tardi» put off.
     later: Option<String>,
-    /// «Riavvia e aggiorna» while the download runs: install once it is done.
+    /// «Aggiorna l’app» while the download runs: install once it is done.
     install_wanted: bool,
 }
 
@@ -328,7 +328,7 @@ impl UpdateFlow {
         }
     }
 
-    /// «Riavvia e aggiorna»: installs what is downloaded, or downloads first (`ask`).
+    /// «Aggiorna l’app»: installs what is downloaded, or downloads first (`ask`).
     pub fn install(&mut self) -> Result<Option<UpdateAction>, ErrorCode> {
         if !self.configured {
             return Err(ErrorCode::UpdateUnavailable);
@@ -580,7 +580,7 @@ mod tests {
             "no download by itself"
         );
         assert!(f.status().prompt);
-        // «Riavvia e aggiorna»: Play's sheet, the download, then the install with no new press.
+        // «Aggiorna l’app»: Play's sheet, the download, then the install with no new press.
         assert_eq!(
             f.install(),
             Ok(Some(UpdateAction::Download {

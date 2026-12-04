@@ -276,7 +276,10 @@ fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
     let Some(state) = app.try_state::<AppState>() else {
         return;
     };
+    // Every way out is logged (Trello #215: after Google Play's restart the new process ended
+    // itself two seconds in; the log says which of these it went through).
     if let tauri::RunEvent::ExitRequested { code, api, .. } = event {
+        log::info!("exit requested (code {code:?})");
         if !closing::request_quit(app, &state, *code) {
             api.prevent_exit();
         }
@@ -287,12 +290,14 @@ fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
         ..
     } = event
     {
+        log::info!("window close requested");
         if !closing::request_quit(app, &state, None) {
             api.prevent_close();
         }
         return;
     }
     if let tauri::RunEvent::Exit = event {
+        log::info!("exit: the event loop ends");
         closing::close_now(app, &state);
         return;
     }

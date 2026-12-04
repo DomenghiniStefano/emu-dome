@@ -67,7 +67,7 @@ export function useUpdates() {
     check: () => run(emu.updates.check),
     /** X06 «Più tardi». */
     later: () => run(emu.updates.later),
-    /** X06 «Riavvia e aggiorna». */
+    /** X06 «Aggiorna l’app». */
     install: () => run(emu.updates.install),
   }
 }

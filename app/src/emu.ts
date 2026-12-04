@@ -569,7 +569,7 @@ export const emu = {
     check: () => invoke<UpdateStatus>('updates_check'),
     /** X06 «Più tardi». */
     later: () => invoke<UpdateStatus>('updates_later'),
-    /** X06 «Riavvia e aggiorna»: refused while a game is open. */
+    /** X06 «Aggiorna l’app»: refused while a game is open. */
     install: () => invoke<UpdateStatus>('updates_install'),
     /** The status changed (`updates://changed`). */
     onChanged: (cb: (s: UpdateStatus) => void): Promise<UnlistenFn> =>

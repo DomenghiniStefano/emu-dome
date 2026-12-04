@@ -73,8 +73,12 @@ pub(crate) struct PlayFound {
     pub stage: FoundStage,
 }
 
-/// `UpdateBridge.check`'s answer.
-pub(crate) fn check(answer: &[i64]) -> Result<Option<PlayFound>, UpdateError> {
+/// `UpdateBridge.check`'s answer, for the build whose versionCode is `installed`. A version that
+/// is not newer than `installed` is never found, whatever Play says of it (Trello #215): just
+/// after Play installed an update and restarted the app, it may still report that very version
+/// «in progress» or «downloaded», and taking it up would ask Play to install the running version
+/// again.
+pub(crate) fn check(answer: &[i64], installed: i64) -> Result<Option<PlayFound>, UpdateError> {
     let [error, availability, status, code, flexible] = *answer else {
         return Err(UpdateError::Failed(format!(
             "check: {} values in the answer, 5 expected",
@@ -85,6 +89,19 @@ pub(crate) fn check(answer: &[i64]) -> Result<Option<PlayFound>, UpdateError> {
         return Err(failure("check", error));
     }
     let version = version_name(code);
+    let known = matches!(
+        availability,
+        UPDATE_NOT_AVAILABLE | UPDATE_AVAILABLE | DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
+    );
+    if known && code <= installed {
+        if availability != UPDATE_NOT_AVAILABLE {
+            log::info!(
+                "update: Google Play reports {version} (availability {availability}, status \
+                 {status}), not newer than this build: nothing to install"
+            );
+        }
+        return Ok(None);
+    }
     // A download already under way or done (accepted in an earlier run, the process killed
     // meanwhile) comes before the availability, which Play may report as «in progress».
     let stage = match (status, availability) {
@@ -157,6 +174,24 @@ pub(crate) fn completed(error: i64) -> Result<(), UpdateError> {
     }
 }
 
+/// The versionCode of an EmuDome version `x.y.z` (`scripts/versions.mjs`); `None` for anything
+/// else, or a part past 999.
+pub(crate) fn version_code(version: &str) -> Option<i64> {
+    let parts: Vec<i64> = version
+        .split('.')
+        .map(|p| p.parse::<i64>().ok().filter(|n| (0..1000).contains(n)))
+        .collect::<Option<_>>()?;
+    let [major, minor, patch] = parts[..] else {
+        return None;
+    };
+    Some(major * 1_000_000 + minor * 1000 + patch)
+}
+
+/// The versionCode of this build (the workspace's version, which every crate inherits).
+pub(crate) fn installed_code() -> Option<i64> {
+    version_code(env!("CARGO_PKG_VERSION"))
+}
+
 /// The version name of an EmuDome versionCode (`major * 1000000 + minor * 1000 + patch`).
 pub(crate) fn version_name(code: i64) -> String {
     if code < 0 {
@@ -172,8 +207,14 @@ pub(crate) fn version_name(code: i64) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{check, completed, downloaded, version_name, Download, PlayFound};
+    use super::{
+        check, completed, downloaded, installed_code, version_code, version_name, Download,
+        PlayFound,
+    };
     use crate::updater::{FoundStage, UpdateError};
+
+    /// The versionCode of the build running in these tests (0.0.14).
+    const INSTALLED: i64 = 14;
 
     #[test]
     fn the_version_code_reads_back_as_the_version() {
@@ -191,12 +232,51 @@ mod tests {
     }
 
     #[test]
+    fn a_version_reads_as_its_version_code() {
+        assert_eq!(version_code("0.0.17"), Some(17));
+        assert_eq!(version_code("1.0.0"), Some(1_000_000));
+        assert_eq!(version_code("2.3.45"), Some(2_003_045));
+        assert_eq!(version_code("1.2"), None);
+        assert_eq!(version_code("1.2.x"), None);
+        assert_eq!(
+            version_code("1.1000.0"),
+            None,
+            "a part past 999 has no code"
+        );
+        assert!(
+            installed_code().is_some(),
+            "the workspace version reads as a code"
+        );
+    }
+
+    #[test]
+    fn the_installed_version_or_an_older_one_is_never_found() {
+        // Trello #215: just after Play installed 0.0.14 and restarted the app, Play may still
+        // report the update «in progress» or «downloaded» for that same versionCode. Taking it
+        // up would ask Play to install the running version again.
+        for answer in [
+            [0, 3, 11, 14, 0],
+            [0, 3, 2, 14, 1],
+            [0, 2, 1, 14, 1],
+            [0, 3, 0, 14, 0],
+            [0, 2, 0, 14, 1],
+            [0, 2, 0, 13, 1],
+            [0, 3, 11, 13, 0],
+        ] {
+            assert_eq!(check(&answer, INSTALLED), Ok(None), "{answer:?}");
+        }
+    }
+
+    #[test]
     fn a_flexible_update_is_found() {
         // error, availability AVAILABLE, status UNKNOWN, code, flexible allowed.
-        assert_eq!(check(&[0, 2, 0, 15, 1]), found("0.0.15", FoundStage::New));
-        assert_eq!(check(&[0, 1, 0, 14, 0]), Ok(None), "up to date");
         assert_eq!(
-            check(&[0, 2, 0, 15, 0]),
+            check(&[0, 2, 0, 15, 1], INSTALLED),
+            found("0.0.15", FoundStage::New)
+        );
+        assert_eq!(check(&[0, 1, 0, 14, 0], INSTALLED), Ok(None), "up to date");
+        assert_eq!(
+            check(&[0, 2, 0, 15, 0], INSTALLED),
             Ok(None),
             "only an immediate update: not offered"
         );
@@ -205,15 +285,15 @@ mod tests {
     #[test]
     fn a_download_already_running_or_done_is_resumed() {
         assert_eq!(
-            check(&[0, 3, 2, 15, 1]),
+            check(&[0, 3, 2, 15, 1], INSTALLED),
             found("0.0.15", FoundStage::Downloading)
         );
         assert_eq!(
-            check(&[0, 2, 1, 15, 1]),
+            check(&[0, 2, 1, 15, 1], INSTALLED),
             found("0.0.15", FoundStage::Downloading)
         );
         assert_eq!(
-            check(&[0, 3, 11, 15, 0]),
+            check(&[0, 3, 11, 15, 0], INSTALLED),
             found("0.0.15", FoundStage::Downloaded)
         );
     }
@@ -221,7 +301,10 @@ mod tests {
     #[test]
     fn not_installed_from_play_is_unavailable_not_an_error() {
         for code in [-3, -5, -9, -10] {
-            assert_eq!(check(&[code, 0, 0, 0, 0]), Err(UpdateError::Unavailable));
+            assert_eq!(
+                check(&[code, 0, 0, 0, 0], INSTALLED),
+                Err(UpdateError::Unavailable)
+            );
             assert_eq!(downloaded(&[code, 0, 0]), Err(UpdateError::Unavailable));
             assert_eq!(completed(code), Err(UpdateError::Unavailable));
         }
@@ -229,7 +312,10 @@ mod tests {
 
     #[test]
     fn the_device_state_is_told_apart() {
-        assert_eq!(check(&[-6, 0, 0, 0, 0]), Err(UpdateError::NotAllowed));
+        assert_eq!(
+            check(&[-6, 0, 0, 0, 0], INSTALLED),
+            Err(UpdateError::NotAllowed)
+        );
         assert_eq!(downloaded(&[0, 2, -6]), Err(UpdateError::NotAllowed));
         assert_eq!(completed(-6), Err(UpdateError::NotAllowed));
     }
@@ -237,18 +323,21 @@ mod tests {
     #[test]
     fn other_failures_are_failures_of_their_step() {
         assert!(matches!(
-            check(&[-100, 0, 0, 0, 0]),
+            check(&[-100, 0, 0, 0, 0], INSTALLED),
             Err(UpdateError::Failed(_))
         ));
         assert!(matches!(
-            check(&[-1000, 0, 0, 0, 0]),
+            check(&[-1000, 0, 0, 0, 0], INSTALLED),
             Err(UpdateError::Failed(_))
         ));
         assert!(matches!(
-            check(&[0, 0, 0, 0, 0]),
+            check(&[0, 0, 0, 0, 0], INSTALLED),
             Err(UpdateError::Failed(_))
         ));
-        assert!(matches!(check(&[0, 2]), Err(UpdateError::Failed(_))));
+        assert!(matches!(
+            check(&[0, 2], INSTALLED),
+            Err(UpdateError::Failed(_))
+        ));
         assert!(matches!(
             downloaded(&[0, 2, 0]),
             Err(UpdateError::Failed(_))

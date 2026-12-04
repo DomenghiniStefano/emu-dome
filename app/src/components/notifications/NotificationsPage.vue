@@ -3,10 +3,11 @@
 // between the top bar and the tab bar, instead of a panel under the bell, which read and scrolled
 // badly there. The way back first («Indietro»), then «Notifiche» with «Segna tutte come lette»
 // (icon and words: a phone shows no tooltip), then every notification, newest first
-// (NoticeContent), the same rows as the desktop's panel. A new version's notice carries its
-// «Riavvia e aggiorna» while that version is still offered (`offersUpdate`): on the phone the
-// update is offered here and by the bell's count, never by a card over the tab bar (X06 is the
-// desktop's). Choosing a notice marks it read; the «Novità» one opens that page.
+// (NoticeContent), the same rows as the desktop's panel. The one update notice there is (the
+// latest version's, Rust replaces the older ones) carries «Aggiorna l’app» while that version is
+// still offered or on its way (`offersUpdate`), «Più tardi» on the popup included (owner,
+// 2026-12-04: the popup UpdateReadyDialog, and the button here). Choosing a notice marks it
+// read; the «Novità» one opens that page.
 // Controller: the shell's nav scope (`useNavSection`); the first notice takes the focus (the way
 // back when there is none), the d-pad steps through the list, which scrolls with the focus; B and
 // Android's back close the page.
@@ -82,7 +83,7 @@ async function pick(n: Notification) {
           <NoticeContent :view="r.view" :read="r.n.read" :when="r.when" />
         </Button>
         <Button
-          v-if="offersUpdate(r.n, offer.version.value) && (offer.shown.value || offer.busy.value)"
+          v-if="offersUpdate(r.n, offer.version.value)"
           :variant="ButtonVariant.Primary"
           :size="ButtonSize.Small"
           class="self-end"

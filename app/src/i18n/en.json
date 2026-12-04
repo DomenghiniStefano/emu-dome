@@ -2945,8 +2945,8 @@
     "markAll": "Mark all as read",
     "empty": "No notifications",
     "controllerConnected": "Controller connected",
-    "updateReady": "EmuDome {version} is ready",
-    "updateReadySub": "Restart to update",
+    "updateReady": "EmuDome {version} is here",
+    "updateReadySub": "Update the app to install it",
     "news": "What's new in EmuDome {version}",
     "newsSub": "See what changed",
     "back": "Back"
@@ -3102,10 +3102,11 @@
   },
   "updates": {
     "title": "Update available",
-    "ready": "EmuDome {version} is ready",
-    "note": "Restart to update. Your games and saves don’t change.",
+    "ready": "EmuDome {version} is here",
+    "note": "EmuDome restarts to update. Your games and saves don’t change.",
     "later": "Later",
-    "restart": "Restart and update",
+    "close": "Close",
+    "restart": "Update the app",
     "installing": "Updating…"
   },
   "about": {

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // X06 «Aggiornamento disponibile» (owner, 2026-11-22, Trello #32 / #44): when a new version is
 // ready, a small glass card at the bottom right of the shell, never blocking: «EmuDome <versione>
-// è pronto · Riavvia per aggiornare. I giochi e i salvataggi non cambiano.», «Più tardi» and the
-// main action «Riavvia e aggiorna». It lives in the shell only, so it never shows in game (it
+// è qui · EmuDome si riavvia per aggiornarsi. I giochi e i salvataggi non cambiano.», «Più tardi»
+// and the main action «Aggiorna l’app». It lives in the shell only, so it never shows in game (it
 // waits until the library is back). Controller: inside the shell's nav scope, reached by the
 // normal spatial steps (nav.ts), no focus taken when it appears. In TV mode it sits over the TV
-// button bar (shell/TvButtonBar.vue), lined up with the bar's edge. Not on the phone (#212): there
-// it covered the tab bar, and the offer is its notification's action on the notifications page.
+// button bar (shell/TvButtonBar.vue), lined up with the bar's edge. Not on the phone: there it
+// covered the tab bar (#212), and the phone has its popup instead (UpdateReadyDialog).
 import { useI18n } from 'vue-i18n'
 import { Clock, RefreshCw } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

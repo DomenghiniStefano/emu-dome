@@ -759,8 +759,9 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          the words, pure, tested; `noticeJump`: the «Novità» notice opens its page
                          through the shell's jump), about (`about.lic`'s licences page, a functional
                          placeholder; NewsPage `about.news`, «Novità», #209: every version's notes, the
-                         installed one marked, news.ts pure, tested), updates (X06, the update card in the shell, not on the phone
-                         (#212: the notifications page offers it there); the shared status in
+                         installed one marked, news.ts pure, tested), updates (X06, the update card in the shell on the desktop and TV,
+                         UpdateReadyDialog the popup on the phone; the bell keeps one update notice,
+                         the latest version's, with «Aggiorna l’app» on the phone's page); the shared status in
                          composables/useUpdates.ts, the offer and its press in useUpdateOffer.ts);
                          design-system/ (the whole design system, its map in design-system/README.md:
                          index.css the entry, tokens/ one file per family, styles/utilities.css the named

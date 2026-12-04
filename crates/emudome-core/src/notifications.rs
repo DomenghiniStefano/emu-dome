@@ -60,6 +60,17 @@ enum Item {
     Other(Json),
 }
 
+/// The version an update notice offers; `None` for any other item.
+fn update_version(item: &Item) -> Option<&str> {
+    match item {
+        Item::Known(Notification {
+            notice: Notice::UpdateReady { version },
+            ..
+        }) => Some(version),
+        Item::Known(_) | Item::Other(_) => None,
+    }
+}
+
 impl Item {
     fn id(&self) -> Option<u64> {
         match self {
@@ -155,6 +166,50 @@ impl Notifications {
         changed
     }
 
+    /// A new version offered (X06): the one update notice there is (owner, 2026-12-04). Every
+    /// other update notice goes; the newest one of `version` already there stays as it is (read
+    /// or not: each start offers the same version again), else a new one is added, unread.
+    /// Returns whether anything changed.
+    pub fn offer_update(&mut self, version: &str, at: u64) -> bool {
+        let kept = self
+            .items
+            .iter()
+            .position(|i| update_version(i).is_some_and(|v| v == version));
+        let before = self.items.len();
+        self.items = std::mem::take(&mut self.items)
+            .into_iter()
+            .enumerate()
+            .filter(|(index, item)| update_version(item).is_none() || Some(*index) == kept)
+            .map(|(_, item)| item)
+            .collect();
+        if kept.is_some() {
+            return self.items.len() != before;
+        }
+        self.push(
+            Notice::UpdateReady {
+                version: version.to_owned(),
+            },
+            at,
+        );
+        true
+    }
+
+    /// At start: the update notices of `installed` (the running version) or older go, they have
+    /// nothing left to install. One whose version cannot be read is kept. Returns whether
+    /// anything changed.
+    pub fn forget_installed_updates(&mut self, installed: &str) -> bool {
+        let Some(installed) = crate::news::version_parts(installed) else {
+            return false;
+        };
+        let before = self.items.len();
+        self.items.retain(|item| {
+            update_version(item)
+                .and_then(crate::news::version_parts)
+                .is_none_or(|v| v > installed)
+        });
+        self.items.len() != before
+    }
+
     /// The ones this build reads, newest first.
     pub fn list(&self) -> Vec<Notification> {
         self.items
@@ -201,6 +256,24 @@ impl Store {
         let id = self.ready()?.push(notice, at);
         self.save()?;
         Ok(id)
+    }
+
+    /// [`Notifications::offer_update`], written when it changed.
+    pub fn offer_update(&mut self, version: &str, at: u64) -> Result<bool, ErrorCode> {
+        let changed = self.ready()?.offer_update(version, at);
+        if changed {
+            self.save()?;
+        }
+        Ok(changed)
+    }
+
+    /// [`Notifications::forget_installed_updates`], written when it changed.
+    pub fn forget_installed_updates(&mut self, installed: &str) -> Result<bool, ErrorCode> {
+        let changed = self.ready()?.forget_installed_updates(installed);
+        if changed {
+            self.save()?;
+        }
+        Ok(changed)
     }
 
     /// Marks one read; true when it changed (the file is written then).
@@ -274,6 +347,16 @@ mod tests {
 
     fn pad(name: &str) -> Notice {
         Notice::ControllerConnected { name: name.into() }
+    }
+
+    fn update(version: &str) -> Notice {
+        Notice::UpdateReady {
+            version: version.into(),
+        }
+    }
+
+    fn notices(n: &Notifications) -> Vec<Notice> {
+        n.list().into_iter().map(|n| n.notice).collect()
     }
 
     fn scratch() -> TestDir {
@@ -402,6 +485,108 @@ mod tests {
         assert_eq!(list.len(), MAX_KEPT);
         assert_eq!(list[0].at, MAX_KEPT as u64 + 4);
         assert_eq!(list[MAX_KEPT - 1].at, 5);
+    }
+
+    #[test]
+    fn a_new_version_replaces_every_older_update_notice() {
+        // The owner, 2026-12-04: one update notice at most, the latest version's, so the only
+        // update button there is downloads the latest.
+        let mut n = Notifications::default();
+        assert!(n.offer_update("0.0.16", 1));
+        n.push(pad("Xbox"), 2);
+        assert!(n.offer_update("0.0.17", 3));
+        assert_eq!(notices(&n), vec![update("0.0.17"), pad("Xbox")]);
+        let list = n.list();
+        assert!(!list[0].read, "a newer version is news again");
+        assert_eq!(list[0].at, 3);
+    }
+
+    #[test]
+    fn the_same_version_offered_again_stays_as_it_was() {
+        // Every start checks again and offers the same version: no new notice, the one read
+        // stays read.
+        let mut n = Notifications::default();
+        n.offer_update("0.0.17", 1);
+        let id = n.list()[0].id;
+        assert!(n.mark_read(id));
+        n.push(pad("Xbox"), 2);
+        assert!(!n.offer_update("0.0.17", 3));
+        let list = n.list();
+        assert_eq!(notices(&n), vec![pad("Xbox"), update("0.0.17")]);
+        assert!(list[1].read);
+        assert_eq!(list[1].id, id);
+    }
+
+    #[test]
+    fn piled_up_notices_of_older_builds_collapse_into_the_one_offered() {
+        // Builds before this rule recorded one notice per start.
+        let mut n = Notifications::default();
+        n.push(update("0.0.16"), 1);
+        n.push(update("0.0.17"), 2);
+        n.push(update("0.0.17"), 3);
+        assert!(n.offer_update("0.0.17", 4));
+        assert_eq!(notices(&n), vec![update("0.0.17")]);
+        assert_eq!(
+            n.list()[0].at,
+            3,
+            "the newest of that version is the one kept"
+        );
+    }
+
+    #[test]
+    fn update_notices_of_the_installed_version_or_older_go_at_start() {
+        let mut n = Notifications::default();
+        n.push(update("0.0.9"), 1);
+        n.push(pad("Xbox"), 2);
+        n.push(update("0.0.17"), 3);
+        n.push(update("0.0.18"), 4);
+        n.push(update("broken"), 5);
+        assert!(n.forget_installed_updates("0.0.17"));
+        assert_eq!(
+            notices(&n),
+            vec![update("broken"), update("0.0.18"), pad("Xbox")],
+            "a newer one stays; one whose version cannot be read is not guessed at"
+        );
+        assert!(!n.forget_installed_updates("0.0.17"));
+        assert!(!n.forget_installed_updates("not a version"));
+    }
+
+    #[test]
+    fn the_update_rules_keep_a_kind_this_build_does_not_know() {
+        let bytes = br#"{ "$schema": 1, "nextId": 3, "items": [
+            { "id": 2, "at": 5, "read": false, "notice": { "kind": "syncDone", "games": 3 } },
+            { "id": 1, "at": 4, "read": false, "notice": { "kind": "updateReady", "version": "0.0.16" } }
+        ] }"#;
+        let mut n = Notifications::parse(bytes).unwrap();
+        assert!(n.offer_update("0.0.17", 9));
+        assert!(n.forget_installed_updates("0.0.17"));
+        let written = String::from_utf8(n.to_bytes()).unwrap();
+        assert!(written.contains("syncDone"), "{written}");
+        assert!(n.list().is_empty());
+    }
+
+    #[test]
+    fn the_update_rules_are_written_to_the_file() {
+        let dir = scratch();
+        let path = dir.path("notifications.json");
+        let mut store = Store::open(path.clone());
+        store.record(update("0.0.16"), 1).unwrap();
+        assert!(store.offer_update("0.0.17", 2).unwrap());
+        assert!(!store.offer_update("0.0.17", 3).unwrap());
+        drop(store);
+        let mut again = Store::open(path.clone());
+        assert_eq!(
+            again
+                .list()
+                .unwrap()
+                .into_iter()
+                .map(|n| n.notice)
+                .collect::<Vec<_>>(),
+            vec![update("0.0.17")]
+        );
+        assert!(again.forget_installed_updates("0.0.17").unwrap());
+        drop(again);
+        assert!(Store::open(path).list().unwrap().is_empty());
     }
 
     #[test]
