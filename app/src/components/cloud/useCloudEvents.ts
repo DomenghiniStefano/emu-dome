@@ -1,11 +1,15 @@
 // The sync's events, followed for the app's whole life (App.vue, Trello #31): the status, the
 // transfers (G03 / G14), the conflicts (G04), a game opened while another device has it open (or
 // closed it without its saves on Drive) without G05 first (`cloud://in-use`: at startup, «Open
-// with»), and the pushes after a game closed (`cloud://push`, #195: CloudPushBars). Stopped on unmount. The games
-// list read from Drive is forgotten when it is no longer the account's or the folder's (#190).
+// with»), and the pushes after a game closed (`cloud://push`, #195: CloudPushBars). Stopped on
+// unmount. The games list read from Drive is forgotten when it is no longer the account's or the
+// folder's (#190). The system notifications' words go to the backend at start and on a change of
+// language (#195, noticeTexts.ts).
 import { watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import codes from '@/generated/error-codes.json'
 import { emu, type CloudInUseEvent } from '@/emu'
-import { reportError } from '@/lib/errors'
+import { report, reportError } from '@/lib/errors'
 import type { GameSession } from '@/components/game/useGameSession'
 import { useListeners } from '@/composables/useListeners'
 import {
@@ -20,9 +24,17 @@ import {
   inUseToAsk,
   loadStatus,
 } from './cloudState'
+import { noticeTexts } from './noticeTexts'
 
 export function useCloudEvents(session: GameSession) {
   const listeners = useListeners()
+  const { t, locale } = useI18n()
+
+  /** The notifications' words, in the language shown now. */
+  function sendNoticeTexts() {
+    report(emu.cloud.noticeTexts(noticeTexts(t, codes)))
+  }
+  watch(locale, sendNoticeTexts)
 
   // Signed out, signed in again or another folder: the list was another Drive's. One string, so
   // the many status events with the same account and folder change nothing.
@@ -71,6 +83,7 @@ export function useCloudEvents(session: GameSession) {
       emu.cloud.onInUse(e => void inUseOpened(e)),
       emu.cloud.onPush(e => applyPush(e)),
     )
+    sendNoticeTexts()
     await loadStatus()
   }
 

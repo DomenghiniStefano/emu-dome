@@ -33,6 +33,7 @@ import type { CloudFolders } from '@/generated/app/CloudFolders'
 import type { CloudGame } from '@/generated/app/CloudGame'
 import type { CloudGameConflict } from '@/generated/app/CloudGameConflict'
 import type { CloudSaves } from '@/generated/app/CloudSaves'
+import type { CloudNoticeTexts } from '@/generated/app/CloudNoticeTexts'
 import type { CloudInUse } from '@/generated/app/CloudInUse'
 import type { CloudInUseEvent } from '@/generated/app/CloudInUseEvent'
 import type { CloudProgress } from '@/generated/app/CloudProgress'
@@ -192,6 +193,7 @@ export type { CloudFolders } from '@/generated/app/CloudFolders'
 export type { CloudGame } from '@/generated/app/CloudGame'
 export type { CloudGameConflict } from '@/generated/app/CloudGameConflict'
 export type { CloudSaves } from '@/generated/app/CloudSaves'
+export type { CloudNoticeTexts } from '@/generated/app/CloudNoticeTexts'
 export type { CloudSavesState } from '@/generated/app/CloudSavesState'
 export type { CloudGameState } from '@/generated/app/CloudGameState'
 export type { CloudInUse } from '@/generated/app/CloudInUse'
@@ -661,6 +663,9 @@ export const emu = {
     /** «Riprova» on the bar of a push after exit that failed (#195): the game's saves go up
      * again, told on `onPush` (`saveGameOpen` while the game is open). */
     gamePush: (id: GameId) => invoke<CloudStatus>('cloud_game_push', { id }),
+    /** The words of the system notifications of the saves going up (#195), handed in at start
+     * and on a change of language: the backend shows them while the interface may not run. */
+    noticeTexts: (texts: CloudNoticeTexts) => invoke<void>('cloud_notice_texts', { texts }),
     /** The X of a transfer: a sync (`null`) or a game file going up or down stops before its
      * next file or chunk; false when nothing of it runs. Its own command answers as usual. */
     cancel: (id: GameId | null) => invoke<boolean>('cloud_cancel', { id }),

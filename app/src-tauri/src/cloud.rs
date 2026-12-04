@@ -380,6 +380,10 @@ fn empty_status(flags: Flags) -> CloudStatus {
 
 /// A notice of the service, as its event.
 fn notify(app: &AppHandle, notice: Notice) {
+    // The system notifications of the saves going up (#195) hear the same notices.
+    if let Some(notices) = crate::push_notices::of(app) {
+        notices.notice(&notice);
+    }
     let sent = match notice {
         Notice::Status => {
             let Some(cloud) = app.try_state::<Cloud>() else {
@@ -648,10 +652,19 @@ pub fn push_running(app: &AppHandle, game: GameKey, flushed: std::sync::mpsc::Re
             return;
         };
         let game = game_ref(&app, &game);
+        // Its notification holds the process while it runs (Android's foreground service, #195).
+        let notices = crate::push_notices::of(&app);
+        if let Some(n) = &notices {
+            n.background_started(&game.key, &game.title);
+        }
         // Failures are in the status (`cloud://status`).
         let pushed = service.push_running(&prefs, &game, Moment::Background);
-        if let Err(e) = tauri::async_runtime::block_on(pushed) {
+        let result = tauri::async_runtime::block_on(pushed);
+        if let Err(e) = &result {
             log::info!("cloud: {} not pushed in the background: {e}", game.key);
+        }
+        if let Some(n) = &notices {
+            n.background_ended(&game.key, result.map(|_| ()).map_err(ErrorCode::from));
         }
     });
 }

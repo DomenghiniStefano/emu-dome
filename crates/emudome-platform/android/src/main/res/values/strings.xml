@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The notification channels of the saves going up to Google Drive (SyncNotifications.kt, Trello
+     #195): the system shows these names in the app's notification settings, outside the app, so
+     they live here and not in the interface's message files. values-it/ has the Italian ones. -->
+<resources>
+    <string name="emudome_sync_channel">Saves going to Google Drive</string>
+    <string name="emudome_sync_channel_text">Shown while EmuDome sends your saves, so the upload can finish in the background.</string>
+    <string name="emudome_sync_failed_channel">Saves not uploaded</string>
+    <string name="emudome_sync_failed_channel_text">When your saves could not go to Google Drive while EmuDome was in the background.</string>
+</resources>

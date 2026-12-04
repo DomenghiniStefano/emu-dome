@@ -479,6 +479,12 @@
         "signedOut": "L’accesso a Google Drive è scaduto. Accedi di nuovo dalla sezione Cloud."
       }
     },
+    "notice": {
+      "pushing": "Carico i salvataggi di {title}",
+      "failed": "Salvataggi di {title} non caricati",
+      "failedOther": "Apri EmuDome e premi Riprova.",
+      "retry": "Riprova"
+    },
     "pull": {
       "checking": "Controllo i salvataggi su Drive…",
       "text": "Scaricamento dei salvataggi più recenti…",

@@ -106,6 +106,10 @@ fn exit_after_pushes(app: &AppHandle, state: &AppState) {
         return;
     }
     log::info!("quitting: the window hides while the saves go up to Google Drive");
+    // From here a failed push is a system notification (#195): nobody sees the window.
+    if let Some(notices) = crate::push_notices::of(app) {
+        notices.set_in_front(false);
+    }
     if let Some(window) = app.get_window("main") {
         if let Err(e) = window.hide() {
             log::warn!("the window could not be hidden while the saves go up: {e}");

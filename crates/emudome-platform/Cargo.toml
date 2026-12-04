@@ -71,6 +71,10 @@ tauri-plugin-updater = { version = "2.10", default-features = false, features = 
 # (Google's AuthorizationClient hands out access tokens; Phase 4); macOS is not built yet.
 [target.'cfg(target_os = "windows")'.dependencies]
 keyring = { version = "3.6", features = ["windows-native"] }
+# A failed push to Drive as a toast (`notify.rs`, #195): WinRT's ToastNotificationManager. MIT OR
+# Apache-2.0; the same `windows` the app already ships (cpal, tao, gpu-allocator), only more of
+# its features compiled: no new crate. It moves with them.
+windows = { version = "0.62", features = ["Data_Xml_Dom", "UI_Notifications"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 keyring = { version = "3.6", features = [

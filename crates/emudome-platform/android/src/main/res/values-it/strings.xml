@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Italian names of the notification channels (values/strings.xml). -->
+<resources>
+    <string name="emudome_sync_channel">Salvataggi verso Google Drive</string>
+    <string name="emudome_sync_channel_text">Mostrata mentre EmuDome invia i salvataggi, così il caricamento può finire in background.</string>
+    <string name="emudome_sync_failed_channel">Salvataggi non caricati</string>
+    <string name="emudome_sync_failed_channel_text">Quando i salvataggi non sono arrivati su Google Drive mentre EmuDome era in background.</string>
+</resources>

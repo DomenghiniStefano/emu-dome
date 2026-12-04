@@ -43,6 +43,7 @@ mod news;
 mod notifications;
 mod pads;
 mod protocol;
+mod push_notices;
 mod saves;
 mod screens;
 mod settings;
@@ -515,6 +516,9 @@ pub fn run() {
             });
             app.manage(effects::open(app));
             app.manage(cloud::Cloud::default());
+            // The saves going up as system notifications (#195), and what is pressed on them.
+            app.manage(push_notices::PushNotices::default());
+            push_notices::listen(app.handle());
             app.manage(window::WindowState::default());
             effects::apply(app.handle());
             // `video.window` / `video.winsize` (a bench keeps the window it measures with).
@@ -672,6 +676,7 @@ pub fn run() {
             cloud::cloud_skip_pull,
             cloud::cloud_skip_next_pull,
             cloud::cloud_game_push,
+            push_notices::cloud_notice_texts,
             cloud::cloud_game_saves,
             cloud::cloud_game_sync,
             cloud::cloud_cancel,
