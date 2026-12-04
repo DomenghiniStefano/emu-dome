@@ -51,7 +51,7 @@ import LibraryView from '@/components/library/LibraryView.vue'
 import NotificationsPage from '@/components/notifications/NotificationsPage.vue'
 import SavesView from '@/components/saves/SavesView.vue'
 import { SHELL } from '@/components/search/searchContext'
-import { useSearchHost } from '@/components/search/useSearch'
+import { searchState, useSearchHost } from '@/components/search/useSearch'
 import SettingsView from '@/components/settings/SettingsView.vue'
 import StorageWarning from '@/components/storage/StorageWarning.vue'
 import UpdateReadyCard from '@/components/updates/UpdateReadyCard.vue'
@@ -192,6 +192,15 @@ watch(
  */
 const notices = ref(false)
 
+/**
+ * The section the rail and the tabs light: none while the notifications page or the search is
+ * open over the sections (owner, 2026-12-04: the bell or the search is where the user is then,
+ * lit in the top bar in its place).
+ */
+const lit = computed<Section | null>(() =>
+  notices.value || searchState.open ? null : section.value,
+)
+
 /** A move: the section left goes onto the trail (route.ts `moved`). */
 function go(to: Route) {
   notices.value = false
@@ -232,19 +241,25 @@ provideShellJump(j => {
       v-if="nav === ShellNav.Column"
       ref="rail"
       :edge="layout.camera.value"
-      :current="section"
+      :current="lit"
       :content-has-initial="hasOwnInitialFocus(section)"
       @pick="pick"
     />
     <div class="flex min-h-0 min-w-0 flex-1 flex-col">
-      <AppTopBar v-if="!uiMode.tv" @search="openSearch" @notices="notices = true" />
+      <AppTopBar
+        v-if="!uiMode.tv"
+        :notices="notices"
+        :searching="searchState.open"
+        @search="openSearch"
+        @notices="notices = true"
+      />
       <!-- E13 (#29): the phone almost full, under the top bar. -->
       <StorageWarning v-if="layout.touchDensity.value && !uiMode.tv" />
       <!-- TV mode only: not the `v-else` of the warning above, or the desktop shows them too. -->
       <TvTabs
         v-if="uiMode.tv"
         ref="tabs"
-        :current="section"
+        :current="lit"
         :content-has-initial="hasOwnInitialFocus(section)"
         @pick="pick"
       />
@@ -252,7 +267,7 @@ provideShellJump(j => {
         <AppRail
           v-if="nav === ShellNav.Rail"
           ref="rail"
-          :current="section"
+          :current="lit"
           :content-has-initial="hasOwnInitialFocus(section)"
           @pick="pick"
         />
@@ -323,7 +338,7 @@ provideShellJump(j => {
       <PhoneTabBar
         v-if="nav === ShellNav.Tabs"
         ref="tabBar"
-        :current="section"
+        :current="lit"
         :content-has-initial="hasOwnInitialFocus(section)"
         @pick="pick"
       />

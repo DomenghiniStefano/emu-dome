@@ -4,8 +4,8 @@
 // «Notifiche» with «Segna tutte come lette» (its icon alone, #104), then every notification,
 // newest first (NoticeContent). A second press closes it (#212). On the phone it opens the
 // notifications page instead (`page`, NotificationsPage, #212): a page reads and scrolls better
-// there than a panel. They stay until read: choosing one marks it read; a new version's «Novità»
-// notice (#209) also closes the panel and opens Settings › Informazioni › Novità (the shell's
+// there than a panel, and the bell is lit while it is open (`pageOpen`, aria-current). They
+// stay until read: choosing one marks it read; a new version's «Novità» notice (#209) also closes the panel and opens Settings › Informazioni › Novità (the shell's
 // jump). In game only the short toasts show (G13); the same events are found here afterwards.
 // Controller: the panel is a Popover (its nav scope: d-pad through the items, A reads one, B
 // closes); closing puts the focus back on the bell.
@@ -21,6 +21,10 @@ import NoticeContent from './NoticeContent.vue'
 import { badgeText } from './notifications'
 import { useNoticeRows } from './useNoticeRows'
 
+defineProps<{
+  /** The phone's notifications page is open (AppShell): the bell is where the user is. */
+  pageOpen?: boolean
+}>()
 const emit = defineEmits<{ page: [] }>()
 const { t } = useI18n()
 const layout = useDeviceLayout()
@@ -54,6 +58,7 @@ async function pick(n: Notification) {
       :label="t('notifications.bell', { n: unread }, unread)"
       :aria-expanded="layout.touchDensity.value ? undefined : open"
       :aria-haspopup="layout.touchDensity.value ? undefined : 'dialog'"
+      :aria-current="pageOpen ? 'page' : undefined"
       @click="toggle"
     >
       <Bell :size="20" :stroke-width="1.75" aria-hidden="true" />

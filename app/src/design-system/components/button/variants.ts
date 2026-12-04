@@ -89,7 +89,8 @@ export const ButtonVariant = {
   // X01): surface with a thin edge, its words muted, from the start. With ButtonSize.Compact.
   Field: 'field',
   // An icon alone on the top bar (the notifications' bell, X03): muted, no fill until hovered; the
-  // one whose panel is open (`aria-expanded`) in accent text on accent-soft. With ButtonSize.Icon.
+  // one whose panel is open (`aria-expanded`), or whose page is shown (`aria-current="page"`:
+  // the phone's notifications), in accent text on accent-soft. With ButtonSize.Icon.
   BarIcon: 'barIcon',
   // A result of the search (X01): a full-width row, regular ink, the chosen one (focused) on
   // accent-soft. With ButtonSize.Result.
@@ -331,7 +332,7 @@ export const buttonVariants = cva(
         [ButtonVariant.Field]:
           'justify-start border-line bg-surface font-regular text-ink-muted hover:bg-surface-hover',
         [ButtonVariant.BarIcon]:
-          'relative border-0 bg-transparent text-ink-muted hover:bg-surface-hover aria-expanded:bg-accent-soft aria-expanded:text-accent-text',
+          'relative border-0 bg-transparent text-ink-muted hover:bg-surface-hover aria-expanded:bg-accent-soft aria-expanded:text-accent-text aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-text',
         [ButtonVariant.Result]:
           'w-full justify-start border-0 bg-transparent text-left font-regular whitespace-normal text-ink hover:bg-surface-hover focus:bg-accent-soft disabled:hover:bg-transparent',
         [ButtonVariant.Strip]:

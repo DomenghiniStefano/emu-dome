@@ -14,7 +14,8 @@ import { SECTION_ICONS, SECTIONS, type Section } from './sections'
 import TvGlyph from './TvGlyph.vue'
 
 const props = defineProps<{
-  current: Section
+  /** The section shown; none while a page over the sections is (the notifications, the search). */
+  current: Section | null
   /** The current section focuses a control of its own first. */
   contentHasInitial: boolean
 }>()
