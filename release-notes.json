@@ -1,4 +1,14 @@
 {
+  "0.0.18": {
+    "en": [
+      "On your phone a new version now opens a popup with an Update the app button, and the bell keeps a single notice: the one for the latest version.",
+      "After an update from Google Play, EmuDome no longer tries to install the same version again."
+    ],
+    "it": [
+      "Sul telefono una versione nuova ora apre un popup con il pulsante Aggiorna l'app, e nella campanella resta una sola notifica: quella dell'ultima versione.",
+      "Dopo un aggiornamento da Google Play, EmuDome non prova più a installare di nuovo la stessa versione."
+    ]
+  },
   "0.0.17": {
     "en": [
       "On your phone the search fills the whole screen and stays clear of the camera, with an arrow to go back."
