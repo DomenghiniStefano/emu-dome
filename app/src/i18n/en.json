@@ -479,6 +479,12 @@
         "signedOut": "Your Google Drive access expired. Sign in again from the Cloud section."
       }
     },
+    "notice": {
+      "pushing": "Uploading the saves of {title}",
+      "failed": "Saves of {title} not uploaded",
+      "failedOther": "Open EmuDome and press Retry.",
+      "retry": "Retry"
+    },
     "pull": {
       "checking": "Checking your saves on Drive…",
       "text": "Downloading the newest saves…",

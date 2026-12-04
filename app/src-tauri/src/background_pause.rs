@@ -71,6 +71,10 @@ impl BackgroundPause {
 
 /// EmuDome went to the background (`focused` false) or came back.
 pub fn focus_changed(app: &AppHandle, focused: bool) {
+    // A failed push is notified only while EmuDome is not in front (#195).
+    if let Some(notices) = crate::push_notices::of(app) {
+        notices.set_in_front(focused);
+    }
     let Some(state) = app.try_state::<AppState>() else {
         return;
     };

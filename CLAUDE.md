@@ -449,6 +449,9 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          CloudBridge: the Drive sign-in (#137); UpdateBridge: Google Play's in-app
                          updates (#209, `com.google.android.play:app-update`, blocking calls from the
                          updater thread);
+                         SyncNotifications + SyncService: the saves going up as notifications (#195:
+                         the push's foreground service, type dataSync, a failure per game with
+                         «Riprova», `POST_NOTIFICATIONS` asked once; the channels' names in res/values*);
                          jniLibs: only the cores.lock files from cores/android/<abi>/, sha256-checked);
                          pads/ (the controllers, #47: `PadSource` (open / poll / read), `PadEvent`,
                          `PadReading` (buttons by position, six axes in SDL's ranges); sdl.rs SDL3 on the
@@ -476,7 +479,10 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          loopback, Android's system flow (`authorize` / `clear_token` from Google Play
                          Services, `grant_kept` / `keep_grant`, `root_certificates`, #137),
                          `haptic` (a touch control's press: Android `SystemBridge.vibrate`, the
-                         `VIBRATE` permission of the library's manifest; nothing on the desktop)
+                         `VIBRATE` permission of the library's manifest; nothing on the desktop),
+                         notify.rs (#195: the saves going up as system notifications, the texts handed
+                         in: Android's ongoing one and failures, Windows' failure toasts (WinRT, the
+                         installer's AppUserModelID), nothing on Linux yet; `listen` hears «Riprova»)
 crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (PKCE S256, the authorization
                          URL, code exchange, refresh, revoke; the client id and secret are build-time
                          values, `option_env!("EMUDOME_GOOGLE_CLIENT_ID" / "..._SECRET")`, none = sync not
@@ -634,6 +640,10 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          `ACTION_VIEW` intent, Drive's app; `opensLinks`; `cloudLinkNotOpened`),
                          `cloud_game_saves` (the game details' Cloud row, no Drive call) and
                          `cloud_game_sync` (that game's saves both ways, refused while it is open))
+                         push_notices.rs (#195: the pushes' starts, progress and ends, and whether
+                         EmuDome is in front, into `emudome_sync::notices` (the decision, pure),
+                         its actions to `emudome_platform::notify` with the interface's words
+                         (`cloud_notice_texts`, sent by useCloudEvents); «Riprova» pushes again)
                          updates.rs (#44: `UpdateFlow` carried out on the `emudome-updates` thread,
                          updates_status / _check / _later / _install, `updates://changed`, the
                          `updateReady` notification; installing refused while a game is open; Android

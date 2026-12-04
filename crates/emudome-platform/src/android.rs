@@ -12,6 +12,9 @@
 //!   pickers and the listing of a picked folder (Storage Access Framework, Trello #47).
 //! - Controllers (Kotlin class `it.domehub.emudome.platform.GamepadInput`, attached with the
 //!   system bridge): `pads/android.rs`.
+//! - The saves going up as notifications (Kotlin class
+//!   `it.domehub.emudome.platform.SyncNotifications` and its foreground service `SyncService`,
+//!   attached with the system bridge): `android/notify.rs`, behind `crate::notify`.
 use std::ffi::c_void;
 use std::fs;
 use std::os::fd::{FromRawFd, OwnedFd};
@@ -35,6 +38,8 @@ use crate::{
     PickedDocument, PickedFile, PickedFolder, SurfaceEvent, SurfaceListener, TreeEntry, WindowMode,
     WindowOptions, WindowRoom,
 };
+
+pub(crate) mod notify;
 
 pub const OS_NAME: &str = "Android";
 
@@ -294,6 +299,8 @@ struct Java {
     bridge: GlobalRef,
     /// `CloudBridge` (the Drive sign-in, `cloud.rs`); `None` when it could not be loaded.
     cloud: Option<GlobalRef>,
+    /// `SyncNotifications` (the saves going up, `notify.rs`); `None` when it could not be loaded.
+    notify: Option<GlobalRef>,
     /// `UpdateBridge` (Google Play's in-app updates, `updater.rs`); `None` when it could not be
     /// loaded.
     update: Option<GlobalRef>,
@@ -341,6 +348,15 @@ fn attach_bridge(
             None
         }
     };
+    // The notifications on their own too.
+    let notify = match notify::attach(env, activity, loader) {
+        Ok(notify) => Some(notify),
+        Err(e) => {
+            log::error!("sync notifications not attached: {e}");
+            clear_exception(env);
+            None
+        }
+    };
     // Google Play's in-app updates on their own too.
     let update = match load_class(env, loader, UPDATE_BRIDGE_CLASS)
         .and_then(|class| env.new_global_ref(class))
@@ -360,6 +376,7 @@ fn attach_bridge(
         activity: env.new_global_ref(activity)?,
         bridge: env.new_global_ref(&class)?,
         cloud,
+        notify,
         update,
     }));
     env.call_static_method(
@@ -458,6 +475,15 @@ pub(crate) fn with_cloud<T>(
     call: impl FnOnce(&mut JNIEnv, &JObject, &JClass) -> jni::errors::Result<T>,
 ) -> Result<T, String> {
     with_class(what, |java| java.cloud.as_ref(), call)
+}
+
+/// [`with_java`] with `SyncNotifications` in place of the bridge class (`android/notify.rs`); an
+/// error when it could not be loaded at attach.
+pub(crate) fn with_notify<T>(
+    what: &str,
+    call: impl FnOnce(&mut JNIEnv, &JObject, &JClass) -> jni::errors::Result<T>,
+) -> Result<T, String> {
+    with_class(what, |java| java.notify.as_ref(), call)
 }
 
 /// [`with_java`] with `UpdateBridge` in place of the bridge class (`updater.rs`); an error when

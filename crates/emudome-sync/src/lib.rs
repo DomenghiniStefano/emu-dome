@@ -25,6 +25,8 @@
 //! - [`service`]: the sync as the app runs it (#31): the game flow's pull, heartbeat and push,
 //!   the pending pushes, «Sincronizza ora», the games on Drive, the devices, the conflicts'
 //!   answers, the activity, and every DTO of the Cloud screens.
+//! - [`notices`]: the system notifications of the saves going up (#195), a pure decision on the
+//!   pushes' starts, progress and ends.
 
 pub mod auth;
 pub mod decide;
@@ -35,6 +37,7 @@ pub mod index;
 pub mod layout;
 pub mod loopback;
 pub mod marker;
+pub mod notices;
 pub mod oauth;
 pub mod root;
 pub mod service;

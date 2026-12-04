@@ -367,8 +367,11 @@ before working on any area listed here, and update it in the same commit as a ch
   older layout is not adopted yet) is told once the game runs (`cloud://in-use`; a device still pushing is not told
   then: its saves come with the next open). The play time (#185) is every device's total once Drive's library lists were read (after
   the sync at start, or the Cloud section's games list); until then, and offline before the first read, this
-  device's own; a device's list that cannot be read keeps its last known time. #195 not yet: Android does not hold a push when the app goes away (the
-  foreground service and its notification are step 2), no system notification on either side, the push's bar counts
+  device's own; a device's list that cannot be read keeps its last known time. #195: the system notifications (step 2) are not run on a phone or a Windows install yet; Play Console must
+  have the dataSync foreground service declared (App content › Foreground service permissions) before an upload
+  with it; Linux shows none (a D-Bus notification would be the way); a Windows toast is answered only while the app
+  runs, and a debug build shows it under PowerShell's name; Android may refuse to start the foreground service from
+  the background (a push as the app goes away then runs without it). Not yet: the push's bar counts
   bytes only (no file count: the progress carries none), the library's rows show no push state, and a closing marker
   is written once the sync index is free (a sync at start holding it delays it). The wait in the starting scene
   checks again every 3 s and opens the game after 3 failed checks in a row (as a failed check before the open). The first run's S06 «Accedi con Google» signs in the

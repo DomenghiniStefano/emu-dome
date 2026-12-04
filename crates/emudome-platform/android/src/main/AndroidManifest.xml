@@ -6,4 +6,18 @@
     <!-- Whether the phone is on Wi-Fi, for «Solo con Wi-Fi» (CloudBridge.onWifi, `cloud.swifi`):
          a normal permission, granted at install, never asked. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- The saves going up to Google Drive as notifications (SyncNotifications.kt, Trello #195):
+         POST_NOTIFICATIONS is asked once on Android 13+ (a runtime permission); the foreground
+         service of a push (SyncService) needs FOREGROUND_SERVICE and, from Android 14, the one of
+         its type, both normal permissions granted at install. Google Play asks the dataSync type
+         to be declared in Play Console (App content › Foreground service permissions). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <application>
+        <service
+            android:name="it.domehub.emudome.platform.SyncService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+    </application>
 </manifest>
