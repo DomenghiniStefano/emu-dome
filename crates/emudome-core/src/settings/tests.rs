@@ -684,7 +684,11 @@ fn screen_layouts_and_the_touch_look_are_per_device_and_controls_stay_synced() {
         assert!(entry(key).is_some_and(|e| e.per_device), "{key}");
     }
     // The controller's settings keep syncing.
-    for e in ENTRIES.iter().filter(|e| e.key.starts_with("pad.")) {
+    // (The key table's placement is the one `pad.` value that depends on the screen.)
+    for e in ENTRIES
+        .iter()
+        .filter(|e| e.key.starts_with("pad.") && e.key != "pad.ktplace")
+    {
         assert!(!e.per_device, "{}", e.key);
     }
     // Set now, they are written on this device only, at their level.
@@ -1396,7 +1400,7 @@ fn the_catalogue_has_the_entries_of_the_design_and_the_bios_rows() {
     // (`touch.tlost`, E14, owner 2026-11-22, #29), plus the library's Lista / Griglia
     // (`library.view`, owner 2026-11-22, #29), plus «Gestisci lo spazio» (`saves.space`, #29),
     // plus «Quando» of the Drive sync as five rows in place of `cloud.sauto`.
-    assert_eq!(ENTRIES.len(), 175);
+    assert_eq!(ENTRIES.len(), 177);
 }
 
 #[test]
@@ -1472,6 +1476,7 @@ fn choices_have_unique_well_formed_options() {
             | Kind::ScreenLayout
             | Kind::TouchLayout
             | Kind::TouchScreens
+            | Kind::KeyTable
             | Kind::DateTime { .. } => continue,
             Kind::Apply { options } => options,
         };
@@ -1592,11 +1597,15 @@ fn keyboard_rows_are_left_out_of_the_phones_schema() {
         .filter(|e| e.platform == Platform::Keyboard)
         .map(|e| e.key)
         .collect();
-    assert_eq!(keyboard, ["speed.ffmode"]);
+    assert_eq!(keyboard, ["speed.ffmode", "pad.keytable", "pad.ktplace"]);
     let listed =
         |device: Device, key: &str| super::schema(device).entries.iter().any(|e| e.key == key);
     assert!(listed(Device::Desktop, "speed.ffmode"));
     assert!(!listed(Device::Phone, "speed.ffmode"));
+    // The key table (G12) is the keyboard's too: no row, no value on a phone.
+    assert!(listed(Device::Desktop, "pad.keytable"));
+    assert!(!listed(Device::Phone, "pad.keytable"));
+    assert!(!listed(Device::Phone, "pad.ktplace"));
     assert!(listed(Device::Phone, "audio.out"), "a «solo PC» row stays");
     assert!(listed(Device::Desktop, "touch.tedit"), "a phone row stays");
     assert!(Platform::Keyboard.includes(Device::Desktop));
@@ -3049,4 +3058,39 @@ fn the_screens_rows_are_about_the_two_screen_consoles_only() {
     let dto = super::schema::schema(Device::Desktop);
     let custom = dto.entries.iter().find(|e| e.key == "screens.custom");
     assert_eq!(custom.map(|e| e.consoles.clone()), Some(two));
+}
+
+#[test]
+fn the_key_table_is_shown_by_default_and_its_placement_stays_on_this_device() {
+    // G12: shown when a game starts unless turned off; where it was left (`pad.ktplace`) is per
+    // device, only valid as a placement, and never reaches the synced files.
+    let shown = entry("pad.keytable").unwrap();
+    assert!(!shown.per_device && shown.default_value() == Some(Value::Bool(true)));
+    let place = entry("pad.ktplace").unwrap();
+    assert!(place.per_device && matches!(place.kind, Kind::KeyTable));
+    assert_eq!(place.default_value(), Some(Value::Text(String::new())));
+
+    let dir = TestDir::new("key-table-placement");
+    let mut s = settings(&dir);
+    let left = Value::Text(r#"{"x":0.35,"y":0.04,"w":0.3,"h":0.4,"collapsed":true}"#.to_owned());
+    s.set("pad.ktplace", &Scope::Global, left.clone()).unwrap();
+    let outside = r#"{"x":2,"y":0,"w":0.3,"h":0.4,"collapsed":false}"#;
+    assert!(s
+        .set(
+            "pad.ktplace",
+            &Scope::Global,
+            Value::Text(outside.to_owned())
+        )
+        .is_err());
+    assert!(s
+        .set("pad.ktplace", &Scope::Global, Value::Bool(true))
+        .is_err());
+    s.set(PORTABLE, &Scope::Global, option(PORTABLE, 1))
+        .unwrap();
+    assert!(!synced_text(&dir).contains("pad.ktplace"));
+    let mut fresh = settings(&dir);
+    assert_eq!(
+        value_of(&mut fresh, "pad.ktplace", &Scope::Global),
+        (Some(left), Level::Global)
+    );
 }

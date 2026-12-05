@@ -51,6 +51,7 @@ const fn stored(kind: &Kind) -> Stored {
         | Kind::File
         | Kind::Colour { .. }
         | Kind::Text
+        | Kind::KeyTable
         | Kind::DateTime { .. } => Stored::Text,
         Kind::Multi { .. }
         | Kind::Folders
@@ -281,6 +282,7 @@ impl<F: Fn(&str) -> Option<Value>> Reader<F> {
             | Kind::ScreenLayout
             | Kind::TouchLayout
             | Kind::TouchScreens
+            | Kind::KeyTable
             | Kind::DateTime { .. } => v,
         }
     }

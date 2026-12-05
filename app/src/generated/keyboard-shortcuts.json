@@ -40,6 +40,11 @@
     "status": "active"
   },
   {
+    "action": "keytable",
+    "code": "F10",
+    "status": "active"
+  },
+  {
     "action": "fullscreen",
     "code": "F11",
     "status": "active"

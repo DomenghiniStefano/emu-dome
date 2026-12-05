@@ -655,6 +655,13 @@ pub static ENTRIES: &[Entry] = &[
     sel("pad.lid", &["l3_select", "menu_only"], "l3_select", GC)
         .for_consoles(TWO_SCREENS)
         .phase(2),
+    // The key table over the game (G12, `components/key-table`): shown when a game starts, on a
+    // computer only. Where it sits, how big it is and whether it is collapsed are per device (they
+    // depend on the screen) and have no row: the table writes them itself.
+    sw("pad.keytable", true, G).keyboard(),
+    e("pad.ktplace", Kind::KeyTable, DefaultValue::Text(""), G)
+        .device()
+        .keyboard(),
     slider("pad.dead", 15, (0, 50, 1), Unit::Percent, G),
     slider("pad.stickdpad", 50, (20, 90, 5), Unit::Percent, GC),
     slider("pad.trig", 50, (10, 90, 5), Unit::Percent, G),
@@ -1168,7 +1175,13 @@ pub static SECTIONS: &[Section] = &[
     Section {
         page: "pad",
         id: "shortcuts",
-        keys: &["pad.mod", "pad.combos", "pad.lid"],
+        keys: &[
+            "pad.mod",
+            "pad.combos",
+            "pad.lid",
+            "pad.keytable",
+            "pad.ktplace",
+        ],
     },
     Section {
         page: "pad",
@@ -1424,7 +1437,7 @@ mod tests {
         // `library.versions` took the place of `library.region` (#102), plus E14's
         // `touch.tlost` (#29), plus `library.view` and `saves.space` (#29), plus the Drive
         // sync's five moments in place of `cloud.sauto`.
-        assert_eq!(ENTRIES.len(), 175);
+        assert_eq!(ENTRIES.len(), 177);
         for (i, entry) in ENTRIES.iter().enumerate() {
             assert!(
                 ENTRIES[..i].iter().all(|other| other.key != entry.key),

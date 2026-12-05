@@ -1,0 +1,64 @@
+{
+  "3ds": [
+    "a",
+    "b",
+    "x",
+    "y",
+    "l",
+    "r",
+    "l2",
+    "r2",
+    "start",
+    "select",
+    "up",
+    "down",
+    "left",
+    "right"
+  ],
+  "gb": [
+    "a",
+    "b",
+    "start",
+    "select",
+    "up",
+    "down",
+    "left",
+    "right"
+  ],
+  "gba": [
+    "a",
+    "b",
+    "l",
+    "r",
+    "start",
+    "select",
+    "up",
+    "down",
+    "left",
+    "right"
+  ],
+  "gbc": [
+    "a",
+    "b",
+    "start",
+    "select",
+    "up",
+    "down",
+    "left",
+    "right"
+  ],
+  "nds": [
+    "a",
+    "b",
+    "x",
+    "y",
+    "l",
+    "r",
+    "start",
+    "select",
+    "up",
+    "down",
+    "left",
+    "right"
+  ]
+}

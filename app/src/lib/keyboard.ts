@@ -1,17 +1,18 @@
 // The keyboard's fixed shortcuts in game. The one table is Rust's (`KEYBOARD_SHORTCUTS`,
 // crates/emudome-core/src/keyboard.rs), which also routes the keys in game; it reaches the
 // interface generated (generated/keyboard-shortcuts.json). C01 lists them under «Tasti della
-// tastiera», C03 on the keyboard's tab, and the G12 overlay will read them from here too. The
+// tastiera», C03 on the keyboard's tab, and the G12 key table reads them from here too. The
 // same table is written in docs/combo-tasti.md, section 5.
 //
 // The controller's shortcuts are `DEFAULT_COMBOS` in Rust (crates/emudome-core/src/hotkeys.rs);
-// a key does what the hotkey with the same id does, plus fullscreen, which only the keyboard
-// (and the quick menu) has.
+// a key does what the hotkey with the same id does, plus fullscreen and the key table, which
+// only the keyboard (and the quick menu) has.
 import type { HotkeyId, HotkeyStatus } from '@/emu'
 import table from '@/generated/keyboard-shortcuts.json'
 
-/** What a key does: a controller hotkey's action, or fullscreen (keyboard only). */
-export type KeyAction = HotkeyId | 'fullscreen'
+/** What a key does: a controller hotkey's action, or one only the keyboard has: fullscreen and
+ * the key table (`keytable`). */
+export type KeyAction = HotkeyId | 'fullscreen' | 'keytable'
 
 export interface KeyShortcut {
   /** `KeyboardEvent.code`. */
@@ -23,7 +24,8 @@ export interface KeyShortcut {
 
 /**
  * Esc menu · F1 save · F4 load · F2 / F3 previous / next slot · Tab fast forward (held) ·
- * Backspace rewind (held; toggled with `a11y.toggle`) · F9 FPS · F11 full screen · F12 screenshot.
+ * Backspace rewind (held; toggled with `a11y.toggle`) · F9 FPS · F10 key table · F11 full screen ·
+ * F12 screenshot.
  * F1 and F4 act on the current slot, the one F2 / F3 and L3 + ← → move.
  */
 export const KEYBOARD_SHORTCUTS = table as readonly KeyShortcut[]

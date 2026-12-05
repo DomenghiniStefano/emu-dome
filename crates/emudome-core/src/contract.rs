@@ -10,7 +10,9 @@
 //!   settings tests against the scope bar and the lock reasons), and the colour entries' swatches
 //!   and default (`colours`: the default accent of `app/src/lib/accent.ts`, the swatches' names).
 //! - `keyboard-shortcuts.json`: the keyboard's fixed keys ([`crate::keyboard::KEYBOARD_SHORTCUTS`]:
-//!   `code`, `action`, `status`), which the interface lists (C01, C03).
+//!   `code`, `action`, `status`), which the interface lists (C01, C03, G12).
+//! - `console-buttons.json`: the game buttons each console uses ([`crate::bindings::console_buttons`]),
+//!   which the key table lists (G12).
 //!
 //! The generated files are committed. A test of each crate builds them again and fails when they
 //! differ from the committed ones ([`check_generated`]): a changed type, a renamed setting key or a
@@ -421,6 +423,7 @@ mod tests {
                     Kind::ScreenLayout => ("screenLayout", &[]),
                     Kind::TouchLayout => ("touchLayout", &[]),
                     Kind::TouchScreens => ("touchScreens", &[]),
+                    Kind::KeyTable => ("keyTable", &[]),
                     Kind::DateTime { .. } => ("dateTime", &[]),
                 };
                 // The levels and consoles too: the interface's tests hold the scope bar and
@@ -462,6 +465,7 @@ mod tests {
                 | Kind::ScreenLayout
                 | Kind::TouchLayout
                 | Kind::TouchScreens
+                | Kind::KeyTable
                 | Kind::DateTime { .. } => None,
             })
             .collect();
@@ -512,6 +516,7 @@ mod tests {
         g.ts::<crate::screens::ScreenStatus>().unwrap();
         g.ts::<crate::screens::Inset>().unwrap();
         g.ts::<crate::screens::Align>().unwrap();
+        g.ts::<crate::key_table::Placement>().unwrap();
         g.ts::<crate::touch::Setup>().unwrap();
         g.ts::<crate::touch::Orientation>().unwrap();
         g.ts::<crate::notifications::Notification>().unwrap();
@@ -527,6 +532,18 @@ mod tests {
             )
             .collect();
         g.file("keyboard-shortcuts.json", pretty(&json!(keys)));
+        // The buttons each console's games use, which the key table lists (G12).
+        let buttons: serde_json::Map<String, Json> = crate::console::ConsoleId::ALL
+            .into_iter()
+            .map(|console| {
+                let ids: Vec<&str> = crate::bindings::console_buttons(console)
+                    .into_iter()
+                    .map(|b| b.id())
+                    .collect();
+                (console.id().to_owned(), json!(ids))
+            })
+            .collect();
+        g.file("console-buttons.json", pretty(&Json::Object(buttons)));
         g
     }
 

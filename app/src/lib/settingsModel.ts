@@ -98,8 +98,13 @@ export function keyWords(
 
 /** Shown at all: entries of a later roadmap phase stay hidden until then. */
 export function isShown(entry: SettingEntry, schema: SettingsSchema): boolean {
-  // `touch.tscreens` has no row: it is edited with the `touch.tedit` row's layouts.
-  return entry.phase <= schema.currentPhase && entry.kind.type !== 'touchScreens'
+  // `touch.tscreens` has no row: it is edited with the `touch.tedit` row's layouts. Nor has
+  // `pad.ktplace`: the key table writes it itself when it is moved or resized.
+  return (
+    entry.phase <= schema.currentPhase &&
+    entry.kind.type !== 'touchScreens' &&
+    entry.kind.type !== 'keyTable'
+  )
 }
 
 /**
@@ -278,6 +283,7 @@ export function notYetWired(entry: SettingEntry): boolean {
     case 'screenLayout':
     case 'touchLayout':
     case 'touchScreens':
+    case 'keyTable':
       // A screen layout: edited in the C09 screens editor (components/screen-editor, #28); the
       // touch controls in the C06 editor (components/touch, #29).
       return false
