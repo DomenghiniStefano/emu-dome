@@ -276,7 +276,7 @@ cargo run -p emudome-sync --example drive_probe -- status|sign-in [--print-url]|
   open, the quick menu and its editors included (a hook of `game_hooks`), and while C06 / C09 are open from Settings
   (`set_immersive` command, `composables/useImmersive.ts`), so the editors place things as a game is placed. Applied
   again each time the window gets the focus back.
-- Homebrew test ROM: `tools/test-rom/emudome-test.gba`. Magenta screen, green while A is held (X key).
+- Homebrew test ROM: `tools/test-rom/emudome-test.gba`. One box per GBA key (A, B, L, R, Start, Select, the d-pad) that takes its colour while the key is held, and a bar along the bottom that grows one column per frame (layout: `tools/test-rom/README.md`; checked on mGBA by `crates/emudome-core/tests/input_rom.rs`, `--ignored`).
 
 ## Architecture
 

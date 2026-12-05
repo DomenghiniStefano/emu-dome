@@ -73,7 +73,7 @@ on a branch, `./scripts/check.ps1 --fast` skips the Android clippy steps and tes
 since `develop`.
 
 Then "Open a game". The executable also accepts a game path as an argument and opens it right away. To try it
-without games there is `tools/test-rom/emudome-test.gba`: magenta screen, it turns green while A is held (X key).
+without games there is `tools/test-rom/emudome-test.gba`: a box per key that lights while the key is held, and a bar that grows one column per frame.
 
 Your data (saves, settings, library, covers, system files) lives in the folders named after the app identifier,
 `it.domehub.emudome`: `%APPDATA%` and `%LOCALAPPDATA%` on Windows, `~/.local/share` on Linux.
