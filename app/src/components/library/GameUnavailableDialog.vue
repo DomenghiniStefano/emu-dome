@@ -9,7 +9,7 @@
 // «Annulla», the quiet way out, is B / Esc too. The dialog closes once the picker answered (the
 // scan then says what it found, L11) and stays while it is open; a failure is a toast.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { FilePlus, FileX, FolderOpen, FolderX } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { DialogFooterLayout } from '@/design-system/components/dialog'

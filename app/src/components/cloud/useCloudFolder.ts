@@ -5,7 +5,7 @@
 // status. Each is a user action (`userAction`): its button turns while it runs, a second
 // press is ignored, and every attempt says how it ended.
 import { computed, onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { emu, type CloudFolder, type CloudStatus } from '@/emu'
 import { useToasts } from '@/composables/useToasts'
 import { latest } from '@/lib/latest'

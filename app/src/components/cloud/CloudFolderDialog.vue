@@ -11,7 +11,7 @@
 //   went through closes it. Nothing is deleted on either side: the old folder stays on Drive as it
 //   is and the next sync works against the new one.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Check, FolderPlus, LoaderCircle } from '@lucide/vue'
 import { Badge, BadgeSize, BadgeVariant } from '@/design-system/components/badge'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

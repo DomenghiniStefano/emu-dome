@@ -4,7 +4,7 @@
 // runs (its button turns), and a second press meanwhile does nothing. A failure is a toast; how
 // the scan went, L11.
 import { ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { useToasts } from '@/composables/useToasts'
 import { addFiles, chooseFolder, replaceFolder } from '@/lib/library'
 

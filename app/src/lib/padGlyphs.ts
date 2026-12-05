@@ -6,6 +6,7 @@
 // generic controller and none at all get the positions' Nintendo letters, the app's own names.
 // Pure: the component turns a message key into text and an icon name into a Lucide icon.
 import type { PadFamily, Pos } from '@/emu'
+import type { MessageKey } from '@/i18n/typed'
 
 /** What the TV layout names a button for (`left` / `right`: the d-pad's, a TV setting's ◀ ▶). */
 export type PadAction = 'confirm' | 'back' | 'more' | 'search' | 'prev' | 'next' | 'left' | 'right'
@@ -43,7 +44,7 @@ export function actionPos(action: PadAction, confirm: ConfirmSide): Pos {
 export type PadShape = 'cross' | 'circle' | 'square' | 'triangle' | 'left' | 'right'
 
 /** A glyph: a message key for a letter or a name, or a shape drawn as an icon. */
-export type PadGlyph = { key: string } | { shape: PadShape }
+export type PadGlyph = { key: MessageKey } | { shape: PadShape }
 
 const SHAPES: Partial<Record<Pos, PadShape>> = {
   south: 'cross',
@@ -53,7 +54,7 @@ const SHAPES: Partial<Record<Pos, PadShape>> = {
 }
 
 /** The Nintendo letters of the positions (`controls.button.*`): generic controllers and none. */
-const NINTENDO: Partial<Record<Pos, string>> = {
+const NINTENDO: Partial<Record<Pos, 'a' | 'b' | 'x' | 'y' | 'l' | 'r'>> = {
   east: 'a',
   south: 'b',
   north: 'x',
@@ -61,6 +62,10 @@ const NINTENDO: Partial<Record<Pos, string>> = {
   l1: 'l',
   r1: 'r',
 }
+
+const PRINTED = ['south', 'east', 'west', 'north', 'l1', 'r1', 'l2', 'r2', 'back', 'start'] as const
+const isPrinted = (pos: Pos): pos is (typeof PRINTED)[number] =>
+  (PRINTED as readonly Pos[]).includes(pos)
 
 /** How the controller of `family` prints `pos`; null for no controller. */
 export function padGlyph(family: PadFamily | null, pos: Pos): PadGlyph {
@@ -72,7 +77,10 @@ export function padGlyph(family: PadFamily | null, pos: Pos): PadGlyph {
     }
     case 'xbox':
     case 'switch':
-      return { key: `controls.pos.${family}.${pos}` }
+      // The positions these controllers print a word for; the others have the common one.
+      return {
+        key: isPrinted(pos) ? `controls.pos.${family}.${pos}` : `controls.pos.common.${pos}`,
+      }
     case 'generic':
     case 'keyboard':
     case null: {

@@ -5,7 +5,7 @@
 // when the window is short; «Ripristina» is its footer, kept in view (SortFilterButton, #106).
 // Controller / keyboard: the popover's own nav scope while open, the order chosen focused first;
 // B / Esc / a click outside close it.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Checkbox } from '@/design-system/components/checkbox'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'

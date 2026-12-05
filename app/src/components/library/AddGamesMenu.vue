@@ -8,7 +8,7 @@
 // (A on the controller and a click alike), the first item takes the focus, B / Esc / a click
 // outside close it and the focus goes back to the button.
 import { computed, nextTick, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { FilePlus, FolderPlus, Plus } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import {

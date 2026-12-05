@@ -4,7 +4,7 @@
 // its swatch and «4,3 GB liberi di 15 GB». With no limit, or before Drive measured it, one line
 // of words and no bar. The words say it all: the bar is hidden from assistive technology.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { CloudStatus } from '@/emu'
 import { sizeLabel } from '@/i18n/labels'
 import { shareWidth, spaceBar } from './cloud'

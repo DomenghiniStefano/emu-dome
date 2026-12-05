@@ -4,7 +4,7 @@
 // screen (StoragePage, in Settings › Salvataggi, through the shell's jump). The phone only (the
 // shell mounts it there); the room is asked again whenever the shell shows (useStorageStatus.ts).
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ArrowRight, HardDrive } from '@lucide/vue'
 import { Button } from '@/design-system/components/button'
 import { useShellJump } from '@/components/shell/useShellJump'

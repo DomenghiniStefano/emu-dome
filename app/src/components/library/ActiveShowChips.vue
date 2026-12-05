@@ -4,7 +4,7 @@
 // giochi nascosti» turns «Anche i giochi nascosti» on) is said here, in L03's own words, and a tap
 // on its chip turns it off. A chip is a pressed toggle (`aria-pressed`): pressing it lets go.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { X } from '@lucide/vue'
 import { Chip, ChipVariant } from '@/design-system/components/chip'
 import { SHOW_KEYS, type ShowKey } from './librarySort'

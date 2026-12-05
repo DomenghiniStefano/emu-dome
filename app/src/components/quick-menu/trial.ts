@@ -1,5 +1,6 @@
 // The changes «in prova» (Session level): live in the game, listed in the menu, saved for this
 // game or its console, or undone.
+import type { MessageKey } from '@/i18n/typed'
 import type { SettingEntry, SettingKey, SettingRow } from '@/emu'
 import { msg } from '@/lib/settingsModel'
 import type { Message } from '@/i18n/message'
@@ -8,7 +9,7 @@ import type { Message } from '@/i18n/message'
 export function trialNames(
   rows: Iterable<SettingRow>,
   entry: (key: SettingKey) => SettingEntry | undefined,
-): string[] {
+): MessageKey[] {
   return [...rows]
     .filter(r => r.source === 'session')
     .map(r => {

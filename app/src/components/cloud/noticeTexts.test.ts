@@ -1,14 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 import codes from '@/generated/error-codes.json'
 import { i18n } from '@/i18n'
+import type { Translate } from '@/i18n/typed'
 import { noticeTexts, plainCloudCodes } from './noticeTexts'
 
 // The message files only: no bridge.
 vi.mock('@/emu', () => ({ emu: {} }))
 
 describe('noticeTexts', () => {
-  const t = (key: string, values?: Record<string, unknown>) =>
-    values ? i18n.global.t(key, values) : i18n.global.t(key)
+  const t = ((key: string, values?: Record<string, unknown>) =>
+    values ? i18n.global.t(key, values) : i18n.global.t(key)) as Translate
 
   it('keeps {title} for the backend to fill', () => {
     const texts = noticeTexts(t, codes)

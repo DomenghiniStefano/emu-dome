@@ -4,7 +4,7 @@
 // G08 where the in-game save's backups are. A game whose core cannot load states (Trello #93)
 // keeps Carica disabled with the reason.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ArchiveRestore, RotateCcw, Save, Undo2 } from '@lucide/vue'
 import type { SlotInfo, StateLoadBlock } from '@/emu'
 import { stateLoadBlockText } from '@/i18n/labels'

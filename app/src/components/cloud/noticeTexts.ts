@@ -5,8 +5,7 @@
 // needs no value, else `cloud.notice.failedOther`.
 import type { CloudNoticeTexts } from '@/emu'
 import { CAUSE_CODES, REASON_CODES } from '@/i18n/causes'
-
-type Translate = (key: string, values?: Record<string, unknown>) => string
+import { backendKey, type Translate } from '@/i18n/typed'
 
 /** The Drive error codes whose text needs no value (no cause, no reason). */
 export const plainCloudCodes = (codes: readonly string[]): string[] =>
@@ -17,7 +16,7 @@ export function noticeTexts(t: Translate, codes: readonly string[]): CloudNotice
   return {
     pushing: t('cloud.notice.pushing', title),
     failed: t('cloud.notice.failed', title),
-    errors: Object.fromEntries(plainCloudCodes(codes).map(c => [c, t(`errors.${c}`)])),
+    errors: Object.fromEntries(plainCloudCodes(codes).map(c => [c, t(backendKey(`errors.${c}`))])),
     failedOther: t('cloud.notice.failedOther'),
     retry: t('cloud.notice.retry'),
   }

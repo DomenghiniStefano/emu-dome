@@ -2,7 +2,7 @@
 // The Cloud section's head once signed in (#190): «Cloud» and «Sincronizza ora» (every game's
 // saves both ways, the settings, the library list), which turns while it runs and takes the
 // section's first focus. The account and the folder are in the status card's line («Gestisci»).
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { RefreshCw } from '@lucide/vue'
 import { Button } from '@/design-system/components/button'
 import { Heading } from '@/design-system/components/heading'

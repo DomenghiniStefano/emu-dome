@@ -5,7 +5,7 @@
 // desk's console menu. Under it while focused: what a change does at the level chosen, and the
 // page's note on the rows only «Tutti i giochi» changes.
 import { computed, nextTick, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { backendKey, useI18n } from '@/i18n/typed'
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import type { ConsoleId, SettingLevel } from '@/emu'
@@ -18,7 +18,7 @@ const props = defineProps<{
   levels: EditLevel[]
   effective: EditLevel
   contextConsole: ConsoleId | null
-  consoleOptions: { id: string; text: string }[]
+  consoleOptions: { id: ConsoleId; text: string }[]
   gameFocus: GameFocus | null
   levelName: (level: SettingLevel) => string
   /** «Le voci in grigio valgono per tutti i giochi…», when the page has such rows. */
@@ -47,7 +47,7 @@ const sheetOptions = computed<SheetOption[]>(() =>
   choices.value.map(c => {
     if (c.level === 'console') {
       const text = props.consoleOptions.find(o => o.id === c.id)?.text ?? c.id
-      const short = t(`consoleShort.${c.id}`)
+      const short = t(backendKey(`consoleShort.${c.id}`))
       return { id: c.id, text, desc: t('settingsUi.scope.consoleSub', { short }) }
     }
     if (c.level === 'game')

@@ -10,7 +10,7 @@
 // details (nav.ts `more` is a right click), and the focus fills the hero and tints the haze
 // (`ambientGame`, the same as the desk's).
 import { computed, reactive, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { GameId, LibraryGame } from '@/emu'
 import { useErrorSink } from '@/composables/useToasts'
 import { ambientGame } from '@/lib/ambient'

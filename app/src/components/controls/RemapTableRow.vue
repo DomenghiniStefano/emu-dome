@@ -2,7 +2,7 @@
 // One row of C02's table: the game button, the device's button that gives it (a capture field:
 // pressed, it listens for the new one) and what the row has to say (used twice, changed).
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { CaptureField, CaptureFieldVariant } from '@/design-system/components/capture-field'
 import { RemapRowStatus } from './remapTable'
 

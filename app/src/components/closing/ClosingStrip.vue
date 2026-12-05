@@ -3,7 +3,7 @@
 // icon pulsing beside «Saving · don't turn off» while the game's saves are written, then a tick
 // and «Saved». Only the look: ClosingOverlay.vue places it at the bottom of the window.
 import { Check, Save } from '@lucide/vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 
 defineProps<{ saved: boolean }>()
 const { t } = useI18n()

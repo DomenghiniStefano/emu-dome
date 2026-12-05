@@ -10,7 +10,7 @@
 // The other device closed it without its saves on Drive (#195, `notUploaded`): «Su Drive ci sono
 // salvataggi più vecchi», when it closed it and what brings them, «Annulla» or «Gioca comunque».
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { CloudOff, Hourglass, Play } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { DialogFooterLayout, DialogTone } from '@/design-system/components/dialog'

@@ -3,7 +3,7 @@
 // says which file is chosen, or that none is. A row with no backend yet shows its button disabled, with the reason
 // on hover. Its icon is the row's kind's (rowActionIcon.ts, #104).
 import type { Component } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Button, ButtonFade, ButtonVariant } from '@/design-system/components/button'
 import { Badge, BadgeSize, BadgeVariant } from '@/design-system/components/badge'
 

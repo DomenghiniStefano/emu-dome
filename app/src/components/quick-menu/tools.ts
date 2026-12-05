@@ -1,4 +1,5 @@
 // The tools of the quick menu (Strumenti): which ones a game gets, and why one cannot be used.
+import type { MessageKey } from '@/i18n/typed'
 import type { Component } from 'vue'
 import {
   ArrowDownUp,
@@ -14,7 +15,7 @@ import type { ScreenStatus } from '@/emu'
 /** The lid row's icon and label as the lid is now (Trello #163): «Chiudi» while it is open,
  * «Apri» while it is closed, so the row names what the tap will do. Shared by «Strumenti» and
  * «Altro». */
-export function lidAction(lidClosed: boolean): { icon: Component; label: string } {
+export function lidAction(lidClosed: boolean): { icon: Component; label: MessageKey } {
   return lidClosed
     ? { icon: PanelTopOpen, label: 'qm.openLid' }
     : { icon: Laptop, label: 'qm.closeLid' }
@@ -34,11 +35,11 @@ export interface Tool {
   id: ToolId
   icon: Component
   /** Message key of the label. */
-  label: string
+  label: MessageKey
   /** False: shown disabled, and named in the note under the tools (`why`, or «not yet»). */
   available: boolean
   /** Why an unavailable tool cannot be used here (message key); none: no backend yet. */
-  why?: string
+  why?: MessageKey
   /** A tool that stays on (Muto, A schermo intero, Scambia): whether it is on now. */
   pressed?: boolean
 }
@@ -92,11 +93,11 @@ export function quickTools(c: ToolContext): Tool[] {
 }
 
 /** The label keys of the tools that have no backend yet, for the note under them. */
-export function toolsNotYet(tools: Tool[]): string[] {
+export function toolsNotYet(tools: Tool[]): MessageKey[] {
   return tools.filter(x => !x.available && !x.why).map(x => x.label)
 }
 
 /** Why the other unavailable tools cannot be used (message keys), for the same note. */
-export function toolReasons(tools: Tool[]): string[] {
+export function toolReasons(tools: Tool[]): MessageKey[] {
   return tools.flatMap(x => (!x.available && x.why ? [x.why] : []))
 }

@@ -9,7 +9,7 @@
 // Controller: one nav scope; B goes back (not on S01, and not on S04, where B is a button to
 // try). Esc is that same `back` on the keyboard (nav.ts `escape`), so it stays on S04 too.
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { emu, type PadInfo } from '@/emu'
 import { report } from '@/lib/errors'
 import { useErrorSink } from '@/composables/useToasts'

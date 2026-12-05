@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // E03, nothing saved yet: what saves itself and how (`text`: after `saves.autoq`, with the quick
 // save shortcut), «Apri la libreria», «Importa salvataggi…» and the formats an import reads.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Import, Library, Save } from '@lucide/vue'
 import { Button, ButtonSize } from '@/design-system/components/button'
 import { EmptyState } from '@/design-system/components/empty-state'

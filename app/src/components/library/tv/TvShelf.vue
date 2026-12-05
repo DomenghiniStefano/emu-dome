@@ -6,7 +6,7 @@
 // It renders `limit` covers (TvLibrary grows it as the focus nears the end: tvShelves.ts).
 // The steps between covers and shelves are TvLibrary's (`useNavGrid`): `data-shelf-row` /
 // `data-shelf-index` say where a cover is.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import GameCover from '@/components/cover/GameCover.vue'
 import { CoverSize, CoverStackLayer, coverStackVariants } from '@/components/cover/variants'
 import { COVER_OF } from '@/components/library/useLibraryFocus'

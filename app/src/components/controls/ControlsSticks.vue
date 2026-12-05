@@ -4,7 +4,7 @@
 // stick: the dashed circle is the dead zone, the dot the stick's position now.
 // They take effect at once: the controller thread reloads them on `settings://changed`.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { type PadState, type SettingEntry, type SettingRow, type SettingsSchema } from '@/emu'
 import { isShown } from '@/lib/settingsModel'
 import type { CaptureDevice } from '@/lib/controls'
@@ -26,7 +26,7 @@ const props = defineProps<{
 const { t } = useI18n()
 const settings = useGlobalSettings(useErrorSink())
 
-const GROUPS: { id: string; keys: string[] }[] = [
+const GROUPS: { id: 'devices' | 'buttons' | 'shortcuts' | 'sticks' | 'menus'; keys: string[] }[] = [
   { id: 'sticks', keys: ['pad.dead', 'pad.stickdpad', 'pad.trig', 'pad.rumble'] },
   { id: 'menus', keys: ['pad.confirm', 'pad.repeat'] },
 ]

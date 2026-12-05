@@ -10,7 +10,7 @@
 // first read that failed (cloudTimedOut after a minute at most) says why and offers «Riprova»;
 // while it is read again «Aggiorna» turns and the rows stay.
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { LoaderCircle, RefreshCw, Search } from '@lucide/vue'
 import type { ConsoleId } from '@/emu'
 import { Button, ButtonSize } from '@/design-system/components/button'

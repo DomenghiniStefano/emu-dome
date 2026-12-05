@@ -2,7 +2,7 @@
 // The C09 editor's panel folded («Riduci», Select): a glass pill at the top centre with the
 // selected screen, its width, «Mostra le opzioni» and «Salva», so the whole window is free to
 // drag and resize.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Save, SlidersHorizontal } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Kbd, KbdSize } from '@/design-system/components/kbd'

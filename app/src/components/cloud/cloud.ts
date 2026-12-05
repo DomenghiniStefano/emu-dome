@@ -2,6 +2,7 @@
 // the Drive space, how long a game has been open elsewhere (G05), how far a transfer is and which
 // X stops it. The games' two views are cloudGames.ts's. Everything comes from the backend's
 // `CloudStatus` / `CloudGame` / `CloudProgress`: nothing here decides what is synced.
+import type { MessageKey } from '@/i18n/typed'
 import type { CloudGame, CloudPhase, CloudProgress, CloudStatus, ErrorCode, GameId } from '@/emu'
 import type { CoverGame } from '@/components/cover/GameCover.vue'
 
@@ -59,7 +60,7 @@ export function statusLine(s: CloudStatus, p: CloudProgress | null): StatusLine 
 }
 
 /** The message key of a transfer's words (its title filled in by the caller). */
-export function transferKey(t: TransferLine): string {
+export function transferKey(t: TransferLine): MessageKey {
   if (t.phase === 'syncing') return t.game ? 'cloud.transfer.syncingGame' : 'cloud.transfer.syncing'
   // A pull first checks Drive: «downloading» only once it knows of something to download (its
   // total told, #197); saves already equal on both sides are never downloaded.

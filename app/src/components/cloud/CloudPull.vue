@@ -5,7 +5,7 @@
 // pull before its next file and the game opens with this device's saves. Mounted only while a
 // pull runs (GameFlowOverlays), with a nav scope of its own so A presses the button.
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { SkipForward } from '@lucide/vue'
 import { emu, type CloudProgress } from '@/emu'
 import { Button, ButtonSize } from '@/design-system/components/button'

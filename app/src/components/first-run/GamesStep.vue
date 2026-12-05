@@ -3,7 +3,7 @@
 // games found per console. Files can be chosen too (each joins the library on its own): where
 // Android refuses a folder (Download), its files can still be chosen.
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { FilePlus, Folder, FolderPlus, X } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Card, CardVariant } from '@/design-system/components/card'

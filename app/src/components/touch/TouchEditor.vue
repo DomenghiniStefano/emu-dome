@@ -17,7 +17,7 @@
 // / PageDown or [ ], the arrows, Shift + arrows, Ctrl + Z / Ctrl + Y, Enter, Esc. The state and
 // the steps are useTouchEditor's, the geometry touchLayout.ts's and editorScreens.ts's.
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { ConsoleId, CustomScreen, ScreenId } from '@/emu'
 import type { InsetPx } from '@/components/game/inset'
 import EditorHints from '@/components/screen-editor/EditorHints.vue'

@@ -171,6 +171,6 @@ describe('descWithKeys (#148)', () => {
       descWithKeys('speed.ffmode', 'Tab.', { keyboard: true, controller: false }, has, text),
     ).toBe('Tab.')
     expect(keyWords('speed.ffmode', has, text)).toBe('On the controller: hold L3 + R2.')
-    expect(keyWords('video.res', has, text)).toBe('')
+    expect(keyWords('video.vsync', has, text)).toBe('')
   })
 })

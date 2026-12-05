@@ -2,7 +2,7 @@
 // One G09 card: the setting's name, ‹ value ›, and where the value comes from. A change «in
 // prova» is marked with the accent.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import type { ScreenCard } from './screenCards'

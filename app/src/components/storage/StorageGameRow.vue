@@ -6,7 +6,7 @@
 // file. The actions are the icon alone, their words as name and tooltip (#104: repeated on
 // every row).
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { FolderOpen, Trash2 } from '@lucide/vue'
 import type { StorageGame } from '@/emu'
 import { Badge, BadgeVariant } from '@/design-system/components/badge'

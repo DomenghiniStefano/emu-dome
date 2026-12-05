@@ -24,7 +24,7 @@
 //
 // This component wires the state (quick-menu/use*.ts) to the parts (quick-menu/*.vue).
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 
 import type {
   CustomScreen,
@@ -93,6 +93,7 @@ import { useMenuSearch } from './useMenuSearch'
 import { useQuickMenuNavigation } from './useQuickMenuNavigation'
 import { useQuickSlots } from './useQuickSlots'
 import { useSay } from '@/i18n/message'
+import type { MessageKey } from '@/i18n/typed'
 import { useTrialSession } from './useTrialSession'
 import { QuickMenuView, SESSION_VIEWS, SUB_PAGE_TITLE, isSubPage, phoneParent } from './view'
 
@@ -305,7 +306,7 @@ function runStrip(id: StripId, e: Event) {
   }
 }
 const more = computed(() => moreRows({ dualScreen: dualScreen.value, screens: props.screens }))
-const SPEED_NAME: Record<SpeedChoiceId, string> = {
+const SPEED_NAME: Record<SpeedChoiceId, MessageKey> = {
   [SpeedChoiceId.Normal]: 'qm.normal',
   [SpeedChoiceId.FastForward]: 'qm.ff',
   [SpeedChoiceId.SlowMotion]: 'qm.slow',

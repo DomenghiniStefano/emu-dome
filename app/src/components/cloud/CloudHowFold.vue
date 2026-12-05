@@ -3,7 +3,7 @@
 // (A, Enter) opens the five points of CloudHowPoints under it and closes them again. Its row says
 // which way it goes with its chevron.
 import { ref, useId } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ChevronDown, ChevronUp } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Card, CardVariant } from '@/design-system/components/card'

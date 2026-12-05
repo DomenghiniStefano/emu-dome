@@ -6,6 +6,7 @@
 // (`emu.controls.bindings`): nothing here lists default buttons.
 import { onBeforeUnmount, ref } from 'vue'
 import { i18n, t } from '@/i18n'
+import { backendKey } from '@/i18n/typed'
 import { report } from '@/lib/errors'
 import {
   emu,
@@ -22,7 +23,8 @@ import type { KeyAction } from './keyboard'
 const known = (key: string) => i18n.global.te(key)
 
 /** The four face buttons, by position. */
-export const FACES: Pos[] = ['south', 'east', 'west', 'north']
+export const FACES = ['south', 'east', 'west', 'north'] as const satisfies readonly Pos[]
+type Face = (typeof FACES)[number]
 
 /** The A/B layout (`pad.ab`): as on Nintendo's consoles, or as printed on the controller. */
 export type AbLayout = 'nintendo' | 'printed'
@@ -55,12 +57,15 @@ export function testerCells(family: PadFamily, remap: RemapRow[]): { id: string;
   return [...new Set(keys)].map(k => ({ id: k, label: keyName(k) }))
 }
 
+export const isFace = (pos: Pos): pos is Face => (FACES as readonly Pos[]).includes(pos)
+
 /** The name of a position on a controller of `family` («B (destra)», «LB», «Croce su»). */
 export function posName(family: PadFamily, pos: Pos, withSide = true): string {
+  // A position a family has no word of its own for falls back to the common one (`te` decides).
   const own = `controls.pos.${family}.${pos}`
-  const name = known(own) ? t(own) : t(`controls.pos.common.${pos}`)
+  const name = known(own) ? t(backendKey(own)) : t(backendKey(`controls.pos.common.${pos}`))
   // Face buttons with a letter or a symbol also say where they are.
-  if (withSide && family !== 'generic' && FACES.includes(pos))
+  if (withSide && family !== 'generic' && isFace(pos))
     return t('controls.withSide', { name, side: t(`controls.side.${pos}`) })
   return name
 }
@@ -72,7 +77,7 @@ export function keyName(code: string): string {
   const digit = /^(?:Digit|Numpad)(\d)$/.exec(code)
   if (digit) return digit[1]!
   if (/^F\d{1,2}$/.test(code)) return code
-  return known(`controls.key.${code}`) ? t(`controls.key.${code}`) : code
+  return known(`controls.key.${code}`) ? t(backendKey(`controls.key.${code}`)) : code
 }
 
 /** The name of a source in a remap table: a position, a key, or «Nessuno». */
@@ -82,14 +87,18 @@ export function sourceName(family: PadFamily, source: string | null): string {
 }
 
 /** The name of a game button («A», «ZL (solo 3DS)», «Croce su»). */
-export const buttonName = (b: Button) => t(`controls.button.${b}`)
+export const buttonName = (b: Button) =>
+  b === 'l3' || b === 'r3' ? t(`controls.pos.common.${b}`) : t(`controls.button.${b}`)
 
 /** The long name of a shortcut (C03, G10: «Salvataggio rapido nello slot attuale»). */
 export const hotkeyName = (h: KeyAction) =>
   h === 'fullscreen' ? t('controls.keys.fullscreen') : t(`controls.hotkey.${h}`)
 
 /** The short name of a line of «Scorciatoie da ricordare» (C01: «Salvataggio rapido»). */
-export const shortName = (a: KeyAction | 'slot') => t(`controls.short.${a}`)
+export const shortName = (a: KeyAction | 'slot') =>
+  a === 'next_slot' || a === 'prev_slot' || a === 'layout'
+    ? t(`controls.hotkey.${a}`)
+    : t(`controls.short.${a}`)
 
 /** «L3 + RB»: a shortcut as the user presses it. */
 export function comboText(family: PadFamily, modifier: Pos, pos: Pos | null): string {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // E12: the game runs slower than normal; a lighter setting is suggested.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Button, ButtonSize } from '@/design-system/components/button'
 import { DialogTone } from '@/design-system/components/dialog'
 import FlowDialog from './FlowDialog.vue'

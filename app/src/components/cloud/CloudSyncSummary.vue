@@ -5,9 +5,9 @@
 // which opens those rows in Settings › Cloud. The page keeps the rows out: it says how things
 // stand, the switches live with the other settings.
 import { computed, onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { backendKey, useI18n } from '@/i18n/typed'
 import { Clock, Pencil } from '@lucide/vue'
-import { emu, type SettingRow, type SettingsSchema } from '@/emu'
+import { emu, type SettingKey, type SettingRow, type SettingsSchema } from '@/emu'
 import { Button, ButtonSize } from '@/design-system/components/button'
 import { Card } from '@/design-system/components/card'
 import { useShellJump } from '@/components/shell/useShellJump'
@@ -57,7 +57,7 @@ onMounted(async () => {
 useSettingsChanged(settingsUnder(`${PAGE}.`), () => void loadRows())
 
 /** The section's keys this device shows, in the catalogue's order. */
-const keys = computed<string[]>(() => {
+const keys = computed<SettingKey[]>(() => {
   const s = schema.value
   if (!s) return []
   const inSection = s.sections.find(x => x.page === PAGE && x.id === SECTION)?.keys ?? []
@@ -73,8 +73,8 @@ const keys = computed<string[]>(() => {
 })
 
 /** A moment's words: its own short text (`cloud.sync.moment.<name>`), else the setting's name. */
-function momentText(key: string, option?: string): string {
-  const own = `cloud.sync.moment.${key.slice(`${PAGE}.`.length)}`
+function momentText(key: SettingKey, option?: string): string {
+  const own = backendKey(`cloud.sync.moment.${key.slice(`${PAGE}.`.length)}`)
   if (!te(own)) return t(msg.name(key))
   return t(own, { every: option === undefined ? '' : t(msg.option(key, option)) })
 }

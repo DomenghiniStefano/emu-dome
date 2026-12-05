@@ -2,7 +2,7 @@
 // The phone quick menu's line after a save made in it (owner, 2026-11-22): the frame just saved,
 // «Salvato nello slot N» and «Annulla» (the slot gets back what it held). It stays while the
 // menu is open; resuming closes it.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Check, Undo2 } from '@lucide/vue'
 import SaveThumb from '@/components/saves/SaveThumb.vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

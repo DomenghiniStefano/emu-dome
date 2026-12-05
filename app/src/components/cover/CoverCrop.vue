@@ -9,7 +9,7 @@
 // Controller: its own nav scope inside the dialog's: the d-pad moves the image, L1 / R1 zoom, X
 // switches the mode, A uses the cover (on a button, presses it), B goes back.
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Check, ChevronLeft } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { DialogTitle, DialogTitleSize } from '@/design-system/components/dialog'

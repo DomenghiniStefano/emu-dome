@@ -5,7 +5,7 @@
 // board's own. Each with its icon before the words (#104): the main action an arrow, the last
 // step's the library it leads to; «Indietro» a chevron, «Salta» skip.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ArrowRight, ChevronLeft, Library, SkipForward } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 

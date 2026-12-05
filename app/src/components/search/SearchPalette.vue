@@ -18,7 +18,7 @@
 // d-pad) move between the field and the results, A / Enter choose, B / Esc close. Typing while a
 // result has the focus goes on in the field. Before anything is typed, the games played last.
 import { computed, nextTick, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ArrowLeft, Search } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import {
@@ -56,17 +56,22 @@ const typed = computed(() => query.value.trim() !== '')
 const results = computed(() => sources.resultsFor(query.value))
 
 /** The groups shown, in order; before anything is typed, the games played last. */
-const groups = computed(() => {
+interface Group {
+  id: 'actions' | 'settings' | 'games'
+  items: SearchItem[]
+}
+const groups = computed<Group[]>(() => {
   if (!typed.value)
     return sources.recentGames.value.length
       ? [{ id: 'games', items: sources.recentGames.value as SearchItem[] }]
       : []
   const r = results.value
-  return [
+  const all: Group[] = [
     { id: 'actions', items: r.actions as SearchItem[] },
     { id: 'settings', items: r.settings as SearchItem[] },
     { id: 'games', items: r.games as SearchItem[] },
-  ].filter(g => g.items.length > 0)
+  ]
+  return all.filter(g => g.items.length > 0)
 })
 const nothing = computed(() => typed.value && groups.value.length === 0)
 const suggestions = computed(() => results.value.suggestions)

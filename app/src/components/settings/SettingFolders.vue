@@ -2,7 +2,7 @@
 // The game folders (`folders`, `library.folders`): changed through the library, which rescans
 // and updates the setting.
 import { ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Folder, FolderPlus, X } from '@lucide/vue'
 import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { emu } from '@/emu'

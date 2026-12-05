@@ -18,7 +18,7 @@
 // `useNavSection`): L1 / R1 change tab, back (B, Esc) returns to the library on this game's
 // cover (the shell's route does it).
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { emu, type GameId, type LibraryGame } from '@/emu'
 import { useErrorSink } from '@/composables/useToasts'
 import { library } from '@/lib/library'

@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest'
 import codes from '@/generated/error-codes.json'
 import catalog from '@/generated/settings-catalog.json'
 import { swatchKey } from '@/components/settings/settingRowModel'
+import type { SettingKey } from '@/emu'
 import { msg } from '@/lib/settingsModel'
 import { CAUSE_CODES, IO_CAUSES, REASON_CODES } from './causes'
 import enMessages from './en.json'
@@ -148,12 +149,15 @@ describe('no error shows a technical detail (Trello #128)', () => {
   })
 })
 
+// The fixture lists the catalogue's own keys: they are `SettingKey`s by construction.
+const sk = (key: string) => key as SettingKey
+
 describe('the settings catalogue', () => {
   it('every entry has its name and description, every option its text', () => {
     const keys = catalog.entries.flatMap(e => [
-      msg.name(e.key),
-      msg.desc(e.key),
-      ...e.options.map(id => msg.option(e.key, id)),
+      msg.name(sk(e.key)),
+      msg.desc(sk(e.key)),
+      ...e.options.map(id => msg.option(sk(e.key), id)),
     ])
     expect(missing(keys)).toEqual([])
   })
@@ -185,7 +189,7 @@ describe('the settings catalogue', () => {
     )
     expect(keys.length).toBeGreaterThan(0)
     expect(missing(keys)).toEqual([])
-    const wanted = new Set(keys)
+    const wanted = new Set<string>(keys)
     const stray = Object.keys(catalog.colours).flatMap(key =>
       [...files.en.keys(), ...files.it.keys()].filter(
         k => k.startsWith(`settings.${key}.swatch.`) && !wanted.has(k),
@@ -218,8 +222,8 @@ describe('the settings catalogue', () => {
   it('options without an entry option are not left behind', () => {
     const stray: string[] = []
     for (const e of catalog.entries) {
-      const wanted = new Set(e.options.map(id => msg.option(e.key, id)))
-      const prefix = `${msg.name(e.key).slice(0, -'.name'.length)}.option.`
+      const wanted = new Set<string>(e.options.map(id => msg.option(sk(e.key), id)))
+      const prefix = `${msg.name(sk(e.key)).slice(0, -'.name'.length)}.option.`
       for (const key of files.en.keys())
         if (key.startsWith(prefix) && !wanted.has(key) && e.options.length > 0) stray.push(key)
     }

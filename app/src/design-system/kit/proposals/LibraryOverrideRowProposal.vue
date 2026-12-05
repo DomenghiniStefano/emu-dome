@@ -2,7 +2,7 @@
 // Kit proposal (library group, «Override row»): the game's value in the ink colour, semibold, with
 // the accent kept only on the «changed» dot (accent only on the main action). Desktop layout only.
 // Only shown on the Kit page.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import type { OverrideRow } from '@/components/details/gameOverrides'
 

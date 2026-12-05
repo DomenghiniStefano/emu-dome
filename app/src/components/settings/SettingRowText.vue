@@ -3,7 +3,7 @@
 // changed at this level, «Solo su questo computer» for a per-device value; the slot is a line under
 // the description (the row's «Ripristina» / «Come in …»). A locked row fades
 // this text and greys the name (the control beside it keeps its colour).
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { SettingDevice } from '@/emu'
 import { Badge } from '@/design-system/components/badge'
 

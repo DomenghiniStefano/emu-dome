@@ -3,7 +3,7 @@
 // on desktop the tools and the rows «Schermi e immagine» and «Controlli», on the phone's sheet
 // the grid that holds both. What a tool does is the menu's (QuickMenu.vue `runTool`).
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Gamepad2, Rows2 } from '@lucide/vue'
 import type { ScreenStatus, SettingValue, Speed } from '@/emu'
 import PageRow from './PageRow.vue'

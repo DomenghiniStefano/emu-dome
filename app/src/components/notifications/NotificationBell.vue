@@ -10,7 +10,7 @@
 // Controller: the panel is a Popover (its nav scope: d-pad through the items, A reads one, B
 // closes); closing puts the focus back on the bell.
 import { computed, nextTick, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Bell, CheckCheck } from '@lucide/vue'
 import { Badge, BadgeSize, BadgeVariant } from '@/design-system/components/badge'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

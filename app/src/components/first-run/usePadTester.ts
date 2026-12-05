@@ -1,9 +1,9 @@
 // First run S04: the A/B layout (`pad.ab`) and the press test of the first controller connected.
 import { computed, ref, type Ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { emu, type PadInfo, type PadState, type Pos, type RemapRow } from '@/emu'
 import { report } from '@/lib/errors'
-import { abLayout, buttonName, FACES, posName, type AbLayout } from '@/lib/controls'
+import { abLayout, buttonName, isFace, posName, type AbLayout } from '@/lib/controls'
 import { buttonsUsing, newlyHeld } from '@/components/controls/tester'
 import { useGlobalSettings } from '@/components/controls/useGlobalSettings'
 import type { ErrorSink } from '@/i18n/labels'
@@ -46,9 +46,7 @@ export function usePadTester(
     for (const pos of newlyHeld(prevHeld, held)) {
       const button = buttonsUsing(remap.value, pos)[0]
       pressed.value = {
-        which: FACES.includes(pos)
-          ? t(`firstRun.controller.which.${pos}`)
-          : posName(p.family, pos, false),
+        which: isFace(pos) ? t(`firstRun.controller.which.${pos}`) : posName(p.family, pos, false),
         button: button ? buttonName(button) : null,
       }
     }

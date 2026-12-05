@@ -6,7 +6,7 @@
 // The phone on its side (#29): the same rail as a column on the camera's edge (`edge`), keeping
 // the notch free; it moves to the other edge when the phone is turned the other way.
 import { ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { cn } from '@/design-system/lib/cn'
 import type { CameraSide } from '@/lib/phoneLayout'

@@ -1,6 +1,7 @@
 // The bar at the bottom of the shell for a game's saves going up after it closed (#195): what
 // each game's bar is from the `cloud://push` events, when it shows and for how long, and the
 // words its failure says. Pure: cloudState.ts keeps the bars, CloudPushBars.vue draws them.
+import type { MessageKey } from '@/i18n/typed'
 import type { CloudPushEvent, ErrorCode, GameId } from '@/emu'
 
 /** A push of a closed game, as its bar shows it. */
@@ -79,7 +80,7 @@ export function nextChange(bars: readonly PushBar[], now: number): number | null
 
 /** The message key of a failure's second line: the causes the bar words itself, else null (the
  * error's own text then, `errorText`). */
-export function failReasonKey(error: ErrorCode | null): string | null {
+export function failReasonKey(error: ErrorCode | null): MessageKey | null {
   switch (error?.code) {
     case 'cloudOffline':
       return 'cloud.pushBar.reason.offline'

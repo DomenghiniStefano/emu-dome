@@ -7,8 +7,9 @@ import { onSettingsChanged } from '@/composables/useSettingsChanged'
 import { readSetting } from '@/lib/settingsModel'
 import en from './en.json'
 import it from './it.json'
+import type { MessageSchema, Translate } from './typed'
 
-export type MessageSchema = typeof en
+export type { MessageSchema } from './typed'
 
 export const LOCALES = ['en', 'it'] as const
 export type Locale = (typeof LOCALES)[number]
@@ -36,7 +37,7 @@ export const i18n = createI18n<[MessageSchema], Locale, false>({
 })
 
 /** Translation outside components (bridge helpers, formatters). */
-export const t = i18n.global.t
+export const t = i18n.global.t as Translate
 
 /** Shows the interface in the language of a `general.lang` value (`system`, `it`, `en`). */
 export function applyLanguage(setting: unknown) {

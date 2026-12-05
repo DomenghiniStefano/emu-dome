@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The button bar at the bottom in TV mode (#30): what the connected controller's buttons do here,
 // each with its glyph (TvGlyph). Words only: the buttons do it, the bar does not take the focus.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import TvGlyph from './TvGlyph.vue'
 import type { TvHint } from './tvHints'
 

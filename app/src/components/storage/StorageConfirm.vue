@@ -3,7 +3,7 @@
 // `general.confirmdel` says: what goes and what stays («I salvataggi restano»). The safe way out
 // takes the focus; the deletion is the danger action.
 import type { Component } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { DialogTone } from '@/design-system/components/dialog'
 import FlowDialog from '@/components/game/FlowDialog.vue'

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The in-game save's backups (V02), newest first: when, why it was made, «Ripristina» (its icon
 // alone, #104: repeated on every row).
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ArchiveRestore } from '@lucide/vue'
 import type { SaveBackup } from '@/emu'
 import { saveWhenLabel } from '@/i18n/labels'

@@ -10,7 +10,7 @@
 //
 // Controller / keyboard: the rows' buttons are plain buttons in the details' nav section.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Pin, Play, Ungroup } from '@lucide/vue'
 import { Badge, BadgeSize, BadgeVariant } from '@/design-system/components/badge'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

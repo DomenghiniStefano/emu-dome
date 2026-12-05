@@ -7,6 +7,10 @@ import prettier from 'eslint-config-prettier/flat'
 import globals from 'globals'
 
 const OTHER_FOLDER = 'Import from another folder through `@/`; `./name` is for the same folder.'
+// vue-i18n's own `t` takes any string, so a wrong key compiles; the `useI18n` of `@/i18n/typed`
+// checks the key against en.json (CLAUDE.md «What is checked»).
+const TYPED_I18N = 'Import `useI18n` from `@/i18n/typed`: its `t` accepts only the keys of en.json.'
+const UNTYPED_USE_I18N = [{ name: 'vue-i18n', importNames: ['useI18n'], message: TYPED_I18N }]
 const DESIGN_SYSTEM_BOUNDARY =
   'The design system imports only @/design-system/…, @/nav and @/generated/… (src/design-system/README.md).'
 // A relative path that leaves the file's folder (`../x`, `./sub/x`), as an esquery attribute
@@ -83,7 +87,10 @@ export default withVueTs(
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ regex: '^\\.\\./|^\\./[^?]*/', message: OTHER_FOLDER }] },
+        {
+          paths: UNTYPED_USE_I18N,
+          patterns: [{ regex: '^\\.\\./|^\\./[^?]*/', message: OTHER_FOLDER }],
+        },
       ],
       'no-restricted-syntax': [
         'error',
@@ -116,6 +123,7 @@ export default withVueTs(
       'no-restricted-imports': [
         'error',
         {
+          paths: UNTYPED_USE_I18N,
           patterns: [
             { regex: '^\\.\\./|^\\./[^?]*/', message: OTHER_FOLDER },
             { regex: '^@/(?!design-system/|nav$|generated/)', message: DESIGN_SYSTEM_BOUNDARY },
@@ -123,6 +131,11 @@ export default withVueTs(
         },
       ],
     },
+  },
+  {
+    // The one place that wraps vue-i18n's `useI18n` in the typed one.
+    files: ['src/i18n/typed.ts'],
+    rules: { 'no-restricted-imports': 'off' },
   },
   {
     // The design system's primitives are one word each (Button.vue, Card.vue), as shadcn-vue names

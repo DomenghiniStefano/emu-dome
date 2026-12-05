@@ -42,7 +42,8 @@ export function updateLine(
   s: UpdateStatus,
   when: (ms: number) => string,
 ): Message | { error: ErrorCode } {
-  const key = (state: string) => `settings.about.upd.status.${state}`
+  const key = (state: Exclude<UpdateState['state'], 'failed'>) =>
+    `settings.about.upd.status.${state}` as const
   const st = s.state
   switch (st.state) {
     case 'failed':

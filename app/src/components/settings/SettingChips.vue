@@ -3,7 +3,7 @@
 // every option into a chip to switch on or off, «Fatto» goes back; both as their icon alone beside
 // the chips (#104), the words their name and tooltip.
 import { ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Check, Pencil } from '@lucide/vue'
 import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Chip, ChipVariant } from '@/design-system/components/chip'

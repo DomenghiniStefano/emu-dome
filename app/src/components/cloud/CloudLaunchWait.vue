@@ -6,7 +6,7 @@
 // «Annulla» (or B) opens nothing. Mounted only while it waits (GameFlowOverlays), with a nav scope
 // of its own so A presses the first button.
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { SkipForward } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { sizeLabel } from '@/i18n/labels'

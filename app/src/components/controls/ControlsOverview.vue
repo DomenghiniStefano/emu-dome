@@ -12,7 +12,7 @@
 // TODO(design, C01): the board also lists controllers used before and now disconnected
 // («Non collegato · ricordato»); EmuDome does not remember controllers yet.
 import { computed, onMounted, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Gamepad2, Keyboard } from '@lucide/vue'
 import {
   emu,

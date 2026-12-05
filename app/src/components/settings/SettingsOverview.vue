@@ -4,7 +4,7 @@
 // current option, as a link to its page); «Modificate di recente» (`settings_recent`, newest
 // first), each opening its page at the level it was made.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type {
   SettingEntry,
   SettingKey,

@@ -4,7 +4,7 @@
 // `short` (the phone's toolbar, #29): the order's name alone («Ultima partita»), «Ordina per: …»
 // kept as the button's accessible name.
 import { computed, nextTick, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ChevronDown, RotateCcw } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Popover, PopoverContent } from '@/design-system/components/popover'

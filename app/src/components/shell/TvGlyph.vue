@@ -3,7 +3,7 @@
 // #30): the position comes from the routing and `pad.confirm`, its glyph from the controller's
 // family (lib/padGlyphs.ts): a letter or a name, PlayStation's shapes as icons.
 import { computed, type Component } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { backendKey, useI18n } from '@/i18n/typed'
 import { ChevronLeft, ChevronRight, Circle, Square, Triangle, X } from '@lucide/vue'
 import { Kbd, KbdSize, KbdVariant } from '@/design-system/components/kbd'
 import { uiMode } from '@/composables/useUiMode'
@@ -34,6 +34,10 @@ const glyph = computed(() => padGlyph(uiMode.pad?.family ?? null, pos.value))
 /** The d-pad's arrows are named alike on every controller, the face shapes by PlayStation's. */
 const dpad = computed(() => pos.value === 'left' || pos.value === 'right')
 /** Shoulders and the d-pad get a control's corners, the face buttons a round key. */
+/** A glyph that is a shape is a face button or the d-pad: both have a text in that set. */
+const shapeName = computed(() =>
+  backendKey(`controls.pos.${dpad.value ? 'common' : 'playstation'}.${pos.value}`),
+)
 const squared = computed(() => pos.value === 'l1' || pos.value === 'r1' || dpad.value)
 </script>
 
@@ -44,7 +48,7 @@ const squared = computed(() => pos.value === 'l1' || pos.value === 'r1' || dpad.
       v-if="'shape' in glyph"
       :size="16"
       :stroke-width="2.25"
-      :aria-label="t(`controls.pos.${dpad ? 'common' : 'playstation'}.${pos}`)"
+      :aria-label="t(shapeName)"
     />
     <template v-else>{{ t(glyph.key) }}</template>
   </Kbd>

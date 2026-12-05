@@ -3,7 +3,7 @@
 // quick slot, Velocità with the speed in use, Schermi e immagine, Controlli) and the rarer
 // actions, «Riavvia il gioco» last. «Chiudi il gioco» is in the first level's strip (Trello #121).
 // The rows are phoneMenu.ts's; what each does is QuickMenu.vue's.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import PageRow from './PageRow.vue'
 import type { MoreId, MoreRow } from './phoneMenu'
 import { openerMark } from './view'

@@ -7,7 +7,7 @@
 // rapido» a row, «Carica rapido» growing into the free height with the frame it goes back to, the
 // strip, «Riprendi» at the bottom under the right thumb. What each does is QuickMenu.vue's.
 import { computed, onBeforeUnmount } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Play, RotateCcw, Save } from '@lucide/vue'
 import type { SlotInfo, StateLoadBlock } from '@/emu'
 import { slotTimeLabel, stateLoadBlockText } from '@/i18n/labels'

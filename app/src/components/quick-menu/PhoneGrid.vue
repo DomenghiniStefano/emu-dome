@@ -2,7 +2,7 @@
 // The phone's main screen under speed: Schermi e immagine, Controlli and the tools in one grid of
 // two columns, for the thumb.
 import type { Component } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n, type MessageKey } from '@/i18n/typed'
 import { Gamepad2, Rows2 } from '@lucide/vue'
 import { Card, CardVariant } from '@/design-system/components/card'
 import type { Tool } from './tools'
@@ -20,7 +20,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const PAGES: { view: QuickMenuView; icon: Component; label: string }[] = [
+const PAGES: { view: QuickMenuView; icon: Component; label: MessageKey }[] = [
   { view: QuickMenuView.Screens, icon: Rows2, label: 'qm.row.screens.name' },
   { view: QuickMenuView.Controls, icon: Gamepad2, label: 'qm.row.controls.name' },
 ]

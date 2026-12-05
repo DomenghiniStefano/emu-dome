@@ -3,7 +3,7 @@
 // when it was forgotten, another folder), and the rows' three actions (useGameFileActions: the
 // same as the details', a toast at every end). «Aggiorna» says when the list was read again.
 import { computed, onMounted, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { useToasts } from '@/composables/useToasts'
 import { cloud, ensureGames, failCloud, loadGames, userAction } from './cloudState'
 import { useGameFileActions } from './useGameFileActions'

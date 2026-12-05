@@ -10,6 +10,7 @@ import type {
   SettingsScope,
   SettingValue,
 } from '@/emu'
+import type { MessageKey } from '@/i18n/typed'
 import { cycle } from '@/lib/cycle'
 import type { GameScope } from '@/lib/gameDetails'
 import { fold, isShown, pageLevels, showIfHolds } from '@/lib/settingsModel'
@@ -24,7 +25,10 @@ export const CONSOLES: ConsoleId[] = ['gb', 'gbc', 'gba', 'nds', '3ds']
 export const OVERVIEW = 'overview'
 
 /** Pages that open with an explanation of their own (`settingsUi.intro.<page>`). */
-export const INTROS = new Set(['bios', 'advanced'])
+export const INTROS: ReadonlyMap<string, MessageKey> = new Map([
+  ['bios', 'settingsUi.intro.bios'],
+  ['advanced', 'settingsUi.intro.advanced'],
+])
 
 /** The values of a page at the level edited, by key. */
 export type PageValues = Record<string, SettingRow>

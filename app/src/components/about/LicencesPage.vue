@@ -6,7 +6,7 @@
 // Controller: the shell's nav scope; B goes back from a text to the list, then to «Informazioni»
 // (this part's own `back`, nav.ts `useNavSection`).
 import { nextTick, onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ChevronLeft } from '@lucide/vue'
 import type { Licence } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

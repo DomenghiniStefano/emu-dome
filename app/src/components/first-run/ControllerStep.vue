@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // S04 Controller (only while one is connected): the A/B layout (`pad.ab`) as two cards, and a
 // press test that says what each button does in the game. The only step with «Salta».
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Card, CardPad, CardVariant } from '@/design-system/components/card'
 import type { PadInfo } from '@/emu'
 import { gamepadName } from '@/i18n/labels'

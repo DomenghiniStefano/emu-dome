@@ -20,7 +20,7 @@
 // mapping). SDL opens as gamepads only the controllers it has a mapping for, so an unknown one
 // never reaches this list: detecting it needs the joystick events, not done yet.
 import { computed, nextTick, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { GameFocus } from '@/lib/gameDetails'
 import { useErrorSink } from '@/composables/useToasts'
 import { useNavSection } from '@/nav'

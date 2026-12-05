@@ -3,7 +3,7 @@
 // (or at a console the editor has nothing for): C09 offers the two-screen consoles, C06 every
 // console with touch controls (layoutEditors.ts). The first is focused; B, Esc and «Annulla»
 // leave. Controller / keyboard: FlowDialog's own nav scope.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Gamepad2 } from '@lucide/vue'
 import type { ConsoleId } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

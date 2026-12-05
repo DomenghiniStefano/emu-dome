@@ -2,7 +2,7 @@
 // S06: an import of saves from a folder (DeSmuME's, or any other). Pick a folder, see what it
 // holds, then import the saves that match library games.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { FolderOpen, Import } from '@lucide/vue'
 import { Button, ButtonFade } from '@/design-system/components/button'
 import { canImport, importLine, type ImportState } from './imports'

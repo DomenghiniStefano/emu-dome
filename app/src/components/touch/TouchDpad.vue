@@ -4,7 +4,7 @@
 // box takes the touch and the direction follows the finger (dpad.ts): between two arms, both
 // directions. Not `interactive` (the C06 editor), it only draws.
 import { ref, useId } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { Button as GameButton } from '@/emu'
 import { dpadDirections } from '@/components/game/dpad'
 import { DPAD_ARMS, DPAD_BOX, DPAD_CROSS, DPAD_EDGE } from './padGeometry'

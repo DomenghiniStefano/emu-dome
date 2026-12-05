@@ -4,7 +4,7 @@
 // springs back to the centre. Drawn in the style's colours (skins.ts), the knob lit while moved.
 // Not `interactive` (the C06 editor), it only draws.
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { SKIN_PART, type TouchSkin } from './skins'
 import { stickAt } from './stick'
 

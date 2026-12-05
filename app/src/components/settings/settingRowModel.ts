@@ -10,12 +10,13 @@ import type {
   SettingsSchema,
   SettingValue,
 } from '@/emu'
+import { backendKey, type MessageKey } from '@/i18n/typed'
 import { lockReason, notYetWired, platformIncludes } from '@/lib/settingsModel'
 import { BUILTIN_BACKGROUNDS, SURROUND_CARDS } from '@/lib/surround'
 
 export interface RowState {
   /** i18n key of why the row cannot be changed at this level, or null. */
-  reason: string | null
+  reason: MessageKey | null
   /** The control has no backend yet («Arriva con un prossimo aggiornamento»). */
   notYet: boolean
   /** Shown faded, its controls disabled: locked here, or not wired yet. */
@@ -62,7 +63,7 @@ export function onlyHere(entry: SettingEntry, schema: SettingsSchema): SettingDe
 export function descNotes(
   state: Pick<RowState, 'reason' | 'notYet'>,
   lockNote: boolean,
-): { reason: string | null; notYet: boolean } {
+): { reason: MessageKey | null; notYet: boolean } {
   const { reason, notYet } = state
   return {
     reason: reason && !(lockNote && reason === 'settingsUi.lockedGlobal') ? reason : null,
@@ -143,6 +144,6 @@ export function cardPreview(key: string, id: string, index: number, image?: stri
 }
 
 /** i18n key of a swatch's name (`settings.general.accent.swatch.7152f7`). */
-export function swatchKey(key: string, hex: string): string {
-  return `settings.${key}.swatch.${hex.replace('#', '')}`
+export function swatchKey(key: string, hex: string): MessageKey {
+  return backendKey(`settings.${key}.swatch.${hex.replace('#', '')}`)
 }

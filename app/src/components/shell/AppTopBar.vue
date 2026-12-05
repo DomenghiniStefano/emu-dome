@@ -8,7 +8,7 @@
 // its panel, or on the phone the notifications page (`notices`, #212). The one open is lit
 // (`notices`, `searching`) while the tabs light none (owner, 2026-12-04). On the phone the
 // bar reaches under the status bar: its glass behind it, its content below (`pt-safe-top`).
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Search } from '@lucide/vue'
 import markSmall from '@/design-system/brand/emudome-mark-small.svg'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

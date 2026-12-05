@@ -1,6 +1,7 @@
 // The Saves section's rules as pure functions (board «Salvataggi», V01, V05, E03): which games
 // are listed and in what order, the search, how an imported file finds its game, and which
 // sentence the empty section shows. No Vue, no bridge: unit-tested in savesModel.test.ts.
+import type { MessageKey } from '@/i18n/typed'
 import type { LibraryGame, SavesSummary } from '@/emu'
 
 /** Whether a game has anything saved: an in-game save, a quick save, or a broken save (E04). */
@@ -47,7 +48,7 @@ export function matchImportTarget(
 }
 
 /** E03: the message key for the empty section, after the auto quick save interval (`saves.autoq`). */
-export function emptyTextKey(autoq: string): string {
+export function emptyTextKey(autoq: string): MessageKey {
   if (autoq === '1min') return 'saves.empty.text1min'
   if (autoq === 'never') return 'saves.empty.textNever'
   return 'saves.empty.text5min'

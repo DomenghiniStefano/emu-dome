@@ -9,7 +9,7 @@
 // `data-cover-part` (coverGridNav.ts), the same moves nav.ts's rects make. The ring is the frame's, so the buttons
 // inside draw none of their own (focus-ring-none / focus-ring-tight, utilities.css).
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Ellipsis, Play } from '@lucide/vue'
 import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import type { LibraryGame } from '@/emu'

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Where the first run is: one dot per step, the current one long, the ones done half accent.
 // On the phone they sit lower, above the step. Sizes 72 and 88 are the boards' own.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { FirstRunStep } from '@/emu'
 
 defineProps<{ steps: FirstRunStep[]; index: number }>()

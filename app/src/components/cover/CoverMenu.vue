@@ -13,7 +13,7 @@
 // goes where the parent puts it).
 // Controller / keyboard: the menu's own nav scope while open, the first item focused; B / Esc / a
 // click outside close it.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { computed } from 'vue'
 import {
   EyeOff,

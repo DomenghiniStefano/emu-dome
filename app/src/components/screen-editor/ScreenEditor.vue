@@ -12,7 +12,7 @@
 // the panel, A saves, B cancels. Keyboard: PageUp / PageDown or [ ], the arrows, Shift + arrows,
 // Enter, Esc. The state and the steps are useScreenEditor's, the geometry screenEditor.ts's.
 import { computed, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { ConsoleId, ScreenStatus, SettingsScope } from '@/emu'
 import { useImmersive } from '@/composables/useImmersive'
 import { useErrorSink } from '@/composables/useToasts'

@@ -4,7 +4,7 @@
 // apps (the rest of the bar is the free room), and its legend with each part's size. Without
 // the disk's size (the system did not say) only EmuDome's parts show.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { StorageBreakdown } from '@/emu'
 import { Card } from '@/design-system/components/card'
 import { sizeLabel } from '@/i18n/labels'

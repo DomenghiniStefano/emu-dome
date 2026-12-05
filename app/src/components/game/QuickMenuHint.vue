@@ -4,7 +4,7 @@
 // the input that is there, and does not show with neither a keyboard nor a controller: the touch
 // controls' menu button is on screen (quickMenuHint.ts, #118).
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { uiMode } from '@/composables/useUiMode'
 import { keyboardSeen } from '@/lib/inputMode'

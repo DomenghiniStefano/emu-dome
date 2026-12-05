@@ -6,7 +6,7 @@
 // folder's (#190). The system notifications' words go to the backend at start and on a change of
 // language (#195, noticeTexts.ts).
 import { watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import codes from '@/generated/error-codes.json'
 import { emu, type CloudInUseEvent } from '@/emu'
 import { report, reportError } from '@/lib/errors'

@@ -2,7 +2,7 @@
 // One side of a save conflict (V06): the last screen, the device («Più recente» on the newer
 // one), when it was saved, the play time when known, the size, and «Tieni questa». The newer
 // side's «Tieni questa» takes the focus first.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Check } from '@lucide/vue'
 import { playTimeLabel, saveWhenLabel, sizeLabel } from '@/i18n/labels'
 import { Button } from '@/design-system/components/button'

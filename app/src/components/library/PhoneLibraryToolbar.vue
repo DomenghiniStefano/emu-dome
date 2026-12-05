@@ -8,7 +8,7 @@
 // The L03 switches that are on lead the chips' row (ActiveShowChips, #132): a tap turns one off,
 // and the focus goes back to «Tutti».
 import { nextTick, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ButtonSize } from '@/design-system/components/button'
 import { Segmented, SegmentedItem, SegmentedVariant } from '@/design-system/components/segmented'
 import type { ConsoleId } from '@/emu'

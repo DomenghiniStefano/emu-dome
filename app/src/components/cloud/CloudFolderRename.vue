@@ -3,7 +3,7 @@
 // Google Drive, filled in with the current one; «Rinomina» sends it (not while empty), «Annulla»
 // (B, Esc) keeps it.
 import { ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Pencil } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Input, InputVariant } from '@/design-system/components/input'

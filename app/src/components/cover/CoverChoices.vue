@@ -6,7 +6,7 @@
 // Controller: its own nav scope inside the dialog's, the chosen cover focused first; B / Esc
 // cancel.
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ArrowRight, Check, Plus } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Card, CardVariant } from '@/design-system/components/card'

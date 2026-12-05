@@ -8,7 +8,7 @@
 // nothing else running meanwhile (a push, a sync) and no visit elsewhere changes them. Until the
 // file starts moving, and for «Rimuovi dal cloud», the turning button says it.
 import { computed, type Component } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { CloudDownload, CloudUpload, Trash2, X } from '@lucide/vue'
 import type { CloudGame } from '@/emu'
 import { Badge, BadgeSize, BadgeVariant } from '@/design-system/components/badge'

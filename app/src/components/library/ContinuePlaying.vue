@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // «Continua a giocare»: the games played last, whatever the filters.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { LibraryGame } from '@/emu'
 import type { ResumePoint } from '@/lib/gameDetails'
 import ContinueCard from './ContinueCard.vue'

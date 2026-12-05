@@ -12,7 +12,7 @@
 // so the controller moves between the row and its button (`data-cover-part`, coverGridNav.ts
 // `listStep`) as the windowed list expects.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Play } from '@lucide/vue'
 import { Badge } from '@/design-system/components/badge'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

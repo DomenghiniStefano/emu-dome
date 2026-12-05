@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The tools on desktop (Strumenti): one tile each; those that cannot be used are disabled and
 // the note under them says why.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Card, CardVariant } from '@/design-system/components/card'
 import type { Tool } from './tools'
 import { openerMark } from './view'

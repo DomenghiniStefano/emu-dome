@@ -6,8 +6,9 @@
 // and coming back still shows its file moving. Each answer is the game's row as the backend has
 // it after the action (`applyGame`), and every end is said: a toast when it happened or was
 // stopped by its X, the failure through `userAction`.
+import type { MessageKey } from '@/i18n/typed'
 import { reactive } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { emu, type CloudGame, type CloudProgress, type GameId } from '@/emu'
 import { useToasts } from '@/composables/useToasts'
 import { transferShare, type GameAction } from './cloud'
@@ -32,12 +33,12 @@ export function actionEnd(action: GameAction, after: CloudGame | null): GameFile
   return after?.onDrive ? 'stopped' : 'done'
 }
 
-const DONE: Record<GameAction, string> = {
+const DONE: Record<GameAction, MessageKey> = {
   upload: 'cloud.games.uploaded',
   download: 'cloud.games.downloaded',
   remove: 'cloud.games.removed',
 }
-const STOPPED: Record<GameAction, string> = {
+const STOPPED: Record<GameAction, MessageKey> = {
   upload: 'cloud.games.stopped.upload',
   download: 'cloud.games.stopped.download',
   remove: 'cloud.games.stopped.remove',

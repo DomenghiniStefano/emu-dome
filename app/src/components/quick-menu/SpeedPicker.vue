@@ -2,8 +2,8 @@
 // Speed on the main screen (G07): Normale, Avanti veloce, Rallentatore, each with the factor its
 // setting gives; «Imposta le velocità» opens G16.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
-import type { SettingValue, Speed } from '@/emu'
+import { useI18n, type MessageKey } from '@/i18n/typed'
+import type { SettingKey, SettingValue, Speed } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Segmented, SegmentedItem, SegmentedVariant } from '@/design-system/components/segmented'
 import { msg } from '@/lib/settingsModel'
@@ -27,9 +27,9 @@ const setSpeedsMark = openerMark(QuickMenuView.Speed)
 const chosen = computed(() => chosenSpeed(props.choices, props.speed))
 
 /** A mode's factor as its setting names it («4×»), '' while unknown. */
-const optionText = (key: string, id: SettingValue | null) =>
+const optionText = (key: SettingKey, id: SettingValue | null) =>
   typeof id === 'string' ? t(msg.option(key, id)) : ''
-const LABEL: Record<SpeedChoiceId, string> = {
+const LABEL: Record<SpeedChoiceId, MessageKey> = {
   [SpeedChoiceId.Normal]: 'qm.normal',
   [SpeedChoiceId.FastForward]: 'qm.ff',
   [SpeedChoiceId.SlowMotion]: 'qm.slow',

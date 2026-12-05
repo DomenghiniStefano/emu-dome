@@ -3,7 +3,7 @@
 // it), choose files (each joins the library on its own: where Android refuses a folder, Download,
 // its files can still be chosen), or drag games or folders onto the window (App.vue).
 // On a touch screen nothing can be dragged onto the window: the lead does not offer it (#29).
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { FilePlus, FolderOpen, Library } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { EmptyState, EmptyStateVariant } from '@/design-system/components/empty-state'

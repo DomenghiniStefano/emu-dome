@@ -7,7 +7,7 @@
 // normal spatial steps (nav.ts), no focus taken when it appears. In TV mode it sits over the TV
 // button bar (shell/TvButtonBar.vue), lined up with the bar's edge. Not on the phone: there it
 // covered the tab bar (#212), and the phone has its popup instead (UpdateReadyDialog).
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Clock, RefreshCw } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'

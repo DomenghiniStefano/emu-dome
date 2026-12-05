@@ -2,7 +2,7 @@
 // In game there is no interface, except these discreet indicators at the top left: the speed
 // when it is not 1×, «In pausa» (L3 + A, menu closed), and the FPS (L3 + Y, F10).
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { Speed } from '@/emu'
 import { speedLabel } from '@/i18n/labels'
 import { speedShown } from './session'

@@ -3,7 +3,7 @@
 // «Esci» forgets the sign-in on this device. Each answer is the new status. Each button turns
 // while its call runs; a second press is ignored, and every attempt says how it ended.
 import { ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { emu } from '@/emu'
 import { applyStatus, userAction } from './cloudState'
 

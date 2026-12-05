@@ -1,10 +1,11 @@
 // Games counted per console, the way the interface shows them: one tile for each of GBA, NDS and
 // 3DS, and one for Game Boy and Game Boy Color together. The first run's S02 counts the library,
 // the library's L11 counts what a scan added: both through `consoleCounts`.
+import type { MessageKey } from '@/i18n/typed'
 import type { ConsoleId, LibraryGame } from '@/emu'
 
 /** The tiles, in order; `label` is the message key of the tile's name. */
-const GROUPS: { id: string; consoles: ConsoleId[]; label: string }[] = [
+const GROUPS: { id: string; consoles: ConsoleId[]; label: MessageKey }[] = [
   { id: 'gba', consoles: ['gba'], label: 'console.gba' },
   { id: 'nds', consoles: ['nds'], label: 'console.nds' },
   { id: '3ds', consoles: ['3ds'], label: 'console.3ds' },
@@ -14,7 +15,7 @@ const GROUPS: { id: string; consoles: ConsoleId[]; label: string }[] = [
 export interface ConsoleCount {
   id: string
   /** The message key of its name. */
-  label: string
+  label: MessageKey
   count: number
 }
 

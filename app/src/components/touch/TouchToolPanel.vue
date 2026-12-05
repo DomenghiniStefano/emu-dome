@@ -5,7 +5,7 @@
 // A slider shows its change at once and makes one undo step when let go. The state is the
 // editor's (useTouchEditor); this panel only shows it.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { CustomScreen, TouchBehaviour, TouchControl, TouchControlId } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'

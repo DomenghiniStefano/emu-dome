@@ -5,7 +5,7 @@
 // user renamed it), «Annulla» (B, Esc) keeps it. The new name arrives as `library://changed`.
 // Controller / keyboard: FlowDialog's nav scope, the name field focused first, Enter saves.
 import { ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Pencil, RotateCcw } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Input, InputVariant } from '@/design-system/components/input'

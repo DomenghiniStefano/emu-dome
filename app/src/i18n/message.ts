@@ -3,17 +3,17 @@
 // shows it says it with `useSay()`. A pure function that must look keys up while it builds its
 // text (whether a key exists) takes a `Translator` instead: `t` and `te` of `useI18n()`.
 // Backend data (error codes, speeds, dates) is turned into text by labels.ts.
-import { useI18n } from 'vue-i18n'
+import { useI18n, type MessageKey } from './typed'
 
 /** A message key and its parameters. */
 export interface Message {
-  key: string
+  key: MessageKey
   params?: Record<string, unknown>
 }
 
 /** What a pure function needs from vue-i18n when a Message is not enough. */
 export interface Translator {
-  t: (key: string, params?: Record<string, unknown>) => string
+  t: (key: MessageKey, params?: Record<string, unknown>) => string
   te: (key: string) => boolean
 }
 

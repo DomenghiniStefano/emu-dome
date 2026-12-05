@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // E03, nothing saved yet: what saves itself and how, «Apri la libreria», «Importa salvataggi…»
 // and the formats an import reads.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import SavesEmpty from '@/components/saves/SavesEmpty.vue'
 import { emptyTextKey } from '@/components/saves/savesModel'
 import KitSection from '@/design-system/kit/KitSection.vue'

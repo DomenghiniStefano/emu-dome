@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // «I tuoi giochi» over the grid: the console chips, the order and L03, «Aggiungi giochi» (a folder
 // or files, AddGamesMenu).
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { ConsoleId } from '@/emu'
 import AddGamesMenu from './AddGamesMenu.vue'
 import type { ShowKey, Sort } from './librarySort'

@@ -18,6 +18,7 @@ import { nativeAvailable, videoMode } from './videoMode'
 import { refreshBiosStatus } from './biosStatus'
 import { UPDATE_ROWS, updateUnavailable } from './updates'
 import type { Message } from '@/i18n/message'
+import { backendKey, type MessageKey } from '@/i18n/typed'
 
 let schemaPromise: Promise<SettingsSchema> | null = null
 
@@ -50,17 +51,18 @@ export async function readSetting(
 export const optionKey = (id: string) => id.replace(/\./g, '_')
 
 export const msg = {
-  name: (key: string) => `settings.${key}.name`,
-  desc: (key: string) => `settings.${key}.desc`,
+  name: (key: SettingKey): MessageKey => `settings.${key}.name`,
+  desc: (key: SettingKey): MessageKey => `settings.${key}.desc`,
   /** The part of a description that names one input's keys (#148), shown only for that input. */
-  keys: (key: string, input: KeyInput) => `settings.${key}.keys.${input}`,
-  button: (key: string) => `settings.${key}.button`,
-  option: (key: string, id: string) => `settings.${key}.option.${optionKey(id)}`,
-  optionDesc: (key: string, id: string) => `settings.${key}.optionDesc.${optionKey(id)}`,
-  page: (page: string) => `settings.pages.${page}.name`,
-  summary: (page: string) => `settings.pages.${page}.summary`,
-  section: (page: string, id: string) => `settings.sections.${page}.${id}`,
-  group: (id: string) => `settings.groups.${id}`,
+  keys: (key: SettingKey, input: KeyInput) => backendKey(`settings.${key}.keys.${input}`),
+  button: (key: SettingKey) => backendKey(`settings.${key}.button`),
+  option: (key: SettingKey, id: string) => backendKey(`settings.${key}.option.${optionKey(id)}`),
+  optionDesc: (key: SettingKey, id: string) =>
+    backendKey(`settings.${key}.optionDesc.${optionKey(id)}`),
+  page: (page: string) => backendKey(`settings.pages.${page}.name`),
+  summary: (page: string) => backendKey(`settings.pages.${page}.summary`),
+  section: (page: string, id: string) => backendKey(`settings.sections.${page}.${id}`),
+  group: (id: string) => backendKey(`settings.groups.${id}`),
 }
 
 /** An input whose keys a description can name (#148). */
@@ -73,11 +75,11 @@ export const KEY_INPUTS: readonly KeyInput[] = ['keyboard', 'controller']
  * `has` / `text` are vue-i18n's `te` / `t`.
  */
 export function descWithKeys(
-  key: string,
+  key: SettingKey,
   base: string,
   shown: Readonly<Record<KeyInput, boolean>>,
   has: (k: string) => boolean,
-  text: (k: string) => string,
+  text: (k: MessageKey) => string,
 ): string {
   const parts = KEY_INPUTS.filter(i => shown[i] && has(msg.keys(key, i))).map(i =>
     text(msg.keys(key, i)),
@@ -87,9 +89,9 @@ export function descWithKeys(
 
 /** Every key part of a setting's description, for the search (a key's name finds its row). */
 export function keyWords(
-  key: string,
+  key: SettingKey,
   has: (k: string) => boolean,
-  text: (k: string) => string,
+  text: (k: MessageKey) => string,
 ): string {
   return descWithKeys(key, '', { keyboard: true, controller: true }, has, text)
 }
@@ -155,7 +157,7 @@ export function lockReason(
   schema: SettingsSchema,
   level: SettingLevel,
   console: ConsoleId | null = null,
-): string | null {
+): MessageKey | null {
   if (!platformIncludes(entry.platform, schema.device))
     return platformIncludes(entry.platform, 'desktop')
       ? 'settingsUi.lockedDesktop'
@@ -189,7 +191,7 @@ export function lockReason(
  * accepts says that one (the page's note groups those rows); else the console's, the game's, or
  * either.
  */
-export function levelsReason(levels: readonly SettingLevel[]): string {
+export function levelsReason(levels: readonly SettingLevel[]): MessageKey {
   if (levels.includes('global')) return 'settingsUi.lockedGlobal'
   const console = levels.includes('console')
   const game = levels.includes('game')

@@ -3,7 +3,7 @@
 // in-game save («Esporta…»), the quick saves as slot tiles, and the in-game save's backups
 // («Ripristina»; E04's note when an unreadable in-game save was set aside).
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Info, Share } from '@lucide/vue'
 import type { GameSaves, LibraryGame, QuickSave } from '@/emu'
 import { saveWhenLabel, sizeLabel } from '@/i18n/labels'

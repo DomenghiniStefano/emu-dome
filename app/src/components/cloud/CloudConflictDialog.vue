@@ -5,7 +5,7 @@
 // «Tieni entrambe» keeps this device's and Drive's copy among the backups. B / Esc put the
 // question off: it stays in the status card. Shown outside the game only (CloudFlowOverlays).
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Check, Copy, Save } from '@lucide/vue'
 import { emu, type CloudChoice, type CloudGameConflict, type CloudVersion } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
