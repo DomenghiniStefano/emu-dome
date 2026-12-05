@@ -286,6 +286,8 @@ provideShellJump(j => {
               // TV mode: the sections not laid out for it yet (Saves, Controls, Cloud, a game's
               // details) keep the desk's layout, scaled up as it is.
               !isTvLaidOut(section, details !== null) && 'tv:zoom-tv',
+              // …and keep the TV's edge margin, as the tabs and the settings do (#233 n.40).
+              !isTvLaidOut(section, details !== null) && details === null && 'tv:px-tv-page-x',
             )
           "
         >

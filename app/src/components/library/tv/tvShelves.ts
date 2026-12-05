@@ -3,7 +3,6 @@
 // step up or down lands on. No Vue, no i18n: the components turn the keys into text.
 import type { MessageKey } from '@/i18n/typed'
 import type { ConsoleId, GameId, LibraryGame } from '@/emu'
-import type { Message } from '@/i18n/message'
 import { recentlyPlayed } from '@/components/library/libraryView'
 import { CONSOLES, sorted } from '@/components/library/librarySort'
 
@@ -61,13 +60,6 @@ export function shelfTitle(id: ShelfId): MessageKey {
     case '3ds':
       return `console.${id}`
   }
-}
-
-/** The label over the focused game's title: «Continua a giocare» once played, else its console. */
-export function heroOverline(game: Pick<LibraryGame, 'console' | 'lastPlayed'>): Message {
-  return game.lastPlayed === null
-    ? { key: `console.${game.console}` }
-    : { key: 'library.continue.title' }
 }
 
 // ---- The covers a shelf renders
