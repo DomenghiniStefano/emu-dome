@@ -53,9 +53,31 @@ pub enum Content {
     File {
         path: PathBuf,
         size: u64,
+        /// Told the bytes that went to the connection as the upload reads its pieces (a save's
+        /// push follows it, #237); `None`: nobody follows it.
+        sent: Option<Sent>,
     },
     /// A game file the app opened ([`GameSource`]): read through its descriptor, in chunks.
     Source(Arc<GameSource>),
+}
+
+/// Who follows a [`Content::File`] going up: told, before each range is read, the bytes before
+/// it (what went to the connection: a resumable upload reads a piece only once the connection
+/// took the one before). After a lost chunk the upload goes on from what Drive holds, so the
+/// number can go back.
+#[derive(Clone)]
+pub struct Sent(Arc<dyn Fn(u64) + Send + Sync>);
+
+impl Sent {
+    pub fn new(tell: impl Fn(u64) + Send + Sync + 'static) -> Self {
+        Self(Arc::new(tell))
+    }
+}
+
+impl std::fmt::Debug for Sent {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Sent")
+    }
 }
 
 impl Content {
@@ -69,6 +91,45 @@ impl Content {
 
     pub fn is_empty(&self) -> bool {
         self.len() == 0
+    }
+
+    /// The whole content (a small one, sent in one request).
+    pub(crate) async fn read_all(&self) -> Result<Vec<u8>, SyncError> {
+        match self {
+            Content::Bytes(b) => Ok(b.clone()),
+            Content::File { path, .. } => tokio::fs::read(path)
+                .await
+                .map_err(|e| SyncError::local(path, &e)),
+            Content::Source(s) => s.read_all().await,
+        }
+    }
+
+    /// `len` bytes from `offset` (a piece of a resumable upload), its follower told first.
+    pub(crate) async fn read_range(&self, offset: u64, len: u64) -> Result<Vec<u8>, SyncError> {
+        use tokio::io::{AsyncReadExt, AsyncSeekExt};
+        let len = usize::try_from(len).map_err(SyncError::local_other)?;
+        match self {
+            Content::Bytes(b) => {
+                let start = usize::try_from(offset).map_err(SyncError::local_other)?;
+                b.get(start..start + len)
+                    .map(<[u8]>::to_vec)
+                    .ok_or_else(|| SyncError::local_other("range outside the content"))
+            }
+            Content::File { path, sent, .. } => {
+                if let Some(sent) = sent {
+                    (sent.0)(offset);
+                }
+                let local = |e: std::io::Error| SyncError::local(path, &e);
+                let mut file = tokio::fs::File::open(path).await.map_err(local)?;
+                file.seek(std::io::SeekFrom::Start(offset))
+                    .await
+                    .map_err(local)?;
+                let mut buf = vec![0u8; len];
+                file.read_exact(&mut buf).await.map_err(local)?;
+                Ok(buf)
+            }
+            Content::Source(s) => s.read_range(offset, len).await,
+        }
     }
 }
 

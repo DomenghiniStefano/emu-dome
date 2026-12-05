@@ -51,7 +51,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::decide::{decide, Decision};
-use crate::drive::{md5_hex, rest, Content, DriveApi, Properties, RemoteFile};
+use crate::drive::{self, md5_hex, rest, Content, DriveApi, Properties, RemoteFile};
 use crate::index::{Entry, SyncIndex};
 use crate::layout;
 use crate::marker::{self, InUse, Marker, Phase, CLOSING_REFRESH};
@@ -380,10 +380,12 @@ fn parent_path(rel: &str) -> Vec<String> {
 
 /// Sends the local file of `job` to Drive: over the copy Drive has, or as a new file in
 /// `parent`. Touches nothing but Drive (the index is the caller's), so several run at once.
+/// `sent` follows a file above [`READ_WHOLE`] as its pieces go up.
 async fn send_push<D: DriveApi>(
     drive: &D,
     job: &PushJob,
     parent: Option<&str>,
+    sent: Option<drive::Sent>,
 ) -> Result<Sent, SyncError> {
     let step = &job.step;
     let local = step
@@ -400,8 +402,10 @@ async fn send_push<D: DriveApi>(
         Content::File {
             path: job.path.clone(),
             size: local.size,
+            sent,
         }
     };
+    let checking = Instant::now();
     let existing = match &step.remote {
         Some(planned) => match drive.get(&planned.id).await {
             Ok(now) if now.md5 == planned.md5 => Some(now.id),
@@ -413,6 +417,14 @@ async fn send_push<D: DriveApi>(
         None => None,
     };
     let size = content.len();
+    if size > READ_WHOLE {
+        // Info: the time before a big file's first byte, piece by piece (#237).
+        log::info!(
+            "cloud: Push {}: Drive's copy checked in {} ms, {size} bytes going up",
+            job.logical,
+            checking.elapsed().as_millis()
+        );
+    }
     let started = Instant::now();
     let made = match (existing, parent) {
         (Some(id), _) => drive.update(&id, &job.props, content).await?,
@@ -446,7 +458,8 @@ pub struct Syncer<'a, D> {
     device: Device,
     /// Set: the run stops before its next transfer (the rest waits for the next sync).
     cancel: Option<&'a AtomicBool>,
-    /// Told `(bytes done, bytes in all)` of the run's transfers, after each one.
+    /// Told `(bytes done, bytes in all)` of the run's transfers, after each one (and each piece
+    /// of a big file pushed, [`Syncer::push_followed`]).
     progress: Option<&'a (dyn Fn(u64, u64) + Send + Sync)>,
     /// EmuDome's folder on Drive, once found ([`root::resolve`]): looked for once per syncer
     /// (again for a write when a lookup found it without the index remembering it).
@@ -503,7 +516,8 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         self
     }
 
-    /// A run that tells `progress(done, total)` (bytes of its transfers) after each file.
+    /// A run that tells `progress(done, total)` (bytes of its transfers) after each file, and
+    /// for a push of a file above [`READ_WHOLE`] at each piece as it goes up.
     pub fn with_progress(mut self, progress: &'a (dyn Fn(u64, u64) + Send + Sync)) -> Self {
         self.progress = Some(progress);
         self
@@ -611,8 +625,13 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             };
         let batched = !batch.is_empty();
         if batched {
+            let (count, small_started) = (batch.len(), Instant::now());
             self.push_small(area, batch, &mut out, &mut done, total)
                 .await?;
+            log::info!(
+                "cloud: Push {prefix}: {count} small files in {} ms",
+                small_started.elapsed().as_millis()
+            );
         }
         for step in steps {
             let path = format!("{prefix}{}", step.rel);
@@ -620,6 +639,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                 out.waiting.push(path);
                 continue;
             }
+            let before = done;
             if moves(&step) {
                 done += size(&step);
             }
@@ -635,7 +655,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                     }
                 }
                 Decision::Push if direction != Direction::Pull => {
-                    if let Some(transfer) = self.push(area, &step).await? {
+                    if let Some(transfer) = self.push_followed(area, &step, before, total).await? {
                         log::info!("{}", transfer.line());
                         out.pushed.push(path);
                     } else {
@@ -703,7 +723,15 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         if !steps.iter().any(|s| s.decision == Decision::Push) {
             return self.carry_out(area, Direction::Push, steps).await;
         }
-        let marked = match self.mark_closed(area, now, true).await {
+        let marking = Instant::now();
+        let marked = self.mark_closed(area, now, true).await;
+        // Info: one of the steps before the first byte (#237).
+        log::info!(
+            "cloud: closing marker of {}: {} ms",
+            area.prefix(),
+            marking.elapsed().as_millis()
+        );
+        let marked = match marked {
             Ok(marked) => marked,
             Err(e) => {
                 // The push goes on: it is what matters; it most likely fails the same way.
@@ -980,17 +1008,70 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
     /// Sends this device's copy of `step` to Drive. `Ok(None)`: one side changed since the
     /// plan (left for the next sync).
     async fn push(&mut self, area: &Area, step: &Step) -> Result<Option<Transfer>, SyncError> {
+        self.push_with(area, step, None).await
+    }
+
+    /// [`Syncer::push`], its bytes told to `follow` as they go up (a file above
+    /// [`READ_WHOLE`]).
+    async fn push_with(
+        &mut self,
+        area: &Area,
+        step: &Step,
+        follow: Option<drive::Sent>,
+    ) -> Result<Option<Transfer>, SyncError> {
         let job = self.push_job(area, step);
         let parent = self.parent_for(area, &job).await?;
-        let mut sent = send_push(self.drive, &job, parent.as_deref()).await?;
+        let mut sent = send_push(self.drive, &job, parent.as_deref(), follow.clone()).await?;
         if matches!(sent, Sent::NeedsParent) {
             // Gone from Drive since the plan: made again, in its folder.
             let parent = self.ensure_in_area(area, &parent_path(&step.rel)).await?;
-            sent = send_push(self.drive, &job, Some(&parent)).await?;
+            sent = send_push(self.drive, &job, Some(&parent), follow).await?;
         }
         match sent {
             Sent::Done(up) => self.record_push(&job, up).map(Some),
             Sent::Changed | Sent::NeedsParent => Ok(None),
+        }
+    }
+
+    /// [`Syncer::push`] in a run that has moved `before` of its `total` bytes. A file above
+    /// [`READ_WHOLE`] goes up a piece at a time, and the run's progress (and the closing marker's)
+    /// follows each piece as it goes to the connection, not only the file's end (#237: a DS quick
+    /// save of 19 MB held the bar at «0 of 19 MB» for its whole trip). A smaller file is one
+    /// request: its bytes are counted when it ends, by the caller.
+    async fn push_followed(
+        &mut self,
+        area: &Area,
+        step: &Step,
+        before: u64,
+        total: u64,
+    ) -> Result<Option<Transfer>, SyncError> {
+        if step.local.as_ref().is_none_or(|l| l.size <= READ_WHOLE) {
+            return self.push(area, step).await;
+        }
+        // The pieces are read on the connection's side (the request body), where the syncer's
+        // borrowed progress cannot go: they are handed over through a watch channel, and told
+        // from here while the push runs.
+        let (tx, mut rx) = tokio::sync::watch::channel(0u64);
+        let follow = drive::Sent::new(move |n| {
+            tx.send_replace(n);
+        });
+        let (progress, moved) = (self.progress, self.moved.clone());
+        let tell = async move {
+            while rx.changed().await.is_ok() {
+                let n = before.saturating_add(*rx.borrow_and_update()).min(total);
+                *moved.lock() = (n, total);
+                if let Some(progress) = progress {
+                    progress(n, total);
+                }
+            }
+            // Every follower dropped (the upload ended): nothing more comes; wait for the push.
+            std::future::pending::<()>().await;
+        };
+        let push = std::pin::pin!(self.push_with(area, step, Some(follow)));
+        let tell = std::pin::pin!(tell);
+        match futures_util::future::select(push, tell).await {
+            futures_util::future::Either::Left((result, _)) => result,
+            futures_util::future::Either::Right(((), push)) => push.await,
         }
     }
 
@@ -1075,7 +1156,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                 if stop {
                     return (job, Ok(None));
                 }
-                let sent = send_push(drive, &job, parent.as_deref()).await;
+                let sent = send_push(drive, &job, parent.as_deref(), None).await;
                 if sent.is_err() {
                     failed_ref.store(true, Ordering::SeqCst);
                 }

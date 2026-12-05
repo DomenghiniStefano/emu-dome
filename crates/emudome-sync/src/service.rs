@@ -330,8 +330,8 @@ pub struct Progress {
     /// a game file going up or down. A pull has G03's «Gioca senza aspettare»; a push of saves
     /// is never stopped.
     pub cancellable: bool,
-    /// Bytes moved so far (for saves, after each file; a game file as it streams down, or as
-    /// each chunk of a large one went up).
+    /// Bytes moved so far (saves after each file, one above the multipart limit a piece at a
+    /// time as it goes up; a game file as it streams down, or a piece at a time going up).
     pub done: u64,
     /// Bytes to move in all (0: nothing to move).
     pub total: u64,
@@ -1440,7 +1440,15 @@ impl<D: DriveApi> CloudService<D> {
     }
 
     async fn push_inner(&self, prefs: &Prefs, game: &GameRef) -> Result<Outcome, SyncError> {
+        let waiting = std::time::Instant::now();
         let mut index = self.index.lock().await;
+        // Info: another run (a heartbeat, a pull, a sync) holding the index delays the push's
+        // first byte; the bar says «getting the files ready» meanwhile (#237).
+        log::info!(
+            "cloud: push of {} starts after {} ms waiting for the sync index",
+            game.key,
+            waiting.elapsed().as_millis()
+        );
         let device = self.device(&mut index)?;
         let area = self.game_area(game, prefs, game.play_time);
         let key = game.key.clone();

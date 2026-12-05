@@ -1137,6 +1137,53 @@ async fn a_small_file_that_fails_fails_the_push_and_the_others_are_remembered_on
 }
 
 #[tokio::test]
+async fn a_big_save_moves_the_push_progress_piece_by_piece() {
+    // #237: a DS quick save of 19 MB after «Salva e chiudi» held the bar at «0 byte di 19 MB»
+    // for its whole trip: the push told its bytes only once a file had gone up. A file above
+    // the multipart limit goes up a piece at a time, and the progress follows each piece.
+    use crate::drive::rest::{MULTIPART_MAX, PIECE};
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let big: Vec<u8> = (0..MULTIPART_MAX + PIECE + 1000)
+        .map(|i| (i % 251) as u8)
+        .collect();
+    pc.save("game.sav", &[7u8; 512]);
+    pc.save("auto.state", &big);
+    let a = pc.game();
+    let told = parking_lot::Mutex::new(Vec::new());
+    let progress = |done: u64, total: u64| told.lock().push((done, total));
+    let out = Syncer::new(&drive, &mut pc.index, pc.device.clone())
+        .with_progress(&progress)
+        .push_after_exit(&a, 5_000)
+        .await
+        .unwrap();
+    assert_eq!(out.pushed, vec!["gba/1a2b/auto.state", "gba/1a2b/game.sav"]);
+    let total = big.len() as u64 + 512;
+    let told = told.into_inner();
+    assert_eq!(told.first(), Some(&(0, total)), "{told:?}");
+    assert_eq!(told.last(), Some(&(total, total)), "{told:?}");
+    assert!(told.iter().all(|t| t.1 == total), "{told:?}");
+    assert!(
+        told.windows(2).all(|w| w[0].0 <= w[1].0),
+        "never back: {told:?}"
+    );
+    assert!(
+        told.windows(2).all(|w| w[1].0 - w[0].0 <= PIECE + 512),
+        "never more than a piece (and the small file) at once: {told:?}"
+    );
+    // The data: Drive holds every byte, the index says what Drive holds.
+    assert_eq!(
+        drive_content(&drive, &drive_path("auto.state")).unwrap(),
+        big
+    );
+    assert_eq!(
+        pc.index.get("gba/1a2b/auto.state").unwrap().md5,
+        md5_hex(&big)
+    );
+    assert_eq!(pc.read("auto.state").unwrap(), big, "nothing changed here");
+}
+
+#[tokio::test]
 async fn a_cancelled_push_starts_no_small_file() {
     let drive = FakeDrive::new();
     let mut pc = Phone::new("pc");

@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use parking_lot::Mutex;
 
+use super::rest::{MULTIPART_MAX, PIECE};
 use super::{
     md5_hex, Account, Change, ChangesPage, Content, Downloaded, DriveApi, Properties, Quota,
     RemoteFile, ROOT,
@@ -314,14 +315,21 @@ impl FakeDrive {
     }
 }
 
+/// The bytes of an upload, read as the REST client reads them: whole up to the multipart limit,
+/// else a [`PIECE`] at a time (each piece telling its follower, [`super::Sent`]).
 async fn bytes_of(content: Content) -> Result<Vec<u8>, SyncError> {
-    match content {
-        Content::Bytes(b) => Ok(b),
-        Content::File { path, .. } => tokio::fs::read(&path)
-            .await
-            .map_err(|e| SyncError::local(&path, &e)),
-        Content::Source(s) => s.read_all().await,
+    let size = content.len();
+    if size <= MULTIPART_MAX {
+        return content.read_all().await;
     }
+    let mut out = Vec::with_capacity(usize::try_from(size).unwrap_or(0));
+    let mut at = 0;
+    while at < size {
+        let n = PIECE.min(size - at);
+        out.extend(content.read_range(at, n).await?);
+        at += n;
+    }
+    Ok(out)
 }
 
 impl DriveApi for FakeDrive {
