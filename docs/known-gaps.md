@@ -234,10 +234,14 @@ before working on any area listed here, and update it in the same commit as a ch
   using ftruncate! (Invalid argument)» at start (#165): melonDS's fastmem area (`ARMJIT_Memory.cpp`) is made
   already sized by `ASharedMemory_create`, and the `ftruncate` it runs after on every system fails on that
   ashmem descriptor (not a regular file); nothing reacts to it, the JIT and fastmem stay on: harmless, unchanged
-  upstream. Azahar is fetchable but not packaged (Phase 3):
-  a core this build does not ship for its platform (`cores.lock` `ship` off, or no build there;
-  `emudome_platform::core_shipped`) and no folder holds is `CoreLookupError::NotShipped` in a release and on
-  Android, and opening its game says `coreUnavailable` («Nintendo 3DS isn't available on this device yet»), not a
+  upstream. Azahar is fetchable but not shipped (Phase 3): its Android entry is `ship_debug` (`cores.lock`), so a
+  debug APK packages upstream's asset (16 KB-aligned, system libraries only, libc++ linked in) and
+  `core_shipped` answers true in a debug build, while a release APK, the desktop packages and a release build's
+  lookup leave it out. Before a release can ship it: the licences of the libraries it compiles in (the upstream zip
+  has none; they are in the source tarball's `externals/`), and the 3DS rows still hidden by the phase.
+  A core this build does not ship for its platform (`cores.lock` `ship` off and no `ship_debug` in a debug build,
+  or no build there; `emudome_platform::core_shipped`) and no folder holds is `CoreLookupError::NotShipped` in a
+  release and on Android, and opening its game says `coreUnavailable` («Nintendo 3DS isn't available on this device yet»), not a
   reinstall; a desktop debug build without the file keeps `coreNotFound` (the fetch hint). The library still lists
   those games with «Gioca» enabled (showing it disabled with the reason needs a design). The Gradle side of the lock builds
   (`scripts/android-build.ps1`: melonDS DS packaged, sha256-checked) but was not run on a device yet, nor was the
@@ -278,7 +282,14 @@ before working on any area listed here, and update it in the same commit as a ch
   `migration-85/report.json`, not shown in the interface).
 - Core host (#78, #46): hardware rendering is Vulkan only, for Azahar (`Renderer::Vulkan` when the app's device
   is on Vulkan, else software with `hwRenderFallback` in `emu://health`); OpenGL (melonDS DS upscaling) is refused.
-  Every Vulkan frame is read back into `Shared::frame` (the native renderer does not sample the GPU frame yet).
+  Every Vulkan frame is read back into `Shared::frame` (the native renderer does not sample the GPU frame yet); a
+  readback slot that another thread's poll of the device mapped is published before its buffer is used again
+  (`Readback::free_next`), else the copy into the still mapped buffer fails the submit and the frame is lost.
+  On Android (A71: Adreno 618, Android 13, a debug APK) a retail 3DS game runs on the app's Vulkan device: title
+  and 3D menu at 59–60 core FPS, 57–59 presented, about 1 GB PSS (619 MB native heap). With its shader cache still
+  cold it runs at 25–30 FPS for about a minute and stalls for longer than 5 s at a time; the interface's hang
+  detection (`HANG_MS`, `gameFlow.ts`) then shows E11 although the game is running. Not measured yet: long
+  play, audio, heat.
   Azahar 2126.2 crashes on a state load (and with its disk shader cache off) for content without a title ID
   (`.3dsx` homebrew: its pipeline cache is skipped for title 0). Guarded until Azahar fixes it (Trello #93):
   `core_profile::state_load_block` (Azahar + Vulkan + `n3ds::title_id` 0) makes the session refuse every load, the
@@ -391,7 +402,8 @@ before working on any area listed here, and update it in the same commit as a ch
   saves' status, the games' two views, the sync rows; no tabs, no devices or activity list) follow the owner's
   picture of #190 (C1 / C2); not run on a phone or with a real Google account by the checks.
 - Android folders and files (Trello #47): not run on a device by the checks (the owner's UAT on the S23). A 3DS game
-  (Azahar, `need_fullpath`) from a document whose descriptor cannot be opened again by path is refused
+  (Azahar, `need_fullpath`) picked with «Scegli dei file» in a subfolder of `Download` opens by path on Android 13
+  (A71); one from a document whose descriptor cannot be opened again by path is refused
   (`documentNeedsPath`): the fix is serving it through libretro's VFS interface (the host has none yet), not a copy
   of GBs. `save_file` (exports) and the path pickers of screen effect presets, BIOS files and the saves import
   folder have no Android picker yet (`ACTION_CREATE_DOCUMENT` would write through a descriptor, not
