@@ -153,7 +153,7 @@ License 1.1: list it here and ship its `OFL.txt` next to the font files.
 ### Test ROMs
 
 `tools/test-rom/emudome-test.gba` is homebrew written for EmuDome from `tools/test-rom/test.s` and
-`build.py`, under GPL-3.0-or-later (`tools/test-rom/LICENSE`). Its header leaves the logo area
+`build.py`, under GPL-3.0-or-later (`tools/test-rom/LICENSE`). It draws only boxes and a bar, no text. Its header leaves the logo area
 empty: it contains no Nintendo material.
 
 `tools/test-rom-nds/emudome-test.nds` is homebrew written for EmuDome from `tools/test-rom-nds/test.s`
