@@ -44,6 +44,7 @@
 @source '../components/tv-mode';
 @source '../components/touch';
 @source '../components/storage';
+@source '../components/key-table';
 
 /* The touch density: `touch:` styles an element while the interface is laid out for a finger
    (`data-density="touch"` on <html>, set once by design-system/lib/useDensity.ts: the phone, upright

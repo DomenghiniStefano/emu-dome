@@ -1,0 +1,170 @@
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import type { Button, ComboRow } from '@/emu'
+import { i18n } from '@/i18n'
+import {
+  BAR_HEIGHT,
+  MIN_HEIGHT,
+  MIN_WIDTH,
+  columnsFor,
+  dragged,
+  firstPlacement,
+  fitRect,
+  parsePlacement,
+  resized,
+  toPlacement,
+  toRect,
+  type Area,
+} from './keyTableGeometry'
+import { gameRows, keyboardGroups, padGroups } from './keyTableRows'
+
+// emu.ts (through i18n) builds its protocol URLs from Tauri's bridge when it loads: a stand-in.
+vi.hoisted(() => {
+  Object.assign(window, {
+    __TAURI_INTERNALS__: {
+      convertFileSrc: (path: string, protocol: string) => `${protocol}://${path}`,
+    },
+  })
+})
+
+beforeAll(() => {
+  i18n.global.locale.value = 'en'
+})
+
+const area: Area = { width: 1280, height: 720 }
+
+describe('keyTableGeometry', () => {
+  it('opens the first time at the top, in the middle', () => {
+    const p = firstPlacement(area)
+    const r = toRect(p, area)
+    expect(p.collapsed).toBe(false)
+    expect(r.left + r.width / 2).toBeCloseTo(area.width / 2, 0)
+    expect(r.top).toBeLessThan(area.height / 10)
+    expect(r.width).toBeGreaterThanOrEqual(MIN_WIDTH)
+  })
+
+  it('keeps a stored placement proportional to the window, and inside it', () => {
+    const p = { x: 0.5, y: 0.5, w: 0.4, h: 0.4, collapsed: false }
+    const big = toRect(p, { width: 2000, height: 1000 })
+    expect(big).toEqual({ left: 1000, top: 500, width: 800, height: 400 })
+    // A smaller window: the same fractions, pulled inside where they would hang out.
+    const small = toRect({ ...p, x: 0.9, y: 0.95 }, { width: 800, height: 600 })
+    expect(small.left + small.width).toBeLessThanOrEqual(800)
+    expect(small.top + small.height).toBeLessThanOrEqual(600)
+    expect(small.width).toBeGreaterThanOrEqual(MIN_WIDTH)
+  })
+
+  it('never goes under the minimum size, nor over a window smaller than it', () => {
+    const tiny = fitRect({ left: 0, top: 0, width: 10, height: 10 }, area, false)
+    expect([tiny.width, tiny.height]).toEqual([MIN_WIDTH, MIN_HEIGHT])
+    const narrow = fitRect(
+      { left: 0, top: 0, width: 600, height: 300 },
+      { width: 200, height: 100 },
+      false,
+    )
+    expect([narrow.width, narrow.height]).toEqual([200, 100])
+  })
+
+  it('a collapsed table only has to keep its title bar in the window', () => {
+    const r = fitRect({ left: 10, top: 5000, width: 400, height: 300 }, area, true)
+    expect(r.top).toBe(area.height - BAR_HEIGHT)
+    const open = fitRect({ left: 10, top: 5000, width: 400, height: 300 }, area, false)
+    expect(open.top).toBe(area.height - 300)
+  })
+
+  it('a drag moves it and stops at the window edges', () => {
+    const start = { left: 100, top: 100, width: 400, height: 300 }
+    expect(dragged(start, 50, -30, area, false)).toEqual({ ...start, left: 150, top: 70 })
+    expect(dragged(start, -500, -500, area, false)).toMatchObject({ left: 0, top: 0 })
+    expect(dragged(start, 5000, 5000, area, false)).toMatchObject({ left: 880, top: 420 })
+  })
+
+  it('a resize moves the corner only, within the window and above the minimum', () => {
+    const start = { left: 100, top: 100, width: 400, height: 300 }
+    expect(resized(start, 100, 50, area)).toEqual({ ...start, width: 500, height: 350 })
+    expect(resized(start, 5000, 5000, area)).toEqual({ ...start, width: 1180, height: 620 })
+    expect(resized(start, -5000, -5000, area)).toEqual({
+      ...start,
+      width: MIN_WIDTH,
+      height: MIN_HEIGHT,
+    })
+  })
+
+  it('stores fractions that read back to the same box', () => {
+    const rect = { left: 128, top: 72, width: 512, height: 288 }
+    const p = toPlacement(rect, area, true)
+    expect(p).toEqual({ x: 0.1, y: 0.1, w: 0.4, h: 0.4, collapsed: true })
+    expect(toRect(p, area)).toEqual(rect)
+  })
+
+  it('one column when narrow, two when wide', () => {
+    expect(columnsFor(MIN_WIDTH)).toBe(1)
+    expect(columnsFor(560)).toBe(2)
+  })
+
+  it('reads only a whole stored placement', () => {
+    const text = JSON.stringify({ x: 0.1, y: 0.2, w: 0.3, h: 0.4, collapsed: true })
+    expect(parsePlacement(text)).toEqual({ x: 0.1, y: 0.2, w: 0.3, h: 0.4, collapsed: true })
+    expect(parsePlacement('')).toBeNull()
+    expect(parsePlacement(undefined)).toBeNull()
+    expect(parsePlacement('not json')).toBeNull()
+    expect(
+      parsePlacement(JSON.stringify({ x: 2, y: 0, w: 0.3, h: 0.4, collapsed: false })),
+    ).toBeNull()
+    expect(parsePlacement(JSON.stringify({ x: 0, y: 0, w: 0.3, h: 0.4 }))).toBeNull()
+  })
+})
+
+describe('keyTableRows', () => {
+  const keymap: Record<string, Button> = { KeyX: 'a', KeyZ: 'b', Enter: 'start', ArrowUp: 'up' }
+
+  it('lists the console’s buttons with the user’s keys, «None» for a button with no key', () => {
+    const rows = gameRows('gba', keymap)
+    expect(rows.map(r => r.id)).toEqual([
+      'a',
+      'b',
+      'l',
+      'r',
+      'start',
+      'select',
+      'up',
+      'down',
+      'left',
+      'right',
+    ])
+    expect(rows.find(r => r.id === 'a')?.chip).toBe('X')
+    expect(rows.find(r => r.id === 'select')?.chip).toBe('None')
+  })
+
+  it('a remap shows: the keys come from the map, never from a default', () => {
+    expect(gameRows('gba', { KeyQ: 'a' }).find(r => r.id === 'a')?.chip).toBe('Q')
+  })
+
+  it('a Game Boy has no L and R, a DS has X and Y', () => {
+    expect(gameRows('gb', keymap).some(r => r.id === 'l')).toBe(false)
+    expect(gameRows('nds', keymap).some(r => r.id === 'x')).toBe(true)
+    expect(gameRows('gba', keymap).some(r => r.id === 'x')).toBe(false)
+  })
+
+  it('the keyboard has «Game» and «Shortcuts», the shortcuts as C01 lists them', () => {
+    const groups = keyboardGroups('gba', keymap)
+    expect(groups.map(g => [g.id, g.title])).toEqual([
+      ['game', 'Game'],
+      ['shortcuts', 'Shortcuts'],
+    ])
+    const shortcuts = groups[1]!.rows
+    expect(shortcuts.find(r => r.id === 'save')?.chip).toBe('F1')
+    expect(shortcuts.find(r => r.id === 'keytable')?.chip).toBe('F10')
+  })
+
+  it('a controller has its shortcuts only, with the button to hold', () => {
+    const combos: ComboRow[] = [
+      { hotkey: 'save', pos: 'r1', default: 'r1', status: 'active', toRemember: true },
+      { hotkey: 'fps', pos: 'north', default: 'north', status: 'active', toRemember: false },
+    ]
+    const groups = padGroups('xbox', 'l3', combos)
+    expect(groups).toHaveLength(1)
+    expect(groups[0]!.hint).toBe('Hold L3 and press a button')
+    expect(groups[0]!.rows.find(r => r.id === 'save')?.chip).toBe('L3 + RB')
+    expect(groups[0]!.rows.some(r => r.id === 'fps')).toBe(false)
+  })
+})
