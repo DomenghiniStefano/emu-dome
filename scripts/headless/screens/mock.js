@@ -53,6 +53,8 @@
     size: 4194304,
     available: true,
     playTimeSecs: play,
+    playHereSecs: play,
+    playElsewhere: [],
     lastPlayed: last,
     addedAt: FIXED - 20 * day,
     cover: "generated",
@@ -1479,6 +1481,7 @@
           thumbUrl: null,
           outdated: true,
         },
+        { slot: 3, size: 0, savedAt: null, thumbUrl: null, outdated: false },
       ],
       backups: [
         { name: "b2", at: FIXED - day, reason: "launch", size: 65536 },

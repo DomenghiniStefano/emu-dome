@@ -691,12 +691,21 @@ const tabState = (title, tab, mock = {}) => ({
 // The page scrolled down past the hero, then another tab: the tab row stays where it stuck.
 const switchScrolled = (title, tab, mock) => ({
   mock,
-  steps: [openDetails(title), detailsScroll("1e6"), keepTabRow, detailsTab(tab), tabRowKept],
+  steps: [
+    openDetails(title),
+    detailsScroll("1e6"),
+    keepTabRow,
+    detailsTab(tab),
+    tabRowKept,
+  ],
 });
 const DETAILS_STATES = {
   saves: { mock: filled, steps: [openDetails("Pocket Quest Advance")] },
   "saves-empty": tabState("Tiny Blocks", null),
-  "saves-cloud-in": tabState("Pocket Quest Advance", null, { ...filled, cloud: "in" }),
+  "saves-cloud-in": tabState("Pocket Quest Advance", null, {
+    ...filled,
+    cloud: "in",
+  }),
   "saves-cloud-pending": tabState("Pocket Quest Advance", null, {
     ...filled,
     cloud: "in",
@@ -723,7 +732,10 @@ const DETAILS_STATES = {
   },
   "no-settings-tab": tabState("Tiny Blocks", null),
   info: tabState("Pocket Quest Advance", -1, filled),
-  "info-cloud-in": tabState("Pocket Quest Advance", -1, { ...filled, cloud: "in" }),
+  "info-cloud-in": tabState("Pocket Quest Advance", -1, {
+    ...filled,
+    cloud: "in",
+  }),
   "info-versions": tabState("Dual Screen Tales", -1, { versions: true }),
   menu: {
     mock: {},
@@ -776,8 +788,16 @@ for (const [state, s] of Object.entries(DETAILS_STATES)) {
 }
 // The phone, upright and on its side, in Italian (the owner's language), dark.
 const DETAILS_PHONE = {
-  p780: { width: 360, height: 780, orientation: { type: "portraitPrimary", angle: 0 } },
-  l780: { width: 780, height: 360, orientation: { type: "landscapePrimary", angle: 90 } },
+  p780: {
+    width: 360,
+    height: 780,
+    orientation: { type: "portraitPrimary", angle: 0 },
+  },
+  l780: {
+    width: 780,
+    height: 360,
+    orientation: { type: "landscapePrimary", angle: 90 },
+  },
 };
 for (const [state, s] of Object.entries(DETAILS_STATES)) {
   if (state.startsWith("focus")) continue;
@@ -790,6 +810,39 @@ for (const [state, s] of Object.entries(DETAILS_STATES)) {
     };
   }
 }
+
+// Details at the windows #224 is measured at: 1280 × 800 and 640 × 480 (desktop), 360 × 780 (phone).
+for (const [sizeName, [width, height]] of Object.entries({
+  w1280: [1280, 800],
+  w640: [640, 480],
+})) {
+  for (const [state, s] of Object.entries({
+    saves: DETAILS_STATES.saves,
+    info: tabState("Pocket Quest Advance", 2, {
+      ...filled,
+      cloud: "in",
+      gameCloud: "synced",
+    }),
+  }))
+    SCENARIOS[`details-rules-${state}-${sizeName}`] = { ...s, width, height };
+}
+SCENARIOS["details-rules-saves-phone"] = {
+  ...DETAILS_STATES.saves,
+  mock: { ...filled, device: "phone", lang: "it" },
+  touch: true,
+  ...DETAILS_PHONE.p780,
+};
+SCENARIOS["details-rules-saves-empty-w1280"] = {
+  ...tabState("Tiny Blocks", null),
+  width: 1280,
+  height: 800,
+};
+SCENARIOS["details-rules-saves-page-w1280"] = {
+  mock: { saves: true },
+  steps: [rail(1)],
+  width: 1280,
+  height: 800,
+};
 
 // Settings (T01-T19, SettingRow, SettingSelect), on the rich mock schema (every kind of row), in
 // the three themes at the smallest and the largest window. Names are the Italian ones: headless
