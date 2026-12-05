@@ -9,16 +9,21 @@
 // - The layout keeps its part of the window clear of the game (`inset`, App.vue's
 //   `session.setInset`, as the quick menu does): upright the band at the bottom, the game right
 //   above it; on its side the two columns, the game between them (#29).
+// - The touchpad (#244): the free room above / below a GB / GBC / GBA game upright, or a DS game's
+//   bottom screen when the game asks for it, moves the game like a stick (TouchpadLayer,
+//   usePadRegions, touchpad.ts); on with the controls, off when they are hidden. A game whose
+//   bottom screen is the pad never gets the stylus (`stylus`: App.vue takes it off).
 // - E14: the last controller gone while playing (ControllerLostDialog, useControllerLoss).
 // App.vue mounts it on a touch screen while a game is open.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import type { ConsoleId, CustomScreen, TouchControl as Control } from '@/emu'
+import type { ConsoleId, CustomScreen, TouchControl as Control, VideoMode } from '@/emu'
 import { flow } from '@/components/game/gameFlow'
 import { NO_INSET, type InsetPx } from '@/components/game/inset'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import ControllerLostDialog from './ControllerLostDialog.vue'
 import TouchControl from './TouchControl.vue'
+import TouchpadLayer from './TouchpadLayer.vue'
 import { gameButton } from './touchControls'
 import {
   activeLayout,
@@ -28,13 +33,15 @@ import {
   playPlacement,
   reservedInset,
 } from './touchLayout'
+import { padMode } from './touchpad'
 import { hideAfterMs, touchShown } from './touchVisibility'
 import { useControllerLoss } from './useControllerLoss'
+import { usePadRegions } from './usePadRegions'
 import { useTouchPlay } from './useTouchPlay'
 import { useTouchSetup } from './useTouchSetup'
 import { useArea, useControlBoxes, useIdleFade } from './useTouchView'
 
-const props = defineProps<{ console: ConsoleId; menuOpen: boolean }>()
+const props = defineProps<{ console: ConsoleId; menuOpen: boolean; videoMode: VideoMode }>()
 const emit = defineEmits<{
   menu: []
   /** The edges the controls keep clear of the game, CSS px (none while hidden). */
@@ -43,6 +50,8 @@ const emit = defineEmits<{
   placement: [CustomScreen[]]
   /** E14 paused the game, or let it go on. */
   paused: [boolean]
+  /** This DS game's bottom screen is the touchpad: the stylus is off (#244). */
+  stylusOff: [boolean]
 }>()
 const { t } = useI18n()
 
@@ -61,7 +70,7 @@ const layout = computed(() =>
       )
     : { controls: [], screens: [] },
 )
-const { boxes, boxOf } = useControlBoxes(root, () => layout.value)
+const { boxOf } = useControlBoxes(root, () => layout.value)
 
 const device = useDeviceLayout().device
 /** Something of the game flow holds the game (a question, the game closing). */
@@ -111,24 +120,43 @@ watch(
   () => emit('placement', playPlacement(layout.value, controlsInUse.value)),
   { flush: 'post', immediate: true },
 )
-// The controls keep their part of the window; the quick menu keeps its own while open.
+// The edges the controls keep clear of the game (the quick menu keeps its own while open).
+const controlsInset = computed(() =>
+  playInset(layout.value, shown.value, () =>
+    reservedInset(layout.value, area.value, boxOf, isDualScreen(props.console)),
+  ),
+)
 watch(
-  [shown, () => props.menuOpen, layout, area, boxes],
+  [controlsInset, () => props.menuOpen],
   () => {
     if (props.menuOpen) return
-    emit(
-      'inset',
-      playInset(layout.value, shown.value, () =>
-        reservedInset(layout.value, area.value, boxOf, isDualScreen(props.console)),
-      ),
-    )
+    emit('inset', controlsInset.value)
   },
   { flush: 'post', immediate: true },
+)
+
+// The touchpad (#244): where it is, from the game's placements in the room the controls leave.
+const pad = padMode(props.console)
+const padRegions = usePadRegions({
+  console: () => props.console,
+  videoMode: () => props.videoMode,
+  area: () => area.value,
+  inset: () => controlsInset.value,
+  active: () => shown.value && !busy() && !loss.asking.value,
+  choices: () => ({ free: prefs.value.freePad, bottomScreen: prefs.value.bottomPad }),
+})
+// The stylus is off for the whole game while its bottom screen is the pad, whatever hides the
+// controls: a touch there is never the stylus. Until the settings are read the stylus stays.
+watch(
+  () => !!setup.value && isDualScreen(props.console) && prefs.value.bottomPad,
+  off => emit('stylusOff', off),
+  { immediate: true },
 )
 onBeforeUnmount(() => {
   play.releaseAll()
   emit('placement', [])
   emit('inset', NO_INSET)
+  emit('stylusOff', false)
 })
 </script>
 
@@ -138,6 +166,16 @@ onBeforeUnmount(() => {
     class="pointer-events-none fixed inset-0 touch-none select-none"
     :aria-label="t('touch.label')"
   >
+    <TouchpadLayer
+      v-if="padRegions.length > 0"
+      :regions="padRegions"
+      :area="area"
+      :mode="pad"
+      :skin="prefs.skin"
+      :opacity="prefs.opacity"
+      @dirs="play.setPadDirs"
+      @stick="play.stick"
+    />
     <div
       v-if="shown"
       class="absolute inset-0 transition-opacity duration-scene"

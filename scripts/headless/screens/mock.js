@@ -688,6 +688,22 @@
   // `touch.tlost`, `touch.tland`…), each a row of the page.
   for (const [key, value] of Object.entries(scenario.touchRows ?? {}))
     entries.push(entry(key, "touch", { type: "text" }, value, { phase: 4 }));
+  // `bottomPadRow: "on" | "off"` (#244): the DS game's «Schermo sotto come touchpad» row of the
+  // quick menu's Controlli, a Game level row on a phone, with the open game's scope answered.
+  if (scenario.bottomPadRow) {
+    entries.push(
+      entry("touch.tbpad", "touch", { type: "toggle" }, false, {
+        levels: ["default", "game"],
+        perDevice: true,
+        platform: "phone",
+        phase: 1,
+        wired: true,
+        mostUsed: false,
+        consoles: ["nds"],
+      }),
+    );
+    values["touch.tbpad"] = scenario.bottomPadRow === "on";
+  }
   // `layoutRows` (Trello #111): the two editor rows of the catalogue in phase 1, on their pages
   // (Schermi di DS e 3DS, Controlli touch), as Rust's schema has them.
   if (scenario.layoutRows) {
@@ -1524,7 +1540,9 @@
     settings_schema: rich ? rich.schema : schema,
     settings_recent: rich ? rich.recent : [],
     settings_game_overrides: [],
-    settings_game_scope: null,
+    settings_game_scope: scenario.bottomPadRow
+      ? { level: "game", console: "nds", game: "nds:0" }
+      : null,
     saves_summary: [],
     // `pads` (Controls) or `pad` (first run S04): one controller connected.
     gamepad_list:

@@ -79,9 +79,11 @@ const screens = useScreenStatus(toast)
 const route = ref<Route>(START)
 // Touch screen (Android): on-screen buttons while playing, and E14 (components/touch, #29).
 const touch = coarsePointer()
-// DS games: the mouse or a finger on the bottom screen is the stylus (no menu open).
+// DS games: the mouse or a finger on the bottom screen is the stylus (no menu open), unless the
+// game's bottom screen is the touchpad (`touch.tbpad`, #244: TouchLayer says so).
+const stylusOff = ref(false)
 useScreenTouch(
-  () => game.value?.consoleId === 'nds' && !menuOpen.value,
+  () => game.value?.consoleId === 'nds' && !menuOpen.value && !stylusOff.value,
   videoMode,
   () => videoInset.value,
 )
@@ -170,10 +172,12 @@ onMounted(async () => {
       :key="session.launches.value"
       :console="game.consoleId"
       :menu-open="menuOpen"
+      :video-mode="videoMode"
       @menu="session.setMenu(true)"
       @placement="s => session.setPlacement('layer', s)"
       @inset="session.setInset"
       @paused="p => (session.paused.value = p)"
+      @stylus-off="off => (stylusOff = off)"
     />
     <KeyTable
       v-if="keyTable.visible.value && !flow.ending"

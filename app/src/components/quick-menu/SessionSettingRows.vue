@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The settings a page changes «in prova» (Session level), as compact setting rows; with `level`
-// `global`, the ones it sets for this device at once (useDeviceSettings).
+// `global`, the ones it sets for this device at once (useDeviceSettings); with `game`, the ones
+// it sets for the open game at once (useGameSettings).
 import type {
   SettingEntry,
   SettingKey,
@@ -15,7 +16,7 @@ defineProps<{
   entries: SettingEntry[]
   rows: Record<string, SettingRow>
   schema: SettingsSchema
-  /** Session (default) or Global (the device rows). */
+  /** Session (default), Global (the device rows) or Game (the game's rows). */
   level?: SettingLevel
 }>()
 const emit = defineEmits<{ set: [SettingKey, SettingValue] }>()

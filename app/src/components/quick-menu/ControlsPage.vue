@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// G10 «Controlli»: the controller in use, the touch controls' settings «in prova», on a touch
-// screen the row to the C06 touch controls editor (#29), remapping (not yet) and the controller
-// shortcuts. On a touch screen with no controller the card names the touch controls and the
+// G10 «Controlli»: the controller in use, the touch controls' settings «in prova», the rows set
+// for this device or this game at once (`touch.tvib`; a DS game's «Schermo sotto come touchpad»,
+// #244), on a touch screen the row to the C06 touch controls editor (#29), remapping (not yet)
+// and the controller shortcuts. On a touch screen with no controller the card names the touch controls and the
 // shortcuts wait for a controller (#150, controlsPage.ts); the editor's row is then the first.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
@@ -28,10 +29,14 @@ const props = defineProps<{
   /** The rows set for this device at once (`touch.tvib`, #114) and their Global values. */
   deviceEntries: SettingEntry[]
   deviceRows: Record<string, SettingRow>
+  /** The rows set for the open game at its Game level at once (`touch.tbpad`, #244). */
+  gameEntries: SettingEntry[]
+  gameRows: Record<string, SettingRow>
 }>()
 const emit = defineEmits<{
   set: [SettingKey, SettingValue]
   setDevice: [SettingKey, SettingValue]
+  setGame: [SettingKey, SettingValue]
   shortcuts: [Event]
   touchEdit: [Event]
 }>()
@@ -69,6 +74,14 @@ const touchEditMarks = computed(() => ({
       :schema="schema"
       level="global"
       @set="(key, v) => emit('setDevice', key, v)"
+    />
+    <SessionSettingRows
+      v-if="schema && gameEntries.length > 0"
+      :entries="gameEntries"
+      :rows="gameRows"
+      :schema="schema"
+      level="game"
+      @set="(key, v) => emit('setGame', key, v)"
     />
     <Card
       v-if="touch"
