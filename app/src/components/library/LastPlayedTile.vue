@@ -3,7 +3,8 @@
 // (#223, replacing «Continua a giocare» there): two columns wide, its cover on the left (the
 // console badge only, the title is written once, in the panel) and on the right a panel with the
 // eyebrow, the title, the console, the time played and when, then «Riprendi» (the view's one
-// amber action; «Gioca» with nothing saved) and «Salvataggi». The grid's steps know it as the
+// amber action; «Gioca» with nothing saved) and «Salvataggi» right under the details, the panel
+// as tall as its content (no empty band down to the cover's foot). The grid's steps know it as the
 // wide first game (coverGridNav.ts `wideStep`): `cover`, `play` (Riprendi), `more` (Salvataggi).
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
@@ -52,7 +53,10 @@ const off = computed(() => !props.game.available)
         @click="emit('details')"
       ></Button>
     </div>
-    <Card class="min-w-0 flex-col gap-8 overflow-hidden" :class="{ 'opacity-missing-label': off }">
+    <Card
+      class="min-w-0 flex-col gap-8 self-start overflow-hidden"
+      :class="{ 'opacity-missing-label': off }"
+    >
       <div class="text-overline text-ink-muted uppercase">
         {{ t('library.sort.last_played') }}
       </div>
@@ -70,7 +74,7 @@ const off = computed(() => !props.game.available)
           <dd class="m-0 tabular-nums">{{ lastPlayedLabel(game.lastPlayed ?? 0) }}</dd>
         </div>
       </dl>
-      <div class="mt-auto flex flex-col gap-6">
+      <div class="flex flex-col gap-6">
         <Button
           :variant="ButtonVariant.Primary"
           :size="ButtonSize.Compact"
