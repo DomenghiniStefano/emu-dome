@@ -21,6 +21,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { emu, type GameId, type LibraryGame } from '@/emu'
 import { useErrorSink } from '@/composables/useToasts'
+import { useSeparateGame } from '@/composables/useSeparateGame'
 import { library } from '@/lib/library'
 import { useGameUnavailable } from '@/composables/useGameUnavailable'
 import { Tabs, TabsList, TabsSize, TabsTrigger } from '@/design-system/components/tabs'
@@ -59,6 +60,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const failWith = useErrorSink()
+const separate = useSeparateGame()
 /** A game that cannot start says why and offers the way back (AppShell's dialog). */
 const unavailable = useGameUnavailable()
 
@@ -106,11 +108,7 @@ async function setFlags(flags: { favourite?: boolean; hidden?: boolean }) {
 async function setSeparated(separated: boolean) {
   const g = game.value
   if (!g) return
-  try {
-    await emu.library.setSeparated(g.id, separated)
-  } catch (e) {
-    failWith(e)
-  }
+  await separate(g, separated)
 }
 
 // L12, from «…» or from «Informazioni», and «Rinomina…»; closing them puts the focus on «…».

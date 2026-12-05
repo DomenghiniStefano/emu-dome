@@ -9,7 +9,7 @@
 // becomes a game of its own tile), each an icon alone (#104: repeated on every row; the words are its name and tooltip).
 //
 // Controller / keyboard: the rows' buttons are plain buttons in the details' nav section.
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Pin, Play, Ungroup } from '@lucide/vue'
 import { Badge, BadgeSize, BadgeVariant } from '@/design-system/components/badge'
@@ -17,6 +17,7 @@ import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/bu
 import { Card, CardVariant } from '@/design-system/components/card'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { useErrorSink } from '@/composables/useToasts'
+import { useSeparateGame } from '@/composables/useSeparateGame'
 import { emu, type LibraryGame } from '@/emu'
 import { lastPlayedLabel, playTimeLabel } from '@/i18n/labels'
 import { library, libraryFamilies } from '@/lib/library'
@@ -33,6 +34,9 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const failWith = useErrorSink()
+const setSeparated = useSeparateGame()
+/** The version whose «Separa dal gruppo» is running. */
+const separating = ref<string | null>(null)
 
 const rows = computed(() =>
   versionRows(libraryFamilies.value.byGame.get(props.game.id), library.games),
@@ -61,10 +65,11 @@ async function show(g: LibraryGame) {
 
 /** «Separa dal gruppo»: its row and the families come back as `library://changed`. */
 async function separate(g: LibraryGame) {
+  separating.value = g.id
   try {
-    await emu.library.setSeparated(g.id, true)
-  } catch (e) {
-    failWith(e)
+    await setSeparated(g, true)
+  } finally {
+    separating.value = null
   }
 }
 </script>
@@ -112,6 +117,7 @@ async function separate(g: LibraryGame) {
           :size="ButtonSize.IconRow"
           :icon="Ungroup"
           :label="t('library.menu.separate')"
+          :loading="separating === r.game.id"
           @click="separate(r.game)"
         />
       </div>

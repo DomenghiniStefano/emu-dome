@@ -184,6 +184,10 @@
     },
     "more": "Altre azioni",
     "moreFor": "Altre azioni per {title}",
+    "toast": {
+      "separated": "«{title}» è separato dal gruppo.",
+      "regrouped": "Raggruppamento automatico ripristinato per «{title}»."
+    },
     "menu": {
       "cover": "Scegli la copertina…",
       "favourite": "Aggiungi ai preferiti",

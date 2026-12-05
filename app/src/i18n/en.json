@@ -184,6 +184,10 @@
     },
     "more": "More actions",
     "moreFor": "More actions for {title}",
+    "toast": {
+      "separated": "“{title}” is now separate from its group.",
+      "regrouped": "Automatic grouping restored for “{title}”."
+    },
     "menu": {
       "cover": "Choose the cover…",
       "favourite": "Add to favourites",
