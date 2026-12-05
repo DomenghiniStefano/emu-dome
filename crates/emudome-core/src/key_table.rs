@@ -4,6 +4,9 @@
 //! the engine (`Kind::KeyTable`) and the interface agree. Where it goes, the clamping to the
 //! window and the columns are the interface's (`app/src/components/key-table/`).
 //!
+//! The input display (#242) is placed the same way and stores its placement in `pad.idplace`, the
+//! same type.
+//!
 //! The placement is kept in proportion to the game window (fractions of its width and height),
 //! so a window of another size keeps the panel where it was left.
 

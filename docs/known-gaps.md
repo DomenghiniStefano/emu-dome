@@ -404,4 +404,10 @@ before working on any area listed here, and update it in the same commit as a ch
   webview element, so it is never in a screenshot (the core's frame); not run on a device by the checks. The quick
   menu shows each key only with a keyboard or a controller in use, and not on the phone; Rewind has no entry on the
   computer's menu to carry one.
+- Input display (#242): on a computer only, like the key table. F8 shows and hides it, its × hides it for the game being
+  played, `pad.inputdisp` shows it at each start; it is hidden while the quick menu is open. It draws the buttons and
+  sticks the core reads (the merged keyboard, controller and touch input), polled by Rust every 8 ms while it is on
+  screen and sent at most every 33 ms, only on a change. Its place and size are kept on this device (`pad.idplace`,
+  not synced). There is no controller combo to show it. It is a webview element, so it is never in a screenshot;
+  not run on a device by the checks.
 

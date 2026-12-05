@@ -300,13 +300,17 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          lid.rs (#166: a core's lid chord pressed for `LID_FRAMES` frames the core runs,
                          then let go as long, so a press asked while paused reaches it; tested),
                          keyboard.rs (the keyboard's fixed keys `KEYBOARD_SHORTCUTS` and `KeyRouter`: keys in
-                         game → game buttons and the same hotkey actions as the controllers; Esc, F10 (the key
+                         game → game buttons and the same hotkey actions as the controllers; Esc, F8 (the input
+                         display, `KeyAction::InputDisplay`), F10 (the key
                          table, `KeyAction::KeyTable`) and F11 are the page's, the router returns nothing for
                          them; pure, unit-tested),
                          key_table.rs (G12, #218: `Placement`, where the key table sits over the game: x, y, w, h as
                          fractions of the window and collapsed, the text of `pad.ktplace`; `valid_text`
                          is what the settings schema accepts for it; pure, unit-tested),
-                         settings/ (settings engine: schema.rs types, catalog.rs the 179 entries,
+                         input_display.rs (#242: `InputDisplayState`, the buttons (`Button` order) and the two sticks
+                         (`StickPosition`, percent) of a merged input `Snapshot`; `Gate`: the first offer and then only a
+                         change, at least `MIN_INTERVAL` (33 ms) apart, a held-back change never lost; pure, unit-tested),
+                         settings/ (settings engine: schema.rs types, catalog.rs the 181 entries,
                          mod.rs levels / resolve / session, store.rs files,
                          keys.rs the keys the Rust code reads, typed and checked against the catalogue when
                          compiled, and `Reader` (a value or the catalogue's default),
@@ -582,6 +586,9 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          tests on `FakeCore`), game.rs (opening a game, `close_game`, `abandon_game`),
                          commands.rs (the one-line in-game commands, `key`), protocol.rs (the `emu://` scheme:
                          one route per resource, unknown paths 404), events.rs (every event name),
+                         input_display.rs (#242: `input_display_watch(on)`: while on, a thread polls the open game's merged
+                         input every 8 ms through `emudome_core::input_display::Gate` and emits `emu://input-display`;
+                         a new turn on ends the older thread; a closed game sends nothing; tested),
                          hotkeys.rs (`HotkeyRunner`: the shortcuts of the pads and of the keyboard carried out,
                          one hold shared by both), screens.rs (the open game's `ScreenSession` carried out:
                          the renderer's layout, `emu://screens`, the lid chord pressed on the core, the
@@ -705,6 +712,15 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          useKeyTableGroups what is listed (keyboard: «Gioco» from `console-buttons.json` and the
                          keymap, «Scorciatoie» from `KEYBOARD_SHORTCUTS`; controller: its combos),
                          useKeyTableBox the drag, keyTableGeometry.ts / keyTableRows.ts pure, tested),
+                         input-display (#242: InputDisplay, the buttons and sticks the core reads drawn over the game on a
+                         computer for streaming, in the touch controls' «Fumé» colours, one drawing per console
+                         (inputDisplayLayout.ts, the buttons from `console-buttons.json`); shown at every start when
+                         `pad.inputdisp` is on, F8 shows and hides it, its × hides it for this game; moved by its title
+                         bar and resized by its corner with the key table's box (`useKeyTableBox`, `keyTableGeometry.ts`
+                         with `BoxLimits`: it keeps its console's shape, inputDisplayBox.ts), kept in `pad.idplace`;
+                         hidden while the quick menu is open; never takes the focus or a press meant for the game;
+                         useInputDisplay the state: it asks Rust for the input (`input_display_watch`) only while it is
+                         on screen and reads `emu://input-display`; pure parts and the component tested),
                          game (GameCanvas: webview mode, the game flow,
                          useScreenStatus: the open game's `ScreenStatus` from `emu://screens`,
                          LidClosedCard: G15 «Coperchio chiuso»),
@@ -910,7 +926,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
 - Keyboard (Trello #81): the webview has the focus, so it receives the keys and forwards them raw to Rust (`key`
   command: `KeyboardEvent.code`, down / up, repeat); Rust routes them (`emudome_core::keyboard::KeyRouter`, the
   keyboard's row of `pad.remap` for the game's buttons) and carries the shortcuts out with the controllers' runner
-  (`hotkeys.rs`). What stays in the page (`useGameKeys.ts`, `keyRoute.ts`): Esc (quick menu / back), F10 (the key table, G12),
+  (`hotkeys.rs`). What stays in the page (`useGameKeys.ts`, `keyRoute.ts`): Esc (quick menu / back), F8 (the input display), F10 (the key table, G12),
   F11 and the menus' focus keys (`nav.ts`). Opening the quick menu (`set_menu_open`) and the window losing the focus
   (`WindowEvent::Focused(false)`, and the page's `blur` through `window_focus`) let go of every keyboard button and
   end the keyboard's fast forward and held rewind, in Rust. The touch controls send buttons (`input`) on their own
@@ -982,7 +998,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   `folder`: «Cartella scelta»; `account`: «Account Google»), never from its own check, and `errorText` hides the
   `path` / `folder` parameters of an error. Over a game `ToastStack` draws no notice (`visibleToasts`: errors stay);
   the notification centre keeps what Rust recorded. Settings pages still show their values.
-- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 179 entries on 18 pages: key
+- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 181 entries on 18 pages: key
   `<prefix>.<key>`, page (its own field: «Avanzate» keeps the `perf.` / `cores.` / `adv.` keys), kind, default
   (with `default_rules`: another default on one device or for some consoles, first match wins, read by `resolve` at
   the Default level; e.g. `speed.rew` off on phones and for 3DS, Trello #89), accepted levels, per-device flag, platform
@@ -1004,8 +1020,9 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   default while its console has another value) is stored. Files: `<app data>/settings/{global,console/<id>,game/<console>-<hex>}.json` (synced later),
   per-device values in `<app local data>/local-settings/device.json` (never synced: the DS / 3DS screens'
   `screens.cycle` / `custom` / `ratio` / `gap` / `rot`, `video.scale`, `video.aspect`, the touch layouts and the
-  controls' look `touch.tskin` / `topac` / `thide` / `thapt` among them, #196, and the key table's place `pad.ktplace`, a
-  row-less `Kind::KeyTable` holding `key_table::Placement` as text; the controller's other `pad.*` sync); atomic writes, unknown keys
+  controls' look `touch.tskin` / `topac` / `thide` / `thapt` among them, #196, and the key table's place `pad.ktplace` and the input
+  display's `pad.inputdisp` / `pad.idplace`, the places row-less `Kind::KeyTable` holding `key_table::Placement` as text; the
+  controller's other `pad.*` sync); atomic writes, unknown keys
   kept, invalid values ignored with a `settingInvalidValue` log; a file that is there but cannot be read is never
   written over (writes to it refused with `settingsReadFailed` until it reads again; the library does the same
   with `libraryReadFailed`, the notifications and the sync index and state with theirs). A write reads the settings
@@ -1040,7 +1057,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
 - Events, every name a constant of `app/src-tauri/src/events.rs` (`<domain>://<event>`; `emu://` the emulator,
   `library://`, `settings://`, `saves://` theirs): `emu://session` (the session's `Event`s), `emu://gamepad-connected`,
   `emu://gamepad-disconnected`, `emu://gamepad-changed` (a `PadInfo`), `emu://gamepad-state` (while watched), `emu://menu`
-  (`{ system }`), `emu://nav` (`{ action, system, repeat }`; `system`: Android's back button; `repeat`: a held direction's step again, not a press), `emu://hotkey` (`{ kind, ... }`: fps, slot, speed, turbo, paused, layoutHeld: L3 + R3 under
+  (`{ system }`), `emu://nav` (`{ action, system, repeat }`; `system`: Android's back button; `repeat`: a held direction's step again, not a press), `emu://input-display` (an `InputDisplayState`, only while `input_display_watch` is on), `emu://hotkey` (`{ kind, ... }`: fps, slot, speed, turbo, paused, layoutHeld: L3 + R3 under
   the touch layout's placement),
   `emu://screens` (a `ScreenStatus`: the layout shown, the cycle, swapped, the lid supported / closed),
   `library://changed` (`LibraryChanged`: the rows that changed, the families of regional versions, or the

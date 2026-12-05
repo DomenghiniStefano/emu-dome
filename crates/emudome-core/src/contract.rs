@@ -518,6 +518,8 @@ mod tests {
         g.ts::<crate::screens::Inset>().unwrap();
         g.ts::<crate::screens::Align>().unwrap();
         g.ts::<crate::key_table::Placement>().unwrap();
+        g.ts::<crate::input_display::InputDisplayState>().unwrap();
+        g.ts::<crate::input_display::StickPosition>().unwrap();
         g.ts::<crate::touch::Setup>().unwrap();
         g.ts::<crate::touch::Orientation>().unwrap();
         g.ts::<crate::notifications::Notification>().unwrap();

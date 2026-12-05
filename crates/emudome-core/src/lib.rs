@@ -27,6 +27,7 @@ pub mod game_key;
 pub mod hotkeys;
 pub mod hw_render;
 pub mod input;
+pub mod input_display;
 pub mod key_table;
 pub mod keyboard;
 pub mod library;

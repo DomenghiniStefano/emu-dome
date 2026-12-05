@@ -37,6 +37,7 @@ mod gpu_interop;
 mod health;
 mod hotkeys;
 mod hw_render;
+mod input_display;
 mod library;
 mod migration;
 mod news;
@@ -465,6 +466,7 @@ pub fn run() {
             let menu_open = Arc::new(AtomicBool::new(false));
             let pads = pads::PadsState::default();
             app.manage(pads.clone());
+            app.manage(input_display::WatchState::default());
             // Before the controllers' thread, which records their connections (X03).
             app.manage(notifications::open(app.handle()));
             // After the settings (`general.updates`) and the notifications (X06's record).
@@ -617,6 +619,7 @@ pub fn run() {
             settings::settings_background_name,
             pads::gamepad_list,
             pads::gamepad_watch,
+            input_display::input_display_watch,
             pads::gamepad_capture,
             pads::current_slot,
             pads::set_slot,

@@ -1296,6 +1296,38 @@
         "nds",
         "3ds"
       ],
+      "key": "pad.inputdisp",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "pad"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "pad.idplace",
+      "kind": "keyTable",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "pad"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
       "key": "pad.dead",
       "kind": "slider",
       "levels": [

@@ -662,6 +662,13 @@ pub static ENTRIES: &[Entry] = &[
     e("pad.ktplace", Kind::KeyTable, DefaultValue::Text(""), G)
         .device()
         .keyboard(),
+    // The input display over the game (#242, `components/input-display`): the buttons held, for
+    // whoever streams. Off until turned on, on a computer only; its place and size are per device
+    // like the key table's, in a row-less entry of the same kind.
+    sw("pad.inputdisp", false, G).device().keyboard(),
+    e("pad.idplace", Kind::KeyTable, DefaultValue::Text(""), G)
+        .device()
+        .keyboard(),
     slider("pad.dead", 15, (0, 50, 1), Unit::Percent, G),
     slider("pad.stickdpad", 50, (20, 90, 5), Unit::Percent, GC),
     slider("pad.trig", 50, (10, 90, 5), Unit::Percent, G),
@@ -1191,6 +1198,8 @@ pub static SECTIONS: &[Section] = &[
             "pad.lid",
             "pad.keytable",
             "pad.ktplace",
+            "pad.inputdisp",
+            "pad.idplace",
         ],
     },
     Section {
@@ -1448,8 +1457,9 @@ mod tests {
         // The design's 155, plus five BIOS rows (Trello #89) and four game clock rows (#102);
         // `library.versions` took the place of `library.region` (#102), plus E14's
         // `touch.tlost` (#29), plus `library.view` and `saves.space` (#29), plus the Drive
-        // sync's five moments in place of `cloud.sauto`, plus `general.uiscale` (#240).
-        assert_eq!(ENTRIES.len(), 179);
+        // sync's five moments in place of `cloud.sauto`, plus `general.uiscale` (#240), plus
+        // `general.streamer` (#243), plus `pad.inputdisp` and `pad.idplace` (#242).
+        assert_eq!(ENTRIES.len(), 181);
         for (i, entry) in ENTRIES.iter().enumerate() {
             assert!(
                 ENTRIES[..i].iter().all(|other| other.key != entry.key),

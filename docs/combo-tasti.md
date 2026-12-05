@@ -300,7 +300,7 @@ the G12 overlay will read it the same way.
 The keyboard's fixed keys in game are one table too: `KEYBOARD_SHORTCUTS` in
 `crates/emudome-core/src/keyboard.rs`, generated for the interface (`app/src/generated/keyboard-shortcuts.json`,
 read by `app/src/lib/keyboard.ts`). The webview forwards the keys raw to Rust, which routes them and carries them
-out with the controllers' runner (`app/src-tauri/src/hotkeys.rs`); Esc, F10 and F11 stay in the page. C01 lists them
+out with the controllers' runner (`app/src-tauri/src/hotkeys.rs`); Esc, F8, F10 and F11 stay in the page. C01 lists them
 under «Tasti della tastiera», C03 on the keyboard's tab; the G12 key table (`components/key-table`) and the
 quick menu's keys read them from there. A key does
 what the controller hotkey with the same id does.
@@ -313,6 +313,7 @@ what the controller hotkey with the same id does.
 | F2 / F3 | Previous / next slot (the same current slot as L3 + d-pad left / right) | done |
 | Tab (held) | Fast forward (`speed.ffval`) while held; with `speed.ffmode` = toggle, on at one press and off at the next (the quick menu and the window losing the focus also turn it off) | done (toggle: Trello #99) |
 | Backspace (held) | Rewind (toggled with `a11y.toggle`) | done (Trello #42); Select's default key moved to the right Shift |
+| F8 | Show / hide the input display (#242); no controller combo | done (Trello #242) |
 | F9 | FPS indicator on/off | done |
 | F10 | Show / hide the key table (G12); the Windows menu bar is not triggered; no controller combo | done (Trello #218) |
 | F11 | Fullscreen on/off | done |
