@@ -2,7 +2,7 @@
 // G02: the game could not start, and why. When the failure is about a file or a folder (Trello
 // #128) its name leads, then the reason, then where it is on a muted line: at most two lines,
 // broken anywhere (an Android URI or a deep path has no spaces), the whole of it in the tooltip.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Check } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { DialogTone } from '@/design-system/components/dialog'

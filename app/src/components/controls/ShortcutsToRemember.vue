@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // C01 «Scorciatoie da ricordare»: what to press for each shortcut, the hint beside the heading,
 // and «Modifica le scorciatoie» down to C03.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Pencil } from '@lucide/vue'
 import { Button } from '@/design-system/components/button'
 import { Card, CardVariant } from '@/design-system/components/card'

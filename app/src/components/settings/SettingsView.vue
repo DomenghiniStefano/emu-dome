@@ -16,7 +16,7 @@
 // over it with «‹ Impostazioni», and B / Android's back return to the list. On its side, the two
 // columns as on the desk.
 import { computed, nextTick, onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ChevronLeft, Info } from '@lucide/vue'
 import type { ConsoleId, SettingEntry, SettingKey, SettingRecent, SettingsSchema } from '@/emu'
 import LicencesPage from '@/components/about/LicencesPage.vue'
@@ -85,6 +85,7 @@ const { t, te } = useI18n()
 
 const schema = ref<SettingsSchema | null>(null)
 const page = ref(OVERVIEW)
+const intro = computed(() => INTROS.get(page.value))
 const gameFocus = props.game
 const onlyChanged = ref(false)
 const query = ref('')
@@ -334,7 +335,7 @@ useSettingsChanged(EVERY_SETTING, store.onChanged)
           <Heading>{{ t(msg.page(page)) }}</Heading>
           <div class="text-ink-muted">{{ t(msg.summary(page)) }}</div>
         </div>
-        <Card v-if="INTROS.has(page)" :pad="CardPad.Snug" class="flex-row gap-8">
+        <Card v-if="intro" :pad="CardPad.Snug" class="flex-row gap-8">
           <!-- 1px down to sit on the text's first line -->
           <Info
             class="mt-px flex-none text-accent-text"
@@ -342,7 +343,7 @@ useSettingsChanged(EVERY_SETTING, store.onChanged)
             :stroke-width="1.75"
             aria-hidden="true"
           />
-          <span>{{ t(`settingsUi.intro.${page}`) }}</span>
+          <span>{{ t(intro) }}</span>
         </Card>
 
         <SettingsScopeBar

@@ -4,7 +4,7 @@
 // two-screen game the layout card comes first (five columns) and «Personalizza gli schermi»
 // opens the C09 editor.
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Rows2 } from '@lucide/vue'
 import { Button, ButtonVariant } from '@/design-system/components/button'
 import { bottomInset, NO_INSET, type InsetPx } from '@/components/game/inset'

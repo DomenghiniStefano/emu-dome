@@ -1,6 +1,7 @@
 // The TV button bar's hints (#30, mockup «TV-Libreria»: «A Gioca · X Dettagli del gioco · Y Cerca ·
 // B Indietro · L1 R1 Cambia sezione»): what the controller's buttons do in each section. Pure: the
 // bar draws each action's glyph (TvGlyph) and turns the key into text.
+import type { MessageKey } from '@/i18n/typed'
 import type { PadAction } from '@/lib/padGlyphs'
 import type { Section } from './sections'
 
@@ -8,7 +9,7 @@ export interface TvHint {
   /** The buttons, drawn side by side (L1 R1). */
   actions: PadAction[]
   /** The message key of what they do. */
-  label: string
+  label: MessageKey
 }
 
 const SECTIONS_HINT: TvHint = { actions: ['prev', 'next'], label: 'tv.hint.sections' }

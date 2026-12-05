@@ -6,7 +6,7 @@
 // `touch.tedit` row open; #132) E05 is one card at the top of the page and C01's «Controlli
 // touch» row leads to the C06 editor under it, so the editor is reached with no controller too.
 // Elsewhere E05 fills the section, centred.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Gamepad2, Keyboard } from '@lucide/vue'
 import { useKeyboardKeys } from '@/composables/useKeyboardKeys'
 import { useShellJump } from '@/components/shell/useShellJump'

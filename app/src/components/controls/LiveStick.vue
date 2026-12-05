@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // C04's live stick: the dashed circle is the dead zone, the dot the stick's position now.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Card } from '@/design-system/components/card'
 import { deadZoneDiameter, stickDot } from './stick'
 

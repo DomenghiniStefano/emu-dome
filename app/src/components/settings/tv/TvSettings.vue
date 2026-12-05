@@ -12,7 +12,7 @@
 // focus (from a row that does not take them, left reaches the pages). B from a row goes back to
 // the page shown in the list, from the list to the section tabs (the shell).
 import { computed, nextTick, onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { SettingKey, SettingsSchema, SettingValue } from '@/emu'
 import type { GameFocus } from '@/lib/gameDetails'
 import { msg } from '@/lib/settingsModel'
@@ -61,6 +61,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const scoped = computed(() => props.scopeBar.scoped.value)
+const intro = computed(() => INTROS.get(props.page))
 const effective = computed(() => props.scopeBar.effective.value)
 const scope = computed(() => props.scopeBar.scope.value)
 /** The console of the scope being edited (none at «Tutti i giochi»). */
@@ -121,8 +122,8 @@ onMounted(() => {
     >
       <div class="flex flex-col gap-8 px-tv-row-x pt-8">
         <p class="m-0 text-tv-lead text-ink-muted">{{ t(msg.summary(page)) }}</p>
-        <p v-if="INTROS.has(page)" class="m-0 text-tv-hint text-ink-muted">
-          {{ t(`settingsUi.intro.${page}`) }}
+        <p v-if="intro" class="m-0 text-tv-hint text-ink-muted">
+          {{ t(intro) }}
         </p>
       </div>
 

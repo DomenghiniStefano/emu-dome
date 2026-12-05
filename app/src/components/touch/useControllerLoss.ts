@@ -4,7 +4,7 @@
 // and what the game is doing in this module, so the shell's «controller disconnected» toast can
 // ask `touchSpeaksFor` and stay quiet when E14 speaks (never both), as it does for the TV question.
 import { reactive, readonly, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { emu, type PadInfo, type SettingDevice } from '@/emu'
 import { useListeners } from '@/composables/useListeners'
 import { useToasts } from '@/composables/useToasts'

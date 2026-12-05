@@ -2,7 +2,7 @@
 // One setting a game has a value of its own for (the details' «Impostazioni» tab): its name, the
 // game's value, «Senza: {value} ({source})» (what the game gets without it, and from where) and
 // «Ripristina». Phone in portrait: the game's value under the name, «Senza: …» under it.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Undo2 } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import type { OverrideRow } from './gameOverrides'

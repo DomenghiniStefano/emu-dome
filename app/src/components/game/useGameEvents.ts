@@ -1,7 +1,7 @@
 // What the controller combos (already run in Rust) and the core's events change in the game
 // being played, and the toasts they show: saves and loads (G17 with its «Annulla»), the slot,
 // screenshots, errors, the frame size, a stop.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Image as ImageIcon, Undo2 } from '@lucide/vue'
 import { AUTO_SLOT, emu, type EmuEvent, type HotkeyEvent } from '@/emu'
 import { inputMode } from '@/lib/inputMode'

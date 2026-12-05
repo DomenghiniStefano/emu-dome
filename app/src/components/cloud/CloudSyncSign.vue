@@ -9,7 +9,7 @@
 // technology only; on the phone a tap opens what moves (CloudSyncSheet, #212), which stays open
 // after the sign goes.
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n, type MessageKey } from '@/i18n/typed'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import CloudSyncGlyph from './CloudSyncGlyph.vue'
@@ -22,7 +22,7 @@ const layout = useDeviceLayout()
 const sign = computed(() => syncSign(cloud.progress, cloud.pushed))
 const sheet = ref(false)
 
-const WORDS: Record<SyncSign, string> = {
+const WORDS: Record<SyncSign, MessageKey> = {
   pushing: 'cloud.push.busy',
   syncing: 'cloud.status.syncing',
   pushed: 'cloud.push.done',

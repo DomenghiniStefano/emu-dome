@@ -5,7 +5,7 @@
 // the in-game save cannot be read, E11 the emulator stopped, E12 slower than normal.
 // State in gameFlow.ts; App.vue reacts to the emitted choices.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import CloudLaunchWait from '@/components/cloud/CloudLaunchWait.vue'
 import CloudPull from '@/components/cloud/CloudPull.vue'
 import type { CloseAnswer } from './closeAsk'

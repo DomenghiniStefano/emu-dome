@@ -3,7 +3,7 @@
 // one played: design, #41) and, when the section opened from a game's details (L06), «Solo questo
 // gioco» for that game, chosen on arrival.
 import { computed, ref, type Ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import {
   emu,
   type ConsoleId,

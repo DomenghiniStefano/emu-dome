@@ -6,7 +6,7 @@
 // and once it ended «Salvataggi al sicuro» with when. Its «Gestisci» leads to the Cloud section.
 // The X, B, Esc and a tap outside close it.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { X } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import {

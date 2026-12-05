@@ -6,7 +6,7 @@
 // Controller: the shell's nav scope; each line is focusable, so the d-pad steps through a long
 // page, which scrolls with the focus; B goes back to «Informazioni» (`useNavSection`).
 import { onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ChevronLeft } from '@lucide/vue'
 import { Badge, BadgeVariant } from '@/design-system/components/badge'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

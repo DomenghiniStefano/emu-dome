@@ -1,5 +1,6 @@
 // G09 quick picks (design on #43, from #38): each sets image size, smoothing and the screen
 // effect together, «in prova» like every other change in the quick menu.
+import type { MessageKey } from '@/i18n/typed'
 import type { SettingKey, SettingValue } from '@/emu'
 
 export const ScreenPickId = {
@@ -21,7 +22,7 @@ export const SCREEN_PICKS: Record<ScreenPickId, Partial<Record<SettingKey, strin
 export interface ScreenPick {
   id: ScreenPickId
   /** i18n key of its label. */
-  label: string
+  label: MessageKey
   /** Every value it sets is the current one. */
   on: boolean
   /**

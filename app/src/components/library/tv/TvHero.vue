@@ -5,7 +5,7 @@
 // del gioco», each with the controller button that does it from a cover too; its cover with the
 // cover's glow. It follows the focus across the shelves.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import GameCover from '@/components/cover/GameCover.vue'
 import { CoverSize } from '@/components/cover/variants'
 import TvGlyph from '@/components/shell/TvGlyph.vue'

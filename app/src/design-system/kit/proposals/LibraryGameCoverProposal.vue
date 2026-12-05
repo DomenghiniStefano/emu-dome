@@ -3,7 +3,7 @@
 // the dashed edge instead of faded (the faded cover washes out on the light theme). Only shown on
 // the Kit page; GameCover itself is unchanged until the owner decides.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { CoverGame } from '@/components/cover/GameCover.vue'
 import {
   CoverSize,

@@ -5,7 +5,7 @@
 // two undos, always here, disabled when there is nothing to undo; where the in-game save's
 // backups are. Carica loads and resumes, like «Carica rapido».
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ArchiveRestore, RotateCcw, Save, Undo2, Zap } from '@lucide/vue'
 import { AUTO_SLOT, type SlotInfo, type StateLoadBlock } from '@/emu'
 import { stateLoadBlockText } from '@/i18n/labels'

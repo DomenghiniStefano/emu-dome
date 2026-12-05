@@ -4,7 +4,7 @@
 // wraps at its separators and spaces first (`wrap-anywhere`) instead of in the middle of a word
 // (`break-all`). Only shown on the Kit page.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { TriangleAlert } from '@lucide/vue'
 import DetailsCard from '@/components/details/DetailsCard.vue'
 import { deviceLine, gameFacts } from '@/components/details/gameFiles'

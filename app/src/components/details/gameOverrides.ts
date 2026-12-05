@@ -3,6 +3,7 @@
 // the translations come in as a `Translator`.
 import type { GameOverride, SettingEntry, SettingKey, SettingsSchema, SettingValue } from '@/emu'
 import { isShown, msg } from '@/lib/settingsModel'
+import { backendKey } from '@/i18n/typed'
 import type { Translator } from '@/i18n/message'
 import { settingDateTimeLabel } from '@/i18n/labels'
 
@@ -27,14 +28,14 @@ export function settingValueText(e: SettingEntry, v: SettingValue, { t, te }: Tr
     case 'multi':
       return Array.isArray(v) ? v.map(option).join(', ') : String(v)
     case 'slider':
-      return t(`settingsUi.unit.${e.kind.unit}`, { v: Number(v) })
+      return t(backendKey(`settingsUi.unit.${e.kind.unit}`), { v: Number(v) })
     case 'dateTime':
       return typeof v === 'string' ? settingDateTimeLabel(v) : String(v)
     case 'bindings':
     case 'screenLayout':
     case 'touchScreens':
     case 'touchLayout': {
-      const k = `settings.${e.key}.value.custom`
+      const k = backendKey(`settings.${e.key}.value.custom`)
       return te(k) ? t(k) : ''
     }
     case 'folders':
@@ -67,7 +68,7 @@ function sourceText(level: GameOverride['withoutLevel'], consoleName: string, { 
  * «Predefiniti» at the default, where its kind has that word, else as the game's own is.
  */
 function withoutValue(e: SettingEntry, o: GameOverride, i18n: Translator): string {
-  const standard = `settings.${e.key}.value.default`
+  const standard = backendKey(`settings.${e.key}.value.default`)
   if (o.withoutLevel === 'default' && i18n.te(standard)) return i18n.t(standard)
   return settingValueText(e, o.without, i18n)
 }

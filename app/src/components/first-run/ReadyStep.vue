@@ -2,7 +2,7 @@
 // S06 Ready: the game count, up to 3 covers, the optional imports (DeSmuME, the Google Drive
 // sign-in, another folder or emulator), and how to open the quick menu.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Card, CardVariant } from '@/design-system/components/card'
 import type { FolderImport } from '@/emu'
 import type { ImportState } from './imports'

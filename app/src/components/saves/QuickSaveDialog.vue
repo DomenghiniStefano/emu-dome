@@ -7,7 +7,7 @@
 //
 // Controller / keyboard: each dialog (FlowDialog) opens its own nav scope.
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Play, Share, Trash2 } from '@lucide/vue'
 import { AUTO_SLOT, emu, type LibraryGame, type QuickSave } from '@/emu'
 import { useErrorSink, useToasts } from '@/composables/useToasts'

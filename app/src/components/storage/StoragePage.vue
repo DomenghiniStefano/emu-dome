@@ -9,7 +9,7 @@
 // Controller: the shell's nav scope; B goes back from the chooser or the gallery to the page, then
 // to Settings › Salvataggi (this part's own `back`, nav.ts `useNavSection`).
 import { computed, nextTick, onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ChevronLeft, Eraser, Images, ListChecks, Trash2 } from '@lucide/vue'
 import type { StorageGame } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

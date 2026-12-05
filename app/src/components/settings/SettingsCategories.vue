@@ -6,7 +6,7 @@
 // should scroll instead is a design decision).
 // The phone held upright (#29, settingsPane.ts): the list alone, full width, scrolling; while a
 // search is typed, only the title and the field, the results under them.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Search } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Input, InputVariant } from '@/design-system/components/input'

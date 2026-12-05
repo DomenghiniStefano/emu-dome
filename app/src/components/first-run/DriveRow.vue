@@ -5,7 +5,7 @@
 // client, Android) the button stays disabled with the reason (driveRow.ts). Optional: the first
 // run finishes without it.
 import { computed, onMounted } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Check, LogIn } from '@lucide/vue'
 import { Button, ButtonFade } from '@/design-system/components/button'
 import { cloud, failCloud, loadStatus } from '@/components/cloud/cloudState'

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The quick menu's tools (G07 Strumenti): four on a one-screen game, six on NDS / 3DS; on ones
 // (Muto, A schermo intero, Scambia) pressed, the ones that cannot be used disabled with the note.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import ToolTiles from '@/components/quick-menu/ToolTiles.vue'
 import KitSection from '@/design-system/kit/KitSection.vue'
 import KitState from '@/design-system/kit/KitState.vue'

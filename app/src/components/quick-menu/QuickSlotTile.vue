@@ -4,7 +4,7 @@
 // opens. Its picture is the saves' SaveThumb, cropped. (Saves' SlotTile is a different card, with
 // its own actions; the two looks are still to be brought together (design).)
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { SlotInfo } from '@/emu'
 import { Badge, BadgeSize } from '@/design-system/components/badge'
 import { Card, CardVariant } from '@/design-system/components/card'

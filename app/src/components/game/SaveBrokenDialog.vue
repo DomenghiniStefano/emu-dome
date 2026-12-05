@@ -2,7 +2,7 @@
 // E04: the game's in-game save cannot be read (the backend set it aside). With a backup: use it,
 // or play without a save; without one: play without a save, or close.
 // TODO(E04): «Apri la cartella» needs an opener for folders (no plugin yet).
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ArchiveRestore, Play } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { DialogTone } from '@/design-system/components/dialog'

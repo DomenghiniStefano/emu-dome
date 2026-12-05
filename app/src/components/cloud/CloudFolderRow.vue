@@ -5,7 +5,7 @@
 // (the folder question again: another folder found, or a new one; nothing is deleted) and «Apri
 // in Drive» (the system browser; not offered where the system opens no link).
 import { ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ExternalLink, Folder, FolderSync, Pencil } from '@lucide/vue'
 import type { CloudFolderRef } from '@/emu'
 import { Button, ButtonSize } from '@/design-system/components/button'

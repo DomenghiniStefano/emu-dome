@@ -2,7 +2,7 @@
 // «… è già usato per … Scambiali?» under the row that asked (C02, C03): swap the two, or cancel.
 // It takes the focus as it appears, on «Scambia», so A answers it at once.
 import { onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ArrowLeftRight, Undo2 } from '@lucide/vue'
 import { Button } from '@/design-system/components/button'
 

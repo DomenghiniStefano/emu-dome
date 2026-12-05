@@ -12,7 +12,7 @@
 // `missing`: the game file is not on this device (a game only on Google Drive, #31): faded to
 // `opacity-missing` and edged in dashes, the look of a game whose folder is not reachable.
 import { computed, ref, watch, type HTMLAttributes } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { cn } from '@/design-system/lib/cn'
 import type { LibraryGame } from '@/emu'
 import {

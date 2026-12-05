@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // V05 «Scegli un altro gioco…»: every library game in title order, the current target chosen
 // (and focused first), «Annulla». Controller / keyboard: FlowDialog's own nav scope.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { LibraryGame } from '@/emu'
 import { Button, ButtonSize } from '@/design-system/components/button'
 import FlowDialog from '@/components/game/FlowDialog.vue'

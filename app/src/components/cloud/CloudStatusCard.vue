@@ -10,7 +10,7 @@
 // Under it, in one line, Google Drive and EmuDome's folder, with «Gestisci» (account, folder,
 // space: CloudManage).
 import { computed, type Component } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import {
   CircleCheck,
   Clock,

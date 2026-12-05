@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // G16 «Imposta le velocità»: fast forward, slow motion and the sound in fast forward, at the
 // levels each one accepts.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { SettingEntry, SettingKey, SettingRow, SettingsSchema, SettingValue } from '@/emu'
 import MenuList from './MenuList.vue'
 import SessionSettingRows from './SessionSettingRows.vue'

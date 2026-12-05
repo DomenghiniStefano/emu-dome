@@ -3,7 +3,7 @@
 // read; a new version's «Novità» notice opens that page, through the shell's jump). `now` is read
 // once per opening (`refresh`): «5 minuti fa» does not tick while the list is shown.
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { saveWhenLabel, timeAgoLabel } from '@/i18n/labels'
 import { useShellJump } from '@/components/shell/useShellJump'
 import type { Notification } from '@/emu'

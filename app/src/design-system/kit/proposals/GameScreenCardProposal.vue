@@ -4,7 +4,7 @@
 // card stops needing `violet-tint`; and the source line wraps to two lines instead of being cut
 // (a locked card says why there). Everything else as in the component.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import type { ScreenCard } from '@/components/quick-menu/screenCards'

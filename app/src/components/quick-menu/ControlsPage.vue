@@ -4,7 +4,7 @@
 // shortcuts. On a touch screen with no controller the card names the touch controls and the
 // shortcuts wait for a controller (#150, controlsPage.ts); the editor's row is then the first.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ChevronRight } from '@lucide/vue'
 import type { Pos, SettingEntry, SettingKey, SettingRow, SettingsSchema, SettingValue } from '@/emu'
 import { Card, CardVariant } from '@/design-system/components/card'

@@ -7,7 +7,7 @@
 // stopped by the X, or its failure); «Scegli»
 // asks G04 with the game's two versions; the way to Cloud is the parent's.
 import { onMounted, ref, watch, type Ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { emu, type CloudSaves, type LibraryGame } from '@/emu'
 import { useToasts } from '@/composables/useToasts'
 import { latest } from '@/lib/latest'

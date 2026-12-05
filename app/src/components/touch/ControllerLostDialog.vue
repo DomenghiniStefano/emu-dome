@@ -4,7 +4,7 @@
 // «Aspetta il controller» keeps it paused until a controller connects. It closes by itself when
 // one does (useControllerLoss). On the game flow's dialog (FlowDialog); B is the safe exit
 // («Aspetta»).
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Gamepad2, Hand } from '@lucide/vue'
 import FlowDialog from '@/components/game/FlowDialog.vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

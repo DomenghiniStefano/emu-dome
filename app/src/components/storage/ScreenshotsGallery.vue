@@ -4,7 +4,7 @@
 // shots picked. A cover made from a screenshot is a copy of its own: it stays.
 // Controller: the page's nav section; each shot is a box (A toggles it).
 import { computed, onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Trash2 } from '@lucide/vue'
 import { emu, type GameId, type GameScreenshot, type StorageScreenshotCount } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

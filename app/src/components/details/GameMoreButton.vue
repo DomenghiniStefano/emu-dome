@@ -3,7 +3,7 @@
 // «Riprendi» on the desktop, an icon alone on the phone's bar. Closing the menu puts the focus
 // back on the button; `focus()` does the same for the cover picker it can open.
 import { nextTick, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Ellipsis, EllipsisVertical } from '@lucide/vue'
 import type { LibraryGame } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

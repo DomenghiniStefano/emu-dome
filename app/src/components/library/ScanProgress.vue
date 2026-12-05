@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A scan in progress (S03's bar, indeterminate: the total is not known up front), with the games
 // found so far.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Progress } from '@/design-system/components/progress'
 import LibraryBanner from './LibraryBanner.vue'
 

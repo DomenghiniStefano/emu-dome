@@ -3,7 +3,7 @@
 // file name, or chosen), the warning when it replaces an in-game save, «Annulla» and «Importa».
 // The state lives in useSaveImport; this panel shows it and asks for the steps.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { File as FileIcon, Gamepad2, Import } from '@lucide/vue'
 import type { GameSaves, ImportCandidate, LibraryGame } from '@/emu'
 import { saveWhenLabel } from '@/i18n/labels'

@@ -6,7 +6,7 @@
 // the pill at the top. The state is the editor's (useScreenEditor); this panel only shows it.
 // Its height is the window's room under its corner (#175): the header and the Annulla / Salva
 // footer stay in view, only the sections between them scroll (the popover's #106 parts).
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ChevronDown, Save } from '@lucide/vue'
 import type { CustomScreen, ScreenLayoutId } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
@@ -55,7 +55,12 @@ const target = defineModel<SaveTarget>('target', { required: true })
 const { t, locale } = useI18n()
 
 /** «Parti da»: the layouts Rust composes the screens from. */
-const STARTS: ScreenLayoutId[] = ['vertical', 'side', 'big_small', 'top_only']
+const STARTS = [
+  'vertical',
+  'side',
+  'big_small',
+  'top_only',
+] as const satisfies readonly ScreenLayoutId[]
 const FIELDS: Field[] = ['x', 'y', 'w', 'h']
 const panelMark = { [PANEL_ATTR]: '' }
 

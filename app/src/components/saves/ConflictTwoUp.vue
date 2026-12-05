@@ -9,7 +9,7 @@
 // The Google Drive sync step mounts it with the two versions it found.
 // Controller / keyboard: its own nav scope through FlowDialog, B = «Decidi dopo».
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Copy } from '@lucide/vue'
 import { Button, ButtonSize } from '@/design-system/components/button'
 import FlowDialog from '@/components/game/FlowDialog.vue'

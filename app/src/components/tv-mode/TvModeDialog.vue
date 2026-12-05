@@ -10,7 +10,7 @@
 // In game the game pauses while it shows, and the controller drives the dialog (the interface
 // has the input, as with the quick menu); both are given back when it closes.
 import { onBeforeUnmount, onMounted, ref, type Component } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Monitor, Tv } from '@lucide/vue'
 import FlowDialog from '@/components/game/FlowDialog.vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

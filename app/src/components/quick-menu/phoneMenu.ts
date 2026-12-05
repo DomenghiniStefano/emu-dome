@@ -1,5 +1,6 @@
 // The phone's quick menu (owner, 2026-11-22, proposal «A» of the mockup): what its first level's
 // strip shows and what its second level «Altro» lists. Pure: QuickMenu.vue carries them out.
+import type { MessageKey } from '@/i18n/typed'
 import type { Component } from 'vue'
 import {
   ArrowDownUp,
@@ -39,12 +40,12 @@ export interface StripButton {
   id: StripId
   icon: Component
   /** Message key of its name: a verb (owner: never an adjective). */
-  label: string
+  label: MessageKey
   /** On now (fast forward running, sound off): lit, `aria-pressed`. Undefined: not a toggle. */
   pressed?: boolean
   /** Message key of its accessible name when the short label says less («Chiudi» for «Chiudi
    * il gioco»). */
-  name?: string
+  name?: MessageKey
   /** «Chiudi il gioco»: in danger ink. */
   danger?: boolean
 }
@@ -105,7 +106,7 @@ export interface MoreRow {
   id: MoreId
   icon: Component
   /** Message key of its name. */
-  label: string
+  label: MessageKey
   /** The page it opens (a chevron at its end); none: an action. */
   page?: QuickMenuView
   /** A row that stays on (swap): whether it is on now. */

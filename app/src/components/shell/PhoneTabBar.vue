@@ -5,7 +5,7 @@
 // the system's navigation bar takes. Like the rail, the current tab takes the first focus only
 // when the section has no first control of its own.
 import { ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { SECTION_ICONS, SECTIONS, type Section } from './sections'
 

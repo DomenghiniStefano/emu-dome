@@ -11,7 +11,7 @@
 // Focusable parts for the windowed grid (`data-cover-part`, coverGridNav.ts `listStep`, the
 // list's steps): the cover, and its play button.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Play } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import GameCover from '@/components/cover/GameCover.vue'

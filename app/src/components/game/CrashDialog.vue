@@ -2,7 +2,7 @@
 // E11: the emulator stopped. With an auto quick save, resuming from it is the main action;
 // without one, back to the library is.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ClipboardCopy, Library, Play } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { DialogFooterLayout, DialogTone } from '@/design-system/components/dialog'

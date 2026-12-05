@@ -1,7 +1,7 @@
 // Opening a game (a file, a library game, the one given at startup) through the game flow:
 // G01 from the press until the core loaded (G05 asked over it), G02 if it cannot start, E04 if its in-game save is unreadable, the
 // resume question, and starting again after E11.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { AUTO_SLOT, emu, type GameId, type GameInfo, type LibraryGame } from '@/emu'
 import { clearToLaunch } from '@/components/cloud/cloudState'
 import { flow } from './gameFlow'

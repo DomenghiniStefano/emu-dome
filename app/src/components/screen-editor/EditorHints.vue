@@ -3,20 +3,22 @@
 // use, the keyboard's otherwise, none on touch (as the quick menu's hints). The C06 touch
 // controls editor shows the same keys, with its own words for what picking does (`pick`).
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Kbd } from '@/design-system/components/kbd'
 import { posName } from '@/lib/controls'
 import { inputMode } from '@/lib/inputMode'
 
 const props = withDefaults(defineProps<{ pick?: string }>(), { pick: '' })
 const { t } = useI18n()
-const said = (does: string) =>
+const said = (does: HintId) =>
   does === 'pick' && props.pick ? props.pick : t(`screenEditor.hint.${does}`)
+
+type HintId = 'pick' | 'move' | 'resize' | 'save' | 'cancel'
 
 interface Hint {
   keys: string[]
   /** What they do (message key). */
-  does: string
+  does: HintId
 }
 
 const hints = computed<Hint[]>(() =>

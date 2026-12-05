@@ -13,7 +13,7 @@
 // UpdateReadyCard), no focus taken when it appears. The small sign in the top bar
 // (CloudSyncSign) stays for the other transfers.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { CloudCheck, CloudOff, CloudUpload, RefreshCw, X } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Progress } from '@/design-system/components/progress'

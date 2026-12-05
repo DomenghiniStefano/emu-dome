@@ -1,5 +1,6 @@
 // The quick menu's screens: the main one and the pages it opens (G07–G11, G16), and what each
 // page shows from the settings at the Session level («in prova»).
+import type { MessageKey } from '@/i18n/typed'
 import type { SettingKey } from '@/emu'
 
 export const QuickMenuView = {
@@ -38,7 +39,7 @@ export type SubPage = Exclude<
 >
 
 /** The title (message key) of each page. */
-export const SUB_PAGE_TITLE: Record<SubPage, string> = {
+export const SUB_PAGE_TITLE: Record<SubPage, MessageKey> = {
   [QuickMenuView.Slots]: 'qm.more',
   [QuickMenuView.More]: 'qm.moreLabel',
   [QuickMenuView.Screens]: 'qm.row.screens.name',

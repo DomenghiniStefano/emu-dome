@@ -7,7 +7,7 @@
 // row asks for with `choose`. Before Trello #112 the TV row sent every one of them to the page,
 // which opened the background image's picker for «Cerca aggiornamenti» and «Licenze».
 import { ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { SettingKey } from '@/emu'
 import { useShellJump } from '@/components/shell/useShellJump'
 import { useErrorSink, useToasts } from '@/composables/useToasts'

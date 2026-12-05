@@ -9,7 +9,7 @@
 // resolved with the defaults by `emu.controls.bindings`; the level and its table are
 // controls/useRemapLevel.ts's, the capture's conflicts controls/useBindingConflict.ts's.
 import { computed, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Copy, RotateCcw, Zap } from '@lucide/vue'
 import { type Button as GameButton, type PadFamily, type PadState, type SettingRow } from '@/emu'
 import { useErrorSink } from '@/composables/useToasts'

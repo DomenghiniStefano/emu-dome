@@ -7,7 +7,8 @@
 // the keyboard; the hint names the controller's shortcut, only while a controller is connected
 // (Trello #163: the touch way is the button, the key names follow #118's rule).
 import { computed, onMounted, ref } from 'vue'
-import { I18nT, useI18n } from 'vue-i18n'
+import { I18nT } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Laptop, PanelTopOpen } from '@lucide/vue'
 import { emu, type Pos } from '@/emu'
 import { Button, ButtonVariant } from '@/design-system/components/button'

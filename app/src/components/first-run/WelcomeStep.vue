@@ -2,7 +2,7 @@
 // S01 Welcome: the mark, what EmuDome is in four points, and the language (`general.lang`,
 // «Tutti i giochi»). No «Indietro».
 import { Folder, Gamepad, Save, Smartphone } from '@lucide/vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import mark from '@/design-system/brand/emudome-mark.svg'
 import SettingSelect from '@/components/settings/SettingSelect.vue'
 import StepLayout from './StepLayout.vue'

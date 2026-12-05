@@ -2,7 +2,7 @@
 // The C06 editor's toolbar folded («Riduci», Select): a glass pill at the top centre with the
 // picked control, «Mostra gli strumenti» and «Salva», so the whole screen is free to drag and
 // pinch (as the C09 editor's pill).
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Save, SlidersHorizontal } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 

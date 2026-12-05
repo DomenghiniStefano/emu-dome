@@ -6,7 +6,7 @@
 // not exist yet, show their button with a badge and cannot be changed.
 // On the keyboard the shortcuts are the fixed keys of keyboard.ts, listed read-only.
 import { computed, onMounted, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import {
   emu,
   type ComboRow,

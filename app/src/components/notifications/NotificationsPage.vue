@@ -12,7 +12,7 @@
 // back when there is none), the d-pad steps through the list, which scrolls with the focus; B and
 // Android's back close the page.
 import { onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { BellOff, CheckCheck, ChevronLeft, RefreshCw } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { EmptyState } from '@/design-system/components/empty-state'

@@ -6,7 +6,7 @@
 //
 // Controller / keyboard: the shell's nav scope; V03 opens its own.
 import { nextTick, onMounted, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { AUTO_SLOT, type GameSaves, type LibraryGame, type QuickSave } from '@/emu'
 import { useErrorSink } from '@/composables/useToasts'
 import { saveWhenLabel } from '@/i18n/labels'

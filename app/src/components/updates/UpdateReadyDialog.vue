@@ -10,7 +10,7 @@
 // own sheet puts the offer off like «Più tardi», and the popup goes.
 // Controller: FlowDialog's own nav scope; B and Esc are the quiet button.
 import { ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Clock, RefreshCw, X } from '@lucide/vue'
 import FlowDialog from '@/components/game/FlowDialog.vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

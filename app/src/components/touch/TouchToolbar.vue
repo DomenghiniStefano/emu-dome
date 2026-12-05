@@ -7,7 +7,7 @@
 // (#104), their words the name and tooltip; in «Altro» icon and words, the layout's tools first
 // in fixed places and the picked element's after them, only those it can use (#140).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import {
   Blend,
   ChevronUp,

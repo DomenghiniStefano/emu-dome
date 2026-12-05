@@ -1,16 +1,17 @@
 // The Cloud section's «Sincronizza da solo» line: which moments move the saves by themselves,
 // read from the rows of Settings › Cloud «Quando» as this device has them, in the catalogue's
 // order. Pure: the component turns it into words.
+import type { SettingKey } from '@/emu'
 
 /** A row of the «Quando» section: its key and its value at «Tutti i giochi». */
 export interface WhenRow {
-  key: string
+  key: SettingKey
   value: unknown
 }
 
 /** A moment that is on; `option`: a choice's value (`cloud.speriod`'s «10min»). */
 export interface SyncMoment {
-  key: string
+  key: SettingKey
   option?: string
 }
 

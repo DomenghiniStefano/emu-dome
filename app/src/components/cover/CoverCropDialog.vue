@@ -5,7 +5,7 @@
 // the game's list (its address and size are the backend's); one that is gone says so.
 // Controller: the step's own nav scope; B, Esc and «Indietro» close it.
 import { onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Dialog, DialogContent, DialogSize } from '@/design-system/components/dialog'
 import { emu } from '@/emu'
 import { useErrorSink } from '@/composables/useToasts'

@@ -5,7 +5,7 @@
 // (CloudConflictDialog). «Sincronizza ora» turns while it runs (`syncing`); a second press is
 // ignored, and every attempt says how it ended: synced, stopped by the X, or its failure.
 import { ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { emu, type GameId } from '@/emu'
 import { useToasts } from '@/composables/useToasts'
 import { applyStatus, askConflict, failCloud, userAction } from './cloudState'

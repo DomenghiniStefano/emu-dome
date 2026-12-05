@@ -2,7 +2,7 @@
 // «Prova i pulsanti» (C01 beside the shortcuts, C02 beside the remap table): its label, what to
 // do when there is something to say (C02: the capture's hint), the 12-button tester, and what the
 // last press did (`last`; `idle` until the first press).
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Card } from '@/design-system/components/card'
 import { Heading, HeadingVariant } from '@/design-system/components/heading'
 import ButtonTester from './ButtonTester.vue'

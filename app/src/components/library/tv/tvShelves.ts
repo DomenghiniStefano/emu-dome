@@ -1,6 +1,7 @@
 // The TV library's pure parts (#30, mockup «TV-Libreria», option A): the shelves under the focused
 // game, what the focused game's lines say, how many covers a shelf renders, and which cover a
 // step up or down lands on. No Vue, no i18n: the components turn the keys into text.
+import type { MessageKey } from '@/i18n/typed'
 import type { ConsoleId, GameId, LibraryGame } from '@/emu'
 import type { Message } from '@/i18n/message'
 import { recentlyPlayed } from '@/components/library/libraryView'
@@ -47,7 +48,7 @@ export function tvShelves(games: LibraryGame[], tucked: ReadonlySet<GameId> = ne
 }
 
 /** The message key of a shelf's title. */
-export function shelfTitle(id: ShelfId): string {
+export function shelfTitle(id: ShelfId): MessageKey {
   switch (id) {
     case 'continue':
       return 'library.continue.title'

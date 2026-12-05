@@ -5,7 +5,7 @@
 // or a system that cannot sign in yet (`supported` false, Android) keeps the button disabled and
 // says why with the existing `cloudNotConfigured` / `cloudSignInUnsupported` texts.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Check, LogIn } from '@lucide/vue'
 import type { CloudStatus, ErrorCode } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

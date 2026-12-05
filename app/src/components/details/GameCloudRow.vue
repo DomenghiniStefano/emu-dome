@@ -6,7 +6,7 @@
 // action's button turns from the press until its answer. No row without sync in this build, or
 // with the saves sync off.
 import { computed, toRef, type Component } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ChevronRight, CloudCheck, CloudAlert, Cloud, CloudUpload, RefreshCw } from '@lucide/vue'
 import type { LibraryGame } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

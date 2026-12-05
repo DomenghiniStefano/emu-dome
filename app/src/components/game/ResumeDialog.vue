@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // `saves.resume` = ask: resume from the auto quick save, or start over. A game whose core cannot
 // load states (Trello #93) keeps «Riprendi» disabled with the reason, and the focus on the way on.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Play, RotateCcw } from '@lucide/vue'
 import type { StateLoadBlock } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

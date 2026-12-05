@@ -5,7 +5,7 @@
 // save. The open game's are refused by Rust (`saveGameOpen`).
 // Controller: the page's nav section; each box is a button (A toggles it).
 import { computed, onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Trash2 } from '@lucide/vue'
 import { emu, type StorageQuickGame } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

@@ -2,7 +2,7 @@
 // L10 «Come appare»: the cover with «Cambia…» (L12), «Nascondi dalla libreria». The name is
 // changed in one place only, «…» › «Rinomina…» (#192).
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Image as ImageIcon } from '@lucide/vue'
 import { emu, type LibraryGame } from '@/emu'
 import { useErrorSink } from '@/composables/useToasts'

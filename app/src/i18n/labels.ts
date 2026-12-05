@@ -1,10 +1,14 @@
 // Backend data → text: error codes, speeds, controller names. The backend sends codes
 // and values only; every sentence comes from the message files.
 import { i18n, t } from './index'
+import { backendKey, type MessageKey } from './typed'
 import { CAUSE_CODES, hasCause, hasReason, type CauseCode, type WithReason } from './causes'
 import type { ErrorCode, GamepadEvent, IoCause, Speed, StateLoadBlock } from '@/emu'
 
 const known = (key: string) => i18n.global.te(key)
+
+/** The text of an error code: a code Rust adds does not compile until `errors.<code>` exists. */
+const errorKey = (code: ErrorCode['code']): MessageKey => `errors.${code}`
 
 /** Why a file could not be used (Trello #128), in words: the cause's text for that code (its
  * own, or the set it shares). */
@@ -14,7 +18,14 @@ export function causeText(code: CauseCode, cause: IoCause): string {
 
 /** Why a failure EmuDome tells apart happened (a cover's image, the Google sign-in), in words. */
 export function reasonText(e: WithReason): string {
-  return t(`errorReasons.${e.code}.${e.params.reason}`)
+  switch (e.code) {
+    case 'coverInvalid':
+      return t(`errorReasons.coverInvalid.${e.params.reason}`)
+    case 'cloudSignInFailed':
+      return t(`errorReasons.cloudSignInFailed.${e.params.reason}`)
+    case 'updatePlayFailed':
+      return t(`errorReasons.updatePlayFailed.${e.params.reason}`)
+  }
 }
 
 /** Shape check for an `ErrorCode` coming back from a command or an event. */
@@ -35,16 +46,16 @@ export type ErrorSink = (e: unknown) => void
  * engine's English message never reaches the user (engineering rule 6).
  */
 export function errorText(e: unknown): string {
-  if (isErrorCode(e) && known(`errors.${e.code}`)) {
+  if (isErrorCode(e) && known(errorKey(e.code))) {
     const params: Record<string, unknown> = { ...('params' in e ? e.params : {}) }
     if (e.code === 'consoleNotYet' || e.code === 'coreUnavailable') {
-      const name = `console.${e.params.console}`
+      const name = backendKey(`console.${e.params.console}`)
       params.console = known(name) ? t(name) : e.params.console
     }
     if (e.code === 'settingInvalidValue') params.name = settingName(e.params.key)
     if (e.code === 'effectNotLoaded') {
       // A built-in effect has its option's name; the user's own file keeps its file name.
-      const option = `settings.fx.fxpick.option.${e.params.name}`
+      const option = backendKey(`settings.fx.fxpick.option.${e.params.name}`)
       params.name = known(option) ? t(option) : e.params.name
     }
     if (e.code === 'stateLoadUnsupported') params.reason = stateLoadBlockText(e.params.reason)
@@ -52,16 +63,19 @@ export function errorText(e: unknown): string {
     if (hasReason(e)) params.reason = reasonText(e)
     if (e.code === 'graphicsApiUnavailable') {
       // `video.api`'s option: its name as the settings show it.
-      const option = `settings.video.api.option.${e.params.api}`
+      const option = backendKey(`settings.video.api.option.${e.params.api}`)
       params.api = known(option) ? t(option) : e.params.api
     }
     if (e.code === 'settingLevelRefused') {
-      const words = e.params.levels.map(l => t(`settingsUi.levelWord.${l}`))
+      // `default` is no level a user edits at: it has no word.
+      const words = e.params.levels.flatMap(l =>
+        l === 'default' ? [] : [t(`settingsUi.levelWord.${l}`)],
+      )
       params.levels = new Intl.ListFormat(i18n.global.locale.value, {
         type: 'disjunction',
       }).format(words)
     }
-    return t(`errors.${e.code}`, params)
+    return t(errorKey(e.code), params)
   }
   console.warn('unexpected error, shown with the generic message:', e)
   return t('errors.unexpected')
@@ -75,7 +89,7 @@ export function stateLoadBlockText(reason: StateLoadBlock): string {
 
 /** A setting's name from its key (`settings.<key>.name`), or the key when it has none. */
 function settingName(key: string): string {
-  const name = `settings.${key}.name`
+  const name = backendKey(`settings.${key}.name`)
   return known(name) ? t(name) : key
 }
 

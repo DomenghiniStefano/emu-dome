@@ -3,7 +3,7 @@
 // controller in use, the keyboard's otherwise, none on touch (as the C09 editor's hints).
 // L1 / R1 zoom: LT / RT do not reach the interface as steps.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Kbd } from '@/design-system/components/kbd'
 import { posName } from '@/lib/controls'
 import { inputMode } from '@/lib/inputMode'
@@ -13,7 +13,7 @@ const { t } = useI18n()
 interface Hint {
   keys: string[]
   /** What they do (message key under `library.cover.crop.hint`). */
-  does: string
+  does: 'move' | 'zoom' | 'mode' | 'use' | 'back'
 }
 
 const hints = computed<Hint[]>(() =>

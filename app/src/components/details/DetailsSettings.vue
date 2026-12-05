@@ -8,7 +8,7 @@
 //
 // Controller / keyboard: the shell's nav scope; the dialog has its own while open (B cancels).
 import { nextTick, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { SlidersHorizontal, Undo2 } from '@lucide/vue'
 import type { LibraryGame, SettingKey } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

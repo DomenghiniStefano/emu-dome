@@ -9,13 +9,15 @@
 // Every list is a Record over the generated types, so a code, a cause or a reason Rust adds is a
 // type error here until it is listed; parity.test.ts holds every text against both message files.
 import type { ErrorCode, ImageProblem, IoCause, PlayUpdateProblem, SignInProblem } from '@/emu'
+import type { MessageSchema } from './typed'
 
 /** An `ErrorCode` that carries a `cause`. */
 export type WithCause = Extract<ErrorCode, { params: { cause: IoCause } }>
 export type CauseCode = WithCause['code']
 
 /** The text set of each code with a cause: its own (`errorCauses.<code>`) or a shared one. */
-export const CAUSE_CODES: Record<CauseCode, string> = {
+export type CauseSet = keyof MessageSchema['errorCauses']
+export const CAUSE_CODES: Record<CauseCode, CauseSet> = {
   romUnreadable: 'romUnreadable',
   saveFolderUnavailable: 'saveFolderUnavailable',
   biosUnreadable: 'biosUnreadable',

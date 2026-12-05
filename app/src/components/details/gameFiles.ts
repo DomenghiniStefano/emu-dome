@@ -2,6 +2,7 @@
 // translations come in as `t`.
 import type { LibraryGame, SettingDevice } from '@/emu'
 import type { Translator } from '@/i18n/message'
+import { backendKey } from '@/i18n/typed'
 
 /** One line of «File del gioco»: a label and its value; `mono` for an identity in hex. */
 export interface GameFact {
@@ -72,6 +73,9 @@ export function gameFacts(game: LibraryGame, t: Translator['t']): GameFact[] {
     value: is3ds ? idHex.slice(0, 16).toUpperCase() : idHex,
     mono: true,
   })
-  facts.push({ label: t('details.files.engine'), value: t(`details.files.core.${game.core}`) })
+  facts.push({
+    label: t('details.files.engine'),
+    value: t(backendKey(`details.files.core.${game.core}`)),
+  })
   return facts
 }

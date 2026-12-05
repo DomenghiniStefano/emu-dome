@@ -180,12 +180,12 @@ describe('chosenFileName', () => {
 })
 
 describe('descNotes', () => {
-  const locked = { reason: 'settingsUi.lockedGlobal', notYet: false }
+  const locked = { reason: 'settingsUi.lockedGlobal' as const, notYet: false }
 
   it('puts the lock reason before the row’s words, unless the page already says it once', () => {
     expect(descNotes(locked, false)).toEqual({ reason: 'settingsUi.lockedGlobal', notYet: false })
     expect(descNotes(locked, true)).toEqual({ reason: null, notYet: false })
-    const desktop = { reason: 'settingsUi.lockedDesktop', notYet: false }
+    const desktop = { reason: 'settingsUi.lockedDesktop' as const, notYet: false }
     expect(descNotes(desktop, true).reason).toBe('settingsUi.lockedDesktop')
   })
 

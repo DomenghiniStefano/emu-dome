@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // G11: the confirmation of «Riavvia il gioco», in place of the menu. «Annulla», the quiet way out,
 // stays words (#104), so the confirmation is the one with an icon.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { RefreshCw } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { FocusMark } from './view'

@@ -5,7 +5,7 @@
 // says where each goes (`emu.screens.placements`); this canvas only draws them there
 // (screenDraw.ts), over the whole window, in device pixels.
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { uiZoom } from '@/lib/appearance'
 import { feColorMatrix, isColourBlindMode } from './colourBlind'
 import { screenDraws, screenSmoothing, type ScreenDraw } from './screenDraw'

@@ -2,7 +2,7 @@
 // The console chips over the grid: «Tutti» and each console present, with how many games each.
 // `short` (the phone, #29): the consoles' short names (GBA, DS) on one row that scrolls sideways
 // when it does not fit, instead of the long names wrapping.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Chip, ChipVariant } from '@/design-system/components/chip'
 import type { ConsoleId } from '@/emu'
 import { cn } from '@/design-system/lib/cn'

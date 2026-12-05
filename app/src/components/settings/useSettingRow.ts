@@ -2,12 +2,13 @@
 // (why it is locked, the live data some rows show in a neutral form), its button's text and the
 // options this device offers. The state itself is settingRowModel.ts's.
 import { computed, onMounted, ref, watch, type ComputedRef } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { backendKey, useI18n } from '@/i18n/typed'
 import {
   backgroundThumbUrl,
   emu,
   type ConsoleId,
   type SettingEntry,
+  type SettingKey,
   type SettingLevel,
   type SettingRow,
   type SettingsSchema,
@@ -102,7 +103,7 @@ export function useSettingRow(props: SettingRowInput) {
   // A description that names keys (#148: `speed.rew`, `video.fps`…): the parts of the inputs
   // there only, so a touch-only phone reads no key. Followed only by the rows that have them.
   const keysShown = KEY_INPUTS.some(i => te(msg.keys(props.entry.key, i))) ? useKeysShown() : null
-  const plainDesc = (k: string) =>
+  const plainDesc = (k: SettingKey) =>
     keysShown
       ? descWithKeys(
           k,
@@ -139,7 +140,7 @@ export function useSettingRow(props: SettingRowInput) {
   // Rows whose description shows live data the app does not have yet get their neutral form.
   const baseDesc = computed(() => {
     const k = key.value
-    const status = `settings.${k}.status.${biosStatus(k)}`
+    const status = backendKey(`settings.${k}.status.${biosStatus(k)}`)
     if (k.startsWith('bios.') && te(status)) return t(status)
     // A number from Rust (`count`: the options a core declares), in the text's plural form.
     const count = props.entry.count
@@ -170,10 +171,9 @@ export function useSettingRow(props: SettingRowInput) {
   })
 
   /** A file row with no file chosen says so beside its button («Nessuna immagine scelta»). */
+  const noneKey = computed(() => backendKey(`settings.${key.value}.value.none`))
   const noFile = computed(() =>
-    props.entry.kind.type === 'file' && !value.value && te(`settings.${key.value}.value.none`)
-      ? t(`settings.${key.value}.value.none`)
-      : '',
+    props.entry.kind.type === 'file' && !value.value && te(noneKey.value) ? t(noneKey.value) : '',
   )
 
   /** A file row with its own picker and a file chosen shows the file's name («crt.slangp»). */
@@ -237,7 +237,9 @@ export function useSettingRow(props: SettingRowInput) {
       return cloud.status?.signedIn
         ? t('settings.cloud.acct.value.open')
         : t('settings.cloud.acct.value.signIn')
-    const button = `settings.${k}.buttons.${biosStatus(k) === 'builtin' ? 'use' : 'replace'}`
+    const button = backendKey(
+      `settings.${k}.buttons.${biosStatus(k) === 'builtin' ? 'use' : 'replace'}`,
+    )
     if (k.startsWith('bios.') && te(button)) return t(button)
     return te(msg.button(k)) ? t(msg.button(k)) : ''
   })

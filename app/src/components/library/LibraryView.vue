@@ -24,7 +24,7 @@
 // L11 says every scan since it was closed (lib/library.ts `mergeSummary`) and is seen once: it
 // closes when this view goes (another section, a game's details, a game; #127).
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { FunnelX, TriangleAlert } from '@lucide/vue'
 import TvLibrary from '@/components/library/tv/TvLibrary.vue'
 import { Button } from '@/design-system/components/button'

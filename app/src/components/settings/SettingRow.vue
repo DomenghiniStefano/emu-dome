@@ -11,7 +11,7 @@
 // words useSettingRow's. The quick menu and the Controls section render rows too: these props
 // and events are theirs as well.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Undo2 } from '@lucide/vue'
 import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import type {

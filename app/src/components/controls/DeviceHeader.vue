@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The head of C02–C04: «‹ Controlli» back to C01, above the device's name and state.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ChevronLeft } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Heading, HeadingVariant } from '@/design-system/components/heading'

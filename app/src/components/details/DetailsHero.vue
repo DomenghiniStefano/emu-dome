@@ -5,7 +5,7 @@
 // Phone in portrait («Tel-Dettagli»): ‹ and «…» on a bar, the cover beside the title, «Riprendi»
 // full width under them.
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ChevronLeft, Heart } from '@lucide/vue'
 import type { LibraryGame } from '@/emu'
 import type { ResumePoint } from '@/lib/gameDetails'

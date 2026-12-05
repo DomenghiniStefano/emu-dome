@@ -11,7 +11,7 @@
 // setting the quick menu does not show, or the game being played, is disabled with the reason.
 // Loaded when the palette opens (`load`); the matching itself is search.ts's.
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import {
   emu,
   type ComboRow,

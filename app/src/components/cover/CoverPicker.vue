@@ -10,7 +10,7 @@
 // its own nav scope inside the dialog's, its first control focused. B goes back a step (and
 // cancels from the choice); Esc does the same; a click outside does nothing, as before.
 import { onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Dialog, DialogContent, DialogSize } from '@/design-system/components/dialog'
 import { emu, type GameScreenshot, type LibraryGame } from '@/emu'
 import { errorText } from '@/i18n/labels'

@@ -3,12 +3,12 @@
 // happens when a save changed on two devices, what never syncs, and the game files. Shown in
 // «Come funziona» (CloudHowFold) and on the signed-out page (CloudSignedOut).
 import type { Component } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { FolderLock, Gamepad2, MonitorSmartphone, RefreshCw, Split } from '@lucide/vue'
 
 const { t } = useI18n()
 
-const POINTS: { key: string; icon: Component }[] = [
+const POINTS: { key: 'folder' | 'when' | 'conflict' | 'device' | 'games'; icon: Component }[] = [
   { key: 'folder', icon: FolderLock },
   { key: 'when', icon: RefreshCw },
   { key: 'conflict', icon: Split },

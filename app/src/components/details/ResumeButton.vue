@@ -2,7 +2,7 @@
 // L04's main action: «Riprendi», or «Gioca» when nothing is saved. Large beside the cover on the
 // desktop, full width under it on the phone. Faded, not disabled, when the game file is missing:
 // a press still says why (GameDetails `play`). The page's first focus.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Play } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 

@@ -5,7 +5,7 @@
 // sentence saying what a change does at the level chosen. The levels are a RadioGroup: the arrows
 // along the row choose, A / a click choose the one focused.
 import { computed, type Component } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Disc3, Gamepad2, Layers } from '@lucide/vue'
 import { Card, CardVariant } from '@/design-system/components/card'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'

@@ -3,7 +3,7 @@
 // title and when it was played, «Riprendi» (or «Gioca» with nothing saved) and «Salvataggi»,
 // and where «Riprendi» picks up. The first card's «Riprendi» is the view's main action.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Play, Save } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Card, CardPad } from '@/design-system/components/card'

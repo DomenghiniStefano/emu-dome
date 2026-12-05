@@ -4,7 +4,7 @@
 // per questo gioco»): a value set or reset at any level may change what the game gets without
 // its own («Senza: …»). Resetting one or all of them reads them again.
 import { computed, onMounted, ref, watch, type Ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import {
   emu,
   type GameOverride,

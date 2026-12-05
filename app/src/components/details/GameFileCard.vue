@@ -3,7 +3,7 @@
 // time (once played: every device's total, then each device's share, #185), region, version, game code, the identity (SHA-1, or the title ID of a 3DS
 // game) and the emulation engine.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { LibraryGame, SettingDevice } from '@/emu'
 import { playTimeLabel, sizeLabel } from '@/i18n/labels'
 import DetailsCard from './DetailsCard.vue'

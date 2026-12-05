@@ -7,7 +7,7 @@
 // the file's own progress; before that the button turns. While the list is read, its words; when
 // the read failed, the way to Cloud. Shown only while signed in.
 import { computed, onMounted, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ChevronRight, CloudCheck, Cloud, CloudDownload, CloudUpload, Trash2, X } from '@lucide/vue'
 import type { CloudGame, LibraryGame } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

@@ -2,7 +2,7 @@
 // button, navigation, combos, connections), the library, the core, the screen effects and the
 // one-time move of old save names (told once, if it failed or left files behind).
 // Stopped on unmount.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { emu, type ErrorCode, type SavesMigration } from '@/emu'
 import { gamepadName } from '@/i18n/labels'
 import { report } from '@/lib/errors'

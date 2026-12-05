@@ -12,7 +12,7 @@
 // - E14: the last controller gone while playing (ControllerLostDialog, useControllerLoss).
 // App.vue mounts it on a touch screen while a game is open.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import type { ConsoleId, CustomScreen, TouchControl as Control } from '@/emu'
 import { flow } from '@/components/game/gameFlow'
 import { NO_INSET, type InsetPx } from '@/components/game/inset'

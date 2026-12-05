@@ -3,7 +3,7 @@
 // files of a folder just picked that were skipped, by reason (#127: an encrypted 3DS game, a file
 // not recognised), each with what to do; a warning when nothing was added.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { X } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import type { ScanSummary } from '@/lib/library'

@@ -3,7 +3,7 @@
 // «Mostra i backup» (the Saves section on this game), «Importa…» (V05 for this game) and
 // «Esporta…». Phone in portrait: the last change in one line, no export.
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { History as HistoryIcon, Import, Share, TriangleAlert } from '@lucide/vue'
 import { emu, type GameSaves, type LibraryGame } from '@/emu'
 import { useErrorSink, useToasts } from '@/composables/useToasts'

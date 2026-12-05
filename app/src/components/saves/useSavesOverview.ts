@@ -1,7 +1,7 @@
 // V01: what every library game has saved (`saves_summary`), the games that have saves, and the
 // line the list shows for one («3 salvataggi rapidi · 1,3 MB»).
 import { computed, ref, type Ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { emu, type LibraryGame, type SavesSummary } from '@/emu'
 import { sizeLabel, type ErrorSink } from '@/i18n/labels'
 import { latest } from '@/lib/latest'

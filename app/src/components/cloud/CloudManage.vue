@@ -6,7 +6,7 @@
 // (DialogSize.Sheet); the X, B, Esc and a tap outside close it. The section keeps the saves'
 // status, the games and the sync settings.
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { LogOut, User, X } from '@lucide/vue'
 import type { CloudStatus } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'

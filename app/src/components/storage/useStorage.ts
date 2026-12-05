@@ -5,7 +5,7 @@
 // telefono»). Every deletion asks Rust, then reads the sizes again. An older answer than the
 // latest request is dropped (rule 7).
 import { computed, onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { emu, type GameId, type StorageBreakdown, type StorageGame } from '@/emu'
 import { cloud, ensureGames } from '@/components/cloud/cloudState'
 import { useErrorSink, useToasts } from '@/composables/useToasts'

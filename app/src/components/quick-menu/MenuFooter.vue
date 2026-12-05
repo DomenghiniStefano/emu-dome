@@ -2,7 +2,7 @@
 // The main screen's foot: «Chiudi il gioco» far from «Riprendi il gioco», bottom left on desktop,
 // beside it on the phone. Between them, the keys that open the search (X01, #32) for the input
 // in use (none on touch, nor in the phone's sheet).
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Play, Power } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Kbd, KbdSize, KbdVariant } from '@/design-system/components/kbd'

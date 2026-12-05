@@ -9,12 +9,13 @@ import type {
   SettingValue,
   VideoMode,
 } from '@/emu'
+import type { MessageKey } from '@/i18n/typed'
 import { msg } from '@/lib/settingsModel'
 import type { Message } from '@/i18n/message'
 
 /** The line under a card's value: where the value comes from. */
 export interface SourceLine {
-  key: string
+  key: MessageKey
   /** The level named inside the line («Come in …»), translated first. */
   level?: Message
 }
@@ -73,7 +74,7 @@ export interface SettingCardInput {
    * locked card has no ‹ › and says why instead of where its value comes from (X05: the screen
    * effects need the Accelerated method).
    */
-  reason: string | null
+  reason: MessageKey | null
   /** Options not offered right now (`unavailableOptions`). */
   unavailable?: string[]
   /** A touch placement saved in C06 places the screens now (`ScreenStatus.phonePlacement`). */

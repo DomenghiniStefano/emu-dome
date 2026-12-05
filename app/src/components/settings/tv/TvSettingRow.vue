@@ -10,7 +10,7 @@
 // - X (a right click) resets a value changed at this level, as the desk's «Ripristina».
 // A locked row stays focusable, faded, so its description can say why.
 import { computed, nextTick, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { ChevronLeft, ChevronRight, LoaderCircle } from '@lucide/vue'
 import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import type {

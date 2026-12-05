@@ -3,7 +3,7 @@
 // (closeAsk.ts, useGameEnding). «Salva e chiudi» (the accent, the focus) saves into the game's
 // quick slot and closes once written; «Chiudi senza salvare» closes as before; «Annulla», the
 // quiet way out, stays words (#104) and is B / back too.
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n/typed'
 import { Power, Save } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { CloseAnswer } from './closeAsk'
