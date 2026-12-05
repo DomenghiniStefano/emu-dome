@@ -220,7 +220,7 @@
       "title": "Versions",
       "inLibrary": "In the library",
       "play": "Play this one",
-      "pin": "Show this one in the library",
+      "pin": "Show in the library",
       "meta": "{region} · {time} played · {when}",
       "metaNew": "{region} · Never played",
       "noRegion": "Region unknown",

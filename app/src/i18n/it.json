@@ -220,7 +220,7 @@
       "title": "Versioni",
       "inLibrary": "In libreria",
       "play": "Gioca questa",
-      "pin": "Mostra questa in libreria",
+      "pin": "Mostra in libreria",
       "meta": "{region} · {time} di gioco · {when}",
       "metaNew": "{region} · Mai giocato",
       "noRegion": "Regione sconosciuta",
