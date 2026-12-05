@@ -670,15 +670,16 @@ pub static ENTRIES: &[Entry] = &[
         .device()
         .keyboard(),
     // The toolbar over the game (#245, `components/toolbar`): one toggle per overlay panel, on a
-    // computer only. When it shows, the window's edge it sits on and whether it can be dragged
-    // depend on the screen, so all three are per device.
+    // computer only (left out of the phone's schema, like the key table's rows). When it shows,
+    // the window's edge it sits on and whether it can be dragged depend on the screen, so all
+    // three are per device.
     seg("pad.toolbar", &["always", "hover", "never"], "hover", G)
         .device()
-        .pc(),
+        .keyboard(),
     seg("pad.tbedge", &["top", "bottom", "left", "right"], "top", G)
         .device()
-        .pc(),
-    sw("pad.tblock", false, G).device().pc(),
+        .keyboard(),
+    sw("pad.tblock", false, G).device().keyboard(),
     // The tools pinned on the bar (the rest are under «Altro»); the order is the bar's own.
     chips(
         "pad.tbtools",
@@ -720,7 +721,7 @@ pub static ENTRIES: &[Entry] = &[
         G,
     )
     .device()
-    .pc(),
+    .keyboard(),
     slider("pad.dead", 15, (0, 50, 1), Unit::Percent, G),
     slider("pad.stickdpad", 50, (20, 90, 5), Unit::Percent, GC),
     slider("pad.trig", 50, (10, 90, 5), Unit::Percent, G),

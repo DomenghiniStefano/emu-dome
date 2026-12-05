@@ -1655,7 +1655,11 @@ fn keyboard_rows_are_left_out_of_the_phones_schema() {
             "pad.keytable",
             "pad.ktplace",
             "pad.inputdisp",
-            "pad.idplace"
+            "pad.idplace",
+            "pad.toolbar",
+            "pad.tbedge",
+            "pad.tblock",
+            "pad.tbtools",
         ]
     );
     let listed =
@@ -3158,8 +3162,8 @@ fn the_key_table_is_shown_by_default_and_its_placement_stays_on_this_device() {
 
 #[test]
 fn the_toolbar_hovers_at_the_top_unlocked_and_its_three_values_stay_on_this_device() {
-    // #245: shown when the pointer comes near, at the top, free to move; computer only, per
-    // device, at the Global level, and none of them reaches the synced files.
+    // #245: shown when the pointer comes near, at the top, free to move; computer only (out
+    // of the phone's schema), per device, at the Global level, and none of them reaches the synced files.
     for (key, default) in [
         ("pad.toolbar", Value::Text("hover".to_owned())),
         ("pad.tbedge", Value::Text("top".to_owned())),
@@ -3167,7 +3171,7 @@ fn the_toolbar_hovers_at_the_top_unlocked_and_its_three_values_stay_on_this_devi
     ] {
         let e = entry(key).unwrap();
         assert!(
-            e.per_device && e.platform == Platform::Desktop && e.levels.global,
+            e.per_device && e.platform == Platform::Keyboard && e.levels.global,
             "{key}"
         );
         assert_eq!(e.default_value(), Some(default), "{key}");
