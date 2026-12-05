@@ -277,6 +277,7 @@ cargo run -p emudome-sync --example drive_probe -- status|sign-in [--print-url]|
   (`set_immersive` command, `composables/useImmersive.ts`), so the editors place things as a game is placed. Applied
   again each time the window gets the focus back.
 - Homebrew test ROM: `tools/test-rom/emudome-test.gba`. One box per GBA key (A, B, L, R, Start, Select, the d-pad) that takes its colour while the key is held, and a bar along the bottom that grows one column per frame (layout: `tools/test-rom/README.md`; checked on mGBA by `crates/emudome-core/tests/input_rom.rs`, `--ignored`).
+- Homebrew DS test ROM: `tools/test-rom-nds/emudome-test.nds`. One box per DS key (A, B, X, Y, L, R, Start, Select, the d-pad) and the lid on the top screen, and on the bottom screen a trail that follows the stylus (a lift leaves a gap, a short tap clears it and leaves a dot); layout in `tools/test-rom-nds/README.md`, checked on melonDS DS by `crates/emudome-core/tests/nds_input_rom.rs`: `EMUDOME_MELONDS=<path of melondsds_libretro> cargo test -p emudome-core --test nds_input_rom -- --ignored --nocapture` (or the core fetched into `cores/`).
 
 ## Architecture
 
