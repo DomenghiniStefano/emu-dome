@@ -58,7 +58,7 @@ use std::time::SystemTime;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
-use super::{ConsoleId, GameKey};
+use super::{entry, ConsoleId, GameKey, Level};
 use crate::{ErrorCode, IoCause};
 
 /// One level's values as stored: `key → JSON value`, unknown keys included.
@@ -252,6 +252,38 @@ impl DeviceLayers {
     }
 }
 
+impl FileId {
+    fn level(&self) -> Level {
+        match self {
+            FileId::Global => Level::Global,
+            FileId::Console(_) => Level::Console,
+            FileId::Game(_) => Level::Game,
+        }
+    }
+}
+
+/// The keys of `layer` the catalogue knows but does not accept at `level` (a hand edit, or a
+/// newer version): their values are ignored when resolving. Unknown keys and the reserved ones
+/// are not listed: they are kept silently.
+pub(super) fn refused_keys(layer: &Layer, level: Level) -> Vec<&str> {
+    layer
+        .keys()
+        .filter(|key| !key.starts_with('$'))
+        .filter(|key| entry(key).is_some_and(|e| !e.levels.accepts(level)))
+        .map(String::as_str)
+        .collect()
+}
+
+/// Warns once per read about every key `layer` holds at a level its entry does not accept.
+fn warn_refused(layer: &Layer, level: Level, path: &Path) {
+    for key in refused_keys(layer, level) {
+        log::warn!(
+            "settingLevelRefused: {key} is stored at {level:?} in {}, which its entry does not accept: value ignored",
+            path.display()
+        );
+    }
+}
+
 /// A change to apply: `value: None` removes the key. `at` (Unix ms) records when, for
 /// «Modificate di recente»; `None` leaves the record as it is.
 pub struct Change<'a> {
@@ -420,6 +452,7 @@ impl Store {
             let layer = match self.read::<Layer>(&path) {
                 Ok(mut layer) => {
                     migrate(&mut layer);
+                    warn_refused(&layer, file.level(), &path);
                     layer
                 }
                 Err(e) => {
@@ -455,6 +488,13 @@ impl Store {
             let layers = match self.read::<DeviceLayers>(&path) {
                 Ok(mut layers) => {
                     migrate(&mut layers.other);
+                    warn_refused(&layers.global, Level::Global, &path);
+                    for layer in layers.console.values() {
+                        warn_refused(layer, Level::Console, &path);
+                    }
+                    for layer in layers.game.values() {
+                        warn_refused(layer, Level::Game, &path);
+                    }
                     if schema_of(&layers.other) < DEVICE_KEYS_LAYOUT
                         && self.move_to_device(&mut layers)
                     {
