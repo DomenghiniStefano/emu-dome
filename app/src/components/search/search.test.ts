@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import en from '@/i18n/en.json'
 import { distance, match, nearMiss, rank, search, toQuery, type Candidate } from './search'
 
 // `fold` lives in settingsModel, which reaches the bridge.
@@ -142,5 +143,15 @@ describe('search', () => {
 
   it('an empty query finds nothing', () => {
     expect(search('  ', src)).toEqual({ actions: [], settings: [], games: [], suggestions: [] })
+  })
+})
+
+describe('the JIT row (Trello #234)', () => {
+  // The row's real name; the synonyms are Rust's `SYNONYMS` (held by a Rust test).
+  const jit = c(en.settings.perf.jit.name, 'Advanced', ['dynarec', 'recompiler'])
+
+  it('is found by «jit» and by «dynarec»', () => {
+    expect(match(toQuery('jit'), jit)).not.toBeNull()
+    expect(match(toQuery('dynarec'), jit)?.bySynonym).toBe(true)
   })
 })
