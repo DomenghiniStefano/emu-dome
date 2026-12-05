@@ -14,12 +14,17 @@
 //!
 //! **Android.** `UpdateBridge.kt` (the Gradle library in `android/`) asks Google Play
 //! (`com.google.android.play:app-update`, under the additional permission in README.md
-//! «License»): the check is `appUpdateInfo`, the download Play's flexible flow (Play asks the
-//! user first, in its own sheet, then downloads in the background), the install
-//! `completeUpdate()`, which restarts the app. Play's answers are read in `play_update.rs`. An
-//! app not installed from Google Play (a debug build put on with adb) answers
-//! [`UpdateError::Unavailable`] at the first check: the interface then shows the rows disabled,
-//! with no error.
+//! «License»): the check is `appUpdateInfo`. The user's «Aggiorna l'app» opens EmuDome's page in
+//! Google Play (`UpdateBridge.openStore`) and the user updates there (Trello #215: an update
+//! installed while EmuDome is in front ends the app with no window on some phones; from the
+//! store's page EmuDome is in the background meanwhile), and the offer is put off as with
+//! «Più tardi» ([`UpdateError::Declined`]). Play's in-app flows stay for a download accepted in an
+//! earlier version, taken up with no tap, and for a phone where no app opens the page: the
+//! flexible flow (Play asks first in its sheet, then downloads in the background) and the
+//! install (`UpdateBridge.complete`: Play's immediate flow, else `completeUpdate()`). Play's
+//! answers are read in `play_update.rs`. An app not installed from Google Play (a debug build put on with adb)
+//! answers [`UpdateError::Unavailable`] at the first check: the interface then shows the rows
+//! disabled, with no error.
 //!
 //! Every function blocks (the network, the user on Play's sheet): call them off the main
 //! thread.
@@ -35,8 +40,8 @@ pub enum UpdateError {
     /// This build cannot update itself: no key (desktop), or not installed from Google Play
     /// (Android).
     Unavailable,
-    /// Android: the user said no on Google Play's own question, or stopped the download. Not a
-    /// failure.
+    /// Android: the user said no on Google Play's own question, or stopped the download, or
+    /// Google Play's page took the update over (#215). Not a failure.
     Declined,
     /// Android: Google Play does not allow the download or the install in the device's state now
     /// (low battery, low storage).
@@ -208,11 +213,13 @@ mod imp {
         play_update::check(&answer, installed).map(|found| found.map(Found))
     }
 
-    pub fn download(_found: &Found) -> Result<Downloaded, UpdateError> {
-        // Trello #215: the update is taken in Google Play's own page, not in the app. The page
-        // opens and EmuDome is in the background while Play installs; `Declined` puts the offer
-        // back, as a «no» on Play's sheet did.
-        let opened = with_update("update open store", |env, activity, class| {
+    /// Opens EmuDome's page in Google Play (`UpdateBridge.openStore`): whether a page opened.
+    ///
+    /// Trello #215: an update installed while EmuDome is in front (Play's in-app flows, flexible
+    /// or immediate) ends the app with no window on some phones (Galaxy S23, One UI). From the
+    /// store's page EmuDome is in the background while Play installs it.
+    fn open_store() -> Result<bool, UpdateError> {
+        with_update("update open store", |env, activity, class| {
             env.call_static_method(
                 class,
                 "openStore",
@@ -224,9 +231,16 @@ mod imp {
         .map_err(|e| {
             log::warn!("{e}");
             UpdateError::Failed(e)
-        })?;
-        if opened {
+        })
+    }
+
+    pub fn download(found: &Found) -> Result<Downloaded, UpdateError> {
+        // Only the user's own «Aggiorna l'app» on a version not started yet goes to the store's
+        // page: a download Play already has under way from an earlier run is taken up by the
+        // check itself, with no tap, and must never open another app.
+        if found.stage() == FoundStage::New && open_store()? {
             log::info!("update: Google Play's page of EmuDome opened, the user updates there");
+            // The offer is put back as after a «no» on Play's sheet: Play takes it from here.
             return Err(UpdateError::Declined);
         }
         let answer = call_longs("download")?;
@@ -242,6 +256,13 @@ mod imp {
         _found: &Found,
         _bytes: &Downloaded,
     ) -> Result<(), UpdateError> {
+        // Always the user's tap (`UpdateFlow::install`): a version Play downloaded is installed
+        // from the store's page too, for the reason `open_store` gives. Play's own install from
+        // here (`UpdateBridge.complete`) is left only for a phone where no app opens the page.
+        if open_store()? {
+            log::info!("update: Google Play's page of EmuDome opened to install the download");
+            return Err(UpdateError::Declined);
+        }
         let answer = with_update("update complete", |env, activity, class| {
             env.call_static_method(
                 class,

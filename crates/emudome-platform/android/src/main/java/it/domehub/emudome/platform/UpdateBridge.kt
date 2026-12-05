@@ -24,8 +24,10 @@ import java.util.concurrent.TimeUnit
 /**
  * EmuDome updating itself on Android (Trello #209): Google Play's In-App Updates, flexible flow
  * (`com.google.android.play:app-update`, allowed by the additional permission in README.md
- * «License»). Google Play asks the user in its own sheet, downloads in the background while the
- * app keeps running, and installs on [complete], which restarts the app.
+ * «License»). The user's «Aggiorna l'app» opens EmuDome's page in the Play Store ([openStore],
+ * Trello #215); the flexible flow ([download], Play's sheet, then the download in the background)
+ * and [complete] stay for a download accepted in an older version and for a phone where no app
+ * opens the page.
  *
  * Rust (crates/emudome-platform/src/updater.rs) calls every method from its updater thread and
  * waits: each one blocks and must never run on the UI thread. The answers are Play's own numbers,
