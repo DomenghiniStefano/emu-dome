@@ -18,7 +18,7 @@ use super::schema::{
 use super::ConsoleId;
 
 /// Phase the app is in: entries of later phases stay hidden.
-pub const CURRENT_PHASE: u8 = 1;
+pub const CURRENT_PHASE: u8 = 2;
 
 /// The groups of the category list, in order, with their pages (text `settings.groups.<id>`).
 pub static GROUPS: &[PageGroup] = &[
@@ -685,7 +685,8 @@ pub static ENTRIES: &[Entry] = &[
         CG,
     )
     .options_on(&[("touch", Platform::Touch)])
-    .phase(2),
+    .phase(2)
+    .not_wired(),
     seg("pad.confirm", &["right", "bottom"], "right", G),
     sel("pad.repeat", &["slow", "normal", "fast"], "normal", G),
     // ---- Controlli touch (touch) ----

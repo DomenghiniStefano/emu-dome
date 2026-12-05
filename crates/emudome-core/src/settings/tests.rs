@@ -1530,7 +1530,20 @@ fn sliders_levels_and_phases_are_sane() {
         assert!(!e.levels.list().is_empty(), "{}: no level", e.key);
         assert!((1..=5).contains(&e.phase), "{}: phase {}", e.key, e.phase);
     }
-    assert_eq!(CURRENT_PHASE, 1);
+    assert_eq!(CURRENT_PHASE, 2);
+}
+
+#[test]
+fn the_jit_row_is_shown_and_found_by_its_synonyms() {
+    // Phase 2 is the current phase: the DS rows are on the pages and in both searches.
+    let jit = entry("perf.jit").expect("the JIT row");
+    assert!(jit.phase <= CURRENT_PHASE && jit.wired);
+    let synonyms = super::catalog::SYNONYMS
+        .iter()
+        .find(|(key, _)| *key == "perf.jit")
+        .map(|(_, words)| *words)
+        .unwrap_or(&[]);
+    assert!(synonyms.contains(&"dynarec"));
 }
 
 #[test]
@@ -1826,8 +1839,8 @@ fn the_layout_editors_show_now_ahead_of_their_pages() {
     // their pages keeps its phase (the screens' rows 2, the touch rows 4 but the style and the
     // vibration).
     let phase = |key: &str| entry(key).map(|e| e.phase);
-    assert_eq!(phase("screens.custom"), Some(CURRENT_PHASE));
-    assert_eq!(phase("touch.tedit"), Some(CURRENT_PHASE));
+    assert_eq!(phase("screens.custom"), Some(1));
+    assert_eq!(phase("touch.tedit"), Some(1));
     let custom = entry("screens.custom").expect("the screens editor row");
     assert!(matches!(custom.kind, Kind::ScreenLayout));
     assert!(custom.wired && custom.levels.console && custom.levels.game && !custom.levels.global);
@@ -2937,6 +2950,7 @@ fn the_entries_not_wired_yet_are_these() {
             "speed.runahead",
             "pad.rumble",
             "pad.gyro",
+            "pad.pointer",
             "library.group",
             "library.covers",
             "bios.b3ds",
