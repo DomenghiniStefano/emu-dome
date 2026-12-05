@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // The root: the first run, the shell, or the game being played, with the game flow's overlays
 // and the toasts over all of them. The logic lives in the composables; this file composes.
-import { nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { flow } from '@/components/game/gameFlow'
 import { START, type Route } from '@/components/shell/route'
 import { useDensity } from '@/design-system/lib/useDensity'
+import { useInGame } from '@/design-system/lib/useInGame'
 import { uiMode, useUiMode } from '@/composables/useUiMode'
 import { coarsePointer, useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useClosing } from '@/components/closing/useClosing'
@@ -83,6 +84,8 @@ useScreenTouch(
 // The phone, upright or on its side (#29), sets the touch density for the whole interface.
 const layout = useDeviceLayout()
 useDensity(layout.touchDensity)
+// Dialogs over a running game are solid (tokens/colors.css).
+useInGame(computed(() => !!game.value))
 // TV mode (#30): `general.ui`, or at Automatica the answer to the TV question (TvModeDialog).
 useUiMode(session.fullscreen, layout.device)
 // G12: the key table over the game, on a computer (a touch screen and the phone have the touch
