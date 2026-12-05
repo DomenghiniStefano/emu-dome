@@ -3103,6 +3103,21 @@ fn set_many_writes_every_value_or_none() {
 }
 
 #[test]
+fn the_bottom_screen_as_touchpad_is_offered_to_every_touch_screen_console() {
+    // #244: the DS and the 3DS both have a touch screen that reaches the core (the stylus), so
+    // both can give the bottom screen to the touchpad instead; the others have no such screen.
+    let e = entry("touch.tbpad").expect("the bottom screen touchpad");
+    let touch: Vec<ConsoleId> = ConsoleId::ALL
+        .into_iter()
+        .filter(|c| crate::screens::console_screens(*c).len() == 2)
+        .collect();
+    assert_eq!(e.applies_to(), touch);
+    assert_eq!(e.applies_to(), vec![ConsoleId::Nds, ConsoleId::N3ds]);
+    let free = entry("touch.tfree").expect("the free space touchpad");
+    assert!(!free.applies_to().contains(&ConsoleId::N3ds));
+}
+
+#[test]
 fn the_screens_rows_are_about_the_two_screen_consoles_only() {
     // #176: a page's console level offers only the consoles of its entries.
     let two: Vec<ConsoleId> = ConsoleId::ALL

@@ -1766,7 +1766,8 @@
     },
     {
       "consoles": [
-        "nds"
+        "nds",
+        "3ds"
       ],
       "key": "touch.tbpad",
       "kind": "toggle",

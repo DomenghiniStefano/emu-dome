@@ -50,7 +50,7 @@ body,
      holds for every element. */
   -webkit-tap-highlight-color: transparent;
 }
-/* The DS touch screen in use (useScreenTouch: a DS game running, no menu open): the page claims no
+/* The DS / 3DS touch screen in use (useScreenTouch: such a game running, no menu open): the page claims no
    gesture of its own, so a stylus drag is never taken for a scroll, which the WebView ends with a
    `pointercancel` after a few millimetres (the stylus let go mid-drag). Not inherited: set on the
    page's roots, whose intersection every element under them takes. */

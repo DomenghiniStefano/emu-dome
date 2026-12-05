@@ -74,6 +74,16 @@ describe('where the touchpad is', () => {
     expect(s.regions.value).toEqual([{ left: 0, top: 340, right: 360, bottom: 610 }])
   })
 
+  it('is the bottom screen of a 3DS game that asks for it, and never its free room', async () => {
+    bridge.placements.mockResolvedValue({
+      placements: [place('top', 0, 38, 360, 216), place('bottom', 20, 300, 320, 240)],
+    })
+    const s = setup('3ds', { free: true, bottomScreen: true })
+    scope = s.scope
+    await flush()
+    expect(s.regions.value).toEqual([{ left: 20, top: 300, right: 340, bottom: 540 }])
+  })
+
   it('asks Rust for nothing while nothing is chosen, and is empty', async () => {
     const s = setup('nds', { free: false, bottomScreen: false })
     scope = s.scope
