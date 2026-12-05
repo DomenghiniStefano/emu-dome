@@ -8,8 +8,8 @@ import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ChevronLeft, Heart } from '@lucide/vue'
 import type { LibraryGame } from '@/emu'
-import type { ResumePoint } from '@/lib/gameDetails'
-import { errorText, playTimeLabel, saveWhenLabel } from '@/i18n/labels'
+import { startsFresh, type ResumePoint } from '@/lib/gameDetails'
+import { errorText, playTimeLabel, saveWhenLabel, sizeLabel } from '@/i18n/labels'
 import { library, unavailableError } from '@/lib/library'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import GameCover from '@/components/cover/GameCover.vue'
@@ -45,6 +45,15 @@ const meta = computed(() => {
     when: saveWhenLabel(g.lastPlayed),
   })
 })
+
+/** The file's region and size under the play time (the computer's hero only). */
+const facts = computed(() =>
+  [props.game.region ? t(`details.region.${props.game.region}`) : null, sizeLabel(props.game.size)]
+    .filter(f => f !== null)
+    .join(' · '),
+)
+/** Nothing to resume and never played: «Gioca». */
+const fresh = computed(() => startsFresh(props.game, props.resume))
 
 /** Why the game does not start (#138: a folder whose permission Android took back says so). */
 const unavailable = computed(() =>
@@ -98,16 +107,16 @@ defineExpose({
     </Button>
 
     <div
-      class="flex flex-wrap items-start gap-20 short:flex-nowrap short:gap-14 touch:flex-nowrap touch:items-end touch:gap-14"
+      class="flex flex-wrap items-stretch gap-20 short:flex-nowrap short:items-start short:gap-14 touch:flex-nowrap touch:items-end touch:gap-14"
     >
       <GameCover
         :size="CoverSize.Hero"
         class="flex-none shadow-cover-hero touch:shadow-cover-glow"
         :game="game"
-        :badge="false"
+        :title="false"
       />
       <div
-        class="flex min-w-0 grow basis-hero-text flex-col gap-8 short:gap-4 touch:flex-1 touch:gap-4"
+        class="flex min-w-0 grow basis-hero-text flex-col justify-center gap-8 short:justify-start short:gap-4 touch:flex-1 touch:gap-4"
       >
         <Heading as="div" :variant="HeadingVariant.Overline">
           {{ t(`console.${game.console}`) }}
@@ -118,8 +127,14 @@ defineExpose({
         <div class="text-lead text-ink-muted tabular-nums touch:text-body">
           {{ meta }}
         </div>
+        <div v-if="!phone" class="text-caption text-ink-muted short:hidden">
+          {{ facts }}
+        </div>
+        <p v-if="!game.available" class="m-0 text-caption text-warning">
+          {{ unavailable }}
+        </p>
         <div v-if="!phone" class="mt-4 flex flex-wrap gap-8">
-          <ResumeButton :available="game.available" :fresh="!!resume?.none" @click="emit('play')" />
+          <ResumeButton :available="game.available" :fresh="fresh" @click="emit('play')" />
           <Button :size="ButtonSize.Tall" @click="emit('flags', { favourite: !game.favourite })">
             <Heart
               :size="16"
@@ -142,16 +157,8 @@ defineExpose({
             @remap="emit('remap')"
           />
         </div>
-        <p v-if="!game.available" class="m-0 text-caption text-warning">
-          {{ unavailable }}
-        </p>
       </div>
     </div>
-    <ResumeButton
-      v-if="phone"
-      :available="game.available"
-      :fresh="!!resume?.none"
-      @click="emit('play')"
-    />
+    <ResumeButton v-if="phone" :available="game.available" :fresh="fresh" @click="emit('play')" />
   </section>
 </template>
