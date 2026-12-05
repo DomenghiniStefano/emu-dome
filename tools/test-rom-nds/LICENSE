@@ -1,4 +1,4 @@
-The EmuDome NDS test ROM (emudome-test.nds) and its sources in this folder (test.s, build.py) were
+The EmuDome NDS test ROM (emudome-test.nds) and its sources in this folder (test.s, build.mjs) were
 written for EmuDome and are part of it.
 
 Copyright (C) 2026 the EmuDome authors

@@ -160,7 +160,7 @@ app/
   src-tauri/         Tauri shell: window, wgpu video, cpal audio, the controller thread, commands, packaging
 scripts/             core downloads, Android build, scripts/check (every check), git hooks
 tools/test-rom/      GBA test ROM (homebrew, made here)
-tools/test-rom-nds/  NDS test ROM (homebrew, made here: both screens, A, touch)
+tools/test-rom-nds/  NDS test ROM (homebrew, made here: every key, the lid, the stylus trail)
 docs/                decisions, specs, test logs, the release flow
 ```
 

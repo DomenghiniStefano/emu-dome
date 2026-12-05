@@ -1,24 +1,60 @@
 # NDS test ROM
 
-`emudome-test.nds` is a minimal Nintendo DS program written for EmuDome (see `test.s`). It tests
-the core, both screens, a button and the touch screen without using commercial games:
+`emudome-test.nds` is a minimal Nintendo DS program written for EmuDome (see `test.s`): it checks
+the core, both screens, every key, the lid and the touch screen without using commercial games.
+No text, only shapes and colours (both screens are 256 x 192 direct-colour bitmaps).
 
-- top screen: magenta, green while A is held;
-- bottom screen: dark blue; while touched its colour encodes the point the game read:
-  red = x / 8, green = y / 8, blue = 16 (x 0..255, y 0..191).
+- **Top screen**: black, one 24 x 24 box per key, dark grey while the key is released and its own
+  colour while it is held. Boxes (x, y of the top left corner, colour held):
 
-Each screen shows only its backdrop colour (no graphics data). The ARM7 reads the touch screen
-over SPI and leaves the point in main RAM for the ARM9, as a real DS game does.
+  | Key    | x, y     | Colour   |
+  | ------ | -------- | -------- |
+  | L      | 8, 8     | sky blue |
+  | R      | 224, 8   | purple   |
+  | Up     | 36, 60   | blue     |
+  | Down   | 36, 116  | magenta  |
+  | Left   | 8, 88    | orange   |
+  | Right  | 64, 88   | white    |
+  | Select | 92, 150  | cyan     |
+  | Start  | 140, 150 | green    |
+  | B      | 200, 116 | yellow   |
+  | A      | 228, 88  | red      |
+  | X      | 200, 60  | peach    |
+  | Y      | 172, 88  | mint     |
+  | Lid    | 116, 8   | lime     |
+
+  The lid box is grey while the lid is open and lit while it is closed (melonDS DS closes it with
+  L2 + Y, EmuDome's lid chord). The ARM7 reads X, Y and the lid (`EXTKEYIN`) and leaves them in main
+  RAM for the ARM9.
+
+- **Bottom screen**: the trail of the stylus. A 5 x 5 white dot is drawn at the touch point every
+  frame the pen is down, so a stroke stays on the screen; a drag that is cut short stops where the
+  pen stopped, and a pen lifted and put down again further on leaves a gap. A short touch (about
+  12 frames or fewer, a tap) clears the screen and leaves one 9 x 9 yellow dot: that is how the
+  trail is cleared. Where nothing is drawn the backdrop colour encodes the point being touched
+  (red = x / 8, green = y / 8, blue = 16; blue 31 while the pen is up), so the touch point can be
+  read anywhere the trail is not. The ARM7 reads the touch screen over SPI and leaves the point in
+  main RAM, as a real DS game does.
 
 It is a homebrew game (ARM9 offset under 0x4000): melonDS boots it directly with its built-in
 BIOS and firmware and checks nothing taken from a commercial card. No logo in the header.
 
-Rebuilding needs only Python 3 (`build.py` holds a tiny assembler for the instructions `test.s`
-uses): `python3 build.py`.
+Rebuilding it needs the GNU Arm toolchain (`binutils-arm-none-eabi`: `arm-none-eabi-as`, `-ld`,
+`-objcopy` on the PATH) and Node: `node build.mjs`. The script assembles `test.s` once for each CPU
+and writes the header around the two programs. The committed ROM is what it gives with GNU Arm
+Embedded Toolchain 12.2 (binutils 2.40); running it again gives the same bytes.
 
-Windowless check (both screens as PNGs, touch through the shell's mapping):
+Automatic check, on the real melonDS DS core (each key alone lights only its box, the lid chord
+lights the lid box, a dragged stylus leaves a continuous trail, a lift leaves a gap, a tap clears
+the screen and leaves a dot; needs `scripts/fetch-cores.ps1`, or
+`EMUDOME_MELONDS=<path of melondsds_libretro>`):
+
+    cargo test -p emudome-core --test nds_input_rom -- --ignored --nocapture
+
+It covers the input, the pointer, the mapping onto the bottom screen and the core, not the webview
+and not a phone. Windowless run with both screens written as PNGs:
 
     cargo run -p emudome-core --example headless -- cores/melondsds_libretro.dll \
-        tools/test-rom-nds/emudome-test.nds --screens <prefix> --touch
+        tools/test-rom-nds/emudome-test.nds --screens <prefix>
 
 Licence: GPL-3.0-or-later, like the rest of EmuDome (`LICENSE` in this folder).
