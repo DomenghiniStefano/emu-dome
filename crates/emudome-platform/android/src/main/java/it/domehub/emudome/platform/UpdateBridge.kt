@@ -54,6 +54,7 @@ object UpdateBridge {
     private const val COMPLETE_TIMEOUT_S = 60L
 
     private val FLEXIBLE: AppUpdateOptions = AppUpdateOptions.defaultOptions(AppUpdateType.FLEXIBLE)
+    private val IMMEDIATE: AppUpdateOptions = AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE)
 
     @Volatile
     private var manager: AppUpdateManager? = null
@@ -171,10 +172,35 @@ object UpdateBridge {
      */
     @JvmStatic
     fun complete(activity: Activity): Long {
+        // Play's immediate flow (Trello #215): Play shows its own full-screen install and restarts
+        // the app itself. A restart asked by `completeUpdate()` from our process ends with no window
+        // on some phones, so that call is only the fallback where the immediate flow is not offered.
         return try {
-            Log.i(TAG, "update complete: Google Play installs, the app restarts")
-            Tasks.await(managerFor(activity).completeUpdate(), COMPLETE_TIMEOUT_S, TimeUnit.SECONDS)
-            0L
+            val manager = managerFor(activity)
+            val info = info(manager)
+            if (!info.isUpdateTypeAllowed(IMMEDIATE)) {
+                Log.i(TAG, "update complete: no immediate update offered, completeUpdate()")
+                Tasks.await(manager.completeUpdate(), COMPLETE_TIMEOUT_S, TimeUnit.SECONDS)
+                return 0L
+            }
+            Log.i(TAG, "update complete: Google Play's full-screen install, Play restarts the app")
+            val answer = TaskCompletionSource<Int>()
+            activity.runOnUiThread {
+                try {
+                    manager.startUpdateFlow(info, activity, IMMEDIATE)
+                        .addOnSuccessListener { answer.trySetResult(it) }
+                        .addOnFailureListener { answer.trySetException(it) }
+                } catch (e: Exception) {
+                    answer.trySetException(e)
+                }
+            }
+            when (Tasks.await(answer.task, DOWNLOAD_TIMEOUT_MIN, TimeUnit.MINUTES)) {
+                Activity.RESULT_OK -> 0L
+                else -> {
+                    Log.w(TAG, "update complete: Play's full-screen install was not finished")
+                    OTHER_FAILURE
+                }
+            }
         } catch (e: Exception) {
             errorOf("update complete", e)
         }

@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.util.Log
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
-import it.domehub.emudome.platform.SystemBridge
 
 class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,7 +22,6 @@ class MainActivity : TauriActivity() {
 
   override fun onDestroy() {
     Log.i(TAG, "activity destroyed (finishing $isFinishing, changing configurations $isChangingConfigurations)")
-    if (isFinishing) SystemBridge.reopenAfterUpdate(this)
     super.onDestroy()
   }
 

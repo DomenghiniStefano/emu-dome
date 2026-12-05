@@ -1,4 +1,12 @@
 {
+  "0.0.21": {
+    "en": [
+      "Updates from Google Play open in Google's own full-screen install, which restarts EmuDome when it is done."
+    ],
+    "it": [
+      "Gli aggiornamenti da Google Play si installano nella schermata intera di Google, che riavvia EmuDome alla fine."
+    ]
+  },
   "0.0.20": {
     "en": [
       "After an update from Google Play, EmuDome opens again by itself instead of closing right after it restarts."
