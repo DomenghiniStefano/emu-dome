@@ -108,3 +108,29 @@ describe('no watch on a getter that returns an array (WATCH_ARRAY_GETTER)', HANG
     expect(await refused('export const pair = computed(() => [a.value, b.value])')).toBe(0)
   })
 })
+
+describe('typed message keys (TYPED_I18N)', HANG, () => {
+  const refused = (source: string, filePath: string) =>
+    refusedBy('accepts only the keys of en.json', `${source}\nexport { useI18n }\n`, filePath)
+  const FEATURE = 'src/components/library/lint-fixture.ts'
+
+  it("refuses vue-i18n's own useI18n, wherever the file is", async () => {
+    expect(await refused("import { useI18n } from 'vue-i18n'", FEATURE)).toBe(1)
+    expect(await refused("import { useI18n } from 'vue-i18n'", 'src/lib/lint-fixture.ts')).toBe(1)
+    expect(
+      await refused("import { useI18n } from 'vue-i18n'", 'src/design-system/lib/lint-fixture.ts'),
+    ).toBe(1)
+  })
+
+  it('allows the typed one, and vue-i18n for what is not useI18n', async () => {
+    expect(await refused("import { useI18n } from '@/i18n/typed'", FEATURE)).toBe(0)
+    expect(
+      await refusedBy(
+        'accepts only the keys of en.json',
+        "import { createI18n } from 'vue-i18n'\nexport { createI18n }\n",
+        FEATURE,
+      ),
+    ).toBe(0)
+    expect(await refused("import { useI18n } from 'vue-i18n'", 'src/i18n/typed.ts')).toBe(0)
+  })
+})
