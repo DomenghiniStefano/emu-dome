@@ -7,6 +7,7 @@ import {
   scopeChoices,
   stepOption,
   stepSlider,
+  stepsOncePerPress,
   toggled,
   tvEdit,
 } from './tvSettingRow'
@@ -86,6 +87,17 @@ describe('tvEdit: in place, in the sheet, run, or the desk row', () => {
     expect(opensSheet(entry({ type: 'slider', min: 0, max: 1, step: 1, unit: 'px' }))).toBe(false)
     expect(opensSheet(entry({ type: 'toggle' }))).toBe(false)
     expect(opensSheet(entry({ type: 'file' }))).toBe(false)
+  })
+
+  it('◀ ▶ held: a switch, a short choice and a colour change once per press, a slider slides', () => {
+    expect(stepsOncePerPress(entry({ type: 'toggle' }))).toBe(true)
+    expect(stepsOncePerPress(entry(choice(3)))).toBe(true)
+    expect(stepsOncePerPress(entry({ type: 'colour', swatches: ['#1', '#2'] }))).toBe(true)
+    const slider = entry({ type: 'slider', min: 0, max: 10, step: 1, unit: 'percent' })
+    expect(stepsOncePerPress(slider)).toBe(false)
+    // Not changed in place at all: nothing to mark.
+    expect(stepsOncePerPress(entry(choice(MAX_IN_PLACE + 1)))).toBe(false)
+    expect(stepsOncePerPress(entry({ type: 'file' }))).toBe(false)
   })
 })
 

@@ -544,10 +544,11 @@ export const emu = {
   /** `system`: Android's own back button, not a controller (`hotkeys::MenuEvent`, #131). */
   onMenu: (cb: (system: boolean) => void): Promise<UnlistenFn> =>
     listen<{ system: boolean } | null>('emu://menu', e => cb(e.payload?.system === true)),
-  /** `system`: Android's own back button, not a controller (`hotkeys::NavEvent`, #131). */
-  onNav: (cb: (action: NavAction, system: boolean) => void): Promise<UnlistenFn> =>
-    listen<{ action: NavAction; system?: boolean }>('emu://nav', e =>
-      cb(e.payload.action, e.payload.system === true),
+  /** `system`: Android's own back button, not a controller (`hotkeys::NavEvent`, #131).
+   * `repeat`: the step again from a direction still held, not a press (`pad.repeat`). */
+  onNav: (cb: (action: NavAction, system: boolean, repeat: boolean) => void): Promise<UnlistenFn> =>
+    listen<{ action: NavAction; system?: boolean; repeat?: boolean }>('emu://nav', e =>
+      cb(e.payload.action, e.payload.system === true, e.payload.repeat === true),
     ),
   onHotkey: (cb: (e: HotkeyEvent) => void): Promise<UnlistenFn> =>
     listen<HotkeyEvent>('emu://hotkey', e => cb(e.payload)),

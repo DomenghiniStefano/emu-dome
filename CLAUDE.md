@@ -922,7 +922,10 @@ app/src                  Vue interface, placed as «Interface structure» says: 
     latches its hold until its next press, the quick menu or the focus loss, `keyboard::KeyRouter`);
     the full table and its TODOs are in `docs/combo-tasti.md` section 5;
   - the interface has the input (quick menu open, or no game): the game gets nothing, d-pad / A / B
-    become `emu://nav` steps with key repeat (400 ms, then every 120 ms); L1 / R1 `prev` / `next`, X `more`,
+    become `emu://nav` steps with key repeat (400 ms, then every 120 ms; a repeat is `Action::NavRepeat`,
+    which nav.ts drops where the focus is in a `data-nav-once` part: the sections' bar, a TV row whose
+    ◀ ▶ change a value in place; a stick direction goes off only `STICK_RELEASE_MARGIN` under
+    `pad.stickdpad`, so a stick near it does not flicker presses); L1 / R1 `prev` / `next`, X `more`,
     Select `select`, Y `search` (the shell opens the search everywhere, X01: a scope's `search` handler,
     bubbling like `back`), and the right stick past `pad.stickdpad` (`PadInput::stick`) `stickUp` /
     `stickDown` / `stickLeft` / `stickRight`, repeating like the d-pad (the C09 screens editor's own steps).
@@ -1013,7 +1016,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
 - Events, every name a constant of `app/src-tauri/src/events.rs` (`<domain>://<event>`; `emu://` the emulator,
   `library://`, `settings://`, `saves://` theirs): `emu://session` (the session's `Event`s), `emu://gamepad-connected`,
   `emu://gamepad-disconnected`, `emu://gamepad-changed` (a `PadInfo`), `emu://gamepad-state` (while watched), `emu://menu`
-  (`{ system }`), `emu://nav` (`{ action, system }`; `system`: Android's back button), `emu://hotkey` (`{ kind, ... }`: fps, slot, speed, turbo, paused, layoutHeld: L3 + R3 under
+  (`{ system }`), `emu://nav` (`{ action, system, repeat }`; `system`: Android's back button; `repeat`: a held direction's step again, not a press), `emu://hotkey` (`{ kind, ... }`: fps, slot, speed, turbo, paused, layoutHeld: L3 + R3 under
   the touch layout's placement),
   `emu://screens` (a `ScreenStatus`: the layout shown, the cycle, swapped, the lid supported / closed),
   `library://changed` (`LibraryChanged`: the rows that changed, the families of regional versions, or the

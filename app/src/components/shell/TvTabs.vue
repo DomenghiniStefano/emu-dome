@@ -41,7 +41,8 @@ defineExpose({ focusCurrent, hasFocus })
     class="grid shrink-0 basis-tv-tabs grid-cols-[1fr_auto_1fr] items-center gap-24 px-tv-edge"
   >
     <span aria-hidden="true"></span>
-    <nav ref="nav" class="flex items-center gap-24" :aria-label="t('shell.sections')">
+    <!-- One press, one tab: a held ◀ ▶ does not run along the sections (nav.ts `data-nav-once`). -->
+    <nav ref="nav" class="flex items-center gap-24" :aria-label="t('shell.sections')" data-nav-once>
       <TvGlyph action="prev" aria-hidden="true" />
       <Button
         v-for="s in SECTIONS"

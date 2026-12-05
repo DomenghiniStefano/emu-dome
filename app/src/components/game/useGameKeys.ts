@@ -49,11 +49,12 @@ export function useGameKeys(session: GameSession) {
         if (route.toggle) void session.toggleFullscreen()
         return
       case 'nav': {
-        // Menu or shell: arrows move the focus, Enter confirms.
+        // Menu or shell: arrows move the focus, Enter confirms. A key held repeats like the
+        // controller's d-pad, and like it steps once per press where a step is a whole menu.
         const nav = keyToNav(e)
         if (nav) {
           e.preventDefault()
-          dispatchNav(nav)
+          dispatchNav(nav, { repeat: e.repeat })
         }
         return
       }
