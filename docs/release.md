@@ -83,9 +83,14 @@ to end yet: no release exists.
   permission), behind the same `updater.rs` and the same rows, X06 and `updateReady` notification. Play tells
   testers of the internal track nothing when a build goes up: the app does, at start and every 6 hours. Play asks
   the user in its own sheet before any download, so `general.updates` = automatic offers the version as «ask
-  first» does; after a yes on Play's sheet the download runs in the background and the restart follows by itself
-  (refused while a game is open). A no on Play's sheet puts the offer off until the next start, with no error.
-  Play installs on `completeUpdate()`, which restarts the app. An app not installed from Google Play (a debug
+  first» does. «Update the app» opens EmuDome's page in the Play Store (`UpdateBridge.openStore`) and the user
+  updates there; the offer is put off until the next start, with no error, and X06 says Google Play opens
+  (`UpdateStatus.store`). The reason (#215): an update installed while EmuDome is in front ends the app with no
+  window on a Galaxy S23 (One UI relaunches the updated app and finishes it at once), whether Play's flexible
+  `completeUpdate()` or its immediate flow installs it; from the store's page EmuDome is in the background.
+  Play's in-app flows stay only for a download accepted in an older version (taken up with no tap, installed
+  from the page too) and for a phone where no app opens the page. `adb install -r` does not show the problem:
+  only an update through Play does. An app not installed from Google Play (a debug
   build put on with adb) learns it at its first check and shows the rows disabled («This version of EmuDome can't
   update itself»), no error. To try it: install from the internal track, upload a build with a higher version,
   open the app (Play may take a while to see the new build; opening the Play Store's page of the app refreshes

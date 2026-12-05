@@ -15,7 +15,7 @@ import { useUpdateOffer } from '@/composables/useUpdateOffer'
 
 const { t } = useI18n()
 const layout = useDeviceLayout()
-const { version, busy, pressed, shown, later, restart } = useUpdateOffer()
+const { version, busy, pressed, shown, store, later, restart } = useUpdateOffer()
 </script>
 
 <template>
@@ -27,7 +27,9 @@ const { version, busy, pressed, shown, later, restart } = useUpdateOffer()
   >
     <div class="flex flex-col gap-4">
       <span class="font-semibold">{{ t('updates.ready', { version }) }}</span>
-      <span class="text-caption text-ink-muted">{{ t('updates.note') }}</span>
+      <span class="text-caption text-ink-muted">{{
+        store ? t('updates.noteStore') : t('updates.note')
+      }}</span>
     </div>
     <div class="flex items-center justify-end gap-8">
       <Button

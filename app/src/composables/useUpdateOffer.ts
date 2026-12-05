@@ -33,5 +33,8 @@ export function useUpdateOffer() {
     if (!busy.value) pressed.value = false
   }
 
-  return { version, busy, pressed, shown, later, restart }
+  /** The update goes through Google Play's page (Android, #215): the note says so. */
+  const store = computed(() => !!status.value?.store)
+
+  return { version, busy, pressed, shown, store, later, restart }
 }

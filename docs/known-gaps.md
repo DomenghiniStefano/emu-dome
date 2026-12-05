@@ -243,9 +243,10 @@ before working on any area listed here, and update it in the same commit as a ch
   builds the AAB, run only as `-DryRun`. Updates: Tauri's updater from GitHub Releases' `latest.json`, signed with
   the owner's key (made outside the repo); a build without `EMUDOME_UPDATER_PUBKEY` cannot update itself. Android
   updates through Google Play's In-App Updates (#209): `UpdateBridge.kt` was written on a PC that cannot compile
-  Kotlin, its first compile is the stage build, and the flow (Play's sheet, the background download,
-  `completeUpdate()`) has not been run on a phone yet; `general.updates` = automatic cannot download without Play's
-  sheet, so it offers like «ask first» there. Its TLS
+  Kotlin, its first compile is the stage build. On a Galaxy S23 an update installed while EmuDome is in front
+  ends the app (#215), so «Aggiorna l'app» opens EmuDome's page in the Play Store instead; that path has not been
+  run on a phone yet. `general.updates` = automatic cannot download without Play's sheet, so it offers like
+  «ask first» there. Its TLS
   is the system's (`native-tls`), not rustls, until the owner decides on `webpki-root-certs`
   (CDLA-Permissive-2.0). The licences page and X06 are functional placeholders for the owner's design; the
   licence texts are read from the package (a development build reads the repo's files; Android has none yet).

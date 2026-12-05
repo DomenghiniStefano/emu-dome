@@ -6,6 +6,7 @@ const status = (state: UpdateState, checkedAt: number | null = null): UpdateStat
   state,
   checkedAt,
   prompt: false,
+  store: false,
 })
 
 describe('updates', () => {
