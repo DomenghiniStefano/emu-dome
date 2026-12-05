@@ -2387,6 +2387,16 @@
     "lockedForConsole": "Si imposta solo per una console: scegli la console in alto.",
     "lockedForGame": "Si imposta solo per un gioco: scegli «Solo questo gioco» in alto, o apri le impostazioni dalla scheda del gioco.",
     "lockedNote": "Le voci in grigio valgono per tutti i giochi: per cambiarle scegli «Tutti i giochi».",
+    "lockedNoteConsole": "Le voci «Solo per una console» si impostano per console: scegli una console in alto.",
+    "lockedNoteScoped": "Le voci «Console o gioco» si impostano per console o per gioco: scegli un livello in alto.",
+    "lockedNoteGame": "Le voci «Solo per un gioco» si impostano per un gioco: scegli «Solo questo gioco» in alto.",
+    "lockedNoteOpenGame": "Le voci «Solo per un gioco» si impostano da un gioco: apri un gioco e cambiale dal suo menu rapido.",
+    "lockTag": {
+      "global": "Tutti i giochi",
+      "scoped": "Console o gioco",
+      "forConsole": "Solo per una console",
+      "forGame": "Solo per un gioco"
+    },
     "lockedPhone": "Solo su questo telefono.",
     "lockedDesktop": "Solo su questo computer.",
     "lockedNeedsNative": "Richiede il metodo di visualizzazione Accelerato: sceglilo nel menu rapido, in «Schermi e immagine».",

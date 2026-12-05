@@ -24,7 +24,12 @@ import type {
 } from '@/emu'
 import { cn } from '@/design-system/lib/cn'
 import { msg } from '@/lib/settingsModel'
-import { chosenList, swatchKey, toggleChosen } from '@/components/settings/settingRowModel'
+import {
+  chosenList,
+  levelTag,
+  swatchKey,
+  toggleChosen,
+} from '@/components/settings/settingRowModel'
 import { useRowChoose } from '@/components/settings/useRowChoose'
 import { useSettingRow } from '@/components/settings/useSettingRow'
 import TvChoiceSheet, { type SheetOption } from './TvChoiceSheet.vue'
@@ -66,6 +71,7 @@ const emit = defineEmits<{
 
 const { t, te } = useI18n()
 const { key, value, state, name, desc, fileState, buttonText, options } = useSettingRow(props)
+const lockTag = computed(() => (props.lockNote ? levelTag(state.value.reason) : null))
 const kind = computed(() => props.entry.kind)
 const edit = computed(() => tvEdit(props.entry))
 const disabled = computed(() => state.value.disabled)
@@ -252,6 +258,7 @@ const note = computed(() =>
           {{ t('settingsUi.changed') }}
         </span>
         <!-- The desk's badge words, in the TV hint's type (the badge's own is under 18 px). -->
+        <span v-if="lockTag" class="text-tv-hint text-ink-muted">{{ t(lockTag) }}</span>
         <span v-if="entry.perDevice" class="text-tv-hint text-ink-muted">
           {{ t(`settingsUi.onlyHere.${schema.device}`) }}
         </span>

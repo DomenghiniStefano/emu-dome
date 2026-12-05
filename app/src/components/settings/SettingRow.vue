@@ -36,7 +36,7 @@ import SettingSwatches from './SettingSwatches.vue'
 import SettingTextField from './SettingTextField.vue'
 import SettingToggle from './SettingToggle.vue'
 import { rowActionIcon } from './rowActionIcon'
-import { chosenList, onlyHere } from './settingRowModel'
+import { chosenList, levelTag, onlyHere } from './settingRowModel'
 import { useRowChoose } from './useRowChoose'
 import { useSettingRow } from './useSettingRow'
 
@@ -116,6 +116,7 @@ const { choose, busy: choosing } = useRowChoose(
         :changed-here="state.changedHere"
         :only-on="onlyHere(entry, schema)"
         :locked="disabled"
+        :tag="lockNote ? levelTag(state.reason) : null"
       >
         <!-- the level marks under the description, so the control keeps its place at every level -->
         <span v-if="state.inheritedFrom && !state.changedHere && !compact" class="text-ink-muted">

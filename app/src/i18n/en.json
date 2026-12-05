@@ -2387,6 +2387,16 @@
     "lockedForConsole": "It is set per console only: choose the console at the top.",
     "lockedForGame": "It is set per game only: choose “This game only” at the top, or open the settings from the game’s details.",
     "lockedNote": "Greyed-out items apply to all games: to change them, choose “All games”.",
+    "lockedNoteConsole": "“One console only” items are set per console: choose a console at the top.",
+    "lockedNoteScoped": "“Console or game” items are set per console or per game: choose a level at the top.",
+    "lockedNoteGame": "“One game only” items are set for a game: choose “This game only” at the top.",
+    "lockedNoteOpenGame": "“One game only” items are set from a game: open a game and change them from its quick menu.",
+    "lockTag": {
+      "global": "All games",
+      "scoped": "Console or game",
+      "forConsole": "One console only",
+      "forGame": "One game only"
+    },
     "lockedPhone": "Only on this phone.",
     "lockedDesktop": "Only on this computer.",
     "lockedNeedsNative": "Needs the Accelerated display method: choose it in the quick menu, under “Screens and picture”.",

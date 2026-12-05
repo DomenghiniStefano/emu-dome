@@ -50,6 +50,7 @@ import {
   OVERVIEW,
   RESULTS,
   changedCount,
+  lockNotes,
   pageSections,
   searchSections,
   shownOn,
@@ -113,14 +114,17 @@ const sections = computed(() => {
   return pageSections(s, page.value, values, byKey.value, onlyAt)
 })
 
-/** Rows of the page that only «Tutti i giochi» changes, greyed here: the note says it once. */
+/** Rows greyed by the levels they accept (each wears a short tag): the note says why, once. */
 const lockedNote = computed(() => {
   const s = schema.value
-  if (!s || effective.value === 'global') return ''
-  const any = sections.value.some(sec =>
-    sec.entries.some(e => lockReason(e, s, effective.value) === 'settingsUi.lockedGlobal'),
+  if (!s) return ''
+  const console = 'console' in scope.value ? scope.value.console : null
+  const reasons = sections.value.flatMap(sec =>
+    sec.entries.map(e => lockReason(e, s, effective.value, console)),
   )
-  return any ? t('settingsUi.lockedNote') : ''
+  return lockNotes(reasons, scopeBar.levels.value.includes('game'))
+    .map(k => t(k))
+    .join(' ')
 })
 
 // The phone held upright: one pane at a time (the list until a page is picked).
@@ -338,7 +342,7 @@ useSettingsChanged(EVERY_SETTING, store.onChanged)
         <Card v-if="intro" :pad="CardPad.Snug" class="flex-row gap-8">
           <!-- 1px down to sit on the text's first line -->
           <Info
-            class="mt-px flex-none text-accent-text"
+            class="mt-px flex-none text-ink-muted"
             :size="16"
             :stroke-width="1.75"
             aria-hidden="true"
