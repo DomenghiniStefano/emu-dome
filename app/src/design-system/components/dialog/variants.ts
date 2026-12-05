@@ -52,17 +52,21 @@ export const dialogOverlayVariants = cva('fixed inset-0 z-dialog grid bg-scrim p
   defaultVariants: { size: DialogSize.Default },
 })
 
+// TV mode: every panel (not the full-screen TvSheet, which has its own TV sizes) is drawn at the
+// desk's sizes and shown `zoom-tv` larger, as the quick menu is (#233), so every dialog of every
+// screen gets the TV's reading size here, in one place.
 export const dialogContentVariants = cva('glass-thick flex flex-col', {
   variants: {
     size: {
-      [DialogSize.Default]: 'w-full max-w-dialog gap-8 p-dialog-pad',
-      [DialogSize.Wide]: 'max-h-full w-panel max-w-full gap-8 overflow-auto p-dialog-pad',
+      [DialogSize.Default]: 'w-full max-w-dialog gap-8 p-dialog-pad tv:zoom-tv',
+      [DialogSize.Wide]:
+        'max-h-full w-panel max-w-full gap-8 overflow-auto p-dialog-pad tv:zoom-tv',
       [DialogSize.Palette]:
-        'max-h-full w-panel max-w-full gap-0 overflow-hidden p-0 touch:size-full touch:max-h-none touch:rounded-none touch:border-0 touch:pt-safe-top touch:pr-safe-right touch:pb-safe-bottom touch:pl-safe-left',
+        'max-h-full w-panel max-w-full gap-0 overflow-hidden p-0 tv:zoom-tv touch:size-full touch:max-h-none touch:rounded-none touch:border-0 touch:pt-safe-top touch:pr-safe-right touch:pb-safe-bottom touch:pl-safe-left',
       [DialogSize.TvSheet]:
         'size-full min-h-0 gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none',
       [DialogSize.Sheet]:
-        'max-h-full w-full max-w-dialog gap-12 overflow-auto p-dialog-pad touch:max-w-none touch:rounded-b-none touch:border-b-0 touch:pb-sheet-bottom',
+        'max-h-full w-full max-w-dialog gap-12 overflow-auto p-dialog-pad tv:zoom-tv touch:max-w-none touch:rounded-b-none touch:border-b-0 touch:pb-sheet-bottom',
     },
   },
   defaultVariants: { size: DialogSize.Default },

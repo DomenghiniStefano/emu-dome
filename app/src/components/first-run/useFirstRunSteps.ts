@@ -7,6 +7,9 @@ import { DEFAULT_STEPS, mainActionKey, stepAfterChange } from './steps'
 
 export function useFirstRunSteps(pads: Ref<PadInfo[]>, on: { error: ErrorSink; done: () => void }) {
   const steps = ref<FirstRunStep[]>([...DEFAULT_STEPS])
+  /** Rust has answered once: until then the list is the guess without a controller, and the dots
+   * stay hidden so they never show three and then four. */
+  const stepsKnown = ref(false)
   const step = ref<FirstRunStep>('welcome')
   const index = computed(() => Math.max(0, steps.value.indexOf(step.value)))
   const isLast = computed(() => index.value === steps.value.length - 1)
@@ -22,6 +25,8 @@ export function useFirstRunSteps(pads: Ref<PadInfo[]>, on: { error: ErrorSink; d
       steps.value = next
     } catch (e) {
       on.error(e)
+    } finally {
+      stepsKnown.value = true
     }
   }
 
@@ -42,5 +47,5 @@ export function useFirstRunSteps(pads: Ref<PadInfo[]>, on: { error: ErrorSink; d
     if (index.value > 0) step.value = steps.value[index.value - 1] ?? step.value
   }
 
-  return { steps, step, index, mainKey, refresh, next, back }
+  return { steps, stepsKnown, step, index, mainKey, refresh, next, back }
 }
