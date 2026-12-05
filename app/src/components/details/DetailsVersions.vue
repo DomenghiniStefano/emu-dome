@@ -11,7 +11,7 @@
 // Controller / keyboard: the rows' buttons are plain buttons in the details' nav section.
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Pin, Play, Ungroup } from '@lucide/vue'
+import { Play, Ungroup } from '@lucide/vue'
 import { Badge, BadgeSize, BadgeVariant } from '@/design-system/components/badge'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Card, CardVariant } from '@/design-system/components/card'
@@ -21,7 +21,7 @@ import { useSeparateGame } from '@/composables/useSeparateGame'
 import { emu, type LibraryGame } from '@/emu'
 import { lastPlayedLabel, playTimeLabel } from '@/i18n/labels'
 import { library, libraryFamilies } from '@/lib/library'
-import DetailsAction from './DetailsAction.vue'
+import VersionShown from './VersionShown.vue'
 import { regionTagKey, versionRows } from './gameVersions'
 
 const props = defineProps<{ game: LibraryGame }>()
@@ -84,25 +84,31 @@ async function separate(g: LibraryGame) {
         :class="{ 'bg-accent-soft': r.inLibrary }"
       >
         <!-- The tag and the text, at least a menu's width: in a narrow window the buttons go
-             under them, not beside a title squeezed over three lines. -->
-        <div class="flex min-w-0 flex-1 basis-menu-min items-center gap-8">
+             under them, not beside a title squeezed over three lines. On the phone upright the
+             text takes what the two icons leave and «In libreria» / «Mostra questa in libreria»
+             goes under it, so the row stays one compact block (#239). -->
+        <div class="flex min-w-0 flex-1 basis-menu-min items-center gap-8 touch:basis-0">
           <!-- One column for the tags (US, JP… are not as wide): the titles line up. -->
           <span class="flex w-28 flex-none justify-center">
             <Badge :variant="BadgeVariant.Neutral" :size="BadgeSize.Tag">
               {{ t(regionTagKey(r.game.region)) }}
             </Badge>
           </span>
-          <div class="flex min-w-0 flex-1 flex-col">
+          <div class="flex min-w-0 flex-1 flex-col items-start gap-2">
             <span class="font-semibold wrap-anywhere">{{ r.game.title }}</span>
             <span class="text-caption text-ink-muted">{{ meta(r.game) }}</span>
+            <VersionShown
+              class="mt-4 hidden touch:not-short:flex"
+              :in-library="r.inLibrary"
+              @pin="show(r.game)"
+            />
           </div>
         </div>
-        <Badge v-if="r.inLibrary" :variant="BadgeVariant.Success" :size="BadgeSize.Pill">
-          {{ t('details.versions.inLibrary') }}
-        </Badge>
-        <DetailsAction v-else :icon="Pin" @click="show(r.game)">
-          {{ t('details.versions.pin') }}
-        </DetailsAction>
+        <VersionShown
+          class="touch:not-short:hidden"
+          :in-library="r.inLibrary"
+          @pin="show(r.game)"
+        />
         <Button
           :variant="ButtonVariant.Soft"
           :size="ButtonSize.IconRow"

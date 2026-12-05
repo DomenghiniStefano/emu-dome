@@ -87,6 +87,20 @@
   ];
   // `hiddenGame` (#132): «Star Pilot» is hidden (the library leaves it out until L03 shows it).
   if (scenario.hiddenGame) games[4].hidden = true;
+  // `android` (#239): the games are documents of a picked folder «ROMs» (`content://` URIs, as
+  // Android sends them), «Tiny Blocks» one added as a file (no folder).
+  const TREE =
+    "content://com.android.externalstorage.documents/tree/primary%3AROMs";
+  const docOf = (g) =>
+    `${TREE}/document/primary%3AROMs%2F${encodeURIComponent(g.title)}.${g.console}`;
+  const androidGame = (g) => {
+    const file = g.id === "gb:03";
+    g.path = file
+      ? `content://com.android.providers.downloads.documents/document/msf%3A1042`
+      : docOf(g);
+    g.folder = file ? null : TREE;
+  };
+  if (scenario.android) games.forEach(androidGame);
   for (let n = 0; n < (scenario.manyGames ?? 0); n++) {
     const consoles = ["gba", "nds", "gb", "gbc"];
     const console_ = consoles[n % consoles.length];
@@ -158,6 +172,7 @@
       pinned: false,
     });
   }
+  if (scenario.android) games.forEach(androidGame);
   if (scenario.manyFamilies)
     for (let i = 5; i + 1 < games.length; i += 2)
       families.push({
@@ -174,7 +189,9 @@
     folders: scenario.emptyLibrary
       ? []
       : [
-          { path: "C:/Games", name: null, access: "reachable" },
+          scenario.android
+            ? { path: TREE, name: "ROMs", access: "reachable" }
+            : { path: "C:/Games", name: null, access: "reachable" },
           ...(scenario.unreachableFolder
             ? [{ path: "D:/Old games", name: null, access: "unreachable" }]
             : []),
@@ -2207,6 +2224,11 @@
         return args.controller
           ? ["welcome", "games", "controller", "ready"]
           : ["welcome", "games", "ready"];
+      // A document's display name, as the provider tells it (no extension): `android`.
+      if (cmd === "game_file_title" && scenario.android)
+        return (
+          window.__mockAllGames.find((g) => g.path === args.path)?.title ?? null
+        );
       if (cmd in answers) return JSON.parse(JSON.stringify(answers[cmd]));
       return null;
     },
