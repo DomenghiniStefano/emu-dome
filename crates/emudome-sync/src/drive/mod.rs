@@ -365,8 +365,10 @@ pub trait DriveApi: Send + Sync {
 /// Where the REST client gets its access token: [`crate::auth::Auth`] in the app.
 pub trait TokenSource: Send + Sync {
     fn token(&self) -> impl Future<Output = Result<Secret, SyncError>> + Send;
-    /// Drive refused the token (401): forget it, the next [`TokenSource::token`] gets another.
-    fn invalidate(&self) -> impl Future<Output = ()> + Send;
+    /// Drive refused `refused` (401): forget it, the next [`TokenSource::token`] gets another.
+    /// A source that already holds another token keeps it (a request that carried the same
+    /// token may have been refused first).
+    fn invalidate(&self, refused: &Secret) -> impl Future<Output = ()> + Send;
 }
 
 impl TokenSource for crate::auth::Auth {
@@ -374,8 +376,8 @@ impl TokenSource for crate::auth::Auth {
         self.access_token().await
     }
 
-    async fn invalidate(&self) {
-        crate::auth::Auth::invalidate(self).await;
+    async fn invalidate(&self, refused: &Secret) {
+        crate::auth::Auth::invalidate(self, refused).await;
     }
 }
 
@@ -384,8 +386,8 @@ impl<T: TokenSource> TokenSource for std::sync::Arc<T> {
         T::token(self).await
     }
 
-    async fn invalidate(&self) {
-        T::invalidate(self).await;
+    async fn invalidate(&self, refused: &Secret) {
+        T::invalidate(self, refused).await;
     }
 }
 
