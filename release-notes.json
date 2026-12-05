@@ -1,4 +1,12 @@
 {
+  "0.0.22": {
+    "en": [
+      "Test build for the full-screen update from Google Play: no other change."
+    ],
+    "it": [
+      "Build di prova per l'aggiornamento a schermo intero da Google Play: nessun'altra modifica."
+    ]
+  },
   "0.0.21": {
     "en": [
       "Updates from Google Play open in Google's own full-screen install, which restarts EmuDome when it is done."
