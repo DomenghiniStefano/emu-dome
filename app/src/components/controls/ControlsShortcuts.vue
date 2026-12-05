@@ -63,6 +63,8 @@ async function load() {
 }
 
 const modEntry = computed(() => props.schema.entries.find(e => e.key === 'pad.mod'))
+/** «Mostra i tasti all'avvio del gioco»: the key table's switch, on the keyboard's tab. */
+const keyTableEntry = computed(() => props.schema.entries.find(e => e.key === 'pad.keytable'))
 
 // ---- Capture and swap ----
 const capture = useCapture({
@@ -177,18 +179,33 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void load())
       </Card>
     </template>
 
-    <Card v-else :variant="CardVariant.List">
-      <RowColumns>
-        <ShortcutRow
-          v-for="k in KEYBOARD_SHORTCUTS"
-          :key="k.code"
-          :action="hotkeyName(k.action)"
-          :muted="k.status !== 'active'"
-          :badge="k.status !== 'active' ? t('controls.badge.soon') : undefined"
-        >
-          <Kbd>{{ keyName(k.code) }}</Kbd>
-        </ShortcutRow>
-      </RowColumns>
-    </Card>
+    <template v-else>
+      <Card v-if="keyTableEntry" :variant="CardVariant.List">
+        <SettingRowView
+          :entry="keyTableEntry"
+          :row="globalRows['pad.keytable']"
+          :schema="schema"
+          level="global"
+          :level-name="() => t('settingsUi.scope.global')"
+          :scoped="false"
+          @set="v => settings.set('pad.keytable', v)"
+          @reset="settings.reset('pad.keytable')"
+        />
+      </Card>
+
+      <Card :variant="CardVariant.List">
+        <RowColumns>
+          <ShortcutRow
+            v-for="k in KEYBOARD_SHORTCUTS"
+            :key="k.code"
+            :action="hotkeyName(k.action)"
+            :muted="k.status !== 'active'"
+            :badge="k.status !== 'active' ? t('controls.badge.soon') : undefined"
+          >
+            <Kbd>{{ keyName(k.code) }}</Kbd>
+          </ShortcutRow>
+        </RowColumns>
+      </Card>
+    </template>
   </div>
 </template>

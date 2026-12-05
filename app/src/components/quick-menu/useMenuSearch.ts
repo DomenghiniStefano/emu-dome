@@ -82,10 +82,12 @@ export function useMenuSearch(o: MenuSearchOptions) {
         return o.run.toggleLid()
       case 'fullscreen':
         return o.run.fullscreen()
-      // Never chosen: they carry a reason here (searchContext.ts).
+      // Never chosen: they carry a reason here (searchContext.ts), or are not offered by the
+      // search (the key table's own key).
       case 'ff_hold':
       case 'rewind':
       case 'pause':
+      case 'keytable':
         return
     }
   }

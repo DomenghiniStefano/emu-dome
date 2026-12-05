@@ -300,8 +300,13 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          lid.rs (#166: a core's lid chord pressed for `LID_FRAMES` frames the core runs,
                          then let go as long, so a press asked while paused reaches it; tested),
                          keyboard.rs (the keyboard's fixed keys `KEYBOARD_SHORTCUTS` and `KeyRouter`: keys in
-                         game → game buttons and the same hotkey actions as the controllers; pure, unit-tested),
-                         settings/ (settings engine: schema.rs types, catalog.rs the 175 entries,
+                         game → game buttons and the same hotkey actions as the controllers; Esc, F10 (the key
+                         table, `KeyAction::KeyTable`) and F11 are the page's, the router returns nothing for
+                         them; pure, unit-tested),
+                         key_table.rs (G12, #218: `Placement`, where the key table sits over the game: x, y, w, h as
+                         fractions of the window and collapsed, the text of `pad.ktplace`; `valid_text`
+                         is what the settings schema accepts for it; pure, unit-tested),
+                         settings/ (settings engine: schema.rs types, catalog.rs the 177 entries,
                          mod.rs levels / resolve / session, store.rs files,
                          keys.rs the keys the Rust code reads, typed and checked against the catalogue when
                          compiled, and `Reader` (a value or the catalogue's default),
@@ -688,7 +693,18 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          `GameOverride.without`; «Salvataggi» opens with GameCloudRow (cloudSavesRow.ts,
                          useGameCloudSaves); «Informazioni» DetailsInfo with GameDriveFile; the tab row
                          sticky, a change of tab keeps the page, `keptScroll`), saves, settings, controls,
-                         quick-menu,
+                         quick-menu (on a computer each entry that has a shortcut shows its key at its right,
+                         `hints.ts` `menuHints`: the keyboard's with mouse and keyboard, the controller's combo with a
+                         controller, none on touch; «Tutti i tasti» is a tool that resumes the game with the key
+                         table shown),
+                         key-table (G12, #218: KeyTable, the keys of the game over the game on a computer, shown at
+                         every start unless `pad.keytable` is off; F10 shows and hides it, its × hides it for this
+                         game; the title bar moves it, the corner resizes it, the arrow collapses it to the bar, all
+                         kept in `pad.ktplace` as fractions of the window when the drag ends; hidden while the quick
+                         menu is open; never takes the focus or a press meant for the game; useKeyTable the state,
+                         useKeyTableGroups what is listed (keyboard: «Gioco» from `console-buttons.json` and the
+                         keymap, «Scorciatoie» from `KEYBOARD_SHORTCUTS`; controller: its combos),
+                         useKeyTableBox the drag, keyTableGeometry.ts / keyTableRows.ts pure, tested),
                          game (GameCanvas: webview mode, the game flow,
                          useScreenStatus: the open game's `ScreenStatus` from `emu://screens`,
                          LidClosedCard: G15 «Coperchio chiuso»),
@@ -894,8 +910,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
 - Keyboard (Trello #81): the webview has the focus, so it receives the keys and forwards them raw to Rust (`key`
   command: `KeyboardEvent.code`, down / up, repeat); Rust routes them (`emudome_core::keyboard::KeyRouter`, the
   keyboard's row of `pad.remap` for the game's buttons) and carries the shortcuts out with the controllers' runner
-  (`hotkeys.rs`). What stays in the page (`useGameKeys.ts`, `keyRoute.ts`): Esc (quick menu / back), F11 and the
-  menus' focus keys (`nav.ts`). Opening the quick menu (`set_menu_open`) and the window losing the focus
+  (`hotkeys.rs`). What stays in the page (`useGameKeys.ts`, `keyRoute.ts`): Esc (quick menu / back), F10 (the key table, G12),
+  F11 and the menus' focus keys (`nav.ts`). Opening the quick menu (`set_menu_open`) and the window losing the focus
   (`WindowEvent::Focused(false)`, and the page's `blur` through `window_focus`) let go of every keyboard button and
   end the keyboard's fast forward and held rewind, in Rust. The touch controls send buttons (`input`) on their own
   source (`input::Source::Touch`, so letting go of the keyboard never drops a finger's button), and the 3DS Circle
@@ -957,7 +973,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   the arrival a section is opened for), held by App.vue and passed down as props; no module-level «mailbox»
   refs. Toasts and errors reach the user through `provide` / `inject` (`composables/useToasts.ts`:
   `useToasts`, `useErrorSink`), never through `error` / `notice` emits.
-- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 175 entries on 18 pages: key
+- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 177 entries on 18 pages: key
   `<prefix>.<key>`, page (its own field: «Avanzate» keeps the `perf.` / `cores.` / `adv.` keys), kind, default
   (with `default_rules`: another default on one device or for some consoles, first match wins, read by `resolve` at
   the Default level; e.g. `speed.rew` off on phones and for 3DS, Trello #89), accepted levels, per-device flag, platform
@@ -979,7 +995,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   default while its console has another value) is stored. Files: `<app data>/settings/{global,console/<id>,game/<console>-<hex>}.json` (synced later),
   per-device values in `<app local data>/local-settings/device.json` (never synced: the DS / 3DS screens'
   `screens.cycle` / `custom` / `ratio` / `gap` / `rot`, `video.scale`, `video.aspect`, the touch layouts and the
-  controls' look `touch.tskin` / `topac` / `thide` / `thapt` among them, #196; the controller's `pad.*` sync); atomic writes, unknown keys
+  controls' look `touch.tskin` / `topac` / `thide` / `thapt` among them, #196, and the key table's place `pad.ktplace`, a
+  row-less `Kind::KeyTable` holding `key_table::Placement` as text; the controller's other `pad.*` sync); atomic writes, unknown keys
   kept, invalid values ignored with a `settingInvalidValue` log; a file that is there but cannot be read is never
   written over (writes to it refused with `settingsReadFailed` until it reads again; the library does the same
   with `libraryReadFailed`, the notifications and the sync index and state with theirs). A write reads the settings
@@ -1003,7 +1020,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   `SettingKey` (the catalogue's keys), `HotkeyId` and `Button` from Rust lists, and the fixtures
   `error-codes.json` / `settings-catalog.json` (each entry's levels and consoles, which the settings tests hold
   the scope bar and the lock reasons against; its `colours`: a colour entry's swatches and default, read by
-  `design-system/lib/accent.ts`) / `keyboard-shortcuts.json` (read by `lib/keyboard.ts`). `emu.ts` only re-exports them. The files are committed; the contract
+  `design-system/lib/accent.ts`) / `keyboard-shortcuts.json` (read by `lib/keyboard.ts`) / `console-buttons.json` (the buttons each console's games use,
+  `bindings::console_buttons`, read by the key table). `emu.ts` only re-exports them. The files are committed; the contract
   test of each crate (`cargo test -p emudome-core contract`, `cargo test -p emudome contract`) fails when they are
   stale, and `EMUDOME_BLESS=1` writes them again. `app/src/i18n/parity.test.ts` holds the fixtures against the
   message files. `session::Speed` / `Event` are typed through shadow types in `contract.rs` (session.rs untouched),

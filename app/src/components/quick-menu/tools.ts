@@ -4,6 +4,7 @@ import type { Component } from 'vue'
 import {
   ArrowDownUp,
   Camera,
+  Keyboard,
   Laptop,
   Maximize,
   PanelTopOpen,
@@ -25,6 +26,7 @@ export const ToolId = {
   Screenshot: 'shot',
   Mute: 'mute',
   Fullscreen: 'full',
+  KeyTable: 'keys',
   SwapScreens: 'swap',
   CloseLid: 'lid',
   Restart: 'restart',
@@ -45,7 +47,7 @@ export interface Tool {
 }
 
 export interface ToolContext {
-  /** The phone has no full screen to toggle. */
+  /** The phone has no full screen to toggle and no key table (it has the touch controls). */
   phone: boolean
   /** NDS and 3DS: Scambia gli schermi and Chiudi il coperchio. */
   dualScreen: boolean
@@ -62,13 +64,17 @@ export function quickTools(c: ToolContext): Tool[] {
     { id: ToolId.Mute, icon: VolumeX, label: 'qm.mute', available: true, pressed: c.muted },
   ]
   if (!c.phone)
-    list.push({
-      id: ToolId.Fullscreen,
-      icon: Maximize,
-      label: 'qm.fullscreen',
-      available: true,
-      pressed: c.fullscreen,
-    })
+    list.push(
+      {
+        id: ToolId.Fullscreen,
+        icon: Maximize,
+        label: 'qm.fullscreen',
+        available: true,
+        pressed: c.fullscreen,
+      },
+      // G12: resumes the game with the key table shown (its label is C03's «Tutti i tasti»).
+      { id: ToolId.KeyTable, icon: Keyboard, label: 'controls.keys.keytable', available: true },
+    )
   if (c.dualScreen) {
     // melonDS DS closes the lid, Azahar has none (`lidSupported`): disabled with the reason.
     const lid = c.screens?.lidSupported ?? true

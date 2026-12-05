@@ -1,5 +1,5 @@
 // The keyboard: outside the game and in the quick menu the arrows and Enter move the focus
-// (nav.ts); in game every key but Esc and F11 goes raw to Rust (`emu.key`), which routes it to the
+// (nav.ts); in game every key but Esc, F10 and F11 goes raw to Rust (`emu.key`), which routes it to the
 // game's buttons and the keyboard's shortcuts (crates/emudome-core/src/keyboard.rs) and carries
 // them out as the controllers' (fast forward, rewind, slots...).
 import { onUnmounted } from 'vue'
@@ -11,7 +11,12 @@ import { keyRoute } from './keyRoute'
 import { dispatchNav, keyToNav, showFocusRing } from '@/nav'
 import type { GameSession } from './useGameSession'
 
-export function useGameKeys(session: GameSession) {
+/** What the keys carry out that is not the session's: F10 shows and hides the key table (G12). */
+export interface KeyActions {
+  toggleKeyTable: () => void
+}
+
+export function useGameKeys(session: GameSession, actions?: KeyActions) {
   const { game, menuOpen } = session
 
   /** The keys held now are let go elsewhere (Alt-Tab, another window): Rust lets go of them,
@@ -47,6 +52,11 @@ export function useGameKeys(session: GameSession) {
       case 'fullscreen':
         e.preventDefault()
         if (route.toggle) void session.toggleFullscreen()
+        return
+      case 'keyTable':
+        // Stopped like F11 and Esc: on Windows F10 would otherwise reach the window's menu bar.
+        e.preventDefault()
+        if (route.toggle) actions?.toggleKeyTable()
         return
       case 'nav': {
         // Menu or shell: arrows move the focus, Enter confirms.

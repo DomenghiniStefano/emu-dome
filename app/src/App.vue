@@ -12,6 +12,8 @@ import { useCloudEvents } from '@/components/cloud/useCloudEvents'
 import { useDropTarget } from '@/components/library/useDropTarget'
 import { useFirstRun } from '@/components/first-run/useFirstRun'
 import { useGameKeys } from '@/components/game/useGameKeys'
+import { useKeyTable } from '@/components/key-table/useKeyTable'
+import { useKeyTableGroups } from '@/components/key-table/useKeyTableGroups'
 import { useGameLaunch } from '@/components/game/useGameLaunch'
 import { useGameSession } from '@/components/game/useGameSession'
 import { useScreenStatus } from '@/components/game/useScreenStatus'
@@ -21,7 +23,7 @@ import { provideShellArea } from '@/components/shell/useShellArea'
 import { createToasts, provideToasts } from '@/composables/useToasts'
 import { createCoverRequest } from '@/components/cover/useCoverRequest'
 import CoverCropDialog from '@/components/cover/CoverCropDialog.vue'
-import { setErrorSink, settle } from '@/lib/errors'
+import { report, setErrorSink, settle } from '@/lib/errors'
 import { hideSplash } from '@/lib/splash'
 import { gamepadName } from '@/i18n/labels'
 import { useVideoMode } from '@/components/game/useVideoMode'
@@ -34,6 +36,7 @@ import FirstRun from '@/components/first-run/FirstRun.vue'
 import GameCanvas from '@/components/game/GameCanvas.vue'
 import GameFlowOverlays from '@/components/game/GameFlowOverlays.vue'
 import GameSurround from '@/components/game/GameSurround.vue'
+import KeyTable from '@/components/key-table/KeyTable.vue'
 import LibraryDropTarget from '@/components/library/LibraryDropTarget.vue'
 import QuickMenu from '@/components/quick-menu/QuickMenu.vue'
 import SearchPalette from '@/components/search/SearchPalette.vue'
@@ -58,7 +61,6 @@ const coverRequest = createCoverRequest()
 const session = useGameSession(toast, coverRequest.ask)
 const { game, menuOpen, paused, stats, showFps, speed, settings, videoInset } = session
 const launch = useGameLaunch(session, toast)
-const keys = useGameKeys(session)
 const drop = useDropTarget(game, toast)
 const events = useShellEvents(session, toast, drop.listen)
 const closing = useClosing(toast)
@@ -83,6 +85,16 @@ const layout = useDeviceLayout()
 useDensity(layout.touchDensity)
 // TV mode (#30): `general.ui`, or at Automatica the answer to the TV question (TvModeDialog).
 useUiMode(session.fullscreen, layout.device)
+// G12: the key table over the game, on a computer (a touch screen and the phone have the touch
+// controls instead). F10 shows and hides it.
+const keyTable = useKeyTable(session, () => !touch && layout.device.value !== 'phone')
+const keyTableGroups = useKeyTableGroups(game, keyTable.visible, () => uiMode.pad)
+/** The quick menu's «Tutti i tasti»: the game goes on with the table on screen. */
+function showKeyTable() {
+  keyTable.show()
+  report(session.setMenu(false))
+}
+const keys = useGameKeys(session, { toggleKeyTable: keyTable.toggle })
 
 // Startup: the keys and the backend's events first, so the controller works whatever fails
 // after; each step on its own, a failed one reported (lib/errors.ts) and the next still run.
@@ -150,6 +162,14 @@ onMounted(async () => {
       @inset="session.setInset"
       @paused="p => (session.paused.value = p)"
     />
+    <KeyTable
+      v-if="keyTable.visible.value && !flow.ending"
+      :title="keyTableGroups.title.value"
+      :groups="keyTableGroups.groups.value"
+      :placement="keyTable.placement.value"
+      @place="keyTable.place"
+      @hide="keyTable.hide"
+    />
     <LidClosedCard v-if="screens.shown.value?.lidClosed && !menuOpen" @open="screens.toggleLid" />
     <QuickMenu
       v-if="menuOpen && !flow.ending"
@@ -175,6 +195,7 @@ onMounted(async () => {
       @close="session.requestClose"
       @mute="session.setMuted"
       @fullscreen="session.toggleFullscreen"
+      @key-table="showKeyTable"
       @screenshot="session.screenshot"
       @inset="session.setInset"
       @placement="s => session.setPlacement('editor', s)"

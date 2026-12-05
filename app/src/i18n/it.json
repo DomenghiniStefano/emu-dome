@@ -546,6 +546,13 @@
     "fps": "{fps} FPS",
     "paused": "In pausa"
   },
+  "keyTable": {
+    "game": "Gioco",
+    "shortcuts": "Scorciatoie",
+    "collapse": "Riduci",
+    "expand": "Espandi",
+    "hide": "Nascondi"
+  },
   "speed": {
     "max": "Max",
     "factor": "{value}×"
@@ -1492,6 +1499,17 @@
           "l3_select": "L3 + Select",
           "menu_only": "Solo dal menu rapido"
         }
+      },
+      "keytable": {
+        "name": "Mostra i tasti all’avvio del gioco",
+        "desc": "La tabella dei tasti compare quando avvii un gioco.",
+        "keys": {
+          "keyboard": "F10 la mostra e la nasconde."
+        }
+      },
+      "ktplace": {
+        "name": "Posizione della tabella dei tasti",
+        "desc": "Dove sta la tabella dei tasti sopra il gioco, ricordata su questo dispositivo."
       },
       "dead": {
         "name": "Zona morta dello stick",
@@ -2747,7 +2765,8 @@
       "fps": "Mostra gli FPS",
       "swap": "Scambia gli schermi (Nintendo DS e 3DS)",
       "lid": "Chiudi il coperchio (Nintendo DS e 3DS)",
-      "fullscreen": "A schermo intero"
+      "fullscreen": "A schermo intero",
+      "keytable": "Tutti i tasti"
     },
     "modNote": "Nessun gioco GBA, DS o 3DS usa L3, quindi non interferisce. Il pulsante Home apre sempre il menu rapido.",
     "menuCombo": "Home, oppure {combo}",
@@ -2759,7 +2778,8 @@
       "nds": "Con Nintendo DS"
     },
     "keys": {
-      "fullscreen": "A schermo intero"
+      "fullscreen": "A schermo intero",
+      "keytable": "Tutti i tasti"
     },
     "keyboardOnly": "Tastiera: {key}",
     "stickLabel": "Posizione attuale dello stick sinistro",

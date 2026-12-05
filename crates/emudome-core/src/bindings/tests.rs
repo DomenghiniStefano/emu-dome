@@ -317,3 +317,34 @@ fn the_defaults_come_from_the_catalogue() {
     assert_eq!(c.slow_motion, Speed::Factor(0.5));
     assert!(!c.hold_toggle);
 }
+
+#[test]
+fn a_console_lists_only_the_buttons_its_games_use() {
+    use crate::console::ConsoleId;
+    let of = |console| super::console_buttons(console);
+    let basic = [
+        Button::A,
+        Button::B,
+        Button::Start,
+        Button::Select,
+        Button::Up,
+        Button::Down,
+        Button::Left,
+        Button::Right,
+    ];
+    for console in [ConsoleId::Gb, ConsoleId::Gbc] {
+        assert_eq!(of(console), basic);
+    }
+    let gba = of(ConsoleId::Gba);
+    assert_eq!(gba.len(), basic.len() + 2);
+    assert!(gba.contains(&Button::L) && gba.contains(&Button::R));
+    assert!(!gba.contains(&Button::X) && !gba.contains(&Button::L2));
+    let nds = of(ConsoleId::Nds);
+    assert!(nds.contains(&Button::X) && nds.contains(&Button::Y));
+    assert!(!nds.contains(&Button::L2) && !nds.contains(&Button::R2));
+    // The 3DS has every remappable button, in the remap table's order.
+    assert_eq!(of(ConsoleId::N3ds), REMAPPABLE);
+    for console in ConsoleId::ALL {
+        assert!(of(console).iter().all(|b| REMAPPABLE.contains(b)));
+    }
+}

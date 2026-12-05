@@ -43,6 +43,7 @@ export function settingValueText(e: SettingEntry, v: SettingValue, { t, te }: Tr
     case 'file':
     case 'colour':
     case 'text':
+    case 'keyTable':
     case 'action':
     case 'apply':
       return Array.isArray(v) ? v.join(', ') : String(v)

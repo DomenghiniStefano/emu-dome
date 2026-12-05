@@ -138,6 +138,12 @@ describe('isShown', () => {
     const entry = { phase: 1, kind: { type: 'touchScreens' } }
     expect(isShown(entry as never, { currentPhase: 1 } as never)).toBe(false)
   })
+
+  it('hides the key table placement, which the table writes itself', async () => {
+    const { isShown } = await import('./settingsModel')
+    const entry = { phase: 1, kind: { type: 'keyTable' } }
+    expect(isShown(entry as never, { currentPhase: 1 } as never)).toBe(false)
+  })
 })
 
 describe('descWithKeys (#148)', () => {

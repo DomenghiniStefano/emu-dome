@@ -12,6 +12,7 @@ import {
   FastForward,
   FolderOpen,
   Gauge,
+  Keyboard,
   Laptop,
   Maximize,
   Menu,
@@ -49,6 +50,7 @@ const ACTION_ICONS: Record<KeyAction, Component> = {
   layout: Rows2,
   lid: Laptop,
   fullscreen: Maximize,
+  keytable: Keyboard,
 }
 
 const icon = computed(() => {

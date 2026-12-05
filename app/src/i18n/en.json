@@ -546,6 +546,13 @@
     "fps": "{fps} FPS",
     "paused": "Paused"
   },
+  "keyTable": {
+    "game": "Game",
+    "shortcuts": "Shortcuts",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "hide": "Hide"
+  },
   "speed": {
     "max": "Max",
     "factor": "{value}×"
@@ -1492,6 +1499,17 @@
           "l3_select": "L3 + Select",
           "menu_only": "Quick menu only"
         }
+      },
+      "keytable": {
+        "name": "Show the keys when a game starts",
+        "desc": "The key table appears when you start a game.",
+        "keys": {
+          "keyboard": "F10 shows and hides it."
+        }
+      },
+      "ktplace": {
+        "name": "Key table position",
+        "desc": "Where the key table sits over the game, kept on this device."
       },
       "dead": {
         "name": "Stick dead zone",
@@ -2747,7 +2765,8 @@
       "fps": "Show FPS",
       "swap": "Swap screens (Nintendo DS and 3DS)",
       "lid": "Close the lid (Nintendo DS and 3DS)",
-      "fullscreen": "Full screen"
+      "fullscreen": "Full screen",
+      "keytable": "All keys"
     },
     "modNote": "No GBA, DS or 3DS game uses L3, so it never gets in the way. The Home button always opens the quick menu.",
     "menuCombo": "Home, or {combo}",
@@ -2759,7 +2778,8 @@
       "nds": "With Nintendo DS"
     },
     "keys": {
-      "fullscreen": "Full screen"
+      "fullscreen": "Full screen",
+      "keytable": "All keys"
     },
     "keyboardOnly": "Keyboard: {key}",
     "stickLabel": "Current position of the left stick",

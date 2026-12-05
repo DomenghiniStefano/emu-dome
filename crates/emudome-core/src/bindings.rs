@@ -24,6 +24,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::console::ConsoleId;
 use crate::hotkeys::{Bindings, Hotkey, DEFAULT_COMBOS, DEFAULT_MODIFIER};
 use crate::input::Button;
 use crate::session::Speed;
@@ -217,6 +218,28 @@ pub const REMAPPABLE: [Button; 14] = [
     Button::Left,
     Button::Right,
 ];
+
+/// The [`REMAPPABLE`] buttons the games of a console use, in that order: the Game Boy and Game
+/// Boy Color no shoulders, the Game Boy Advance L and R, the DS X and Y too, the 3DS ZL and ZR
+/// (the RetroPad's L2 and R2) as well. What the key table lists as the game's keys (G12).
+pub fn console_buttons(console: ConsoleId) -> Vec<Button> {
+    let has = |button: Button| match button {
+        Button::X | Button::Y => matches!(console, ConsoleId::Nds | ConsoleId::N3ds),
+        Button::L | Button::R => !matches!(console, ConsoleId::Gb | ConsoleId::Gbc),
+        Button::L2 | Button::R2 => console == ConsoleId::N3ds,
+        Button::A
+        | Button::B
+        | Button::Start
+        | Button::Select
+        | Button::Up
+        | Button::Down
+        | Button::Left
+        | Button::Right
+        | Button::L3
+        | Button::R3 => true,
+    };
+    REMAPPABLE.into_iter().filter(|b| has(*b)).collect()
+}
 
 /// The keyboard's default keys (`KeyboardEvent.code`), from the design (C02 «Tastiera»),
 /// except Select: the design gave it Backspace, which is also rewind's key (Trello #42,

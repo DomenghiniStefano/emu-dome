@@ -9,6 +9,8 @@ import { ArchiveRestore, RotateCcw, Save, Undo2 } from '@lucide/vue'
 import type { SlotInfo, StateLoadBlock } from '@/emu'
 import { stateLoadBlockText } from '@/i18n/labels'
 import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Kbd, KbdSize, KbdVariant } from '@/design-system/components/kbd'
+import type { MenuHints } from './hints'
 import PageRow from './PageRow.vue'
 import QuickSlotTile from './QuickSlotTile.vue'
 import { loadLabel } from './slots'
@@ -34,6 +36,8 @@ const props = defineProps<{
   saving?: boolean
   loading?: boolean
   undoing?: boolean
+  /** The keys at the right of Carica, Salva and the slots, with the input in use (G12). */
+  hints?: MenuHints
 }>()
 const emit = defineEmits<{
   pick: [number]
@@ -53,6 +57,9 @@ const moreMark = { [FocusMark.MoreSlots]: '', ...openerMark(QuickMenuView.Slots)
 <template>
   <LabelledBlock :title="all ? undefined : t('qm.savesTitle')" :aria-label="t('qm.savesTitle')">
     <template v-if="!all" #aside>
+      <Kbd v-if="hints?.slots" :variant="KbdVariant.Hint" :size="KbdSize.Small">
+        {{ hints.slots }}
+      </Kbd>
       <Button
         v-bind="moreMark"
         :variant="ButtonVariant.Link"
@@ -88,6 +95,9 @@ const moreMark = { [FocusMark.MoreSlots]: '', ...openerMark(QuickMenuView.Slots)
         @click="emit('load')"
       >
         {{ say(loadLabel(chosen, chosenEmpty)) }}
+        <Kbd v-if="hints?.load" :variant="KbdVariant.Hint" :size="KbdSize.Small">
+          {{ hints.load }}
+        </Kbd>
       </Button>
       <span
         v-if="autoChosen"
@@ -105,6 +115,9 @@ const moreMark = { [FocusMark.MoreSlots]: '', ...openerMark(QuickMenuView.Slots)
         @click="emit('save')"
       >
         {{ t('qm.saveSlot', { slot: chosen }) }}
+        <Kbd v-if="hints?.save" :variant="KbdVariant.Hint" :size="KbdSize.Small">
+          {{ hints.save }}
+        </Kbd>
       </Button>
     </div>
     <span v-if="loadBlock !== null" class="text-caption text-ink-muted">

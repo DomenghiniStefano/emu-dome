@@ -52,6 +52,20 @@ describe('keyRoute', () => {
     })
   })
 
+  it('F10 is always taken; it toggles the key table on a first press in game, menu closed', () => {
+    expect(route('F10')).toEqual({ kind: 'keyTable', toggle: true })
+    expect(route('F10', true, true)).toEqual({ kind: 'keyTable', toggle: false })
+    expect(route('F10', false)).toEqual({ kind: 'keyTable', toggle: false })
+    expect(route('F10', true, false, { menuOpen: true })).toEqual({
+      kind: 'keyTable',
+      toggle: false,
+    })
+    expect(route('F10', true, false, { inGame: false })).toEqual({
+      kind: 'keyTable',
+      toggle: false,
+    })
+  })
+
   it('outside the game and in the menu, a pressed key is focus navigation, never Rust’s', () => {
     expect(route('ArrowUp', true, false, { inGame: false })).toEqual({ kind: 'nav' })
     expect(route('KeyX', true, false, { menuOpen: true })).toEqual({ kind: 'nav' })
@@ -82,6 +96,7 @@ describe('keyRoute', () => {
 })
 
 function setup(opts: { inGame?: boolean } = {}) {
+  const actions = { toggleKeyTable: vi.fn() }
   const session = {
     game: ref<GameInfo | null>(opts.inGame === false ? null : ({ title: 'MINISH' } as GameInfo)),
     menuOpen: ref(false),
@@ -91,12 +106,12 @@ function setup(opts: { inGame?: boolean } = {}) {
   const wrapper = mount(
     defineComponent({
       setup() {
-        useGameKeys(session as unknown as GameSession).listen()
+        useGameKeys(session as unknown as GameSession, actions).listen()
         return () => h('div')
       },
     }),
   )
-  return { session, wrapper }
+  return { session, wrapper, actions }
 }
 
 function key(type: 'keydown' | 'keyup', code: string, repeat = false) {
@@ -143,6 +158,21 @@ describe('useGameKeys', () => {
       ['F1', true, false],
       ['Backspace', true, false],
     ])
+    wrapper.unmount()
+  })
+
+  it('F10 shows and hides the key table, never reaches Rust and never opens the window’s menu bar', () => {
+    const { session, wrapper, actions } = setup()
+    const down = press('F10')
+    press('F10', true)
+    release('F10')
+    expect(down.defaultPrevented).toBe(true)
+    expect(actions.toggleKeyTable).toHaveBeenCalledTimes(1)
+    expect(bridge.key).not.toHaveBeenCalled()
+    // With the quick menu open the key is still taken, and does nothing.
+    session.menuOpen.value = true
+    expect(press('F10').defaultPrevented).toBe(true)
+    expect(actions.toggleKeyTable).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })
 

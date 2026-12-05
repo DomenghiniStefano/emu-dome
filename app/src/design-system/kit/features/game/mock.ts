@@ -38,9 +38,9 @@ const CONTEXT: ToolContext = {
   fullscreen: false,
   screens: null,
 }
-/** GBA: four tools, Muto on. */
+/** GBA: five tools, Muto on. */
 export const TOOLS_GBA = quickTools({ ...CONTEXT, muted: true })
-/** NDS on Azahar-like terms: six tools, the lid unsupported (disabled with the reason). */
+/** NDS on Azahar-like terms: seven tools, the lid unsupported (disabled with the reason). */
 export const TOOLS_DUAL = quickTools({
   ...CONTEXT,
   dualScreen: true,
