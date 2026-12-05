@@ -773,6 +773,12 @@ pub static ENTRIES: &[Entry] = &[
     seg("general.ui", &["auto", "desktop", "tv"], "auto", G)
         .device()
         .pc(),
+    // How large the interface is drawn on a computer (Trello #240): Automatica grows it with the
+    // window (`lib/interfaceScale.ts`), the others fix it. Read by `lib/appearance.ts`; TV mode
+    // keeps its own scale and a phone its touch density.
+    seg("general.uiscale", &["auto", "100", "125", "150"], "auto", G)
+        .device()
+        .pc(),
     seg("general.start", &["library", "last_game"], "library", G),
     sw("general.bgpause", true, G).device(),
     sw("general.confirmdel", true, G),
@@ -1232,6 +1238,7 @@ pub static SECTIONS: &[Section] = &[
             "general.theme",
             "general.accent",
             "general.ui",
+            "general.uiscale",
         ],
     },
     Section {
@@ -1437,8 +1444,8 @@ mod tests {
         // The design's 155, plus five BIOS rows (Trello #89) and four game clock rows (#102);
         // `library.versions` took the place of `library.region` (#102), plus E14's
         // `touch.tlost` (#29), plus `library.view` and `saves.space` (#29), plus the Drive
-        // sync's five moments in place of `cloud.sauto`.
-        assert_eq!(ENTRIES.len(), 177);
+        // sync's five moments in place of `cloud.sauto`, plus `general.uiscale` (#240).
+        assert_eq!(ENTRIES.len(), 178);
         for (i, entry) in ENTRIES.iter().enumerate() {
             assert!(
                 ENTRIES[..i].iter().all(|other| other.key != entry.key),

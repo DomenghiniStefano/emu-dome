@@ -233,6 +233,19 @@
       choice("cards", ["auto", "desktop", "tv"]),
       "auto",
     ),
+    // Trello #240: the desktop interface's size (Automatica grows it with the window).
+    entry(
+      "general.uiscale",
+      "general",
+      choice("segments", ["auto", "100", "125", "150"]),
+      "auto",
+      {
+        levels: ["default", "global"],
+        perDevice: true,
+        platform: "desktop",
+        wired: true,
+      },
+    ),
     entry(
       "general.lang",
       "general",
@@ -396,7 +409,13 @@
       {
         page: "general",
         id: "look",
-        keys: ["general.theme", "general.accent", "general.ui", "general.lang"],
+        keys: [
+          "general.theme",
+          "general.accent",
+          "general.ui",
+          "general.uiscale",
+          "general.lang",
+        ],
       },
       {
         page: "general",
@@ -616,6 +635,8 @@
   const values = { "general.bgpause": true, "general.confirmdel": false };
   // TV mode (#30): `ui` fixes `general.ui` ("tv" / "desktop"; Automatica otherwise).
   if (scenario.ui) values["general.ui"] = scenario.ui;
+  // `uiscale` fixes `general.uiscale` ("100" / "125" / "150"; Automatica otherwise, #240).
+  if (scenario.uiscale) values["general.uiscale"] = scenario.uiscale;
   if (scenario.libraryView) values["library.view"] = scenario.libraryView;
   // `librarySort` fixes `library.sort` ("name": no wide «Ultima partita» tile in the grid, #223).
   if (scenario.librarySort) {

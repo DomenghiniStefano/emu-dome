@@ -1423,8 +1423,9 @@ fn the_catalogue_has_the_entries_of_the_design_and_the_bios_rows() {
     // `library.region` (owner, 2026-11-22, #102), plus «Se il controller si scollega»
     // (`touch.tlost`, E14, owner 2026-11-22, #29), plus the library's Lista / Griglia
     // (`library.view`, owner 2026-11-22, #29), plus «Gestisci lo spazio» (`saves.space`, #29),
-    // plus «Quando» of the Drive sync as five rows in place of `cloud.sauto`.
-    assert_eq!(ENTRIES.len(), 177);
+    // plus «Quando» of the Drive sync as five rows in place of `cloud.sauto`, plus
+    // «Dimensione dell’interfaccia» (`general.uiscale`, #240).
+    assert_eq!(ENTRIES.len(), 178);
 }
 
 #[test]

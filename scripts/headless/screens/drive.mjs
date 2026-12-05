@@ -1089,6 +1089,49 @@ for (const [name, s] of Object.entries(TV))
         height,
       };
 
+// The desktop interface's size (#240, `general.uiscale`): Automatica grows it with the window, the
+// library, Settings (its first page, where the setting is) and a game's details at the sizes the
+// card names, then a fixed 150 % in the smallest, and the phone, which keeps its own density.
+const UISCALE = {
+  library: { mock: {}, steps: [] },
+  settings: { mock: {}, steps: [rail(4)] },
+  details: {
+    mock: {},
+    steps: [`document.querySelector('[data-game] button').click()`],
+  },
+};
+for (const [name, s] of Object.entries(UISCALE))
+  for (const [width, height] of [
+    [1280, 800],
+    [1920, 1080],
+    [2560, 1440],
+    [640, 480],
+  ])
+    SCENARIOS[`uiscale-${name}-${width}x${height}`] = {
+      ...s,
+      mock: { ...s.mock, lang: "it" },
+      width,
+      height,
+    };
+for (const name of ["library", "settings"])
+  SCENARIOS[`uiscale-${name}-150-1280x800`] = {
+    ...UISCALE[name],
+    mock: { ...UISCALE[name].mock, lang: "it", uiscale: "150" },
+  };
+SCENARIOS["uiscale-library-100-2560x1440"] = {
+  mock: { lang: "it", uiscale: "100" },
+  steps: [],
+  width: 2560,
+  height: 1440,
+};
+SCENARIOS["uiscale-library-phone-360x780"] = {
+  mock: { lang: "it", device: "phone" },
+  steps: [],
+  touch: true,
+  width: 360,
+  height: 780,
+};
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function page() {
