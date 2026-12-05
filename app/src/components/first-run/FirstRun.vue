@@ -87,7 +87,7 @@ onBeforeUnmount(() => {
 <template>
   <div
     ref="root"
-    class="fixed inset-0 flex flex-col overflow-hidden bg-welcome-glow text-ink touch:bg-welcome-glow-phone touch:text-lead"
+    class="fixed inset-0 flex flex-col overflow-hidden bg-welcome-glow pt-safe-top pr-safe-right pb-safe-bottom pl-safe-left text-ink touch:bg-welcome-glow-phone touch:text-lead"
   >
     <StepDots :steps="steps" :index="index" />
 
