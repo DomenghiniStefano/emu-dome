@@ -1134,6 +1134,21 @@ for (const screen of ["topbar", "results", "bell"])
     height: 844,
   };
 
+// Grouped notices (#229): three identical «Controller collegato» in a row show as one row with ×3.
+SCENARIOS["notice-groups-bell"] = {
+  steps: [openBell],
+  mock: { theme: "dark", lang: "it", notifications: "grouped" },
+  width: 1280,
+  height: 800,
+};
+SCENARIOS["notice-groups-phone"] = {
+  steps: [`document.querySelector('header button[aria-label*="otifich"]').click()`],
+  mock: { lang: "it", notifications: "grouped", device: "phone" },
+  touch: true,
+  width: 360,
+  height: 780,
+};
+
 // Google Drive sync (#31, #190): the Cloud section signed out / not configured / signed in (the
 // games «Questo dispositivo» and «Su cloud», filtered), a conflict and G04, offline (E07), G05,
 // G03 in the starting scene, G14's strip, a sync (game 2 of 3) and a game file moving with their

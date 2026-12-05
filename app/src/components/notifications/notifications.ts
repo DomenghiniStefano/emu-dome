@@ -58,6 +58,38 @@ export const noticeJump = (n: Notification): 'news' | null =>
 export const offersUpdate = (n: Notification, offered: string | null): boolean =>
   n.notice.kind === 'updateReady' && offered !== null && n.notice.version === offered
 
+/** Consecutive notices of one kind with the same values, shown as one row (#229). The list is
+ * newest first, so `n` is the newest of them (its time shows); the stored list is unchanged. */
+export interface NoticeGroup {
+  n: Notification
+  /** Every notice the row stands for, newest first. */
+  ids: number[]
+  /** The ones among them not read yet: what choosing the row marks. */
+  unreadIds: number[]
+  /** Read when each of them is. */
+  read: boolean
+}
+
+export function groupNotices(list: readonly Notification[]): NoticeGroup[] {
+  const groups: NoticeGroup[] = []
+  let key = ''
+  for (const n of list) {
+    const k = JSON.stringify(n.notice)
+    const last = groups[groups.length - 1]
+    if (last && k === key) {
+      last.ids.push(n.id)
+      if (!n.read) {
+        last.unreadIds.push(n.id)
+        last.read = false
+      }
+    } else {
+      groups.push({ n, ids: [n.id], unreadIds: n.read ? [] : [n.id], read: n.read })
+      key = k
+    }
+  }
+  return groups
+}
+
 export const unreadCount = (list: readonly Notification[]) => list.filter(n => !n.read).length
 
 /** The bell's badge: the count, «99+» past it; empty when nothing is unread (no badge). */

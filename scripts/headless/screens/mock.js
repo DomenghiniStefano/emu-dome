@@ -579,6 +579,15 @@
   // `notifications` (X03, #32): what the bell shows, newest first, two unread.
   const notifications = scenario.notifications
     ? [
+        // `notifications: "grouped"` (#229): the same controller connected three times in a row.
+        ...(scenario.notifications === "grouped"
+          ? [6, 5, 4].map((id, i) => ({
+              id,
+              at: Date.now() - (i + 1) * 60_000,
+              read: false,
+              notice: { kind: "controllerConnected", name: "8BitDo Ultimate" },
+            }))
+          : []),
         {
           id: 3,
           at: Date.now() - 5 * 60_000,
