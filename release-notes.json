@@ -1,4 +1,14 @@
 {
+  "0.0.24": {
+    "en": [
+      "When a new version is out, the popup tells you Google Play opens: tap Update there.",
+      "While your saves go up to Google Drive, the notification with the progress now really shows."
+    ],
+    "it": [
+      "Quando esce una versione nuova, il popup ti dice che si apre Google Play: tocca Aggiorna lì.",
+      "Mentre i salvataggi vanno su Google Drive, la notifica con l'avanzamento ora compare davvero."
+    ]
+  },
   "0.0.23": {
     "en": [
       "Tap Update to open EmuDome's page in Google Play and update it there."
