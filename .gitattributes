@@ -38,5 +38,7 @@ scripts/git-hooks/* text eol=lf
 *.dylib binary
 *.sav binary
 *.state binary
-# The homebrew test ROM in tools/test-rom (the only ROM the repository may hold).
+# The homebrew test ROMs in tools/ (the only ROMs the repository may hold).
 *.gba binary
+*.nds binary
+*.3dsx binary
