@@ -4,10 +4,10 @@
 // «Più tardi». The desktop and TV keep the card at the bottom right (UpdateReadyCard); the bell's
 // notice carries the same button on the phone's notifications page. It lives in the shell only,
 // so it never shows in game.
-// «Aggiorna l'app» turns at once (Button `loading`) and keeps turning while Google Play asks,
-// downloads and installs (useUpdateOffer); meanwhile the quiet button only closes the popup
-// («Chiudi»): the update goes on, its notice in the bell still shows it working. A no on Play's
-// own sheet puts the offer off like «Più tardi», and the popup goes.
+// «Aggiorna l'app» turns at once (Button `loading`) while the update starts (useUpdateOffer);
+// meanwhile the quiet button only closes the popup («Chiudi»): the update goes on, its notice in
+// the bell still shows it working. On Android it opens EmuDome's page in Google Play, where the
+// user updates (#215, the note says so: `store`), and the offer is put off like «Più tardi».
 // Controller: FlowDialog's own nav scope; B and Esc are the quiet button.
 import { ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
@@ -19,7 +19,7 @@ import { useUpdateOffer } from '@/composables/useUpdateOffer'
 
 const { t } = useI18n()
 const layout = useDeviceLayout()
-const { version, busy, pressed, shown, later, restart } = useUpdateOffer()
+const { version, busy, pressed, shown, store, later, restart } = useUpdateOffer()
 
 /** Closed while the update goes on; a newer version offered opens it again. */
 const closed = ref(false)
@@ -41,7 +41,7 @@ async function quiet() {
     escape-closes
     @back="quiet"
   >
-    <p class="m-0">{{ t('updates.note') }}</p>
+    <p class="m-0">{{ store ? t('updates.noteStore') : t('updates.note') }}</p>
     <template #actions>
       <Button
         :variant="ButtonVariant.Primary"

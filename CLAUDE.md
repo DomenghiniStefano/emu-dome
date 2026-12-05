@@ -383,9 +383,9 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          every in-game save surviving each)
                          updates.rs (EmuDome updating itself, #44: `UpdateFlow`, `general.updates` auto / ask /
                          off as a state machine, every time passed in; `UpdateStatus` for the interface;
-                         Google Play asking first (#209, `with_store_consent`: auto offers like ask, the
-                         restart follows the download), a download taken up from an earlier run, a no on
-                         Play's sheet as «Più tardi», not installed from Play = unavailable, no error;
+                         Google Play asking first (#209, `with_store_consent`: auto offers like ask;
+                         `UpdateStatus.store`: X06 says Play's page opens, #215), a download taken up
+                         from an earlier run, a no on Play's sheet or Play's page taking over as «Più tardi», not installed from Play = unavailable, no error;
                          pure, unit-tested)
                          notifications.rs (X03, #32: `Notice` codes + values, `Notifications` newest
                          first, at most 100, a newer kind kept unlisted; `Store` on
@@ -449,7 +449,7 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          GamepadInput: the controllers' key / motion events and device list;
                          CloudBridge: the Drive sign-in (#137); UpdateBridge: Google Play's in-app
                          updates (#209, `com.google.android.play:app-update`, blocking calls from the
-                         updater thread);
+                         updater thread) and `openStore`, EmuDome's page in the Play Store (#215);
                          SyncNotifications + SyncService: the saves going up as notifications (#195:
                          the push's foreground service, type dataSync, a failure per game with
                          «Riprova», `POST_NOTIFICATIONS` asked once; the channels' names in res/values*);
@@ -466,8 +466,10 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          listing of a picked tree parsed; pure parts tested),
                          updater.rs (#44: Tauri's updater plugin on the desktop, registered only when built
                          with `EMUDOME_UPDATER_PUBKEY`; check / download / install; Android (#209): Google
-                         Play's In-App Updates, flexible flow, through UpdateBridge.kt, Play's answers read
-                         in play_update.rs (pure, tested on every system; the versionCode read back as
+                         Play's In-App Updates through UpdateBridge.kt: the user's «Aggiorna l'app» opens
+                         EmuDome's page in the Play Store (#215: an update installed in front ends the
+                         app on One UI), the flexible flow only for a download already under way;
+                         Play's answers read in play_update.rs (pure, tested on every system; the versionCode read back as
                          `x.y.z`); `STORE_ASKS_FIRST`),
                          log_file.rs (every log line also into `<app local data>/logs/emudome.log`, written
                          by the `emudome-log` thread, never by the thread that logs; bounded),
@@ -1216,7 +1218,9 @@ no OS or form-factor code outside `crates/emudome-platform` (`cfg` naming `targe
 `lib.rs`, `library.rs` and `saves.rs` of `app/src-tauri`, moved in #72 phase 2; no target table left there), tauri / wgpu /
 librashader pinned with `=`, `invoke` only in `app/src/emu.ts`, no emoji,
 no Nintendo files by name, no signing keystore (`*.jks`, `*.keystore`, `*.p12`, `*.pfx`) in the repo, no hardcoded
-visible text in `.vue` templates (`scripts/visible-text.mjs`), and the cores (`scripts/cores.mjs check --self-test`:
+visible text in `.vue` templates (`scripts/visible-text.mjs`), the Kotlin classes Rust loads by name kept from R8 by
+`crates/emudome-platform/android/consumer-rules.pro` (`emudome-platform`'s `tests/proguard_keep.rs`; blind spot: a
+name built at run time), and the cores (`scripts/cores.mjs check --self-test`:
 `cores.lock`, the bundle lists, `cores/SOURCES.md`, the Gradle build and `THIRD_PARTY.md` agree, and the versioned
 Android project `app/src-tauri/gen/android` is there and adds no jniLibs folder of its own, and a core built from
 source names its source archive, CMake options and existing build scripts; it cannot see whether a URL still serves

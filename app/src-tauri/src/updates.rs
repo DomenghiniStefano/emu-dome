@@ -249,7 +249,7 @@ fn carry_out(app: &AppHandle, updates: &Updates, action: UpdateAction) -> Option
                     Ok(())
                 }
                 Err(UpdateError::Declined) => {
-                    log::info!("update: version {version} declined on Google Play's sheet");
+                    log::info!("update: version {version} declined on Google Play's sheet, or left to its page");
                     inner.flow.download_declined(version);
                     return None;
                 }
@@ -274,6 +274,13 @@ fn carry_out(app: &AppHandle, updates: &Updates, action: UpdateAction) -> Option
                         // Returns only when it failed (Windows exits for the installer).
                         let e = match updater::install_update(app, found, bytes) {
                             Ok(()) => return None,
+                            Err(UpdateError::Declined) => {
+                                // Android: Google Play's page took the install over (#215).
+                                // Not a failure: the offer is put off as with «Più tardi».
+                                log::info!("update: version {version} left to Google Play");
+                                inner.flow.download_declined(version);
+                                return None;
+                            }
                             Err(e) => e,
                         };
                         log::warn!("update install failed: {e:?}");

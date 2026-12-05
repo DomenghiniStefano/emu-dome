@@ -13,4 +13,9 @@ checkedAt: number | null,
  * X06 shows: a version is ready to install (downloaded with `auto`, found with `ask`) and
  * was not put off with «Più tardi» in this run.
  */
-prompt: boolean, };
+prompt: boolean, 
+/**
+ * The update goes through the store (Google Play, Android): X06's button opens EmuDome's page
+ * there, and the user updates it from that page (Trello #215), instead of EmuDome restarting.
+ */
+store: boolean, };

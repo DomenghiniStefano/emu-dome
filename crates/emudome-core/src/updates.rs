@@ -13,7 +13,8 @@
 //! there **auto** offers the version as **ask** does, and once the user accepted on Play's sheet
 //! the download and the restart follow without another press. A download Play kept from an
 //! earlier run is taken up where it is ([`UpdateFlow::resumed`]); the user saying no on Play's
-//! sheet puts the offer off like «Più tardi» ([`UpdateFlow::download_declined`]).
+//! sheet, or Play's own page taking the update over (Android, #215), puts the offer off like
+//! «Più tardi» ([`UpdateFlow::download_declined`]); `UpdateStatus::store` tells X06 so.
 //!
 //! A desktop build without the update key cannot update itself: the state is
 //! [`UpdateState::Unavailable`] and every request answers [`ErrorCode::UpdateUnavailable`]. An
@@ -96,6 +97,9 @@ pub struct UpdateStatus {
     /// X06 shows: a version is ready to install (downloaded with `auto`, found with `ask`) and
     /// was not put off with «Più tardi» in this run.
     pub prompt: bool,
+    /// The update goes through the store (Google Play, Android): X06's button opens EmuDome's page
+    /// there, and the user updates it from that page (Trello #215), instead of EmuDome restarting.
+    pub store: bool,
 }
 
 /// What the shell does next.
@@ -174,6 +178,7 @@ impl UpdateFlow {
             state: self.state.clone(),
             checked_at: self.checked_at,
             prompt: offered.is_some_and(|v| self.later.as_ref() != Some(v)),
+            store: self.store_consent,
         }
     }
 
@@ -668,6 +673,17 @@ mod tests {
     }
 
     #[test]
+    fn the_status_says_when_the_store_takes_the_update_over() {
+        assert!(!UpdateFlow::new(true, UpdatePolicy::Ask).status().store);
+        assert!(
+            UpdateFlow::new(true, UpdatePolicy::Ask)
+                .with_store_consent()
+                .status()
+                .store
+        );
+    }
+
+    #[test]
     fn the_status_reaches_the_interface_as_tagged_json() {
         let mut f = UpdateFlow::new(true, UpdatePolicy::Ask);
         f.tick(T0);
@@ -677,7 +693,8 @@ mod tests {
             serde_json::json!({
                 "state": { "state": "available", "version": "0.0.2" },
                 "checkedAt": 5,
-                "prompt": true
+                "prompt": true,
+                "store": false
             })
         );
     }
