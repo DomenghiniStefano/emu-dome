@@ -142,3 +142,64 @@ describe('the phone’s compact grid (#29): the list’s steps, a play button on
     expect(go(at(2, 'play'), 'right')).toBeNull()
   })
 })
+
+describe('the wide first game (#223)', () => {
+  // 4 columns, 9 games, the first two columns wide: row 0 is game 0 (slots 0-1), 1, 2; row 1 is
+  // 3-6; row 2 is 7-8. Game 4 cannot be played; the wide game can.
+  const wide: GridShape = { cols: 4, count: 9, playable: i => i !== 4, wide: true }
+  const go = (from: CoverCell, dir: Direction) => coverStep(from, dir, wide)
+  it('is one column wide while fewer than three columns fit', () => {
+    const two: GridShape = { cols: 2, count: 5, playable: () => true, wide: true }
+    // The plain grid's steps: game 0 is a tile like the others.
+    expect(coverStep(at(1, 'cover'), 'left', two)).toEqual(at(0, 'cover'))
+    expect(coverStep(at(2, 'cover'), 'up', two)).toEqual(at(0, 'play'))
+    expect(coverStep(at(0, 'cover'), 'down', two)).toEqual(at(0, 'play'))
+  })
+  it('its cover: right to its panel, down below it, up and left leave', () => {
+    expect(go(at(0, 'cover'), 'right')).toEqual(at(0, 'play'))
+    expect(go(at(0, 'cover'), 'down')).toEqual(at(3, 'cover'))
+    expect(go(at(0, 'cover'), 'up')).toBeNull()
+    expect(go(at(0, 'cover'), 'left')).toBeNull()
+  })
+  it('its panel: «Riprendi» over «Salvataggi», left to the cover, right to the next game', () => {
+    expect(go(at(0, 'play'), 'down')).toEqual(at(0, 'more'))
+    expect(go(at(0, 'more'), 'up')).toEqual(at(0, 'play'))
+    expect(go(at(0, 'play'), 'up')).toBeNull()
+    expect(go(at(0, 'more'), 'down')).toEqual(at(4, 'cover'))
+    expect(go(at(0, 'play'), 'left')).toEqual(at(0, 'cover'))
+    expect(go(at(0, 'more'), 'right')).toEqual(at(1, 'cover'))
+  })
+  it('a game that cannot start has no «Riprendi» to land on', () => {
+    const off: GridShape = { ...wide, playable: i => i !== 0 }
+    expect(coverStep(at(0, 'cover'), 'right', off)).toEqual(at(0, 'more'))
+    expect(coverStep(at(0, 'more'), 'up', off)).toBeNull()
+    expect(coverStep(at(1, 'cover'), 'left', off)).toEqual(at(0, 'more'))
+  })
+  it('left from the game beside it lands on the panel; along the strips it goes back to it', () => {
+    expect(go(at(1, 'cover'), 'left')).toEqual(at(0, 'play'))
+    expect(go(at(1, 'play'), 'left')).toEqual(at(0, 'more'))
+    expect(go(at(1, 'cover'), 'right')).toEqual(at(2, 'cover'))
+  })
+  it('the rows below count the wide game as two cells', () => {
+    // Game 3 is under the wide game's left half, 4 under its right half.
+    expect(go(at(3, 'cover'), 'up')).toEqual(at(0, 'play'))
+    expect(go(at(4, 'cover'), 'up')).toEqual(at(0, 'play'))
+    // Game 5 is in column 2, under game 1; game 6 in column 3, under game 2.
+    expect(go(at(5, 'cover'), 'up')).toEqual(at(1, 'play'))
+    expect(go(at(6, 'cover'), 'up')).toEqual(at(2, 'play'))
+    expect(go(at(3, 'cover'), 'left')).toBeNull()
+    expect(go(at(3, 'cover'), 'right')).toEqual(at(4, 'cover'))
+  })
+  it('down from the strips of row 0 and into the short last row', () => {
+    expect(go(at(1, 'more'), 'down')).toEqual(at(5, 'cover'))
+    expect(go(at(2, 'play'), 'down')).toEqual(at(6, 'cover'))
+    expect(go(at(5, 'play'), 'down')).toEqual(at(8, 'cover'))
+    expect(go(at(8, 'play'), 'down')).toBeNull()
+  })
+  it('a lone wide game has nothing to its right or below', () => {
+    const one: GridShape = { cols: 4, count: 1, playable: () => true, wide: true }
+    expect(coverStep(at(0, 'more'), 'right', one)).toBeNull()
+    expect(coverStep(at(0, 'more'), 'down', one)).toBeNull()
+    expect(coverStep(at(0, 'cover'), 'down', one)).toBeNull()
+  })
+})
