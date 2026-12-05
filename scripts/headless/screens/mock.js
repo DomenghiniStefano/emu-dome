@@ -606,6 +606,19 @@
   // TV mode (#30): `ui` fixes `general.ui` ("tv" / "desktop"; Automatica otherwise).
   if (scenario.ui) values["general.ui"] = scenario.ui;
   if (scenario.libraryView) values["library.view"] = scenario.libraryView;
+  // `librarySort` fixes `library.sort` ("name": no wide «Ultima partita» tile in the grid, #223).
+  if (scenario.librarySort) {
+    entries.push(
+      entry(
+        "library.sort",
+        "library",
+        choice("select", ["last_played", "name", "play_time", "added"]),
+        "last_played",
+        { levels: ["default", "global"] },
+      ),
+    );
+    values["library.sort"] = scenario.librarySort;
+  }
   // «Sfondo ai lati del gioco» (#105): `surround` gives the video page that row with this value
   // ("builtin", "cover"…; the built-in background is the first, Aurora).
   if (scenario.surround && !scenario.richSettings) {
@@ -1497,9 +1510,12 @@
   {
     const mode = scenario.cloud ?? "out";
     const signedIn = ["in", "conflict", "offline"].includes(mode);
-    const fallback = mode === "notConfigured" ? "hidden" : signedIn ? "synced" : "signedOut";
+    const fallback =
+      mode === "notConfigured" ? "hidden" : signedIn ? "synced" : "signedOut";
     const state = scenario.gameCloud ?? fallback;
-    const at = { synced: FIXED - 5 * 60000, pending: FIXED - 2 * 3600000 }[state] ?? null;
+    const at =
+      { synced: FIXED - 5 * 60000, pending: FIXED - 2 * 3600000 }[state] ??
+      null;
     answers.cloud_game_saves = {
       state,
       at,
