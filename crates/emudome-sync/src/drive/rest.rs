@@ -7,8 +7,10 @@
 //!   moving for [`RestDrive::stall`]) the client asks the session how much it holds
 //!   (`Content-Range: bytes */<size>`) and goes on from there; a session Drive no longer knows
 //!   (404 / 410) is started again from the first byte. A chunk's body is streamed in pieces of
-//!   [`PIECE`] bytes, read as the connection takes them: a game file's progress and its X move
-//!   with each piece, not once a chunk, and no chunk is held in memory. Chunks go through the
+//!   [`PIECE`] bytes, read as the connection takes them: a game file's progress and its X, and a
+//!   big save's push progress ([`super::Sent`]), move with each piece, not once a chunk, and no
+//!   chunk is held in memory. Each chunk is logged at info level with its timings (first piece
+//!   taken, body handed over, Drive's answer). Chunks go through the
 //!   upload client (`http::upload_client`), which has no read timeout: reqwest's would end a
 //!   chunk still going up on a slow line.
 //! - Every request carries the access token of the [`TokenSource`]; a 401 makes it get a new one
@@ -25,7 +27,7 @@ use std::time::Duration;
 use parking_lot::Mutex;
 use serde::Deserialize;
 use serde_json::{json, Value as Json};
-use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
+use tokio::io::AsyncWriteExt;
 
 use super::{
     hex, Account, Change, ChangesPage, Content, Downloaded, DriveApi, Properties, Quota,
@@ -228,13 +230,19 @@ impl<T: TokenSource> RestDrive<T> {
     ) -> Result<RemoteFile, SyncError> {
         let size = content.len();
         if size <= self.multipart_max {
-            let bytes = read_all(&content).await?;
+            let bytes = content.read_all().await?;
             return self.multipart(id, &metadata, bytes).await;
         }
         let started = tokio::time::Instant::now();
         let mut restarts = 0;
         loop {
+            let opening = tokio::time::Instant::now();
             let session = self.open_session(id, &metadata, size).await?;
+            // Info: a release build's log says where the time before the first byte went (#237).
+            log::info!(
+                "drive: upload of {size} bytes: session opened in {} ms",
+                opening.elapsed().as_millis()
+            );
             match self.send_chunks(&session, &content, size).await {
                 Err(Interrupted::SessionGone) if restarts < 2 => restarts += 1,
                 Err(Interrupted::SessionGone) => {
@@ -245,7 +253,7 @@ impl<T: TokenSource> RestDrive<T> {
                     let secs = started.elapsed().as_secs_f64();
                     // The per-file line is the sync's (`cloud: Push <path>`, sync.rs); this one
                     // keeps the session restarts for a diagnosis.
-                    log::debug!(
+                    log::info!(
                         "drive: uploaded {size} bytes in {secs:.1} s ({:.0} KiB/s, sessions \
                          restarted {restarts})",
                         size as f64 / 1024.0 / secs.max(0.001)
@@ -397,17 +405,29 @@ impl<T: TokenSource> RestDrive<T> {
     ) -> Result<reqwest::Response, Chunk> {
         let moved = Arc::new(Mutex::new(tokio::time::Instant::now()));
         let unreadable: Arc<Mutex<Option<SyncError>>> = Arc::new(Mutex::new(None));
+        // When the connection took its first piece (connected, TLS done) and asked for one past
+        // the last (the whole body handed over): what the log tells of a slow chunk.
+        let clock: Arc<Mutex<ChunkClock>> = Arc::default();
         let pieces = futures_util::stream::try_unfold(
-            (content.clone(), offset, moved.clone(), unreadable.clone()),
-            move |(content, at, moved, unreadable)| async move {
+            (
+                content.clone(),
+                offset,
+                moved.clone(),
+                unreadable.clone(),
+                clock.clone(),
+            ),
+            move |(content, at, moved, unreadable, clock)| async move {
+                let now = tokio::time::Instant::now();
                 if at >= end {
+                    clock.lock().drained.get_or_insert(now);
                     return Ok(None);
                 }
+                clock.lock().first.get_or_insert(now);
                 let n = PIECE.min(end - at);
-                match read_range(&content, at, n).await {
+                match content.read_range(at, n).await {
                     Ok(bytes) => {
                         *moved.lock() = tokio::time::Instant::now();
-                        Ok(Some((bytes, (content, at + n, moved, unreadable))))
+                        Ok(Some((bytes, (content, at + n, moved, unreadable, clock))))
                     }
                     Err(e) => {
                         *unreadable.lock() = Some(e);
@@ -448,12 +468,28 @@ impl<T: TokenSource> RestDrive<T> {
             return Err(Chunk::Unreadable(e));
         }
         let ms = started.elapsed().as_millis();
-        log::debug!(
-            "drive: upload chunk {offset}-{end} of {size} -> {} in {ms} ms ({} KiB/s)",
+        let since = |at: Option<tokio::time::Instant>| {
+            at.map_or_else(
+                || "-".to_owned(),
+                |at| {
+                    at.saturating_duration_since(started)
+                        .as_millis()
+                        .to_string()
+                },
+            )
+        };
+        let times = *clock.lock();
+        // Info: one line per chunk (64 MiB), so a release build's log tells a slow line (the
+        // body handed over late) from a slow answer (Drive late after the last byte), #237.
+        log::info!(
+            "drive: upload chunk {offset}-{end} of {size} -> {} in {ms} ms ({} KiB/s; first \
+             piece taken at {} ms, body handed over at {} ms)",
             result
                 .as_ref()
                 .map_or_else(|_| "error".to_owned(), |r| r.status().as_u16().to_string()),
-            u128::from(end - offset) * 1000 / 1024 / ms.max(1)
+            u128::from(end - offset) * 1000 / 1024 / ms.max(1),
+            since(times.first),
+            since(times.drained),
         );
         result.map_err(|_| Chunk::Lost)
     }
@@ -479,6 +515,13 @@ enum Interrupted {
     /// Drive no longer knows the session: start a new one.
     SessionGone,
     Failed(SyncError),
+}
+
+/// When a chunk's body was read: its first piece, and the end of the body.
+#[derive(Clone, Copy, Default)]
+struct ChunkClock {
+    first: Option<tokio::time::Instant>,
+    drained: Option<tokio::time::Instant>,
 }
 
 /// How a chunk's request ended when it got no answer.
@@ -515,39 +558,6 @@ async fn file_from(r: reqwest::Response) -> Result<RemoteFile, SyncError> {
 /// 429, 5xx and 403 (a 403 is retried only for a rate-limit reason, checked by the caller).
 fn transient(status: u16) -> bool {
     status == 429 || status == 403 || (500..600).contains(&status)
-}
-
-async fn read_all(content: &Content) -> Result<Vec<u8>, SyncError> {
-    match content {
-        Content::Bytes(b) => Ok(b.clone()),
-        Content::File { path, .. } => tokio::fs::read(path)
-            .await
-            .map_err(|e| SyncError::local(path, &e)),
-        Content::Source(s) => s.read_all().await,
-    }
-}
-
-async fn read_range(content: &Content, offset: u64, len: u64) -> Result<Vec<u8>, SyncError> {
-    let len = usize::try_from(len).map_err(SyncError::local_other)?;
-    match content {
-        Content::Bytes(b) => {
-            let start = usize::try_from(offset).map_err(SyncError::local_other)?;
-            b.get(start..start + len)
-                .map(<[u8]>::to_vec)
-                .ok_or_else(|| SyncError::local_other("range outside the content"))
-        }
-        Content::File { path, .. } => {
-            let local = |e: std::io::Error| SyncError::local(path, &e);
-            let mut file = tokio::fs::File::open(path).await.map_err(local)?;
-            file.seek(std::io::SeekFrom::Start(offset))
-                .await
-                .map_err(local)?;
-            let mut buf = vec![0u8; len];
-            file.read_exact(&mut buf).await.map_err(local)?;
-            Ok(buf)
-        }
-        Content::Source(s) => s.read_range(offset, len).await,
-    }
 }
 
 /// Drive's error body: `{ "error": { "code", "message", "errors": [{ "reason" }] } }`.

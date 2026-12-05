@@ -1,13 +1,14 @@
 // The bar of a closed game's push (#195): a short push never shows, «done» for a moment, a
 // failure until dismissed or a later push went through, and the words of its causes.
 import { describe, expect, it } from 'vitest'
-import type { CloudPushEvent, GameId } from '@/emu'
+import type { CloudProgress, CloudPushEvent, GameId } from '@/emu'
 import {
   applyPushEvent,
   barShown,
   failReasonKey,
   keptBars,
   nextChange,
+  pushAmount,
   PUSH_BAR_DELAY_MS,
   PUSH_DONE_VISIBLE_MS,
   retrying,
@@ -76,6 +77,28 @@ describe('when a bar shows', () => {
     expect(barShown(bar('failed'), 10 ** 9)).toBe(true)
     expect(nextChange([bar('failed')], 10 ** 9)).toBeNull()
     expect(nextChange([], 0)).toBeNull()
+  })
+})
+
+describe('pushAmount', () => {
+  const p = (done: number, total: number): CloudProgress => ({
+    phase: 'pushing',
+    game: id('01'),
+    title: null,
+    cancellable: false,
+    done,
+    total,
+    step: null,
+    steps: null,
+  })
+
+  it('says the bytes only once the first went up (#237)', () => {
+    // Before the first byte (the plan, the marker, Drive's checks, the upload's session): the
+    // files being got ready, never «0 byte di 19 MB» standing still.
+    expect(pushAmount(null)).toBeNull()
+    expect(pushAmount(p(0, 0))).toBeNull()
+    expect(pushAmount(p(0, 19_000_000))).toBeNull()
+    expect(pushAmount(p(1_048_576, 19_000_000))).toEqual(p(1_048_576, 19_000_000))
   })
 })
 

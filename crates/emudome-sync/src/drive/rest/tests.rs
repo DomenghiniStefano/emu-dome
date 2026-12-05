@@ -186,6 +186,7 @@ async fn a_big_file_goes_up_in_chunks_and_resumes_after_an_interruption() {
             Content::File {
                 path: dir.path("auto.state"),
                 size: total as u64,
+                sent: None,
             },
         )
         .await
@@ -327,6 +328,40 @@ async fn a_chunk_moves_the_progress_piece_by_piece() {
     assert_eq!(*up.received.lock(), content);
     assert_eq!(*seen.lock(), vec![0, PIECE, 2 * PIECE]);
     assert_eq!(up.puts.load(Ordering::SeqCst), 2, "two chunks");
+}
+
+#[tokio::test]
+async fn a_saved_file_tells_its_pieces_as_they_go_and_again_after_a_lost_chunk() {
+    // A save's push (#237): a file on the disk tells the bytes before each piece it reads, so
+    // the push's bar moves a piece at a time; the lost second chunk is read again from where
+    // Drive stands.
+    let total = (2 * PIECE + 1000) as usize;
+    let content: Vec<u8> = (0..total).map(|i| (i % 227) as u8).collect();
+    let up = Arc::new(Upload {
+        received: Mutex::new(Vec::new()),
+        puts: AtomicUsize::new(0),
+    });
+    let server = MockServer::start(resumable_server(up.clone(), total, |n| n == 1)).await;
+    let dir = TestDir::new("resumable-sent");
+    dir.write("auto.state", &content);
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let told = seen.clone();
+    let mut d = drive(&server);
+    d.chunk = 2 * PIECE;
+    d.create(
+        "folder-1",
+        "auto.state",
+        &Properties::new(),
+        Content::File {
+            path: dir.path("auto.state"),
+            size: total as u64,
+            sent: Some(crate::drive::Sent::new(move |n| told.lock().push(n))),
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(*up.received.lock(), content);
+    assert_eq!(*seen.lock(), vec![0, PIECE, 2 * PIECE, 2 * PIECE]);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
