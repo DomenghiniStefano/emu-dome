@@ -31,6 +31,7 @@ import { Button } from '@/design-system/components/button'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { uiMode } from '@/composables/useUiMode'
 import { useErrorSink } from '@/composables/useToasts'
+import { useSeparateGame } from '@/composables/useSeparateGame'
 import { useAddGames } from '@/composables/useAddGames'
 import { useGameUnavailable } from '@/composables/useGameUnavailable'
 import type { GameId, LibraryGame } from '@/emu'
@@ -97,7 +98,7 @@ const recent = computed(() => recentlyPlayed(library.games))
 const resume = useResumePoints(recent, failWith)
 const foreground = useForegroundGame(recent, games)
 const { menuFor, toggleMenu, closeMenu, setFlags, setSeparated, renaming, rename, closeRename } =
-  useCoverMenu(failWith)
+  useCoverMenu(failWith, useSeparateGame())
 
 /** The phone (upright or on its side): its toolbar, no «Continua a giocare», «Riprendi» in place. */
 const { touchDensity: phone } = useDeviceLayout()

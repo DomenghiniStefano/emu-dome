@@ -6,7 +6,10 @@ import { nextTick, ref } from 'vue'
 import { emu, type LibraryGame } from '@/emu'
 import type { ErrorSink } from '@/i18n/labels'
 
-export function useCoverMenu(onError: ErrorSink) {
+export function useCoverMenu(
+  onError: ErrorSink,
+  separate: (g: LibraryGame, separated: boolean) => Promise<boolean>,
+) {
   /** The id of the game whose menu is open. */
   const menuFor = ref<string | null>(null)
   /** The game the rename dialog is open for. */
@@ -30,13 +33,10 @@ export function useCoverMenu(onError: ErrorSink) {
     }
   }
 
+  /** `separate` says how it ended (toast), see `useSeparateGame`. */
   async function setSeparated(g: LibraryGame, separated: boolean) {
     closeMenu()
-    try {
-      await emu.library.setSeparated(g.id, separated)
-    } catch (e) {
-      onError(e)
-    }
+    await separate(g, separated)
   }
   /** «Rinomina…»: the menu closes, the dialog takes the focus. */
   function rename(g: LibraryGame) {
