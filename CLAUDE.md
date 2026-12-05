@@ -1233,6 +1233,17 @@ exist with the kind it reads (at compile time, `settings/keys.rs`); the catalogu
 list in a test and shown disabled. Seen failing once on a new `ErrorCode` variant, a renamed key, a missing key and a
 key of the wrong kind.
 
+**Checked by the typecheck** (`vue-tsc`, `app/src/i18n/typed.ts`): every `t()` key is a `MessageKey`, the paths of
+en.json taken as a type (no generated file), so a typo or a text removed from en.json does not compile, in scripts and
+in templates. vue-i18n's own `t` takes any string, so components import `useI18n` from `@/i18n/typed`, never from
+`vue-i18n` (ESLint, `TYPED_I18N`, its fixture in `app/src/lib/lintRules.lint.test.ts`); the typed one has `te` open,
+since it asks whether a key exists. A key built at run time is a template literal over a closed union
+(`errors.${code}`, `console.${id}`: checked as a whole) or a `Record<…, MessageKey>` map, so a value Rust adds does
+not compile until its text exists. `app/src/i18n/typed.test.ts` holds the refused lines as `@ts-expect-error`. Blind
+spots: `backendKey(key)` trusts a key whose last part is backend data typed as `string` (an option, page, section or
+group id, a core name): the parity test is what holds those texts, and it is the one place to grep for a key not
+checked; `te()` and `<I18nT keypath>` take any string.
+
 **Held only by review** (no script can see them):
 - The Rust backend sends codes and values, never sentences (the contract checks that each code has its texts and
   parity that no message shows a `{detail}`, not what a string parameter holds: `effectNotLoaded`'s `detail`, the
