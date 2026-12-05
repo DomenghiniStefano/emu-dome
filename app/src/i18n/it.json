@@ -476,8 +476,8 @@
       "cancel": "Annulla"
     },
     "pushBar": {
-      "pushing": "Carico i salvataggi di {title}",
-      "starting": "Preparo i file",
+      "pushing": "Caricamento dei salvataggi di {title}",
+      "starting": "Preparazione dei file",
       "amount": "{done} di {total}",
       "done": "Salvataggi su Drive",
       "doneText": "{title} · puoi continuare su un altro dispositivo",
@@ -492,7 +492,7 @@
       }
     },
     "notice": {
-      "pushing": "Carico i salvataggi di {title}",
+      "pushing": "Caricamento dei salvataggi di {title}",
       "failed": "Salvataggi di {title} non caricati",
       "failedOther": "Apri EmuDome e premi Riprova.",
       "retry": "Riprova"
@@ -787,12 +787,12 @@
     "cloudSignInFailed": "L’accesso a Google non è stato completato. {reason}",
     "cloudSignInUnsupported": "L’accesso a Google Drive non è ancora disponibile su questo dispositivo. Arriverà in un prossimo aggiornamento.",
     "cloudAccessExpired": "L’accesso a Google Drive è scaduto o è stato revocato. Accedi di nuovo dalla sezione Cloud.",
-    "cloudOffline": "Non riesco a raggiungere Google Drive. Non è cambiato nulla; EmuDome sincronizza di nuovo quando sei online.",
-    "cloudQuotaFull": "Il tuo Google Drive è pieno, quindi non ho caricato nulla. Libera spazio su Drive, poi sincronizza di nuovo.",
+    "cloudOffline": "Google Drive non è raggiungibile. Non è cambiato nulla; EmuDome sincronizza di nuovo quando torni online.",
+    "cloudQuotaFull": "Il tuo Google Drive è pieno, quindi non è stato caricato nulla. Libera spazio su Drive, poi sincronizza di nuovo.",
     "cloudRequestFailed": "Google Drive ha rifiutato la richiesta. Non hai perso nulla; riprova più tardi.",
-    "cloudIndexReadFailed": "Non riesco a leggere il file della sincronizzazione, quindi la sincronizzazione è in pausa e il file è rimasto com’era. {cause}",
+    "cloudIndexReadFailed": "Il file della sincronizzazione non si può leggere, quindi la sincronizzazione è in pausa e il file è rimasto com’era. {cause}",
     "cloudCredentialsUnavailable": "EmuDome non riesce a conservare l’accesso a Google su questo computer. Attiva il portachiavi o il gestore delle password del sistema, poi accedi di nuovo.",
-    "cloudLinkNotOpened": "Non riesco ad aprire Google Drive. Aprilo tu (drive.google.com o l’app) e cerca lì la cartella.",
+    "cloudLinkNotOpened": "Impossibile aprire Google Drive. Aprilo tu (drive.google.com o l’app) e cerca lì la cartella.",
     "cloudTimedOut": "Google Drive non risponde da troppo tempo. Controlla la connessione, poi riprova.",
     "cloudCancelled": "Interrotto. Nessun file è rimasto copiato a metà.",
     "nativeVideoFallback": "Il video nativo non è partito, quindi il gioco si vede nell’interfaccia. Puoi continuare a giocare; aggiorna il driver grafico e riavvia EmuDome per riprovare.",
