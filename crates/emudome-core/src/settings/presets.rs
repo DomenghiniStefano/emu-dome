@@ -9,10 +9,9 @@
 //! - [`Settings::preset_plan`] / [`Settings::preset_apply`]: the engine's side, `set_many` at the
 //!   Global level (all or nothing; a per-device key goes to the device file, as any write does).
 //!
-//! A bundle holds only keys that the Global level accepts and that something reads. Left out on
-//! purpose, because the catalogue does not let them be stored at Global: `video.res3d`,
-//! `video.texf` and `perf.jit` (Console and Game levels) and `perf.shcache` (Console only), the
-//! 3DS' rows. A test holds every value of every bundle valid against its entry at Global.
+//! A bundle holds only keys that the Global level accepts and that something reads. The one row
+//! left out on purpose is `perf.shcache` (Console only, the 3DS' shader cache). A test holds every
+//! value of every bundle valid against its entry at Global.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -80,31 +79,39 @@ impl Item {
     }
 }
 
-static FAITHFUL: [Item; 5] = [
+static FAITHFUL: [Item; 7] = [
     Item::Choice(keys::VIDEO_SCALE, "integer"),
     Item::Choice(keys::VIDEO_ASPECT, "original"),
     Item::Choice(keys::VIDEO_FILTER, "none"),
     Item::Choice(keys::FX_PICK, "lcd"),
     Item::Choice(keys::PERF_FRAMESKIP, "never"),
+    Item::Choice(keys::VIDEO_RES_3D, "1x"),
+    Item::Choice(keys::VIDEO_TEXTURE_FILTER, "none"),
 ];
 
-static PERFORMANCE: [Item; 4] = [
+static PERFORMANCE: [Item; 7] = [
     Item::Choice(keys::FX_PICK, "none"),
     Item::Choice(keys::VIDEO_FILTER, "none"),
     Item::Choice(keys::PERF_FRAMESKIP, "auto"),
     Item::Switch(keys::SPEED_REWIND, false),
+    Item::Choice(keys::VIDEO_RES_3D, "1x"),
+    Item::Choice(keys::VIDEO_TEXTURE_FILTER, "none"),
+    Item::Switch(keys::PERF_JIT, true),
 ];
 
-static QUALITY: [Item; 3] = [
+static QUALITY: [Item; 4] = [
     Item::Choice(keys::FX_PICK, "lcd"),
     Item::Choice(keys::VIDEO_FILTER, "light"),
     Item::Choice(keys::PERF_FRAMESKIP, "never"),
+    Item::Choice(keys::VIDEO_RES_3D, "3x"),
 ];
 
-static BATTERY: [Item; 3] = [
+static BATTERY: [Item; 5] = [
     Item::Choice(keys::FX_PICK, "none"),
     Item::Switch(keys::SPEED_REWIND, false),
     Item::Switch(keys::VIDEO_VSYNC, true),
+    Item::Choice(keys::VIDEO_RES_3D, "1x"),
+    Item::Choice(keys::VIDEO_TEXTURE_FILTER, "none"),
 ];
 
 /// What `preset` writes at the Global level, in the order the interface lists it.

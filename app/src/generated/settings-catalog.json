@@ -360,6 +360,7 @@
       "key": "video.res3d",
       "kind": "choice",
       "levels": [
+        "global",
         "console",
         "game",
         "session"
@@ -383,6 +384,7 @@
       "key": "video.texf",
       "kind": "choice",
       "levels": [
+        "global",
         "console",
         "game",
         "session"
@@ -2974,6 +2976,7 @@
       "key": "perf.jit",
       "kind": "toggle",
       "levels": [
+        "global",
         "console",
         "game",
         "session"
