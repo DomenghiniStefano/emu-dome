@@ -15,6 +15,9 @@ export function createGameState() {
      * the side background (GameSurround) leaves that rectangle clear. */
     gameSize: ref<{ w: number; h: number } | null>(null),
     menuOpen: ref(false),
+    /** A panel of the toolbar (saves, speed) is open over the game: the interface has the input and
+     * the game is paused, as with the quick menu, which is not open (#245). */
+    overlayOpen: ref(false),
     /** Paused with the controller combo (L3 + A), menu closed. */
     paused: ref(false),
     showFps: ref(false),

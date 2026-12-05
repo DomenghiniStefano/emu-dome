@@ -42,7 +42,8 @@ export function useGameKeys(session: GameSession, actions?: KeyActions) {
       e.code,
       pressed,
       e.repeat,
-      { inGame: !!game.value, menuOpen: menuOpen.value },
+      // A toolbar panel has the input as the quick menu does: Esc closes it, F10 and F8 wait.
+      { inGame: !!game.value, menuOpen: menuOpen.value || session.overlayOpen.value },
       keymap.value,
     )
     switch (route.kind) {

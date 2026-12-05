@@ -1242,7 +1242,9 @@ SCENARIOS["notice-groups-bell"] = {
   height: 800,
 };
 SCENARIOS["notice-groups-phone"] = {
-  steps: [`document.querySelector('header button[aria-label*="otifich"]').click()`],
+  steps: [
+    `document.querySelector('header button[aria-label*="otifich"]').click()`,
+  ],
   mock: { lang: "it", notifications: "grouped", device: "phone" },
   touch: true,
   width: 360,
@@ -1474,19 +1476,32 @@ for (const screen of [
 
 // Computer graphic fixes (pc-components: #233 TV dialogs / search / update card / empty library,
 // #231 first run, #226 Controls): `pcc-<what>-<size>`; sizes 1280x800, 1920x1080, 2560x1440.
-const PCC_SIZES = { "1280": [1280, 800], "1920": [1920, 1080], "2560": [2560, 1440] };
+const PCC_SIZES = { 1280: [1280, 800], 1920: [1920, 1080], 2560: [2560, 1440] };
 const PCC_TV = { ui: "tv", pads: true, lang: "it", theme: "dark" };
 const PCC = {
-  "tv-search": { mock: { ...PCC_TV, search: true }, steps: [nav("search")], tv: true },
+  "tv-search": {
+    mock: { ...PCC_TV, search: true },
+    steps: [nav("search")],
+    tv: true,
+  },
   "tv-update": { mock: { ...PCC_TV, update: true }, steps: [], tv: true },
   "tv-empty": { mock: { ...PCC_TV, emptyLibrary: true }, steps: [], tv: true },
   "desk-empty": { mock: { lang: "it", emptyLibrary: true }, steps: [] },
   "desk-update": { mock: { lang: "it", update: true }, steps: [] },
   "fr-welcome": { mock: { firstRun: true, lang: "it" }, steps: [] },
   "fr-games": { mock: { firstRun: true, lang: "it" }, steps: [firstRunNext] },
-  "fr-controller": { mock: { firstRun: true, pad: true, lang: "it" }, steps: [firstRunNext, firstRunNext] },
-  "fr-ready": { mock: { firstRun: true, pad: true, lang: "it" }, steps: [firstRunNext, firstRunNext, firstRunNext] },
-  "controls-pad": { mock: { pads: true, lang: "it", ui: "desktop" }, steps: [rail(2)] },
+  "fr-controller": {
+    mock: { firstRun: true, pad: true, lang: "it" },
+    steps: [firstRunNext, firstRunNext],
+  },
+  "fr-ready": {
+    mock: { firstRun: true, pad: true, lang: "it" },
+    steps: [firstRunNext, firstRunNext, firstRunNext],
+  },
+  "controls-pad": {
+    mock: { pads: true, lang: "it", ui: "desktop" },
+    steps: [rail(2)],
+  },
   "controls-nopad": { mock: { lang: "it" }, steps: [rail(2)] },
 };
 for (const [name, s] of Object.entries(PCC))
@@ -1509,6 +1524,11 @@ async function act(p, step) {
           ? { type: "landscapePrimary", angle: 90 }
           : { type: "portraitPrimary", angle: 0 },
     });
+    return;
+  }
+  if (step.move) {
+    const [x, y] = step.move;
+    await p.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
     return;
   }
   if (step.key) {
@@ -1558,11 +1578,21 @@ for (const [console, inputDisplay] of Object.entries(INPUT_DISPLAY))
       height,
     };
 SCENARIOS["input-display-3ds-idle-1280x800"] = {
-  mock: { game: "3ds", frame: true, lang: "en", inputDisplay: { buttons: [], ...NO_STICKS } },
+  mock: {
+    game: "3ds",
+    frame: true,
+    lang: "en",
+    inputDisplay: { buttons: [], ...NO_STICKS },
+  },
   steps: [],
 };
 SCENARIOS["input-display-gba-hover-1280x800"] = {
-  mock: { game: "gba", frame: true, lang: "en", inputDisplay: INPUT_DISPLAY.gba },
+  mock: {
+    game: "gba",
+    frame: true,
+    lang: "en",
+    inputDisplay: INPUT_DISPLAY.gba,
+  },
   steps: [{ hover: "[data-input-display]" }],
 };
 for (const [name, buttons] of Object.entries({
@@ -1574,7 +1604,12 @@ for (const [name, buttons] of Object.entries({
   "down-left": ["down", "left"],
 }))
   SCENARIOS[`input-display-dpad-${name}-1280x800`] = {
-    mock: { game: "nds", frame: true, lang: "en", inputDisplay: { buttons, ...NO_STICKS } },
+    mock: {
+      game: "nds",
+      frame: true,
+      lang: "en",
+      inputDisplay: { buttons, ...NO_STICKS },
+    },
     steps: [],
   };
 SCENARIOS["input-display-gba-left-1280x800"] = {
@@ -1586,6 +1621,67 @@ SCENARIOS["input-display-gba-left-1280x800"] = {
     inputDisplayPlace: { x: 0.03, y: 0.12, w: 0.2, h: 0.2, collapsed: false },
   },
   steps: [],
+};
+
+// The in-game toolbar (#245) over a GBA / DS game: the bar at the top and at the left, the tools at
+// two sizes, the right-click menu, «Altro», the two panels, and hover mode before and after the
+// pointer comes near. `always` keeps it up for the shot.
+const rightClick = (selector) =>
+  `(() => { const r = document.querySelector('${selector}').getBoundingClientRect(); document.querySelector('${selector}').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + 6, clientY: r.y + 6, button: 2 })) })()`;
+const clickTool = (id) => `document.querySelector('[data-tool=${id}]').click()`;
+const tbMock = (game, toolbar) => ({ game, frame: true, lang: "en", toolbar });
+for (const [width, height] of [
+  [1280, 800],
+  [1920, 1080],
+])
+  SCENARIOS[`toolbar-top-gba-${width}x${height}`] = {
+    mock: tbMock("gba", { mode: "always" }),
+    steps: [],
+    width,
+    height,
+  };
+SCENARIOS["toolbar-left-gba-1280x800"] = {
+  mock: tbMock("gba", { mode: "always", edge: "left" }),
+  steps: [],
+};
+SCENARIOS["toolbar-bottom-it-1920x1080"] = {
+  mock: { ...tbMock("gba", { mode: "always", edge: "bottom" }), lang: "it" },
+  steps: [],
+  width: 1920,
+  height: 1080,
+};
+SCENARIOS["toolbar-menu-gba-1280x800"] = {
+  mock: tbMock("gba", { mode: "always" }),
+  steps: [rightClick("[data-toolbar]")],
+};
+SCENARIOS["toolbar-menu-tools-gba-1280x800"] = {
+  mock: tbMock("gba", { mode: "always" }),
+  steps: [
+    rightClick("[data-toolbar]"),
+    `[...document.querySelectorAll('[role=menuitem]')].at(-1).click()`,
+  ],
+};
+SCENARIOS["toolbar-more-nds-1920x1080"] = {
+  mock: tbMock("nds", { mode: "always" }),
+  steps: [clickTool("more")],
+  width: 1920,
+  height: 1080,
+};
+SCENARIOS["toolbar-saves-gba-1280x800"] = {
+  mock: tbMock("gba", { mode: "always" }),
+  steps: [clickTool("slots")],
+};
+SCENARIOS["toolbar-speed-gba-1280x800"] = {
+  mock: tbMock("gba", { mode: "always" }),
+  steps: [clickTool("speed")],
+};
+SCENARIOS["toolbar-hover-before-gba-1280x800"] = {
+  mock: tbMock("gba", { mode: "hover" }),
+  steps: [{ move: [640, 300] }],
+};
+SCENARIOS["toolbar-hover-after-gba-1280x800"] = {
+  mock: tbMock("gba", { mode: "hover" }),
+  steps: [{ move: [640, 300] }, { move: [640, 2] }],
 };
 
 for (const [name, s] of Object.entries(SCENARIOS)) {

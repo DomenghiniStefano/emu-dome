@@ -25,6 +25,7 @@ describe('gameSettingsFrom', () => {
   it('falls back to the defaults', () => {
     expect(gameSettingsFrom([])).toEqual({
       ffSpeed: FF_DEFAULT,
+      rewind: false,
       undoAllowed: true,
       colourBlind: 'none',
       smoothing: 'light',
@@ -34,11 +35,13 @@ describe('gameSettingsFrom', () => {
     const s = gameSettingsFrom([
       { key: 'speed.ffval', value: 'max' },
       { key: 'saves.undo', value: false },
+      { key: 'speed.rew', value: true },
       { key: 'a11y.cblind', value: 'deutan' },
       { key: 'video.filter', value: 'soft' },
     ])
     expect(s.ffSpeed).toEqual({ kind: 'max' })
     expect(s.undoAllowed).toBe(false)
+    expect(s.rewind).toBe(true)
     expect(s.colourBlind).toBe('deutan')
     expect(s.smoothing).toBe('soft')
   })

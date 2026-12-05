@@ -41,6 +41,7 @@ import GameFlowOverlays from '@/components/game/GameFlowOverlays.vue'
 import GameSurround from '@/components/game/GameSurround.vue'
 import InputDisplay from '@/components/input-display/InputDisplay.vue'
 import KeyTable from '@/components/key-table/KeyTable.vue'
+import ToolbarLayer from '@/components/toolbar/ToolbarLayer.vue'
 import LibraryDropTarget from '@/components/library/LibraryDropTarget.vue'
 import QuickMenu from '@/components/quick-menu/QuickMenu.vue'
 import SearchPalette from '@/components/search/SearchPalette.vue'
@@ -189,6 +190,15 @@ onMounted(async () => {
       :placement="inputDisplay.placement.value"
       @place="inputDisplay.place"
       @hide="inputDisplay.hide"
+    />
+    <!-- The toolbar (#245): the panels' toggles and the game's tools, on a computer only. -->
+    <ToolbarLayer
+      v-if="!touch && layout.device.value !== 'phone' && !flow.ending"
+      :key="session.launches.value"
+      :session="session"
+      :screens="screens"
+      :key-table="keyTable"
+      :input-display="inputDisplay"
     />
     <LidClosedCard v-if="screens.shown.value?.lidClosed && !menuOpen" @open="screens.toggleLid" />
     <QuickMenu

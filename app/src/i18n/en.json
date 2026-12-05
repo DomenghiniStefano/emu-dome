@@ -569,6 +569,49 @@
     "zl": "ZL",
     "zr": "ZR"
   },
+  "toolbar": {
+    "label": "Game toolbar",
+    "more": "More",
+    "keytable": "Key table",
+    "inputdisplay": "Input display",
+    "pause": "Pause",
+    "resume": "Resume",
+    "save": "Quick save",
+    "load": "Quick load",
+    "slots": "Saves",
+    "screenshot": "Screenshot",
+    "mute": "Mute",
+    "ff": "Fast forward",
+    "speed": "Speed",
+    "fullscreen": "Full screen",
+    "quickMenu": "Quick menu",
+    "menu": {
+      "label": "Toolbar options",
+      "position": "Position",
+      "edge": {
+        "top": "Top",
+        "bottom": "Bottom",
+        "left": "Left",
+        "right": "Right"
+      },
+      "when": "Show the bar",
+      "mode": {
+        "always": "Always",
+        "hover": "When the pointer comes near",
+        "never": "Never"
+      },
+      "lock": "Lock the bar",
+      "tools": "Tools on the bar",
+      "toolsHint": "The tools you unpin stay under More."
+    },
+    "rewind": "Rewind",
+    "prevSlot": "Previous slot",
+    "nextSlot": "Next slot",
+    "restart": "Restart game",
+    "swap": "Swap screens",
+    "layout": "Next layout",
+    "lid": "Lid"
+  },
   "speed": {
     "max": "Max",
     "factor": "{value}×"
@@ -1537,6 +1580,54 @@
       "idplace": {
         "name": "Input display position",
         "desc": "Where the input display sits over the game, kept on this device."
+      },
+      "toolbar": {
+        "name": "Show the toolbar",
+        "desc": "The bar over the game with the panels and the tools. Right-click it to change it.",
+        "option": {
+          "always": "Always",
+          "hover": "When the pointer comes near",
+          "never": "Never"
+        }
+      },
+      "tbedge": {
+        "name": "Toolbar position",
+        "desc": "The window edge the toolbar sits on. Drag the bar to move it.",
+        "option": {
+          "top": "Top",
+          "bottom": "Bottom",
+          "left": "Left",
+          "right": "Right"
+        }
+      },
+      "tblock": {
+        "name": "Lock the toolbar",
+        "desc": "The bar stays where it is and cannot be dragged."
+      },
+      "tbtools": {
+        "name": "Tools on the toolbar",
+        "desc": "The others are under More. Right-click the bar to pick them while you play.",
+        "option": {
+          "keytable": "Key table",
+          "inputdisplay": "Input display",
+          "pause": "Pause",
+          "save": "Quick save",
+          "load": "Quick load",
+          "slots": "Saves",
+          "screenshot": "Screenshot",
+          "mute": "Mute",
+          "ff": "Fast forward",
+          "speed": "Speed",
+          "fullscreen": "Full screen",
+          "menu": "Quick menu",
+          "rewind": "Rewind",
+          "prev_slot": "Previous slot",
+          "next_slot": "Next slot",
+          "restart": "Restart game",
+          "swap": "Swap screens",
+          "layout": "Next layout",
+          "lid": "Lid"
+        }
       },
       "dead": {
         "name": "Stick dead zone",

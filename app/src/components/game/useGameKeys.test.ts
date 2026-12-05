@@ -114,6 +114,7 @@ function setup(opts: { inGame?: boolean } = {}) {
   const session = {
     game: ref<GameInfo | null>(opts.inGame === false ? null : ({ title: 'MINISH' } as GameInfo)),
     menuOpen: ref(false),
+    overlayOpen: ref(false),
     setMenu: vi.fn(async () => {}),
     toggleFullscreen: vi.fn(async () => {}),
   }
