@@ -13,6 +13,7 @@ import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/bu
 import { Heading, HeadingVariant } from '@/design-system/components/heading'
 import { errorText } from '@/i18n/labels'
 import CloudHowFold from './CloudHowFold.vue'
+import CloudPreview from './CloudPreview.vue'
 
 const props = defineProps<{ status: CloudStatus; signingIn: boolean }>()
 const emit = defineEmits<{ signIn: [] }>()
@@ -30,7 +31,7 @@ const POINTS = ['saves', 'settings', 'games'] as const
 </script>
 
 <template>
-  <div class="flex flex-col gap-24">
+  <div class="flex flex-1 flex-col gap-24">
     <section class="flex w-full flex-col gap-12">
       <Heading as="h1" :variant="HeadingVariant.Display">{{ t('cloud.signedOut.title') }}</Heading>
       <p class="m-0 max-w-page text-lead text-ink-muted">{{ t('cloud.signedOut.lead') }}</p>
@@ -68,5 +69,6 @@ const POINTS = ['saves', 'settings', 'games'] as const
       <p v-else-if="failure" class="m-0 text-danger" role="alert">{{ errorText(failure) }}</p>
     </section>
     <CloudHowFold />
+    <CloudPreview />
   </div>
 </template>

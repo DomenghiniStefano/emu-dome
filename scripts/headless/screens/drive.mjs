@@ -1407,6 +1407,19 @@ for (const screen of ["out", "in", "g04"])
     width: SIZES.small[0],
     height: SIZES.small[1],
   };
+// Cloud signed out with its preview (#227): the windows the card is measured at, dark and light.
+for (const [size, [width, height]] of Object.entries({
+  "1280x800": [1280, 800],
+  "1920x1080": [1920, 1080],
+  "640x480": [640, 480],
+}))
+  for (const theme of ["dark", "light"])
+    SCENARIOS[`cloud-preview-${theme}-${size}`] = {
+      mock: { cloud: "out", lang: "it", theme },
+      steps: [toCloud],
+      width,
+      height,
+    };
 // Streamer mode (#243): Cloud, its «Gestisci» sheet and details › Informazioni, off and on, on the
 // desktop and on the phone (360 × 780). The details' file path and the Drive account are what show.
 {
