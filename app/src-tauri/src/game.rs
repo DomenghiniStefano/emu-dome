@@ -8,8 +8,8 @@ use emudome_core::n3ds::fallback::FallbackWatch;
 use emudome_core::save_path::{PathLimits, PathUnit};
 use emudome_core::settings::ConsoleId;
 use emudome_core::{
-    Command, ErrorCode, Event, GameKey, GameReader, IoCause, Session, SessionOptions, Speed,
-    StartError, VideoSetup,
+    Command, ErrorCode, Event, ExitSave, GameKey, GameReader, IoCause, Session, SessionOptions,
+    Speed, StartError, VideoSetup,
 };
 use emudome_platform::CoreLookupError;
 use serde::Serialize;
@@ -573,7 +573,7 @@ fn open_path(
     // One open at a time; the previous game closes first, through the close flow (its
     // progress on `emu://closing`, the user's choice if it takes too long).
     let _opening = state.opening.lock();
-    closing::close_game(app, state)?;
+    closing::close_game(app, state, ExitSave::Setting)?;
 
     // The content decides (a `.gb` file can be a Game Boy Color cartridge).
     let console_id = game.console();
@@ -682,11 +682,15 @@ fn open_path(
 const NORMAL_SPEED: Speed = Speed::Factor(1.0);
 
 /// Closes the open game (back to the library) through the close flow; returns once it is
-/// closed. Off the event loop: it waits for the exit writes and the user's choice.
+/// closed. Off the event loop: it waits for the exit writes and the user's choice. `exit_save`
+/// is the quick menu's answer to «Chiudere senza salvare?» («Salva e chiudi»: `write`, «Chiudi
+/// senza salvare»: `skip`) and decides the auto quick save; none (or `setting`) follows
+/// `saves.autoexit`.
 #[tauri::command]
-pub(crate) async fn close_game(app: tauri::AppHandle) {
-    let closed = crate::blocking(app, |app| {
-        closing::close_game(app, &app.state::<AppState>())
+pub(crate) async fn close_game(app: tauri::AppHandle, exit_save: Option<ExitSave>) {
+    let exit = exit_save.unwrap_or_default();
+    let closed = crate::blocking(app, move |app| {
+        closing::close_game(app, &app.state::<AppState>(), exit)
     });
     // `AppClosing`: a quit arrived meanwhile; the game is closed all the same. A command that
     // stopped was logged by `blocking`.

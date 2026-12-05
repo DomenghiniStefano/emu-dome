@@ -505,6 +505,7 @@ mod tests {
         g.ts::<crate::library::PlayElsewhere>().unwrap();
         g.ts::<crate::library::Family>().unwrap();
         g.ts::<crate::Speed>().unwrap();
+        g.ts::<crate::ExitSave>().unwrap();
         g.ts::<crate::Event>().unwrap();
         g.ts::<crate::screens::Placement>().unwrap();
         g.ts::<crate::screens::LayoutId>().unwrap();

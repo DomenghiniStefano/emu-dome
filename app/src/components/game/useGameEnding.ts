@@ -2,9 +2,16 @@
 // first), or E11 (the emulator stopped, or stopped answering), found by the stats poll that also
 // feeds the HUD and E12 «lento».
 import { onUnmounted } from 'vue'
-import { emu, type EmuEvent, type Stats } from '@/emu'
+import { AUTO_SLOT, emu, type ExitSave, type Stats } from '@/emu'
 import { ignore, reportError } from '@/lib/errors'
-import { asksBeforeClose, CloseAnswer, saveOutcome } from './closeAsk'
+import {
+  asksBeforeClose,
+  CloseAnswer,
+  exitSaveOf,
+  resumePoint,
+  writesAutoSave,
+  type ResumePoint,
+} from './closeAsk'
 import { flow, sample } from './gameFlow'
 import { crashReport } from './session'
 import type { GameState } from './gameState'
@@ -13,24 +20,19 @@ import type { GameState } from './gameState'
 const CLOSING_MIN_MS = 400
 /** How often the stats are read while a game is open (HUD, E11 and E12 watchdogs). */
 const STATS_EVERY_MS = 500
-/** «Salva e chiudi» waits this long for its quick save (Rust's `CLOSE_TIMEOUT`: a 3DS state of
- * tens of MB on a slow disk), then keeps the game open. */
-export const SAVE_WAIT_MS = 10_000
 
 export function useGameEnding(state: GameState) {
-  const { game, menuOpen, paused, stats, comboSlot } = state
+  const { game, menuOpen, paused, stats } = state
   // True while closing on purpose: the core's `stopped` event is then expected.
   let closingNow = false
-  // The answer «Chiudere senza salvare?» waits for, and the quick save «Salva e chiudi» waits for.
+  // The answer «Chiudere senza salvare?» waits for.
   let answer: ((a: CloseAnswer) => void) | null = null
-  let pendingSave: { slot: number; done: (saved: boolean) => void } | null = null
 
   /** The game is gone (closed, or abandoned after E11): back to the shell. */
   function end() {
     game.value = null
     // A question still open goes with the game.
     answerClose(CloseAnswer.Cancel)
-    pendingSave?.done(false)
   }
 
   /** The user's answer to «Chiudere senza salvare?». */
@@ -40,44 +42,15 @@ export function useGameEnding(state: GameState) {
     waiting?.(a)
   }
 
-  /** The core's events while «Salva e chiudi» waits for its quick save. */
-  function onSaveEvent(ev: EmuEvent) {
-    if (!pendingSave) return
-    const outcome = saveOutcome(ev, pendingSave.slot)
-    if (outcome) pendingSave.done(outcome === 'saved')
-  }
-
-  /** A quick save into `slot`, waited for: true once written. A failure reaches the user through
-   * the core's error event (useGameEvents' toast); no answer in time, through the error sink. */
-  function saveNow(slot: number): Promise<boolean> {
-    return new Promise(resolve => {
-      const timer = window.setTimeout(() => {
-        reportError({ code: 'stateSaveFailed', params: { slot, cause: 'other' } })
-        pendingSave?.done(false)
-      }, SAVE_WAIT_MS)
-      pendingSave = {
-        slot,
-        done: saved => {
-          window.clearTimeout(timer)
-          pendingSave = null
-          resolve(saved)
-        },
-      }
-      emu.saveState(slot).catch((e: unknown) => {
-        reportError(e)
-        pendingSave?.done(false)
-      })
-    })
-  }
-
+  /** A request in hand (its stats read, the question, the close): a second press is ignored. */
+  let deciding = false
   /**
    * The quick menu's «Chiudi il gioco» (desktop, TV, the phone's strip) and the search's other
    * game: with progress not in a quick save (Rust's `Stats.unsaved`) «Chiudere senza salvare?»
-   * first, then G14. True once the game closed; false when it stays open (the question's
-   * «Annulla», a quick save that failed, the game gone meanwhile).
+   * first, then G14. «Salva e chiudi» closes writing the auto quick save, «Chiudi senza salvare»
+   * leaving it as it is; with nothing to ask the close follows `saves.autoexit`. True once the
+   * game closed; false when it stays open (the question's «Annulla», the game gone meanwhile).
    */
-  /** A request in hand (its stats read, the question, the close): a second press is ignored. */
-  let deciding = false
   async function requestClose(): Promise<boolean> {
     if (deciding) return false
     deciding = true
@@ -103,34 +76,45 @@ export function useGameEnding(state: GameState) {
       await close()
       return true
     }
-    flow.closeAsk = { autosave: playing.autosaveOnExit, saving: false }
+    const resume = await readResumePoint()
+    if (game.value !== playing) return false
+    flow.closeAsk = { resume }
     const chosen = await new Promise<CloseAnswer>(r => (answer = r))
-    if (game.value !== playing || chosen === CloseAnswer.Cancel) {
-      flow.closeAsk = null
-      return false
-    }
-    if (chosen === CloseAnswer.Save) {
-      if (flow.closeAsk) flow.closeAsk.saving = true
-      const saved = await saveNow(comboSlot.value)
-      if (!saved || game.value !== playing) {
-        flow.closeAsk = null
-        return false
-      }
-    }
     flow.closeAsk = null
-    await close()
+    const exit = exitSaveOf(chosen)
+    if (game.value !== playing || exit === null) return false
+    await close(exit)
     return true
   }
 
-  /** G14: auto quick save and in-game save, then back to the section you came from. */
-  async function close() {
+  /** The auto quick save the question names, from the slots list the quick menu reads too (the
+   * count 0 asks for the auto slot alone). A list that cannot be read is reported, and the
+   * question says it does not know. */
+  async function readResumePoint(): Promise<ResumePoint> {
+    try {
+      return resumePoint(await emu.listSlots(0), AUTO_SLOT)
+    } catch (e) {
+      reportError(e)
+      return resumePoint(null, AUTO_SLOT)
+    }
+  }
+
+  /**
+   * G14: auto quick save and in-game save, then back to the section you came from. `exit` is
+   * what the close does about the auto quick save (Rust's `ExitSave`): `setting` follows
+   * `saves.autoexit`.
+   */
+  async function close(exit: ExitSave = 'setting') {
     if (!game.value) return
-    flow.closing = { title: game.value.title, autosave: game.value.autosaveOnExit }
+    flow.closing = {
+      title: game.value.title,
+      autosave: writesAutoSave(exit, game.value.autosaveOnExit),
+    }
     menuOpen.value = false
     closingNow = true
     const shown = Date.now()
     try {
-      await emu.closeGame()
+      await emu.closeGame(exit)
     } catch (e) {
       // Only the bridge can fail (`close_game` answers nothing): back to the shell all the same.
       reportError(e)
@@ -201,7 +185,6 @@ export function useGameEnding(state: GameState) {
     close,
     requestClose,
     answerClose,
-    onSaveEvent,
     crashed,
     stopped,
     watchStats,

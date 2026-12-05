@@ -56,6 +56,35 @@ impl Speed {
     }
 }
 
+/// What closing the game does about the auto quick save (`auto.state`, its thumbnail and record):
+/// the in-game save (`.sav`) is written whatever this says. The numbered slots are never written
+/// on a close: they change only on the user's quick save.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize, ts_rs::TS,
+)]
+#[serde(rename_all = "camelCase")]
+pub enum ExitSave {
+    /// As `saves.autoexit` says: every way out but the quick menu's «Chiudi il gioco».
+    #[default]
+    Setting,
+    /// Write it, `saves.autoexit` off included: «Salva e chiudi».
+    Write,
+    /// Leave it exactly as it is, `saves.autoexit` on included: «Chiudi senza salvare». The next
+    /// open resumes from the last periodic auto quick save or the previous close.
+    Skip,
+}
+
+impl ExitSave {
+    /// Whether the auto quick save is written, given `saves.autoexit`.
+    pub fn writes_auto(self, autoexit: bool) -> bool {
+        match self {
+            ExitSave::Setting => autoexit,
+            ExitSave::Write => true,
+            ExitSave::Skip => false,
+        }
+    }
+}
+
 #[derive(Debug)]
 pub enum Command {
     SetSpeed(Speed),
@@ -90,7 +119,8 @@ pub enum Command {
     /// done (failed ones included: they are events of their own), so what is on the disk can
     /// go on (the Drive push while the game runs); dropped unanswered if the session ends first.
     Flush(Option<std::sync::mpsc::Sender<()>>),
-    Stop,
+    /// Ends the session: the in-game save, and the auto quick save as [`ExitSave`] says.
+    Stop(ExitSave),
 }
 
 /// Events the emulation thread sends to the shell.
@@ -557,7 +587,13 @@ impl Session {
     /// Asks the thread to stop: it writes the in-game save and, with `saves.autoexit`, the auto
     /// quick save, then ends. [`Session::wait`] tells when (the close flow, Trello #86).
     pub fn stop(&self) {
-        let _ = self.tx.send(Command::Stop);
+        self.stop_with(ExitSave::Setting);
+    }
+
+    /// [`Session::stop`] with the auto quick save decided by `exit` instead of `saves.autoexit`
+    /// (the quick menu's «Salva e chiudi» / «Chiudi senza salvare»).
+    pub fn stop_with(&self, exit: ExitSave) {
+        let _ = self.tx.send(Command::Stop(exit));
     }
 
     /// Waits up to `timeout` for the thread to end after [`Session::stop`]. `Some`: it ended and
@@ -594,7 +630,7 @@ impl Session {
     pub fn abandon(mut self) {
         if let Some(thread) = self.thread.take() {
             self.let_go(thread);
-            let _ = self.tx.send(Command::Stop);
+            let _ = self.tx.send(Command::Stop(ExitSave::Setting));
         }
     }
 
@@ -602,7 +638,7 @@ impl Session {
         let Some(thread) = self.thread.take() else {
             return Closed::Joined;
         };
-        let _ = self.tx.send(Command::Stop);
+        let _ = self.tx.send(Command::Stop(ExitSave::Setting));
         match self.done.recv_timeout(timeout) {
             Ok(_) | Err(RecvTimeoutError::Disconnected) => {
                 if thread.join().is_err() {
@@ -971,7 +1007,7 @@ mod tests {
         let core = dir.path("well_behaved_libretro.dll");
         let (wrote_tx, wrote) = mpsc::channel();
         let session = fake_session(core.clone(), move |rx, _| {
-            while !matches!(rx.recv(), Ok(Command::Stop) | Err(_)) {}
+            while !matches!(rx.recv(), Ok(Command::Stop(_)) | Err(_)) {}
             // The exit writes take a while: close waits for them.
             std::thread::sleep(Duration::from_millis(100));
             wrote_tx.send(()).unwrap();
@@ -988,7 +1024,7 @@ mod tests {
     fn waiting_reports_the_exit_writes_once_the_thread_ends() {
         let dir = TestDir::new("session-wait-reports");
         let mut session = fake_session_writing(dir.path("failing_libretro.dll"), |rx, _| {
-            while !matches!(rx.recv(), Ok(Command::Stop) | Err(_)) {}
+            while !matches!(rx.recv(), Ok(Command::Stop(_)) | Err(_)) {}
             Err(ErrorCode::SaveFileFailed {
                 cause: crate::IoCause::Other,
             })
@@ -1010,7 +1046,7 @@ mod tests {
         let core = dir.path("slow_libretro.dll");
         let (release_tx, release) = mpsc::channel::<()>();
         let mut session = fake_session(core.clone(), move |rx, dead| {
-            while !matches!(rx.recv(), Ok(Command::Stop) | Err(_)) {}
+            while !matches!(rx.recv(), Ok(Command::Stop(_)) | Err(_)) {}
             // A slow disk: the exit writes outlast the first wait.
             let _ = release.recv();
             assert!(!dead.load(Ordering::SeqCst), "the thread was let go");

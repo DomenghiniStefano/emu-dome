@@ -13,8 +13,8 @@ use libretro_sys::retro_system_av_info;
 
 use super::io;
 use super::{
-    write_on_exit, Command, Event, ExitWrites, Outbox, SessionOptions, Shared, Speed, Writer,
-    AUTO_SLOT,
+    write_on_exit, Command, Event, ExitSave, ExitWrites, Outbox, SessionOptions, Shared, Speed,
+    Writer, AUTO_SLOT,
 };
 use crate::core::GameFiles;
 use crate::core_profile::StateLoadBlock;
@@ -98,6 +98,9 @@ pub(super) struct EmuLoop<C: Core> {
     slot_meta: SlotMeta,
     autosave_every: Option<Duration>,
     autosave_on_exit: bool,
+    /// What the `Stop` that ended the loop asked about the auto quick save; [`ExitSave::Setting`]
+    /// until one comes (a loop that ends otherwise follows `saves.autoexit`).
+    exit_save: ExitSave,
     /// The game's screenshots folder, keyed by its `GameKey` ([`crate::screenshot::game_dir`]).
     screenshots: PathBuf,
     base_fps: f64,
@@ -188,6 +191,7 @@ impl<C: Core> EmuLoop<C> {
             slot_meta,
             autosave_every: opts.autosave_every,
             autosave_on_exit: opts.autosave_on_exit,
+            exit_save: ExitSave::Setting,
             screenshots: crate::screenshot::game_dir(&opts.save_dir, &opts.game),
             base_fps,
             speed: Speed::Factor(1.0),
@@ -275,7 +279,10 @@ impl<C: Core> EmuLoop<C> {
             Command::SetFastAudio(policy) => self.set_fast_audio(policy),
             Command::Screenshot => self.screenshot(SystemTime::now()),
             Command::Flush(done) => self.flush(now, done),
-            Command::Stop => return Flow::Stop,
+            Command::Stop(exit) => {
+                self.exit_save = exit;
+                return Flow::Stop;
+            }
         }
         Flow::Continue
     }
@@ -468,7 +475,7 @@ impl<C: Core> EmuLoop<C> {
     fn flush(&mut self, now: Instant, done: Option<std::sync::mpsc::Sender<()>>) {
         self.io.sync();
         // Failures are logged and sent as events; the next flush tries again.
-        let _ = self.exit_writes();
+        let _ = self.exit_writes(ExitSave::Setting);
         self.last_sram_flush = now;
         if let Some(done) = done {
             // Nobody waits any more (timed out): nothing to tell.
@@ -600,12 +607,16 @@ impl<C: Core> EmuLoop<C> {
 
     // ---- The end ----
 
-    /// The in-game save, and the auto quick save with `saves.autoexit`, written here and waited
-    /// for: closing and [`Command::Flush`] only.
-    fn exit_writes(&self) -> ExitWrites {
-        write_on_exit(&self.core, &self.writer(), self.autosave_on_exit, |core| {
-            self.save_auto_now(core)
-        })
+    /// The in-game save, and the auto quick save when `exit` and `saves.autoexit` say so
+    /// ([`ExitSave::writes_auto`]), written here and waited for: closing and [`Command::Flush`]
+    /// only.
+    fn exit_writes(&self, exit: ExitSave) -> ExitWrites {
+        write_on_exit(
+            &self.core,
+            &self.writer(),
+            exit.writes_auto(self.autosave_on_exit),
+            |core| self.save_auto_now(core),
+        )
     }
 
     fn save_auto_now(&self, core: &C) -> Result<(), ErrorCode> {
@@ -641,7 +652,7 @@ impl<C: Core> EmuLoop<C> {
     pub(super) fn finish(mut self) -> ExitWrites {
         let io = std::mem::replace(&mut self.io, io::Io::Finished);
         io.finish();
-        let written = self.exit_writes();
+        let written = self.exit_writes(self.exit_save);
         let Self { core, events, .. } = self;
         core.end(false);
         let _ = events.send(Event::Stopped);
@@ -778,7 +789,9 @@ mod tests {
     use crate::core::GameFiles;
     use crate::core_profile::StateLoadBlock;
     use crate::error::ErrorCode;
-    use crate::session::{Command, Event, Outbox, SessionOptions, Shared, Speed, AUTO_SLOT};
+    use crate::session::{
+        Command, Event, ExitSave, Outbox, SessionOptions, Shared, Speed, AUTO_SLOT,
+    };
     use crate::settings::test_dir::TestDir;
     use crate::speed_audio::FastAudio;
     use crate::testing::FakeCore;
@@ -1187,7 +1200,7 @@ mod tests {
     fn stopping_writes_the_exit_saves_and_unloads_the_core() {
         let mut r = rig("loop-finish");
         r.frames(6);
-        assert_eq!(r.cmd(Command::Stop), Flow::Stop);
+        assert_eq!(r.cmd(Command::Stop(ExitSave::Setting)), Flow::Stop);
         let calls = r.lp.core.calls.clone();
         let Rig {
             lp, events, files, ..
@@ -1203,6 +1216,145 @@ mod tests {
             Some(6)
         );
         assert!(matches!(events.try_iter().last(), Some(Event::Stopped)));
+    }
+
+    /// Every file of the game's folder with its bytes, sorted by name.
+    fn folder(files: &GameFiles) -> Vec<(String, Vec<u8>)> {
+        let mut all: Vec<(String, Vec<u8>)> = std::fs::read_dir(files.dir())
+            .unwrap()
+            .map(|e| {
+                let e = e.unwrap();
+                (
+                    e.file_name().to_string_lossy().into_owned(),
+                    std::fs::read(e.path()).unwrap(),
+                )
+            })
+            .collect();
+        all.sort();
+        all
+    }
+
+    /// Ends the loop with `Stop(exit)` and the exit writes done; the folder is kept (its guard
+    /// returned) for the test to read.
+    fn stop_as(mut r: Rig, exit: ExitSave) -> (GameFiles, TestDir) {
+        assert_eq!(r.cmd(Command::Stop(exit)), Flow::Stop);
+        let Rig {
+            lp, files, _dir, ..
+        } = r;
+        assert_eq!(lp.finish(), Ok(()));
+        (files, _dir)
+    }
+
+    #[test]
+    fn closing_with_skip_leaves_the_auto_quick_save_untouched_and_writes_the_in_game_save() {
+        // `saves.autoexit` is on in the rig: skipping beats it.
+        let mut r = rig("loop-exit-skip");
+        r.frames(3);
+        r.cmd(Command::Flush(None));
+        assert_eq!(r.on_disk(&r.files.slot(AUTO_SLOT)), Some(3));
+        r.frames(4);
+        let before: Vec<_> = folder(&r.files)
+            .into_iter()
+            .filter(|(name, _)| name != "game.sav")
+            .collect();
+        let (files, _dir) = stop_as(r, ExitSave::Skip);
+        // The auto quick save, whatever else sits beside it, is byte for byte what it was...
+        let after: Vec<_> = folder(&files)
+            .into_iter()
+            .filter(|(name, _)| name != "game.sav")
+            .collect();
+        assert_eq!(after, before);
+        assert_eq!(
+            FakeCore::counter(&std::fs::read(files.slot(AUTO_SLOT)).unwrap()),
+            Some(3)
+        );
+        // ...and the in-game save is the one of the close.
+        assert_eq!(
+            FakeCore::counter(&std::fs::read(&files.sram).unwrap()),
+            Some(7)
+        );
+    }
+
+    #[test]
+    fn closing_with_skip_writes_no_auto_quick_save_where_there_was_none() {
+        let mut r = rig("loop-exit-skip-none");
+        r.frames(5);
+        let (files, _dir) = stop_as(r, ExitSave::Skip);
+        assert!(!files.slot(AUTO_SLOT).exists());
+        assert!(!files.thumb(AUTO_SLOT).exists());
+        assert_eq!(
+            FakeCore::counter(&std::fs::read(&files.sram).unwrap()),
+            Some(5)
+        );
+    }
+
+    #[test]
+    fn closing_with_write_saves_the_auto_quick_save_with_saves_autoexit_off() {
+        let mut r = rig_with("loop-exit-write", |opts, _| opts.autosave_on_exit = false);
+        r.frames(6);
+        let (files, _dir) = stop_as(r, ExitSave::Write);
+        assert_eq!(
+            FakeCore::counter(&std::fs::read(&files.sram).unwrap()),
+            Some(6)
+        );
+        assert_eq!(
+            FakeCore::counter(&std::fs::read(files.slot(AUTO_SLOT)).unwrap()),
+            Some(6)
+        );
+    }
+
+    #[test]
+    fn a_plain_stop_follows_saves_autoexit() {
+        let mut r = rig_with("loop-exit-setting-off", |opts, _| {
+            opts.autosave_on_exit = false;
+        });
+        r.frames(4);
+        let (files, _dir) = stop_as(r, ExitSave::Setting);
+        assert!(files.sram.is_file());
+        assert!(!files.slot(AUTO_SLOT).exists());
+    }
+
+    #[test]
+    fn no_way_of_closing_writes_a_numbered_slot() {
+        for (name, exit) in [
+            ("loop-exit-slots-write", ExitSave::Write),
+            ("loop-exit-slots-skip", ExitSave::Skip),
+            ("loop-exit-slots-setting", ExitSave::Setting),
+        ] {
+            let mut r = rig(name);
+            r.frames(4);
+            let (files, _dir) = stop_as(r, exit);
+            for slot in 1..=10 {
+                assert!(!files.slot(slot).exists(), "{name}: slot {slot}");
+                assert!(!files.thumb(slot).exists(), "{name}: thumb {slot}");
+            }
+        }
+    }
+
+    #[test]
+    fn exit_save_decides_the_auto_quick_save_over_the_setting() {
+        assert!(ExitSave::Setting.writes_auto(true));
+        assert!(!ExitSave::Setting.writes_auto(false));
+        assert!(ExitSave::Write.writes_auto(true));
+        assert!(ExitSave::Write.writes_auto(false));
+        assert!(!ExitSave::Skip.writes_auto(true));
+        assert!(!ExitSave::Skip.writes_auto(false));
+        assert_eq!(ExitSave::default(), ExitSave::Setting);
+    }
+
+    #[test]
+    fn exit_save_is_sent_as_camel_case_words() {
+        for (exit, word) in [
+            (ExitSave::Setting, "setting"),
+            (ExitSave::Write, "write"),
+            (ExitSave::Skip, "skip"),
+        ] {
+            assert_eq!(serde_json::to_value(exit).unwrap(), word);
+            assert_eq!(
+                serde_json::from_value::<ExitSave>(word.into()).unwrap(),
+                exit
+            );
+        }
     }
 
     #[test]
@@ -1234,7 +1386,7 @@ mod tests {
         r.events();
         assert_eq!(crate::quick_slot::restore(&r.files), 1);
         r.cmd(Command::SetQuickSlot(77));
-        r.cmd(Command::Stop);
+        r.cmd(Command::Stop(ExitSave::Setting));
         let Rig { lp, files, .. } = r;
         assert_eq!(lp.finish(), Ok(()));
         // The next open reads what the last session wrote.
