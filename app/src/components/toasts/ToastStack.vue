@@ -7,8 +7,16 @@
 import { computed, onBeforeUnmount, watch } from 'vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { useToasts } from '@/composables/useToasts'
+import { streamerMode } from '@/lib/streamerMode'
 import { cn } from '@/design-system/lib/cn'
-import { ToastKind, toastAreaStyle, toastDuration, type Toast, type ToastArea } from './toasts'
+import {
+  ToastKind,
+  toastAreaStyle,
+  toastDuration,
+  visibleToasts,
+  type Toast,
+  type ToastArea,
+} from './toasts'
 
 const props = defineProps<{
   inGame?: boolean
@@ -16,6 +24,11 @@ const props = defineProps<{
   area?: ToastArea | null
 }>()
 const toasts = useToasts()
+
+// Streamer mode: a notice over the game is not drawn, but its time runs out like any toast's.
+const shown = computed(() =>
+  visibleToasts(toasts.list.value, { inGame: !!props.inGame, streamer: streamerMode.value }),
+)
 
 const timers = new Map<number, number>()
 watch(
@@ -75,7 +88,7 @@ const toastClass = (t: Toast) =>
     :style="stackStyle"
     aria-live="polite"
   >
-    <div v-for="t in toasts.list.value" :key="t.id" :class="toastClass(t)">
+    <div v-for="t in shown" :key="t.id" :class="toastClass(t)">
       <span class="min-w-0 flex-1 py-4">
         {{ t.text }}
         <span v-if="t.note" class="font-regular text-ink-muted before:content-['_·_']">

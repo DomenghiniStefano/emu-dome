@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ToastKind, toastAreaStyle, toastDuration } from './toasts'
+import { ToastKind, toastAreaStyle, toastDuration, visibleToasts, type Toast } from './toasts'
 
 describe('toastAreaStyle', () => {
   it('spans the sections room and keeps 12 above its bottom edge (#142)', () => {
@@ -26,5 +26,19 @@ describe('toastDuration', () => {
   it('takes the duration asked', () => {
     expect(toastDuration(ToastKind.Info, true, 5000)).toBe(5000)
     expect(toastDuration(ToastKind.Error, false, 0)).toBe(0)
+  })
+})
+
+describe('visibleToasts', () => {
+  const list: Toast[] = [
+    { id: 0, text: 'Slot 2 loaded', kind: ToastKind.Info },
+    { id: 1, text: 'Save failed', kind: ToastKind.Error },
+  ]
+  it('shows everything outside streamer mode, in the shell or over a game', () => {
+    expect(visibleToasts(list, { inGame: true, streamer: false })).toEqual(list)
+    expect(visibleToasts(list, { inGame: false, streamer: true })).toEqual(list)
+  })
+  it('holds notices back over a game in streamer mode, and keeps the errors', () => {
+    expect(visibleToasts(list, { inGame: true, streamer: true })).toEqual([list[1]])
   })
 })

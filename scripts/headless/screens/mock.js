@@ -254,6 +254,7 @@
     ),
     entry("general.bgpause", "general", { type: "toggle" }, true),
     entry("general.confirmdel", "general", { type: "toggle" }, false),
+    entry("general.streamer", "general", { type: "toggle" }, false),
     entry(
       "general.start",
       "general",
@@ -633,6 +634,8 @@
       ]
     : [];
   const values = { "general.bgpause": true, "general.confirmdel": false };
+  // `streamer: true` (#243): streamer mode on (`general.streamer`).
+  if (scenario.streamer) values["general.streamer"] = true;
   // TV mode (#30): `ui` fixes `general.ui` ("tv" / "desktop"; Automatica otherwise).
   if (scenario.ui) values["general.ui"] = scenario.ui;
   // `uiscale` fixes `general.uiscale` ("100" / "125" / "150"; Automatica otherwise, #240).

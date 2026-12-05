@@ -14,6 +14,18 @@ export function toastDuration(kind: ToastKind, inGame: boolean, asked?: number):
   return kind === ToastKind.Error && !inGame ? 5000 : 2000
 }
 
+/**
+ * The toasts to draw. In streamer mode, over a game, a notice is held back (the notification list
+ * keeps what it recorded); an error stays, since it may ask the user to act (a save that failed).
+ */
+export function visibleToasts(
+  list: readonly Toast[],
+  where: { inGame: boolean; streamer: boolean },
+): readonly Toast[] {
+  if (!where.inGame || !where.streamer) return list
+  return list.filter(t => t.kind === ToastKind.Error)
+}
+
 /** The sections' room in the phone's shell (components/shell/useShellArea.ts), in CSS px. */
 export interface ToastArea {
   left: number
