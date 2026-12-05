@@ -3,8 +3,8 @@
 // console tag, the size, and where the game is: the square «SU DRIVE» tag for a game EmuDome
 // downloaded that Drive has too («Togli dal telefono»), «In <cartella>» for a game of the user's
 // folders («Apri la cartella» where the system can show it). EmuDome never deletes a user's
-// file. The actions are the icon alone, their words as name and tooltip (#104: repeated on
-// every row).
+// file. The removal keeps its words (#230: it takes something away); «Apri la cartella» is
+// the icon alone, its words as name and tooltip (#104: repeated on every row).
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { FolderOpen, Trash2 } from '@lucide/vue'
@@ -68,12 +68,14 @@ const where = computed(() => {
     </div>
     <Button
       v-if="action === 'remove'"
-      :size="ButtonSize.IconRow"
+      class="flex-none"
+      :size="ButtonSize.RowTool"
       :icon="Trash2"
-      :label="removeLabel"
       :disabled="busy"
       @click="emit('remove')"
-    />
+    >
+      {{ removeLabel }}
+    </Button>
     <Button
       v-else-if="action === 'openFolder'"
       :size="ButtonSize.IconRow"
