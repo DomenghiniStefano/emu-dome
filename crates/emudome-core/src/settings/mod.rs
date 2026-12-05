@@ -19,6 +19,7 @@
 pub(crate) mod catalog;
 pub mod core_values;
 pub mod keys;
+pub mod presets;
 pub mod schema;
 mod store;
 

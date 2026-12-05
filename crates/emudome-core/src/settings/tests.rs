@@ -3030,6 +3030,7 @@ fn the_entries_not_wired_yet_are_these() {
             "cloud.acct",
             "cloud.space",
             "cloud.sgames",
+            "presets.preset",
             "about.ver",
             "about.news",
             "about.upd",

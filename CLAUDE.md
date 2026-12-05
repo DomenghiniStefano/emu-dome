@@ -317,6 +317,11 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          keys.rs the keys the Rust code reads, typed and checked against the catalogue when
                          compiled, and `Reader` (a value or the catalogue's default),
                          core_values.rs settings → core options, one table per core in core_values/<core>.rs;
+                         presets.rs (`presets.preset`: the four presets as typed bundles written at the Global
+                         level in one `set_many`, only keys the Global level accepts and something reads (the
+                         3DS-only `video.res3d` / `video.texf` / `perf.jit` / `perf.shcache` are Console / Game
+                         levels, so not in a bundle); `plan` lists the values that really change,
+                         `Settings::preset_plan` / `preset_apply`);
                          pure, unit-tested)
                          video_sink.rs (`VideoSink`: where frames go, `VideoFrame::{Cpu, Gpu}`; the default
                          sink puts RGBA8 into `Shared::frame`), hw_render/ (`HwRenderHandler`: SET_HW_RENDER
@@ -617,7 +622,8 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          `headless_setup` for `examples/headless_gpu.rs`),
                          audio.rs (cpal), gamepad.rs (the controller thread on emudome_platform::pads,
                          the same on every system), commands,
-                         settings.rs (settings commands, file locations, settings://changed),
+                         settings.rs (settings commands, file locations, settings://changed; `settings_preset_plan` /
+                         `settings_preset_apply`: the preset's changes for the confirmation, then written in one go),
                          effects.rs (screen effects: built-in .slangp presets from effects/, fx.* → renderer,
                          emu://effect-error), video.rs runs them through librashader (native path only)
                          bios.rs (bios_choose / bios_status, per-core system folder

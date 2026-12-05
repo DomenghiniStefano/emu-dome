@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // The game flow's blocking dialogs on FlowDialog (glass over the scrim, its own nav scope, B is
-// the safe exit): the resume question, E12 slow, E04 the save that cannot be read. They are open
+// the safe exit): the resume question, E12 slow (its «Applica …» opens the preset confirmation),
+// E04 the save that cannot be read. They are open
 // while mounted, so each opens from its button here and closes with any answer.
 import { ref } from 'vue'
+import { createToasts, provideToasts } from '@/composables/useToasts'
 import { Button } from '@/design-system/components/button'
 import ResumeDialog from '@/components/game/ResumeDialog.vue'
 import SaveBrokenDialog from '@/components/game/SaveBrokenDialog.vue'
@@ -12,6 +14,10 @@ import KitSection from '@/design-system/kit/KitSection.vue'
 import KitState from '@/design-system/kit/KitState.vue'
 import { IssueStatus, KitGroup } from '@/design-system/kit/review'
 import { FIXED } from './mock'
+
+// E12's «Applica …» opens the preset confirmation, which tells the user how it ended (toasts); the
+// Kit has no backend, so there it can only show its failure.
+provideToasts(createToasts())
 
 type Shown = 'resume' | 'resumeBlocked' | 'slow' | 'broken' | 'brokenNoBackup' | null
 const shown = ref<Shown>(null)
@@ -57,21 +63,6 @@ const close = () => (shown.value = null)
     />
 
     <template #review>
-      <KitIssue
-        title="E12 consiglia un’azione ma non ha il pulsante per farla"
-        :status="IssueStatus.Open"
-      >
-        Il testo dice «Prova la preimpostazione «Prestazioni massime» nelle Impostazioni», ma
-        l’unico pulsante è «Non ora», che fa pensare a un «Ora» che non c’è. Per seguire il
-        consiglio bisogna chiudere il gioco, aprire le Impostazioni e cercare la preimpostazione da
-        soli.
-        <template #solution>
-          da decidere col proprietario: un pulsante principale «Usa Prestazioni massime» (quando le
-          preimpostazioni avranno un backend: oggi nessuna card azione o preimpostazione è eseguita)
-          accanto a «Non ora»; fino ad allora il pulsante si chiama «Ho capito» o «Chiudi» e il
-          testo dice dove trovare la preimpostazione.
-        </template>
-      </KitIssue>
       <KitIssue
         title="E03 (il gioco si è fermato): tre pulsanti su due righe"
         :status="IssueStatus.Open"

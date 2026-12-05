@@ -2035,10 +2035,10 @@
           "battery": "Battery saver"
         },
         "optionDesc": {
-          "faithful": "Whole pixels, LCD effect, 1× speed",
-          "performance": "Frame skipping, no effects",
-          "quality": "High 3D resolution, LCD screen effect",
-          "battery": "Black theme, 30 FPS in menus, no blur"
+          "faithful": "Whole pixels, no smoothing, LCD screen effect",
+          "performance": "No effects, no smoothing, no rewind",
+          "quality": "Light smoothing, LCD screen effect, no skipped frames",
+          "battery": "No effects, no rewind, V-Sync on"
         }
       },
       "export": {
@@ -2585,6 +2585,16 @@
     "wait": "Wait",
     "closeAnyway": "Close without saving"
   },
+  "presets": {
+    "title": "Apply “{name}”?",
+    "intro": "These settings change for all games:",
+    "change": "{name}: {from} → {to}",
+    "none": "Nothing changes: the settings already match this preset.",
+    "apply": "Apply",
+    "cancel": "Cancel",
+    "close": "Close",
+    "applied": "Preset “{name}” applied"
+  },
   "flow": {
     "lid": {
       "title": "Lid closed",
@@ -2618,7 +2628,8 @@
     "backToLibrary": "Back to the library",
     "resumeAuto": "Resume from the auto quick save",
     "slowTitle": "The game runs slower than normal ({fps} FPS of {target})",
-    "slowText": "This device struggles to keep the game at the right speed. Try the “Maximum performance” preset in Settings.",
+    "slowText": "This device struggles to keep the game at the right speed. The “{preset}” preset lightens the settings of every game.",
+    "slowApply": "Apply “{preset}”",
     "notNow": "Not now",
     "brokenTitle": "{title}’s save can’t be read",
     "brokenText": "We can’t read the save of {game}. We set it aside: you can start again from the latest backup, from {date}.",
