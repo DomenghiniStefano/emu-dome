@@ -120,21 +120,24 @@ describe('tools', () => {
     phonePlacement: false,
     ...over,
   })
-  it('gives every game screenshot, mute, full screen and restart on desktop', () => {
+  it('gives every game screenshot, mute, full screen, the key table and restart on desktop', () => {
     expect(quickTools(base).map(t => t.id)).toEqual([
       ToolId.Screenshot,
       ToolId.Mute,
       ToolId.Fullscreen,
+      ToolId.KeyTable,
       ToolId.Restart,
     ])
     expect(quickTools(base).find(t => t.id === ToolId.Fullscreen)?.pressed).toBe(true)
   })
-  it('has no full screen on the phone', () => {
-    expect(quickTools({ ...base, phone: true }).map(t => t.id)).not.toContain(ToolId.Fullscreen)
+  it('has no full screen and no key table on the phone', () => {
+    const ids = quickTools({ ...base, phone: true }).map(t => t.id)
+    expect(ids).not.toContain(ToolId.Fullscreen)
+    expect(ids).not.toContain(ToolId.KeyTable)
   })
   it('adds swap and the lid for NDS and 3DS; the lid is named for what a tap does', () => {
     const tools = quickTools({ ...base, dualScreen: true })
-    expect(tools).toHaveLength(6)
+    expect(tools).toHaveLength(7)
     expect(toolsNotYet(tools)).toEqual([])
     expect(toolReasons(tools)).toEqual([])
     const on = quickTools({

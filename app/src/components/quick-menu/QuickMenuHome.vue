@@ -9,6 +9,7 @@ import type { ScreenStatus, SettingValue, Speed } from '@/emu'
 import PageRow from './PageRow.vue'
 import PhoneGrid from './PhoneGrid.vue'
 import SpeedPicker from './SpeedPicker.vue'
+import type { MenuHints } from './hints'
 import ToolTiles from './ToolTiles.vue'
 import type { SpeedChoice } from './speedChoices'
 import { quickTools, toolReasons, toolsNotYet, type Tool } from './tools'
@@ -29,6 +30,8 @@ const props = defineProps<{
   fullscreen: boolean
   /** The open game's screens: swap and the lid pressed, the lid disabled where there is none. */
   screens: ScreenStatus | null
+  /** The keys at the right of the entries that have one (desktop). */
+  hints: MenuHints
 }>()
 const emit = defineEmits<{
   speed: [Speed]
@@ -64,13 +67,14 @@ const note = computed(() => {
     :speed="speed"
     :ff-option="ffOption"
     :slow-option="slowOption"
+    :hint="hints.ff"
     @speed="s => emit('speed', s)"
     @set-speeds="e => emit('open', QuickMenuView.Speed, e)"
   />
   <template v-if="!sheet">
     <ToolTiles
       :tools="tools"
-      :three-columns="dualScreen"
+      :hints="hints"
       :note="note"
       @run="(tool, e) => emit('run', tool, e)"
     />

@@ -8,6 +8,7 @@ import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/bu
 import { Segmented, SegmentedItem, SegmentedVariant } from '@/design-system/components/segmented'
 import { msg } from '@/lib/settingsModel'
 import { SpeedChoiceId, chosenSpeed, type SpeedChoice } from './speedChoices'
+import { Kbd, KbdSize, KbdVariant } from '@/design-system/components/kbd'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { QuickMenuView, openerMark } from './view'
 
@@ -18,6 +19,8 @@ const props = defineProps<{
   /** The options of `speed.ffval` and `speed.slow`, for the factor under each mode. */
   ffOption: SettingValue | null
   slowOption: SettingValue | null
+  /** The key that holds fast forward, with the input in use (G12); none: not shown. */
+  hint?: string
 }>()
 const emit = defineEmits<{ speed: [Speed]; setSpeeds: [Event] }>()
 
@@ -76,6 +79,13 @@ function choose(id: string) {
         <span class="text-caption-inline font-medium tabular-nums opacity-soft">
           {{ factor(c.id) }}
         </span>
+        <Kbd
+          v-if="hint && c.id === SpeedChoiceId.FastForward"
+          :variant="KbdVariant.Hint"
+          :size="KbdSize.Small"
+        >
+          {{ hint }}
+        </Kbd>
       </SegmentedItem>
     </Segmented>
   </LabelledBlock>

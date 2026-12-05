@@ -25,6 +25,7 @@ function home(sheet: boolean) {
       muted: false,
       fullscreen: false,
       screens: null,
+      hints: {},
     },
     global: { plugins: [i18n] },
     attachTo: document.body,

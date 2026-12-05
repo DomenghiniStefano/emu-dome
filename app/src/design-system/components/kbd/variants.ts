@@ -7,6 +7,9 @@ export const KbdVariant = {
   Default: 'default',
   // On the main action's accent fill (the quick menu's «Riprendi il gioco»).
   OnAccent: 'onAccent',
+  // A key beside a quiet text, in no more than a thin edge and muted ink (the quick menu's keys at the
+  // right of its entries, G12).
+  Hint: 'hint',
 } as const
 export type KbdVariant = (typeof KbdVariant)[keyof typeof KbdVariant]
 
@@ -33,6 +36,7 @@ export const kbdVariants = cva(
       variant: {
         [KbdVariant.Default]: 'border-line-strong text-ink',
         [KbdVariant.OnAccent]: 'border-on-accent-edge text-on-accent',
+        [KbdVariant.Hint]: 'border-line text-ink-muted',
       },
       size: {
         [KbdSize.Default]: 'h-20 min-w-20 rounded-badge px-6 text-caption-tall',

@@ -64,7 +64,7 @@ import SpeedPage from './SpeedPage.vue'
 import SubPageHeader from './SubPageHeader.vue'
 import TrialPanel from './TrialPanel.vue'
 import UndoLoadBanner from './UndoLoadBanner.vue'
-import { backKeyLabel, searchKeyLabels } from './hints'
+import { backKeyLabel, menuHints, searchKeyLabels } from './hints'
 import { BAR_PANEL, MENU_PANEL, MenuInset, SIDE_PANEL, sheetPanel } from './panel'
 import {
   cycleStartingAt,
@@ -129,6 +129,8 @@ const emit = defineEmits<{
   mute: [boolean]
   fullscreen: []
   screenshot: []
+  /** «Tutti i tasti»: resume the game with the key table shown (G12). */
+  keyTable: []
   /** The edges the menu keeps clear of the game, CSS px: G09's bar on desktop, the phone's sheet
    * or side panel (none: the whole window); the game is fitted in the rest. */
   inset: [InsetPx]
@@ -358,6 +360,8 @@ function runTool(tool: Tool, e: Event) {
       return emit('mute', !props.muted)
     case ToolId.Fullscreen:
       return emit('fullscreen')
+    case ToolId.KeyTable:
+      return emit('keyTable')
     case ToolId.Restart:
       return open(QuickMenuView.Restart, e)
     case ToolId.SwapScreens:
@@ -468,6 +472,10 @@ const { openSearch } = useMenuSearch({
   openPage: v => open(v, null),
 })
 useNavScope(root, { back, autofocus: true, search: openSearch })
+/** The keys at the right of the entries that have one: the input in use's, never on the phone. */
+const hints = computed(() =>
+  phone.value ? {} : menuHints(inputMode.value, combos.value, modifier.value),
+)
 const searchKeys = computed(() => searchKeyLabels(inputMode.value).map(k => t(k)))
 
 onMounted(async () => {
@@ -640,6 +648,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
             :saving="saving"
             :loading="menuAction === 'load'"
             :undoing="undoing"
+            :hints="hints"
             @pick="pick"
             @more="e => open(QuickMenuView.Slots, e)"
             @load="loadChosen"
@@ -659,6 +668,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
             :muted="muted"
             :fullscreen="fullscreen"
             :screens="screens"
+            :hints="hints"
             @speed="s => emit('speed', s)"
             @open="open"
             @run="runTool"

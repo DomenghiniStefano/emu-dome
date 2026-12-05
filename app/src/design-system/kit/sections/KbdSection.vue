@@ -50,6 +50,12 @@ const SINGLE = ['K', 'A', 'I', 'W', '↑', '↓', '↵']
         <Kbd :variant="KbdVariant.OnAccent" :size="KbdSize.Small" class="ml-4">Esc</Kbd>
       </Button>
     </KitState>
+    <KitState label="Hint · Small: a key at the right of a quick menu entry">
+      <div class="flex items-center gap-6">
+        <Kbd :variant="KbdVariant.Hint" :size="KbdSize.Small">F1</Kbd>
+        <Kbd :variant="KbdVariant.Hint" :size="KbdSize.Small">Backspace</Kbd>
+      </div>
+    </KitState>
     <KitState label="Small: one character and a word">
       <div class="flex items-center gap-6">
         <Kbd :size="KbdSize.Small">B</Kbd>

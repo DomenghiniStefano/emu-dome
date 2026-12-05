@@ -23,7 +23,7 @@ import { provideShellArea } from '@/components/shell/useShellArea'
 import { createToasts, provideToasts } from '@/composables/useToasts'
 import { createCoverRequest } from '@/components/cover/useCoverRequest'
 import CoverCropDialog from '@/components/cover/CoverCropDialog.vue'
-import { setErrorSink, settle } from '@/lib/errors'
+import { report, setErrorSink, settle } from '@/lib/errors'
 import { hideSplash } from '@/lib/splash'
 import { gamepadName } from '@/i18n/labels'
 import { useVideoMode } from '@/components/game/useVideoMode'
@@ -89,6 +89,11 @@ useUiMode(session.fullscreen, layout.device)
 // controls instead). F10 shows and hides it.
 const keyTable = useKeyTable(session, () => !touch && layout.device.value !== 'phone')
 const keyTableGroups = useKeyTableGroups(game, keyTable.visible, () => uiMode.pad)
+/** The quick menu's «Tutti i tasti»: the game goes on with the table on screen. */
+function showKeyTable() {
+  keyTable.show()
+  report(session.setMenu(false))
+}
 const keys = useGameKeys(session, { toggleKeyTable: keyTable.toggle })
 
 // Startup: the keys and the backend's events first, so the controller works whatever fails
@@ -190,6 +195,7 @@ onMounted(async () => {
       @close="session.requestClose"
       @mute="session.setMuted"
       @fullscreen="session.toggleFullscreen"
+      @key-table="showKeyTable"
       @screenshot="session.screenshot"
       @inset="session.setInset"
       @placement="s => session.setPlacement('editor', s)"
