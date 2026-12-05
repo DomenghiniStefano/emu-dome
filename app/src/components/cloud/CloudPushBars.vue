@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // The saves of a closed game going up to Google Drive (#195): a bar at the bottom of the shell,
 // never over the game (it lives in the shell, which a game hides). One per game:
-// - going up, once the push lasted PUSH_BAR_DELAY_MS: «Carico i salvataggi di {title}», how
-//   much of how much, a thin bar;
+// - going up, once the push lasted PUSH_BAR_DELAY_MS: «Carico i salvataggi di {title}», then
+//   «Preparo i file» with a sweeping band until the first byte went up, then how much of how
+//   much and a thin bar following each piece (its own push's progress, `pushProgress`);
 // - done: «Salvataggi su Drive» · «{title} · puoi continuare su un altro dispositivo», for a
 //   moment;
 // - failed: «Salvataggi non caricati» and why, «Riprova» (the push again) and its X; it stays
@@ -20,9 +21,16 @@ import { Progress } from '@/design-system/components/progress'
 import { errorText, sizeLabel } from '@/i18n/labels'
 import { toastAreaStyle } from '@/components/toasts/toasts'
 import { useShellArea } from '@/components/shell/useShellArea'
-import { progressOf, transferShare } from './cloud'
-import { cloud, dismissPushBar, retryPush, schedulePushBars, tidyPushBars } from './cloudState'
-import { barShown, failReasonKey, nextChange, type PushBar } from './pushBar'
+import { transferShare } from './cloud'
+import {
+  cloud,
+  dismissPushBar,
+  pushProgress,
+  retryPush,
+  schedulePushBars,
+  tidyPushBars,
+} from './cloudState'
+import { barShown, failReasonKey, nextChange, pushAmount, type PushBar } from './pushBar'
 
 const { t } = useI18n()
 const area = useShellArea()
@@ -47,14 +55,14 @@ onBeforeUnmount(() => schedulePushBars(null, tick))
 const shown = computed(() => cloud.pushBars.filter(b => barShown(b, now.value)))
 const placeStyle = computed(() => (area.value ? toastAreaStyle(area.value) : undefined))
 
-/** The push's progress, while it is the one running. */
-const progress = (b: PushBar) => progressOf(cloud.progress, 'pushing', b.id)
+/** How much of the push went up, once its first byte did (null before: getting ready). */
+const amount = (b: PushBar) => pushAmount(pushProgress(b.id))
 
 function line(b: PushBar): string {
   switch (b.state) {
     case 'pushing': {
-      const p = progress(b)
-      return p && p.total > 0
+      const p = amount(b)
+      return p
         ? t('cloud.pushBar.amount', { done: sizeLabel(p.done), total: sizeLabel(p.total) })
         : t('cloud.pushBar.starting')
     }
@@ -113,7 +121,7 @@ const ICON_CLASS = {
         <span class="text-caption text-ink-muted">{{ line(b) }}</span>
         <Progress
           v-if="b.state === 'pushing'"
-          :value="transferShare(progress(b))"
+          :value="transferShare(amount(b))"
           :label="heading(b)"
         />
       </div>

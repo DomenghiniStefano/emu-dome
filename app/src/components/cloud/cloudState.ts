@@ -70,6 +70,10 @@ export const cloud = reactive({
    * takes over: a row's bar follows its own file only, and stays when the section is left and
    * opened again. */
   transfers: {} as Partial<Record<GameId, CloudProgress>>,
+  /** The saves of a game going up (its push), by game, from its first progress to its `done`:
+   * kept apart from `progress` for the same reason, so a push's bar (#195) follows its own bytes
+   * while a game file moves meanwhile (#237). */
+  pushes: {} as Partial<Record<GameId, CloudProgress>>,
   /** G14: the game whose saves were just copied to Drive (the strip's «Copiati»), for a moment. */
   pushed: null as GameId | null,
   /** The games of the last list read from Drive (`cloud_games`): replaced whole, never changed
@@ -186,7 +190,11 @@ export function applyProgress(p: CloudProgress) {
   const before = cloud.progress
   if (p.game !== null) {
     if (p.phase === 'uploading' || p.phase === 'downloading') cloud.transfers[p.game] = p
-    else if (p.phase === 'done') delete cloud.transfers[p.game]
+    else if (p.phase === 'pushing') cloud.pushes[p.game] = p
+    else if (p.phase === 'done') {
+      delete cloud.transfers[p.game]
+      delete cloud.pushes[p.game]
+    }
   }
   if (p.phase !== 'done') {
     cloud.progress = p
@@ -198,6 +206,11 @@ export function applyProgress(p: CloudProgress) {
     window.clearTimeout(pushedTimer)
     pushedTimer = window.setTimeout(() => (cloud.pushed = null), PUSHED_VISIBLE_MS)
   }
+}
+
+/** The progress of `id`'s push of saves, for its bar; null when none is running. */
+export function pushProgress(id: GameId): CloudProgress | null {
+  return cloud.pushes[id] ?? null
 }
 
 // ---- The saves going up after a game closed (#195) ----

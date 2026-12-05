@@ -23,6 +23,7 @@ import {
   loadGames,
   loadStatus,
   PUSHED_VISIBLE_MS,
+  pushProgress,
   retryPush,
   userAction,
 } from './cloudState'
@@ -85,6 +86,7 @@ beforeEach(() => {
   cloud.conflicts = []
   cloud.progress = null
   cloud.transfers = {}
+  cloud.pushes = {}
   cloud.pushed = null
   if (cloud.inUse) answerInUse('cancel')
   answerWait('cancel')
@@ -255,6 +257,32 @@ describe('transfers', () => {
     applyProgress(line({ phase: 'done' }))
     expect(cloud.transfers[id('01')]).toBeUndefined()
     expect(cloud.transfers[id('03')]?.done).toBe(5)
+  })
+
+  it('keeps a push’s progress for its bar through other transfers, until its own end (#237)', () => {
+    // A closed game's saves going up while a game file goes up or down: the push's bar keeps
+    // its own bytes, not the other transfer's (nor nothing once that one ended).
+    const line = (over: Partial<CloudProgress>): CloudProgress => ({
+      phase: 'pushing',
+      game: id('01'),
+      title: null,
+      cancellable: false,
+      done: 0,
+      total: 100,
+      step: null,
+      steps: null,
+      ...over,
+    })
+    applyProgress(line({ done: 10 }))
+    applyProgress(line({ phase: 'uploading', game: id('02'), cancellable: true, done: 3 }))
+    expect(pushProgress(id('01'))?.done).toBe(10)
+    applyProgress(line({ phase: 'done', game: id('02') }))
+    expect(pushProgress(id('01'))?.done).toBe(10)
+    applyProgress(line({ done: 40 }))
+    expect(pushProgress(id('01'))?.done).toBe(40)
+    expect(pushProgress(id('02'))).toBeNull()
+    applyProgress(line({ phase: 'done' }))
+    expect(pushProgress(id('01'))).toBeNull()
   })
 })
 

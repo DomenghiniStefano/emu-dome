@@ -2,7 +2,7 @@
 // each game's bar is from the `cloud://push` events, when it shows and for how long, and the
 // words its failure says. Pure: cloudState.ts keeps the bars, CloudPushBars.vue draws them.
 import type { MessageKey } from '@/i18n/typed'
-import type { CloudPushEvent, ErrorCode, GameId } from '@/emu'
+import type { CloudProgress, CloudPushEvent, ErrorCode, GameId } from '@/emu'
 
 /** A push of a closed game, as its bar shows it. */
 export interface PushBar {
@@ -76,6 +76,13 @@ export function nextChange(bars: readonly PushBar[], now: number): number | null
     return []
   })
   return at.length ? Math.max(0, Math.min(...at) - now) : null
+}
+
+/** The amount a pushing bar says (`p`, its push's progress), once the first byte went up; null
+ * before it (the plan, the marker, Drive's checks, the upload's session: «getting the files
+ * ready», the band sweeping), never «0 of 19 MB» standing still (#237). */
+export function pushAmount(p: CloudProgress | null): CloudProgress | null {
+  return p && p.total > 0 && p.done > 0 ? p : null
 }
 
 /** The message key of a failure's second line: the causes the bar words itself, else null (the
