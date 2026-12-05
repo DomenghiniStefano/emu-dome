@@ -49,7 +49,7 @@ const shown = computed(() =>
 /** The line under a level's name. */
 function sub(l: EditLevel): string {
   if (l === 'console' && props.contextConsole)
-    return t('settingsUi.scope.consoleSub', { scope-short: t(`consoleShort.${props.contextConsole}`) })
+    return t('settingsUi.scope.consoleSub', { short: t(`consoleShort.${props.contextConsole}`) })
   if (l === 'game' && props.gameFocus) return props.gameFocus.title
   return t('settingsUi.scope.globalSub')
 }
