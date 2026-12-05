@@ -1511,6 +1511,54 @@ for (const [name, s] of Object.entries(PCR2))
     if (!s.only || s.only === size)
       SCENARIOS[`pcr2-${name}-${size}`] = { ...s, width, height };
 
+// Details round (#224 computer, #239 phone): `dr-overview-<played|new>-<1280|1920|640>` the hero of a
+// game played and one never played; `dr-info-<p780|l780>` Informazioni of a document game with
+// its versions («Dual Screen Tales»), `dr-infofile-<p780|l780>` of one added as a file.
+{
+  const DR_SIZES = { "1280": [1280, 800], "1920": [1920, 1080], "640": [640, 480] };
+  for (const [size, [width, height]] of Object.entries(DR_SIZES))
+    for (const [state, title, mock] of [
+      ["played", "Pocket Quest Advance", filled],
+      ["new", "Colour Runner", {}],
+    ])
+      SCENARIOS[`dr-overview-${state}-${size}`] = {
+        mock: { ...mock, lang: "it" },
+        steps: [openDetails(title)],
+        width,
+        height,
+      };
+  for (const [size, frame] of Object.entries(DETAILS_PHONE)) {
+    SCENARIOS[`dr-info-${size}`] = {
+      ...tabState("Dual Screen Tales", -1, { versions: true, android: true }),
+      mock: { versions: true, android: true, device: "phone", lang: "it" },
+      touch: true,
+      ...frame,
+    };
+    SCENARIOS[`dr-info-streamer-${size}`] = {
+      ...tabState("Dual Screen Tales", -1, {}),
+      mock: { versions: true, android: true, streamer: true, device: "phone", lang: "it" },
+      touch: true,
+      ...frame,
+    };
+    SCENARIOS[`dr-versions-${size}`] = {
+      mock: { versions: true, android: true, device: "phone", lang: "it" },
+      steps: [
+        openDetails("Dual Screen Tales"),
+        detailsTab(-1),
+        `(() => { const e = [...document.querySelectorAll('main *')].find(e => e.children.length === 0 && /^versioni$/i.test(e.textContent.trim())); e?.scrollIntoView(); return !!e })()`,
+      ],
+      touch: true,
+      ...frame,
+    };
+    SCENARIOS[`dr-infofile-${size}`] = {
+      ...tabState("Tiny Blocks", -1, { android: true }),
+      mock: { android: true, device: "phone", lang: "it" },
+      touch: true,
+      ...frame,
+    };
+  }
+}
+
 /** A trusted key press, the pointer moved over an element, or the phone turned (`resize`:
  * [width, height], the way round following it). */
 async function act(p, step) {
