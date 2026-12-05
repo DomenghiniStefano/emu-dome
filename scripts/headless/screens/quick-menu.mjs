@@ -229,6 +229,22 @@ for (const state of ["home", "slots", "controls"])
     width: 1280,
     height: 800,
   };
+// The same at 640 × 480, the smallest window (#232: the body scrolls above the footer), and
+// scrolled to its end: the last row sits fully above the footer.
+for (const state of ["home", "slots", "controls"])
+  quickMenuScenarios[`qm-desk-${state}-s640`] = {
+    mock: { game: "gba", ...STATES[state].mock, theme: "dark" },
+    steps: STATES[state].steps,
+    width: 640,
+    height: 480,
+  };
+quickMenuScenarios["qm-desk-home-s640-end"] = {
+  ...quickMenuScenarios["qm-desk-home-s640"],
+  steps: [
+    ...STATES.home.steps,
+    `(() => { const b = [...document.querySelectorAll('section[role=dialog] div')].find(d => getComputedStyle(d).overflowY === 'auto'); b.scrollTop = b.scrollHeight; return !!b })()`,
+  ],
+};
 
 // The search everywhere from the quick menu (#32), in Italian as the mockup: Ctrl + K over the
 // menu (keyboard) or Y (`emu://nav` `search`, controller); before typing (the games played last,

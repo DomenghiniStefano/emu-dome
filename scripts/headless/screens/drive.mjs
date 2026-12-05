@@ -379,6 +379,13 @@ const SAVES_STATES = {
   },
   conflict: { steps: [rail(1)], hash: "#conflict" },
   details: { steps: [`document.querySelector('[data-game] button').click()`] },
+  // The in-game save's backups list (#228: «Ripristina» keeps its words).
+  "details-backups": {
+    steps: [
+      `document.querySelector('[data-game] button').click()`,
+      `(() => { const b = [...document.querySelectorAll('button')].find(b => /^(Show backups|Mostra i backup)/.test(b.textContent.trim())); b && b.click(); return !!b })()`,
+    ],
+  },
   "details-quick": {
     steps: [
       `document.querySelector('[data-game] button').click()`,
