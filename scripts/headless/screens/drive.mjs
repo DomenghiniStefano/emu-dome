@@ -691,12 +691,21 @@ const tabState = (title, tab, mock = {}) => ({
 // The page scrolled down past the hero, then another tab: the tab row stays where it stuck.
 const switchScrolled = (title, tab, mock) => ({
   mock,
-  steps: [openDetails(title), detailsScroll("1e6"), keepTabRow, detailsTab(tab), tabRowKept],
+  steps: [
+    openDetails(title),
+    detailsScroll("1e6"),
+    keepTabRow,
+    detailsTab(tab),
+    tabRowKept,
+  ],
 });
 const DETAILS_STATES = {
   saves: { mock: filled, steps: [openDetails("Pocket Quest Advance")] },
   "saves-empty": tabState("Tiny Blocks", null),
-  "saves-cloud-in": tabState("Pocket Quest Advance", null, { ...filled, cloud: "in" }),
+  "saves-cloud-in": tabState("Pocket Quest Advance", null, {
+    ...filled,
+    cloud: "in",
+  }),
   "saves-cloud-pending": tabState("Pocket Quest Advance", null, {
     ...filled,
     cloud: "in",
@@ -723,7 +732,10 @@ const DETAILS_STATES = {
   },
   "no-settings-tab": tabState("Tiny Blocks", null),
   info: tabState("Pocket Quest Advance", -1, filled),
-  "info-cloud-in": tabState("Pocket Quest Advance", -1, { ...filled, cloud: "in" }),
+  "info-cloud-in": tabState("Pocket Quest Advance", -1, {
+    ...filled,
+    cloud: "in",
+  }),
   "info-versions": tabState("Dual Screen Tales", -1, { versions: true }),
   menu: {
     mock: {},
@@ -776,8 +788,16 @@ for (const [state, s] of Object.entries(DETAILS_STATES)) {
 }
 // The phone, upright and on its side, in Italian (the owner's language), dark.
 const DETAILS_PHONE = {
-  p780: { width: 360, height: 780, orientation: { type: "portraitPrimary", angle: 0 } },
-  l780: { width: 780, height: 360, orientation: { type: "landscapePrimary", angle: 90 } },
+  p780: {
+    width: 360,
+    height: 780,
+    orientation: { type: "portraitPrimary", angle: 0 },
+  },
+  l780: {
+    width: 780,
+    height: 360,
+    orientation: { type: "landscapePrimary", angle: 90 },
+  },
 };
 for (const [state, s] of Object.entries(DETAILS_STATES)) {
   if (state.startsWith("focus")) continue;
@@ -1035,6 +1055,49 @@ for (const [name, s] of Object.entries(TV))
         width,
         height,
       };
+
+// The desktop interface's size (#240, `general.uiscale`): Automatica grows it with the window, the
+// library, Settings (its first page, where the setting is) and a game's details at the sizes the
+// card names, then a fixed 150 % in the smallest, and the phone, which keeps its own density.
+const UISCALE = {
+  library: { mock: {}, steps: [] },
+  settings: { mock: {}, steps: [rail(4)] },
+  details: {
+    mock: {},
+    steps: [`document.querySelector('[data-game] button').click()`],
+  },
+};
+for (const [name, s] of Object.entries(UISCALE))
+  for (const [width, height] of [
+    [1280, 800],
+    [1920, 1080],
+    [2560, 1440],
+    [640, 480],
+  ])
+    SCENARIOS[`uiscale-${name}-${width}x${height}`] = {
+      ...s,
+      mock: { ...s.mock, lang: "it" },
+      width,
+      height,
+    };
+for (const name of ["library", "settings"])
+  SCENARIOS[`uiscale-${name}-150-1280x800`] = {
+    ...UISCALE[name],
+    mock: { ...UISCALE[name].mock, lang: "it", uiscale: "150" },
+  };
+SCENARIOS["uiscale-library-100-2560x1440"] = {
+  mock: { lang: "it", uiscale: "100" },
+  steps: [],
+  width: 2560,
+  height: 1440,
+};
+SCENARIOS["uiscale-library-phone-360x780"] = {
+  mock: { lang: "it", device: "phone" },
+  steps: [],
+  touch: true,
+  width: 360,
+  height: 780,
+};
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
