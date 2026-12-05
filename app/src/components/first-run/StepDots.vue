@@ -4,7 +4,7 @@
 import { useI18n } from '@/i18n/typed'
 import type { FirstRunStep } from '@/emu'
 
-defineProps<{ steps: FirstRunStep[]; index: number }>()
+defineProps<{ steps: FirstRunStep[]; index: number; known: boolean }>()
 const { t } = useI18n()
 
 const dotClass = (i: number, index: number) =>
@@ -14,6 +14,7 @@ const dotClass = (i: number, index: number) =>
 <template>
   <ol
     class="m-0 flex h-dots flex-none list-none items-center justify-center gap-8 p-0 touch:h-dots-touch touch:items-end touch:pb-12"
+    :class="!known && 'invisible'"
     :aria-label="t('firstRun.steps')"
   >
     <li
