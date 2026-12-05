@@ -61,6 +61,17 @@
    prop only to change its look. */
 @custom-variant tv (&:where([data-layout='tv'], [data-layout='tv'] *));
 
+/* Pending (owner, #225): `scope-short:` styles an element in a window lower than 560 px on a computer
+   (not the phone, whose own layout is its density). The Settings scope bar becomes one line
+   there. A height is not a Tailwind breakpoint (those are widths), so the one value is here. */
+@custom-variant scope-short {
+  @media (max-height: 560px) {
+    &:where(:root:not([data-density='touch']) *) {
+      @slot;
+    }
+  }
+}
+
 @import './tokens/colors.css';
 @import './tokens/typography.css';
 @import './tokens/spacing.css';
