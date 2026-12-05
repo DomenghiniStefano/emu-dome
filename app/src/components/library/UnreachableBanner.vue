@@ -8,6 +8,7 @@
 // un'altra cartella». In a narrow window the buttons go under the text, on the right.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import { useStreamerMode } from '@/composables/useStreamerMode'
 import { FilePlus, FolderOpen, FolderX } from '@lucide/vue'
 import { Button } from '@/design-system/components/button'
 import LibraryBanner from './LibraryBanner.vue'
@@ -23,8 +24,9 @@ const props = defineProps<{
 const emit = defineEmits<{ replace: []; addFiles: [] }>()
 
 const { t } = useI18n()
+const streamer = useStreamerMode()
 
-const name = computed(() => props.folder.name ?? t('library.folderUnnamed'))
+const name = computed(() => streamer.folder(props.folder.name ?? t('library.folderUnnamed')))
 const text = computed(() => {
   const { access, count } = props.folder
   if (access === 'blocked') return t('library.blocked.text', { path: name.value })

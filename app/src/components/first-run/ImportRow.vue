@@ -3,6 +3,7 @@
 // holds, then import the saves that match library games.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import { useStreamerMode } from '@/composables/useStreamerMode'
 import { FolderOpen, Import } from '@lucide/vue'
 import { Button, ButtonFade } from '@/design-system/components/button'
 import { canImport, importLine, type ImportState } from './imports'
@@ -21,6 +22,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ pick: []; import: [] }>()
 const { t } = useI18n()
+const streamer = useStreamerMode()
 
 const line = computed(() => {
   const l = importLine(props.state)
@@ -30,7 +32,7 @@ const line = computed(() => {
     case 'imported':
       return t('firstRun.ready.imported', l.n)
     case 'found': {
-      const where = t('firstRun.ready.found', { n: l.n, folder: l.folder }, l.n)
+      const where = t('firstRun.ready.found', { n: l.n, folder: streamer.folder(l.folder) }, l.n)
       return l.matched === null
         ? where
         : `${where} · ${t('firstRun.ready.matched', { n: l.matched }, l.matched)}`

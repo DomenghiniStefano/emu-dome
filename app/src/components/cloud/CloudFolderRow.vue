@@ -6,6 +6,7 @@
 // in Drive» (the system browser; not offered where the system opens no link).
 import { ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import { useStreamerMode } from '@/composables/useStreamerMode'
 import { ExternalLink, Folder, FolderSync, Pencil } from '@lucide/vue'
 import type { CloudFolderRef } from '@/emu'
 import { Button, ButtonSize } from '@/design-system/components/button'
@@ -15,6 +16,7 @@ import { useFolderRow } from './useCloudFolder'
 defineProps<{ folder: CloudFolderRef; opensLinks: boolean }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
+const streamer = useStreamerMode()
 const row = useFolderRow()
 const renaming = ref(false)
 
@@ -28,7 +30,9 @@ async function rename(name: string) {
     <div class="flex min-w-0 items-center gap-6">
       <Folder class="flex-none text-ink-muted" :size="16" :stroke-width="1.75" aria-hidden="true" />
       <span class="flex-none text-ink-muted">{{ t('cloud.folder.label') }}</span>
-      <span class="min-w-0 truncate text-ink">{{ folder.name }}</span>
+      <span class="min-w-0 truncate text-ink">{{
+        streamer.on.value ? t('cloud.folder.hidden') : folder.name
+      }}</span>
     </div>
     <!-- Equal shares of the row; one whose words need more takes them, never cut. -->
     <div class="flex gap-6">
@@ -61,7 +65,7 @@ async function rename(name: string) {
     </div>
     <CloudFolderRename
       v-if="renaming"
-      :name="folder.name"
+      :name="streamer.on.value ? '' : folder.name"
       :busy="row.busy.value"
       @rename="rename"
       @cancel="renaming = false"

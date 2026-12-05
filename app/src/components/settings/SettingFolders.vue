@@ -3,6 +3,7 @@
 // and updates the setting.
 import { ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import { useStreamerMode } from '@/composables/useStreamerMode'
 import { Folder, FolderPlus, X } from '@lucide/vue'
 import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { emu } from '@/emu'
@@ -11,6 +12,7 @@ import { folderLabel, library } from '@/lib/library'
 
 defineProps<{ folders: string[]; addText: string; disabled: boolean }>()
 const { t } = useI18n()
+const streamer = useStreamerMode()
 const failWith = useErrorSink()
 /** The folder picker is open: «Aggiungi cartella» turns. */
 const adding = ref(false)
@@ -50,7 +52,7 @@ async function add() {
     >
       <Folder :size="16" :stroke-width="1.75" aria-hidden="true" />
       <span class="min-w-0 flex-1 truncate">{{
-        folderLabel(library.folders, path, t('library.folderUnnamed'))
+        streamer.folder(folderLabel(library.folders, path, t('library.folderUnnamed')))
       }}</span>
       <!-- Repeated on every folder: the icon alone (#104), the touch minimum on the phone. -->
       <Button

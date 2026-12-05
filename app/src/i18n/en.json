@@ -370,7 +370,9 @@
       "changeTitle": "Change the Google Drive folder",
       "changeText": "Pick another EmuDome folder or create a new one. Nothing is deleted: the previous folder stays on Drive as it is, and from now on EmuDome syncs with the new one.",
       "inUse": "In use",
-      "renamed": "The folder is now called “{name}”."
+      "renamed": "The folder is now called “{name}”.",
+      "hidden": "hidden",
+      "renamedHidden": "The folder was renamed."
     },
     "header": {
       "account": "Google account: {name}",
@@ -527,7 +529,8 @@
       "folder": "Google Drive · folder «{name}»",
       "noFolder": "Google Drive · no folder yet",
       "manage": "Manage",
-      "title": "Google Drive account"
+      "title": "Google Drive account",
+      "folderHidden": "Google Drive · folder hidden"
     },
     "sync": {
       "title": "Syncing",
@@ -1725,6 +1728,10 @@
       "news": {
         "name": "Tell me what's new",
         "desc": "A notification when a new version brings something new. The notes stay in About."
+      },
+      "streamer": {
+        "name": "Streamer mode",
+        "desc": "Hides what an audience should not read: notices over the game, file and folder names, and your Google account."
       }
     },
     "library": {

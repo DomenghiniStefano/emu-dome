@@ -21,6 +21,7 @@ import { useScreenStatus } from '@/components/game/useScreenStatus'
 import { useScreenTouch } from '@/components/game/useScreenTouch'
 import { useShellEvents } from '@/components/shell/useShellEvents'
 import { provideShellArea } from '@/components/shell/useShellArea'
+import { startStreamerMode } from '@/composables/useStreamerMode'
 import { createToasts, provideToasts } from '@/composables/useToasts'
 import { createCoverRequest } from '@/components/cover/useCoverRequest'
 import CoverCropDialog from '@/components/cover/CoverCropDialog.vue'
@@ -88,6 +89,7 @@ useDensity(layout.touchDensity)
 useInGame(computed(() => !!game.value))
 // TV mode (#30): `general.ui`, or at Automatica the answer to the TV question (TvModeDialog).
 useUiMode(session.fullscreen, layout.device)
+startStreamerMode()
 // G12: the key table over the game, on a computer (a touch screen and the phone have the touch
 // controls instead). F10 shows and hides it.
 const keyTable = useKeyTable(session, () => !touch && layout.device.value !== 'phone')

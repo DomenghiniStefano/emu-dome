@@ -7,6 +7,7 @@
 // status, the games and the sync settings.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import { useStreamerMode } from '@/composables/useStreamerMode'
 import { LogOut, User, X } from '@lucide/vue'
 import type { CloudStatus } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
@@ -25,15 +26,16 @@ import { accountInitial } from './cloud'
 const props = defineProps<{ status: CloudStatus; signingOut: boolean }>()
 const emit = defineEmits<{ close: []; signOut: []; changeFolder: [] }>()
 const { t } = useI18n()
+const streamer = useStreamerMode()
 
 const account = computed(() => props.status.account)
-const initial = computed(() => accountInitial(account.value))
-/** The first line: the name, else the email, else «il tuo account». */
-const name = computed(
-  () => account.value?.name ?? account.value?.email ?? t('cloud.header.accountUnknown'),
+const initial = computed(() => (streamer.on.value ? null : accountInitial(account.value)))
+/** The first line: the name, else the email, else «il tuo account»; streamer mode: «Account Google». */
+const name = computed(() => streamer.account(account.value))
+/** The second line: the email, when the first one is the name; none in streamer mode. */
+const email = computed(() =>
+  !streamer.on.value && account.value?.name ? account.value.email : null,
 )
-/** The second line: the email, when the first one is the name. */
-const email = computed(() => (account.value?.name ? account.value.email : null))
 </script>
 
 <template>

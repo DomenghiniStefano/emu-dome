@@ -1405,6 +1405,32 @@ for (const screen of ["out", "in", "g04"])
     width: SIZES.small[0],
     height: SIZES.small[1],
   };
+// Streamer mode (#243): Cloud, its «Gestisci» sheet and details › Informazioni, off and on, on the
+// desktop and on the phone (360 × 780). The details' file path and the Drive account are what show.
+{
+  const STREAMER_VIEWS = {
+    cloud: { mock: { cloud: "in" }, steps: [toCloud] },
+    "cloud-manage": { mock: { cloud: "in" }, steps: [toCloud, manage] },
+    info: tabState("Pocket Quest Advance", -1, { ...filled, cloud: "in" }),
+  };
+  const STREAMER_SIZES = {
+    desk: { width: 1280, height: 800 },
+    phone: { width: 360, height: 780, touch: true, device: "phone" },
+  };
+  for (const [view, v] of Object.entries(STREAMER_VIEWS))
+    for (const [size, { device, ...win }] of Object.entries(STREAMER_SIZES))
+      for (const on of [false, true])
+        SCENARIOS[`streamer-${view}-${on ? "on" : "off"}-${size}`] = {
+          ...v,
+          ...win,
+          mock: {
+            ...v.mock,
+            lang: "it",
+            ...(device ? { device } : {}),
+            ...(on ? { streamer: true } : {}),
+          },
+        };
+}
 for (const screen of ["out", "in", "g04", "drive", "folder", "offline"])
   SCENARIOS[`cloud-${screen}-phone`] = {
     ...CLOUD[screen],
