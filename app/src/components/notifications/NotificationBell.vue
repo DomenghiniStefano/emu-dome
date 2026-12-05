@@ -16,7 +16,7 @@ import { Badge, BadgeSize, BadgeVariant } from '@/design-system/components/badge
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Popover, PopoverContent, PopoverVariant } from '@/design-system/components/popover'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
-import type { Notification } from '@/emu'
+import type { NoticeGroup } from './notifications'
 import NoticeContent from './NoticeContent.vue'
 import { badgeText } from './notifications'
 import { useNoticeRows } from './useNoticeRows'
@@ -44,8 +44,8 @@ function toggle() {
   refresh()
   open.value = true
 }
-async function pick(n: Notification) {
-  if (await choose(n)) open.value = false
+async function pick(g: NoticeGroup) {
+  if (await choose(g)) open.value = false
 }
 </script>
 
@@ -96,9 +96,9 @@ async function pick(n: Notification) {
           :variant="ButtonVariant.Result"
           :size="ButtonSize.Notice"
           :data-nav-initial="i === 0 ? '' : undefined"
-          @click="pick(r.n)"
+          @click="pick(r.g)"
         >
-          <NoticeContent :view="r.view" :read="r.n.read" :when="r.when" />
+          <NoticeContent :view="r.view" :read="r.g.read" :count="r.g.ids.length" :when="r.when" />
         </Button>
       </div>
       <div v-else class="px-8 pb-8 text-ink-muted">{{ t('notifications.empty') }}</div>

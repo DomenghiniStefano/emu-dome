@@ -1687,6 +1687,16 @@
           "tv": "TV mode"
         }
       },
+      "uiscale": {
+        "name": "Interface size",
+        "desc": "Automatic makes the interface larger in larger windows, up to 200%. TV mode and the phone keep their own sizes.",
+        "option": {
+          "auto": "Automatic",
+          "100": "100%",
+          "125": "125%",
+          "150": "150%"
+        }
+      },
       "start": {
         "name": "When EmuDome starts, open",
         "desc": "What you see when you open the app.",
@@ -2796,6 +2806,8 @@
       "battery": "battery {percent}%",
       "shortcuts": "SHORTCUTS TO REMEMBER",
       "shortcutsHint": "Hold {modifier} and press a button",
+      "colAction": "Action",
+      "colController": "Controller",
       "keyboardKeys": "Keyboard keys",
       "editShortcuts": "Edit shortcuts",
       "press": "Press a button",
@@ -2983,6 +2995,7 @@
     "updateReadySub": "Update the app to install it",
     "news": "What's new in EmuDome {version}",
     "newsSub": "See what changed",
+    "count": "×{n}",
     "back": "Back"
   },
   "search": {

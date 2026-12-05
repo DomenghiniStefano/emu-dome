@@ -3,6 +3,7 @@ import type { Notification } from '@/emu'
 import {
   NoticeTone,
   badgeText,
+  groupNotices,
   noticeJump,
   noticeView,
   noticeWhen,
@@ -87,5 +88,30 @@ describe('notifications', () => {
     const now = 10_000_000
     expect(noticeWhen(now - 59 * 60_000, now, labels)).toBe('ago')
     expect(noticeWhen(now - 61 * 60_000, now, labels)).toBe('time')
+  })
+  it('consecutive notices of one kind and values are one row: newest shown, every id kept (#229)', () => {
+    const g = groupNotices([
+      pad(5, true),
+      pad(4, false),
+      pad(3, false),
+      pad(2, false, 'Other'),
+      pad(1, true),
+    ])
+    expect(g.map(x => x.ids)).toEqual([[5, 4, 3], [2], [1]])
+    expect(g[0]?.n.id).toBe(5)
+    expect(g[0]?.unreadIds).toEqual([4, 3])
+    expect(g[0]?.read).toBe(false)
+    expect(g[2]?.read).toBe(true)
+  })
+
+  it('the same notice apart (another between) stays two rows, and an empty list none', () => {
+    const news: Notification = {
+      id: 2,
+      at: 0,
+      read: true,
+      notice: { kind: 'news', version: '1.0.0' },
+    }
+    expect(groupNotices([pad(3, false), news, pad(1, false)])).toHaveLength(3)
+    expect(groupNotices([])).toEqual([])
   })
 })

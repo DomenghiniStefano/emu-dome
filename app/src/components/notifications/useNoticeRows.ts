@@ -6,8 +6,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { saveWhenLabel, timeAgoLabel } from '@/i18n/labels'
 import { useShellJump } from '@/components/shell/useShellJump'
-import type { Notification } from '@/emu'
-import { noticeJump, noticeView, noticeWhen } from './notifications'
+import { groupNotices, noticeJump, noticeView, noticeWhen, type NoticeGroup } from './notifications'
 import { useNotifications } from './useNotifications'
 
 export function useNoticeRows() {
@@ -19,17 +18,18 @@ export function useNoticeRows() {
   const refresh = () => (now.value = Date.now())
 
   const rows = computed(() =>
-    list.value.map(n => ({
-      n,
-      view: noticeView(n, { t }),
-      when: noticeWhen(n.at, now.value, { ago: timeAgoLabel, time: saveWhenLabel }),
+    groupNotices(list.value).map(g => ({
+      g,
+      n: g.n,
+      view: noticeView(g.n, { t }),
+      when: noticeWhen(g.n.at, now.value, { ago: timeAgoLabel, time: saveWhenLabel }),
     })),
   )
 
-  /** Marks `n` read; true when it led elsewhere (the caller closes its list). */
-  async function choose(n: Notification): Promise<boolean> {
-    if (!n.read) await markRead(n.id)
-    const to = noticeJump(n)
+  /** Marks every notice of the row read; true when it led elsewhere (the caller closes its list). */
+  async function choose(g: NoticeGroup): Promise<boolean> {
+    for (const id of g.unreadIds) await markRead(id)
+    const to = noticeJump(g.n)
     if (!to || !jump) return false
     jump(to)
     return true

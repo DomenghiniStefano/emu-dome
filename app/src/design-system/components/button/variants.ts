@@ -20,8 +20,7 @@ export const ButtonVariant = {
   Danger: 'danger',
   // Confirming a step that throws progress away (quick menu G11 «Riavvia»): danger ink and edge.
   DangerOutline: 'dangerOutline',
-  // A second action in accent ink on the accent's soft fill, quieter than Primary (a save
-  // slot's «Gioca da qui»).
+  // A second action in accent ink on the accent's soft fill, quieter than Primary.
   SoftAccent: 'softAccent',
   // An action inside a message (a toast's «Annulla», G17): raised fill without an edge, its label
   // in accent text, semibold. Not SoftAccent, whose fill is the accent's soft one.

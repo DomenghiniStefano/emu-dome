@@ -52,6 +52,11 @@
    `phone` prop through just to change a look. Any ancestor carrying the attribute counts, so the
    Kit page can show the touch look beside the desktop one. `:where` keeps the specificity of the
    plain utility: the touch class wins by coming later, as any variant does. */
+/* `short:` styles a window less than `--breakpoint-short-window` tall (tokens/spacing.css).
+   Declared before `touch:` so the touch look, which has its own sizes, wins where both set one
+   property. */
+@custom-variant short (@media (height < theme(--breakpoint-short-window)));
+
 @custom-variant touch (&:where([data-density='touch'], [data-density='touch'] *));
 
 /* TV mode (Trello #30): `tv:` styles an element while the interface is laid out for the sofa

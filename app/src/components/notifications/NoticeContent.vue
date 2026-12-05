@@ -4,9 +4,11 @@
 // line, and when it happened.
 import type { NoticeView } from './notifications'
 import { NoticeTone } from './notifications'
+import { useI18n } from '@/i18n/typed'
 import { cn } from '@/design-system/lib/cn'
 
-defineProps<{ view: NoticeView; read: boolean; when: string }>()
+defineProps<{ view: NoticeView; read: boolean; when: string; count?: number }>()
+const { t } = useI18n()
 
 const DOT: Record<NoticeTone, string> = {
   [NoticeTone.Success]: 'bg-success',
@@ -19,7 +21,12 @@ const DOT: Record<NoticeTone, string> = {
 <template>
   <span :class="cn('mt-5 size-8 flex-none rounded-full', DOT[view.tone])"></span>
   <span class="flex min-w-0 flex-1 flex-col gap-2">
-    <span :class="read ? 'font-medium' : 'font-semibold'">{{ view.title }}</span>
+    <span :class="read ? 'font-medium' : 'font-semibold'">
+      {{ view.title }}
+      <span v-if="count && count > 1" class="font-medium text-ink-muted">
+        {{ t('notifications.count', { n: count }) }}
+      </span>
+    </span>
     <span class="text-caption text-ink-muted">{{ view.sub }}</span>
   </span>
   <span class="flex-none text-caption whitespace-nowrap text-ink-muted">{{ when }}</span>

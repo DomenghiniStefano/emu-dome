@@ -53,6 +53,8 @@
     size: 4194304,
     available: true,
     playTimeSecs: play,
+    playHereSecs: play,
+    playElsewhere: [],
     lastPlayed: last,
     addedAt: FIXED - 20 * day,
     cover: "generated",
@@ -231,6 +233,19 @@
       choice("cards", ["auto", "desktop", "tv"]),
       "auto",
     ),
+    // Trello #240: the desktop interface's size (Automatica grows it with the window).
+    entry(
+      "general.uiscale",
+      "general",
+      choice("segments", ["auto", "100", "125", "150"]),
+      "auto",
+      {
+        levels: ["default", "global"],
+        perDevice: true,
+        platform: "desktop",
+        wired: true,
+      },
+    ),
     entry(
       "general.lang",
       "general",
@@ -394,7 +409,13 @@
       {
         page: "general",
         id: "look",
-        keys: ["general.theme", "general.accent", "general.ui", "general.lang"],
+        keys: [
+          "general.theme",
+          "general.accent",
+          "general.ui",
+          "general.uiscale",
+          "general.lang",
+        ],
       },
       {
         page: "general",
@@ -579,6 +600,15 @@
   // `notifications` (X03, #32): what the bell shows, newest first, two unread.
   const notifications = scenario.notifications
     ? [
+        // `notifications: "grouped"` (#229): the same controller connected three times in a row.
+        ...(scenario.notifications === "grouped"
+          ? [6, 5, 4].map((id, i) => ({
+              id,
+              at: Date.now() - (i + 1) * 60_000,
+              read: false,
+              notice: { kind: "controllerConnected", name: "8BitDo Ultimate" },
+            }))
+          : []),
         {
           id: 3,
           at: Date.now() - 5 * 60_000,
@@ -605,6 +635,8 @@
   const values = { "general.bgpause": true, "general.confirmdel": false };
   // TV mode (#30): `ui` fixes `general.ui` ("tv" / "desktop"; Automatica otherwise).
   if (scenario.ui) values["general.ui"] = scenario.ui;
+  // `uiscale` fixes `general.uiscale` ("100" / "125" / "150"; Automatica otherwise, #240).
+  if (scenario.uiscale) values["general.uiscale"] = scenario.uiscale;
   if (scenario.libraryView) values["library.view"] = scenario.libraryView;
   // `librarySort` fixes `library.sort` ("name": no wide «Ultima partita» tile in the grid, #223).
   if (scenario.librarySort) {
@@ -1570,6 +1602,7 @@
           thumbUrl: null,
           outdated: true,
         },
+        { slot: 3, size: 0, savedAt: null, thumbUrl: null, outdated: false },
       ],
       backups: [
         { name: "b2", at: FIXED - day, reason: "launch", size: 65536 },

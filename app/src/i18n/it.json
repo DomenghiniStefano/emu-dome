@@ -1687,6 +1687,16 @@
           "tv": "Modalità TV"
         }
       },
+      "uiscale": {
+        "name": "Dimensione dell’interfaccia",
+        "desc": "Automatica ingrandisce l’interfaccia nelle finestre più grandi, fino al 200%. La modalità TV e il telefono mantengono la loro dimensione.",
+        "option": {
+          "auto": "Automatica",
+          "100": "100%",
+          "125": "125%",
+          "150": "150%"
+        }
+      },
       "start": {
         "name": "All’avvio di EmuDome apri",
         "desc": "Cosa vedi quando apri l’app.",
@@ -2796,6 +2806,8 @@
       "battery": "batteria {percent} %",
       "shortcuts": "SCORCIATOIE DA RICORDARE",
       "shortcutsHint": "Tieni premuto {modifier} e premi un pulsante",
+      "colAction": "Azione",
+      "colController": "Controller",
       "keyboardKeys": "Tasti della tastiera",
       "editShortcuts": "Modifica le scorciatoie",
       "press": "Premi un pulsante",
@@ -2983,6 +2995,7 @@
     "updateReadySub": "Aggiorna l’app per installarla",
     "news": "Novità di EmuDome {version}",
     "newsSub": "Scopri cosa è cambiato",
+    "count": "×{n}",
     "back": "Indietro"
   },
   "search": {

@@ -48,3 +48,31 @@ export function keyboardRememberLines(): RememberLine[] {
     name: shortName(l.action),
   }))
 }
+
+/** One row of C01's table on a computer: an action with what to press on each input. */
+export interface ShortcutTableRow {
+  key: KeyAction | 'slot'
+  name: string
+  /** The keyboard's keys, or null when it has none for this action. */
+  keyboard: string | null
+  /** The controller's combo, or null when it has none for this action. */
+  pad: string | null
+}
+
+/**
+ * Every shortcut as one table: the keyboard's table first, in its order, then the controller's
+ * shortcuts the keyboard has no key for. Built from the two lists above, so nothing is typed here.
+ */
+export function shortcutTableRows(
+  keyboard: RememberLine[],
+  pad: RememberLine[],
+): ShortcutTableRow[] {
+  const rows = keyboard.map<ShortcutTableRow>(l => ({
+    key: l.key,
+    name: l.name,
+    keyboard: l.chip,
+    pad: pad.find(p => p.key === l.key)?.chip ?? null,
+  }))
+  const extra = pad.filter(p => !keyboard.some(l => l.key === p.key))
+  return [...rows, ...extra.map(p => ({ key: p.key, name: p.name, keyboard: null, pad: p.chip }))]
+}

@@ -24,6 +24,10 @@ without opening the app.
   ring shows), and `freeze` (CSS animations stopped at their first frame). Its steps can reach the
   app's own modules (`import('/src/components/game/gameFlow.ts')`) and play a backend event with the mock's
   `__emit(name, payload)` (`emu://menu` opens the quick menu as a controller).
+- `uiscale-<library|settings|details>-<w>x<h>` (#240): the desktop interface size, Automatica, at 1280 × 800,
+  1920 × 1080, 2560 × 1440 and 640 × 480; `uiscale-*-150-1280x800` and `uiscale-library-100-2560x1440` fix it
+  (`uiscale: "100" | "125" | "150"` in the mock), `uiscale-library-phone-360x780` is the phone (never scaled).
+  `PROBE` can read `getComputedStyle(document.documentElement).zoom`.
 - `manyGames: N` adds N generated games (the `lib-many*` scenarios: 3000). `library-scale.mjs <cdp>
   <url> [games] [--check]` loads such a library and prints the tiles in the DOM and the time per
   d-pad step (`dispatchNav`); `--check` also checks the windowed grid (row / column moves, leaving at

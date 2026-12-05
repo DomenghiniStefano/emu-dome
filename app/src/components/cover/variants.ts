@@ -45,7 +45,7 @@ export const coverVariants = cva(
         [CoverSize.Small]:
           'w-cover-small rounded-card p-8 text-fine font-semibold touch:w-cover-small-touch',
         [CoverSize.Hero]:
-          'w-cover-hero rounded-card p-10 text-heading leading-cover touch:w-cover-hero-touch',
+          'w-cover-hero rounded-card p-10 text-heading leading-cover short:w-cover-hero-touch touch:w-cover-hero-touch',
         [CoverSize.Shelf]: 'w-full rounded-card p-14 text-tv-cover',
         [CoverSize.TvHero]: 'h-full rounded-panel p-16 text-tv-heading',
       },

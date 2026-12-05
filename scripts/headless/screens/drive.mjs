@@ -695,12 +695,21 @@ const tabState = (title, tab, mock = {}) => ({
 // The page scrolled down past the hero, then another tab: the tab row stays where it stuck.
 const switchScrolled = (title, tab, mock) => ({
   mock,
-  steps: [openDetails(title), detailsScroll("1e6"), keepTabRow, detailsTab(tab), tabRowKept],
+  steps: [
+    openDetails(title),
+    detailsScroll("1e6"),
+    keepTabRow,
+    detailsTab(tab),
+    tabRowKept,
+  ],
 });
 const DETAILS_STATES = {
   saves: { mock: filled, steps: [openDetails("Pocket Quest Advance")] },
   "saves-empty": tabState("Tiny Blocks", null),
-  "saves-cloud-in": tabState("Pocket Quest Advance", null, { ...filled, cloud: "in" }),
+  "saves-cloud-in": tabState("Pocket Quest Advance", null, {
+    ...filled,
+    cloud: "in",
+  }),
   "saves-cloud-pending": tabState("Pocket Quest Advance", null, {
     ...filled,
     cloud: "in",
@@ -727,7 +736,10 @@ const DETAILS_STATES = {
   },
   "no-settings-tab": tabState("Tiny Blocks", null),
   info: tabState("Pocket Quest Advance", -1, filled),
-  "info-cloud-in": tabState("Pocket Quest Advance", -1, { ...filled, cloud: "in" }),
+  "info-cloud-in": tabState("Pocket Quest Advance", -1, {
+    ...filled,
+    cloud: "in",
+  }),
   "info-versions": tabState("Dual Screen Tales", -1, { versions: true }),
   menu: {
     mock: {},
@@ -780,8 +792,16 @@ for (const [state, s] of Object.entries(DETAILS_STATES)) {
 }
 // The phone, upright and on its side, in Italian (the owner's language), dark.
 const DETAILS_PHONE = {
-  p780: { width: 360, height: 780, orientation: { type: "portraitPrimary", angle: 0 } },
-  l780: { width: 780, height: 360, orientation: { type: "landscapePrimary", angle: 90 } },
+  p780: {
+    width: 360,
+    height: 780,
+    orientation: { type: "portraitPrimary", angle: 0 },
+  },
+  l780: {
+    width: 780,
+    height: 360,
+    orientation: { type: "landscapePrimary", angle: 90 },
+  },
 };
 for (const [state, s] of Object.entries(DETAILS_STATES)) {
   if (state.startsWith("focus")) continue;
@@ -794,6 +814,39 @@ for (const [state, s] of Object.entries(DETAILS_STATES)) {
     };
   }
 }
+
+// Details at the windows #224 is measured at: 1280 × 800 and 640 × 480 (desktop), 360 × 780 (phone).
+for (const [sizeName, [width, height]] of Object.entries({
+  w1280: [1280, 800],
+  w640: [640, 480],
+})) {
+  for (const [state, s] of Object.entries({
+    saves: DETAILS_STATES.saves,
+    info: tabState("Pocket Quest Advance", 2, {
+      ...filled,
+      cloud: "in",
+      gameCloud: "synced",
+    }),
+  }))
+    SCENARIOS[`details-rules-${state}-${sizeName}`] = { ...s, width, height };
+}
+SCENARIOS["details-rules-saves-phone"] = {
+  ...DETAILS_STATES.saves,
+  mock: { ...filled, device: "phone", lang: "it" },
+  touch: true,
+  ...DETAILS_PHONE.p780,
+};
+SCENARIOS["details-rules-saves-empty-w1280"] = {
+  ...tabState("Tiny Blocks", null),
+  width: 1280,
+  height: 800,
+};
+SCENARIOS["details-rules-saves-page-w1280"] = {
+  mock: { saves: true },
+  steps: [rail(1)],
+  width: 1280,
+  height: 800,
+};
 
 // Settings (T01-T19, SettingRow, SettingSelect), on the rich mock schema (every kind of row), in
 // the three themes at the smallest and the largest window. Names are the Italian ones: headless
@@ -1040,6 +1093,49 @@ for (const [name, s] of Object.entries(TV))
         height,
       };
 
+// The desktop interface's size (#240, `general.uiscale`): Automatica grows it with the window, the
+// library, Settings (its first page, where the setting is) and a game's details at the sizes the
+// card names, then a fixed 150 % in the smallest, and the phone, which keeps its own density.
+const UISCALE = {
+  library: { mock: {}, steps: [] },
+  settings: { mock: {}, steps: [rail(4)] },
+  details: {
+    mock: {},
+    steps: [`document.querySelector('[data-game] button').click()`],
+  },
+};
+for (const [name, s] of Object.entries(UISCALE))
+  for (const [width, height] of [
+    [1280, 800],
+    [1920, 1080],
+    [2560, 1440],
+    [640, 480],
+  ])
+    SCENARIOS[`uiscale-${name}-${width}x${height}`] = {
+      ...s,
+      mock: { ...s.mock, lang: "it" },
+      width,
+      height,
+    };
+for (const name of ["library", "settings"])
+  SCENARIOS[`uiscale-${name}-150-1280x800`] = {
+    ...UISCALE[name],
+    mock: { ...UISCALE[name].mock, lang: "it", uiscale: "150" },
+  };
+SCENARIOS["uiscale-library-100-2560x1440"] = {
+  mock: { lang: "it", uiscale: "100" },
+  steps: [],
+  width: 2560,
+  height: 1440,
+};
+SCENARIOS["uiscale-library-phone-360x780"] = {
+  mock: { lang: "it", device: "phone" },
+  steps: [],
+  touch: true,
+  width: 360,
+  height: 780,
+};
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function page() {
@@ -1137,6 +1233,21 @@ for (const screen of ["topbar", "results", "bell"])
     width: 390,
     height: 844,
   };
+
+// Grouped notices (#229): three identical «Controller collegato» in a row show as one row with ×3.
+SCENARIOS["notice-groups-bell"] = {
+  steps: [openBell],
+  mock: { theme: "dark", lang: "it", notifications: "grouped" },
+  width: 1280,
+  height: 800,
+};
+SCENARIOS["notice-groups-phone"] = {
+  steps: [`document.querySelector('header button[aria-label*="otifich"]').click()`],
+  mock: { lang: "it", notifications: "grouped", device: "phone" },
+  touch: true,
+  width: 360,
+  height: 780,
+};
 
 // Google Drive sync (#31, #190): the Cloud section signed out / not configured / signed in (the
 // games «Questo dispositivo» and «Su cloud», filtered), a conflict and G04, offline (E07), G05,

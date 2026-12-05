@@ -1729,6 +1729,27 @@
         "nds",
         "3ds"
       ],
+      "key": "general.uiscale",
+      "kind": "choice",
+      "levels": [
+        "global"
+      ],
+      "options": [
+        "auto",
+        "100",
+        "125",
+        "150"
+      ],
+      "page": "general"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
       "key": "general.start",
       "kind": "choice",
       "levels": [
