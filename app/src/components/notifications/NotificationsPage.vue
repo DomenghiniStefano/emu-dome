@@ -19,7 +19,7 @@ import { EmptyState } from '@/design-system/components/empty-state'
 import { Heading } from '@/design-system/components/heading'
 import { useUpdateOffer } from '@/composables/useUpdateOffer'
 import { focusInitial, useNavSection } from '@/nav'
-import type { Notification } from '@/emu'
+import type { NoticeGroup } from './notifications'
 import NoticeContent from './NoticeContent.vue'
 import { offersUpdate } from './notifications'
 import { useNoticeRows } from './useNoticeRows'
@@ -41,8 +41,8 @@ onMounted(() => {
   if (root.value) focusInitial(root.value)
 })
 
-async function pick(n: Notification) {
-  if (await choose(n)) emit('close')
+async function pick(g: NoticeGroup) {
+  if (await choose(g)) emit('close')
 }
 </script>
 
@@ -78,9 +78,9 @@ async function pick(n: Notification) {
           :variant="ButtonVariant.Result"
           :size="ButtonSize.Notice"
           :data-nav-initial="i === 0 ? '' : undefined"
-          @click="pick(r.n)"
+          @click="pick(r.g)"
         >
-          <NoticeContent :view="r.view" :read="r.n.read" :when="r.when" />
+          <NoticeContent :view="r.view" :read="r.g.read" :count="r.g.ids.length" :when="r.when" />
         </Button>
         <Button
           v-if="offersUpdate(r.n, offer.version.value)"

@@ -2983,6 +2983,7 @@
     "updateReadySub": "Update the app to install it",
     "news": "What's new in EmuDome {version}",
     "newsSub": "See what changed",
+    "count": "×{n}",
     "back": "Back"
   },
   "search": {

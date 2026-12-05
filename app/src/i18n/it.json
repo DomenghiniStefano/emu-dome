@@ -2983,6 +2983,7 @@
     "updateReadySub": "Aggiorna l’app per installarla",
     "news": "Novità di EmuDome {version}",
     "newsSub": "Scopri cosa è cambiato",
+    "count": "×{n}",
     "back": "Indietro"
   },
   "search": {
