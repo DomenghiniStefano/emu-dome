@@ -8,6 +8,8 @@
 // - shoulderL / shoulderR: L and R, 26 tall in the 36 strip, the outer top corner rounded;
 // - pill: Select / Start, 20 tall in the 32 box;
 // - menu: a small square with three lines.
+import { SHOULDER } from './padGeometry'
+
 export type PadShapeKind = 'face' | 'shoulderL' | 'shoulderR' | 'pill' | 'menu'
 
 defineProps<{ kind: PadShapeKind }>()
@@ -15,19 +17,6 @@ defineProps<{ kind: PadShapeKind }>()
 /** The edge's width, and the inset that keeps it inside the box. */
 const EDGE = 1.5
 const IN = EDGE / 2
-
-/** A shoulder 84 × 26 centred in its 84 × 36 box: outer top corner 12, the others 3 (L's outer
- * side is its left; R is the same path mirrored). */
-const SHOULDER = (() => {
-  const [x0, x1, y0, y1, R, r] = [IN, 84 - IN, 5, 31, 12, 3]
-  return [
-    `M${x0 + R} ${y0}`,
-    `H${x1 - r} Q${x1} ${y0} ${x1} ${y0 + r}`,
-    `V${y1 - r} Q${x1} ${y1} ${x1 - r} ${y1}`,
-    `H${x0 + r} Q${x0} ${y1} ${x0} ${y1 - r}`,
-    `V${y0 + R} Q${x0} ${y0} ${x0 + R} ${y0} Z`,
-  ].join(' ')
-})()
 </script>
 
 <template>

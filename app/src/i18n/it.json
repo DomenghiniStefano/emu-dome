@@ -563,6 +563,55 @@
     "expand": "Espandi",
     "hide": "Nascondi"
   },
+  "inputDisplay": {
+    "label": "Tasti premuti ora",
+    "hide": "Nascondi",
+    "zl": "ZL",
+    "zr": "ZR"
+  },
+  "toolbar": {
+    "label": "Barra del gioco",
+    "more": "Altro",
+    "keytable": "Tabella dei tasti",
+    "inputdisplay": "Tasti a schermo",
+    "pause": "Pausa",
+    "resume": "Riprendi",
+    "save": "Salva rapido",
+    "load": "Carica rapido",
+    "slots": "Salvataggi",
+    "screenshot": "Cattura schermata",
+    "mute": "Muto",
+    "ff": "Accelera",
+    "speed": "Velocità",
+    "fullscreen": "Schermo intero",
+    "quickMenu": "Menu rapido",
+    "menu": {
+      "label": "Opzioni della barra",
+      "position": "Posizione",
+      "edge": {
+        "top": "In alto",
+        "bottom": "In basso",
+        "left": "A sinistra",
+        "right": "A destra"
+      },
+      "when": "Quando compare",
+      "mode": {
+        "always": "Sempre",
+        "hover": "Quando avvicini il mouse",
+        "never": "Mai"
+      },
+      "lock": "Blocca la barra",
+      "tools": "Strumenti sulla barra",
+      "toolsHint": "Gli strumenti che stacchi restano sotto Altro."
+    },
+    "rewind": "Riavvolgi",
+    "prevSlot": "Slot precedente",
+    "nextSlot": "Slot successivo",
+    "restart": "Riavvia il gioco",
+    "swap": "Scambia schermi",
+    "layout": "Cambia disposizione",
+    "lid": "Coperchio"
+  },
   "speed": {
     "max": "Max",
     "factor": "{value}×"
@@ -1520,6 +1569,65 @@
       "ktplace": {
         "name": "Posizione della tabella dei tasti",
         "desc": "Dove sta la tabella dei tasti sopra il gioco, ricordata su questo dispositivo."
+      },
+      "inputdisp": {
+        "name": "Mostra i tasti a schermo all’avvio del gioco",
+        "desc": "I tasti che premi compaiono sopra il gioco, per le dirette. Trascinali per spostarli, tira l’angolo per ridimensionarli.",
+        "keys": {
+          "keyboard": "F8 li mostra e li nasconde."
+        }
+      },
+      "idplace": {
+        "name": "Posizione dei tasti a schermo",
+        "desc": "Dove stanno i tasti a schermo sopra il gioco, ricordata su questo dispositivo."
+      },
+      "toolbar": {
+        "name": "Mostra la barra degli strumenti",
+        "desc": "La barra sopra il gioco con i pannelli e gli strumenti. Clic destro per cambiarla.",
+        "option": {
+          "always": "Sempre",
+          "hover": "Quando avvicini il mouse",
+          "never": "Mai"
+        }
+      },
+      "tbedge": {
+        "name": "Posizione della barra",
+        "desc": "Il bordo della finestra dove sta la barra. Trascinala per spostarla.",
+        "option": {
+          "top": "In alto",
+          "bottom": "In basso",
+          "left": "A sinistra",
+          "right": "A destra"
+        }
+      },
+      "tblock": {
+        "name": "Blocca la barra",
+        "desc": "La barra resta dov’è e non si trascina."
+      },
+      "tbtools": {
+        "name": "Strumenti sulla barra",
+        "desc": "Gli altri sono sotto Altro. Clic destro sulla barra per sceglierli mentre giochi.",
+        "option": {
+          "keytable": "Tabella dei tasti",
+          "inputdisplay": "Tasti a schermo",
+          "pause": "Pausa",
+          "save": "Salva rapido",
+          "load": "Carica rapido",
+          "slots": "Salvataggi",
+          "screenshot": "Cattura schermata",
+          "mute": "Muto",
+          "ff": "Accelera",
+          "speed": "Velocità",
+          "fullscreen": "Schermo intero",
+          "menu": "Menu rapido",
+          "rewind": "Riavvolgi",
+          "prev_slot": "Slot precedente",
+          "next_slot": "Slot successivo",
+          "restart": "Riavvia il gioco",
+          "swap": "Scambia schermi",
+          "layout": "Cambia disposizione",
+          "lid": "Coperchio"
+        }
       },
       "dead": {
         "name": "Zona morta dello stick",
@@ -2800,7 +2908,8 @@
       "swap": "Scambia gli schermi (Nintendo DS e 3DS)",
       "lid": "Chiudi il coperchio (Nintendo DS e 3DS)",
       "fullscreen": "A schermo intero",
-      "keytable": "Tutti i tasti"
+      "keytable": "Tutti i tasti",
+      "inputdisplay": "Tasti a schermo"
     },
     "modNote": "Nessun gioco GBA, DS o 3DS usa L3, quindi non interferisce. Il pulsante Home apre sempre il menu rapido.",
     "menuCombo": "Home, oppure {combo}",
@@ -2813,7 +2922,8 @@
     },
     "keys": {
       "fullscreen": "A schermo intero",
-      "keytable": "Tutti i tasti"
+      "keytable": "Tutti i tasti",
+      "inputdisplay": "Tasti a schermo"
     },
     "keyboardOnly": "Tastiera: {key}",
     "stickLabel": "Posizione attuale dello stick sinistro",

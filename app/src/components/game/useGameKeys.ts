@@ -1,5 +1,5 @@
 // The keyboard: outside the game and in the quick menu the arrows and Enter move the focus
-// (nav.ts); in game every key but Esc, F10 and F11 goes raw to Rust (`emu.key`), which routes it to the
+// (nav.ts); in game every key but Esc, F8, F10 and F11 goes raw to Rust (`emu.key`), which routes it to the
 // game's buttons and the keyboard's shortcuts (crates/emudome-core/src/keyboard.rs) and carries
 // them out as the controllers' (fast forward, rewind, slots...).
 import { onUnmounted } from 'vue'
@@ -11,9 +11,11 @@ import { keyRoute } from './keyRoute'
 import { dispatchNav, keyToNav, showFocusRing } from '@/nav'
 import type { GameSession } from './useGameSession'
 
-/** What the keys carry out that is not the session's: F10 shows and hides the key table (G12). */
+/** What the keys carry out that is not the session's: F10 shows and hides the key table (G12), F8
+ * the input display (#242). */
 export interface KeyActions {
   toggleKeyTable: () => void
+  toggleInputDisplay: () => void
 }
 
 export function useGameKeys(session: GameSession, actions?: KeyActions) {
@@ -40,7 +42,8 @@ export function useGameKeys(session: GameSession, actions?: KeyActions) {
       e.code,
       pressed,
       e.repeat,
-      { inGame: !!game.value, menuOpen: menuOpen.value },
+      // A toolbar panel has the input as the quick menu does: Esc closes it, F10 and F8 wait.
+      { inGame: !!game.value, menuOpen: menuOpen.value || session.overlayOpen.value },
       keymap.value,
     )
     switch (route.kind) {
@@ -57,6 +60,10 @@ export function useGameKeys(session: GameSession, actions?: KeyActions) {
         // Stopped like F11 and Esc: on Windows F10 would otherwise reach the window's menu bar.
         e.preventDefault()
         if (route.toggle) actions?.toggleKeyTable()
+        return
+      case 'inputDisplay':
+        e.preventDefault()
+        if (route.toggle) actions?.toggleInputDisplay()
         return
       case 'nav': {
         // Menu or shell: arrows move the focus, Enter confirms. A key held repeats like the

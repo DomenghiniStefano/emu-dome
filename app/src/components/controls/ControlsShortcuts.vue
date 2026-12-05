@@ -65,6 +65,8 @@ async function load() {
 const modEntry = computed(() => props.schema.entries.find(e => e.key === 'pad.mod'))
 /** «Mostra i tasti all'avvio del gioco»: the key table's switch, on the keyboard's tab. */
 const keyTableEntry = computed(() => props.schema.entries.find(e => e.key === 'pad.keytable'))
+/** «Mostra i tasti a schermo all'avvio del gioco» (#242): the input display's, beside it. */
+const inputDisplayEntry = computed(() => props.schema.entries.find(e => e.key === 'pad.inputdisp'))
 
 // ---- Capture and swap ----
 const capture = useCapture({
@@ -190,6 +192,17 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void load())
           :scoped="false"
           @set="v => settings.set('pad.keytable', v)"
           @reset="settings.reset('pad.keytable')"
+        />
+        <SettingRowView
+          v-if="inputDisplayEntry"
+          :entry="inputDisplayEntry"
+          :row="globalRows['pad.inputdisp']"
+          :schema="schema"
+          level="global"
+          :level-name="() => t('settingsUi.scope.global')"
+          :scoped="false"
+          @set="v => settings.set('pad.inputdisp', v)"
+          @reset="settings.reset('pad.inputdisp')"
         />
       </Card>
 

@@ -30,6 +30,7 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     game,
     playingGame,
     menuOpen,
+    overlayOpen,
     paused,
     speed,
     comboSlot,
@@ -122,6 +123,7 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     // `speed.spstart`: Rust started the game at it.
     speed.value = { ...info.speed }
     menuOpen.value = false
+    overlayOpen.value = false
     paused.value = false
     undoLoadSlot.value = null
     // The game's own quick slot (#110), already current in Rust.
@@ -149,6 +151,32 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     paused.value = false
   }
   const toggleMenu = () => setMenu(!menuOpen.value)
+
+  /** A toolbar panel (saves, speed) opens or closes: the game pauses and the interface has the
+   * input, with the same two calls as the quick menu (`set_paused`, then `set_menu_open`, which
+   * the `menuOpen` watch makes); a failure leaves it as it was and is thrown to the caller. */
+  async function setOverlay(open: boolean) {
+    if (!game.value || (open && flow.ending)) return
+    // Open: paused. Closed: as the user left it (a «Pausa» pressed from the panel stays).
+    // The quick menu opened from the panel (`setMenu`) already holds both: it is left as it is.
+    await emu.setPaused(open || paused.value || menuOpen.value)
+    await emu.setMenuOpen(open || menuOpen.value)
+    overlayOpen.value = open
+  }
+
+  /** The toolbar's «Pausa»: what the controller's pause shortcut does in Rust (`Command::SetPaused`
+   * of the opposite, then the `paused` hotkey event, which sets `paused`). */
+  async function togglePause() {
+    if (!game.value || menuOpen.value) return
+    const next = !paused.value
+    paused.value = next
+    try {
+      await emu.setPaused(next)
+    } catch (e) {
+      paused.value = !next
+      toasts.failWith(e)
+    }
+  }
 
   async function setSpeed(s: Speed) {
     speed.value = s
@@ -262,6 +290,8 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     answerClose: ending.answerClose,
     crashed: ending.crashed,
     setMenu,
+    setOverlay,
+    togglePause,
     toggleMenu,
     setSpeed,
     save,

@@ -35,6 +35,11 @@
     "status": "active"
   },
   {
+    "action": "inputdisplay",
+    "code": "F8",
+    "status": "active"
+  },
+  {
     "action": "fps",
     "code": "F9",
     "status": "active"

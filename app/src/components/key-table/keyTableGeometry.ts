@@ -2,6 +2,8 @@
 // (`pad.ktplace`, `KeyTablePlacement`) is fractions of the window, so it follows a window that
 // grows or shrinks; this module turns it into pixels, keeps the table inside the window and
 // moves or resizes it for a drag. The component and the composable only carry it out.
+// The input display (#242, `pad.idplace`) is moved and resized by the same code, with its own
+// `BoxLimits`: a smaller minimum, and a fixed shape (`aspect`) its drawing keeps.
 import type { KeyTablePlacement } from '@/generated/KeyTablePlacement'
 
 /** The window's size, CSS px. */
@@ -23,6 +25,35 @@ export const MIN_WIDTH = 280
 export const MIN_HEIGHT = 120
 /** The room the title bar needs: what shows of a collapsed table, and the most it may hang out. */
 export const BAR_HEIGHT = 32
+
+/** What a panel moved and resized like the key table may be made. */
+export interface BoxLimits {
+  minWidth: number
+  minHeight: number
+  /** The shape of what is under the title bar (width over height): the box keeps it, its height
+   * always the title bar's `BAR_HEIGHT` plus the content's at that width. None: any shape. */
+  aspect?: number
+  /** The room above the content (default `BAR_HEIGHT`: the title bar; 0 for a box with none). */
+  bar?: number
+  /** Padding on all four sides of the content (default 0). */
+  inset?: number
+}
+
+const barOf = (limits: BoxLimits) => limits.bar ?? BAR_HEIGHT
+const insetOf = (limits: BoxLimits) => limits.inset ?? 0
+/** The height of a fixed-shape box this wide: its bar, its padding and the content at the rest. */
+export function heightAt(width: number, limits: BoxLimits): number {
+  const inset = insetOf(limits)
+  return barOf(limits) + 2 * inset + (width - 2 * inset) / (limits.aspect ?? 1)
+}
+/** The widest a fixed-shape box can be in `height`. */
+function widthIn(height: number, limits: BoxLimits): number {
+  const inset = insetOf(limits)
+  return (height - barOf(limits) - 2 * inset) * (limits.aspect ?? 1) + 2 * inset
+}
+
+/** The key table's. */
+export const KEY_TABLE_LIMITS: BoxLimits = { minWidth: MIN_WIDTH, minHeight: MIN_HEIGHT }
 /** The first placement: this wide at most, this high at most, this far from the top. */
 const FIRST_WIDTH = 560
 const FIRST_HEIGHT = 320
@@ -38,9 +69,19 @@ const round = (v: number) => Math.round(v * 10000) / 10000
  * `r` kept inside `area`: at least the minimum size (never more than the window), the whole box
  * in the window, or, collapsed, its title bar.
  */
-export function fitRect(r: Rect, area: Area, collapsed: boolean): Rect {
-  const width = clamp(r.width, Math.min(MIN_WIDTH, area.width), area.width)
-  const height = clamp(r.height, Math.min(MIN_HEIGHT, area.height), area.height)
+export function fitRect(
+  r: Rect,
+  area: Area,
+  collapsed: boolean,
+  limits: BoxLimits = KEY_TABLE_LIMITS,
+): Rect {
+  let width = clamp(r.width, Math.min(limits.minWidth, area.width), area.width)
+  let height = clamp(r.height, Math.min(limits.minHeight, area.height), area.height)
+  if (limits.aspect) {
+    // The content's shape rules: as wide as asked, as high as the window lets it be.
+    width = Math.min(width, widthIn(area.height, limits))
+    height = heightAt(width, limits)
+  }
   const shown = collapsed ? Math.min(BAR_HEIGHT, height) : height
   return {
     left: clamp(r.left, 0, area.width - width),
@@ -63,7 +104,11 @@ export function firstPlacement(area: Area): KeyTablePlacement {
 }
 
 /** A stored placement as a box in `area`, kept inside it. */
-export function toRect(p: KeyTablePlacement, area: Area): Rect {
+export function toRect(
+  p: KeyTablePlacement,
+  area: Area,
+  limits: BoxLimits = KEY_TABLE_LIMITS,
+): Rect {
   return fitRect(
     {
       left: p.x * area.width,
@@ -73,6 +118,7 @@ export function toRect(p: KeyTablePlacement, area: Area): Rect {
     },
     area,
     p.collapsed,
+    limits,
   )
 }
 
@@ -88,20 +134,44 @@ export function toPlacement(r: Rect, area: Area, collapsed: boolean): KeyTablePl
 }
 
 /** The box moved by a drag of (`dx`, `dy`) from where it started, kept inside the window. */
-export function dragged(start: Rect, dx: number, dy: number, area: Area, collapsed: boolean): Rect {
-  return fitRect({ ...start, left: start.left + dx, top: start.top + dy }, area, collapsed)
+export function dragged(
+  start: Rect,
+  dx: number,
+  dy: number,
+  area: Area,
+  collapsed: boolean,
+  limits: BoxLimits = KEY_TABLE_LIMITS,
+): Rect {
+  return fitRect({ ...start, left: start.left + dx, top: start.top + dy }, area, collapsed, limits)
 }
 
-/** The box resized from its bottom-right corner by (`dx`, `dy`): its top-left stays where it is. */
-export function resized(start: Rect, dx: number, dy: number, area: Area): Rect {
+/**
+ * The box resized from its bottom-right corner by (`dx`, `dy`): its top-left stays where it is.
+ * With a fixed shape the larger of the two moves leads, and the box never grows out of the window.
+ */
+export function resized(
+  start: Rect,
+  dx: number,
+  dy: number,
+  area: Area,
+  limits: BoxLimits = KEY_TABLE_LIMITS,
+): Rect {
+  const aspect = limits.aspect
+  const lead = aspect && Math.abs(dy * aspect) > Math.abs(dx) ? dy * aspect : dx
+  const room = aspect ? widthIn(area.height - start.top, limits) : Infinity
   return fitRect(
     {
       ...start,
-      width: Math.min(start.width + dx, area.width - start.left),
+      width: Math.min(
+        aspect ? start.width + lead : start.width + dx,
+        area.width - start.left,
+        room,
+      ),
       height: Math.min(start.height + dy, area.height - start.top),
     },
     area,
     false,
+    limits,
   )
 }
 

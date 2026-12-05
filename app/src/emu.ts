@@ -15,6 +15,7 @@ import type { FirstRunStep } from '@/generated/FirstRunStep'
 import type { FolderImport } from '@/generated/FolderImport'
 import type { GameId } from '@/generated/GameId'
 import type { GameOverride } from '@/generated/GameOverride'
+import type { InputDisplayState } from '@/generated/InputDisplayState'
 import type { NavAction } from '@/generated/NavAction'
 import type { Notification } from '@/generated/Notification'
 import type { ReleaseNotes } from '@/generated/ReleaseNotes'
@@ -130,6 +131,8 @@ export type { ErrorCode } from '@/generated/ErrorCode'
 export type { FirstRunStep } from '@/generated/FirstRunStep'
 export type { FolderImport } from '@/generated/FolderImport'
 export type { GameId } from '@/generated/GameId'
+export type { InputDisplayState } from '@/generated/InputDisplayState'
+export type { StickPosition } from '@/generated/StickPosition'
 export type { GameFamily } from '@/generated/GameFamily'
 export type { GameOverride } from '@/generated/GameOverride'
 export type { GameRegion } from '@/generated/GameRegion'
@@ -714,6 +717,14 @@ export const emu = {
   /** A connected controller's battery charge changed. */
   onGamepadChanged: (cb: (e: PadInfo) => void): Promise<UnlistenFn> =>
     listen<PadInfo>('emu://gamepad-changed', e => cb(e.payload)),
+  /** The input display over the game (#242). */
+  inputDisplay: {
+    /** While on, `onState` receives the buttons and sticks the core reads at every change, the
+     * first state at once; off when the display is hidden. */
+    watch: (on: boolean) => invoke<void>('input_display_watch', { on }),
+    onState: (cb: (state: InputDisplayState) => void): Promise<UnlistenFn> =>
+      listen<InputDisplayState>('emu://input-display', e => cb(e.payload)),
+  },
   controls: {
     /** The connected controllers. */
     pads: () => invoke<PadInfo[]>('gamepad_list'),

@@ -83,11 +83,12 @@ export function useMenuSearch(o: MenuSearchOptions) {
       case 'fullscreen':
         return o.run.fullscreen()
       // Never chosen: they carry a reason here (searchContext.ts), or are not offered by the
-      // search (the key table's own key).
+      // search (the key table's and the input display's own keys).
       case 'ff_hold':
       case 'rewind':
       case 'pause':
       case 'keytable':
+      case 'inputdisplay':
         return
     }
   }

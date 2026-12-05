@@ -688,6 +688,77 @@
       }),
     );
   }
+  // `inputDisplay: { buttons, left, right }` (#242): the input display on, showing this state (the
+  // key table off, so the two never share a shot). `inputDisplayPlace` is `pad.idplace`.
+  if (scenario.inputDisplay) {
+    entries.push(
+      entry("pad.inputdisp", "pad", { type: "toggle" }, false),
+      entry("pad.keytable", "pad", { type: "toggle" }, true),
+      entry("pad.idplace", "pad", { type: "keyTable" }, ""),
+    );
+    values["pad.inputdisp"] = true;
+    values["pad.keytable"] = false;
+    if (scenario.inputDisplayPlace)
+      values["pad.idplace"] = JSON.stringify(scenario.inputDisplayPlace);
+  }
+  // `toolbar: { mode, edge, locked, tools }` (#245): the in-game toolbar's four per-device rows (the
+  // key table off, so the two never share a shot).
+  if (scenario.toolbar) {
+    const tb = scenario.toolbar;
+    const TOOLS = [
+      "keytable",
+      "inputdisplay",
+      "pause",
+      "save",
+      "load",
+      "slots",
+      "screenshot",
+      "mute",
+      "ff",
+      "speed",
+      "fullscreen",
+      "menu",
+      "rewind",
+      "prev_slot",
+      "next_slot",
+      "restart",
+      "swap",
+      "layout",
+      "lid",
+    ];
+    const pc = { perDevice: true, platform: "desktop" };
+    const DEFAULT_PINS = TOOLS.slice(0, 12);
+    entries.push(
+      entry("pad.keytable", "pad", { type: "toggle" }, true),
+      entry(
+        "pad.toolbar",
+        "pad",
+        choice("segments", ["always", "hover", "never"]),
+        "hover",
+        pc,
+      ),
+      entry(
+        "pad.tbedge",
+        "pad",
+        choice("segments", ["top", "bottom", "left", "right"]),
+        "top",
+        pc,
+      ),
+      entry("pad.tblock", "pad", { type: "toggle" }, false, pc),
+      entry(
+        "pad.tbtools",
+        "pad",
+        { type: "multi", options: TOOLS },
+        DEFAULT_PINS,
+        pc,
+      ),
+    );
+    values["pad.keytable"] = false;
+    values["pad.toolbar"] = tb.mode ?? "hover";
+    values["pad.tbedge"] = tb.edge ?? "top";
+    values["pad.tblock"] = !!tb.locked;
+    values["pad.tbtools"] = tb.tools ?? DEFAULT_PINS;
+  }
   if (scenario.rtc) {
     values["saves.rtc"] = scenario.rtc;
     values["saves.rtcdays"] = -3;
@@ -1900,6 +1971,12 @@
       if (cmd === "plugin:event|listen") {
         const ids = listeners.get(args.event) ?? [];
         listeners.set(args.event, [...ids, args.handler]);
+        // The input display is sent its state once it asks (#242).
+        if (args.event === "emu://input-display" && scenario.inputDisplay)
+          setTimeout(
+            () => window.__emit("emu://input-display", scenario.inputDisplay),
+            30,
+          );
         return next++;
       }
       if (cmd === "list_slots") return listSlots(args.count);
@@ -2028,7 +2105,12 @@
       // EmuDome's own update: nothing to say (no X06 card).
       if (cmd === "updates_status")
         return scenario.update
-          ? { state: { state: "ready", version: "0.0.12" }, checkedAt: null, prompt: true, store: false }
+          ? {
+              state: { state: "ready", version: "0.0.12" },
+              checkedAt: null,
+              prompt: true,
+              store: false,
+            }
           : { state: { state: "idle" }, checkedAt: null, prompt: false };
       // E13 (#29): the data folder's room; `storage: "low"` leaves 380 MB of 128 GB.
       if (cmd === "storage_status")

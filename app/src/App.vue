@@ -13,6 +13,7 @@ import { useCloudEvents } from '@/components/cloud/useCloudEvents'
 import { useDropTarget } from '@/components/library/useDropTarget'
 import { useFirstRun } from '@/components/first-run/useFirstRun'
 import { useGameKeys } from '@/components/game/useGameKeys'
+import { useInputDisplay } from '@/components/input-display/useInputDisplay'
 import { useKeyTable } from '@/components/key-table/useKeyTable'
 import { useKeyTableGroups } from '@/components/key-table/useKeyTableGroups'
 import { useGameLaunch } from '@/components/game/useGameLaunch'
@@ -38,7 +39,9 @@ import FirstRun from '@/components/first-run/FirstRun.vue'
 import GameCanvas from '@/components/game/GameCanvas.vue'
 import GameFlowOverlays from '@/components/game/GameFlowOverlays.vue'
 import GameSurround from '@/components/game/GameSurround.vue'
+import InputDisplay from '@/components/input-display/InputDisplay.vue'
 import KeyTable from '@/components/key-table/KeyTable.vue'
+import ToolbarLayer from '@/components/toolbar/ToolbarLayer.vue'
 import LibraryDropTarget from '@/components/library/LibraryDropTarget.vue'
 import QuickMenu from '@/components/quick-menu/QuickMenu.vue'
 import SearchPalette from '@/components/search/SearchPalette.vue'
@@ -99,7 +102,12 @@ function showKeyTable() {
   keyTable.show()
   report(session.setMenu(false))
 }
-const keys = useGameKeys(session, { toggleKeyTable: keyTable.toggle })
+// The input display over the game (#242), also on a computer only. F8 shows and hides it.
+const inputDisplay = useInputDisplay(session, () => !touch && layout.device.value !== 'phone')
+const keys = useGameKeys(session, {
+  toggleKeyTable: keyTable.toggle,
+  toggleInputDisplay: inputDisplay.toggle,
+})
 
 // Startup: the keys and the backend's events first, so the controller works whatever fails
 // after; each step on its own, a failed one reported (lib/errors.ts) and the next still run.
@@ -174,6 +182,23 @@ onMounted(async () => {
       :placement="keyTable.placement.value"
       @place="keyTable.place"
       @hide="keyTable.hide"
+    />
+    <InputDisplay
+      v-if="inputDisplay.visible.value && !flow.ending"
+      :console="game.consoleId"
+      :state="inputDisplay.state.value"
+      :placement="inputDisplay.placement.value"
+      @place="inputDisplay.place"
+      @hide="inputDisplay.hide"
+    />
+    <!-- The toolbar (#245): the panels' toggles and the game's tools, on a computer only. -->
+    <ToolbarLayer
+      v-if="!touch && layout.device.value !== 'phone' && !flow.ending"
+      :key="session.launches.value"
+      :session="session"
+      :screens="screens"
+      :key-table="keyTable"
+      :input-display="inputDisplay"
     />
     <LidClosedCard v-if="screens.shown.value?.lidClosed && !menuOpen" @open="screens.toggleLid" />
     <QuickMenu

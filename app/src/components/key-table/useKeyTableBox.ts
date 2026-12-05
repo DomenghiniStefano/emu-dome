@@ -2,26 +2,38 @@
 // from the title bar moves it, one from the bottom-right corner resizes it; the box follows the
 // pointer live and is handed over (`place`) once, when it lets go. The geometry is
 // keyTableGeometry.ts's; the window's size is read again when it changes, so a placement kept as
-// fractions follows it.
+// fractions follows it. The input display (#242) is moved and resized by the same box, with its own
+// limits and first place.
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { KeyTablePlacement } from '@/generated/KeyTablePlacement'
 import { uiZoom } from '@/lib/appearance'
 import {
   dragged,
   firstPlacement,
+  KEY_TABLE_LIMITS,
   resized,
   toPlacement,
   toRect,
   type Area,
+  type BoxLimits,
   type Rect,
 } from './keyTableGeometry'
 
 type Gesture = 'move' | 'size'
 
+/** What a panel other than the key table changes: its limits (read at each use: they may follow
+ * what the panel holds) and where it sits the first time. */
+export interface BoxOptions {
+  limits?: () => BoxLimits
+  first?: (area: Area, limits: BoxLimits) => KeyTablePlacement
+}
+
 export function useKeyTableBox(
   placement: () => KeyTablePlacement | null,
   place: (p: KeyTablePlacement) => void,
+  options: BoxOptions = {},
 ) {
+  const limits = () => options.limits?.() ?? KEY_TABLE_LIMITS
   const screen = ref({ width: window.innerWidth, height: window.innerHeight })
   function measure() {
     screen.value = { width: window.innerWidth, height: window.innerHeight }
@@ -37,7 +49,13 @@ export function useKeyTableBox(
 
   const collapsed = computed(() => placement()?.collapsed ?? false)
   /** Where the table sits: the stored placement, or the first one, kept inside the window. */
-  const base = computed(() => toRect(placement() ?? firstPlacement(area.value), area.value))
+  const base = computed(() =>
+    toRect(
+      placement() ?? options.first?.(area.value, limits()) ?? firstPlacement(area.value),
+      area.value,
+      limits(),
+    ),
+  )
   /** The box while a drag is on its way. */
   const live = ref<Rect | null>(null)
   const rect = computed(() => live.value ?? base.value)
@@ -66,8 +84,8 @@ export function useKeyTableBox(
     const dy = (e.clientY - gesture.y) / uiZoom.value
     live.value =
       gesture.kind === 'move'
-        ? dragged(gesture.start, dx, dy, area.value, collapsed.value)
-        : resized(gesture.start, dx, dy, area.value)
+        ? dragged(gesture.start, dx, dy, area.value, collapsed.value, limits())
+        : resized(gesture.start, dx, dy, area.value, limits())
   }
   /** Let go (or cancelled): the box is kept, once. */
   function end(e: PointerEvent) {

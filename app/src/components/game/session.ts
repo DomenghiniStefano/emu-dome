@@ -17,6 +17,8 @@ export function speedShown(turboHeld: boolean, speed: Speed): boolean {
 export interface GameSettings {
   /** `speed.ffval`, shown on the HUD while fast forward is held. */
   ffSpeed: Speed
+  /** `speed.rew`: rewind is on (the toolbar offers «Riavvolgi»). */
+  rewind: boolean
   /** `saves.undo`: «Annulla il caricamento». */
   undoAllowed: boolean
   /** `a11y.cblind`: the colour correction on the game. */
@@ -35,6 +37,7 @@ export function gameSettingsFrom(
   return {
     // The quick menu's reading of the speed options, the same one its Avanti veloce uses.
     ffSpeed: modeSpeeds(of('speed.ffval'), of('speed.slow')).ff,
+    rewind: of('speed.rew') === true,
     undoAllowed: of('saves.undo') !== false,
     colourBlind: String(of('a11y.cblind') ?? 'none'),
     smoothing: String(of('video.filter') ?? 'light'),

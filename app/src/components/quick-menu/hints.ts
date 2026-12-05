@@ -77,7 +77,9 @@ function keysOf(actions: KeyAction[]): string | null {
 
 function comboOf(actions: KeyAction[], combos: readonly ComboRow[], modifier: Pos): string | null {
   const pos = (a: KeyAction) => combos.find(c => c.hotkey === a)?.pos ?? null
-  const hotkeys = actions.filter((a): a is HotkeyId => a !== 'fullscreen' && a !== 'keytable')
+  const hotkeys = actions.filter(
+    (a): a is HotkeyId => a !== 'fullscreen' && a !== 'keytable' && a !== 'inputdisplay',
+  )
   if (hotkeys.length !== actions.length) return null
   if (hotkeys.length === 2) {
     const [prev, next] = [pos(hotkeys[0]!), pos(hotkeys[1]!)]

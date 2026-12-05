@@ -5,14 +5,14 @@
 // same table is written in docs/combo-tasti.md, section 5.
 //
 // The controller's shortcuts are `DEFAULT_COMBOS` in Rust (crates/emudome-core/src/hotkeys.rs);
-// a key does what the hotkey with the same id does, plus fullscreen and the key table, which
-// only the keyboard (and the quick menu) has.
+// a key does what the hotkey with the same id does, plus fullscreen, the key table and the input
+// display, which only the keyboard (and the quick menu) has.
 import type { HotkeyId, HotkeyStatus } from '@/emu'
 import table from '@/generated/keyboard-shortcuts.json'
 
-/** What a key does: a controller hotkey's action, or one only the keyboard has: fullscreen and
- * the key table (`keytable`). */
-export type KeyAction = HotkeyId | 'fullscreen' | 'keytable'
+/** What a key does: a controller hotkey's action, or one only the keyboard has: fullscreen, the
+ * key table (`keytable`) and the input display (`inputdisplay`). */
+export type KeyAction = HotkeyId | 'fullscreen' | 'keytable' | 'inputdisplay'
 
 export interface KeyShortcut {
   /** `KeyboardEvent.code`. */
@@ -24,8 +24,8 @@ export interface KeyShortcut {
 
 /**
  * Esc menu · F1 save · F4 load · F2 / F3 previous / next slot · Tab fast forward (held) ·
- * Backspace rewind (held; toggled with `a11y.toggle`) · F9 FPS · F10 key table · F11 full screen ·
- * F12 screenshot.
+ * Backspace rewind (held; toggled with `a11y.toggle`) · F8 input display · F9 FPS · F10 key table ·
+ * F11 full screen · F12 screenshot.
  * F1 and F4 act on the current slot, the one F2 / F3 and L3 + ← → move.
  */
 export const KEYBOARD_SHORTCUTS = table as readonly KeyShortcut[]
