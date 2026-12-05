@@ -148,6 +148,15 @@
   --glass-thick: var(--surface);
 }
 
+/* A dialog over a running game is solid, the fill «Riduci la trasparenza» gives: over the native
+   video (Android's SurfaceView, the desktop's wgpu surface under the transparent webview) a blur
+   has nothing to blur, so the game's picture would show through thick glass. `data-in-game` is set
+   on <html> by useInGame while a game is open; the dialog panels are portalled under it. The
+   quick menu's own panel is not a dialog and is not changed here. */
+:root[data-in-game] [data-slot='dialog-content'] {
+  --glass-thick: var(--surface);
+}
+
 /* The cover colours of the haze (ambient.ts), defaulting to the L01 board's spots: registered,
    so a change fades over duration-ambient instead of jumping. */
 @property --cover-1 {
