@@ -226,6 +226,44 @@ fn the_stick_respects_the_dead_zone_and_the_threshold() {
 }
 
 #[test]
+fn a_stick_direction_on_stays_on_until_it_falls_under_the_threshold_by_a_margin() {
+    let c = config(&[
+        ("pad.dead", Value::Int(15)),
+        ("pad.stickdpad", Value::Int(50)),
+    ]);
+    let full = 32767_i32;
+    let at = |pct: i32| i16::try_from(full * pct / 100).unwrap_or(i16::MAX);
+    let right = Button::Right.bit();
+    // A stick resting at the threshold, read at every poll: 51%, 49%, 51%, 49%...
+    let mut held = 0;
+    let mut presses = 0;
+    for pct in [51, 49, 51, 49, 51, 49] {
+        let now = c.stick_dpad_held(at(pct), 0, held);
+        if now & !held & right != 0 {
+            presses += 1;
+        }
+        held = now;
+    }
+    assert_eq!(presses, 1, "one press, not one per crossing");
+    assert_eq!(held, right);
+    // It goes off under 50% - the margin (40%), and needs 50% again to come back.
+    assert_eq!(c.stick_dpad_held(at(41), 0, right), right);
+    assert_eq!(c.stick_dpad_held(at(39), 0, right), 0);
+    assert_eq!(c.stick_dpad_held(at(45), 0, 0), 0);
+    // Another direction is not held up by the one that was on.
+    assert_eq!(c.stick_dpad_held(at(45), at(-45), right), right);
+    // Inside the dead zone everything is off, whatever was on.
+    assert_eq!(c.stick_dpad_held(at(5), 0, right), 0);
+    // The margin never reaches under the dead zone.
+    let wide = config(&[
+        ("pad.dead", Value::Int(45)),
+        ("pad.stickdpad", Value::Int(50)),
+    ]);
+    assert_eq!(wide.stick_dpad_held(at(46), 0, right), right);
+    assert_eq!(wide.stick_dpad_held(at(44), 0, right), 0);
+}
+
+#[test]
 fn the_trigger_threshold_is_a_share_of_the_travel() {
     let c = config(&[("pad.trig", Value::Int(50))]);
     assert_eq!(c.trigger_threshold(), 16383);

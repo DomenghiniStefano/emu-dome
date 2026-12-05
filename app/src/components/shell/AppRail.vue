@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The shell's rail (#59 item 1): the five sections, icon over name, Settings alone at the bottom.
-// Moving onto an item does not switch section, confirming it does. The current section's item
-// takes the first focus only when the section has no first control of its own.
+// Moving onto an item does not switch section, confirming it does; a held direction moves one
+// item per press (nav.ts `data-nav-once`). The current section's item takes the first focus only
+// when the section has no first control of its own.
 //
 // The phone on its side (#29): the same rail as a column on the camera's edge (`edge`), keeping
 // the notch free; it moves to the other edge when the phone is turned the other way.
@@ -53,6 +54,7 @@ defineExpose({ focusCurrent })
       )
     "
     :aria-label="t('shell.sections')"
+    data-nav-once
   >
     <template v-for="s in SECTIONS" :key="s">
       <div v-if="s === 'settings'" class="flex-1"></div>

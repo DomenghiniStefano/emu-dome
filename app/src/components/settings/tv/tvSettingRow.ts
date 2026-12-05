@@ -49,6 +49,16 @@ export function opensSheet(entry: SettingEntry): boolean {
   return edit === 'step' && entry.kind.type !== 'slider'
 }
 
+/**
+ * Whether ◀ ▶ held on the row change its value once per press (nav.ts `data-nav-once`): a switch
+ * (held, it would flip on and off) and a choice or a colour (it would run round the options). A
+ * slider takes the repeats, to slide along its range.
+ */
+export function stepsOncePerPress(entry: SettingEntry): boolean {
+  const edit = tvEdit(entry)
+  return edit === 'toggle' || (edit === 'step' && entry.kind.type !== 'slider')
+}
+
 /** One option as the steps and the sheet see it. */
 export interface StepOption {
   id: string

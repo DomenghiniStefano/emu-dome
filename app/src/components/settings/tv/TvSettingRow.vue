@@ -4,7 +4,8 @@
 // (useSettingRow, settingRowModel.ts): the level's state, the lock with its reason (X05), the
 // options this device offers. How it changes is tvSettingRow.ts's:
 // - ◀ ▶ (the `tv-step` event TvSettings sends the focused row) step a short choice, a switch, a
-//   slider or a colour in place; a locked row takes them and does nothing;
+//   slider or a colour in place; a locked row takes them and does nothing; held, they step a
+//   slider along, and the others once per press (nav.ts `data-nav-once`);
 // - A toggles a switch, opens the sheet of a choice (TvChoiceSheet), or runs the row's action as
 //   the desk's button does (a file's picker, the Controls section, the screens editor);
 // - X (a right click) resets a value changed at this level, as the desk's «Ripristina».
@@ -27,7 +28,14 @@ import { chosenList, swatchKey, toggleChosen } from '@/components/settings/setti
 import { useRowChoose } from '@/components/settings/useRowChoose'
 import { useSettingRow } from '@/components/settings/useSettingRow'
 import TvChoiceSheet, { type SheetOption } from './TvChoiceSheet.vue'
-import { opensSheet, stepOption, stepSlider, toggled, tvEdit } from './tvSettingRow'
+import {
+  opensSheet,
+  stepOption,
+  stepSlider,
+  stepsOncePerPress,
+  toggled,
+  tvEdit,
+} from './tvSettingRow'
 
 const props = withDefaults(
   defineProps<{
@@ -221,6 +229,7 @@ const note = computed(() =>
     :fade="ButtonFade.None"
     class="group"
     :data-tv-step="inPlace ? '' : undefined"
+    :data-nav-once="stepsOncePerPress(entry) ? 'x' : undefined"
     :aria-label="`${name}: ${valueText}`"
     :aria-description="note"
     @click="confirm"

@@ -385,7 +385,12 @@ pub enum Action {
     Press(Hotkey),
     /// End of a hold hotkey ([`Hotkey::is_hold`]): its button was released.
     Release(Hotkey),
+    /// A navigation step, at the press of its button.
     Nav(Nav),
+    /// The same step again while its direction stays held (`pad.repeat`): the interface takes it
+    /// where a step moves along a list, and drops it where one step is a whole menu (the
+    /// sections' bar, a value changed in place).
+    NavRepeat(Nav),
 }
 
 /// Result of one [`Router::step`].
@@ -515,7 +520,7 @@ impl Router {
                 if !source.still(&input) {
                     self.repeat = None;
                 } else if now >= next {
-                    actions.push(Action::Nav(nav));
+                    actions.push(Action::NavRepeat(nav));
                     // A late poll does not fire a burst to catch up.
                     let on_time = next + self.bindings.repeat_interval;
                     let after = if on_time > now {
@@ -589,7 +594,7 @@ mod tests {
         assert_eq!(
             r.step(stick(&[Button::Right]), true, t + REPEAT_DELAY)
                 .actions,
-            vec![Action::Nav(Nav::StickRight)]
+            vec![Action::NavRepeat(Nav::StickRight)]
         );
         assert!(r
             .step(pad(&[]), true, t + REPEAT_DELAY + REPEAT_INTERVAL)
@@ -856,11 +861,15 @@ mod tests {
             |r: &mut Router, at: Duration| r.step(pad(&[Button::Right]), true, t + at).actions;
         assert_eq!(navs(&mut r, Duration::ZERO), vec![Action::Nav(Nav::Right)]);
         assert!(navs(&mut r, REPEAT_DELAY - Duration::from_millis(1)).is_empty());
-        assert_eq!(navs(&mut r, REPEAT_DELAY), vec![Action::Nav(Nav::Right)]);
+        // The repeats say they are repeats: the interface drops them where one step is a menu.
+        assert_eq!(
+            navs(&mut r, REPEAT_DELAY),
+            vec![Action::NavRepeat(Nav::Right)]
+        );
         assert!(navs(&mut r, REPEAT_DELAY + REPEAT_INTERVAL / 2).is_empty());
         assert_eq!(
             navs(&mut r, REPEAT_DELAY + REPEAT_INTERVAL),
-            vec![Action::Nav(Nav::Right)]
+            vec![Action::NavRepeat(Nav::Right)]
         );
         // Released: no more repeats.
         r.step(pad(&[]), true, t + REPEAT_DELAY * 2);
@@ -868,6 +877,33 @@ mod tests {
             .step(pad(&[]), true, t + REPEAT_DELAY * 10)
             .actions
             .is_empty());
+    }
+
+    #[test]
+    fn a_held_press_is_one_press_however_long_it_lasts() {
+        // The owner's TV case: ▶ held for 0.8 s on the sections' bar. One press, the rest repeats
+        // (the interface drops those there); every poll at 4 ms, as the controller thread does.
+        let mut r = router();
+        let t = Instant::now();
+        r.step(pad(&[]), true, t);
+        let actions: Vec<Action> = (0..=800)
+            .step_by(4)
+            .flat_map(|ms| {
+                r.step(pad(&[Button::Right]), true, t + Duration::from_millis(ms))
+                    .actions
+            })
+            .collect();
+        let mut expected = vec![Action::Nav(Nav::Right)];
+        // 400 ms, then every 120 ms up to 800 ms.
+        expected.extend([Action::NavRepeat(Nav::Right); 4]);
+        assert_eq!(actions, expected);
+        // Let go and pressed again before the delay: a press again, not a repeat.
+        let later = t + Duration::from_millis(900);
+        r.step(pad(&[]), true, later);
+        assert_eq!(
+            r.step(pad(&[Button::Right]), true, later).actions,
+            vec![Action::Nav(Nav::Right)]
+        );
     }
 
     #[test]
@@ -879,7 +915,7 @@ mod tests {
         let late = t + REPEAT_DELAY + REPEAT_INTERVAL * 10;
         assert_eq!(
             r.step(pad(&[Button::Up]), true, late).actions,
-            vec![Action::Nav(Nav::Up)]
+            vec![Action::NavRepeat(Nav::Up)]
         );
         assert!(r
             .step(pad(&[Button::Up]), true, late + REPEAT_INTERVAL / 2)
@@ -963,12 +999,12 @@ mod tests {
         r.step(pad(&[Button::Up]), true, t);
         assert_eq!(
             r.step(pad(&[Button::Up]), true, t + delay).actions,
-            vec![Action::Nav(Nav::Up)]
+            vec![Action::NavRepeat(Nav::Up)]
         );
         assert_eq!(
             r.step(pad(&[Button::Up]), true, t + delay + interval)
                 .actions,
-            vec![Action::Nav(Nav::Up)]
+            vec![Action::NavRepeat(Nav::Up)]
         );
     }
 

@@ -94,9 +94,9 @@ export function useShellEvents(
         }
         report(session.toggleMenu())
       }),
-      emu.onNav((action, system) => {
+      emu.onNav((action, system, repeat) => {
         if (!system) usedController()
-        dispatchNav(action, { ring: !system })
+        dispatchNav(action, { ring: !system, repeat })
       }),
       emu.onHotkey(session.onHotkey),
       // A screen effect could not be used: the game shows without it.

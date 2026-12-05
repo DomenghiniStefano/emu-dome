@@ -397,6 +397,110 @@ describe('where a step lands', () => {
   })
 })
 
+describe('a held direction (repeat)', () => {
+  /**
+   * A screen with a bar of sections `tab1`..`tab3` in a row at the top (marked `data-nav-once`
+   * with `once`), and `item1`, `item2` in a column under it; `rowOwn` sees the steps of a section
+   * holding `row`, a value changed in place by ◀ ▶ (marked along `x`), under the items.
+   */
+  async function screen(once: string | null = '') {
+    const rowOwn = vi.fn((a: NavAction) => (a === 'left' || a === 'right' ? undefined : false))
+    const Row = scoped(
+      root => useNavSection(root, { own: rowOwn }),
+      () => [h('button', { id: 'row', 'data-nav-once': 'x' })],
+    )
+    const bar = once === null ? {} : { 'data-nav-once': once }
+    part(
+      root => useNavScope(root, {}),
+      () => [
+        h('nav', bar, [
+          h('button', { id: 'tab1' }),
+          h('button', { id: 'tab2' }),
+          h('button', { id: 'tab3' }),
+        ]),
+        h('button', { id: 'item1' }),
+        h('button', { id: 'item2' }),
+        h(Row),
+      ],
+    )
+    await nextTick()
+    const el = (id: string) => {
+      const found = document.getElementById(id)
+      if (!found) throw new Error(`${id} not rendered`)
+      return found
+    }
+    place(el('tab1'), 0, 0)
+    place(el('tab2'), 20, 0)
+    place(el('tab3'), 40, 0)
+    place(el('item1'), 0, 20)
+    place(el('item2'), 0, 40)
+    place(el('row'), 0, 60)
+    return { el, rowOwn }
+  }
+  const focused = () => document.activeElement?.id
+
+  it('on the sections bar one press is one tab: the repeats are dropped (owner, TV)', async () => {
+    const { el } = await screen()
+    el('tab1').focus()
+    dispatchNav('right')
+    expect(focused()).toBe('tab2')
+    // ▶ still held: 400 ms later, then every 120 ms.
+    dispatchNav('right', { repeat: true })
+    dispatchNav('right', { repeat: true })
+    expect(focused()).toBe('tab2')
+    // Let go and pressed again: the next tab.
+    dispatchNav('right')
+    expect(focused()).toBe('tab3')
+  })
+
+  it('without the mark the repeats move on, as along a list', async () => {
+    const { el } = await screen(null)
+    el('tab1').focus()
+    dispatchNav('right')
+    dispatchNav('right', { repeat: true })
+    expect(focused()).toBe('tab3')
+    el('item1').focus()
+    dispatchNav('down', { repeat: true })
+    expect(focused()).toBe('item2')
+  })
+
+  it('a held direction reaching the bar stops there', async () => {
+    const { el } = await screen()
+    el('item2').focus()
+    dispatchNav('up')
+    expect(focused()).toBe('item1')
+    dispatchNav('up', { repeat: true })
+    expect(focused()).toBe('tab1')
+    // On the bar now: the held direction goes no further.
+    dispatchNav('right', { repeat: true })
+    dispatchNav('up', { repeat: true })
+    expect(focused()).toBe('tab1')
+  })
+
+  it('a row marked along x drops the held ◀ ▶ only: its owner is not asked, up still repeats', async () => {
+    const { el, rowOwn } = await screen()
+    el('row').focus()
+    dispatchNav('right')
+    expect(rowOwn).toHaveBeenCalledOnce()
+    dispatchNav('right', { repeat: true })
+    dispatchNav('left', { repeat: true })
+    expect(rowOwn).toHaveBeenCalledOnce()
+    expect(focused()).toBe('row')
+    dispatchNav('up', { repeat: true })
+    expect(focused()).toBe('item2')
+  })
+
+  it('a repeat of anything but a direction is dropped (a held Enter clicks once)', async () => {
+    const { el } = await screen(null)
+    const click = vi.fn()
+    el('item1').addEventListener('click', click)
+    el('item1').focus()
+    dispatchNav('confirm')
+    dispatchNav('confirm', { repeat: true })
+    expect(click).toHaveBeenCalledOnce()
+  })
+})
+
 describe('a grid that moves by itself (useNavGrid)', () => {
   /**
    * A screen with a grid of `a` and, once `far` is rendered, `far`; `out` outside the grid, below

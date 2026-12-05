@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // «Stai cambiando le impostazioni di:» in TV mode (#30): the desk's scope bar as the page's first
 // row. ◀ ▶ step the level as the desk's L1 / R1 do («Tutti i giochi», the console's games, «Solo
-// questo gioco»); A opens the sheet with every level and every console of the library, as the
+// questo gioco»), one level per press even when held (nav.ts `data-nav-once`); A opens the sheet with every level and every console of the library, as the
 // desk's console menu. Under it while focused: what a change does at the level chosen, and the
 // page's note on the rows only «Tutti i giochi» changes.
 import { computed, nextTick, ref } from 'vue'
@@ -85,6 +85,7 @@ function closeSheet() {
     :fade="ButtonFade.None"
     class="group flex-none"
     data-tv-step
+    data-nav-once="x"
     :aria-label="`${t('settingsUi.scopeTitle')} ${levelName(effective)}`"
     :aria-description="note"
     @click="sheet = true"

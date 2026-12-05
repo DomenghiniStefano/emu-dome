@@ -390,6 +390,10 @@ impl PadMap {
     }
 }
 
+/// How far under `pad.stickdpad` (a fraction of the stick's travel) a stick direction already on
+/// goes off again ([`PadConfig::stick_dpad_held`]).
+pub const STICK_RELEASE_MARGIN: f32 = 0.1;
+
 /// Menu repeat speed (`pad.repeat`).
 fn repeat_times(id: &str) -> (Duration, Duration) {
     match id {
@@ -585,29 +589,35 @@ impl PadConfig {
         percent_of_axis(self.trigger.max(1))
     }
 
-    /// The d-pad directions given by the left stick at (`x`, `y`) (SDL axes, y positive
-    /// downwards): nothing inside the dead zone (round), then each axis past `pad.stickdpad`.
+    /// The d-pad directions given by a stick at (`x`, `y`) (SDL axes, y positive downwards),
+    /// none of them on before: nothing inside the dead zone (round), then each axis past
+    /// `pad.stickdpad`.
     pub fn stick_dpad_mask(&self, x: i16, y: i16) -> u16 {
+        self.stick_dpad_held(x, y, 0)
+    }
+
+    /// The same, `before` the directions the stick gave at the previous poll: a direction turns
+    /// on past `pad.stickdpad` and stays on until its axis falls [`STICK_RELEASE_MARGIN`] under
+    /// it (never under the dead zone). A stick resting near the threshold, or the other axis of a
+    /// stick pushed at an angle, would otherwise flicker the direction on and off at every poll,
+    /// and each flicker is a new press: a step of the menus at once, with no repeat delay.
+    pub fn stick_dpad_held(&self, x: i16, y: i16, before: u16) -> u16 {
         let (fx, fy) = (f32::from(x) / 32767.0, f32::from(y) / 32767.0);
         let dead = f32::from(self.dead_zone) / 100.0;
         if fx.hypot(fy) <= dead {
             return 0;
         }
-        let t = f32::from(self.stick_dpad.max(1)) / 100.0;
-        let mut mask = 0;
-        if fx > t {
-            mask |= Button::Right.bit();
-        }
-        if fx < -t {
-            mask |= Button::Left.bit();
-        }
-        if fy > t {
-            mask |= Button::Down.bit();
-        }
-        if fy < -t {
-            mask |= Button::Up.bit();
-        }
-        mask
+        let on = f32::from(self.stick_dpad.max(1)) / 100.0;
+        let off = (on - STICK_RELEASE_MARGIN).max(dead).min(on);
+        [
+            (Button::Right, fx),
+            (Button::Left, -fx),
+            (Button::Down, fy),
+            (Button::Up, -fy),
+        ]
+        .into_iter()
+        .filter(|(b, v)| *v > if before & b.bit() != 0 { off } else { on })
+        .fold(0, |mask, (b, _)| mask | b.bit())
     }
 }
 

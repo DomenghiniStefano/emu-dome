@@ -323,9 +323,45 @@ function sectionOwns(path: Scope[], scope: Scope, action: NavAction): boolean {
   )
 }
 
+// ---- Held directions
+//
+// A direction held repeats (`pad.repeat` on the controller, the system's key repeat on the
+// keyboard): good along a list or a grid, wrong where one step is a whole menu. Where the focus is
+// inside an element marked `data-nav-once` the repeats are dropped, so one press is one step: the
+// sections' bar (TvTabs, AppRail, PhoneTabBar), a TV row whose ◀ ▶ change a value in place (a
+// switch, a short choice, the editing level). The mark's value says along which axis: `x` left /
+// right, `y` up / down, empty both. A repeat of anything but a direction (confirm, back...) is
+// always dropped: the controller never sends one, a held Enter would click again and again.
+
+/** Mark the part where a held direction steps once per press with this attribute. */
+const ONCE = '[data-nav-once]'
+
+const AXIS: Partial<Record<NavAction, 'x' | 'y'>> = {
+  left: 'x',
+  right: 'x',
+  up: 'y',
+  down: 'y',
+  stickLeft: 'x',
+  stickRight: 'x',
+  stickUp: 'y',
+  stickDown: 'y',
+}
+
+/** Whether a repeated `action` is dropped where the focus is now. */
+function onceHere(action: NavAction): boolean {
+  const axis = AXIS[action]
+  if (!axis) return true
+  const once = document.activeElement?.closest<HTMLElement>(ONCE)
+  if (!once) return false
+  const along = once.dataset.navOnce ?? ''
+  return along === '' || along === axis
+}
+
 /** One step to the scopes that receive the steps (`activePath`). `ring: false` for a step that is
- * not a move without the mouse (Android's own back, #131): the focus ring stays as it was. */
-export function dispatchNav(action: NavAction, opts: { ring?: boolean } = {}) {
+ * not a move without the mouse (Android's own back, #131): the focus ring stays as it was.
+ * `repeat`: the step comes again from a direction still held, not from a press (see above). */
+export function dispatchNav(action: NavAction, opts: { ring?: boolean; repeat?: boolean } = {}) {
+  if (opts.repeat && onceHere(action)) return
   if (opts.ring !== false) showFocusRing()
   const path = activePath()
   const scope = movementScope(path)

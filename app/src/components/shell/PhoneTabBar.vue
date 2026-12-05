@@ -3,7 +3,8 @@
 // the five sections at the bottom, in reach of the thumb, in the rail's order. Each tab is at
 // least the touch minimum, icon over name; the current one in accent text. Below it the room
 // the system's navigation bar takes. Like the rail, the current tab takes the first focus only
-// when the section has no first control of its own.
+// when the section has no first control of its own, and a held direction moves one tab per
+// press (nav.ts `data-nav-once`).
 import { ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
@@ -34,6 +35,7 @@ defineExpose({ focusCurrent })
     ref="nav"
     class="flex shrink-0 items-stretch border-t border-line px-4 pt-4 pb-tabbar-bottom glass-thick-flat"
     :aria-label="t('shell.sections')"
+    data-nav-once
   >
     <Button
       v-for="s in SECTIONS"
