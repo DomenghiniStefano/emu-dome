@@ -30,7 +30,15 @@ const PX_18: ButtonSize[] = [
   ButtonSize.QuickTile,
   ButtonSize.QuickTileGrow,
 ]
-const PX_24: ButtonSize[] = [ButtonSize.Tv, ButtonSize.TvTab, ButtonSize.Glyph]
+const PX_24: ButtonSize[] = [
+  ButtonSize.Tv,
+  ButtonSize.TvTab,
+  ButtonSize.TvRow,
+  ButtonSize.TvNavItem,
+  ButtonSize.Glyph,
+]
+/** TV sizes: the 24 is drawn for 1920 x 1080 and grows with `--tv-scale` like the words (`spacing-tv-icon`). */
+const TV: ButtonSize[] = [ButtonSize.Tv, ButtonSize.TvTab, ButtonSize.TvRow, ButtonSize.TvNavItem]
 
 /** The icon's size in px for a button of this size (ButtonSize.Default when none is given). */
 export function buttonIconPx(size: ButtonSize | undefined): number {
@@ -53,5 +61,6 @@ const ICON_CLASS: Record<number, string> = {
 
 /** The classes that size the icon of a button of this size, desktop and phone. */
 export function buttonIconClass(size: ButtonSize | undefined): string {
+  if (size !== undefined && TV.includes(size)) return 'size-tv-icon'
   return ICON_CLASS[buttonIconPx(size)] ?? ''
 }

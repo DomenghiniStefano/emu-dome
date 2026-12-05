@@ -276,6 +276,9 @@
   --spacing-tv-over-bar: calc(var(--spacing-tv-bar) + var(--spacing-tv-hint-gap));
   /* A controller button drawn as a key (the bar's glyphs, the hero's actions). */
   --spacing-tv-glyph: calc(30px * var(--tv-scale));
+  /* pending (#233 n.42): the icons beside TV words and inside a controller glyph, scaled like them. */
+  --spacing-tv-icon: calc(24px * var(--tv-scale));
+  --spacing-tv-glyph-icon: calc(16px * var(--tv-scale));
   /* The hero's actions: «Riprendi» / «Gioca» and «Dettagli del gioco». */
   --spacing-tv-action: calc(64px * var(--tv-scale));
   /* The focused game on top: the band's height and its cover's width. */
