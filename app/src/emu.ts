@@ -26,6 +26,7 @@ import type { SettingRow } from '@/generated/SettingRow'
 import type { SettingValue } from '@/generated/SettingValue'
 import type { SettingsSchema } from '@/generated/SettingsSchema'
 import type { SettingsScope } from '@/generated/SettingsScope'
+import type { ExitSave } from '@/generated/ExitSave'
 import type { Speed } from '@/generated/Speed'
 import type { BiosRow } from '@/generated/app/BiosRow'
 import type { CloudChoice } from '@/generated/app/CloudChoice'
@@ -160,6 +161,7 @@ export type { SettingsSchema } from '@/generated/SettingsSchema'
 export type { SettingsScope } from '@/generated/SettingsScope'
 export type { SettingValue } from '@/generated/SettingValue'
 export type { SliderUnit } from '@/generated/SliderUnit'
+export type { ExitSave } from '@/generated/ExitSave'
 export type { Speed } from '@/generated/Speed'
 export type { StateLoadBlock } from '@/generated/StateLoadBlock'
 export type { UpdateState } from '@/generated/UpdateState'
@@ -290,7 +292,9 @@ export const emu = {
   videoMode: () => invoke<[VideoMode, boolean]>('video_mode'),
   setVideoMode: (mode: VideoMode) => invoke<void>('set_video_mode', { mode }),
   openGame: (path: string) => invoke<GameInfo>('open_game', { path }),
-  closeGame: () => invoke<void>('close_game'),
+  /** Closes the open game through the close flow. `exitSave` decides the auto quick save: `write`
+   * («Salva e chiudi»), `skip` («Chiudi senza salvare»); none follows `saves.autoexit`. */
+  closeGame: (exitSave?: ExitSave) => invoke<void>('close_game', { exitSave }),
   /** Closing a game took too long: keep waiting for its saves (`emu://closing`). */
   closeWait: () => invoke<void>('close_wait'),
   /** Closing a game took too long or a save failed: close without it (progress may be lost). */

@@ -1,0 +1,72 @@
+import { mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { i18n } from '@/i18n'
+import CloseUnsavedDialog from './CloseUnsavedDialog.vue'
+import type { ResumePoint } from './closeAsk'
+
+vi.mock('@/emu', () => ({
+  AUTO_SLOT: 0,
+  emu: { settings: { onChanged: () => Promise.resolve(() => {}) } },
+}))
+
+let wrapper: ReturnType<typeof mount> | null = null
+beforeEach(() => {
+  i18n.global.locale.value = 'en'
+})
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = null
+})
+
+/** The dialog's body text, once it is open. */
+async function bodyFor(resume: ResumePoint): Promise<string> {
+  wrapper = mount(CloseUnsavedDialog, {
+    props: { resume },
+    global: { plugins: [i18n] },
+    attachTo: document.body,
+  })
+  await new Promise(r => setTimeout(r, 0))
+  return document.querySelector('[role="alertdialog"] p')?.textContent?.trim() ?? ''
+}
+
+describe('CloseUnsavedDialog', () => {
+  it('names the auto save the next open resumes from, with its time', async () => {
+    const now = new Date()
+    const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0).getTime()
+    expect(await bodyFor({ at })).toMatch(/^You will resume from the auto save made today at /)
+  })
+
+  it('adds the date when the auto save is not from today', async () => {
+    const at = new Date(2020, 2, 12, 19, 2).getTime()
+    const text = await bodyFor({ at })
+    expect(text).toMatch(/^You will resume from the auto save made /)
+    expect(text).not.toContain('today')
+    expect(text).toContain('2020')
+  })
+
+  it('says there is no auto save and the game’s own save is what is resumed', async () => {
+    expect(await bodyFor('none')).toBe(
+      'There is no auto save: you will resume from the game’s own save.',
+    )
+  })
+
+  it('says the progress will not be saved when the auto save could not be read', async () => {
+    expect(await bodyFor('unknown')).toBe('Your latest progress will not be saved.')
+  })
+
+  it('is in Italian too', async () => {
+    i18n.global.locale.value = 'it'
+    expect(await bodyFor('none')).toBe(
+      'Non c’è un salvataggio automatico: riprenderai dal salvataggio del gioco.',
+    )
+  })
+
+  it('answers with the three choices', async () => {
+    await bodyFor('none')
+    const buttons = [...document.querySelectorAll('[role="alertdialog"] button')]
+    const label = (b: Element) => b.textContent?.trim()
+    for (const b of buttons) (b as HTMLElement).click()
+    expect(buttons.map(label)).toEqual(['Cancel', 'Close without saving', 'Save and close'])
+    expect(wrapper?.emitted('answer')).toEqual([['cancel'], ['discard'], ['save']])
+  })
+})

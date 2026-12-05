@@ -16,7 +16,9 @@ use std::time::Duration;
 
 use emudome_core::core_profile::CoreId;
 use emudome_core::settings::core_values::MappedOption;
-use emudome_core::{Closed, Command, ConsoleId, ErrorCode, ExitWrites, GameKey, Session, Shared};
+use emudome_core::{
+    Closed, Command, ConsoleId, ErrorCode, ExitSave, ExitWrites, GameKey, Session, Shared,
+};
 use parking_lot::Mutex;
 
 use crate::CurrentShared;
@@ -206,10 +208,10 @@ impl Leaving {
         self.after_end.take()
     }
 
-    /// Asks the thread to stop (it writes the in-game save, and the auto quick save with
-    /// `saves.autoexit`).
-    pub fn stop(&self) {
-        self.session.stop();
+    /// Asks the thread to stop: it writes the in-game save, and the auto quick save as `exit`
+    /// says (`ExitSave::Setting`: with `saves.autoexit`).
+    pub fn stop(&self, exit: ExitSave) {
+        self.session.stop_with(exit);
     }
 
     /// Waits up to `timeout` for the thread after [`Leaving::stop`]: `Some` with the exit writes'
@@ -271,8 +273,8 @@ mod tests {
     use emudome_core::core_profile::CoreId;
     use emudome_core::testing::{FakeCore, Gate};
     use emudome_core::{
-        core_needs_restart, Closed, Command, ConsoleId, ExitWrites, GameFiles, GameKey, Session,
-        SessionOptions, Shared, AUTO_SLOT,
+        core_needs_restart, Closed, Command, ConsoleId, ExitSave, ExitWrites, GameFiles, GameKey,
+        Session, SessionOptions, Shared, AUTO_SLOT,
     };
     use parking_lot::Mutex;
 
@@ -303,7 +305,12 @@ mod tests {
 
     /// Stops a game taken out of the app and waits for its thread, at most [`PATIENCE`].
     fn stop_and_wait(leaving: &mut Leaving) -> ExitWrites {
-        leaving.stop();
+        stop_and_wait_as(leaving, ExitSave::Setting)
+    }
+
+    /// [`stop_and_wait`] with the auto quick save decided by `exit`.
+    fn stop_and_wait_as(leaving: &mut Leaving, exit: ExitSave) -> ExitWrites {
+        leaving.stop(exit);
         leaving
             .wait(PATIENCE)
             .unwrap_or_else(|| panic!("the thread did not end within {PATIENCE:?}"))
@@ -554,6 +561,116 @@ mod tests {
         assert!(!files.slot(AUTO_SLOT).exists());
     }
 
+    /// No numbered quick slot (nor its thumbnail) exists: EmuDome writes them only on the user's
+    /// quick save.
+    fn assert_no_numbered_slot(files: &GameFiles) {
+        for slot in 1..=10 {
+            assert!(!files.slot(slot).exists(), "slot {slot}");
+            assert!(!files.thumb(slot).exists(), "thumbnail {slot}");
+        }
+    }
+
+    /// Every file of the game's folder but the in-game save, with its bytes, sorted.
+    fn folder_but_sav(files: &GameFiles) -> Vec<(String, Vec<u8>)> {
+        let mut all: Vec<(String, Vec<u8>)> = std::fs::read_dir(files.dir())
+            .unwrap()
+            .map(|e| e.unwrap())
+            .filter(|e| e.path() != files.sram)
+            .map(|e| {
+                (
+                    e.file_name().to_string_lossy().into_owned(),
+                    std::fs::read(e.path()).unwrap(),
+                )
+            })
+            .collect();
+        all.sort();
+        all
+    }
+
+    #[test]
+    fn closing_without_saving_keeps_the_auto_quick_save_and_still_writes_the_in_game_save() {
+        let dir = Dir::new("gs-skip");
+        let games = games(&Log::default());
+        let game = key("0d");
+        // `saves.autoexit` is on: «Chiudi senza salvare» beats it.
+        let shared = open(&games, &dir.0, &game, "s_libretro.dll", FakeCore::new());
+        let files = GameFiles::new(&dir.0.join("saves"), &game);
+        // The auto quick save as an earlier moment left it (here a flush).
+        assert_eq!(games.send(Command::Flush(None)), Ok(()));
+        wait_until("the flush", || files.slot(AUTO_SLOT).exists());
+        let kept = counter(&files.slot(AUTO_SLOT)).expect("the auto quick save");
+        wait_until("a frame past the flush", || frames(&shared) > kept + 1);
+        let before = folder_but_sav(&files);
+
+        let mut leaving = games.take().unwrap();
+        assert_eq!(stop_and_wait_as(&mut leaving, ExitSave::Skip), Ok(()));
+        // Byte for byte what it was, its thumbnail and record with it...
+        assert_eq!(folder_but_sav(&files), before);
+        assert_eq!(counter(&files.slot(AUTO_SLOT)), Some(kept));
+        // ...while the in-game save is the closing one.
+        let sram = counter(&files.sram).expect("the in-game save");
+        assert!(sram > kept, "{sram} {kept}");
+        assert_no_numbered_slot(&files);
+    }
+
+    #[test]
+    fn closing_without_saving_with_no_auto_quick_save_writes_none() {
+        let dir = Dir::new("gs-skip-none");
+        let games = games(&Log::default());
+        let game = key("0e");
+        open(&games, &dir.0, &game, "t_libretro.dll", FakeCore::new());
+        let mut leaving = games.take().unwrap();
+        assert_eq!(stop_and_wait_as(&mut leaving, ExitSave::Skip), Ok(()));
+        let files = GameFiles::new(&dir.0.join("saves"), &game);
+        assert!(counter(&files.sram).is_some());
+        assert!(!files.slot(AUTO_SLOT).exists());
+        assert_no_numbered_slot(&files);
+    }
+
+    #[test]
+    fn save_and_close_writes_the_auto_quick_save_even_with_saves_autoexit_off() {
+        let dir = Dir::new("gs-write");
+        let games = games(&Log::default());
+        let game = key("0f");
+        open_with(
+            &games,
+            options(&dir.0, &game, "u_libretro.dll", false),
+            FakeCore::new(),
+            true,
+        );
+        let mut leaving = games.take().unwrap();
+        assert_eq!(stop_and_wait_as(&mut leaving, ExitSave::Write), Ok(()));
+        let files = GameFiles::new(&dir.0.join("saves"), &game);
+        assert_exit_writes(&files);
+        // The quick slot «Salva e chiudi» used to write stays the user's.
+        assert_no_numbered_slot(&files);
+    }
+
+    #[test]
+    fn the_plain_close_still_follows_saves_autoexit_and_writes_no_numbered_slot() {
+        let dir = Dir::new("gs-setting");
+        let games = games(&Log::default());
+        let (on, off) = (key("10"), key("11"));
+        open(&games, &dir.0, &on, "v_libretro.dll", FakeCore::new());
+        let mut leaving = games.take().unwrap();
+        assert_eq!(stop_and_wait(&mut leaving), Ok(()));
+        open_with(
+            &games,
+            options(&dir.0, &off, "v_libretro.dll", false),
+            FakeCore::new(),
+            true,
+        );
+        let mut leaving = games.take().unwrap();
+        assert_eq!(stop_and_wait(&mut leaving), Ok(()));
+        let saves = dir.0.join("saves");
+        let (on_files, off_files) = (GameFiles::new(&saves, &on), GameFiles::new(&saves, &off));
+        assert_exit_writes(&on_files);
+        assert!(counter(&off_files.sram).is_some());
+        assert!(!off_files.slot(AUTO_SLOT).exists());
+        assert_no_numbered_slot(&on_files);
+        assert_no_numbered_slot(&off_files);
+    }
+
     #[test]
     fn opening_another_game_closes_the_first_with_its_saves() {
         let dir = Dir::new("gs-switch");
@@ -671,7 +788,7 @@ mod tests {
         open_with(&games, opts, FakeCore::stuck(gate.clone()), false);
         assert!(gate.wait_held(PATIENCE), "the core never ran");
         let mut leaving = games.take().unwrap();
-        leaving.stop();
+        leaving.stop(ExitSave::Setting);
         // «Wait» (stuck until the gate opens): still running, not let go.
         assert_eq!(leaving.wait(Duration::from_millis(100)), None);
         assert!(!core_needs_restart(&core_path));

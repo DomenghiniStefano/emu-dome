@@ -4,12 +4,25 @@ import { defineComponent, h } from 'vue'
 import type { GameInfo, Stats } from '@/emu'
 import { HANG_MS, SLOW_MS, flow, gameStarted } from './gameFlow'
 import { createGameState } from './gameState'
-import { SAVE_WAIT_MS, useGameEnding } from './useGameEnding'
+import { useGameEnding } from './useGameEnding'
 
-const bridge = vi.hoisted(() => ({ stats: vi.fn(), closeGame: vi.fn(), saveState: vi.fn() }))
-vi.mock('@/emu', () => ({
-  emu: { stats: bridge.stats, closeGame: bridge.closeGame, saveState: bridge.saveState },
+const bridge = vi.hoisted(() => ({
+  stats: vi.fn(),
+  closeGame: vi.fn(),
+  saveState: vi.fn(),
+  listSlots: vi.fn(),
 }))
+vi.mock('@/emu', () => ({
+  AUTO_SLOT: 0,
+  emu: {
+    stats: bridge.stats,
+    closeGame: bridge.closeGame,
+    saveState: bridge.saveState,
+    listSlots: bridge.listSlots,
+  },
+}))
+
+const AUTO_AT = new Date(2026, 0, 5, 14, 5).getTime()
 
 const stats = (frames: number, over: Partial<Stats> = {}) =>
   ({
@@ -22,9 +35,9 @@ const stats = (frames: number, over: Partial<Stats> = {}) =>
     ...over,
   }) as Stats
 
-function setup() {
+function setup(autosaveOnExit = true) {
   const state = createGameState()
-  state.game.value = { title: 'MINISH', consoleId: 'gba', autosaveOnExit: true } as GameInfo
+  state.game.value = { title: 'MINISH', consoleId: 'gba', autosaveOnExit } as GameInfo
   let ending!: ReturnType<typeof useGameEnding>
   const wrapper = mount(
     defineComponent({
@@ -41,6 +54,8 @@ function setup() {
 beforeEach(() => {
   vi.useFakeTimers()
   vi.clearAllMocks()
+  // An auto quick save from 14:05 on some day; the question names it.
+  bridge.listSlots.mockResolvedValue([{ slot: 0, savedAt: AUTO_AT, thumbUrl: null }])
   gameStarted()
   Object.assign(flow, {
     crashed: null,
@@ -135,6 +150,7 @@ describe('the game ending', () => {
     state.menuOpen.value = true
     const closing = ending.close()
     expect(flow.closing).toEqual({ title: 'MINISH', autosave: true })
+    expect(bridge.closeGame).toHaveBeenCalledWith('setting')
     expect(state.menuOpen.value).toBe(false)
     // The core's `stopped` while closing on purpose is expected: not E11.
     ending.stopped()
@@ -175,95 +191,95 @@ describe('the game ending', () => {
     wrapper.unmount()
   })
 
-  it('progress not saved: asks first; «Annulla» keeps the game open', async () => {
+  it('progress not saved: asks first, naming the auto save it resumes from; «Annulla» keeps the game open', async () => {
     bridge.stats.mockResolvedValue(stats(10, { unsaved: true }))
     const { state, ending, wrapper } = setup()
     const closing = ending.requestClose()
     await vi.advanceTimersByTimeAsync(0)
-    expect(flow.closeAsk).toEqual({ autosave: true, saving: false })
+    expect(flow.closeAsk).toEqual({ resume: { at: AUTO_AT } })
+    // The auto slot alone is asked for: a metadata read, not the numbered slots.
+    expect(bridge.listSlots).toHaveBeenCalledWith(0)
     // A second press while asked does nothing.
     expect(await ending.requestClose()).toBe(false)
     ending.answerClose('cancel')
     expect(await closing).toBe(false)
     expect(flow.closeAsk).toBeNull()
     expect(bridge.closeGame).not.toHaveBeenCalled()
+    expect(bridge.saveState).not.toHaveBeenCalled()
     expect(state.game.value).not.toBeNull()
     wrapper.unmount()
   })
 
-  it('«Chiudi senza salvare» closes as before, with no quick save', async () => {
+  it('with no auto save the question says so; with a list that fails it says it does not know', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    bridge.stats.mockResolvedValue(stats(10, { unsaved: true }))
+    bridge.listSlots.mockResolvedValueOnce([{ slot: 0, savedAt: null, thumbUrl: null }])
+    const { ending, wrapper } = setup()
+    const none = ending.requestClose()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(flow.closeAsk).toEqual({ resume: 'none' })
+    ending.answerClose('cancel')
+    await none
+
+    bridge.listSlots.mockRejectedValueOnce(new Error('ipc'))
+    const unknown = ending.requestClose()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(flow.closeAsk).toEqual({ resume: 'unknown' })
+    expect(error).toHaveBeenCalledWith(new Error('ipc'))
+    ending.answerClose('cancel')
+    await unknown
+    error.mockRestore()
+    wrapper.unmount()
+  })
+
+  it('«Chiudi senza salvare» closes leaving the auto quick save as it is, even with autoexit on', async () => {
     bridge.stats.mockResolvedValue(stats(10, { unsaved: true }))
     bridge.closeGame.mockResolvedValue(undefined)
-    const { state, ending, wrapper } = setup()
+    const { state, ending, wrapper } = setup(true)
     const closing = ending.requestClose()
     await vi.advanceTimersByTimeAsync(0)
     ending.answerClose('discard')
+    await vi.advanceTimersByTimeAsync(0)
+    // G14 does not list the auto quick save step: it is not written.
+    expect(flow.closing).toEqual({ title: 'MINISH', autosave: false })
     await vi.advanceTimersByTimeAsync(400)
     expect(await closing).toBe(true)
+    expect(bridge.closeGame).toHaveBeenCalledOnce()
+    expect(bridge.closeGame).toHaveBeenCalledWith('skip')
     expect(bridge.saveState).not.toHaveBeenCalled()
     expect(state.game.value).toBeNull()
     wrapper.unmount()
   })
 
-  it('«Salva e chiudi» saves into the quick slot and closes once it is written', async () => {
+  it('«Salva e chiudi» closes writing the auto quick save, with no quick save in a slot and autoexit off', async () => {
     bridge.stats.mockResolvedValue(stats(10, { unsaved: true }))
     bridge.closeGame.mockResolvedValue(undefined)
-    bridge.saveState.mockResolvedValue(undefined)
-    const { state, ending, wrapper } = setup()
+    const { state, ending, wrapper } = setup(false)
     state.comboSlot.value = 3
     const closing = ending.requestClose()
     await vi.advanceTimersByTimeAsync(0)
     ending.answerClose('save')
     await vi.advanceTimersByTimeAsync(0)
-    expect(bridge.saveState).toHaveBeenCalledWith(3)
-    expect(flow.closeAsk?.saving).toBe(true)
-    // Another slot's save, or the auto quick save, is not the one waited for.
-    ending.onSaveEvent({ type: 'stateSaved', slot: 1 })
-    await vi.advanceTimersByTimeAsync(0)
-    expect(bridge.closeGame).not.toHaveBeenCalled()
-    ending.onSaveEvent({ type: 'stateSaved', slot: 3 })
+    // The quick slot stays the user's: nothing is saved into it, nothing is waited for.
+    expect(bridge.saveState).not.toHaveBeenCalled()
+    expect(flow.closing).toEqual({ title: 'MINISH', autosave: true })
     await vi.advanceTimersByTimeAsync(400)
     expect(await closing).toBe(true)
     expect(bridge.closeGame).toHaveBeenCalledOnce()
+    expect(bridge.closeGame).toHaveBeenCalledWith('write')
     expect(state.game.value).toBeNull()
     wrapper.unmount()
   })
 
-  it('«Salva e chiudi» whose save fails keeps the game open', async () => {
-    bridge.stats.mockResolvedValue(stats(10, { unsaved: true }))
-    bridge.saveState.mockResolvedValue(undefined)
-    const { state, ending, wrapper } = setup()
+  it('with nothing to ask, the close follows saves.autoexit', async () => {
+    bridge.stats.mockResolvedValue(stats(10, { unsaved: false }))
+    bridge.closeGame.mockResolvedValue(undefined)
+    const { ending, wrapper } = setup(false)
     const closing = ending.requestClose()
-    await vi.advanceTimersByTimeAsync(0)
-    ending.answerClose('save')
-    await vi.advanceTimersByTimeAsync(0)
-    ending.onSaveEvent({
-      type: 'error',
-      error: { code: 'stateSaveFailed', params: { slot: 1, cause: 'other' } },
-    })
-    expect(await closing).toBe(false)
-    expect(flow.closeAsk).toBeNull()
-    expect(bridge.closeGame).not.toHaveBeenCalled()
-    expect(state.game.value).not.toBeNull()
-    wrapper.unmount()
-  })
-
-  it('«Salva e chiudi» with no answer in time reports it and keeps the game open', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    bridge.stats.mockResolvedValue(stats(10, { unsaved: true }))
-    bridge.saveState.mockResolvedValue(undefined)
-    const { ending, wrapper } = setup()
-    const closing = ending.requestClose()
-    await vi.advanceTimersByTimeAsync(0)
-    ending.answerClose('save')
-    await vi.advanceTimersByTimeAsync(SAVE_WAIT_MS)
-    expect(await closing).toBe(false)
-    expect(error).toHaveBeenCalledWith({
-      code: 'stateSaveFailed',
-      params: { slot: 1, cause: 'other' },
-    })
-    expect(bridge.closeGame).not.toHaveBeenCalled()
-    error.mockRestore()
+    await vi.advanceTimersByTimeAsync(400)
+    expect(await closing).toBe(true)
+    expect(bridge.closeGame).toHaveBeenCalledWith('setting')
+    expect(bridge.listSlots).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 

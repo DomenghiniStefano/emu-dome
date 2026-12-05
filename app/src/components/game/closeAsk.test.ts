@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Stats } from '@/emu'
-import { asksBeforeClose, saveOutcome } from './closeAsk'
+import type { SlotInfo, Stats } from '@/emu'
+import { asksBeforeClose, CloseAnswer, exitSaveOf, resumePoint, writesAutoSave } from './closeAsk'
 
 const stats = (over: Partial<Stats>) =>
   ({
@@ -30,18 +30,43 @@ describe('asksBeforeClose', () => {
   })
 })
 
-describe('saveOutcome', () => {
-  it('reads the save of the slot waited for, and nothing else', () => {
-    expect(saveOutcome({ type: 'stateSaved', slot: 2 }, 2)).toBe('saved')
-    expect(saveOutcome({ type: 'stateSaved', slot: 3 }, 2)).toBeNull()
-    expect(saveOutcome({ type: 'stateLoaded', slot: 2 }, 2)).toBeNull()
-    const failed = (slot: number) =>
-      ({
-        type: 'error',
-        error: { code: 'stateSaveFailed', params: { slot, cause: 'other' } },
-      }) as const
-    expect(saveOutcome(failed(2), 2)).toBe('failed')
-    expect(saveOutcome(failed(0), 2)).toBeNull()
-    expect(saveOutcome({ type: 'error', error: { code: 'noGame' } }, 2)).toBeNull()
+describe('exitSaveOf', () => {
+  it('«Salva e chiudi» writes the auto quick save, «Chiudi senza salvare» leaves it, «Annulla» closes nothing', () => {
+    expect(exitSaveOf(CloseAnswer.Save)).toBe('write')
+    expect(exitSaveOf(CloseAnswer.Discard)).toBe('skip')
+    expect(exitSaveOf(CloseAnswer.Cancel)).toBeNull()
+  })
+})
+
+describe('writesAutoSave', () => {
+  it('follows saves.autoexit only when the close does not decide', () => {
+    expect(writesAutoSave('setting', true)).toBe(true)
+    expect(writesAutoSave('setting', false)).toBe(false)
+    expect(writesAutoSave('write', false)).toBe(true)
+    expect(writesAutoSave('write', true)).toBe(true)
+    expect(writesAutoSave('skip', true)).toBe(false)
+    expect(writesAutoSave('skip', false)).toBe(false)
+  })
+})
+
+describe('resumePoint', () => {
+  const slot = (n: number, savedAt: number | null): SlotInfo => ({
+    slot: n,
+    savedAt,
+    thumbUrl: null,
+  })
+
+  it('is the auto quick save’s time, whatever the numbered slots hold', () => {
+    expect(resumePoint([slot(0, 5000), slot(1, 9000)], 0)).toEqual({ at: 5000 })
+  })
+
+  it('is none when the auto slot is empty or not listed', () => {
+    expect(resumePoint([slot(0, null), slot(1, 9000)], 0)).toBe('none')
+    expect(resumePoint([slot(1, 9000)], 0)).toBe('none')
+    expect(resumePoint([], 0)).toBe('none')
+  })
+
+  it('is unknown when the slots could not be read', () => {
+    expect(resumePoint(null, 0)).toBe('unknown')
   })
 })
