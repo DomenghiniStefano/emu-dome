@@ -1539,6 +1539,22 @@ SCENARIOS["input-display-3ds-idle-1280x800"] = {
   mock: { game: "3ds", frame: true, lang: "en", inputDisplay: { buttons: [], ...NO_STICKS } },
   steps: [],
 };
+SCENARIOS["input-display-gba-hover-1280x800"] = {
+  mock: { game: "gba", frame: true, lang: "en", inputDisplay: INPUT_DISPLAY.gba },
+  steps: [{ hover: "[data-input-display]" }],
+};
+for (const [name, buttons] of Object.entries({
+  up: ["up"],
+  down: ["down"],
+  left: ["left"],
+  right: ["right"],
+  "up-right": ["up", "right"],
+  "down-left": ["down", "left"],
+}))
+  SCENARIOS[`input-display-dpad-${name}-1280x800`] = {
+    mock: { game: "nds", frame: true, lang: "en", inputDisplay: { buttons, ...NO_STICKS } },
+    steps: [],
+  };
 SCENARIOS["input-display-gba-left-1280x800"] = {
   mock: {
     game: "gba",

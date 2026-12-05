@@ -33,6 +33,23 @@ export interface BoxLimits {
   /** The shape of what is under the title bar (width over height): the box keeps it, its height
    * always the title bar's `BAR_HEIGHT` plus the content's at that width. None: any shape. */
   aspect?: number
+  /** The room above the content (default `BAR_HEIGHT`: the title bar; 0 for a box with none). */
+  bar?: number
+  /** Padding on all four sides of the content (default 0). */
+  inset?: number
+}
+
+const barOf = (limits: BoxLimits) => limits.bar ?? BAR_HEIGHT
+const insetOf = (limits: BoxLimits) => limits.inset ?? 0
+/** The height of a fixed-shape box this wide: its bar, its padding and the content at the rest. */
+export function heightAt(width: number, limits: BoxLimits): number {
+  const inset = insetOf(limits)
+  return barOf(limits) + 2 * inset + (width - 2 * inset) / (limits.aspect ?? 1)
+}
+/** The widest a fixed-shape box can be in `height`. */
+function widthIn(height: number, limits: BoxLimits): number {
+  const inset = insetOf(limits)
+  return (height - barOf(limits) - 2 * inset) * (limits.aspect ?? 1) + 2 * inset
 }
 
 /** The key table's. */
@@ -62,8 +79,8 @@ export function fitRect(
   let height = clamp(r.height, Math.min(limits.minHeight, area.height), area.height)
   if (limits.aspect) {
     // The content's shape rules: as wide as asked, as high as the window lets it be.
-    width = Math.min(width, (area.height - BAR_HEIGHT) * limits.aspect)
-    height = BAR_HEIGHT + width / limits.aspect
+    width = Math.min(width, widthIn(area.height, limits))
+    height = heightAt(width, limits)
   }
   const shown = collapsed ? Math.min(BAR_HEIGHT, height) : height
   return {
@@ -141,7 +158,7 @@ export function resized(
 ): Rect {
   const aspect = limits.aspect
   const lead = aspect && Math.abs(dy * aspect) > Math.abs(dx) ? dy * aspect : dx
-  const room = aspect ? (area.height - start.top - BAR_HEIGHT) * aspect : Infinity
+  const room = aspect ? widthIn(area.height - start.top, limits) : Infinity
   return fitRect(
     {
       ...start,

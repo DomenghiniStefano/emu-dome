@@ -3,7 +3,6 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { ConsoleId, InputDisplayState } from '@/emu'
 import { i18n } from '@/i18n'
 import {
-  BAR_HEIGHT,
   dragged,
   fitRect,
   resized,
@@ -11,7 +10,7 @@ import {
   type Area,
 } from '@/components/key-table/keyTableGeometry'
 import InputDisplay from './InputDisplay.vue'
-import { firstPlacement, limitsFor, MIN_WIDTH } from './inputDisplayBox'
+import { firstPlacement, limitsFor, MIN_WIDTH, PAD } from './inputDisplayBox'
 import {
   consoleButtonsOf,
   drawnButtons,
@@ -85,10 +84,10 @@ describe('the box', () => {
       const limits = limitsFor(console)
       const aspect = limits.aspect!
       const r = fitRect({ left: 10, top: 10, width: 500, height: 40 }, area, false, limits)
-      expect((r.height - BAR_HEIGHT) * aspect).toBeCloseTo(r.width, 5)
+      expect((r.height - 2 * PAD) * aspect + 2 * PAD).toBeCloseTo(r.width, 5)
       const small = fitRect({ left: 0, top: 0, width: 20, height: 20 }, area, false, limits)
       expect(small.width).toBe(MIN_WIDTH)
-      expect(small.height).toBeCloseTo(BAR_HEIGHT + MIN_WIDTH / aspect, 5)
+      expect(small.height).toBeCloseTo(2 * PAD + (MIN_WIDTH - 2 * PAD) / aspect, 5)
     }
   })
 
@@ -180,7 +179,7 @@ describe('InputDisplay', () => {
 
   it('hides with its ×, and a press on it never reaches the game', async () => {
     const w = mountFor('gba', IDLE)
-    await w.find('header button').trigger('click')
+    await w.find('section button').trigger('click')
     expect(w.emitted('hide')).toHaveLength(1)
     const outer = vi.fn()
     document.body.addEventListener('pointerdown', outer)
@@ -204,7 +203,7 @@ describe('InputDisplay', () => {
     const width = Number(/width:\s*([\d.]+)px/.exec(style)?.[1])
     const height = Number(/height:\s*([\d.]+)px/.exec(style)?.[1])
     const { width: vw, height: vh } = layoutFor('gba')
-    expect((height - BAR_HEIGHT) * (vw / vh)).toBeCloseTo(width, 1)
+    expect((height - 2 * PAD) * (vw / vh) + 2 * PAD).toBeCloseTo(width, 1)
     w.unmount()
   })
 })

@@ -2,12 +2,13 @@
 // The input display (#242): the buttons and sticks the core reads, drawn over the game for whoever
 // streams, in the touch controls' «Fumé» colours: a button outlined on the dark glass, filled with
 // the text colour while it is held. One drawing per console (inputDisplayLayout.ts), scaled to the
-// box. It is moved by its title bar and resized by its corner like the key table, with the same box
-// (key-table/useKeyTableBox.ts), and keeps its console's shape. It never takes the focus nor a press
-// meant for the game: its button is out of the tab order, a press on it stops here, and the game
-// goes on.
+// box, which hugs it with the card's padding and has no title bar: a press anywhere on it moves it,
+// its corner resizes it (the key table's box, key-table/useKeyTableBox.ts), and it keeps its
+// console's shape. Its × shows only while the pointer is over it. It never takes the focus nor a
+// press meant for the game: its button is out of the tab order, a press on it stops here, and the
+// game goes on.
 import { computed, useId } from 'vue'
-import { GripHorizontal, MoveDiagonal2, X } from '@lucide/vue'
+import { MoveDiagonal2, X } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import type { ConsoleId, InputDisplayState } from '@/emu'
 import type { KeyTablePlacement } from '@/generated/KeyTablePlacement'
@@ -77,41 +78,19 @@ const stickState = (which: 'left' | 'right') => props.state[which]
 <template>
   <section
     data-input-display
-    :aria-label="t('inputDisplay.title')"
-    class="glass-thick fixed z-overlay flex flex-col overflow-hidden"
+    :aria-label="t('inputDisplay.label')"
+    class="group glass-thick fixed z-overlay flex cursor-grab touch-none flex-col overflow-hidden p-card-pad select-none active:cursor-grabbing"
     :style="box.style.value"
-    @pointerdown.stop
+    @pointerdown.stop="e => box.press('move', e)"
+    @pointermove.stop="box.move"
+    @pointerup.stop="box.end"
+    @pointercancel.stop="box.end"
     @mousedown.prevent
   >
-    <header
-      class="flex h-titlebar flex-none cursor-grab touch-none items-center gap-6 pr-4 pl-8 select-none active:cursor-grabbing"
-      @pointerdown="e => box.press('move', e)"
-      @pointermove.stop="box.move"
-      @pointerup.stop="box.end"
-      @pointercancel.stop="box.end"
-    >
-      <GripHorizontal
-        class="flex-none text-ink-muted"
-        :size="16"
-        :stroke-width="1.75"
-        aria-hidden="true"
-      />
-      <h2 class="m-0 min-w-0 flex-1 truncate text-label">{{ t('inputDisplay.title') }}</h2>
-      <Button
-        :variant="ButtonVariant.Ghost"
-        :size="ButtonSize.IconSmall"
-        :icon="X"
-        :label="t('inputDisplay.hide')"
-        tabindex="-1"
-        @click="emit('hide')"
-      />
-    </header>
-
     <svg
       class="block min-h-0 w-full flex-1"
       :viewBox="`0 0 ${layout.width} ${layout.height}`"
-      role="img"
-      :aria-label="t('inputDisplay.label')"
+      aria-hidden="true"
     >
       <template v-for="(part, i) in layout.parts" :key="i">
         <g v-if="part.kind === 'face'" :data-button="part.button" :data-held="isHeld(part.button)">
@@ -200,7 +179,7 @@ const stickState = (which: 'left' | 'right') => props.state[which]
             <template v-for="arm in DPAD_ARMS" :key="arm.dir">
               <rect
                 v-if="isHeld(arm.dir)"
-                v-bind="arm.rect"
+                v-bind="arm.lit"
                 :data-button="arm.dir"
                 class="fill-pad-ink"
               />
@@ -242,11 +221,22 @@ const stickState = (which: 'left' | 'right') => props.state[which]
       </template>
     </svg>
 
+    <!-- The ×: only while the pointer is over the box, over the drawing's top-right corner. -->
+    <Button
+      class="invisible absolute top-2 right-2 group-hover:visible"
+      :variant="ButtonVariant.Ghost"
+      :size="ButtonSize.IconSmall"
+      :icon="X"
+      :label="t('inputDisplay.hide')"
+      tabindex="-1"
+      @click="emit('hide')"
+    />
+
     <!-- The corner: where a press resizes. -->
     <span
       class="absolute right-0 bottom-0 flex size-20 cursor-nwse-resize touch-none items-center justify-center"
       aria-hidden="true"
-      @pointerdown="e => box.press('size', e)"
+      @pointerdown.stop="e => box.press('size', e)"
       @pointermove.stop="box.move"
       @pointerup.stop="box.end"
       @pointercancel.stop="box.end"

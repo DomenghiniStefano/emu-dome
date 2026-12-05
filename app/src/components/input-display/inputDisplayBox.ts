@@ -4,8 +4,8 @@
 import type { ConsoleId } from '@/emu'
 import type { KeyTablePlacement } from '@/generated/KeyTablePlacement'
 import {
-  BAR_HEIGHT,
   fitRect,
+  heightAt,
   toPlacement,
   type Area,
   type BoxLimits,
@@ -18,17 +18,26 @@ export const MIN_WIDTH = 200
 const FIRST_WIDTH = 300
 const FIRST_GAP = 12
 
-/** The limits of the box for a console: the shape of its drawing under the title bar. */
+/** The card's padding (spacing.css `card-pad`, px) around the drawing: the box has no title bar. */
+export const PAD = 10
+
+/** The limits of the box for a console: the shape of its drawing, inside the padding. */
 export function limitsFor(console: ConsoleId): BoxLimits {
   const { width, height } = layoutFor(console)
-  const aspect = width / height
-  return { minWidth: MIN_WIDTH, minHeight: BAR_HEIGHT + MIN_WIDTH / aspect, aspect }
+  const limits: BoxLimits = {
+    minWidth: MIN_WIDTH,
+    minHeight: 0,
+    aspect: width / height,
+    bar: 0,
+    inset: PAD,
+  }
+  return { ...limits, minHeight: heightAt(MIN_WIDTH, limits) }
 }
 
 /** The first time: open, in the window's bottom-right corner, out of the key table's way. */
 export function firstPlacement(area: Area, limits: BoxLimits): KeyTablePlacement {
   const width = Math.min(FIRST_WIDTH, area.width - 2 * FIRST_GAP)
-  const height = BAR_HEIGHT + width / (limits.aspect ?? 1)
+  const height = heightAt(width, limits)
   const rect = fitRect(
     {
       left: area.width - width - FIRST_GAP,

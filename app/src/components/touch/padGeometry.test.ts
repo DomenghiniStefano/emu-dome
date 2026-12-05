@@ -38,6 +38,18 @@ describe('the d-pad drawing', () => {
       expect(cx).toBeLessThan(r.x + r.width)
       expect(cy).toBeGreaterThan(r.y)
       expect(cy).toBeLessThan(r.y + r.height)
+      // The input display's lit arm holds it too, and stops at the centre square's edge.
+      const l = arm.lit
+      expect(cx).toBeGreaterThan(l.x)
+      expect(cx).toBeLessThan(l.x + l.width)
+      expect(cy).toBeGreaterThan(l.y)
+      expect(cy).toBeLessThan(l.y + l.height)
+      const centre = [(DPAD_BOX - DPAD_ARM) / 2, (DPAD_BOX + DPAD_ARM) / 2]
+      const [x0, x1] = [l.x, l.x + l.width]
+      const [y0, y1] = [l.y, l.y + l.height]
+      expect(x1 <= centre[0]! || x0 >= centre[1]! || y1 <= centre[0]! || y0 >= centre[1]!).toBe(
+        true,
+      )
     }
   })
 })

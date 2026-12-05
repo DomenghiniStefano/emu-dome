@@ -93,6 +93,9 @@ type Dir = Extract<GameButton, 'up' | 'down' | 'left' | 'right'>
 export interface DpadArm {
   dir: Dir
   rect: { x: number; y: number; width: number; height: number }
+  /** Only the arm itself, from the centre square's edge to the arm's end (the input display's
+   * lit arm; the touch d-pad lights `rect`, which runs to the centre). */
+  lit: { x: number; y: number; width: number; height: number }
   arrow: string
 }
 
@@ -119,8 +122,28 @@ function arrow(dx: number, dy: number): string {
 }
 
 export const DPAD_ARMS: readonly DpadArm[] = [
-  { dir: 'up', rect: { x: a, y: 0, width: DPAD_ARM, height: mid }, arrow: arrow(0, -1) },
-  { dir: 'down', rect: { x: a, y: mid, width: DPAD_ARM, height: mid }, arrow: arrow(0, 1) },
-  { dir: 'left', rect: { x: 0, y: a, width: mid, height: DPAD_ARM }, arrow: arrow(-1, 0) },
-  { dir: 'right', rect: { x: mid, y: a, width: mid, height: DPAD_ARM }, arrow: arrow(1, 0) },
+  {
+    dir: 'up',
+    rect: { x: a, y: 0, width: DPAD_ARM, height: mid },
+    lit: { x: a, y: 0, width: DPAD_ARM, height: a },
+    arrow: arrow(0, -1),
+  },
+  {
+    dir: 'down',
+    rect: { x: a, y: mid, width: DPAD_ARM, height: mid },
+    lit: { x: a, y: b, width: DPAD_ARM, height: DPAD_BOX - b },
+    arrow: arrow(0, 1),
+  },
+  {
+    dir: 'left',
+    rect: { x: 0, y: a, width: mid, height: DPAD_ARM },
+    lit: { x: 0, y: a, width: a, height: DPAD_ARM },
+    arrow: arrow(-1, 0),
+  },
+  {
+    dir: 'right',
+    rect: { x: mid, y: a, width: mid, height: DPAD_ARM },
+    lit: { x: b, y: a, width: DPAD_BOX - b, height: DPAD_ARM },
+    arrow: arrow(1, 0),
+  },
 ]
