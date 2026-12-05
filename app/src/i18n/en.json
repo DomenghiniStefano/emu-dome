@@ -2796,6 +2796,8 @@
       "battery": "battery {percent}%",
       "shortcuts": "SHORTCUTS TO REMEMBER",
       "shortcutsHint": "Hold {modifier} and press a button",
+      "colAction": "Action",
+      "colController": "Controller",
       "keyboardKeys": "Keyboard keys",
       "editShortcuts": "Edit shortcuts",
       "press": "Press a button",
