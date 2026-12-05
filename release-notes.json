@@ -1,4 +1,14 @@
 {
+  "0.0.19": {
+    "en": [
+      "While your saves go up to Google Drive, a notification shows the progress. If a game fails to upload, tap Retry in the notification.",
+      "The bell and the search light up in place of the section you are in, so you always see which one is active."
+    ],
+    "it": [
+      "Mentre i salvataggi vanno su Google Drive, una notifica ne mostra l'avanzamento. Se un gioco non riesce a caricarsi, tocca Riprova nella notifica.",
+      "La campanella e la ricerca si accendono al posto della sezione in cui sei, così vedi sempre quale è attiva."
+    ]
+  },
   "0.0.18": {
     "en": [
       "On your phone a new version now opens a popup with an Update the app button, and the bell keeps a single notice: the one for the latest version.",
