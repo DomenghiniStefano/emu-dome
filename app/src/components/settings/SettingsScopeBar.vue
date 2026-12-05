@@ -49,7 +49,7 @@ const shown = computed(() =>
 /** The line under a level's name. */
 function sub(l: EditLevel): string {
   if (l === 'console' && props.contextConsole)
-    return t('settingsUi.scope.consoleSub', { short: t(`consoleShort.${props.contextConsole}`) })
+    return t('settingsUi.scope.consoleSub', { scope-short: t(`consoleShort.${props.contextConsole}`) })
   if (l === 'game' && props.gameFocus) return props.gameFocus.title
   return t('settingsUi.scope.globalSub')
 }
@@ -75,14 +75,18 @@ const line = computed(() => {
        it would cover most of a short window (on its side, half of it), so it scrolls away with
        the page. -->
   <div
-    class="glass-thick-flat sticky top-0 z-sticky flex flex-col gap-8 rounded-panel border border-line px-12 py-8 shadow-glass touch:static"
+    class="glass-thick-flat sticky top-0 z-sticky flex flex-col gap-8 rounded-panel border border-line px-12 py-8 shadow-glass touch:static scope-short:flex-row scope-short:flex-wrap scope-short:items-center scope-short:gap-x-12 scope-short:gap-y-0 scope-short:py-4"
     role="region"
     :aria-label="t('settingsUi.scopeRegion')"
   >
-    <div class="flex flex-wrap items-center justify-between gap-12">
-      <div class="text-heading">{{ t('settingsUi.scopeTitle') }}</div>
+    <div class="flex flex-wrap items-center justify-between gap-12 scope-short:contents">
+      <div class="text-heading scope-short:order-1 scope-short:text-body scope-short:font-semibold">
+        {{ t('settingsUi.scopeTitle') }}
+      </div>
       <!-- 6 / 1 padding: what the browser gave the button this used to be -->
-      <label class="flex cursor-pointer items-center gap-8 px-6 py-px font-medium text-ink-muted">
+      <label
+        class="flex cursor-pointer items-center gap-8 px-6 py-px font-medium text-ink-muted scope-short:order-3"
+      >
         {{ t('settingsUi.onlyChanged') }}
         <!-- no glow when on, unlike a setting's switch (as the bar's own switch was) -->
         <Switch v-model="onlyChanged" class="data-[state=checked]:shadow-none" />
@@ -90,7 +94,7 @@ const line = computed(() => {
     </div>
     <RadioGroup
       :model-value="effective"
-      class="grid gap-8 max-scope-stack:grid-cols-1"
+      class="grid gap-8 max-scope-stack:grid-cols-1 scope-short:order-2 scope-short:flex scope-short:flex-1 scope-short:flex-wrap scope-short:gap-4"
       :class="columns"
       :aria-label="t('settingsUi.scopeTitle')"
       @update:model-value="choose"
@@ -102,7 +106,7 @@ const line = computed(() => {
           :as="l === 'console' ? 'div' : 'button'"
           :variant="CardVariant.RaisedAccent"
           :selected="effective === l"
-          class="flex-row items-start gap-8"
+          class="flex-row items-start gap-8 scope-short:items-center scope-short:whitespace-nowrap"
         >
           <component
             :is="ICONS[l]"
@@ -126,11 +130,11 @@ const line = computed(() => {
               />
             </span>
             <span v-else class="font-semibold">{{ levelName(l) }}</span>
-            <span class="text-caption text-ink-muted">{{ sub(l) }}</span>
+            <span class="text-caption text-ink-muted scope-short:hidden">{{ sub(l) }}</span>
           </span>
         </Card>
       </RadioGroupItem>
     </RadioGroup>
-    <div class="text-ink-muted">{{ line }} {{ lockedNote }}</div>
+    <div class="text-ink-muted scope-short:sr-only">{{ line }} {{ lockedNote }}</div>
   </div>
 </template>

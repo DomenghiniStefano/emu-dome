@@ -6,6 +6,7 @@ import path from "node:path";
 import { layoutEditorScenarios } from "./layout-editors.mjs";
 import { phoneShellScenarios } from "./phone-shell.mjs";
 import { quickMenuScenarios } from "./quick-menu.mjs";
+import { fullCatalog, settingsPageScenarios } from "./settings-pages.mjs";
 import { storageScenarios } from "./storage.mjs";
 import { startFailedStep, touchScenarios } from "./touch.mjs";
 
@@ -163,6 +164,8 @@ const LIBRARY_SHOTS = Object.fromEntries(
     ),
   ),
 );
+let catalog = null;
+const catalogOnce = () => (catalog ??= fullCatalog());
 const SCENARIOS = {
   ...LIBRARY_SHOTS,
   "library-dark": { mock: {}, steps: [] },
@@ -331,6 +334,7 @@ const SCENARIOS = {
   ...phoneShellScenarios,
   ...layoutEditorScenarios,
   ...storageScenarios,
+  ...settingsPageScenarios,
 };
 
 // Saves (V01–V06, and the slot tile in Game details): every state in Scuro / Nero / Chiaro, at
@@ -1526,7 +1530,12 @@ for (const [name, s] of Object.entries(SCENARIOS)) {
     ],
   });
   await p.send("Page.addScriptToEvaluateOnNewDocument", {
-    source: mockSource.replace("__SCENARIO__", JSON.stringify(s.mock)),
+    source: mockSource.replace(
+      "__SCENARIO__",
+      JSON.stringify(
+        s.mock.fullCatalog ? { ...s.mock, catalog: catalogOnce() } : s.mock,
+      ),
+    ),
   });
   await p.send("Page.navigate", { url: baseUrl + (s.hash ?? "") });
   await sleep(3500);
