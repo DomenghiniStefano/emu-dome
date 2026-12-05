@@ -87,6 +87,15 @@ export const DEVICE_ROWS: Partial<Record<QuickMenuView, SettingKey[]>> = {
   [QuickMenuView.Controls]: ['touch.tvib'],
 }
 
+/**
+ * The rows a page sets for the open game at once, at its Game level, not «in prova»
+ * (useGameSettings): entries that exist only for one game. «Schermo sotto come touchpad» (#244)
+ * on a phone, a DS game's.
+ */
+export const GAME_ROWS: Partial<Record<QuickMenuView, SettingKey[]>> = {
+  [QuickMenuView.Controls]: ['touch.tbpad'],
+}
+
 /** The pages that show settings «in prova». */
 export const SESSION_VIEWS = Object.keys(SESSION_ROWS) as QuickMenuView[]
 
