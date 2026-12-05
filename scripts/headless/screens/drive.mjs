@@ -1511,6 +1511,45 @@ async function act(p, step) {
   await p.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
 }
 
+// The input display (#242) over each console's game, some buttons held, at the sizes of the shots
+// the card asks for. `lang: "en"` (headless Chrome takes the system's language otherwise).
+const NO_STICKS = { left: { x: 0, y: 0 }, right: { x: 0, y: 0 } };
+const INPUT_DISPLAY = {
+  gba: { buttons: ["right", "a", "l"], ...NO_STICKS },
+  gb: { buttons: ["up", "b", "start"], ...NO_STICKS },
+  nds: { buttons: ["down", "left", "x", "r"], ...NO_STICKS },
+  "3ds": {
+    buttons: ["up", "a", "b", "l", "r2"],
+    left: { x: 70, y: -40 },
+    right: { x: -20, y: 85 },
+  },
+};
+for (const [console, inputDisplay] of Object.entries(INPUT_DISPLAY))
+  for (const [width, height] of [
+    [1280, 800],
+    [1920, 1080],
+  ])
+    SCENARIOS[`input-display-${console}-${width}x${height}`] = {
+      mock: { game: console, frame: true, lang: "en", inputDisplay },
+      steps: [],
+      width,
+      height,
+    };
+SCENARIOS["input-display-3ds-idle-1280x800"] = {
+  mock: { game: "3ds", frame: true, lang: "en", inputDisplay: { buttons: [], ...NO_STICKS } },
+  steps: [],
+};
+SCENARIOS["input-display-gba-left-1280x800"] = {
+  mock: {
+    game: "gba",
+    frame: true,
+    lang: "it",
+    inputDisplay: INPUT_DISPLAY.gba,
+    inputDisplayPlace: { x: 0.03, y: 0.12, w: 0.2, h: 0.2, collapsed: false },
+  },
+  steps: [],
+};
+
 for (const [name, s] of Object.entries(SCENARIOS)) {
   // A `*` stands for any text: `saves-*` takes every scenario starting with `saves-`,
   // `saves-*-dark-s` one theme and size of each.

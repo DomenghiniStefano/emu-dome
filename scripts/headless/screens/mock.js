@@ -688,6 +688,19 @@
       }),
     );
   }
+  // `inputDisplay: { buttons, left, right }` (#242): the input display on, showing this state (the
+  // key table off, so the two never share a shot). `inputDisplayPlace` is `pad.idplace`.
+  if (scenario.inputDisplay) {
+    entries.push(
+      entry("pad.inputdisp", "pad", { type: "toggle" }, false),
+      entry("pad.keytable", "pad", { type: "toggle" }, true),
+      entry("pad.idplace", "pad", { type: "keyTable" }, ""),
+    );
+    values["pad.inputdisp"] = true;
+    values["pad.keytable"] = false;
+    if (scenario.inputDisplayPlace)
+      values["pad.idplace"] = JSON.stringify(scenario.inputDisplayPlace);
+  }
   if (scenario.rtc) {
     values["saves.rtc"] = scenario.rtc;
     values["saves.rtcdays"] = -3;
@@ -1900,6 +1913,12 @@
       if (cmd === "plugin:event|listen") {
         const ids = listeners.get(args.event) ?? [];
         listeners.set(args.event, [...ids, args.handler]);
+        // The input display is sent its state once it asks (#242).
+        if (args.event === "emu://input-display" && scenario.inputDisplay)
+          setTimeout(
+            () => window.__emit("emu://input-display", scenario.inputDisplay),
+            30,
+          );
         return next++;
       }
       if (cmd === "list_slots") return listSlots(args.count);

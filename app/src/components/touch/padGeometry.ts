@@ -71,6 +71,21 @@ export const DPAD_CROSS = roundedPolygon(
   ],
 )
 
+/** A shoulder button's outline, 84 × 26 centred in its 84 × 36 box (PadShape.vue, the input
+ * display): outer top corner 12, the others 3 (L's outer side is its left; R is the same path
+ * mirrored), the edge kept inside the box. */
+export const SHOULDER_BOX = { width: 84, height: 36 } as const
+export const SHOULDER = (() => {
+  const [x0, x1, y0, y1, R, r] = [DPAD_EDGE / 2, 84 - DPAD_EDGE / 2, 5, 31, 12, 3]
+  return [
+    `M${x0 + R} ${y0}`,
+    `H${x1 - r} Q${x1} ${y0} ${x1} ${y0 + r}`,
+    `V${y1 - r} Q${x1} ${y1} ${x1 - r} ${y1}`,
+    `H${x0 + r} Q${x0} ${y1} ${x0} ${y1 - r}`,
+    `V${y0 + R} Q${x0} ${y0} ${x0 + R} ${y0} Z`,
+  ].join(' ')
+})()
+
 type Dir = Extract<GameButton, 'up' | 'down' | 'left' | 'right'>
 
 /** Each arm from its end to the centre (lit while its direction is held; clipped to the cross),

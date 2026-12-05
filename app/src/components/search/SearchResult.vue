@@ -11,6 +11,7 @@ import {
   ChevronRight,
   FastForward,
   FolderOpen,
+  Gamepad2,
   Gauge,
   Keyboard,
   Laptop,
@@ -51,6 +52,7 @@ const ACTION_ICONS: Record<KeyAction, Component> = {
   lid: Laptop,
   fullscreen: Maximize,
   keytable: Keyboard,
+  inputdisplay: Gamepad2,
 }
 
 const icon = computed(() => {
