@@ -74,7 +74,8 @@ Phase 0 (feasibility) is done. On `develop` now: shell and themes, settings engi
 quick menu, saves, controls, first run, rewind and screenshots (keyed by the game, #85), covers from a screenshot or
 the user's image framed in «Adatta la copertina» (#85), screen effects (librashader), appearance, and the
 melonDS DS core (#45), and 3DS games open on Azahar (#46, first milestone: Vulkan on the app's device, frames read
-back to the CPU, encrypted games refused with E10), and the Google Drive sync (#20 backend; #31 wiring: pull
+back to the CPU, encrypted games refused with E10; on Android in debug APKs only, Azahar's entry being
+`ship_debug` in `cores.lock`, run on the A71), and the Google Drive sync (#20 backend; #31 wiring: pull
 before launch, heartbeat, push after exit, «Sincronizza ora», games on Drive, the `cloud_*` commands and
 `cloud://` events; the Cloud section, G03 / G04 / G05 / G14, Drive-only games in the library, and EmuDome's Drive folder named by the user and found by its tag wherever it is), and the search everywhere
 and the notification centre in the top bar (#32, X01–X03), and the release plumbing (#44: per-user installer, Linux
@@ -117,6 +118,7 @@ log, entry by entry, is `docs/fase0-esito.md`; in short:
                                               # (cores.lock built.release), built from source (as build-mgba.ps1 /
                                               # build-melondsds.ps1) only if that download fails or with -Build
 ./scripts/fetch-cores-android.ps1 [-Cores ...] [-Abi arm64-v8a] [-Build]  # same, into cores/android/<abi>/ as lib*_libretro_android.so
+                                              # (default: also the `ship_debug` ones, packaged in debug APKs only)
 ./scripts/build-mgba.ps1 [-Platform windows-x86_64|android-arm64-v8a] [-Jobs 2]  # mGBA from the source cores.lock
                                               # pins, installed only if its sha256 is the pinned one (scripts/core-build.mjs:
                                               # VS 2022 Build Tools + the NDK's clang-cl, NDK for Android, git; sh build-mgba.sh)
@@ -483,7 +485,8 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          log_file.rs (every log line also into `<app local data>/logs/emudome.log`, written
                          by the `emudome-log` thread, never by the thread that logs; bounded),
                          `save_file` (the save dialog), `shipped_cores` (cores.lock's shipped cores, for
-                         the licences page),
+                         the licences page; `core_shipped` for the lookup: in a debug build also a
+                         platform entry marked `ship_debug`, which only debug APKs package),
                          cloud.rs (what the Drive sync needs from the system: `open_url` (the system
                          browser; Android an `ACTION_VIEW` intent), `device_name`, the credential store (`keyring`: Windows Credential
                          Manager, Linux Secret Service over zbus) under the service `it.domehub.emudome`;

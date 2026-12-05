@@ -243,10 +243,13 @@ pub fn find_core(core: &str, resource_dir: Option<&Path>) -> Result<PathBuf, Cor
     })
 }
 
-/// Whether this build ships `core` for this platform (`cores.lock`: `ship` on and a build for
-/// [`CORES_PLATFORM`]). False on a platform the lock has no key for.
+/// Whether this build ships `core` for this platform (`cores.lock`: a build for
+/// [`CORES_PLATFORM`] and `ship` on, or in a debug build that build's `ship_debug` on). False
+/// on a platform the lock has no key for.
 pub fn core_shipped(core: &str) -> bool {
-    imp::CORES_PLATFORM.is_some_and(|platform| cores::ships(cores::cores_lock(), core, platform))
+    imp::CORES_PLATFORM.is_some_and(|platform| {
+        cores::ships(cores::cores_lock(), core, platform, cores::DEBUG_BUILD)
+    })
 }
 
 /// True where the native video cannot draw on Tauri's window and gets a surface of

@@ -494,6 +494,11 @@ impl Readback {
     /// Makes the next slot free: a frame still in it (submitted two calls ago and not mapped
     /// yet) is waited for, up to 5 s, and published (with anything older).
     pub fn free_next(&mut self, device: &wgpu::Device, frames: &mut SharedFrameSink) -> Result<()> {
+        // A map can finish after the last `publish_ready`, in a poll another thread made on the
+        // same device (the renderer's): that slot is mapped now, and a copy into a mapped buffer
+        // fails the whole submit ("still mapped"), its frame lost and the buffer left mapped for
+        // good (seen on Android: every other 3DS frame dropped). Publish it first, which unmaps it.
+        self.publish_ready(frames);
         let busy = self.slots[self.next]
             .as_ref()
             .filter(|s| s.state.load(Ordering::Acquire) == MAPPING)
