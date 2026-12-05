@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The in-game save's backups (V02), newest first: when, why it was made, «Ripristina» (its icon
-// alone, #104: repeated on every row).
+// The in-game save's backups (V02), newest first: when, why it was made, «Ripristina» (icon +
+// words, #104 / #228: a risky action keeps its words).
 import { useI18n } from '@/i18n/typed'
 import { ArchiveRestore } from '@lucide/vue'
 import type { SaveBackup } from '@/emu'
@@ -27,12 +27,13 @@ const { t } = useI18n()
         <span class="min-w-0 flex-1 tabular-nums">{{ saveWhenLabel(b.at) }}</span>
         <span class="text-caption text-ink-muted">{{ t(`saves.reason.${b.reason}`) }}</span>
         <Button
-          :size="ButtonSize.ToolIcon"
+          :size="ButtonSize.RowTool"
           :icon="ArchiveRestore"
-          :label="t('saves.restore')"
           :loading="restoring === b.name"
           @click="emit('restore', b.name)"
-        />
+        >
+          {{ t('saves.restore') }}
+        </Button>
       </div>
     </RowColumns>
   </Card>

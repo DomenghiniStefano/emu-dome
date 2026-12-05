@@ -62,7 +62,7 @@ const moreMark = { [FocusMark.MoreSlots]: '', ...openerMark(QuickMenuView.Slots)
       </Kbd>
       <Button
         v-bind="moreMark"
-        :variant="ButtonVariant.Link"
+        :variant="ButtonVariant.Text"
         :size="ButtonSize.LabelLink"
         @click="emit('more', $event)"
       >
