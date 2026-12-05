@@ -463,7 +463,7 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          updater thread) and `openStore`, EmuDome's page in the Play Store (#215);
                          SyncNotifications + SyncService: the saves going up as notifications (#195:
                          the push's foreground service, type dataSync, a failure per game with
-                         «Riprova», `POST_NOTIFICATIONS` asked once; the channels' names in res/values*);
+                         «Riprova», `POST_NOTIFICATIONS` asked once, at the first start; the channels' names in res/values*);
                          jniLibs: only the cores.lock files from cores/android/<abi>/, sha256-checked);
                          pads/ (the controllers, #47: `PadSource` (open / poll / read), `PadEvent`,
                          `PadReading` (buttons by position, six axes in SDL's ranges); sdl.rs SDL3 on the

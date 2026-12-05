@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // The saves of a closed game going up to Google Drive (#195): a bar at the bottom of the shell,
 // never over the game (it lives in the shell, which a game hides). One per game:
-// - going up, once the push lasted PUSH_BAR_DELAY_MS: «Carico i salvataggi di {title}», then
-//   «Preparo i file» with a sweeping band until the first byte went up, then how much of how
+// - going up, once the push lasted PUSH_BAR_DELAY_MS: «Caricamento dei salvataggi di {title}», then
+//   «Preparazione dei file» with a sweeping band until the first byte went up, then how much of how
 //   much and a thin bar following each piece (its own push's progress, `pushProgress`);
 // - done: «Salvataggi su Drive» · «{title} · puoi continuare su un altro dispositivo», for a
 //   moment;
