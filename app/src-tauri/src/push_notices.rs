@@ -257,14 +257,8 @@ fn to_front(app: &AppHandle) {
     let Some(window) = app.get_window("main") else {
         return;
     };
-    for (what, result) in [
-        ("shown", window.unminimize()),
-        ("shown", window.show()),
-        ("focused", window.set_focus()),
-    ] {
-        if let Err(e) = result {
-            log::warn!("notification: the window not {what}: {e}");
-        }
+    if let Err(e) = emudome_platform::bring_to_front(&window) {
+        log::warn!("notification: the window not brought to the front: {e}");
     }
 }
 

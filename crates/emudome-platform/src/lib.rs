@@ -398,6 +398,12 @@ pub fn window_room(window: &tauri::Window) -> Option<WindowRoom> {
     imp::window_room(window)
 }
 
+/// Brings the main window to the front with the focus (a notification's press). Desktop: it is
+/// also un-minimized first. Android: shown and focused, the app's own window.
+pub fn bring_to_front(window: &tauri::Window) -> tauri::Result<()> {
+    imp::bring_to_front(window)
+}
+
 /// Shows the window as `mode` says. Android: nothing (the app fills the screen).
 pub fn set_window_mode(window: &tauri::Window, mode: WindowMode) -> tauri::Result<()> {
     imp::set_window_mode(window, mode)

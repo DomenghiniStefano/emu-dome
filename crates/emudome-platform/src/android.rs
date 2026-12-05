@@ -1101,6 +1101,12 @@ pub fn window_room(_window: &tauri::Window) -> Option<WindowRoom> {
     None
 }
 
+/// The activity's window: shown and focused (its minimizing is the system's, not ours).
+pub fn bring_to_front(window: &tauri::Window) -> tauri::Result<()> {
+    window.show()?;
+    window.set_focus()
+}
+
 pub fn set_window_mode(_window: &tauri::Window, _mode: WindowMode) -> tauri::Result<()> {
     Ok(())
 }

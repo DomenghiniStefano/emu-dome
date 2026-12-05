@@ -278,6 +278,17 @@ pub fn window_room(window: &tauri::Window) -> Option<WindowRoom> {
     })
 }
 
+/// Un-minimizes, shows and focuses the window; the first failure is returned, the rest still tried.
+pub fn bring_to_front(window: &tauri::Window) -> tauri::Result<()> {
+    let mut first = Ok(());
+    for result in [window.unminimize(), window.show(), window.set_focus()] {
+        if first.is_ok() {
+            first = result;
+        }
+    }
+    first
+}
+
 pub fn set_window_mode(window: &tauri::Window, mode: WindowMode) -> tauri::Result<()> {
     match mode {
         WindowMode::Fullscreen => {
