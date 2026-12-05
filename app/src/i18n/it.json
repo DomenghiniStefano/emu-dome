@@ -1745,6 +1745,14 @@
         "name": "Nascondi con un controller collegato",
         "desc": "I pulsanti tornano se scolleghi il controller."
       },
+      "tfree": {
+        "name": "Spazio libero come touchpad",
+        "desc": "Trascina nello spazio sopra o sotto il gioco per muoverti, come con la croce direzionale. Solo con il telefono in verticale."
+      },
+      "tbpad": {
+        "name": "Schermo sotto come touchpad",
+        "desc": "Trascina sullo schermo sotto per muoverti, come con la croce direzionale. In questo gioco il pennino smette di funzionare."
+      },
       "tlost": {
         "name": "Se il controller si scollega",
         "desc": "Cosa fa il gioco quando il controller si spegne o si scarica.",

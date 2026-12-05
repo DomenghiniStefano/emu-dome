@@ -1745,6 +1745,14 @@
         "name": "Hide when a controller is connected",
         "desc": "The buttons come back if you disconnect the controller."
       },
+      "tfree": {
+        "name": "Free space as touchpad",
+        "desc": "Drag in the room above or below the game to move, like the d-pad. Only with the phone held upright."
+      },
+      "tbpad": {
+        "name": "Bottom screen as touchpad",
+        "desc": "Drag on the bottom screen to move, like the d-pad. The stylus stops working in this game."
+      },
       "tlost": {
         "name": "If the controller disconnects",
         "desc": "What the game does when the controller turns off or runs flat.",
