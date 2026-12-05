@@ -310,7 +310,7 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          input_display.rs (#242: `InputDisplayState`, the buttons (`Button` order) and the two sticks
                          (`StickPosition`, percent) of a merged input `Snapshot`; `Gate`: the first offer and then only a
                          change, at least `MIN_INTERVAL` (33 ms) apart, a held-back change never lost; pure, unit-tested),
-                         settings/ (settings engine: schema.rs types, catalog.rs the 181 entries,
+                         settings/ (settings engine: schema.rs types, catalog.rs the 185 entries,
                          mod.rs levels / resolve / session, store.rs files,
                          keys.rs the keys the Rust code reads, typed and checked against the catalogue when
                          compiled, and `Reader` (a value or the catalogue's default),
@@ -721,6 +721,21 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          hidden while the quick menu is open; never takes the focus or a press meant for the game;
                          useInputDisplay the state: it asks Rust for the input (`input_display_watch`) only while it is
                          on screen and reads `emu://input-display`; pure parts and the component tested),
+                         toolbar (#245: ToolbarLayer, per game on a computer: GameToolbar, a slim glass bar over the
+                         game with one toggle per overlay panel (key table, input display) and the game's tools, each
+                         icon + words + its key as a Kbd read from `KEYBOARD_SHORTCUTS` (the icon alone with a tooltip
+                         when the words do not fit or the bar is vertical), «Altro» holding what is not pinned; the list
+                         is `toolbarTools.ts` (its ids are `pad.tbtools`' options, held by a test); a tool calls what
+                         its shortcut or the quick menu's entry calls (useToolbarTools: the session's methods, the
+                         screens' commands, F2 / F3 / Backspace sent with `emu.key`), «Salvataggi» and «Velocità» hang
+                         the quick menu's own QuickSaves and SpeedPicker in a popover; `pad.toolbar` always / hover /
+                         never (hover: the 6 px strip along its edge or the bar itself brings it up, 2 s after the
+                         pointer left it goes, 2 s at the start), `pad.tbedge` top / bottom / left / right (dragged to
+                         the nearest edge, `toolbarGeometry.ts`), `pad.tblock`, `pad.tbtools`, all per device and
+                         computer only; its right-click menu changes them; a panel, «Altro» or the menu open pauses the
+                         game and gives the interface the input like the quick menu (`GameSession.setOverlay`:
+                         `set_paused` then `set_menu_open`); never takes the focus: its buttons are out of the tab
+                         order and a press on it stops there),
                          game (GameCanvas: webview mode, the game flow,
                          useScreenStatus: the open game's `ScreenStatus` from `emu://screens`,
                          LidClosedCard: G15 «Coperchio chiuso»),
@@ -998,7 +1013,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   `folder`: «Cartella scelta»; `account`: «Account Google»), never from its own check, and `errorText` hides the
   `path` / `folder` parameters of an error. Over a game `ToastStack` draws no notice (`visibleToasts`: errors stay);
   the notification centre keeps what Rust recorded. Settings pages still show their values.
-- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 181 entries on 18 pages: key
+- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 185 entries on 18 pages: key
   `<prefix>.<key>`, page (its own field: «Avanzate» keeps the `perf.` / `cores.` / `adv.` keys), kind, default
   (with `default_rules`: another default on one device or for some consoles, first match wins, read by `resolve` at
   the Default level; e.g. `speed.rew` off on phones and for 3DS, Trello #89), accepted levels, per-device flag, platform

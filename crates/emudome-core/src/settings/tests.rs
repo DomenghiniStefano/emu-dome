@@ -712,7 +712,16 @@ fn screen_layouts_and_the_touch_look_are_per_device_and_controls_stay_synced() {
     // that depend on the screen.)
     for e in ENTRIES.iter().filter(|e| {
         e.key.starts_with("pad.")
-            && !["pad.ktplace", "pad.inputdisp", "pad.idplace"].contains(&e.key)
+            && ![
+                "pad.ktplace",
+                "pad.inputdisp",
+                "pad.idplace",
+                "pad.toolbar",
+                "pad.tbedge",
+                "pad.tblock",
+                "pad.tbtools",
+            ]
+            .contains(&e.key)
     }) {
         assert!(!e.per_device, "{}", e.key);
     }
@@ -1427,8 +1436,9 @@ fn the_catalogue_has_the_entries_of_the_design_and_the_bios_rows() {
     // plus «Quando» of the Drive sync as five rows in place of `cloud.sauto`, plus
     // «Dimensione dell’interfaccia» (`general.uiscale`, #240), plus «Modalità streamer»
     // (`general.streamer`, #243), plus the input display's switch and place (`pad.inputdisp`,
-    // `pad.idplace`, #242).
-    assert_eq!(ENTRIES.len(), 181);
+    // `pad.idplace`, #242), plus the toolbar's three rows (`pad.toolbar`, `pad.tbedge`,
+    // `pad.tblock`, #245), plus its pinned tools (`pad.tbtools`).
+    assert_eq!(ENTRIES.len(), 185);
 }
 
 #[test]
@@ -3144,6 +3154,66 @@ fn the_key_table_is_shown_by_default_and_its_placement_stays_on_this_device() {
         value_of(&mut fresh, "pad.ktplace", &Scope::Global),
         (Some(left), Level::Global)
     );
+}
+
+#[test]
+fn the_toolbar_hovers_at_the_top_unlocked_and_its_three_values_stay_on_this_device() {
+    // #245: shown when the pointer comes near, at the top, free to move; computer only, per
+    // device, at the Global level, and none of them reaches the synced files.
+    for (key, default) in [
+        ("pad.toolbar", Value::Text("hover".to_owned())),
+        ("pad.tbedge", Value::Text("top".to_owned())),
+        ("pad.tblock", Value::Bool(false)),
+    ] {
+        let e = entry(key).unwrap();
+        assert!(
+            e.per_device && e.platform == Platform::Desktop && e.levels.global,
+            "{key}"
+        );
+        assert_eq!(e.default_value(), Some(default), "{key}");
+    }
+    let dir = TestDir::new("toolbar-settings");
+    let mut s = settings(&dir);
+    s.set("pad.toolbar", &Scope::Global, option("pad.toolbar", 0))
+        .unwrap();
+    s.set("pad.tbedge", &Scope::Global, option("pad.tbedge", 2))
+        .unwrap();
+    s.set("pad.tblock", &Scope::Global, Value::Bool(true))
+        .unwrap();
+    let pinned = Value::List(vec!["pause".to_owned(), "rewind".to_owned()]);
+    s.set("pad.tbtools", &Scope::Global, pinned.clone())
+        .unwrap();
+    assert!(s
+        .set(
+            "pad.tbtools",
+            &Scope::Global,
+            Value::List(vec!["teleport".to_owned()])
+        )
+        .is_err());
+    assert!(s
+        .set(
+            "pad.tbedge",
+            &Scope::Global,
+            Value::Text("middle".to_owned())
+        )
+        .is_err());
+    s.set(PORTABLE, &Scope::Global, option(PORTABLE, 1))
+        .unwrap();
+    let synced = synced_text(&dir);
+    assert!(!synced.contains("pad.toolbar") && !synced.contains("pad.tbedge"));
+    assert!(!synced.contains("pad.tblock") && !synced.contains("pad.tbtools"));
+    let mut fresh = settings(&dir);
+    assert_eq!(
+        value_of(&mut fresh, "pad.tblock", &Scope::Global),
+        (Some(Value::Bool(true)), Level::Global)
+    );
+    assert_eq!(
+        value_of(&mut fresh, "pad.tbtools", &Scope::Global),
+        (Some(pinned), Level::Global)
+    );
+    // The default pins the two panels and the basic tools (saves and speed included).
+    let tools = entry("pad.tbtools").unwrap().default_value();
+    assert!(matches!(&tools, Some(Value::List(l)) if l.len() == 12 && l[0] == "keytable"));
 }
 
 #[test]

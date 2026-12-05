@@ -669,6 +669,58 @@ pub static ENTRIES: &[Entry] = &[
     e("pad.idplace", Kind::KeyTable, DefaultValue::Text(""), G)
         .device()
         .keyboard(),
+    // The toolbar over the game (#245, `components/toolbar`): one toggle per overlay panel, on a
+    // computer only. When it shows, the window's edge it sits on and whether it can be dragged
+    // depend on the screen, so all three are per device.
+    seg("pad.toolbar", &["always", "hover", "never"], "hover", G)
+        .device()
+        .pc(),
+    seg("pad.tbedge", &["top", "bottom", "left", "right"], "top", G)
+        .device()
+        .pc(),
+    sw("pad.tblock", false, G).device().pc(),
+    // The tools pinned on the bar (the rest are under «Altro»); the order is the bar's own.
+    chips(
+        "pad.tbtools",
+        &[
+            "keytable",
+            "inputdisplay",
+            "pause",
+            "save",
+            "load",
+            "slots",
+            "screenshot",
+            "mute",
+            "ff",
+            "speed",
+            "fullscreen",
+            "menu",
+            "rewind",
+            "prev_slot",
+            "next_slot",
+            "restart",
+            "swap",
+            "layout",
+            "lid",
+        ],
+        &[
+            "keytable",
+            "inputdisplay",
+            "pause",
+            "save",
+            "load",
+            "slots",
+            "screenshot",
+            "mute",
+            "ff",
+            "speed",
+            "fullscreen",
+            "menu",
+        ],
+        G,
+    )
+    .device()
+    .pc(),
     slider("pad.dead", 15, (0, 50, 1), Unit::Percent, G),
     slider("pad.stickdpad", 50, (20, 90, 5), Unit::Percent, GC),
     slider("pad.trig", 50, (10, 90, 5), Unit::Percent, G),
@@ -1200,6 +1252,10 @@ pub static SECTIONS: &[Section] = &[
             "pad.ktplace",
             "pad.inputdisp",
             "pad.idplace",
+            "pad.toolbar",
+            "pad.tbedge",
+            "pad.tblock",
+            "pad.tbtools",
         ],
     },
     Section {
@@ -1458,8 +1514,9 @@ mod tests {
         // `library.versions` took the place of `library.region` (#102), plus E14's
         // `touch.tlost` (#29), plus `library.view` and `saves.space` (#29), plus the Drive
         // sync's five moments in place of `cloud.sauto`, plus `general.uiscale` (#240), plus
-        // `general.streamer` (#243), plus `pad.inputdisp` and `pad.idplace` (#242).
-        assert_eq!(ENTRIES.len(), 181);
+        // `general.streamer` (#243), plus `pad.inputdisp` and `pad.idplace` (#242), plus the
+        // toolbar's `pad.toolbar`, `pad.tbedge` and `pad.tblock` and `pad.tbtools` (#245).
+        assert_eq!(ENTRIES.len(), 185);
         for (i, entry) in ENTRIES.iter().enumerate() {
             assert!(
                 ENTRIES[..i].iter().all(|other| other.key != entry.key),

@@ -1328,6 +1328,99 @@
         "nds",
         "3ds"
       ],
+      "key": "pad.toolbar",
+      "kind": "choice",
+      "levels": [
+        "global"
+      ],
+      "options": [
+        "always",
+        "hover",
+        "never"
+      ],
+      "page": "pad"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "pad.tbedge",
+      "kind": "choice",
+      "levels": [
+        "global"
+      ],
+      "options": [
+        "top",
+        "bottom",
+        "left",
+        "right"
+      ],
+      "page": "pad"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "pad.tblock",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "pad"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "pad.tbtools",
+      "kind": "multi",
+      "levels": [
+        "global"
+      ],
+      "options": [
+        "keytable",
+        "inputdisplay",
+        "pause",
+        "save",
+        "load",
+        "slots",
+        "screenshot",
+        "mute",
+        "ff",
+        "speed",
+        "fullscreen",
+        "menu",
+        "rewind",
+        "prev_slot",
+        "next_slot",
+        "restart",
+        "swap",
+        "layout",
+        "lid"
+      ],
+      "page": "pad"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
       "key": "pad.dead",
       "kind": "slider",
       "levels": [
