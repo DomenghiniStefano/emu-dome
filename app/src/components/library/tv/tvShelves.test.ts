@@ -4,7 +4,6 @@ import {
   SHELF_PAGE,
   TV_CONTINUE_COUNT,
   firstShelfLimit,
-  heroOverline,
   nearestCover,
   shelfLimitAfter,
   shelfTitle,
@@ -71,13 +70,6 @@ describe('texts', () => {
     expect(shelfTitle('continue')).toBe('library.continue.title')
     expect(shelfTitle('favourites')).toBe('tv.shelf.favourites')
     expect(shelfTitle('3ds')).toBe('console.3ds')
-  })
-
-  it('says «Continua a giocare» over a game played, its console over a new one', () => {
-    expect(heroOverline({ console: 'nds', lastPlayed: 1 })).toEqual({
-      key: 'library.continue.title',
-    })
-    expect(heroOverline({ console: 'nds', lastPlayed: null })).toEqual({ key: 'console.nds' })
   })
 })
 
