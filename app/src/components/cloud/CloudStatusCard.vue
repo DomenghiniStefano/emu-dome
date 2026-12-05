@@ -11,6 +11,7 @@
 // space: CloudManage).
 import { computed, type Component } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import { useStreamerMode } from '@/composables/useStreamerMode'
 import {
   CircleCheck,
   Clock,
@@ -40,6 +41,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ choose: [GameId]; cancel: [GameId | null]; manage: [] }>()
 const { t } = useI18n()
+const streamer = useStreamerMode()
 
 const line = computed<StatusLine>(() => statusLine(props.status, props.progress))
 const transfer = computed<TransferLine | null>(() =>
@@ -127,7 +129,9 @@ const detail = computed(() => {
 /** The account line: Google Drive and EmuDome's folder once Drive named it. */
 const where = computed(() =>
   props.status.folder
-    ? t('cloud.account.folder', { name: props.status.folder.name })
+    ? streamer.on.value
+      ? t('cloud.account.folderHidden')
+      : t('cloud.account.folder', { name: props.status.folder.name })
     : t('cloud.account.noFolder'),
 )
 </script>

@@ -789,6 +789,9 @@ pub static ENTRIES: &[Entry] = &[
     // Read at each start (app/src-tauri/src/news.rs, Trello #209): off, a new version's «Novità»
     // is not told in the notification centre; the page stays in Informazioni.
     sw("general.news", true, G).device(),
+    // Streamer mode (Trello #243): the interface hides what an audience must not read (toasts over
+    // the game, paths and folder names, the Drive account). Read by `lib/streamerMode.ts`.
+    sw("general.streamer", false, G).device(),
     // ---- Libreria (library) ----
     e("library.folders", Kind::Folders, DefaultValue::List(&[]), G).device(),
     sw("library.scanstart", true, G).device(),
@@ -1250,6 +1253,7 @@ pub static SECTIONS: &[Section] = &[
             "general.confirmdel",
             "general.updates",
             "general.news",
+            "general.streamer",
         ],
     },
     Section {
@@ -1445,7 +1449,7 @@ mod tests {
         // `library.versions` took the place of `library.region` (#102), plus E14's
         // `touch.tlost` (#29), plus `library.view` and `saves.space` (#29), plus the Drive
         // sync's five moments in place of `cloud.sauto`, plus `general.uiscale` (#240).
-        assert_eq!(ENTRIES.len(), 178);
+        assert_eq!(ENTRIES.len(), 179);
         for (i, entry) in ENTRIES.iter().enumerate() {
             assert!(
                 ENTRIES[..i].iter().all(|other| other.key != entry.key),

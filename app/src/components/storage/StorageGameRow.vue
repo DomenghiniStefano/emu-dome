@@ -7,6 +7,7 @@
 // the icon alone, its words as name and tooltip (#104: repeated on every row).
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import { useStreamerMode } from '@/composables/useStreamerMode'
 import { FolderOpen, Trash2 } from '@lucide/vue'
 import type { StorageGame } from '@/emu'
 import { Badge, BadgeVariant } from '@/design-system/components/badge'
@@ -28,6 +29,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ remove: []; openFolder: [] }>()
 const { t } = useI18n()
+const streamer = useStreamerMode()
 
 const cover = computed<CoverGame>(
   () =>
@@ -42,7 +44,9 @@ const cover = computed<CoverGame>(
 const where = computed(() => {
   const l = props.game.location
   if (l.kind === 'app') return null
-  return l.name ? t('storage.page.inFolder', { folder: l.name }) : t('storage.page.inYourFolder')
+  return l.name
+    ? t('storage.page.inFolder', { folder: streamer.folder(l.name) })
+    : t('storage.page.inYourFolder')
 })
 </script>
 

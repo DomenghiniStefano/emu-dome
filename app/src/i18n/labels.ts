@@ -3,6 +3,7 @@
 import { i18n, t } from './index'
 import { backendKey, type MessageKey } from './typed'
 import { CAUSE_CODES, hasCause, hasReason, type CauseCode, type WithReason } from './causes'
+import { redactErrorParams } from '@/lib/streamerMode'
 import type { ErrorCode, GamepadEvent, IoCause, Speed, StateLoadBlock } from '@/emu'
 
 const known = (key: string) => i18n.global.te(key)
@@ -75,7 +76,8 @@ export function errorText(e: unknown): string {
         type: 'disjunction',
       }).format(words)
     }
-    return t(errorKey(e.code), params)
+    // Streamer mode: no path or folder on air, a file by its name.
+    return t(errorKey(e.code), redactErrorParams(params, t('library.folderUnnamed')))
   }
   console.warn('unexpected error, shown with the generic message:', e)
   return t('errors.unexpected')

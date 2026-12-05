@@ -4,6 +4,7 @@
 // Android refuses a folder (Download), its files can still be chosen.
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import { useStreamerMode } from '@/composables/useStreamerMode'
 import { FilePlus, Folder, FolderPlus, X } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Card, CardVariant } from '@/design-system/components/card'
@@ -19,6 +20,7 @@ import StepLayout from './StepLayout.vue'
 import { Heading, HeadingVariant } from '@/design-system/components/heading'
 
 const { t } = useI18n()
+const streamer = useStreamerMode()
 const failWith = useErrorSink()
 
 /** The picker open (a folder or files) and the folder being removed: their buttons turn. */
@@ -59,14 +61,18 @@ const found = computed(() => library.progress?.found ?? 0)
       >
         <Folder :size="16" :stroke-width="1.75" aria-hidden="true" />
         <span class="min-w-0 flex-1 truncate text-ink">{{
-          f.name ?? t('library.folderUnnamed')
+          streamer.folder(f.name ?? t('library.folderUnnamed'))
         }}</span>
         <!-- Repeated on every folder: the icon alone (#104), «Rimuovi» its tooltip. -->
         <Button
           :variant="ButtonVariant.GhostRegular"
           :size="ButtonSize.IconRow"
           :icon="X"
-          :label="t('firstRun.games.removeFolder', { path: f.name ?? t('library.folderUnnamed') })"
+          :label="
+            t('firstRun.games.removeFolder', {
+              path: streamer.folder(f.name ?? t('library.folderUnnamed')),
+            })
+          "
           :title="t('firstRun.games.remove')"
           :loading="removing === f.path"
           @click="removeFolder(f.path)"

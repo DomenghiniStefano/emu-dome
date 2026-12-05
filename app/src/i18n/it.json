@@ -370,7 +370,9 @@
       "changeTitle": "Cambia la cartella su Google Drive",
       "changeText": "Scegli un’altra cartella di EmuDome o creane una nuova. Non si cancella niente: la cartella di prima resta su Drive com’è e da ora EmuDome sincronizza con quella nuova.",
       "inUse": "In uso",
-      "renamed": "La cartella ora si chiama «{name}»."
+      "renamed": "La cartella ora si chiama «{name}».",
+      "hidden": "nascosta",
+      "renamedHidden": "Cartella rinominata."
     },
     "header": {
       "account": "Account Google: {name}",
@@ -527,7 +529,8 @@
       "folder": "Google Drive · cartella «{name}»",
       "noFolder": "Google Drive · ancora nessuna cartella",
       "manage": "Gestisci",
-      "title": "Account Google Drive"
+      "title": "Account Google Drive",
+      "folderHidden": "Google Drive · cartella nascosta"
     },
     "sync": {
       "title": "Sincronizzazione",
@@ -1725,6 +1728,10 @@
       "news": {
         "name": "Segnala le novità",
         "desc": "Una notifica quando una versione nuova porta delle novità. Le trovi sempre in Informazioni."
+      },
+      "streamer": {
+        "name": "Modalità streamer",
+        "desc": "Nasconde ciò che il pubblico non deve leggere: avvisi sul gioco, nomi di file e cartelle e il tuo account Google."
       }
     },
     "library": {

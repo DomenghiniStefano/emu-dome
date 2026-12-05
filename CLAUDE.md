@@ -306,7 +306,7 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          key_table.rs (G12, #218: `Placement`, where the key table sits over the game: x, y, w, h as
                          fractions of the window and collapsed, the text of `pad.ktplace`; `valid_text`
                          is what the settings schema accepts for it; pure, unit-tested),
-                         settings/ (settings engine: schema.rs types, catalog.rs the 178 entries,
+                         settings/ (settings engine: schema.rs types, catalog.rs the 179 entries,
                          mod.rs levels / resolve / session, store.rs files,
                          keys.rs the keys the Rust code reads, typed and checked against the catalogue when
                          compiled, and `Reader` (a value or the catalogue's default),
@@ -976,7 +976,13 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   the arrival a section is opened for), held by App.vue and passed down as props; no module-level «mailbox»
   refs. Toasts and errors reach the user through `provide` / `inject` (`composables/useToasts.ts`:
   `useToasts`, `useErrorSink`), never through `error` / `notice` emits.
-- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 178 entries on 18 pages: key
+- Streamer mode (`general.streamer`, a per-device switch on the Generale page, off by default): `App.vue` calls
+  `startStreamerMode` (`composables/useStreamerMode.ts`), which reads the setting into `lib/streamerMode.ts`; a screen
+  that shows a path, a folder or the Drive account takes its text from `useStreamerMode()` (`path`: the file name only;
+  `folder`: «Cartella scelta»; `account`: «Account Google»), never from its own check, and `errorText` hides the
+  `path` / `folder` parameters of an error. Over a game `ToastStack` draws no notice (`visibleToasts`: errors stay);
+  the notification centre keeps what Rust recorded. Settings pages still show their values.
+- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 179 entries on 18 pages: key
   `<prefix>.<key>`, page (its own field: «Avanzate» keeps the `perf.` / `cores.` / `adv.` keys), kind, default
   (with `default_rules`: another default on one device or for some consoles, first match wins, read by `resolve` at
   the Default level; e.g. `speed.rew` off on phones and for 3DS, Trello #89), accepted levels, per-device flag, platform

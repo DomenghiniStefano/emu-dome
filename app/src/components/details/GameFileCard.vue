@@ -4,6 +4,7 @@
 // game) and the emulation engine.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import { useStreamerMode } from '@/composables/useStreamerMode'
 import type { LibraryGame, SettingDevice } from '@/emu'
 import { playTimeLabel, sizeLabel } from '@/i18n/labels'
 import DetailsCard from './DetailsCard.vue'
@@ -13,6 +14,7 @@ import { Heading, HeadingVariant } from '@/design-system/components/heading'
 const props = defineProps<{ game: LibraryGame; device?: SettingDevice | null }>()
 
 const { t } = useI18n()
+const streamer = useStreamerMode()
 
 const onDevice = computed(() => deviceLine(props.device, t))
 const facts = computed(() => [
@@ -27,7 +29,7 @@ const facts = computed(() => [
     <div class="flex flex-col gap-2">
       <span class="font-medium">{{ onDevice }}</span>
       <span class="text-caption break-all text-ink-muted">
-        {{ game.path }} · {{ sizeLabel(game.size) }}
+        {{ streamer.path(game.path) }} · {{ sizeLabel(game.size) }}
       </span>
     </div>
     <dl
