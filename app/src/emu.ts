@@ -18,6 +18,8 @@ import type { GameOverride } from '@/generated/GameOverride'
 import type { InputDisplayState } from '@/generated/InputDisplayState'
 import type { NavAction } from '@/generated/NavAction'
 import type { Notification } from '@/generated/Notification'
+import type { Preset } from '@/generated/Preset'
+import type { PresetChange } from '@/generated/PresetChange'
 import type { ReleaseNotes } from '@/generated/ReleaseNotes'
 import type { UpdateStatus } from '@/generated/UpdateStatus'
 import type { PadFamily } from '@/generated/PadFamily'
@@ -145,6 +147,8 @@ export type { Notification } from '@/generated/Notification'
 export type { ReleaseNotes } from '@/generated/ReleaseNotes'
 export type { PadFamily } from '@/generated/PadFamily'
 export type { Pos } from '@/generated/Pos'
+export type { Preset } from '@/generated/Preset'
+export type { PresetChange } from '@/generated/PresetChange'
 export type { SettingDevice } from '@/generated/SettingDevice'
 export type { SettingEntry } from '@/generated/SettingEntry'
 export type { SettingKey } from '@/generated/SettingKey'
@@ -425,6 +429,12 @@ export const emu = {
     /** «Ripristina tutte»: every value stored for one game removed, in one write. */
     resetGame: (scope: Extract<SettingsScope, { level: 'game' }>) =>
       invoke<void>('settings_reset_game', { console: scope.console, game: scope.game }),
+    /** Settings › Preimpostazioni: what applying `preset` would change at «Tutti i giochi» (only the
+     * values that really change), for its confirmation. */
+    presetPlan: (preset: Preset) => invoke<PresetChange[]>('settings_preset_plan', { preset }),
+    /** Applies `preset` at «Tutti i giochi», every change in one write (all or nothing); returns
+     * what changed. */
+    presetApply: (preset: Preset) => invoke<PresetChange[]>('settings_preset_apply', { preset }),
     /** The open game's scope (null without one). */
     gameScope: () => invoke<SettingsScope | null>('settings_game_scope'),
     set: (key: SettingKey, scope: SettingsScope, value: SettingValue) =>

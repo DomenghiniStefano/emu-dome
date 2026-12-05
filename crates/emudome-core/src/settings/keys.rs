@@ -140,6 +140,7 @@ pub const VIDEO_WINDOW_SIZE: TextKey = TextKey::new("video.winsize");
 pub const VIDEO_API: TextKey = TextKey::new("video.api");
 pub const VIDEO_FILTER: TextKey = TextKey::new("video.filter");
 pub const VIDEO_VSYNC: BoolKey = BoolKey::new("video.vsync");
+pub const PERF_FRAMESKIP: TextKey = TextKey::new("perf.frameskip");
 pub const FX_PICK: TextKey = TextKey::new("fx.fxpick");
 pub const FX_INTENSITY: IntKey = IntKey::new("fx.fxint");
 pub const FX_BRIGHTNESS: IntKey = IntKey::new("fx.fxbright");

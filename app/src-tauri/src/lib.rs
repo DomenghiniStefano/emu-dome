@@ -610,6 +610,8 @@ pub fn run() {
             settings::settings_set,
             settings::settings_reset,
             settings::settings_reset_game,
+            settings::settings_preset_plan,
+            settings::settings_preset_apply,
             settings::settings_session_commit,
             settings::settings_session_discard,
             effects::effects_choose_file,

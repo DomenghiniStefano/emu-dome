@@ -2035,10 +2035,10 @@
           "battery": "Risparmio batteria"
         },
         "optionDesc": {
-          "faithful": "Pixel interi, effetto LCD, velocità 1×",
-          "performance": "Salta fotogrammi, niente effetti",
-          "quality": "Risoluzione 3D alta, effetto schermo LCD",
-          "battery": "Tema Nero, 30 FPS nei menu, niente sfocature"
+          "faithful": "Pixel interi, nessuna smussatura, effetto schermo LCD",
+          "performance": "Niente effetti, niente smussatura, niente riavvolgimento",
+          "quality": "Smussatura leggera, effetto schermo LCD, nessun fotogramma saltato",
+          "battery": "Niente effetti, niente riavvolgimento, V-Sync attiva"
         }
       },
       "export": {
@@ -2585,6 +2585,16 @@
     "wait": "Aspetta",
     "closeAnyway": "Chiudi senza salvare"
   },
+  "presets": {
+    "title": "Applicare «{name}»?",
+    "intro": "Queste impostazioni cambiano per tutti i giochi:",
+    "change": "{name}: {from} → {to}",
+    "none": "Non cambia nulla: le impostazioni sono già quelle di questa preimpostazione.",
+    "apply": "Applica",
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "applied": "Preimpostazione «{name}» applicata"
+  },
   "flow": {
     "lid": {
       "title": "Coperchio chiuso",
@@ -2618,7 +2628,8 @@
     "backToLibrary": "Torna alla libreria",
     "resumeAuto": "Riprendi dal salvataggio automatico",
     "slowTitle": "Il gioco va più lento del normale ({fps} FPS su {target})",
-    "slowText": "Questo dispositivo fatica a tenere il gioco alla velocità giusta. Prova la preimpostazione «Prestazioni massime» nelle Impostazioni.",
+    "slowText": "Questo dispositivo fatica a tenere il gioco alla velocità giusta. La preimpostazione «{preset}» alleggerisce le impostazioni di tutti i giochi.",
+    "slowApply": "Applica «{preset}»",
     "notNow": "Non ora",
     "brokenTitle": "Il salvataggio di {title} non si legge",
     "brokenText": "Impossibile leggere il salvataggio di {game}. È stato messo da parte: puoi ripartire dall’ultimo backup, del {date}.",

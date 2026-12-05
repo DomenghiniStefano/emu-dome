@@ -2,6 +2,7 @@
 //! commands the interface calls (through `app/src/emu.ts` only) and the `settings://changed`
 //! event, `{ key, level }`, sent after every change so any screen showing the value refreshes.
 
+use emudome_core::settings::presets::{Preset, PresetChange};
 use emudome_core::settings::{
     keys, CommitTarget, ConsoleId, Device, GameKey, GameOverride, Level, PageValue, RecentChange,
     SchemaDto, Scope, Settings, Value,
@@ -309,6 +310,34 @@ pub fn settings_reset(
     emit_changed(&app, &[&key], level);
     crate::library::on_setting_changed(&app, &key);
     Ok(())
+}
+
+/// Settings › Preimpostazioni: what applying `preset` would change at «Tutti i giochi»
+/// (only the values that really change), for the confirmation.
+#[tauri::command]
+pub fn settings_preset_plan(
+    state: State<'_, SettingsState>,
+    preset: Preset,
+) -> Result<Vec<PresetChange>, ErrorCode> {
+    state.0.lock().preset_plan(preset)
+}
+
+/// Applies `preset` at «Tutti i giochi»: every change in one write (all or nothing), then the
+/// usual `settings://changed` for each key, so an open game follows like after any Global write
+/// (the restart options are listed in `emu://core-restart`). Returns what changed.
+#[tauri::command]
+pub fn settings_preset_apply(
+    app: AppHandle,
+    state: State<'_, SettingsState>,
+    preset: Preset,
+) -> Result<Vec<PresetChange>, ErrorCode> {
+    let (level, changes) = state.0.lock().preset_apply(preset)?;
+    let keys: Vec<&str> = changes.iter().map(|c| c.key).collect();
+    emit_changed(&app, &keys, level);
+    for key in &keys {
+        crate::library::on_setting_changed(&app, key);
+    }
+    Ok(changes)
 }
 
 /// Saves the changes «in prova» for this game or for its console (all or nothing).

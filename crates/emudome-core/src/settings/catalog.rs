@@ -166,10 +166,10 @@ const fn chips(
     )
 }
 
-/// Cards that each apply a bundle of settings (`presets.preset`): no stored value.
-/// Not wired until the bundles exist.
+/// Cards that each apply a bundle of settings (`presets.preset`, the bundles in `presets.rs`):
+/// no stored value.
 const fn apply(key: &'static str, options: &'static [&'static str], levels: Levels) -> Entry {
-    e(key, Kind::Apply { options }, DefaultValue::None, levels).not_wired()
+    e(key, Kind::Apply { options }, DefaultValue::None, levels)
 }
 
 const fn slider(
@@ -938,8 +938,8 @@ pub static ENTRIES: &[Entry] = &[
         GG,
     ),
     // ---- Preimpostazioni (presets) ----
-    // An action, not a value: applying one changes the settings it bundles.
-    // TODO(presets): the bundles, and the confirmation that lists their changes.
+    // An action, not a value: applying one changes the settings it bundles (`presets.rs`), after
+    // the interface lists the changes and the user confirms.
     apply(
         "presets.preset",
         &["faithful", "performance", "quality", "battery"],

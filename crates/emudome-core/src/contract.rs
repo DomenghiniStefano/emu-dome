@@ -491,6 +491,8 @@ mod tests {
         g.ts::<crate::settings::GameOverride>().unwrap();
         g.ts::<crate::settings::RecentChange>().unwrap();
         g.ts::<crate::settings::CommitTarget>().unwrap();
+        g.ts::<crate::settings::presets::Preset>().unwrap();
+        g.ts::<crate::settings::presets::PresetChange>().unwrap();
         g.ts::<crate::close_flow::Progress>().unwrap();
         g.ts::<crate::first_run::Step>().unwrap();
         g.ts::<crate::hotkeys::Nav>().unwrap();
