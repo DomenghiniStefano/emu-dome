@@ -181,6 +181,8 @@
      console's count after a scan. */
   --spacing-tile-min: 260px;
   --spacing-stat-min: 160px;
+  /* The least height the signed-out Cloud page gives its blurred preview (pending). */
+  --spacing-preview-min: 160px;
 
   /* Menus and messages: a cover's menu at its narrowest, a toast at its widest. */
   --spacing-menu-min: 220px;
