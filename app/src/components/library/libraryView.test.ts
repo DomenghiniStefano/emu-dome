@@ -6,6 +6,7 @@ import {
   consoleChips,
   coverKinds,
   isGamesView,
+  lastPlayedTile,
   ofConsole,
   recentlyPlayed,
   resumeSource,
@@ -161,5 +162,17 @@ describe('coverKinds', () => {
   it('offers the ROM icon only when the ROM has one', () => {
     expect(coverKinds({ hasIcon: false })).toEqual(['generated', 'user'])
     expect(coverKinds({ hasIcon: true })).toEqual(['generated', 'icon', 'user'])
+  })
+})
+
+describe('lastPlayedTile (#223)', () => {
+  const played = game('a', { lastPlayed: 5 })
+  it('is the first game of the order «ultima partita» once played', () => {
+    expect(lastPlayedTile([played, game('b', { lastPlayed: 1 })], 'last_played')).toBe(played)
+  })
+  it('is none under another order, with an unplayed first game, or with no games', () => {
+    expect(lastPlayedTile([played], 'name')).toBeNull()
+    expect(lastPlayedTile([game('n')], 'last_played')).toBeNull()
+    expect(lastPlayedTile([], 'last_played')).toBeNull()
   })
 })

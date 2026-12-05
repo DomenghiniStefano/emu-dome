@@ -40,11 +40,24 @@ export function firstTrack(template: string): number | null {
   return Number.isFinite(width) ? width : null
 }
 
+/**
+ * `lead` is 1 when the first game is drawn two columns wide (the computer's last played game,
+ * LastPlayedTile): it holds slots 0 and 1 of row 0, game `i` > 0 starts at slot `i + 1`. 0 for a
+ * plain grid.
+ */
+const slot = (index: number, lead: number) => (index === 0 ? 0 : index + lead)
+
 /** How many rows `count` games make in `cols` columns. */
-export const rowCount = (count: number, cols: number) => Math.ceil(count / Math.max(1, cols))
+export const rowCount = (count: number, cols: number, lead = 0) =>
+  Math.ceil((count + (count > 0 ? lead : 0)) / Math.max(1, cols))
 
 /** The row of the game at `index`. */
-export const rowOf = (index: number, cols: number) => Math.floor(index / Math.max(1, cols))
+export const rowOf = (index: number, cols: number, lead = 0) =>
+  Math.floor(slot(index, lead) / Math.max(1, cols))
+
+/** The index of the first game of row `row`; for a row past the end, where the list ends. */
+export const firstIndexOfRow = (row: number, cols: number, lead = 0) =>
+  row <= 0 ? 0 : row * Math.max(1, cols) - lead
 
 /** The average of the measured heights, or `fallback` when none is measured. */
 export function averageHeight(heights: readonly (number | undefined)[], fallback: number): number {

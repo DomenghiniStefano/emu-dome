@@ -46,6 +46,11 @@
   --spacing-titlebar: 32px;
   /* The least a cover of the library grid shrinks to (tokens.json `capsule-medium`). */
   --spacing-capsule-medium: 156px;
+  /* Pending (owner, #223): the least a tile of the computer's library grid is wide, the tiles
+     growing to fill the row so few games fill the window; from a 1600 px window (breakpoint
+     `library-wide`) a larger one. */
+  --spacing-library-tile: 200px;
+  --spacing-library-tile-wide: 300px;
   /* Pending (owner): the same on the phone, the compact grid (touch density, #29, mockup of
      2026-11-22). Upright, 96 with the grid's 8 px gaps gives three columns in a content 304 to
      407 px wide (a 360 px phone and a 412 px S23 at 100%); on its side, 112 gives five or six
@@ -309,4 +314,6 @@
   /* Pending (owner): below this window width (a phone upright, 320-430) the Settings scope bar
      stacks its level cards, so a level's name stays on its line above its description. */
   --breakpoint-scope-stack: 600px;
+  /* Pending (owner, #223): from this window width the library grid's tiles are larger. */
+  --breakpoint-library-wide: 1600px;
 }

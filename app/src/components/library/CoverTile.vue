@@ -59,8 +59,8 @@ const meta = computed(() => gamePlayedLabel(props.game))
         <div :class="coverStackVariants({ layer: CoverStackLayer.Far })" aria-hidden="true"></div>
         <div :class="coverStackVariants({ layer: CoverStackLayer.Near })" aria-hidden="true"></div>
       </template>
-      <!-- Faded to 45% (design: `disabled` is 40%), edged in dashes: GameCover's own look. -->
-      <GameCover :game="game" :versions="versions" :missing="off" />
+      <!-- The title is written once, under the cover (#223), not on it. Faded to 45% (design: `disabled` is 40%), edged in dashes: GameCover's own look. -->
+      <GameCover :game="game" :versions="versions" :missing="off" :title="false" />
       <!-- The action strip (its 8px inset and a 30px cover action, plus 10), which the click area stops above. -->
       <Button
         :variant="ButtonVariant.Bare"

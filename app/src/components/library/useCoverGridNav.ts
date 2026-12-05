@@ -38,6 +38,7 @@ export function useCoverGridNav(
     const to = step(cell, dir, {
       cols: win.cols.value,
       count: list.length,
+      wide: win.lead.value > 0,
       playable: i => playable(list, i),
     })
     const target = to ?? (parked || pending ? cell : null)
