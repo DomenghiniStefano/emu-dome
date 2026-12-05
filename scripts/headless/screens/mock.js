@@ -681,7 +681,98 @@
   // `richSettings`: every kind of setting row on a few pages (the Settings stream's scenarios),
   // with values set per level so changed, inherited and locked rows show. Off by default, so the
   // other scenarios keep the small schema above.
-  const rich = scenario.richSettings ? richSettings() : null;
+  // `fullCatalog` (the Settings round, #225): the REAL catalogue, built by the driver from
+  // generated/settings-catalog.json and catalog.rs (settings-pages.mjs) and handed over as
+  // `scenario.catalog`; every row wired, slider ranges 0-100 (the fixture holds none), a default
+  // per kind, the page's rows at their defaults.
+  const full = scenario.catalog ? fullCatalog(scenario.catalog) : null;
+  function fullCatalog(c) {
+    const G = ["default", "global"];
+    const kindOf = (e) => {
+      switch (e.kind) {
+        case "choice":
+          return choice(e.options.length <= 4 ? "segments" : "list", e.options);
+        case "multi":
+          return { type: "multi", options: e.options };
+        case "slider":
+          return { type: "slider", min: 0, max: 100, step: 5, unit: "percent" };
+        case "colour":
+          return { type: "colour", swatches: c.swatches };
+        case "apply":
+          return { type: "apply", options: e.options };
+        case "action":
+          return { type: "action", style: "button" };
+        case "bindings":
+          return { type: "bindings", table: "remap" };
+        case "dateTime":
+          return { type: "dateTime", minYear: 1990, maxYear: 2099 };
+        default:
+          return { type: e.kind };
+      }
+    };
+    const defaultOf = (e, kind) => {
+      switch (kind.type) {
+        case "toggle":
+          return false;
+        case "choice":
+          return kind.options[0];
+        case "multi":
+          return [];
+        case "slider":
+          return 50;
+        case "colour":
+          return c.swatches[0];
+        case "text":
+        case "file":
+          return "";
+        case "folders":
+          return [];
+        case "dateTime":
+          return "2024-02-29T07:05";
+        default:
+          return null;
+      }
+    };
+    // The fixture does not say which rows are «Usate più spesso»: a few, for the overview.
+    const MOST_USED = [
+      "video.scale",
+      "video.filter",
+      "audio.vol",
+      "speed.ffval",
+      "saves.slots",
+      "general.theme",
+      "general.accent",
+    ];
+    const all = c.entries.map((e) => {
+      const kind = kindOf(e);
+      return entry(e.key, e.page, kind, defaultOf(e, kind), {
+        levels: ["default", ...e.levels],
+        consoles: e.consoles,
+        mostUsed: MOST_USED.includes(e.key),
+        wired: true,
+        phase: 0,
+      });
+    });
+    const schema_ = {
+      device: schema.device,
+      currentPhase: 2,
+      pages: c.pages,
+      groups: c.groups,
+      sections: c.sections,
+      entries: all,
+    };
+    const rowsAt = (page) =>
+      all
+        .filter((e) => e.page === page)
+        .map((e) => ({
+          key: e.key,
+          value: e.default,
+          source: "default",
+          changed: false,
+        }));
+    return { schema: schema_, recent: [], rowsAt };
+  }
+  const rich = scenario.richSettings ? richSettings() : full;
   function richSettings() {
     const G = ["default", "global"];
     const ALL = ["default", "global", "console", "game", "session"];
