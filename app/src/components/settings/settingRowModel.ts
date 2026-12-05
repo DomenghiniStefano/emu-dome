@@ -57,16 +57,30 @@ export function onlyHere(entry: SettingEntry, schema: SettingsSchema): SettingDe
   return entry.perDevice && platformIncludes(entry.platform, schema.device) ? schema.device : null
 }
 
+/** The short tag a row locked by its levels carries when the page says the reason once
+ * (`lockNote`): one tag per `levelsReason`, so that function stays the one source of reasons. */
+const LEVEL_TAGS: Partial<Record<MessageKey, MessageKey>> = {
+  'settingsUi.lockedGlobal': 'settingsUi.lockTag.global',
+  'settingsUi.lockedScoped': 'settingsUi.lockTag.scoped',
+  'settingsUi.lockedForConsole': 'settingsUi.lockTag.forConsole',
+  'settingsUi.lockedForGame': 'settingsUi.lockTag.forGame',
+}
+
+/** The tag of a reason that comes from the levels a row accepts; null for any other reason. */
+export function levelTag(reason: MessageKey | null): MessageKey | null {
+  return (reason && LEVEL_TAGS[reason]) || null
+}
+
 /** What the row's description says around its own words: why it is locked (i18n key; null when
- * there is no reason, or the page already says it once with `lockNote`), and «Arriva…» when the
- * control is not wired and nothing locks it. */
+ * there is no reason, or the page already says it once with `lockNote` and the row wears a
+ * `levelTag`), and «Arriva…» when the control is not wired and nothing locks it. */
 export function descNotes(
   state: Pick<RowState, 'reason' | 'notYet'>,
   lockNote: boolean,
 ): { reason: MessageKey | null; notYet: boolean } {
   const { reason, notYet } = state
   return {
-    reason: reason && !(lockNote && reason === 'settingsUi.lockedGlobal') ? reason : null,
+    reason: reason && !(lockNote && levelTag(reason)) ? reason : null,
     notYet: notYet && !reason,
   }
 }

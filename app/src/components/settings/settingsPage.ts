@@ -233,3 +233,20 @@ export function changedCount(
   if (!rows) return 0
   return shownOn(schema, page).filter(e => changedAt(e, rows, level)).length
 }
+
+/** The sentences a page says once, at its head, for its rows locked by their levels: one per
+ * distinct reason, in a fixed order. A row «Solo per un gioco» is changed from the scope bar's game
+ * level when a game is in scope, else the advice is to open a game (the bar has no such level). */
+export function lockNotes(
+  reasons: readonly (MessageKey | null)[],
+  gameInScope: boolean,
+): MessageKey[] {
+  const has = (r: MessageKey) => reasons.includes(r)
+  const out: MessageKey[] = []
+  if (has('settingsUi.lockedGlobal')) out.push('settingsUi.lockedNote')
+  if (has('settingsUi.lockedForConsole')) out.push('settingsUi.lockedNoteConsole')
+  if (has('settingsUi.lockedScoped')) out.push('settingsUi.lockedNoteScoped')
+  if (has('settingsUi.lockedForGame'))
+    out.push(gameInScope ? 'settingsUi.lockedNoteGame' : 'settingsUi.lockedNoteOpenGame')
+  return out
+}
