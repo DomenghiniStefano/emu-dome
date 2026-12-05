@@ -30,13 +30,16 @@ use crate::{events, CurrentShared};
 /// (`speed.ffval`, `speed.slow`, read into `PadConfig`).
 const NORMAL: Speed = Speed::Factor(1.0);
 
-/// Payload of `emu://nav`: `{ action: "up" | "down" | ... | "back", system }`. `system`: the step
-/// is Android's own back button, not a controller's, so the interface neither shows the focus
-/// ring nor takes the controller as the input in use (#131).
+/// Payload of `emu://nav`: `{ action: "up" | "down" | ... | "back", system, repeat }`. `system`:
+/// the step is Android's own back button, not a controller's, so the interface neither shows the
+/// focus ring nor takes the controller as the input in use (#131). `repeat`: the step comes again
+/// from a direction still held ([`Action::NavRepeat`]), not from a press; the interface drops it
+/// where one step is a whole menu (nav.ts `data-nav-once`).
 #[derive(Clone, Serialize)]
 pub struct NavEvent {
     action: Nav,
     system: bool,
+    repeat: bool,
 }
 
 /// Payload of `emu://menu`: `{ system }`, as [`NavEvent`]'s (Android's back opening the quick
@@ -226,6 +229,15 @@ impl Runner {
                 NavEvent {
                     action: nav,
                     system: false,
+                    repeat: false,
+                },
+            ),
+            Action::NavRepeat(nav) => self.emit(
+                events::NAV,
+                NavEvent {
+                    action: nav,
+                    system: false,
+                    repeat: true,
                 },
             ),
             Action::Press(hotkey) => self.press(hotkey, from),
@@ -405,6 +417,7 @@ pub(crate) fn back_button(app: &AppHandle) {
             NavEvent {
                 action: Nav::Back,
                 system: true,
+                repeat: false,
             },
         ),
     };

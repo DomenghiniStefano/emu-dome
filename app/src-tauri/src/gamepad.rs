@@ -68,6 +68,15 @@ struct Pad {
     info: PadInfo,
     /// How its positions give the game its buttons (from `pad.remap` for its family).
     map: PadMap,
+    /// The directions its sticks gave at the previous poll (`PadConfig::stick_dpad_held`).
+    sticks: StickDirs,
+}
+
+/// The directions of a pad's sticks at one poll, as d-pad bits.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct StickDirs {
+    left: u16,
+    right: u16,
 }
 
 impl Pad {
@@ -96,10 +105,13 @@ struct Reading {
     /// The same without the stick, for the tester.
     held: u16,
     axes: [i16; 6],
+    /// The sticks' directions, kept for the next poll.
+    sticks: StickDirs,
 }
 
-/// What the router reads of one pad's state.
-fn reading(raw: &PadReading, config: &PadConfig) -> Reading {
+/// What the router reads of one pad's state; `before`: its sticks' directions at the previous
+/// poll, so a stick near `pad.stickdpad` does not flicker a direction (each flicker a press).
+fn reading(raw: &PadReading, config: &PadConfig, before: StickDirs) -> Reading {
     let mut held = MAP
         .iter()
         .filter(|(button, _)| raw.buttons & button.bit() != 0)
@@ -112,15 +124,20 @@ fn reading(raw: &PadReading, config: &PadConfig) -> Reading {
     if axes[5] > threshold {
         held |= Pos::R2.bit();
     }
+    let sticks = StickDirs {
+        left: config.stick_dpad_held(axes[0], axes[1], before.left),
+        right: config.stick_dpad_held(axes[2], axes[3], before.right),
+    };
     Reading {
         input: PadInput {
-            buttons: held | config.stick_dpad_mask(axes[0], axes[1]),
+            buttons: held | sticks.left,
             guide: raw.buttons & PadButton::Guide.bit() != 0,
             // The right stick as directions too: the interface's own steps (`Nav::Stick*`).
-            stick: config.stick_dpad_mask(axes[2], axes[3]),
+            stick: sticks.right,
         },
         held,
         axes,
+        sticks,
     }
 }
 
@@ -217,6 +234,7 @@ fn run(
                     let pad = Pad {
                         info: info(&device),
                         map: config.pad_map(family(device.kind)),
+                        sticks: StickDirs::default(),
                     };
                     log::info!(
                         "controller connected: {} (type {}, family {}, vid {:04x}, pid {:04x}, battery {:?})",
@@ -266,8 +284,16 @@ fn run(
         }
 
         let readings: Vec<Reading> = pads
-            .iter()
-            .map(|p| reading(&source.read(p.info.id).unwrap_or_default(), &config))
+            .iter_mut()
+            .map(|p| {
+                let r = reading(
+                    &source.read(p.info.id).unwrap_or_default(),
+                    &config,
+                    p.sticks,
+                );
+                p.sticks = r.sticks;
+                r
+            })
             .collect();
         let input = readings
             .iter()
@@ -344,7 +370,7 @@ mod tests {
     use emudome_core::hotkeys::PadInput;
     use emudome_platform::pads::{PadButton, PadKind, PadReading};
 
-    use super::{family, reading, Reading, MAP};
+    use super::{family, reading, Reading, StickDirs, MAP};
 
     #[test]
     fn every_position_but_the_triggers_has_a_button_and_guide_has_none() {
@@ -379,20 +405,50 @@ mod tests {
             buttons: PadButton::South.bit() | PadButton::Guide.bit(),
             axes: [32767, 0, 0, -32768, threshold.saturating_add(1), threshold],
         };
-        let r = reading(&raw, &config);
+        let r = reading(&raw, &config, StickDirs::default());
         let held = Pos::South.bit() | Pos::L2.bit();
+        let sticks = StickDirs {
+            left: config.stick_dpad_mask(32767, 0),
+            right: config.stick_dpad_mask(0, -32768),
+        };
         assert_eq!(
             r,
             Reading {
                 input: PadInput {
-                    buttons: held | config.stick_dpad_mask(32767, 0),
+                    buttons: held | sticks.left,
                     guide: true,
-                    stick: config.stick_dpad_mask(0, -32768),
+                    stick: sticks.right,
                 },
                 held,
                 axes: raw.axes,
+                sticks,
             }
         );
         assert_ne!(r.input.stick, 0, "the right stick up is a step");
+    }
+
+    #[test]
+    fn a_stick_near_the_threshold_keeps_its_direction_from_one_poll_to_the_next() {
+        let config = PadConfig::default();
+        let on = PadReading {
+            buttons: 0,
+            axes: [i16::MAX, 0, 0, i16::MAX, 0, 0],
+        };
+        let first = reading(&on, &config, StickDirs::default());
+        assert_ne!(first.sticks.left, 0);
+        assert_ne!(first.sticks.right, 0);
+        // Both sticks back just under `pad.stickdpad` (50%), still over the release margin.
+        let just_under = i16::try_from(i32::from(i16::MAX) * 47 / 100).unwrap_or(0);
+        let near = PadReading {
+            buttons: 0,
+            axes: [just_under, 0, 0, just_under, 0, 0],
+        };
+        let kept = reading(&near, &config, first.sticks);
+        assert_eq!(kept.sticks, first.sticks, "no release, so no new press");
+        assert_eq!(kept.input.buttons, first.input.buttons);
+        assert_eq!(kept.input.stick, first.input.stick);
+        // From rest the same position is nothing.
+        let fresh = reading(&near, &config, StickDirs::default());
+        assert_eq!(fresh.sticks, StickDirs::default());
     }
 }
