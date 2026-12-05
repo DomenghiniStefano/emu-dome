@@ -2796,6 +2796,8 @@
       "battery": "batteria {percent} %",
       "shortcuts": "SCORCIATOIE DA RICORDARE",
       "shortcutsHint": "Tieni premuto {modifier} e premi un pulsante",
+      "colAction": "Azione",
+      "colController": "Controller",
       "keyboardKeys": "Tasti della tastiera",
       "editShortcuts": "Modifica le scorciatoie",
       "press": "Premi un pulsante",

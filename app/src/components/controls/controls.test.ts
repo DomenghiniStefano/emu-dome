@@ -13,7 +13,7 @@ import {
 } from './devices'
 import { RemapLevel, lastPlayedConsole, levelScope, remapLevels } from './levels'
 import { RemapRowStatus, remapRowStatus, sourceUses } from './remapTable'
-import { keyboardRememberLines, padRememberLines } from './shortcutLines'
+import { keyboardRememberLines, padRememberLines, shortcutTableRows } from './shortcutLines'
 import { axisUnit, deadZoneDiameter, stickDot } from './stick'
 import { ControlsTab, tabOrRemap, tabsFor } from './tabs'
 import { buttonsUsing, newlyHeld } from './tester'
@@ -176,6 +176,26 @@ describe('shortcuts to remember', () => {
     const lines = keyboardRememberLines()
     expect(lines.find(l => l.key === 'save')?.chip).toBe('F1')
     expect(lines.find(l => l.key === 'slot')?.chip).toBe('F2 / F3')
+  })
+})
+
+describe('shortcut table', () => {
+  it('joins the keyboard and the controller by action and keeps what only one has', () => {
+    const rows = shortcutTableRows(
+      [
+        { key: 'save', chip: 'F1', name: 'Save' },
+        { key: 'fullscreen', chip: 'F11', name: 'Full screen' },
+      ],
+      [
+        { key: 'save', chip: 'L3 + RB', name: 'Save' },
+        { key: 'fps', chip: 'L3 + A', name: 'FPS' },
+      ],
+    )
+    expect(rows.map(r => [r.key, r.keyboard, r.pad])).toEqual([
+      ['save', 'F1', 'L3 + RB'],
+      ['fullscreen', 'F11', null],
+      ['fps', null, 'L3 + A'],
+    ])
   })
 })
 
