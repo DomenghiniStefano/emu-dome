@@ -994,3 +994,163 @@ fn a_transfer_line_gives_kib_per_second_and_an_upload_above_the_multipart_limit_
         "resumable"
     );
 }
+
+fn small_files() -> [&'static str; 7] {
+    [
+        "game.sav",
+        "slot1.state",
+        "slot2.state",
+        "slot3.state",
+        "auto.state",
+        "melonDS DS/sd.bin",
+        "slot1.png",
+    ]
+}
+
+fn drive_path(n: &str) -> Vec<&str> {
+    ["EmuDome", "Game Boy Advance", "My Game"]
+        .into_iter()
+        .chain(n.split('/'))
+        .collect()
+}
+
+#[tokio::test]
+async fn the_small_files_of_a_push_go_up_together_and_the_index_matches_drive() {
+    let drive = FakeDrive::new();
+    drive.set_upload_delay(Some(std::time::Duration::from_millis(40)));
+    let mut pc = Phone::new("pc");
+    for n in small_files() {
+        pc.save(n, format!("first-{n}").as_bytes());
+    }
+    let a = pc.game();
+    let told = parking_lot::Mutex::new(Vec::new());
+    let progress = |done: u64, total: u64| told.lock().push((done, total));
+    let out = Syncer::new(&drive, &mut pc.index, pc.device.clone())
+        .with_progress(&progress)
+        .push_after_exit(&a, 5_000)
+        .await
+        .unwrap();
+    assert_eq!(out.pushed.len(), small_files().len());
+    assert!(out.waiting.is_empty() && out.conflicts.is_empty());
+    assert!(
+        drive.peak_uploads() > 1 && drive.peak_uploads() <= super::PUSH_PARALLEL,
+        "{} uploads at once",
+        drive.peak_uploads()
+    );
+    assert_eq!(drive.calls_of("create"), small_files().len());
+    for n in small_files() {
+        assert_eq!(
+            drive_content(&drive, &drive_path(n)).unwrap(),
+            format!("first-{n}").as_bytes()
+        );
+        let entry = pc.index.get(&format!("gba/1a2b/{n}")).unwrap();
+        assert_eq!(entry.md5, md5_hex(format!("first-{n}").as_bytes()));
+        assert_eq!(entry.id, drive.at(&drive_path(n)).unwrap().id);
+    }
+    // The progress reached the total, and never went back.
+    {
+        let told = told.lock();
+        let total = told.last().unwrap().1;
+        assert_eq!(told.last().unwrap().0, total);
+        assert!(told.windows(2).all(|w| w[0].0 <= w[1].0));
+    }
+
+    // Changed again: the same files go up as updates, in parallel too.
+    for n in small_files() {
+        pc.save(n, format!("second-{n}").as_bytes());
+    }
+    let out = pc.syncer(&drive).push_after_exit(&a, 6_000).await.unwrap();
+    assert_eq!(out.pushed.len(), small_files().len());
+    assert_eq!(drive.calls_of("update"), small_files().len());
+    for n in small_files() {
+        assert_eq!(
+            pc.index.get(&format!("gba/1a2b/{n}")).unwrap().md5,
+            md5_hex(format!("second-{n}").as_bytes())
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_small_file_that_fails_fails_the_push_and_the_others_are_remembered_only_if_they_went_up()
+{
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    for n in small_files() {
+        pc.save(n, format!("first-{n}").as_bytes());
+    }
+    let a = pc.game();
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
+    let used: u64 = small_files()
+        .iter()
+        .map(|n| format!("first-{n}").len() as u64)
+        .sum();
+    // The same size everywhere but one file, which grows past what Drive has room for.
+    drive.set_limit(Some(used + 5));
+    for n in small_files() {
+        let new = if n == "slot2.state" {
+            "x".repeat(200)
+        } else {
+            format!("secnd-{n}")
+        };
+        pc.save(n, new.as_bytes());
+    }
+    drive.set_upload_delay(Some(std::time::Duration::from_millis(20)));
+    let e = pc
+        .syncer(&drive)
+        .push_after_exit(&a, 6_000)
+        .await
+        .unwrap_err();
+    assert!(matches!(e, SyncError::QuotaFull { .. }), "{e:?}");
+    // Every file: the index says what Drive holds, never more.
+    for n in small_files() {
+        let on_drive = drive_content(&drive, &drive_path(n)).unwrap();
+        let entry = pc.index.get(&format!("gba/1a2b/{n}")).unwrap();
+        assert_eq!(
+            entry.md5,
+            md5_hex(&on_drive),
+            "{n}: the index says what Drive has"
+        );
+    }
+    let failed = drive_content(&drive, &drive_path("slot2.state")).unwrap();
+    assert_eq!(
+        failed, b"first-slot2.state",
+        "the file that failed is untouched"
+    );
+    assert_eq!(
+        pc.read("slot2.state").unwrap().len(),
+        200,
+        "the local file is never touched"
+    );
+    // Room again: the next push finishes the job, and nothing is a conflict.
+    drive.set_limit(None);
+    drive.set_upload_delay(None);
+    let out = pc.syncer(&drive).push_after_exit(&a, 7_000).await.unwrap();
+    assert!(out.conflicts.is_empty() && out.waiting.is_empty());
+    for n in small_files() {
+        let local = pc.read(n).unwrap();
+        assert_eq!(drive_content(&drive, &drive_path(n)).unwrap(), local);
+        assert_eq!(
+            pc.index.get(&format!("gba/1a2b/{n}")).unwrap().md5,
+            md5_hex(&local)
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_cancelled_push_starts_no_small_file() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    for n in small_files() {
+        pc.save(n, format!("first-{n}").as_bytes());
+    }
+    let a = pc.game();
+    let stop = std::sync::atomic::AtomicBool::new(true);
+    let out = Syncer::new(&drive, &mut pc.index, pc.device.clone())
+        .with_cancel(&stop)
+        .run(&a, Direction::Push)
+        .await
+        .unwrap();
+    assert!(out.pushed.is_empty());
+    assert_eq!(out.waiting.len(), small_files().len());
+    assert_eq!(drive.calls_of("create"), 0);
+}

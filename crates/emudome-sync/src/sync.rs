@@ -45,6 +45,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use emudome_core::GameKey;
+use futures_util::stream::{self, StreamExt};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -60,6 +61,9 @@ use crate::SyncError;
 pub const CONFLICTS: &str = "conflicts";
 /// Files at most this big are read whole to be uploaded; bigger ones are streamed from the disk.
 const READ_WHOLE: u64 = crate::drive::rest::MULTIPART_MAX;
+/// The small files ([`READ_WHOLE`]) of one push that go up at the same time. The bigger ones
+/// (resumable) go one at a time, each with the whole connection.
+const PUSH_PARALLEL: usize = 4;
 
 /// Where the game files themselves go when the user uploads one («Carica»):
 /// `EmuDome/games/<console name>/<title>.<ext>`, never synced on their own.
@@ -341,6 +345,90 @@ fn upload_mode(size: u64) -> &'static str {
     }
 }
 
+/// What the upload of one planned push needs, taken before it starts.
+struct PushJob {
+    step: Step,
+    /// The logical path the index keeps.
+    logical: String,
+    path: PathBuf,
+    props: Properties,
+}
+
+/// What a file that went up gave back.
+struct Uploaded {
+    made: RemoteFile,
+    /// The bytes sent.
+    size: u64,
+    /// The Drive call alone.
+    elapsed: Duration,
+}
+
+/// How the sending of one planned push ended.
+enum Sent {
+    Done(Uploaded),
+    /// One side changed since the plan (left for the next sync).
+    Changed,
+    /// The file is to be made and no folder was given for it: it was gone from Drive since the
+    /// plan.
+    NeedsParent,
+}
+
+/// The folders of `rel` under its area, as names.
+fn parent_path(rel: &str) -> Vec<String> {
+    split_rel(rel).0.into_iter().map(str::to_owned).collect()
+}
+
+/// Sends the local file of `job` to Drive: over the copy Drive has, or as a new file in
+/// `parent`. Touches nothing but Drive (the index is the caller's), so several run at once.
+async fn send_push<D: DriveApi>(
+    drive: &D,
+    job: &PushJob,
+    parent: Option<&str>,
+) -> Result<Sent, SyncError> {
+    let step = &job.step;
+    let local = step
+        .local
+        .as_ref()
+        .ok_or_else(|| SyncError::Request("push without a local file".into()))?;
+    let content = if local.size <= READ_WHOLE {
+        let bytes = read_file(&job.path).await?;
+        if md5_hex(&bytes) != local.md5 {
+            return Ok(Sent::Changed);
+        }
+        Content::Bytes(bytes)
+    } else {
+        Content::File {
+            path: job.path.clone(),
+            size: local.size,
+        }
+    };
+    let existing = match &step.remote {
+        Some(planned) => match drive.get(&planned.id).await {
+            Ok(now) if now.md5 == planned.md5 => Some(now.id),
+            Ok(_) => return Ok(Sent::Changed),
+            // Gone from Drive since the plan: made again.
+            Err(SyncError::NotFound(_)) => None,
+            Err(e) => return Err(e),
+        },
+        None => None,
+    };
+    let size = content.len();
+    let started = Instant::now();
+    let made = match (existing, parent) {
+        (Some(id), _) => drive.update(&id, &job.props, content).await?,
+        (None, Some(parent)) => {
+            let (_, name) = split_rel(&step.rel);
+            drive.create(parent, name, &job.props, content).await?
+        }
+        (None, None) => return Ok(Sent::NeedsParent),
+    };
+    Ok(Sent::Done(Uploaded {
+        made,
+        size,
+        elapsed: started.elapsed(),
+    }))
+}
+
 /// Which side the user keeps in a conflict. The other is kept as a copy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Keep {
@@ -508,6 +596,24 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                 progress(0, total);
             }
         }
+        // The small files of a push go up several at a time (#197); everything else, and the
+        // big resumable files, one after the other below.
+        let small = |s: &Step| {
+            direction != Direction::Pull
+                && s.decision == Decision::Push
+                && s.local.as_ref().is_some_and(|l| l.size <= READ_WHOLE)
+        };
+        let (batch, steps): (Vec<Step>, Vec<Step>) =
+            if steps.iter().filter(|s| small(s)).count() >= 2 {
+                steps.into_iter().partition(small)
+            } else {
+                (Vec::new(), steps)
+            };
+        let batched = !batch.is_empty();
+        if batched {
+            self.push_small(area, batch, &mut out, &mut done, total)
+                .await?;
+        }
         for step in steps {
             let path = format!("{prefix}{}", step.rel);
             if moves(&step) && self.cancelled() {
@@ -544,6 +650,11 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                     progress(done, total);
                 }
             }
+        }
+        if batched {
+            // The plan's order (the files sorted by name), not the order the uploads ended in.
+            out.pushed.sort();
+            out.waiting.sort();
         }
         if total > 0 {
             let ms = started.elapsed().as_millis();
@@ -869,71 +980,167 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
     /// Sends this device's copy of `step` to Drive. `Ok(None)`: one side changed since the
     /// plan (left for the next sync).
     async fn push(&mut self, area: &Area, step: &Step) -> Result<Option<Transfer>, SyncError> {
-        let local = step
-            .local
-            .as_ref()
-            .ok_or_else(|| SyncError::Request("push without a local file".into()))?;
-        let logical = format!("{}{}", area.prefix(), step.rel);
-        let path = area.local_path(&step.rel);
-        let content = if local.size <= READ_WHOLE {
-            let bytes = read_file(&path).await?;
-            if md5_hex(&bytes) != local.md5 {
-                return Ok(None);
-            }
-            Content::Bytes(bytes)
-        } else {
-            Content::File {
-                path: path.clone(),
-                size: local.size,
-            }
-        };
-        let props = self.device_props(&area.props);
-        let existing = match &step.remote {
-            Some(planned) => match self.drive.get(&planned.id).await {
-                Ok(now) if now.md5 == planned.md5 => Some(now.id),
-                Ok(_) => return Ok(None),
-                // Gone from Drive since the plan: made again.
-                Err(SyncError::NotFound(_)) => None,
-                Err(e) => return Err(e),
-            },
-            None => None,
-        };
-        let size = content.len();
-        let (made, elapsed) = match existing {
-            Some(id) => {
-                let started = Instant::now();
-                let made = self.drive.update(&id, &props, content).await?;
-                (made, started.elapsed())
-            }
-            None => {
-                let (dir, name) = split_rel(&step.rel);
-                let folder: Vec<String> = dir.iter().map(|s| (*s).to_owned()).collect();
-                let parent = self.ensure_in_area(area, &folder).await?;
-                let started = Instant::now();
-                let made = self.drive.create(&parent, name, &props, content).await?;
-                (made, started.elapsed())
-            }
-        };
-        let md5 = made
+        let job = self.push_job(area, step);
+        let parent = self.parent_for(area, &job).await?;
+        let mut sent = send_push(self.drive, &job, parent.as_deref()).await?;
+        if matches!(sent, Sent::NeedsParent) {
+            // Gone from Drive since the plan: made again, in its folder.
+            let parent = self.ensure_in_area(area, &parent_path(&step.rel)).await?;
+            sent = send_push(self.drive, &job, Some(&parent)).await?;
+        }
+        match sent {
+            Sent::Done(up) => self.record_push(&job, up).map(Some),
+            Sent::Changed | Sent::NeedsParent => Ok(None),
+        }
+    }
+
+    /// What the upload of `step` needs, taken before it starts.
+    fn push_job(&self, area: &Area, step: &Step) -> PushJob {
+        PushJob {
+            logical: format!("{}{}", area.prefix(), step.rel),
+            path: area.local_path(&step.rel),
+            props: self.device_props(&area.props),
+            step: step.clone(),
+        }
+    }
+
+    /// The folder a file Drive does not have yet goes into (made where missing); none for a file
+    /// that is already there.
+    async fn parent_for(
+        &mut self,
+        area: &Area,
+        job: &PushJob,
+    ) -> Result<Option<String>, SyncError> {
+        if job.step.remote.is_some() {
+            return Ok(None);
+        }
+        self.ensure_in_area(area, &parent_path(&job.step.rel))
+            .await
+            .map(Some)
+    }
+
+    /// Remembers in the index a file that went up: only now, once Drive has it.
+    fn record_push(&mut self, job: &PushJob, up: Uploaded) -> Result<Transfer, SyncError> {
+        let md5 = up
+            .made
             .md5
             .clone()
             .ok_or_else(|| SyncError::Request("Drive gave no checksum".into()))?;
+        let local_size = job.step.local.as_ref().map_or(0, |l| l.size);
         self.index.set(
-            &logical,
+            &job.logical,
             Entry {
-                id: made.id,
+                id: up.made.id,
                 md5,
-                modified: made.modified,
-                size: made.size.unwrap_or(local.size),
+                modified: up.made.modified,
+                size: up.made.size.unwrap_or(local_size),
             },
         )?;
-        Ok(Some(Transfer::new(
+        Ok(Transfer::new(
             "Push",
-            logical,
-            size,
-            elapsed,
-            upload_mode(size),
-        )))
+            job.logical.clone(),
+            up.size,
+            up.elapsed,
+            upload_mode(up.size),
+        ))
+    }
+
+    /// The small files of a push (`steps`, each at most [`READ_WHOLE`]) going up
+    /// [`PUSH_PARALLEL`] at a time: on a phone each is a request of its own and the time is the
+    /// round trip, not the bytes (#197). Each file is told to `progress` and logged as it ends.
+    /// The cancel flag is looked at before each file starts. A file that fails stops the
+    /// others from starting; the ones already moving finish and are remembered (they are on
+    /// Drive), and the push then fails with the first error: nothing is reported as sent that
+    /// is not.
+    async fn push_small(
+        &mut self,
+        area: &Area,
+        steps: Vec<Step>,
+        out: &mut Outcome,
+        done: &mut u64,
+        total: u64,
+    ) -> Result<(), SyncError> {
+        let mut jobs = Vec::with_capacity(steps.len());
+        for step in &steps {
+            let job = self.push_job(area, step);
+            let parent = self.parent_for(area, &job).await?;
+            jobs.push((job, parent));
+        }
+        let failed = AtomicBool::new(false);
+        let (drive, cancel, failed_ref) = (self.drive, self.cancel, &failed);
+        let mut sending = stream::iter(jobs)
+            .map(move |(job, parent)| async move {
+                let stop = failed_ref.load(Ordering::SeqCst)
+                    || cancel.is_some_and(|c| c.load(Ordering::SeqCst));
+                if stop {
+                    return (job, Ok(None));
+                }
+                let sent = send_push(drive, &job, parent.as_deref()).await;
+                if sent.is_err() {
+                    failed_ref.store(true, Ordering::SeqCst);
+                }
+                (job, sent.map(Some))
+            })
+            .buffer_unordered(PUSH_PARALLEL);
+        let mut first_error = None;
+        let mut again = Vec::new();
+        while let Some((job, sent)) = sending.next().await {
+            match sent {
+                // Not started: cancelled, or another file failed first.
+                Ok(None) => out.waiting.push(job.logical),
+                Ok(Some(Sent::Changed)) => {
+                    out.waiting.push(job.logical.clone());
+                    self.moved_one(done, total, &job);
+                }
+                Ok(Some(Sent::NeedsParent)) => again.push(job.step),
+                Ok(Some(Sent::Done(up))) => match self.record_push(&job, up) {
+                    Ok(transfer) => {
+                        log::info!("{}", transfer.line());
+                        out.pushed.push(job.logical.clone());
+                        self.moved_one(done, total, &job);
+                    }
+                    Err(e) => {
+                        failed.store(true, Ordering::SeqCst);
+                        first_error.get_or_insert(e);
+                    }
+                },
+                Err(e) => {
+                    first_error.get_or_insert(e);
+                }
+            }
+        }
+        drop(sending);
+        if let Some(e) = first_error {
+            return Err(e);
+        }
+        // Files Drive no longer had: made again, one at a time (their folder is made first).
+        for step in again {
+            let path = format!("{}{}", area.prefix(), step.rel);
+            let size = step.local.as_ref().map_or(0, |l| l.size);
+            match self.push(area, &step).await? {
+                Some(transfer) => {
+                    log::info!("{}", transfer.line());
+                    out.pushed.push(path);
+                }
+                None => out.waiting.push(path),
+            }
+            *done += size;
+            self.tell(*done, total);
+        }
+        Ok(())
+    }
+
+    /// One more file of the run is over: its bytes counted, the run's progress told.
+    fn moved_one(&self, done: &mut u64, total: u64, job: &PushJob) {
+        *done += job.step.local.as_ref().map_or(0, |l| l.size);
+        self.tell(*done, total);
+    }
+
+    fn tell(&self, done: u64, total: u64) {
+        *self.moved.lock() = (done, total);
+        if let Some(progress) = self.progress {
+            progress(done, total);
+        }
     }
 
     fn device_props(&self, area_props: &Properties) -> Properties {

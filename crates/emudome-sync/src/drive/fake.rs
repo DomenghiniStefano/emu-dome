@@ -4,7 +4,9 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
 
 use parking_lot::Mutex;
 
@@ -18,6 +20,25 @@ use crate::SyncError;
 #[derive(Clone, Default)]
 pub struct FakeDrive {
     state: Arc<Mutex<State>>,
+    latency: Arc<Latency>,
+}
+
+/// A pause in every upload and how many uploads were under way at once: what a test sees of
+/// requests that overlap.
+#[derive(Default)]
+struct Latency {
+    delay_ms: AtomicU64,
+    now: AtomicUsize,
+    peak: AtomicUsize,
+}
+
+/// An upload under way; counted until it is dropped.
+struct Busy<'a>(&'a Latency);
+
+impl Drop for Busy<'_> {
+    fn drop(&mut self) {
+        self.0.now.fetch_sub(1, Ordering::SeqCst);
+    }
 }
 
 #[derive(Default)]
@@ -56,6 +77,18 @@ impl FakeDrive {
     /// (`None`: online again).
     pub fn offline_after(&self, n: Option<usize>) {
         self.state.lock().calls_left = n;
+    }
+
+    /// Every `create` and `update` waits `delay` before it answers (`None`: no wait), so
+    /// uploads started together overlap, as requests do.
+    pub fn set_upload_delay(&self, delay: Option<Duration>) {
+        let ms = delay.map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
+        self.latency.delay_ms.store(ms, Ordering::SeqCst);
+    }
+
+    /// The most uploads (`create` / `update`) that were under way at the same moment.
+    pub fn peak_uploads(&self) -> usize {
+        self.latency.peak.load(Ordering::SeqCst)
     }
 
     /// The account's space limit in bytes (`None`: unlimited, the default).
@@ -267,6 +300,20 @@ impl State {
     }
 }
 
+impl FakeDrive {
+    /// Counts an upload as under way and waits the configured delay.
+    async fn upload_started(&self) -> Busy<'_> {
+        let now = self.latency.now.fetch_add(1, Ordering::SeqCst) + 1;
+        self.latency.peak.fetch_max(now, Ordering::SeqCst);
+        let busy = Busy(&self.latency);
+        let ms = self.latency.delay_ms.load(Ordering::SeqCst);
+        if ms > 0 {
+            tokio::time::sleep(Duration::from_millis(ms)).await;
+        }
+        busy
+    }
+}
+
 async fn bytes_of(content: Content) -> Result<Vec<u8>, SyncError> {
     match content {
         Content::Bytes(b) => Ok(b),
@@ -352,6 +399,7 @@ impl DriveApi for FakeDrive {
         props: &Properties,
         content: Content,
     ) -> Result<RemoteFile, SyncError> {
+        let _busy = self.upload_started().await;
         let bytes = bytes_of(content).await?;
         let mut state = self.call("create")?;
         state.parent_exists(parent)?;
@@ -373,6 +421,7 @@ impl DriveApi for FakeDrive {
         props: &Properties,
         content: Content,
     ) -> Result<RemoteFile, SyncError> {
+        let _busy = self.upload_started().await;
         let bytes = bytes_of(content).await?;
         let mut state = self.call("update")?;
         let old = state.entry_mut(id)?.content.len() as u64;
