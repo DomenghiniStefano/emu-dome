@@ -9,7 +9,9 @@
 //!   reaches it: L3 is EmuDome's modifier), the other layouts wait for the screen settings (#28).
 //! - Touch: `RETRO_DEVICE_POINTER` from the shell's pointer path ([`crate::screens::pointer_at`]).
 //!   Azahar maps the pointer over its whole frame and back to the bottom screen
-//!   (`input/mouse_tracker.cpp`), as melonDS DS does. Its cursor is drawn only after the right
+//!   (`input/mouse_tracker.cpp`, read in 2126.2), as melonDS DS does: `(p + 0x7fff) / 0xfffe *
+//!   size` truncated, kept only inside the bottom screen's rectangle, the value (0, 0) skipped,
+//!   and a press is `RETRO_DEVICE_ID_POINTER_PRESSED`. Its cursor is drawn only after the right
 //!   stick moved it, and that stick is the C-stick only here, so no cursor shows.
 //! - Saves: Azahar keeps the emulated SD card and NAND under the frontend's save directory (the
 //!   game's own folder, `GameFiles`). When it cannot reach that folder it falls back to its own
