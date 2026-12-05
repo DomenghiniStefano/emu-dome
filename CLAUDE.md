@@ -807,7 +807,10 @@ app/src                  Vue interface, placed as «Interface structure» says: 
 - Ending a game: every way out (closing the game, opening another, closing the window, quitting) takes it out
   through `GameSession::take` (the close flow, `closing.rs`) or, for `RunEvent::Exit` only, `GameSession::close`,
   and waits up to `CLOSE_TIMEOUT` (10 s) for the thread's exit writes: the `.sav` first, then the auto quick save
-  with `saves.autoexit`. Android going to the background
+  as the stop's `ExitSave` says (`Command::Stop(ExitSave)`, `Session::stop_with`, `Leaving::stop`; `setting`, the
+  default of every way out, follows `saves.autoexit`; `write` and `skip` are the quick menu's «Chiudere senza
+  salvare?» answers, below; `closing::close_game` takes it and hands it to the close it starts, no other request's).
+  The numbered quick slots are never written on a close. Android going to the background
   (`onPause`) sends `Command::Flush` (the same writes; the game keeps running, or pauses with `general.bgpause`
   until `onResume`, `background_pause.rs`); its sender is told once the writes are done, and with Drive sync on the
   game's saves are then pushed in the background (`cloud::push_running`: the marker and the pending entry stay). A thread that does not stop in
@@ -1050,12 +1053,20 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   load (any slot), or since it opened if none: `Stats::unsaved` (the `stats` command's `unsaved`), set by every
   frame run (rewinding too), a reset and an undone save or load, cleared by the user's quick save or load; the auto
   quick save the app writes does not clear it, a quick save whose write failed sets it again (`session/io.rs`).
-  The text says the latest progress stays only in the auto quick save (`saves.autoexit` on) or is lost (off).
-  «Salva e chiudi» quick-saves into the game's quick slot, waits for `stateSaved` (at most 10 s) and then runs the
-  close flow; a failed save keeps the game open with its error. «Chiudi senza salvare» is the close flow as it was;
-  «Annulla» (and B) keeps the game. The in-game save is written by the close flow either way. Interface:
-  `components/game/closeAsk.ts` (the decision, pure), `useGameEnding.ts` (`requestClose`), `CloseUnsavedDialog.vue`.
-  The window's X, a quit, Android going to the background and the Drive «in use» answer close without asking.
+  The question is asked whatever `saves.autoexit` says, and its text names the auto quick save the next open
+  resumes from: its time (with the date when it is not today), or that there is none (the game's own save is all
+  there is), or, when the slots list cannot be read, that the latest progress will not be saved; the time is the
+  auto slot's from `list_slots` (count 0), not a file read of its own. «Salva e chiudi» runs the close flow with
+  `ExitSave::Write` (`close_game`'s `exitSave`: the `.sav` and the auto quick save, `saves.autoexit` off included);
+  it saves nothing into the quick slot, which is written only by the user's «Salva rapido». «Chiudi senza salvare»
+  runs it with `ExitSave::Skip`: the `.sav` is written and `auto.state` with its thumbnail and record stay exactly
+  as they were (the last periodic auto quick save or the previous close), `saves.autoexit` on included. «Annulla»
+  (and B) keeps the game. With nothing to ask the close follows `saves.autoexit`, as the search's other game does
+  after its question. Interface: `components/game/closeAsk.ts` (the answers and `exitSaveOf`, `resumePoint`,
+  `writesAutoSave`: pure), `useGameEnding.ts` (`requestClose`), `CloseUnsavedDialog.vue`.
+  The window's X, a quit, Android going to the background, the Drive «in use» answer and abandoning a hung game
+  close without asking and follow `saves.autoexit`; so does `open_game` closing a game still open (the interface
+  closes it through `requestClose` first).
 
 ## Lessons already learned (do not repeat)
 

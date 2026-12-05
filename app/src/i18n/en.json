@@ -2457,8 +2457,9 @@
     "close": "Close",
     "unsaved": {
       "title": "Close without saving?",
-      "textAuto": "Your latest progress will be kept only in the auto quick save.",
-      "textLost": "Your latest progress will be lost.",
+      "textResume": "You will resume from the auto save made {when}.",
+      "textNone": "There is no auto save: you will resume from the game’s own save.",
+      "textUnknown": "Your latest progress will not be saved.",
       "save": "Save and close",
       "discard": "Close without saving",
       "cancel": "Cancel"

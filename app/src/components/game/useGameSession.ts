@@ -7,7 +7,6 @@ import {
   AUTO_SLOT,
   emu,
   type CustomScreen,
-  type EmuEvent,
   type GameInfo,
   type LibraryGame,
   type Speed,
@@ -279,11 +278,7 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     toggleFps,
     onHotkey: events.onHotkey,
     screenshot,
-    onEmuEvent: (ev: EmuEvent) => {
-      events.onEmuEvent(ev)
-      // «Salva e chiudi» waits for its quick save (useGameEnding).
-      ending.onSaveEvent(ev)
-    },
+    onEmuEvent: events.onEmuEvent,
     watchStats: ending.watchStats,
   }
 }

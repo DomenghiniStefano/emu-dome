@@ -69,8 +69,7 @@ const share = computed(() =>
   <!-- Over the quick menu; gone when the game closes some other way or stops (E11). -->
   <CloseUnsavedDialog
     v-if="flow.closeAsk && !flow.ending && !flow.crashed"
-    :autosave="flow.closeAsk.autosave"
-    :saving="flow.closeAsk.saving"
+    :resume="flow.closeAsk.resume"
     @answer="a => emit('closeAnswer', a)"
   />
 

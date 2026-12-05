@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::time::{Duration, Instant};
 
 use emudome_core::close_flow::{wait_for_pushes, Action, CloseFlow, Input, Purpose, SAVED_VISIBLE};
-use emudome_core::{Closed, ErrorCode, CLOSE_TIMEOUT};
+use emudome_core::{Closed, ErrorCode, ExitSave, CLOSE_TIMEOUT};
 use parking_lot::{Condvar, Mutex};
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -76,6 +76,7 @@ pub fn request_quit(app: &AppHandle, state: &AppState, code: Option<i32>) -> boo
             purpose: Purpose::Quit,
             game_open,
         },
+        ExitSave::Setting,
     );
     if proceed && holds_for_pushes(app, state) {
         // Nothing open: the pushes of the games closed before are what is left (#195).
@@ -131,10 +132,12 @@ fn exit_after_pushes(app: &AppHandle, state: &AppState) {
 }
 
 /// Closes the open game (back to the library, or before opening another one) and waits until
-/// it is closed, the user's «Wait» / «Close anyway» included. `Err(AppClosing)`: the app is
-/// exiting meanwhile. Blocks: never call it from the event loop's thread (the commands that
-/// do are `async`).
-pub fn close_game(app: &AppHandle, state: &AppState) -> Result<(), ErrorCode> {
+/// it is closed, the user's «Wait» / «Close anyway» included. `exit` says what the close does
+/// about the auto quick save (the quick menu's «Salva e chiudi» / «Chiudi senza salvare»;
+/// `ExitSave::Setting` everywhere else); it applies only to the close this request starts.
+/// `Err(AppClosing)`: the app is exiting meanwhile. Blocks: never call it from the event loop's
+/// thread (the commands that do are `async`).
+pub fn close_game(app: &AppHandle, state: &AppState, exit: ExitSave) -> Result<(), ErrorCode> {
     let game_open = state.games.is_open();
     feed(
         app,
@@ -143,6 +146,7 @@ pub fn close_game(app: &AppHandle, state: &AppState) -> Result<(), ErrorCode> {
             purpose: Purpose::Game,
             game_open,
         },
+        exit,
     );
     let mut flow = state.closer.flow.lock();
     while flow.busy() {
@@ -157,13 +161,13 @@ pub fn close_game(app: &AppHandle, state: &AppState) -> Result<(), ErrorCode> {
 /// «Wait», after a timeout.
 #[tauri::command]
 pub fn close_wait(app: AppHandle, state: tauri::State<'_, AppState>) {
-    feed(&app, &state, Input::Wait);
+    feed(&app, &state, Input::Wait, ExitSave::Setting);
 }
 
 /// «Close anyway», after a timeout (the game is let go) or a failed write.
 #[tauri::command]
 pub fn close_anyway(app: AppHandle, state: tauri::State<'_, AppState>) {
-    feed(&app, &state, Input::CloseAnyway);
+    feed(&app, &state, Input::CloseAnyway, ExitSave::Setting);
 }
 
 /// `RunEvent::Exit`, which cannot be prevented: whatever is still open closes now, in the event
@@ -181,8 +185,10 @@ pub fn close_now(app: &AppHandle, state: &AppState) {
     }
 }
 
-/// One step of the flow and its actions. Returns whether a request may go on (`Proceed`).
-fn feed(app: &AppHandle, state: &AppState, input: Input) -> bool {
+/// One step of the flow and its actions. Returns whether a request may go on (`Proceed`). `exit`
+/// goes with the close the step starts, if it starts one (`StartClose`): it is passed down, not
+/// kept, so no other request's close can pick it up.
+fn feed(app: &AppHandle, state: &AppState, input: Input, exit: ExitSave) -> bool {
     let closer = &state.closer;
     let mut flow = closer.flow.lock();
     let mut proceed = false;
@@ -194,7 +200,7 @@ fn feed(app: &AppHandle, state: &AppState, input: Input) -> bool {
                     log::warn!("closing progress not sent to the interface: {e}");
                 }
             }
-            Action::StartClose => start(app, state),
+            Action::StartClose => start(app, state, exit),
             Action::WaitAgain => *closer.wait_from.lock() = Instant::now(),
             Action::HoldSaved => after(app, SAVED_VISIBLE, Input::SavedShown),
             Action::Abandon => abandon(app, state),
@@ -215,18 +221,19 @@ fn after(app: &AppHandle, delay: Duration, input: Input) {
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         std::thread::sleep(delay);
-        feed(&app, &app.state::<AppState>(), input);
+        feed(&app, &app.state::<AppState>(), input, ExitSave::Setting);
     });
 }
 
-/// Takes the open game, asks its thread to stop and waits for it on a worker.
-fn start(app: &AppHandle, state: &AppState) {
+/// Takes the open game, asks its thread to stop (its auto quick save as `exit` says) and waits for
+/// it on a worker.
+fn start(app: &AppHandle, state: &AppState, exit: ExitSave) {
     let Some(leaving) = state.games.take() else {
         // Gone in between: nothing to wait for.
         after(app, Duration::ZERO, Input::Written);
         return;
     };
-    leaving.stop();
+    leaving.stop(exit);
     *state.closer.wait_from.lock() = Instant::now();
     *state.closer.closing.lock() = Some(leaving);
     let app = app.clone();
@@ -265,12 +272,12 @@ fn worker(app: &AppHandle) {
                         Input::Failed(error)
                     }
                 };
-                feed(app, &state, input);
+                feed(app, &state, input, ExitSave::Setting);
                 return;
             }
             None => {
                 if state.closer.wait_from.lock().elapsed() >= CLOSE_TIMEOUT {
-                    feed(app, &state, Input::TimedOut);
+                    feed(app, &state, Input::TimedOut, ExitSave::Setting);
                 }
             }
         }
