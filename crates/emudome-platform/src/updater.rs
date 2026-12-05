@@ -209,6 +209,26 @@ mod imp {
     }
 
     pub fn download(_found: &Found) -> Result<Downloaded, UpdateError> {
+        // Trello #215: the update is taken in Google Play's own page, not in the app. The page
+        // opens and EmuDome is in the background while Play installs; `Declined` puts the offer
+        // back, as a «no» on Play's sheet did.
+        let opened = with_update("update open store", |env, activity, class| {
+            env.call_static_method(
+                class,
+                "openStore",
+                "(Landroid/app/Activity;)Z",
+                &[JValue::Object(activity)],
+            )?
+            .z()
+        })
+        .map_err(|e| {
+            log::warn!("{e}");
+            UpdateError::Failed(e)
+        })?;
+        if opened {
+            log::info!("update: Google Play's page of EmuDome opened, the user updates there");
+            return Err(UpdateError::Declined);
+        }
         let answer = call_longs("download")?;
         log::info!("update download: Google Play answered {answer:?}");
         match play_update::downloaded(&answer)? {

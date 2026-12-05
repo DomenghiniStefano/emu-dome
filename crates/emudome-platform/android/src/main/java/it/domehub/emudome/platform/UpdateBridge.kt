@@ -1,7 +1,10 @@
 package it.domehub.emudome.platform
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.util.Log
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.tasks.TaskCompletionSource
@@ -163,6 +166,31 @@ object UpdateBridge {
             longArrayOf(errorOf("update download", e), FAILED, 0L)
         } finally {
             manager.unregisterListener(listener)
+        }
+    }
+
+    /**
+     * Opens EmuDome's page in Google Play, where the user taps «Aggiorna» (Trello #215: an update
+     * installed while EmuDome is in front ends the app with no window on some phones; from the
+     * store's page EmuDome is in the background while Play installs). True when a page opened.
+     */
+    @JvmStatic
+    fun openStore(activity: Activity): Boolean {
+        val pkg = activity.packageName
+        val store = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg"))
+        val web = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$pkg"))
+        return try {
+            activity.startActivity(store)
+            true
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "no Play Store app for market://: ${e.message}; opening the web page")
+            try {
+                activity.startActivity(web)
+                true
+            } catch (e2: ActivityNotFoundException) {
+                Log.w(TAG, "no app opens the Play page: ${e2.message}")
+                false
+            }
         }
     }
 

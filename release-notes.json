@@ -1,4 +1,12 @@
 {
+  "0.0.23": {
+    "en": [
+      "Tap Update to open EmuDome's page in Google Play and update it there."
+    ],
+    "it": [
+      "Tocca Aggiorna per aprire la pagina di EmuDome su Google Play e aggiornarla lì."
+    ]
+  },
   "0.0.22": {
     "en": [
       "Test build for the full-screen update from Google Play: no other change."
