@@ -310,7 +310,7 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          input_display.rs (#242: `InputDisplayState`, the buttons (`Button` order) and the two sticks
                          (`StickPosition`, percent) of a merged input `Snapshot`; `Gate`: the first offer and then only a
                          change, at least `MIN_INTERVAL` (33 ms) apart, a held-back change never lost; pure, unit-tested),
-                         settings/ (settings engine: schema.rs types, catalog.rs the 185 entries,
+                         settings/ (settings engine: schema.rs types, catalog.rs the 187 entries,
                          mod.rs levels / resolve / session, store.rs files,
                          keys.rs the keys the Rust code reads, typed and checked against the catalogue when
                          compiled, and `Reader` (a value or the catalogue's default),
@@ -703,7 +703,10 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          quick-menu (on a computer each entry that has a shortcut shows its key at its right,
                          `hints.ts` `menuHints`: the keyboard's with mouse and keyboard, the controller's combo with a
                          controller, none on touch; «Tutti i tasti» is a tool that resumes the game with the key
-                         table shown),
+                         table shown; the rows G10 sets at once, not «in prova», each at a scope of its own
+                         through `useScopedRows`: the device's at «Tutti i giochi» (`DEVICE_ROWS`, `touch.tvib`)
+                         and the open game's at its Game level (`GAME_ROWS`, `useGameSettings`, a DS game's
+                         `touch.tbpad` «Schermo sotto come touchpad», #244)),
                          key-table (G12, #218: KeyTable, the keys of the game over the game on a computer, shown at
                          every start unless `pad.keytable` is off; F10 shows and hides it, its × hides it for this
                          game; the title bar moves it, the corner resizes it, the arrow collapses it to the bar, all
@@ -760,7 +763,17 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          editorHistory.ts undo / redo, orientationDrafts.ts one draft per orientation
                          (kept across a turn, both saved by one «Salva», the hint to turn the phone),
                          editorToolbar.ts what fits and what goes into «Altro» and which tools a screen
-                         has); E14
+                         has); the touchpad (#244: TouchpadLayer draws it under the controls, a part of the
+                         screen that takes one finger as a relative stick, StickRing under the finger (the
+                         Circle Pad's ring, shared with TouchStick); touchpad.ts the pure part: the landing
+                         point is the centre, a dead zone of 10 px, a full lean at 52 px, 8 d-pad directions
+                         (GB / GBC / GBA / NDS) or the analog stick (`padMode`: 3DS), `padRegions` where it
+                         is, from the game's own placements (`emu.screens.placements`, read by usePadRegions
+                         in the room the controls keep): upright, the room above (and below) a GB / GBC / GBA
+                         game when `touch.tfree` is on (default), a DS game's bottom screen when the game's
+                         `touch.tbpad` is on (default off; then `TouchLayer` emits `stylusOff` and App.vue
+                         takes the stylus off for the game); on and off with the drawn controls; its
+                         directions go through `useTouchPlay.setPadDirs`, merged with the d-pad's); E14
                          ControllerLostDialog / useControllerLoss (controllerLoss.ts the rule); all the
                          pure modules tested),
                          screen-editor (C09, Trello #28: ScreenEditor over the game at its real size, from
@@ -1013,7 +1026,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   `folder`: «Cartella scelta»; `account`: «Account Google»), never from its own check, and `errorText` hides the
   `path` / `folder` parameters of an error. Over a game `ToastStack` draws no notice (`visibleToasts`: errors stay);
   the notification centre keeps what Rust recorded. Settings pages still show their values.
-- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 185 entries on 18 pages: key
+- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 187 entries on 18 pages: key
   `<prefix>.<key>`, page (its own field: «Avanzate» keeps the `perf.` / `cores.` / `adv.` keys), kind, default
   (with `default_rules`: another default on one device or for some consoles, first match wins, read by `resolve` at
   the Default level; e.g. `speed.rew` off on phones and for 3DS, Trello #89), accepted levels, per-device flag, platform
@@ -1035,7 +1048,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   default while its console has another value) is stored. Files: `<app data>/settings/{global,console/<id>,game/<console>-<hex>}.json` (synced later),
   per-device values in `<app local data>/local-settings/device.json` (never synced: the DS / 3DS screens'
   `screens.cycle` / `custom` / `ratio` / `gap` / `rot`, `video.scale`, `video.aspect`, the touch layouts and the
-  controls' look `touch.tskin` / `topac` / `thide` / `thapt` among them, #196, and the key table's place `pad.ktplace` and the input
+  controls' look `touch.tskin` / `topac` / `thide` / `thapt` among them, #196, the touchpad's `touch.tfree` / `tbpad`, #244, and the key table's place `pad.ktplace` and the input
   display's `pad.inputdisp` / `pad.idplace`, the places row-less `Kind::KeyTable` holding `key_table::Placement` as text; the
   controller's other `pad.*` sync); atomic writes, unknown keys
   kept, invalid values ignored with a `settingInvalidValue` log; a file that is there but cannot be read is never
