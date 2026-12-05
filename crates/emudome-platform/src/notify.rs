@@ -10,8 +10,8 @@
 //!   app and retries: [`Activation::Retry`]) and a tap that opens the app. Both from
 //!   `SyncNotifications.kt`, the channels' names and descriptions from the library's string
 //!   resources (`values/`, `values-it/`). Android 13+ needs the `POST_NOTIFICATIONS`
-//!   permission: [`ask_permission`] asks it once ever (refused: the service still runs, its
-//!   notification hidden by the system).
+//!   permission: `SyncNotifications.attach` asks it once ever, at the first start (refused: the
+//!   service still runs, its notification hidden by the system).
 //! - Windows: a failure is a toast (WinRT `ToastNotificationManager`, through the `windows`
 //!   crate the app already ships) under the app's AppUserModelID, the bundle identifier the
 //!   installer puts on its shortcuts (`it.domehub.emudome`; a debug build borrows PowerShell's,
@@ -127,12 +127,6 @@ pub fn clear_failed(game: &str) {
     imp::clear_failed(game);
 }
 
-/// Asks the system's permission to show notifications where one is needed (Android 13+), once
-/// ever: asked before (whatever the answer), already given, or not needed, nothing happens.
-pub fn ask_permission() {
-    imp::ask_permission();
-}
-
 /// Windows' toasts, written and read here so they are tested on every system.
 #[cfg_attr(
     all(not(target_os = "windows"), not(test)),
@@ -237,8 +231,6 @@ mod imp {
 
     pub fn end_ongoing() {}
 
-    pub fn ask_permission() {}
-
     pub fn failed(failure: &Failure) {
         if let Err(e) = show(failure) {
             log::warn!(
@@ -297,7 +289,7 @@ mod imp {
 
 #[cfg(target_os = "android")]
 mod imp {
-    pub use crate::android::notify::{ask_permission, clear_failed, end_ongoing, failed, ongoing};
+    pub use crate::android::notify::{clear_failed, end_ongoing, failed, ongoing};
 
     pub const ONGOING: bool = true;
     pub const FAILURES: bool = true;
@@ -317,8 +309,6 @@ mod imp {
     pub fn failed(_failure: &Failure) {}
 
     pub fn clear_failed(_game: &str) {}
-
-    pub fn ask_permission() {}
 }
 
 #[cfg(test)]

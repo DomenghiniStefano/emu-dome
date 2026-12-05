@@ -25,8 +25,9 @@ import androidx.core.util.Consumer
  * - A failed push has a notification of its own per game (its key's text as the tag), with
  *   «Riprova» and a tap that open the app; «Riprova» also reaches Rust ([nativeRetryPush]) once the
  *   app runs: from the intent that started it, or from the next one (the activity is `singleTask`).
- * - Android 13+ needs `POST_NOTIFICATIONS`: [askPermission] asks it once ever. Refused, the service
- *   still runs and its notification is hidden by the system.
+ * - Android 13+ needs `POST_NOTIFICATIONS`: [askPermission] asks it once ever, at the first start
+ *   ([attach]), before any push needs it. Refused, the service still runs and its notification is
+ *   hidden by the system.
  *
  * The channels' names and descriptions are the library's string resources (`values/`,
  * `values-it/`): the system shows them in the app's notification settings, outside the app.
@@ -57,8 +58,9 @@ object SyncNotifications {
     external fun nativeRetryPush(game: String)
 
     /**
-     * The channels, and «Riprova» from the intent that started the activity and from the next ones.
-     * Called once, when the WebView reaches Rust.
+     * The channels, the notification permission (asked at the first start, [askPermission]), and
+     * «Riprova» from the intent that started the activity and from the next ones. Called once, when
+     * the WebView reaches Rust.
      */
     @JvmStatic
     fun attach(activity: Activity) {
@@ -66,6 +68,11 @@ object SyncNotifications {
             channels(activity)
         } catch (e: RuntimeException) {
             Log.w(TAG, "notification channels not made: $e")
+        }
+        try {
+            askPermission(activity)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "notification permission not asked: $e")
         }
         activity.runOnUiThread {
             retryFrom(activity.intent)
@@ -210,8 +217,7 @@ object SyncNotifications {
      * Asks `POST_NOTIFICATIONS` on Android 13+, once ever (the answer, whatever it is, is the
      * user's: asked again only from the system's settings). Before 13, or given, nothing.
      */
-    @JvmStatic
-    fun askPermission(activity: Activity) {
+    private fun askPermission(activity: Activity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getBoolean(ASKED, false)) return

@@ -95,7 +95,6 @@ enum Shown {
         retry: String,
     },
     ClearFailed(String),
-    AskPermission,
 }
 
 fn shown(action: Action, texts: Option<&NoticeTexts>) -> Option<Shown> {
@@ -123,7 +122,6 @@ fn shown(action: Action, texts: Option<&NoticeTexts>) -> Option<Shown> {
             }
         }
         Action::ClearFailed { id } => Shown::ClearFailed(id.to_string()),
-        Action::AskPermission => Shown::AskPermission,
     })
 }
 
@@ -143,7 +141,6 @@ fn show(what: Shown) {
             retry: &retry,
         }),
         Shown::ClearFailed(game) => notify::clear_failed(&game),
-        Shown::AskPermission => notify::ask_permission(),
     }
 }
 
@@ -169,7 +166,7 @@ impl PushNotices {
                 let (id, title) = (&p.id, p.title.as_str());
                 match &p.state {
                     PushState::Started => {
-                        self.decide(|n, front| n.started(id, title, PushKind::AfterExit, front))
+                        self.decide(|n, _| n.started(id, title, PushKind::AfterExit))
                     }
                     PushState::Done => {
                         self.decide(|n, front| n.ended(id, PushKind::AfterExit, Ok(()), front));
@@ -194,7 +191,7 @@ impl PushNotices {
 
     /// The open game's push as the app goes to the background (Android) started.
     pub fn background_started(&self, id: &GameKey, title: &str) {
-        self.decide(|n, front| n.started(id, title, PushKind::Background, front));
+        self.decide(|n, _| n.started(id, title, PushKind::Background));
     }
 
     /// The open game's background push ended.
