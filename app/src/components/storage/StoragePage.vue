@@ -20,6 +20,7 @@ import { sizeLabel } from '@/i18n/labels'
 import { focusInitial, useNavSection } from '@/nav'
 import QuickSavesChooser from './QuickSavesChooser.vue'
 import ScreenshotsGallery from './ScreenshotsGallery.vue'
+import StorageWarning from './StorageWarning.vue'
 import SpaceCard from './SpaceCard.vue'
 import StorageConfirm from './StorageConfirm.vue'
 import StorageGameRow from './StorageGameRow.vue'
@@ -38,6 +39,13 @@ const removeTitle = (title: string) =>
   onPhone.value
     ? t('storage.page.askRemoveTitle', { title })
     : t('storage.page.askRemoveTitleHere', { title })
+
+/** The low-room warning's action: the games list, the heaviest first, is where room is freed. */
+function goToGames() {
+  const heading = root.value?.querySelector<HTMLElement>('[data-storage-games]')
+  heading?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  heading?.nextElementSibling?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
+}
 
 /** The page, or one of its two lists. */
 type View = 'page' | 'quick' | 'shots'
@@ -94,10 +102,12 @@ function cancel() {
 
     <template v-if="view === 'page'">
       <Heading>{{ t('storage.page.title') }}</Heading>
+      <!-- The phone has E13's own warning at the top of the shell. -->
+      <StorageWarning v-if="!onPhone" :free-up="goToGames" />
       <template v-if="store.breakdown.value">
         <SpaceCard :breakdown="store.breakdown.value" />
 
-        <Heading as="h2" :variant="HeadingVariant.Overline" class="mt-4">
+        <Heading as="h2" :variant="HeadingVariant.Overline" class="mt-4" data-storage-games>
           {{ t('storage.page.games') }}
         </Heading>
         <Card v-if="store.games.value.length > 0" :variant="CardVariant.List" as="ul">

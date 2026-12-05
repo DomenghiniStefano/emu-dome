@@ -3213,6 +3213,7 @@
   "storage": {
     "low": "Storage almost full: {free} free",
     "manage": "Manage storage",
+    "freeUp": "Free up space",
     "page": {
       "title": "Manage storage",
       "free": "{size} free",

@@ -19,7 +19,11 @@ const section = (n) =>
   `(() => { const b = document.querySelectorAll('nav')[0].querySelectorAll('button')[${n}]; b && b.click(); return !!b })()`;
 const fromE13 = click("^Gestisci lo spazio");
 // Settings › Salvataggi by its category in the page (the rail has a «Salvataggi» too), its row.
-const fromSettings = [section(4), click("^Salvataggi", "main button"), click("^Apri$")];
+const fromSettings = [
+  section(4),
+  click("^Salvataggi", "main button"),
+  click("^Apri$"),
+];
 const scrollEnd = `(() => { const m = document.querySelector('main main') ?? document.querySelector('main'); m.scrollTop = m.scrollHeight; return true })()`;
 
 const open = (phone) => (phone ? [fromE13] : fromSettings);
@@ -29,7 +33,11 @@ const SCREENS = {
   "page-end": (phone) => [...open(phone), scrollEnd],
   remove: (phone) => [...open(phone), click("^Togli da")],
   temp: (phone) => [...open(phone), scrollEnd, click("^Svuota$")],
-  quick: (phone) => [...open(phone), click("^Scegli$"), click("^Dual Screen Tales")],
+  quick: (phone) => [
+    ...open(phone),
+    click("^Scegli$"),
+    click("^Dual Screen Tales"),
+  ],
   shots: (phone) => [
     ...open(phone),
     click("^Apri$"),
@@ -41,11 +49,11 @@ const PHONE = { p780: [360, 780], l780: [780, 360] };
 const DESK = { d1280: [1280, 800] };
 
 export const storageScenarios = {};
-const add = (name, steps, [width, height], phone) =>
+const add = (name, steps, [width, height], phone, storage = "low") =>
   (storageScenarios[`space-${name}`] = {
     mock: {
       spaceRow: true,
-      storage: "low",
+      storage,
       cloud: "in",
       screenshots: true,
       lang: "it",
@@ -58,8 +66,11 @@ const add = (name, steps, [width, height], phone) =>
     stepMs: 500,
   });
 for (const [screen, steps] of Object.entries(SCREENS)) {
-  for (const [size, wh] of Object.entries(PHONE)) add(`${screen}-${size}`, steps(true), wh, true);
+  for (const [size, wh] of Object.entries(PHONE))
+    add(`${screen}-${size}`, steps(true), wh, true);
   if (screen !== "e13")
     for (const [size, wh] of Object.entries(DESK))
       add(`${screen}-${size}`, steps(false), wh, false);
 }
+// The desktop with plenty of room (no E13 warning on the page): `space-page-ok-d1280`.
+add("page-ok-d1280", SCREENS.page(false), DESK.d1280, false, "ok");

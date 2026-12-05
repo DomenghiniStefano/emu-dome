@@ -3213,6 +3213,7 @@
   "storage": {
     "low": "Spazio quasi finito: {free} liberi",
     "manage": "Gestisci lo spazio",
+    "freeUp": "Libera spazio",
     "page": {
       "title": "Gestisci lo spazio",
       "free": "{size} liberi",
