@@ -213,7 +213,11 @@ describe('useGameKeys', () => {
     press('Enter')
     press('KeyX')
     press('F1')
-    expect(bridge.dispatchNav.mock.calls).toEqual([['back'], ['down'], ['confirm']])
+    expect(bridge.dispatchNav.mock.calls).toEqual([
+      ['back'],
+      ['down', { repeat: false }],
+      ['confirm', { repeat: false }],
+    ])
     expect(arrow.defaultPrevented).toBe(true)
     expect(bridge.key).not.toHaveBeenCalled()
     expect(session.setMenu).not.toHaveBeenCalled()
@@ -224,7 +228,7 @@ describe('useGameKeys', () => {
     const { wrapper } = setup({ inGame: false })
     press('ArrowLeft')
     release('ArrowLeft')
-    expect(bridge.dispatchNav.mock.calls).toEqual([['left']])
+    expect(bridge.dispatchNav.mock.calls).toEqual([['left', { repeat: false }]])
     press('F9')
     expect(bridge.key).not.toHaveBeenCalled()
     wrapper.unmount()
