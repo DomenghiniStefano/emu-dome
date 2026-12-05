@@ -59,7 +59,7 @@ function choose(id: string) {
     <template #aside>
       <Button
         v-bind="setSpeedsMark"
-        :variant="ButtonVariant.Link"
+        :variant="ButtonVariant.Text"
         :size="ButtonSize.LabelLink"
         @click="emit('setSpeeds', $event)"
       >
