@@ -131,7 +131,7 @@ impl<T: TokenSource> RestDrive<T> {
             );
             let retry = match &result {
                 Ok(r) if r.status().as_u16() == 401 && !refreshed => {
-                    self.tokens.invalidate().await;
+                    self.tokens.invalidate(&token).await;
                     refreshed = true;
                     continue;
                 }
@@ -1008,7 +1008,7 @@ impl TokenSource for StaticToken {
         Ok(self.0.clone())
     }
 
-    async fn invalidate(&self) {}
+    async fn invalidate(&self, _refused: &Secret) {}
 }
 
 #[cfg(test)]

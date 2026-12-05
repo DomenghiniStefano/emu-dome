@@ -227,11 +227,21 @@ impl Auth {
         }
     }
 
-    /// Forgets the access token in memory (Drive answered 401 with it): the next
+    /// Forgets the access token in memory because Drive answered 401 to `refused`: the next
     /// [`Auth::access_token`] gets another. The system flow also has the system forget it (it
     /// would hand out the same cached token again), before anyone can ask for a new one.
-    pub async fn invalidate(&self) {
+    ///
+    /// Only if `refused` is the token in memory: concurrent requests that carried the same token
+    /// all get their 401, and the late ones must not throw away the new token the first one's
+    /// invalidation brought (nor have the system clear it).
+    pub async fn invalidate(&self, refused: &Secret) {
         let mut access = self.access.lock().await;
+        if !access
+            .as_ref()
+            .is_some_and(|current| current.token.expose() == refused.expose())
+        {
+            return;
+        }
         let Some(old) = access.take() else {
             return;
         };
@@ -515,7 +525,7 @@ mod tests {
             None,
             "no secret in this build"
         );
-        auth.invalidate().await;
+        auth.invalidate(&Secret::new("fresh".into())).await;
         store.save(&Secret::new("revoked".into())).unwrap();
         assert_eq!(
             auth.access_token().await.unwrap_err(),
@@ -636,15 +646,16 @@ mod tests {
         store.save(&Secret::new(GRANT_MARKER.into())).unwrap();
         let auth = system_auth(&server, system.clone(), store.clone());
         assert_eq!(auth.access_token().await.unwrap().expose(), "token-1");
-        auth.invalidate().await;
+        auth.invalidate(&Secret::new("token-1".into())).await;
         assert_eq!(auth.access_token().await.unwrap().expose(), "token-2");
         assert_eq!(
             system.calls(),
             ["authorize(false)", "clear(token-1)", "authorize(false)"]
         );
         // The second time nothing is in memory: nothing to clear.
-        auth.invalidate().await;
-        auth.invalidate().await;
+        let token_2 = Secret::new("token-2".into());
+        auth.invalidate(&token_2).await;
+        auth.invalidate(&token_2).await;
         assert_eq!(&system.calls()[3..], ["clear(token-2)"]);
 
         // The grant was taken back: sign in again.
@@ -653,6 +664,50 @@ mod tests {
             auth.access_token().await.unwrap_err(),
             SyncError::AccessExpired
         );
+    }
+
+    #[tokio::test]
+    async fn a_late_refusal_of_an_older_token_keeps_the_newer_one() {
+        let server = MockServer::start(|_| Reply::bytes(500, b"")).await;
+        let (system, store) = (
+            Arc::new(FakeSystem::default()),
+            Arc::new(MemoryStore::default()),
+        );
+        store.save(&Secret::new(GRANT_MARKER.into())).unwrap();
+        let auth = system_auth(&server, system.clone(), store.clone());
+        // Two requests carry token-1; both are refused.
+        let token_1 = auth.access_token().await.unwrap();
+        assert_eq!(token_1.expose(), "token-1");
+        auth.invalidate(&token_1).await;
+        assert_eq!(auth.access_token().await.unwrap().expose(), "token-2");
+        // The second request's refusal comes late: token-2 stays, and the system keeps it.
+        auth.invalidate(&token_1).await;
+        assert_eq!(auth.access_token().await.unwrap().expose(), "token-2");
+        assert_eq!(
+            system.calls(),
+            ["authorize(false)", "clear(token-1)", "authorize(false)"],
+            "nothing cleared for the late refusal, no new token asked"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_late_refusal_keeps_the_newer_token_in_the_loopback_flow_too() {
+        let server = MockServer::start(|r| match r.form_value("refresh_token").as_deref() {
+            Some("good") => Reply::json(
+                200,
+                json!({ "access_token": "fresh", "expires_in": 3600, "scope": DRIVE_FILE_SCOPE }),
+            ),
+            _ => Reply::bytes(400, b""),
+        })
+        .await;
+        let store = Arc::new(MemoryStore::default());
+        store.save(&Secret::new("good".into())).unwrap();
+        let auth = auth(&server, store, None);
+        assert_eq!(auth.access_token().await.unwrap().expose(), "fresh");
+        // A refusal of some other, older token changes nothing: no second refresh.
+        auth.invalidate(&Secret::new("older".into())).await;
+        assert_eq!(auth.access_token().await.unwrap().expose(), "fresh");
+        assert_eq!(server.requests().len(), 1);
     }
 
     #[tokio::test]

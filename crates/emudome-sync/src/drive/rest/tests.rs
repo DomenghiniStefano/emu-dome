@@ -460,8 +460,11 @@ impl TokenSource for Rotating {
         )))
     }
 
-    async fn invalidate(&self) {
-        self.refreshed.fetch_add(1, Ordering::SeqCst);
+    async fn invalidate(&self, refused: &Secret) {
+        // Like Auth: only the token in use is forgotten.
+        if refused.expose() == format!("t{}", self.refreshed.load(Ordering::SeqCst)) {
+            self.refreshed.fetch_add(1, Ordering::SeqCst);
+        }
     }
 }
 
