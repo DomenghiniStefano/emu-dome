@@ -102,6 +102,26 @@ const muted = ref(true)
         </Card>
       </div>
     </KitState>
+    <KitState
+      label="ChoiceQuiet · Choice without the accent (Controls' controllers), selected and not"
+    >
+      <div class="flex flex-wrap gap-6">
+        <Card
+          v-for="id in ['pad', 'keyboard']"
+          :key="id"
+          as="button"
+          :variant="CardVariant.ChoiceQuiet"
+          :selected="choice === id"
+          role="radio"
+          :aria-checked="choice === id"
+          class="w-field gap-6"
+          @click="choice = id"
+        >
+          <CardTitle>{{ id }}</CardTitle>
+          <CardDescription>One device of a few.</CardDescription>
+        </Card>
+      </div>
+    </KitState>
     <KitState label="RaisedAccent · the chosen one's text in accent too (scope levels)">
       <div class="flex flex-wrap gap-6">
         <Card

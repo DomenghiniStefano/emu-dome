@@ -21,6 +21,9 @@ export const CardVariant = {
   // the first run): Surface's fill, hovered, and the chosen one on accent-soft with an accent-text
   // edge.
   Choice: 'choice',
+  // Choice without the accent (the controllers in Controls: amber is only the main action): the
+  // chosen one on surface-hover with an ink edge, as TileQuiet's.
+  ChoiceQuiet: 'choiceQuiet',
   // One row of a list the user picks from, rendered `as="button"` (Saves: the games): cover,
   // text and badge in a row, no fill until hovered, `selected` on accent-soft.
   ListItem: 'listItem',
@@ -76,6 +79,8 @@ export const cardVariants = cva('flex flex-col text-left', {
         'rounded-card border border-line bg-surface p-card-pad-sm disabled:cursor-not-allowed disabled:opacity-dim data-empty:not-data-selected:border-dashed data-empty:not-data-selected:border-line-strong data-selected:border-accent-text data-selected:bg-accent-soft',
       [CardVariant.Choice]:
         'rounded-card border border-line bg-surface px-10 py-8 enabled:hover:not-data-selected:bg-surface-hover data-selected:border-accent-text data-selected:bg-accent-soft',
+      [CardVariant.ChoiceQuiet]:
+        'rounded-card border border-line bg-surface px-10 py-8 enabled:hover:not-data-selected:bg-surface-hover data-selected:border-ink data-selected:bg-surface-hover',
       [CardVariant.ListItem]:
         'flex-row items-center gap-8 rounded-card border-0 bg-transparent p-6 hover:not-data-selected:bg-surface-hover data-selected:bg-accent-soft',
       [CardVariant.List]:
