@@ -180,12 +180,7 @@ const where = computed(() =>
     >
       <Cloud class="flex-none" :size="14" :stroke-width="1.75" aria-hidden="true" />
       <span class="min-w-0 flex-1 wrap-anywhere">{{ where }}</span>
-      <Button
-        :variant="ButtonVariant.Link"
-        :size="ButtonSize.Text"
-        :icon="Settings2"
-        @click="emit('manage')"
-      >
+      <Button :size="ButtonSize.Small" :icon="Settings2" @click="emit('manage')">
         {{ t('cloud.account.manage') }}
       </Button>
     </div>

@@ -34,11 +34,11 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <section class="flex flex-col gap-16" :aria-label="t(shelfTitle(shelf.id))">
+  <section class="flex flex-col gap-12" :aria-label="t(shelfTitle(shelf.id))">
     <h2 class="m-0 text-tv-heading">{{ t(shelfTitle(shelf.id)) }}</h2>
     <!-- Room around the covers for the focus ring (4 + 4), which the scrolling row would cut. -->
     <div
-      class="-m-8 flex h-[calc(var(--spacing-tv-cover-focus)*3/2+var(--spacing-16))] items-end gap-tv-cover-gap overflow-x-auto p-8 [scrollbar-width:none]"
+      class="-m-8 flex h-[calc(var(--spacing-tv-cover-focus)*3/2+var(--spacing-16))] items-center gap-tv-cover-gap overflow-x-auto p-8 [scrollbar-width:none]"
       data-shelf-row
     >
       <Button

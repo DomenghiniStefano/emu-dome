@@ -1494,6 +1494,23 @@ for (const [name, s] of Object.entries(PCC))
     if (!s.tv || size === "1920")
       SCENARIOS[`pcc-${name}-${size}`] = { ...s, width, height };
 
+// pc-round-2 (#227 Cloud, #233 TV leftovers, #226 first run): `pcr2-<what>-<size>`.
+const PCR2_SIZES = { "1280": [1280, 800], "1920": [1920, 1080] };
+const PCR2 = {
+  "cloud-out": { mock: { lang: "it", cloud: "out" }, steps: [toCloud] },
+  "cloud-in": { mock: { lang: "it", cloud: "in" }, steps: [toCloud] },
+  "fr-controller": { mock: { firstRun: true, pad: true, lang: "it" }, steps: [firstRunNext, firstRunNext], only: "1280" },
+  "tv-controls": { mock: PCC_TV, steps: [nav("next"), nav("next")], only: "1920" },
+  "tv-saves": { mock: { ...PCC_TV, saves: true }, steps: [nav("next")], only: "1920" },
+  "tv-lib": { mock: PCC_TV, steps: [], only: "1920" },
+  "tv-lib-focus": { mock: PCC_TV, steps: [nav("down")], focus: true, only: "1920" },
+  "tv-settings": { mock: { ...PCC_TV, richSettings: true, wiredSettings: true }, steps: [nav("prev"), nav("right")], only: "1920" },
+};
+for (const [name, s] of Object.entries(PCR2))
+  for (const [size, [width, height]] of Object.entries(PCR2_SIZES))
+    if (!s.only || s.only === size)
+      SCENARIOS[`pcr2-${name}-${size}`] = { ...s, width, height };
+
 /** A trusted key press, the pointer moved over an element, or the phone turned (`resize`:
  * [width, height], the way round following it). */
 async function act(p, step) {

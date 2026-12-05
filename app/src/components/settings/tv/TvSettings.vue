@@ -121,6 +121,7 @@ onMounted(() => {
       class="flex min-h-0 min-w-0 flex-1 flex-col gap-tv-shelf-gap overflow-y-auto pb-tv-shelf-gap [scrollbar-width:none]"
     >
       <div class="flex flex-col gap-8 px-tv-row-x pt-8">
+        <h1 class="m-0 text-tv-heading">{{ t(msg.page(page)) }}</h1>
         <p class="m-0 text-tv-lead text-ink-muted">{{ t(msg.summary(page)) }}</p>
         <p v-if="intro" class="m-0 text-tv-hint text-ink-muted">
           {{ t(intro) }}

@@ -38,7 +38,7 @@ const LAYOUTS = AB_LAYOUTS
         v-for="id in LAYOUTS"
         :key="id"
         as="button"
-        :variant="CardVariant.Choice"
+        :variant="CardVariant.ChoiceQuiet"
         :selected="ab === id"
         class="gap-6"
         role="radio"

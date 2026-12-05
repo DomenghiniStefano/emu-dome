@@ -288,6 +288,10 @@
      between the hero's text and its cover (64). */
   --spacing-tv-gutter: calc(128px * var(--tv-scale));
   --spacing-tv-edge: calc(64px * var(--tv-scale));
+  /* pending (#233 n.40): the same edge for a section drawn for the desk and shown by `zoom-tv`
+     (Saves, Controls, Cloud): the zoom multiplies what is inside it, so the edge is divided by
+     it, less the page's own `section-x`. */
+  --spacing-tv-page-x: calc(64px / var(--zoom-tv) - var(--spacing-section-x));
   --spacing-tv-hero-gap: calc(64px * var(--tv-scale));
   /* Roles: between two shelves, between two covers of a shelf, between the bar's hints. */
   --spacing-tv-shelf-gap: calc(var(--spacing-32) * var(--tv-scale));

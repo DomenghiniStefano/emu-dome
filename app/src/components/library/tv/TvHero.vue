@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The focused game, large, over the shelves (TV mode, #30, mockup «TV-Libreria» option A): the
-// overline («Continua a giocare» once played, else its console), the title, when and how long it
-// was played, the main action («Riprendi» with something to resume, else «Gioca») and «Dettagli
+// title (no overline: the shelf's own title and the line under it already say where the game is
+// and which console it is, #233 n.41), when and how long it was played, the main action («Riprendi» with something to resume, else «Gioca») and «Dettagli
 // del gioco», each with the controller button that does it from a cover too; its cover with the
 // cover's glow. It follows the focus across the shelves.
 import { computed } from 'vue'
@@ -13,7 +13,6 @@ import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/bu
 import { KbdVariant } from '@/design-system/components/kbd'
 import type { LibraryGame } from '@/emu'
 import { playTimeLabel, saveWhenLabel } from '@/i18n/labels'
-import { heroOverline } from './tvShelves'
 
 const props = defineProps<{
   game: LibraryGame
@@ -24,7 +23,6 @@ const emit = defineEmits<{ play: []; details: [] }>()
 
 const { t } = useI18n()
 
-const overline = computed(() => heroOverline(props.game))
 const meta = computed(() => {
   const console = t(`console.${props.game.console}`)
   const when = props.game.lastPlayed
@@ -45,9 +43,6 @@ const meta = computed(() => {
     :aria-label="game.title"
   >
     <div class="flex min-w-0 flex-1 flex-col gap-16">
-      <span class="text-tv-overline text-ink-muted uppercase">
-        {{ t(overline.key, overline.params ?? {}) }}
-      </span>
       <h1 class="m-0 truncate text-tv-display">{{ game.title }}</h1>
       <span class="truncate text-tv-lead text-ink-muted tabular-nums">{{ meta }}</span>
       <div class="mt-16 flex gap-16">

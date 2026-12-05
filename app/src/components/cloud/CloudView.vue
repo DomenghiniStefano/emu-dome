@@ -63,13 +63,8 @@ onMounted(async () => {
 
 <template>
   <div ref="root" class="flex min-h-0 flex-1">
-    <!-- Signed in, the cards and the list grow with the window (no empty band on a large one). -->
-    <SectionPage
-      v-if="status"
-      as="main"
-      class="flex-1"
-      :width="status.signedIn ? SectionWidth.Full : SectionWidth.Page"
-    >
+    <!-- The cards, the list and the signed-out points grow with the window (no empty band on a large one). -->
+    <SectionPage v-if="status" as="main" class="flex-1" :width="SectionWidth.Full">
       <CloudSignedOut
         v-if="!status.signedIn"
         :status="status"
