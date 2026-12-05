@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // One quick-save slot (board «Salvataggi» V02; #59 item 3, the one slot component): a 4:3
 // thumbnail, the name, the date, «Gioca da qui» and «…», each its icon alone (#104). Saves (V02) uses it, and so will Game
-// details › Salvataggi (L05). An empty slot shows no buttons. `outdated`: the state was made by
+// details › Salvataggi (L05). An empty slot shows «Vuoto» (the quick menu's text) and no buttons. Its load
+// button is neutral: amber is the page's main action only. `outdated`: the state was made by
 // an older version of the emulator, «Potrebbe non caricarsi» under the date.
 //
 // The parent decides what «…» offers (V03): the Automatico slot has no Rinomina, Blocca, Elimina.
@@ -32,10 +33,16 @@ const { t } = useI18n()
   <Card :pad="CardPad.Tight" class="min-w-0 gap-4">
     <SaveThumb
       :src="empty ? null : thumbUrl"
-      :class="cn('aspect-4/3 rounded-control', empty && 'bg-surface-raised')"
+      :class="
+        cn(
+          'aspect-4/3 rounded-control',
+          empty && 'border border-dashed border-line-strong bg-surface-raised',
+        )
+      "
     />
     <span class="font-semibold">{{ name }}</span>
-    <span v-if="when" class="text-caption text-ink-muted tabular-nums">{{ when }}</span>
+    <span v-if="empty" class="text-caption text-ink-muted">{{ t('qm.empty') }}</span>
+    <span v-else-if="when" class="text-caption text-ink-muted tabular-nums">{{ when }}</span>
     <span
       v-if="outdated && !empty"
       class="inline-flex items-center gap-4 text-caption text-warning"
@@ -46,7 +53,7 @@ const { t } = useI18n()
     <!-- at the bottom: a row of tiles keeps its buttons on one line when one has a line more -->
     <span v-if="!empty" class="mt-auto flex gap-6 pt-2">
       <Button
-        :variant="ButtonVariant.SoftAccent"
+        :variant="ButtonVariant.Soft"
         :size="ButtonSize.IconRow"
         :icon="Play"
         icon-filled

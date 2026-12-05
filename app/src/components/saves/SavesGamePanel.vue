@@ -106,6 +106,7 @@ const inGameLine = computed(() =>
           :when="q.savedAt !== null ? saveWhenLabel(q.savedAt) : null"
           :thumb-url="q.thumbUrl"
           :outdated="q.outdated"
+          :empty="q.savedAt === null"
           @play="emit('play', q.slot)"
           @more="e => emit('more', q, e)"
         />
