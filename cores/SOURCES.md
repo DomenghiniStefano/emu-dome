@@ -43,3 +43,12 @@ an issue at https://github.com/DomenghiniStefano/emu-dome/issues and the project
   - windows-x86_64: `melondsds_libretro.dll`, from https://github.com/JesseTG/melonds-ds/releases/download/v1.4.0/melondsds_libretro-win32-x86_64-Release.zip (sha256 `f03af0318fee91a83880f438b369a1368fea6b5c1524a09dde849ca8fa68603f`)
   - linux-x86_64: `melondsds_libretro.so`, from https://github.com/JesseTG/melonds-ds/releases/download/v1.4.0/melondsds_libretro-linux-x86_64-Release.zip (sha256 `ca6b0be914a9d3f822a885547879b279e3fa25326e41d0dc9b8a670fc79df0d0`)
   - android-arm64-v8a: `libmelondsds_libretro_android.so`, built by EmuDome from the source archive above with `scripts/build-melondsds.ps1` / `scripts/build-melondsds.sh` (Android NDK 27.1.12297006, API 26, CMake 3.31.6-msvc6; sha256 `73e357cee10c2bce5f61088461bd55bf110c7572fea8b5e31a87cef4cc2236f0`), published as https://github.com/DomenghiniStefano/emu-dome/releases/download/cores-melondsds-f394adb/libmelondsds_libretro_android.so
+
+## Azahar (3DS)
+
+- Not shipped yet: only debug builds for android-arm64-v8a package it, to try it on a test device; no release does.
+- Licence: GPL-2.0-or-later AND GPL-3.0-or-later; its text is `notices/azahar-license.txt`.
+- Source: https://github.com/azahar-emu/azahar, commit `219d743a1e698101fe1ab8bef43e6563126c3c27` (2126.2; version 2126.2).
+  Source archive of that commit: https://github.com/azahar-emu/azahar/releases/download/2126.2/azahar-unified-source-2126.2.tar.xz (sha256 `85c8b56fac703df04720125044b8ff887997911858a6cde545dfb1107ba4cd26`).
+- Builds:
+  - android-arm64-v8a: `libazahar_libretro_android.so`, from https://github.com/azahar-emu/azahar/releases/download/2126.2/azahar-libretro-android-arm64-v8a-2126.2.zip (sha256 `1998ccf0a1f803cd66ff90a36280c64d3ff915b48acf1c4b5b0e8fd2b263faf3`)

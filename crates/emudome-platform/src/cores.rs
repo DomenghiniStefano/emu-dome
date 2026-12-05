@@ -73,16 +73,28 @@ pub enum CoreLookupError {
     NotShipped,
 }
 
-/// Whether `lock` ships `core` (`ship: true`) with a build for `platform`.
-pub(crate) fn ships(lock: &str, core: &str, platform: &str) -> bool {
+/// Whether `lock` ships `core` with a build for `platform`: `ship: true`, or in a `debug` build
+/// that platform's `ship_debug: true` (a core packaged in debug builds only, to try it on a
+/// device before it ships; the Android Gradle build packages it the same way).
+pub(crate) fn ships(lock: &str, core: &str, platform: &str, debug: bool) -> bool {
     let Ok(lock) = serde_json::from_str::<serde_json::Value>(lock) else {
         return false;
     };
     let Some(entry) = lock.get("cores").and_then(|c| c.get(core)) else {
         return false;
     };
-    entry.get("ship").and_then(serde_json::Value::as_bool) == Some(true)
-        && entry.get("builds").and_then(|b| b.get(platform)).is_some()
+    entry_ships(entry, platform, debug)
+}
+
+/// [`ships`] for one core's entry of the lock.
+fn entry_ships(entry: &serde_json::Value, platform: &str, debug: bool) -> bool {
+    let Some(build) = entry.get("builds").and_then(|b| b.get(platform)) else {
+        return false;
+    };
+    let flag = |v: &serde_json::Value, key: &str| {
+        v.get(key).and_then(serde_json::Value::as_bool) == Some(true)
+    };
+    flag(entry, "ship") || (debug && flag(build, "ship_debug"))
 }
 
 /// The sha256 (lowercase hex) `lock` pins for `core`'s library `file_name` on `platform`, if the
@@ -180,13 +192,18 @@ pub struct ShippedCore {
     pub notices: Vec<String>,
 }
 
-/// The cores `cores.lock` ships (`ship: true`) with a build for `platform`, by id.
-/// One source of truth: nothing about a core is typed again in the app.
+/// The cores `cores.lock` ships with a build for `platform` ([`ships`], for this build: a
+/// `ship_debug` core is listed in a debug build), by id. One source of truth: nothing about a
+/// core is typed again in the app.
 pub fn shipped_cores(platform: &str) -> Vec<ShippedCore> {
-    shipped_in(CORES_LOCK, platform)
+    shipped_in(CORES_LOCK, platform, DEBUG_BUILD)
 }
 
-fn shipped_in(lock: &str, platform: &str) -> Vec<ShippedCore> {
+/// A debug build: the cores a lock entry marks `ship_debug` are in it ([`ships`]), as the
+/// Android Gradle build packages them in a debug APK only.
+pub(crate) const DEBUG_BUILD: bool = cfg!(debug_assertions);
+
+fn shipped_in(lock: &str, platform: &str, debug: bool) -> Vec<ShippedCore> {
     let Ok(lock) = serde_json::from_str::<serde_json::Value>(lock) else {
         log::error!("cores.lock compiled into this build is not JSON");
         return Vec::new();
@@ -203,7 +220,7 @@ fn shipped_in(lock: &str, platform: &str) -> Vec<ShippedCore> {
     };
     cores
         .iter()
-        .filter(|(_, core)| core.get("ship").and_then(serde_json::Value::as_bool) == Some(true))
+        .filter(|(_, core)| entry_ships(core, platform, debug))
         .filter_map(|(id, core)| {
             let build = core.get("builds")?.get(platform)?;
             let mut notices = vec![text(core, &["license", "file"])];
@@ -369,19 +386,30 @@ mod tests {
 
     #[test]
     fn the_shipped_cores_come_from_the_lock_with_their_notices() {
-        let cores = shipped_in(super::cores_lock(), "windows-x86_64");
-        let ids: Vec<&str> = cores.iter().map(|c| c.id.as_str()).collect();
-        assert_eq!(ids, ["melondsds", "mgba"], "Azahar is not shipped yet");
-        let mgba = &cores[1];
-        assert_eq!(mgba.name, "mGBA");
-        assert!(mgba.spdx.contains("MPL-2.0"));
-        assert_eq!(mgba.commit.len(), 40);
-        assert_eq!(mgba.notices, ["mgba-LICENSE.txt", "mgba-inih-LICENSE.txt"]);
-        assert!(shipped_in(super::cores_lock(), "nowhere").is_empty());
-        assert!(shipped_in("not json", "windows-x86_64").is_empty());
+        for debug in [false, true] {
+            let cores = shipped_in(super::cores_lock(), "windows-x86_64", debug);
+            let ids: Vec<&str> = cores.iter().map(|c| c.id.as_str()).collect();
+            assert_eq!(ids, ["melondsds", "mgba"], "Azahar is not shipped yet");
+            let mgba = &cores[1];
+            assert_eq!(mgba.name, "mGBA");
+            assert!(mgba.spdx.contains("MPL-2.0"));
+            assert_eq!(mgba.commit.len(), 40);
+            assert_eq!(mgba.notices, ["mgba-LICENSE.txt", "mgba-inih-LICENSE.txt"]);
+        }
+        // Android: Azahar is in debug builds only (`ship_debug`), with its licence.
+        let android = |debug| {
+            shipped_in(super::cores_lock(), "android-arm64-v8a", debug)
+                .into_iter()
+                .map(|c| c.id)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(android(false), ["melondsds", "mgba"]);
+        assert_eq!(android(true), ["azahar", "melondsds", "mgba"]);
+        assert!(shipped_in(super::cores_lock(), "nowhere", true).is_empty());
+        assert!(shipped_in("not json", "windows-x86_64", false).is_empty());
         let lock = r#"{"cores":{"a":{"ship":false,"builds":{"p":{}}},
             "b":{"ship":true,"name":"B","license":{"file":"b.txt"},"builds":{"p":{"notices":[]}}}}}"#;
-        let only = shipped_in(lock, "p");
+        let only = shipped_in(lock, "p", false);
         assert_eq!(only.len(), 1);
         assert_eq!(only[0].notices, ["b.txt"]);
     }
@@ -389,16 +417,40 @@ mod tests {
     #[test]
     fn a_core_ships_only_with_ship_on_and_a_build_for_the_platform() {
         let lock = r#"{"cores":{"a":{"ship":false,"builds":{"p":{}}},
-            "b":{"ship":true,"builds":{"p":{}}}}}"#;
-        assert!(super::ships(lock, "b", "p"));
-        assert!(!super::ships(lock, "b", "q"), "no build for that platform");
-        assert!(!super::ships(lock, "a", "p"), "ship off");
-        assert!(!super::ships(lock, "c", "p"), "not in the lock");
-        assert!(!super::ships("not json", "b", "p"));
-        // The real lock: Azahar is fetchable but not shipped, on Android too (#127).
+            "b":{"ship":true,"builds":{"p":{}}},
+            "d":{"ship":false,"builds":{"p":{"ship_debug":true},"q":{}}}}}"#;
+        for debug in [false, true] {
+            assert!(super::ships(lock, "b", "p", debug));
+            assert!(
+                !super::ships(lock, "b", "q", debug),
+                "no build for that platform"
+            );
+            assert!(!super::ships(lock, "a", "p", debug), "ship off");
+            assert!(!super::ships(lock, "c", "p", debug), "not in the lock");
+            assert!(!super::ships("not json", "b", "p", debug));
+            assert!(
+                !super::ships(lock, "d", "q", debug),
+                "ship_debug on another platform"
+            );
+        }
+        assert!(
+            super::ships(lock, "d", "p", true),
+            "ship_debug: a debug build"
+        );
+        assert!(
+            !super::ships(lock, "d", "p", false),
+            "ship_debug: never a release"
+        );
+        // The real lock: Azahar is fetchable, packaged for Android in debug builds only (#127),
+        // shipped nowhere in a release.
         let real = super::cores_lock();
-        assert!(super::ships(real, "mgba", "android-arm64-v8a"));
-        assert!(super::ships(real, "melondsds", "android-arm64-v8a"));
-        assert!(!super::ships(real, "azahar", "android-arm64-v8a"));
+        for debug in [false, true] {
+            assert!(super::ships(real, "mgba", "android-arm64-v8a", debug));
+            assert!(super::ships(real, "melondsds", "android-arm64-v8a", debug));
+            assert!(!super::ships(real, "azahar", "windows-x86_64", debug));
+            assert!(!super::ships(real, "azahar", "linux-x86_64", debug));
+        }
+        assert!(!super::ships(real, "azahar", "android-arm64-v8a", false));
+        assert!(super::ships(real, "azahar", "android-arm64-v8a", true));
     }
 }

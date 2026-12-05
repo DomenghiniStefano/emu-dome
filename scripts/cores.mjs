@@ -14,7 +14,8 @@
 //       no release, it is built as `build` does. --build: the `built` entries are built from source
 //       even when their files are in place or downloadable (to reproduce a pin, or make a new one).
 //       Default platform: this machine's (windows-x86_64 / linux-x86_64). Default cores: the ones
-//       cores.lock ships (`ship: true`); `--cores all` for every core in the lock.
+//       cores.lock ships (`ship: true`), and the platform's `ship_debug` ones (packaged in debug
+//       APKs only); `--cores all` for every core in the lock.
 //   node scripts/cores.mjs build    [--platform P] [--cores a,b] [--work-dir D] [--jobs N]
 //       Builds the cores cores.lock builds from source (`built` entries) for the platform, always,
 //       from the pinned source archive (scripts/core-build.mjs says how), and installs the result
@@ -199,6 +200,13 @@ const lockProblems = lock => {
         need(FILE_NAME.test(file?.file ?? ''), `${ft}.file`)
         need(HEX64.test(file?.sha256 ?? ''), `${ft}.sha256`)
       }
+      // ship_debug: a core not shipped yet, packaged in debug APKs only (the Gradle build and
+      // emudome-platform's core_shipped read it); a desktop debug build finds its cores in cores/.
+      if (build.ship_debug !== undefined) {
+        need(build.ship_debug === true, `${bt}.ship_debug must be true when present`)
+        need(platform.startsWith('android-'), `${bt}.ship_debug: on an Android platform only`)
+        need(core.ship === false, `${bt}.ship_debug: only for a core whose ship is false`)
+      }
       need(Array.isArray(build.notices), `${bt}.notices must be a list`)
       need(
         !platform.startsWith('android-') || /^lib.+\.so$/.test(build.library?.file ?? ''),
@@ -290,12 +298,15 @@ const hostPlatform = () => {
   return known[key] ?? fail(`no default platform for ${key}: pass --platform (${PLATFORMS.join(', ')})`)
 }
 
-/** The cores a command works on: --cores, else the shipped ones; only those built for the platform. */
+/**
+ * The cores a command works on: --cores, else the shipped ones and the platform's `ship_debug` ones
+ * (a debug APK packages them); only those built for the platform.
+ */
 const selectCores = (lock, platform, wanted) => {
   const ids = Object.keys(lock.cores)
   const chosen =
     wanted === undefined
-      ? ids.filter(id => lock.cores[id].ship)
+      ? ids.filter(id => lock.cores[id].ship || lock.cores[id].builds[platform]?.ship_debug === true)
       : wanted === 'all'
         ? ids
         : wanted.split(',').map(s => s.trim()).filter(Boolean)
@@ -458,9 +469,17 @@ const runVerify = (lock, options) => {
 
 const shipped = lock => Object.entries(lock.cores).filter(([, core]) => core.ship)
 
+/** The platforms whose debug APKs package a core not shipped yet (`ship_debug`). */
+const debugOnly = core =>
+  Object.entries(core.builds)
+    .filter(([, b]) => b.ship_debug === true)
+    .map(([platform]) => platform)
+
 const sourcesMarkdown = lock => {
   const line = (id, core) => {
+    const debugPlatforms = debugOnly(core)
     const builds = Object.entries(core.builds)
+      .filter(([, b]) => core.ship || b.ship_debug === true)
       .map(([platform, b]) =>
         b.built
           ? `  - ${platform}: \`${b.library.file}\`, built by EmuDome from the source archive above with` +
@@ -474,6 +493,12 @@ const sourcesMarkdown = lock => {
     return [
       `## ${core.name} (${core.consoles})`,
       '',
+      ...(core.ship
+        ? []
+        : [
+            `- Not shipped yet: only debug builds for ${debugPlatforms.join(', ')} package it, to try it on a` +
+              ' test device; no release does.',
+          ]),
       `- Licence: ${core.spdx}; its text is \`notices/${core.license.file}\`` +
         (Object.values(core.builds).some(b => b.notices.length > 0)
           ? ', and the licences of what it bundles are next to it.'
@@ -517,7 +542,9 @@ const sourcesMarkdown = lock => {
     'the build scripts named with it). If a link stops working, open',
     `an issue at ${EMUDOME_REPO}/issues and the project will provide that source.`,
     '',
-    ...shipped(lock).map(([id, core]) => line(id, core)),
+    ...Object.entries(lock.cores)
+      .filter(([, core]) => core.ship || debugOnly(core).length > 0)
+      .map(([id, core]) => line(id, core)),
   ].join('\n')
 }
 
@@ -677,6 +704,23 @@ const selfTest = lock => {
     [
       'a built core dependency pinned to no commit',
       mutated(core => (core.build.dependencies = [{ name: 'dep', repo: 'https://github.com/a/b' }]), isBuilt),
+      disk,
+    ],
+    [
+      'ship_debug on a desktop platform',
+      mutated(
+        core => Object.entries(core.builds).forEach(([p, b]) => (b.ship_debug = !p.startsWith('android-') || undefined)),
+        build => build.ship_debug === true,
+      ),
+      disk,
+    ],
+    [
+      // The derived files stay the same (a shipped core is listed with every build anyway): only the
+      // lock rule can catch it.
+      'ship_debug on a shipped core',
+      mutated(core => {
+        core.builds['android-arm64-v8a'].ship_debug = true
+      }, build => build.ship_debug === undefined && build.built !== undefined),
       disk,
     ],
     [
