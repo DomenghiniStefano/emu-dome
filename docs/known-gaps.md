@@ -120,10 +120,11 @@ before working on any area listed here, and update it in the same commit as a ch
   `general.bgpause` on the desktop follows the page's focus (a pause toggled with L3 + Start while EmuDome is in
   the background is not seen: coming back resumes); `audio.out` lists the devices when its row is shown, not live.
 - Touchpad (Trello #244): on the phone, a free part of the screen moves the game like a stick (`touch.tfree`, the room
-  above or below a GB / GBC / GBA game held upright, on by default; `touch.tbpad`, a DS game's bottom screen, the game's
-  own choice from the quick menu, off by default, the stylus off meanwhile). Not yet: the 3DS (its touch screen does not
-  reach the core yet, so there is no choice for it: the analog path, `padMode('3ds')`, exists in `touchpad.ts` and is
-  unreachable), a free room on its side (the controls fill the columns), a computer (the touchpad is for a touch screen;
+  above or below a GB / GBC / GBA game held upright, on by default; `touch.tbpad`, a DS or 3DS game's bottom screen (on
+  the 3DS the pad is the Circle Pad, `padMode('3ds')`), the game's own choice from the quick menu, off by default, the
+  stylus off meanwhile). A 3DS game's touch screen reaches Azahar as `RETRO_DEVICE_POINTER` (the same stylus path as the
+  DS, gated on the screen status's `dualScreen`; the mapping is tested against Azahar's `mouse_tracker.cpp`, read in
+  2126.2, not against the running core: no 3DS game has touched it on a device yet). Not yet: a free room on its side (the controls fill the columns), a computer (the touchpad is for a touch screen;
   the pure mapping is reusable), a pad of the user's own placing, and more than one finger on it. In a DS game whose
   bottom screen is the pad the stylus still works for the first tens of milliseconds, until the touch settings are read.
 - DS / 3DS screens (Trello #28): layouts, swap, custom layout per console or game, rotation, lid, touch through

@@ -1,4 +1,4 @@
-// The DS touch screen from the mouse or a finger, while a DS game runs (see screenTouch.ts).
+// The DS / 3DS touch screen from the mouse or a finger, while such a game runs (see screenTouch.ts).
 import { onScopeDispose, watch, type Ref } from 'vue'
 import { emu, type VideoMode } from '@/emu'
 import { report } from '@/lib/errors'
@@ -6,7 +6,7 @@ import { insetShares, NO_INSET, type InsetPx } from './inset'
 import { isInterfaceTarget, pointerArgs } from './screenTouch'
 
 /**
- * While `active` (a DS game, no menu open), the primary pointer on the game is the stylus:
+ * While `active` (a game with a touch screen, no menu open), the primary pointer on the game is the stylus:
  * pressed from `pointerdown` to `pointerup`, followed while it moves. Meanwhile `data-stylus` on
  * <html> turns the page's own gestures off (styles.css), so a drag is never cancelled as a scroll.
  */

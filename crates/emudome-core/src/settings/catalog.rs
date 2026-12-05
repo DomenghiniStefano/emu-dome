@@ -813,14 +813,14 @@ pub static ENTRIES: &[Entry] = &[
         ConsoleId::Gbc,
         ConsoleId::Gba,
     ]),
-    // A DS game whose bottom screen does nothing can have it as the touchpad instead of the
+    // A DS or 3DS game whose bottom screen does nothing can have it as the touchpad instead of the
     // stylus: the game's own choice, off by default, set from the quick menu (a touch there is
-    // never the stylus while it is on). Per device like the touch layout it belongs to. NDS only:
-    // the 3DS's touch screen does not reach the core yet.
+    // never the stylus while it is on; on the 3DS the pad is the Circle Pad). Per device like the
+    // touch layout it belongs to.
     sw("touch.tbpad", false, GM)
         .device()
         .phone()
-        .for_consoles(&[ConsoleId::Nds]),
+        .for_consoles(TWO_SCREENS),
     // E14 (owner, 2026-11-22): the last controller gone while playing pauses and asks, or
     // brings the touch controls back without a pause.
     seg("touch.tlost", &["pause", "touch"], "pause", G)

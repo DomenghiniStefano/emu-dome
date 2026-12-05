@@ -19,6 +19,7 @@ import { useKeyTableGroups } from '@/components/key-table/useKeyTableGroups'
 import { useGameLaunch } from '@/components/game/useGameLaunch'
 import { useGameSession } from '@/components/game/useGameSession'
 import { useScreenStatus } from '@/components/game/useScreenStatus'
+import { stylusActive } from '@/components/game/screenTouch'
 import { useScreenTouch } from '@/components/game/useScreenTouch'
 import { useShellEvents } from '@/components/shell/useShellEvents'
 import { provideShellArea } from '@/components/shell/useShellArea'
@@ -79,11 +80,18 @@ const screens = useScreenStatus(toast)
 const route = ref<Route>(START)
 // Touch screen (Android): on-screen buttons while playing, and E14 (components/touch, #29).
 const touch = coarsePointer()
-// DS games: the mouse or a finger on the bottom screen is the stylus (no menu open), unless the
-// game's bottom screen is the touchpad (`touch.tbpad`, #244: TouchLayer says so).
+// Games with a touch screen (NDS, 3DS: what Rust's screen status says): the mouse or a finger on
+// the bottom screen is the stylus (no menu open), unless the game's bottom screen is the touchpad
+// (`touch.tbpad`, #244: TouchLayer says so).
 const stylusOff = ref(false)
 useScreenTouch(
-  () => game.value?.consoleId === 'nds' && !menuOpen.value && !stylusOff.value,
+  () =>
+    stylusActive({
+      game: !!game.value,
+      screens: screens.status.value,
+      menuOpen: menuOpen.value,
+      padOff: stylusOff.value,
+    }),
   videoMode,
   () => videoInset.value,
 )

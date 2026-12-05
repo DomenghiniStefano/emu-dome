@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bottomInset, insetShares, NO_INSET } from './inset'
-import { isInterfaceTarget, pointerArgs, viewArea } from './screenTouch'
+import { isInterfaceTarget, pointerArgs, stylusActive, viewArea } from './screenTouch'
 
 const view = { innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1.5 }
 const none = insetShares(NO_INSET, 1, 1)
@@ -41,6 +41,25 @@ describe('viewArea', () => {
     const bar = bottomInset(216)
     expect(viewArea(view, 1, bar)).toEqual(pointerArgs(0, 0, view, 'webview', bar).area)
     expect(viewArea(view, 1.5, NO_INSET)).toEqual(pointerArgs(0, 0, view, 'native', NO_INSET).area)
+  })
+})
+
+describe('stylusActive', () => {
+  const open = { game: true, screens: { dualScreen: true }, menuOpen: false, padOff: false }
+
+  it('is on for any open game Rust says has two screens (NDS and 3DS alike)', () => {
+    expect(stylusActive(open)).toBe(true)
+  })
+
+  it('is off with no game, a one-screen game, or before Rust has said', () => {
+    expect(stylusActive({ ...open, game: false })).toBe(false)
+    expect(stylusActive({ ...open, screens: { dualScreen: false } })).toBe(false)
+    expect(stylusActive({ ...open, screens: null })).toBe(false)
+  })
+
+  it('is off while a menu has the input or the bottom screen is the touchpad', () => {
+    expect(stylusActive({ ...open, menuOpen: true })).toBe(false)
+    expect(stylusActive({ ...open, padOff: true })).toBe(false)
   })
 })
 

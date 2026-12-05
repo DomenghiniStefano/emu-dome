@@ -2087,23 +2087,150 @@ mod tests {
         );
     }
 
+    /// What Azahar 2126.2 reads of a `RETRO_DEVICE_POINTER` value (`citra_libretro/input/
+    /// mouse_tracker.cpp`, `MouseTracker::Update`, touch option on): the bottom screen's pixel
+    /// (in the core's frame, its own units) the touch lands on, `None` when the core ignores it.
+    /// The value (0, 0) is skipped by the core (`pointerX != 0 || pointerY != 0`), the frame
+    /// position is `(p + 0x7fff) / (0x7fff * 2) * size` truncated in single precision, and
+    /// `IsWithinTouchscreen` is the bottom screen's rectangle, right and bottom edges excluded.
+    fn azahar_reads(p: (i16, i16), frame: (u32, u32), bottom: PxRect) -> Option<(u32, u32)> {
+        if p == (0, 0) {
+            return None;
+        }
+        let at =
+            |v: i16, size: u32| ((f32::from(v) + 32767.0) / (32767.0 * 2.0) * size as f32) as i64;
+        let (fx, fy) = (at(p.0, frame.0), at(p.1, frame.1));
+        let (left, top) = (i64::from(bottom.x), i64::from(bottom.y));
+        let inside = fx >= left
+            && fx < left + i64::from(bottom.w)
+            && fy >= top
+            && fy < top + i64::from(bottom.h);
+        inside.then(|| ((fx - left) as u32, (fy - top) as u32))
+    }
+
     #[test]
     fn a_3ds_touch_lands_on_the_same_bottom_screen_pixel_in_azahar() {
-        // Azahar (`input/mouse_tracker.cpp`): x = (p + 0x7fff) / (0x7fff * 2) * width, then minus
-        // the bottom screen's left edge.
-        let frame = (400u32, 480u32);
-        let bottom = Split::N3dsStacked.screens(frame.0, frame.1)[1].src;
-        let azahar =
-            |v: i16, size: u32| ((f32::from(v) + 32767.0) / (32767.0 * 2.0) * size as f32) as i32;
-        for (x, y) in [(0, 0), (319, 239), (160, 120), (7, 200)] {
-            let (px, py) = pointer_value(bottom, frame, x, y);
+        // Every pixel of the bottom screen, at the core's internal resolutions 1x to 3x.
+        for scale in 1..=3u32 {
+            let frame = (400 * scale, 480 * scale);
+            let bottom = Split::N3dsStacked.screens(frame.0, frame.1)[1].src;
             assert_eq!(
-                (
-                    azahar(px, frame.0) - bottom.x as i32,
-                    azahar(py, frame.1) - bottom.y as i32
-                ),
-                (x as i32, y as i32)
+                (bottom.x, bottom.y, bottom.w, bottom.h),
+                (40 * scale, 240 * scale, 320 * scale, 240 * scale)
             );
+            for y in 0..bottom.h {
+                for x in 0..bottom.w {
+                    let p = pointer_value(bottom, frame, x, y);
+                    assert_eq!(
+                        azahar_reads(p, frame, bottom),
+                        Some((x, y)),
+                        "{scale}x pixel {x},{y} → {p:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_3ds_touch_at_the_bottom_screens_corners_and_centre_reaches_azahar() {
+        // The whole path in a 1080p window with the default layout: the window point, the
+        // composed bottom screen, the pointer value, and what Azahar reads of it.
+        let a = area(1920.0, 1080.0);
+        let layout = Layout::default();
+        for scale in 1..=2u32 {
+            let frame = (400 * scale, 480 * scale);
+            let screens = Split::N3dsStacked.screens(frame.0, frame.1);
+            let bottom = screens[1].src;
+            let placed = compose(&layout, &screens, a);
+            let d = dst(&placed, ScreenId::Bottom);
+            let (w, h) = (bottom.w - 1, bottom.h - 1);
+            // A point a quarter of a source pixel inside the screen's corner or centre.
+            let window = |u: f32, v: f32| {
+                (
+                    d.x + (u + 0.25) * d.w / bottom.w as f32,
+                    d.y + (v + 0.25) * d.h / bottom.h as f32,
+                )
+            };
+            for (name, (u, v)) in [
+                ("top left", (0, 0)),
+                ("top right", (w, 0)),
+                ("bottom left", (0, h)),
+                ("bottom right", (w, h)),
+                ("centre", (bottom.w / 2, bottom.h / 2)),
+            ] {
+                let (x, y) = window(u as f32, v as f32);
+                let p = pointer_at(&layout, Split::N3dsStacked, frame, a, x, y)
+                    .unwrap_or_else(|| panic!("{scale}x {name}: off the touch screen"));
+                assert_eq!(
+                    azahar_reads(p, frame, bottom),
+                    Some((u, v)),
+                    "{scale}x {name} → {p:?}"
+                );
+            }
+            // The pointer range stays inside the core's (-0x7fff..0x7fff), edge to edge.
+            let (x0, y0) = window(0.0, 0.0);
+            let (x1, y1) = window(w as f32, h as f32);
+            for (x, y) in [(x0, y0), (x1, y1)] {
+                let (px, py) = pointer_at(&layout, Split::N3dsStacked, frame, a, x, y).unwrap();
+                assert!(px.unsigned_abs() <= 32767 && py.unsigned_abs() <= 32767);
+            }
+            // The top screen, the margin beside the game and the window's edge are not touches.
+            let t = dst(&placed, ScreenId::Top);
+            for (x, y) in [
+                (t.x + t.w / 2.0, t.y + t.h / 2.0),
+                (d.x - 1.0, d.y + d.h / 2.0),
+                (d.x + d.w + 1.0, d.y + d.h / 2.0),
+                (d.x + d.w / 2.0, d.y + d.h + 1.0),
+                (-1.0, -1.0),
+            ] {
+                assert_eq!(
+                    pointer_at(&layout, Split::N3dsStacked, frame, a, x, y),
+                    None
+                );
+            }
+        }
+        // A frame that is not the stacked split has no touch screen to map to.
+        assert_eq!(
+            pointer_at(&layout, Split::N3dsStacked, (400, 240), a, 960.0, 540.0),
+            None
+        );
+    }
+
+    #[test]
+    fn a_3ds_touch_follows_the_swap_and_the_rotation_back_to_azahar() {
+        // Whatever the layout does to the picture, the pixel Azahar reads is the one touched.
+        let a = area(1920.0, 1080.0);
+        let frame = (800u32, 960u32);
+        let screens = Split::N3dsStacked.screens(frame.0, frame.1);
+        let bottom = screens[1].src;
+        for layout in [
+            Layout {
+                swap: true,
+                ..Layout::default()
+            },
+            Layout {
+                rotation: Rotation::Left,
+                ..Layout::default()
+            },
+            Layout {
+                rotation: Rotation::Flip,
+                swap: true,
+                ..Layout::default()
+            },
+        ] {
+            let placed = compose(&layout, &screens, a);
+            // The screen the touch screen is drawn as: the swap draws it in the top's place.
+            let d = placed
+                .iter()
+                .find(|p| p.id == ScreenId::Bottom)
+                .expect("the bottom screen is placed")
+                .dst;
+            let (x, y) = (d.x + d.w / 2.0, d.y + d.h / 2.0);
+            let (tx, ty) = touch_at(&placed, x, y).expect("the centre is the touch screen");
+            let p = pointer_at(&layout, Split::N3dsStacked, frame, a, x, y).unwrap();
+            assert_eq!(azahar_reads(p, frame, bottom), Some((tx, ty)));
+            // The window's centre of the screen is the centre pixel, within rounding.
+            assert!(tx.abs_diff(bottom.w / 2) <= 1 && ty.abs_diff(bottom.h / 2) <= 1);
         }
     }
 

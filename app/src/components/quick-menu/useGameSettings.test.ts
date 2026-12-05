@@ -66,6 +66,16 @@ describe('gameEntries', () => {
     expect(gameEntries(QuickMenuView.Controls, null, 'nds')).toEqual([])
   })
 
+  it('follows the consoles the schema names: a 3DS game gets the row once Rust lists it', () => {
+    const on = (consoles: SettingEntry['consoles'], console: 'nds' | '3ds') =>
+      gameEntries(QuickMenuView.Controls, schema('phone', [bpad({ consoles })]), console).map(
+        e => e.key,
+      )
+    expect(on(['nds', '3ds'], '3ds')).toEqual(['touch.tbpad'])
+    expect(on(['nds', '3ds'], 'nds')).toEqual(['touch.tbpad'])
+    expect(on(['nds'], '3ds')).toEqual([])
+  })
+
   it('leaves out a row of a later phase', () => {
     expect(
       gameEntries(QuickMenuView.Controls, schema('phone', [bpad({ phase: 4 })]), 'nds'),

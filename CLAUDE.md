@@ -770,9 +770,10 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          (GB / GBC / GBA / NDS) or the analog stick (`padMode`: 3DS), `padRegions` where it
                          is, from the game's own placements (`emu.screens.placements`, read by usePadRegions
                          in the room the controls keep): upright, the room above (and below) a GB / GBC / GBA
-                         game when `touch.tfree` is on (default), a DS game's bottom screen when the game's
-                         `touch.tbpad` is on (default off; then `TouchLayer` emits `stylusOff` and App.vue
-                         takes the stylus off for the game); on and off with the drawn controls; its
+                         game when `touch.tfree` is on (default), a DS or 3DS game's bottom screen when the
+                         game's `touch.tbpad` is on (default off; then `TouchLayer` emits `stylusOff` and
+                         App.vue takes the stylus off for the game; on the 3DS the pad is the Circle Pad);
+                         on and off with the drawn controls; its
                          directions go through `useTouchPlay.setPadDirs`, merged with the d-pad's); E14
                          ControllerLostDialog / useControllerLoss (controllerLoss.ts the rule); all the
                          pure modules tested),
