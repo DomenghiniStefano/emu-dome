@@ -64,6 +64,17 @@ const add = (name, s, sizes = CARD) => {
 };
 
 for (const game of ["gb", "gba", "nds", "3ds"]) add(`play-${game}`, { mock: { game } });
+// The touchpad (#244): a finger lands in the pad's part and leans; the ring shows where it landed.
+// `padTouch(dx, dy)` lands at the middle of the pad (its first region) and moves by (dx, dy) CSS px; a
+// real browser refuses to capture a synthetic pointer, so the capture call is made a no-op.
+const padTouch = (dx, dy) =>
+  `(() => { Element.prototype.setPointerCapture = () => {}; const el = document.querySelector('[data-touchpad]'); if (!el) return false; const r = el.getBoundingClientRect(); const x = r.x + r.width / 2; const y = r.y + r.height / 2; const o = { pointerId: 9, pointerType: 'touch', isPrimary: true, bubbles: true }; el.dispatchEvent(new PointerEvent('pointerdown', { ...o, clientX: x, clientY: y })); el.dispatchEvent(new PointerEvent('pointermove', { ...o, clientX: x + ${dx}, clientY: y + ${dy} })); return true })()`;
+add("pad-gba", { mock: { game: "gba", frame: true }, steps: [padTouch(36, -28)] }, ["p780", "p412", "l780"]);
+add("pad-gba-rest", { mock: { game: "gba", frame: true }, steps: [] }, ["p780"]);
+add("pad-gba-off", { mock: { game: "gba", frame: true, touchRows: { "touch.tfree": false } }, steps: [padTouch(36, -28)] }, ["p780"]);
+add("pad-gb", { mock: { game: "gb", frame: true }, steps: [padTouch(-40, 20)] }, ["p780"]);
+add("pad-nds", { mock: { game: "nds", frame: true, touchRows: { "touch.tbpad": true } }, steps: [padTouch(0, 40)] }, ["p780", "l780"]);
+add("pad-nds-off", { mock: { game: "nds", frame: true }, steps: [padTouch(0, 40)] }, ["p780"]);
 add("skin-outline", { mock: { touchRows: { "touch.tskin": "outline" } } }, ["p390", "l844"]);
 add("skin-outline-nds", { mock: { game: "nds", touchRows: { "touch.tskin": "outline" } } }, [
   "p390",
@@ -117,6 +128,8 @@ add("hint-keyboard", { steps: [{ key: "ShiftLeft" }, showHint], stepMs: 200 }, [
 const openControls = [escape, click("^(More|Altro)$"), click("^(Controls|Controlli)")];
 add("qm-controls", { steps: openControls }, ["p780", "l780"]);
 add("qm-controls-pad", { mock: { pads: true }, steps: openControls }, ["p780"]);
+add("qm-pad-nds", { mock: { game: "nds", frame: true, bottomPadRow: "on" }, steps: openControls }, ["p780", "l780"]);
+add("qm-pad-nds-off", { mock: { game: "nds", frame: true, bottomPadRow: "off" }, steps: openControls }, ["p780"]);
 add(
   "lost-toast",
   // In game a toast stays 2 s: the picture is taken before it goes.

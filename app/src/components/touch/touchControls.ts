@@ -34,6 +34,8 @@ export function prefsFrom(rows: readonly SettingRow[]): TouchPrefs & { lost: Los
     haptics: value('touch.tvib') === false ? 0 : num(value('touch.thapt'), DEFAULT_PREFS.haptics),
     hide: hideAfter(value('touch.thide')),
     hideWithPad: value('touch.tpad') !== false,
+    freePad: value('touch.tfree') !== false,
+    bottomPad: value('touch.tbpad') === true,
     lost: lostChoice(value('touch.tlost')),
   }
 }
