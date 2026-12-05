@@ -1,4 +1,12 @@
 {
+  "0.0.20": {
+    "en": [
+      "After an update from Google Play, EmuDome opens again by itself instead of closing right after it restarts."
+    ],
+    "it": [
+      "Dopo un aggiornamento da Google Play, EmuDome si riapre da sola invece di chiudersi appena si riavvia."
+    ]
+  },
   "0.0.19": {
     "en": [
       "While your saves go up to Google Drive, a notification shows the progress. If a game fails to upload, tap Retry in the notification.",

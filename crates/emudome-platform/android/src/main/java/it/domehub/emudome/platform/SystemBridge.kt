@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Process
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -39,6 +41,10 @@ import java.io.FileNotFoundException
  */
 object SystemBridge {
     private const val TAG = "EmuDome"
+    private const val REOPEN_PREFS = "emudome-reopen"
+
+    /** How soon after an update the new process counts as restarted by it. */
+    private const val UPDATE_WINDOW_MS = 60_000L
 
     /** The back button or gesture, on the UI thread. */
     @JvmStatic
@@ -75,6 +81,27 @@ object SystemBridge {
      * running (a game's data is already flushed by `onPause`). Called from any thread.
      */
     @JvmStatic
+    /**
+     * Trello #215: after the update, the system restarts the app from a fresh process and can
+     * finish its activity at once (the task is cleared on the restart), which ends the app with no
+     * window. Called as the activity is destroyed while finishing: when this process started within
+     * [UPDATE_WINDOW_MS] of the package's update, the app is started again, once per version.
+     */
+    fun reopenAfterUpdate(activity: Activity) {
+        val info = activity.packageManager.getPackageInfo(activity.packageName, 0)
+        val processStart = System.currentTimeMillis() -
+            (SystemClock.uptimeMillis() - Process.getStartUptimeMillis())
+        val sinceUpdate = processStart - info.lastUpdateTime
+        if (sinceUpdate !in 0..UPDATE_WINDOW_MS) return
+        val prefs = activity.getSharedPreferences(REOPEN_PREFS, Context.MODE_PRIVATE)
+        val key = "reopened-${info.longVersionCode}"
+        if (prefs.getBoolean(key, false)) return
+        prefs.edit().putBoolean(key, true).commit()
+        val launch = activity.packageManager.getLaunchIntentForPackage(activity.packageName) ?: return
+        Log.i(TAG, "reopen after update: ${sinceUpdate} ms after the update, starting ${info.versionName} again")
+        activity.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     fun moveToBack(activity: Activity) {
         activity.runOnUiThread { activity.moveTaskToBack(true) }
     }
