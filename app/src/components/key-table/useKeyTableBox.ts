@@ -5,6 +5,7 @@
 // fractions follows it.
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { KeyTablePlacement } from '@/generated/KeyTablePlacement'
+import { uiZoom } from '@/lib/appearance'
 import {
   dragged,
   firstPlacement,
@@ -21,10 +22,16 @@ export function useKeyTableBox(
   placement: () => KeyTablePlacement | null,
   place: (p: KeyTablePlacement) => void,
 ) {
-  const area = ref<Area>({ width: window.innerWidth, height: window.innerHeight })
+  const screen = ref({ width: window.innerWidth, height: window.innerHeight })
   function measure() {
-    area.value = { width: window.innerWidth, height: window.innerHeight }
+    screen.value = { width: window.innerWidth, height: window.innerHeight }
   }
+  // The window in the page's own CSS px: the interface is zoomed (appearance.ts: the desktop's
+  // scale and the text size), and the box's left / top / width / height are CSS px inside it.
+  const area = computed<Area>(() => ({
+    width: screen.value.width / uiZoom.value,
+    height: screen.value.height / uiZoom.value,
+  }))
   onMounted(() => window.addEventListener('resize', measure))
   onUnmounted(() => window.removeEventListener('resize', measure))
 
@@ -54,8 +61,9 @@ export function useKeyTableBox(
   }
   function move(e: PointerEvent) {
     if (!gesture || e.pointerId !== gesture.pointer) return
-    const dx = e.clientX - gesture.x
-    const dy = e.clientY - gesture.y
+    // The pointer is in screen px, the box in the zoomed page's.
+    const dx = (e.clientX - gesture.x) / uiZoom.value
+    const dy = (e.clientY - gesture.y) / uiZoom.value
     live.value =
       gesture.kind === 'move'
         ? dragged(gesture.start, dx, dy, area.value, collapsed.value)
