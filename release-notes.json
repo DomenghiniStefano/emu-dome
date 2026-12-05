@@ -1,4 +1,18 @@
 {
+  "0.0.25": {
+    "en": [
+      "While your saves go up to Google Drive after a game, the bar now moves as the bytes go, even for a large DS quick save.",
+      "Signed out, the Cloud page shows a preview of what you get once you sign in.",
+      "In a game's details, a game from a folder shows its file name and folder, and Play stays Play until you have played it.",
+      "Dialogs over a running game are solid, and the first start stays inside the system bars."
+    ],
+    "it": [
+      "Mentre i salvataggi vanno su Google Drive dopo una partita, la barra ora avanza con i byte, anche per un salvataggio rapido DS grande.",
+      "Da disconnesso, la pagina Cloud mostra un'anteprima di cosa ottieni accedendo.",
+      "Nei dettagli di un gioco preso da una cartella vedi il nome del file e la cartella, e il pulsante dice Gioca finché non ci hai giocato.",
+      "Le finestre sopra un gioco in corso sono piene, e il primo avvio resta dentro le barre di sistema."
+    ]
+  },
   "0.0.24": {
     "en": [
       "When a new version is out, the popup tells you Google Play opens: tap Update there.",
