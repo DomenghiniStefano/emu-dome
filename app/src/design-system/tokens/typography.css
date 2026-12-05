@@ -167,7 +167,7 @@
 }
 
 /* TV (Trello #30, the owner's mockup of 2026-11-21, drawn at 1920 × 1080): the type seen from the
-   sofa, never under 18px, times `--tv-scale` (below). Used by the TV layout's own parts (components/shell/Tv*,
+   sofa, never under 18px at 1920 × 1080, times `--tv-scale` (below). Used by the TV layout's own parts (components/shell/Tv*,
    components/library/tv/) and after `tv:` on the shared ones.
    - tv-display: the focused game's title (64);
    - tv-lead: the line under it, when and how long it was played (24 / 32);
@@ -213,9 +213,10 @@
 /* TV: how much a screen drawn for the desk grows when it is shown as it is (the quick menu, #58
    scaled up: its 640px panel becomes 960, its 13px text 19.5). Read by the `zoom-tv` utility
    (utilities.css).
-   `--tv-scale`: the TV sizes are drawn for a 1920 × 1080 screen; a larger one (a 4K TV at 100%)
-   grows them all by its ratio to it, so the layout fills it the same way. Never under 1 (the
-   18px minimum), set by composables/useUiMode.ts on <html> while in TV mode. */
+   `--tv-scale`: the TV sizes are drawn for a 1920 × 1080 screen; another one scales them all by
+   its ratio to it, a 4K TV at 100% larger and a small monitor smaller, so the layout fills it the
+   same way (never under half, `TV_SCALE_MIN`). Set by composables/useUiMode.ts on <html> while in
+   TV mode. */
 :root {
   --zoom-tv: 1.5;
   --tv-scale: 1;

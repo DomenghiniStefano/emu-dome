@@ -84,8 +84,8 @@ its look.
 - **Desktop**: the default.
 - **Touch** (the phone, upright and on its side): `data-density="touch"` on <html>, styled with the `touch:`
   variant (`touch:h-44`). Touch targets 44 px.
-- **TV**: `data-layout="tv"` on <html>, styled with the `tv:` variant and the «TV» tokens, grown by
-  `--tv-scale` past 1920 × 1080.
+- **TV**: `data-layout="tv"` on <html>, styled with the `tv:` variant and the «TV» tokens, scaled by
+  `--tv-scale` (the window's ratio to 1920 × 1080, both ways, never under half).
 
 What decides *when* a theme or a layout applies is the app's, not the design system's: `lib/theme.ts` and
 `lib/appearance.ts` (they read the settings), `composables/useUiMode.ts` (TV),
