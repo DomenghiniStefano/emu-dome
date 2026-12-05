@@ -130,7 +130,8 @@ jobs:
           packageName: it.domehub.emudome
           releaseFiles: app/src-tauri/gen/android/app/build/outputs/bundle/arm64Release/app-arm64-release.aab
           releaseName: ${{ steps.version.outputs.version }}
-          track: ${{ inputs.track }}
+          # `tracks` (comma-separated) replaced the action's deprecated `track` input.
+          tracks: ${{ inputs.track }}
           status: completed
           whatsNewDirectory: ${{ runner.temp }}/whatsnew
 
