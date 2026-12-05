@@ -398,6 +398,25 @@ fn three_ds_homebrew_is_identified_by_its_hash_and_its_smdh() {
     assert!(identify(&write(&dir, "bad.3dsx", &[0u8; 0x100])).is_err());
 }
 
+/// The 3DS input test ROM (`tools/test-rom-3ds`, homebrew written for EmuDome) is a game of the
+/// library: keyed by its content, titled and drawn from its own SMDH.
+#[test]
+fn the_3ds_test_rom_is_a_game_of_the_library() {
+    let rom = include_bytes!("../../../../tools/test-rom-3ds/emudome-test.3dsx");
+    let dir = TestDir::new("lib-3ds-test-rom");
+    let path = write(&dir, "emudome-test.3dsx", rom);
+    let id = identify(&path).unwrap();
+    assert_eq!(id.id, format!("3ds:{}", sha1_hex(rom)));
+    assert_eq!(id.console, ConsoleId::N3ds);
+    assert_eq!(id.title, "EmuDome 3DS test");
+    assert!(id.has_icon);
+    let icon = read_icon(&path).unwrap().expect("the SMDH's icon");
+    assert_eq!((icon.width, icon.height), (48, 48));
+    // Graphite around an amber ring and dot.
+    assert_eq!(pixel(&icon, 0, 0), [33, 32, 33, 0xFF]);
+    assert_eq!(pixel(&icon, 30, 18), [255, 166, 8, 0xFF]);
+}
+
 /// E10: an encrypted 3DS game is not a game (never added, never opened), in every container.
 #[test]
 fn an_encrypted_3ds_game_is_not_a_game_and_never_added() {

@@ -165,6 +165,12 @@ GPL-3.0-or-later (`tools/test-rom-nds/LICENSE`). It draws only boxes and a trail
 header leaves the logo area and the logo checksum empty, and it needs no BIOS or firmware file: it
 contains no Nintendo material.
 
+`tools/test-rom-3ds/emudome-test.3dsx` is homebrew written for EmuDome from `tools/test-rom-3ds/test.s`
+and `build.mjs` (the GNU Arm toolchain assembles it, a script writes the 3DSX file and its SMDH),
+under GPL-3.0-or-later (`tools/test-rom-3ds/LICENSE`). It draws only boxes, dials and a trail, no
+text. It contains no code of libctru or devkitPro and no Nintendo material, is not encrypted, and
+needs no system file.
+
 ### Android project
 
 `app/src-tauri/gen/android/` is the Android Gradle project, generated once by the Tauri CLI
