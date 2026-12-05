@@ -396,4 +396,12 @@ before working on any area listed here, and update it in the same commit as a ch
   choose the files, nothing moves them for the user. The multi-file picker and `documentEntry` are not run on a
   device by the checks. Providers that load their listing
   asynchronously (cloud folders, `EXTRA_LOADING`) are listed as they first answer.
+- Key table (G12, #218): on a computer only (not on a touch screen, nor the phone's layout). F10 and the quick menu's
+  «Tutti i tasti» show it; there is no controller shortcut to show or hide it, and with a controller the table lists
+  its shortcuts only (the controller's own names come from the generic family, not the connected pad's, as G10 does).
+  The × hides it for the game being played and the next start shows it again; `pad.keytable` off keeps it away from
+  the start. Its place, size and collapsed state are kept on this device (`pad.ktplace`, not synced). It is a
+  webview element, so it is never in a screenshot (the core's frame); not run on a device by the checks. The quick
+  menu shows each key only with a keyboard or a controller in use, and not on the phone; Rewind has no entry on the
+  computer's menu to carry one.
 

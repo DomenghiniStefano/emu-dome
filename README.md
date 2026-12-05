@@ -117,6 +117,7 @@ Default keyboard keys (remappable in Controls):
 | F1 / F4 | Quick save / load in the current slot |
 | F2 / F3 | Previous / next slot |
 | F9 | Show FPS |
+| F10 | Show or hide the key table |
 | F11 | Full screen |
 | F12 | Screenshot |
 | Esc | Quick menu |
