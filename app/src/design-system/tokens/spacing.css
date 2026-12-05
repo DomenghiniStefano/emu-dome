@@ -316,4 +316,7 @@
   --breakpoint-scope-stack: 600px;
   /* Pending (owner, #223): from this window width the library grid's tiles are larger. */
   --breakpoint-library-wide: 1600px;
+  /* Pending (owner, #224): below this window height (`short:`, defined in index.css) the game
+     details' hero is compact: the small cover and less room round it, so the tabs stay in view. */
+  --breakpoint-short-window: 700px;
 }
