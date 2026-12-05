@@ -8,7 +8,7 @@
 // - S06 Ready: game count, covers, optional imports, the quick menu hint.
 // Controller: one nav scope; B goes back (not on S01, and not on S04, where B is a button to
 // try). Esc is that same `back` on the keyboard (nav.ts `escape`), so it stays on S04 too.
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { emu, type PadInfo } from '@/emu'
 import { report } from '@/lib/errors'
@@ -33,7 +33,7 @@ const { t } = useI18n()
 const failWith = useErrorSink()
 
 const pads = ref<PadInfo[]>([])
-const { steps, step, index, mainKey, refresh, next, back } = useFirstRunSteps(pads, {
+const { steps, stepsKnown, step, index, mainKey, refresh, next, back } = useFirstRunSteps(pads, {
   error: failWith,
   done: () => emit('done'),
 })
@@ -41,6 +41,14 @@ const { phone } = useDeviceLayout()
 const language = useLanguageChoice(failWith)
 const tester = usePadTester(pads, () => step.value === 'controller', failWith)
 const { imports, busy, running, pickFolder, importAll } = useFirstRunImports(failWith)
+
+const footer = computed(() => ({
+  phone: phone.value,
+  canGoBack: index.value > 0,
+  skippable: step.value === 'controller',
+  mainLabel: t(mainKey.value),
+  last: index.value === steps.value.length - 1,
+}))
 
 // ---- Navigation ----
 const root = ref<HTMLElement | null>(null)
@@ -89,42 +97,45 @@ onBeforeUnmount(() => {
     ref="root"
     class="fixed inset-0 flex flex-col overflow-hidden bg-welcome-glow pt-safe-top pr-safe-right pb-safe-bottom pl-safe-left text-ink touch:bg-welcome-glow-phone touch:text-lead"
   >
-    <StepDots :steps="steps" :index="index" />
+    <StepDots :steps="steps" :index="index" :known="stepsKnown" />
 
-    <main class="grid min-h-0 flex-1 place-items-center overflow-y-auto px-16 touch:px-20">
-      <WelcomeStep
-        v-if="step === 'welcome'"
-        :lang="language.lang.value"
-        :lang-options="language.options.value"
-        @lang="language.choose"
-      />
-      <GamesStep v-else-if="step === 'games'" />
-      <ControllerStep
-        v-else-if="step === 'controller' && tester.pad.value"
-        :pad="tester.pad.value"
-        :ab="tester.ab.value"
-        :pressed="tester.pressed.value"
-        @ab="tester.setAb"
-      />
-      <ReadyStep
-        v-else-if="step === 'ready'"
-        :phone="phone"
-        :imports="imports"
-        :busy="busy"
-        :running="running"
-        @pick="pickFolder"
-        @import="importAll"
-      />
+    <!-- On a computer the step and its actions are one block, centred, the footer right under the
+         content (the window's corner is far from it on a large screen, #231); on the phone the
+         footer keeps the bottom of the screen and the step scrolls above it. -->
+    <main
+      class="grid min-h-0 flex-1 place-items-center px-16 touch:px-20"
+      :class="phone ? 'overflow-y-auto' : 'grid-rows-[minmax(0,1fr)]'"
+    >
+      <div :class="phone ? 'contents' : 'flex max-h-full min-h-0 max-w-full flex-col'">
+        <div :class="phone ? 'contents' : 'min-h-0 overflow-y-auto'">
+          <WelcomeStep
+            v-if="step === 'welcome'"
+            :lang="language.lang.value"
+            :lang-options="language.options.value"
+            @lang="language.choose"
+          />
+          <GamesStep v-else-if="step === 'games'" />
+          <ControllerStep
+            v-else-if="step === 'controller' && tester.pad.value"
+            :pad="tester.pad.value"
+            :ab="tester.ab.value"
+            :pressed="tester.pressed.value"
+            @ab="tester.setAb"
+          />
+          <ReadyStep
+            v-else-if="step === 'ready'"
+            :phone="phone"
+            :imports="imports"
+            :busy="busy"
+            :running="running"
+            @pick="pickFolder"
+            @import="importAll"
+          />
+        </div>
+        <FirstRunFooter v-if="!phone" v-bind="footer" @next="next" @back="back" />
+      </div>
     </main>
 
-    <FirstRunFooter
-      :phone="phone"
-      :can-go-back="index > 0"
-      :skippable="step === 'controller'"
-      :main-label="t(mainKey)"
-      :last="index === steps.length - 1"
-      @next="next"
-      @back="back"
-    />
+    <FirstRunFooter v-if="phone" v-bind="footer" @next="next" @back="back" />
   </div>
 </template>

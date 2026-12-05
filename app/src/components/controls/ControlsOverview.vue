@@ -226,13 +226,11 @@ const sticksSub = computed(() =>
             :sub="t('controls.overview.touchEdit')"
             @click="jump('touchEditor')"
           />
-          <LinkRow
-            v-else
-            as="div"
-            :name="t('controls.overview.touch')"
-            :sub="t('controls.overview.touchSub')"
-          />
         </Card>
+        <!-- Not a row: nothing here leads anywhere, the touch layout is edited on the phone. -->
+        <p v-if="!(touchEditable && jump)" class="m-0 px-12 text-caption text-ink-muted">
+          {{ t('controls.overview.touch') }} · {{ t('controls.overview.touchSub') }}
+        </p>
       </section>
     </div>
   </SectionPage>

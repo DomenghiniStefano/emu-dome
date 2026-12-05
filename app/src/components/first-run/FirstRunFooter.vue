@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // The first run's footer: «Indietro» on the left, «Salta» (S04 only) and the main action on the
 // right. On the phone the main action comes first, full width, then «Indietro» and «Salta» side
-// by side (ButtonSize.Large and Footer have the phone's sizes). The footer's height 96 is the
-// board's own. Each with its icon before the words (#104): the main action an arrow, the last
+// by side (ButtonSize.Large and Footer have the phone's sizes). On a computer it sits
+// right under the step's content, as wide as it. Each with its icon before the words (#104): the main action an arrow, the last
 // step's the library it leads to; «Indietro» a chevron, «Salta» skip.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
@@ -58,7 +58,7 @@ const mainIcon = computed(() => (props.last ? Library : ArrowRight))
       </Button>
     </div>
   </footer>
-  <footer v-else class="flex h-footer flex-none items-center px-24">
+  <footer v-else class="flex flex-none items-center pt-16">
     <div class="flex flex-1 items-center justify-between gap-8">
       <Button v-if="canGoBack" :size="ButtonSize.Footer" :icon="ChevronLeft" @click="emit('back')">
         {{ t('firstRun.back') }}

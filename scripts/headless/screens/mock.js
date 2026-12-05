@@ -2046,7 +2046,9 @@
       if (cmd === "diagnostics") return [];
       // EmuDome's own update: nothing to say (no X06 card).
       if (cmd === "updates_status")
-        return { state: { state: "idle" }, checkedAt: null, prompt: false };
+        return scenario.update
+          ? { state: { state: "ready", version: "0.0.12" }, checkedAt: null, prompt: true, store: false }
+          : { state: { state: "idle" }, checkedAt: null, prompt: false };
       // E13 (#29): the data folder's room; `storage: "low"` leaves 380 MB of 128 GB.
       if (cmd === "storage_status")
         return scenario.storage === "low"

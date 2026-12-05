@@ -1472,6 +1472,28 @@ for (const screen of [
       height,
     };
 
+// Computer graphic fixes (pc-components: #233 TV dialogs / search / update card / empty library,
+// #231 first run, #226 Controls): `pcc-<what>-<size>`; sizes 1280x800, 1920x1080, 2560x1440.
+const PCC_SIZES = { "1280": [1280, 800], "1920": [1920, 1080], "2560": [2560, 1440] };
+const PCC_TV = { ui: "tv", pads: true, lang: "it", theme: "dark" };
+const PCC = {
+  "tv-search": { mock: { ...PCC_TV, search: true }, steps: [nav("search")], tv: true },
+  "tv-update": { mock: { ...PCC_TV, update: true }, steps: [], tv: true },
+  "tv-empty": { mock: { ...PCC_TV, emptyLibrary: true }, steps: [], tv: true },
+  "desk-empty": { mock: { lang: "it", emptyLibrary: true }, steps: [] },
+  "desk-update": { mock: { lang: "it", update: true }, steps: [] },
+  "fr-welcome": { mock: { firstRun: true, lang: "it" }, steps: [] },
+  "fr-games": { mock: { firstRun: true, lang: "it" }, steps: [firstRunNext] },
+  "fr-controller": { mock: { firstRun: true, pad: true, lang: "it" }, steps: [firstRunNext, firstRunNext] },
+  "fr-ready": { mock: { firstRun: true, pad: true, lang: "it" }, steps: [firstRunNext, firstRunNext, firstRunNext] },
+  "controls-pad": { mock: { pads: true, lang: "it", ui: "desktop" }, steps: [rail(2)] },
+  "controls-nopad": { mock: { lang: "it" }, steps: [rail(2)] },
+};
+for (const [name, s] of Object.entries(PCC))
+  for (const [size, [width, height]] of Object.entries(PCC_SIZES))
+    if (!s.tv || size === "1920")
+      SCENARIOS[`pcc-${name}-${size}`] = { ...s, width, height };
+
 /** A trusted key press, the pointer moved over an element, or the phone turned (`resize`:
  * [width, height], the way round following it). */
 async function act(p, step) {

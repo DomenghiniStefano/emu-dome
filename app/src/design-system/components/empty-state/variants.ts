@@ -14,7 +14,8 @@ export const EmptyStateVariant = {
 export type EmptyStateVariant = (typeof EmptyStateVariant)[keyof typeof EmptyStateVariant]
 
 export const emptyStateVariants = cva(
-  'flex flex-col items-center justify-center gap-8 text-center',
+  // `tv:zoom-tv`: in TV mode the whole state is shown larger, as the dialogs are (#233).
+  'flex flex-col items-center justify-center gap-8 text-center tv:zoom-tv',
   {
     variants: {
       variant: {

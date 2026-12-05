@@ -1409,7 +1409,8 @@ are written only in this structure; `docs/frontend-conventions.md` is the full r
   the run, «Non chiederlo più» saves it as `general.ui`; in game the game pauses meanwhile; full screen no longer
   decides; never on a phone) and the
   `tv:` variant. TV sizes are the «TV» tokens (`typography.css`, `spacing.css`, `border.css`), drawn for 1920 × 1080
-  and grown by `--tv-scale` on a larger screen. Its own parts: the shell's `TvTabs` (sections, L1 / R1 from
+  and scaled by `--tv-scale`, the window's ratio to it on the tighter side (smaller on a small monitor, larger on a
+  4K TV, never under half: `tvScale`, `lib/uiMode.ts`). Its own parts: the shell's `TvTabs` (sections, L1 / R1 from
   anywhere), `TvButtonBar` and `TvGlyph` (the connected controller's glyphs by position and `pad.confirm`,
   `lib/padGlyphs.ts`), the library's shelves (`components/library/tv/`), Settings (`components/settings/tv/`:
   the desk's structure with the TV sizes, the pages on the left, large rows on the right; ◀ ▶

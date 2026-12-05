@@ -18,7 +18,7 @@ defineProps<{
 <template>
   <Card
     as="button"
-    :variant="CardVariant.Choice"
+    :variant="CardVariant.ChoiceQuiet"
     :selected="chosen"
     role="radio"
     :aria-checked="chosen"
