@@ -472,12 +472,12 @@ pub static ENTRIES: &[Entry] = &[
     // Direct3D 12 is a Windows API: never on a phone (on Linux it falls back, with the reason).
     .options_on(&[("d3d12", Platform::Desktop)]),
     // 3DS only (Azahar, `core_values/azahar.rs`); the other cores list them as unsupported.
-    sel("video.res3d", &["1x", "2x", "3x", "4x"], "1x", CG).phase(2),
+    sel("video.res3d", &["1x", "2x", "3x", "4x"], "1x", ALL).phase(2),
     sel(
         "video.texf",
         &["none", "bicubic", "scaleforce", "xbrz", "mmpx", "anime4k"],
         "none",
-        CG,
+        ALL,
     )
     .phase(3),
     // ---- Effetti schermo (fx) ----
@@ -1012,7 +1012,7 @@ pub static ENTRIES: &[Entry] = &[
     )
     .device()
     .on_page(ADV),
-    sw("perf.jit", true, CG).phase(2).on_page(ADV),
+    sw("perf.jit", true, ALL).phase(2).on_page(ADV),
     sw("perf.shcache", true, C).device().phase(3).on_page(ADV),
     // 3DS only (Azahar); the other cores list it as unsupported.
     slider("perf.cpuclock", 100, (50, 400, 25), Unit::Percent, GM)

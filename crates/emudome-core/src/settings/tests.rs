@@ -166,23 +166,23 @@ fn a_key_stored_at_a_level_its_entry_refuses_is_reported_and_still_ignored() {
     use super::store::{refused_keys, Layer};
 
     let dir = TestDir::new("refused-level-report");
-    // `perf.jit` accepts only Console and Game: in global.json it is ignored.
+    // `perf.shcache` accepts only Console: in global.json it is ignored.
     dir.write(
         "synced/global.json",
-        r#"{ "perf.jit": false, "video.fps": true, "unknown.key": 1, "$schema": 4 }"#,
+        r#"{ "perf.shcache": false, "video.fps": true, "unknown.key": 1, "$schema": 4 }"#,
     );
     let layer: Layer = serde_json::from_str(&dir.read("synced/global.json")).unwrap();
-    assert_eq!(refused_keys(&layer, Level::Global), vec!["perf.jit"]);
+    assert_eq!(refused_keys(&layer, Level::Global), vec!["perf.shcache"]);
     assert!(refused_keys(&layer, Level::Console).contains(&"video.fps"));
 
     let mut s = settings(&dir);
-    let (value, source) = value_of(&mut s, "perf.jit", &console_scope());
+    let (value, source) = value_of(&mut s, "perf.shcache", &console_scope());
     assert_eq!(source, Level::Default);
     assert_eq!(value, Some(Value::Bool(true)));
     // Reading never rewrites the file.
     assert!(dir
         .read("synced/global.json")
-        .contains("\"perf.jit\": false"));
+        .contains("\"perf.shcache\": false"));
 }
 
 #[test]

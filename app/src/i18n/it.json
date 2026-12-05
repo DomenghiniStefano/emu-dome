@@ -2037,7 +2037,7 @@
         "optionDesc": {
           "faithful": "Pixel interi, nessuna smussatura, effetto schermo LCD",
           "performance": "Niente effetti, niente smussatura, niente riavvolgimento",
-          "quality": "Smussatura leggera, effetto schermo LCD, nessun fotogramma saltato",
+          "quality": "Smussatura leggera, effetto schermo LCD, nessun fotogramma saltato, risoluzione 3D 3×",
           "battery": "Niente effetti, niente riavvolgimento, V-Sync attiva"
         }
       },

@@ -2037,7 +2037,7 @@
         "optionDesc": {
           "faithful": "Whole pixels, no smoothing, LCD screen effect",
           "performance": "No effects, no smoothing, no rewind",
-          "quality": "Light smoothing, LCD screen effect, no skipped frames",
+          "quality": "Light smoothing, LCD screen effect, no skipped frames, 3× 3D resolution",
           "battery": "No effects, no rewind, V-Sync on"
         }
       },
