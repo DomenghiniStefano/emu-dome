@@ -1,4 +1,16 @@
 {
+  "0.0.26": {
+    "en": [
+      "The presets in Settings now work: you see what changes for every game and confirm. When a game runs slow, its popup offers Maximum performance.",
+      "With the phone upright, drag in the free room above or below a game to move, like the d-pad. A DS game can use its bottom screen the same way, chosen per game in the quick menu.",
+      "EmuDome asks once, at the first start, to show notifications for your saves going up to Google Drive."
+    ],
+    "it": [
+      "Le preimpostazioni in Impostazioni ora funzionano: vedi cosa cambia per tutti i giochi e confermi. Quando un gioco va lento, il suo popup propone Prestazioni massime.",
+      "Con il telefono in verticale, trascina nello spazio libero sopra o sotto il gioco per muoverti, come con la croce. Un gioco DS può usare così lo schermo sotto, da scegliere per gioco nel menu rapido.",
+      "Al primo avvio EmuDome chiede una volta di mostrare le notifiche dei salvataggi che vanno su Google Drive."
+    ]
+  },
   "0.0.25": {
     "en": [
       "While your saves go up to Google Drive after a game, the bar now moves as the bytes go, even for a large DS quick save.",
