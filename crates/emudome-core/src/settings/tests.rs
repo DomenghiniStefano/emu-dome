@@ -1569,12 +1569,12 @@ fn sliders_levels_and_phases_are_sane() {
         assert!(!e.levels.list().is_empty(), "{}: no level", e.key);
         assert!((1..=5).contains(&e.phase), "{}: phase {}", e.key, e.phase);
     }
-    assert_eq!(CURRENT_PHASE, 2);
+    assert_eq!(CURRENT_PHASE, 3);
 }
 
 #[test]
 fn the_jit_row_is_shown_and_found_by_its_synonyms() {
-    // Phase 2 is the current phase: the DS rows are on the pages and in both searches.
+    // Phase 2 is behind the current phase: the DS rows are on the pages and in both searches.
     let jit = entry("perf.jit").expect("the JIT row");
     assert!(jit.phase <= CURRENT_PHASE && jit.wired);
     let synonyms = super::catalog::SYNONYMS
@@ -1583,6 +1583,22 @@ fn the_jit_row_is_shown_and_found_by_its_synonyms() {
         .map(|(_, words)| *words)
         .unwrap_or(&[]);
     assert!(synonyms.contains(&"dynarec"));
+}
+
+#[test]
+fn the_3ds_rows_are_shown_and_read() {
+    // Phase 3: the rows Azahar's options follow are on the pages.
+    for key in [
+        "video.texf",
+        "consoles.n3dsmodel",
+        "consoles.n3dsreg",
+        "perf.shcache",
+        "perf.cpuclock",
+        "cores.azaudio",
+    ] {
+        let e = entry(key).expect(key);
+        assert!(e.phase <= CURRENT_PHASE && e.wired, "{key}");
+    }
 }
 
 #[test]

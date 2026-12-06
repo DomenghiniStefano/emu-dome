@@ -54,8 +54,8 @@ to end yet: no release exists.
   the build is reproducible, but gives the pinned sha256 only with the toolchain `cores.lock` names (Visual Studio
   2022 Build Tools with MSVC 14.44, the Android NDK 27.1 and its clang-cl, the Windows SDK, CMake); another
   toolchain is refused. So the built files are published once, in a GitHub release of this repository named
-  `cores-<core>-<first 7 characters of the commit>` (today `cores-mgba-7a12d6d`, Trello #95, and
-  `cores-melondsds-f394adb`), and `cores.lock`
+  `cores-<core>-<first 7 characters of the commit>` (today `cores-mgba-7a12d6d`, Trello #95,
+  `cores-melondsds-f394adb`; `cores-azahar-219d743` is named but not published yet), and `cores.lock`
   names its download folder (`built.release`). The fetch scripts download them from there, sha256-checked, and
   build from source only when the download fails or with `-Build` / `--build`. That release hosts binaries only:
   the source offer is the pinned upstream source archive with the build scripts (`cores/SOURCES.md`). melonDS DS
@@ -65,7 +65,11 @@ to end yet: no release exists.
   assets. mGBA for
   Linux is still the libretro buildbot's `latest/`, which has no stable URL: packaging refuses it unless
   `EMUDOME_ALLOW_UNSTABLE_CORES=1`, allowed for local test packages only, never for a release, until it is built on
-  Linux (Trello #92, a release blocker for Linux only). Azahar is not packaged (Phase 3).
+  Linux (Trello #92, a release blocker for Linux only). Azahar (3DS) is packaged in Android debug APKs only, built the same
+  way (`scripts/build-azahar.ps1`, NDK 27.1, 16 KB pages) from the unified source tarball with EmuDome's patches
+  (`patches/azahar/`), its licences in `azahar-bundled-LICENSES.txt`; its release `cores-azahar-219d743` is not
+  published yet, a release APK leaves it out until the source offer and the system archives' provenance are
+  settled, and the desktop packages carry no 3DS core.
 - **Signing.** No Windows code signing for now (#50): the installer is unsigned and Windows SmartScreen warns on
   first run. Android release builds are signed with the project's release keystore, kept outside the repository.
   Desktop updates are signed with the project's update key (below).
@@ -208,7 +212,7 @@ Once, by the owner, before the first run:
      yet (the steps above).
 5. Merge `main` back into `develop` if anything was committed on the way.
 
-## A new pin of a core EmuDome builds (today mGBA, and melonDS DS for Android)
+## A new pin of a core EmuDome builds (today mGBA, and melonDS DS and Azahar for Android)
 
 A new commit, or a toolchain change, gives new bytes: they are built once, checked, published, then pinned.
 
@@ -221,8 +225,12 @@ A new commit, or a toolchain change, gives new bytes: they are built once, check
    its licence (checked GPL-compatible first); a library missing from the list fails the configure, since the
    build passes `FETCHCONTENT_FULLY_DISCONNECTED`.
 2. Build each platform on a machine with the toolchain to record: `./scripts/build-mgba.ps1 -Platform
-   windows-x86_64` and `-Platform android-arm64-v8a`, `./scripts/build-melondsds.ps1` (or
-   `./scripts/fetch-cores.ps1 -Build`). A notice the build writes (`output`, melonDS DS's
+   windows-x86_64` and `-Platform android-arm64-v8a`, `./scripts/build-melondsds.ps1`, `./scripts/build-azahar.ps1`
+   (or `./scripts/fetch-cores.ps1 -Build`). Azahar: check its patches still apply to the new tarball (the build
+   stops on one that does not) and that `scripts/core-forbidden.mjs` still finds no key blob or ClCertA in the
+   build (the build stops if it does; a new copy of those arrays in the source needs its fingerprints added),
+   then write its licences again (`node scripts/azahar-notices.mjs write --source <extracted tarball>`, after
+   reading the new tarball's `externals/` for libraries added or removed) and pin the file's sha256. A notice the build writes (`output`, melonDS DS's
    `melondsds-LICENSE.txt`) lands in `out/` too, with its sha256 printed. The sha256 differs
    from the old pin, so the install is refused and the file stays in `<work dir>/<core>/<platform>/out/`: put its
    sha256 in the entry's `library.sha256` and the toolchain printed by the build in `built.toolchain`, then build
@@ -262,6 +270,9 @@ compatibile con dimensioni pagina di 16 kB»). Two halves, both needed for every
     NDK r27d, `LOAD` align 0x1000), so EmuDome builds it from the pinned v1.4.0 source and its pinned dependencies
     with `-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON` (`scripts/build-melondsds.ps1`), published as
     `cores-melondsds-f394adb`: `LOAD` align 0x4000, `GNU_RELRO` filling its `LOAD`.
+  - `libazahar_libretro_android.so`: built by EmuDome (`scripts/build-azahar.ps1`, the same toolchain flags),
+    to be published as `cores-azahar-219d743`, in debug APKs only for now: `LOAD` align 0x4000, `GNU_RELRO`
+    filling its `LOAD`.
 
 ## Still open
 

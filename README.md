@@ -12,8 +12,9 @@ BIOS and firmware replacements; you can point EmuDome at your own dumps if you h
 > State: **Phase 1, desktop shell; Phase 2 (NDS) started.** Phase 0, the feasibility prototype, is done: a game
 > drawn natively under a transparent web interface holds up (`docs/fase0-esito.md`). 3DS is Phase 3, first milestone
 > done: 3DS games open in the app on the Azahar core, rendered with Vulkan on the app's own GPU device (software
-> rendering where Vulkan is not available); encrypted games are refused. Azahar is not packaged yet. No release
-> has been built yet (`docs/release.md`).
+> rendering where Vulkan is not available); encrypted games are refused. Azahar is built by EmuDome from source for
+> Android with its patches (`THIRD_PARTY.md`) and packaged in debug APKs only; Windows and Linux have no 3DS core yet. No
+> release has been built yet (`docs/release.md`).
 
 ## What it has
 
@@ -62,10 +63,13 @@ pnpm tauri dev
 
 On Linux the same steps work with `sh scripts/fetch-cores.sh` and Tauri's Linux prerequisites (WebKitGTK).
 
-3DS games need the Azahar core, which the default fetch leaves out (it is not shipped yet):
-`./scripts/fetch-cores.ps1 -Cores mgba,melondsds,azahar`. On Windows, turn on long paths
-(`LongPathsEnabled`) if your data folder is deep: Azahar creates files up to 93 characters below each game's save
-folder, and EmuDome refuses to start a game whose folder would push them past the limit.
+3DS games need the Azahar core, which EmuDome builds for Android only and packages in debug APKs only
+(`./scripts/build-azahar.ps1`, or `./scripts/fetch-cores-android.ps1`, which builds it from source until its
+release is published). Upstream's libretro builds
+carry the 3DS keys and Nintendo's ClCertA, so EmuDome does not use them; a desktop build of Azahar is still to
+come. Azahar creates files up to 93 characters below each game's save folder, and EmuDome refuses to start a
+game whose folder would push them past the path limit (on Windows, turn on long paths, `LongPathsEnabled`, if
+your data folder is deep).
 
 Every check (format, lint, types, clippy, tests, licences, the project's gates) is one command:
 `./scripts/check.ps1` (`sh scripts/check` on Linux or Git Bash). The list lives in `scripts/check`. While working
@@ -140,8 +144,8 @@ The full log, entry by entry, is `docs/fase0-esito.md`. In short:
   surface survives background and resume. Not tested yet: audio quality and delay (the test ROM is silent),
   controllers (read through Android's input events, not run on a device yet).
 - **NDS** (melonDS DS, windowless, Windows): two screens, touch, 60 FPS at 1× on the test ROM, states.
-- **3DS** (Azahar, windowless, Windows, homebrew): through the shell's host on the app's Vulkan
-  device, 58.7-60.3 FPS at 1× (debug build), Max 685-802, two screens and touch; software renderer 43 FPS.
+- **3DS** (Azahar, windowless, Windows, homebrew, upstream's libretro build, no longer used): through the
+  shell's host on the app's Vulkan device, 58.7-60.3 FPS at 1× (debug build), Max 685-802, two screens and touch; software renderer 43 FPS.
   Not tested yet in the app window, nor audio and controllers. Known Azahar crash: loading a
   state of content without a title ID (all `.3dsx` homebrew).
 

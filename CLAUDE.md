@@ -28,7 +28,8 @@ on the card.
 8. When unsure whether something is allowed, stop and ask the owner on the card. Do not guess.
 
 Checked by `scripts/check`: rule 2 for crates and npm packages (`deny.toml`, `scripts/npm-licenses.mjs`), and
-rule 4 for Nintendo files by name. Everything else here (cores, fonts, icons, assets, the Android build's Gradle
+rule 4 for Nintendo files by name, and for the 3DS key blob and ClCertA in a core build or an installed core
+(`scripts/core-forbidden.mjs`, by sha256 fingerprints). Everything else here (cores, fonts, icons, assets, the Android build's Gradle
 dependencies and the section 7 permission naming them, `THIRD_PARTY.md` kept up to date, no decryption code, no secrets, no paid features) is held by review.
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
@@ -74,8 +75,11 @@ Phase 0 (feasibility) is done. On `develop` now: shell and themes, settings engi
 quick menu, saves, controls, first run, rewind and screenshots (keyed by the game, #85), covers from a screenshot or
 the user's image framed in «Adatta la copertina» (#85), screen effects (librashader), appearance, and the
 melonDS DS core (#45), and 3DS games open on Azahar (#46, first milestone: Vulkan on the app's device, frames read
-back to the CPU, encrypted games refused with E10; on Android in debug APKs only, Azahar's entry being
-`ship_debug` in `cores.lock`, run on the A71), and the Google Drive sync (#20 backend; #31 wiring: pull
+back to the CPU, encrypted games refused with E10; built by EmuDome from source for Android with its patches
+(`patches/azahar/`: no built-in keys or ClCertA, no OpenSSL / LibreSSL) and packaged in debug APKs only, Azahar's
+entry being `ship_debug` in `cores.lock`: a release waits for the source offer and the provenance of the open
+source system archives; the 3DS rows shown (`CURRENT_PHASE` 3); no 3DS core on the desktop), and the
+Google Drive sync (#20 backend; #31 wiring: pull
 before launch, heartbeat, push after exit, «Sincronizza ora», games on Drive, the `cloud_*` commands and
 `cloud://` events; the Cloud section, G03 / G04 / G05 / G14, Drive-only games in the library, and EmuDome's Drive folder named by the user and found by its tag wherever it is), and the search everywhere
 and the notification centre in the top bar (#32, X01–X03), and the release plumbing (#44: per-user installer, Linux
@@ -112,19 +116,26 @@ log, entry by entry, is `docs/fase0-esito.md`; in short:
 ## Commands
 
 ```powershell
-./scripts/fetch-cores.ps1 [-Cores mgba,melondsds,azahar|all] [-Build]  # cores pinned by cores.lock into cores/, sha256-checked
+./scripts/fetch-cores.ps1 [-Cores mgba,melondsds|all] [-Build]  # cores pinned by cores.lock into cores/, sha256-checked
                                               # (default: the shipped ones; sh scripts/fetch-cores.sh [--cores ...] [--build] on Linux);
-                                              # mGBA (and Android's melonDS DS) come from our releases cores-<core>-<commit>
-                                              # (cores.lock built.release), built from source (as build-mgba.ps1 /
-                                              # build-melondsds.ps1) only if that download fails or with -Build
+                                              # mGBA (and Android's melonDS DS and Azahar) come from our releases
+                                              # cores-<core>-<commit> (cores.lock built.release), built from source (as
+                                              # build-mgba.ps1 / build-melondsds.ps1 / build-azahar.ps1) only if that download
+                                              # fails or with -Build
 ./scripts/fetch-cores-android.ps1 [-Cores ...] [-Abi arm64-v8a] [-Build]  # same, into cores/android/<abi>/ as lib*_libretro_android.so
-                                              # (default: also the `ship_debug` ones, packaged in debug APKs only)
+                                              # (default: also the `ship_debug` ones, packaged in debug APKs only: Azahar)
 ./scripts/build-mgba.ps1 [-Platform windows-x86_64|android-arm64-v8a] [-Jobs 2]  # mGBA from the source cores.lock
                                               # pins, installed only if its sha256 is the pinned one (scripts/core-build.mjs:
                                               # VS 2022 Build Tools + the NDK's clang-cl, NDK for Android, git; sh build-mgba.sh)
 ./scripts/build-melondsds.ps1 [-Jobs 2]          # melonDS DS for Android from the source cores.lock pins, with every
                                               # library its CMake would git-clone pinned there (build.dependencies) and
                                               # fed to CMake offline; 16 KB pages (NDK 27.1, git; sh build-melondsds.sh)
+./scripts/build-azahar.ps1 [-Jobs 2]             # Azahar (3DS) for Android from the unified source tarball cores.lock
+                                              # pins, with patches/azahar/ applied (git apply), the key blob off; refused
+                                              # if it holds the bytes scripts/core-forbidden.mjs lists (NDK 27.1, git, xz;
+                                              # sh build-azahar.sh)
+node scripts/azahar-notices.mjs write --source <extracted tarball>  # patches/azahar/azahar-bundled-LICENSES.txt:
+                                              # the licences of what Azahar compiles in; then its sha256 in cores.lock
 ./scripts/android-build.ps1 [-Install] [-Release] [-Bundle] [-DryRun]  # the Android APK (arm64-v8a) from a clean
                                               # clone: cores, frontend, Rust, Gradle; prints the APK; -Install = adb
                                               # install -r; -Bundle = the signed AAB for Google Play (a release)
@@ -1368,8 +1379,10 @@ visible text in `.vue` templates (`scripts/visible-text.mjs`), the Kotlin classe
 name built at run time), and the cores (`scripts/cores.mjs check --self-test`:
 `cores.lock`, the bundle lists, `cores/SOURCES.md`, the Gradle build and `THIRD_PARTY.md` agree, and the versioned
 Android project `app/src-tauri/gen/android` is there and adds no jniLibs folder of its own, and a core built from
-source names its source archive, CMake options and existing build scripts; it cannot see whether a URL still serves
-the pinned bytes, or whether a source build still gives the pinned sha256, only a fetch / build can).
+source names its source archive, CMake options and existing build scripts, its patches and the notices kept in
+`patches/` match their sha256, and no library installed in `cores/` holds the bytes `scripts/core-forbidden.mjs`
+lists; it cannot see whether a URL still serves the pinned bytes, or whether a source build still gives the pinned
+sha256, only a fetch / build can, nor a library not fetched).
 Each gate's comment says what it cannot see. The pre-commit hook runs the fast ones (`cargo fmt`, conflict markers,
 Prettier on the staged frontend files).
 
