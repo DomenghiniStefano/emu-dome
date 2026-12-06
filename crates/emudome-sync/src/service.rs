@@ -6,7 +6,9 @@
 //!
 //! - **Before a game starts** ([`CloudService::pull_game`]): Drive's newer saves come down,
 //!   one file at a time; «Gioca senza aspettare» ([`CloudService::skip_pull`]) stops the pull
-//!   before its next file (the file already moving finishes, so nothing is half written).
+//!   at once: a Drive request under way is abandoned ([`crate::drive::stoppable`]), a file
+//!   being written locally is finished first, so nothing is half written and nothing of the
+//!   pull runs once the game opens.
 //!   Conflicts are listed, never touched: the game starts with this device's files.
 //! - **While it runs**: [`CloudService::claim`] writes this device's «in use» marker, again
 //!   every [`crate::marker::HEARTBEAT`]. When the app goes to the background (Android) and the
@@ -61,6 +63,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 use ts_rs::TS;
 
+use crate::drive::stoppable::Stoppable;
 use crate::drive::{DriveApi, GameSource, Properties, Quota, RemoteFile};
 use crate::index::{RootFolder, SyncIndex};
 use crate::layout;
@@ -1161,8 +1164,9 @@ impl<D: DriveApi> CloudService<D> {
         flag
     }
 
-    /// «Gioca senza aspettare»: the pull before `game` starts stops before its next file, or
-    /// at once while it still waits for another run. False: no pull of it is running.
+    /// «Gioca senza aspettare»: the pull before `game` starts stops at once, a Drive request
+    /// under way abandoned (a file being written locally is finished first). False: no pull of
+    /// it is running.
     pub fn skip_pull(&self, game: &GameKey) -> bool {
         match self.skips.lock().get(game) {
             Some(flag) => {
@@ -1249,12 +1253,28 @@ impl<D: DriveApi> CloudService<D> {
         let skip = self.skip_flag(&game.key);
         let _busy = self.begin();
         self.progress(Phase::Pulling, Some(&game.key), 0, 0);
-        let result = self.pull_inner(prefs, game, &skip).await;
+        let result = match self.pull_inner(prefs, game, &skip).await {
+            // «Gioca senza aspettare» cut a Drive call under way: the game opens now with this
+            // device's files, the pull left for the next time. Not a failure.
+            Err(SyncError::Cancelled) if skip.load(Ordering::SeqCst) => {
+                log::info!(
+                    "cloud: {} opens without its pull: asked not to wait",
+                    game.key
+                );
+                Ok(Outcome::default())
+            }
+            result => result,
+        };
         self.skips.lock().remove(&game.key);
         self.progress(Phase::Done, Some(&game.key), 0, 0);
         self.finish(Some(&game.key), result)
     }
 
+    /// The pull's work. «Gioca senza aspettare» (`skip`) stops it at once: while it waits for
+    /// another run's index, between two files, and in the middle of a Drive call (the call is
+    /// abandoned: [`Stoppable`]). It never stops it in the middle of writing a local file: a
+    /// file is written after its download returned and before the next call, and the pull ends
+    /// only once that write is done, so nothing of the pull runs once the game opens.
     async fn pull_inner(
         &self,
         prefs: &Prefs,
@@ -1270,7 +1290,8 @@ impl<D: DriveApi> CloudService<D> {
         let progress =
             move |done: u64, total: u64| self.progress(Phase::Pulling, Some(&key), done, total);
         let titles = self.titles();
-        let out = Syncer::new(&self.drive, &mut index, device)
+        let drive = Stoppable::new(&self.drive, skip);
+        let out = Syncer::new(&drive, &mut index, device)
             .with_titles(&titles)
             .with_cancel(skip)
             .with_progress(&progress)

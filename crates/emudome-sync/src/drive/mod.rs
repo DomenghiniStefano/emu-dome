@@ -20,6 +20,7 @@ use crate::SyncError;
 
 pub mod fake;
 pub mod rest;
+pub mod stoppable;
 
 /// Drive's MIME type of a folder.
 pub const FOLDER_MIME: &str = "application/vnd.google-apps.folder";

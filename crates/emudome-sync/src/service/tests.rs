@@ -449,6 +449,54 @@ async fn the_open_game_is_not_pushed_at_start_and_a_skipped_pull_moves_nothing()
 }
 
 #[tokio::test]
+async fn play_without_waiting_while_a_drive_request_hangs_opens_at_once_and_writes_nothing() {
+    // The pull's request hangs (a dead connection), in its plan or in the download itself:
+    // «Gioca senza aspettare» ends the pull at once, the save the game opens from stays as it
+    // was, and nothing of the pull writes it afterwards. The next pull brings the newer save.
+    for (n, hangs) in ["find_tagged", "download"].into_iter().enumerate() {
+        let drive = FakeDrive::new();
+        let pc = Peer::new(&format!("hang-pc-{n}"));
+        let deck = Peer::new(&format!("hang-deck-{n}"));
+        let prefs = Prefs::default();
+        pc.save("game.sav", b"v1");
+        let s = pc.service(&drive, "PC");
+        s.push_game(&prefs, &game()).await.unwrap();
+        let d = Arc::new(deck.service(&drive, "Deck"));
+        d.pull_game(&prefs, &game()).await.unwrap();
+        assert_eq!(deck.read("game.sav").unwrap(), b"v1");
+        pc.save("game.sav", b"v2");
+        s.push_game(&prefs, &game()).await.unwrap();
+
+        drive.hang_on(Some(hangs));
+        let pulling = {
+            let d = d.clone();
+            tokio::spawn(async move { d.pull_game(&prefs, &game()).await })
+        };
+        while drive.hung() == 0 {
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        assert!(d.skip_pull(&key()), "{hangs}: a pull to skip");
+        let out = tokio::time::timeout(std::time::Duration::from_secs(2), pulling)
+            .await
+            .expect("the pull ends at once")
+            .unwrap()
+            .unwrap();
+        assert!(out.pulled.is_empty(), "{hangs}");
+        // Not a failure: no error in the status.
+        assert_eq!(d.status(ON).error, None, "{hangs}");
+        // The game opens from v1: nothing writes over it, now or later.
+        assert_eq!(deck.read("game.sav").unwrap(), b"v1", "{hangs}");
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        assert_eq!(deck.read("game.sav").unwrap(), b"v1", "{hangs}");
+
+        drive.hang_on(None);
+        let out = d.pull_game(&prefs, &game()).await.unwrap();
+        assert_eq!(out.pulled, vec!["gba/1a2b/game.sav".to_owned()], "{hangs}");
+        assert_eq!(deck.read("game.sav").unwrap(), b"v2", "{hangs}");
+    }
+}
+
+#[tokio::test]
 async fn quick_saves_follow_the_setting() {
     let drive = FakeDrive::new();
     let pc = Peer::new("quick-pc");
