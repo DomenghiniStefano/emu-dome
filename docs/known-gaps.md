@@ -316,8 +316,9 @@ before working on any area listed here, and update it in the same commit as a ch
   effects run on the native video path only.
 - Google Drive sync (Trello #20 backend, #31 wiring; `crates/emudome-sync`, `app/src-tauri/src/cloud.rs`): tested on
   `FakeDrive` and a local mock server, never against Google by the checks (`drive_probe` and the app's real sign-in
-  are the owner's UAT). Wired: pull before launch (in the open, before anything reads the saves; «Gioca senza
-  aspettare» stops it before its next file, a file already moving finishes), the «in use» marker and its heartbeat
+  are the owner's UAT; the short request limits and the retry on a new connection are not measured on a phone yet).
+  Wired: pull before launch (in the open, before anything reads the saves; «Gioca senza aspettare» ends it at once,
+  a Drive request under way abandoned, a file being written locally finished first), the «in use» marker and its heartbeat
   while the game runs, then «closing» with the push's progress and «not uploaded» when the push fails or the settings
   leave it for later (#195: another device waits in its starting scene, or asks), push after exit (background, after
   the exit writes; the close never waits, a quit on the desktop waits up to 60 s with the window hidden; a game is pending
