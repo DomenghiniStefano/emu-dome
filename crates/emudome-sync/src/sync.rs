@@ -1475,23 +1475,46 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
     /// same name), the excluded ones left out. `core`'s device caches are not files of the
     /// sync and are not descended into: what stands at such a path (the folder itself when
     /// Drive has one) is listed apart, in `Listing::caches`.
+    ///
+    /// The tree is walked one level at a time, each call asking for the children of up to
+    /// [`drive::LIST_PARENTS_MAX`] folders of the level at once (`DriveApi::list_in`, each file
+    /// placed by its `parents`): a tree of any number of folders costs about its depth in
+    /// calls, not one call per folder (a 3DS game's saves have dozens). It is always read from
+    /// Drive as it is now, never from a listing made earlier. Where a level takes several
+    /// calls, the oldest of two same-named files wins only within one call's answer.
     async fn list_tree(&self, id: &str, core: Option<&CoreProfile>) -> Result<Listing, SyncError> {
         let mut out = Listing::default();
-        let mut folders = vec![(id.to_owned(), String::new())];
-        while let Some((folder, prefix)) = folders.pop() {
-            for f in self.drive.list(&folder).await? {
-                let rel = format!("{prefix}{}", f.name);
-                if excluded(&rel) {
-                    continue;
-                }
-                if core.is_some_and(|c| c.is_device_cache(&rel)) {
-                    out.caches.push((rel, f));
-                } else if f.folder {
-                    folders.push((f.id, format!("{rel}/")));
-                } else {
-                    out.files.entry(rel).or_insert(f);
+        // The folders of the level being listed, each with the path prefixes its children take
+        // (a folder found under two names of the tree is listed once, placed under both).
+        let mut level: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        level.insert(id.to_owned(), vec![String::new()]);
+        while !level.is_empty() {
+            let mut next: BTreeMap<String, Vec<String>> = BTreeMap::new();
+            let ids: Vec<String> = level.keys().cloned().collect();
+            for batch in ids.chunks(drive::LIST_PARENTS_MAX) {
+                for f in self.drive.list_in(batch).await? {
+                    for folder in f.parents.iter().filter(|p| batch.contains(p)) {
+                        for prefix in level.get(folder).into_iter().flatten() {
+                            let rel = format!("{prefix}{}", f.name);
+                            if excluded(&rel) {
+                                continue;
+                            }
+                            if core.is_some_and(|c| c.is_device_cache(&rel)) {
+                                out.caches.push((rel, f.clone()));
+                            } else if f.folder {
+                                let below = next.entry(f.id.clone()).or_default();
+                                let prefix = format!("{rel}/");
+                                if !below.contains(&prefix) {
+                                    below.push(prefix);
+                                }
+                            } else {
+                                out.files.entry(rel).or_insert_with(|| f.clone());
+                            }
+                        }
+                    }
                 }
             }
+            level = next;
         }
         Ok(out)
     }

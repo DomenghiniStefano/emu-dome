@@ -69,6 +69,10 @@ impl<D: DriveApi> DriveApi for Stoppable<'_, D> {
         self.until("list", self.drive.list(parent)).await
     }
 
+    async fn list_in(&self, parents: &[String]) -> Result<Vec<RemoteFile>, SyncError> {
+        self.until("list_in", self.drive.list_in(parents)).await
+    }
+
     async fn find(&self, parent: &str, name: &str) -> Result<Option<RemoteFile>, SyncError> {
         self.until("find", self.drive.find(parent, name)).await
     }
