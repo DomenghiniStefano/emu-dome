@@ -1542,6 +1542,9 @@ impl<D: DriveApi> CloudService<D> {
         self.state.lock().change(|d| {
             d.pending.remove(&game.key);
             d.pushed.insert(game.key.clone(), now_ms());
+            if !out.pushed.is_empty() {
+                d.last_sync = Some(now_ms());
+            }
         })?;
         Ok(out)
     }
@@ -1591,6 +1594,9 @@ impl<D: DriveApi> CloudService<D> {
         self.record_conflicts(game, out.conflicts.clone())?;
         self.state.lock().change(|d| {
             d.pushed.insert(game.key.clone(), now_ms());
+            if !out.pushed.is_empty() {
+                d.last_sync = Some(now_ms());
+            }
         })?;
         Ok(out)
     }
@@ -2681,6 +2687,9 @@ impl<D: DriveApi> CloudService<D> {
         self.state.lock().change(|d| {
             d.pending.remove(&game.key);
             d.pushed.insert(game.key.clone(), now_ms());
+            if !out.pushed.is_empty() {
+                d.last_sync = Some(now_ms());
+            }
         })?;
         Ok(out)
     }

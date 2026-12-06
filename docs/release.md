@@ -66,12 +66,16 @@ to end yet: no release exists.
   assets. mGBA for
   Linux is still the libretro buildbot's `latest/`, which has no stable URL: packaging refuses it unless
   `EMUDOME_ALLOW_UNSTABLE_CORES=1`, allowed for local test packages only, never for a release, until it is built on
-  Linux (Trello #92, a release blocker for Linux only). Azahar (3DS) is packaged in the Android APKs, release too (`ship`, Android entry only), built the same
+  Linux (Trello #92, a release blocker for Linux only). Azahar (3DS) is packaged in the Android APKs, release too (`ship`, its Android entry), built the same
   way (`scripts/build-azahar.ps1`, NDK 27.1, 16 KB pages) from EmuDome's cleaned source tarball (the official unified
   tarball with EmuDome's patches, `patches/azahar/`, applied and without the key blob, ClCertA and LibreSSL files:
   `scripts/azahar-source.mjs`, pinned in `cores.lock` `source.clean`), its licences in `azahar-bundled-LICENSES.txt`;
-  its release `cores-azahar-219d743` holds the library, the licences and that tarball (the source offer), and the
-  desktop packages carry no 3DS core.
+  its release `cores-azahar-219d743` holds the library, the licences and that tarball (the source offer). Its Windows entry
+  is `ship_debug`: a desktop debug build finds the DLL in `cores/` (`./scripts/fetch-cores.ps1 -Cores azahar`), built
+  with MSVC cl 19.44 of the Visual Studio 2022 Build Tools (the MSVC STL refuses the NDK's clang 18) from the same
+  source; that DLL is in the same release, not yet rebuilt from the cleaned tarball (it was built from the official one
+  with the same patches). The desktop packages carry no 3DS core: their bundle lists are derived from the `ship` cores
+  without their `ship_debug` entries, and `node scripts/cores.mjs check` fails if one names a `ship_debug` file.
 - **Signing.** No Windows code signing for now (#50): the installer is unsigned and Windows SmartScreen warns on
   first run. Android release builds are signed with the project's release keystore, kept outside the repository.
   Desktop updates are signed with the project's update key (below).
@@ -214,7 +218,7 @@ Once, by the owner, before the first run:
      yet (the steps above).
 5. Merge `main` back into `develop` if anything was committed on the way.
 
-## A new pin of a core EmuDome builds (today mGBA, and melonDS DS and Azahar for Android)
+## A new pin of a core EmuDome builds (today mGBA, melonDS DS for Android, and Azahar for Android and Windows)
 
 A new commit, or a toolchain change, gives new bytes: they are built once, checked, published, then pinned.
 
@@ -230,7 +234,8 @@ A new commit, or a toolchain change, gives new bytes: they are built once, check
    build passes `FETCHCONTENT_FULLY_DISCONNECTED`.
 2. Build each platform on a machine with the toolchain to record: `./scripts/build-mgba.ps1 -Platform
    windows-x86_64` and `-Platform android-arm64-v8a`, `./scripts/build-melondsds.ps1`, `./scripts/build-azahar.ps1`
-   (or `./scripts/fetch-cores.ps1 -Build`). Azahar: check its patches still apply to the new tarball (the build
+   (`-Platform windows-x86_64` too: MSVC cl, `built.compiler: "msvc"`, its objects' `__FILE__` trimmed of the source
+   and build folders with `/d1trimfile` and the DLL linked with `/Brepro`) (or `./scripts/fetch-cores.ps1 -Build`). Azahar: check its patches still apply to the new tarball (the build
    stops on one that does not) and that `scripts/core-forbidden.mjs` still finds no key blob or ClCertA in the
    build (the build stops if it does; a new copy of those arrays in the source needs its fingerprints added),
    then write its licences again (`node scripts/azahar-notices.mjs write --source <extracted tarball>`, after

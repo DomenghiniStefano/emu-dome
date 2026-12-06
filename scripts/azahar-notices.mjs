@@ -1,16 +1,18 @@
 // Assembles patches/azahar/azahar-bundled-LICENSES.txt: the licence of every library and file the
-// Azahar libretro core EmuDome builds for Android compiles in (cores.lock, azahar), with
+// Azahar libretro core EmuDome builds for Android and Windows compiles in (cores.lock, azahar), with
 // EmuDome's patches applied (no LibreSSL). The texts come from the pinned source tarball
 // (`member`: a path in it, or `lines` of a file whose header is its licence) or, where the tarball
 // carries none, from a canonical URL whose sha256 is pinned here (`url`).
 //
 // Which libraries the core links was read from its CMake (externals/CMakeLists.txt and
-// src/*/CMakeLists.txt with ENABLE_LIBRETRO on Android); THIRD_PARTY.md «Azahar» lists the same.
+// src/*/CMakeLists.txt with ENABLE_LIBRETRO on Android) and from the libraries a Windows build
+// links (the .lib files of its build folder: xbyak, Zydis and Zycore, dynarmic's x86-64 backend,
+// are the ones Android does not have); THIRD_PARTY.md «Azahar» lists the same.
 //
 //   node scripts/azahar-notices.mjs write --source <the extracted tarball, its top folder>
 //   node scripts/azahar-notices.mjs check --source <...>   fails when the file is not what write gives
 //
-// Then cores.lock's notice sha256 follows the file (azahar, android-arm64-v8a, notices).
+// Then cores.lock's notice sha256 follows the file (azahar, every platform's notices).
 // Downloads only the URLs below; reads the tarball's files as text, runs nothing from it.
 
 import { createHash } from 'node:crypto'
@@ -32,6 +34,9 @@ const SECTIONS = [
   { name: 'mcl 0.1.14 (bundled with dynarmic)', spdx: 'MIT', member: 'externals/dynarmic/externals/mcl/LICENSE' },
   { name: 'tsl::robin_map 1.3.0 (bundled with dynarmic)', spdx: 'MIT', member: 'externals/dynarmic/externals/robin-map/LICENSE' },
   { name: 'oaknut 2.0.2', spdx: 'MIT', member: 'externals/oaknut/LICENSE' },
+  { name: 'xbyak 7.33.2 (bundled with dynarmic, x86-64 builds)', spdx: 'BSD-3-Clause', member: 'externals/dynarmic/externals/xbyak/COPYRIGHT' },
+  { name: 'Zydis 4.0 (bundled with dynarmic, x86-64 builds)', spdx: 'MIT', member: 'externals/dynarmic/externals/zydis/LICENSE' },
+  { name: 'Zycore (bundled with Zydis, x86-64 builds)', spdx: 'MIT', member: 'externals/dynarmic/externals/zycore/LICENSE' },
   { name: 'microprofile (headers, profiling compiled out)', spdx: 'Unlicense', member: 'externals/microprofile/microprofile.h', lines: [2, 21] },
   { name: 'nihstro (headers)', spdx: 'BSD-3-Clause', member: 'externals/nihstro/license.txt' },
   {
@@ -164,7 +169,7 @@ const text = async (section, source) => {
 
 const assemble = async source => {
   const parts = [
-    'Azahar libretro core, as built by EmuDome for Android: licences of what it compiles in',
+    'Azahar libretro core, as built by EmuDome for Android and Windows: licences of what it compiles in',
     '',
     `Azahar itself (GPL-2.0-or-later; some files GPL-3.0-or-later) is licensed by azahar-license.txt,`,
     `next to this file. Built from ${TARBALL} (Azahar 2126.2) with EmuDome's patches`,

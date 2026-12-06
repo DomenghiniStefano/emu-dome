@@ -14,7 +14,7 @@ plugins {
 // The libretro cores packaged in the APK: exactly the files cores.lock (repo root) lists for an
 // Android ABI of a shipped core, sha256-checked, copied into build/emudome-cores/ (jniLibs/<abi>/
 // for the libraries, assets/cores/ for their licences and the source offer). A core whose Android
-// build says `ship_debug: true` (while its `ship` is false) goes into a debug APK only, never a
+// build says `ship_debug: true` (an entry of a shipped core) goes into a debug APK only, never a
 // release one; emudome-platform's `core_shipped` answers the same way (cores.rs `ships`).
 // Nothing else in cores/android/ is packaged. A file with the wrong hash fails every build; a
 // missing file fails a release build and only warns in a debug one (development without cores
@@ -41,7 +41,7 @@ fun packagedCoreFiles(): List<PackagedFile> {
         val license = core["license"] as Map<String, String>
         val builds = core["builds"] as Map<String, Map<String, Any?>>
         val shipped = { build: Map<String, Any?> ->
-            core["ship"] == true || (!releaseRequested && build["ship_debug"] == true)
+            core["ship"] == true && (!releaseRequested || build["ship_debug"] != true)
         }
         val packaged = builds.filter { (platform, build) -> platform.startsWith("android-") && shipped(build) }
         packaged.flatMap { (platform, build) ->

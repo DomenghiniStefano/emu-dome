@@ -31,7 +31,8 @@
 //      FETCHCONTENT_FULLY_DISCONNECTED=ON: CMake downloads nothing, and a dependency missing from
 //      the lock fails the configure instead of being cloned. Their symbolic links are skipped
 //      (libslirp's fuzzing corpus has some; nothing built reads them);
-//   5. CMake with `build.cmake` plus the platform's toolchain (below), `--parallel <jobs>` (default 2);
+//   5. CMake with `build.cmake`, then the platform entry's own `cmake`, plus the platform's toolchain
+//      (below), `--parallel <jobs>` (default 2);
 //      `build.source_date_epoch` (the pinned commit's time, seconds since 1970) is handed to both as
 //      SOURCE_DATE_EPOCH, the time CMake's string(TIMESTAMP) and the compiler's __DATE__ / __TIME__
 //      give (Azahar writes its configure time into scm_rev.cpp as its build date), so the bytes do not
@@ -53,7 +54,10 @@
 //                      libraries and link.exe of Visual Studio (Build Tools) 2022 (vswhere,
 //                      vcvars64.bat) and the Windows SDK, Ninja; static CRT (no VC++ redistributable
 //                      needed), /Brepro (no time stamps). CMake: CMAKE, else `cmake` on PATH, else
-//                      the one inside Visual Studio (with its Ninja).
+//                      the one inside Visual Studio (with its Ninja). `built.compiler: "msvc"`:
+//                      Microsoft's cl.exe of the same Build Tools instead of clang-cl (Azahar: the
+//                      MSVC STL refuses the NDK's clang 18), the source and build folders trimmed
+//                      from __FILE__ with /d1trimfile.
 //   android-<abi>      the NDK (NDK_HOME / ANDROID_NDK_HOME / ANDROID_NDK_ROOT, else
 //                      <sdk>/ndk/<the version cores.lock names>, else the newest there), API 26 (the
 //                      app's minSdk), Ninja; CMake and Ninja: CMAKE, else <sdk>/cmake/<newest>/bin,
@@ -376,35 +380,62 @@ const toolchain = (platform, built, dirs) => {
     // the Android NDK (needed for the Android build anyway, cores.lock names its version); the
     // headers, libraries and linker are MSVC's and the Windows SDK's, so the DLL is an ordinary
     // MSVC-ABI DLL with the static CRT (no VC++ redistributable needed).
+    // `built.compiler: "msvc"`: Microsoft's own cl.exe instead (Azahar: its C++ library needs the
+    // MSVC STL of the Build Tools, 14.44 of which refuses a clang older than 19, and the NDK's is 18;
+    // upstream builds its Windows application with MSVC too).
     if (process.platform !== 'win32') fail('windows-x86_64 is built on Windows')
     const vs = visualStudio()
-    const ndk = findNdk(pinnedNdk(built))
-    const clangCl = path.join(ndk, 'toolchains', 'llvm', 'prebuilt', 'windows-x86_64', 'bin', 'clang-cl.exe')
-    if (!isFile(clangCl)) fail(`${clangCl} not found`)
-    const clangVersion = /clang version (\S+)/.exec(output(clangCl, ['--version']) ?? '')?.[1] ?? 'unknown'
     const vsCmake = path.join(vs.where, 'Common7', 'IDE', 'CommonExtensions', 'Microsoft', 'CMake')
     const cmake = findCmake(['cmake', path.join(vsCmake, 'CMake', 'bin', 'cmake.exe')])
     const besideCmake = path.join(path.dirname(cmake), 'ninja.exe')
     const ninja = [besideCmake, path.join(vsCmake, 'Ninja', 'ninja.exe')].find(isFile) ?? 'ninja'
     const vcEnv = vcvarsEnv(vs)
-    const linker = path.join(vcEnv.VCToolsInstallDir ?? '', 'bin', 'Hostx64', 'x64', 'link.exe')
+    const msvcBin = path.join(vcEnv.VCToolsInstallDir ?? '', 'bin', 'Hostx64', 'x64')
+    const linker = path.join(msvcBin, 'link.exe')
     if (!isFile(linker)) fail(`MSVC's link.exe not found at ${linker}`)
+    const sdk = (vcEnv.WindowsSDKVersion ?? 'unknown').replace(/\\$/, '')
+    const common = [
+      '-G',
+      'Ninja',
+      `-DCMAKE_MAKE_PROGRAM=${ninja}`,
+      `-DCMAKE_LINKER=${linker}`,
+      '-DCMAKE_BUILD_TYPE=Release',
+      '-DCMAKE_POLICY_DEFAULT_CMP0091=NEW',
+      '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded',
+    ]
+    if (built.compiler === 'msvc') {
+      const cl = path.join(msvcBin, 'cl.exe')
+      if (!isFile(cl)) fail(`MSVC's cl.exe not found at ${cl}`)
+      // The banner is on stderr, in the system's language («versione 19.44.35207 per x64»).
+      const clVersion = /\b(\d+\.\d+\.\d+(?:\.\d+)?)\b[^\d\r\n]*x64/.exec(
+        spawnSync(cl, [], { encoding: 'utf8', env: vcEnv }).stderr ?? '',
+      )?.[1]
+      // No folder of this machine in the binary: the source and build folders trimmed from __FILE__
+      // (the assertions and the log's file names), the way -ffile-prefix-map does for the others.
+      const trims = [dirs.src, dirs.build].map(dir => `/d1trimfile:${dir}\\`).join(' ')
+      return {
+        cmake,
+        description:
+          `MSVC cl ${clVersion ?? 'unknown'} (toolset ${vs.msvc}, Visual Studio 2022 Build Tools),` +
+          ` Windows SDK ${sdk}, CMake ${cmakeVersion(cmake)}`,
+        configure: [...common, `-DCMAKE_C_COMPILER=${cl}`, `-DCMAKE_CXX_COMPILER=${cl}`],
+        baseEnv: vcEnv,
+        // /Brepro: no time stamp in the DLL (the linker's; cl takes none of its own).
+        env: { CFLAGS: trims, CXXFLAGS: trims, LDFLAGS: '/Brepro' },
+        extension: '.dll',
+        strip: null,
+      }
+    }
+    const ndk = findNdk(pinnedNdk(built))
+    const clangCl = path.join(ndk, 'toolchains', 'llvm', 'prebuilt', 'windows-x86_64', 'bin', 'clang-cl.exe')
+    if (!isFile(clangCl)) fail(`${clangCl} not found`)
+    const clangVersion = /clang version (\S+)/.exec(output(clangCl, ['--version']) ?? '')?.[1] ?? 'unknown'
     return {
       cmake,
       description:
         `clang-cl ${clangVersion} (Android NDK ${ndkVersion(ndk)}), MSVC ${vs.msvc} libraries and linker,` +
-        ` Windows SDK ${(vcEnv.WindowsSDKVersion ?? 'unknown').replace(/\\$/, '')}, CMake ${cmakeVersion(cmake)}`,
-      configure: [
-        '-G',
-        'Ninja',
-        `-DCMAKE_MAKE_PROGRAM=${ninja}`,
-        `-DCMAKE_C_COMPILER=${clangCl}`,
-        `-DCMAKE_CXX_COMPILER=${clangCl}`,
-        `-DCMAKE_LINKER=${linker}`,
-        '-DCMAKE_BUILD_TYPE=Release',
-        '-DCMAKE_POLICY_DEFAULT_CMP0091=NEW',
-        '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded',
-      ],
+        ` Windows SDK ${sdk}, CMake ${cmakeVersion(cmake)}`,
+      configure: [...common, `-DCMAKE_C_COMPILER=${clangCl}`, `-DCMAKE_CXX_COMPILER=${clangCl}`],
       baseEnv: vcEnv,
       // /Brepro: no time stamps in the objects and the DLL, so the same toolchain gives the same bytes.
       env: { CFLAGS: '/Brepro', CXXFLAGS: '/Brepro', LDFLAGS: '/Brepro' },
@@ -616,9 +647,19 @@ export const buildCore = async ({ id, core, platform, workDir, jobs = 2, install
       ? { SOURCE_DATE_EPOCH: String(core.build.source_date_epoch) }
       : {}),
   }
-  run(tools.cmake, ['-S', dirs.src, '-B', dirs.build, ...tools.configure, ...dependencies, ...core.build.cmake], {
-    env,
-  })
+  // `build.cmake`: the arguments every platform's build takes; the platform entry's own `cmake` (the
+  // linker's flags of one toolchain, an option one system needs) follows.
+  const configure = [
+    '-S',
+    dirs.src,
+    '-B',
+    dirs.build,
+    ...tools.configure,
+    ...dependencies,
+    ...core.build.cmake,
+    ...(build.cmake ?? []),
+  ]
+  run(tools.cmake, configure, { env })
   run(
     tools.cmake,
     ['--build', dirs.build, '--config', 'Release', '--target', core.build.target, '--parallel', String(jobs)],

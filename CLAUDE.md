@@ -75,9 +75,9 @@ Phase 0 (feasibility) is done. On `develop` now: shell and themes, settings engi
 quick menu, saves, controls, first run, rewind and screenshots (keyed by the game, #85), covers from a screenshot or
 the user's image framed in «Adatta la copertina» (#85), screen effects (librashader), appearance, and the
 melonDS DS core (#45), and 3DS games open on Azahar (#46, first milestone: Vulkan on the app's device, frames read
-back to the CPU, encrypted games refused with E10; built by EmuDome from source for Android with its patches
-(`patches/azahar/`: no built-in keys or ClCertA, no OpenSSL / LibreSSL) and packaged in debug and release APKs (`ship` in `cores.lock`, its Android entry only; the source it
-builds from and offers is EmuDome's cleaned tarball of the official one, made by `scripts/azahar-source.mjs`, #268); the 3DS rows shown (`CURRENT_PHASE` 3); no 3DS core on the desktop), and the
+back to the CPU, encrypted games refused with E10; built by EmuDome from source for Android and Windows with its
+patches (`patches/azahar/`: no built-in keys or ClCertA, no OpenSSL / LibreSSL) and packaged in debug and release APKs (`ship` in `cores.lock`, its Android entry only: the Windows entry is `ship_debug`, for development builds only, a desktop debug build loads its DLL from `cores/`; the source it
+builds from and offers is EmuDome's cleaned tarball of the official one, made by `scripts/azahar-source.mjs`, #268); the 3DS rows shown (`CURRENT_PHASE` 3); no 3DS core in a desktop package), and the
 Google Drive sync (#20 backend; #31 wiring: pull
 before launch, heartbeat, push after exit, «Sincronizza ora», games on Drive, the `cloud_*` commands and
 `cloud://` events; the Cloud section, G03 / G04 / G05 / G14, Drive-only games in the library, and EmuDome's Drive folder named by the user and found by its tag wherever it is), and the search everywhere
@@ -115,9 +115,10 @@ log, entry by entry, is `docs/fase0-esito.md`; in short:
 ## Commands
 
 ```powershell
-./scripts/fetch-cores.ps1 [-Cores mgba,melondsds|all] [-Build]  # cores pinned by cores.lock into cores/, sha256-checked
-                                              # (default: the shipped ones; sh scripts/fetch-cores.sh [--cores ...] [--build] on Linux);
-                                              # mGBA (and Android's melonDS DS and Azahar) come from our releases
+./scripts/fetch-cores.ps1 [-Cores mgba,melondsds,azahar|all] [-Build]  # cores pinned by cores.lock into cores/, sha256-checked
+                                              # (default: the shipped ones, so not Azahar's Windows entry, `ship_debug`: `-Cores azahar`
+                                              # for a development build; sh scripts/fetch-cores.sh [--cores ...] [--build] on Linux);
+                                              # mGBA (and Android's melonDS DS, Azahar) come from our releases
                                               # cores-<core>-<commit> (cores.lock built.release), built from source (as
                                               # build-mgba.ps1 / build-melondsds.ps1 / build-azahar.ps1) only if that download
                                               # fails or with -Build
@@ -129,11 +130,12 @@ log, entry by entry, is `docs/fase0-esito.md`; in short:
 ./scripts/build-melondsds.ps1 [-Jobs 2]          # melonDS DS for Android from the source cores.lock pins, with every
                                               # library its CMake would git-clone pinned there (build.dependencies) and
                                               # fed to CMake offline; 16 KB pages (NDK 27.1, git; sh build-melondsds.sh)
-./scripts/build-azahar.ps1 [-Jobs 2]             # Azahar (3DS) for Android from EmuDome's cleaned source tarball cores.lock pins
-                                              # (the official one with patches/azahar/ applied and the key files and LibreSSL
-                                              # removed: downloaded from its release, else made by azahar-source.mjs), key blob off; refused
-                                              # if it holds the bytes scripts/core-forbidden.mjs lists (NDK 27.1, git, xz;
-                                              # sh build-azahar.sh)
+./scripts/build-azahar.ps1 [-Platform android-arm64-v8a|windows-x86_64] [-Jobs 2]  # Azahar (3DS) from EmuDome's cleaned source tarball
+                                              # cores.lock pins (the official one with patches/azahar/ applied and the key files
+                                              # and LibreSSL removed: downloaded from its release, else made by azahar-source.mjs),
+                                              # key blob off; refused if it holds the bytes scripts/core-forbidden.mjs lists
+                                              # (Android: NDK 27.1, git, xz; Windows: MSVC cl of the VS 2022 Build Tools, not
+                                              # clang-cl, whose 18 the MSVC STL refuses; sh build-azahar.sh)
 node scripts/azahar-source.mjs make|verify <file>|--self-test  # the cleaned Azahar source tarball made again from the
                                               # official one (tar sha256 pinned, byte for byte) / checked; --pin for a new pin
 node scripts/azahar-notices.mjs write --source <extracted tarball>  # patches/azahar/azahar-bundled-LICENSES.txt:
@@ -293,7 +295,7 @@ cargo run -p emudome-sync --example drive_probe -- status|sign-in [--print-url]|
   again each time the window gets the focus back.
 - Homebrew test ROM: `tools/test-rom/emudome-test.gba`. One box per GBA key (A, B, L, R, Start, Select, the d-pad) that takes its colour while the key is held, and a bar along the bottom that grows one column per frame (layout: `tools/test-rom/README.md`; checked on mGBA by `crates/emudome-core/tests/input_rom.rs`, `--ignored`).
 - Homebrew DS test ROM: `tools/test-rom-nds/emudome-test.nds`. One box per DS key (A, B, X, Y, L, R, Start, Select, the d-pad) and the lid on the top screen, and on the bottom screen a trail that follows the stylus (a lift leaves a gap, a short tap clears it and leaves a dot); layout in `tools/test-rom-nds/README.md`, checked on melonDS DS by `crates/emudome-core/tests/nds_input_rom.rs`: `EMUDOME_MELONDS=<path of melondsds_libretro> cargo test -p emudome-core --test nds_input_rom -- --ignored --nocapture` (or the core fetched into `cores/`).
-- Homebrew 3DS test ROM: `tools/test-rom-3ds/emudome-test.3dsx`, freestanding ARM11 assembly (no libctru, no devkitPro: raw system calls and `srv:` / `gsp::Gpu` / `hid:USER` / `ir:rst` requests; `build.mjs` links it at the 3DSX loader's addresses and writes the file). One box per 3DS key (A, B, X, Y, L, R, ZL, ZR, Start, Select, the d-pad) and two dials (Circle Pad, C-stick: a ring for the full travel, a dot where the stick is) on the top screen, the stylus trail on the bottom screen as on the DS ROM; layout in `tools/test-rom-3ds/README.md`. Not yet checked on the real Azahar core.
+- Homebrew 3DS test ROM: `tools/test-rom-3ds/emudome-test.3dsx`, freestanding ARM11 assembly (no libctru, no devkitPro: raw system calls and `srv:` / `gsp::Gpu` / `hid:USER` / `ir:rst` requests; `build.mjs` links it at the 3DSX loader's addresses and writes the file). One box per 3DS key (A, B, X, Y, L, R, ZL, ZR, Start, Select, the d-pad) and two dials (Circle Pad, C-stick: a ring for the full travel, a dot where the stick is) on the top screen, the stylus trail on the bottom screen as on the DS ROM; layout in `tools/test-rom-3ds/README.md`. Checked on Windows on the real Azahar core (software renderer) by `crates/emudome-core/tests/n3ds_input_rom.rs`: `cargo test -p emudome-core --test n3ds_input_rom -- --ignored --nocapture`, the core from `./scripts/fetch-cores.ps1 -Cores azahar` or `EMUDOME_AZAHAR=<path of azahar_libretro>`.
 
 ## Architecture
 
@@ -524,7 +526,8 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          by the `emudome-log` thread, never by the thread that logs; bounded),
                          `save_file` (the save dialog), `shipped_cores` (cores.lock's shipped cores, for
                          the licences page; `core_shipped` for the lookup: in a debug build also a
-                         platform entry marked `ship_debug`, which only debug APKs package),
+                         platform entry marked `ship_debug` (an entry of a shipped core), which only debug APKs package and a desktop
+                         debug build finds in `cores/`; no installer carries it, `cores.mjs check` holds it),
                          cloud.rs (what the Drive sync needs from the system: `open_url` (the system
                          browser; Android an `ACTION_VIEW` intent), `device_name`, the credential store (`keyring`: Windows Credential
                          Manager, Linux Secret Service over zbus) under the service `it.domehub.emudome`;
@@ -564,7 +567,9 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          whose answer was lost looked for before it is made again; 5 attempts,
                          401 → new token,
                          `download_to` streamed to the disk, `list_all` (every app file in one listing),
-                         `trash`, `find_tagged` (folders by an appProperty, anywhere), `rename`;
+                         `list_in` (the children of up to 40 folders in one query, each file with its `parents`: `plan`
+                         walks a game's tree one level per call, so a tree costs about its depth in calls, not one per
+                         folder, always read from Drive as it is now), `trash`, `find_tagged` (folders by an appProperty, anywhere), `rename`;
                          stoppable.rs `Stoppable`, a `DriveApi` whose call under way ends at once
                          when a flag is set (the pull before launch's «Gioca senza aspettare»);
                          fake.rs `FakeDrive` in memory with failure injection and hanging calls), index.rs (the sync
@@ -642,7 +647,10 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          `PushEvent`) and `push_again` (the bar's «Riprova»), `skip_next_pull`
                          (the launch wait's «Gioca senza aspettare»),
                          `mark_pending` + `push_game` / `push_pending` (a game stays pending in
-                         `<app data>/sync/state.json` until a push goes through), `sync_all` / `sync_start`,
+                         `<app data>/sync/state.json` until a push goes through; a push that sent
+                         something (after exit, running, «Riprova», pending, one game's «Sincronizza»)
+                         also moves `CloudStatus.last_sync` before the status is told, one that failed
+                         or sent nothing does not), `sync_all` / `sync_start`,
                          `games` (one `list_all` + one download per device's library list, a few at a
                          time, never one per game; its rows kept; the other devices' lists told as
                          `Notice::OtherDevices`, also by `read_other_devices` after the sync at start,

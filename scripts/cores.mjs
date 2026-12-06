@@ -14,9 +14,11 @@
 //       no release, it is built as `build` does. --build: the `built` entries are built from source
 //       even when their files are in place or downloadable (to reproduce a pin, or make a new one).
 //       Default platform: this machine's (windows-x86_64 / linux-x86_64). Default cores: the ones
-//       cores.lock ships on that platform (`ship: true` and an entry for it),
-//       and the platform's `ship_debug` ones (packaged in debug APKs only); `--cores all` for every
-//       core with an entry for the platform.
+//       cores.lock ships on that platform (`ship: true` and an entry for it that is not
+//       `ship_debug`), and, on Android only, the platform's `ship_debug` ones (packaged in debug
+//       APKs only); a desktop `ship_debug` entry (Azahar for Windows: a desktop debug build loads
+//       it from cores/, no installer carries it) is fetched with `--cores azahar`; `--cores all`
+//       for every core with an entry for the platform.
 //   node scripts/cores.mjs build    [--platform P] [--cores a,b] [--work-dir D] [--jobs N]
 //       Builds the cores cores.lock builds from source (`built` entries) for the platform, always,
 //       from the pinned source archive (scripts/core-build.mjs says how), and installs the result
@@ -97,10 +99,14 @@ const installedFiles = (core, platform) => {
 const abs = relative => path.join(ROOT, ...relative.split('/'))
 
 /**
- * Whether a release for `platform` ships the core: `ship` on and an entry for the platform. A core
- * shipped on some platforms only has entries for those.
+ * Whether a build for `platform` ships the core: `ship` on, an entry for the platform, and that
+ * entry not `ship_debug` unless the build is a debug one (`debug`). A core shipped on some platforms
+ * only has entries for those. The same rule as emudome-platform's `ships` and the Gradle build's.
  */
-const shipsOn = (core, platform) => core.ship && core.builds[platform] !== undefined
+const shipsOn = (core, platform, debug = false) => {
+  const entry = core.builds[platform]
+  return core.ship === true && entry !== undefined && (entry.ship_debug !== true || debug)
+}
 
 /**
  * The download folder of the GitHub release a built core's files are published to: one release per
@@ -238,6 +244,11 @@ const lockProblems = lock => {
       const isBuilt = build.built !== undefined
       if (isBuilt) {
         need(typeof build.built?.toolchain === 'string', `${bt}.built.toolchain missing`)
+        // Windows: clang-cl of the Android NDK (the default), or Microsoft's cl.exe (core-build.mjs).
+        need(
+          build.built?.compiler === undefined || (build.built.compiler === 'msvc' && platform === 'windows-x86_64'),
+          `${bt}.built.compiler: "msvc" on windows-x86_64 only, or absent (clang-cl)`,
+        )
         need(build.url === undefined && build.sha256 === undefined, `${bt}: built from source, so no url / sha256`)
         // Optional (a new pin is built before it is published), but when named it is the release of
         // this core and commit: a re-pin that forgets to publish its build cannot point at the old one.
@@ -267,13 +278,20 @@ const lockProblems = lock => {
         need(FILE_NAME.test(file?.file ?? ''), `${ft}.file`)
         need(HEX64.test(file?.sha256 ?? ''), `${ft}.sha256`)
       }
-      // ship_debug: a core not shipped yet, packaged in debug APKs only (the Gradle build and
-      // emudome-platform's core_shipped read it); a desktop debug build finds its cores in cores/.
+      // ship_debug: this entry is for development builds only, on an entry of a shipped core: packaged
+      // in debug APKs (the Gradle build and emudome-platform's `ships` read it), found in cores/ by a
+      // desktop debug build and never in a release or a desktop package (packageConfig leaves it
+      // out; the check below holds it). On a core that does not ship at all it would mean nothing.
       if (build.ship_debug !== undefined) {
         need(build.ship_debug === true, `${bt}.ship_debug must be true when present`)
-        need(platform.startsWith('android-'), `${bt}.ship_debug: on an Android platform only`)
-        need(core.ship === false, `${bt}.ship_debug: only for a core whose ship is false`)
+        need(core.ship === true, `${bt}.ship_debug: only for a core whose ship is true (it narrows a shipped core's entry)`)
       }
+      // The CMake arguments of this platform's build, after the core's (`build.cmake`).
+      need(
+        build.cmake === undefined || (Array.isArray(build.cmake) && build.cmake.every(a => typeof a === 'string')),
+        `${bt}.cmake must be a list of CMake arguments`,
+      )
+      need(build.cmake === undefined || isBuilt, `${bt}.cmake: only a build from source takes CMake arguments`)
       need(Array.isArray(build.notices), `${bt}.notices must be a list`)
       need(
         !platform.startsWith('android-') || /^lib.+\.so$/.test(build.library?.file ?? ''),
@@ -367,14 +385,15 @@ const hostPlatform = () => {
 
 /**
  * The cores a command works on: --cores, else the ones shipped on the platform (`ship` and an entry
- * for it: a shipped core ships on the platforms it has an entry for) and the platform's `ship_debug`
- * ones (a debug APK packages them).
+ * for it: a shipped core ships on the platforms it has an entry for) and, on Android, the platform's
+ * `ship_debug` entries too (a debug APK packages them). A desktop `ship_debug` entry is never chosen
+ * by default, so that the packaging check (`verify --package`) never asks for it: --cores names it.
  */
 const selectCores = (lock, platform, wanted) => {
   const ids = Object.keys(lock.cores)
   const chosen =
     wanted === undefined
-      ? ids.filter(id => shipsOn(lock.cores[id], platform) || lock.cores[id].builds[platform]?.ship_debug === true)
+      ? ids.filter(id => shipsOn(lock.cores[id], platform, platform.startsWith('android-')))
       : wanted === 'all'
         ? ids.filter(id => lock.cores[id].builds[platform] !== undefined)
         : wanted.split(',').map(s => s.trim()).filter(Boolean)
@@ -537,36 +556,23 @@ const runVerify = (lock, options) => {
 
 const shipped = lock => Object.entries(lock.cores).filter(([, core]) => core.ship)
 
-/** The platforms whose debug APKs package a core not shipped yet (`ship_debug`). */
-const debugOnly = core =>
-  Object.entries(core.builds)
-    .filter(([, b]) => b.ship_debug === true)
-    .map(([platform]) => platform)
-
 const sourcesMarkdown = lock => {
   const line = (id, core) => {
-    const debugPlatforms = debugOnly(core)
     const builds = Object.entries(core.builds)
-      .filter(([, b]) => core.ship || b.ship_debug === true)
       .map(([platform, b]) =>
-        b.built
+        (b.built
           ? `  - ${platform}: \`${b.library.file}\`, built by EmuDome from the source archive above with` +
             ` ${core.build.scripts.map(s => `\`${s}\``).join(' / ')} (${b.built.toolchain};` +
             ` sha256 \`${b.library.sha256}\`)` +
             (b.built.release ? `, published as ${b.built.release}${b.library.file}` : '')
-          : `  - ${platform}: \`${b.library.file}\`, from ${b.url} (sha256 \`${b.sha256}\`)`,
+          : `  - ${platform}: \`${b.library.file}\`, from ${b.url} (sha256 \`${b.sha256}\`)`) +
+        (b.ship_debug === true ? '; development builds only, no release or installer carries this one' : ''),
       )
       .join('\n')
     const built = Object.values(core.builds).some(b => b.built)
     return [
       `## ${core.name} (${core.consoles})`,
       '',
-      ...(core.ship
-        ? []
-        : [
-            `- Not shipped yet: only debug builds for ${debugPlatforms.join(', ')} package it, to try it on a` +
-              ' test device; no release does.',
-          ]),
       `- Licence: ${core.spdx}; its text is \`notices/${core.license.file}\`` +
         (Object.values(core.builds).some(b => b.notices.length > 0)
           ? ', and the licences of what it bundles are next to it.'
@@ -634,7 +640,7 @@ const sourcesMarkdown = lock => {
     `an issue at ${EMUDOME_REPO}/issues and the project will provide that source.`,
     '',
     ...Object.entries(lock.cores)
-      .filter(([, core]) => core.ship || debugOnly(core).length > 0)
+      .filter(([, core]) => core.ship)
       .map(([id, core]) => line(id, core)),
   ].join('\n')
 }
@@ -727,6 +733,18 @@ const checkProblems = (lock, files, forbidden = forbiddenIn) => {
     .flatMap(([id, core]) => (core.build?.scripts ?? []).map(script => [id, script]))
     .filter(([, script]) => files.read(abs(script)) === null)
     .map(([id, script]) => `${id}: its build script ${script} (cores.lock build.scripts) does not exist`)
+  // A `ship_debug` build is for development builds only: the bundle list of a desktop package never
+  // names its files (the lists are derived from `ship` cores; this reads the files as they are on disk).
+  const inPackage = DESKTOP.flatMap(platform => {
+    const listed = Object.values(JSON.parse(files.read(path.join(PACKAGE_DIR, `${platform}.json`)) ?? '{}').bundle?.resources ?? {})
+    return Object.entries(lock.cores).flatMap(([id, core]) =>
+      Object.entries(core.builds)
+        .filter(([, b]) => b.ship_debug === true)
+        .flatMap(([p]) => installedFiles(core, p))
+        .filter(f => listed.some(r => r === f.path || r === `cores/notices/${path.posix.basename(f.path)}`))
+        .map(f => `${id}: ${f.path} is ship_debug (development builds only) but ${platform}'s bundle list packages it`),
+    )
+  })
   // EmuDome's patches and the notices kept in the repository, as cores.lock pins them.
   const repoFiles = Object.entries(lock.cores).flatMap(([id, core]) => [
     ...(core.build?.patches ?? []).map(p => [id, p.file, p.sha256]),
@@ -754,6 +772,7 @@ const checkProblems = (lock, files, forbidden = forbiddenIn) => {
     ...gradle,
     ...androidProject,
     ...undocumented,
+    ...inPackage,
     ...noScript,
     ...repoMismatch,
     ...carrying,
@@ -863,21 +882,35 @@ const selfTest = lock => {
       disk,
     ],
     [
-      'ship_debug on a desktop platform',
-      // The first core has desktop entries (mGBA): every one of its entries marked.
+      // A desktop ship_debug core (Azahar) listed in the Windows bundle by hand: the stale-file rule
+      // catches it too, so the file is made equal to what the lock gives plus the library.
+      'a ship_debug library in a desktop bundle list',
+      lock,
+      (() => {
+        const [id, core] = Object.entries(lock.cores).find(([, c]) => c.builds['windows-x86_64']?.ship_debug === true) ?? []
+        const file = path.join(PACKAGE_DIR, 'windows-x86_64.json')
+        if (!core) return disk
+        const config = JSON.parse(read(file))
+        config.bundle.resources[`../../${installedFiles(core, 'windows-x86_64')[0].path}`] = `${id}.dll`
+        return override(file, `${JSON.stringify(config, null, 2)}\n`)
+      })(),
+    ],
+    [
+      // ship_debug narrows a shipped core's entry: on a core that does not ship it means nothing.
+      'ship_debug on a core that is not shipped',
       mutated(core => {
         core.ship = false
-        Object.values(core.builds).forEach(b => (b.ship_debug = true))
-      }),
+        core.builds[Object.keys(core.builds)[0]].ship_debug = true
+      }, build => build.built !== undefined),
       disk,
     ],
     [
-      // The derived files stay the same (a shipped core is listed with every build anyway): only the
-      // lock rule can catch it.
-      'ship_debug on a shipped core',
+      // A debug-only entry is out of a release: the Windows bundle list (derived from the lock) names
+      // no ship_debug library, so a lock that dropped the flag no longer matches the committed one.
+      'ship_debug dropped from a development-only entry',
       mutated(core => {
-        core.builds['android-arm64-v8a'].ship_debug = true
-      }, build => build.ship_debug === undefined && build.built !== undefined),
+        delete core.builds['windows-x86_64'].ship_debug
+      }, build => build.ship_debug === true && build.library?.file.endsWith('.dll')),
       disk,
     ],
     [

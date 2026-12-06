@@ -73,6 +73,31 @@ async fn list_pages_through_and_reads_every_field() {
 }
 
 #[tokio::test]
+async fn list_in_asks_for_several_folders_in_one_query_and_reads_their_parents() {
+    let server = MockServer::start(|_| {
+        Reply::json(
+            200,
+            json!({ "files": [file_json("f1", "game.sav", "ab", 1)] }),
+        )
+    })
+    .await;
+    let parents: Vec<String> = vec!["a".into(), "b'c".into()];
+    let files = drive(&server).list_in(&parents).await.unwrap();
+    assert_eq!(files.len(), 1);
+    assert_eq!(files[0].parents, vec!["p".to_owned()]);
+    let reqs = server.requests();
+    assert_eq!(reqs.len(), 1);
+    assert_eq!(
+        reqs[0].query_value("q").as_deref(),
+        Some(r"('a' in parents or 'b\'c' in parents) and trashed = false")
+    );
+    assert!(reqs[0].query_value("fields").unwrap().contains("parents"));
+    // No folder to ask about: no request at all.
+    assert!(drive(&server).list_in(&[]).await.unwrap().is_empty());
+    assert_eq!(server.requests().len(), 1);
+}
+
+#[tokio::test]
 async fn a_small_file_goes_up_in_one_multipart_request() {
     let server =
         MockServer::start(|_| Reply::json(200, file_json("n1", "game.sav", "aa", 3))).await;

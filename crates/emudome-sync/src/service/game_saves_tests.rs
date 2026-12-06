@@ -143,7 +143,11 @@ async fn a_state_file_from_before_reads_as_it_is_and_keeps_its_other_keys() {
         written["fromANewerVersion"],
         serde_json::json!({ "kept": true })
     );
-    assert_eq!(written["lastSync"], serde_json::json!(42));
+    // The push went through: it is an update, the time moves on from the file's.
+    assert!(
+        written["lastSync"].as_u64().is_some_and(|t| t > 42),
+        "{written}"
+    );
     assert!(written["pushed"]["gba:1a2b"].is_u64(), "{written}");
     assert_eq!(written["pending"], serde_json::json!([]));
 }

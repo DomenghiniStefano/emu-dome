@@ -1249,10 +1249,26 @@ fn quoted(text: &str) -> String {
     format!("'{}'", text.replace('\\', "\\\\").replace('\'', "\\'"))
 }
 
+/// The query for the children of any of `parents`, not trashed.
+fn in_parents_query(parents: &[String]) -> String {
+    let any: Vec<String> = parents
+        .iter()
+        .map(|p| format!("{} in parents", quoted(p)))
+        .collect();
+    format!("({}) and trashed = false", any.join(" or "))
+}
+
 impl<T: TokenSource> DriveApi for RestDrive<T> {
     async fn list(&self, parent: &str) -> Result<Vec<RemoteFile>, SyncError> {
         self.list_query(format!("{} in parents and trashed = false", quoted(parent)))
             .await
+    }
+
+    async fn list_in(&self, parents: &[String]) -> Result<Vec<RemoteFile>, SyncError> {
+        if parents.is_empty() {
+            return Ok(Vec::new());
+        }
+        self.list_query(in_parents_query(parents)).await
     }
 
     async fn find(&self, parent: &str, name: &str) -> Result<Option<RemoteFile>, SyncError> {

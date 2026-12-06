@@ -1718,3 +1718,132 @@ async fn a_file_that_cannot_be_read_still_fails_the_run() {
         assert!(pc.index.get("gba/1a2b/game.sav").is_none());
     }
 }
+
+// ---- Listing a game's tree costs its depth in calls, not its number of folders (#265) ----
+
+/// A game with many small folders (a 3DS game's saves): `wide` folders one level down, each with
+/// a file, and one chain of `deep` folders, its file at the bottom.
+fn many_folders(pc: &Phone, wide: usize, deep: usize) -> Vec<String> {
+    let mut rels = vec!["game.sav".to_owned()];
+    for i in 0..wide {
+        rels.push(format!("w{i}/f.bin"));
+    }
+    let chain: Vec<String> = (0..deep).map(|i| format!("c{i}")).collect();
+    rels.push(format!("{}/deep.bin", chain.join("/")));
+    for rel in &rels {
+        pc.save(rel, rel.as_bytes());
+    }
+    rels.sort();
+    rels
+}
+
+#[tokio::test]
+async fn a_wide_and_deep_tree_is_listed_in_a_few_calls() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let rels = many_folders(&pc, 100, 6);
+    let area = pc.game();
+    pc.syncer(&drive)
+        .push_after_exit(&area, 5_000)
+        .await
+        .unwrap();
+
+    // Another device plans the whole tree.
+    let mut phone = Phone::new("phone");
+    let area = phone.game();
+    let before = (drive.calls_of("list_in"), drive.calls_of("list"));
+    let steps = phone.syncer(&drive).plan(&area).await.unwrap();
+    let mut planned: Vec<String> = steps.iter().map(|s| s.rel.clone()).collect();
+    planned.sort();
+    assert_eq!(planned, rels);
+    assert!(steps.iter().all(|s| s.decision == Decision::Pull));
+    // The game's folder (1 call), its 101 folders (3 calls of at most 40), then one call per
+    // level of the chain: 1 + 3 + 5 = 9, where one call per folder was 107.
+    assert_eq!(drive.calls_of("list_in") - before.0, 9);
+    assert_eq!(
+        drive.calls_of("list"),
+        before.1,
+        "no listing folder by folder"
+    );
+}
+
+#[tokio::test]
+async fn a_tree_listing_keeps_every_rule_of_the_folder_walk() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    pc.save("game.sav", b"sav");
+    pc.save("sub/inner/slot1.state", b"state");
+    pc.save("backups/1.manual.sav", b"never synced");
+    let area = pc.game();
+    pc.syncer(&drive)
+        .push_after_exit(&area, 5_000)
+        .await
+        .unwrap();
+    let game_folder = drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game"])
+        .unwrap();
+    let sub = drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "sub"])
+        .unwrap();
+    // Two devices made the same folder and the same file at once; the user dropped files in
+    // the excluded places.
+    let twin = drive
+        .create_folder(&game_folder.id, "sub", &Properties::new())
+        .await
+        .unwrap();
+    for (parent, name, bytes) in [
+        (&sub.id, "same.bin", &b"older"[..]),
+        (&twin.id, "same.bin", &b"newer"[..]),
+        (&twin.id, "only-in-twin.bin", &b"t"[..]),
+        (&game_folder.id, "broken-1.sav", &b"x"[..]),
+    ] {
+        drive
+            .create(
+                parent,
+                name,
+                &Properties::new(),
+                crate::drive::Content::Bytes(bytes.to_vec()),
+            )
+            .await
+            .unwrap();
+    }
+    let mut phone = Phone::new("phone");
+    let area = phone.game();
+    let steps = phone.syncer(&drive).plan(&area).await.unwrap();
+    let rels: Vec<&str> = steps.iter().map(|s| s.rel.as_str()).collect();
+    assert_eq!(
+        rels,
+        vec![
+            "game.sav",
+            "sub/inner/slot1.state",
+            "sub/only-in-twin.bin",
+            "sub/same.bin"
+        ]
+    );
+    let same = steps.iter().find(|s| s.rel == "sub/same.bin").unwrap();
+    assert_eq!(
+        same.remote.as_ref().unwrap().md5.as_deref(),
+        Some(md5_hex(b"older").as_str()),
+        "the oldest of two with one name wins"
+    );
+}
+
+#[tokio::test]
+async fn a_tree_listing_that_fails_stops_the_plan_and_changes_nothing() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    many_folders(&pc, 5, 3);
+    let area = pc.game();
+    pc.syncer(&drive)
+        .push_after_exit(&area, 5_000)
+        .await
+        .unwrap();
+    let before = drive.tree().len();
+    drive.fail_on(Some("list_in"));
+    let mut phone = Phone::new("phone");
+    let area = phone.game();
+    assert!(phone.syncer(&drive).plan(&area).await.is_err());
+    drive.fail_on(None);
+    assert_eq!(drive.tree().len(), before);
+    assert!(phone.read("game.sav").is_none());
+}
