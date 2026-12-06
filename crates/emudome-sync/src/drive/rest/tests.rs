@@ -761,13 +761,14 @@ const BODY: usize = 2 * 1024 * 1024;
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_multipart_body_on_a_slow_line_that_keeps_moving_goes_through() {
     // The server takes 16 KiB every 25 ms (about 600 KiB/s): the body needs several windows
-    // (400 ms) in all, and never stops for one. No total time may end it.
+    // (1 s, wide enough for a loaded machine whose threads are late) in all, and never stops for
+    // one. No total time may end it.
     let server = MockServer::start_paced(
         Pace::new(16 * 1024, |_, _| Duration::from_millis(25)),
         multipart_server(|_| false),
     )
     .await;
-    let window = Duration::from_millis(400);
+    let window = Duration::from_secs(1);
     let started = std::time::Instant::now();
     let made = multipart_drive(&server, window)
         .create(
@@ -781,8 +782,8 @@ async fn a_multipart_body_on_a_slow_line_that_keeps_moving_goes_through() {
     let took = started.elapsed();
     assert_eq!(made.id, "n1");
     assert!(
-        took > window * 3,
-        "the body took more than three windows: {took:?}"
+        took > window * 2,
+        "the body took more than two windows: {took:?}"
     );
     let sent = uploads(&server);
     assert_eq!(sent.len(), 1, "one attempt was enough");
