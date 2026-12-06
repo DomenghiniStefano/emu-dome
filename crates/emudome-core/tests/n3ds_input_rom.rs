@@ -225,6 +225,8 @@ fn the_3ds_test_rom_shows_every_key_the_sticks_and_the_stylus_trail() {
             username: None,
             fast_audio: Default::default(),
             video: Default::default(),
+            // As the shell offers it (the desktop build of Azahar does not ask).
+            vfs: emudome_core::core_profile::CoreId::Azahar.profile().vfs,
         },
         events,
     )

@@ -388,6 +388,11 @@ impl GameContent {
         })
     }
 
+    /// The path the core is given: what its opens of the game name (`vfs.rs`).
+    pub(crate) fn path(&self) -> &std::ffi::CStr {
+        &self.path
+    }
+
     /// The `retro_game_info` for `retro_load_game`: `data = null, size = 0` when the core reads
     /// the file itself. Valid while `self` is.
     pub(crate) fn info(&self) -> retro_game_info {

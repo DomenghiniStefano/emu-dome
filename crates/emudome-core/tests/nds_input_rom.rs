@@ -177,6 +177,7 @@ fn the_ds_test_rom_shows_every_key_and_the_stylus_trail() {
             username: None,
             fast_audio: Default::default(),
             video: Default::default(),
+            vfs: false,
         },
         events,
     )

@@ -269,13 +269,19 @@ pub struct SessionOptions {
     /// Where the frames go and how hardware rendering is answered; default: today's (RGBA8 in
     /// [`Shared::frame`], hardware rendering refused).
     pub video: VideoSetup,
+    /// Offer the core libretro's VFS interface ([`crate::vfs`]; the core's profile's
+    /// [`crate::core_profile::CoreProfile::vfs`]). A core that takes it reads a
+    /// [`SessionOptions::game_file`] through it, never by opening `game_path`.
+    pub vfs: bool,
 }
 
 /// The game as an open file ([`SessionOptions::game_file`]).
 pub struct GameReader {
-    pub file: std::fs::File,
+    /// The bytes, read at an offset (a duplicate of an Android document's descriptor).
+    pub source: std::sync::Arc<dyn crate::vfs::ReadAt>,
     /// Whether `game_path` opens the same file: a core that opens the game by itself
-    /// (`need_fullpath`) is refused without it ([`crate::StartError::GameNeedsPath`]).
+    /// (`need_fullpath`) and did not take the VFS interface is refused without it
+    /// ([`crate::StartError::GameNeedsPath`]).
     pub path_opens: bool,
 }
 
@@ -1161,6 +1167,7 @@ mod tests {
                 username: None,
                 fast_audio: crate::speed_audio::FastAudio::Mute,
                 video: Default::default(),
+                vfs: false,
             },
             events,
         );
@@ -1191,6 +1198,7 @@ mod tests {
             username: None,
             fast_audio: crate::speed_audio::FastAudio::Mute,
             video: Default::default(),
+            vfs: false,
         };
         let session = Session::start_with(opts, events, FakeCore::new()).unwrap();
         let started = Instant::now();
@@ -1234,6 +1242,7 @@ mod tests {
             username: None,
             fast_audio: crate::speed_audio::FastAudio::Mute,
             video: Default::default(),
+            vfs: false,
         };
         let Err(e) = Session::start_with(opts, events, core) else {
             panic!("the session started without its save folder");

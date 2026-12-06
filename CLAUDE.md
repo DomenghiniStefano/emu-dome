@@ -275,7 +275,12 @@ cargo run -p emudome-sync --example drive_probe -- status|sign-in [--print-url]|
   `romUnreadable`). Every document is read through its descriptor (`ContentFile::reader`):
   Android 17 refuses `/proc/self/fd/<fd>` for some providers (Downloads, «Permission denied»), so identification,
   hashing, icons and the bytes a core gets come from the descriptor; a `need_fullpath` core (Azahar) gets the link's
-  path only when it opens, else the open is refused (`documentNeedsPath`). A file outside the library is titled by
+  path, and its opens of that path come back to EmuDome through libretro's VFS interface (#321,
+  `emudome_core::vfs`): the game is served from the descriptor, one handle with its own position per open, read
+  with `pread` (`emudome_platform::read_at`), never reopened by path and never copied; a `need_fullpath` core that
+  does not take the VFS gets the path only when it opens, else the open is refused (`documentNeedsPath`), named by
+  the core's name (`details.files.core.<id>`, labels.ts). Logcat: `vfs: the core takes EmuDome's file functions`,
+  `vfs: … served from its descriptor`, `vfs: the game … opened from its descriptor`. A file outside the library is titled by
   the document's display name (`game_file_title`), never its URI. An image (L12 «Immagine tua», the background
   image) is `ACTION_OPEN_DOCUMENT` with the PNG / JPEG / WebP types (`SystemBridge.pickImage`), opened once
   (`openOnce`, its permission not persisted) and read through its descriptor, at most 16 MiB
@@ -361,8 +366,18 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          is EmuDome's own combo, `docs/combo-tasti.md`), how long its frame counter may
                          stand still before the interface shows E11 (`stall_ms`: 5 s for mGBA and melonDS DS,
                          30 s for Azahar, which compiles shaders on its emulation thread; sent as
-                         `GameInfo.stallMs`, held by `gameFlow.ts`'s watchdog); nothing matches a core
-                         by its name string)
+                         `GameInfo.stallMs`, held by `gameFlow.ts`'s watchdog), whether it is offered
+                         libretro's VFS (`vfs`: Azahar only); nothing matches a core by its name string)
+                         vfs.rs (#321: libretro's VFS interface served by the host, v2 (v1 + `truncate`),
+                         answered to `GET_VFS_INTERFACE` only for a core whose profile says `vfs`: a game
+                         path registered by the session (`Served`, while its core runs) opens as a
+                         read-only handle with its own position over the document's descriptor (`ReadAt`,
+                         `pread`), from any of the core's threads; every other path a plain file opened
+                         exactly as libretro-common's own implementation does (`READ_WRITE` empties,
+                         `| UPDATE_EXISTING` never creates, `seek` answers 0); Azahar's cheats files and
+                         `sysdata/aes_keys.txt` answered as missing (its `IOFile::GetFd()` would take the
+                         handle for libretro-common's own); tested on a fake provider, a save written,
+                         reopened, truncated and replaced through it)
                          screens.rs (NDS / 3DS screens composed by EmuDome, #28: `Split` cuts the frame,
                          `compose` places each screen, `touch_at` / `pointer_value` map a touch back;
                          `ScreenSettings` the `screens.*` values, `CustomLayout` the editor's
@@ -513,8 +528,10 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          content.rs (games as `content://` documents, opened without a copy: the
                          provider's file descriptor kept open for the session and read through
                          duplicates of it; a link `<cache>/content/<fd>/<name>` → `/proc/self/fd/<fd>`
-                         names it, and is the path of a `need_fullpath` core when it opens; the
-                         listing of a picked tree parsed; pure parts tested),
+                         names it, and is the path a `need_fullpath` core is given (served through the
+                         VFS, or opened by the core when it reopens); the listing of a picked tree parsed;
+                         pure parts tested), `read_at` (a positional read: `pread`, `seek_read` on
+                         Windows; the VFS's game reads, #321),
                          updater.rs (#44: Tauri's updater plugin on the desktop, registered only when built
                          with `EMUDOME_UPDATER_PUBKEY`; check / download / install; Android (#209): Google
                          Play's In-App Updates through UpdateBridge.kt: the user's «Aggiorna l'app» opens
@@ -960,7 +977,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   C: `crates/emudome-core/csrc/core_log.c` (built by its `build.rs` with `cc`) formats the line with `vsnprintf`
   into a 1 KiB stack buffer (cut with ` [...]`, the trailing newline stripped) and hands it to Rust
   (`emudome_core_log_line`), logged under the target `core` at the core's level (#159). A `need_fullpath` core (Azahar) gets the game's path only: the
-  host never reads its file (`GameContent`, `core.rs`).
+  host never reads its file (`GameContent`, `core.rs`); when the core took the VFS interface (`vfs.rs`) and the game
+  is an Android document, the core's opens of that path are served from the document's descriptor.
 - The open game is one `GameSession` (`app/src-tauri/src/game_session.rs`): the `Session`, `CurrentShared`, the
   key of the game whose files are in use (until its thread ended), and the per-game parts as `Hooks` started in
   order and stopped in reverse (renderer source, settings session, core options that follow the settings, the

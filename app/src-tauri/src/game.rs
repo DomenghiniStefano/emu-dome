@@ -7,6 +7,7 @@ use emudome_core::core_profile::{state_load_block, CoreId, Renderer, StateLoadBl
 use emudome_core::n3ds::fallback::FallbackWatch;
 use emudome_core::save_path::{PathLimits, PathUnit};
 use emudome_core::settings::ConsoleId;
+use emudome_core::vfs::ReadAt;
 use emudome_core::{
     Command, ErrorCode, Event, ExitSave, GameKey, GameReader, IoCause, Session, SessionOptions,
     Speed, StartError, VideoSetup,
@@ -47,6 +48,20 @@ pub(crate) struct GameInfo {
     /// E11: how long, in ms, the frame counter may stand still while the game should run before
     /// the interface calls the core stopped. The core's own (`CoreProfile::stall_ms`).
     stall_ms: u32,
+}
+
+/// An Android document's bytes for the session: a duplicate of its descriptor, read at an offset
+/// (`emudome_platform::read_at`, `pread`), from any of the core's threads.
+struct DocumentBytes(std::fs::File);
+
+impl ReadAt for DocumentBytes {
+    fn read_at(&self, buf: &mut [u8], offset: u64) -> std::io::Result<usize> {
+        emudome_platform::read_at(&self.0, buf, offset)
+    }
+
+    fn size(&self) -> std::io::Result<u64> {
+        self.0.metadata().map(|m| m.len())
+    }
 }
 
 /// Which core to use for a file, and its console, by its extension.
@@ -542,15 +557,16 @@ fn open_path(
     migration::wait(app);
     let (core, console) = core_for(&game_path)?;
     refuse_encrypted(console, &game_path, document.as_ref())?;
-    // A document is read through its descriptor (Android 17 may refuse its path), duplicated
-    // here: duplicates share the position, which the checks above moved.
+    // A document is read through its descriptor (Android 17 may refuse its path): a duplicate
+    // of it, read at an offset, so no position is shared with anything else reading it (a core
+    // that takes the VFS reads the game through it, #321).
     let game_file = match &document {
         None => None,
         Some(doc) => Some(GameReader {
-            file: doc.reader().map_err(|e| {
+            source: std::sync::Arc::new(DocumentBytes(doc.reader().map_err(|e| {
                 log::warn!("{}: cannot be read: {e}", game_path.display());
                 label.unreadable(IoCause::of(&e))
-            })?,
+            })?)),
             path_opens: doc.reopenable(),
         }),
     };
@@ -621,6 +637,7 @@ fn open_path(
             username: flow.username.clone(),
             fast_audio: flow.fast_audio,
             video,
+            vfs: core.profile().vfs,
         },
         tx,
     )

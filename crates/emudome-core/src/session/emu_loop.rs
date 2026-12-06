@@ -849,6 +849,7 @@ mod tests {
             username: None,
             fast_audio: FastAudio::Mute,
             video: Default::default(),
+            vfs: false,
         }
     }
 

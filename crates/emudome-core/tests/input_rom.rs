@@ -96,6 +96,7 @@ fn each_key_lights_only_its_own_box() {
             username: None,
             fast_audio: Default::default(),
             video: Default::default(),
+            vfs: false,
         },
         events,
     )

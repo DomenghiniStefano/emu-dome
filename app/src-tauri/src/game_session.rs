@@ -370,6 +370,7 @@ mod tests {
             username: None,
             fast_audio: emudome_core::speed_audio::FastAudio::Mute,
             video: Default::default(),
+            vfs: false,
         }
     }
 
