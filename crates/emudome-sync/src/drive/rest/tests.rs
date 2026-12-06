@@ -482,6 +482,207 @@ async fn errors_are_told_apart_and_transient_ones_retried() {
     assert_eq!(tries, 5);
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_request_with_no_answer_is_tried_again_at_once_on_a_new_connection() {
+    // Two connections left idle in the pool, then both dead (as a phone's Wi-Fi drops them
+    // silently): the request written on one gets no answer. Its retry must not take the other
+    // dead one: it goes on a new connection, at once, and gets through.
+    let dead_below = Arc::new(AtomicUsize::new(0));
+    let dead = dead_below.clone();
+    let server = MockServer::start(move |r: &Recorded| {
+        let ok = Reply::json(200, file_json("f", "x", "00", 1));
+        if r.connection < dead.load(Ordering::SeqCst) {
+            // Never answered while the client waits.
+            ok.after(Duration::from_secs(5))
+        } else if r.path().ends_with("/slow") {
+            // Held a little, so the two first requests open two connections.
+            ok.after(Duration::from_millis(100))
+        } else {
+            ok
+        }
+    })
+    .await;
+    let mut d = drive(&server);
+    d.answer = Duration::from_millis(400);
+    // A long pause: a retry after a timeout must not wait for it.
+    d.retry_pause = Duration::from_secs(10);
+    let (a, b) = tokio::join!(d.get("slow"), d.get("slow"));
+    a.unwrap();
+    b.unwrap();
+    let opened = server
+        .requests()
+        .iter()
+        .map(|r| r.connection)
+        .max()
+        .unwrap()
+        + 1;
+    assert_eq!(opened, 2, "two connections in the pool");
+    dead_below.store(opened, Ordering::SeqCst);
+
+    let started = std::time::Instant::now();
+    assert_eq!(d.get("after").await.unwrap().id, "f");
+    let took = started.elapsed();
+    assert!(
+        took < Duration::from_millis(1500),
+        "one timeout, then a new connection at once: {took:?}"
+    );
+    let tries: Vec<usize> = server
+        .requests()
+        .iter()
+        .filter(|r| r.path().ends_with("/after"))
+        .map(|r| r.connection)
+        .collect();
+    assert_eq!(tries.len(), 2, "{tries:?}");
+    assert!(tries[0] < opened, "the first try took a pooled connection");
+    assert!(tries[1] >= opened, "the retry went on a new one");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_request_that_never_gets_an_answer_fails_after_every_attempt_without_pauses() {
+    let server = MockServer::start(|_| {
+        Reply::json(200, file_json("f", "x", "00", 1)).after(Duration::from_secs(5))
+    })
+    .await;
+    let mut d = drive(&server);
+    d.answer = Duration::from_millis(150);
+    d.retry_pause = Duration::from_secs(10);
+    let started = std::time::Instant::now();
+    let e = d.get("f").await.unwrap_err();
+    let took = started.elapsed();
+    assert!(matches!(e, SyncError::Offline(_)), "{e:?}");
+    assert_eq!(
+        server.requests().len(),
+        5,
+        "the same number of attempts as ever"
+    );
+    assert!(
+        took < Duration::from_secs(3),
+        "five attempts of 150 ms each, no pause after a timeout: {took:?}"
+    );
+    // A download waits for its answer's head the same way.
+    let e = d.download("f").await.unwrap_err();
+    assert!(matches!(e, SyncError::Offline(_)), "{e:?}");
+    assert_eq!(server.requests().len(), 10);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_create_with_no_answer_that_drive_carried_out_is_not_made_twice() {
+    // Drive makes the folder and the file, but their answers come too late: before sending
+    // again, the client looks for them and takes what it finds.
+    let made: Arc<Mutex<Vec<serde_json::Value>>> = Arc::default();
+    let store = made.clone();
+    let server = MockServer::start(move |r: &Recorded| match (r.method.as_str(), r.path()) {
+        ("POST", "/drive/v3/files") => {
+            let body = r.json();
+            let folder = json!({ "id": format!("d{}", store.lock().len()), "name": body["name"],
+                "mimeType": "application/vnd.google-apps.folder",
+                "appProperties": body["appProperties"] });
+            store.lock().push(folder.clone());
+            Reply::json(200, folder).after(Duration::from_secs(5))
+        }
+        ("POST", "/upload/drive/v3/files") => {
+            let id = format!("f{}", store.lock().len());
+            let file = file_json(&id, "game.sav", &crate::drive::md5_hex(b"sav"), 3);
+            store.lock().push(file.clone());
+            Reply::json(200, file).after(Duration::from_secs(5))
+        }
+        ("GET", "/drive/v3/files") => {
+            let q = r.query_value("q").unwrap_or_default();
+            let files: Vec<serde_json::Value> = store
+                .lock()
+                .iter()
+                .filter(|f| q.contains(&format!("name = '{}'", f["name"].as_str().unwrap())))
+                .cloned()
+                .collect();
+            Reply::json(200, json!({ "files": files }))
+        }
+        _ => Reply::bytes(404, b""),
+    })
+    .await;
+    let mut d = drive(&server);
+    d.answer = Duration::from_millis(300);
+    let mut props = Properties::new();
+    props.insert("gameKey".into(), "gba:1a".into());
+    let folder = d.create_folder("p", "My Game", &props).await.unwrap();
+    assert_eq!(folder.id, "d0");
+    assert!(folder.folder);
+    let file = d
+        .create(
+            "d0",
+            "game.sav",
+            &Properties::new(),
+            Content::Bytes(b"sav".to_vec()),
+        )
+        .await
+        .unwrap();
+    assert_eq!(file.id, "f1");
+    assert_eq!(
+        made.lock().len(),
+        2,
+        "one folder and one file, each made once"
+    );
+    let posts = server
+        .requests()
+        .iter()
+        .filter(|r| r.method == "POST")
+        .count();
+    assert_eq!(posts, 2, "neither sent again");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_create_with_no_answer_that_drive_did_not_carry_out_is_sent_again() {
+    let posts = Arc::new(AtomicUsize::new(0));
+    let seen = posts.clone();
+    let server = MockServer::start(move |r: &Recorded| match (r.method.as_str(), r.path()) {
+        ("POST", "/drive/v3/files") => {
+            let folder = json!({ "id": "d", "name": "gba",
+                "mimeType": "application/vnd.google-apps.folder" });
+            if seen.fetch_add(1, Ordering::SeqCst) == 0 {
+                // Lost before Drive did anything.
+                Reply::bytes(503, b"").after(Duration::from_secs(5))
+            } else {
+                Reply::json(200, folder)
+            }
+        }
+        ("GET", "/drive/v3/files") => Reply::json(200, json!({ "files": [] })),
+        _ => Reply::bytes(404, b""),
+    })
+    .await;
+    let mut d = drive(&server);
+    d.answer = Duration::from_millis(300);
+    let folder = d
+        .create_folder("p", "gba", &Properties::new())
+        .await
+        .unwrap();
+    assert_eq!(folder.id, "d");
+    assert_eq!(posts.load(Ordering::SeqCst), 2);
+    let looks = server
+        .requests()
+        .iter()
+        .filter(|r| r.method == "GET")
+        .count();
+    assert_eq!(looks, 1, "looked once before sending again");
+}
+
+#[test]
+fn a_multipart_body_gets_time_for_a_slow_line_within_the_clients_outer_bound() {
+    let d = RestDrive::with_base(
+        crate::http::client().unwrap(),
+        crate::http::upload_client().unwrap(),
+        StaticToken(Secret::new("tok".into())),
+        "http://127.0.0.1:9/drive/v3",
+        "http://127.0.0.1:9/upload/drive/v3",
+    );
+    assert_eq!(d.answer, crate::http::ANSWER_TIMEOUT);
+    assert_eq!(d.upload_limit(0), crate::http::ANSWER_TIMEOUT);
+    assert_eq!(
+        d.upload_limit(128 * 1024),
+        crate::http::ANSWER_TIMEOUT + Duration::from_secs(1)
+    );
+    assert!(d.upload_limit(super::MULTIPART_MAX + 4096) < crate::http::READ_TIMEOUT);
+    assert_eq!(d.stall, Duration::from_secs(60), "the chunks' stall rule");
+}
+
 /// A token source counting refreshes: the first token is stale.
 struct Rotating {
     refreshed: AtomicUsize,

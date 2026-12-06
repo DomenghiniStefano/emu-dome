@@ -515,14 +515,24 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          in a `SecretStore`, access token refreshed in memory; `Auth::with_system` the
                          system's (`SystemAuthorizer` hands out access tokens, the store keeps only
                          `GRANT_MARKER`, a token used 50 min, a 401 clears it); sign-in / sign-out),
-                         http.rs (reqwest 0.12 + rustls/ring, the system's root certificates, or the
-                         ones handed over: `client_with_roots`, Android), drive/ (`DriveApi`; rest.rs Drive REST v3:
+                         http.rs (reqwest 0.12 + rustls/ring, HTTP/1.1, the system's root certificates, or the
+                         ones handed over: `client_with_roots`, Android; connect 10 s, an idle
+                         connection kept 15 s only, TCP keep-alive; `upload_client` keeps no
+                         connection), drive/ (`DriveApi`; rest.rs Drive REST v3:
                          multipart up to 5 MiB, resumable chunks of 64 MiB above, each streamed
                          1 MiB at a time (the progress and the X follow each piece) on a client with
-                         no read timeout, a chunk that stops moving for 60 s resumed; retries, 401 → new token,
+                         no read timeout, a chunk that stops moving for 60 s resumed; each attempt of
+                         a small request has its whole answer within 15 s (`ANSWER_TIMEOUT`; a
+                         multipart body 1 s more per 128 KiB, a download its head, then its body may
+                         not stop for 60 s), one with no answer tried again on a new connection, at
+                         once after a timeout, each retry logged with its cause; a folder or new file
+                         whose answer was lost looked for before it is made again; 5 attempts,
+                         401 → new token,
                          `download_to` streamed to the disk, `list_all` (every app file in one listing),
                          `trash`, `find_tagged` (folders by an appProperty, anywhere), `rename`;
-                         fake.rs `FakeDrive` in memory with failure injection), index.rs (the sync
+                         stoppable.rs `Stoppable`, a `DriveApi` whose call under way ends at once
+                         when a flag is set (the pull before launch's «Gioca senza aspettare»);
+                         fake.rs `FakeDrive` in memory with failure injection and hanging calls), index.rs (the sync
                          index `<app data>/sync/index.json`: last synced md5 / Drive id per file, the
                          device id, EmuDome's folder (`root`: its id and name; another folder forgets
                          the base in the same write); write_atomic, unreadable never written over),
@@ -564,7 +574,10 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          saves filter, a cancel flag and a progress callback, the library list
                          `EmuDome/library/<device id>.json`;
                          data-survival tests on `FakeDrive`), service.rs (#31: `CloudService`, the sync as
-                         the app runs it, no Tauri: `pull_game` / `skip_pull`, `claim` / `heartbeat`,
+                         the app runs it, no Tauri: `pull_game` / `skip_pull` (G03's «Gioca senza
+                         aspettare»: the pull ends at once, a Drive request under way abandoned, a
+                         local file being written finished first, nothing of it left running once
+                         the game opens), `claim` / `heartbeat`,
                          `push_running` (the open game's flushed saves, marker and pending kept),
                          `push_after_exit` (the marker «closing» then gone, or «not uploaded» when
                          the push fails or the settings leave it; its start and end on `cloud://push`,

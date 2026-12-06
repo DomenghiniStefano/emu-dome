@@ -16,6 +16,22 @@
 //! - Every request carries the access token of the [`TokenSource`]; a 401 makes it get a new one
 //!   and the request is sent once more. 429, 5xx and Drive's rate-limit 403s are retried with a
 //!   growing pause.
+//! - Every attempt has a time limit of its own ([`RestDrive::answer`], `http::ANSWER_TIMEOUT`):
+//!   a small request (a listing, a file's metadata, a property change, the trash, opening an
+//!   upload session) must have its whole answer within it; a multipart upload gets more for its
+//!   body ([`RestDrive::upload_limit`]); a download must have its answer's head within it, then
+//!   its body may not stop for [`RestDrive::stall`]. A request that got no answer in time, or
+//!   whose connection failed, is tried again on a new connection (`http::upload_client`, which
+//!   keeps none): at once after a timeout (the wait is behind it), after the growing pause
+//!   otherwise. Each retry is logged at info level with its cause. The attempts count is the
+//!   same for every cause ([`ATTEMPTS`]).
+//! - A request that makes something (a folder, a new small file) may have been carried out
+//!   although its answer never came: before it is sent again (after no answer on an open
+//!   connection, or a 5xx), the client looks for what it would have made (the folder by parent,
+//!   name and `appProperties`, the file by parent, name and MD5) and takes the oldest found
+//!   instead of making a second copy. A resumable upload needs no such look: its session makes
+//!   the file only once. A `copy` is not looked for: it only makes the conflict copies, where a
+//!   second identical copy changes nothing.
 //!
 //! The session URL of a resumable upload is a credential of its own: it is never logged.
 
@@ -24,6 +40,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
+use futures_util::future::{BoxFuture, FutureExt};
 use parking_lot::Mutex;
 use serde::Deserialize;
 use serde_json::{json, Value as Json};
@@ -44,13 +61,18 @@ pub const CHUNK_UNIT: u64 = 256 * 1024;
 pub const PIECE: u64 = 1024 * 1024;
 /// How many times one request is tried in all (transient errors, a lost chunk).
 const ATTEMPTS: u32 = 5;
+/// The slowest upload speed a multipart body is given time for, in bytes per second, on top of
+/// [`RestDrive::answer`] ([`RestDrive::upload_limit`]): the largest multipart body
+/// ([`MULTIPART_MAX`]) still ends before the client's outer bound (`http::READ_TIMEOUT`).
+const SLOW_LINE: u64 = 128 * 1024;
 /// The fields of a file every call asks for.
 const FILE_FIELDS: &str = "id,name,parents,mimeType,md5Checksum,size,modifiedTime,appProperties";
 
 /// Drive REST v3 with the token of `T`.
 pub struct RestDrive<T> {
     http: reqwest::Client,
-    /// Resumable chunks only: no read timeout (`http::upload_client`).
+    /// Resumable chunks, and the retries of a request that got no answer: no read timeout, never
+    /// a reused connection (`http::upload_client`).
     upload_http: reqwest::Client,
     tokens: T,
     api: String,
@@ -59,13 +81,57 @@ pub struct RestDrive<T> {
     /// answer, a round trip: large, since a lost chunk resumes from what Drive holds anyway.
     pub chunk: u64,
     /// A chunk that hands no piece to the connection for this long, or whose answer has not
-    /// come this long after its last piece, is lost (and resumed).
+    /// come this long after its last piece, is lost (and resumed). A download whose body brings
+    /// nothing for this long fails.
     pub stall: Duration,
+    /// How long one attempt of a small request may take, its answer included; a download's
+    /// answer head must come within it (`http::ANSWER_TIMEOUT`).
+    pub answer: Duration,
     /// Largest content sent in one multipart request ([`MULTIPART_MAX`]).
     pub multipart_max: u64,
     /// Pause before the first retry; doubled at each one.
     pub retry_pause: Duration,
 }
+
+/// How long one attempt of a request may wait.
+#[derive(Clone, Copy, Debug)]
+enum Limit {
+    /// The whole answer, body included (a small request, a multipart upload).
+    Whole(Duration),
+    /// The answer's head; the body (a download) is read under [`RestDrive::stall`].
+    Head(Duration),
+}
+
+impl Limit {
+    fn wait(self) -> Duration {
+        match self {
+            Limit::Whole(d) | Limit::Head(d) => d,
+        }
+    }
+}
+
+/// How one attempt ended.
+enum Attempt {
+    Answer(reqwest::Response),
+    /// No answer: the connection failed or the time ran out; `cause` for the log. `connect`:
+    /// the connection never opened, so nothing reached Drive.
+    NoAnswer {
+        cause: &'static str,
+        timed_out: bool,
+        connect: bool,
+        error: SyncError,
+    },
+}
+
+/// What a request that makes something got: Drive's answer, or the file or folder an earlier
+/// attempt with no answer made after all ([`RestDrive::send_checked`]).
+enum Got {
+    Answer(reqwest::Response),
+    Found(RemoteFile),
+}
+
+/// Looks for what a request that makes something would have made.
+type Look<'a> = dyn Fn() -> BoxFuture<'a, Result<Option<RemoteFile>, SyncError>> + Send + Sync + 'a;
 
 impl<T: TokenSource> RestDrive<T> {
     /// Google's Drive. `upload_http`: the client of the chunks (`http::upload_client`).
@@ -95,20 +161,82 @@ impl<T: TokenSource> RestDrive<T> {
             upload: upload.trim_end_matches('/').to_owned(),
             chunk: 256 * CHUNK_UNIT,
             stall: Duration::from_secs(60),
+            answer: crate::http::ANSWER_TIMEOUT,
             multipart_max: MULTIPART_MAX,
             retry_pause: Duration::from_millis(500),
         }
     }
 
-    /// Sends the request `build` makes with the current token, retrying as the module says.
-    /// Returns the response of the first attempt that is not retried (success or not).
+    /// The limit of a small request: its whole answer within [`RestDrive::answer`].
+    fn small(&self) -> Limit {
+        Limit::Whole(self.answer)
+    }
+
+    /// How long a request sending `bytes` in its body may take: [`RestDrive::answer`], plus the
+    /// body's time at [`SLOW_LINE`].
+    pub fn upload_limit(&self, bytes: u64) -> Duration {
+        self.answer + Duration::from_millis(bytes.saturating_mul(1000) / SLOW_LINE)
+    }
+
+    /// One attempt of `request` on `client`, within `limit`.
+    async fn attempt(
+        client: &reqwest::Client,
+        mut request: reqwest::Request,
+        limit: Limit,
+    ) -> Attempt {
+        if let Limit::Whole(d) = limit {
+            // reqwest's own deadline covers the body read after the head too.
+            *request.timeout_mut() = Some(d);
+        }
+        match tokio::time::timeout(limit.wait(), client.execute(request)).await {
+            Ok(Ok(r)) => Attempt::Answer(r),
+            Ok(Err(e)) => Attempt::NoAnswer {
+                cause: crate::http::transport_cause(&e),
+                timed_out: e.is_timeout(),
+                connect: e.is_connect(),
+                error: SyncError::from(e),
+            },
+            Err(_) => Attempt::NoAnswer {
+                cause: "no answer in time",
+                timed_out: true,
+                connect: false,
+                error: SyncError::Offline(format!(
+                    "no answer within {} ms",
+                    limit.wait().as_millis()
+                )),
+            },
+        }
+    }
+
+    /// Sends the request `build` makes with the current token, each attempt within `limit`,
+    /// retrying as the module says. Returns the response of the first attempt that is not
+    /// retried (success or not).
     async fn send(
         &self,
         build: impl Fn(&Secret) -> reqwest::RequestBuilder,
+        limit: Limit,
     ) -> Result<reqwest::Response, SyncError> {
+        match self.send_checked(build, limit, None).await? {
+            Got::Answer(r) => Ok(r),
+            Got::Found(_) => Err(SyncError::Request("a lookup where none was asked".into())),
+        }
+    }
+
+    /// [`RestDrive::send`] for a request that makes something on Drive (a folder, a new file):
+    /// before a retry, when the attempt before may have reached Drive (no answer for a request
+    /// that went out, or a 5xx), `look` is asked whether it was made after all. Found: that is the
+    /// answer, and no second copy is made.
+    async fn send_checked(
+        &self,
+        build: impl Fn(&Secret) -> reqwest::RequestBuilder,
+        limit: Limit,
+        look: Option<&Look<'_>>,
+    ) -> Result<Got, SyncError> {
         let mut pause = self.retry_pause;
         let mut refreshed = false;
         let mut attempt = 1;
+        // The attempt before got no answer: this one goes on a new connection.
+        let mut fresh = false;
         loop {
             let started = std::time::Instant::now();
             let token = self.tokens.token().await?;
@@ -122,34 +250,79 @@ impl<T: TokenSource> RestDrive<T> {
                 .map(|(_, v)| format!(" q={}", v.chars().take(160).collect::<String>()))
                 .unwrap_or_default();
             let what = format!("{} {}{q}", request.method(), request.url().path());
+            let client = if fresh { &self.upload_http } else { &self.http };
             let sent = std::time::Instant::now();
-            let result = self.http.execute(request).await;
+            let result = Self::attempt(client, request, limit).await;
+            let ms = sent.elapsed().as_millis();
+            let connection = if fresh { "new" } else { "pooled" };
             log::debug!(
-                "drive: {what} -> {} in {} ms (token {token_ms} ms, attempt {attempt})",
-                result
-                    .as_ref()
-                    .map_or_else(|_| "error".to_owned(), |r| r.status().as_u16().to_string()),
-                sent.elapsed().as_millis()
+                "drive: {what} -> {} in {ms} ms (token {token_ms} ms, attempt {attempt}, \
+                 {connection} connection)",
+                match &result {
+                    Attempt::Answer(r) => r.status().as_u16().to_string(),
+                    Attempt::NoAnswer { cause, .. } => format!("error ({cause})"),
+                },
             );
-            let retry = match &result {
-                Ok(r) if r.status().as_u16() == 401 && !refreshed => {
+            let (retry, timed_out) = match &result {
+                Attempt::Answer(r) if r.status().as_u16() == 401 && !refreshed => {
                     self.tokens.invalidate(&token).await;
                     refreshed = true;
                     continue;
                 }
-                Ok(r) => transient(r.status().as_u16()),
-                Err(_) => true,
+                Attempt::Answer(r) => (transient(r.status().as_u16()), false),
+                Attempt::NoAnswer { timed_out, .. } => (true, *timed_out),
             };
-            if !retry || attempt >= ATTEMPTS {
-                return result.map_err(SyncError::from);
-            }
-            // A rate-limit 403 is told apart from a refusal by its reason: read it.
-            if let Ok(r) = result {
-                if r.status().as_u16() == 403 {
-                    let error = read_error(r).await;
-                    if !error.rate_limited() {
-                        return Err(error.into_sync(0));
+            let response = match result {
+                Attempt::Answer(r) => r,
+                Attempt::NoAnswer {
+                    cause,
+                    error,
+                    connect,
+                    ..
+                } => {
+                    if attempt >= ATTEMPTS {
+                        log::info!(
+                            "drive: {what}: {cause} after {ms} ms, attempt {attempt} of \
+                             {ATTEMPTS}: giving up"
+                        );
+                        return Err(error);
                     }
+                    // A connection that never opened carried nothing to Drive.
+                    if !connect {
+                        if let Some(found) = Self::made_after_all(&what, look).await {
+                            return Ok(Got::Found(found));
+                        }
+                    }
+                    log::info!(
+                        "drive: {what}: {cause} after {ms} ms, attempt {attempt} of {ATTEMPTS}: \
+                         trying again on a new connection"
+                    );
+                    fresh = true;
+                    attempt += 1;
+                    // After a timeout the wait is already behind: no pause on top of it.
+                    if !timed_out {
+                        tokio::time::sleep(pause).await;
+                        pause *= 2;
+                    }
+                    continue;
+                }
+            };
+            fresh = false;
+            if !retry || attempt >= ATTEMPTS {
+                return Ok(Got::Answer(response));
+            }
+            let status = response.status().as_u16();
+            // A rate-limit 403 is told apart from a refusal by its reason: read it.
+            if status == 403 {
+                let error = read_error(response).await;
+                if !error.rate_limited() {
+                    return Err(error.into_sync(0));
+                }
+            } else if status >= 500 {
+                // A server error may come after the work was done.
+                drop(response);
+                if let Some(found) = Self::made_after_all(&what, look).await {
+                    return Ok(Got::Found(found));
                 }
             }
             attempt += 1;
@@ -158,12 +331,103 @@ impl<T: TokenSource> RestDrive<T> {
         }
     }
 
+    /// What an unanswered attempt of `what` may have made, asked of `look` (none: nothing to
+    /// look for). A lookup that fails counts as not found: the request is sent again.
+    async fn made_after_all(what: &str, look: Option<&Look<'_>>) -> Option<RemoteFile> {
+        let look = look?;
+        match look().await {
+            Ok(Some(found)) => {
+                log::info!(
+                    "drive: {what}: made after all (found {}), not sent again",
+                    found.id
+                );
+                Some(found)
+            }
+            Ok(None) => None,
+            Err(e) => {
+                log::info!("drive: {what}: could not look for what it may have made: {e}");
+                None
+            }
+        }
+    }
+
+    /// The request `build` makes, which makes the file or folder its answer describes
+    /// ([`RestDrive::send_checked`] with `look`).
+    async fn make(
+        &self,
+        build: impl Fn(&Secret) -> reqwest::RequestBuilder,
+        needed: u64,
+        limit: Limit,
+        look: &Look<'_>,
+    ) -> Result<RemoteFile, SyncError> {
+        let response = match self.send_checked(build, limit, Some(look)).await? {
+            Got::Found(file) => return Ok(file),
+            Got::Answer(r) => r,
+        };
+        if !response.status().is_success() {
+            return Err(read_error(response).await.into_sync(needed));
+        }
+        file_from(response).await
+    }
+
+    /// The oldest folder named `name` in `parent` carrying every one of `props`: one a
+    /// `create_folder` with no answer made after all.
+    async fn made_folder(
+        &self,
+        parent: &str,
+        name: &str,
+        props: &Properties,
+    ) -> Result<Option<RemoteFile>, SyncError> {
+        let found = self
+            .list_query(format!(
+                "{} in parents and name = {} and mimeType = {} and trashed = false",
+                quoted(parent),
+                quoted(name),
+                quoted(FOLDER_MIME)
+            ))
+            .await?;
+        Ok(found.into_iter().find(|f| {
+            props
+                .iter()
+                .all(|(k, v)| f.app_properties.get(k) == Some(v))
+        }))
+    }
+
+    /// The oldest file named `name` in `parent` holding the content of MD5 `md5`: one a new
+    /// file's upload with no answer made after all.
+    async fn made_file(
+        &self,
+        parent: &str,
+        name: &str,
+        md5: &str,
+    ) -> Result<Option<RemoteFile>, SyncError> {
+        let found = self
+            .list_query(format!(
+                "{} in parents and name = {} and trashed = false",
+                quoted(parent),
+                quoted(name)
+            ))
+            .await?;
+        Ok(found
+            .into_iter()
+            .find(|f| !f.folder && f.md5.as_deref() == Some(md5)))
+    }
+
     async fn json<R: for<'de> Deserialize<'de>>(
         &self,
         build: impl Fn(&Secret) -> reqwest::RequestBuilder,
         needed: u64,
     ) -> Result<R, SyncError> {
-        let response = self.send(build).await?;
+        self.json_within(build, needed, self.small()).await
+    }
+
+    async fn json_within<R: for<'de> Deserialize<'de>>(
+        &self,
+        build: impl Fn(&Secret) -> reqwest::RequestBuilder,
+        needed: u64,
+        limit: Limit,
+    ) -> Result<R, SyncError> {
+        let response = self.send(build, limit).await?;
         if !response.status().is_success() {
             return Err(read_error(response).await.into_sync(needed));
         }
@@ -178,6 +442,34 @@ impl<T: TokenSource> RestDrive<T> {
         needed: u64,
     ) -> Result<RemoteFile, SyncError> {
         self.json::<FileJson>(build, needed).await?.into_remote()
+    }
+
+    /// The next piece of a download's body (`None`: the end); fails when nothing comes for
+    /// [`RestDrive::stall`].
+    async fn next_piece(
+        &self,
+        response: &mut reqwest::Response,
+    ) -> Result<Option<impl std::ops::Deref<Target = [u8]>>, SyncError> {
+        match tokio::time::timeout(self.stall, response.chunk()).await {
+            Ok(Ok(piece)) => Ok(piece),
+            Ok(Err(e)) => {
+                log::info!(
+                    "drive: a download stopped: {}",
+                    crate::http::transport_cause(&e)
+                );
+                Err(e.into())
+            }
+            Err(_) => {
+                log::info!(
+                    "drive: a download brought nothing for {} s",
+                    self.stall.as_secs()
+                );
+                Err(SyncError::Offline(format!(
+                    "download stopped for {} s",
+                    self.stall.as_secs()
+                )))
+            }
+        }
     }
 
     fn files_url(&self) -> String {
@@ -221,17 +513,19 @@ impl<T: TokenSource> RestDrive<T> {
         }
     }
 
-    /// Creates (`id` `None`) or updates a file with `content`, by the protocol its size calls for.
+    /// Creates (`id` `None`, `new_in` its parent and name) or updates a file with `content`, by
+    /// the protocol its size calls for.
     async fn upload(
         &self,
         id: Option<&str>,
+        new_in: Option<(&str, &str)>,
         metadata: Json,
         content: Content,
     ) -> Result<RemoteFile, SyncError> {
         let size = content.len();
         if size <= self.multipart_max {
             let bytes = content.read_all().await?;
-            return self.multipart(id, &metadata, bytes).await;
+            return self.multipart(id, new_in, &metadata, bytes).await;
         }
         let started = tokio::time::Instant::now();
         let mut restarts = 0;
@@ -264,12 +558,16 @@ impl<T: TokenSource> RestDrive<T> {
         }
     }
 
+    /// A small file in one request. A new one (`new_in`: its parent and name) is looked for
+    /// before a retry ([`RestDrive::send_checked`]): an attempt with no answer may have made it.
     async fn multipart(
         &self,
         id: Option<&str>,
+        new_in: Option<(&str, &str)>,
         metadata: &Json,
         bytes: Vec<u8>,
     ) -> Result<RemoteFile, SyncError> {
+        let md5 = super::md5_hex(&bytes);
         let boundary = format!(
             "emudome-{}",
             crate::oauth::random_token(12)?.replace(['-', '_'], "x")
@@ -283,20 +581,28 @@ impl<T: TokenSource> RestDrive<T> {
         body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
         let size = bytes.len() as u64;
         let url = self.upload_url(id);
-        self.file(
-            |t| {
-                self.request(id, &url)
-                    .bearer_auth(t.expose())
-                    .query(&[("uploadType", "multipart"), ("fields", FILE_FIELDS)])
-                    .header(
-                        reqwest::header::CONTENT_TYPE,
-                        format!("multipart/related; boundary={boundary}"),
-                    )
-                    .body(body.clone())
-            },
-            size,
-        )
-        .await
+        let limit = Limit::Whole(self.upload_limit(body.len() as u64));
+        let build = |t: &Secret| {
+            self.request(id, &url)
+                .bearer_auth(t.expose())
+                .query(&[("uploadType", "multipart"), ("fields", FILE_FIELDS)])
+                .header(
+                    reqwest::header::CONTENT_TYPE,
+                    format!("multipart/related; boundary={boundary}"),
+                )
+                .body(body.clone())
+        };
+        match new_in {
+            Some((parent, name)) => {
+                let look = || self.made_file(parent, name, &md5).boxed();
+                self.make(build, size, limit, &look).await
+            }
+            // New content of an existing file: sent again as it is, the same file either way.
+            None => self
+                .json_within::<FileJson>(build, size, limit)
+                .await?
+                .into_remote(),
+        }
     }
 
     fn upload_url(&self, id: Option<&str>) -> String {
@@ -322,14 +628,17 @@ impl<T: TokenSource> RestDrive<T> {
     ) -> Result<Secret, SyncError> {
         let url = self.upload_url(id);
         let response = self
-            .send(|t| {
-                self.request(id, &url)
-                    .bearer_auth(t.expose())
-                    .query(&[("uploadType", "resumable"), ("fields", FILE_FIELDS)])
-                    .header("X-Upload-Content-Type", "application/octet-stream")
-                    .header("X-Upload-Content-Length", size.to_string())
-                    .json(metadata)
-            })
+            .send(
+                |t| {
+                    self.request(id, &url)
+                        .bearer_auth(t.expose())
+                        .query(&[("uploadType", "resumable"), ("fields", FILE_FIELDS)])
+                        .header("X-Upload-Content-Type", "application/octet-stream")
+                        .header("X-Upload-Content-Length", size.to_string())
+                        .json(metadata)
+                },
+                self.small(),
+            )
             .await?;
         if !response.status().is_success() {
             return Err(read_error(response).await.into_sync(size));
@@ -494,12 +803,15 @@ impl<T: TokenSource> RestDrive<T> {
         result.map_err(|_| Chunk::Lost)
     }
 
+    /// Where the session stands, asked on a new connection (the chunk's was lost) within
+    /// [`RestDrive::answer`].
     async fn session_status(&self, session: &Secret, size: u64) -> Result<Status, SyncError> {
         let r = self
-            .http
+            .upload_http
             .put(session.expose())
             .header(reqwest::header::CONTENT_RANGE, format!("bytes */{size}"))
             .header(reqwest::header::CONTENT_LENGTH, "0")
+            .timeout(self.answer)
             .send()
             .await?;
         match r.status().as_u16() {
@@ -778,7 +1090,8 @@ impl<T: TokenSource> DriveApi for RestDrive<T> {
         let body = json!({ "name": name, "mimeType": FOLDER_MIME, "parents": [parent],
                            "appProperties": props });
         let url = self.files_url();
-        self.file(
+        let look = || self.made_folder(parent, name, props).boxed();
+        self.make(
             |t| {
                 self.http
                     .post(&url)
@@ -787,6 +1100,8 @@ impl<T: TokenSource> DriveApi for RestDrive<T> {
                     .json(&body)
             },
             0,
+            self.small(),
+            &look,
         )
         .await
     }
@@ -799,7 +1114,8 @@ impl<T: TokenSource> DriveApi for RestDrive<T> {
         content: Content,
     ) -> Result<RemoteFile, SyncError> {
         let metadata = json!({ "name": name, "parents": [parent], "appProperties": props });
-        self.upload(None, metadata, content).await
+        self.upload(None, Some((parent, name)), metadata, content)
+            .await
     }
 
     async fn update(
@@ -808,7 +1124,7 @@ impl<T: TokenSource> DriveApi for RestDrive<T> {
         props: &Properties,
         content: Content,
     ) -> Result<RemoteFile, SyncError> {
-        self.upload(Some(id), json!({ "appProperties": props }), content)
+        self.upload(Some(id), None, json!({ "appProperties": props }), content)
             .await
     }
 
@@ -850,18 +1166,25 @@ impl<T: TokenSource> DriveApi for RestDrive<T> {
 
     async fn download(&self, id: &str) -> Result<Vec<u8>, SyncError> {
         let url = format!("{}/{id}", self.files_url());
-        let response = self
-            .send(|t| {
-                self.http
-                    .get(&url)
-                    .bearer_auth(t.expose())
-                    .query(&[("alt", "media")])
-            })
+        let mut response = self
+            .send(
+                |t| {
+                    self.http
+                        .get(&url)
+                        .bearer_auth(t.expose())
+                        .query(&[("alt", "media")])
+                },
+                Limit::Head(self.answer),
+            )
             .await?;
         if !response.status().is_success() {
             return Err(read_error(response).await.into_sync(0));
         }
-        Ok(response.bytes().await?.to_vec())
+        let mut bytes = Vec::new();
+        while let Some(piece) = self.next_piece(&mut response).await? {
+            bytes.extend_from_slice(&piece);
+        }
+        Ok(bytes)
     }
 
     async fn download_to(
@@ -873,12 +1196,15 @@ impl<T: TokenSource> DriveApi for RestDrive<T> {
         use md5::{Digest, Md5};
         let url = format!("{}/{id}", self.files_url());
         let mut response = self
-            .send(|t| {
-                self.http
-                    .get(&url)
-                    .bearer_auth(t.expose())
-                    .query(&[("alt", "media")])
-            })
+            .send(
+                |t| {
+                    self.http
+                        .get(&url)
+                        .bearer_auth(t.expose())
+                        .query(&[("alt", "media")])
+                },
+                Limit::Head(self.answer),
+            )
             .await?;
         if !response.status().is_success() {
             return Err(read_error(response).await.into_sync(0));
@@ -887,9 +1213,9 @@ impl<T: TokenSource> DriveApi for RestDrive<T> {
         let mut file = tokio::fs::File::create(to).await.map_err(local)?;
         let mut md5 = Md5::new();
         let mut size = 0u64;
-        while let Some(chunk) = response.chunk().await? {
-            md5.update(&chunk);
-            file.write_all(&chunk).await.map_err(local)?;
+        while let Some(chunk) = self.next_piece(&mut response).await? {
+            md5.update(&chunk[..]);
+            file.write_all(&chunk[..]).await.map_err(local)?;
             size += chunk.len() as u64;
             progress(size);
         }
