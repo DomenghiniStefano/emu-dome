@@ -17,7 +17,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::mpsc;
+use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use emudome_core::cover::{self, CoverView};
@@ -27,13 +27,14 @@ use emudome_core::library::{
     Skipped,
 };
 use emudome_core::settings::{keys, ConsoleId, Scope, Value};
-use emudome_core::{ErrorCode, GameKey, ImageProblem, IoCause};
+use emudome_core::{ErrorCode, GameKey, ImageProblem, IoCause, Shared};
 use emudome_platform::PickFileError;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 use ts_rs::TS;
 
+use crate::play_clock::Sampler;
 use crate::settings::{self as app_settings, SettingsState};
 use crate::{AppState, GameInfo};
 
@@ -59,8 +60,8 @@ pub struct LibraryState {
     rescan: AtomicBool,
     /// Files dropped on the window, for the next scan.
     pending: Mutex<Vec<PathBuf>>,
-    /// The library game being played, and since when.
-    playing: Mutex<Option<(GameKey, Instant)>>,
+    /// The library game being played, and its stopwatch (counts only while the core runs).
+    playing: Mutex<Option<(GameKey, Sampler)>>,
     watcher: Mutex<Option<notify::RecommendedWatcher>>,
     /// The picked document trees of `library.folders` (Android) as last seen: their display
     /// name and whether the last scan could list them, and why not. In memory: filled by the
@@ -1060,11 +1061,11 @@ pub fn refresh_watch(app: &AppHandle) {
 // ---- Play time ----
 
 /// A library game started: remember it and when, record «last played».
-pub fn begin_play(app: &AppHandle, id: &GameKey) {
+pub fn begin_play(app: &AppHandle, id: &GameKey, shared: Arc<Shared>) {
     let Some(state) = app.try_state::<LibraryState>() else {
         return;
     };
-    *state.playing.lock() = Some((id.clone(), Instant::now()));
+    *state.playing.lock() = Some((id.clone(), Sampler::start(shared)));
     if let Err(e) = state.lib.lock().mark_played(id, now_ms()) {
         log::warn!("last played of {id}: {e:?}");
     }
@@ -1073,16 +1074,16 @@ pub fn begin_play(app: &AppHandle, id: &GameKey) {
     emit_families(app, &state);
 }
 
-/// The game closed (or the app exits): add the time since it opened.
-/// TODO: paused time and time in the quick menu count too, for now.
+/// The game closed (or the app exits): add the time the core ran (a pause, the quick menu and
+/// `general.bgpause` do not count, `play_clock.rs`).
 pub fn end_play(app: &AppHandle) {
     let Some(state) = app.try_state::<LibraryState>() else {
         return;
     };
-    let Some((id, since)) = state.playing.lock().take() else {
+    let Some((id, sampler)) = state.playing.lock().take() else {
         return;
     };
-    let secs = since.elapsed().as_secs();
+    let secs = sampler.finish();
     if let Err(e) = state.lib.lock().add_play_time(&id, secs) {
         log::warn!("play time of {id}: {e:?}");
     }
