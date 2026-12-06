@@ -562,7 +562,9 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          whose answer was lost looked for before it is made again; 5 attempts,
                          401 → new token,
                          `download_to` streamed to the disk, `list_all` (every app file in one listing),
-                         `trash`, `find_tagged` (folders by an appProperty, anywhere), `rename`;
+                         `list_in` (the children of up to 40 folders in one query, each file with its `parents`: `plan`
+                         walks a game's tree one level per call, so a tree costs about its depth in calls, not one per
+                         folder, always read from Drive as it is now), `trash`, `find_tagged` (folders by an appProperty, anywhere), `rename`;
                          stoppable.rs `Stoppable`, a `DriveApi` whose call under way ends at once
                          when a flag is set (the pull before launch's «Gioca senza aspettare»);
                          fake.rs `FakeDrive` in memory with failure injection and hanging calls), index.rs (the sync
@@ -640,7 +642,10 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          `PushEvent`) and `push_again` (the bar's «Riprova»), `skip_next_pull`
                          (the launch wait's «Gioca senza aspettare»),
                          `mark_pending` + `push_game` / `push_pending` (a game stays pending in
-                         `<app data>/sync/state.json` until a push goes through), `sync_all` / `sync_start`,
+                         `<app data>/sync/state.json` until a push goes through; a push that sent
+                         something (after exit, running, «Riprova», pending, one game's «Sincronizza»)
+                         also moves `CloudStatus.last_sync` before the status is told, one that failed
+                         or sent nothing does not), `sync_all` / `sync_start`,
                          `games` (one `list_all` + one download per device's library list, a few at a
                          time, never one per game; its rows kept; the other devices' lists told as
                          `Notice::OtherDevices`, also by `read_other_devices` after the sync at start,
