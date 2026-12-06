@@ -23,7 +23,8 @@
 //! (the copies a conflict kept), the atomic writer's temporary files, files moved aside as
 //! unreadable, and what a core caches for this device's GPU and driver
 //! ([`emudome_core::CoreProfile::device_caches`]: Azahar's compiled shaders): they stay where they
-//! are, on either side, and a file Drive already holds of them is left there untouched.
+//! are on the device; the copies older builds put on Drive are put in Drive's trash once, as a
+//! plan lists the game's folder ([`Syncer::clean_caches`]).
 //!
 //! Keeping the data (engineering rule 1):
 //! - a pulled file is checked against Drive's MD5 before it is written, and written with
@@ -34,7 +35,8 @@
 //! - the index records a file only after its transfer succeeded, and is written after each one;
 //! - a conflict is never touched by [`Syncer::run`]; [`Syncer::resolve`] keeps the side not
 //!   chosen as a copy under `conflicts/<when>-<device>/` on the side it lived on;
-//! - nothing is ever deleted, on either side.
+//! - nothing is ever deleted, on either side (the old device caches go to Drive's trash, and
+//!   nothing else does).
 //!
 //! Drive has no conditional write on a checksum: between the check and the upload (a second
 //! for a save) another device can still write the same file; the next sync then sees both
@@ -239,6 +241,15 @@ pub fn excluded(rel: &str) -> bool {
         || name.starts_with("broken-")
         || name.ends_with(".emudome-tmp")
         || name.ends_with(".unreadable")
+}
+
+/// Whether the file at `rel` (`/`-separated, under `game`'s folder) is one of the game's saves:
+/// synced, so neither excluded nor a device cache of the core that plays the game.
+pub fn is_game_save(game: &GameKey, rel: &str) -> bool {
+    !excluded(rel)
+        && !CoreId::for_console(game.console())
+            .profile()
+            .is_device_cache(rel)
 }
 
 /// A local file as planned.
@@ -564,16 +575,22 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         self.cancel.is_some_and(|c| c.load(Ordering::SeqCst))
     }
 
-    /// The decision for every file of `area`, nothing changed.
+    /// The decision for every file of `area`. No file changes; the one thing it does besides
+    /// reading is [`Syncer::clean_caches`]: a core's device caches that older builds put on
+    /// Drive go to Drive's trash as the listing finds them.
     pub async fn plan(&mut self, area: &Area) -> Result<Vec<Step>, SyncError> {
         self.index.readable()?;
         let started = Instant::now();
         let mut local = scan_local(&area.local, area.core).await?;
         let scanned = started.elapsed();
-        let mut remote = match self.area_folder(area, false).await? {
-            Some(folder) => self.list_tree(&folder, area.core).await?,
-            None => BTreeMap::new(),
+        let (mut remote, caches) = match self.area_folder(area, false).await? {
+            Some(folder) => {
+                let listing = self.list_tree(&folder, area.core).await?;
+                (listing.files, listing.caches)
+            }
+            None => (BTreeMap::new(), Vec::new()),
         };
+        self.clean_caches(area, caches).await?;
         area.filter_quick(&mut local, &mut remote);
         let prefix = area.prefix();
         let mut rels: Vec<&String> = local.keys().chain(remote.keys()).collect();
@@ -1455,29 +1472,77 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
     }
 
     /// Every file under the folder `id`, by its `/`-separated path (the oldest of two with the
-    /// same name), the excluded ones and `core`'s device caches left out.
-    async fn list_tree(
-        &self,
-        id: &str,
-        core: Option<&CoreProfile>,
-    ) -> Result<BTreeMap<String, RemoteFile>, SyncError> {
-        let mut out = BTreeMap::new();
+    /// same name), the excluded ones left out. `core`'s device caches are not files of the
+    /// sync and are not descended into: what stands at such a path (the folder itself when
+    /// Drive has one) is listed apart, in `Listing::caches`.
+    async fn list_tree(&self, id: &str, core: Option<&CoreProfile>) -> Result<Listing, SyncError> {
+        let mut out = Listing::default();
         let mut folders = vec![(id.to_owned(), String::new())];
         while let Some((folder, prefix)) = folders.pop() {
             for f in self.drive.list(&folder).await? {
                 let rel = format!("{prefix}{}", f.name);
-                if excluded(&rel) || core.is_some_and(|c| c.is_device_cache(&rel)) {
+                if excluded(&rel) {
                     continue;
                 }
-                if f.folder {
+                if core.is_some_and(|c| c.is_device_cache(&rel)) {
+                    out.caches.push((rel, f));
+                } else if f.folder {
                     folders.push((f.id, format!("{rel}/")));
                 } else {
-                    out.entry(rel).or_insert(f);
+                    out.files.entry(rel).or_insert(f);
                 }
             }
         }
         Ok(out)
     }
+
+    /// Drive's old copies of `area`'s core's device caches (`caches`, from
+    /// [`Syncer::list_tree`]) put in Drive's trash (never deleted for good), and the index's
+    /// entries for every such path dropped, found on Drive or not, in one write. Only a path
+    /// the core calls a cache is touched: a game's own saves (`Azahar/nand`, `sdmc`,
+    /// `sysdata`) never are. A copy that cannot be trashed is logged and the next sync tries
+    /// again; one already gone counts as trashed. A second run finds nothing to do.
+    async fn clean_caches(
+        &self,
+        area: &Area,
+        caches: Vec<(String, RemoteFile)>,
+    ) -> Result<(), SyncError> {
+        let Some(core) = area.core else {
+            return Ok(());
+        };
+        let prefix = area.prefix();
+        for (rel, f) in caches {
+            match self.drive.trash(&f.id).await {
+                Ok(()) => log::info!("cloud: old cache {prefix}{rel} put in Drive's trash"),
+                Err(SyncError::NotFound(_)) => {}
+                Err(e) => log::warn!("cloud: old cache {prefix}{rel} not trashed: {e}"),
+            }
+        }
+        let stale: Vec<String> = self
+            .index
+            .under(&prefix)
+            .into_iter()
+            .map(|(path, _)| path)
+            .filter(|path| core.is_device_cache(&path[prefix.len()..]))
+            .collect();
+        if !stale.is_empty() {
+            self.index.remove_many(&stale)?;
+            log::info!(
+                "cloud: {} index entries of {prefix}'s device caches dropped",
+                stale.len()
+            );
+        }
+        Ok(())
+    }
+}
+
+/// What [`Syncer::list_tree`] found under a folder.
+#[derive(Default)]
+struct Listing {
+    /// The files of the sync, by path.
+    files: BTreeMap<String, RemoteFile>,
+    /// What stands at a device cache's path (a folder or a file), by path: every one found.
+    caches: Vec<(String, RemoteFile)>,
 }
 
 /// While a push after exit runs: its closing marker written again as the push moves (looked at

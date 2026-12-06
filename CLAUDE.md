@@ -605,8 +605,14 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          under `conflicts/` (or both sides, «Tieni entrambe»), `cloud.squick`'s quick
                          saves filter, a cancel flag and a progress callback, the library list
                          `EmuDome/library/<device id>.json`; a game's `Area::core` is the core that plays it,
-                         and its device caches (`Azahar/shaders/`) are neither listed, pushed, pulled nor deleted,
-                         on either side (what an older build put on Drive stays there untouched); a local file
+                         and its device caches (`Azahar/shaders/`) are neither pushed, pulled nor deleted and
+                         are no saves (`is_game_save`: `DriveTree::save_folders` / `has_saves` ask it, so a game
+                         with only cache files on Drive has no saves there); what an older build put on Drive is
+                         put in Drive's trash once, by `plan` when `list_tree` finds it (`clean_caches`: the folder
+                         at the cache path, one call, never nand / sdmc / sysdata; a failure is logged and tried
+                         again at the next sync), and every index entry under a cache path is dropped in one write
+                         (`SyncIndex::remove_many`), found on Drive or not; a game that has nothing local and no
+                         saves on Drive is not planned by the sync at start, so its cache waits for its next sync; a local file
                          that is gone between the plan and the push (`NotFound`) is skipped with a log line, the
                          run goes on, any other read error still ends it;
                          data-survival tests on `FakeDrive`), service.rs (#31: `CloudService`, the sync as

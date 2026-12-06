@@ -345,8 +345,8 @@ before working on any area listed here, and update it in the same commit as a ch
   wired, `CloudBridge.onWifi`, not run on a device yet; what the user starts goes on any network). Settings files
   of layout 2 read `cloud.sauto` = `manual` as every moment off. `cloud.acct`, `cloud.space`, `cloud.sgames` are
   the account, space and games rows. Screenshots do not sync (they live outside the game's saves folder), nor does a core's device cache
-  (Azahar's `Azahar/shaders/`: specific to the GPU and driver; files an older build already put on Drive stay there,
-  nothing cleans them up yet). Not yet:
+  (Azahar's `Azahar/shaders/`: specific to the GPU and driver; files an older build already put on Drive are put in Drive's trash by the game's next sync, only
+  those paths; a game with nothing local and nothing but a cache on Drive keeps it until it is synced). Not yet:
   pulled settings reach the open screens only when the settings store reads the file again (no `settings://changed`
   for them); a game file going up reports its progress at each 8 MiB chunk (none inside a small multipart one), and a
   resumable upload resumes within its call, not after a restart; the
