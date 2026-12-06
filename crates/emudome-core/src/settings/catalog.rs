@@ -17,8 +17,9 @@ use super::schema::{
 };
 use super::ConsoleId;
 
-/// Phase the app is in: entries of later phases stay hidden.
-pub const CURRENT_PHASE: u8 = 2;
+/// Phase the app is in: entries of later phases stay hidden. Phase 3 (3DS): the 3DS rows are on
+/// the pages.
+pub const CURRENT_PHASE: u8 = 3;
 
 /// The groups of the category list, in order, with their pages (text `settings.groups.<id>`).
 pub static GROUPS: &[PageGroup] = &[
