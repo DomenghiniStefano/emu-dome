@@ -313,6 +313,14 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          input_display.rs (#242: `InputDisplayState`, the buttons (`Button` order) and the two sticks
                          (`StickPosition`, percent) of a merged input `Snapshot`; `Gate`: the first offer and then only a
                          change, at least `MIN_INTERVAL` (33 ms) apart, a held-back change never lost; pure, unit-tested),
+                         rumble.rs (vibration, `pad.rumble`: `Rumble` in `Shared`, the strength of the strong and weak
+                         motor per port the core asked for through `GET_RUMBLE_INTERFACE` (the callback only stores
+                         atomics, from any core thread), held off by the session while paused or rewinding and at its
+                         end, forgotten at a reset or a load; `wanted` scales it by the row and gates it (a game open,
+                         the quick menu closed, no capture, the game holding the controller), `pick_pad` the pad
+                         being played among those with a motor, `Driver` what the device is told: only a change, and
+                         again every 500 ms while it lasts (the device's duration is 1 s), a stop at once; pure,
+                         unit-tested),
                          settings/ (settings engine: schema.rs types, catalog.rs the 187 entries,
                          mod.rs levels / resolve / session, store.rs files,
                          keys.rs the keys the Rust code reads, typed and checked against the catalogue when
@@ -474,9 +482,10 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          the push's foreground service, type dataSync, a failure per game with
                          «Riprova», `POST_NOTIFICATIONS` asked once, at the first start; the channels' names in res/values*);
                          jniLibs: only the cores.lock files from cores/android/<abi>/, sha256-checked);
-                         pads/ (the controllers, #47: `PadSource` (open / poll / read), `PadEvent`,
-                         `PadReading` (buttons by position, six axes in SDL's ranges); sdl.rs SDL3 on the
-                         desktop; android.rs the JNI side of GamepadInput.kt; android_map.rs Android's key
+                         pads/ (the controllers, #47: `PadSource` (open / poll / read / rumble), `PadEvent`,
+                         `PadReading` (buttons by position, six axes in SDL's ranges), `PadDevice::rumble` (the pad
+                         has a motor); sdl.rs SDL3 on the desktop (`SDL_RumbleGamepad`; Android's `rumble` is
+                         refused, no vibration there yet); android.rs the JNI side of GamepadInput.kt; android_map.rs Android's key
                          codes and axes as positions, the right stick / triggers layout from the motion
                          ranges, the pads' state: pure, tested on every system),
                          content.rs (games as `content://` documents, opened without a copy: the
@@ -657,7 +666,9 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          of the core's image into a game texture, readback into `Shared::frame`;
                          `headless_setup` for `examples/headless_gpu.rs`),
                          audio.rs (cpal), gamepad.rs (the controller thread on emudome_platform::pads,
-                         the same on every system), commands,
+                         the same on every system; it also carries the game's vibration to the pad last played
+                         that has a motor, `pad.rumble` read with the other `pad.*` values, logged as
+                         `rumble: first vibration sent to <pad>`), commands,
                          settings.rs (settings commands, file locations, settings://changed; `settings_preset_plan` /
                          `settings_preset_apply`: the preset's changes for the confirmation, then written in one go),
                          effects.rs (screen effects: built-in .slangp presets from effects/, fx.* → renderer,
