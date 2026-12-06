@@ -43,6 +43,7 @@ mod migration;
 mod news;
 mod notifications;
 mod pads;
+mod play_clock;
 mod protocol;
 mod push_notices;
 mod saves;
@@ -215,7 +216,7 @@ fn game_hooks(app: &tauri::AppHandle) -> Vec<Hooks> {
     let play_time = Hooks::new(
         move |g| {
             if g.library {
-                library::begin_play(&a, &g.key);
+                library::begin_play(&a, &g.key, g.shared.clone());
             }
         },
         move || library::end_play(&b),

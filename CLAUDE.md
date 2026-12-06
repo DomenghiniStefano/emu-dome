@@ -785,7 +785,10 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          dirs.rs (the data folders: Tauri's, EMUDOME_DATA_DIR, or the old identifier's for a
                          run whose copy did not finish), data_move.rs (that copy, first thing in setup)
                          library.rs (library commands, background scans, library://scan and library://changed,
-                         play time (every device's total in the rows, each device's share for the
+                         play time (counted only while the core runs: `play_clock.rs`, a pure `Stopwatch`
+                         fed by a `Sampler` thread from `Stats::paused`, which every pause source sets
+                         through `Command::SetPaused`: the user's, the quick menu, toolbar overlays,
+                         `general.bgpause`; every device's total in the rows, each device's share for the
                          details, `apply_other_devices`, #185), covers on emu://cover/<id>, library.watch with notify on desktop, Android's
                          picked document trees walked through `PlatformDocuments` (#47); user
                          covers made by `emudome_core::cover` and written with write_atomic as
