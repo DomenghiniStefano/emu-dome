@@ -29,6 +29,7 @@ use emudome_core::bindings::{Family, PadConfig, PadMap, Pos};
 use emudome_core::hotkeys::{PadInput, Router};
 use emudome_core::input::{Source, Sticks};
 use emudome_core::notifications::Notice;
+use emudome_core::rumble::{pick_pad, wanted, Candidate, Driver, Gates, Levels};
 use emudome_core::ErrorCode;
 use emudome_platform::pads::{PadButton, PadDevice, PadEvent, PadKind, PadReading, PadSource};
 use serde::Serialize;
@@ -70,6 +71,8 @@ struct Pad {
     map: PadMap,
     /// The directions its sticks gave at the previous poll (`PadConfig::stick_dpad_held`).
     sticks: StickDirs,
+    /// It has a motor the game's vibration can use.
+    rumble: bool,
 }
 
 /// The directions of a pad's sticks at one poll, as d-pad bits.
@@ -82,6 +85,70 @@ struct StickDirs {
 impl Pad {
     fn log_name(&self) -> &str {
         self.info.name.as_deref().unwrap_or("(unnamed)")
+    }
+}
+
+/// The game's vibration on its way to the controller: which pad plays, what the device was last
+/// told (`emudome_core::rumble`, the rules and their tests), and the pads already logged.
+struct RumbleOut {
+    driver: Driver,
+    /// The pad that vibrates, kept while it is the one being played.
+    target: Option<u32>,
+    /// Pads whose first vibration, or whose refusal, is in the log.
+    logged: Vec<u32>,
+}
+
+impl RumbleOut {
+    fn new() -> Self {
+        Self {
+            driver: Driver::new(),
+            target: None,
+            logged: Vec::new(),
+        }
+    }
+
+    /// One poll: the strength the game asks (`core`, off while its session is held) scaled by the
+    /// row and gated by `gates`, sent to the pad being played if it changed or is due again.
+    fn update(
+        &mut self,
+        source: &mut PadSource,
+        pads: &[Pad],
+        readings: &[Reading],
+        want: Levels,
+        now: Instant,
+    ) {
+        let candidates: Vec<Candidate> = pads
+            .iter()
+            .zip(readings)
+            .map(|(pad, r)| Candidate {
+                id: pad.info.id,
+                can_rumble: pad.rumble,
+                active: r.held != 0 || r.sticks != StickDirs::default(),
+            })
+            .collect();
+        self.target = pick_pad(self.target, &candidates);
+        for action in self.driver.step(self.target, want, now) {
+            let Levels { strong, weak } = action.levels;
+            let accepted = source.rumble(action.pad, strong, weak, action.duration_ms);
+            if action.duration_ms == 0 || self.logged.contains(&action.pad) {
+                continue;
+            }
+            self.logged.push(action.pad);
+            let name = pads
+                .iter()
+                .find(|p| p.info.id == action.pad)
+                .map_or("(unnamed)", Pad::log_name);
+            if accepted {
+                log::info!("rumble: first vibration sent to {name} (strong {strong}, weak {weak})");
+            } else {
+                log::warn!("rumble: {name} refused the vibration");
+            }
+        }
+    }
+
+    fn pad_gone(&mut self, id: u32) {
+        self.driver.pad_gone(id);
+        self.logged.retain(|p| *p != id);
     }
 }
 
@@ -214,6 +281,7 @@ fn run(
     let mut last_state: Option<PadStates> = None;
     let mut last_state_at = Instant::now();
     let mut events_in = Vec::new();
+    let mut rumble = RumbleOut::new();
     loop {
         let generation = pads::config_generation();
         if config_at != Some(generation) {
@@ -235,15 +303,17 @@ fn run(
                         info: info(&device),
                         map: config.pad_map(family(device.kind)),
                         sticks: StickDirs::default(),
+                        rumble: device.rumble,
                     };
                     log::info!(
-                        "controller connected: {} (type {}, family {}, vid {:04x}, pid {:04x}, battery {:?})",
+                        "controller connected: {} (type {}, family {}, vid {:04x}, pid {:04x}, battery {:?}, rumble {})",
                         pad.log_name(),
                         device.type_name,
                         pad.info.family.id(),
                         pad.info.vendor,
                         pad.info.product,
                         pad.info.battery,
+                        pad.rumble,
                     );
                     emit(&app, events::GAMEPAD_CONNECTED, pad.info.clone());
                     // The controllers already there at start arrive as «added» too: only the ones
@@ -275,6 +345,7 @@ fn run(
                 PadEvent::Removed(id) => {
                     if let Some(i) = pads.iter().position(|p| p.info.id == id) {
                         let pad = pads.remove(i);
+                        rumble.pad_gone(pad.info.id);
                         log::info!("controller disconnected: {}", pad.log_name());
                         shared_pads.list.lock().retain(|p| p.id != pad.info.id);
                         emit(&app, events::GAMEPAD_DISCONNECTED, pad.info.clone());
@@ -333,12 +404,25 @@ fn run(
                 shared.input.set_mask(Source::Gamepad, 0);
                 shared.input.set_sticks(Sticks::default());
             }
+            rumble.update(&mut source, &pads, &readings, Levels::OFF, Instant::now());
             std::thread::sleep(POLL);
             continue;
         }
         // Without a game the interface (start screen) takes the controller.
         let ui_has_input = shared.is_none() || menu_open.load(Ordering::Relaxed);
         let routed = router.step(input, ui_has_input, Instant::now());
+        // The game's vibration: off unless a game is open, in front and has the controller.
+        let want = wanted(
+            shared.as_ref().map_or(Levels::OFF, |s| s.rumble.levels(0)),
+            config.rumble,
+            Gates {
+                game_open: shared.is_some(),
+                menu_open: menu_open.load(Ordering::Relaxed),
+                capture: false,
+                game_has_input: routed.game_has_input,
+            },
+        );
+        rumble.update(&mut source, &pads, &readings, want, Instant::now());
         if let Some(shared) = shared {
             // The router lets positions through; each pad turns its own into game buttons.
             let mask = pads.iter().zip(&readings).fold(0, |mask, (pad, r)| {

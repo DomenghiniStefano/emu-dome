@@ -22,6 +22,16 @@ fn mask(buttons: &[Button]) -> u16 {
 }
 
 #[test]
+fn the_vibration_row_is_a_percent_with_the_catalogue_default() {
+    assert_eq!(PadConfig::default().rumble, 70);
+    assert_eq!(config(&[("pad.rumble", Value::Int(0))]).rumble, 0);
+    assert_eq!(config(&[("pad.rumble", Value::Int(40))]).rumble, 40);
+    // A value out of range is clamped, one of the wrong kind is the default.
+    assert_eq!(config(&[("pad.rumble", Value::Int(500))]).rumble, 100);
+    assert_eq!(config(&[("pad.rumble", Value::Bool(true))]).rumble, 70);
+}
+
+#[test]
 fn ids_round_trip() {
     for p in Pos::ALL {
         assert_eq!(Pos::from_id(p.id()), Some(p));
