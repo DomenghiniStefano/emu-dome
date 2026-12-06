@@ -1,4 +1,16 @@
 {
+  "0.0.27": {
+    "en": [
+      "Nintendo 3DS games now play on your phone.",
+      "Controllers vibrate when the game asks for it, on the phone too. You can turn it off in Settings.",
+      "Google Drive sync is faster for 3DS games and no longer uploads their shader caches. The Cloud page shows the time of the last upload."
+    ],
+    "it": [
+      "I giochi Nintendo 3DS ora funzionano sul telefono.",
+      "I controller vibrano quando il gioco lo chiede, anche sul telefono. Puoi spegnere la vibrazione in Impostazioni.",
+      "La sincronizzazione con Google Drive è più veloce per i giochi 3DS e non carica più la loro cache degli shader. La pagina Cloud mostra l'ora dell'ultimo caricamento."
+    ]
+  },
   "0.0.26": {
     "en": [
       "The presets in Settings now work: you see what changes for every game and confirm. When a game runs slow, its popup offers Maximum performance.",
