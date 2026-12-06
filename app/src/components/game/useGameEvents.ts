@@ -1,6 +1,7 @@
 // What the controller combos (already run in Rust) and the core's events change in the game
 // being played, and the toasts they show: saves and loads (G17 with its «Annulla»), the slot,
 // screenshots, errors, the frame size, a stop.
+import { watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Image as ImageIcon, Undo2 } from '@lucide/vue'
 import { AUTO_SLOT, emu, type EmuEvent, type HotkeyEvent } from '@/emu'
@@ -42,8 +43,19 @@ export function useGameEvents(
 
   // A load asked from the quick menu: its `stateLoaded` shows G17.
   let menuLoad: number | null = null
+  // The line of the start's resume (#257) is still the one `undoLoadSlot` holds.
+  let startNotice = false
   /** A new game: no load from the menu is pending. */
-  const reset = () => (menuLoad = null)
+  const reset = () => {
+    menuLoad = null
+    startNotice = false
+  }
+  // Once the menu that showed it closes, the start's line is gone: reopening shows no resume line.
+  watch(menuOpen, open => {
+    if (open || !startNotice) return
+    startNotice = false
+    undoLoadSlot.value = null
+  })
 
   /** Carica in the quick menu: loads the slot and resumes at once; `stateLoaded` shows G17. */
   async function loadFromMenu(slot: number) {
@@ -123,6 +135,8 @@ export function useGameEvents(
     }
     if (ev.type === 'stateLoaded') {
       undoLoadSlot.value = ev.slot
+      // The start's resume (auto slot, not asked from the menu): its line is shown once.
+      startNotice = menuLoad !== ev.slot && ev.slot === AUTO_SLOT
       if (menuLoad === ev.slot) loadedToast(ev.slot)
       else if (ev.slot !== AUTO_SLOT) toasts.notify(t('toast.stateLoaded', { slot: ev.slot }))
       menuLoad = null
