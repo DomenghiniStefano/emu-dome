@@ -10,8 +10,8 @@ use emudome_core::GameKey;
 use parking_lot::Mutex;
 
 use super::{
-    Choice, CloudService, Flags, GameRef, GameState, Moment, Notice, Paths, Phase, Prefs,
-    PushState, RowChange,
+    reach, Choice, CloudService, Connection, Flags, GameRef, GameState, Moment, Notice, Paths,
+    Phase, Prefs, PushState, Reach, RowChange,
 };
 use crate::drive::fake::FakeDrive;
 use crate::drive::GameSource;
@@ -178,7 +178,7 @@ async fn played_here_then_there_the_pull_before_launch_brings_the_newer_save() {
             ..prefs
         },
         Prefs {
-            network: false,
+            reach: Reach::Held,
             ..prefs
         },
     ] {
@@ -187,6 +187,93 @@ async fn played_here_then_there_the_pull_before_launch_brings_the_newer_save() {
     }
     assert_eq!(d.pull_game(&prefs, &game()).await.unwrap().pulled.len(), 1);
     assert_eq!(deck.read("game.sav").unwrap(), b"pc-2");
+}
+
+#[test]
+fn the_network_decides_what_the_sync_does_whatever_the_setting() {
+    // «Solo con Wi-Fi» on or off against each state of the network.
+    assert_eq!(reach(Connection::Offline, true), Reach::Offline);
+    assert_eq!(reach(Connection::Offline, false), Reach::Offline);
+    assert_eq!(reach(Connection::Unmetered, true), Reach::Open);
+    assert_eq!(reach(Connection::Unmetered, false), Reach::Open);
+    assert_eq!(reach(Connection::Metered, true), Reach::Held);
+    assert_eq!(reach(Connection::Metered, false), Reach::Open);
+
+    let with = |reach| Prefs {
+        reach,
+        ..Prefs::default()
+    };
+    // No network: nothing asks Drive before a game opens, but the automatic moments still stand
+    // (a push after exit is tried and the game stays pending).
+    let offline = with(Reach::Offline);
+    assert!(offline.offline() && !offline.launch_check_needed());
+    assert!(offline.allows(Moment::BeforeLaunch) && offline.allows(Moment::AfterExit));
+    // On mobile data with Wi-Fi only: held, but there is a network to ask.
+    let held = with(Reach::Held);
+    assert!(!held.offline() && held.launch_check_needed());
+    assert!(!held.allows(Moment::AfterExit));
+    // A network that is free: everything as set.
+    let open = with(Reach::Open);
+    assert!(!open.offline() && open.launch_check_needed());
+    // With no game syncing by itself the check is never needed.
+    let manual = Prefs {
+        pull: false,
+        push: false,
+        every: None,
+        background: false,
+        ..open
+    };
+    assert!(!manual.launch_check_needed());
+}
+
+#[tokio::test]
+async fn with_no_network_a_game_opens_at_once_and_its_marker_waits_for_one() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("offline-pc");
+    let deck = Peer::new("offline-deck");
+    let online = Prefs::default();
+    let offline = Prefs {
+        reach: Reach::Offline,
+        ..online
+    };
+    pc.save("game.sav", b"pc-1");
+    let s = pc.service(&drive, "PC");
+    s.push_game(&online, &game()).await.unwrap();
+    let d = deck.service(&drive, "Deck");
+
+    // The pull is skipped: nothing comes down, no progress is shown.
+    assert!(d
+        .pull_game(&offline, &game())
+        .await
+        .unwrap()
+        .pulled
+        .is_empty());
+    assert!(deck.read("game.sav").is_none());
+    assert!(deck.notices.lock().is_empty());
+
+    // The marker is not claimed: another device sees the game free.
+    d.claim(&offline, &key(), true).await.unwrap();
+    assert_eq!(s.launch_check(&key()).await.unwrap(), InUse::Free);
+    // The heartbeat waits too: one beat with no network claims nothing.
+    let stop = AtomicBool::new(false);
+    let beats = AtomicUsize::new(0);
+    let prefs = || {
+        beats.fetch_add(1, Ordering::SeqCst);
+        stop.store(true, Ordering::SeqCst);
+        offline
+    };
+    d.heartbeat(prefs, &key(), &stop).await;
+    assert_eq!(beats.load(Ordering::SeqCst), 1);
+    assert_eq!(s.launch_check(&key()).await.unwrap(), InUse::Free);
+
+    // The network is back: the same calls reach Drive.
+    d.claim(&online, &key(), true).await.unwrap();
+    assert!(matches!(
+        s.launch_check(&key()).await.unwrap(),
+        InUse::Elsewhere { ref name, .. } if name == "Deck"
+    ));
+    assert_eq!(d.pull_game(&online, &game()).await.unwrap().pulled.len(), 1);
+    assert_eq!(deck.read("game.sav").unwrap(), b"pc-1");
 }
 
 #[test]
@@ -214,7 +301,7 @@ fn each_moment_follows_its_own_setting_and_wifi_waits_only_the_automatic_ones() 
     }
     assert!(!manual.games_sync_by_themselves());
     let mobile = Prefs {
-        network: false,
+        reach: Reach::Held,
         ..on
     };
     for m in all {
@@ -940,7 +1027,7 @@ async fn the_marker_is_claimed_told_and_taken_off_by_the_push() {
     assert_eq!(s.launch_check(&key()).await.unwrap(), InUse::Free);
     // A heartbeat stopped before it starts claims nothing.
     let stop = AtomicBool::new(true);
-    s.heartbeat(&prefs, &key(), &stop).await;
+    s.heartbeat(|| prefs, &key(), &stop).await;
     assert_eq!(d.launch_check(&key()).await.unwrap(), InUse::Free);
 }
 
@@ -1059,7 +1146,7 @@ async fn a_push_while_the_game_runs_keeps_it_pending_and_in_use_and_the_exit_pus
         ),
         (
             Prefs {
-                network: false,
+                reach: Reach::Held,
                 ..prefs
             },
             Moment::Background,
@@ -1669,7 +1756,7 @@ async fn a_push_left_for_later_by_the_settings_marks_not_uploaded_until_a_sync()
     ));
     // Waiting for Wi-Fi: the same.
     let mobile = Prefs {
-        network: false,
+        reach: Reach::Held,
         ..Prefs::default()
     };
     s.push_after_exit(&mobile, &game()).await.unwrap();

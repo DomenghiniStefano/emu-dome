@@ -439,18 +439,65 @@ pub struct Prefs {
     pub background: bool,
     /// `cloud.sstart`: the pending pushes, the settings and the library list at start.
     pub start: bool,
-    /// The automatic moments may use the network now: false only on a phone on mobile data with
-    /// `cloud.swifi` on (the app asks the system).
-    pub network: bool,
+    /// What the network allows now (the app asks the system and `cloud.swifi`: [`reach`]).
+    pub reach: Reach,
+}
+
+/// The device's network as the sync sees it (the app maps the platform's answer to it).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Connection {
+    /// No usable network (airplane mode, Wi-Fi off and no mobile data).
+    Offline,
+    /// Wi-Fi or wired: costs nothing to use.
+    Unmetered,
+    /// Mobile data or a metered hotspot.
+    Metered,
+}
+
+/// What the network allows the automatic moments to do now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reach {
+    /// Go ahead.
+    Open,
+    /// A network that is paid for by the amount, with «Solo con Wi-Fi» (`cloud.swifi`) on: the
+    /// automatic moments wait.
+    Held,
+    /// No network at all: what would ask Drive before a game opens (the in-use check, the pull,
+    /// the marker's claim) is skipped at once, whatever `cloud.swifi` says.
+    Offline,
+}
+
+/// The decision: `connection` and `wifi_only` (`cloud.swifi`) to what the sync does. No network
+/// is [`Reach::Offline`] whatever the setting; a metered one is held only when `wifi_only`.
+pub fn reach(connection: Connection, wifi_only: bool) -> Reach {
+    match connection {
+        Connection::Offline => Reach::Offline,
+        Connection::Metered if wifi_only => Reach::Held,
+        Connection::Metered | Connection::Unmetered => Reach::Open,
+    }
 }
 
 impl Prefs {
+    /// There is no network at all now: nothing asks Drive before a game opens.
+    pub fn offline(&self) -> bool {
+        self.reach == Reach::Offline
+    }
+
+    /// Whether the in-use check before a game opens (G05) is worth asking Drive: its saves move by
+    /// themselves ([`Prefs::games_sync_by_themselves`]) and there is a network.
+    pub fn launch_check_needed(&self) -> bool {
+        self.games_sync_by_themselves() && !self.offline()
+    }
+
     /// Whether the saves may move by themselves at `moment` (what the user asks always may).
+    /// With no network ([`Reach::Offline`]) the moments are still allowed: a push after exit is
+    /// tried and fails, the game staying pending; what is skipped is what a game waits for
+    /// before it opens ([`Prefs::offline`]).
     pub fn allows(&self, moment: Moment) -> bool {
         if moment == Moment::OnRequest {
             return true;
         }
-        if !self.network {
+        if self.reach == Reach::Held {
             return false;
         }
         match moment {
@@ -481,7 +528,7 @@ impl Default for Prefs {
             every: Some(Duration::from_secs(10 * 60)),
             background: true,
             start: true,
-            network: true,
+            reach: Reach::Open,
         }
     }
 }
@@ -1294,6 +1341,13 @@ impl<D: DriveApi> CloudService<D> {
         if !(prefs.saves && prefs.allows(Moment::BeforeLaunch)) || self.folder_pending() {
             return Ok(Outcome::default());
         }
+        if prefs.offline() {
+            log::info!(
+                "cloud: no network, {} opens without its pull and the in-use check",
+                game.key
+            );
+            return Ok(Outcome::default());
+        }
         let skipped = self.skip_next.lock().remove(&game.key);
         if skipped.is_some_and(|at| at.elapsed() < SKIP_NEXT_FOR) {
             log::info!(
@@ -1362,6 +1416,10 @@ impl<D: DriveApi> CloudService<D> {
         if !prefs.games_sync_by_themselves() || self.folder_pending() {
             return Ok(());
         }
+        if prefs.offline() {
+            log::info!("cloud: no network, {game}'s «in use» marker is not claimed now");
+            return Ok(());
+        }
         let Some(_held) = self.lock_area(game.as_str(), "heartbeat", None).await else {
             return Ok(());
         };
@@ -1387,14 +1445,26 @@ impl<D: DriveApi> CloudService<D> {
     }
 
     /// While `game` runs: claims its marker now, then again every [`HEARTBEAT`], until `stop` is
-    /// set (looked at every second). A failed beat is logged and tried at the next one.
-    pub async fn heartbeat(&self, prefs: &Prefs, game: &GameKey, stop: &AtomicBool) {
+    /// set (looked at every second). A failed beat is logged and tried at the next one. `prefs`
+    /// is read at every beat, so a game opened with no network claims its marker (and tells
+    /// another device's, `first`) at the first beat that finds one.
+    pub async fn heartbeat(
+        &self,
+        prefs: impl Fn() -> Prefs + Sync,
+        game: &GameKey,
+        stop: &AtomicBool,
+    ) {
         let mut first = true;
         while !stop.load(Ordering::SeqCst) {
-            if let Err(e) = self.claim(prefs, game, first).await {
-                log::info!("cloud: heartbeat of {game}: {e}");
+            let now = prefs();
+            if now.offline() {
+                log::info!("cloud: no network, heartbeat of {game} waits");
+            } else {
+                if let Err(e) = self.claim(&now, game, first).await {
+                    log::info!("cloud: heartbeat of {game}: {e}");
+                }
+                first = false;
             }
-            first = false;
             let mut waited = 0;
             while waited < HEARTBEAT && !stop.load(Ordering::SeqCst) {
                 tokio::time::sleep(Duration::from_secs(1)).await;

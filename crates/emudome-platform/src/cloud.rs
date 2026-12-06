@@ -280,13 +280,37 @@ pub fn keep_grant(kept: bool) -> Result<(), CloudError> {
     imp_flow::keep_grant(kept)
 }
 
-/// Whether the device is on Wi-Fi (or a wired network) now, for «Solo con Wi-Fi»
-/// (`cloud.swifi`): Android's `ConnectivityManager`, through `CloudBridge.onWifi` (the
-/// `ACCESS_NETWORK_STATE` permission of the library's manifest). `None` where the question does
-/// not apply (the desktop) or the system did not answer (logged): the caller does not hold the
-/// sync back for it.
-pub fn on_wifi() -> Option<bool> {
-    imp_flow::on_wifi()
+/// What the device's network is now (see [`network`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Network {
+    /// No usable network: airplane mode, or Wi-Fi off and no mobile data.
+    None,
+    /// A network that costs nothing to use (Wi-Fi, wired).
+    Unmetered,
+    /// A network that is paid for by the amount (mobile data, a metered hotspot).
+    Metered,
+}
+
+impl Network {
+    /// `CloudBridge.network`'s answer code: 0 none, 1 unmetered, 2 metered. A code nobody knows
+    /// is [`Network::Unmetered`], so the sync is not held back by an answer that is not understood.
+    pub const fn from_code(code: i32) -> Self {
+        match code {
+            0 => Network::None,
+            2 => Network::Metered,
+            _ => Network::Unmetered,
+        }
+    }
+}
+
+/// The device's network now, for «Solo con Wi-Fi» (`cloud.swifi`) and for skipping the sync when
+/// there is none: Android's `ConnectivityManager`, through `CloudBridge.network` (the
+/// `ACCESS_NETWORK_STATE` permission of the library's manifest; the active network's
+/// `NET_CAPABILITY_INTERNET` / `VALIDATED` / `NOT_METERED`). The desktop has no cheap reliable
+/// signal and answers [`Network::Unmetered`], so it is never held back; so does a system that
+/// did not answer (logged).
+pub fn network() -> Network {
+    imp_flow::network()
 }
 
 /// The system's root certificates (DER) when the HTTP client must be handed them: Android's
@@ -320,8 +344,8 @@ mod imp_flow {
         None
     }
 
-    pub fn on_wifi() -> Option<bool> {
-        None
+    pub fn network() -> super::Network {
+        super::Network::Unmetered
     }
 }
 
@@ -342,7 +366,7 @@ mod imp_flow {
     use jni::{JNIEnv, NativeMethod};
     use parking_lot::Mutex;
 
-    use super::{AuthorizeError, CloudError};
+    use super::{AuthorizeError, CloudError, Network};
     use crate::android::{clear_exception, load_class, optional_string, with_cloud};
 
     const CLOUD_BRIDGE_CLASS: &str = "it.domehub.emudome.platform.CloudBridge";
@@ -569,22 +593,22 @@ mod imp_flow {
         }
     }
 
-    /// `CloudBridge.onWifi`: the active network's transport.
-    pub fn on_wifi() -> Option<bool> {
+    /// `CloudBridge.network`: the active network's state as a code ([`Network::from_code`]).
+    pub fn network() -> Network {
         let asked = with_cloud("network", |env, activity, class| {
             env.call_static_method(
                 class,
-                "onWifi",
-                "(Landroid/content/Context;)Z",
+                "network",
+                "(Landroid/content/Context;)I",
                 &[JValue::Object(activity)],
             )?
-            .z()
+            .i()
         });
         match asked {
-            Ok(wifi) => Some(wifi),
+            Ok(code) => Network::from_code(code),
             Err(e) => {
                 log::warn!("{e}");
-                None
+                Network::Unmetered
             }
         }
     }
@@ -633,6 +657,24 @@ mod imp_flow {
 
 #[cfg(test)]
 mod tests {
+    use super::Network;
+
+    #[test]
+    fn the_networks_answer_code_is_read_as_none_unmetered_or_metered() {
+        assert_eq!(Network::from_code(0), Network::None);
+        assert_eq!(Network::from_code(1), Network::Unmetered);
+        assert_eq!(Network::from_code(2), Network::Metered);
+        // Not understood: never holds the sync back.
+        assert_eq!(Network::from_code(7), Network::Unmetered);
+        assert_eq!(Network::from_code(-1), Network::Unmetered);
+    }
+
+    #[test]
+    fn the_desktop_is_never_held_back() {
+        #[cfg(not(target_os = "android"))]
+        assert_eq!(super::network(), Network::Unmetered);
+    }
+
     #[test]
     fn the_device_has_a_name() {
         // Never the credential store here: tests do not write to the system's store.
