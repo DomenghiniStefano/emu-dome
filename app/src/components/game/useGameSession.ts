@@ -131,7 +131,11 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     events.reset()
     muted.value = false
     gameStarted(info.stallMs)
-    void loadSettings()
+    // `video.fps` sets the counter at the start; F9 / L3 + X then change it for this session only.
+    state.showFps.value = false
+    void loadSettings().then(s => {
+      if (s) state.showFps.value = s.fpsCounter
+    })
     if (resumeAuto) {
       await emu.loadState(AUTO_SLOT)
     } else if (info.resumable) {

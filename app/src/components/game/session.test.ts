@@ -29,6 +29,7 @@ describe('gameSettingsFrom', () => {
       undoAllowed: true,
       colourBlind: 'none',
       smoothing: 'light',
+      fpsCounter: false,
     })
   })
   it('reads the rows', () => {
@@ -38,7 +39,9 @@ describe('gameSettingsFrom', () => {
       { key: 'speed.rew', value: true },
       { key: 'a11y.cblind', value: 'deutan' },
       { key: 'video.filter', value: 'soft' },
+      { key: 'video.fps', value: true },
     ])
+    expect(s.fpsCounter).toBe(true)
     expect(s.ffSpeed).toEqual({ kind: 'max' })
     expect(s.undoAllowed).toBe(false)
     expect(s.rewind).toBe(true)

@@ -26,6 +26,8 @@ export interface GameSettings {
   /** `video.filter`: how the webview canvas smooths the game (the native renderer reads it in
    * Rust). */
   smoothing: string
+  /** `video.fps`: the FPS counter is on when the game opens (F9 / L3 + X change it for the session). */
+  fpsCounter: boolean
 }
 
 export const GAME_SETTING_PAGES = ['speed', 'saves', 'a11y', 'video'] as const
@@ -41,6 +43,7 @@ export function gameSettingsFrom(
     undoAllowed: of('saves.undo') !== false,
     colourBlind: String(of('a11y.cblind') ?? 'none'),
     smoothing: String(of('video.filter') ?? 'light'),
+    fpsCounter: of('video.fps') === true,
   }
 }
 
