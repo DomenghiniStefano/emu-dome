@@ -324,6 +324,14 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          input_display.rs (#242: `InputDisplayState`, the buttons (`Button` order) and the two sticks
                          (`StickPosition`, percent) of a merged input `Snapshot`; `Gate`: the first offer and then only a
                          change, at least `MIN_INTERVAL` (33 ms) apart, a held-back change never lost; pure, unit-tested),
+                         rumble.rs (vibration, `pad.rumble`: `Rumble` in `Shared`, the strength of the strong and weak
+                         motor per port the core asked for through `GET_RUMBLE_INTERFACE` (the callback only stores
+                         atomics, from any core thread), held off by the session while paused or rewinding and at its
+                         end, forgotten at a reset or a load; `wanted` scales it by the row and gates it (a game open,
+                         the quick menu closed, no capture, the game holding the controller), `pick_pad` the pad
+                         being played among those with a motor, `Driver` what the device is told: only a change, and
+                         again every 500 ms while it lasts (the device's duration is 1 s), a stop at once; pure,
+                         unit-tested),
                          settings/ (settings engine: schema.rs types, catalog.rs the 187 entries,
                          mod.rs levels / resolve / session, store.rs files,
                          keys.rs the keys the Rust code reads, typed and checked against the catalogue when
@@ -343,7 +351,8 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          core_profile.rs (`CoreId` and one `CoreProfile` per core: consoles, forced
                          options, screen split, HW-render needs and the renderer option (`Renderer`:
                          Azahar Vulkan or Software), save model, how deep its own files go under the
-                         game's folder (`save_depth`), settings it cannot honour, how it closes the lid
+                         game's folder (`save_depth`), the folders under it that are device caches and never sync
+                         (`device_caches`, `is_device_cache`: Azahar's `Azahar/shaders`), settings it cannot honour, how it closes the lid
                          (`Lid`: melonDS DS its L2 + Y chord, Azahar none; the controller's L3 + Select
                          is EmuDome's own combo, `docs/combo-tasti.md`), how long its frame counter may
                          stand still before the interface shows E11 (`stall_ms`: 5 s for mGBA and melonDS DS,
@@ -485,9 +494,10 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          the push's foreground service, type dataSync, a failure per game with
                          «Riprova», `POST_NOTIFICATIONS` asked once, at the first start; the channels' names in res/values*);
                          jniLibs: only the cores.lock files from cores/android/<abi>/, sha256-checked);
-                         pads/ (the controllers, #47: `PadSource` (open / poll / read), `PadEvent`,
-                         `PadReading` (buttons by position, six axes in SDL's ranges); sdl.rs SDL3 on the
-                         desktop; android.rs the JNI side of GamepadInput.kt; android_map.rs Android's key
+                         pads/ (the controllers, #47: `PadSource` (open / poll / read / rumble), `PadEvent`,
+                         `PadReading` (buttons by position, six axes in SDL's ranges), `PadDevice::rumble` (the pad
+                         has a motor); sdl.rs SDL3 on the desktop (`SDL_RumbleGamepad`; Android's `rumble` is
+                         refused, no vibration there yet); android.rs the JNI side of GamepadInput.kt; android_map.rs Android's key
                          codes and axes as positions, the right stick / triggers layout from the motion
                          ranges, the pads' state: pure, tested on every system),
                          content.rs (games as `content://` documents, opened without a copy: the
@@ -552,7 +562,12 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          fake.rs `FakeDrive` in memory with failure injection and hanging calls), index.rs (the sync
                          index `<app data>/sync/index.json`: last synced md5 / Drive id per file, the
                          device id, EmuDome's folder (`root`: its id and name; another folder forgets
-                         the base in the same write); write_atomic, unreadable never written over),
+                         the base in the same write); write_atomic, unreadable never written over;
+                         `SyncIndex` is a handle, its clones share the one copy in memory, each call
+                         locks it only for itself and a change is written from that merged state, so
+                         it is never held across a Drive call and two games' entries never overwrite
+                         each other; `structure()` is the gate held while a folder on Drive is looked
+                         for or made, never during a transfer),
                          root.rs (EmuDome's folder on Drive: tagged `emudomeRoot` = `1`, found anywhere
                          (moved, renamed on Drive), the user's name (default «EmuDome», trimmed, not
                          empty); `resolve`: the remembered id while tagged and not trashed, the older
@@ -589,12 +604,24 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          pull before launch, push after exit, conflicts resolved keeping the other side
                          under `conflicts/` (or both sides, «Tieni entrambe»), `cloud.squick`'s quick
                          saves filter, a cancel flag and a progress callback, the library list
-                         `EmuDome/library/<device id>.json`;
+                         `EmuDome/library/<device id>.json`; a game's `Area::core` is the core that plays it,
+                         and its device caches (`Azahar/shaders/`) are neither listed, pushed, pulled nor deleted,
+                         on either side (what an older build put on Drive stays there untouched); a local file
+                         that is gone between the plan and the push (`NotFound`) is skipped with a log line, the
+                         run goes on, any other read error still ends it;
                          data-survival tests on `FakeDrive`), service.rs (#31: `CloudService`, the sync as
                          the app runs it, no Tauri: `pull_game` / `skip_pull` (G03's «Gioca senza
                          aspettare»: the pull ends at once, a Drive request under way abandoned, a
                          local file being written finished first, nothing of it left running once
-                         the game opens), `claim` / `heartbeat`,
+                         the game opens), `claim` / `heartbeat`; the runs on one game (its pull, push,
+                         heartbeat, resolution, «Sincronizza») go one at a time, each part of the sync
+                         (a game, `settings`, `library`) with its lock and a run on another game never
+                         waits for it: a pull of a game waits for that game's push under way (logged
+                         once with what it waits for, and for how long) and «Gioca senza aspettare»
+                         ends the wait at once; a change of EmuDome's folder (`choose_folder`,
+                         `create_folder`, `skip_folder`) waits for the runs under way and holds the
+                         new ones back; `sync_all` takes each part for its own step, not the whole
+                         run; the games list, the launch check and the status only read the index,
                          `push_running` (the open game's flushed saves, marker and pending kept),
                          `push_after_exit` (the marker «closing» then gone, or «not uploaded» when
                          the push fails or the settings leave it; its start and end on `cloud://push`,
@@ -655,7 +682,9 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          of the core's image into a game texture, readback into `Shared::frame`;
                          `headless_setup` for `examples/headless_gpu.rs`),
                          audio.rs (cpal), gamepad.rs (the controller thread on emudome_platform::pads,
-                         the same on every system), commands,
+                         the same on every system; it also carries the game's vibration to the pad last played
+                         that has a motor, `pad.rumble` read with the other `pad.*` values, logged as
+                         `rumble: first vibration sent to <pad>`), commands,
                          settings.rs (settings commands, file locations, settings://changed; `settings_preset_plan` /
                          `settings_preset_apply`: the preset's changes for the confirmation, then written in one go),
                          effects.rs (screen effects: built-in .slangp presets from effects/, fx.* → renderer,

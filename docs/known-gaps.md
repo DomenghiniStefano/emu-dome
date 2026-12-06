@@ -76,7 +76,9 @@ before working on any area listed here, and update it in the same commit as a ch
   Switch mode) reports as `KEYCODE_BUTTON_A` (the table reads it as the bottom one, as SDL does); whether Guide /
   Home reaches the app (`KEYCODE_BUTTON_MODE`) or the system takes it; the right stick and trigger guess on pads
   without a key layout file of their own. The battery is read once, at connection (no `emu://gamepad-changed` on
-  Android yet); no rumble, no gamepad motion sensors; a keyboard or a TV remote that has arrow keys only
+  Android yet); no rumble on Android (the desktop's controllers vibrate through SDL3, `pad.rumble`, which is
+  the desktop's row and disabled on the phone; a pad without a motor, or one SDL cannot drive, stays still;
+  the phone's own vibration is not used for the games' rumble), no gamepad motion sensors; a keyboard or a TV remote that has arrow keys only
   (`SOURCE_DPAD`) is not a controller and stays the system's.
   Not run on a device yet (vibration, the Circle Pad on Azahar). The game is fitted in what the controls leave
   (`reservedInset`, the video inset of `screens::Inset`): upright against the band at the bottom, the whole width
@@ -204,8 +206,8 @@ before working on any area listed here, and update it in the same commit as a ch
   «In <cartella>» and, on the desktop, «Apri la cartella» (`emudome_platform::open_folder`; Android: no button).
   Every deletion asks first (whatever `general.confirmdel` says) and never touches `game.sav`, backups or a core's
   own files. Temporary files are the document links (`<cache>/content`, Android), a Drive download's leftover
-  temporary file older than an hour, and Azahar's shader cache (`<game>/Azahar/shaders`, the folder name taken
-  from Citra's layout, not seen on a device) of a 3DS game not open. Not yet: the screenshots gallery is per game
+  temporary file older than an hour, and Azahar's shader cache (`<game>/Azahar/shaders`, with `vulkan/` and `pipeline/` inside, seen on a
+  device) of a 3DS game not open. Not yet: the screenshots gallery is per game
   with its own selection, not the details' look; sizes are walked on every open (no cache); the
   other apps' share counts games on another disk as ours.
 - Audio off 1× follows `audio.ff` for fast forward and slow motion alike (no separate slow-motion setting).
@@ -342,7 +344,9 @@ before working on any area listed here, and update it in the same commit as a ch
   (at start), `cloud.swifi` (phone: every automatic moment waits while Android says the network is not Wi-Fi or
   wired, `CloudBridge.onWifi`, not run on a device yet; what the user starts goes on any network). Settings files
   of layout 2 read `cloud.sauto` = `manual` as every moment off. `cloud.acct`, `cloud.space`, `cloud.sgames` are
-  the account, space and games rows. Screenshots do not sync (they live outside the game's saves folder). Not yet:
+  the account, space and games rows. Screenshots do not sync (they live outside the game's saves folder), nor does a core's device cache
+  (Azahar's `Azahar/shaders/`: specific to the GPU and driver; files an older build already put on Drive stay there,
+  nothing cleans them up yet). Not yet:
   pulled settings reach the open screens only when the settings store reads the file again (no `settings://changed`
   for them); a game file going up reports its progress at each 8 MiB chunk (none inside a small multipart one), and a
   resumable upload resumes within its call, not after a restart; the
@@ -376,9 +380,8 @@ before working on any area listed here, and update it in the same commit as a ch
 - Game details and the cloud (#120, #190): the details' «Informazioni» › «Sul cloud» reads the shared games list
   (`ensureGames`: the last read, or one running, or a new one when older than 5 minutes). Its Cloud row in
   «Salvataggi» says «Inviati …» from this device's last push of the game (`state.json`'s `pushed`), else from the
-  newest of its files in the sync index (saves that only came down, or synced before the push times were kept);
-  while a run holds the index that fallback is skipped and the row says «Mai inviati» until the run's status reads
-  it again. No row with `cloud.ssaves` off.
+  newest of its files in the sync index (saves that only came down, or synced before the push times were kept).
+  No row with `cloud.ssaves` off.
 - Cloud interface (Trello #31, #190, `components/cloud`): the games only on Drive are in the Cloud section only
   («Su cloud», «Scarica»), not in the library (the owner's choice: the library shows what can be played now);
   a downloaded game joins the library and is not opened by itself. The games list is one read of Drive shared by

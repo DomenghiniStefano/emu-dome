@@ -416,6 +416,7 @@ mod tests {
             vendor: 0x045e,
             product: 0x0b13,
             battery: None,
+            rumble: false,
         }
     }
 

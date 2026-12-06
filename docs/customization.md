@@ -26,13 +26,13 @@ Conventions:
 | Keyboard | The webview forwards raw keys (`key` command); Rust routes them: fixed shortcuts and the game keys of `pad.remap` | `crates/emudome-core/src/keyboard.rs`, `app/src-tauri/src/hotkeys.rs` |
 | Video | Two paths: native wgpu under a transparent webview, or canvas via `emu://frame`. NDS / 3DS screens composed by the shell (layouts, swap, rotation, custom layout editor), `video.scale` / `video.aspect`, screen effects (librashader, native path). Vulkan hardware rendering for Azahar, its frames read back to the CPU | `app/src-tauri/src/video.rs`, `crates/emudome-core/src/screens.rs`, `NATIVE_VIDEO_DEFAULT` in `emudome-platform` |
 | Audio | cpal, linear resampling, ±0.5 % queue correction, `audio.lat` latency, `audio.out` device; off 1× `audio.ff` mutes, resamples or time-stretches | `app/src-tauri/src/audio.rs`, `crates/emudome-core/src/speed_audio.rs` |
-| Core options | Core options v2 accepted; `GET_VARIABLE` answered from the settings through one table per core (`Live` or `Restart`); pointer (touch) supported; no rumble, no sensors | `crates/emudome-core/src/settings/core_values/`, `crates/emudome-core/src/callbacks.rs` |
+| Core options | Core options v2 accepted; `GET_VARIABLE` answered from the settings through one table per core (`Live` or `Restart`); pointer (touch) supported; rumble answered (`GET_RUMBLE_INTERFACE`, carried to the desktop's controllers), no sensors | `crates/emudome-core/src/settings/core_values/`, `crates/emudome-core/src/callbacks.rs` |
 | Saves | Per game, keyed by its content id (`saves/<console>/<hex>/`); `.sav` flushed periodically, on exit and when Android goes to the background; 3 / 5 / 10 slots (`saves.slots`), auto quick save, resume, undo, backups; the user's own BIOS / firmware per core | `crates/emudome-core/src/game_key.rs`, `crates/emudome-core/src/session/`, `crates/emudome-core/src/bios/` |
 | Interface | vue-i18n (en, it), language from the OS; design tokens in `app/src/design-system/tokens/`, primitives on Reka UI; three themes and five accents; desktop, phone and TV layouts | `app/src/i18n/`, `app/src/design-system/tokens/`, `app/src/design-system/components/` |
 | Settings | The settings engine: one schema of 166 entries, levels Default → Global → Console → Game → Session plus the per-device axis, files per level, the interface generated from the schema | `crates/emudome-core/src/settings/` |
 
 What this study planned that is still missing: imported touch skins and skin packs, more than one control of
-the same kind, a layout per game, cheats and patches (no backend), RetroAchievements, netplay, rumble and motion
+the same kind, a layout per game, cheats and patches (no backend), RetroAchievements, netplay, rumble on Android and motion
 sensors, OpenGL hardware rendering (melonDS DS upscaling).
 
 ---

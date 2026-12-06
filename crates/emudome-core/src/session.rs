@@ -192,6 +192,9 @@ pub struct Shared {
     /// The audio queue: lock-free between the emulation thread and the audio output.
     pub audio: AudioRing,
     pub input: InputState,
+    /// What the core asked its controller to do (`GET_RUMBLE_INTERFACE`), lock-free: the core's
+    /// callback writes it, the controller thread carries it to the pad ([`crate::rumble`]).
+    pub rumble: crate::rumble::Rumble,
     pub stats: Mutex<Stats>,
     /// «Muto» in the quick menu: the audio output plays silence for this game.
     pub muted: std::sync::atomic::AtomicBool,

@@ -247,6 +247,12 @@ pub struct CoreProfile {
     /// shell checks them first ([`CoreProfile::check_save_dir`]). `None`: nothing deep, or a
     /// core that reports the failure itself.
     pub save_depth: Option<SaveDepth>,
+    /// Folders under the game's folder (`/`-separated, no trailing `/`) holding what the core
+    /// caches for this device's GPU and driver (compiled shaders): rebuilt by the core, never
+    /// part of the game's saves, so the Drive sync leaves them where they are
+    /// ([`CoreProfile::is_device_cache`]). Only folders that are surely caches: never the
+    /// core's own system or save files.
+    pub device_caches: &'static [&'static str],
     /// Settings that act through cores but have no equivalent in this one: on its consoles the
     /// interface shows them disabled with the reason (`unsupportedConsoles` in the schema).
     pub unsupported_settings: &'static [&'static str],
@@ -296,6 +302,15 @@ pub fn row_count(setting: &str) -> Option<u32> {
 }
 
 impl CoreProfile {
+    /// Whether `rel` (a path under the game's folder, `/`-separated) is one of the core's
+    /// [`CoreProfile::device_caches`] folders or inside one.
+    pub fn is_device_cache(&self, rel: &str) -> bool {
+        self.device_caches.iter().any(|cache| {
+            rel.strip_prefix(cache)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+        })
+    }
+
     /// The settings → core options table of this core, if it has one.
     pub fn option_table(&self) -> Option<&'static CoreTable> {
         core_values::table(self.id)
@@ -358,6 +373,7 @@ static MGBA: CoreProfile = CoreProfile {
     },
     save_model: SaveModel::SaveRam,
     save_depth: None,
+    device_caches: &[],
     // 3D rendering settings (Azahar's): a 2D core has no internal resolution, texture filter
     // or CPU clock option; no JIT either (an interpreter, 0.11-212 `--list-options`) and no
     // shader cache. No clock option either (its 17 options, measured again 2026-11-22): a game
@@ -403,6 +419,7 @@ static MELONDSDS: CoreProfile = CoreProfile {
     save_model: SaveModel::SaveRamAndCoreFiles,
     // Its DLDI / DSi SD card images sit one folder down (`melonDS DS/`).
     save_depth: None,
+    device_caches: &[],
     // melonDS DS has no frameskip option (1.4.0, `config/constants.hpp`), no texture filter or
     // CPU clock; its internal resolution belongs to the OpenGL renderer the shell refuses; its
     // software renderer keeps no shader cache.
@@ -450,6 +467,10 @@ static AZAHAR: CoreProfile = CoreProfile {
     },
     save_model: SaveModel::CoreFiles,
     save_depth: Some(crate::n3ds::SAVE_DEPTH),
+    // Compiled Vulkan shaders and pipelines: specific to this device's GPU and driver, rebuilt by
+    // the core (the A71 shows `Azahar/shaders/vulkan/*` and `pipeline/*.bin`). The NAND, the SD
+    // card and the system data beside it are real saves and are not listed.
+    device_caches: &[crate::storage::AZAHAR_SHADERS],
     // Azahar 2126.2 has no frameskip option (`headless --list-options`), and no lid: nothing in
     // its libretro frontend (`src/citra_libretro/`) closes it, and its PTM service's
     // `shell_open` is never set to false. No clock option either (`core_settings.cpp` at the
@@ -727,6 +748,33 @@ mod tests {
                     .is_some_and(|t| t.rules.iter().any(|r| r.setting == *key));
                 assert!(!mapped, "{core} maps {key} and lists it as unsupported");
             }
+        }
+    }
+
+    /// The device caches are the shader folder and what is inside it, and nothing that holds a
+    /// game's own saves.
+    #[test]
+    fn only_azahars_shader_folder_is_a_device_cache() {
+        let azahar = CoreId::Azahar.profile();
+        for cache in [
+            "Azahar/shaders",
+            "Azahar/shaders/vulkan/x.vkch",
+            "Azahar/shaders/pipeline/a.bin",
+        ] {
+            assert!(azahar.is_device_cache(cache), "{cache}");
+        }
+        for save in [
+            "Azahar/shadersx/a",
+            "Azahar/nand/data/00000000000000000000000000000000/extdata/a.dat",
+            "Azahar/sdmc/Nintendo 3DS/a",
+            "Azahar/sysdata/a",
+            "game.sav",
+            "shaders/a",
+        ] {
+            assert!(!azahar.is_device_cache(save), "{save}");
+        }
+        for core in [CoreId::Mgba, CoreId::MelonDsDs] {
+            assert!(core.profile().device_caches.is_empty(), "{core}");
         }
     }
 }
