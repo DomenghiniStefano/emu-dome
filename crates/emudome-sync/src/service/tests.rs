@@ -2057,3 +2057,49 @@ async fn a_game_with_only_cache_files_on_drive_has_no_saves_there() {
     let rows = s.games(std::slice::from_ref(&rec)).await.unwrap();
     assert!(rows[0].saves_on_drive);
 }
+
+// ---- A push that went through is an update of the status (#267) ----
+
+#[tokio::test]
+async fn a_push_that_went_through_moves_the_last_update_and_tells_the_status() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("last-update");
+    let prefs = Prefs::default();
+    let s = pc.service(&drive, "PC");
+    assert_eq!(s.status(ON).last_sync, None);
+
+    // After exit.
+    pc.save("game.sav", b"first");
+    s.mark_pending(&key()).unwrap();
+    pc.notices.lock().clear();
+    s.push_after_exit(&prefs, &game()).await.unwrap();
+    let first = s.status(ON).last_sync;
+    assert!(first.is_some(), "a push after exit is an update");
+    assert!(
+        matches!(pc.notices.lock().last(), Some(Notice::Status)),
+        "the status is told once the time is kept"
+    );
+
+    // One that moves nothing changes nothing.
+    s.push_game(&prefs, &game()).await.unwrap();
+    assert_eq!(s.status(ON).last_sync, first);
+
+    // One that fails changes nothing, and neither does its «Riprova» before it goes through.
+    pc.save("game.sav", b"second");
+    drive.set_limit(Some(1));
+    assert!(s.push_again(&prefs, &game()).await.is_err());
+    assert_eq!(s.status(ON).last_sync, first);
+    drive.set_limit(None);
+
+    // «Riprova» that goes through, and a push of the game while it runs.
+    tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    s.push_again(&prefs, &game()).await.unwrap();
+    let second = s.status(ON).last_sync;
+    assert!(second > first, "{second:?} after {first:?}");
+    pc.save("game.sav", b"third");
+    tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    s.push_running(&prefs, &game(), Moment::Background)
+        .await
+        .unwrap();
+    assert!(s.status(ON).last_sync > second);
+}

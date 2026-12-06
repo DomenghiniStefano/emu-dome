@@ -28,6 +28,10 @@ pub const FOLDER_MIME: &str = "application/vnd.google-apps.folder";
 /// The id of the user's «My Drive» in requests.
 pub const ROOT: &str = "root";
 
+/// The most folders one [`DriveApi::list_in`] call is given: its query names each one, and
+/// Drive refuses a query that is too long (40 ids stay near 2 KB).
+pub const LIST_PARENTS_MAX: usize = 40;
+
 /// `appProperties` of a file or folder.
 pub type Properties = BTreeMap<String, String>;
 
@@ -326,6 +330,14 @@ pub trait DriveApi: Send + Sync {
     /// The files and folders in `parent` (not trashed), oldest first.
     fn list(&self, parent: &str)
         -> impl Future<Output = Result<Vec<RemoteFile>, SyncError>> + Send;
+
+    /// The files and folders in any of `parents` (not trashed), oldest first over all of them,
+    /// each with its `parents` (a listing of a whole tree walks it one level per call, each
+    /// call asking for up to [`LIST_PARENTS_MAX`] folders at once, instead of one per folder).
+    fn list_in(
+        &self,
+        parents: &[String],
+    ) -> impl Future<Output = Result<Vec<RemoteFile>, SyncError>> + Send;
 
     /// The oldest child of `parent` named `name` (two devices may have created the same folder
     /// at once: the oldest is the one everybody uses).

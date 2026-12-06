@@ -386,6 +386,17 @@ impl DriveApi for FakeDrive {
             .collect())
     }
 
+    async fn list_in(&self, parents: &[String]) -> Result<Vec<RemoteFile>, SyncError> {
+        let state = self.enter("list_in").await?;
+        let mut out: Vec<&Entry> = state
+            .files
+            .values()
+            .filter(|e| e.file.parents.iter().any(|p| parents.contains(p)))
+            .collect();
+        out.sort_by_key(|e| (e.created, e.file.id.clone()));
+        Ok(out.into_iter().map(|e| e.file.clone()).collect())
+    }
+
     async fn find(&self, parent: &str, name: &str) -> Result<Option<RemoteFile>, SyncError> {
         let state = self.enter("find").await?;
         Ok(state.child(parent, name).map(|e| e.file.clone()))
