@@ -15,8 +15,10 @@
 //       even when their files are in place or downloadable (to reproduce a pin, or make a new one).
 //       Default platform: this machine's (windows-x86_64 / linux-x86_64). Default cores: the ones
 //       cores.lock ships on that platform (`ship: true` and an entry for it),
-//       and the platform's `ship_debug` ones (packaged in debug APKs only); `--cores all` for every
-//       core with an entry for the platform.
+//       and, on Android only, the platform's `ship_debug` ones (packaged in debug APKs only); a
+//       desktop `ship_debug` core (Azahar for Windows: a desktop debug build loads it from cores/, no
+//       installer carries it) is fetched with `--cores azahar`; `--cores all` for every core with an
+//       entry for the platform.
 //   node scripts/cores.mjs build    [--platform P] [--cores a,b] [--work-dir D] [--jobs N]
 //       Builds the cores cores.lock builds from source (`built` entries) for the platform, always,
 //       from the pinned source archive (scripts/core-build.mjs says how), and installs the result
@@ -206,6 +208,11 @@ const lockProblems = lock => {
       const isBuilt = build.built !== undefined
       if (isBuilt) {
         need(typeof build.built?.toolchain === 'string', `${bt}.built.toolchain missing`)
+        // Windows: clang-cl of the Android NDK (the default), or Microsoft's cl.exe (core-build.mjs).
+        need(
+          build.built?.compiler === undefined || (build.built.compiler === 'msvc' && platform === 'windows-x86_64'),
+          `${bt}.built.compiler: "msvc" on windows-x86_64 only, or absent (clang-cl)`,
+        )
         need(build.url === undefined && build.sha256 === undefined, `${bt}: built from source, so no url / sha256`)
         // Optional (a new pin is built before it is published), but when named it is the release of
         // this core and commit: a re-pin that forgets to publish its build cannot point at the old one.
@@ -235,13 +242,20 @@ const lockProblems = lock => {
         need(FILE_NAME.test(file?.file ?? ''), `${ft}.file`)
         need(HEX64.test(file?.sha256 ?? ''), `${ft}.sha256`)
       }
-      // ship_debug: a core not shipped yet, packaged in debug APKs only (the Gradle build and
-      // emudome-platform's core_shipped read it); a desktop debug build finds its cores in cores/.
+      // ship_debug: a core not shipped yet, for development builds only: packaged in debug APKs (the
+      // Gradle build and emudome-platform's core_shipped read it), found in cores/ by a desktop debug
+      // build and never in a desktop package (packageConfig takes `ship` cores only; the check below
+      // holds it).
       if (build.ship_debug !== undefined) {
         need(build.ship_debug === true, `${bt}.ship_debug must be true when present`)
-        need(platform.startsWith('android-'), `${bt}.ship_debug: on an Android platform only`)
         need(core.ship === false, `${bt}.ship_debug: only for a core whose ship is false`)
       }
+      // The CMake arguments of this platform's build, after the core's (`build.cmake`).
+      need(
+        build.cmake === undefined || (Array.isArray(build.cmake) && build.cmake.every(a => typeof a === 'string')),
+        `${bt}.cmake must be a list of CMake arguments`,
+      )
+      need(build.cmake === undefined || isBuilt, `${bt}.cmake: only a build from source takes CMake arguments`)
       need(Array.isArray(build.notices), `${bt}.notices must be a list`)
       need(
         !platform.startsWith('android-') || /^lib.+\.so$/.test(build.library?.file ?? ''),
@@ -335,14 +349,19 @@ const hostPlatform = () => {
 
 /**
  * The cores a command works on: --cores, else the ones shipped on the platform (`ship` and an entry
- * for it: a shipped core ships on the platforms it has an entry for) and the platform's `ship_debug`
- * ones (a debug APK packages them).
+ * for it: a shipped core ships on the platforms it has an entry for) and, on Android, the platform's
+ * `ship_debug` ones (a debug APK packages them). A desktop `ship_debug` core is never chosen by
+ * default, so that the packaging check (`verify --package`) never asks for it: --cores names it.
  */
 const selectCores = (lock, platform, wanted) => {
   const ids = Object.keys(lock.cores)
   const chosen =
     wanted === undefined
-      ? ids.filter(id => shipsOn(lock.cores[id], platform) || lock.cores[id].builds[platform]?.ship_debug === true)
+      ? ids.filter(
+          id =>
+            shipsOn(lock.cores[id], platform) ||
+            (platform.startsWith('android-') && lock.cores[id].builds[platform]?.ship_debug === true),
+        )
       : wanted === 'all'
         ? ids.filter(id => lock.cores[id].builds[platform] !== undefined)
         : wanted.split(',').map(s => s.trim()).filter(Boolean)
@@ -532,8 +551,9 @@ const sourcesMarkdown = lock => {
       ...(core.ship
         ? []
         : [
-            `- Not shipped yet: only debug builds for ${debugPlatforms.join(', ')} package it, to try it on a` +
-              ' test device; no release does.',
+            `- Not shipped yet: no release or installer carries it. Only development builds use it (for` +
+              ` ${debugPlatforms.join(', ')}: a debug APK packages it, a desktop debug build loads it from` +
+              ' the repository\'s cores/ folder), to try it on a test device or a computer.',
           ]),
       `- Licence: ${core.spdx}; its text is \`notices/${core.license.file}\`` +
         (Object.values(core.builds).some(b => b.notices.length > 0)
@@ -679,6 +699,18 @@ const checkProblems = (lock, files, forbidden = forbiddenIn) => {
     .flatMap(([id, core]) => (core.build?.scripts ?? []).map(script => [id, script]))
     .filter(([, script]) => files.read(abs(script)) === null)
     .map(([id, script]) => `${id}: its build script ${script} (cores.lock build.scripts) does not exist`)
+  // A `ship_debug` build is for development builds only: the bundle list of a desktop package never
+  // names its files (the lists are derived from `ship` cores; this reads the files as they are on disk).
+  const inPackage = DESKTOP.flatMap(platform => {
+    const listed = Object.values(JSON.parse(files.read(path.join(PACKAGE_DIR, `${platform}.json`)) ?? '{}').bundle?.resources ?? {})
+    return Object.entries(lock.cores).flatMap(([id, core]) =>
+      Object.entries(core.builds)
+        .filter(([, b]) => b.ship_debug === true)
+        .flatMap(([p]) => installedFiles(core, p))
+        .filter(f => listed.some(r => r === f.path || r === `cores/notices/${path.posix.basename(f.path)}`))
+        .map(f => `${id}: ${f.path} is ship_debug (development builds only) but ${platform}'s bundle list packages it`),
+    )
+  })
   // EmuDome's patches and the notices kept in the repository, as cores.lock pins them.
   const repoFiles = Object.entries(lock.cores).flatMap(([id, core]) => [
     ...(core.build?.patches ?? []).map(p => [id, p.file, p.sha256]),
@@ -705,6 +737,7 @@ const checkProblems = (lock, files, forbidden = forbiddenIn) => {
     ...gradle,
     ...androidProject,
     ...undocumented,
+    ...inPackage,
     ...noScript,
     ...repoMismatch,
     ...carrying,
@@ -806,12 +839,25 @@ const selfTest = lock => {
       disk,
     ],
     [
-      'ship_debug on a desktop platform',
-      // The first core has desktop entries (mGBA): every one of its entries marked.
-      mutated(core => {
-        core.ship = false
-        Object.values(core.builds).forEach(b => (b.ship_debug = true))
-      }),
+      // A desktop ship_debug core (Azahar) listed in the Windows bundle by hand: the stale-file rule
+      // catches it too, so the file is made equal to what the lock gives plus the library.
+      'a ship_debug library in a desktop bundle list',
+      lock,
+      (() => {
+        const [id, core] = Object.entries(lock.cores).find(([, c]) => !c.ship && c.builds['windows-x86_64']) ?? []
+        const file = path.join(PACKAGE_DIR, 'windows-x86_64.json')
+        if (!core) return disk
+        const config = JSON.parse(read(file))
+        config.bundle.resources[`../../${installedFiles(core, 'windows-x86_64')[0].path}`] = `${id}.dll`
+        return override(file, `${JSON.stringify(config, null, 2)}\n`)
+      })(),
+    ],
+    [
+      'ship_debug on a shipped core, desktop entry',
+      mutated(
+        core => (core.builds['windows-x86_64'].ship_debug = true),
+        build => build.ship_debug === undefined && build.built !== undefined,
+      ),
       disk,
     ],
     [
