@@ -9,7 +9,7 @@
 # Usage (PowerShell, from the repo root):
 #   ./scripts/fetch-cores-android.ps1 [-Cores mgba,melondsds,azahar|all] [-Abi arm64-v8a] [-Build]
 # Default: the cores cores.lock ships for Android, and those it packages in debug APKs only
-# (`ship_debug`: Azahar). Saved as lib<core>_libretro_android.so (Android packages only
+# (`ship_debug`: none today). Saved as lib<core>_libretro_android.so (Android packages only
 # lib*.so; the name emudome-platform looks for). Needs Node (the logic is scripts/cores.mjs).
 
 param(

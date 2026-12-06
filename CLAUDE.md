@@ -76,10 +76,8 @@ quick menu, saves, controls, first run, rewind and screenshots (keyed by the gam
 the user's image framed in «Adatta la copertina» (#85), screen effects (librashader), appearance, and the
 melonDS DS core (#45), and 3DS games open on Azahar (#46, first milestone: Vulkan on the app's device, frames read
 back to the CPU, encrypted games refused with E10; built by EmuDome from source for Android and Windows with its
-patches (`patches/azahar/`: no built-in keys or ClCertA, no OpenSSL / LibreSSL) and used in development builds only
-(debug APKs; a desktop debug build loads the Windows one from `cores/`), Azahar's entries being `ship_debug` in
-`cores.lock`: a release and an installer wait for the source offer and the provenance of the open
-source system archives; the 3DS rows shown (`CURRENT_PHASE` 3); no 3DS core in a desktop package), and the
+patches (`patches/azahar/`: no built-in keys or ClCertA, no OpenSSL / LibreSSL) and packaged in debug and release APKs (`ship` in `cores.lock`, its Android entry only: the Windows entry is `ship_debug`, for development builds only, a desktop debug build loads its DLL from `cores/`; the source it
+builds from and offers is EmuDome's cleaned tarball of the official one, made by `scripts/azahar-source.mjs`, #268); the 3DS rows shown (`CURRENT_PHASE` 3); no 3DS core in a desktop package), and the
 Google Drive sync (#20 backend; #31 wiring: pull
 before launch, heartbeat, push after exit, «Sincronizza ora», games on Drive, the `cloud_*` commands and
 `cloud://` events; the Cloud section, G03 / G04 / G05 / G14, Drive-only games in the library, and EmuDome's Drive folder named by the user and found by its tag wherever it is), and the search everywhere
@@ -118,25 +116,28 @@ log, entry by entry, is `docs/fase0-esito.md`; in short:
 
 ```powershell
 ./scripts/fetch-cores.ps1 [-Cores mgba,melondsds,azahar|all] [-Build]  # cores pinned by cores.lock into cores/, sha256-checked
-                                              # (default: the shipped ones, so not Azahar, a `ship_debug` core: `-Cores azahar`
+                                              # (default: the shipped ones, so not Azahar's Windows entry, `ship_debug`: `-Cores azahar`
                                               # for a development build; sh scripts/fetch-cores.sh [--cores ...] [--build] on Linux);
                                               # mGBA (and Android's melonDS DS, Azahar) come from our releases
                                               # cores-<core>-<commit> (cores.lock built.release), built from source (as
                                               # build-mgba.ps1 / build-melondsds.ps1 / build-azahar.ps1) only if that download
                                               # fails or with -Build
 ./scripts/fetch-cores-android.ps1 [-Cores ...] [-Abi arm64-v8a] [-Build]  # same, into cores/android/<abi>/ as lib*_libretro_android.so
-                                              # (default: also the `ship_debug` ones, packaged in debug APKs only: Azahar)
+                                              # (default: also the `ship_debug` ones, packaged in debug APKs only; none today)
 ./scripts/build-mgba.ps1 [-Platform windows-x86_64|android-arm64-v8a] [-Jobs 2]  # mGBA from the source cores.lock
                                               # pins, installed only if its sha256 is the pinned one (scripts/core-build.mjs:
                                               # VS 2022 Build Tools + the NDK's clang-cl, NDK for Android, git; sh build-mgba.sh)
 ./scripts/build-melondsds.ps1 [-Jobs 2]          # melonDS DS for Android from the source cores.lock pins, with every
                                               # library its CMake would git-clone pinned there (build.dependencies) and
                                               # fed to CMake offline; 16 KB pages (NDK 27.1, git; sh build-melondsds.sh)
-./scripts/build-azahar.ps1 [-Platform android-arm64-v8a|windows-x86_64] [-Jobs 2]  # Azahar (3DS) from the unified source tarball
-                                              # cores.lock pins, with patches/azahar/ applied (git apply), the key blob off;
-                                              # refused if it holds the bytes scripts/core-forbidden.mjs lists (Android: NDK
-                                              # 27.1, git, xz; Windows: MSVC cl of the VS 2022 Build Tools, not clang-cl, whose
-                                              # 18 the MSVC STL refuses; sh build-azahar.sh)
+./scripts/build-azahar.ps1 [-Platform android-arm64-v8a|windows-x86_64] [-Jobs 2]  # Azahar (3DS) from EmuDome's cleaned source tarball
+                                              # cores.lock pins (the official one with patches/azahar/ applied and the key files
+                                              # and LibreSSL removed: downloaded from its release, else made by azahar-source.mjs),
+                                              # key blob off; refused if it holds the bytes scripts/core-forbidden.mjs lists
+                                              # (Android: NDK 27.1, git, xz; Windows: MSVC cl of the VS 2022 Build Tools, not
+                                              # clang-cl, whose 18 the MSVC STL refuses; sh build-azahar.sh)
+node scripts/azahar-source.mjs make|verify <file>|--self-test  # the cleaned Azahar source tarball made again from the
+                                              # official one (tar sha256 pinned, byte for byte) / checked; --pin for a new pin
 node scripts/azahar-notices.mjs write --source <extracted tarball>  # patches/azahar/azahar-bundled-LICENSES.txt:
                                               # the licences of what Azahar compiles in; then its sha256 in cores.lock
 ./scripts/android-build.ps1 [-Install] [-Release] [-Bundle] [-DryRun]  # the Android APK (arm64-v8a) from a clean
@@ -525,7 +526,7 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          by the `emudome-log` thread, never by the thread that logs; bounded),
                          `save_file` (the save dialog), `shipped_cores` (cores.lock's shipped cores, for
                          the licences page; `core_shipped` for the lookup: in a debug build also a
-                         platform entry marked `ship_debug`, which only debug APKs package and a desktop
+                         platform entry marked `ship_debug` (an entry of a shipped core), which only debug APKs package and a desktop
                          debug build finds in `cores/`; no installer carries it, `cores.mjs check` holds it),
                          cloud.rs (what the Drive sync needs from the system: `open_url` (the system
                          browser; Android an `ACTION_VIEW` intent), `device_name`, the credential store (`keyring`: Windows Credential

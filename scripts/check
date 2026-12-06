@@ -254,6 +254,10 @@ fi
 # --self-test feeds every rule a broken input first. Offline: it cannot see whether a URL still
 # serves the pinned bytes (only a fetch can).
 run 'cores: lock, bundle lists, sources, android project, docs' node scripts/cores.mjs check --self-test
+# Azahar's cleaned source tarball (#268): the tar written and read back the same, a removal that matches
+# nothing refused, the scan for the key and certificate arrays (bytes and `0x..` source). Offline.
+run 'cores: forbidden-bytes scan' node scripts/core-forbidden.mjs --self-test
+run 'cores: cleaned Azahar source (tar, removal, scan)' node scripts/azahar-source.mjs --self-test
 
 # --- One version (Trello #83): [workspace.package] version in Cargo.toml, copied into app/package.json and
 # tauri.conf.json (the Tauri CLI takes Android's versionName only from there), every member inheriting it.

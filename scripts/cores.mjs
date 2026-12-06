@@ -14,11 +14,11 @@
 //       no release, it is built as `build` does. --build: the `built` entries are built from source
 //       even when their files are in place or downloadable (to reproduce a pin, or make a new one).
 //       Default platform: this machine's (windows-x86_64 / linux-x86_64). Default cores: the ones
-//       cores.lock ships on that platform (`ship: true` and an entry for it),
-//       and, on Android only, the platform's `ship_debug` ones (packaged in debug APKs only); a
-//       desktop `ship_debug` core (Azahar for Windows: a desktop debug build loads it from cores/, no
-//       installer carries it) is fetched with `--cores azahar`; `--cores all` for every core with an
-//       entry for the platform.
+//       cores.lock ships on that platform (`ship: true` and an entry for it that is not
+//       `ship_debug`), and, on Android only, the platform's `ship_debug` ones (packaged in debug
+//       APKs only); a desktop `ship_debug` entry (Azahar for Windows: a desktop debug build loads
+//       it from cores/, no installer carries it) is fetched with `--cores azahar`; `--cores all`
+//       for every core with an entry for the platform.
 //   node scripts/cores.mjs build    [--platform P] [--cores a,b] [--work-dir D] [--jobs N]
 //       Builds the cores cores.lock builds from source (`built` entries) for the platform, always,
 //       from the pinned source archive (scripts/core-build.mjs says how), and installs the result
@@ -99,10 +99,14 @@ const installedFiles = (core, platform) => {
 const abs = relative => path.join(ROOT, ...relative.split('/'))
 
 /**
- * Whether a release for `platform` ships the core: `ship` on and an entry for the platform. A core
- * shipped on some platforms only has entries for those.
+ * Whether a build for `platform` ships the core: `ship` on, an entry for the platform, and that
+ * entry not `ship_debug` unless the build is a debug one (`debug`). A core shipped on some platforms
+ * only has entries for those. The same rule as emudome-platform's `ships` and the Gradle build's.
  */
-const shipsOn = (core, platform) => core.ship && core.builds[platform] !== undefined
+const shipsOn = (core, platform, debug = false) => {
+  const entry = core.builds[platform]
+  return core.ship === true && entry !== undefined && (entry.ship_debug !== true || debug)
+}
 
 /**
  * The download folder of the GitHub release a built core's files are published to: one release per
@@ -138,6 +142,38 @@ const lockProblems = lock => {
       core.source?.archive === undefined || HEX64.test(core.source?.archive_sha256 ?? ''),
       `${at}.source.archive needs archive_sha256`,
     )
+    // A cleaned source (Azahar, #268): the archive is EmuDome's tarball made from the official one by
+    // scripts/azahar-source.mjs, which applies the patches and removes paths. So the patches are named
+    // there and never also in build.patches (they would be applied twice).
+    if (core.source?.clean !== undefined) {
+      const clean = core.source.clean
+      const ct = `${at}.source.clean`
+      need(/^https:\/\//.test(clean.from ?? ''), `${ct}.from (the official archive)`)
+      need(HEX64.test(clean.from_sha256 ?? ''), `${ct}.from_sha256`)
+      need(HEX64.test(clean.tar_sha256 ?? ''), `${ct}.tar_sha256 (the plain tar of the cleaned archive)`)
+      need(FILE_NAME.test(clean.top ?? ''), `${ct}.top (the archive's top folder)`)
+      need(
+        (core.source.archive ?? '').endsWith(`/${clean.top}.tar.xz`),
+        `${ct}: source.archive must be <top>.tar.xz, the cleaned tarball`,
+      )
+      need(
+        Array.isArray(clean.remove) && clean.remove.length > 0 && clean.remove.every(r => typeof r === 'string' && r !== '' && !r.startsWith('/') && !r.split('/').includes('..')),
+        `${ct}.remove must list the paths taken out`,
+      )
+      need(typeof clean.compression === 'string', `${ct}.compression (the xz used)`)
+      need(Array.isArray(clean.patches), `${ct}.patches must be a list`)
+      for (const [i, patch] of (clean.patches ?? []).entries()) {
+        need(
+          /^patches\/[A-Za-z0-9._/-]+\.patch$/.test(patch?.file ?? '') && !patch.file.includes('..'),
+          `${ct}.patches[${i}].file (a .patch under patches/)`,
+        )
+        need(HEX64.test(patch?.sha256 ?? ''), `${ct}.patches[${i}].sha256`)
+      }
+      need(
+        (core.build?.patches ?? []).length === 0,
+        `${at}.build.patches must be empty: source.clean.patches are already applied in the archive`,
+      )
+    }
     need(
       (core.license?.url ?? '').includes(core.source?.commit ?? '-'),
       `${at}.license.url must point at the pinned commit`,
@@ -242,13 +278,13 @@ const lockProblems = lock => {
         need(FILE_NAME.test(file?.file ?? ''), `${ft}.file`)
         need(HEX64.test(file?.sha256 ?? ''), `${ft}.sha256`)
       }
-      // ship_debug: a core not shipped yet, for development builds only: packaged in debug APKs (the
-      // Gradle build and emudome-platform's core_shipped read it), found in cores/ by a desktop debug
-      // build and never in a desktop package (packageConfig takes `ship` cores only; the check below
-      // holds it).
+      // ship_debug: this entry is for development builds only, on an entry of a shipped core: packaged
+      // in debug APKs (the Gradle build and emudome-platform's `ships` read it), found in cores/ by a
+      // desktop debug build and never in a release or a desktop package (packageConfig leaves it
+      // out; the check below holds it). On a core that does not ship at all it would mean nothing.
       if (build.ship_debug !== undefined) {
         need(build.ship_debug === true, `${bt}.ship_debug must be true when present`)
-        need(core.ship === false, `${bt}.ship_debug: only for a core whose ship is false`)
+        need(core.ship === true, `${bt}.ship_debug: only for a core whose ship is true (it narrows a shipped core's entry)`)
       }
       // The CMake arguments of this platform's build, after the core's (`build.cmake`).
       need(
@@ -350,18 +386,14 @@ const hostPlatform = () => {
 /**
  * The cores a command works on: --cores, else the ones shipped on the platform (`ship` and an entry
  * for it: a shipped core ships on the platforms it has an entry for) and, on Android, the platform's
- * `ship_debug` ones (a debug APK packages them). A desktop `ship_debug` core is never chosen by
- * default, so that the packaging check (`verify --package`) never asks for it: --cores names it.
+ * `ship_debug` entries too (a debug APK packages them). A desktop `ship_debug` entry is never chosen
+ * by default, so that the packaging check (`verify --package`) never asks for it: --cores names it.
  */
 const selectCores = (lock, platform, wanted) => {
   const ids = Object.keys(lock.cores)
   const chosen =
     wanted === undefined
-      ? ids.filter(
-          id =>
-            shipsOn(lock.cores[id], platform) ||
-            (platform.startsWith('android-') && lock.cores[id].builds[platform]?.ship_debug === true),
-        )
+      ? ids.filter(id => shipsOn(lock.cores[id], platform, platform.startsWith('android-')))
       : wanted === 'all'
         ? ids.filter(id => lock.cores[id].builds[platform] !== undefined)
         : wanted.split(',').map(s => s.trim()).filter(Boolean)
@@ -524,37 +556,23 @@ const runVerify = (lock, options) => {
 
 const shipped = lock => Object.entries(lock.cores).filter(([, core]) => core.ship)
 
-/** The platforms whose debug APKs package a core not shipped yet (`ship_debug`). */
-const debugOnly = core =>
-  Object.entries(core.builds)
-    .filter(([, b]) => b.ship_debug === true)
-    .map(([platform]) => platform)
-
 const sourcesMarkdown = lock => {
   const line = (id, core) => {
-    const debugPlatforms = debugOnly(core)
     const builds = Object.entries(core.builds)
-      .filter(([, b]) => core.ship || b.ship_debug === true)
       .map(([platform, b]) =>
-        b.built
+        (b.built
           ? `  - ${platform}: \`${b.library.file}\`, built by EmuDome from the source archive above with` +
             ` ${core.build.scripts.map(s => `\`${s}\``).join(' / ')} (${b.built.toolchain};` +
             ` sha256 \`${b.library.sha256}\`)` +
             (b.built.release ? `, published as ${b.built.release}${b.library.file}` : '')
-          : `  - ${platform}: \`${b.library.file}\`, from ${b.url} (sha256 \`${b.sha256}\`)`,
+          : `  - ${platform}: \`${b.library.file}\`, from ${b.url} (sha256 \`${b.sha256}\`)`) +
+        (b.ship_debug === true ? '; development builds only, no release or installer carries this one' : ''),
       )
       .join('\n')
     const built = Object.values(core.builds).some(b => b.built)
     return [
       `## ${core.name} (${core.consoles})`,
       '',
-      ...(core.ship
-        ? []
-        : [
-            `- Not shipped yet: no release or installer carries it. Only development builds use it (for` +
-              ` ${debugPlatforms.join(', ')}: a debug APK packages it, a desktop debug build loads it from` +
-              ' the repository\'s cores/ folder), to try it on a test device or a computer.',
-          ]),
       `- Licence: ${core.spdx}; its text is \`notices/${core.license.file}\`` +
         (Object.values(core.builds).some(b => b.notices.length > 0)
           ? ', and the licences of what it bundles are next to it.'
@@ -570,11 +588,27 @@ const sourcesMarkdown = lock => {
               ` (\`cores.lock\`, \`scripts/core-build.mjs\`, ${core.build.scripts.map(s => `\`${s}\``).join(', ')}).`,
           ]
         : []),
+      ...(built && core.source.clean
+        ? [
+            `  That archive is EmuDome's cleaned copy of the official tarball ${core.source.clean.from}` +
+              ` (sha256 \`${core.source.clean.from_sha256}\`): the patches below applied, and these paths` +
+              ` removed: ${core.source.clean.remove.map(r => `\`${r}\``).join(', ')}.` +
+              ` Anyone can make it again with \`${core.source.clean.script}\` (\`node ${core.source.clean.script} make\`);` +
+              ` its tar has sha256 \`${core.source.clean.tar_sha256}\` (compressed with ${core.source.clean.compression}).`,
+          ]
+        : []),
       ...(built && (core.build.patches ?? []).length > 0
         ? [
             '  EmuDome changes it with these patches, kept in the same repository and applied to that' +
               ' archive in this order (each says why):',
             ...core.build.patches.map(p => `  - \`${p.file}\` (sha256 \`${p.sha256}\`)`),
+          ]
+        : []),
+      ...(built && (core.source.clean?.patches ?? []).length > 0
+        ? [
+            '  EmuDome changes it with these patches, kept in the same repository, applied in this order to the' +
+              ' official tarball to make that archive (already applied in it; each says why):',
+            ...core.source.clean.patches.map(p => `  - \`${p.file}\` (sha256 \`${p.sha256}\`)`),
           ]
         : []),
       ...(built && (core.build.dependencies ?? []).length > 0
@@ -606,7 +640,7 @@ const sourcesMarkdown = lock => {
     `an issue at ${EMUDOME_REPO}/issues and the project will provide that source.`,
     '',
     ...Object.entries(lock.cores)
-      .filter(([, core]) => core.ship || debugOnly(core).length > 0)
+      .filter(([, core]) => core.ship)
       .map(([id, core]) => line(id, core)),
   ].join('\n')
 }
@@ -714,6 +748,7 @@ const checkProblems = (lock, files, forbidden = forbiddenIn) => {
   // EmuDome's patches and the notices kept in the repository, as cores.lock pins them.
   const repoFiles = Object.entries(lock.cores).flatMap(([id, core]) => [
     ...(core.build?.patches ?? []).map(p => [id, p.file, p.sha256]),
+    ...(core.source?.clean?.patches ?? []).map(p => [id, p.file, p.sha256]),
     ...Object.values(core.builds).flatMap(b => b.notices.filter(n => n.repo !== undefined).map(n => [id, n.repo, n.sha256])),
   ])
   const repoMismatch = repoFiles
@@ -763,7 +798,15 @@ const selfTest = lock => {
   }
   const isBuilt = build => build.built !== undefined
   const isDownloaded = build => !isBuilt(build)
-  const patched = Object.values(lock.cores).flatMap(c => c.build?.patches ?? [])[0]
+  const patched = Object.values(lock.cores).flatMap(c => [...(c.build?.patches ?? []), ...(c.source?.clean?.patches ?? [])])[0]
+  // `change` gets the first core that has a cleaned source (`source.clean`).
+  const mutatedClean = change => {
+    const copy = JSON.parse(JSON.stringify(lock))
+    const core = Object.values(copy.cores).find(c => c.source?.clean !== undefined)
+    if (!core) fail('self-test: cores.lock has no cleaned source this case can break')
+    change(core)
+    return copy
+  }
   const repoNotice = Object.values(lock.cores)
     .flatMap(c => Object.values(c.builds).flatMap(b => b.notices))
     .find(n => n.repo !== undefined)
@@ -844,7 +887,7 @@ const selfTest = lock => {
       'a ship_debug library in a desktop bundle list',
       lock,
       (() => {
-        const [id, core] = Object.entries(lock.cores).find(([, c]) => !c.ship && c.builds['windows-x86_64']) ?? []
+        const [id, core] = Object.entries(lock.cores).find(([, c]) => c.builds['windows-x86_64']?.ship_debug === true) ?? []
         const file = path.join(PACKAGE_DIR, 'windows-x86_64.json')
         if (!core) return disk
         const config = JSON.parse(read(file))
@@ -853,25 +896,38 @@ const selfTest = lock => {
       })(),
     ],
     [
-      'ship_debug on a shipped core, desktop entry',
-      mutated(
-        core => (core.builds['windows-x86_64'].ship_debug = true),
-        build => build.ship_debug === undefined && build.built !== undefined,
-      ),
+      // ship_debug narrows a shipped core's entry: on a core that does not ship it means nothing.
+      'ship_debug on a core that is not shipped',
+      mutated(core => {
+        core.ship = false
+        core.builds[Object.keys(core.builds)[0]].ship_debug = true
+      }, build => build.built !== undefined),
       disk,
     ],
     [
-      // The derived files stay the same (a shipped core is listed with every build anyway): only the
-      // lock rule can catch it.
-      'ship_debug on a shipped core',
+      // A debug-only entry is out of a release: the Windows bundle list (derived from the lock) names
+      // no ship_debug library, so a lock that dropped the flag no longer matches the committed one.
+      'ship_debug dropped from a development-only entry',
       mutated(core => {
-        core.builds['android-arm64-v8a'].ship_debug = true
-      }, build => build.ship_debug === undefined && build.built !== undefined),
+        delete core.builds['windows-x86_64'].ship_debug
+      }, build => build.ship_debug === true && build.library?.file.endsWith('.dll')),
       disk,
     ],
     [
       'a patch outside patches/',
       mutated(core => (core.build.patches = [{ file: 'src/fix.patch', sha256: '0'.repeat(64) }]), isBuilt),
+      disk,
+    ],
+    [
+      'a cleaned source whose patches are also applied by the build',
+      mutatedClean(core => (core.build.patches = JSON.parse(JSON.stringify(core.source.clean.patches)))),
+      disk,
+    ],
+    ['a cleaned source without its tar sha256', mutatedClean(core => delete core.source.clean.tar_sha256), disk],
+    ['a cleaned source removing nothing', mutatedClean(core => (core.source.clean.remove = [])), disk],
+    [
+      'a cleaned source whose archive is not its tarball',
+      mutatedClean(core => (core.source.archive = core.source.clean.from)),
       disk,
     ],
     ['a links value other than skip', mutated(core => (core.build.links = 'follow'), isBuilt), disk],
