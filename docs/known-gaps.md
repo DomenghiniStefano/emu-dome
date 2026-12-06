@@ -151,8 +151,7 @@ before working on any area listed here, and update it in the same commit as a ch
   saved with the lid closed (closing the game with the lid closed writes the auto quick save so) opens with the
   lid open and the game asleep, black, until the lid is closed and opened again (L3 + Select twice); EmuDome
   does not record the lid beside a state yet); Azahar has none (`pad.lid` unsupported on 3DS). The screen effects run once on the whole
-  frame, so a curved CRT bends the frame as the core stacks it, not each screen. `screens.gap` is in the frame's
-  pixels, so an upscaled frame (Azahar's internal resolution) gets a thinner gap. `pad.pointer`'s right-stick
+  frame, so a curved CRT bends the frame as the core stacks it, not each screen. `pad.pointer`'s right-stick
   cursor has no backend (the mouse and touch go through `pointer`). No keyboard key for swap, layout or lid.
   The phone: `auto` («Automatica») is the first of the phone's cycle, so a phone's game opens
   with its screens apart and filling the width; `vertical` and `side` are left out of the phone's default cycle

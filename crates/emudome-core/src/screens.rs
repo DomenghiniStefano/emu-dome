@@ -620,6 +620,28 @@ impl Between {
     }
 }
 
+/// How many times larger than the console's own resolution the received screens are (Azahar's
+/// internal resolution, 1 for melonDS DS and for one screen). `screens.gap` is in the console's
+/// pixels, so [`compose`] multiplies it by this: the gap looks the same at every `video.res3d`.
+/// The console is told by the top screen's proportions: 3DS 400 x 240 (5:3), NDS 256 x 192 (4:3).
+fn frame_scale(screens: &[SourceScreen]) -> f32 {
+    let Some(top) = screens.iter().find(|s| s.id == ScreenId::Top) else {
+        return 1.0;
+    };
+    let (w, h) = (top.src.w, top.src.h);
+    let native_w = if w * 3 == h * 5 {
+        N3DS_TOP.0
+    } else if w * 3 == h * 4 {
+        256
+    } else {
+        return 1.0;
+    };
+    if w < native_w || !w.is_multiple_of(native_w) {
+        return 1.0;
+    }
+    (w / native_w) as f32
+}
+
 /// Places `screens` in `area` as `layout` says. The screens are first laid out at their own size
 /// (gap in the same pixels), the whole is turned, then fitted with [`fit`] at its own proportions
 /// or at `layout.aspect`'s (stretched across); a custom arrangement is placed as given instead.
@@ -647,7 +669,7 @@ pub fn compose(layout: &Layout, screens: &[SourceScreen], area: Area) -> Vec<Pla
     };
 
     // Each screen's rectangle at its own size, in a canvas starting at (0, 0).
-    let gap = layout.gap as f32;
+    let gap = layout.gap as f32 * frame_scale(screens);
     let size = |s: &SourceScreen| (s.src.w as f32, s.src.h as f32);
     let mut placed: Vec<(SourceScreen, Rect)> = Vec::new();
     match (arrangement, order.as_slice()) {
@@ -1612,10 +1634,10 @@ impl ScreenSession {
 #[cfg(test)]
 mod tests {
     use super::{
-        compose, console_frame, fit, phone_start, pointer_at, pointer_value, preview, touch_at,
-        Align, Area, Arrangement, Aspect, CustomLayout, CustomScreen, Inset, Layout, LayoutId,
-        Placement, PxRect, Rect, Rotation, Scale, ScreenId, ScreenSession, ScreenSettings,
-        ScreenStatus, SourceScreen, Split,
+        compose, console_frame, fit, frame_scale, phone_start, pointer_at, pointer_value, preview,
+        touch_at, Align, Area, Arrangement, Aspect, CustomLayout, CustomScreen, Inset, Layout,
+        LayoutId, Placement, PxRect, Rect, Rotation, Scale, ScreenId, ScreenSession,
+        ScreenSettings, ScreenStatus, SourceScreen, Split,
     };
     use crate::settings::Value;
 
@@ -2420,6 +2442,36 @@ mod tests {
         let (top, bottom) = (dst(&p, ScreenId::Top), dst(&p, ScreenId::Bottom));
         assert_eq!(top.h, 384.0);
         assert_eq!(bottom.y - (top.y + top.h), 180.0);
+    }
+
+    #[test]
+    fn the_3ds_gap_keeps_its_look_at_every_internal_resolution() {
+        // The same gap, as a share of the screen's own height, at 1x, 2x and 4x.
+        let at = |scale: u32| {
+            let screens = Split::N3dsStacked.screens(400 * scale, 480 * scale);
+            let layout = Layout {
+                gap: 20,
+                ..Layout::default()
+            };
+            // A window as tall as the composed whole, so nothing is fitted down.
+            let a = area(400.0 * scale as f32, (480.0 + 20.0) * scale as f32);
+            let p = compose(&layout, &screens, a);
+            let (top, bottom) = (dst(&p, ScreenId::Top), dst(&p, ScreenId::Bottom));
+            (bottom.y - (top.y + top.h)) / top.h
+        };
+        let one = at(1);
+        assert!((one - 20.0 / 240.0).abs() < 0.001, "{one}");
+        assert!((at(2) - one).abs() < 0.001);
+        assert!((at(4) - one).abs() < 0.001);
+    }
+
+    #[test]
+    fn the_frame_scale_follows_the_received_size() {
+        let ds = |w, h| frame_scale(&Split::DsStacked { gap: 0 }.screens(w, h));
+        assert_eq!(ds(256, 384), 1.0);
+        assert_eq!(ds(512, 768), 2.0);
+        assert_eq!(frame_scale(&Split::Whole.screens(240, 160)), 1.0);
+        assert_eq!(frame_scale(&Split::N3dsStacked.screens(1600, 1920)), 4.0);
     }
 
     #[test]
