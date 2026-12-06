@@ -1,4 +1,16 @@
 {
+  "0.0.28": {
+    "en": [
+      "Nintendo 3DS games open from any folder or file you picked, on newer Android versions too.",
+      "With no network a game starts at once, without waiting for Google Drive.",
+      "The quick menu shows that the game resumed from the automatic save only the first time you open it."
+    ],
+    "it": [
+      "I giochi Nintendo 3DS si aprono da qualsiasi cartella o file che hai scelto, anche sulle versioni più recenti di Android.",
+      "Senza rete un gioco parte subito, senza aspettare Google Drive.",
+      "Il menu rapido dice che il gioco è ripartito dal salvataggio automatico solo la prima volta che lo apri."
+    ]
+  },
   "0.0.27": {
     "en": [
       "Nintendo 3DS games now play on your phone.",
