@@ -31,4 +31,9 @@ stateLoadBlock: StateLoadBlock | null,
 /**
  * The speed it starts at (`speed.spstart`).
  */
-speed: Speed, };
+speed: Speed, 
+/**
+ * E11: how long, in ms, the frame counter may stand still while the game should run before
+ * the interface calls the core stopped. The core's own (`CoreProfile::stall_ms`).
+ */
+stallMs: number, };

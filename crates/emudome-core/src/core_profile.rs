@@ -257,7 +257,20 @@ pub struct CoreProfile {
     /// How many options the pinned build declares, the number that row shows; `None` until
     /// measured.
     pub declared_options: Option<DeclaredOptions>,
+    /// How long, in ms, the core's frame counter may stand still while the game should run
+    /// before the interface calls it stopped (E11, `GameInfo.stallMs`): a core that is slow is
+    /// not a core that is stuck.
+    pub stall_ms: u32,
 }
+
+/// The frame counter standing still this long is a stopped core, for a core whose frames
+/// always come quickly (mGBA, melonDS DS).
+const STALL_MS: u32 = 5_000;
+
+/// Azahar compiles its Vulkan shaders on the emulation thread, one pipeline per new state, and a
+/// cold shader cache (A71, Adreno 618) holds a frame for longer than [`STALL_MS`] over and over
+/// for about a minute (Trello #248); loading a multi-GB game stalls the same way.
+const AZAHAR_STALL_MS: u32 = 30_000;
 
 /// The options a core declares (`SET_CORE_OPTIONS*` / `SET_VARIABLES`), counted on one build.
 /// The core tells them only once loaded, so the count is measured on the build `cores.lock`
@@ -369,6 +382,7 @@ static MGBA: CoreProfile = CoreProfile {
         count: 17,
         version: "0.11-212-7a12d6d",
     }),
+    stall_ms: STALL_MS,
 };
 
 static MELONDSDS: CoreProfile = CoreProfile {
@@ -411,6 +425,7 @@ static MELONDSDS: CoreProfile = CoreProfile {
         count: 84,
         version: "1.4.0",
     }),
+    stall_ms: STALL_MS,
 };
 
 static AZAHAR: CoreProfile = CoreProfile {
@@ -453,6 +468,7 @@ static AZAHAR: CoreProfile = CoreProfile {
     // TODO(Phase 3): measured when the headless host runs 3DS games (#46); its row is hidden
     // until then (phase 3).
     declared_options: None,
+    stall_ms: AZAHAR_STALL_MS,
 };
 
 #[cfg(test)]
@@ -524,6 +540,19 @@ mod tests {
             serde_json::to_value(StateLoadBlock::VulkanNoTitleId).unwrap(),
             serde_json::json!("vulkanNoTitleId")
         );
+    }
+
+    /// Trello #248: Azahar compiles shaders on its emulation thread, so a frame that takes
+    /// longer than the 2D cores' limit is slow, not stopped; the 2D cores keep the 5 s.
+    #[test]
+    fn azahar_may_stand_still_longer_than_the_other_cores() {
+        assert_eq!(CoreId::Mgba.profile().stall_ms, 5_000);
+        assert_eq!(CoreId::MelonDsDs.profile().stall_ms, 5_000);
+        assert_eq!(CoreId::Azahar.profile().stall_ms, 30_000);
+        for core in CoreId::ALL {
+            // Well over the interface's half-second stats poll, so a limit is never one tick.
+            assert!(core.profile().stall_ms >= 2_000, "{core}");
+        }
     }
 
     #[test]

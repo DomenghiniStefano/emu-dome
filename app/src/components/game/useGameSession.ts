@@ -130,7 +130,7 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     comboSlot.value = info.quickSlot
     events.reset()
     muted.value = false
-    gameStarted()
+    gameStarted(info.stallMs)
     void loadSettings()
     if (resumeAuto) {
       await emu.loadState(AUTO_SLOT)

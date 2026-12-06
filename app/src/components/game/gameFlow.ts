@@ -6,8 +6,6 @@ import type { ConsoleId, Stats } from '@/emu'
 import type { ResumePoint } from './closeAsk'
 import type { StartProblem } from './launch'
 
-/** E11: frames stand still this long while the game should run → the core stopped answering. */
-export const HANG_MS = 5000
 /** E12: this long under 90 % of the target FPS at 1× → suggest a lighter setting (once per game). */
 export const SLOW_MS = 10_000
 /** G06: the hint shows on the first few games only. */
@@ -45,11 +43,17 @@ export const flow = reactive({
 // ---- Watchdogs, fed by the stats poll ----
 let lastFrames = -1
 let lastChange = 0
+// E11: frames stand still this long while the game should run → the core stopped answering. The
+// core's own limit (Rust's `CoreProfile::stall_ms`, `GameInfo.stallMs`): a core that compiles
+// shaders on its emulation thread is slow, not stopped. No game open, never a hang.
+let stallMs = Number.POSITIVE_INFINITY
 let slowSince: number | null = null
 let slowShown = false
 
-/** A game started: watchdogs from zero, the hint the first few times. */
-export function gameStarted() {
+/** A game started (`stallMs`: how long its core's frames may stand still): watchdogs from zero,
+ * the hint the first few times. */
+export function gameStarted(stall: number) {
+  stallMs = stall
   lastFrames = -1
   lastChange = Date.now()
   slowSince = null
@@ -81,7 +85,7 @@ export function sample(s: Stats, running: boolean, now = Date.now()): 'hang' | '
   if (s.frames !== lastFrames) {
     lastFrames = s.frames
     lastChange = now
-  } else if (now - lastChange >= HANG_MS) {
+  } else if (now - lastChange >= stallMs) {
     return 'hang'
   }
   const atNormalSpeed = s.speed?.kind === 'factor' && s.speed.value === 1
