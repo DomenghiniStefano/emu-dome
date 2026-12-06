@@ -25,6 +25,13 @@
 //!   keeps none): at once after a timeout (the wait is behind it), after the growing pause
 //!   otherwise. Each retry is logged at info level with its cause. The attempts count is the
 //!   same for every cause ([`ATTEMPTS`]).
+//! - A request that makes something (a folder, a new small file) may have been carried out
+//!   although its answer never came: before it is sent again (after no answer on an open
+//!   connection, or a 5xx), the client looks for what it would have made (the folder by parent,
+//!   name and `appProperties`, the file by parent, name and MD5) and takes the oldest found
+//!   instead of making a second copy. A resumable upload needs no such look: its session makes
+//!   the file only once. A `copy` is not looked for: it only makes the conflict copies, where a
+//!   second identical copy changes nothing.
 //!
 //! The session URL of a resumable upload is a credential of its own: it is never logged.
 
@@ -33,6 +40,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
+use futures_util::future::{BoxFuture, FutureExt};
 use parking_lot::Mutex;
 use serde::Deserialize;
 use serde_json::{json, Value as Json};
@@ -105,13 +113,25 @@ impl Limit {
 /// How one attempt ended.
 enum Attempt {
     Answer(reqwest::Response),
-    /// No answer: the connection failed or the time ran out; `cause` for the log.
+    /// No answer: the connection failed or the time ran out; `cause` for the log. `connect`:
+    /// the connection never opened, so nothing reached Drive.
     NoAnswer {
         cause: &'static str,
         timed_out: bool,
+        connect: bool,
         error: SyncError,
     },
 }
+
+/// What a request that makes something got: Drive's answer, or the file or folder an earlier
+/// attempt with no answer made after all ([`RestDrive::send_checked`]).
+enum Got {
+    Answer(reqwest::Response),
+    Found(RemoteFile),
+}
+
+/// Looks for what a request that makes something would have made.
+type Look<'a> = dyn Fn() -> BoxFuture<'a, Result<Option<RemoteFile>, SyncError>> + Send + Sync + 'a;
 
 impl<T: TokenSource> RestDrive<T> {
     /// Google's Drive. `upload_http`: the client of the chunks (`http::upload_client`).
@@ -173,11 +193,13 @@ impl<T: TokenSource> RestDrive<T> {
             Ok(Err(e)) => Attempt::NoAnswer {
                 cause: crate::http::transport_cause(&e),
                 timed_out: e.is_timeout(),
+                connect: e.is_connect(),
                 error: SyncError::from(e),
             },
             Err(_) => Attempt::NoAnswer {
                 cause: "no answer in time",
                 timed_out: true,
+                connect: false,
                 error: SyncError::Offline(format!(
                     "no answer within {} ms",
                     limit.wait().as_millis()
@@ -194,6 +216,22 @@ impl<T: TokenSource> RestDrive<T> {
         build: impl Fn(&Secret) -> reqwest::RequestBuilder,
         limit: Limit,
     ) -> Result<reqwest::Response, SyncError> {
+        match self.send_checked(build, limit, None).await? {
+            Got::Answer(r) => Ok(r),
+            Got::Found(_) => Err(SyncError::Request("a lookup where none was asked".into())),
+        }
+    }
+
+    /// [`RestDrive::send`] for a request that makes something on Drive (a folder, a new file):
+    /// before a retry, when the attempt before may have reached Drive (no answer for a request
+    /// that went out, or a 5xx), `look` is asked whether it was made after all. Found: that is the
+    /// answer, and no second copy is made.
+    async fn send_checked(
+        &self,
+        build: impl Fn(&Secret) -> reqwest::RequestBuilder,
+        limit: Limit,
+        look: Option<&Look<'_>>,
+    ) -> Result<Got, SyncError> {
         let mut pause = self.retry_pause;
         let mut refreshed = false;
         let mut attempt = 1;
@@ -236,13 +274,24 @@ impl<T: TokenSource> RestDrive<T> {
             };
             let response = match result {
                 Attempt::Answer(r) => r,
-                Attempt::NoAnswer { cause, error, .. } => {
+                Attempt::NoAnswer {
+                    cause,
+                    error,
+                    connect,
+                    ..
+                } => {
                     if attempt >= ATTEMPTS {
                         log::info!(
                             "drive: {what}: {cause} after {ms} ms, attempt {attempt} of \
                              {ATTEMPTS}: giving up"
                         );
                         return Err(error);
+                    }
+                    // A connection that never opened carried nothing to Drive.
+                    if !connect {
+                        if let Some(found) = Self::made_after_all(&what, look).await {
+                            return Ok(Got::Found(found));
+                        }
                     }
                     log::info!(
                         "drive: {what}: {cause} after {ms} ms, attempt {attempt} of {ATTEMPTS}: \
@@ -260,19 +309,108 @@ impl<T: TokenSource> RestDrive<T> {
             };
             fresh = false;
             if !retry || attempt >= ATTEMPTS {
-                return Ok(response);
+                return Ok(Got::Answer(response));
             }
+            let status = response.status().as_u16();
             // A rate-limit 403 is told apart from a refusal by its reason: read it.
-            if response.status().as_u16() == 403 {
+            if status == 403 {
                 let error = read_error(response).await;
                 if !error.rate_limited() {
                     return Err(error.into_sync(0));
+                }
+            } else if status >= 500 {
+                // A server error may come after the work was done.
+                drop(response);
+                if let Some(found) = Self::made_after_all(&what, look).await {
+                    return Ok(Got::Found(found));
                 }
             }
             attempt += 1;
             tokio::time::sleep(pause).await;
             pause *= 2;
         }
+    }
+
+    /// What an unanswered attempt of `what` may have made, asked of `look` (none: nothing to
+    /// look for). A lookup that fails counts as not found: the request is sent again.
+    async fn made_after_all(what: &str, look: Option<&Look<'_>>) -> Option<RemoteFile> {
+        let look = look?;
+        match look().await {
+            Ok(Some(found)) => {
+                log::info!(
+                    "drive: {what}: made after all (found {}), not sent again",
+                    found.id
+                );
+                Some(found)
+            }
+            Ok(None) => None,
+            Err(e) => {
+                log::info!("drive: {what}: could not look for what it may have made: {e}");
+                None
+            }
+        }
+    }
+
+    /// The request `build` makes, which makes the file or folder its answer describes
+    /// ([`RestDrive::send_checked`] with `look`).
+    async fn make(
+        &self,
+        build: impl Fn(&Secret) -> reqwest::RequestBuilder,
+        needed: u64,
+        limit: Limit,
+        look: &Look<'_>,
+    ) -> Result<RemoteFile, SyncError> {
+        let response = match self.send_checked(build, limit, Some(look)).await? {
+            Got::Found(file) => return Ok(file),
+            Got::Answer(r) => r,
+        };
+        if !response.status().is_success() {
+            return Err(read_error(response).await.into_sync(needed));
+        }
+        file_from(response).await
+    }
+
+    /// The oldest folder named `name` in `parent` carrying every one of `props`: one a
+    /// `create_folder` with no answer made after all.
+    async fn made_folder(
+        &self,
+        parent: &str,
+        name: &str,
+        props: &Properties,
+    ) -> Result<Option<RemoteFile>, SyncError> {
+        let found = self
+            .list_query(format!(
+                "{} in parents and name = {} and mimeType = {} and trashed = false",
+                quoted(parent),
+                quoted(name),
+                quoted(FOLDER_MIME)
+            ))
+            .await?;
+        Ok(found.into_iter().find(|f| {
+            props
+                .iter()
+                .all(|(k, v)| f.app_properties.get(k) == Some(v))
+        }))
+    }
+
+    /// The oldest file named `name` in `parent` holding the content of MD5 `md5`: one a new
+    /// file's upload with no answer made after all.
+    async fn made_file(
+        &self,
+        parent: &str,
+        name: &str,
+        md5: &str,
+    ) -> Result<Option<RemoteFile>, SyncError> {
+        let found = self
+            .list_query(format!(
+                "{} in parents and name = {} and trashed = false",
+                quoted(parent),
+                quoted(name)
+            ))
+            .await?;
+        Ok(found
+            .into_iter()
+            .find(|f| !f.folder && f.md5.as_deref() == Some(md5)))
     }
 
     async fn json<R: for<'de> Deserialize<'de>>(
@@ -375,17 +513,19 @@ impl<T: TokenSource> RestDrive<T> {
         }
     }
 
-    /// Creates (`id` `None`) or updates a file with `content`, by the protocol its size calls for.
+    /// Creates (`id` `None`, `new_in` its parent and name) or updates a file with `content`, by
+    /// the protocol its size calls for.
     async fn upload(
         &self,
         id: Option<&str>,
+        new_in: Option<(&str, &str)>,
         metadata: Json,
         content: Content,
     ) -> Result<RemoteFile, SyncError> {
         let size = content.len();
         if size <= self.multipart_max {
             let bytes = content.read_all().await?;
-            return self.multipart(id, &metadata, bytes).await;
+            return self.multipart(id, new_in, &metadata, bytes).await;
         }
         let started = tokio::time::Instant::now();
         let mut restarts = 0;
@@ -418,12 +558,16 @@ impl<T: TokenSource> RestDrive<T> {
         }
     }
 
+    /// A small file in one request. A new one (`new_in`: its parent and name) is looked for
+    /// before a retry ([`RestDrive::send_checked`]): an attempt with no answer may have made it.
     async fn multipart(
         &self,
         id: Option<&str>,
+        new_in: Option<(&str, &str)>,
         metadata: &Json,
         bytes: Vec<u8>,
     ) -> Result<RemoteFile, SyncError> {
+        let md5 = super::md5_hex(&bytes);
         let boundary = format!(
             "emudome-{}",
             crate::oauth::random_token(12)?.replace(['-', '_'], "x")
@@ -438,22 +582,27 @@ impl<T: TokenSource> RestDrive<T> {
         let size = bytes.len() as u64;
         let url = self.upload_url(id);
         let limit = Limit::Whole(self.upload_limit(body.len() as u64));
-        self.json_within::<FileJson>(
-            |t| {
-                self.request(id, &url)
-                    .bearer_auth(t.expose())
-                    .query(&[("uploadType", "multipart"), ("fields", FILE_FIELDS)])
-                    .header(
-                        reqwest::header::CONTENT_TYPE,
-                        format!("multipart/related; boundary={boundary}"),
-                    )
-                    .body(body.clone())
-            },
-            size,
-            limit,
-        )
-        .await?
-        .into_remote()
+        let build = |t: &Secret| {
+            self.request(id, &url)
+                .bearer_auth(t.expose())
+                .query(&[("uploadType", "multipart"), ("fields", FILE_FIELDS)])
+                .header(
+                    reqwest::header::CONTENT_TYPE,
+                    format!("multipart/related; boundary={boundary}"),
+                )
+                .body(body.clone())
+        };
+        match new_in {
+            Some((parent, name)) => {
+                let look = || self.made_file(parent, name, &md5).boxed();
+                self.make(build, size, limit, &look).await
+            }
+            // New content of an existing file: sent again as it is, the same file either way.
+            None => self
+                .json_within::<FileJson>(build, size, limit)
+                .await?
+                .into_remote(),
+        }
     }
 
     fn upload_url(&self, id: Option<&str>) -> String {
@@ -941,7 +1090,8 @@ impl<T: TokenSource> DriveApi for RestDrive<T> {
         let body = json!({ "name": name, "mimeType": FOLDER_MIME, "parents": [parent],
                            "appProperties": props });
         let url = self.files_url();
-        self.file(
+        let look = || self.made_folder(parent, name, props).boxed();
+        self.make(
             |t| {
                 self.http
                     .post(&url)
@@ -950,6 +1100,8 @@ impl<T: TokenSource> DriveApi for RestDrive<T> {
                     .json(&body)
             },
             0,
+            self.small(),
+            &look,
         )
         .await
     }
@@ -962,7 +1114,8 @@ impl<T: TokenSource> DriveApi for RestDrive<T> {
         content: Content,
     ) -> Result<RemoteFile, SyncError> {
         let metadata = json!({ "name": name, "parents": [parent], "appProperties": props });
-        self.upload(None, metadata, content).await
+        self.upload(None, Some((parent, name)), metadata, content)
+            .await
     }
 
     async fn update(
@@ -971,7 +1124,7 @@ impl<T: TokenSource> DriveApi for RestDrive<T> {
         props: &Properties,
         content: Content,
     ) -> Result<RemoteFile, SyncError> {
-        self.upload(Some(id), json!({ "appProperties": props }), content)
+        self.upload(Some(id), None, json!({ "appProperties": props }), content)
             .await
     }
 

@@ -565,6 +565,105 @@ async fn a_request_that_never_gets_an_answer_fails_after_every_attempt_without_p
     assert_eq!(server.requests().len(), 10);
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_create_with_no_answer_that_drive_carried_out_is_not_made_twice() {
+    // Drive makes the folder and the file, but their answers come too late: before sending
+    // again, the client looks for them and takes what it finds.
+    let made: Arc<Mutex<Vec<serde_json::Value>>> = Arc::default();
+    let store = made.clone();
+    let server = MockServer::start(move |r: &Recorded| match (r.method.as_str(), r.path()) {
+        ("POST", "/drive/v3/files") => {
+            let body = r.json();
+            let folder = json!({ "id": format!("d{}", store.lock().len()), "name": body["name"],
+                "mimeType": "application/vnd.google-apps.folder",
+                "appProperties": body["appProperties"] });
+            store.lock().push(folder.clone());
+            Reply::json(200, folder).after(Duration::from_secs(5))
+        }
+        ("POST", "/upload/drive/v3/files") => {
+            let id = format!("f{}", store.lock().len());
+            let file = file_json(&id, "game.sav", &crate::drive::md5_hex(b"sav"), 3);
+            store.lock().push(file.clone());
+            Reply::json(200, file).after(Duration::from_secs(5))
+        }
+        ("GET", "/drive/v3/files") => {
+            let q = r.query_value("q").unwrap_or_default();
+            let files: Vec<serde_json::Value> = store
+                .lock()
+                .iter()
+                .filter(|f| q.contains(&format!("name = '{}'", f["name"].as_str().unwrap())))
+                .cloned()
+                .collect();
+            Reply::json(200, json!({ "files": files }))
+        }
+        _ => Reply::bytes(404, b""),
+    })
+    .await;
+    let mut d = drive(&server);
+    d.answer = Duration::from_millis(300);
+    let mut props = Properties::new();
+    props.insert("gameKey".into(), "gba:1a".into());
+    let folder = d.create_folder("p", "My Game", &props).await.unwrap();
+    assert_eq!(folder.id, "d0");
+    assert!(folder.folder);
+    let file = d
+        .create(
+            "d0",
+            "game.sav",
+            &Properties::new(),
+            Content::Bytes(b"sav".to_vec()),
+        )
+        .await
+        .unwrap();
+    assert_eq!(file.id, "f1");
+    assert_eq!(
+        made.lock().len(),
+        2,
+        "one folder and one file, each made once"
+    );
+    let posts = server
+        .requests()
+        .iter()
+        .filter(|r| r.method == "POST")
+        .count();
+    assert_eq!(posts, 2, "neither sent again");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_create_with_no_answer_that_drive_did_not_carry_out_is_sent_again() {
+    let posts = Arc::new(AtomicUsize::new(0));
+    let seen = posts.clone();
+    let server = MockServer::start(move |r: &Recorded| match (r.method.as_str(), r.path()) {
+        ("POST", "/drive/v3/files") => {
+            let folder = json!({ "id": "d", "name": "gba",
+                "mimeType": "application/vnd.google-apps.folder" });
+            if seen.fetch_add(1, Ordering::SeqCst) == 0 {
+                // Lost before Drive did anything.
+                Reply::bytes(503, b"").after(Duration::from_secs(5))
+            } else {
+                Reply::json(200, folder)
+            }
+        }
+        ("GET", "/drive/v3/files") => Reply::json(200, json!({ "files": [] })),
+        _ => Reply::bytes(404, b""),
+    })
+    .await;
+    let mut d = drive(&server);
+    d.answer = Duration::from_millis(300);
+    let folder = d
+        .create_folder("p", "gba", &Properties::new())
+        .await
+        .unwrap();
+    assert_eq!(folder.id, "d");
+    assert_eq!(posts.load(Ordering::SeqCst), 2);
+    let looks = server
+        .requests()
+        .iter()
+        .filter(|r| r.method == "GET")
+        .count();
+    assert_eq!(looks, 1, "looked once before sending again");
+}
+
 #[test]
 fn a_multipart_body_gets_time_for_a_slow_line_within_the_clients_outer_bound() {
     let d = RestDrive::with_base(

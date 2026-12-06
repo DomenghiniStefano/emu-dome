@@ -180,6 +180,79 @@ async fn played_on_one_device_then_the_other_each_gets_the_newer_save() {
 }
 
 #[tokio::test]
+async fn a_save_or_a_game_folder_made_twice_on_drive_is_always_the_oldest_copy() {
+    // A create whose answer was lost and that was sent again made a second copy (the REST
+    // client now looks first, but older runs or two devices at once can leave one). Every
+    // device reads and writes the oldest copy, whatever its index remembers, and no save is lost.
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    let mut phone = Phone::new("phone");
+    pc.save("game.sav", b"v1");
+    let (a, b) = (pc.game(), phone.game());
+    pc.syncer(&drive).push_after_exit(&a, 5_000).await.unwrap();
+    let folder = drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game"])
+        .unwrap();
+    let oldest = drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
+        .unwrap();
+    // The second copy of the save, and pc's index pointing at it (the retry's answer).
+    let twin = drive
+        .create(
+            &folder.id,
+            "game.sav",
+            &oldest.app_properties,
+            crate::drive::Content::Bytes(b"v1".to_vec()),
+        )
+        .await
+        .unwrap();
+    let mut entry = pc.index.get("gba/1a2b/game.sav").unwrap().clone();
+    entry.id = twin.id.clone();
+    pc.index.set("gba/1a2b/game.sav", entry).unwrap();
+    // A second folder tagged for the same game, newer, holding a stray save.
+    let stray = drive
+        .create_folder(&folder.parents[0], "My Game (2)", &folder.app_properties)
+        .await
+        .unwrap();
+    drive
+        .create(
+            &stray.id,
+            "game.sav",
+            &Properties::new(),
+            crate::drive::Content::Bytes(b"stray".to_vec()),
+        )
+        .await
+        .unwrap();
+
+    // pc plays on: its push goes over the oldest copy, in the oldest folder.
+    pc.save("game.sav", b"v2-pc");
+    let out = pc.syncer(&drive).push_after_exit(&a, 6_000).await.unwrap();
+    assert_eq!(out.pushed, vec!["gba/1a2b/game.sav"]);
+    assert_eq!(drive.content(&oldest.id).unwrap(), b"v2-pc");
+    assert_eq!(pc.index.get("gba/1a2b/game.sav").unwrap().id, oldest.id);
+    // The phone pulls that copy, never the twin nor the stray folder's.
+    phone.syncer(&drive).pull_before_launch(&b).await.unwrap();
+    assert_eq!(phone.read("game.sav").unwrap(), b"v2-pc");
+    // And back: the phone's next save reaches pc the same way.
+    phone.save("game.sav", b"v3-phone");
+    phone
+        .syncer(&drive)
+        .push_after_exit(&b, 7_000)
+        .await
+        .unwrap();
+    pc.syncer(&drive).pull_before_launch(&a).await.unwrap();
+    assert_eq!(pc.read("game.sav").unwrap(), b"v3-phone");
+    assert_eq!(drive.content(&oldest.id).unwrap(), b"v3-phone");
+    // Nothing on Drive was deleted: the twin and the stray copy are still there, untouched.
+    assert_eq!(drive.content(&twin.id).unwrap(), b"v1");
+    for device in [&mut pc, &mut phone] {
+        let area = device.game();
+        let steps = device.syncer(&drive).plan(&area).await.unwrap();
+        assert!(steps.iter().all(|s| s.decision == Decision::InSync));
+    }
+}
+
+#[tokio::test]
 async fn played_on_both_is_asked_and_both_saves_survive_either_choice() {
     let drive = FakeDrive::new();
     let mut pc = Phone::new("pc");
