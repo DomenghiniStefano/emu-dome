@@ -332,7 +332,8 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          core_profile.rs (`CoreId` and one `CoreProfile` per core: consoles, forced
                          options, screen split, HW-render needs and the renderer option (`Renderer`:
                          Azahar Vulkan or Software), save model, how deep its own files go under the
-                         game's folder (`save_depth`), settings it cannot honour, how it closes the lid
+                         game's folder (`save_depth`), the folders under it that are device caches and never sync
+                         (`device_caches`, `is_device_cache`: Azahar's `Azahar/shaders`), settings it cannot honour, how it closes the lid
                          (`Lid`: melonDS DS its L2 + Y chord, Azahar none; the controller's L3 + Select
                          is EmuDome's own combo, `docs/combo-tasti.md`), how long its frame counter may
                          stand still before the interface shows E11 (`stall_ms`: 5 s for mGBA and melonDS DS,
@@ -583,7 +584,11 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          pull before launch, push after exit, conflicts resolved keeping the other side
                          under `conflicts/` (or both sides, «Tieni entrambe»), `cloud.squick`'s quick
                          saves filter, a cancel flag and a progress callback, the library list
-                         `EmuDome/library/<device id>.json`;
+                         `EmuDome/library/<device id>.json`; a game's `Area::core` is the core that plays it,
+                         and its device caches (`Azahar/shaders/`) are neither listed, pushed, pulled nor deleted,
+                         on either side (what an older build put on Drive stays there untouched); a local file
+                         that is gone between the plan and the push (`NotFound`) is skipped with a log line, the
+                         run goes on, any other read error still ends it;
                          data-survival tests on `FakeDrive`), service.rs (#31: `CloudService`, the sync as
                          the app runs it, no Tauri: `pull_game` / `skip_pull` (G03's «Gioca senza
                          aspettare»: the pull ends at once, a Drive request under way abandoned, a

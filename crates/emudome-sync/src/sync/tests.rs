@@ -1274,3 +1274,259 @@ async fn a_cancelled_push_starts_no_small_file() {
     assert_eq!(out.waiting.len(), small_files().len());
     assert_eq!(drive.calls_of("create"), 0);
 }
+
+// ---- A core's device caches stay on the device (Azahar's shaders) ----
+
+const AZAHAR_GAME: &str = "3ds:0004000000aaaa00";
+const SHADER: &str = "Azahar/shaders/vulkan/_fs.vkch";
+const PIPELINE: &str = "Azahar/shaders/pipeline/a.bin";
+const NAND_SAVE: &str = "Azahar/nand/data/00000000000000000000000000000000/extdata/a.dat";
+
+impl Phone {
+    fn azahar_game(&self) -> Area {
+        let key = GameKey::parse(AZAHAR_GAME).unwrap();
+        Area::game(&self.dir.path("saves"), &key, Properties::new()).with_title(Some("Fun 3DS"))
+    }
+
+    fn save_3ds(&self, rel: &str, bytes: &[u8]) {
+        self.dir
+            .write(&format!("saves/3ds/0004000000aaaa00/{rel}"), bytes);
+    }
+
+    fn read_3ds(&self, rel: &str) -> Option<Vec<u8>> {
+        fs::read(self.dir.path(&format!("saves/3ds/0004000000aaaa00/{rel}"))).ok()
+    }
+}
+
+fn azahar_drive_path(rel: &str) -> Vec<&str> {
+    let mut path = vec!["EmuDome", "Nintendo 3DS", "Fun 3DS"];
+    path.extend(rel.split('/'));
+    path
+}
+
+#[tokio::test]
+async fn an_azahar_game_never_pushes_its_shader_cache() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    pc.save_3ds(SHADER, b"gpu-specific");
+    pc.save_3ds(PIPELINE, b"pipeline");
+    pc.save_3ds(NAND_SAVE, b"real save");
+    let area = pc.azahar_game();
+    let out = pc
+        .syncer(&drive)
+        .push_after_exit(&area, 5_000)
+        .await
+        .unwrap();
+    assert_eq!(
+        out.pushed,
+        vec![format!("3ds/0004000000aaaa00/{NAND_SAVE}")]
+    );
+    assert!(drive.at(&azahar_drive_path(SHADER)).is_none());
+    assert!(drive.at(&azahar_drive_path(PIPELINE)).is_none());
+    assert!(drive.at(&azahar_drive_path(NAND_SAVE)).is_some());
+    assert!(pc
+        .index
+        .get(&format!("3ds/0004000000aaaa00/{SHADER}"))
+        .is_none());
+    // The cache is still here, and the next plan has nothing about it.
+    assert_eq!(pc.read_3ds(SHADER).unwrap(), b"gpu-specific");
+    let steps = pc.syncer(&drive).plan(&area).await.unwrap();
+    assert!(steps.iter().all(|s| !s.rel.starts_with("Azahar/shaders")));
+}
+
+#[tokio::test]
+async fn shader_files_already_on_drive_are_not_pulled_nor_touched_and_a_deleted_cache_stays_deleted(
+) {
+    let drive = FakeDrive::new();
+    // An older build put the cache on Drive, and this device synced it once.
+    let mut old = Phone::new("old");
+    old.save_3ds(SHADER, b"from-another-gpu");
+    old.save_3ds(NAND_SAVE, b"real save");
+    let mut older_area = old.azahar_game();
+    older_area.core = None;
+    old.syncer(&drive)
+        .push_after_exit(&older_area, 5_000)
+        .await
+        .unwrap();
+    let on_drive = drive.at(&azahar_drive_path(SHADER)).unwrap();
+
+    let mut phone = Phone::new("phone");
+    let area = phone.azahar_game();
+    // The index remembers the cache from that older sync; the file was then deleted here.
+    phone
+        .index
+        .set(
+            &format!("3ds/0004000000aaaa00/{SHADER}"),
+            crate::index::Entry {
+                id: on_drive.id.clone(),
+                md5: md5_hex(b"from-another-gpu"),
+                modified: on_drive.modified,
+                size: 16,
+            },
+        )
+        .unwrap();
+    let out = phone
+        .syncer(&drive)
+        .pull_before_launch(&area)
+        .await
+        .unwrap();
+    assert_eq!(
+        out.pulled,
+        vec![format!("3ds/0004000000aaaa00/{NAND_SAVE}")]
+    );
+    assert_eq!(phone.read_3ds(SHADER), None, "not pulled");
+    assert_eq!(phone.read_3ds(NAND_SAVE).unwrap(), b"real save");
+
+    // The core writes a cache of its own; a push and a pull leave both copies as they are.
+    phone.save_3ds(SHADER, b"this-gpu");
+    let out = phone
+        .syncer(&drive)
+        .run(&area, Direction::Both)
+        .await
+        .unwrap();
+    assert!(out.pushed.is_empty() && out.pulled.is_empty(), "{out:?}");
+    assert_eq!(phone.read_3ds(SHADER).unwrap(), b"this-gpu");
+    fs::remove_file(
+        phone
+            .dir
+            .path(&format!("saves/3ds/0004000000aaaa00/{SHADER}")),
+    )
+    .unwrap();
+    let out = phone
+        .syncer(&drive)
+        .run(&area, Direction::Both)
+        .await
+        .unwrap();
+    assert!(out.pushed.is_empty() && out.pulled.is_empty(), "{out:?}");
+    assert_eq!(
+        phone.read_3ds(SHADER),
+        None,
+        "a deleted cache does not come back"
+    );
+
+    // Drive's copy was never touched, trashed or replaced.
+    assert_eq!(
+        drive_content(&drive, &azahar_drive_path(SHADER)).unwrap(),
+        b"from-another-gpu"
+    );
+    assert_eq!(
+        drive.at(&azahar_drive_path(SHADER)).unwrap().id,
+        on_drive.id
+    );
+    assert!(drive.trashed().is_empty());
+    assert_eq!(drive.calls_of("trash"), 0);
+}
+
+#[tokio::test]
+async fn the_other_cores_keep_every_folder_in_sync() {
+    // Only a core that lists a cache folder leaves it out: a GBA game's `Azahar/shaders/` is
+    // an ordinary folder.
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    pc.save(SHADER, b"x");
+    let area = pc.game();
+    let out = pc
+        .syncer(&drive)
+        .push_after_exit(&area, 5_000)
+        .await
+        .unwrap();
+    assert_eq!(out.pushed, vec![format!("gba/1a2b/{SHADER}")]);
+}
+
+// ---- A local file that is gone between the plan and the push is skipped ----
+
+/// The path of a game save of the gba test game.
+fn saved_path(pc: &Phone, rel: &str) -> std::path::PathBuf {
+    pc.dir.path(&format!("saves/gba/1a2b/{rel}"))
+}
+
+#[tokio::test]
+async fn small_files_gone_since_the_plan_are_skipped_and_the_others_go_up() {
+    // Several small files go up together; one sequentially (a single small file).
+    for names in [
+        vec!["game.sav", "slot1.state", "slot2.state"],
+        vec!["game.sav"],
+    ] {
+        let drive = FakeDrive::new();
+        let mut pc = Phone::new("pc");
+        for n in &names {
+            pc.save(n, format!("v-{n}").as_bytes());
+        }
+        pc.save("cache.bin", b"core cache");
+        let area = pc.game();
+        let gone = saved_path(&pc, "cache.bin");
+        let mut syncer = pc.syncer(&drive);
+        let steps = syncer.plan(&area).await.unwrap();
+        fs::remove_file(gone).unwrap();
+        let out = syncer
+            .carry_out(&area, Direction::Push, steps)
+            .await
+            .unwrap();
+        let mut expected: Vec<String> = names.iter().map(|n| format!("gba/1a2b/{n}")).collect();
+        expected.sort();
+        assert_eq!(out.pushed, expected);
+        assert!(drive
+            .at(&["EmuDome", "Game Boy Advance", "My Game", "cache.bin"])
+            .is_none());
+        for n in &names {
+            assert_eq!(
+                pc.index.get(&format!("gba/1a2b/{n}")).unwrap().md5,
+                md5_hex(format!("v-{n}").as_bytes())
+            );
+        }
+        assert!(pc.index.get("gba/1a2b/cache.bin").is_none());
+        // The next plan has no step for the file that went.
+        let steps = pc.syncer(&drive).plan(&area).await.unwrap();
+        assert!(steps.iter().all(|s| s.rel != "cache.bin"));
+    }
+}
+
+#[tokio::test]
+async fn a_big_file_gone_since_the_plan_is_skipped_too() {
+    use crate::drive::rest::MULTIPART_MAX;
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    pc.save("game.sav", b"sav");
+    let big = vec![9u8; (MULTIPART_MAX + 10) as usize];
+    pc.save("auto.state", &big);
+    let area = pc.game();
+    let gone = saved_path(&pc, "auto.state");
+    let mut syncer = pc.syncer(&drive);
+    let steps = syncer.plan(&area).await.unwrap();
+    fs::remove_file(gone).unwrap();
+    let out = syncer
+        .carry_out(&area, Direction::Push, steps)
+        .await
+        .unwrap();
+    assert_eq!(out.pushed, vec!["gba/1a2b/game.sav"]);
+    assert!(pc.index.get("gba/1a2b/auto.state").is_none());
+}
+
+#[tokio::test]
+async fn a_file_that_cannot_be_read_still_fails_the_run() {
+    // Gone is only NotFound: a file turned into a folder since the plan is another error (a
+    // refused read on Windows, a directory on Linux), and the run still ends with it.
+    for count in [1usize, 3] {
+        let drive = FakeDrive::new();
+        let mut pc = Phone::new("pc");
+        let names = ["game.sav", "slot1.state", "slot2.state"];
+        for n in &names[..count] {
+            pc.save(n, b"x");
+        }
+        let area = pc.game();
+        let path = saved_path(&pc, "game.sav");
+        let mut syncer = pc.syncer(&drive);
+        let steps = syncer.plan(&area).await.unwrap();
+        fs::remove_file(&path).unwrap();
+        fs::create_dir(&path).unwrap();
+        let err = syncer
+            .carry_out(&area, Direction::Push, steps)
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(&err, SyncError::Local(cause, _) if *cause != emudome_core::IoCause::NotFound),
+            "{count}: {err:?}"
+        );
+        assert!(pc.index.get("gba/1a2b/game.sav").is_none());
+    }
+}

@@ -204,8 +204,8 @@ before working on any area listed here, and update it in the same commit as a ch
   «In <cartella>» and, on the desktop, «Apri la cartella» (`emudome_platform::open_folder`; Android: no button).
   Every deletion asks first (whatever `general.confirmdel` says) and never touches `game.sav`, backups or a core's
   own files. Temporary files are the document links (`<cache>/content`, Android), a Drive download's leftover
-  temporary file older than an hour, and Azahar's shader cache (`<game>/Azahar/shaders`, the folder name taken
-  from Citra's layout, not seen on a device) of a 3DS game not open. Not yet: the screenshots gallery is per game
+  temporary file older than an hour, and Azahar's shader cache (`<game>/Azahar/shaders`, with `vulkan/` and `pipeline/` inside, seen on a
+  device) of a 3DS game not open. Not yet: the screenshots gallery is per game
   with its own selection, not the details' look; sizes are walked on every open (no cache); the
   other apps' share counts games on another disk as ours.
 - Audio off 1× follows `audio.ff` for fast forward and slow motion alike (no separate slow-motion setting).
@@ -336,7 +336,9 @@ before working on any area listed here, and update it in the same commit as a ch
   (at start), `cloud.swifi` (phone: every automatic moment waits while Android says the network is not Wi-Fi or
   wired, `CloudBridge.onWifi`, not run on a device yet; what the user starts goes on any network). Settings files
   of layout 2 read `cloud.sauto` = `manual` as every moment off. `cloud.acct`, `cloud.space`, `cloud.sgames` are
-  the account, space and games rows. Screenshots do not sync (they live outside the game's saves folder). Not yet:
+  the account, space and games rows. Screenshots do not sync (they live outside the game's saves folder), nor does a core's device cache
+  (Azahar's `Azahar/shaders/`: specific to the GPU and driver; files an older build already put on Drive stay there,
+  nothing cleans them up yet). Not yet:
   pulled settings reach the open screens only when the settings store reads the file again (no `settings://changed`
   for them); a game file going up reports its progress at each 8 MiB chunk (none inside a small multipart one), and a
   resumable upload resumes within its call, not after a restart; the
