@@ -27,6 +27,10 @@
 //      the lock fails the configure instead of being cloned. Their symbolic links are skipped
 //      (libslirp's fuzzing corpus has some; nothing built reads them);
 //   5. CMake with `build.cmake` plus the platform's toolchain (below), `--parallel <jobs>` (default 2);
+//      `build.source_date_epoch` (the pinned commit's time, seconds since 1970) is handed to both as
+//      SOURCE_DATE_EPOCH, the time CMake's string(TIMESTAMP) and the compiler's __DATE__ / __TIME__
+//      give (Azahar writes its configure time into scm_rev.cpp as its build date), so the bytes do not
+//      depend on when the build ran;
 //   6. the library (`build.output` + the platform's extension, found anywhere in the build tree)
 //      copied to <work>/<platform>/out/ (stripped on Linux and Android) and scanned for the bytes
 //      scripts/core-forbidden.mjs lists (licence rule 4: a hit refuses it whatever its sha256), its
@@ -567,6 +571,10 @@ export const buildCore = async ({ id, core, platform, workDir, jobs = 2, install
     ...tools.env,
     // git (run by the core's CMake for its version) never climbs above the source folder.
     GIT_CEILING_DIRECTORIES: path.dirname(dirs.src),
+    // The time a build writes into the core (Azahar's build date): the pinned commit's, never now.
+    ...(core.build.source_date_epoch !== undefined
+      ? { SOURCE_DATE_EPOCH: String(core.build.source_date_epoch) }
+      : {}),
   }
   run(tools.cmake, ['-S', dirs.src, '-B', dirs.build, ...tools.configure, ...dependencies, ...core.build.cmake], {
     env,
