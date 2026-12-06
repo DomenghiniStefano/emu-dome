@@ -4,13 +4,18 @@ import android.app.Activity
 import android.content.Context
 import android.hardware.input.InputManager
 import android.os.Build
+import android.os.CombinedVibration
 import android.os.Handler
 import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.util.Log
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Window
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 /**
@@ -24,7 +29,11 @@ import kotlin.math.roundToInt
  * (Rust decides what each one is); a key Rust does not read, and every event of any other device
  * (touch, the phone's own back key, keyboards, IME), goes on to the system untouched.
  * Devices come and go through [InputManager.InputDeviceListener]. Everything runs on the UI
- * thread.
+ * thread, except [rumble], which Rust's controller thread calls.
+ *
+ * Rumble (Trello #262): a pad vibrates through its own vibrators (`InputDevice.getVibratorManager()`
+ * from Android 12, `InputDevice.getVibrator()` before), never the phone's. Rust decides the
+ * amplitude of each one ([rumble]'s [first] and [second], 0 off or 1-255); here they are only played.
  */
 object GamepadInput {
     private const val TAG = "EmuDome"
@@ -40,6 +49,8 @@ object GamepadInput {
         ranges: FloatArray,
         battery: Int,
         atStart: Boolean,
+        motors: Int,
+        amplitudeControl: Boolean,
     )
 
     @JvmStatic
@@ -59,6 +70,102 @@ object GamepadInput {
     /** The pads announced to Rust. */
     private val known = HashSet<Int>()
     private var attached = false
+
+    /** The vibrators of the pads that have any, by device id. */
+    private val motors = ConcurrentHashMap<Int, Motors>()
+    private var rumbleWarned = false
+
+    /**
+     * Vibrates the pad [id] for [durationMs]: [first] and [second] are the amplitudes of its first
+     * and second vibrator, 0 for off or 1-255 (both 0 stops it). Each call replaces the last. False
+     * when the pad has no vibrator or the system refuses. Called from Rust's controller thread.
+     */
+    @JvmStatic
+    fun rumble(id: Int, first: Int, second: Int, durationMs: Int): Boolean {
+        val pad = motors[id] ?: return false
+        return try {
+            synchronized(pad) { pad.play(first, second, durationMs.toLong().coerceAtLeast(1)) }
+            true
+        } catch (e: Exception) {
+            if (!rumbleWarned) {
+                rumbleWarned = true
+                Log.w(TAG, "controller rumble refused: $e")
+            }
+            false
+        }
+    }
+
+    /** One pad's vibrators: the first two the device reports, in the order the system gives. */
+    private class Motors(
+        private val manager: VibratorManager?,
+        private val ids: IntArray,
+        private val vibrators: List<Vibrator>,
+    ) {
+        val count get() = vibrators.size
+        val amplitudeControl get() = vibrators.all { it.hasAmplitudeControl() }
+
+        /** The amplitudes asked last, to see when one vibrator goes off while the other goes on. */
+        private val last = IntArray(2)
+
+        fun play(first: Int, second: Int, durationMs: Long) {
+            val wanted = intArrayOf(first.coerceIn(0, 255), second.coerceIn(0, 255))
+            if (vibrators.size < 2) wanted[1] = 0
+            if (wanted[0] == 0 && wanted[1] == 0) {
+                cancel()
+                return
+            }
+            // An effect has no amplitude 0: a vibrator that stops while the other goes on needs
+            // everything stopped first.
+            if ((wanted[0] == 0 && last[0] != 0) || (wanted[1] == 0 && last[1] != 0)) cancel()
+            if (manager != null && vibrators.size > 1) {
+                val combined = CombinedVibration.startParallel()
+                for (i in 0 until 2) {
+                    if (wanted[i] > 0) {
+                        combined.addVibrator(ids[i], VibrationEffect.createOneShot(durationMs, wanted[i]))
+                    }
+                }
+                manager.vibrate(combined.combine())
+            } else {
+                vibrators[0].vibrate(VibrationEffect.createOneShot(durationMs, wanted[0]))
+            }
+            wanted.copyInto(last)
+        }
+
+        fun cancel() {
+            if (manager != null) manager.cancel() else vibrators.forEach { it.cancel() }
+            last.fill(0)
+        }
+    }
+
+    /** The pad's own vibrators, or null when it has none. */
+    private fun motorsOf(device: InputDevice): Motors? {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val manager = device.vibratorManager
+                val ids = manager.vibratorIds.take(2)
+                val vibrators = ids.map { manager.getVibrator(it) }
+                val found = ids.indices.filter { vibrators[it].hasVibrator() }
+                if (found.isEmpty()) {
+                    null
+                } else {
+                    Motors(manager, found.map { ids[it] }.toIntArray(), found.map { vibrators[it] })
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                val vibrator = device.vibrator
+                if (vibrator.hasVibrator()) Motors(null, IntArray(0), listOf(vibrator)) else null
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "controller vibrators not read: $e")
+            null
+        }
+    }
+
+    /** A pad that went: its vibrators forgotten (it is gone, nothing to stop). */
+    private fun forget(id: Int): Boolean {
+        motors.remove(id)
+        return known.remove(id)
+    }
 
     @JvmStatic
     fun attach(activity: Activity, axes: IntArray) {
@@ -135,6 +242,8 @@ object GamepadInput {
             ranges[2 * i + 1] = range.max
         }
         known.add(device.id)
+        val pad = motorsOf(device)
+        if (pad == null) motors.remove(device.id) else motors[device.id] = pad
         nativePadAdded(
             device.id,
             device.name,
@@ -144,6 +253,8 @@ object GamepadInput {
             ranges,
             battery(device),
             atStart,
+            pad?.count ?: 0,
+            pad?.amplitudeControl ?: false,
         )
     }
 
@@ -167,14 +278,14 @@ object GamepadInput {
         }
 
         override fun onInputDeviceRemoved(deviceId: Int) {
-            if (known.remove(deviceId)) nativePadRemoved(deviceId)
+            if (forget(deviceId)) nativePadRemoved(deviceId)
         }
 
         override fun onInputDeviceChanged(deviceId: Int) {
             val device = InputDevice.getDevice(deviceId)
             if (device != null && isPad(device)) {
                 if (deviceId !in known) announce(device, atStart = false)
-            } else if (known.remove(deviceId)) {
+            } else if (forget(deviceId)) {
                 nativePadRemoved(deviceId)
             }
         }

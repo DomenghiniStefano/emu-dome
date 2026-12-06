@@ -486,7 +486,8 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          android/ is the Gradle library (Kotlin NativeSurface: SurfaceView under the WebView;
                          SystemBridge: the back button, the launch intent's game, `content://` documents,
                          the folder / file / image pickers and the tree listing (#47);
-                         GamepadInput: the controllers' key / motion events and device list;
+                         GamepadInput: the controllers' key / motion events and device list, and their vibration
+                         (`rumble`, #262: `InputDevice.getVibratorManager()` from Android 12, `getVibrator()` before);
                          CloudBridge: the Drive sign-in (#137); UpdateBridge: Google Play's in-app
                          updates (#209, `com.google.android.play:app-update`, blocking calls from the
                          updater thread) and `openStore`, EmuDome's page in the Play Store (#215);
@@ -496,10 +497,15 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          jniLibs: only the cores.lock files from cores/android/<abi>/, sha256-checked);
                          pads/ (the controllers, #47: `PadSource` (open / poll / read / rumble), `PadEvent`,
                          `PadReading` (buttons by position, six axes in SDL's ranges), `PadDevice::rumble` (the pad
-                         has a motor); sdl.rs SDL3 on the desktop (`SDL_RumbleGamepad`; Android's `rumble` is
-                         refused, no vibration there yet); android.rs the JNI side of GamepadInput.kt; android_map.rs Android's key
+                         has a motor); sdl.rs SDL3 on the desktop (`SDL_RumbleGamepad`); android.rs the JNI side of
+                         GamepadInput.kt, and its `rumble` (#262: `GamepadInput.rumble` from the controller thread, the
+                         pad's own vibrators only, `PadDevice::rumble` true when the device reports one, never the
+                         phone's vibrator); android_map.rs Android's key
                          codes and axes as positions, the right stick / triggers layout from the motion
-                         ranges, the pads' state: pure, tested on every system),
+                         ranges, the pads' state, and the vibration's maths (`motor_amplitudes`: strengths
+                         0..=65535 to amplitudes 1..=255 for the two vibrators, the stronger of the two for a pad with
+                         one, on / off from a quarter of full without amplitude control; `rumble_duration`): pure,
+                         tested on every system),
                          content.rs (games as `content://` documents, opened without a copy: the
                          provider's file descriptor kept open for the session and read through
                          duplicates of it; a link `<cache>/content/<fd>/<name>` → `/proc/self/fd/<fd>`

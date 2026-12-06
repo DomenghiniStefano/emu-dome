@@ -2996,15 +2996,15 @@ fn a_choice_with_options_at_run_time_takes_any_non_empty_id() {
     assert!(!fixed.accepts_value(&Value::Text("Speakers (Realtek)".into())));
 }
 
-/// The game's vibration reaches the controller on the desktop (SDL3); Android's controllers do not
-/// vibrate yet, so the row is the desktop's and a phone shows it disabled with the reason.
+/// The game's vibration reaches the controller on the desktop (SDL3) and on Android (the pad's own
+/// vibrators, #262), so the row is on every device.
 #[test]
-fn the_vibration_row_is_wired_for_the_desktop_only() {
+fn the_vibration_row_is_wired_for_every_device() {
     let e = entry("pad.rumble").unwrap();
     assert!(e.wired);
-    assert_eq!(e.platform, Platform::Desktop);
+    assert_eq!(e.platform, Platform::All);
     assert!(e.platform.includes(Device::Desktop));
-    assert!(!e.platform.includes(Device::Phone));
+    assert!(e.platform.includes(Device::Phone));
 }
 
 #[test]
