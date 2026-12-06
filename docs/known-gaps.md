@@ -370,9 +370,8 @@ before working on any area listed here, and update it in the same commit as a ch
 - Game details and the cloud (#120, #190): the details' «Informazioni» › «Sul cloud» reads the shared games list
   (`ensureGames`: the last read, or one running, or a new one when older than 5 minutes). Its Cloud row in
   «Salvataggi» says «Inviati …» from this device's last push of the game (`state.json`'s `pushed`), else from the
-  newest of its files in the sync index (saves that only came down, or synced before the push times were kept);
-  while a run holds the index that fallback is skipped and the row says «Mai inviati» until the run's status reads
-  it again. No row with `cloud.ssaves` off.
+  newest of its files in the sync index (saves that only came down, or synced before the push times were kept).
+  No row with `cloud.ssaves` off.
 - Cloud interface (Trello #31, #190, `components/cloud`): the games only on Drive are in the Cloud section only
   («Su cloud», «Scarica»), not in the library (the owner's choice: the library shows what can be played now);
   a downloaded game joins the library and is not opened by itself. The games list is one read of Drive shared by

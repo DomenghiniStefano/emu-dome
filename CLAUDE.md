@@ -541,7 +541,12 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          fake.rs `FakeDrive` in memory with failure injection and hanging calls), index.rs (the sync
                          index `<app data>/sync/index.json`: last synced md5 / Drive id per file, the
                          device id, EmuDome's folder (`root`: its id and name; another folder forgets
-                         the base in the same write); write_atomic, unreadable never written over),
+                         the base in the same write); write_atomic, unreadable never written over;
+                         `SyncIndex` is a handle, its clones share the one copy in memory, each call
+                         locks it only for itself and a change is written from that merged state, so
+                         it is never held across a Drive call and two games' entries never overwrite
+                         each other; `structure()` is the gate held while a folder on Drive is looked
+                         for or made, never during a transfer),
                          root.rs (EmuDome's folder on Drive: tagged `emudomeRoot` = `1`, found anywhere
                          (moved, renamed on Drive), the user's name (default «EmuDome», trimmed, not
                          empty); `resolve`: the remembered id while tagged and not trashed, the older
@@ -583,7 +588,15 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          the app runs it, no Tauri: `pull_game` / `skip_pull` (G03's «Gioca senza
                          aspettare»: the pull ends at once, a Drive request under way abandoned, a
                          local file being written finished first, nothing of it left running once
-                         the game opens), `claim` / `heartbeat`,
+                         the game opens), `claim` / `heartbeat`; the runs on one game (its pull, push,
+                         heartbeat, resolution, «Sincronizza») go one at a time, each part of the sync
+                         (a game, `settings`, `library`) with its lock and a run on another game never
+                         waits for it: a pull of a game waits for that game's push under way (logged
+                         once with what it waits for, and for how long) and «Gioca senza aspettare»
+                         ends the wait at once; a change of EmuDome's folder (`choose_folder`,
+                         `create_folder`, `skip_folder`) waits for the runs under way and holds the
+                         new ones back; `sync_all` takes each part for its own step, not the whole
+                         run; the games list, the launch check and the status only read the index,
                          `push_running` (the open game's flushed saves, marker and pending kept),
                          `push_after_exit` (the marker «closing» then gone, or «not uploaded» when
                          the push fails or the settings leave it; its start and end on `cloud://push`,
