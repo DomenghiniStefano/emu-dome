@@ -238,17 +238,19 @@ before working on any area listed here, and update it in the same commit as a ch
   using ftruncate! (Invalid argument)» at start (#165): melonDS's fastmem area (`ARMJIT_Memory.cpp`) is made
   already sized by `ASharedMemory_create`, and the `ftruncate` it runs after on every system fails on that
   ashmem descriptor (not a regular file); nothing reacts to it, the JIT and fastmem stay on: harmless, unchanged
-  upstream. Azahar is packaged in Android debug APKs only (`ship_debug`): built by EmuDome from the unified
+  upstream. Azahar is used in development builds only (`ship_debug`: Android debug APKs, and a Windows debug
+  build, which finds the DLL in `cores/`): built by EmuDome from the unified
   source tarball with its patches (`patches/azahar/`: no built-in ClCertA, no OpenSSL / LibreSSL, NDK 27
-  portability) and the key blob off; its EmuDome release `cores-azahar-219d743` is named in `cores.lock` but not
+  portability) and the key blob off (Windows: MSVC cl, no change to the source); its EmuDome release `cores-azahar-219d743` is named in `cores.lock` but not
   published, so the fetch builds it from source. A release APK leaves it out until the source offer (upstream's
   tarball still holds the key blob and ClCertA sources) and the provenance of the open source system archives' Mii
   data and country list are settled. Upstream's libretro builds are not used anywhere (they carry the 3DS keys and
   ClCertA, and link LibreSSL). The emulated http:C service has no HTTPS, and with no ClCertA in
   the user's own system files it reports it missing: a game's online features that need them fail as on a console
-  offline. 3DS on Windows and Linux has no core until EmuDome builds Azahar there the same way (a desktop release
-  says `coreUnavailable` for a 3DS game; a desktop debug build loads an `azahar_libretro` a developer puts in
-  `cores/`, unchecked). The Android build was not run on a device yet.
+  offline. 3DS has no core in a desktop package (a desktop release says `coreUnavailable` for a 3DS game), and none
+  on Linux at all (no build there yet); a Windows debug build loads the `azahar_libretro.dll` that
+  `./scripts/fetch-cores.ps1 -Cores azahar` puts in `cores/`, unchecked against `cores.lock` (the fetch checks it).
+  The Android build was not run on a device yet.
   A core this build does not ship for its platform (`cores.lock` `ship` off and no `ship_debug` in a debug build,
   or no build there; `emudome_platform::core_shipped`) and no folder holds is `CoreLookupError::NotShipped` in a
   release and on Android, and opening its game says `coreUnavailable` («Nintendo 3DS isn't available on this device yet»), not a

@@ -46,7 +46,7 @@ an issue at https://github.com/DomenghiniStefano/emu-dome/issues and the project
 
 ## Azahar (3DS)
 
-- Not shipped yet: only debug builds for android-arm64-v8a package it, to try it on a test device; no release does.
+- Not shipped yet: no release or installer carries it. Only development builds use it (for windows-x86_64, android-arm64-v8a: a debug APK packages it, a desktop debug build loads it from the repository's cores/ folder), to try it on a test device or a computer.
 - Licence: GPL-2.0-or-later AND GPL-3.0-or-later; its text is `notices/azahar-license.txt`, and the licences of what it bundles are next to it.
 - Source: https://github.com/azahar-emu/azahar, commit `219d743a1e698101fe1ab8bef43e6563126c3c27` (2126.2; version 2126.2).
   Source archive of that commit: https://github.com/azahar-emu/azahar/releases/download/2126.2/azahar-unified-source-2126.2.tar.xz (sha256 `85c8b56fac703df04720125044b8ff887997911858a6cde545dfb1107ba4cd26`).
@@ -56,4 +56,5 @@ an issue at https://github.com/DomenghiniStefano/emu-dome/issues and the project
   - `patches/azahar/0002-no-openssl.patch` (sha256 `9bd2e440f1598518239d9163f7d1877aa4eb8e943239dd2c077ad6bb6e0779e9`)
   - `patches/azahar/0003-android-strerror-r.patch` (sha256 `2469ee4bec0447cc77c10fe01443d238b6b40f32f9a0c0cae0719e8a2b1ee45c`)
 - Builds:
+  - windows-x86_64: `azahar_libretro.dll`, built by EmuDome from the source archive above with `scripts/build-azahar.ps1` / `scripts/build-azahar.sh` (MSVC cl 19.44.35225 (toolset 14.44.35207, Visual Studio 2022 Build Tools), Windows SDK 10.0.26100.0, CMake 3.31.6-msvc6; sha256 `a5828d36ec16fc5f9ff26b853b9d8ea73b5cad6a4a3ce83fb802780e1e835342`), published as https://github.com/DomenghiniStefano/emu-dome/releases/download/cores-azahar-219d743/azahar_libretro.dll
   - android-arm64-v8a: `libazahar_libretro_android.so`, built by EmuDome from the source archive above with `scripts/build-azahar.ps1` / `scripts/build-azahar.sh` (Android NDK 27.1.12297006, API 26, CMake 3.31.6-msvc6; sha256 `bf3000bc46dc5ea071734a9255f2ba5c03cda56035e4159e0b97b8d12ae81956`), published as https://github.com/DomenghiniStefano/emu-dome/releases/download/cores-azahar-219d743/libazahar_libretro_android.so

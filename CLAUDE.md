@@ -75,10 +75,11 @@ Phase 0 (feasibility) is done. On `develop` now: shell and themes, settings engi
 quick menu, saves, controls, first run, rewind and screenshots (keyed by the game, #85), covers from a screenshot or
 the user's image framed in «Adatta la copertina» (#85), screen effects (librashader), appearance, and the
 melonDS DS core (#45), and 3DS games open on Azahar (#46, first milestone: Vulkan on the app's device, frames read
-back to the CPU, encrypted games refused with E10; built by EmuDome from source for Android with its patches
-(`patches/azahar/`: no built-in keys or ClCertA, no OpenSSL / LibreSSL) and packaged in debug APKs only, Azahar's
-entry being `ship_debug` in `cores.lock`: a release waits for the source offer and the provenance of the open
-source system archives; the 3DS rows shown (`CURRENT_PHASE` 3); no 3DS core on the desktop), and the
+back to the CPU, encrypted games refused with E10; built by EmuDome from source for Android and Windows with its
+patches (`patches/azahar/`: no built-in keys or ClCertA, no OpenSSL / LibreSSL) and used in development builds only
+(debug APKs; a desktop debug build loads the Windows one from `cores/`), Azahar's entries being `ship_debug` in
+`cores.lock`: a release and an installer wait for the source offer and the provenance of the open
+source system archives; the 3DS rows shown (`CURRENT_PHASE` 3); no 3DS core in a desktop package), and the
 Google Drive sync (#20 backend; #31 wiring: pull
 before launch, heartbeat, push after exit, «Sincronizza ora», games on Drive, the `cloud_*` commands and
 `cloud://` events; the Cloud section, G03 / G04 / G05 / G14, Drive-only games in the library, and EmuDome's Drive folder named by the user and found by its tag wherever it is), and the search everywhere
@@ -116,9 +117,10 @@ log, entry by entry, is `docs/fase0-esito.md`; in short:
 ## Commands
 
 ```powershell
-./scripts/fetch-cores.ps1 [-Cores mgba,melondsds|all] [-Build]  # cores pinned by cores.lock into cores/, sha256-checked
-                                              # (default: the shipped ones; sh scripts/fetch-cores.sh [--cores ...] [--build] on Linux);
-                                              # mGBA (and Android's melonDS DS and Azahar) come from our releases
+./scripts/fetch-cores.ps1 [-Cores mgba,melondsds,azahar|all] [-Build]  # cores pinned by cores.lock into cores/, sha256-checked
+                                              # (default: the shipped ones, so not Azahar, a `ship_debug` core: `-Cores azahar`
+                                              # for a development build; sh scripts/fetch-cores.sh [--cores ...] [--build] on Linux);
+                                              # mGBA (and Android's melonDS DS, Azahar) come from our releases
                                               # cores-<core>-<commit> (cores.lock built.release), built from source (as
                                               # build-mgba.ps1 / build-melondsds.ps1 / build-azahar.ps1) only if that download
                                               # fails or with -Build
@@ -130,10 +132,11 @@ log, entry by entry, is `docs/fase0-esito.md`; in short:
 ./scripts/build-melondsds.ps1 [-Jobs 2]          # melonDS DS for Android from the source cores.lock pins, with every
                                               # library its CMake would git-clone pinned there (build.dependencies) and
                                               # fed to CMake offline; 16 KB pages (NDK 27.1, git; sh build-melondsds.sh)
-./scripts/build-azahar.ps1 [-Jobs 2]             # Azahar (3DS) for Android from the unified source tarball cores.lock
-                                              # pins, with patches/azahar/ applied (git apply), the key blob off; refused
-                                              # if it holds the bytes scripts/core-forbidden.mjs lists (NDK 27.1, git, xz;
-                                              # sh build-azahar.sh)
+./scripts/build-azahar.ps1 [-Platform android-arm64-v8a|windows-x86_64] [-Jobs 2]  # Azahar (3DS) from the unified source tarball
+                                              # cores.lock pins, with patches/azahar/ applied (git apply), the key blob off;
+                                              # refused if it holds the bytes scripts/core-forbidden.mjs lists (Android: NDK
+                                              # 27.1, git, xz; Windows: MSVC cl of the VS 2022 Build Tools, not clang-cl, whose
+                                              # 18 the MSVC STL refuses; sh build-azahar.sh)
 node scripts/azahar-notices.mjs write --source <extracted tarball>  # patches/azahar/azahar-bundled-LICENSES.txt:
                                               # the licences of what Azahar compiles in; then its sha256 in cores.lock
 ./scripts/android-build.ps1 [-Install] [-Release] [-Bundle] [-DryRun]  # the Android APK (arm64-v8a) from a clean
@@ -291,7 +294,7 @@ cargo run -p emudome-sync --example drive_probe -- status|sign-in [--print-url]|
   again each time the window gets the focus back.
 - Homebrew test ROM: `tools/test-rom/emudome-test.gba`. One box per GBA key (A, B, L, R, Start, Select, the d-pad) that takes its colour while the key is held, and a bar along the bottom that grows one column per frame (layout: `tools/test-rom/README.md`; checked on mGBA by `crates/emudome-core/tests/input_rom.rs`, `--ignored`).
 - Homebrew DS test ROM: `tools/test-rom-nds/emudome-test.nds`. One box per DS key (A, B, X, Y, L, R, Start, Select, the d-pad) and the lid on the top screen, and on the bottom screen a trail that follows the stylus (a lift leaves a gap, a short tap clears it and leaves a dot); layout in `tools/test-rom-nds/README.md`, checked on melonDS DS by `crates/emudome-core/tests/nds_input_rom.rs`: `EMUDOME_MELONDS=<path of melondsds_libretro> cargo test -p emudome-core --test nds_input_rom -- --ignored --nocapture` (or the core fetched into `cores/`).
-- Homebrew 3DS test ROM: `tools/test-rom-3ds/emudome-test.3dsx`, freestanding ARM11 assembly (no libctru, no devkitPro: raw system calls and `srv:` / `gsp::Gpu` / `hid:USER` / `ir:rst` requests; `build.mjs` links it at the 3DSX loader's addresses and writes the file). One box per 3DS key (A, B, X, Y, L, R, ZL, ZR, Start, Select, the d-pad) and two dials (Circle Pad, C-stick: a ring for the full travel, a dot where the stick is) on the top screen, the stylus trail on the bottom screen as on the DS ROM; layout in `tools/test-rom-3ds/README.md`. Not yet checked on the real Azahar core.
+- Homebrew 3DS test ROM: `tools/test-rom-3ds/emudome-test.3dsx`, freestanding ARM11 assembly (no libctru, no devkitPro: raw system calls and `srv:` / `gsp::Gpu` / `hid:USER` / `ir:rst` requests; `build.mjs` links it at the 3DSX loader's addresses and writes the file). One box per 3DS key (A, B, X, Y, L, R, ZL, ZR, Start, Select, the d-pad) and two dials (Circle Pad, C-stick: a ring for the full travel, a dot where the stick is) on the top screen, the stylus trail on the bottom screen as on the DS ROM; layout in `tools/test-rom-3ds/README.md`. Checked on Windows on the real Azahar core (software renderer) by `crates/emudome-core/tests/n3ds_input_rom.rs`: `cargo test -p emudome-core --test n3ds_input_rom -- --ignored --nocapture`, the core from `./scripts/fetch-cores.ps1 -Cores azahar` or `EMUDOME_AZAHAR=<path of azahar_libretro>`.
 
 ## Architecture
 
@@ -522,7 +525,8 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          by the `emudome-log` thread, never by the thread that logs; bounded),
                          `save_file` (the save dialog), `shipped_cores` (cores.lock's shipped cores, for
                          the licences page; `core_shipped` for the lookup: in a debug build also a
-                         platform entry marked `ship_debug`, which only debug APKs package),
+                         platform entry marked `ship_debug`, which only debug APKs package and a desktop
+                         debug build finds in `cores/`; no installer carries it, `cores.mjs check` holds it),
                          cloud.rs (what the Drive sync needs from the system: `open_url` (the system
                          browser; Android an `ACTION_VIEW` intent), `device_name`, the credential store (`keyring`: Windows Credential
                          Manager, Linux Secret Service over zbus) under the service `it.domehub.emudome`;

@@ -389,8 +389,14 @@ mod tests {
         for debug in [false, true] {
             let cores = shipped_in(super::cores_lock(), "windows-x86_64", debug);
             let ids: Vec<&str> = cores.iter().map(|c| c.id.as_str()).collect();
-            assert_eq!(ids, ["melondsds", "mgba"], "Azahar has no desktop entry");
-            let mgba = &cores[1];
+            // Azahar's Windows build is `ship_debug`: listed in a debug build only, never in a release.
+            let expected: &[&str] = if debug {
+                &["azahar", "melondsds", "mgba"]
+            } else {
+                &["melondsds", "mgba"]
+            };
+            assert_eq!(ids, expected);
+            let mgba = cores.last().expect("mGBA is shipped on Windows");
             assert_eq!(mgba.name, "mGBA");
             assert!(mgba.spdx.contains("MPL-2.0"));
             assert_eq!(mgba.commit.len(), 40);
@@ -444,15 +450,16 @@ mod tests {
             !super::ships(lock, "d", "p", false),
             "ship_debug: never a release"
         );
-        // The real lock: Azahar is built from source for Android and packaged in debug builds
-        // only; it has no desktop entry.
+        // The real lock: Azahar is built from source for Android and Windows and is in debug
+        // builds only (`ship_debug`); it has no Linux entry.
         let real = super::cores_lock();
         for debug in [false, true] {
             assert!(super::ships(real, "mgba", "android-arm64-v8a", debug));
             assert!(super::ships(real, "melondsds", "android-arm64-v8a", debug));
-            assert!(!super::ships(real, "azahar", "windows-x86_64", debug));
             assert!(!super::ships(real, "azahar", "linux-x86_64", debug));
         }
+        assert!(!super::ships(real, "azahar", "windows-x86_64", false));
+        assert!(super::ships(real, "azahar", "windows-x86_64", true));
         assert!(!super::ships(real, "azahar", "android-arm64-v8a", false));
         assert!(super::ships(real, "azahar", "android-arm64-v8a", true));
     }

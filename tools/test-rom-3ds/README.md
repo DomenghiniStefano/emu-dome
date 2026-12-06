@@ -62,7 +62,13 @@ EmuDome's library takes it as a 3DS game keyed by the SHA-1 of the file (`3ds:<4
 2126.2 opens `.3dsx`; as for every `.3dsx` (title ID 0) EmuDome refuses state loads and rewind on
 Vulkan and keeps Azahar's disk shader cache on (`core_profile.rs`, `StateLoadBlock`).
 
-No automatic check on the real core yet: EmuDome builds Azahar for Android only
-(`scripts/build-azahar.ps1`), so a desktop check needs a desktop build of it first.
+Checked on the real core, on Windows, by `crates/emudome-core/tests/n3ds_input_rom.rs` (Azahar's
+software renderer; the core is EmuDome's build, `./scripts/fetch-cores.ps1 -Cores azahar` or
+`EMUDOME_AZAHAR=<path of azahar_libretro>`): `cargo test -p emudome-core --test n3ds_input_rom --
+--ignored --nocapture`. Each of the 14 keys lights its own box only, the Circle Pad and the C-stick
+move their dots 34 to 37 pixels to each side (the full travel) and back, the stylus is read at the
+point touched (within one unit), a drag leaves a continuous trail, a lift a gap, a short tap clears
+it and leaves one 9 x 9 dot. Also `cargo run -p emudome-core --example headless -- cores\azahar_libretro.dll
+tools/test-rom-3ds/emudome-test.3dsx`: 60.5 frames/s at 1x.
 
 Licence: GPL-3.0-or-later, like the rest of EmuDome (`LICENSE` in this folder).
