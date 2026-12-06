@@ -55,21 +55,23 @@ to end yet: no release exists.
   2022 Build Tools with MSVC 14.44, the Android NDK 27.1 and its clang-cl, the Windows SDK, CMake); another
   toolchain is refused. So the built files are published once, in a GitHub release of this repository named
   `cores-<core>-<first 7 characters of the commit>` (today `cores-mgba-7a12d6d`, Trello #95,
-  `cores-melondsds-f394adb`; `cores-azahar-219d743` is named but not published yet), and `cores.lock`
+  `cores-melondsds-f394adb`; `cores-azahar-219d743`, which holds Azahar's cleaned source tarball too), and `cores.lock`
   names its download folder (`built.release`). The fetch scripts download them from there, sha256-checked, and
-  build from source only when the download fails or with `-Build` / `--build`. That release hosts binaries only:
-  the source offer is the pinned upstream source archive with the build scripts (`cores/SOURCES.md`). melonDS DS
+  build from source only when the download fails or with `-Build` / `--build`. That release hosts binaries only
+  (Azahar's also holds its cleaned source tarball): the source offer is the pinned source archive with the build
+  scripts (`cores/SOURCES.md`). melonDS DS
   for Android is built the same way (`scripts/build-melondsds.ps1`, NDK 27.1, 16 KB pages), and
   so are the libraries its CMake would git-clone, each pinned in `cores.lock` (`build.dependencies`: commit, source
   archive, sha256, licence) and handed to CMake offline; its Windows and Linux files are still upstream's release
   assets. mGBA for
   Linux is still the libretro buildbot's `latest/`, which has no stable URL: packaging refuses it unless
   `EMUDOME_ALLOW_UNSTABLE_CORES=1`, allowed for local test packages only, never for a release, until it is built on
-  Linux (Trello #92, a release blocker for Linux only). Azahar (3DS) is packaged in Android debug APKs only, built the same
-  way (`scripts/build-azahar.ps1`, NDK 27.1, 16 KB pages) from the unified source tarball with EmuDome's patches
-  (`patches/azahar/`), its licences in `azahar-bundled-LICENSES.txt`; its release `cores-azahar-219d743` is not
-  published yet, a release APK leaves it out until the source offer and the system archives' provenance are
-  settled, and the desktop packages carry no 3DS core.
+  Linux (Trello #92, a release blocker for Linux only). Azahar (3DS) is packaged in the Android APKs, release too (`ship`, Android entry only), built the same
+  way (`scripts/build-azahar.ps1`, NDK 27.1, 16 KB pages) from EmuDome's cleaned source tarball (the official unified
+  tarball with EmuDome's patches, `patches/azahar/`, applied and without the key blob, ClCertA and LibreSSL files:
+  `scripts/azahar-source.mjs`, pinned in `cores.lock` `source.clean`), its licences in `azahar-bundled-LICENSES.txt`;
+  its release `cores-azahar-219d743` holds the library, the licences and that tarball (the source offer), and the
+  desktop packages carry no 3DS core.
 - **Signing.** No Windows code signing for now (#50): the installer is unsigned and Windows SmartScreen warns on
   first run. Android release builds are signed with the project's release keystore, kept outside the repository.
   Desktop updates are signed with the project's update key (below).
@@ -217,7 +219,9 @@ Once, by the owner, before the first run:
 A new commit, or a toolchain change, gives new bytes: they are built once, checked, published, then pinned.
 
 1. In `cores.lock`, change the core's `source` (commit, version, `archive`, and `archive_sha256`: download the
-   archive and hash it) and `license` (`url` at the new commit, its `sha256`); remove `built.release` from the
+   archive and hash it; Azahar: its `source.clean`: the new official tarball, its sha256, the patches, the removals,
+   then `node scripts/azahar-source.mjs make --pin` prints the sha256 of the cleaned tar and tarball to pin, and again
+   from another work folder to see that it gives the same ones; the release is published with that tarball) and `license` (`url` at the new commit, its `sha256`); remove `built.release` from the
    entries being re-pinned (the check refuses a release named after another commit). A core whose CMake fetches
    libraries at configure time (melonDS DS: `cmake/FetchDependencies.cmake`) lists each in `build.dependencies`
    with the name FetchContent gives it, the commit its ref names at the new commit (a branch: its head when the
@@ -247,7 +251,8 @@ A new commit, or a toolchain change, gives new bytes: they are built once, check
 3. Publish a GitHub release of this repository with the tag `cores-<core>-<first 7 characters of the commit>`
    (e.g. `cores-mgba-7a12d6d`), never a `v<version>` tag (mark it as a pre-release, so that it never shows as the
    app's latest release). Its assets are the installed files under their file names: every platform's library,
-   the licence (`license.file`, from `cores/notices/<platform>/`), each notice, and a `SHA256SUMS.txt` of them.
+   the licence (`license.file`, from `cores/notices/<platform>/`), each notice, and a `SHA256SUMS.txt` of them (Azahar:
+   also its cleaned source tarball, `source.clean.top` + `.tar.xz`, the file `source.archive` names).
    Download the assets again and compare their sha256 with the lock.
 4. Add `"release": "https://github.com/DomenghiniStefano/emu-dome/releases/download/<tag>/"` to each `built`
    entry, run `node scripts/cores.mjs generate` and `node scripts/cores.mjs check --self-test`, update
@@ -280,8 +285,8 @@ compatibile con dimensioni pagina di 16 kB»). Two halves, both needed for every
     with `-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON` (`scripts/build-melondsds.ps1`), published as
     `cores-melondsds-f394adb`: `LOAD` align 0x4000, `GNU_RELRO` filling its `LOAD`.
   - `libazahar_libretro_android.so`: built by EmuDome (`scripts/build-azahar.ps1`, the same toolchain flags),
-    to be published as `cores-azahar-219d743`, in debug APKs only for now: `LOAD` align 0x4000, `GNU_RELRO`
-    filling its `LOAD`.
+    published as `cores-azahar-219d743` with its source tarball, in the release APKs: `LOAD` align 0x4000,
+    `GNU_RELRO` filling its `LOAD`.
 
 ## Still open
 

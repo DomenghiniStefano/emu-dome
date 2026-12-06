@@ -8,7 +8,12 @@
 //
 // Steps, every one checked:
 //   1. the source archive of the pinned commit, downloaded once into the work folder, sha256-checked
-//      against cores.lock (`source.archive_sha256`) before anything reads it;
+//      against cores.lock (`source.archive_sha256`) before anything reads it. With `source.clean` (Azahar,
+//      Trello #268) it is EmuDome's cleaned tarball (the official one with the patches applied and the keys,
+//      ClCertA and LibreSSL taken out, scripts/azahar-source.mjs), from EmuDome's release; when that cannot
+//      be downloaded the same tar is made here from the official tarball, and either way its tar's sha256
+//      (`source.clean.tar_sha256`) must match and every file of it is scanned for scripts/core-forbidden.mjs's
+//      bytes (also as `0x..` arrays). The patches are then already in it: `build.patches` is empty;
 //   2. extracted by this file (no tool from the archive runs, only the core's own CMake build); a
 //      .tar.xz (Azahar's unified source tarball) is decompressed with xz first (XZ, `xz` on PATH, or
 //      Git for Windows' own). `build.links: "skip"`: the archive's symbolic links are not created
@@ -68,7 +73,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import zlib from 'node:zlib'
 
-import { forbiddenIn } from './core-forbidden.mjs'
+import { forbiddenIn, forbiddenInSource } from './core-forbidden.mjs'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 
@@ -129,7 +134,7 @@ const isXz = url => /\.tar\.xz$/.test(url)
  * xz, to decompress a .tar.xz (Azahar's source tarball): XZ, else `xz` on PATH, else Git for
  * Windows' copy. It only decompresses; the tar is then read by `extractTar`.
  */
-const findXz = () => {
+export const findXz = () => {
   const git = process.env.ProgramFiles && path.join(process.env.ProgramFiles, 'Git')
   const candidates = [
     process.env.XZ,
@@ -144,7 +149,7 @@ const findXz = () => {
 }
 
 /** The plain tar of a source archive: gunzipped here, or decompressed by xz (into `scratch`). */
-const tarOf = (archive, url, scratch) => {
+export const tarOf = (archive, url, scratch) => {
   if (!isXz(url)) return zlib.gunzipSync(archive)
   const xz = findXz()
   const tarFile = `${scratch}.tar`
@@ -217,9 +222,9 @@ const extractTar = (tar, into, { skipLinks = false } = {}) => {
 }
 
 /** A pinned source archive (`archive`, `archive_sha256`, `commit`), downloaded once into `dir`. */
-const downloadArchive = async (what, source, dir) => {
+export const downloadArchive = async (what, source, dir, name = source.commit) => {
   fs.mkdirSync(dir, { recursive: true })
-  const file = path.join(dir, `${source.commit}${isXz(source.archive) ? '.tar.xz' : '.tar.gz'}`)
+  const file = path.join(dir, `${name}${isXz(source.archive) ? '.tar.xz' : '.tar.gz'}`)
   if (isFile(file) && sha256(fs.readFileSync(file)) === source.archive_sha256) {
     console.log(`${what}: ${file} (cached, sha256 verified)`)
     return fs.readFileSync(file)
@@ -512,7 +517,7 @@ const placeDependencies = async (dependencies, work, buildDir) => {
  * extracted source with `git apply`, in order, after checking its sha256 against cores.lock. A patch
  * that does not apply cleanly fails the build.
  */
-const applyPatches = (patches, src) => {
+export const applyPatches = (patches, src) => {
   for (const p of patches) {
     const file = path.join(ROOT, ...p.file.split('/'))
     if (!isFile(file)) fail(`patch ${p.file} (cores.lock build.patches) does not exist`)
@@ -524,6 +529,42 @@ const applyPatches = (patches, src) => {
       env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(src) },
     })
   }
+}
+
+// --- The source's plain tar
+
+/**
+ * The plain tar of the core's source. Without `source.clean` it is the pinned archive's. With it
+ * (Azahar, Trello #268) the archive is EmuDome's cleaned tarball (the official one with the patches
+ * applied and the keys and LibreSSL removed, scripts/azahar-source.mjs): downloaded from where
+ * cores.lock says, and when that cannot be had made here from the official tarball, the same bytes
+ * (the tar's sha256 is pinned). Either way the files are scanned for the bytes core-forbidden.mjs
+ * lists first.
+ */
+const sourceTar = async (id, core, work) => {
+  const clean = core.source.clean
+  if (!clean) {
+    const archive = await downloadArchive('source archive', core.source, work)
+    return tarOf(archive, core.source.archive, path.join(work, `${core.source.commit}-x`))
+  }
+  const { cleanSource, forbiddenInEntries, readTar } = await import('./azahar-source.mjs')
+  let tar
+  try {
+    const archive = await downloadArchive('source archive (cleaned)', core.source, work)
+    tar = tarOf(archive, core.source.archive, path.join(work, `${core.source.commit}-x`))
+  } catch (error) {
+    if (!(error instanceof BuildFailure)) throw error
+    console.warn(`warning: ${error.message}; making the cleaned source from the official tarball (azahar-source.mjs)`)
+    tar = (await cleanSource({ id, core, work })).tar
+  }
+  const actual = sha256(tar)
+  if (actual !== clean.tar_sha256) {
+    fail(`${id}: the cleaned source's tar has sha256 ${actual}, cores.lock says ${clean.tar_sha256}; nothing was built`)
+  }
+  const hits = forbiddenInEntries(readTar(tar), (name, bytes) => forbiddenInSource(id, name, bytes))
+  if (hits.length > 0) fail(`${id}: the source holds ${hits.map(h => `${h.what} in ${h.path}`).join('; ')}. Nothing was built.`)
+  console.log(`${id}: the source's tar is the pinned one, none of the forbidden bytes in any file`)
+  return tar
 }
 
 // --- The build
@@ -553,10 +594,9 @@ export const buildCore = async ({ id, core, platform, workDir, jobs = 2, install
     )
   }
 
-  const archive = await downloadArchive('source archive', core.source, work)
+  const tar = await sourceTar(id, core, work)
   fs.rmSync(path.join(work, platform), { recursive: true, force: true })
   fs.mkdirSync(dirs.src, { recursive: true })
-  const tar = tarOf(archive, core.source.archive, path.join(work, `${core.source.commit}-x`))
   const extracted = extractTar(tar, dirs.src, { skipLinks: core.build.links === 'skip' })
   console.log(
     `extracted ${extracted.count} files into ${dirs.src}` +

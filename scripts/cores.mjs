@@ -136,6 +136,38 @@ const lockProblems = lock => {
       core.source?.archive === undefined || HEX64.test(core.source?.archive_sha256 ?? ''),
       `${at}.source.archive needs archive_sha256`,
     )
+    // A cleaned source (Azahar, #268): the archive is EmuDome's tarball made from the official one by
+    // scripts/azahar-source.mjs, which applies the patches and removes paths. So the patches are named
+    // there and never also in build.patches (they would be applied twice).
+    if (core.source?.clean !== undefined) {
+      const clean = core.source.clean
+      const ct = `${at}.source.clean`
+      need(/^https:\/\//.test(clean.from ?? ''), `${ct}.from (the official archive)`)
+      need(HEX64.test(clean.from_sha256 ?? ''), `${ct}.from_sha256`)
+      need(HEX64.test(clean.tar_sha256 ?? ''), `${ct}.tar_sha256 (the plain tar of the cleaned archive)`)
+      need(FILE_NAME.test(clean.top ?? ''), `${ct}.top (the archive's top folder)`)
+      need(
+        (core.source.archive ?? '').endsWith(`/${clean.top}.tar.xz`),
+        `${ct}: source.archive must be <top>.tar.xz, the cleaned tarball`,
+      )
+      need(
+        Array.isArray(clean.remove) && clean.remove.length > 0 && clean.remove.every(r => typeof r === 'string' && r !== '' && !r.startsWith('/') && !r.split('/').includes('..')),
+        `${ct}.remove must list the paths taken out`,
+      )
+      need(typeof clean.compression === 'string', `${ct}.compression (the xz used)`)
+      need(Array.isArray(clean.patches), `${ct}.patches must be a list`)
+      for (const [i, patch] of (clean.patches ?? []).entries()) {
+        need(
+          /^patches\/[A-Za-z0-9._/-]+\.patch$/.test(patch?.file ?? '') && !patch.file.includes('..'),
+          `${ct}.patches[${i}].file (a .patch under patches/)`,
+        )
+        need(HEX64.test(patch?.sha256 ?? ''), `${ct}.patches[${i}].sha256`)
+      }
+      need(
+        (core.build?.patches ?? []).length === 0,
+        `${at}.build.patches must be empty: source.clean.patches are already applied in the archive`,
+      )
+    }
     need(
       (core.license?.url ?? '').includes(core.source?.commit ?? '-'),
       `${at}.license.url must point at the pinned commit`,
@@ -550,11 +582,27 @@ const sourcesMarkdown = lock => {
               ` (\`cores.lock\`, \`scripts/core-build.mjs\`, ${core.build.scripts.map(s => `\`${s}\``).join(', ')}).`,
           ]
         : []),
+      ...(built && core.source.clean
+        ? [
+            `  That archive is EmuDome's cleaned copy of the official tarball ${core.source.clean.from}` +
+              ` (sha256 \`${core.source.clean.from_sha256}\`): the patches below applied, and these paths` +
+              ` removed: ${core.source.clean.remove.map(r => `\`${r}\``).join(', ')}.` +
+              ` Anyone can make it again with \`${core.source.clean.script}\` (\`node ${core.source.clean.script} make\`);` +
+              ` its tar has sha256 \`${core.source.clean.tar_sha256}\` (compressed with ${core.source.clean.compression}).`,
+          ]
+        : []),
       ...(built && (core.build.patches ?? []).length > 0
         ? [
             '  EmuDome changes it with these patches, kept in the same repository and applied to that' +
               ' archive in this order (each says why):',
             ...core.build.patches.map(p => `  - \`${p.file}\` (sha256 \`${p.sha256}\`)`),
+          ]
+        : []),
+      ...(built && (core.source.clean?.patches ?? []).length > 0
+        ? [
+            '  EmuDome changes it with these patches, kept in the same repository, applied in this order to the' +
+              ' official tarball to make that archive (already applied in it; each says why):',
+            ...core.source.clean.patches.map(p => `  - \`${p.file}\` (sha256 \`${p.sha256}\`)`),
           ]
         : []),
       ...(built && (core.build.dependencies ?? []).length > 0
@@ -682,6 +730,7 @@ const checkProblems = (lock, files, forbidden = forbiddenIn) => {
   // EmuDome's patches and the notices kept in the repository, as cores.lock pins them.
   const repoFiles = Object.entries(lock.cores).flatMap(([id, core]) => [
     ...(core.build?.patches ?? []).map(p => [id, p.file, p.sha256]),
+    ...(core.source?.clean?.patches ?? []).map(p => [id, p.file, p.sha256]),
     ...Object.values(core.builds).flatMap(b => b.notices.filter(n => n.repo !== undefined).map(n => [id, n.repo, n.sha256])),
   ])
   const repoMismatch = repoFiles
@@ -730,7 +779,15 @@ const selfTest = lock => {
   }
   const isBuilt = build => build.built !== undefined
   const isDownloaded = build => !isBuilt(build)
-  const patched = Object.values(lock.cores).flatMap(c => c.build?.patches ?? [])[0]
+  const patched = Object.values(lock.cores).flatMap(c => [...(c.build?.patches ?? []), ...(c.source?.clean?.patches ?? [])])[0]
+  // `change` gets the first core that has a cleaned source (`source.clean`).
+  const mutatedClean = change => {
+    const copy = JSON.parse(JSON.stringify(lock))
+    const core = Object.values(copy.cores).find(c => c.source?.clean !== undefined)
+    if (!core) fail('self-test: cores.lock has no cleaned source this case can break')
+    change(core)
+    return copy
+  }
   const repoNotice = Object.values(lock.cores)
     .flatMap(c => Object.values(c.builds).flatMap(b => b.notices))
     .find(n => n.repo !== undefined)
@@ -826,6 +883,18 @@ const selfTest = lock => {
     [
       'a patch outside patches/',
       mutated(core => (core.build.patches = [{ file: 'src/fix.patch', sha256: '0'.repeat(64) }]), isBuilt),
+      disk,
+    ],
+    [
+      'a cleaned source whose patches are also applied by the build',
+      mutatedClean(core => (core.build.patches = JSON.parse(JSON.stringify(core.source.clean.patches)))),
+      disk,
+    ],
+    ['a cleaned source without its tar sha256', mutatedClean(core => delete core.source.clean.tar_sha256), disk],
+    ['a cleaned source removing nothing', mutatedClean(core => (core.source.clean.remove = [])), disk],
+    [
+      'a cleaned source whose archive is not its tarball',
+      mutatedClean(core => (core.source.archive = core.source.clean.from)),
       disk,
     ],
     ['a links value other than skip', mutated(core => (core.build.links = 'follow'), isBuilt), disk],

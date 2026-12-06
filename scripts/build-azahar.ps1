@@ -1,6 +1,7 @@
-# Builds the Azahar libretro core (3DS) for Android from the source cores.lock pins (the unified
-# source tarball of 2126.2, with every library it bundles) and EmuDome's patches (patches/azahar/),
-# and installs it into cores/android/<abi>/ only if its sha256 is the one cores.lock pins and it
+# Builds the Azahar libretro core (3DS) for Android from the source cores.lock pins (EmuDome's cleaned
+# copy of the unified source tarball of 2126.2, with every library it bundles: the patches of
+# patches/azahar/ applied, the key and ClCertA files and LibreSSL removed; downloaded from the EmuDome
+# release, else made from the official tarball by scripts/azahar-source.mjs) and installs it into cores/android/<abi>/ only if its sha256 is the one cores.lock pins and it
 # holds none of the bytes scripts/core-forbidden.mjs lists.
 # EmuDome builds it because upstream's libretro builds compile in the 3DS AES keys and Nintendo's
 # ClCertA certificate and key, and link LibreSSL (licence rules 4 and 2; cores.lock build.about).

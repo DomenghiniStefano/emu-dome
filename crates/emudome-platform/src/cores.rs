@@ -396,18 +396,19 @@ mod tests {
             assert_eq!(mgba.commit.len(), 40);
             assert_eq!(mgba.notices, ["mgba-LICENSE.txt", "mgba-inih-LICENSE.txt"]);
         }
-        // Android: Azahar in debug builds only (`ship_debug`), with its licence and the licences
-        // of what it bundles.
+        // Android: Azahar ships in releases too (`ship`, Android entry only), with its licence and the
+        // licences of what it bundles.
         let android = |debug| shipped_in(super::cores_lock(), "android-arm64-v8a", debug);
         let ids =
             |cores: &[super::ShippedCore]| cores.iter().map(|c| c.id.clone()).collect::<Vec<_>>();
-        assert_eq!(ids(&android(false)), ["melondsds", "mgba"]);
-        let debug = android(true);
-        assert_eq!(ids(&debug), ["azahar", "melondsds", "mgba"]);
-        assert_eq!(
-            debug[0].notices,
-            ["azahar-license.txt", "azahar-bundled-LICENSES.txt"]
-        );
+        for debug in [false, true] {
+            let cores = android(debug);
+            assert_eq!(ids(&cores), ["azahar", "melondsds", "mgba"]);
+            assert_eq!(
+                cores[0].notices,
+                ["azahar-license.txt", "azahar-bundled-LICENSES.txt"]
+            );
+        }
         assert!(shipped_in(super::cores_lock(), "nowhere", true).is_empty());
         assert!(shipped_in("not json", "windows-x86_64", false).is_empty());
         let lock = r#"{"cores":{"a":{"ship":false,"builds":{"p":{}}},
@@ -444,8 +445,8 @@ mod tests {
             !super::ships(lock, "d", "p", false),
             "ship_debug: never a release"
         );
-        // The real lock: Azahar is built from source for Android and packaged in debug builds
-        // only; it has no desktop entry.
+        // The real lock: Azahar is built from source for Android and ships in releases too; it has no
+        // desktop entry.
         let real = super::cores_lock();
         for debug in [false, true] {
             assert!(super::ships(real, "mgba", "android-arm64-v8a", debug));
@@ -453,7 +454,8 @@ mod tests {
             assert!(!super::ships(real, "azahar", "windows-x86_64", debug));
             assert!(!super::ships(real, "azahar", "linux-x86_64", debug));
         }
-        assert!(!super::ships(real, "azahar", "android-arm64-v8a", false));
-        assert!(super::ships(real, "azahar", "android-arm64-v8a", true));
+        for debug in [false, true] {
+            assert!(super::ships(real, "azahar", "android-arm64-v8a", debug));
+        }
     }
 }

@@ -46,12 +46,12 @@ an issue at https://github.com/DomenghiniStefano/emu-dome/issues and the project
 
 ## Azahar (3DS)
 
-- Not shipped yet: only debug builds for android-arm64-v8a package it, to try it on a test device; no release does.
 - Licence: GPL-2.0-or-later AND GPL-3.0-or-later; its text is `notices/azahar-license.txt`, and the licences of what it bundles are next to it.
 - Source: https://github.com/azahar-emu/azahar, commit `219d743a1e698101fe1ab8bef43e6563126c3c27` (2126.2; version 2126.2).
-  Source archive of that commit: https://github.com/azahar-emu/azahar/releases/download/2126.2/azahar-unified-source-2126.2.tar.xz (sha256 `85c8b56fac703df04720125044b8ff887997911858a6cde545dfb1107ba4cd26`).
+  Source archive of that commit: https://github.com/DomenghiniStefano/emu-dome/releases/download/cores-azahar-219d743/azahar-2126.2-emudome-src.tar.xz (sha256 `fae9cf6e736d3bbfa2ff5de6d3ca693366c190193fcca2a99b39a438e56e647e`).
   The build scripts and their CMake options are in https://github.com/DomenghiniStefano/emu-dome (`cores.lock`, `scripts/core-build.mjs`, `scripts/build-azahar.ps1`, `scripts/build-azahar.sh`).
-  EmuDome changes it with these patches, kept in the same repository and applied to that archive in this order (each says why):
+  That archive is EmuDome's cleaned copy of the official tarball https://github.com/azahar-emu/azahar/releases/download/2126.2/azahar-unified-source-2126.2.tar.xz (sha256 `85c8b56fac703df04720125044b8ff887997911858a6cde545dfb1107ba4cd26`): the patches below applied, and these paths removed: `src/core/hw/default_keys.h`, `src/core/hle/service/http/ctr-common-1-cert.h`, `src/core/hle/service/http/ctr-common-1-key.h`, `externals/libressl`. Anyone can make it again with `scripts/azahar-source.mjs` (`node scripts/azahar-source.mjs make`); its tar has sha256 `7327e950419a18d86584998bf0378d1d62884e84ae79035c9ea24e8be54ba8ea` (compressed with xz -6 -T1 --check=crc64 (XZ Utils 5.8.2)).
+  EmuDome changes it with these patches, kept in the same repository, applied in this order to the official tarball to make that archive (already applied in it; each says why):
   - `patches/azahar/0001-no-builtin-clcerta.patch` (sha256 `bd97cbdfd413d148e09f0757304871c44ece09249d3ea7b34a1c6dc1dcfebd51`)
   - `patches/azahar/0002-no-openssl.patch` (sha256 `9bd2e440f1598518239d9163f7d1877aa4eb8e943239dd2c077ad6bb6e0779e9`)
   - `patches/azahar/0003-android-strerror-r.patch` (sha256 `2469ee4bec0447cc77c10fe01443d238b6b40f32f9a0c0cae0719e8a2b1ee45c`)

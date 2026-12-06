@@ -15,7 +15,7 @@ before working on any area listed here, and update it in the same commit as a ch
   `saves.rtcdays` / `rtchours` / `rtcminutes` (days past 14 round to the core's 30, 60… 364), «Fixed» reads
   `saves.rtcdate` (`Kind::DateTime`, local `YYYY-MM-DDTHH:MM`, 2000–2099); mGBA and Azahar declare no clock
   option, so the rows are disabled on GB / GBC / GBA / 3DS with the reason. The 3DS rows are phase 3, the current phase
-  (`CURRENT_PHASE`), so they are shown on every device, though no release ships Azahar yet. The interface does not show `emu://core-restart` yet. The «All … options»
+  (`CURRENT_PHASE`), so they are shown on every device, though no desktop release ships Azahar. The interface does not show `emu://core-restart` yet. The «All … options»
   rows (`cores.*all`, still links to nothing) show the count of options the pinned build declares
   (`CoreProfile::declared_options`, measured with `headless --list-options`, held to `cores.lock`'s version by a
   test); Azahar's is not measured yet.
@@ -238,12 +238,12 @@ before working on any area listed here, and update it in the same commit as a ch
   using ftruncate! (Invalid argument)» at start (#165): melonDS's fastmem area (`ARMJIT_Memory.cpp`) is made
   already sized by `ASharedMemory_create`, and the `ftruncate` it runs after on every system fails on that
   ashmem descriptor (not a regular file); nothing reacts to it, the JIT and fastmem stay on: harmless, unchanged
-  upstream. Azahar is packaged in Android debug APKs only (`ship_debug`): built by EmuDome from the unified
-  source tarball with its patches (`patches/azahar/`: no built-in ClCertA, no OpenSSL / LibreSSL, NDK 27
-  portability) and the key blob off; its EmuDome release `cores-azahar-219d743` is named in `cores.lock` but not
-  published, so the fetch builds it from source. A release APK leaves it out until the source offer (upstream's
-  tarball still holds the key blob and ClCertA sources) and the provenance of the open source system archives' Mii
-  data and country list are settled. Upstream's libretro builds are not used anywhere (they carry the 3DS keys and
+  upstream. Azahar is packaged in Android APKs, release and debug (`ship`, Android entry only): built by
+  EmuDome from its cleaned source tarball (`azahar-2126.2-emudome-src.tar.xz`: the official unified tarball with the
+  patches of `patches/azahar/` applied, and without the key blob, ClCertA and LibreSSL files; `scripts/azahar-source.mjs`
+  makes it again byte for byte, `cores.lock` `source.clean`) and the key blob off; it and the library are in the EmuDome
+  release `cores-azahar-219d743`, and the fetch makes the cleaned source itself when that cannot be downloaded. The
+  open source system archives' provenance (Mii data, country list) and the source offer are settled (#260 / #268). Upstream's libretro builds are not used anywhere (they carry the 3DS keys and
   ClCertA, and link LibreSSL). The emulated http:C service has no HTTPS, and with no ClCertA in
   the user's own system files it reports it missing: a game's online features that need them fail as on a console
   offline. 3DS on Windows and Linux has no core until EmuDome builds Azahar there the same way (a desktop release

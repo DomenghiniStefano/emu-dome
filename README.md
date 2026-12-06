@@ -63,9 +63,10 @@ pnpm tauri dev
 
 On Linux the same steps work with `sh scripts/fetch-cores.sh` and Tauri's Linux prerequisites (WebKitGTK).
 
-3DS games need the Azahar core, which EmuDome builds for Android only and packages in debug APKs only
-(`./scripts/build-azahar.ps1`, or `./scripts/fetch-cores-android.ps1`, which builds it from source until its
-release is published). Upstream's libretro builds
+3DS games need the Azahar core, which EmuDome builds for Android only and packages in its Android APKs
+(`./scripts/build-azahar.ps1`, or `./scripts/fetch-cores-android.ps1`, which downloads it from EmuDome's release
+`cores-azahar-219d743` and builds it from source when that fails). Its source is EmuDome's cleaned copy of Azahar's
+official tarball, which the same release holds and `node scripts/azahar-source.mjs make` makes again. Upstream's libretro builds
 carry the 3DS keys and Nintendo's ClCertA, so EmuDome does not use them; a desktop build of Azahar is still to
 come. Azahar creates files up to 93 characters below each game's save folder, and EmuDome refuses to start a
 game whose folder would push them past the path limit (on Windows, turn on long paths, `LongPathsEnabled`, if

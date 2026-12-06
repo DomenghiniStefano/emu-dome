@@ -8,7 +8,9 @@
 // end, so a part of it is caught too.
 //
 //   import { forbiddenIn } from './core-forbidden.mjs'   forbiddenIn(coreId, bytes) -> [{ what, offset }]
-//   node scripts/core-forbidden.mjs scan <core id> <file>...   exit 1 when a file holds one
+//   import { forbiddenInSource } from './core-forbidden.mjs'   a file of a source tree: its bytes, and for a C / C++
+//                                    file the bytes of its `0x..` arrays (a key blob written as source)
+//   node scripts/core-forbidden.mjs scan <core id> <file>...   exit 1 when a file holds one (a C / C++ file also as `0x..` arrays)
 //   node scripts/core-forbidden.mjs fingerprint <file> <offset>...   the fingerprints of windows of a
 //                                    file (to add an entry: run it on the upstream header's bytes,
 //                                    written out to a scratch file outside the repository)
@@ -106,6 +108,28 @@ export const scan = (bytes, entries) => {
 /** What core `id` must not carry, found in `bytes` (empty: clean, or nothing listed for it). */
 export const forbiddenIn = (id, bytes) => scan(bytes, FORBIDDEN[id] ?? [])
 
+/**
+ * The bytes a C source file writes as `0x..` array elements, in order (every array of the file one
+ * after the other): what the compiler puts into the binary, so what the fingerprints, taken from a
+ * binary, can be compared with. Source of a key blob or a certificate (Azahar's `default_keys.h`,
+ * `ctr-common-1-*.h`) is found this way, which the raw scan of the text would never see.
+ */
+export const hexArrayBytes = text => Buffer.from([...text.matchAll(/\b0[xX]([0-9a-fA-F]{2})\b/g)].map(m => parseInt(m[1], 16)))
+
+const SOURCE_FILE = /\.(h|hh|hpp|hxx|c|cc|cpp|cxx|inc|inl|S|s|asm|txt|cmake)$/
+
+/**
+ * What core `id` must not carry, found in a file of the source tree: the bytes of the file itself, and, for
+ * a C / C++ / assembly file, the bytes of its `0x..` arrays. `name` is the file's path.
+ */
+export const forbiddenInSource = (id, name, bytes) => {
+  const entries = FORBIDDEN[id] ?? []
+  const raw = scan(bytes, entries)
+  if (!SOURCE_FILE.test(name) || bytes.length < WINDOW * 5) return raw
+  const decoded = scan(hexArrayBytes(bytes.toString('latin1')), entries)
+  return [...raw, ...decoded.filter(d => !raw.some(r => r.what === d.what))]
+}
+
 /** Each listed fingerprint is well formed, and the scan finds a window and only it. */
 const selfTest = () => {
   const problems = []
@@ -139,6 +163,11 @@ const selfTest = () => {
   haystack[100003 + 10] ^= 1
   haystack[100003 + 250] ^= 1
   if (scan(haystack, [entry]).length !== 0) problems.push('self-test: a changed secret was still found')
+  // The same secret written as a C array in a header (with other numbers around it) is found in the source.
+  const asArray = `// header\nconst int n = 0x10;\nconst unsigned char k[] = {\n${[...secret].map(b => `0x${b.toString(16).padStart(2, '0')}`).join(', ')}\n};\n`
+  const sourceHit = scan(hexArrayBytes(asArray), [entry])
+  if (sourceHit.length !== 1) problems.push('self-test: the secret written as a C array was not found')
+  if (scan(Buffer.from(asArray), [entry]).length !== 0) problems.push('self-test: the text of the array matched as bytes')
   if (problems.length > 0) {
     console.error(problems.join('\n'))
     process.exitCode = 1
@@ -159,7 +188,7 @@ const main = () => {
     const [id, ...files] = args
     if (!FORBIDDEN[id]) throw new Error(`no fingerprints for core ${id}`)
     for (const file of files) {
-      const found = forbiddenIn(id, fs.readFileSync(file))
+      const found = forbiddenInSource(id, file, fs.readFileSync(file))
       if (found.length > 0) process.exitCode = 1
       console.log(
         found.length === 0
