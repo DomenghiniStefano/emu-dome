@@ -115,7 +115,7 @@ async fn adopt(drive: &impl DriveApi, folder: RemoteFile) -> Result<RemoteFile, 
     drive.set_properties(&folder.id, &set).await
 }
 
-fn remember(index: &mut SyncIndex, folder: &RemoteFile, keep_base: bool) -> Result<(), SyncError> {
+fn remember(index: &SyncIndex, folder: &RemoteFile, keep_base: bool) -> Result<(), SyncError> {
     index.set_root(
         RootFolder {
             id: folder.id.clone(),
@@ -139,12 +139,12 @@ pub enum Want {
 /// EmuDome's folder, in the order the module says; made when missing only with [`Want::Write`].
 pub async fn resolve(
     drive: &impl DriveApi,
-    index: &mut SyncIndex,
+    index: &SyncIndex,
     want: Want,
 ) -> Result<Option<RemoteFile>, SyncError> {
     let create = want == Want::Write;
     let tagged = drive.find_tagged(TAG, TAG_VALUE).await?;
-    let known = index.root().cloned();
+    let known = index.root();
     if let Some(known) = &known {
         if let Some(found) = tagged.iter().find(|f| f.id == known.id) {
             if found.name != known.name {
@@ -187,7 +187,7 @@ pub async fn resolve(
 /// versions' `EmuDome`, and remembered. `NotFound`: not a candidate (any more).
 pub async fn choose(
     drive: &impl DriveApi,
-    index: &mut SyncIndex,
+    index: &SyncIndex,
     id: &str,
 ) -> Result<RemoteFile, SyncError> {
     let found = candidates(drive).await?;
@@ -210,7 +210,7 @@ pub async fn choose(
 /// cartella»). An empty name is refused before anything is made.
 pub async fn create(
     drive: &impl DriveApi,
-    index: &mut SyncIndex,
+    index: &SyncIndex,
     name: &str,
 ) -> Result<RemoteFile, SyncError> {
     let name = clean_name(name).ok_or_else(|| SyncError::Request("empty folder name".into()))?;
@@ -224,7 +224,7 @@ pub async fn create(
 /// `NotFound`: there is no folder yet.
 pub async fn rename(
     drive: &impl DriveApi,
-    index: &mut SyncIndex,
+    index: &SyncIndex,
     name: &str,
 ) -> Result<RemoteFile, SyncError> {
     let name = clean_name(name).ok_or_else(|| SyncError::Request("empty folder name".into()))?;

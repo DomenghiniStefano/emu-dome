@@ -424,14 +424,14 @@ async fn the_open_game_is_not_pushed_at_start_and_a_skipped_pull_moves_nothing()
     s.push_pending(&prefs, &[], None).await.unwrap();
 
     // A cancelled run moves nothing and leaves the index true: the next one moves it all.
-    let mut index = SyncIndex::open(&deck.dir.path("sync"));
+    let index = SyncIndex::open(&deck.dir.path("sync"));
     let device = Device {
         id: "deck".into(),
         name: "Deck".into(),
     };
     let area = Area::game(&deck.dir.path("saves"), &key(), Default::default());
     let cancel = AtomicBool::new(true);
-    let out = Syncer::new(&drive, &mut index, device.clone())
+    let out = Syncer::new(&drive, &index, device.clone())
         .with_cancel(&cancel)
         .pull_before_launch(&area)
         .await
@@ -439,7 +439,7 @@ async fn the_open_game_is_not_pushed_at_start_and_a_skipped_pull_moves_nothing()
     assert!(out.pulled.is_empty());
     assert_eq!(out.waiting, vec!["gba/1a2b/game.sav".to_owned()]);
     assert!(deck.read("game.sav").is_none());
-    let out = Syncer::new(&drive, &mut index, device)
+    let out = Syncer::new(&drive, &index, device)
         .pull_before_launch(&area)
         .await
         .unwrap();
@@ -948,7 +948,7 @@ async fn the_marker_is_claimed_told_and_taken_off_by_the_push() {
 async fn the_launch_check_is_one_drive_request_and_never_waits_for_a_running_sync() {
     // #188: the check before a game opens kept the press waiting behind a whole sync holding
     // the index (and resolved EmuDome's folder by a search each time). With the folder and this
-    // device known, it answers at once in one request, while a run holds the index.
+    // device known, it answers at once in one request, while a run is busy on the game.
     let drive = FakeDrive::new();
     let pc = Peer::new("check-pc");
     let phone = Peer::new("check-phone");
@@ -962,7 +962,7 @@ async fn the_launch_check_is_one_drive_request_and_never_waits_for_a_running_syn
     p.push_game(&prefs, &game()).await.unwrap();
     s.claim(&prefs, &key(), false).await.unwrap();
 
-    let held = p.index.lock().await;
+    let held = p.lock_area("gba:1a2b", "push", None).await.unwrap();
     let before = drive.calls();
     assert!(matches!(
         p.launch_check(&key()).await.unwrap(),
@@ -983,19 +983,18 @@ async fn the_launch_check_is_one_drive_request_and_never_waits_for_a_running_syn
 
 #[tokio::test]
 async fn a_launch_check_that_cannot_answer_in_time_lets_the_game_open() {
-    // A device that knows neither its folder nor its id yet waits for the index, but only up to
-    // the check's limit: then the game opens (the marker read at its start still tells, on
-    // `cloud://in-use`), and no failure is kept for the status.
+    // A request that never answers is waited for only up to the check's limit: then the game
+    // opens (the marker read at its start still tells, on `cloud://in-use`), and no failure is
+    // kept for the status.
     let drive = FakeDrive::new();
     let pc = Peer::new("check-late");
     let s = pc.service(&drive, "PC");
-    let held = s.index.lock().await;
+    drive.hang_on(Some("find_tagged"));
     let answer = s
         .launch_check_within(&key(), std::time::Duration::from_millis(200))
         .await
         .unwrap();
     assert_eq!(answer, InUse::Free);
-    drop(held);
     assert_eq!(s.status(ON).error, None);
 }
 
@@ -1342,7 +1341,7 @@ async fn a_question_left_open_is_asked_again_at_the_next_start() {
 
     // A device that synced before folders were remembered is not asked: it adopts its folder.
     let old = Peer::new("question-old");
-    let mut index = SyncIndex::open(&old.dir.path("sync"));
+    let index = SyncIndex::open(&old.dir.path("sync"));
     index
         .set(
             "gba/1a2b/game.sav",
@@ -1524,9 +1523,9 @@ async fn a_stopped_sync_moves_nothing_more_keeps_the_game_pending_and_the_index(
 }
 
 #[tokio::test]
-async fn the_games_on_drive_answer_while_a_long_sync_holds_the_index_and_never_wait_forever() {
-    // The list read while «Sincronizza ora» runs (the cause of a list loading for minutes):
-    // with the folder and this device known, it answers without waiting for the sync.
+async fn the_games_on_drive_answer_while_a_game_is_busy_and_never_wait_forever() {
+    // The list read while «Sincronizza ora» or a push runs (the cause of a list loading for
+    // minutes): it answers without waiting for the run.
     let drive = FakeDrive::new();
     let pc = Peer::new("list-while-sync");
     pc.dir.write("roms/My Game.gba", &[3u8; 64]);
@@ -1534,7 +1533,7 @@ async fn the_games_on_drive_answer_while_a_long_sync_holds_the_index_and_never_w
     pc.save("game.sav", b"pc");
     let s = pc.service(&drive, "PC");
     s.push_game(&Prefs::default(), &game()).await.unwrap();
-    let held = s.index.lock().await;
+    let held = s.lock_area("gba:1a2b", "push", None).await.unwrap();
     let rows = s
         .games_within(
             std::slice::from_ref(&rec),
@@ -1546,15 +1545,15 @@ async fn the_games_on_drive_answer_while_a_long_sync_holds_the_index_and_never_w
     assert!(rows[0].saves_on_drive);
     drop(held);
 
-    // A run that knows neither yet waits for the index, but only up to its limit: then it
-    // fails with its own code, and the status keeps it for «Riprova».
+    // A request that never answers is waited for only up to the limit: then the list fails
+    // with its own code, and the status keeps it for «Riprova».
     let fresh = pc.service(&drive, "PC");
-    let held = fresh.index.lock().await;
+    drive.hang_on(Some("find_tagged"));
     let late = fresh
         .games_within(&[], std::time::Duration::from_millis(200))
         .await;
     assert!(matches!(late, Err(SyncError::TimedOut(_))), "{late:?}");
-    drop(held);
+    drive.hang_on(None);
     assert_eq!(
         fresh.status(ON).error,
         Some(emudome_core::ErrorCode::CloudTimedOut)
@@ -1762,4 +1761,190 @@ async fn the_other_devices_play_time_is_told_without_this_devices_own_list() {
     assert_eq!(device.games[0].id, key());
     assert_eq!(device.games[0].play_time_secs, 7_200);
     assert_eq!(device.games[0].last_played, Some(5_000));
+}
+
+// ---- The index and the games' locks (#249): a push of one game never holds up another ----
+
+fn other_key() -> GameKey {
+    GameKey::parse("gba:3c4d").unwrap()
+}
+
+fn other_game() -> GameRef {
+    GameRef {
+        key: other_key(),
+        title: "Other Game".into(),
+        play_time: None,
+    }
+}
+
+fn index_on_disk(peer: &Peer) -> serde_json::Value {
+    serde_json::from_slice(&fs::read(peer.dir.path("sync/index.json")).unwrap()).unwrap()
+}
+
+#[tokio::test]
+async fn a_push_of_one_game_hanging_in_the_network_does_not_delay_the_pull_of_another() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("lock-other-pc");
+    let deck = Peer::new("lock-other-deck");
+    let prefs = Prefs::default();
+    // Game A is on Drive from the PC; the deck has not seen it yet.
+    pc.save("game.sav", b"a-1");
+    pc.service(&drive, "PC")
+        .push_game(&prefs, &game())
+        .await
+        .unwrap();
+    // The deck pushes game B, and the request carrying its save never answers.
+    deck.dir.write("saves/gba/3c4d/game.sav", b"b-1");
+    let d = Arc::new(deck.service(&drive, "Deck"));
+    drive.hang_on(Some("create"));
+    let pushing = {
+        let d = d.clone();
+        tokio::spawn(async move { d.push_game(&Prefs::default(), &other_game()).await })
+    };
+    while drive.hung() == 0 {
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    }
+    // The pull of A goes through meanwhile: it is not kept waiting for B's push.
+    let out = tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        d.pull_game(&prefs, &game()),
+    )
+    .await
+    .expect("the pull of another game is not held up by the push")
+    .unwrap();
+    assert_eq!(out.pulled, vec!["gba/1a2b/game.sav".to_owned()]);
+    assert_eq!(deck.read("game.sav").unwrap(), b"a-1");
+    // Its entry is in the index on disk while B's push still hangs.
+    assert_eq!(
+        index_on_disk(&deck)["files"]["gba/1a2b/game.sav"]["md5"],
+        serde_json::json!(crate::drive::md5_hex(b"a-1"))
+    );
+    assert!(!pushing.is_finished(), "B's push is still on the wire");
+    pushing.abort();
+}
+
+#[tokio::test]
+async fn the_pull_of_a_game_waits_for_its_own_push_and_play_without_waiting_ends_the_wait() {
+    let drive = FakeDrive::new();
+    let deck = Peer::new("lock-same-deck");
+    let prefs = Prefs::default();
+    deck.save("game.sav", b"v1");
+    let d = Arc::new(deck.service(&drive, "Deck"));
+    drive.hang_on(Some("create"));
+    let pushing = {
+        let d = d.clone();
+        tokio::spawn(async move { d.push_game(&Prefs::default(), &game()).await })
+    };
+    while drive.hung() == 0 {
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    }
+    let calls = drive.calls();
+    let pulling = {
+        let d = d.clone();
+        tokio::spawn(async move { d.pull_game(&prefs, &game()).await })
+    };
+    // The pull holds back for the push of the same game: not done, and no call of its own.
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(!pulling.is_finished(), "it waits for the push");
+    assert_eq!(drive.calls(), calls, "and has touched nothing of Drive");
+    // «Gioca senza aspettare» ends the wait at once, with no error.
+    assert!(d.skip_pull(&key()));
+    let out = tokio::time::timeout(std::time::Duration::from_secs(2), pulling)
+        .await
+        .expect("the wait ends at once")
+        .unwrap()
+        .unwrap();
+    assert!(out.pulled.is_empty());
+    assert_eq!(d.status(ON).error, None);
+    assert_eq!(deck.read("game.sav").unwrap(), b"v1", "nothing written");
+    pushing.abort();
+}
+
+#[tokio::test]
+async fn the_pull_of_a_game_goes_on_once_its_push_is_done() {
+    let drive = FakeDrive::new();
+    let deck = Peer::new("lock-after-deck");
+    let prefs = Prefs::default();
+    deck.save("game.sav", b"v1");
+    drive.set_upload_delay(Some(std::time::Duration::from_millis(400)));
+    let d = Arc::new(deck.service(&drive, "Deck"));
+    let pushing = {
+        let d = d.clone();
+        tokio::spawn(async move { d.push_game(&Prefs::default(), &game()).await })
+    };
+    while drive.peak_uploads() == 0 {
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    }
+    // The pull asked while the file goes up: it runs after the push and finds it in sync.
+    let out = d.pull_game(&prefs, &game()).await.unwrap();
+    assert!(
+        pushing.is_finished(),
+        "the push was over before the pull ran"
+    );
+    assert_eq!(pushing.await.unwrap().unwrap().pushed.len(), 1);
+    assert!(out.pulled.is_empty() && out.conflicts.is_empty());
+}
+
+#[tokio::test]
+async fn two_games_pushed_at_once_both_leave_their_entries_in_the_index_file() {
+    let drive = FakeDrive::new();
+    let deck = Peer::new("lock-interleave");
+    deck.save("game.sav", b"a-1");
+    deck.dir.write("saves/gba/3c4d/game.sav", b"b-1");
+    deck.dir.write("saves/gba/3c4d/slot1.state", b"b-state");
+    drive.set_upload_delay(Some(std::time::Duration::from_millis(150)));
+    let d = Arc::new(deck.service(&drive, "Deck"));
+    let (a, b) = {
+        let (da, db) = (d.clone(), d.clone());
+        (
+            tokio::spawn(async move { da.push_game(&Prefs::default(), &game()).await }),
+            tokio::spawn(async move { db.push_game(&Prefs::default(), &other_game()).await }),
+        )
+    };
+    a.await.unwrap().unwrap();
+    b.await.unwrap().unwrap();
+    assert!(drive.peak_uploads() >= 2, "the two pushes overlapped");
+    // Read the file back: nothing of either game was put back as an older copy.
+    let disk = index_on_disk(&deck);
+    let files = disk["files"].as_object().unwrap();
+    for path in [
+        "gba/1a2b/game.sav",
+        "gba/3c4d/game.sav",
+        "gba/3c4d/slot1.state",
+    ] {
+        assert!(
+            files.contains_key(path),
+            "{path} is in the index: {files:?}"
+        );
+    }
+    // And a service started again on the same folder sees the same base: nothing to move.
+    let again = deck.service(&drive, "Deck");
+    assert!(again
+        .push_game(&Prefs::default(), &game())
+        .await
+        .unwrap()
+        .pushed
+        .is_empty());
+    assert!(again
+        .push_game(&Prefs::default(), &other_game())
+        .await
+        .unwrap()
+        .pushed
+        .is_empty());
+}
+
+#[tokio::test]
+async fn an_unreadable_index_is_still_never_written_over_by_a_push() {
+    let drive = FakeDrive::new();
+    let deck = Peer::new("lock-unreadable");
+    deck.save("game.sav", b"a-1");
+    // A folder where the index file should be: there, but not readable as a file.
+    fs::create_dir_all(deck.dir.path("sync/index.json/inside")).unwrap();
+    let d = deck.service(&drive, "Deck");
+    let err = d.push_game(&Prefs::default(), &game()).await.unwrap_err();
+    assert!(matches!(err, SyncError::IndexReadFailed(..)), "{err:?}");
+    assert!(
+        deck.dir.path("sync/index.json/inside").is_dir(),
+        "untouched"
+    );
 }

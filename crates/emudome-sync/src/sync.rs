@@ -454,7 +454,7 @@ pub enum Keep {
 /// The syncing of this device against `drive`, recording into `index`.
 pub struct Syncer<'a, D> {
     drive: &'a D,
-    index: &'a mut SyncIndex,
+    index: SyncIndex,
     device: Device,
     /// Set: the run stops before its next transfer (the rest waits for the next sync).
     cancel: Option<&'a AtomicBool>,
@@ -489,10 +489,10 @@ struct FoundRoot {
 }
 
 impl<'a, D: DriveApi> Syncer<'a, D> {
-    pub fn new(drive: &'a D, index: &'a mut SyncIndex, device: Device) -> Self {
+    pub fn new(drive: &'a D, index: &SyncIndex, device: Device) -> Self {
         Self {
             drive,
-            index,
+            index: index.clone(),
             device,
             cancel: None,
             progress: None,
@@ -553,7 +553,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                     decision: decide(
                         l.map(|l| l.md5.as_str()),
                         r.map(|r| r.md5.as_deref().unwrap_or("")),
-                        base.map(|b| b.md5.as_str()),
+                        base.as_ref().map(|b| b.md5.as_str()),
                     ),
                     local: l.cloned(),
                     remote: r.cloned(),
@@ -956,7 +956,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                     modified: r.modified,
                     size: l.size,
                 };
-                if self.index.get(path) != Some(&entry) {
+                if self.index.get(path).as_ref() != Some(&entry) {
                     self.index.set(path, entry)?;
                 }
                 Ok(())
@@ -1231,6 +1231,43 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         props
     }
 
+    /// The gate of the folders' structure on Drive, shared by every syncer of the run
+    /// ([`SyncIndex::structure`]): held while a folder is looked for or made, never during a
+    /// transfer. Waited for in steps of 50 ms, so a stop (`with_cancel`) ends the wait.
+    async fn lock_structure(&self) -> Result<tokio::sync::OwnedMutexGuard<()>, SyncError> {
+        let gate = self.index.structure();
+        let started = Instant::now();
+        let mut told = false;
+        // Free: no stop is looked at (a run stopped before it began plans, and moves nothing).
+        if let Ok(guard) = gate.clone().try_lock_owned() {
+            return Ok(guard);
+        }
+        loop {
+            if self.cancelled() {
+                return Err(SyncError::Cancelled);
+            }
+            match tokio::time::timeout(Duration::from_millis(50), gate.clone().lock_owned()).await {
+                Ok(guard) => {
+                    if told {
+                        log::info!(
+                            "cloud: the folders on Drive were free after {} ms",
+                            started.elapsed().as_millis()
+                        );
+                    }
+                    return Ok(guard);
+                }
+                Err(_) => {
+                    if !told {
+                        log::info!(
+                            "cloud: waits for another run to finish making folders on Drive"
+                        );
+                        told = true;
+                    }
+                }
+            }
+        }
+    }
+
     /// The id of EmuDome's folder ([`root::resolve`]), made when missing only with `create`.
     /// The first time a device uses a folder it remembers, what older versions left in it is
     /// adopted ([`layout::migrate`]) before anything else is looked for in it.
@@ -1241,7 +1278,8 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             }
         }
         let want = if create { Want::Write } else { Want::Look };
-        let Some(folder) = root::resolve(self.drive, self.index, want).await? else {
+        let _structure = self.lock_structure().await?;
+        let Some(folder) = root::resolve(self.drive, &self.index, want).await? else {
             self.root = None;
             return Ok(None);
         };
@@ -1289,6 +1327,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         let Some(root) = root else {
             return Ok(None);
         };
+        let _structure = self.lock_structure().await?;
         let title = title.map(str::to_owned).or_else(|| {
             self.titles
                 .and_then(|t| t.get(game))
@@ -1346,6 +1385,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             .root_id(true)
             .await?
             .ok_or_else(|| SyncError::NotFound("EmuDome's folder".into()))?;
+        let _structure = self.lock_structure().await?;
         layout::ensure_games_console(self.drive, &root, console).await
     }
 
@@ -1355,6 +1395,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             .root_id(true)
             .await?
             .ok_or_else(|| SyncError::NotFound("EmuDome's folder".into()))?;
+        let _structure = self.lock_structure().await?;
         self.ensure_under(id, path).await
     }
 
