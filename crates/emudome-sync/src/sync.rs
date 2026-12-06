@@ -21,7 +21,9 @@
 //!
 //! What never syncs: `backups/` and `broken-*` (this device's own safety copies), `conflicts/`
 //! (the copies a conflict kept), the atomic writer's temporary files, files moved aside as
-//! unreadable.
+//! unreadable, and what a core caches for this device's GPU and driver
+//! ([`emudome_core::CoreProfile::device_caches`]: Azahar's compiled shaders): they stay where they
+//! are, on either side, and a file Drive already holds of them is left there untouched.
 //!
 //! Keeping the data (engineering rule 1):
 //! - a pulled file is checked against Drive's MD5 before it is written, and written with
@@ -44,7 +46,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use emudome_core::GameKey;
+use emudome_core::core_profile::{CoreId, CoreProfile};
+use emudome_core::{GameKey, IoCause};
 use futures_util::stream::{self, StreamExt};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
@@ -100,6 +103,10 @@ pub struct Area {
     pub props: Properties,
     /// Which quick saves of a game's folder sync (`cloud.squick`).
     pub quick: QuickSync,
+    /// The core that plays the game, for the folders it keeps its device-specific caches in
+    /// (`CoreProfile::device_caches`): never planned, pushed, pulled or deleted. None: no core
+    /// (the settings).
+    pub core: Option<&'static CoreProfile>,
 }
 
 /// Which quick saves sync (`cloud.squick`): a quick save is its `.state` with its thumbnail
@@ -153,6 +160,7 @@ impl Area {
             },
             props,
             quick: QuickSync::All,
+            core: Some(CoreId::for_console(game.console()).profile()),
         }
     }
 
@@ -179,6 +187,7 @@ impl Area {
             remote: Remote::Path(vec!["settings".into()]),
             props: Properties::new(),
             quick: QuickSync::All,
+            core: None,
         }
     }
 
@@ -368,9 +377,18 @@ enum Sent {
     Done(Uploaded),
     /// One side changed since the plan (left for the next sync).
     Changed,
+    /// The local file is gone since the plan (a core rewrites and deletes its own files while it
+    /// runs): nothing to send, and the index is not touched.
+    Gone,
     /// The file is to be made and no folder was given for it: it was gone from Drive since the
     /// plan.
     NeedsParent,
+}
+
+/// A planned push whose local file is gone: said in the log, and skipped.
+fn gone(job: &PushJob) -> Sent {
+    log::info!("cloud: {} is gone since the plan, skipped", job.logical);
+    Sent::Gone
 }
 
 /// The folders of `rel` under its area, as names.
@@ -393,12 +411,24 @@ async fn send_push<D: DriveApi>(
         .as_ref()
         .ok_or_else(|| SyncError::Request("push without a local file".into()))?;
     let content = if local.size <= READ_WHOLE {
-        let bytes = read_file(&job.path).await?;
+        let bytes = match read_file(&job.path).await {
+            Ok(bytes) => bytes,
+            Err(SyncError::Local(IoCause::NotFound, _)) => return Ok(gone(job)),
+            Err(e) => return Err(e),
+        };
         if md5_hex(&bytes) != local.md5 {
             return Ok(Sent::Changed);
         }
         Content::Bytes(bytes)
     } else {
+        // A big file is read piece by piece while it goes up: its absence is looked for here
+        // first, and again if a piece cannot be read.
+        if matches!(
+            tokio::fs::metadata(&job.path).await,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound
+        ) {
+            return Ok(gone(job));
+        }
         Content::File {
             path: job.path.clone(),
             size: local.size,
@@ -427,12 +457,19 @@ async fn send_push<D: DriveApi>(
     }
     let started = Instant::now();
     let made = match (existing, parent) {
-        (Some(id), _) => drive.update(&id, &job.props, content).await?,
+        (Some(id), _) => drive.update(&id, &job.props, content).await,
         (None, Some(parent)) => {
             let (_, name) = split_rel(&step.rel);
-            drive.create(parent, name, &job.props, content).await?
+            drive.create(parent, name, &job.props, content).await
         }
         (None, None) => return Ok(Sent::NeedsParent),
+    };
+    let made = match made {
+        Ok(made) => made,
+        // Drive's own failures are never a local file's `NotFound`: this one is the content's
+        // file, taken away while it went up. Nothing was made on Drive.
+        Err(SyncError::Local(IoCause::NotFound, _)) => return Ok(gone(job)),
+        Err(e) => return Err(e),
     };
     Ok(Sent::Done(Uploaded {
         made,
@@ -531,10 +568,10 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
     pub async fn plan(&mut self, area: &Area) -> Result<Vec<Step>, SyncError> {
         self.index.readable()?;
         let started = Instant::now();
-        let mut local = scan_local(&area.local).await?;
+        let mut local = scan_local(&area.local, area.core).await?;
         let scanned = started.elapsed();
         let mut remote = match self.area_folder(area, false).await? {
-            Some(folder) => self.list_tree(&folder).await?,
+            Some(folder) => self.list_tree(&folder, area.core).await?,
             None => BTreeMap::new(),
         };
         area.filter_quick(&mut local, &mut remote);
@@ -1029,7 +1066,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         }
         match sent {
             Sent::Done(up) => self.record_push(&job, up).map(Some),
-            Sent::Changed | Sent::NeedsParent => Ok(None),
+            Sent::Changed | Sent::Gone | Sent::NeedsParent => Ok(None),
         }
     }
 
@@ -1169,7 +1206,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             match sent {
                 // Not started: cancelled, or another file failed first.
                 Ok(None) => out.waiting.push(job.logical),
-                Ok(Some(Sent::Changed)) => {
+                Ok(Some(Sent::Changed | Sent::Gone)) => {
                     out.waiting.push(job.logical.clone());
                     self.moved_one(done, total, &job);
                 }
@@ -1418,14 +1455,18 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
     }
 
     /// Every file under the folder `id`, by its `/`-separated path (the oldest of two with the
-    /// same name), the excluded ones left out.
-    async fn list_tree(&self, id: &str) -> Result<BTreeMap<String, RemoteFile>, SyncError> {
+    /// same name), the excluded ones and `core`'s device caches left out.
+    async fn list_tree(
+        &self,
+        id: &str,
+        core: Option<&CoreProfile>,
+    ) -> Result<BTreeMap<String, RemoteFile>, SyncError> {
         let mut out = BTreeMap::new();
         let mut folders = vec![(id.to_owned(), String::new())];
         while let Some((folder, prefix)) = folders.pop() {
             for f in self.drive.list(&folder).await? {
                 let rel = format!("{prefix}{}", f.name);
-                if excluded(&rel) {
+                if excluded(&rel) || core.is_some_and(|c| c.is_device_cache(&rel)) {
                     continue;
                 }
                 if f.folder {
@@ -1561,13 +1602,16 @@ async fn local_md5(path: &Path) -> Result<Option<String>, SyncError> {
     }
 }
 
-/// Every file of `dir` (not the excluded ones) with its MD5, by `/`-separated path. A missing
-/// folder has no files.
-async fn scan_local(dir: &Path) -> Result<BTreeMap<String, LocalFile>, SyncError> {
+/// Every file of `dir` (not the excluded ones, nor `core`'s device caches, which are not even
+/// read) with its MD5, by `/`-separated path. A missing folder has no files.
+async fn scan_local(
+    dir: &Path,
+    core: Option<&'static CoreProfile>,
+) -> Result<BTreeMap<String, LocalFile>, SyncError> {
     let dir = dir.to_path_buf();
     tokio::task::spawn_blocking(move || {
         let mut out = BTreeMap::new();
-        scan_into(&dir, "", &mut out)?;
+        scan_into(&dir, "", core, &mut out)?;
         Ok(out)
     })
     .await
@@ -1577,12 +1621,15 @@ async fn scan_local(dir: &Path) -> Result<BTreeMap<String, LocalFile>, SyncError
 fn scan_into(
     dir: &Path,
     prefix: &str,
+    core: Option<&CoreProfile>,
     out: &mut BTreeMap<String, LocalFile>,
 ) -> Result<(), SyncError> {
     let local = |e: std::io::Error| SyncError::local(dir, &e);
     let entries = match std::fs::read_dir(dir) {
         Ok(entries) => entries,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound && prefix.is_empty() => return Ok(()),
+        // The area's own folder missing has no files; a folder that went while it was walked
+        // (a core removes its own) has none left either.
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(e) => return Err(local(e)),
     };
     for entry in entries {
@@ -1595,14 +1642,23 @@ fn scan_into(
             continue;
         };
         let rel = format!("{prefix}{name}");
-        if excluded(&rel) {
+        if excluded(&rel) || core.is_some_and(|c| c.is_device_cache(&rel)) {
             continue;
         }
-        let meta = entry.metadata().map_err(local)?;
+        let meta = match entry.metadata() {
+            Ok(meta) => meta,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(local(e)),
+        };
         if meta.is_dir() {
-            scan_into(&entry.path(), &format!("{rel}/"), out)?;
+            scan_into(&entry.path(), &format!("{rel}/"), core, out)?;
         } else if meta.is_file() {
-            let bytes = std::fs::read(entry.path()).map_err(local)?;
+            let bytes = match std::fs::read(entry.path()) {
+                Ok(bytes) => bytes,
+                // Gone between the listing and the read: a core's file, not a failure.
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(e) => return Err(local(e)),
+            };
             let modified = meta
                 .modified()
                 .ok()
