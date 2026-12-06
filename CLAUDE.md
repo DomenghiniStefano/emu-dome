@@ -334,7 +334,10 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          Azahar Vulkan or Software), save model, how deep its own files go under the
                          game's folder (`save_depth`), settings it cannot honour, how it closes the lid
                          (`Lid`: melonDS DS its L2 + Y chord, Azahar none; the controller's L3 + Select
-                         is EmuDome's own combo, `docs/combo-tasti.md`); nothing matches a core
+                         is EmuDome's own combo, `docs/combo-tasti.md`), how long its frame counter may
+                         stand still before the interface shows E11 (`stall_ms`: 5 s for mGBA and melonDS DS,
+                         30 s for Azahar, which compiles shaders on its emulation thread; sent as
+                         `GameInfo.stallMs`, held by `gameFlow.ts`'s watchdog); nothing matches a core
                          by its name string)
                          screens.rs (NDS / 3DS screens composed by EmuDome, #28: `Split` cuts the frame,
                          `compose` places each screen, `touch_at` / `pointer_value` map a touch back;

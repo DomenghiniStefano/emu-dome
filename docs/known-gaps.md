@@ -288,8 +288,9 @@ before working on any area listed here, and update it in the same commit as a ch
   On Android (A71: Adreno 618, Android 13, a debug APK) a retail 3DS game runs on the app's Vulkan device: title
   and 3D menu at 59–60 core FPS, 57–59 presented, about 1 GB PSS (619 MB native heap). With its shader cache still
   cold it runs at 25–30 FPS for about a minute and stalls for longer than 5 s at a time; the interface's hang
-  detection (`HANG_MS`, `gameFlow.ts`) then shows E11 although the game is running. Not measured yet: long
-  play, audio, heat.
+  detection takes the limit from the core (`CoreProfile::stall_ms`, `GameInfo.stallMs`: 30 s for Azahar, 5 s for
+  the other cores, Trello #248), so those stalls no longer show E11 (a really stuck Azahar shows it after 30 s;
+  how long the longest stall is, is not measured). Not measured yet: long play, audio, heat.
   Azahar 2126.2 crashes on a state load (and with its disk shader cache off) for content without a title ID
   (`.3dsx` homebrew: its pipeline cache is skipped for title 0). Guarded until Azahar fixes it (Trello #93):
   `core_profile::state_load_block` (Azahar + Vulkan + `n3ds::title_id` 0) makes the session refuse every load, the
