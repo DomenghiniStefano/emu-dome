@@ -11,7 +11,7 @@ use serde_json::json;
 use super::{RestDrive, StaticToken, CHUNK_UNIT, PIECE};
 use crate::drive::{Content, DriveApi, GameSource, Properties, TokenSource};
 use crate::oauth::Secret;
-use crate::test_http::{MockServer, Recorded, Reply, TestDir};
+use crate::test_http::{MockServer, Pace, Recorded, Reply, TestDir};
 use crate::SyncError;
 
 fn drive(server: &MockServer) -> RestDrive<StaticToken> {
@@ -665,7 +665,7 @@ async fn a_create_with_no_answer_that_drive_did_not_carry_out_is_sent_again() {
 }
 
 #[test]
-fn a_multipart_body_gets_time_for_a_slow_line_within_the_clients_outer_bound() {
+fn the_default_windows_are_the_answer_timeout_and_the_chunks_stall_rule() {
     let d = RestDrive::with_base(
         crate::http::client().unwrap(),
         crate::http::upload_client().unwrap(),
@@ -674,13 +674,223 @@ fn a_multipart_body_gets_time_for_a_slow_line_within_the_clients_outer_bound() {
         "http://127.0.0.1:9/upload/drive/v3",
     );
     assert_eq!(d.answer, crate::http::ANSWER_TIMEOUT);
-    assert_eq!(d.upload_limit(0), crate::http::ANSWER_TIMEOUT);
-    assert_eq!(
-        d.upload_limit(128 * 1024),
-        crate::http::ANSWER_TIMEOUT + Duration::from_secs(1)
-    );
-    assert!(d.upload_limit(super::MULTIPART_MAX + 4096) < crate::http::READ_TIMEOUT);
     assert_eq!(d.stall, Duration::from_secs(60), "the chunks' stall rule");
+}
+
+/// The responder of a multipart upload: a lookup finds nothing, an upload is answered as made.
+/// `silent_on` tells which connections never answer an upload.
+fn multipart_server(
+    silent_on: impl Fn(usize) -> bool + Send + Sync + 'static,
+) -> impl Fn(&Recorded) -> Reply + Send + Sync + 'static {
+    move |r: &Recorded| match r.method.as_str() {
+        "GET" => Reply::json(200, json!({ "files": [] })),
+        _ if silent_on(r.connection) => {
+            Reply::json(200, file_json("n1", "q.state", "aa", 1)).after(Duration::from_secs(30))
+        }
+        _ => Reply::json(200, file_json("n1", "q.state", "aa", 1)),
+    }
+}
+
+/// A drive on `server` whose multipart window is `answer`, taking up to 4 MiB in one request.
+fn multipart_drive(server: &MockServer, answer: Duration) -> RestDrive<StaticToken> {
+    let mut d = drive(server);
+    d.multipart_max = 4 * 1024 * 1024;
+    d.answer = answer;
+    d
+}
+
+/// The multipart uploads the server finished receiving, with the connection each came on.
+fn uploads(server: &MockServer) -> Vec<Recorded> {
+    server
+        .requests()
+        .into_iter()
+        .filter(|r| r.method == "POST")
+        .collect()
+}
+
+#[tokio::test]
+async fn the_wait_for_an_answer_includes_the_time_the_buffered_tail_needs() {
+    // A body of 384 KiB whose last 256 KiB (all of it, here) took about 160 ms to be taken: the
+    // buffers ahead of the line may still hold up to that much, so the answer is waited for
+    // its 200 ms and that time.
+    let moving = Arc::new(super::Moving::new(
+        Duration::from_millis(200),
+        Duration::from_millis(200),
+        384 * 1024,
+    ));
+    moving.handed(128 * 1024);
+    tokio::time::sleep(Duration::from_millis(80)).await;
+    // Still being taken: the window runs from the last piece.
+    assert!(moving.overdue().is_none());
+    moving.handed(128 * 1024);
+    tokio::time::sleep(Duration::from_millis(80)).await;
+    moving.handed(128 * 1024);
+    moving.drained();
+    let allowed = moving
+        .deadline()
+        .saturating_duration_since(tokio::time::Instant::now());
+    assert!(
+        allowed > Duration::from_millis(200 + 120),
+        "the answer's window and the tail's time: {allowed:?}"
+    );
+    assert!(moving.overdue().is_none());
+    tokio::time::sleep(allowed + Duration::from_millis(20)).await;
+    assert!(moving.overdue().is_some());
+}
+
+#[tokio::test]
+async fn a_body_not_taken_for_a_window_is_overdue_before_it_is_all_handed_over() {
+    let moving = super::Moving::new(
+        Duration::from_millis(60),
+        Duration::from_secs(60),
+        1024 * 1024,
+    );
+    moving.handed(4096);
+    assert!(moving.overdue().is_none());
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert!(moving.overdue().is_some());
+    moving.handed(4096);
+    assert!(
+        moving.overdue().is_none(),
+        "a piece taken starts the window again"
+    );
+}
+
+const BODY: usize = 2 * 1024 * 1024;
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_multipart_body_on_a_slow_line_that_keeps_moving_goes_through() {
+    // The server takes 16 KiB every 25 ms (about 600 KiB/s): the body needs several windows
+    // (400 ms) in all, and never stops for one. No total time may end it.
+    let server = MockServer::start_paced(
+        Pace::new(16 * 1024, |_, _| Duration::from_millis(25)),
+        multipart_server(|_| false),
+    )
+    .await;
+    let window = Duration::from_millis(400);
+    let started = std::time::Instant::now();
+    let made = multipart_drive(&server, window)
+        .create(
+            "p",
+            "q.state",
+            &Properties::new(),
+            Content::Bytes(vec![7; BODY]),
+        )
+        .await
+        .unwrap();
+    let took = started.elapsed();
+    assert_eq!(made.id, "n1");
+    assert!(
+        took > window * 3,
+        "the body took more than three windows: {took:?}"
+    );
+    let sent = uploads(&server);
+    assert_eq!(sent.len(), 1, "one attempt was enough");
+    assert_eq!(sent[0].connection, 0);
+    assert!(sent[0].body.len() > BODY, "the whole body arrived");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_multipart_body_the_server_stops_reading_is_given_up_after_a_window() {
+    // The first connection reads 256 KiB and then nothing more, its socket open. The attempt is
+    // lost one window after the last piece the connection took, and the retry goes on a new one.
+    let server = MockServer::start_paced(
+        Pace::new(16 * 1024, |connection, read| {
+            if connection == 0 && read >= 256 * 1024 {
+                Duration::from_secs(30)
+            } else {
+                Duration::ZERO
+            }
+        }),
+        multipart_server(|_| false),
+    )
+    .await;
+    let window = Duration::from_millis(400);
+    let started = std::time::Instant::now();
+    let made = multipart_drive(&server, window)
+        .create(
+            "p",
+            "q.state",
+            &Properties::new(),
+            Content::Bytes(vec![7; BODY]),
+        )
+        .await
+        .unwrap();
+    let took = started.elapsed();
+    assert_eq!(made.id, "n1");
+    assert!(took >= window, "not given up before its window: {took:?}");
+    assert!(
+        took < window * 5,
+        "given up after about one window, not a fixed total: {took:?}"
+    );
+    let sent = uploads(&server);
+    assert_eq!(sent.len(), 1, "the stopped body never finished arriving");
+    assert!(
+        sent[0].connection >= 1,
+        "the retry went on a new connection"
+    );
+    assert!(sent[0].body.len() > BODY);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_multipart_body_read_in_full_but_never_answered_is_given_up_after_the_answer_window() {
+    let server = MockServer::start(multipart_server(|connection| connection == 0)).await;
+    let window = Duration::from_millis(400);
+    let started = std::time::Instant::now();
+    let made = multipart_drive(&server, window)
+        .create(
+            "p",
+            "q.state",
+            &Properties::new(),
+            Content::Bytes(vec![7; BODY]),
+        )
+        .await
+        .unwrap();
+    let took = started.elapsed();
+    assert_eq!(made.id, "n1");
+    assert!(took >= window, "waited for the answer its window: {took:?}");
+    assert!(took < window * 5, "and no longer: {took:?}");
+    let sent = uploads(&server);
+    assert_eq!(sent.len(), 2, "the silent attempt was read in full too");
+    assert_eq!(sent[0].connection, 0);
+    assert!(
+        sent[1].connection >= 1,
+        "the retry went on a new connection"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_multipart_upload_that_never_moves_fails_after_every_attempt() {
+    // Every connection stops reading: five attempts, then the failure, never a hang.
+    let server = MockServer::start_paced(
+        Pace::new(16 * 1024, |_, read| {
+            if read >= 64 * 1024 {
+                Duration::from_secs(30)
+            } else {
+                Duration::ZERO
+            }
+        }),
+        multipart_server(|_| false),
+    )
+    .await;
+    let window = Duration::from_millis(200);
+    let started = std::time::Instant::now();
+    let e = multipart_drive(&server, window)
+        .create(
+            "p",
+            "q.state",
+            &Properties::new(),
+            Content::Bytes(vec![7; BODY]),
+        )
+        .await
+        .unwrap_err();
+    let took = started.elapsed();
+    assert!(matches!(e, SyncError::Offline(_)), "{e:?}");
+    assert!(
+        took < window * 5 * 4,
+        "five windows, no pause after a timeout: {took:?}"
+    );
+    assert!(uploads(&server).is_empty());
 }
 
 /// A token source counting refreshes: the first token is stale.
