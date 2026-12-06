@@ -17,6 +17,8 @@ pub struct Recorded {
     /// Names lowercased.
     pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
+    /// Which connection it came on: 0 for the first the server accepted, then 1, 2…
+    pub connection: usize,
 }
 
 impl Recorded {
@@ -64,6 +66,9 @@ pub struct Reply {
     pub status: u16,
     pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
+    /// How long the server holds the answer back (a connection that hangs), without blocking
+    /// the other connections.
+    pub delay: std::time::Duration,
 }
 
 impl Reply {
@@ -72,6 +77,7 @@ impl Reply {
             status,
             headers: vec![("content-type".into(), "application/json".into())],
             body: value.to_string().into_bytes(),
+            delay: std::time::Duration::ZERO,
         }
     }
 
@@ -80,11 +86,18 @@ impl Reply {
             status,
             headers: Vec::new(),
             body: body.to_vec(),
+            delay: std::time::Duration::ZERO,
         }
     }
 
     pub fn with_header(mut self, name: &str, value: &str) -> Self {
         self.headers.push((name.into(), value.into()));
+        self
+    }
+
+    /// The same answer, sent only after `delay`.
+    pub fn after(mut self, delay: std::time::Duration) -> Self {
+        self.delay = delay;
         self
     }
 }
@@ -105,8 +118,10 @@ impl MockServer {
         let responder: Arc<Responder> = Arc::new(responder);
         let seen = requests.clone();
         let task = tokio::spawn(async move {
+            let mut connection = 0;
             while let Ok((stream, _)) = listener.accept().await {
-                tokio::spawn(serve(stream, seen.clone(), responder.clone()));
+                tokio::spawn(serve(stream, connection, seen.clone(), responder.clone()));
+                connection += 1;
             }
         });
         Self {
@@ -131,14 +146,22 @@ impl Drop for MockServer {
     }
 }
 
-async fn serve(mut stream: TcpStream, seen: Arc<Mutex<Vec<Recorded>>>, responder: Arc<Responder>) {
+async fn serve(
+    mut stream: TcpStream,
+    connection: usize,
+    seen: Arc<Mutex<Vec<Recorded>>>,
+    responder: Arc<Responder>,
+) {
     let mut buf = Vec::new();
     loop {
-        let Some(request) = read_request(&mut stream, &mut buf).await else {
+        let Some(request) = read_request(&mut stream, &mut buf, connection).await else {
             return;
         };
         let reply = responder(&request);
         seen.lock().push(request);
+        if !reply.delay.is_zero() {
+            tokio::time::sleep(reply.delay).await;
+        }
         let mut head = format!("HTTP/1.1 {} X\r\n", reply.status);
         for (n, v) in &reply.headers {
             head.push_str(&format!("{n}: {v}\r\n"));
@@ -152,7 +175,11 @@ async fn serve(mut stream: TcpStream, seen: Arc<Mutex<Vec<Recorded>>>, responder
     }
 }
 
-async fn read_request(stream: &mut TcpStream, buf: &mut Vec<u8>) -> Option<Recorded> {
+async fn read_request(
+    stream: &mut TcpStream,
+    buf: &mut Vec<u8>,
+    connection: usize,
+) -> Option<Recorded> {
     let head_end = loop {
         if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
             break i;
@@ -194,6 +221,7 @@ async fn read_request(stream: &mut TcpStream, buf: &mut Vec<u8>) -> Option<Recor
         target,
         headers,
         body,
+        connection,
     })
 }
 
