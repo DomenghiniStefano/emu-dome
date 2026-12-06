@@ -1,6 +1,12 @@
 //! [`DriveApi`] over Drive REST v3 (reqwest).
 //!
-//! - Small files (up to [`MULTIPART_MAX`]) go up in one multipart request (metadata + content).
+//! - Small files (up to [`MULTIPART_MAX`]) go up in one multipart request (metadata + content),
+//!   its body streamed in pieces of [`BODY_PIECE`] bytes on the upload client (a new connection
+//!   every attempt, no read timeout) and judged by how it moves, never by a total time: the
+//!   attempt is lost when the connection takes no piece for [`RestDrive::answer`], or when
+//!   Drive's answer has not come that long after the last piece was taken (plus the time the
+//!   body's last [`READ_AHEAD`] bytes took to be taken: what the buffers ahead of the line may
+//!   still hold). A slow line that keeps taking pieces goes on for as long as it takes.
 //! - Bigger ones use the resumable protocol: a session is opened (`uploadType=resumable`), the
 //!   content goes up in chunks of [`RestDrive::chunk`] bytes (a multiple of 256 KiB, as Drive
 //!   requires), and after an interruption (a dropped connection, a 5xx, a chunk that stopped
@@ -18,8 +24,8 @@
 //!   growing pause.
 //! - Every attempt has a time limit of its own ([`RestDrive::answer`], `http::ANSWER_TIMEOUT`):
 //!   a small request (a listing, a file's metadata, a property change, the trash, opening an
-//!   upload session) must have its whole answer within it; a multipart upload gets more for its
-//!   body ([`RestDrive::upload_limit`]); a download must have its answer's head within it, then
+//!   upload session) must have its whole answer within it; a multipart upload is judged by its
+//!   body's progress, as above; a download must have its answer's head within it, then
 //!   its body may not stop for [`RestDrive::stall`]. A request that got no answer in time, or
 //!   whose connection failed, is tried again on a new connection (`http::upload_client`, which
 //!   keeps none): at once after a timeout (the wait is behind it), after the growing pause
@@ -59,12 +65,16 @@ pub const MULTIPART_MAX: u64 = 5 * 1024 * 1024;
 pub const CHUNK_UNIT: u64 = 256 * 1024;
 /// Bytes of a chunk's body read and handed to the connection at a time.
 pub const PIECE: u64 = 1024 * 1024;
+/// Bytes of a multipart body handed to the connection at a time. Small on purpose: the HTTP
+/// stack takes pieces ahead of the line, at most 16 of them in its write queue, so the pieces
+/// the connection has taken are a fair sign of how much the line has carried (a 1 MiB piece, as
+/// the resumable chunks use, would show nothing on a line of a few tens of KiB per second).
+pub const BODY_PIECE: usize = 4 * 1024;
+/// How much of a multipart body is assumed to sit in the buffers ahead of the line when the last
+/// piece is taken ([`Moving`]).
+const READ_AHEAD: u64 = 256 * 1024;
 /// How many times one request is tried in all (transient errors, a lost chunk).
 const ATTEMPTS: u32 = 5;
-/// The slowest upload speed a multipart body is given time for, in bytes per second, on top of
-/// [`RestDrive::answer`] ([`RestDrive::upload_limit`]): the largest multipart body
-/// ([`MULTIPART_MAX`]) still ends before the client's outer bound (`http::READ_TIMEOUT`).
-const SLOW_LINE: u64 = 128 * 1024;
 /// The fields of a file every call asks for.
 const FILE_FIELDS: &str = "id,name,parents,mimeType,md5Checksum,size,modifiedTime,appProperties";
 
@@ -94,19 +104,145 @@ pub struct RestDrive<T> {
 }
 
 /// How long one attempt of a request may wait.
-#[derive(Clone, Copy, Debug)]
-enum Limit {
-    /// The whole answer, body included (a small request, a multipart upload).
+#[derive(Clone, Copy)]
+enum Limit<'a> {
+    /// The whole answer, body included (a small request).
     Whole(Duration),
     /// The answer's head; the body (a download) is read under [`RestDrive::stall`].
     Head(Duration),
+    /// A request with a body going up (a multipart upload): judged by how the body moves, not
+    /// by a total time ([`Moving`]).
+    Moving(&'a Moving),
 }
 
-impl Limit {
-    fn wait(self) -> Duration {
-        match self {
-            Limit::Whole(d) | Limit::Head(d) => d,
+/// The progress of a multipart body going up, shared by the stream that hands its pieces to the
+/// connection and the attempt that watches it. The attempt is lost when no piece is taken for
+/// `window`, or when the answer has not come `answer` after the last piece was taken (see
+/// [`Moving::deadline`]). A slow line that keeps taking pieces is never lost, however long the
+/// body takes.
+///
+/// What this measures: the pieces the connection has taken, not the bytes on the wire. The HTTP
+/// stack and the socket buffer what they take (a few dozen KiB in the stack's write queue, the
+/// system's send buffer behind it), so a piece is taken up to that much ahead of the line. A
+/// line that stops is still seen, one window after the buffers are full; the buffered tail
+/// that is still on its way when the last piece is taken is allowed for in the wait for the
+/// answer.
+struct Moving {
+    window: Duration,
+    answer: Duration,
+    /// Bytes of the body the whole upload has.
+    total: u64,
+    state: Mutex<MovingState>,
+}
+
+#[derive(Clone, Copy)]
+struct MovingState {
+    /// Bytes handed to the connection in this attempt.
+    handed: u64,
+    /// When the attempt started or the last piece was taken.
+    last: tokio::time::Instant,
+    /// When the connection asked for a piece past the end: the whole body is handed over.
+    drained: Option<tokio::time::Instant>,
+    /// When the body's last [`READ_AHEAD`] bytes began to be taken.
+    tail_from: Option<tokio::time::Instant>,
+}
+
+/// Why a [`Moving`] attempt was given up.
+enum Overdue {
+    /// No piece taken for the window.
+    Stopped,
+    /// The body is handed over and Drive did not answer.
+    Silent,
+}
+
+impl Moving {
+    fn new(window: Duration, answer: Duration, total: u64) -> Self {
+        Self {
+            window,
+            answer,
+            total,
+            state: Mutex::new(MovingState {
+                handed: 0,
+                last: tokio::time::Instant::now(),
+                drained: None,
+                tail_from: None,
+            }),
         }
+    }
+
+    /// A new attempt starts: nothing handed over yet.
+    fn restart(&self) {
+        *self.state.lock() = MovingState {
+            handed: 0,
+            last: tokio::time::Instant::now(),
+            drained: None,
+            tail_from: None,
+        };
+    }
+
+    /// The connection took a piece of `n` bytes.
+    fn handed(&self, n: u64) {
+        let mut s = self.state.lock();
+        s.handed += n;
+        s.last = tokio::time::Instant::now();
+        if s.tail_from.is_none() && s.handed + READ_AHEAD >= self.total {
+            s.tail_from = Some(s.last);
+        }
+    }
+
+    /// The connection asked for a piece past the end.
+    fn drained(&self) {
+        self.state
+            .lock()
+            .drained
+            .get_or_insert(tokio::time::Instant::now());
+    }
+
+    /// When the attempt is lost if nothing moves before. While pieces are still to be taken:
+    /// `window` after the last one. Once the last is taken: `answer` after it, plus the time the
+    /// body's last [`READ_AHEAD`] bytes took to be taken, which is what the buffers ahead of the
+    /// line still need to carry them when the line is slow (a fast line makes that nothing).
+    fn deadline(&self) -> tokio::time::Instant {
+        let s = *self.state.lock();
+        self.deadline_of(&s)
+    }
+
+    fn deadline_of(&self, s: &MovingState) -> tokio::time::Instant {
+        match s.drained {
+            Some(at) => at + self.answer + at.saturating_duration_since(s.tail_from.unwrap_or(at)),
+            None => s.last + self.window,
+        }
+    }
+
+    fn overdue(&self) -> Option<Overdue> {
+        let s = *self.state.lock();
+        let late = tokio::time::Instant::now() >= self.deadline_of(&s);
+        match (late, s.drained) {
+            (true, Some(_)) => Some(Overdue::Silent),
+            (true, None) => Some(Overdue::Stopped),
+            (false, _) => None,
+        }
+    }
+
+    /// The body's pieces, [`BODY_PIECE`] bytes each, as the connection asks for them.
+    fn pieces(
+        self: &Arc<Self>,
+        body: Arc<Vec<u8>>,
+    ) -> impl futures_util::Stream<Item = Result<Vec<u8>, std::io::Error>> + Send + Sync + 'static
+    {
+        let moving = self.clone();
+        futures_util::stream::try_unfold((body, 0usize), move |(body, at)| {
+            let moving = moving.clone();
+            async move {
+                if at >= body.len() {
+                    moving.drained();
+                    return Ok::<_, std::io::Error>(None);
+                }
+                let end = (at + BODY_PIECE).min(body.len());
+                moving.handed((end - at) as u64);
+                Ok(Some((body[at..end].to_vec(), (body, end))))
+            }
+        })
     }
 }
 
@@ -168,43 +304,114 @@ impl<T: TokenSource> RestDrive<T> {
     }
 
     /// The limit of a small request: its whole answer within [`RestDrive::answer`].
-    fn small(&self) -> Limit {
+    fn small(&self) -> Limit<'static> {
         Limit::Whole(self.answer)
-    }
-
-    /// How long a request sending `bytes` in its body may take: [`RestDrive::answer`], plus the
-    /// body's time at [`SLOW_LINE`].
-    pub fn upload_limit(&self, bytes: u64) -> Duration {
-        self.answer + Duration::from_millis(bytes.saturating_mul(1000) / SLOW_LINE)
     }
 
     /// One attempt of `request` on `client`, within `limit`.
     async fn attempt(
         client: &reqwest::Client,
         mut request: reqwest::Request,
-        limit: Limit,
+        limit: Limit<'_>,
     ) -> Attempt {
-        if let Limit::Whole(d) = limit {
-            // reqwest's own deadline covers the body read after the head too.
-            *request.timeout_mut() = Some(d);
+        let wait = match limit {
+            Limit::Whole(d) => {
+                // reqwest's own deadline covers the body read after the head too.
+                *request.timeout_mut() = Some(d);
+                d
+            }
+            Limit::Head(d) => d,
+            Limit::Moving(moving) => return Self::attempt_moving(client, request, moving).await,
+        };
+        match tokio::time::timeout(wait, client.execute(request)).await {
+            Ok(result) => Self::ended(result),
+            Err(_) => Attempt::NoAnswer {
+                cause: "no answer in time",
+                timed_out: true,
+                connect: false,
+                error: SyncError::Offline(format!("no answer within {} ms", wait.as_millis())),
+            },
         }
-        match tokio::time::timeout(limit.wait(), client.execute(request)).await {
-            Ok(Ok(r)) => Attempt::Answer(r),
-            Ok(Err(e)) => Attempt::NoAnswer {
+    }
+
+    /// One attempt of a request with a body going up, judged by [`Moving`]: lost when no piece
+    /// is taken for its window, or when the answer does not come its `answer` after the last
+    /// piece. No total time: reqwest's deadline would count the body's too.
+    async fn attempt_moving(
+        client: &reqwest::Client,
+        request: reqwest::Request,
+        moving: &Moving,
+    ) -> Attempt {
+        moving.restart();
+        let started = tokio::time::Instant::now();
+        let mut sent = Box::pin(client.execute(request));
+        loop {
+            match tokio::time::timeout_at(moving.deadline(), &mut sent).await {
+                Ok(result) => return Self::ended(result),
+                Err(_) => {
+                    let Some(why) = moving.overdue() else {
+                        continue; // a piece went in meanwhile: wait on from it
+                    };
+                    let s = *moving.state.lock();
+                    let (cause, window) = match why {
+                        Overdue::Stopped => ("upload stopped moving", moving.window),
+                        Overdue::Silent => ("no answer in time", moving.answer),
+                    };
+                    log::info!(
+                        "drive: upload body: {} of {} bytes handed to the connection in {} ms, \
+                         {}, nothing for {} ms",
+                        s.handed,
+                        moving.total,
+                        started.elapsed().as_millis(),
+                        if s.drained.is_some() {
+                            "all handed over"
+                        } else {
+                            "not all handed over"
+                        },
+                        window.as_millis()
+                    );
+                    return Attempt::NoAnswer {
+                        cause,
+                        timed_out: true,
+                        connect: false,
+                        error: SyncError::Offline(format!("{cause} for {} ms", window.as_millis())),
+                    };
+                }
+            }
+        }
+    }
+
+    /// What an attempt that ended before its time ran out got.
+    fn ended(result: Result<reqwest::Response, reqwest::Error>) -> Attempt {
+        match result {
+            Ok(r) => Attempt::Answer(r),
+            Err(e) => Attempt::NoAnswer {
                 cause: crate::http::transport_cause(&e),
                 timed_out: e.is_timeout(),
                 connect: e.is_connect(),
                 error: SyncError::from(e),
             },
-            Err(_) => Attempt::NoAnswer {
-                cause: "no answer in time",
-                timed_out: true,
-                connect: false,
-                error: SyncError::Offline(format!(
-                    "no answer within {} ms",
-                    limit.wait().as_millis()
-                )),
-            },
+        }
+    }
+
+    /// Reads what `rest` reads of an answer (its body: a file's JSON, an error). Under a
+    /// [`Limit::Moving`] the client has no read timeout, so the reading gets
+    /// [`RestDrive::answer`] of its own.
+    async fn finish<R>(
+        &self,
+        limit: Limit<'_>,
+        rest: impl std::future::Future<Output = Result<R, SyncError>>,
+    ) -> Result<R, SyncError> {
+        match limit {
+            Limit::Moving(_) => tokio::time::timeout(self.answer, rest)
+                .await
+                .unwrap_or_else(|_| {
+                    Err(SyncError::Offline(format!(
+                        "answer not read within {} ms",
+                        self.answer.as_millis()
+                    )))
+                }),
+            Limit::Whole(_) | Limit::Head(_) => rest.await,
         }
     }
 
@@ -214,7 +421,7 @@ impl<T: TokenSource> RestDrive<T> {
     async fn send(
         &self,
         build: impl Fn(&Secret) -> reqwest::RequestBuilder,
-        limit: Limit,
+        limit: Limit<'_>,
     ) -> Result<reqwest::Response, SyncError> {
         match self.send_checked(build, limit, None).await? {
             Got::Answer(r) => Ok(r),
@@ -229,7 +436,7 @@ impl<T: TokenSource> RestDrive<T> {
     async fn send_checked(
         &self,
         build: impl Fn(&Secret) -> reqwest::RequestBuilder,
-        limit: Limit,
+        limit: Limit<'_>,
         look: Option<&Look<'_>>,
     ) -> Result<Got, SyncError> {
         let mut pause = self.retry_pause;
@@ -250,11 +457,18 @@ impl<T: TokenSource> RestDrive<T> {
                 .map(|(_, v)| format!(" q={}", v.chars().take(160).collect::<String>()))
                 .unwrap_or_default();
             let what = format!("{} {}{q}", request.method(), request.url().path());
-            let client = if fresh { &self.upload_http } else { &self.http };
+            // A body going up always takes a new connection (no pooled one that may be dead, and
+            // the pooled client's read timeout would count the body's time).
+            let new_connection = fresh || matches!(limit, Limit::Moving(_));
+            let client = if new_connection {
+                &self.upload_http
+            } else {
+                &self.http
+            };
             let sent = std::time::Instant::now();
             let result = Self::attempt(client, request, limit).await;
             let ms = sent.elapsed().as_millis();
-            let connection = if fresh { "new" } else { "pooled" };
+            let connection = if new_connection { "new" } else { "pooled" };
             log::debug!(
                 "drive: {what} -> {} in {ms} ms (token {token_ms} ms, attempt {attempt}, \
                  {connection} connection)",
@@ -357,17 +571,20 @@ impl<T: TokenSource> RestDrive<T> {
         &self,
         build: impl Fn(&Secret) -> reqwest::RequestBuilder,
         needed: u64,
-        limit: Limit,
+        limit: Limit<'_>,
         look: &Look<'_>,
     ) -> Result<RemoteFile, SyncError> {
         let response = match self.send_checked(build, limit, Some(look)).await? {
             Got::Found(file) => return Ok(file),
             Got::Answer(r) => r,
         };
-        if !response.status().is_success() {
-            return Err(read_error(response).await.into_sync(needed));
-        }
-        file_from(response).await
+        self.finish(limit, async {
+            if !response.status().is_success() {
+                return Err(read_error(response).await.into_sync(needed));
+            }
+            file_from(response).await
+        })
+        .await
     }
 
     /// The oldest folder named `name` in `parent` carrying every one of `props`: one a
@@ -425,15 +642,18 @@ impl<T: TokenSource> RestDrive<T> {
         &self,
         build: impl Fn(&Secret) -> reqwest::RequestBuilder,
         needed: u64,
-        limit: Limit,
+        limit: Limit<'_>,
     ) -> Result<R, SyncError> {
         let response = self.send(build, limit).await?;
-        if !response.status().is_success() {
-            return Err(read_error(response).await.into_sync(needed));
-        }
-        let bytes = response.bytes().await?;
-        serde_json::from_slice(&bytes)
-            .map_err(|e| SyncError::Request(format!("Drive reply not understood: {e}")))
+        self.finish(limit, async {
+            if !response.status().is_success() {
+                return Err(read_error(response).await.into_sync(needed));
+            }
+            let bytes = response.bytes().await?;
+            serde_json::from_slice(&bytes)
+                .map_err(|e| SyncError::Request(format!("Drive reply not understood: {e}")))
+        })
+        .await
     }
 
     async fn file(
@@ -581,7 +801,11 @@ impl<T: TokenSource> RestDrive<T> {
         body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
         let size = bytes.len() as u64;
         let url = self.upload_url(id);
-        let limit = Limit::Whole(self.upload_limit(body.len() as u64));
+        // The body goes up in small pieces, and the attempt is judged by how they move
+        // ([`Moving`]): the same window for a stopped body and for a missing answer.
+        let body = Arc::new(body);
+        let moving = Arc::new(Moving::new(self.answer, self.answer, body.len() as u64));
+        let limit = Limit::Moving(moving.as_ref());
         let build = |t: &Secret| {
             self.request(id, &url)
                 .bearer_auth(t.expose())
@@ -590,7 +814,8 @@ impl<T: TokenSource> RestDrive<T> {
                     reqwest::header::CONTENT_TYPE,
                     format!("multipart/related; boundary={boundary}"),
                 )
-                .body(body.clone())
+                .header(reqwest::header::CONTENT_LENGTH, body.len())
+                .body(reqwest::Body::wrap_stream(moving.pieces(body.clone())))
         };
         match new_in {
             Some((parent, name)) => {

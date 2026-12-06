@@ -7,9 +7,10 @@
 //!   [`POOL_IDLE_TIMEOUT`], so a connection a phone's Wi-Fi or a router dropped silently while
 //!   idle is not reused (a request written on such a connection gets no answer and no error);
 //!   TCP keep-alive probes find a dead one sooner.
-//! - [`upload_client`] for the chunks of a resumable upload and for every retry of a request
-//!   that got no answer (`drive::rest::RestDrive`): no read timeout, and it never reuses a
-//!   connection, so a retry always goes on a new one.
+//! - [`upload_client`] for the chunks of a resumable upload, for the multipart upload of a
+//!   small file and for every retry of a request that got no answer
+//!   (`drive::rest::RestDrive`): no read timeout, and it never reuses a connection, so a retry
+//!   always goes on a new one.
 //!
 //! How long a request may wait is the caller's: the Drive client gives each small request its
 //! own limit ([`ANSWER_TIMEOUT`], `drive::rest`), the token endpoint too (`oauth.rs`).
@@ -64,10 +65,11 @@ pub fn client_with_roots(
     build(roots, Shape::Pooled)
 }
 
-/// The client of resumable upload chunks and of the retries after a request got no answer, with
-/// the system's root certificates: no read timeout (see [`READ_TIMEOUT`]); the upload itself
-/// ends a chunk that stops moving (`drive::rest::RestDrive::stall`), and a retry carries its own
-/// limit. Never reuses a connection.
+/// The client of resumable upload chunks, of multipart uploads and of the retries after a
+/// request got no answer, with the system's root certificates: no read timeout (see
+/// [`READ_TIMEOUT`]); the upload itself ends a chunk or a multipart body that stops moving
+/// (`drive::rest::RestDrive::stall`, `answer`), and a retry carries its own limit. Never reuses
+/// a connection.
 pub fn upload_client() -> Result<reqwest::Client, SyncError> {
     upload_client_with_roots(native_roots())
 }

@@ -522,9 +522,15 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          multipart up to 5 MiB, resumable chunks of 64 MiB above, each streamed
                          1 MiB at a time (the progress and the X follow each piece) on a client with
                          no read timeout, a chunk that stops moving for 60 s resumed; each attempt of
-                         a small request has its whole answer within 15 s (`ANSWER_TIMEOUT`; a
-                         multipart body 1 s more per 128 KiB, a download its head, then its body may
-                         not stop for 60 s), one with no answer tried again on a new connection, at
+                         a small request has its whole answer within 15 s (`ANSWER_TIMEOUT`); a
+                         multipart body goes up in 4 KiB pieces on a new connection and has no total
+                         time: it is lost only when the connection takes no piece for 15 s, or when
+                         the answer has not come 15 s after the last piece (plus the time the body's
+                         last 256 KiB took to be taken, for what the buffers still hold; the pieces
+                         taken are what is measured, not the bytes on the wire), so a slow line that
+                         keeps moving goes on as long as it takes; a download has its head within
+                         15 s, then its body may not stop for 60 s; a request with no answer is
+                         tried again on a new connection, at
                          once after a timeout, each retry logged with its cause; a folder or new file
                          whose answer was lost looked for before it is made again; 5 attempts,
                          401 → new token,

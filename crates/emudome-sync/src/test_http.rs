@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use parking_lot::Mutex;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::{TcpListener, TcpStream};
+use tokio::net::{TcpListener, TcpSocket, TcpStream};
 
 /// A request as the server received it.
 #[derive(Clone, Debug)]
@@ -104,6 +104,26 @@ impl Reply {
 
 type Responder = dyn Fn(&Recorded) -> Reply + Send + Sync;
 
+/// How the server reads a request's body: at most `step` bytes at a time, then waits what
+/// `wait(connection, body bytes read so far)` says (a slow line; a body that stops moving).
+#[derive(Clone)]
+pub struct Pace {
+    pub step: usize,
+    pub wait: Arc<dyn Fn(usize, usize) -> std::time::Duration + Send + Sync>,
+}
+
+impl Pace {
+    pub fn new(
+        step: usize,
+        wait: impl Fn(usize, usize) -> std::time::Duration + Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            step,
+            wait: Arc::new(wait),
+        }
+    }
+}
+
 pub struct MockServer {
     pub base: String,
     requests: Arc<Mutex<Vec<Recorded>>>,
@@ -112,7 +132,31 @@ pub struct MockServer {
 
 impl MockServer {
     pub async fn start(responder: impl Fn(&Recorded) -> Reply + Send + Sync + 'static) -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        Self::start_with(None, responder).await
+    }
+
+    /// [`MockServer::start`] reading the bodies as `pace` says.
+    pub async fn start_paced(
+        pace: Pace,
+        responder: impl Fn(&Recorded) -> Reply + Send + Sync + 'static,
+    ) -> Self {
+        Self::start_with(Some(pace), responder).await
+    }
+
+    async fn start_with(
+        pace: Option<Pace>,
+        responder: impl Fn(&Recorded) -> Reply + Send + Sync + 'static,
+    ) -> Self {
+        let listener = if pace.is_some() {
+            // A paced server keeps its receive buffer small, so a body it stops reading backs
+            // up to the sender at once instead of vanishing into the loopback's buffers.
+            let socket = TcpSocket::new_v4().unwrap();
+            socket.set_recv_buffer_size(8 * 1024).unwrap();
+            socket.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+            socket.listen(64).unwrap()
+        } else {
+            TcpListener::bind("127.0.0.1:0").await.unwrap()
+        };
         let base = format!("http://{}", listener.local_addr().unwrap());
         let requests = Arc::new(Mutex::new(Vec::new()));
         let responder: Arc<Responder> = Arc::new(responder);
@@ -120,7 +164,13 @@ impl MockServer {
         let task = tokio::spawn(async move {
             let mut connection = 0;
             while let Ok((stream, _)) = listener.accept().await {
-                tokio::spawn(serve(stream, connection, seen.clone(), responder.clone()));
+                tokio::spawn(serve(
+                    stream,
+                    connection,
+                    seen.clone(),
+                    responder.clone(),
+                    pace.clone(),
+                ));
                 connection += 1;
             }
         });
@@ -151,10 +201,12 @@ async fn serve(
     connection: usize,
     seen: Arc<Mutex<Vec<Recorded>>>,
     responder: Arc<Responder>,
+    pace: Option<Pace>,
 ) {
     let mut buf = Vec::new();
     loop {
-        let Some(request) = read_request(&mut stream, &mut buf, connection).await else {
+        let Some(request) = read_request(&mut stream, &mut buf, connection, pace.as_ref()).await
+        else {
             return;
         };
         let reply = responder(&request);
@@ -179,6 +231,7 @@ async fn read_request(
     stream: &mut TcpStream,
     buf: &mut Vec<u8>,
     connection: usize,
+    pace: Option<&Pace>,
 ) -> Option<Recorded> {
     let head_end = loop {
         if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
@@ -208,11 +261,18 @@ async fn read_request(
     let body_start = head_end + 4;
     while buf.len() < body_start + length {
         let mut chunk = [0u8; 65536];
-        let n = stream.read(&mut chunk).await.ok()?;
+        let take = pace.map_or(chunk.len(), |p| p.step.min(chunk.len()));
+        let n = stream.read(&mut chunk[..take]).await.ok()?;
         if n == 0 {
             return None;
         }
         buf.extend_from_slice(&chunk[..n]);
+        if let Some(p) = pace {
+            let wait = (p.wait)(connection, buf.len().saturating_sub(body_start));
+            if !wait.is_zero() {
+                tokio::time::sleep(wait).await;
+            }
+        }
     }
     let body = buf[body_start..body_start + length].to_vec();
     buf.drain(..body_start + length);
