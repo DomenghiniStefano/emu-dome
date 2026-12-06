@@ -3007,6 +3007,19 @@ fn the_vibration_row_is_wired_for_every_device() {
     assert!(e.platform.includes(Device::Phone));
 }
 
+/// The FPS counter's start state (#295): the interface reads `video.fps` when a game opens.
+#[test]
+fn the_fps_counter_row_is_wired_and_off_by_default() {
+    let e = entry("video.fps").unwrap();
+    assert!(e.wired);
+    let dir = TestDir::new("fps-counter-default");
+    let mut s = settings(&dir);
+    assert_eq!(
+        value_of(&mut s, "video.fps", &game_scope()),
+        (Some(Value::Bool(false)), Level::Default)
+    );
+}
+
 #[test]
 fn the_entries_not_wired_yet_are_these() {
     // A setting the user can change is read by the code or shown disabled with the reason
@@ -3020,7 +3033,6 @@ fn the_entries_not_wired_yet_are_these() {
     assert_eq!(
         unwired,
         [
-            "video.fps",
             "video.portrait",
             "video.orient",
             "screens.second",

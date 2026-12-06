@@ -429,7 +429,7 @@ pub static ENTRIES: &[Entry] = &[
     slider("video.surroundDim", 40, (0, 80, 5), Unit::Percent, ALL)
         .show_unless("video.surround", &["black"]),
     sw("video.surroundAnim", false, G).show_if("video.surround", &["builtin"]),
-    sw("video.fps", false, G).not_wired(),
+    sw("video.fps", false, G),
     seg(
         "video.window",
         &["windowed", "fullscreen", "borderless"],
