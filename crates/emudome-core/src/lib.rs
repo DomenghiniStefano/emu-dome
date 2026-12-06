@@ -51,6 +51,7 @@ pub mod storage;
 pub mod testing;
 pub mod touch;
 pub mod updates;
+pub mod vfs;
 pub mod video_sink;
 
 pub use atomic::{check_readable, write_atomic};

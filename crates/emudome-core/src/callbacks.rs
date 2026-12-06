@@ -23,31 +23,32 @@ use libretro_sys::{
     retro_core_options_v2, retro_core_options_v2_intl, retro_environment_t, retro_game_geometry,
     retro_game_info_ext, retro_hw_render_callback, retro_input_poll_t, retro_input_state_t,
     retro_log_callback, retro_message, retro_rumble_interface, retro_set_rumble_state_t,
-    retro_system_av_info, retro_variable, retro_video_refresh_t, RETRO_DEVICE_ANALOG,
-    RETRO_DEVICE_ID_ANALOG_X, RETRO_DEVICE_ID_ANALOG_Y, RETRO_DEVICE_ID_JOYPAD_MASK,
-    RETRO_DEVICE_ID_POINTER_COUNT, RETRO_DEVICE_ID_POINTER_PRESSED, RETRO_DEVICE_ID_POINTER_X,
-    RETRO_DEVICE_ID_POINTER_Y, RETRO_DEVICE_INDEX_ANALOG_BUTTON, RETRO_DEVICE_INDEX_ANALOG_LEFT,
-    RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_POINTER,
-    RETRO_ENVIRONMENT_EXPERIMENTAL, RETRO_ENVIRONMENT_GET_CAN_DUPE,
+    retro_system_av_info, retro_variable, retro_vfs_interface_info, retro_video_refresh_t,
+    RETRO_DEVICE_ANALOG, RETRO_DEVICE_ID_ANALOG_X, RETRO_DEVICE_ID_ANALOG_Y,
+    RETRO_DEVICE_ID_JOYPAD_MASK, RETRO_DEVICE_ID_POINTER_COUNT, RETRO_DEVICE_ID_POINTER_PRESSED,
+    RETRO_DEVICE_ID_POINTER_X, RETRO_DEVICE_ID_POINTER_Y, RETRO_DEVICE_INDEX_ANALOG_BUTTON,
+    RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_JOYPAD,
+    RETRO_DEVICE_POINTER, RETRO_ENVIRONMENT_EXPERIMENTAL, RETRO_ENVIRONMENT_GET_CAN_DUPE,
     RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION, RETRO_ENVIRONMENT_GET_GAME_INFO_EXT,
     RETRO_ENVIRONMENT_GET_INPUT_BITMASKS, RETRO_ENVIRONMENT_GET_INPUT_DEVICE_CAPABILITIES,
     RETRO_ENVIRONMENT_GET_LANGUAGE, RETRO_ENVIRONMENT_GET_LOG_INTERFACE,
     RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE, RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY,
     RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, RETRO_ENVIRONMENT_GET_USERNAME,
     RETRO_ENVIRONMENT_GET_VARIABLE, RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE,
-    RETRO_ENVIRONMENT_SET_CORE_OPTIONS, RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY,
-    RETRO_ENVIRONMENT_SET_CORE_OPTIONS_INTL, RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2,
-    RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL, RETRO_ENVIRONMENT_SET_GEOMETRY,
-    RETRO_ENVIRONMENT_SET_HW_RENDER, RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS,
-    RETRO_ENVIRONMENT_SET_MESSAGE, RETRO_ENVIRONMENT_SET_PIXEL_FORMAT,
-    RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS, RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO,
-    RETRO_ENVIRONMENT_SET_VARIABLES, RETRO_HW_FRAME_BUFFER_VALID, RETRO_LANGUAGE_ENGLISH,
-    RETRO_LOG_DEBUG, RETRO_LOG_ERROR, RETRO_LOG_INFO, RETRO_LOG_WARN,
-    RETRO_NUM_CORE_OPTION_VALUES_MAX, RETRO_PIXEL_FORMAT_0RGB1555, RETRO_PIXEL_FORMAT_RGB565,
-    RETRO_PIXEL_FORMAT_XRGB8888, RETRO_SERIALIZATION_QUIRK_CORE_VARIABLE_SIZE,
-    RETRO_SERIALIZATION_QUIRK_ENDIAN_DEPENDENT, RETRO_SERIALIZATION_QUIRK_FRONT_VARIABLE_SIZE,
-    RETRO_SERIALIZATION_QUIRK_INCOMPLETE, RETRO_SERIALIZATION_QUIRK_MUST_INITIALIZE,
-    RETRO_SERIALIZATION_QUIRK_PLATFORM_DEPENDENT, RETRO_SERIALIZATION_QUIRK_SINGLE_SESSION,
+    RETRO_ENVIRONMENT_GET_VFS_INTERFACE, RETRO_ENVIRONMENT_SET_CORE_OPTIONS,
+    RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY, RETRO_ENVIRONMENT_SET_CORE_OPTIONS_INTL,
+    RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2, RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL,
+    RETRO_ENVIRONMENT_SET_GEOMETRY, RETRO_ENVIRONMENT_SET_HW_RENDER,
+    RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS, RETRO_ENVIRONMENT_SET_MESSAGE,
+    RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS,
+    RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO, RETRO_ENVIRONMENT_SET_VARIABLES,
+    RETRO_HW_FRAME_BUFFER_VALID, RETRO_LANGUAGE_ENGLISH, RETRO_LOG_DEBUG, RETRO_LOG_ERROR,
+    RETRO_LOG_INFO, RETRO_LOG_WARN, RETRO_NUM_CORE_OPTION_VALUES_MAX, RETRO_PIXEL_FORMAT_0RGB1555,
+    RETRO_PIXEL_FORMAT_RGB565, RETRO_PIXEL_FORMAT_XRGB8888,
+    RETRO_SERIALIZATION_QUIRK_CORE_VARIABLE_SIZE, RETRO_SERIALIZATION_QUIRK_ENDIAN_DEPENDENT,
+    RETRO_SERIALIZATION_QUIRK_FRONT_VARIABLE_SIZE, RETRO_SERIALIZATION_QUIRK_INCOMPLETE,
+    RETRO_SERIALIZATION_QUIRK_MUST_INITIALIZE, RETRO_SERIALIZATION_QUIRK_PLATFORM_DEPENDENT,
+    RETRO_SERIALIZATION_QUIRK_SINGLE_SESSION,
 };
 use parking_lot::Mutex;
 
@@ -97,6 +98,10 @@ pub(crate) struct CallbackCtx {
     pub hw: Box<dyn HwRenderHandler>,
     /// The input the core reads ([`Snapshot`]), taken at `input_poll` and before each frame.
     pub input: Snapshot,
+    /// Whether `GET_VFS_INTERFACE` is answered ([`crate::vfs`]): the core's profile says so.
+    pub vfs_offered: bool,
+    /// The core took the VFS interface: it opens its files, the game included, through it.
+    pub vfs_taken: bool,
 }
 
 impl CallbackCtx {
@@ -124,6 +129,8 @@ impl CallbackCtx {
             video: Box::new(SharedFrameSink::new(shared.clone())),
             hw: Box::new(SoftwareOnly::default()),
             input: Snapshot::default(),
+            vfs_offered: false,
+            vfs_taken: false,
         }
     }
 }
@@ -301,6 +308,11 @@ impl Slot {
         .flatten()
     }
 
+    /// Whether the core took the VFS interface ([`crate::vfs`]) while it loaded.
+    pub(crate) fn vfs_taken(&self) -> bool {
+        self.with(|c| c.vfs_taken).unwrap_or(false)
+    }
+
     /// The timing the core set with `SET_SYSTEM_AV_INFO` since the last call, if it did.
     pub(crate) fn take_av_change(&self) -> Option<retro_system_av_info> {
         self.with(|c| c.av_change.take()).flatten()
@@ -346,7 +358,7 @@ impl Drop for Slot {
 }
 
 /// Runs a callback's body, catching a panic instead of unwinding into the core's C code.
-fn guard<R>(what: &str, fallback: R, f: impl FnOnce() -> R) -> R {
+pub(crate) fn guard<R>(what: &str, fallback: R, f: impl FnOnce() -> R) -> R {
     match std::panic::catch_unwind(AssertUnwindSafe(f)) {
         Ok(r) => r,
         Err(_) => {
@@ -564,6 +576,30 @@ unsafe fn environment_in(
         ),
         // Buttons can also be read as a single mask (faster for the core).
         x if x == (RETRO_ENVIRONMENT_GET_INPUT_BITMASKS & !RETRO_ENVIRONMENT_EXPERIMENTAL) => true,
+        // The host's file functions (`vfs.rs`), for the cores whose profile asks for them: the
+        // version written back is the host's (libretro-common installs them only from v2).
+        x if x == (RETRO_ENVIRONMENT_GET_VFS_INTERFACE & !RETRO_ENVIRONMENT_EXPERIMENTAL) => {
+            let info = data as *mut retro_vfs_interface_info;
+            if info.is_null() {
+                return false;
+            }
+            let wanted = (*info).required_interface_version;
+            let offered = slot
+                .with("GET_VFS_INTERFACE", |c| c.vfs_offered)
+                .unwrap_or(false);
+            if !offered || wanted > crate::vfs::VERSION {
+                log::info!("vfs: not given to the core (asked v{wanted}, offered {offered})");
+                return false;
+            }
+            (*info).required_interface_version = crate::vfs::VERSION;
+            (*info).iface = &crate::vfs::INTERFACE;
+            slot.with("GET_VFS_INTERFACE", |c| c.vfs_taken = true);
+            log::info!(
+                "vfs: the core takes EmuDome's file functions (asked v{wanted}, given v{})",
+                crate::vfs::VERSION
+            );
+            true
+        }
         RETRO_ENVIRONMENT_SET_GEOMETRY => match read::<retro_game_geometry>(data) {
             Some(geo) => {
                 slot.with("SET_GEOMETRY", |c| {
@@ -1045,6 +1081,44 @@ mod tests {
         slot.retire();
         assert!(!unsafe { set(0, RETRO_RUMBLE_STRONG, 0) });
         assert_eq!(shared.rumble.levels(0).strong, 0xc000);
+    }
+
+    /// Azahar asks with `{1, nullptr}`: the answer carries the host's version (libretro-common
+    /// installs the functions only from v2) and the table, and only for a core offered it.
+    #[test]
+    fn the_vfs_interface_goes_only_to_a_core_offered_it() {
+        use libretro_sys::{retro_vfs_interface_info, RETRO_ENVIRONMENT_GET_VFS_INTERFACE};
+        let _serial = SERIAL.lock();
+        let ask = |offered: bool, version: u32| {
+            let (_shared, mut ctx) = ctx();
+            ctx.vfs_offered = offered;
+            let slot = Slot::claim(ctx).unwrap();
+            let mut info = retro_vfs_interface_info {
+                required_interface_version: version,
+                iface: std::ptr::null(),
+            };
+            let answered = unsafe {
+                (slot.callbacks().environment)(
+                    RETRO_ENVIRONMENT_GET_VFS_INTERFACE,
+                    &mut info as *mut _ as *mut c_void,
+                )
+            };
+            let taken = slot.vfs_taken();
+            slot.release();
+            (answered, info, taken)
+        };
+        let (answered, info, taken) = ask(true, 1);
+        assert!(answered && taken);
+        assert_eq!(info.required_interface_version, crate::vfs::VERSION);
+        assert!(std::ptr::eq(info.iface, &crate::vfs::INTERFACE));
+        // Not offered (mGBA, melonDS DS): unanswered, the core keeps its own file functions.
+        let (answered, info, taken) = ask(false, 1);
+        assert!(!answered && !taken);
+        assert!(info.iface.is_null());
+        assert_eq!(info.required_interface_version, 1);
+        // A newer version than the host has: refused, as libretro asks.
+        let (answered, _, taken) = ask(true, 3);
+        assert!(!answered && !taken);
     }
 
     #[test]

@@ -558,9 +558,10 @@ pub fn open_content(uri: &str, cache_dir: &Path) -> Result<ContentFile, ContentE
     if !meta.is_file() {
         return Err(ContentError::NotLocal);
     }
-    // EmuDome reads the descriptor itself; only a core that opens the game by itself uses the
-    // path, which works only where the system lets the descriptor be opened again (Android 17
-    // refuses it for the Downloads provider: `Permission denied`).
+    // EmuDome reads the descriptor itself; only a core that opens the game by itself and did not
+    // take the VFS (`emudome_core::vfs`, #321) uses the path, which works only where the system
+    // lets the descriptor be opened again (Android 17 refuses it for the Downloads provider:
+    // `Permission denied`).
     let source = fd_path(fd);
     let reopenable = match fs::File::open(&source) {
         Ok(_) => true,

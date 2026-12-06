@@ -267,6 +267,11 @@ pub struct CoreProfile {
     /// before the interface calls it stopped (E11, `GameInfo.stallMs`): a core that is slow is
     /// not a core that is stuck.
     pub stall_ms: u32,
+    /// Whether the core is offered libretro's VFS interface ([`crate::vfs`], Trello #321): a core
+    /// that opens the game by its path and reads it through the VFS (Azahar's Android build) is
+    /// then served an Android document from its descriptor, never by reopening its path. Off for
+    /// the cores that read the bytes EmuDome hands them, so their file I/O stays their own.
+    pub vfs: bool,
 }
 
 /// The frame counter standing still this long is a stopped core, for a core whose frames
@@ -399,6 +404,7 @@ static MGBA: CoreProfile = CoreProfile {
         version: "0.11-212-7a12d6d",
     }),
     stall_ms: STALL_MS,
+    vfs: false,
 };
 
 static MELONDSDS: CoreProfile = CoreProfile {
@@ -443,6 +449,7 @@ static MELONDSDS: CoreProfile = CoreProfile {
         version: "1.4.0",
     }),
     stall_ms: STALL_MS,
+    vfs: false,
 };
 
 static AZAHAR: CoreProfile = CoreProfile {
@@ -490,6 +497,9 @@ static AZAHAR: CoreProfile = CoreProfile {
     // until then (phase 3).
     declared_options: None,
     stall_ms: AZAHAR_STALL_MS,
+    // Its Android build reads every file through libretro's VFS when offered (`HAVE_LIBRETRO_VFS`,
+    // `src/citra_libretro/environment.cpp`); the desktop build ignores it.
+    vfs: true,
 };
 
 #[cfg(test)]
@@ -573,6 +583,15 @@ mod tests {
         for core in CoreId::ALL {
             // Well over the interface's half-second stats poll, so a limit is never one tick.
             assert!(core.profile().stall_ms >= 2_000, "{core}");
+        }
+    }
+
+    /// Trello #321: only the core that opens the game by its path is offered the VFS; mGBA and
+    /// melonDS DS keep their own file functions.
+    #[test]
+    fn only_azahar_is_offered_the_vfs() {
+        for core in CoreId::ALL {
+            assert_eq!(core.profile().vfs, core == CoreId::Azahar, "{core}");
         }
     }
 

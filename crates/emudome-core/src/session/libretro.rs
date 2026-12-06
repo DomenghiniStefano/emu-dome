@@ -12,21 +12,30 @@ use crate::callbacks::{CallbackCtx, Slot};
 use crate::core::{GameContent, GameFiles, LoadedCore, StartError};
 use crate::core_options::CoreOptions;
 use crate::speed_audio::{FastAudio, SpeedAudio};
+use crate::vfs::{ReadAt, Served};
 
-/// The whole game from an open file, from its start (a duplicate descriptor shares its position
-/// with the others).
-fn read_all(mut file: std::fs::File) -> std::io::Result<Vec<u8>> {
-    use std::io::{Read, Seek, SeekFrom};
-    file.seek(SeekFrom::Start(0))?;
-    let mut bytes = Vec::new();
-    file.read_to_end(&mut bytes)?;
-    Ok(bytes)
+/// The whole game from its source, from its start to its end.
+fn read_all(source: &dyn ReadAt) -> std::io::Result<Vec<u8>> {
+    const CHUNK: usize = 1 << 20;
+    let expected = usize::try_from(source.size()?).unwrap_or(0);
+    let mut bytes = Vec::with_capacity(expected);
+    let mut chunk = vec![0u8; CHUNK];
+    loop {
+        match source.read_at(&mut chunk, bytes.len() as u64) {
+            Ok(0) => return Ok(bytes),
+            Ok(n) => bytes.extend_from_slice(&chunk[..n]),
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(e),
+        }
+    }
 }
 
 /// A loaded libretro core with its game, and its callbacks' slot.
 pub(super) struct Libretro {
     core: LoadedCore,
     slot: Slot,
+    /// The game served to the core through the VFS (`vfs.rs`), for as long as the core runs.
+    served: Option<Served>,
 }
 
 /// Claims a callback slot, loads the core and the game (on the emulation thread). On failure the
@@ -52,6 +61,7 @@ pub(super) fn boot(
             .as_deref()
             .filter(|n| !n.is_empty())
             .and_then(|n| CString::new(n).ok()),
+        vfs_offered: opts.vfs,
         // The game's own folder: what a core writes by itself stays with the game.
         ..CallbackCtx::new(shared.clone(), to_c(&opts.system_dir), to_c(files.dir()))
     };
@@ -66,27 +76,38 @@ pub(super) fn boot(
         detail: format!("{e:#}"),
     })?;
 
-    let loaded = (|| -> Result<LoadedCore, StartError> {
+    let loaded = (|| -> Result<(LoadedCore, Option<Served>), StartError> {
+        // The core asks for the VFS (if it does) while it loads, before it gets the game.
         let mut core = unsafe { LoadedCore::load(&opts.core_path, slot.callbacks())? };
+        let mut served = None;
         // A `need_fullpath` core (Azahar) reads the file itself: never read into memory here.
         let content = match opts.game_file.take() {
             None => GameContent::read(&opts.game_path, core.need_fullpath, |p| std::fs::read(p))?,
-            // A core that opens the file by itself gets the path, which must open then.
-            Some(reader) if core.need_fullpath && !reader.path_opens => {
-                return Err(StartError::GameNeedsPath)
+            Some(reader) if core.need_fullpath => {
+                // The path only: a `need_fullpath` game's bytes are never read here.
+                let content = GameContent::read(&opts.game_path, true, |p| std::fs::read(p))?;
+                if slot.vfs_taken() {
+                    // Its opens of the game's path come to the VFS: served from the
+                    // descriptor, whether the path would open again or not.
+                    served = Some(Served::register(content.path(), reader.source));
+                } else if !reader.path_opens {
+                    // A core that opens the file by itself gets the path, which must open then.
+                    return Err(StartError::GameNeedsPath);
+                }
+                content
             }
-            Some(reader) => GameContent::read(&opts.game_path, core.need_fullpath, |_| {
-                read_all(reader.file)
-            })?,
+            Some(reader) => {
+                GameContent::read(&opts.game_path, false, |_| read_all(&*reader.source))?
+            }
         };
         slot.begin_game(content.info_ext(true));
         let game = unsafe { core.load_game(&content) };
         slot.end_game_load(content.into_strings());
         game?;
-        Ok(core)
+        Ok((core, served))
     })();
     match loaded {
-        Ok(mut core) => {
+        Ok((mut core, served)) => {
             // A hardware context the core asked for is ready now: the core creates its GPU
             // objects (Azahar loads the game there). Outside the slot's lock: it calls back.
             if let Some(reset) = slot.hw_context_reset() {
@@ -102,7 +123,7 @@ pub(super) fn boot(
             if let Some(av) = slot.take_av_change() {
                 core.av_info = av;
             }
-            Ok(Libretro { core, slot })
+            Ok(Libretro { core, slot, served })
         }
         Err(e) => {
             // The core, if it loaded, was unloaded with the closure: the slot is free.
@@ -176,10 +197,12 @@ impl Core for Libretro {
     }
 
     fn end(self, let_go: bool) {
-        let Libretro { core, slot } = self;
+        let Libretro { core, slot, served } = self;
         if let_go {
-            // Left loaded: its thread may still be inside it; the slot keeps it, empty, forever.
+            // Left loaded: its thread may still be inside it; the slot keeps it, empty, forever,
+            // and the game it may still read stays served.
             std::mem::forget(core);
+            std::mem::forget(served);
             slot.retire();
         } else {
             // The sink lets go of the core's images, the core destroys its GPU context (the
@@ -189,6 +212,8 @@ impl Core for Libretro {
                 unsafe { destroy() };
             }
             drop(core);
+            // The core closed its files: the game is no longer served.
+            drop(served);
             slot.release();
         }
     }

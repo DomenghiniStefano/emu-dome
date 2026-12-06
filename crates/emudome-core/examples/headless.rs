@@ -566,6 +566,7 @@ pub fn run(gpu: GpuSetup<'_>) -> anyhow::Result<()> {
             username: None,
             fast_audio: args.fast_audio.unwrap_or_default(),
             video: video.unwrap_or_default(),
+            vfs: profile.vfs,
         },
         tx,
     )?;

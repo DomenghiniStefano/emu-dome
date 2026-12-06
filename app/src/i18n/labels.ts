@@ -53,6 +53,9 @@ export function errorText(e: unknown): string {
       const name = backendKey(`console.${e.params.console}`)
       params.console = known(name) ? t(name) : e.params.console
     }
+    if (e.code === 'documentNeedsPath' || e.code === 'coreNeedsRestart') {
+      params.core = coreName(e.params.core)
+    }
     if (e.code === 'settingInvalidValue') params.name = settingName(e.params.key)
     if (e.code === 'effectNotLoaded') {
       // A built-in effect has its option's name; the user's own file keeps its file name.
@@ -87,6 +90,13 @@ export function errorText(e: unknown): string {
  * text the disabled loads show and the refusal's toast says. */
 export function stateLoadBlockText(reason: StateLoadBlock): string {
   return t(`flow.loadBlock.${reason}`)
+}
+
+/** A core's name as the interface writes it (`details.files.core.<id>`: «Azahar», not the id
+ * `azahar` Rust sends), or the id when it has none. */
+function coreName(core: string): string {
+  const name = backendKey(`details.files.core.${core}`)
+  return known(name) ? t(name) : core
 }
 
 /** A setting's name from its key (`settings.<key>.name`), or the key when it has none. */

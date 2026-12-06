@@ -421,10 +421,13 @@ before working on any area listed here, and update it in the same commit as a ch
   saves' status, the games' two views, the sync rows; no tabs, no devices or activity list) follow the owner's
   picture of #190 (C1 / C2); not run on a phone or with a real Google account by the checks.
 - Android folders and files (Trello #47): not run on a device by the checks (the owner's UAT on the S23). A 3DS game
-  (Azahar, `need_fullpath`) picked with «Scegli dei file» in a subfolder of `Download` opens by path on Android 13
-  (A71); one from a document whose descriptor cannot be opened again by path is refused
-  (`documentNeedsPath`): the fix is serving it through libretro's VFS interface (the host has none yet), not a copy
-  of GBs. `save_file` (exports) and the path pickers of screen effect presets, BIOS files and the saves import
+  (Azahar, `need_fullpath`) is served to the core through libretro's VFS interface from the document's descriptor
+  (#321), whether its path would open again or not; this is checked by tests on a fake provider and on the A71, not
+  yet on a phone whose provider refuses the reopen (the S23). Through the VFS, all of Azahar's file I/O (its NAND /
+  SD saves, system data, shader cache) goes through EmuDome's `vfs.rs`. Reads are unbuffered: one call per read,
+  which costs only on Azahar's byte-by-byte reading of small text files. Azahar's cheats files and
+  `sysdata/aes_keys.txt` are answered as missing, since its `IOFile::GetFd()` cannot use a frontend's handle; a
+  proper fix belongs in the next Azahar patch. `save_file` (exports) and the path pickers of screen effect presets, BIOS files and the saves import
   folder have no Android picker yet (`ACTION_CREATE_DOCUMENT` would write through a descriptor, not
   `write_atomic`'s rename); an image for a cover or the background has one (`emudome_platform::pick_image`). A tree game's details (L10) show its document URI as the path, and the saves import pairs
   saves with ROMs by file stem, which a URI does not have. Single files picked with «Apri un file» or added with
