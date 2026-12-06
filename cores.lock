@@ -277,7 +277,7 @@
         "file": "azahar-license.txt"
       },
       "build": {
-        "about": "Built by EmuDome from source.archive, for Android only, packaged in debug APKs only (ship_debug): a release waits for the source offer and the provenance of the open source system archives to be settled; no desktop entry. Upstream's libretro builds (2126.2, every platform) compile in an obfuscated copy of the 3DS AES keys (ENABLE_BUILTIN_KEYBLOB, on by default) and Nintendo's ClCertA certificate and private key, and link LibreSSL (the original OpenSSL License, not GPL-compatible): licence rules 4 and 2. cmake: upstream's Android arguments (.github/workflows/libretro.yml at the tag: -DENABLE_LIBRETRO=ON; the ABI, the toolchain, API 26 and 16 KB pages come from core-build.mjs's Android toolchain) plus ENABLE_BUILTIN_KEYBLOB off, warnings not turned into errors (upstream builds with NDK 29, EmuDome with 27.1), and the library linked with --strip-all (the release build uses LTO: as for melonDS DS, no symbol table so that the build ID, and the file, do not depend on the build folder). target: the CMake target (citra_libretro), output its OUTPUT_NAME. links skip: the unified source tarball holds a few symbolic links (zstd's and SoundTouch's test folders), never created, nothing built reads them. patches: EmuDome's changes, applied in order by core-build.mjs (git apply): 0001 removes the built-in ClCertA, 0002 builds cpp-httplib without OpenSSL and drops LibreSSL (no HTTPS in the emulated http:C service), 0003 picks the strerror_r variant NDK 27 declares (upstream builds with NDK 29). scripts/core-forbidden.mjs refuses a build that still holds the key blob or ClCertA. notices: azahar-bundled-LICENSES.txt, every licence of what the core compiles in (scripts/azahar-notices.mjs: the texts from the source archive, and those it does not carry from their canonical URLs, each sha256-pinned there).",
+        "about": "Built by EmuDome from source.archive, for Android only, packaged in debug APKs only (ship_debug): a release waits for the source offer and the provenance of the open source system archives to be settled; no desktop entry. Upstream's libretro builds (2126.2, every platform) compile in an obfuscated copy of the 3DS AES keys (ENABLE_BUILTIN_KEYBLOB, on by default) and Nintendo's ClCertA certificate and private key, and link LibreSSL (the original OpenSSL License, not GPL-compatible): licence rules 4 and 2. cmake: upstream's Android arguments (.github/workflows/libretro.yml at the tag: -DENABLE_LIBRETRO=ON; the ABI, the toolchain, API 26 and 16 KB pages come from core-build.mjs's Android toolchain) plus ENABLE_BUILTIN_KEYBLOB off, warnings not turned into errors (upstream builds with NDK 29, EmuDome with 27.1), and the library linked with --strip-all (the release build uses LTO: as for melonDS DS, no symbol table so that the build ID, and the file, do not depend on the build folder). source_date_epoch: the pinned commit's committer time (2026-10-08T22:07:01Z), handed to CMake as SOURCE_DATE_EPOCH: the core's CMake writes the time of the configure into scm_rev.cpp as its build date (string(TIMESTAMP), read by the emulated system's GetSystemInfo), so each build was another file (measured: two builds from different folders and job counts differed only in those bytes and the build ID); with it the file is the same from any folder, job count or day. target: the CMake target (citra_libretro), output its OUTPUT_NAME. links skip: the unified source tarball holds a few symbolic links (zstd's and SoundTouch's test folders), never created, nothing built reads them. patches: EmuDome's changes, applied in order by core-build.mjs (git apply): 0001 removes the built-in ClCertA, 0002 builds cpp-httplib without OpenSSL and drops LibreSSL (no HTTPS in the emulated http:C service), 0003 picks the strerror_r variant NDK 27 declares (upstream builds with NDK 29). scripts/core-forbidden.mjs refuses a build that still holds the key blob or ClCertA. notices: azahar-bundled-LICENSES.txt, every licence of what the core compiles in (scripts/azahar-notices.mjs: the texts from the source archive, and those it does not carry from their canonical URLs, each sha256-pinned there).",
         "scripts": ["scripts/build-azahar.ps1", "scripts/build-azahar.sh"],
         "cmake": [
           "-DENABLE_LIBRETRO=ON",
@@ -289,6 +289,7 @@
         "output": "azahar_libretro",
         "license": "license.txt",
         "links": "skip",
+        "source_date_epoch": 1791497221,
         "patches": [
           {
             "file": "patches/azahar/0001-no-builtin-clcerta.patch",
@@ -313,7 +314,7 @@
           },
           "library": {
             "file": "libazahar_libretro_android.so",
-            "sha256": "4e782632bea0cd694f18201e69918e199568fbea1bd49c85baa9ec5dc79e2830"
+            "sha256": "bf3000bc46dc5ea071734a9255f2ba5c03cda56035e4159e0b97b8d12ae81956"
           },
           "notices": [
             {

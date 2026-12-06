@@ -234,7 +234,16 @@ A new commit, or a toolchain change, gives new bytes: they are built once, check
    `melondsds-LICENSE.txt`) lands in `out/` too, with its sha256 printed. The sha256 differs
    from the old pin, so the install is refused and the file stays in `<work dir>/<core>/<platform>/out/`: put its
    sha256 in the entry's `library.sha256` and the toolchain printed by the build in `built.toolchain`, then build
-   again; now it installs. Build twice from a clean work folder to see the same sha256.
+   again; now it installs. Then check that the pin is reproducible: build again from a second copy of the
+   repository in another folder (only `scripts/`, `patches/` and `cores.lock` are read: copy them), with another
+   `-WorkDir` and another `-Jobs`; that build must install too (the same sha256). Two builds that differ are
+   compared byte by byte (section by section with `llvm-readelf -S`): the build ID alone means a part the linker
+   hashed and the strip step removed afterwards differed (an LTO build's symbol table, named after the build
+   folder: `--strip-all` in `build.cmake` keeps it out of the link); a time or a path of this machine in the bytes
+   means an input the build does not fix yet. A core whose build writes the time into the binary (Azahar: its
+   configure time as the build date) gets `build.source_date_epoch`, the pinned commit's committer time in seconds,
+   which `scripts/core-build.mjs` hands to CMake and the compiler as `SOURCE_DATE_EPOCH`; paths are kept out by its
+   `-ffile-prefix-map` and `-g0`.
 3. Publish a GitHub release of this repository with the tag `cores-<core>-<first 7 characters of the commit>`
    (e.g. `cores-mgba-7a12d6d`), never a `v<version>` tag (mark it as a pre-release, so that it never shows as the
    app's latest release). Its assets are the installed files under their file names: every platform's library,

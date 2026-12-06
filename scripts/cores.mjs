@@ -159,6 +159,12 @@ const lockProblems = lock => {
         core.build?.git_depth === undefined || Number.isInteger(core.build.git_depth),
         `${at}.build.git_depth must be a whole number`,
       )
+      // The time the build writes into the core (SOURCE_DATE_EPOCH): the pinned commit's, in seconds.
+      need(
+        core.build?.source_date_epoch === undefined ||
+          (Number.isInteger(core.build.source_date_epoch) && core.build.source_date_epoch > 0),
+        `${at}.build.source_date_epoch must be the commit's time in seconds since 1970`,
+      )
       // What the core's CMake would fetch at configure time: each pinned to a commit and its source
       // archive (the build feeds them to CMake offline), with its licence for the source offer.
       need(
@@ -823,6 +829,11 @@ const selfTest = lock => {
       disk,
     ],
     ['a links value other than skip', mutated(core => (core.build.links = 'follow'), isBuilt), disk],
+    [
+      'a source_date_epoch that is not a time in seconds',
+      mutated(core => (core.build.source_date_epoch = '2026-10-08'), isBuilt),
+      disk,
+    ],
     ...(patched ? [['a patch changed after it was pinned', lock, override(abs(patched.file), 'changed\n')]] : []),
     ...(repoNotice
       ? [['a repo notice changed after it was pinned', lock, override(abs(repoNotice.repo), 'changed\n')]]
