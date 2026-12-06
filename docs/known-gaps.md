@@ -347,8 +347,10 @@ before working on any area listed here, and update it in the same commit as a ch
   it runs: what the session last wrote, its periodic auto quick save and in-game save flush; a background app
   keeps pushing, unchanged files cost only the listing), `cloud.sbg` (phone: Android going to the background with
   a game open pushes its flushed saves, `push_running`; the marker and the pending entry stay), `cloud.sstart`
-  (at start), `cloud.swifi` (phone: every automatic moment waits while Android says the network is not Wi-Fi or
-  wired, `CloudBridge.onWifi`, not run on a device yet; what the user starts goes on any network). Settings files
+  (at start), `cloud.swifi` (phone: every automatic moment waits while Android says the active network is metered,
+  `CloudBridge.network`; what the user starts goes on any network). With no network at all (airplane mode, no
+  validated internet) a game opens at once with no in-use check, pull or marker claim, whatever `cloud.swifi`
+  says (`emudome_sync::service::reach`); the push after its exit is still tried and the game stays pending. Settings files
   of layout 2 read `cloud.sauto` = `manual` as every moment off. `cloud.acct`, `cloud.space`, `cloud.sgames` are
   the account, space and games rows. Screenshots do not sync (they live outside the game's saves folder), nor does a core's device cache
   (Azahar's `Azahar/shaders/`: specific to the GPU and driver; files an older build already put on Drive are put in Drive's trash by the game's next sync, only

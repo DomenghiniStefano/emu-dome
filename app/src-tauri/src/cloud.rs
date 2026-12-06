@@ -17,7 +17,8 @@
 //!
 //! The game flow, while signed in with `cloud.ssaves` on, each moment as its setting says
 //! (`emudome_sync::service::Moment`; all of them wait for Wi-Fi with `cloud.swifi` on a phone
-//! on mobile data, [`prefs`]):
+//! on metered data, and what a game waits for before it opens (the in-use check, the pull, the
+//! marker's claim) is skipped at once with no network at all, [`prefs`]):
 //! - the interface asks `cloud_launch_check` before opening a library game (G05; again every few
 //!   seconds while it waits for another device to close it or to finish its push, #195), and
 //!   the «in use» marker is kept while it runs ([`heartbeat_hooks`]), whenever any moment moves
@@ -73,8 +74,8 @@ use emudome_sync::loopback::{page, Pages};
 use emudome_sync::marker::InUse;
 use emudome_sync::oauth::{Endpoints, OAuthClient, Secret};
 use emudome_sync::service::{
-    game_saves_row, Choice, CloudGame, CloudService, CloudStatus, Flags, FoldersDto, GameConflict,
-    GameRef, GameSaves as CloudSaves, Moment, Notice, Paths, Prefs, RowChange,
+    game_saves_row, Choice, CloudGame, CloudService, CloudStatus, Connection, Flags, FoldersDto,
+    GameConflict, GameRef, GameSaves as CloudSaves, Moment, Notice, Paths, Prefs, Reach, RowChange,
 };
 use emudome_sync::sync::QuickSync;
 use emudome_sync::SyncError;
@@ -407,14 +408,16 @@ fn notify(app: &AppHandle, notice: Notice) {
 }
 
 /// The `cloud.*` settings a run follows, at the console's level when it is about one game
-/// (`cloud.squick` can be set per console). «Solo con Wi-Fi» asks the system whether it is on
-/// Wi-Fi only when it is on (a phone; the desktop has no answer, and is never held back).
+/// (`cloud.squick` can be set per console). The system is asked for the network
+/// ([`system::network`]; the desktop is never held back or offline) and `cloud.swifi` decides
+/// what a metered one means ([`emudome_sync::service::reach`]).
 fn prefs(app: &AppHandle, console: Option<ConsoleId>) -> Prefs {
     let scope = console.map_or(Scope::Global, |console| Scope::Console { console });
     let read = Reader::new(settings::resolver(app, &scope));
-    let network = !read.bool(keys::CLOUD_WIFI) || system::on_wifi() != Some(false);
-    if !network {
-        log::info!("cloud: on mobile data with «Solo con Wi-Fi»: the automatic moments wait");
+    let reach =
+        emudome_sync::service::reach(connection(system::network()), read.bool(keys::CLOUD_WIFI));
+    if reach == Reach::Held {
+        log::info!("cloud: on metered data with «Solo con Wi-Fi»: the automatic moments wait");
     }
     Prefs {
         saves: read.bool(keys::CLOUD_SAVES),
@@ -425,7 +428,16 @@ fn prefs(app: &AppHandle, console: Option<ConsoleId>) -> Prefs {
         every: period(&read.text(keys::CLOUD_PERIOD)),
         background: read.bool(keys::CLOUD_BACKGROUND),
         start: read.bool(keys::CLOUD_START),
-        network,
+        reach,
+    }
+}
+
+/// The platform's network as the sync's.
+fn connection(network: system::Network) -> Connection {
+    match network {
+        system::Network::None => Connection::Offline,
+        system::Network::Unmetered => Connection::Unmetered,
+        system::Network::Metered => Connection::Metered,
     }
 }
 
@@ -592,7 +604,8 @@ pub fn before_launch(app: &AppHandle, game: &GameKey) {
         return;
     };
     let game = game_ref(app, game);
-    // `cloud.spull` off (or waiting for Wi-Fi): `pull_game` moves nothing.
+    // `cloud.spull` off, waiting for Wi-Fi, or no network at all (logged there): `pull_game`
+    // moves nothing, and at once.
     if let Err(e) = tauri::async_runtime::block_on(service.pull_game(&prefs, &game)) {
         log::info!("cloud: {} opens without its pull: {e}", game.key);
     }
@@ -692,8 +705,7 @@ fn start_heartbeat(app: &AppHandle, game: &GameKey) {
     if !cloud.active() {
         return;
     }
-    let prefs = prefs(app, Some(game.console()));
-    if !prefs.games_sync_by_themselves() {
+    if !prefs(app, Some(game.console())).games_sync_by_themselves() {
         return;
     }
     let Ok(service) = cloud.service(app) else {
@@ -705,8 +717,12 @@ fn start_heartbeat(app: &AppHandle, game: &GameKey) {
     }
     let game = game.clone();
     start_periodic_push(app, service.clone(), game.clone(), stop.clone());
+    let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        service.heartbeat(&prefs, &game, &stop).await;
+        // Read again at every beat: a game opened with no network claims its marker once one is
+        // back, and a change of the settings applies.
+        let beat = || prefs(&app, Some(game.console()));
+        service.heartbeat(beat, &game, &stop).await;
     });
 }
 
@@ -1002,8 +1018,10 @@ pub fn cloud_skip_next_pull(app: AppHandle, id: GameKey) {
 pub async fn cloud_launch_check(app: AppHandle, id: GameKey) -> Result<InUse, ErrorCode> {
     let cloud = app.state::<Cloud>();
     let prefs = prefs(&app, Some(id.console()));
-    let synced = cloud.active() && prefs.games_sync_by_themselves();
-    if !synced {
+    if !cloud.active() || !prefs.launch_check_needed() {
+        if cloud.active() && prefs.offline() && prefs.games_sync_by_themselves() {
+            log::info!("cloud: no network, {id} opens without the in-use check");
+        }
         return Ok(InUse::Free);
     }
     let service = cloud.service(&app)?;

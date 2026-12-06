@@ -661,7 +661,11 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          file: stops before its next file or chunk, nothing half written; `games` /
                          `folders` end after `LIST_TIMEOUT` with `cloudTimedOut` and never wait for a
                          long run's index), `Prefs` / `Moment` (each automatic moment its own setting,
-                         all waiting for Wi-Fi with `cloud.swifi`), `conflict` / `resolve`, the
+                         all waiting while the network is metered with `cloud.swifi`: `Prefs.reach`, `Reach`
+                         `Open` / `Held` / `Offline` from `reach(Connection, wifi_only)`, pure, tested; with no
+                         network at all (`Offline`, whatever `cloud.swifi` says) the pull, the in-use check
+                         and the marker's claim are skipped at once with a log line, `heartbeat` reading
+                         its `Prefs` at every beat; the push after exit is still tried), `conflict` / `resolve`, the
                          folder question (`ask_folder` raises `chooseFolder` after a sign-in with no
                          folder remembered, `ask_folder_at_start` at a start where it was never
                          answered; nothing is pulled or pushed while it is open; `folders` /
@@ -731,8 +735,10 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          cloud.rs (Google Drive: the account in the system's flow (`SIGN_IN_FLOW`: the
                          refresh token through emudome_platform::cloud's credential store, or
                          Android's `PlayAuthorizer` + `GrantStore`), the `cloud_*` commands, the `cloud://` events, the
-                         `cloud.*` settings read into `Prefs` (`cloud.swifi` asks
-                         `emudome_platform::cloud::on_wifi`); the game flow's hooks, each as its
+                         `cloud.*` settings read into `Prefs` (`emudome_platform::cloud::network`: `Network`
+                         `None` / `Unmetered` / `Metered`, Android's active network and its
+                         `NET_CAPABILITY_INTERNET` / `VALIDATED` / `NOT_METERED`, the desktop always
+                         `Unmetered`, mapped to the sync's `Connection` with `cloud.swifi`); the game flow's hooks, each as its
                          setting says: `before_launch` (`cloud.spull`: pull in the open's thread, then
                          pending), `heartbeat_hooks` (the marker while the game runs), `after_exit`
                          (`cloud.spush`: the push once the exit writes are done, in the background,
