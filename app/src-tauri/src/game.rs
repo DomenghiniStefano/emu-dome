@@ -44,6 +44,9 @@ pub(crate) struct GameInfo {
     state_load_block: Option<StateLoadBlock>,
     /// The speed it starts at (`speed.spstart`).
     speed: Speed,
+    /// E11: how long, in ms, the frame counter may stand still while the game should run before
+    /// the interface calls the core stopped. The core's own (`CoreProfile::stall_ms`).
+    stall_ms: u32,
 }
 
 /// Which core to use for a file, and its console, by its extension.
@@ -675,6 +678,7 @@ fn open_path(
         quick_slot,
         state_load_block,
         speed: flow.start_speed,
+        stall_ms: core.profile().stall_ms,
     })
 }
 

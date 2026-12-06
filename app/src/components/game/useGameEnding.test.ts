@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { GameInfo, Stats } from '@/emu'
-import { HANG_MS, SLOW_MS, flow, gameStarted } from './gameFlow'
+import { SLOW_MS, flow, gameStarted } from './gameFlow'
 import { createGameState } from './gameState'
 import { useGameEnding } from './useGameEnding'
 
@@ -23,6 +23,9 @@ vi.mock('@/emu', () => ({
 }))
 
 const AUTO_AT = new Date(2026, 0, 5, 14, 5).getTime()
+// What Rust's `GameInfo.stallMs` says of a 2D core, and of a core that compiles shaders.
+const HANG_MS = 5000
+const LONG_HANG_MS = 30_000
 
 const stats = (frames: number, over: Partial<Stats> = {}) =>
   ({
@@ -56,7 +59,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   // An auto quick save from 14:05 on some day; the question names it.
   bridge.listSlots.mockResolvedValue([{ slot: 0, savedAt: AUTO_AT, thumbUrl: null }])
-  gameStarted()
+  gameStarted(HANG_MS)
   Object.assign(flow, {
     crashed: null,
     slow: null,
@@ -115,6 +118,17 @@ describe('the stats poll', () => {
     state.menuOpen.value = false
     await vi.advanceTimersByTimeAsync(HANG_MS * 2)
     expect(flow.crashed).toBe(first)
+    wrapper.unmount()
+  })
+
+  it('a core with a longer limit stands still past the short one without E11 (#248)', async () => {
+    gameStarted(LONG_HANG_MS)
+    bridge.stats.mockResolvedValue(stats(7))
+    const { wrapper } = setup()
+    await vi.advanceTimersByTimeAsync(HANG_MS * 3)
+    expect(flow.crashed).toBeNull()
+    await vi.advanceTimersByTimeAsync(LONG_HANG_MS)
+    expect(flow.crashed?.console).toBe('gba')
     wrapper.unmount()
   })
 

@@ -1,7 +1,12 @@
 // The game flow's watchdogs (E11 hang, E12 slow): module-level state, reset by `gameStarted`.
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Stats } from '@/emu'
-import { HANG_MS, SLOW_MS, flow, gameStarted, sample } from './gameFlow'
+import { SLOW_MS, flow, gameStarted, sample } from './gameFlow'
+
+// What Rust sends in `GameInfo.stallMs`: a 2D core's limit, and one that compiles shaders on its
+// emulation thread (`CoreProfile::stall_ms`). The values only stand for the two cases.
+const STALL_MS = 5000
+const LONG_STALL_MS = 30_000
 
 const stats = (frames: number, over: Partial<Stats> = {}): Stats => ({
   running: true,
@@ -16,29 +21,48 @@ const stats = (frames: number, over: Partial<Stats> = {}): Stats => ({
 })
 const slow = (frames: number) => stats(frames, { emuFps: 40 })
 
-beforeEach(() => gameStarted())
+beforeEach(() => gameStarted(STALL_MS))
 
 describe('E11: the core stops answering', () => {
-  it('frames standing still for HANG_MS while running is a hang, not a moment before', () => {
+  it('frames standing still for the core’s limit while running is a hang, not a moment before', () => {
     expect(sample(stats(10), true, 0)).toBeNull()
-    expect(sample(stats(10), true, HANG_MS - 1)).toBeNull()
-    expect(sample(stats(10), true, HANG_MS)).toBe('hang')
+    expect(sample(stats(10), true, STALL_MS - 1)).toBeNull()
+    expect(sample(stats(10), true, STALL_MS)).toBe('hang')
   })
 
   it('frames moving reset the clock', () => {
     sample(stats(10), true, 0)
-    sample(stats(11), true, HANG_MS - 1)
-    expect(sample(stats(11), true, HANG_MS + 100)).toBeNull()
-    expect(sample(stats(11), true, 2 * HANG_MS - 1)).toBe('hang')
+    sample(stats(11), true, STALL_MS - 1)
+    expect(sample(stats(11), true, STALL_MS + 100)).toBeNull()
+    expect(sample(stats(11), true, 2 * STALL_MS - 1)).toBe('hang')
   })
 
   it('paused, a menu open or the core not running is never a hang, and restarts the clock', () => {
     sample(stats(10), true, 0)
-    expect(sample(stats(10), false, HANG_MS * 3)).toBeNull()
-    expect(sample(stats(10, { running: false }), true, HANG_MS * 4)).toBeNull()
+    expect(sample(stats(10), false, STALL_MS * 3)).toBeNull()
+    expect(sample(stats(10, { running: false }), true, STALL_MS * 4)).toBeNull()
     // Running again: the still frames count from the last paused sample.
-    expect(sample(stats(10), true, HANG_MS * 4 + HANG_MS - 1)).toBeNull()
-    expect(sample(stats(10), true, HANG_MS * 5)).toBe('hang')
+    expect(sample(stats(10), true, STALL_MS * 4 + STALL_MS - 1)).toBeNull()
+    expect(sample(stats(10), true, STALL_MS * 5)).toBe('hang')
+  })
+
+  it('a slow core’s frame longer than a 2D core’s limit is no hang, a longer stand-still is', () => {
+    gameStarted(LONG_STALL_MS)
+    sample(stats(10), true, 0)
+    // Shaders compiling: well past the short limit, frames still.
+    expect(sample(stats(10), true, STALL_MS * 2)).toBeNull()
+    expect(sample(stats(10), true, LONG_STALL_MS - 1)).toBeNull()
+    // The frame ends: the clock starts again.
+    expect(sample(stats(11), true, LONG_STALL_MS + 1)).toBeNull()
+    expect(sample(stats(11), true, 2 * LONG_STALL_MS)).toBeNull()
+    expect(sample(stats(11), true, 2 * LONG_STALL_MS + 1)).toBe('hang')
+  })
+
+  it('the limit is the one of the game that started last', () => {
+    gameStarted(LONG_STALL_MS)
+    gameStarted(STALL_MS)
+    sample(stats(10), true, 0)
+    expect(sample(stats(10), true, STALL_MS)).toBe('hang')
   })
 })
 
@@ -50,7 +74,7 @@ describe('E12: slower than normal', () => {
     expect(sample(slow(f++), true, SLOW_MS)).toBe('slow')
     expect(sample(slow(f++), true, SLOW_MS * 3)).toBeNull()
     // A new game may say it again.
-    gameStarted()
+    gameStarted(STALL_MS)
     expect(sample(slow(f++), true, SLOW_MS * 4)).toBeNull()
     expect(sample(slow(f), true, SLOW_MS * 5)).toBe('slow')
   })
@@ -70,7 +94,7 @@ describe('E12: slower than normal', () => {
       { kind: 'factor', value: 0.5 },
       { kind: 'max' },
     ] as const) {
-      gameStarted()
+      gameStarted(STALL_MS)
       sample(stats(f++, { emuFps: 10, speed }), true, 0)
       expect(sample(stats(f++, { emuFps: 10, speed }), true, SLOW_MS * 2)).toBeNull()
     }
@@ -80,7 +104,7 @@ describe('E12: slower than normal', () => {
     let f = 0
     sample(stats(f++, { emuFps: 54 }), true, 0)
     expect(sample(stats(f++, { emuFps: 54 }), true, SLOW_MS * 2)).toBeNull()
-    gameStarted()
+    gameStarted(STALL_MS)
     sample(stats(f++, { emuFps: 10, targetFps: 0 }), true, 0)
     expect(sample(stats(f, { emuFps: 10, targetFps: 0 }), true, SLOW_MS * 2)).toBeNull()
   })
@@ -90,7 +114,7 @@ describe('gameStarted', () => {
   it('clears the previous game’s E11 / E12 dialogs', () => {
     flow.crashed = { console: 'gba', at: null, detail: '' }
     flow.slow = { fps: 40, target: 60 }
-    gameStarted()
+    gameStarted(STALL_MS)
     expect(flow.crashed).toBeNull()
     expect(flow.slow).toBeNull()
   })

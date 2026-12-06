@@ -59,6 +59,7 @@ describe('crashReport', () => {
     quickSlot: 1,
     stateLoadBlock: null,
     speed: { kind: 'factor', value: 1 },
+    stallMs: 5000,
   }
   const now = new Date(Date.UTC(2026, 10, 18, 12, 0, 0))
   it('names the game, the frames and the time', () => {
