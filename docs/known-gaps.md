@@ -76,9 +76,11 @@ before working on any area listed here, and update it in the same commit as a ch
   Switch mode) reports as `KEYCODE_BUTTON_A` (the table reads it as the bottom one, as SDL does); whether Guide /
   Home reaches the app (`KEYCODE_BUTTON_MODE`) or the system takes it; the right stick and trigger guess on pads
   without a key layout file of their own. The battery is read once, at connection (no `emu://gamepad-changed` on
-  Android yet); no rumble on Android (the desktop's controllers vibrate through SDL3, `pad.rumble`, which is
-  the desktop's row and disabled on the phone; a pad without a motor, or one SDL cannot drive, stays still;
-  the phone's own vibration is not used for the games' rumble), no gamepad motion sensors; a keyboard or a TV remote that has arrow keys only
+  Android yet); rumble (#262) goes to the pad's own vibrators (`InputDevice.getVibratorManager()`, Android 12+;
+  `getVibrator()` before) as one-shot effects, `pad.rumble` on every device: not run on a device yet (whether a
+  Bluetooth pad exposes its motors to Android at all depends on the pad and its mode; one that does not stays
+  still, and the phone's own vibration is not used for the games' rumble; the effects use the default
+  vibration attributes, which a system setting for vibration may silence), no gamepad motion sensors; a keyboard or a TV remote that has arrow keys only
   (`SOURCE_DPAD`) is not a controller and stays the system's.
   Not run on a device yet (vibration, the Circle Pad on Azahar). The game is fitted in what the controls leave
   (`reservedInset`, the video inset of `screens::Inset`): upright against the band at the bottom, the whole width
