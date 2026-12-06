@@ -2980,6 +2980,17 @@ fn a_choice_with_options_at_run_time_takes_any_non_empty_id() {
     assert!(!fixed.accepts_value(&Value::Text("Speakers (Realtek)".into())));
 }
 
+/// The game's vibration reaches the controller on the desktop (SDL3); Android's controllers do not
+/// vibrate yet, so the row is the desktop's and a phone shows it disabled with the reason.
+#[test]
+fn the_vibration_row_is_wired_for_the_desktop_only() {
+    let e = entry("pad.rumble").unwrap();
+    assert!(e.wired);
+    assert_eq!(e.platform, Platform::Desktop);
+    assert!(e.platform.includes(Device::Desktop));
+    assert!(!e.platform.includes(Device::Phone));
+}
+
 #[test]
 fn the_entries_not_wired_yet_are_these() {
     // A setting the user can change is read by the code or shown disabled with the reason
@@ -3000,7 +3011,6 @@ fn the_entries_not_wired_yet_are_these() {
             "screens.stereo",
             "audio.mic",
             "speed.runahead",
-            "pad.rumble",
             "pad.gyro",
             "pad.pointer",
             "library.group",

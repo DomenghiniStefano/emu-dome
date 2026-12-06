@@ -61,6 +61,7 @@ pub const RETRO_ENVIRONMENT_GET_VARIABLE: c_uint = 15;
 pub const RETRO_ENVIRONMENT_SET_VARIABLES: c_uint = 16;
 pub const RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE: c_uint = 17;
 pub const RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME: c_uint = 18;
+pub const RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE: c_uint = 23;
 pub const RETRO_ENVIRONMENT_GET_INPUT_DEVICE_CAPABILITIES: c_uint = 24;
 pub const RETRO_ENVIRONMENT_GET_LOG_INTERFACE: c_uint = 27;
 pub const RETRO_ENVIRONMENT_GET_CORE_ASSETS_DIRECTORY: c_uint = 30;
@@ -89,6 +90,22 @@ pub const RETRO_DEVICE_INDEX_ANALOG_RIGHT: c_uint = 1;
 pub const RETRO_DEVICE_INDEX_ANALOG_BUTTON: c_uint = 2;
 pub const RETRO_DEVICE_ID_ANALOG_X: c_uint = 0;
 pub const RETRO_DEVICE_ID_ANALOG_Y: c_uint = 1;
+
+/// `retro_rumble_effect`: which motor a `set_rumble_state` call is about. The strong one is the
+/// heavy, low-frequency motor, the weak one the light, high-frequency one.
+pub const RETRO_RUMBLE_STRONG: c_uint = 0;
+pub const RETRO_RUMBLE_WEAK: c_uint = 1;
+
+/// `retro_set_rumble_state_t`: `strength` is 0 (off) to 0xFFFF; true when the effect was set.
+pub type retro_set_rumble_state_t =
+    unsafe extern "C" fn(port: c_uint, effect: c_uint, strength: u16) -> bool;
+
+/// `GET_RUMBLE_INTERFACE`: the frontend fills in the function the core calls to vibrate.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct retro_rumble_interface {
+    pub set_rumble_state: Option<retro_set_rumble_state_t>,
+}
 
 /// `retro_language`: the one EmuDome answers today.
 pub const RETRO_LANGUAGE_ENGLISH: c_uint = 0;

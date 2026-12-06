@@ -136,6 +136,11 @@ impl Source {
     pub fn read(&mut self, id: u32) -> Option<PadReading> {
         PADS.lock().read(id)
     }
+
+    /// No vibration of Android's controllers yet (its own card): never accepted.
+    pub fn rumble(&mut self, _id: u32, _strong: u16, _weak: u16, _duration_ms: u32) -> bool {
+        false
+    }
 }
 
 /// A Java `String` that may be null; an unreadable one is `None`.
@@ -188,6 +193,7 @@ extern "system" fn native_pad_added(
         vendor,
         product,
         battery: android_map::battery(battery),
+        rumble: false,
     };
     log::info!(
         "android pad connected: {} {vendor:04x}:{product:04x} (id {id}, descriptor {descriptor}, \

@@ -725,10 +725,11 @@ pub static ENTRIES: &[Entry] = &[
     slider("pad.dead", 15, (0, 50, 1), Unit::Percent, G),
     slider("pad.stickdpad", 50, (20, 90, 5), Unit::Percent, GC),
     slider("pad.trig", 50, (10, 90, 5), Unit::Percent, G),
-    // No rumble backend yet (the DS Rumble Pak is `consoles.slot2`, the core's own).
+    // The strength the game asks for, scaled (`rumble.rs`), on the controller (SDL3). The DS Rumble
+    // Pak is `consoles.slot2`, the core's own. Desktop only until Android's controllers vibrate.
     slider("pad.rumble", 70, (0, 100, 10), Unit::Percent, GG)
         .phase(2)
-        .not_wired(),
+        .pc(),
     sel(
         "pad.gyro",
         &["controller", "phone", "mouse", "right_stick", "off"],

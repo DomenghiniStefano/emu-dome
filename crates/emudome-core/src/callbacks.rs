@@ -22,31 +22,32 @@ use libretro_sys::{
     retro_core_option_v2_definition, retro_core_option_value, retro_core_options_intl,
     retro_core_options_v2, retro_core_options_v2_intl, retro_environment_t, retro_game_geometry,
     retro_game_info_ext, retro_hw_render_callback, retro_input_poll_t, retro_input_state_t,
-    retro_log_callback, retro_message, retro_system_av_info, retro_variable, retro_video_refresh_t,
-    RETRO_DEVICE_ANALOG, RETRO_DEVICE_ID_ANALOG_X, RETRO_DEVICE_ID_ANALOG_Y,
-    RETRO_DEVICE_ID_JOYPAD_MASK, RETRO_DEVICE_ID_POINTER_COUNT, RETRO_DEVICE_ID_POINTER_PRESSED,
-    RETRO_DEVICE_ID_POINTER_X, RETRO_DEVICE_ID_POINTER_Y, RETRO_DEVICE_INDEX_ANALOG_BUTTON,
-    RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_JOYPAD,
-    RETRO_DEVICE_POINTER, RETRO_ENVIRONMENT_EXPERIMENTAL, RETRO_ENVIRONMENT_GET_CAN_DUPE,
+    retro_log_callback, retro_message, retro_rumble_interface, retro_set_rumble_state_t,
+    retro_system_av_info, retro_variable, retro_video_refresh_t, RETRO_DEVICE_ANALOG,
+    RETRO_DEVICE_ID_ANALOG_X, RETRO_DEVICE_ID_ANALOG_Y, RETRO_DEVICE_ID_JOYPAD_MASK,
+    RETRO_DEVICE_ID_POINTER_COUNT, RETRO_DEVICE_ID_POINTER_PRESSED, RETRO_DEVICE_ID_POINTER_X,
+    RETRO_DEVICE_ID_POINTER_Y, RETRO_DEVICE_INDEX_ANALOG_BUTTON, RETRO_DEVICE_INDEX_ANALOG_LEFT,
+    RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_POINTER,
+    RETRO_ENVIRONMENT_EXPERIMENTAL, RETRO_ENVIRONMENT_GET_CAN_DUPE,
     RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION, RETRO_ENVIRONMENT_GET_GAME_INFO_EXT,
     RETRO_ENVIRONMENT_GET_INPUT_BITMASKS, RETRO_ENVIRONMENT_GET_INPUT_DEVICE_CAPABILITIES,
     RETRO_ENVIRONMENT_GET_LANGUAGE, RETRO_ENVIRONMENT_GET_LOG_INTERFACE,
-    RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY,
-    RETRO_ENVIRONMENT_GET_USERNAME, RETRO_ENVIRONMENT_GET_VARIABLE,
-    RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, RETRO_ENVIRONMENT_SET_CORE_OPTIONS,
-    RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY, RETRO_ENVIRONMENT_SET_CORE_OPTIONS_INTL,
-    RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2, RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL,
-    RETRO_ENVIRONMENT_SET_GEOMETRY, RETRO_ENVIRONMENT_SET_HW_RENDER,
-    RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS, RETRO_ENVIRONMENT_SET_MESSAGE,
-    RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS,
-    RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO, RETRO_ENVIRONMENT_SET_VARIABLES,
-    RETRO_HW_FRAME_BUFFER_VALID, RETRO_LANGUAGE_ENGLISH, RETRO_LOG_DEBUG, RETRO_LOG_ERROR,
-    RETRO_LOG_INFO, RETRO_LOG_WARN, RETRO_NUM_CORE_OPTION_VALUES_MAX, RETRO_PIXEL_FORMAT_0RGB1555,
-    RETRO_PIXEL_FORMAT_RGB565, RETRO_PIXEL_FORMAT_XRGB8888,
-    RETRO_SERIALIZATION_QUIRK_CORE_VARIABLE_SIZE, RETRO_SERIALIZATION_QUIRK_ENDIAN_DEPENDENT,
-    RETRO_SERIALIZATION_QUIRK_FRONT_VARIABLE_SIZE, RETRO_SERIALIZATION_QUIRK_INCOMPLETE,
-    RETRO_SERIALIZATION_QUIRK_MUST_INITIALIZE, RETRO_SERIALIZATION_QUIRK_PLATFORM_DEPENDENT,
-    RETRO_SERIALIZATION_QUIRK_SINGLE_SESSION,
+    RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE, RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY,
+    RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, RETRO_ENVIRONMENT_GET_USERNAME,
+    RETRO_ENVIRONMENT_GET_VARIABLE, RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE,
+    RETRO_ENVIRONMENT_SET_CORE_OPTIONS, RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY,
+    RETRO_ENVIRONMENT_SET_CORE_OPTIONS_INTL, RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2,
+    RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL, RETRO_ENVIRONMENT_SET_GEOMETRY,
+    RETRO_ENVIRONMENT_SET_HW_RENDER, RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS,
+    RETRO_ENVIRONMENT_SET_MESSAGE, RETRO_ENVIRONMENT_SET_PIXEL_FORMAT,
+    RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS, RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO,
+    RETRO_ENVIRONMENT_SET_VARIABLES, RETRO_HW_FRAME_BUFFER_VALID, RETRO_LANGUAGE_ENGLISH,
+    RETRO_LOG_DEBUG, RETRO_LOG_ERROR, RETRO_LOG_INFO, RETRO_LOG_WARN,
+    RETRO_NUM_CORE_OPTION_VALUES_MAX, RETRO_PIXEL_FORMAT_0RGB1555, RETRO_PIXEL_FORMAT_RGB565,
+    RETRO_PIXEL_FORMAT_XRGB8888, RETRO_SERIALIZATION_QUIRK_CORE_VARIABLE_SIZE,
+    RETRO_SERIALIZATION_QUIRK_ENDIAN_DEPENDENT, RETRO_SERIALIZATION_QUIRK_FRONT_VARIABLE_SIZE,
+    RETRO_SERIALIZATION_QUIRK_INCOMPLETE, RETRO_SERIALIZATION_QUIRK_MUST_INITIALIZE,
+    RETRO_SERIALIZATION_QUIRK_PLATFORM_DEPENDENT, RETRO_SERIALIZATION_QUIRK_SINGLE_SESSION,
 };
 use parking_lot::Mutex;
 
@@ -394,7 +395,24 @@ const KNOWN_QUIRKS: u64 = RETRO_SERIALIZATION_QUIRK_INCOMPLETE
 
 unsafe extern "C" fn environment<const S: usize>(cmd: c_uint, data: *mut c_void) -> bool {
     guard("environment", false, || {
-        environment_in(&SLOTS[S], cmd, data)
+        environment_in(&SLOTS[S], set_rumble_state::<S>, cmd, data)
+    })
+}
+
+/// The core's `set_rumble_state` (`GET_RUMBLE_INTERFACE`), one copy per slot like every callback.
+/// Only stores the strength in [`Shared::rumble`]: it may come from the core's own thread, and the
+/// controller thread is the one that talks to the device.
+unsafe extern "C" fn set_rumble_state<const S: usize>(
+    port: c_uint,
+    effect: c_uint,
+    strength: u16,
+) -> bool {
+    guard("set_rumble_state", false, || {
+        SLOTS[S]
+            .with("set_rumble_state", |c| {
+                c.shared.rumble.set(port, effect, strength)
+            })
+            .unwrap_or(false)
     })
 }
 
@@ -412,7 +430,12 @@ unsafe fn read<T: Copy>(data: *mut c_void) -> Option<T> {
     (!data.is_null()).then(|| *(data as *const T))
 }
 
-unsafe fn environment_in(slot: &SlotState, raw: c_uint, data: *mut c_void) -> bool {
+unsafe fn environment_in(
+    slot: &SlotState,
+    set_rumble: retro_set_rumble_state_t,
+    raw: c_uint,
+    data: *mut c_void,
+) -> bool {
     // Hardware rendering goes to the session's handler (`hw_render`), by the raw number.
     if is_hw_command(raw) {
         return slot
@@ -514,6 +537,25 @@ unsafe fn environment_in(slot: &SlotState, raw: c_uint, data: *mut c_void) -> bo
                 Some(p) => answer(data, p),
                 None => false,
             }
+        }
+        // Vibration: the core's strengths are kept in `Shared::rumble` and carried to the
+        // controller by its thread (`rumble.rs`).
+        RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE => {
+            if data.is_null() {
+                return false;
+            }
+            let first = slot
+                .with("GET_RUMBLE_INTERFACE", |c| c.shared.rumble.first_ask())
+                .unwrap_or(false);
+            if first {
+                log::info!("rumble: the core asked for the rumble interface");
+            }
+            answer(
+                data,
+                retro_rumble_interface {
+                    set_rumble_state: Some(set_rumble),
+                },
+            )
         }
         // The devices the host feeds: RetroPad and the touch-screen pointer.
         RETRO_ENVIRONMENT_GET_INPUT_DEVICE_CAPABILITIES => answer::<u64>(
@@ -852,15 +894,17 @@ mod tests {
     use std::sync::Arc;
 
     use libretro_sys::{
-        retro_log_callback, retro_system_av_info, RETRO_ENVIRONMENT_GET_LANGUAGE,
-        RETRO_ENVIRONMENT_GET_LOG_INTERFACE, RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY,
+        retro_log_callback, retro_rumble_interface, retro_system_av_info,
+        RETRO_ENVIRONMENT_GET_LANGUAGE, RETRO_ENVIRONMENT_GET_LOG_INTERFACE,
+        RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE, RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY,
         RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, RETRO_ENVIRONMENT_SET_GEOMETRY,
         RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS,
         RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO, RETRO_LANGUAGE_ENGLISH, RETRO_LOG_DEBUG,
-        RETRO_LOG_ERROR, RETRO_LOG_INFO, RETRO_LOG_WARN,
+        RETRO_LOG_ERROR, RETRO_LOG_INFO, RETRO_LOG_WARN, RETRO_RUMBLE_STRONG, RETRO_RUMBLE_WEAK,
     };
 
     use super::{CallbackCtx, Slot, SLOTS};
+    use crate::rumble::Levels;
     use crate::session::Shared;
 
     /// The slots are static: the tests that claim them run one at a time, so a slot freed by one
@@ -949,10 +993,58 @@ mod tests {
             RETRO_ENVIRONMENT_GET_LANGUAGE,
             RETRO_ENVIRONMENT_GET_LOG_INTERFACE,
             RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS,
+            RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE,
         ] {
             assert!(!unsafe { env(cmd, std::ptr::null_mut()) }, "cmd {cmd}");
         }
         slot.release();
+    }
+
+    /// The core asks for the rumble interface and vibrates from its own thread: the strengths land
+    /// in `Shared::rumble`, per motor, and nothing else happens (no lock held for the device).
+    #[test]
+    fn the_rumble_interface_is_answered_and_a_core_thread_reaches_shared() {
+        let _serial = SERIAL.lock();
+        let (shared, ctx) = ctx();
+        let slot = Slot::claim(ctx).unwrap();
+        let env = slot.callbacks().environment;
+        let mut rumble = retro_rumble_interface {
+            set_rumble_state: None,
+        };
+        assert!(unsafe {
+            env(
+                RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE,
+                &mut rumble as *mut _ as *mut c_void,
+            )
+        });
+        let set = rumble
+            .set_rumble_state
+            .expect("the function is handed over");
+        assert_eq!(shared.rumble.levels(0), Levels::OFF);
+        let accepted = std::thread::spawn(move || unsafe {
+            [
+                set(0, RETRO_RUMBLE_STRONG, 0xc000),
+                set(0, RETRO_RUMBLE_WEAK, 0x4000),
+                set(9, RETRO_RUMBLE_STRONG, 1),
+            ]
+        })
+        .join()
+        .unwrap();
+        assert_eq!(accepted, [true, true, false]);
+        assert_eq!(
+            shared.rumble.levels(0),
+            Levels {
+                strong: 0xc000,
+                weak: 0x4000
+            }
+        );
+        // Asking again is not the first ask any more.
+        assert!(!shared.rumble.first_ask());
+
+        // A retired slot answers «no» and changes nothing.
+        slot.retire();
+        assert!(!unsafe { set(0, RETRO_RUMBLE_STRONG, 0) });
+        assert_eq!(shared.rumble.levels(0).strong, 0xc000);
     }
 
     #[test]

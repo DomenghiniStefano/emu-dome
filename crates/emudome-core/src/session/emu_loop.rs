@@ -272,6 +272,8 @@ impl<C: Core> EmuLoop<C> {
             Command::SetCoreOption { key, value } => self.core.set_core_option(key, value),
             Command::Reset => {
                 self.core.reset();
+                // The game starts over: what it was shaking is not what it asks again.
+                self.shared.rumble.clear();
                 self.set_unsaved(true);
             }
             Command::Rewind(on) => self.set_rewinding(on),
@@ -285,6 +287,12 @@ impl<C: Core> EmuLoop<C> {
             }
         }
         Flow::Continue
+    }
+
+    /// The motors stay off while the game is paused or rewinding (no frame runs to turn them off
+    /// again); what the core asked for is kept and goes on with it.
+    fn hold_rumble(&self) {
+        self.shared.rumble.hold(self.paused || self.rewinding);
     }
 
     /// A pacing restart: the next frame is due now, the FPS window and the diagnostics start over.
@@ -308,6 +316,7 @@ impl<C: Core> EmuLoop<C> {
 
     fn set_paused(&mut self, paused: bool, now: Instant) {
         self.paused = paused;
+        self.hold_rumble();
         {
             // Paused, nothing runs: 0 frames/s, not the last second before it.
             let mut stats = self.shared.stats.lock();
@@ -384,6 +393,7 @@ impl<C: Core> EmuLoop<C> {
     fn load_undoable(&mut self, slot: u8) -> Result<(), ErrorCode> {
         let before = self.core.serialize().ok();
         load_slot(&mut self.core, &self.files, slot)?;
+        self.shared.rumble.clear();
         self.undo = before.map(Undo::Load);
         Ok(())
     }
@@ -395,6 +405,7 @@ impl<C: Core> EmuLoop<C> {
         let event = match self.undo.take() {
             Some(Undo::Load(data)) => match self.core.unserialize(&data) {
                 Ok(()) => {
+                    self.shared.rumble.clear();
                     // Back to the state from before the load: neither saved nor loaded.
                     self.set_unsaved(true);
                     Event::LoadUndone
@@ -440,7 +451,11 @@ impl<C: Core> EmuLoop<C> {
         }
         if on != self.rewinding {
             self.rewinding = on;
-            // Silence while going back.
+            // Silence while going back, and the motors off: the game's state is being replaced.
+            self.hold_rumble();
+            if on {
+                self.shared.rumble.clear();
+            }
             self.core.set_audio_enabled(!on);
             self.shared.audio.clear();
             self.shared.stats.lock().rewinding = on;
@@ -650,6 +665,8 @@ impl<C: Core> EmuLoop<C> {
     /// The session's end: what the worker still has queued lands first (the exit writes are the
     /// newest), then the exit writes, the core unloaded, `Stopped` sent.
     pub(super) fn finish(mut self) -> ExitWrites {
+        // The game is over: the controller's motors go off now, not after the exit writes.
+        self.end_rumble();
         let io = std::mem::replace(&mut self.io, io::Io::Finished);
         io.finish();
         let written = self.exit_writes(self.exit_save);
@@ -659,12 +676,20 @@ impl<C: Core> EmuLoop<C> {
         written
     }
 
+    /// The session is over: nothing vibrates any more, and a core thread that still calls the
+    /// rumble interface finds it held.
+    fn end_rumble(&self) {
+        self.shared.rumble.hold(true);
+        self.shared.rumble.clear();
+    }
+
     /// A session that was let go: another session may be using this core's module now (the core
     /// is refused, but the module's globals are shared), so neither files nor unloading. The
     /// core stays loaded until the process ends; the worker is not waited for (it sees the
     /// session dead and writes nothing more).
     pub(super) fn let_go(self) {
         log::warn!("a let-go emulation thread ended: nothing written, the core left loaded");
+        self.end_rumble();
         let Self { core, io, .. } = self;
         core.end(true);
         drop(io);
@@ -1216,6 +1241,63 @@ mod tests {
             Some(6)
         );
         assert!(matches!(events.try_iter().last(), Some(Event::Stopped)));
+    }
+
+    /// The motors the core asked for are off while the game is paused or rewinding, back with it,
+    /// forgotten at a reset or a load, and off for good once the session ends.
+    #[test]
+    fn the_motors_are_off_while_paused_rewinding_or_over() {
+        use crate::rumble::Levels;
+        use libretro_sys::{RETRO_RUMBLE_STRONG, RETRO_RUMBLE_WEAK};
+
+        let mut r = rig_with("loop-rumble", |opts, _| opts.rewind_seconds = Some(5));
+        let shared = r.lp.shared.clone();
+        let on = Levels {
+            strong: 40_000,
+            weak: 10_000,
+        };
+        let ask = |levels: Levels| {
+            assert!(shared.rumble.set(0, RETRO_RUMBLE_STRONG, levels.strong));
+            assert!(shared.rumble.set(0, RETRO_RUMBLE_WEAK, levels.weak));
+        };
+        ask(on);
+        r.frames(2);
+        assert_eq!(shared.rumble.levels(0), on);
+
+        r.cmd(Command::SetPaused(true));
+        assert_eq!(shared.rumble.levels(0), Levels::OFF);
+        r.cmd(Command::SetPaused(false));
+        assert_eq!(
+            shared.rumble.levels(0),
+            on,
+            "the core's ask goes on with the game"
+        );
+
+        r.cmd(Command::Rewind(true));
+        assert_eq!(shared.rumble.levels(0), Levels::OFF);
+        r.cmd(Command::Rewind(false));
+        // Going back replaced the game's state: the core says it again if it still vibrates.
+        assert_eq!(shared.rumble.levels(0), Levels::OFF);
+
+        ask(on);
+        r.cmd(Command::Reset);
+        assert_eq!(shared.rumble.levels(0), Levels::OFF);
+
+        ask(on);
+        r.cmd(Command::SaveState(1));
+        r.frames(1);
+        r.cmd(Command::LoadState(1));
+        assert_eq!(shared.rumble.levels(0), Levels::OFF);
+
+        ask(on);
+        assert_eq!(shared.rumble.levels(0), on);
+        assert_eq!(r.cmd(Command::Stop(ExitSave::Setting)), Flow::Stop);
+        let Rig { lp, .. } = r;
+        assert_eq!(lp.finish(), Ok(()));
+        assert_eq!(shared.rumble.levels(0), Levels::OFF);
+        // A thread of the core that still calls after the end changes nothing audible.
+        ask(on);
+        assert_eq!(shared.rumble.levels(0), Levels::OFF);
     }
 
     /// Every file of the game's folder with its bytes, sorted by name.

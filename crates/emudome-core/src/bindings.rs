@@ -415,6 +415,8 @@ pub struct PadConfig {
     pub stick_dpad: u8,
     /// `pad.trig`, percent of an analogue trigger's travel past which it is pressed.
     pub trigger: u8,
+    /// `pad.rumble`, percent of the strength the game asks for that the controller gets (0: none).
+    pub rumble: u8,
     pub layout: AbLayout,
     /// `pad.confirm` is `bottom`.
     pub confirm_bottom: bool,
@@ -476,6 +478,7 @@ impl PadConfig {
             dead_zone: percent(keys::PAD_DEAD_ZONE),
             stick_dpad: percent(keys::PAD_STICK_DPAD),
             trigger: percent(keys::PAD_TRIGGER),
+            rumble: percent(keys::PAD_RUMBLE),
             layout: if settings.text(keys::PAD_LAYOUT) == "printed" {
                 AbLayout::Printed
             } else {

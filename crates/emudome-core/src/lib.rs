@@ -39,6 +39,7 @@ pub mod news;
 pub mod notifications;
 pub mod quick_slot;
 pub mod rewind;
+pub mod rumble;
 pub mod save_path;
 pub mod saves;
 pub mod screens;
