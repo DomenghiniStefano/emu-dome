@@ -70,7 +70,7 @@ use crate::layout;
 use crate::marker::{self, InUse, Marker, HEARTBEAT};
 use crate::root::{self, Want};
 use crate::sync::{
-    excluded, library_snapshot, Area, Conflict, Device, Direction, Keep, LibraryGame, Outcome,
+    is_game_save, library_snapshot, Area, Conflict, Device, Direction, Keep, LibraryGame, Outcome,
     QuickSync, Syncer, GAMES_FOLDER, LIBRARY_FOLDER,
 };
 use crate::time::now_ms;
@@ -2478,20 +2478,21 @@ impl DriveTree {
             else {
                 continue;
             };
-            if excluded(rest) {
-                continue;
-            }
             if let Ok(key) = GameKey::parse(&format!("{console}:{hex}")) {
-                out.insert(key);
+                if is_game_save(&key, rest) {
+                    out.insert(key);
+                }
             }
         }
         out.into_iter().collect()
     }
 
+    /// Whether the game's folder holds a synced file: its core's device caches (older builds'
+    /// copies not trashed yet) are not saves.
     fn has_saves(&self, game: &GameKey) -> bool {
         let prefix = format!("{}/{}/", game.console().id(), game.hex());
         self.files.iter().any(|(rel, f)| {
-            !f.folder && rel.starts_with(&prefix) && !excluded(&rel[prefix.len()..])
+            !f.folder && rel.starts_with(&prefix) && is_game_save(game, &rel[prefix.len()..])
         })
     }
 

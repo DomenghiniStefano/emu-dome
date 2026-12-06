@@ -1335,8 +1335,7 @@ async fn an_azahar_game_never_pushes_its_shader_cache() {
 }
 
 #[tokio::test]
-async fn shader_files_already_on_drive_are_not_pulled_nor_touched_and_a_deleted_cache_stays_deleted(
-) {
+async fn shader_files_already_on_drive_are_trashed_not_pulled_and_a_deleted_cache_stays_deleted() {
     let drive = FakeDrive::new();
     // An older build put the cache on Drive, and this device synced it once.
     let mut old = Phone::new("old");
@@ -1404,17 +1403,206 @@ async fn shader_files_already_on_drive_are_not_pulled_nor_touched_and_a_deleted_
         "a deleted cache does not come back"
     );
 
-    // Drive's copy was never touched, trashed or replaced.
+    // Drive's old copy went to the trash (its folder, once, at the first plan), and the
+    // index forgot it; nothing is pulled from it and nothing was deleted for good.
+    assert!(drive.at(&azahar_drive_path(SHADER)).is_none());
     assert_eq!(
-        drive_content(&drive, &azahar_drive_path(SHADER)).unwrap(),
-        b"from-another-gpu"
+        drive
+            .trashed()
+            .iter()
+            .map(|f| f.name.as_str())
+            .collect::<Vec<_>>(),
+        vec!["shaders"]
     );
+    assert_eq!(drive.calls_of("trash"), 1);
+    assert!(phone
+        .index
+        .get(&format!("3ds/0004000000aaaa00/{SHADER}"))
+        .is_none());
+    assert_eq!(on_drive.name, "_fs.vkch");
+}
+
+/// An older build's game folder on Drive, as it pushed it: the cache, the saves beside it.
+async fn old_build_pushes(drive: &FakeDrive) -> Phone {
+    let mut old = Phone::new("old");
+    old.save_3ds(SHADER, b"gpu-1");
+    old.save_3ds(PIPELINE, b"pipeline");
+    old.save_3ds(NAND_SAVE, b"nand save");
+    old.save_3ds("Azahar/sdmc/Nintendo 3DS/a.dat", b"sdmc save");
+    old.save_3ds("Azahar/sysdata/00000001.sav", b"sysdata");
+    old.save_3ds("game.sav", b"plain save");
+    let mut area = old.azahar_game();
+    area.core = None;
+    old.syncer(drive)
+        .push_after_exit(&area, 5_000)
+        .await
+        .unwrap();
+    old
+}
+
+const KEPT_ON_DRIVE: [&str; 5] = [
+    NAND_SAVE,
+    "Azahar/sdmc/Nintendo 3DS/a.dat",
+    "Azahar/sysdata/00000001.sav",
+    "game.sav",
+    "Azahar/nand",
+];
+
+#[tokio::test]
+async fn the_cleanup_trashes_only_the_cache_and_is_idempotent() {
+    let drive = FakeDrive::new();
+    let _old = old_build_pushes(&drive).await;
+    assert!(drive.at(&azahar_drive_path(SHADER)).is_some());
+    assert!(drive.at(&azahar_drive_path(PIPELINE)).is_some());
+    // A device that has this game: the cache is not its own, the saves are.
+    let mut phone = Phone::new("phone");
+    phone.save_3ds(NAND_SAVE, b"nand save");
+    let area = phone.azahar_game();
+    let key = "3ds/0004000000aaaa00";
+    // The index holds the cache paths (an older build's sync) and the saves.
+    for rel in [SHADER, PIPELINE, NAND_SAVE] {
+        let on_drive = drive.at(&azahar_drive_path(rel)).unwrap();
+        phone
+            .index
+            .set(
+                &format!("{key}/{rel}"),
+                crate::index::Entry {
+                    id: on_drive.id,
+                    md5: "x".into(),
+                    modified: 1,
+                    size: 1,
+                },
+            )
+            .unwrap();
+    }
+    phone
+        .syncer(&drive)
+        .run(&area, Direction::Both)
+        .await
+        .unwrap();
+
+    // Only the cache folder went to the trash, once.
+    let trashed: Vec<String> = drive.trashed().into_iter().map(|f| f.name).collect();
+    assert_eq!(trashed, vec!["shaders"]);
+    assert!(drive.at(&azahar_drive_path("Azahar/shaders")).is_none());
+    for rel in KEPT_ON_DRIVE {
+        assert!(
+            drive.at(&azahar_drive_path(rel)).is_some(),
+            "{rel} stays on Drive"
+        );
+    }
     assert_eq!(
-        drive.at(&azahar_drive_path(SHADER)).unwrap().id,
-        on_drive.id
+        drive_content(&drive, &azahar_drive_path(NAND_SAVE)).unwrap(),
+        b"nand save"
     );
+    // The saves still sync both ways: the others came down, nothing of the cache did.
+    assert_eq!(phone.read_3ds("game.sav").unwrap(), b"plain save");
+    assert_eq!(
+        phone.read_3ds("Azahar/sysdata/00000001.sav").unwrap(),
+        b"sysdata"
+    );
+    assert_eq!(phone.read_3ds(SHADER), None);
+    // The index lost the cache's entries and kept the saves'.
+    assert!(phone
+        .index
+        .under(&format!("{key}/Azahar/shaders"))
+        .is_empty());
+    assert!(phone.index.get(&format!("{key}/{NAND_SAVE}")).is_some());
+    assert!(phone.index.get(&format!("{key}/game.sav")).is_some());
+
+    // A second run (this device and another) trashes nothing more.
+    let calls = drive.calls_of("trash");
+    phone
+        .syncer(&drive)
+        .run(&area, Direction::Both)
+        .await
+        .unwrap();
+    let mut other = Phone::new("other");
+    let other_area = other.azahar_game();
+    other
+        .syncer(&drive)
+        .run(&other_area, Direction::Both)
+        .await
+        .unwrap();
+    assert_eq!(drive.calls_of("trash"), calls);
+    assert_eq!(drive.trashed().len(), 1);
+}
+
+#[tokio::test]
+async fn a_cache_that_cannot_be_trashed_does_not_fail_the_sync_and_is_tried_again() {
+    let drive = FakeDrive::new();
+    let _old = old_build_pushes(&drive).await;
+    let mut phone = Phone::new("phone");
+    phone.save_3ds(NAND_SAVE, b"changed here");
+    let area = phone.azahar_game();
+    let key = "3ds/0004000000aaaa00";
+    let on_drive = drive.at(&azahar_drive_path(SHADER)).unwrap();
+    phone
+        .index
+        .set(
+            &format!("{key}/{SHADER}"),
+            crate::index::Entry {
+                id: on_drive.id,
+                md5: "x".into(),
+                modified: 1,
+                size: 1,
+            },
+        )
+        .unwrap();
+    drive.fail_on(Some("trash"));
+    let out = phone
+        .syncer(&drive)
+        .run(&area, Direction::Both)
+        .await
+        .expect("a failed trash does not fail the sync");
     assert!(drive.trashed().is_empty());
+    assert!(
+        drive.at(&azahar_drive_path(SHADER)).is_some(),
+        "still on Drive"
+    );
+    assert!(drive.calls_of("trash") >= 1);
+    // The rest of the sync went through (a pull of the others' files).
+    assert!(
+        out.pulled.iter().any(|p| p.ends_with("game.sav")),
+        "{out:?}"
+    );
+    assert_eq!(phone.read_3ds("game.sav").unwrap(), b"plain save");
+    // The index entry is dropped anyway: nothing reads it.
+    assert!(phone.index.get(&format!("{key}/{SHADER}")).is_none());
+
+    // Drive answers again: the next sync trashes it.
+    drive.fail_on(None);
+    phone
+        .syncer(&drive)
+        .run(&area, Direction::Both)
+        .await
+        .unwrap();
+    assert!(drive.at(&azahar_drive_path(SHADER)).is_none());
+    assert_eq!(drive.trashed().len(), 1);
+}
+
+#[tokio::test]
+async fn a_gba_games_azahar_shaders_folder_is_never_trashed() {
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    pc.save(SHADER, b"x");
+    pc.save("game.sav", b"sav");
+    let area = pc.game();
+    pc.syncer(&drive)
+        .push_after_exit(&area, 5_000)
+        .await
+        .unwrap();
+    let mut other = Phone::new("other");
+    let other_area = other.game();
+    other
+        .syncer(&drive)
+        .run(&other_area, Direction::Both)
+        .await
+        .unwrap();
+    pc.syncer(&drive).run(&area, Direction::Both).await.unwrap();
     assert_eq!(drive.calls_of("trash"), 0);
+    assert!(drive.trashed().is_empty());
+    assert_eq!(other.read(SHADER).unwrap(), b"x");
 }
 
 #[tokio::test]

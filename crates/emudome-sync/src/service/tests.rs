@@ -1948,3 +1948,112 @@ async fn an_unreadable_index_is_still_never_written_over_by_a_push() {
         "untouched"
     );
 }
+
+// ---- A core's device caches are not saves (Azahar's shaders, #259) ----
+
+const KEY_3DS: &str = "3ds:0004000000aaaa00";
+const CACHE_3DS: &str = "Azahar/shaders/vulkan/a.vkch";
+
+fn record_3ds(path: &std::path::Path) -> GameRecord {
+    let mut rec = serde_json::to_value(record(path)).unwrap();
+    rec["id"] = KEY_3DS.into();
+    rec["console"] = "3ds".into();
+    serde_json::from_value(rec).unwrap()
+}
+
+/// What a build before #258 left on Drive for the 3DS game: only its shader cache.
+async fn old_build_left_cache_only(drive: &FakeDrive) {
+    let old = Peer::new("cache-old");
+    old.dir
+        .write(&format!("saves/3ds/0004000000aaaa00/{CACHE_3DS}"), b"gpu");
+    let index = SyncIndex::open(&old.dir.path("sync"));
+    let mut area = Area::game(
+        &old.dir.path("saves"),
+        &GameKey::parse(KEY_3DS).unwrap(),
+        crate::drive::Properties::new(),
+    )
+    .with_title(Some("Fun 3DS"));
+    area.core = None;
+    let device = Device {
+        id: "id-old".into(),
+        name: "old".into(),
+    };
+    Syncer::new(drive, &index, device)
+        .push_after_exit(&area, 5_000)
+        .await
+        .unwrap();
+    assert!(drive
+        .at(&[
+            "EmuDome",
+            "Nintendo 3DS",
+            "Fun 3DS",
+            "Azahar",
+            "shaders",
+            "vulkan",
+            "a.vkch"
+        ])
+        .is_some());
+}
+
+#[tokio::test]
+async fn a_game_with_only_cache_files_on_drive_has_no_saves_there() {
+    let drive = FakeDrive::new();
+    old_build_left_cache_only(&drive).await;
+    // A GBA game whose only files are in a folder of the same name: for mGBA they are saves.
+    let deck = Peer::new("cache-gba");
+    deck.save("Azahar/shaders/x.bin", b"a save of a GBA game");
+    deck.service(&drive, "Deck")
+        .push_game(&Prefs::default(), &game())
+        .await
+        .unwrap();
+
+    let phone = Peer::new("cache-phone");
+    phone.dir.write("roms/Fun 3DS.3ds", &[1u8; 64]);
+    let rec = record_3ds(&phone.dir.path("roms/Fun 3DS.3ds"));
+    let s = phone.service(&drive, "Phone");
+    let rows = s.games(std::slice::from_ref(&rec)).await.unwrap();
+    assert!(!rows[0].saves_on_drive, "only a cache is no save");
+
+    let root = drive.at(&["EmuDome"]).unwrap().id;
+    let tree = super::DriveTree::read(&drive, Some(&root)).await.unwrap();
+    let k3ds = GameKey::parse(KEY_3DS).unwrap();
+    assert!(!tree.has_saves(&k3ds));
+    assert_eq!(tree.save_folders(), vec![key()]);
+    assert!(tree.has_saves(&key()));
+
+    // The sync at start has nothing to plan for it, so it does not even look.
+    s.sync_all(&Prefs::default(), std::slice::from_ref(&rec), None)
+        .await
+        .unwrap();
+    assert_eq!(drive.calls_of("trash"), 0);
+
+    // Once the game is played here, its first sync puts the old cache in the trash and the
+    // game has its saves on Drive (the game's own).
+    phone.dir.write(
+        "saves/3ds/0004000000aaaa00/Azahar/nand/data/a.dat",
+        b"nand save",
+    );
+    let three = GameRef {
+        key: k3ds.clone(),
+        title: "Fun 3DS".into(),
+        play_time: None,
+    };
+    s.sync_game(&Prefs::default(), &three).await.unwrap();
+    assert!(drive
+        .at(&["EmuDome", "Nintendo 3DS", "Fun 3DS", "Azahar", "shaders"])
+        .is_none());
+    assert_eq!(drive.trashed().len(), 1);
+    assert!(drive
+        .at(&[
+            "EmuDome",
+            "Nintendo 3DS",
+            "Fun 3DS",
+            "Azahar",
+            "nand",
+            "data",
+            "a.dat"
+        ])
+        .is_some());
+    let rows = s.games(std::slice::from_ref(&rec)).await.unwrap();
+    assert!(rows[0].saves_on_drive);
+}

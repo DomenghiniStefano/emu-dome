@@ -59,6 +59,8 @@ struct State {
     /// The method whose calls hang ([`FakeDrive::hang_on`]), and how many did.
     hang_on: Option<&'static str>,
     hung: usize,
+    /// The method whose calls fail with a Drive error ([`FakeDrive::fail_on`]).
+    fail_on: Option<&'static str>,
     limit: Option<u64>,
     /// What [`DriveApi::trash`] moved to the trash, oldest first.
     trashed: Vec<RemoteFile>,
@@ -201,6 +203,12 @@ impl FakeDrive {
         self.state.lock().hang_on = method;
     }
 
+    /// Every call of `method` from now on fails with a Drive error (the rest of the Drive
+    /// answers as usual); `None`: none does.
+    pub fn fail_on(&self, method: Option<&'static str>) {
+        self.state.lock().fail_on = method;
+    }
+
     /// How many calls are hanging, or hung until they were dropped.
     pub fn hung(&self) -> usize {
         self.state.lock().hung
@@ -230,6 +238,9 @@ impl FakeDrive {
         let mut state = self.state.lock();
         state.calls += 1;
         *state.calls_by.entry(method).or_default() += 1;
+        if state.fail_on == Some(method) {
+            return Err(SyncError::Request(format!("fake: {method} failed")));
+        }
         match state.calls_left {
             Some(0) => Err(SyncError::Offline("fake: offline".into())),
             Some(n) => {

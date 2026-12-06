@@ -199,6 +199,22 @@ impl SyncIndex {
         })
     }
 
+    /// Forgets every path of `paths` and writes the index once.
+    pub fn remove_many(&self, paths: &[String]) -> Result<(), SyncError> {
+        let mut inner = self.inner();
+        inner.readable()?;
+        let before: Vec<(String, Entry)> = paths
+            .iter()
+            .filter_map(|p| inner.data.files.remove(p).map(|e| (p.clone(), e)))
+            .collect();
+        if before.is_empty() {
+            return Ok(());
+        }
+        inner.save().inspect_err(|_| {
+            inner.data.files.extend(before);
+        })
+    }
+
     /// This device's id: made once (random) and kept.
     pub fn device_id(&self) -> Result<String, SyncError> {
         let mut inner = self.inner();
@@ -536,6 +552,27 @@ mod tests {
         ));
         assert_eq!(index.get("b"), None);
         assert_eq!(index.get("a"), Some(entry("aa")));
+    }
+
+    #[test]
+    fn remove_many_forgets_the_paths_in_one_write_and_a_failed_write_keeps_them() {
+        let dir = TestDir::new("index-remove-many");
+        let index = SyncIndex::open(&dir.path("sync"));
+        for p in ["a", "b", "c"] {
+            index.set(p, entry("aa")).unwrap();
+        }
+        // A path the index never had is no change and writes nothing.
+        index.remove_many(&["zz".to_owned()]).unwrap();
+        index
+            .remove_many(&["a".to_owned(), "b".to_owned()])
+            .unwrap();
+        assert_eq!(index.get("a"), None);
+        assert_eq!(index.get("c"), Some(entry("aa")));
+        assert_eq!(on_disk(&dir)["files"].as_object().unwrap().len(), 1);
+        fs::remove_dir_all(dir.path("sync")).unwrap();
+        fs::write(dir.path("sync"), b"").unwrap();
+        assert!(index.remove_many(&["c".to_owned()]).is_err());
+        assert_eq!(index.get("c"), Some(entry("aa")));
     }
 
     #[test]
