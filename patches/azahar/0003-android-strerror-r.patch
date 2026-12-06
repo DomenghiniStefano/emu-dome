@@ -1,0 +1,23 @@
+EmuDome patch to Azahar 2126.2 (portability): strerror_r on Android with NDK 27.
+
+Upstream picks the XSI strerror_r (int result) for every libretro build on
+Android, which the NDK 29 it builds with accepts. With NDK 27, which EmuDome
+builds its Android cores with, bionic declares the GNU variant (char* result)
+whenever __USE_GNU is defined (always in C++) and the API level is 23 or more,
+and the XSI branch does not compile. This patch chooses the variant by the same
+condition bionic's <string.h> uses. No change in behaviour: both return the
+system's text for the error.
+Applied by scripts/core-build.mjs (cores.lock build.patches).
+
+diff -ruN a/src/common/error.cpp b/src/common/error.cpp
+--- a/src/common/error.cpp
++++ b/src/common/error.cpp
+@@ -35,7 +35,7 @@
+ #else
+     char err_str[255];
+ #if defined(__GLIBC__) && (_GNU_SOURCE || (_POSIX_C_SOURCE < 200112L && _XOPEN_SOURCE < 600)) ||   \
+-    (defined(ANDROID) && !defined(HAVE_LIBRETRO))
++    (defined(__ANDROID__) && defined(__USE_GNU) && __ANDROID_API__ >= 23)
+     // Thread safe (GNU-specific)
+     const char* str = strerror_r(e, err_str, sizeof(err_str));
+     return std::string(str);

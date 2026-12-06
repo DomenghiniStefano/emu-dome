@@ -1,5 +1,5 @@
 {
-  "about": "The libretro cores EmuDome fetches and ships, pinned. Read by scripts/cores.mjs (fetch, build, verify, generate, check) and by the Android Gradle build. Change it on purpose only: then run `node scripts/cores.mjs generate` and update THIRD_PARTY.md. Platforms: windows-x86_64, linux-x86_64 (libraries in cores/), android-arm64-v8a (cores/android/arm64-v8a/). A platform entry is either downloaded (url, sha256 of the archive and of every file taken from it) or built by EmuDome from source (built: the toolchain its sha256 came from, and release: the download folder of the EmuDome GitHub release `cores-<core>-<first 7 characters of the commit>` the built files were published to; the fetch downloads each file from release + its file name, sha256-checked, and builds only when that fails or with --build; the core's source.archive with its sha256 and its build block say what is built and how, scripts/core-build.mjs does it). url_stable false: the URL serves whatever the upstream built last, so the pinned bytes stop being downloadable when it rebuilds (packaging refuses such an entry unless EMUDOME_ALLOW_UNSTABLE_CORES=1). ship_debug true (on an Android platform entry of a core whose ship is false): packaged in debug APKs only, to run the core on a test device before it ships; release APKs, the desktop packages and a release build's core lookup leave it out (Azahar for Android: upstream's asset, 16 KB-aligned, but without the licences of the libraries it compiles in).",
+  "about": "The libretro cores EmuDome fetches and ships, pinned. Read by scripts/cores.mjs (fetch, build, verify, generate, check) and by the Android Gradle build. Change it on purpose only: then run `node scripts/cores.mjs generate` and update THIRD_PARTY.md. Platforms: windows-x86_64, linux-x86_64 (libraries in cores/), android-arm64-v8a (cores/android/arm64-v8a/). A platform entry is either downloaded (url, sha256 of the archive and of every file taken from it) or built by EmuDome from source (built: the toolchain its sha256 came from, and release: the download folder of the EmuDome GitHub release `cores-<core>-<first 7 characters of the commit>` the built files were published to; the fetch downloads each file from release + its file name, sha256-checked, and builds only when that fails or with --build; the core's source.archive with its sha256 and its build block say what is built and how, scripts/core-build.mjs does it). url_stable false: the URL serves whatever the upstream built last, so the pinned bytes stop being downloadable when it rebuilds (packaging refuses such an entry unless EMUDOME_ALLOW_UNSTABLE_CORES=1). ship true: the core is packaged on every platform it has an entry for, and only there. ship_debug true (on an Android platform entry of a core whose ship is false): packaged in debug APKs only, to run the core on a test device before it ships; release APKs, the desktop packages and a release build's core lookup leave it out (Azahar for Android: EmuDome's build from source, packaged in debug APKs only until a release can carry it). A build block may name patches (files under patches/ with their sha256, applied in order with git apply after the archive is extracted) and links skip (the archive's symbolic links are not created); a built entry's notice may be a file kept in this repository (repo, under patches/).",
   "schema": 1,
   "cores": {
     "mgba": {
@@ -276,40 +276,52 @@
         "sha256": "a77e81713ddfe05f9f7f3a3c46de4147f82b5fe9d6e5e24af96e36a6de53f613",
         "file": "azahar-license.txt"
       },
+      "build": {
+        "about": "Built by EmuDome from source.archive, for Android only, packaged in debug APKs only (ship_debug): a release waits for the source offer and the provenance of the open source system archives to be settled; no desktop entry. Upstream's libretro builds (2126.2, every platform) compile in an obfuscated copy of the 3DS AES keys (ENABLE_BUILTIN_KEYBLOB, on by default) and Nintendo's ClCertA certificate and private key, and link LibreSSL (the original OpenSSL License, not GPL-compatible): licence rules 4 and 2. cmake: upstream's Android arguments (.github/workflows/libretro.yml at the tag: -DENABLE_LIBRETRO=ON; the ABI, the toolchain, API 26 and 16 KB pages come from core-build.mjs's Android toolchain) plus ENABLE_BUILTIN_KEYBLOB off, warnings not turned into errors (upstream builds with NDK 29, EmuDome with 27.1), and the library linked with --strip-all (the release build uses LTO: as for melonDS DS, no symbol table so that the build ID, and the file, do not depend on the build folder). target: the CMake target (citra_libretro), output its OUTPUT_NAME. links skip: the unified source tarball holds a few symbolic links (zstd's and SoundTouch's test folders), never created, nothing built reads them. patches: EmuDome's changes, applied in order by core-build.mjs (git apply): 0001 removes the built-in ClCertA, 0002 builds cpp-httplib without OpenSSL and drops LibreSSL (no HTTPS in the emulated http:C service), 0003 picks the strerror_r variant NDK 27 declares (upstream builds with NDK 29). scripts/core-forbidden.mjs refuses a build that still holds the key blob or ClCertA. notices: azahar-bundled-LICENSES.txt, every licence of what the core compiles in (scripts/azahar-notices.mjs: the texts from the source archive, and those it does not carry from their canonical URLs, each sha256-pinned there).",
+        "scripts": ["scripts/build-azahar.ps1", "scripts/build-azahar.sh"],
+        "cmake": [
+          "-DENABLE_LIBRETRO=ON",
+          "-DENABLE_BUILTIN_KEYBLOB=OFF",
+          "-DCITRA_WARNINGS_AS_ERRORS=OFF",
+          "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--strip-all"
+        ],
+        "target": "citra_libretro",
+        "output": "azahar_libretro",
+        "license": "license.txt",
+        "links": "skip",
+        "patches": [
+          {
+            "file": "patches/azahar/0001-no-builtin-clcerta.patch",
+            "sha256": "bd97cbdfd413d148e09f0757304871c44ece09249d3ea7b34a1c6dc1dcfebd51"
+          },
+          {
+            "file": "patches/azahar/0002-no-openssl.patch",
+            "sha256": "9bd2e440f1598518239d9163f7d1877aa4eb8e943239dd2c077ad6bb6e0779e9"
+          },
+          {
+            "file": "patches/azahar/0003-android-strerror-r.patch",
+            "sha256": "2469ee4bec0447cc77c10fe01443d238b6b40f32f9a0c0cae0719e8a2b1ee45c"
+          }
+        ]
+      },
       "builds": {
-        "windows-x86_64": {
-          "url": "https://github.com/azahar-emu/azahar/releases/download/2126.2/azahar-libretro-windows-x86_64-2126.2.zip",
-          "url_stable": true,
-          "sha256": "d863711cff775ed697ba0cc5a963f2145b9672c4ad9a891367821d7f3cc1f888",
-          "library": {
-            "member": "azahar_libretro.dll",
-            "file": "azahar_libretro.dll",
-            "sha256": "aa353985a1d3fd2d34593b419b21b82a62c58a945f3b11601bfeafe32e0b1813"
-          },
-          "notices": []
-        },
-        "linux-x86_64": {
-          "url": "https://github.com/azahar-emu/azahar/releases/download/2126.2/azahar-libretro-linux-x86_64-2126.2.zip",
-          "url_stable": true,
-          "sha256": "2223444b74de2c922bae1efcfed60002f696b3c2aaf4fc73fc03e66a395dc26e",
-          "library": {
-            "member": "azahar_libretro.so",
-            "file": "azahar_libretro.so",
-            "sha256": "ee4eea0979809e7d3eb262e1e0863231b441abfc4042d9936b478f907b5cb1b6"
-          },
-          "notices": []
-        },
         "android-arm64-v8a": {
           "ship_debug": true,
-          "url": "https://github.com/azahar-emu/azahar/releases/download/2126.2/azahar-libretro-android-arm64-v8a-2126.2.zip",
-          "url_stable": true,
-          "sha256": "1998ccf0a1f803cd66ff90a36280c64d3ff915b48acf1c4b5b0e8fd2b263faf3",
-          "library": {
-            "member": "azahar_libretro.so",
-            "file": "libazahar_libretro_android.so",
-            "sha256": "c2d1e3415f132a627eb5d0f66dc4cb0dd8304c95a6725bad357d32c116d6c226"
+          "built": {
+            "toolchain": "Android NDK 27.1.12297006, API 26, CMake 3.31.6-msvc6",
+            "release": "https://github.com/DomenghiniStefano/emu-dome/releases/download/cores-azahar-219d743/"
           },
-          "notices": []
+          "library": {
+            "file": "libazahar_libretro_android.so",
+            "sha256": "4e782632bea0cd694f18201e69918e199568fbea1bd49c85baa9ec5dc79e2830"
+          },
+          "notices": [
+            {
+              "repo": "patches/azahar/azahar-bundled-LICENSES.txt",
+              "file": "azahar-bundled-LICENSES.txt",
+              "sha256": "02e9e8e0c46614600d667db42a66d41c209c93d388bfc72166910c17eabe3fa4"
+            }
+          ]
         }
       }
     }

@@ -389,22 +389,25 @@ mod tests {
         for debug in [false, true] {
             let cores = shipped_in(super::cores_lock(), "windows-x86_64", debug);
             let ids: Vec<&str> = cores.iter().map(|c| c.id.as_str()).collect();
-            assert_eq!(ids, ["melondsds", "mgba"], "Azahar is not shipped yet");
+            assert_eq!(ids, ["melondsds", "mgba"], "Azahar has no desktop entry");
             let mgba = &cores[1];
             assert_eq!(mgba.name, "mGBA");
             assert!(mgba.spdx.contains("MPL-2.0"));
             assert_eq!(mgba.commit.len(), 40);
             assert_eq!(mgba.notices, ["mgba-LICENSE.txt", "mgba-inih-LICENSE.txt"]);
         }
-        // Android: Azahar is in debug builds only (`ship_debug`), with its licence.
-        let android = |debug| {
-            shipped_in(super::cores_lock(), "android-arm64-v8a", debug)
-                .into_iter()
-                .map(|c| c.id)
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(android(false), ["melondsds", "mgba"]);
-        assert_eq!(android(true), ["azahar", "melondsds", "mgba"]);
+        // Android: Azahar in debug builds only (`ship_debug`), with its licence and the licences
+        // of what it bundles.
+        let android = |debug| shipped_in(super::cores_lock(), "android-arm64-v8a", debug);
+        let ids =
+            |cores: &[super::ShippedCore]| cores.iter().map(|c| c.id.clone()).collect::<Vec<_>>();
+        assert_eq!(ids(&android(false)), ["melondsds", "mgba"]);
+        let debug = android(true);
+        assert_eq!(ids(&debug), ["azahar", "melondsds", "mgba"]);
+        assert_eq!(
+            debug[0].notices,
+            ["azahar-license.txt", "azahar-bundled-LICENSES.txt"]
+        );
         assert!(shipped_in(super::cores_lock(), "nowhere", true).is_empty());
         assert!(shipped_in("not json", "windows-x86_64", false).is_empty());
         let lock = r#"{"cores":{"a":{"ship":false,"builds":{"p":{}}},
@@ -441,8 +444,8 @@ mod tests {
             !super::ships(lock, "d", "p", false),
             "ship_debug: never a release"
         );
-        // The real lock: Azahar is fetchable, packaged for Android in debug builds only (#127),
-        // shipped nowhere in a release.
+        // The real lock: Azahar is built from source for Android and packaged in debug builds
+        // only; it has no desktop entry.
         let real = super::cores_lock();
         for debug in [false, true] {
             assert!(super::ships(real, "mgba", "android-arm64-v8a", debug));

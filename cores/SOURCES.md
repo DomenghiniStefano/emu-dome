@@ -2,12 +2,12 @@
 
 <!-- Generated from cores.lock by `node scripts/cores.mjs generate`. Do not edit by hand. -->
 
-EmuDome ships these libretro cores unmodified, as separate programs it loads at run time.
-Some are the upstream builds, downloaded; the others EmuDome builds from the unmodified
-upstream source and publishes in its own GitHub releases (said per build below). Each keeps
-its own licence, whose text is in `notices/`. The Corresponding Source of each binary is the
-upstream commit named below (for a build of EmuDome, the source archive of that commit and
-the build scripts named with it). If a link stops working, open
+EmuDome ships these libretro cores as separate programs it loads at run time. Some are the
+upstream builds, downloaded; the others EmuDome builds from the upstream source, unmodified
+unless patches are named with it, and publishes in its own GitHub releases (said per build
+below). Each keeps its own licence, whose text is in `notices/`. The Corresponding Source of
+each binary is the upstream commit named below (for a build of EmuDome, the source archive of
+that commit, the patches and the build scripts named with it). If a link stops working, open
 an issue at https://github.com/DomenghiniStefano/emu-dome/issues and the project will provide that source.
 
 ## mGBA (GB, GBC, GBA)
@@ -47,8 +47,13 @@ an issue at https://github.com/DomenghiniStefano/emu-dome/issues and the project
 ## Azahar (3DS)
 
 - Not shipped yet: only debug builds for android-arm64-v8a package it, to try it on a test device; no release does.
-- Licence: GPL-2.0-or-later AND GPL-3.0-or-later; its text is `notices/azahar-license.txt`.
+- Licence: GPL-2.0-or-later AND GPL-3.0-or-later; its text is `notices/azahar-license.txt`, and the licences of what it bundles are next to it.
 - Source: https://github.com/azahar-emu/azahar, commit `219d743a1e698101fe1ab8bef43e6563126c3c27` (2126.2; version 2126.2).
   Source archive of that commit: https://github.com/azahar-emu/azahar/releases/download/2126.2/azahar-unified-source-2126.2.tar.xz (sha256 `85c8b56fac703df04720125044b8ff887997911858a6cde545dfb1107ba4cd26`).
+  The build scripts and their CMake options are in https://github.com/DomenghiniStefano/emu-dome (`cores.lock`, `scripts/core-build.mjs`, `scripts/build-azahar.ps1`, `scripts/build-azahar.sh`).
+  EmuDome changes it with these patches, kept in the same repository and applied to that archive in this order (each says why):
+  - `patches/azahar/0001-no-builtin-clcerta.patch` (sha256 `bd97cbdfd413d148e09f0757304871c44ece09249d3ea7b34a1c6dc1dcfebd51`)
+  - `patches/azahar/0002-no-openssl.patch` (sha256 `9bd2e440f1598518239d9163f7d1877aa4eb8e943239dd2c077ad6bb6e0779e9`)
+  - `patches/azahar/0003-android-strerror-r.patch` (sha256 `2469ee4bec0447cc77c10fe01443d238b6b40f32f9a0c0cae0719e8a2b1ee45c`)
 - Builds:
-  - android-arm64-v8a: `libazahar_libretro_android.so`, from https://github.com/azahar-emu/azahar/releases/download/2126.2/azahar-libretro-android-arm64-v8a-2126.2.zip (sha256 `1998ccf0a1f803cd66ff90a36280c64d3ff915b48acf1c4b5b0e8fd2b263faf3`)
+  - android-arm64-v8a: `libazahar_libretro_android.so`, built by EmuDome from the source archive above with `scripts/build-azahar.ps1` / `scripts/build-azahar.sh` (Android NDK 27.1.12297006, API 26, CMake 3.31.6-msvc6; sha256 `4e782632bea0cd694f18201e69918e199568fbea1bd49c85baa9ec5dc79e2830`), published as https://github.com/DomenghiniStefano/emu-dome/releases/download/cores-azahar-219d743/libazahar_libretro_android.so

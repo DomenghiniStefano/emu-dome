@@ -14,8 +14,8 @@ before working on any area listed here, and update it in the same commit as a ch
   DS only (`melonds_start_time_mode` real / relative / absolute, applied when the game opens again): «Shifted» reads
   `saves.rtcdays` / `rtchours` / `rtcminutes` (days past 14 round to the core's 30, 60… 364), «Fixed» reads
   `saves.rtcdate` (`Kind::DateTime`, local `YYYY-MM-DDTHH:MM`, 2000–2099); mGBA and Azahar declare no clock
-  option, so the rows are disabled on GB / GBC / GBA / 3DS with the reason. The 3DS rows are phase 3, so the interface still hides them
-  (`CURRENT_PHASE`). The interface does not show `emu://core-restart` yet. The «All … options»
+  option, so the rows are disabled on GB / GBC / GBA / 3DS with the reason. The 3DS rows are phase 3, the current phase
+  (`CURRENT_PHASE`), so they are shown on every device, though no release ships Azahar yet. The interface does not show `emu://core-restart` yet. The «All … options»
   rows (`cores.*all`, still links to nothing) show the count of options the pinned build declares
   (`CoreProfile::declared_options`, measured with `headless --list-options`, held to `cores.lock`'s version by a
   test); Azahar's is not measured yet.
@@ -234,11 +234,17 @@ before working on any area listed here, and update it in the same commit as a ch
   using ftruncate! (Invalid argument)» at start (#165): melonDS's fastmem area (`ARMJIT_Memory.cpp`) is made
   already sized by `ASharedMemory_create`, and the `ftruncate` it runs after on every system fails on that
   ashmem descriptor (not a regular file); nothing reacts to it, the JIT and fastmem stay on: harmless, unchanged
-  upstream. Azahar is fetchable but not shipped (Phase 3): its Android entry is `ship_debug` (`cores.lock`), so a
-  debug APK packages upstream's asset (16 KB-aligned, system libraries only, libc++ linked in) and
-  `core_shipped` answers true in a debug build, while a release APK, the desktop packages and a release build's
-  lookup leave it out. Before a release can ship it: the licences of the libraries it compiles in (the upstream zip
-  has none; they are in the source tarball's `externals/`), and the 3DS rows still hidden by the phase.
+  upstream. Azahar is packaged in Android debug APKs only (`ship_debug`): built by EmuDome from the unified
+  source tarball with its patches (`patches/azahar/`: no built-in ClCertA, no OpenSSL / LibreSSL, NDK 27
+  portability) and the key blob off; its EmuDome release `cores-azahar-219d743` is named in `cores.lock` but not
+  published, so the fetch builds it from source. A release APK leaves it out until the source offer (upstream's
+  tarball still holds the key blob and ClCertA sources) and the provenance of the open source system archives' Mii
+  data and country list are settled. Upstream's libretro builds are not used anywhere (they carry the 3DS keys and
+  ClCertA, and link LibreSSL). The emulated http:C service has no HTTPS, and with no ClCertA in
+  the user's own system files it reports it missing: a game's online features that need them fail as on a console
+  offline. 3DS on Windows and Linux has no core until EmuDome builds Azahar there the same way (a desktop release
+  says `coreUnavailable` for a 3DS game; a desktop debug build loads an `azahar_libretro` a developer puts in
+  `cores/`, unchecked). The Android build was not run on a device yet.
   A core this build does not ship for its platform (`cores.lock` `ship` off and no `ship_debug` in a debug build,
   or no build there; `emudome_platform::core_shipped`) and no folder holds is `CoreLookupError::NotShipped` in a
   release and on Android, and opening its game says `coreUnavailable` («Nintendo 3DS isn't available on this device yet»), not a

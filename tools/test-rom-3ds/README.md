@@ -62,7 +62,7 @@ EmuDome's library takes it as a 3DS game keyed by the SHA-1 of the file (`3ds:<4
 2126.2 opens `.3dsx`; as for every `.3dsx` (title ID 0) EmuDome refuses state loads and rewind on
 Vulkan and keeps Azahar's disk shader cache on (`core_profile.rs`, `StateLoadBlock`).
 
-No automatic check on the real core yet: it needs the Azahar core in `cores/`
-(`scripts/fetch-cores.ps1 -Cores azahar`).
+No automatic check on the real core yet: EmuDome builds Azahar for Android only
+(`scripts/build-azahar.ps1`), so a desktop check needs a desktop build of it first.
 
 Licence: GPL-3.0-or-later, like the rest of EmuDome (`LICENSE` in this folder).

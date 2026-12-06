@@ -14,8 +14,9 @@
 //       no release, it is built as `build` does. --build: the `built` entries are built from source
 //       even when their files are in place or downloadable (to reproduce a pin, or make a new one).
 //       Default platform: this machine's (windows-x86_64 / linux-x86_64). Default cores: the ones
-//       cores.lock ships (`ship: true`), and the platform's `ship_debug` ones (packaged in debug
-//       APKs only); `--cores all` for every core in the lock.
+//       cores.lock ships on that platform (`ship: true` and an entry for it),
+//       and the platform's `ship_debug` ones (packaged in debug APKs only); `--cores all` for every
+//       core with an entry for the platform.
 //   node scripts/cores.mjs build    [--platform P] [--cores a,b] [--work-dir D] [--jobs N]
 //       Builds the cores cores.lock builds from source (`built` entries) for the platform, always,
 //       from the pinned source archive (scripts/core-build.mjs says how), and installs the result
@@ -34,8 +35,10 @@
 //       `generate` would write, tauri.conf.json lists no resource of its own, the Gradle build
 //       reads cores.lock, the app's Android project (app/src-tauri/gen/android, versioned) is
 //       there and adds no jniLibs folder of its own (the cores reach the APK only through the
-//       platform library's Gradle build), THIRD_PARTY.md names every core's commit, and the build
-//       scripts a built core names exist.
+//       platform library's Gradle build), THIRD_PARTY.md names every core's commit, the build
+//       scripts a built core names exist, its patches and the notices kept in the repository
+//       (patches/) match their sha256, and no library installed in cores/ holds the bytes
+//       scripts/core-forbidden.mjs lists (licence rule 4; a library not fetched is not scanned).
 //       --self-test feeds each rule a broken copy first and fails if a rule does not fire.
 //       Blind spots: it cannot tell whether a URL still serves the pinned bytes (only `fetch` can),
 //       and THIRD_PARTY.md's prose is matched by the commit hash only. The Android project rule
@@ -51,6 +54,7 @@ import { fileURLToPath } from 'node:url'
 import zlib from 'node:zlib'
 
 import { BuildFailure, buildCore } from './core-build.mjs'
+import { WINDOW, fingerprint, forbiddenIn, scan } from './core-forbidden.mjs'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const LOCK = path.join(ROOT, 'cores.lock')
@@ -91,6 +95,12 @@ const installedFiles = (core, platform) => {
 }
 
 const abs = relative => path.join(ROOT, ...relative.split('/'))
+
+/**
+ * Whether a release for `platform` ships the core: `ship` on and an entry for the platform. A core
+ * shipped on some platforms only has entries for those.
+ */
+const shipsOn = (core, platform) => core.ship && core.builds[platform] !== undefined
 
 /**
  * The download folder of the GitHub release a built core's files are published to: one release per
@@ -155,6 +165,22 @@ const lockProblems = lock => {
         core.build?.dependencies === undefined || Array.isArray(core.build.dependencies),
         `${at}.build.dependencies must be a list`,
       )
+      need(
+        core.build?.links === undefined || core.build.links === 'skip',
+        `${at}.build.links: "skip" (the archive's symbolic links are not created) or absent (refused)`,
+      )
+      // EmuDome's patches to the core (licence rule 3: kept recognisable), in the repository.
+      need(
+        core.build?.patches === undefined || Array.isArray(core.build.patches),
+        `${at}.build.patches must be a list`,
+      )
+      for (const [i, patch] of (core.build?.patches ?? []).entries()) {
+        need(
+          /^patches\/[A-Za-z0-9._/-]+\.patch$/.test(patch?.file ?? '') && !patch.file.includes('..'),
+          `${at}.build.patches[${i}].file (a .patch under patches/)`,
+        )
+        need(HEX64.test(patch?.sha256 ?? ''), `${at}.build.patches[${i}].sha256`)
+      }
       for (const [i, dep] of (core.build?.dependencies ?? []).entries()) {
         const dt = `${at}.build.dependencies[${i}]`
         need(/^[A-Za-z0-9_-]+$/.test(dep?.name ?? ''), `${dt}.name (the FetchContent name)`)
@@ -190,11 +216,14 @@ const lockProblems = lock => {
       for (const [i, file] of [build.library, ...(build.notices ?? [])].entries()) {
         const ft = i === 0 ? `${bt}.library` : `${bt}.notices[${i - 1}]`
         // member: the file's path in the downloaded archive; for a built core, a notice's path in
-        // the source archive, or `output`, a file the build writes in its build folder (its library
-        // is the build's output: neither).
+        // the source archive, `output`, a file the build writes in its build folder, or `repo`, a
+        // file kept in this repository under patches/ (its library is the build's output: none).
         const inside = name => typeof name === 'string' && !name.split('/').includes('..')
         need(
-          (isBuilt && i === 0) || inside(file?.member) || (isBuilt && inside(file?.output)),
+          (isBuilt && i === 0) ||
+            inside(file?.member) ||
+            (isBuilt && inside(file?.output)) ||
+            (isBuilt && i > 0 && inside(file?.repo) && file.repo.startsWith('patches/')),
           `${ft}.member`,
         )
         need(FILE_NAME.test(file?.file ?? ''), `${ft}.file`)
@@ -299,16 +328,17 @@ const hostPlatform = () => {
 }
 
 /**
- * The cores a command works on: --cores, else the shipped ones and the platform's `ship_debug` ones
- * (a debug APK packages them); only those built for the platform.
+ * The cores a command works on: --cores, else the ones shipped on the platform (`ship` and an entry
+ * for it: a shipped core ships on the platforms it has an entry for) and the platform's `ship_debug`
+ * ones (a debug APK packages them).
  */
 const selectCores = (lock, platform, wanted) => {
   const ids = Object.keys(lock.cores)
   const chosen =
     wanted === undefined
-      ? ids.filter(id => lock.cores[id].ship || lock.cores[id].builds[platform]?.ship_debug === true)
+      ? ids.filter(id => shipsOn(lock.cores[id], platform) || lock.cores[id].builds[platform]?.ship_debug === true)
       : wanted === 'all'
-        ? ids
+        ? ids.filter(id => lock.cores[id].builds[platform] !== undefined)
         : wanted.split(',').map(s => s.trim()).filter(Boolean)
   const unknown = chosen.filter(id => !ids.includes(id))
   if (unknown.length > 0) fail(`unknown core(s): ${unknown.join(', ')} (cores.lock has ${ids.join(', ')})`)
@@ -514,6 +544,13 @@ const sourcesMarkdown = lock => {
               ` (\`cores.lock\`, \`scripts/core-build.mjs\`, ${core.build.scripts.map(s => `\`${s}\``).join(', ')}).`,
           ]
         : []),
+      ...(built && (core.build.patches ?? []).length > 0
+        ? [
+            '  EmuDome changes it with these patches, kept in the same repository and applied to that' +
+              ' archive in this order (each says why):',
+            ...core.build.patches.map(p => `  - \`${p.file}\` (sha256 \`${p.sha256}\`)`),
+          ]
+        : []),
       ...(built && (core.build.dependencies ?? []).length > 0
         ? [
             '  It compiles in these libraries, each built from the source archive of its pinned commit:',
@@ -534,12 +571,12 @@ const sourcesMarkdown = lock => {
     '',
     '<!-- Generated from cores.lock by `node scripts/cores.mjs generate`. Do not edit by hand. -->',
     '',
-    'EmuDome ships these libretro cores unmodified, as separate programs it loads at run time.',
-    'Some are the upstream builds, downloaded; the others EmuDome builds from the unmodified',
-    'upstream source and publishes in its own GitHub releases (said per build below). Each keeps',
-    'its own licence, whose text is in `notices/`. The Corresponding Source of each binary is the',
-    'upstream commit named below (for a build of EmuDome, the source archive of that commit and',
-    'the build scripts named with it). If a link stops working, open',
+    'EmuDome ships these libretro cores as separate programs it loads at run time. Some are the',
+    'upstream builds, downloaded; the others EmuDome builds from the upstream source, unmodified',
+    'unless patches are named with it, and publishes in its own GitHub releases (said per build',
+    'below). Each keeps its own licence, whose text is in `notices/`. The Corresponding Source of',
+    'each binary is the upstream commit named below (for a build of EmuDome, the source archive of',
+    'that commit, the patches and the build scripts named with it). If a link stops working, open',
     `an issue at ${EMUDOME_REPO}/issues and the project will provide that source.`,
     '',
     ...Object.entries(lock.cores)
@@ -564,14 +601,16 @@ const packageConfig = (lock, platform) => {
     // The other components' licences, shown by the licences page (`about.lic`, about.rs).
     ['../../THIRD_PARTY.md', 'THIRD_PARTY.md'],
     ['../../cores/SOURCES.md', 'cores/SOURCES.md'],
-    ...shipped(lock).flatMap(([, core]) =>
-      installedFiles(core, platform).map(f => [
-        `../../${f.path}`,
-        f.path.startsWith(`${noticesDir(platform)}/`)
-          ? `cores/notices/${path.posix.basename(f.path)}`
-          : f.path,
-      ]),
-    ),
+    ...shipped(lock)
+      .filter(([, core]) => shipsOn(core, platform))
+      .flatMap(([, core]) =>
+        installedFiles(core, platform).map(f => [
+          `../../${f.path}`,
+          f.path.startsWith(`${noticesDir(platform)}/`)
+            ? `cores/notices/${path.posix.basename(f.path)}`
+            : f.path,
+        ]),
+      ),
   ])
   return {
     build: { beforeBundleCommand: `node ../scripts/cores.mjs verify --platform ${platform} --package` },
@@ -596,8 +635,11 @@ const runGenerate = lock => {
 
 const read = file => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null)
 
-/** Every disagreement between the lock and the files that must follow it. */
-const checkProblems = (lock, files) => {
+/**
+ * Every disagreement between the lock and the files that must follow it. `forbidden` finds the
+ * bytes core-forbidden.mjs lists in an installed library (the self-test hands in its own).
+ */
+const checkProblems = (lock, files, forbidden = forbiddenIn) => {
   const problems = lockProblems(lock)
   if (problems.length > 0) return problems.map(p => `cores.lock: ${p}`)
   const stale = derivedFiles(lock)
@@ -631,24 +673,75 @@ const checkProblems = (lock, files) => {
     .flatMap(([id, core]) => (core.build?.scripts ?? []).map(script => [id, script]))
     .filter(([, script]) => files.read(abs(script)) === null)
     .map(([id, script]) => `${id}: its build script ${script} (cores.lock build.scripts) does not exist`)
-  return [...stale, ...ownResources, ...gradle, ...androidProject, ...undocumented, ...noScript]
+  // EmuDome's patches and the notices kept in the repository, as cores.lock pins them.
+  const repoFiles = Object.entries(lock.cores).flatMap(([id, core]) => [
+    ...(core.build?.patches ?? []).map(p => [id, p.file, p.sha256]),
+    ...Object.values(core.builds).flatMap(b => b.notices.filter(n => n.repo !== undefined).map(n => [id, n.repo, n.sha256])),
+  ])
+  const repoMismatch = repoFiles
+    .filter(([, file, expected]) => {
+      const bytes = files.bytes(abs(file))
+      return bytes === null || sha256(bytes) !== expected
+    })
+    .map(([id, file]) => `${id}: ${file} is missing or does not match its sha256 in cores.lock`)
+  // Licence rule 4: an installed library (when cores/ holds one) never carries the key or
+  // certificate bytes core-forbidden.mjs lists.
+  const carrying = Object.entries(lock.cores).flatMap(([id, core]) =>
+    Object.keys(core.builds).flatMap(platform => {
+      const library = installedFiles(core, platform)[0].path
+      const bytes = files.bytes(abs(library))
+      return bytes === null ? [] : forbidden(id, bytes).map(f => `${library} holds ${f.what}: delete it`)
+    }),
+  )
+  return [
+    ...stale,
+    ...ownResources,
+    ...gradle,
+    ...androidProject,
+    ...undocumented,
+    ...noScript,
+    ...repoMismatch,
+    ...carrying,
+  ]
 }
 
-const disk = { read }
+const bytesOf = file => (fs.existsSync(file) ? fs.readFileSync(file) : null)
+const disk = { read, bytes: bytesOf }
 
 /** Each rule, fed a broken copy of the real inputs, must report something. */
 const selfTest = lock => {
-  const override = (file, text) => ({ read: f => (f === file ? text : read(f)) })
+  const override = (file, text) => ({
+    read: f => (f === file ? text : read(f)),
+    bytes: f => (f === file ? (text === null ? null : Buffer.from(text)) : bytesOf(f)),
+  })
   // `change` gets the first core, or with `which` the first core one of whose builds passes it.
   const mutated = (change, which = () => true) => {
     const copy = JSON.parse(JSON.stringify(lock))
-    const core = Object.values(copy.cores).find(c => Object.values(c.builds).some(which))
+    const core = Object.values(copy.cores).find(c => Object.values(c.builds).some(b => which(b)))
     if (!core) fail('self-test: cores.lock has no core this case can break')
     change(core, Object.values(core.builds).find(which))
     return copy
   }
   const isBuilt = build => build.built !== undefined
   const isDownloaded = build => !isBuilt(build)
+  const patched = Object.values(lock.cores).flatMap(c => c.build?.patches ?? [])[0]
+  const repoNotice = Object.values(lock.cores)
+    .flatMap(c => Object.values(c.builds).flatMap(b => b.notices))
+    .find(n => n.repo !== undefined)
+  // An installed library holding a listed array: random bytes stand in for the key material (never
+  // in the repo), fingerprinted as core-forbidden.mjs does, inside a stand-in for the first library.
+  const forbiddenCase = (() => {
+    const [id, core] = Object.entries(lock.cores)[0] ?? []
+    if (!core) return null
+    const secret = Buffer.from(Array.from({ length: WINDOW * 3 }, (_, i) => (i * 131 + 7) % 251))
+    const entry = { what: 'a stand-in array', windows: [fingerprint(secret, 0)] }
+    const library = abs(installedFiles(core, Object.keys(core.builds)[0])[0].path)
+    const files = {
+      read,
+      bytes: f => (f === library ? Buffer.concat([Buffer.alloc(100), secret, Buffer.alloc(100)]) : bytesOf(f)),
+    }
+    return ['an installed library holding forbidden bytes', lock, files, (cid, bytes) => (cid === id ? scan(bytes, [entry]) : [])]
+  })()
   const newCommit = 'f'.repeat(40)
   const cases = [
     ['malformed lock', mutated(core => (core.source.commit = 'abc')), disk],
@@ -708,10 +801,11 @@ const selfTest = lock => {
     ],
     [
       'ship_debug on a desktop platform',
-      mutated(
-        core => Object.entries(core.builds).forEach(([p, b]) => (b.ship_debug = !p.startsWith('android-') || undefined)),
-        build => build.ship_debug === true,
-      ),
+      // The first core has desktop entries (mGBA): every one of its entries marked.
+      mutated(core => {
+        core.ship = false
+        Object.values(core.builds).forEach(b => (b.ship_debug = true))
+      }),
       disk,
     ],
     [
@@ -724,12 +818,25 @@ const selfTest = lock => {
       disk,
     ],
     [
+      'a patch outside patches/',
+      mutated(core => (core.build.patches = [{ file: 'src/fix.patch', sha256: '0'.repeat(64) }]), isBuilt),
+      disk,
+    ],
+    ['a links value other than skip', mutated(core => (core.build.links = 'follow'), isBuilt), disk],
+    ...(patched ? [['a patch changed after it was pinned', lock, override(abs(patched.file), 'changed\n')]] : []),
+    ...(repoNotice
+      ? [['a repo notice changed after it was pinned', lock, override(abs(repoNotice.repo), 'changed\n')]]
+      : []),
+    ...(forbiddenCase ? [forbiddenCase] : []),
+    [
       'a built core whose build script is missing',
       mutated(core => (core.build.scripts = ['scripts/no-such-build-script.ps1']), isBuilt),
       disk,
     ],
   ]
-  const silent = cases.filter(([, l, files]) => checkProblems(l, files).length === 0).map(([name]) => name)
+  const silent = cases
+    .filter(([, l, files, forbidden]) => checkProblems(l, files, forbidden).length === 0)
+    .map(([name]) => name)
   if (silent.length > 0) fail(`self-test: these cases were not caught:\n  ${silent.join('\n  ')}`)
   console.log(`self-test: all ${cases.length} broken inputs caught`)
 }
@@ -740,7 +847,7 @@ const runCheck = (lock, options) => {
   if (problems.length > 0) fail(`cores check:\n  ${problems.join('\n  ')}`)
   console.log(
     'cores.lock, the bundle lists, cores/SOURCES.md, Gradle, the Android project, THIRD_PARTY.md' +
-      ' and the build scripts agree.',
+      ', the build scripts, the patches and the installed libraries agree.',
   )
 }
 
