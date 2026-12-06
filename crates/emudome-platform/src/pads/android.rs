@@ -9,21 +9,24 @@
 //! `InputManager.InputDeviceListener`.
 //!
 //! The native methods run on the UI thread and only write [`PADS`] (a short lock); the
-//! controller thread polls it every few milliseconds, as it polls SDL on the desktop.
+//! controller thread polls it every few milliseconds, as it polls SDL on the desktop. It also
+//! calls `GamepadInput.rumble` (#262: the pad's own vibrators, from the controller thread, no
+//! round trip through the UI thread).
 //!
 //! Logs (logcat, tag `EmuDome`): `android pad connected: <name> <vid>:<pid> ...` and
 //! `android pad disconnected` at info; every key and every coarse change of a pad's reading at
 //! info in a debug build (the APK the owner tests), at debug in a release one.
 
 use std::ffi::c_void;
+use std::sync::Arc;
 use std::time::Duration;
 
-use jni::objects::{JClass, JFloatArray, JObject, JString, JValue};
+use jni::objects::{GlobalRef, JClass, JFloatArray, JObject, JString, JValue};
 use jni::sys::{jboolean, jint, JNI_FALSE, JNI_TRUE};
-use jni::{JNIEnv, NativeMethod};
+use jni::{JNIEnv, JavaVM, NativeMethod};
 use parking_lot::{Condvar, Mutex};
 
-use super::android_map::{self, AxisLayout, Pads, AXES};
+use super::android_map::{self, AxisLayout, Motors, Pads, AXES};
 use super::{PadDevice, PadEvent, PadReading};
 
 pub const NAME: &str = "Android input";
@@ -32,6 +35,15 @@ const GAMEPAD_INPUT_CLASS: &str = "it.domehub.emudome.platform.GamepadInput";
 
 /// The connected pads, written by the JNI calls, read by [`Source`].
 static PADS: Mutex<Pads> = Mutex::new(Pads::new());
+
+/// `GamepadInput` as the controller thread calls it for the rumble: the VM (a native thread
+/// attaches itself for the call) and the class, loaded once through the app's class loader.
+struct Kotlin {
+    vm: JavaVM,
+    class: GlobalRef,
+}
+
+static KOTLIN: Mutex<Option<Arc<Kotlin>>> = Mutex::new(None);
 
 /// How attaching `GamepadInput` went: `None` until it ran (on the UI thread, after the webview).
 static ATTACHED: Mutex<Option<Result<(), String>>> = Mutex::new(None);
@@ -74,7 +86,7 @@ fn attach_jni(env: &mut JNIEnv, activity: &JObject, loader: &JObject) -> jni::er
         &[
             NativeMethod {
                 name: "nativePadAdded".into(),
-                sig: "(ILjava/lang/String;Ljava/lang/String;II[FIZ)V".into(),
+                sig: "(ILjava/lang/String;Ljava/lang/String;II[FIZIZ)V".into(),
                 fn_ptr: native_pad_added as *mut c_void,
             },
             NativeMethod {
@@ -94,6 +106,10 @@ fn attach_jni(env: &mut JNIEnv, activity: &JObject, loader: &JObject) -> jni::er
             },
         ],
     )?;
+    *KOTLIN.lock() = Some(Arc::new(Kotlin {
+        vm: env.get_java_vm()?,
+        class: env.new_global_ref(&class)?,
+    }));
     let len = i32::try_from(AXES.len()).unwrap_or(i32::MAX);
     let axes = env.new_int_array(len)?;
     env.set_int_array_region(&axes, 0, &AXES)?;
@@ -137,9 +153,48 @@ impl Source {
         PADS.lock().read(id)
     }
 
-    /// No vibration of Android's controllers yet (its own card): never accepted.
-    pub fn rumble(&mut self, _id: u32, _strong: u16, _weak: u16, _duration_ms: u32) -> bool {
-        false
+    /// Vibrates the pad through its own vibrators (`GamepadInput.rumble`, never the phone's):
+    /// the amplitude of each is decided by [`android_map::motor_amplitudes`]. False for a pad
+    /// with no vibrator, or when `GamepadInput` is not attached or refuses.
+    pub fn rumble(&mut self, id: u32, strong: u16, weak: u16, duration_ms: u32) -> bool {
+        let motors = PADS.lock().motors(id);
+        if motors.count == 0 {
+            return false;
+        }
+        let [first, second] = android_map::motor_amplitudes(strong, weak, motors);
+        let duration = android_map::rumble_duration(duration_ms);
+        let Some(kotlin) = KOTLIN.lock().clone() else {
+            return false;
+        };
+        let mut env = match kotlin.vm.attach_current_thread() {
+            Ok(env) => env,
+            Err(e) => {
+                log::warn!("android pad {id}: rumble: {e}");
+                return false;
+            }
+        };
+        let class: &JClass = kotlin.class.as_obj().into();
+        let result = env
+            .call_static_method(
+                class,
+                "rumble",
+                "(IIII)Z",
+                &[
+                    JValue::Int(i32::try_from(id).unwrap_or(i32::MAX)),
+                    JValue::Int(first),
+                    JValue::Int(second),
+                    JValue::Int(duration),
+                ],
+            )
+            .and_then(|accepted| accepted.z());
+        match result {
+            Ok(accepted) => accepted,
+            Err(e) => {
+                log::warn!("android pad {id}: rumble: {e}");
+                crate::android::clear_exception(&mut env);
+                false
+            }
+        }
     }
 }
 
@@ -158,7 +213,8 @@ fn pad_id(id: jint) -> Option<u32> {
 
 /// `GamepadInput.nativePadAdded`: a pad connected, or there at attach (`at_start`). `ranges`:
 /// min and max of each of [`AXES`] on the device, NaN for an axis it lacks. `battery`: 0–100, or
-/// -1 when not told.
+/// -1 when not told. `motors`: how many vibrators the pad has (0 none), `amplitude_control`:
+/// whether they all take an amplitude.
 extern "system" fn native_pad_added(
     mut env: JNIEnv,
     _class: JClass,
@@ -170,6 +226,8 @@ extern "system" fn native_pad_added(
     ranges: JFloatArray,
     battery: jint,
     at_start: jboolean,
+    motors: jint,
+    amplitude_control: jboolean,
 ) {
     let Some(id) = pad_id(id) else {
         return;
@@ -185,6 +243,7 @@ extern "system" fn native_pad_added(
     // USB ids are 16 bits; Android hands them as ints.
     let vendor = u16::try_from(vendor).unwrap_or(0);
     let product = u16::try_from(product).unwrap_or(0);
+    let motors = Motors::from_report(motors, amplitude_control != JNI_FALSE);
     let device = PadDevice {
         id,
         kind: android_map::kind(vendor, name.as_deref()),
@@ -193,19 +252,24 @@ extern "system" fn native_pad_added(
         vendor,
         product,
         battery: android_map::battery(battery),
-        rumble: false,
+        rumble: motors.count > 0,
     };
     log::info!(
         "android pad connected: {} {vendor:04x}:{product:04x} (id {id}, descriptor {descriptor}, \
-         kind {:?}, right stick {:?}, triggers {:?}, battery {:?}, at start {})",
+         kind {:?}, right stick {:?}, triggers {:?}, battery {:?}, vibrators {} (amplitude {}), \
+         at start {})",
         device.name.as_deref().unwrap_or("(unnamed)"),
         device.kind,
         layout.right.map(|(x, y)| (AXES[x], AXES[y])),
         layout.triggers.map(|(l, r)| (AXES[l], AXES[r])),
         device.battery,
+        motors.count,
+        motors.amplitude_control,
         at_start != JNI_FALSE,
     );
-    PADS.lock().add(device, layout, at_start != JNI_FALSE);
+    let mut pads = PADS.lock();
+    pads.add(device, layout, at_start != JNI_FALSE);
+    pads.set_motors(id, motors);
 }
 
 /// `GamepadInput.nativePadRemoved`.
