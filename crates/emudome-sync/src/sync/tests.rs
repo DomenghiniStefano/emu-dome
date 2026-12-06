@@ -50,7 +50,7 @@ impl Phone {
     }
 
     fn syncer<'a>(&'a mut self, drive: &'a FakeDrive) -> Syncer<'a, FakeDrive> {
-        Syncer::new(drive, &mut self.index, self.device.clone())
+        Syncer::new(drive, &self.index, self.device.clone())
     }
 }
 
@@ -206,7 +206,7 @@ async fn a_save_or_a_game_folder_made_twice_on_drive_is_always_the_oldest_copy()
         )
         .await
         .unwrap();
-    let mut entry = pc.index.get("gba/1a2b/game.sav").unwrap().clone();
+    let mut entry = pc.index.get("gba/1a2b/game.sav").unwrap();
     entry.id = twin.id.clone();
     pc.index.set("gba/1a2b/game.sav", entry).unwrap();
     // A second folder tagged for the same game, newer, holding a stray save.
@@ -1098,7 +1098,7 @@ async fn the_small_files_of_a_push_go_up_together_and_the_index_matches_drive() 
     let a = pc.game();
     let told = parking_lot::Mutex::new(Vec::new());
     let progress = |done: u64, total: u64| told.lock().push((done, total));
-    let out = Syncer::new(&drive, &mut pc.index, pc.device.clone())
+    let out = Syncer::new(&drive, &pc.index, pc.device.clone())
         .with_progress(&progress)
         .push_after_exit(&a, 5_000)
         .await
@@ -1216,7 +1216,7 @@ async fn a_big_save_moves_the_push_progress_piece_by_piece() {
     // the multipart limit goes up a piece at a time, and the progress follows each piece.
     use crate::drive::rest::{MULTIPART_MAX, PIECE};
     let drive = FakeDrive::new();
-    let mut pc = Phone::new("pc");
+    let pc = Phone::new("pc");
     let big: Vec<u8> = (0..MULTIPART_MAX + PIECE + 1000)
         .map(|i| (i % 251) as u8)
         .collect();
@@ -1225,7 +1225,7 @@ async fn a_big_save_moves_the_push_progress_piece_by_piece() {
     let a = pc.game();
     let told = parking_lot::Mutex::new(Vec::new());
     let progress = |done: u64, total: u64| told.lock().push((done, total));
-    let out = Syncer::new(&drive, &mut pc.index, pc.device.clone())
+    let out = Syncer::new(&drive, &pc.index, pc.device.clone())
         .with_progress(&progress)
         .push_after_exit(&a, 5_000)
         .await
@@ -1259,13 +1259,13 @@ async fn a_big_save_moves_the_push_progress_piece_by_piece() {
 #[tokio::test]
 async fn a_cancelled_push_starts_no_small_file() {
     let drive = FakeDrive::new();
-    let mut pc = Phone::new("pc");
+    let pc = Phone::new("pc");
     for n in small_files() {
         pc.save(n, format!("first-{n}").as_bytes());
     }
     let a = pc.game();
     let stop = std::sync::atomic::AtomicBool::new(true);
-    let out = Syncer::new(&drive, &mut pc.index, pc.device.clone())
+    let out = Syncer::new(&drive, &pc.index, pc.device.clone())
         .with_cancel(&stop)
         .run(&a, Direction::Push)
         .await

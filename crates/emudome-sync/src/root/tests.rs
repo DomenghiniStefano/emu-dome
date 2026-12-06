@@ -79,7 +79,7 @@ async fn the_older_versions_folder_is_adopted_where_it_is_with_its_files_and_bas
     // The desktop synced before the tag: its index has the save's base.
     let dir = TestDir::new("root-legacy");
     dir.write("saves/gba/1a2b/game.sav", b"sav-2");
-    let mut index = SyncIndex::open(&dir.path("sync"));
+    let index = SyncIndex::open(&dir.path("sync"));
     index
         .set(
             "gba/1a2b/game.sav",
@@ -93,10 +93,7 @@ async fn the_older_versions_folder_is_adopted_where_it_is_with_its_files_and_bas
         .unwrap();
     let before: Vec<String> = drive.tree().into_iter().map(|(p, _)| p).collect();
 
-    let found = resolve(&drive, &mut index, Want::Write)
-        .await
-        .unwrap()
-        .unwrap();
+    let found = resolve(&drive, &index, Want::Write).await.unwrap().unwrap();
     assert_eq!(found.id, root_id, "the same folder, never a new one");
     assert_eq!(tagged(&drive), vec!["EmuDome"]);
     let after: Vec<String> = drive.tree().into_iter().map(|(p, _)| p).collect();
@@ -106,7 +103,7 @@ async fn the_older_versions_folder_is_adopted_where_it_is_with_its_files_and_bas
 
     // The base still works: the local change is a push, not a conflict.
     let area = Area::game(&dir.path("saves"), &key(), Properties::new());
-    let out = Syncer::new(&drive, &mut index, device("pc"))
+    let out = Syncer::new(&drive, &index, device("pc"))
         .run(&area, Direction::Both)
         .await
         .unwrap();
@@ -120,14 +117,11 @@ async fn the_older_versions_folder_is_adopted_where_it_is_with_its_files_and_bas
 async fn a_lookup_makes_nothing_and_a_write_makes_the_tagged_folder() {
     let drive = FakeDrive::new();
     let dir = TestDir::new("root-none");
-    let mut index = SyncIndex::open(&dir.path("sync"));
-    assert_eq!(resolve(&drive, &mut index, Want::Look).await.unwrap(), None);
+    let index = SyncIndex::open(&dir.path("sync"));
+    assert_eq!(resolve(&drive, &index, Want::Look).await.unwrap(), None);
     assert!(drive.tree().is_empty());
     assert_eq!(index.root(), None);
-    let made = resolve(&drive, &mut index, Want::Write)
-        .await
-        .unwrap()
-        .unwrap();
+    let made = resolve(&drive, &index, Want::Write).await.unwrap().unwrap();
     assert_eq!(made.name, "EmuDome");
     assert_eq!(made.parents, vec![ROOT.to_owned()]);
     assert_eq!(tagged(&drive), vec!["EmuDome"]);
@@ -139,9 +133,9 @@ async fn moved_and_renamed_on_drive_it_is_still_found_and_its_name_refreshed() {
     let drive = FakeDrive::new();
     let dir = TestDir::new("root-moved");
     dir.write("saves/gba/1a2b/game.sav", b"sav-1");
-    let mut index = SyncIndex::open(&dir.path("sync"));
+    let index = SyncIndex::open(&dir.path("sync"));
     let area = Area::game(&dir.path("saves"), &key(), Properties::new());
-    Syncer::new(&drive, &mut index, device("pc"))
+    Syncer::new(&drive, &index, device("pc"))
         .push_after_exit(&area, 5_000)
         .await
         .unwrap();
@@ -154,17 +148,14 @@ async fn moved_and_renamed_on_drive_it_is_still_found_and_its_name_refreshed() {
     drive.move_to(&root.id, &mine.id);
     drive.rename_as_user(&root.id, "Salvataggi");
 
-    let found = resolve(&drive, &mut index, Want::Write)
-        .await
-        .unwrap()
-        .unwrap();
+    let found = resolve(&drive, &index, Want::Write).await.unwrap().unwrap();
     assert_eq!(found.id, root.id);
     assert_eq!(index.root().unwrap().name, "Salvataggi");
     // Another device finds it too, by its tag.
     let other = TestDir::new("root-moved-other");
-    let mut other_index = SyncIndex::open(&other.path("sync"));
+    let other_index = SyncIndex::open(&other.path("sync"));
     let area = Area::game(&other.path("saves"), &key(), Properties::new());
-    let out = Syncer::new(&drive, &mut other_index, device("phone"))
+    let out = Syncer::new(&drive, &other_index, device("phone"))
         .run(&area, Direction::Pull)
         .await
         .unwrap();
@@ -188,11 +179,8 @@ async fn of_two_folders_the_oldest_is_used_until_the_user_chooses_the_other() {
     let old = drive.create_folder(ROOT, "EmuDome", &props).await.unwrap();
     let new = drive.create_folder(ROOT, "Giochi", &props).await.unwrap();
     let dir = TestDir::new("root-two");
-    let mut index = SyncIndex::open(&dir.path("sync"));
-    let found = resolve(&drive, &mut index, Want::Write)
-        .await
-        .unwrap()
-        .unwrap();
+    let index = SyncIndex::open(&dir.path("sync"));
+    let found = resolve(&drive, &index, Want::Write).await.unwrap().unwrap();
     assert_eq!(found.id, old.id);
     index
         .set(
@@ -206,17 +194,14 @@ async fn of_two_folders_the_oldest_is_used_until_the_user_chooses_the_other() {
         )
         .unwrap();
 
-    let chosen = choose(&drive, &mut index, &new.id).await.unwrap();
+    let chosen = choose(&drive, &index, &new.id).await.unwrap();
     assert_eq!(chosen.id, new.id);
     assert_eq!(index.root().unwrap().id, new.id);
     assert!(
         !index.has_entries(),
         "another folder: the base is forgotten"
     );
-    let again = resolve(&drive, &mut index, Want::Write)
-        .await
-        .unwrap()
-        .unwrap();
+    let again = resolve(&drive, &index, Want::Write).await.unwrap().unwrap();
     assert_eq!(again.id, new.id, "the choice sticks");
     let all: Vec<String> = candidates(&drive)
         .await
@@ -227,7 +212,7 @@ async fn of_two_folders_the_oldest_is_used_until_the_user_chooses_the_other() {
         .collect();
     assert_eq!(all, vec!["EmuDome", "Giochi"]);
     assert!(matches!(
-        choose(&drive, &mut index, "nope").await,
+        choose(&drive, &index, "nope").await,
         Err(SyncError::NotFound(_))
     ));
     assert_eq!(
@@ -245,8 +230,8 @@ async fn the_untagged_folder_is_offered_and_tagged_once_chosen() {
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].id, root_id);
     let dir = TestDir::new("root-choose-legacy");
-    let mut index = SyncIndex::open(&dir.path("sync"));
-    choose(&drive, &mut index, &root_id).await.unwrap();
+    let index = SyncIndex::open(&dir.path("sync"));
+    choose(&drive, &index, &root_id).await.unwrap();
     assert_eq!(tagged(&drive), vec!["EmuDome"]);
 }
 
@@ -254,8 +239,8 @@ async fn the_untagged_folder_is_offered_and_tagged_once_chosen() {
 async fn a_folder_trashed_on_drive_is_made_again_with_the_users_name_and_no_base() {
     let drive = FakeDrive::new();
     let dir = TestDir::new("root-trashed");
-    let mut index = SyncIndex::open(&dir.path("sync"));
-    let made = create(&drive, &mut index, "  Giochi  ").await.unwrap();
+    let index = SyncIndex::open(&dir.path("sync"));
+    let made = create(&drive, &index, "  Giochi  ").await.unwrap();
     assert_eq!(made.name, "Giochi");
     index
         .set(
@@ -269,11 +254,8 @@ async fn a_folder_trashed_on_drive_is_made_again_with_the_users_name_and_no_base
         )
         .unwrap();
     drive.trash_as_user(&made.id);
-    assert_eq!(resolve(&drive, &mut index, Want::Look).await.unwrap(), None);
-    let again = resolve(&drive, &mut index, Want::Write)
-        .await
-        .unwrap()
-        .unwrap();
+    assert_eq!(resolve(&drive, &index, Want::Look).await.unwrap(), None);
+    let again = resolve(&drive, &index, Want::Write).await.unwrap().unwrap();
     assert_ne!(again.id, made.id);
     assert_eq!(again.name, "Giochi");
     assert!(!index.has_entries());
@@ -283,16 +265,16 @@ async fn a_folder_trashed_on_drive_is_made_again_with_the_users_name_and_no_base
 async fn an_empty_name_is_refused_and_a_rename_reaches_drive() {
     let drive = FakeDrive::new();
     let dir = TestDir::new("root-rename");
-    let mut index = SyncIndex::open(&dir.path("sync"));
-    assert!(create(&drive, &mut index, "   ").await.is_err());
+    let index = SyncIndex::open(&dir.path("sync"));
+    assert!(create(&drive, &index, "   ").await.is_err());
     assert!(drive.tree().is_empty(), "nothing made");
     assert!(matches!(
-        rename(&drive, &mut index, "Nuovo").await,
+        rename(&drive, &index, "Nuovo").await,
         Err(SyncError::NotFound(_))
     ));
-    let made = create(&drive, &mut index, "EmuDome").await.unwrap();
-    assert!(rename(&drive, &mut index, " ").await.is_err());
-    let renamed = rename(&drive, &mut index, " Nuovo ").await.unwrap();
+    let made = create(&drive, &index, "EmuDome").await.unwrap();
+    assert!(rename(&drive, &index, " ").await.is_err());
+    let renamed = rename(&drive, &index, " Nuovo ").await.unwrap();
     assert_eq!(renamed.id, made.id);
     assert_eq!(drive.get(&made.id).await.unwrap().name, "Nuovo");
     assert_eq!(index.root().unwrap().name, "Nuovo");

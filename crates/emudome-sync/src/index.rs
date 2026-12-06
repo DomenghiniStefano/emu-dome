@@ -16,6 +16,12 @@
 //! is read once and written from memory, so each write first checks that the file can still be
 //! read (`emudome_core::check_readable`) and is refused the same way when it cannot.
 //!
+//! One index is shared by every operation of the run: `SyncIndex` is a handle, its clones share
+//! the one copy in memory. Each call takes a short lock, reads or changes the entries and, for a
+//! change, writes the file from that merged state before the lock goes. The lock is never held
+//! across a Drive call, so two operations on different games interleave, each one's entries
+//! reach the file, and a write never puts back an older copy of another game's entries.
+//!
 //! The device id (random, made once) lives here too: the index is this device's own and is
 //! never uploaded.
 //!
@@ -26,8 +32,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use emudome_core::{GameKey, IoCause};
+use parking_lot::{Mutex, MutexGuard};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
@@ -84,8 +92,22 @@ fn game_folder(path: &str) -> Option<&str> {
     Some(&path[..console.len() + 1 + hex.len()])
 }
 
-/// The index of this device.
+/// The index of this device: a handle to the one copy of this run, cheap to clone. Every call
+/// locks it only for its own duration (never across an `.await`).
+#[derive(Clone)]
 pub struct SyncIndex {
+    shared: Arc<Shared>,
+}
+
+struct Shared {
+    inner: Mutex<Inner>,
+    /// Held while EmuDome's folder or a folder under it is looked for or made (the folder, its
+    /// migration, the folders of a console or of a game): two operations on different games
+    /// never make the same folder twice. Lookups and creations only, never a transfer.
+    structure: Arc<tokio::sync::Mutex<()>>,
+}
+
+struct Inner {
     file: PathBuf,
     data: Data,
     /// Why the file could not be read, while it cannot: no write may replace it.
@@ -101,19 +123,161 @@ enum Read {
 impl SyncIndex {
     /// Opens `<dir>/index.json` (empty if missing).
     pub fn open(dir: &Path) -> Self {
-        let mut index = Self {
+        let mut inner = Inner {
             file: dir.join("index.json"),
             data: Data::default(),
             read_failed: None,
         };
-        index.read();
-        index
+        inner.read();
+        Self {
+            shared: Arc::new(Shared {
+                inner: Mutex::new(inner),
+                structure: Arc::new(tokio::sync::Mutex::new(())),
+            }),
+        }
     }
 
-    pub fn path(&self) -> &Path {
-        &self.file
+    fn inner(&self) -> MutexGuard<'_, Inner> {
+        self.shared.inner.lock()
     }
 
+    /// The gate of the folders' structure on Drive (see `Shared::structure`), owned so it can be
+    /// waited for in steps.
+    pub fn structure(&self) -> Arc<tokio::sync::Mutex<()>> {
+        self.shared.structure.clone()
+    }
+
+    pub fn path(&self) -> PathBuf {
+        self.inner().file.clone()
+    }
+
+    /// `Err(IndexReadFailed)` while the file cannot be read (tried again first): nothing may be
+    /// decided from an index that is not the one on disk.
+    pub fn readable(&self) -> Result<(), SyncError> {
+        self.inner().readable()
+    }
+
+    /// The entry of `path`.
+    pub fn get(&self, path: &str) -> Option<Entry> {
+        self.inner().data.files.get(path).cloned()
+    }
+
+    /// Every entry under `prefix` (`gba/<hex>/`).
+    pub fn under(&self, prefix: &str) -> Vec<(String, Entry)> {
+        self.inner()
+            .data
+            .files
+            .range(prefix.to_owned()..)
+            .take_while(|(k, _)| k.starts_with(prefix))
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect()
+    }
+
+    /// Records `path` as synced and writes the index.
+    pub fn set(&self, path: &str, entry: Entry) -> Result<(), SyncError> {
+        let mut inner = self.inner();
+        inner.readable()?;
+        let before = inner.data.files.insert(path.to_owned(), entry);
+        inner.save().inspect_err(|_| {
+            // What is in memory stays what is on disk.
+            match before {
+                Some(old) => inner.data.files.insert(path.to_owned(), old),
+                None => inner.data.files.remove(path),
+            };
+        })
+    }
+
+    /// Forgets `path` and writes the index.
+    pub fn remove(&self, path: &str) -> Result<(), SyncError> {
+        let mut inner = self.inner();
+        inner.readable()?;
+        let Some(before) = inner.data.files.remove(path) else {
+            return Ok(());
+        };
+        inner.save().inspect_err(|_| {
+            inner.data.files.insert(path.to_owned(), before);
+        })
+    }
+
+    /// This device's id: made once (random) and kept.
+    pub fn device_id(&self) -> Result<String, SyncError> {
+        let mut inner = self.inner();
+        inner.readable()?;
+        if let Some(id) = &inner.data.device_id {
+            return Ok(id.clone());
+        }
+        let id = crate::oauth::random_token(12).map_err(SyncError::local_other)?;
+        inner.data.device_id = Some(id.clone());
+        inner.save().inspect_err(|_| inner.data.device_id = None)?;
+        Ok(id)
+    }
+
+    /// The `changes.list` page token of the last sync.
+    pub fn changes_token(&self) -> Option<String> {
+        self.inner().data.changes_token.clone()
+    }
+
+    pub fn set_changes_token(&self, token: &str) -> Result<(), SyncError> {
+        let mut inner = self.inner();
+        inner.readable()?;
+        let before = inner.data.changes_token.replace(token.to_owned());
+        inner
+            .save()
+            .inspect_err(|_| inner.data.changes_token = before)
+    }
+
+    /// EmuDome's folder on Drive as last found or chosen.
+    pub fn root(&self) -> Option<RootFolder> {
+        self.inner().data.root.clone()
+    }
+
+    /// Remembers `root` as EmuDome's folder. With `keep_base` false the entries and the changes
+    /// token are forgotten in the same write: they describe another folder's files, and with no
+    /// base two sides that differ are a conflict the user is asked about, never an overwrite.
+    pub fn set_root(&self, root: RootFolder, keep_base: bool) -> Result<(), SyncError> {
+        let mut inner = self.inner();
+        inner.readable()?;
+        if inner.data.root.as_ref() == Some(&root) && keep_base {
+            return Ok(());
+        }
+        let before_root = inner.data.root.replace(root);
+        let (before_files, before_token) = if keep_base {
+            (None, None)
+        } else {
+            (
+                Some(std::mem::take(&mut inner.data.files)),
+                inner.data.changes_token.take(),
+            )
+        };
+        inner.save().inspect_err(|_| {
+            inner.data.root = before_root;
+            if let Some(files) = before_files {
+                inner.data.files = files;
+                inner.data.changes_token = before_token;
+            }
+        })
+    }
+
+    /// Whether any file was ever synced from this device.
+    pub fn has_entries(&self) -> bool {
+        !self.inner().data.files.is_empty()
+    }
+
+    /// How many games have a file synced (a path `<console>/<hex>/…` whose first two parts are
+    /// a game's key; the settings and the library lists are not games).
+    pub fn synced_games(&self) -> u32 {
+        let inner = self.inner();
+        let games: BTreeSet<&str> = inner
+            .data
+            .files
+            .keys()
+            .filter_map(|path| game_folder(path))
+            .collect();
+        u32::try_from(games.len()).unwrap_or(u32::MAX)
+    }
+}
+
+impl Inner {
     fn read(&mut self) {
         match read_data(&self.file) {
             Read::Found(data) => {
@@ -131,9 +295,7 @@ impl SyncIndex {
         }
     }
 
-    /// `Err(IndexReadFailed)` while the file cannot be read (tried again first): nothing may be
-    /// decided from an index that is not the one on disk.
-    pub fn readable(&mut self) -> Result<(), SyncError> {
+    fn readable(&mut self) -> Result<(), SyncError> {
         if self.read_failed.is_some() {
             self.read();
         }
@@ -141,116 +303,6 @@ impl SyncIndex {
             Some((cause, detail)) => Err(SyncError::IndexReadFailed(*cause, detail.clone())),
             None => Ok(()),
         }
-    }
-
-    /// The entry of `path`.
-    pub fn get(&self, path: &str) -> Option<&Entry> {
-        self.data.files.get(path)
-    }
-
-    /// Every entry under `prefix` (`gba/<hex>/`).
-    pub fn under<'a>(&'a self, prefix: &'a str) -> impl Iterator<Item = (&'a str, &'a Entry)> {
-        self.data
-            .files
-            .range(prefix.to_owned()..)
-            .take_while(move |(k, _)| k.starts_with(prefix))
-            .map(|(k, v)| (k.as_str(), v))
-    }
-
-    /// Records `path` as synced and writes the index.
-    pub fn set(&mut self, path: &str, entry: Entry) -> Result<(), SyncError> {
-        self.readable()?;
-        let before = self.data.files.insert(path.to_owned(), entry);
-        self.save().inspect_err(|_| {
-            // What is in memory stays what is on disk.
-            match before {
-                Some(old) => self.data.files.insert(path.to_owned(), old),
-                None => self.data.files.remove(path),
-            };
-        })
-    }
-
-    /// Forgets `path` and writes the index.
-    pub fn remove(&mut self, path: &str) -> Result<(), SyncError> {
-        self.readable()?;
-        let Some(before) = self.data.files.remove(path) else {
-            return Ok(());
-        };
-        self.save().inspect_err(|_| {
-            self.data.files.insert(path.to_owned(), before);
-        })
-    }
-
-    /// This device's id: made once (random) and kept.
-    pub fn device_id(&mut self) -> Result<String, SyncError> {
-        self.readable()?;
-        if let Some(id) = &self.data.device_id {
-            return Ok(id.clone());
-        }
-        let id = crate::oauth::random_token(12).map_err(SyncError::local_other)?;
-        self.data.device_id = Some(id.clone());
-        self.save().inspect_err(|_| self.data.device_id = None)?;
-        Ok(id)
-    }
-
-    /// The `changes.list` page token of the last sync.
-    pub fn changes_token(&self) -> Option<&str> {
-        self.data.changes_token.as_deref()
-    }
-
-    pub fn set_changes_token(&mut self, token: &str) -> Result<(), SyncError> {
-        self.readable()?;
-        let before = self.data.changes_token.replace(token.to_owned());
-        self.save()
-            .inspect_err(|_| self.data.changes_token = before)
-    }
-
-    /// EmuDome's folder on Drive as last found or chosen.
-    pub fn root(&self) -> Option<&RootFolder> {
-        self.data.root.as_ref()
-    }
-
-    /// Remembers `root` as EmuDome's folder. With `keep_base` false the entries and the changes
-    /// token are forgotten in the same write: they describe another folder's files, and with no
-    /// base two sides that differ are a conflict the user is asked about, never an overwrite.
-    pub fn set_root(&mut self, root: RootFolder, keep_base: bool) -> Result<(), SyncError> {
-        self.readable()?;
-        if self.data.root.as_ref() == Some(&root) && keep_base {
-            return Ok(());
-        }
-        let before_root = self.data.root.replace(root);
-        let (before_files, before_token) = if keep_base {
-            (None, None)
-        } else {
-            (
-                Some(std::mem::take(&mut self.data.files)),
-                self.data.changes_token.take(),
-            )
-        };
-        self.save().inspect_err(|_| {
-            self.data.root = before_root;
-            if let Some(files) = before_files {
-                self.data.files = files;
-                self.data.changes_token = before_token;
-            }
-        })
-    }
-
-    /// Whether any file was ever synced from this device.
-    pub fn has_entries(&self) -> bool {
-        !self.data.files.is_empty()
-    }
-
-    /// How many games have a file synced (a path `<console>/<hex>/…` whose first two parts are
-    /// a game's key; the settings and the library lists are not games).
-    pub fn synced_games(&self) -> u32 {
-        let games: BTreeSet<&str> = self
-            .data
-            .files
-            .keys()
-            .filter_map(|path| game_folder(path))
-            .collect();
-        u32::try_from(games.len()).unwrap_or(u32::MAX)
     }
 
     /// Writes what is in memory, once the file is seen to be still readable
@@ -336,7 +388,7 @@ mod tests {
             "sync/index.json",
             br#"{ "$schema": 1, "future": [1], "files": {} }"#,
         );
-        let mut index = SyncIndex::open(&dir.path("sync"));
+        let index = SyncIndex::open(&dir.path("sync"));
         index.set("gba/1a/game.sav", entry("aa")).unwrap();
         let device = index.device_id().unwrap();
         assert_eq!(index.device_id().unwrap(), device, "made once");
@@ -351,12 +403,12 @@ mod tests {
             json!({ "id": "id1", "md5": "aa", "modified": 5, "size": 3 })
         );
         let again = SyncIndex::open(&dir.path("sync"));
-        assert_eq!(again.get("gba/1a/game.sav"), Some(&entry("aa")));
-        assert_eq!(again.changes_token(), Some("42"));
-        let mut again = again;
+        assert_eq!(again.get("gba/1a/game.sav"), Some(entry("aa")));
+        assert_eq!(again.changes_token().as_deref(), Some("42"));
+
         again.set("gba/1a/slot1.state", entry("bb")).unwrap();
         again.set("gba/1b/game.sav", entry("cc")).unwrap();
-        let under: Vec<&str> = again.under("gba/1a/").map(|(k, _)| k).collect();
+        let under: Vec<String> = again.under("gba/1a/").into_iter().map(|(k, _)| k).collect();
         assert_eq!(under, vec!["gba/1a/game.sav", "gba/1a/slot1.state"]);
         again.remove("gba/1a/game.sav").unwrap();
         assert_eq!(
@@ -368,7 +420,7 @@ mod tests {
     #[test]
     fn counts_the_games_synced_not_the_settings_or_the_lists() {
         let dir = TestDir::new("index-games");
-        let mut index = SyncIndex::open(&dir.path("sync"));
+        let index = SyncIndex::open(&dir.path("sync"));
         assert_eq!(index.synced_games(), 0);
         for path in [
             "gba/1a2b/game.sav",
@@ -386,7 +438,7 @@ mod tests {
     #[test]
     fn the_root_folder_is_kept_and_another_one_forgets_the_base() {
         let dir = TestDir::new("index-root");
-        let mut index = SyncIndex::open(&dir.path("sync"));
+        let index = SyncIndex::open(&dir.path("sync"));
         index.set("gba/1a/game.sav", entry("aa")).unwrap();
         index.set_changes_token("7").unwrap();
         let root = |id: &str, name: &str| RootFolder {
@@ -395,7 +447,7 @@ mod tests {
         };
         // The folder this device's base was made in: the base stays.
         index.set_root(root("r1", "EmuDome"), true).unwrap();
-        assert_eq!(index.get("gba/1a/game.sav"), Some(&entry("aa")));
+        assert_eq!(index.get("gba/1a/game.sav"), Some(entry("aa")));
         assert_eq!(
             on_disk(&dir)["root"],
             json!({ "id": "r1", "name": "EmuDome" })
@@ -405,7 +457,7 @@ mod tests {
         assert!(!index.has_entries());
         assert_eq!(index.changes_token(), None);
         let again = SyncIndex::open(&dir.path("sync"));
-        assert_eq!(again.root(), Some(&root("r2", "Giochi")));
+        assert_eq!(again.root(), Some(root("r2", "Giochi")));
         assert_eq!(again.get("gba/1a/game.sav"), None);
     }
 
@@ -413,7 +465,7 @@ mod tests {
     fn an_index_that_is_not_json_is_moved_aside_and_starts_empty() {
         let dir = TestDir::new("index-garbage");
         dir.write("sync/index.json", b"{ not json");
-        let mut index = SyncIndex::open(&dir.path("sync"));
+        let index = SyncIndex::open(&dir.path("sync"));
         index.readable().unwrap();
         assert_eq!(index.get("x"), None);
         assert_eq!(
@@ -428,7 +480,7 @@ mod tests {
         let dir = TestDir::new("index-unreadable");
         // A folder where the file should be: there, but not readable as a file.
         fs::create_dir_all(dir.path("sync/index.json/inside")).unwrap();
-        let mut index = SyncIndex::open(&dir.path("sync"));
+        let index = SyncIndex::open(&dir.path("sync"));
         assert!(matches!(
             index.set("x", entry("aa")),
             Err(SyncError::IndexReadFailed(..))
@@ -449,7 +501,7 @@ mod tests {
         // Trello #178: read at start, then made unreadable (a permission taken away, a lock held
         // elsewhere; here a folder in its place, which fails on every OS).
         let dir = TestDir::new("index-unreadable-later");
-        let mut index = SyncIndex::open(&dir.path("sync"));
+        let index = SyncIndex::open(&dir.path("sync"));
         index.set("a", entry("aa")).unwrap();
         let before = fs::read(dir.path("sync/index.json")).unwrap();
         fs::rename(dir.path("sync/index.json"), dir.path("sync/away.json")).unwrap();
@@ -473,7 +525,7 @@ mod tests {
     #[test]
     fn a_failed_write_leaves_memory_as_the_disk() {
         let dir = TestDir::new("index-write-fails");
-        let mut index = SyncIndex::open(&dir.path("sync"));
+        let index = SyncIndex::open(&dir.path("sync"));
         index.set("a", entry("aa")).unwrap();
         // The folder becomes a file: the next write cannot happen.
         fs::remove_dir_all(dir.path("sync")).unwrap();
@@ -483,6 +535,50 @@ mod tests {
             Err(SyncError::Local(..))
         ));
         assert_eq!(index.get("b"), None);
-        assert_eq!(index.get("a"), Some(&entry("aa")));
+        assert_eq!(index.get("a"), Some(entry("aa")));
+    }
+
+    #[test]
+    fn handles_share_one_copy_and_every_write_keeps_the_others_entries() {
+        // Two operations on two games, each through its own handle, writing at the same time:
+        // the file holds every entry of both, never one side's older copy.
+        let dir = TestDir::new("index-shared");
+        let index = SyncIndex::open(&dir.path("sync"));
+        let workers: Vec<_> = ["gba/1a/", "gba/2b/"]
+            .into_iter()
+            .map(|game| {
+                let mine = index.clone();
+                std::thread::spawn(move || {
+                    for n in 0..25 {
+                        mine.set(&format!("{game}f{n}"), entry("aa")).unwrap();
+                    }
+                })
+            })
+            .collect();
+        for worker in workers {
+            worker.join().unwrap();
+        }
+        let disk = on_disk(&dir);
+        assert_eq!(disk["files"].as_object().unwrap().len(), 50);
+        assert_eq!(index.under("gba/1a/").len(), 25);
+        assert_eq!(
+            SyncIndex::open(&dir.path("sync")).under("gba/2b/").len(),
+            25
+        );
+    }
+
+    #[test]
+    fn an_unreadable_index_refuses_every_handle_and_is_never_written_over() {
+        let dir = TestDir::new("index-shared-unreadable");
+        fs::create_dir_all(dir.path("sync/index.json/inside")).unwrap();
+        let index = SyncIndex::open(&dir.path("sync"));
+        let other = index.clone();
+        for handle in [&index, &other] {
+            assert!(matches!(
+                handle.set("x", entry("aa")),
+                Err(SyncError::IndexReadFailed(..))
+            ));
+        }
+        assert!(dir.path("sync/index.json/inside").is_dir(), "untouched");
     }
 }
