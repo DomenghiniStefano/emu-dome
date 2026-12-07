@@ -1,6 +1,6 @@
 # A test build for Google Play's internal testing track (docs/release.md, «Test builds»): every push to
 # `stage` builds the signed Android App Bundle and uploads it there (play-release.yml), then the Windows installer
-# as a GitHub pre-release `stage-v<version>` (desktop-release.yml; the installed apps never update to it).
+# as a GitHub pre-release `stage-v<version>` (desktop-release.yml; installed test builds update to it through the stage channel, `stage-latest`).
 # Run by hand with `windows_only` (Actions > stage > Run workflow, or `gh workflow run stage.yml --ref stage -f
 # windows_only=true`), it builds and publishes the Windows pre-release alone: for a version already on Google
 # Play, whose Windows job failed (Play refuses the same version twice).

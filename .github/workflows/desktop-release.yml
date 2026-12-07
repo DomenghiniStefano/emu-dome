@@ -1,8 +1,10 @@
 # The Windows release on GitHub Releases, shared by stage.yml (test builds) and main.yml (releases): builds the
 # per-user NSIS installer signed for the updater (`pnpm package:windows:release`) from the run's commit, with the
 # cores cores.lock ships (sha256-checked, downloaded from their pinned releases), and publishes it.
-#   - prerelease (stage): a pre-release on the tag `stage-v<version>`, made at the run's commit. The installed
-#     apps never see it: the updater reads only the newest release that is not a pre-release.
+#   - prerelease (stage): a pre-release on the tag `stage-v<version>`, made at the run's commit. Built to read
+#     its updates from the stage channel (EMUDOME_UPDATER_ENDPOINT): the `latest.json` on the pre-release
+#     `stage-latest`, replaced by every stage run, so an installed test build updates to the next one. A release
+#     build keeps the default endpoint, which never sees a pre-release.
 #   - release (main): the release on the tag `v<version>` play-release.yml made, with `latest.json`
 #     (scripts/updater-manifest.mjs): from then on every installed app sees the new version.
 # The release is made as a draft, filled, then published, so nobody sees it half uploaded. A release already there
@@ -22,7 +24,7 @@ on:
   workflow_call:
     inputs:
       prerelease:
-        description: A test build (stage-v<version>, pre-release, no latest.json) instead of the release.
+        description: A test build (stage-v<version>, pre-release, its latest.json on stage-latest) instead of the release.
         required: true
         type: boolean
 
@@ -103,7 +105,12 @@ jobs:
           EMUDOME_UPDATER_PUBKEY: ${{ secrets.EMUDOME_UPDATER_PUBKEY }}
           EMUDOME_GOOGLE_CLIENT_ID: ${{ secrets.EMUDOME_GOOGLE_CLIENT_ID }}
           EMUDOME_GOOGLE_CLIENT_SECRET: ${{ secrets.EMUDOME_GOOGLE_CLIENT_SECRET }}
+          PRERELEASE: ${{ inputs.prerelease }}
         run: |
+          # A test build reads its updates from the stage channel (below), compiled in.
+          if [ "$PRERELEASE" = true ]; then
+            export EMUDOME_UPDATER_ENDPOINT="https://github.com/${{ github.repository }}/releases/download/stage-latest/latest.json"
+          fi
           [ -n "$EMUDOME_GOOGLE_CLIENT_ID" ] || { echo 'EMUDOME_GOOGLE_CLIENT_ID is not set in this environment'; exit 1; }
           # The id is compiled in as it is: one with a stray space or a wrong value builds an app
           # whose every sign-in fails with invalid_client (0.0.29). A Google OAuth client id is
@@ -132,6 +139,12 @@ jobs:
             node scripts/updater-manifest.mjs write --version "$VERSION" \
               --notes "$(cat "$RUNNER_TEMP/whatsnew/whatsnew-en-US")" \
               --out "$out/latest.json" "windows-x86_64=$setup"
+          else
+            # The stage channel's manifest, pointing at this pre-release; kept out of its own files.
+            mkdir -p "$RUNNER_TEMP/channel"
+            node scripts/updater-manifest.mjs write --version "$VERSION" --tag "stage-v$VERSION" \
+              --notes "$(cat "$RUNNER_TEMP/whatsnew/whatsnew-en-US")" \
+              --out "$RUNNER_TEMP/channel/latest.json" "windows-x86_64=$setup"
           fi
           echo "dir=$out" >> "$GITHUB_OUTPUT"
 
@@ -161,4 +174,13 @@ jobs:
           fi
           gh release upload "$TAG" --repo "$repo" "$DIR"/*
           gh release edit "$TAG" --repo "$repo" --draft=false
+          # The stage channel: its latest.json replaced only once the pre-release it points at is published.
+          if [ "$PRERELEASE" = true ]; then
+            if ! gh release view stage-latest --repo "$repo" >/dev/null 2>&1; then
+              gh release create stage-latest --repo "$repo" --prerelease --latest=false --target "$GITHUB_SHA" \
+                --title "EmuDome test builds: update channel" \
+                --notes "The update manifest of the test builds. Install a build from its stage-v release."
+            fi
+            gh release upload stage-latest --repo "$repo" --clobber "$RUNNER_TEMP/channel/latest.json"
+          fi
           echo "Published: https://github.com/$repo/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"

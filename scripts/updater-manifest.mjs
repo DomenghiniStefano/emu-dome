@@ -15,11 +15,12 @@
 //       installer's signature against that key once it is signed and stops on an empty one, while
 //       tauri.conf.json keeps it empty (the app takes the key at build time, updater.rs). The key is
 //       public; the temporary file is deleted after the build.
-//   node scripts/updater-manifest.mjs write --version V --out FILE [--notes TEXT] <platform>=<file>...
+//   node scripts/updater-manifest.mjs write --version V --out FILE [--notes TEXT] [--tag T] <platform>=<file>...
 //       Writes the manifest for release v<V>: for each platform (windows-x86_64, linux-x86_64) the
 //       package the updater installs (the NSIS setup .exe, the .AppImage), its signature (the
 //       `.sig` file Tauri writes beside it) and its download address on the release
-//       (https://github.com/DomenghiniStefano/emu-dome/releases/download/v<V>/<file name>).
+//       (https://github.com/DomenghiniStefano/emu-dome/releases/download/<T>/<file name>; T is `v<V>`
+//       unless --tag names another: a test build's `stage-v<V>`).
 //       Refuses a version that is not the one in Cargo.toml (scripts/versions.mjs), or a missing
 //       signature.
 //   node scripts/updater-manifest.mjs --self-test
@@ -93,14 +94,14 @@ function runBuild([platform, ...extra], env = process.env) {
 }
 
 /** The manifest for `version`, from `{ platform: { file, signature } }`. */
-export function manifest({ version, notes, date, packages }) {
+export function manifest({ version, notes, date, packages, tag = `v${version}` }) {
   const platforms = {}
   for (const [platform, { file, signature }] of Object.entries(packages)) {
     if (!PLATFORMS.includes(platform)) fail(`unknown platform ${platform} (${PLATFORMS.join(', ')})`)
     if (!signature || signature.trim() === '') fail(`${platform}: the signature is empty`)
     platforms[platform] = {
       signature: signature.trim(),
-      url: `${RELEASES}/v${version}/${encodeURIComponent(path.basename(file))}`,
+      url: `${RELEASES}/${tag}/${encodeURIComponent(path.basename(file))}`,
     }
   }
   if (Object.keys(platforms).length === 0) fail('no package given (<platform>=<file>)')
@@ -114,6 +115,7 @@ function parseWrite(args) {
     if (a === '--version') opts.version = args[++i]
     else if (a === '--out') opts.out = args[++i]
     else if (a === '--notes') opts.notes = args[++i]
+    else if (a === '--tag') opts.tag = args[++i]
     else if (a.includes('=')) {
       const [platform, file] = [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]
       opts.packages[platform] = file
@@ -141,6 +143,7 @@ function runWrite(args, version = currentVersion) {
     notes: opts.notes ?? `EmuDome ${opts.version}`,
     date: new Date().toISOString(),
     packages,
+    tag: opts.tag,
   })
   fs.writeFileSync(opts.out, `${JSON.stringify(out, null, 2)}\n`)
   console.log(`wrote ${opts.out}: ${Object.keys(out.platforms).join(', ')}`)
