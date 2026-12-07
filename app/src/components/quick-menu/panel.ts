@@ -44,7 +44,7 @@ export const panelVariants = cva('glass-thick-flat flex flex-col border-line', {
   variants: {
     layout: {
       [PanelLayout.Menu]:
-        'absolute top-0 right-0 h-screen w-pause-panel max-w-full gap-12 border-l p-16 shadow-sheet tv:zoom-tv tv:h-[calc(100vh/var(--zoom-tv)/var(--tv-scale))]',
+        'absolute inset-y-0 right-0 w-pause-panel max-w-full gap-12 border-l p-16 shadow-sheet tv:zoom-tv tv:h-[calc(100vh/var(--zoom-tv)/var(--tv-scale))]',
       [PanelLayout.Sheet]:
         'absolute inset-x-0 bottom-0 max-h-[calc(100%-var(--spacing-sheet-game-min))] gap-8 rounded-t-panel border-t px-12 pt-12 pb-[calc(var(--spacing-16)+var(--spacing-safe-bottom))] text-lead shadow-sheet',
       [PanelLayout.Side]:

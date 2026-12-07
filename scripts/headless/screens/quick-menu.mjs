@@ -10,6 +10,10 @@ const controllerMenu = `window.__emit('emu://menu')`;
 const click = (re) =>
   `(() => { const b = [...document.querySelectorAll('button')].find(b => /${re}/.test(b.textContent.trim())); b.click(); return !!b })()`;
 
+/** Opens a pause tab (#381): Reka's tabs open on the mouse's press, not on a click. */
+const tab = (re) =>
+  `(() => { const b = [...document.querySelectorAll('[role=tab]')].find(b => /${re}/.test(b.textContent.trim())); b.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); return !!b })()`;
+
 const STATES = {
   home: { mock: { slots: "full" }, steps: [escape] },
   "home-empty": { mock: {}, steps: [escape] },
@@ -27,20 +31,20 @@ const STATES = {
   slots: { mock: { slots: "full" }, steps: [escape, click("^(More slots|Altri slot)")] },
   // #381: «Torna indietro» over 42 s of rewind, and the Audio tab.
   rewind: { mock: { slots: "full", rewind: true }, steps: [escape] },
-  audio: { mock: { volumeRow: 35 }, steps: [escape, click("^Audio$")] },
+  audio: { mock: { volumeRow: 35 }, steps: [escape, tab("^Audio$")] },
   speed: { mock: {}, steps: [escape, click("^(Set speeds|Imposta le velocità)$")] },
-  screens: { mock: {}, steps: [escape, click("^(Picture|Immagine)$")] },
-  controls: { mock: {}, steps: [escape, click("^(Controls|Controlli)$")] },
+  screens: { mock: {}, steps: [escape, tab("^(Picture|Immagine)$")] },
+  controls: { mock: {}, steps: [escape, tab("^(Controls|Controlli)$")] },
   shortcuts: {
     mock: {},
-    steps: [escape, click("^(Controls|Controlli)$"), click("^(Controller shortcuts|Scorciatoie del controller)")],
+    steps: [escape, tab("^(Controls|Controlli)$"), click("^(Controller shortcuts|Scorciatoie del controller)")],
   },
   restart: { mock: {}, steps: [escape, click("^(Restart game|Riavvia il gioco)$")] },
   trial: { mock: { trial: true }, steps: [escape] },
   "trial-speed": { mock: { trial: true }, steps: [escape, click("^(Set speeds|Imposta le velocità)$")] },
   "trial-screens": {
     mock: { trial: true },
-    steps: [escape, click("^(Picture|Immagine)$")],
+    steps: [escape, tab("^(Picture|Immagine)$")],
   },
   // DS screens (#28): swap and the lid among the tools (a 3DS core has no lid), G09's layout
   // card and «Personalizza gli schermi», the C09 editor open and folded, G15 with the lid closed.
@@ -48,13 +52,13 @@ const STATES = {
   "nds-lidless": { mock: { slots: "full", game: "nds", lidless: true }, steps: [escape] },
   "nds-screens": {
     mock: { game: "nds" },
-    steps: [escape, click("^(Picture|Immagine)$")],
+    steps: [escape, tab("^(Picture|Immagine)$")],
   },
   "nds-editor": {
     mock: { game: "nds" },
     steps: [
       escape,
-      click("^(Picture|Immagine)$"),
+      tab("^(Picture|Immagine)$"),
       click("(Customise the screens|Personalizza gli schermi)$"),
     ],
   },
@@ -62,7 +66,7 @@ const STATES = {
     mock: { game: "nds" },
     steps: [
       escape,
-      click("^(Picture|Immagine)$"),
+      tab("^(Picture|Immagine)$"),
       click("(Customise the screens|Personalizza gli schermi)$"),
       click("^(Collapse|Riduci)"),
     ],
@@ -72,7 +76,7 @@ const STATES = {
   // Compatible (every other scenario) the effect card is locked with its reason.
   effects: {
     mock: { nativeVideo: true, trial: "crt" },
-    steps: [escape, click("^(Picture|Immagine)$")],
+    steps: [escape, tab("^(Picture|Immagine)$")],
   },
 };
 
