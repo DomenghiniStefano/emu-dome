@@ -1389,8 +1389,9 @@ escapes. Until then the others hold by review (listed below).
 ## What is checked, and what holds only because it is read
 
 `./scripts/check.ps1` (`scripts/check`) is **the** list: the README, the pre-commit hook and this file point to it
-instead of repeating commands. No CI for the checks, by choice (GitHub Actions only builds and uploads the Android
-package: `stage`'s test builds, `main`'s releases). It runs everything and summarizes what failed, and what was
+instead of repeating commands. No CI for the checks, by choice (GitHub Actions only builds and uploads the packages: the
+Android one to Google Play and the Windows installer to GitHub Releases, `stage`'s test builds as pre-releases,
+`main`'s releases with the updater's `latest.json`). It runs everything and summarizes what failed, and what was
 skipped because this machine lacks a tool ("green, except the skipped steps above"). It first checks the Node
 version (`scripts/node-version.mjs`, against `engines.node` in `app/package.json`) and stops there on a wrong one.
 

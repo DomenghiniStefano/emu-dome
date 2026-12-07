@@ -1,5 +1,6 @@
 # A test build for Google Play's internal testing track (docs/release.md, «Test builds»): every push to
-# `stage` builds the signed Android App Bundle and uploads it there (play-release.yml).
+# `stage` builds the signed Android App Bundle and uploads it there (play-release.yml), then the Windows installer
+# as a GitHub pre-release `stage-v<version>` (desktop-release.yml; the installed apps never update to it).
 # Environment `play-internal`: deployments limited to the `stage` branch; its service account can release to
 # the testing tracks only.
 
@@ -25,3 +26,13 @@ jobs:
     with:
       environment: play-internal
       track: internal
+
+  windows-prerelease:
+    # Only once the Android build went up: one version, both platforms.
+    needs: play-internal
+    uses: ./.github/workflows/desktop-release.yml
+    secrets: inherit
+    permissions:
+      contents: write
+    with:
+      prerelease: true

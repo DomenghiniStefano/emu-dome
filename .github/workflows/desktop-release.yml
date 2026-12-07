@@ -1,0 +1,159 @@
+# The Windows release on GitHub Releases, shared by stage.yml (test builds) and main.yml (releases): builds the
+# per-user NSIS installer signed for the updater (`pnpm package:windows:release`) from the run's commit, with the
+# cores cores.lock ships (sha256-checked, downloaded from their pinned releases), and publishes it.
+#   - prerelease (stage): a pre-release on the tag `stage-v<version>`, made at the run's commit. The installed
+#     apps never see it: the updater reads only the newest release that is not a pre-release.
+#   - release (main): the release on the tag `v<version>` play-release.yml made, with `latest.json`
+#     (scripts/updater-manifest.mjs): from then on every installed app sees the new version.
+# The release is made as a draft, filled, then published, so nobody sees it half uploaded. A release already there
+# stops the run: a published release is never replaced (raise the version first).
+#
+# Secrets, in the GitHub environment `desktop-release` (deployments limited to `stage` and `main`; never in the
+# repository):
+#   TAURI_SIGNING_PRIVATE_KEY           the update key's private half (the file's content), docs/release.md
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password
+#   EMUDOME_UPDATER_PUBKEY              the public half, built into the app (it checks updates with it)
+#   EMUDOME_GOOGLE_CLIENT_ID, EMUDOME_GOOGLE_CLIENT_SECRET   the desktop OAuth client for Drive sync
+# Every action is pinned to a commit (the tag it was in the comment).
+
+name: desktop-release
+
+on:
+  workflow_call:
+    inputs:
+      prerelease:
+        description: A test build (stage-v<version>, pre-release, no latest.json) instead of the release.
+        required: true
+        type: boolean
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    environment: desktop-release
+    timeout-minutes: 120
+    # Permissions come from the caller: contents: write, for the release.
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          version=$(node scripts/versions.mjs print)
+          if [ "$PRERELEASE" = true ]; then tag="stage-v$version"; else tag="v$version"; fi
+          if gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "The release $tag is already there: raise the version (node scripts/versions.mjs bump) first."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "EmuDome $version for Windows, GitHub release $tag" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # The release's text from release-notes.json (the same lines as Google Play's «What's new»); a version
+      # without notes stops before the build.
+      - name: Release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          node scripts/release-notes.mjs whatsnew "$VERSION" "$RUNNER_TEMP/whatsnew"
+          {
+            echo '## English'
+            echo
+            cat "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
+            echo
+            echo '## Italiano'
+            echo
+            cat "$RUNNER_TEMP/whatsnew/whatsnew-it-IT"
+          } > "$RUNNER_TEMP/release-notes.md"
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: app/package.json
+
+      - name: Frontend dependencies
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      # The shipped Windows cores (no Azahar: `ship_debug`), each sha256-checked against cores.lock; mGBA from its
+      # cores-mgba-<commit> release, never built here (the pinned sha256 needs the toolchain cores.lock names).
+      - name: Cores
+        run: node scripts/cores.mjs fetch --platform windows-x86_64
+
+      # package/updater.json runs `updater-manifest.mjs check-env` first: both keys set, no value printed.
+      - name: Signed installer
+        working-directory: app
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          EMUDOME_UPDATER_PUBKEY: ${{ secrets.EMUDOME_UPDATER_PUBKEY }}
+          EMUDOME_GOOGLE_CLIENT_ID: ${{ secrets.EMUDOME_GOOGLE_CLIENT_ID }}
+          EMUDOME_GOOGLE_CLIENT_SECRET: ${{ secrets.EMUDOME_GOOGLE_CLIENT_SECRET }}
+        run: |
+          [ -n "$EMUDOME_GOOGLE_CLIENT_ID" ] || { echo 'EMUDOME_GOOGLE_CLIENT_ID is not set in this environment'; exit 1; }
+          pnpm package:windows:release
+
+      - name: Release files
+        id: files
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          shopt -s nullglob
+          setups=(target/release/bundle/nsis/*_"$VERSION"_x64-setup.exe)
+          [ ${#setups[@]} -eq 1 ] || { echo "expected one installer of $VERSION, found ${#setups[@]}"; exit 1; }
+          setup=${setups[0]}
+          [ -f "$setup.sig" ] || { echo "no signature beside $setup"; exit 1; }
+          out="$RUNNER_TEMP/release"
+          mkdir -p "$out"
+          cp "$setup" "$setup.sig" "$out/"
+          cp cores/SOURCES.md "$out/cores-SOURCES.md"
+          cp THIRD_PARTY.md LICENSE "$out/"
+          if [ "$PRERELEASE" != true ]; then
+            node scripts/updater-manifest.mjs write --version "$VERSION" \
+              --notes "$(cat "$RUNNER_TEMP/whatsnew/whatsnew-en-US")" \
+              --out "$out/latest.json" "windows-x86_64=$setup"
+          fi
+          echo "dir=$out" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: emudome-${{ steps.version.outputs.version }}-windows
+          path: ${{ steps.files.outputs.dir }}
+          retention-days: 14
+
+      # A draft first, every file uploaded, then published: the updater never finds the release without its
+      # latest.json. The release (main) is on the tag play-release.yml made; a pre-release makes its own tag.
+      - name: Publish on GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+          PRERELEASE: ${{ inputs.prerelease }}
+          DIR: ${{ steps.files.outputs.dir }}
+        run: |
+          repo="${{ github.repository }}"
+          if [ "$PRERELEASE" = true ]; then
+            gh release create "$TAG" --repo "$repo" --draft --prerelease --latest=false \
+              --target "$GITHUB_SHA" --title "EmuDome $VERSION (test)" --notes-file "$RUNNER_TEMP/release-notes.md"
+          else
+            gh release create "$TAG" --repo "$repo" --draft --verify-tag \
+              --title "EmuDome $VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"
+          fi
+          gh release upload "$TAG" --repo "$repo" "$DIR"/*
+          gh release edit "$TAG" --repo "$repo" --draft=false
+          echo "Published: https://github.com/$repo/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"

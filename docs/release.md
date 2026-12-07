@@ -143,7 +143,13 @@ The 0.0.x versions go to testers through Google Play's internal testing track (n
 added by their Google account's address). `.github/workflows/stage.yml` does it on every push to `stage`, through `play-release.yml` (the job `stage.yml`
 and `main.yml` share):
 `sh scripts/android-build.sh --bundle` on an Ubuntu runner, then the AAB uploaded to the `internal` track
-(r0adkll/upload-google-play, MIT, pinned to a commit), the AAB also kept 14 days as the run's artifact.
+(r0adkll/upload-google-play, MIT, pinned to a commit), the AAB also kept 14 days as the run's artifact. Once the
+upload went through, `desktop-release.yml` builds the Windows installer on a Windows runner (`pnpm
+package:windows:release`, the shipped cores fetched from `cores.lock`, sha256-checked) and publishes it as a GitHub
+**pre-release** on the tag `stage-v<version>` (made at the run's commit), with its `.sig`, `cores/SOURCES.md` as
+`cores-SOURCES.md`, `THIRD_PARTY.md` and `LICENSE`, its text from `release-notes.json`. No `latest.json`: the
+installed apps never update to a pre-release, only to the next real release. The release is made as a draft, filled,
+then published; one already there for that version stops the run.
 
 `node scripts/release.mjs internal [--version patch|minor|major|x.y.z] [--dry-run]`, from `develop` in the main
 worktree, once the new version's lines are in `release-notes.json` (above): it raises the version (the patch by default; Play refuses a versionCode it has seen), commits
@@ -169,6 +175,10 @@ Once, by the owner, before the first run:
   permissions) with the release rights on the app.
 - GitHub: an environment `play-internal`, its deployments limited to `stage`, with the secrets the workflow's
   header lists (the keystore as base64). Secrets never reach a workflow run from a fork's pull request.
+- GitHub: an environment `desktop-release`, its deployments limited to `stage` and `main`, with the secrets
+  `desktop-release.yml`'s header lists: the update key (below: `TAURI_SIGNING_PRIVATE_KEY` the private key file's
+  content, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, `EMUDOME_UPDATER_PUBKEY` the public key file's content) and the
+  desktop OAuth client for Drive (`EMUDOME_GOOGLE_CLIENT_ID`, `EMUDOME_GOOGLE_CLIENT_SECRET`).
 - The testers' addresses in the internal testing track's list (and in the OAuth consent screen's test users while
   it is in «Testing», for Drive).
 
@@ -186,7 +196,12 @@ Once, by the owner, before the first run:
    first time): the version raised and committed, the full check on that commit, `develop` pushed and then pushed
    to `main` (a fast-forward).
 2. `main.yml` builds the Android package and, after your approval, tags that commit `v<version>`. The tag is the release: every package of it is built from the tagged
-   commit, never from a working copy.
+   commit, never from a working copy. Then `desktop-release.yml` builds the Windows installer from that commit and
+   publishes the GitHub release on the tag (not a pre-release): the installer and its `.sig`, `latest.json`
+   (`updater-manifest.mjs write`, its notes the English lines of `release-notes.json`), `cores-SOURCES.md`,
+   `THIRD_PARTY.md`, `LICENSE`; made as a draft and published once every file is there, so the updater never sees
+   it without `latest.json`. Steps 3 and 4 below are what is still done by hand: Linux, the APK to attach,
+   domehub.it.
 3. Build each package **from a clean clone** of the tag (`git clone --branch v<version>`, no leftovers in
    `target/`, `node_modules/` or `cores/`):
    - `./scripts/check.ps1` (Windows) / `sh scripts/check` (Linux) green in that clone;
@@ -214,8 +229,8 @@ Once, by the owner, before the first run:
      production track and tags the commit `v<version>` (a lightweight tag, made by the run; a version already
      tagged stops it before the build). Run by hand (Actions > main > Run workflow) it can go to the closed
      testing track `alpha` instead, tagging nothing: a personal Play account needs a closed test with at least
-     12 testers for 14 days before its first production release. The desktop packages are not in the workflow
-     yet (the steps above).
+     12 testers for 14 days before its first production release, and makes no GitHub release. The Windows
+     package is in the workflow (step 2); Linux is not yet (#92).
 5. Merge `main` back into `develop` if anything was committed on the way.
 
 ## A new pin of a core EmuDome builds (today mGBA, melonDS DS for Android, and Azahar for Android and Windows)
