@@ -25,8 +25,11 @@ const STATES = {
     ],
   },
   slots: { mock: { slots: "full" }, steps: [escape, click("^(More slots|Altri slot)")] },
+  // #381: «Torna indietro» over 42 s of rewind, and the Audio tab.
+  rewind: { mock: { slots: "full", rewind: true }, steps: [escape] },
+  audio: { mock: { volumeRow: 35 }, steps: [escape, click("^Audio$")] },
   speed: { mock: {}, steps: [escape, click("^(Set speeds|Imposta le velocità)$")] },
-  screens: { mock: {}, steps: [escape, click("^(Screens and picture|Schermi e immagine)$")] },
+  screens: { mock: {}, steps: [escape, click("^(Picture|Immagine)$")] },
   controls: { mock: {}, steps: [escape, click("^(Controls|Controlli)$")] },
   shortcuts: {
     mock: {},
@@ -37,7 +40,7 @@ const STATES = {
   "trial-speed": { mock: { trial: true }, steps: [escape, click("^(Set speeds|Imposta le velocità)$")] },
   "trial-screens": {
     mock: { trial: true },
-    steps: [escape, click("^(Screens and picture|Schermi e immagine)$")],
+    steps: [escape, click("^(Picture|Immagine)$")],
   },
   // DS screens (#28): swap and the lid among the tools (a 3DS core has no lid), G09's layout
   // card and «Personalizza gli schermi», the C09 editor open and folded, G15 with the lid closed.
@@ -45,13 +48,13 @@ const STATES = {
   "nds-lidless": { mock: { slots: "full", game: "nds", lidless: true }, steps: [escape] },
   "nds-screens": {
     mock: { game: "nds" },
-    steps: [escape, click("^(Screens and picture|Schermi e immagine)$")],
+    steps: [escape, click("^(Picture|Immagine)$")],
   },
   "nds-editor": {
     mock: { game: "nds" },
     steps: [
       escape,
-      click("^(Screens and picture|Schermi e immagine)$"),
+      click("^(Picture|Immagine)$"),
       click("(Customise the screens|Personalizza gli schermi)$"),
     ],
   },
@@ -59,7 +62,7 @@ const STATES = {
     mock: { game: "nds" },
     steps: [
       escape,
-      click("^(Screens and picture|Schermi e immagine)$"),
+      click("^(Picture|Immagine)$"),
       click("(Customise the screens|Personalizza gli schermi)$"),
       click("^(Collapse|Riduci)"),
     ],
@@ -69,7 +72,7 @@ const STATES = {
   // Compatible (every other scenario) the effect card is locked with its reason.
   effects: {
     mock: { nativeVideo: true, trial: "crt" },
-    steps: [escape, click("^(Screens and picture|Schermi e immagine)$")],
+    steps: [escape, click("^(Picture|Immagine)$")],
   },
 };
 

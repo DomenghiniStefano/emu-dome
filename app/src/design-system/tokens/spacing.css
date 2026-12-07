@@ -191,7 +191,9 @@
   /* The quick menu: the desktop panel, the G09 bar, where the G09 sheet starts under the game
      (beyond its 3:2 picture), a tool tile's height. */
   --spacing-panel: 640px;
-  --spacing-bar: 1040px;
+  /* The pause's panel on a computer (#381): a column at the window's right edge, the game beside
+     it. Pending: 440 as on the approved board. */
+  --spacing-pause-panel: 440px;
   --spacing-sheet-screens: 112px;
   /* Pending (owner, 2026-11-22, the phone quick menu's mockup): a tile of the first level's row
      of three, and the least of the game the sheet leaves above it when a page grows (Altro ›

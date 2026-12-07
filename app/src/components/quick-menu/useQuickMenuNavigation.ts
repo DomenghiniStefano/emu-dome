@@ -116,7 +116,10 @@ export function useQuickMenuNavigation(root: Ref<HTMLElement | null>, hooks: Nav
   /** Opening the menu focuses the chosen slot (or «Altri slot» when it is not on screen). */
   async function focusChosenSlot() {
     await nextTick()
-    const target = find(`[${FocusMark.ChosenSlot}]`) ?? find(`[${FocusMark.MoreSlots}]`)
+    const target =
+      find(`[${FocusMark.Resume}]`) ??
+      find(`[${FocusMark.ChosenSlot}]`) ??
+      find(`[${FocusMark.MoreSlots}]`)
     target?.focus({ preventScroll: true })
   }
 

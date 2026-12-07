@@ -89,7 +89,7 @@ describe('useDeviceSettings', () => {
     let first!: (rows: SettingRow[]) => void
     bridge.page
       .mockImplementationOnce(() => new Promise(r => (first = r)))
-      .mockResolvedValueOnce([row('touch.tvib', true)])
+      .mockResolvedValue([row('touch.tvib', true)])
     const { device } = setup()
     const older = device.load()
     await device.load()
@@ -106,7 +106,8 @@ describe('useDeviceSettings', () => {
     bridge.changed.forEach(cb => cb({ key: 'video.filter', level: 'global' } as SettingsChanged))
     expect(bridge.page.mock.calls.length).toBe(calls)
     bridge.changed.forEach(cb => cb({ key: 'touch.tvib', level: 'global' } as SettingsChanged))
-    expect(bridge.page.mock.calls.length).toBe(calls + 1)
+    // One read per page its keys are on: touch and audio (#381).
+    expect(bridge.page.mock.calls.length).toBe(calls + 2)
   })
 
   it('reports a failed read or write', async () => {

@@ -1,19 +1,18 @@
-// Where the quick menu's glass panel sits and how it is cut, per layout: the desktop's panel, the
-// G09 bar, the phone's sheet, the phone's side panel. Its shadows (`shadow-panel`, `shadow-sheet`)
-// and the 640 / 1040 widths are pending tokens, awaiting a design decision (spec Decision 5).
+// Where the quick menu's glass panel sits and how it is cut, per layout: the desktop's column, the
+// phone's sheet, the phone's side panel. Its shadow (`shadow-sheet`) and widths are pending tokens,
+// awaiting a design decision (spec Decision 5).
 import { cva } from 'class-variance-authority'
 import { NO_INSET, type InsetPx } from '@/components/game/inset'
 import { QuickMenuView } from './view'
 
 export const PanelLayout = {
   /**
-   * Desktop: centred, 640 px wide, as tall as its content. In TV mode (#30, option A) the same
-   * menu scaled up as it is (`zoom-tv`: 960 px, its text from 13 to 19.5); a zoomed
-   * element's viewport units grow with it, so its room in the window is divided back.
+   * Desktop (#381): a column as tall as the window at its right edge, the game fitted beside it
+   * (the side where a wide window leaves room, the phone's on its side). In TV mode (#30) the
+   * same column scaled up (`zoom-tv`); a zoomed element's viewport units grow with it, so its
+   * height is divided back.
    */
   Menu: 'menu',
-  /** G09 on desktop: a bar at the bottom, 1040 px, the game visible above it. */
-  Bar: 'bar',
   /**
    * Phone in portrait: a bottom sheet under the game, as tall as its content (owner, 2026-11-22:
    * the first level is one row of tiles and a strip, «Altro» grows the same sheet), never higher
@@ -45,9 +44,7 @@ export const panelVariants = cva('glass-thick-flat flex flex-col border-line', {
   variants: {
     layout: {
       [PanelLayout.Menu]:
-        'absolute top-1/2 left-1/2 max-h-[calc(100vh-var(--spacing-window-margin))] w-panel max-w-[calc(100vw-var(--spacing-window-margin))] -translate-1/2 gap-12 rounded-panel border p-16 shadow-panel tv:zoom-tv tv:max-h-[calc((100vh-var(--spacing-window-margin))/var(--zoom-tv)/var(--tv-scale))] tv:max-w-[calc((100vw-var(--spacing-window-margin))/var(--zoom-tv)/var(--tv-scale))]',
-      [PanelLayout.Bar]:
-        'absolute bottom-16 left-1/2 w-bar max-w-[calc(100vw-var(--spacing-window-margin))] -translate-x-1/2 gap-12 rounded-panel border shadow-panel',
+        'absolute top-0 right-0 h-screen w-pause-panel max-w-full gap-12 border-l p-16 shadow-sheet tv:zoom-tv tv:h-[calc(100vh/var(--zoom-tv)/var(--tv-scale))]',
       [PanelLayout.Sheet]:
         'absolute inset-x-0 bottom-0 max-h-[calc(100%-var(--spacing-sheet-game-min))] gap-8 rounded-t-panel border-t px-12 pt-12 pb-[calc(var(--spacing-16)+var(--spacing-safe-bottom))] text-lead shadow-sheet',
       [PanelLayout.Side]:
@@ -61,7 +58,6 @@ export const panelVariants = cva('glass-thick-flat flex flex-col border-line', {
 })
 
 export const MENU_PANEL = panelVariants({ layout: PanelLayout.Menu })
-export const BAR_PANEL = panelVariants({ layout: PanelLayout.Bar })
 export const SIDE_PANEL = panelVariants({ layout: PanelLayout.Side })
 
 /** The phone's sheet for a view: G09 starts at its place, every other view is as tall as it is. */
@@ -70,10 +66,10 @@ export function sheetPanel(view: QuickMenuView): string {
   return panelVariants({ layout: PanelLayout.Sheet, top })
 }
 
-/** What the quick menu keeps clear of the game: the phone's sheet (the bottom), its side panel
- * (the right), nothing (the desktop's panel over the dimmed game, C09 over the game at its real
- * size), or `own`: the page shown sends its own (G09 on desktop: ScreensBar; C06: TouchEditor,
- * the game placed for the touch layout being edited, #131). */
+/** What the quick menu keeps clear of the game: the phone's sheet (the bottom), the side panel
+ * (the right: the desktop's column, the phone's on its side), nothing (C09 over the game at its
+ * real size), or `own`: the page shown sends its own (C06: TouchEditor, the game placed for the
+ * touch layout being edited, #131). */
 export const MenuInset = {
   Sheet: 'sheet',
   Side: 'side',
