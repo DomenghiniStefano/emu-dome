@@ -2735,7 +2735,8 @@
       "ff": "Speed up",
       "mute": "Mute",
       "unmute": "Unmute",
-      "close": "Close"
+      "close": "Close",
+      "shot": "Capture"
     },
     "back": "Back",
     "savesPage": "Saves",
@@ -2755,6 +2756,18 @@
     "source": {
       "session": "On trial · this game only",
       "game": "This game only"
+    },
+    "tab": {
+      "game": "Game",
+      "picture": "Picture",
+      "audio": "Audio",
+      "controls": "Controls",
+      "saves": "Saves"
+    },
+    "scrub": {
+      "name": "Go back",
+      "now": "Now",
+      "back": "−{s} s"
     }
   },
   "controls": {

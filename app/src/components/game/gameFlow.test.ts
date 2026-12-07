@@ -13,6 +13,7 @@ const stats = (frames: number, over: Partial<Stats> = {}): Stats => ({
   emuFps: 60,
   targetFps: 60,
   measuredSpeed: null,
+  rewindSeconds: 0,
   speed: { kind: 'factor', value: 1 },
   paused: false,
   frames,

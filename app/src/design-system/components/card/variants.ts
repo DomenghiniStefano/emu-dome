@@ -90,7 +90,7 @@ export const cardVariants = cva('flex flex-col text-left', {
       [CardVariant.TileQuiet]:
         'rounded-card border border-line bg-surface p-4 data-selected:border-ink data-selected:bg-surface-hover touch:data-selected:border-strong',
       [CardVariant.Tool]:
-        'h-tool items-center justify-center rounded-card border border-line bg-surface-raised px-8 text-center text-caption-inline font-semibold whitespace-nowrap enabled:hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-dim data-selected:border-accent-text data-selected:bg-accent-soft data-selected:text-accent-text touch:h-touch touch:flex-row touch:justify-start touch:bg-surface touch:px-10 touch:text-left touch:text-cta-inline touch:enabled:hover:bg-surface-hover touch:data-selected:bg-accent-soft',
+        'min-h-tool items-center justify-center rounded-card border border-line bg-surface-raised px-8 py-6 text-center text-caption-inline font-semibold whitespace-nowrap enabled:hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-dim data-selected:border-accent-text data-selected:bg-accent-soft data-selected:text-accent-text touch:h-touch touch:flex-row touch:justify-start touch:bg-surface touch:px-10 touch:text-left touch:text-cta-inline touch:enabled:hover:bg-surface-hover touch:data-selected:bg-accent-soft',
       [CardVariant.NavRow]:
         'relative h-control-lg flex-row items-center rounded-card border border-line bg-surface px-10 text-ink focus:z-raised enabled:hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-locked data-selected:border-line-strong data-selected:bg-surface-hover touch:h-touch',
       [CardVariant.ListRow]:

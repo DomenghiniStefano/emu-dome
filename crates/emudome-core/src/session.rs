@@ -109,6 +109,11 @@ pub enum Command {
     Rewind(bool),
     /// `speed.rew` / `speed.rewlen` changed: seconds to keep, `None` = rewind off.
     SetRewindLength(Option<u32>),
+    /// The pause's «Torna indietro» (#381): while paused, the game shows the moment this many
+    /// seconds before the pause (0: the pause itself), nothing dropped. Resuming goes on from the
+    /// moment shown and drops the newer ones; closing, a flush, a load or a reset first go back
+    /// to the pause's own moment.
+    Scrub(f64),
     /// `audio.ff` changed: what the audio does at speeds other than 1×.
     SetFastAudio(FastAudio),
     /// Saves the frame on screen as a PNG next to the saves ([`crate::screenshot`]).
@@ -180,6 +185,8 @@ pub struct Stats {
     /// States the rewind buffer holds, and their bytes.
     pub rewind_states: usize,
     pub rewind_bytes: usize,
+    /// Seconds of play the rewind buffer goes back (what «Torna indietro» can reach).
+    pub rewind_seconds: f64,
     /// The game moved since the user's last quick save or quick load (any slot), or since it
     /// opened if none: a frame ran (rewinding included), the game was reset, or a save or load
     /// was undone. The auto quick save the app writes by itself does not clear it, and a quick

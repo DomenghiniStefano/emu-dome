@@ -111,6 +111,9 @@ pub(super) struct EmuLoop<C: Core> {
     paused: bool,
     rewind: Rewind,
     rewinding: bool,
+    /// The pause's «Torna indietro» under way: the game's own state at the pause and the steps
+    /// back shown now ([`Command::Scrub`]).
+    scrub: Option<Scrub>,
     next_frame: Instant,
     fps: FpsMeter,
     last_sram_flush: Instant,
@@ -205,6 +208,7 @@ impl<C: Core> EmuLoop<C> {
                 base_fps,
             ),
             rewinding: false,
+            scrub: None,
             next_frame: now,
             fps: FpsMeter::new(now),
             last_sram_flush: now,
@@ -261,27 +265,51 @@ impl<C: Core> EmuLoop<C> {
     pub(super) fn command(&mut self, cmd: Command, now: Instant) -> Flow {
         match cmd {
             Command::SetSpeed(s) => self.set_speed(s, now),
-            Command::SetPaused(p) => self.set_paused(p, now),
-            Command::SaveState(slot) => self.save_state(slot),
-            Command::LoadState(slot) => self.load_state(slot),
-            Command::UndoLoad => self.undo_load(),
+            Command::SetPaused(p) => {
+                if !p {
+                    self.end_scrub(true);
+                }
+                self.set_paused(p, now);
+            }
+            Command::SaveState(slot) => {
+                // What is saved is the moment shown.
+                self.end_scrub(true);
+                self.save_state(slot);
+            }
+            Command::LoadState(slot) => {
+                self.end_scrub(false);
+                self.load_state(slot);
+            }
+            Command::UndoLoad => {
+                self.end_scrub(false);
+                self.undo_load();
+            }
             Command::UndoSave => self.undo_save(),
             Command::SetQuickSlot(slot) => self
                 .io
                 .send(io::Job::QuickSlot(crate::quick_slot::clamp(slot))),
             Command::SetCoreOption { key, value } => self.core.set_core_option(key, value),
             Command::Reset => {
+                self.end_scrub(false);
                 self.core.reset();
                 // The game starts over: what it was shaking is not what it asks again.
                 self.shared.rumble.clear();
                 self.set_unsaved(true);
             }
-            Command::Rewind(on) => self.set_rewinding(on),
+            Command::Rewind(on) => {
+                self.end_scrub(true);
+                self.set_rewinding(on);
+            }
             Command::SetRewindLength(seconds) => self.set_rewind_length(seconds),
+            Command::Scrub(seconds) => self.scrub(seconds),
             Command::SetFastAudio(policy) => self.set_fast_audio(policy),
             Command::Screenshot => self.screenshot(SystemTime::now()),
-            Command::Flush(done) => self.flush(now, done),
+            Command::Flush(done) => {
+                self.end_scrub(false);
+                self.flush(now, done);
+            }
             Command::Stop(exit) => {
+                self.end_scrub(false);
                 self.exit_save = exit;
                 return Flow::Stop;
             }
@@ -467,12 +495,93 @@ impl<C: Core> EmuLoop<C> {
     }
 
     fn set_rewind_length(&mut self, seconds: Option<u32>) {
+        // The states scrubbed over may go: the pause's own moment comes back first.
+        self.end_scrub(false);
         // With loads refused rewind stays off whatever `speed.rew` says.
         self.rewind
             .set_seconds(seconds.filter(|_| self.load_block.is_none()));
+        self.publish_rewind();
+    }
+
+    /// The rewind buffer's states, bytes and seconds into the stats.
+    fn publish_rewind(&self) {
         let (states, bytes) = self.rewind.usage();
+        let seconds = states.saturating_sub(1) as f64 * self.rewind.seconds_per_state();
         let mut stats = self.shared.stats.lock();
         (stats.rewind_states, stats.rewind_bytes) = (states, bytes);
+        stats.rewind_seconds = seconds;
+    }
+
+    /// The pause's «Torna indietro»: shows the moment `seconds` before the pause (one frame run
+    /// from its state, silent), nothing dropped. Only while paused, with rewind on and loads
+    /// allowed; the first one keeps the game's own state to come back to.
+    fn scrub(&mut self, seconds: f64) {
+        if !self.paused || self.rewinding || self.load_refused() || !self.rewind.enabled() {
+            return;
+        }
+        let per = self.rewind.seconds_per_state();
+        if per <= 0.0 || !seconds.is_finite() {
+            return;
+        }
+        let held = self.rewind.usage().0;
+        // `as` saturates; the buffer's states bound it anyway.
+        let back = ((seconds.max(0.0) / per).round() as usize).min(held.saturating_sub(1));
+        if self.scrub.is_none() {
+            let mut origin = Vec::new();
+            if let Err(e) = self.core.serialize_into(&mut origin) {
+                log::warn!("scrub: the game's state not kept, not scrubbing: {e:#}");
+                return;
+            }
+            self.scrub = Some(Scrub { origin, back: 0 });
+        }
+        let Some(scrub) = &mut self.scrub else {
+            return;
+        };
+        let mut state = Vec::new();
+        let shown = if back == 0 {
+            Some(&scrub.origin)
+        } else if self.rewind.peek(back, &mut state) {
+            Some(&state)
+        } else {
+            None
+        };
+        let Some(shown) = shown else {
+            log::warn!("scrub: {back} states back not rebuilt");
+            return;
+        };
+        if let Err(e) = self.core.unserialize(shown) {
+            log::warn!("scrub: state not loaded: {e:#}");
+            return;
+        }
+        scrub.back = back;
+        // One silent frame to show it; the state shown is loaded again exactly when kept.
+        self.core.set_audio_enabled(false);
+        self.core.refresh_input();
+        self.core.run();
+        self.core.set_audio_enabled(true);
+        self.shared.audio.clear();
+    }
+
+    /// Ends the pause's «Torna indietro», if one is under way: `keep` goes on from the moment
+    /// shown (the newer states dropped), otherwise (or when that moment cannot be rebuilt) the
+    /// game is back at the pause's own state.
+    fn end_scrub(&mut self, keep: bool) {
+        let Some(scrub) = self.scrub.take() else {
+            return;
+        };
+        let mut state = Vec::new();
+        let kept = keep
+            && scrub.back > 0
+            && self.rewind.go_back(scrub.back)
+            && self.rewind.peek(0, &mut state);
+        let target = if kept { &state } else { &scrub.origin };
+        if let Err(e) = self.core.unserialize(target) {
+            log::warn!("scrub: the state to go on from not loaded: {e:#}");
+        }
+        if kept {
+            self.set_unsaved(true);
+        }
+        self.publish_rewind();
     }
 
     fn set_fast_audio(&mut self, policy: FastAudio) {
@@ -527,13 +636,12 @@ impl<C: Core> EmuLoop<C> {
             self.rewind.record(|buf| core.serialize_into(buf).is_ok());
         }
         {
-            let (states, bytes) = self.rewind.usage();
             let mut stats = self.shared.stats.lock();
             stats.frames += 1;
             // A frame forward or a step back: the game is no longer what was saved or loaded.
             stats.unsaved = true;
-            (stats.rewind_states, stats.rewind_bytes) = (states, bytes);
         }
+        self.publish_rewind();
 
         // The core changed its timing (`SET_SYSTEM_AV_INFO`, e.g. a mode switch): pacing, the
         // speed meter and rewind follow it from the next frame.
@@ -772,6 +880,14 @@ impl FpsMeter {
         self.restart(now);
         Some(fps)
     }
+}
+
+/// The pause's «Torna indietro» under way.
+struct Scrub {
+    /// The game's state at the pause: where it goes back to unless the moment shown is kept.
+    origin: Vec<u8>,
+    /// Steps back in the rewind buffer shown now (0: the pause's own moment).
+    back: usize,
 }
 
 /// What «Annulla» goes back to: the newest save or load only.
@@ -1043,6 +1159,51 @@ mod tests {
         let now = r.counter();
         r.frames(1);
         assert_eq!(r.counter(), now + 1);
+    }
+
+    /// #381: the pause's «Torna indietro» shows any moment back and forth, keeps the one shown
+    /// when the game resumes, and goes back to the pause's own moment on a flush.
+    #[test]
+    fn scrubbing_in_the_pause_shows_keeps_or_gives_back() {
+        let mut r = rig_with("loop-scrub", |opts, _| opts.rewind_seconds = Some(10));
+        for _ in 0..40 {
+            r.frames(1);
+            r.lp.rewind.sync();
+        }
+        r.lp.publish_rewind();
+        assert!(r.lp.shared.stats.lock().rewind_seconds > 0.5);
+        // Not paused: nothing.
+        r.cmd(Command::Scrub(0.2));
+        assert_eq!(r.counter(), 40);
+
+        r.cmd(Command::SetPaused(true));
+        r.cmd(Command::Scrub(0.2));
+        let shown = r.counter();
+        assert!(shown < 40, "{shown}");
+        assert_eq!(
+            r.lp.core.calls.lock().audio_enabled,
+            Some(true),
+            "the sound is back on"
+        );
+        // Forward again to the pause's own moment (one frame run to show it), then back.
+        r.cmd(Command::Scrub(0.0));
+        assert_eq!(r.counter(), 41);
+        r.cmd(Command::Scrub(0.2));
+        assert_eq!(r.counter(), shown);
+        // A flush gives the game back as it was at the pause.
+        r.cmd(Command::Flush(None));
+        assert_eq!(r.counter(), 40);
+
+        // Scrubbed and resumed: the game goes on from the moment shown, the newer ones gone.
+        r.cmd(Command::Scrub(0.2));
+        r.cmd(Command::SetPaused(false));
+        assert_eq!(r.counter(), shown - 1, "exactly the state shown");
+        let mut newest = Vec::new();
+        assert!(r.lp.rewind.peek(0, &mut newest));
+        assert_eq!(newest, (shown - 1).to_le_bytes());
+        assert!(r.lp.shared.stats.lock().unsaved);
+        r.frames(1);
+        assert_eq!(r.counter(), shown);
     }
 
     /// Trello #93: a core that would crash loading a state never gets one; saving still works.

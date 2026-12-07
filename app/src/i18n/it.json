@@ -2735,7 +2735,8 @@
       "ff": "Accelera",
       "mute": "Silenzia",
       "unmute": "Riattiva",
-      "close": "Chiudi"
+      "close": "Chiudi",
+      "shot": "Cattura"
     },
     "back": "Indietro",
     "savesPage": "Salvataggi",
@@ -2755,6 +2756,18 @@
     "source": {
       "session": "In prova · solo questo gioco",
       "game": "Solo questo gioco"
+    },
+    "tab": {
+      "game": "Gioco",
+      "picture": "Immagine",
+      "audio": "Audio",
+      "controls": "Controlli",
+      "saves": "Salvataggi"
+    },
+    "scrub": {
+      "name": "Torna indietro",
+      "now": "Ora",
+      "back": "−{s} s"
     }
   },
   "controls": {

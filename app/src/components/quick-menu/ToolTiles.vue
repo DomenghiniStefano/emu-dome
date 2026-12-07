@@ -33,13 +33,14 @@ const hintOf = (tool: Tool) => {
 }
 
 /** Five tools in a row, else four: the last tile takes what a short last row leaves (seven). */
-const columns = computed(() => (props.tools.length === 5 ? 'grid-cols-5' : 'grid-cols-4'))
-const spansLast = computed(() => props.tools.length % 4 === 3)
+// Three a row in the pause's column (#381); the last tile takes what its row leaves.
+const LAST_SPAN = ['', 'col-span-3', 'col-span-2'] as const
+const lastSpan = computed(() => LAST_SPAN[props.tools.length % 3])
 </script>
 
 <template>
   <LabelledBlock :title="t('qm.toolsTitle')" :aria-label="t('qm.toolsTitle')">
-    <div class="grid gap-8" :class="columns">
+    <div class="grid grid-cols-3 gap-8">
       <Card
         v-for="(x, i) in tools"
         :key="x.id"
@@ -48,12 +49,18 @@ const spansLast = computed(() => props.tools.length % 4 === 3)
         :variant="CardVariant.Tool"
         :selected="x.pressed"
         class="min-w-0 gap-6"
-        :class="spansLast && i === tools.length - 1 && 'col-span-2'"
+        :class="i === tools.length - 1 && lastSpan"
         :disabled="!x.available"
         :aria-pressed="x.pressed"
         @click="$emit('run', x, $event)"
       >
-        <component :is="x.icon" :size="20" :stroke-width="1.75" aria-hidden="true" />
+        <component
+          :is="x.icon"
+          :size="20"
+          :stroke-width="1.75"
+          class="shrink-0"
+          aria-hidden="true"
+        />
         {{ t(x.label) }}
         <Kbd v-if="hintOf(x)" :variant="KbdVariant.Hint" :size="KbdSize.Small">{{ hintOf(x) }}</Kbd>
       </Card>

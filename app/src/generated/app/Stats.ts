@@ -6,7 +6,11 @@ export type Stats = { running: boolean, emuFps: number, targetFps: number, speed
  * The speed the game reaches, as a factor of 1× (`emu_fps` over `target_fps`), measured at
  * the speed it runs at now; null before a second at it has run, while paused or at no rate.
  */
-measuredSpeed: number | null, paused: boolean, 
+measuredSpeed: number | null, 
+/**
+ * Seconds of play the rewind buffer goes back: how far «Torna indietro» reaches (0: none).
+ */
+rewindSeconds: number, paused: boolean, 
 /**
  * Frames emulated since the game started (the interface's hang watchdog, E11).
  */

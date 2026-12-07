@@ -96,6 +96,7 @@ describe('crashReport', () => {
       emuFps: 59.73,
       targetFps: 60,
       measuredSpeed: null,
+      rewindSeconds: 0,
       speed: null,
       paused: false,
       frames: 1200,

@@ -1,19 +1,17 @@
 <script setup lang="ts">
 // The quick menu's main screen under the quick saves (G07, «Tel-MenuRapido3»): the speed, then
-// on desktop the tools and the rows «Schermi e immagine» and «Controlli», on the phone's sheet
-// the grid that holds both. What a tool does is the menu's (QuickMenu.vue `runTool`).
+// on desktop the tools (the pages are the pause's tabs, #381), on the phone's sheet the grid that
+// holds both. What a tool does is the menu's (QuickMenu.vue `runTool`).
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Gamepad2, Rows2 } from '@lucide/vue'
 import type { ScreenStatus, SettingValue, Speed } from '@/emu'
-import PageRow from './PageRow.vue'
 import PhoneGrid from './PhoneGrid.vue'
 import SpeedPicker from './SpeedPicker.vue'
 import type { MenuHints } from './hints'
 import ToolTiles from './ToolTiles.vue'
 import type { SpeedChoice } from './speedChoices'
 import { quickTools, toolReasons, toolsNotYet, type Tool } from './tools'
-import { QuickMenuView, openerMark } from './view'
+import { QuickMenuView } from './view'
 
 const props = defineProps<{
   choices: SpeedChoice[]
@@ -71,28 +69,13 @@ const note = computed(() => {
     @speed="s => emit('speed', s)"
     @set-speeds="e => emit('open', QuickMenuView.Speed, e)"
   />
-  <template v-if="!sheet">
-    <ToolTiles
-      :tools="tools"
-      :hints="hints"
-      :note="note"
-      @run="(tool, e) => emit('run', tool, e)"
-    />
-    <nav class="grid grid-cols-[1fr_1fr] gap-8" :aria-label="t('qm.moreLabel')">
-      <PageRow
-        v-bind="openerMark(QuickMenuView.Screens)"
-        :icon="Rows2"
-        :label="t('qm.row.screens.name')"
-        @click="e => emit('open', QuickMenuView.Screens, e)"
-      />
-      <PageRow
-        v-bind="openerMark(QuickMenuView.Controls)"
-        :icon="Gamepad2"
-        :label="t('qm.row.controls.name')"
-        @click="e => emit('open', QuickMenuView.Controls, e)"
-      />
-    </nav>
-  </template>
+  <ToolTiles
+    v-if="!sheet"
+    :tools="tools"
+    :hints="hints"
+    :note="note"
+    @run="(tool, e) => emit('run', tool, e)"
+  />
   <PhoneGrid
     v-else
     :tools="tools"

@@ -332,6 +332,48 @@ impl RewindBuffer {
         Some(loaded)
     }
 
+    /// The state `back` steps before the newest (0: the newest) into `out`, the buffer left as it
+    /// is: the newest copied, then that many differences applied. False when the buffer holds no
+    /// such state or a difference does not rebuild.
+    pub fn state_at(&self, back: usize, out: &mut Vec<u8>) -> bool {
+        let Some(newest) = &self.newest else {
+            return false;
+        };
+        if back > self.deltas.len() {
+            return false;
+        }
+        out.clear();
+        out.extend_from_slice(newest);
+        self.deltas
+            .iter()
+            .rev()
+            .take(back)
+            .all(|delta| apply_delta(delta, out))
+    }
+
+    /// The state `back` steps before the newest becomes the newest: the newer ones go (the
+    /// time scrubbed over in the pause, «Torna indietro», confirmed). False, the buffer untouched,
+    /// when it holds no such state or it does not rebuild.
+    pub fn drop_newest(&mut self, back: usize) -> bool {
+        if back == 0 {
+            return self.newest.is_some();
+        }
+        let mut state = Vec::new();
+        if !self.state_at(back, &mut state) {
+            return false;
+        }
+        for _ in 0..back {
+            if let Some(delta) = self.deltas.pop_back() {
+                self.delta_bytes -= delta.len();
+                if self.pool.len() < POOL {
+                    self.pool.push(delta);
+                }
+            }
+        }
+        self.newest = Some(state);
+        true
+    }
+
     /// Takes the newest state out (a copy); the one before it becomes the newest.
     pub fn pop(&mut self) -> Option<Vec<u8>> {
         self.step_back(<[u8]>::to_vec)
@@ -596,6 +638,27 @@ impl Rewind {
         self.with_buffer(|b| b.step_back(load))
     }
 
+    /// The state `back` steps before the newest into `out`, nothing dropped (the pause's
+    /// «Torna indietro» showing a moment). False when there is no such state.
+    pub fn peek(&mut self, back: usize, out: &mut Vec<u8>) -> bool {
+        self.with_buffer(|b| b.state_at(back, out))
+    }
+
+    /// The state `back` steps before the newest becomes the newest (the moment scrubbed to is
+    /// where the game goes on). False, nothing changed, when there is no such state.
+    pub fn go_back(&mut self, back: usize) -> bool {
+        self.since = 0;
+        self.with_buffer(|b| b.drop_newest(back))
+    }
+
+    /// Seconds of play between two states (0 before the first state is taken).
+    pub fn seconds_per_state(&self) -> f64 {
+        match self.interval {
+            Some(interval) if self.fps > 0.0 => f64::from(interval) / self.fps,
+            _ => 0.0,
+        }
+    }
+
     /// Waits until every state taken is in the buffer (tests; the encoder's own pace otherwise).
     pub fn sync(&mut self) {
         self.with_buffer(|_| ());
@@ -736,6 +799,50 @@ mod tests {
         assert_eq!(buf.pop(), None);
         assert!(buf.is_empty());
         assert_eq!(buf.bytes(), 0);
+    }
+
+    #[test]
+    fn any_state_is_seen_back_and_forth_without_dropping_one() {
+        let mut buf = RewindBuffer::new(8, usize::MAX);
+        for n in 0..6 {
+            buf.push(state(n, 1000));
+        }
+        let bytes = buf.bytes();
+        let mut out = Vec::new();
+        // Back, forward, back again: each moment is the one taken then, nothing goes.
+        for back in [0, 3, 1, 5, 2, 0] {
+            assert!(buf.state_at(back, &mut out), "{back}");
+            assert_eq!(out, state(5 - back as u32, 1000), "{back}");
+        }
+        assert_eq!((buf.len(), buf.bytes()), (6, bytes));
+        // Older than the oldest held: none.
+        assert!(!buf.state_at(6, &mut out));
+        assert!(!RewindBuffer::new(4, usize::MAX).state_at(0, &mut out));
+    }
+
+    #[test]
+    fn going_back_drops_the_newer_states_only() {
+        let mut buf = RewindBuffer::new(8, usize::MAX);
+        for n in 0..6 {
+            buf.push(state(n, 1000));
+        }
+        assert!(!buf.drop_newest(6), "past the oldest: refused");
+        assert_eq!(buf.len(), 6);
+        assert!(buf.drop_newest(2));
+        // State 3 is the newest; 0..=2 are still behind it.
+        assert_eq!(buf.len(), 4);
+        for n in (0..4).rev() {
+            assert_eq!(buf.pop(), Some(state(n, 1000)));
+        }
+        // New states go on from there.
+        let mut buf = RewindBuffer::new(8, usize::MAX);
+        for n in 0..4 {
+            buf.push(state(n, 1000));
+        }
+        assert!(buf.drop_newest(1));
+        buf.push(state(9, 1000));
+        assert_eq!(buf.pop(), Some(state(9, 1000)));
+        assert_eq!(buf.pop(), Some(state(2, 1000)));
     }
 
     #[test]

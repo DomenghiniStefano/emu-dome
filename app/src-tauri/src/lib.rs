@@ -567,6 +567,7 @@ pub fn run() {
             commands::reset_game,
             commands::rewind,
             commands::screenshot,
+            commands::rewind_scrub,
             commands::input,
             commands::key,
             commands::pointer,

@@ -173,13 +173,9 @@ before working on any area listed here, and update it in the same commit as a ch
   games, then a game's panel or the import over them with «‹ Salvataggi», `saves/SavesView.vue`), a rail item or
   tab always opening its section at its root (the Library's grid even with details left open behind another
   section; the section shown, picked again, mounted again: `route.ts` `pickSection`, `AppShell.vue`), the quick menu
-  (`quick-menu/PhoneHome.vue`, `PhoneMore.vue`, `PhoneSaves.vue`, `phoneMenu.ts`: a first
-  level of «Salva rapido» / «Carica rapido» on Rust's current slot, «Riprendi» and a strip «Riavvolgi» (when
-  `speed.rew` is on: held, the game unpaused meanwhile; A / Enter rewind for 1 s) / «Accelera» / «Silenzia» /
-  «Chiudi» («Chiudi il gioco», danger ink, the close flow, #121) / «Altro» (on its side five go in two rows, three
-  above and two below); «Altro» and «Altro › Salvataggi» growing the same sheet («Altro» also has «Modifica la disposizione»,
-  C06 for the game's console, back onto that row when it closes, #111), no handle, a tap on the game resumes; a 300 px
-  side panel on its side; «Rendi rapido» makes the chosen slot the game's quick slot with `set_slot`, the same
+  (#381: the tabs Gioco / Immagine / Controlli / Salvataggi at the top, the foot `quick-menu/PhoneHome.vue` with the strip
+  «Accelera» / «Silenzia» / «Cattura» / «Chiudi» and «Salva» / «Carica» / «Riprendi»; upright the sheet takes the touch
+  controls' band when it fits, no handle, a tap on the game resumes; a 300 px side panel on its side; «Rendi rapido» makes the chosen slot the game's quick slot with `set_slot`, the same
   slot the shortcuts move, kept per game in its saves folder: `emudome_core::quick_slot`), E13's warning (`storage_status`), Android's back at the shell's root. The library on the phone:
   no «Continua a giocare» and no heading, its own toolbar (`PhoneLibraryToolbar`:
   short console names on a sideways-scrolling row, the order's name, Lista / Griglia, a square «+»; one row on its

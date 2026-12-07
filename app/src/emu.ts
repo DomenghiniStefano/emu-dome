@@ -331,6 +331,9 @@ export const emu = {
   reset: () => invoke<void>('reset_game'),
   /** Rewind on or off (Backspace and L3 + L2 reach it in Rust, `key` and the controllers). */
   rewind: (on: boolean) => invoke<void>('rewind', { on }),
+  /** The pause's «Torna indietro» (#381): the game shows the moment `seconds` before the pause;
+   * resuming goes on from it. */
+  rewindScrub: (seconds: number) => invoke<void>('rewind_scrub', { seconds }),
   /** F12, L3 + B, quick menu › Strumenti: PNG next to the saves (`screenshotSaved`). */
   screenshot: () => invoke<void>('screenshot'),
   /** «Annulla il caricamento» (`saves.undo`): back to before the last load (`loadUndone`). */
