@@ -145,9 +145,14 @@ export function dragged(
   return fitRect({ ...start, left: start.left + dx, top: start.top + dy }, area, collapsed, limits)
 }
 
+/** A corner of the box: north / south, west / east. */
+export type Corner = 'nw' | 'ne' | 'sw' | 'se'
+export const CORNERS: readonly Corner[] = ['nw', 'ne', 'sw', 'se']
+
 /**
- * The box resized from its bottom-right corner by (`dx`, `dy`): its top-left stays where it is.
- * With a fixed shape the larger of the two moves leads, and the box never grows out of the window.
+ * The box resized from `corner` by a drag of (`dx`, `dy`): the opposite corner stays where it
+ * is. With a fixed shape the larger of the two moves leads, and the box never grows out of the
+ * window.
  */
 export function resized(
   start: Rect,
@@ -155,24 +160,83 @@ export function resized(
   dy: number,
   area: Area,
   limits: BoxLimits = KEY_TABLE_LIMITS,
+  corner: Corner = 'se',
 ): Rect {
+  const west = corner === 'nw' || corner === 'sw'
+  const north = corner === 'nw' || corner === 'ne'
+  // How much the box grows: a drag away from the corner that stays.
+  const growX = west ? -dx : dx
+  const growY = north ? -dy : dy
+  const right = start.left + start.width
+  const bottom = start.top + start.height
+  const roomX = west ? right : area.width - start.left
+  const roomY = north ? bottom : area.height - start.top
   const aspect = limits.aspect
-  const lead = aspect && Math.abs(dy * aspect) > Math.abs(dx) ? dy * aspect : dx
-  const room = aspect ? widthIn(area.height - start.top, limits) : Infinity
-  return fitRect(
+  const lead = aspect && Math.abs(growY * aspect) > Math.abs(growX) ? growY * aspect : growX
+  const room = aspect ? widthIn(roomY, limits) : Infinity
+  // The size first (the limits and the window decide it), then the edges that moved.
+  const size = fitRect(
     {
-      ...start,
-      width: Math.min(
-        aspect ? start.width + lead : start.width + dx,
-        area.width - start.left,
-        room,
-      ),
-      height: Math.min(start.height + dy, area.height - start.top),
+      left: 0,
+      top: 0,
+      width: Math.min(aspect ? start.width + lead : start.width + growX, roomX, room),
+      height: Math.min(start.height + growY, roomY),
     },
     area,
     false,
     limits,
   )
+  return fitRect(
+    {
+      left: west ? right - size.width : start.left,
+      top: north ? bottom - size.height : start.top,
+      width: size.width,
+      height: size.height,
+    },
+    area,
+    false,
+    limits,
+  )
+}
+
+/** The least a panel's content is shrunk to fit: below it, what does not fit is cut. */
+export const MIN_ZOOM = 0.3
+
+/**
+ * The zoom at which a panel's content fits its room, with no scrollbar: whole when it fits, else
+ * shrunk by what overflows. `overflow(zoom)` draws the content at `zoom` and says its height over
+ * the room's; the content reflows at each zoom (a narrower zoom holds more per line), so a few
+ * rounds, never under `MIN_ZOOM`.
+ */
+export function fitZoom(overflow: (zoom: number) => number, rounds = 4): number {
+  let zoom = 1
+  for (let round = 0; round < rounds; round++) {
+    const over = overflow(zoom)
+    if (over <= 1) return zoom
+    zoom = Math.max(MIN_ZOOM, zoom / over)
+    if (zoom === MIN_ZOOM) break
+  }
+  // The last zoom tried, kept if it fits, else shrunk once more by what is still over.
+  const over = overflow(zoom)
+  return over <= 1 ? zoom : Math.max(MIN_ZOOM, zoom / over)
+}
+
+/**
+ * The columns and the zoom a shrunk list is drawn at: shrunk, a list has more room across (a table
+ * `width` wide at zoom 0.5 lays out as one twice as wide), so two columns may fit where one would
+ * have to shrink further. `zoomFor(columns)` is `fitZoom` with that many columns; two only where
+ * the table, at their zoom, is as wide as two columns need, the larger zoom wins, and at a tie the
+ * columns of the table's own width.
+ */
+export function fitColumns(
+  width: number,
+  zoomFor: (columns: 1 | 2) => number,
+): { columns: 1 | 2; zoom: number } {
+  const one = zoomFor(1)
+  const two = zoomFor(2)
+  if (width / two < TWO_COLUMNS_FROM || one > two) return { columns: 1, zoom: one }
+  if (two > one) return { columns: 2, zoom: two }
+  return { columns: columnsFor(width), zoom: one }
 }
 
 /** How many columns of groups a table this wide has. */

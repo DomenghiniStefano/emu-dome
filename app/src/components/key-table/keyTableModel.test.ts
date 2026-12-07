@@ -3,12 +3,16 @@ import type { Button, ComboRow } from '@/emu'
 import { i18n } from '@/i18n'
 import {
   BAR_HEIGHT,
+  KEY_TABLE_LIMITS,
   MIN_HEIGHT,
   MIN_WIDTH,
+  MIN_ZOOM,
   columnsFor,
   dragged,
   firstPlacement,
   fitRect,
+  fitZoom,
+  fitColumns,
   parsePlacement,
   resized,
   toPlacement,
@@ -87,6 +91,62 @@ describe('keyTableGeometry', () => {
       width: MIN_WIDTH,
       height: MIN_HEIGHT,
     })
+  })
+
+  it('a resize from any corner keeps the opposite corner where it is', () => {
+    const start = { left: 100, top: 100, width: 400, height: 300 }
+    expect(resized(start, -50, -40, area, KEY_TABLE_LIMITS, 'nw')).toEqual({
+      left: 50,
+      top: 60,
+      width: 450,
+      height: 340,
+    })
+    expect(resized(start, 50, -40, area, KEY_TABLE_LIMITS, 'ne')).toEqual({
+      left: 100,
+      top: 60,
+      width: 450,
+      height: 340,
+    })
+    expect(resized(start, -50, 40, area, KEY_TABLE_LIMITS, 'sw')).toEqual({
+      left: 50,
+      top: 100,
+      width: 450,
+      height: 340,
+    })
+    // Out of the window: it stops at the window's edge, the far corner still in place.
+    expect(resized(start, -5000, -5000, area, KEY_TABLE_LIMITS, 'nw')).toEqual({
+      left: 0,
+      top: 0,
+      width: 500,
+      height: 400,
+    })
+    // Under the minimum: the far corner stays, the box is the minimum.
+    expect(resized(start, 5000, 5000, area, KEY_TABLE_LIMITS, 'nw')).toEqual({
+      left: 500 - MIN_WIDTH,
+      top: 400 - MIN_HEIGHT,
+      width: MIN_WIDTH,
+      height: MIN_HEIGHT,
+    })
+  })
+
+  it('shrinks the content until it fits, never under the least zoom', () => {
+    // Content twice the room at any zoom it is drawn at, shrunk with it.
+    expect(fitZoom(zoom => 2 * zoom)).toBe(0.5)
+    expect(fitZoom(() => 0.8)).toBe(1)
+    // A content that reflows: narrower at a smaller zoom, so it needs less than the plain ratio.
+    const reflowing = (zoom: number) => 1.6 * zoom * zoom
+    expect(reflowing(fitZoom(reflowing))).toBeLessThanOrEqual(1)
+    expect(fitZoom(zoom => 100 * zoom)).toBe(MIN_ZOOM)
+  })
+
+  it('lays a shrunk list in two columns when that draws it larger', () => {
+    // Narrow and low: one column needs zoom 0.4, two fit at 0.6 and have room at that zoom.
+    expect(fitColumns(320, c => (c === 1 ? 0.4 : 0.6))).toEqual({ columns: 2, zoom: 0.6 })
+    // Two would be larger but too narrow even shrunk: one column.
+    expect(fitColumns(320, c => (c === 1 ? 0.4 : 0.9))).toEqual({ columns: 1, zoom: 0.4 })
+    // Both whole: the table's own width decides.
+    expect(fitColumns(320, () => 1)).toEqual({ columns: 1, zoom: 1 })
+    expect(fitColumns(600, () => 1)).toEqual({ columns: 2, zoom: 1 })
   })
 
   it('stores fractions that read back to the same box', () => {

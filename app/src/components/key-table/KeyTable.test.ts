@@ -125,7 +125,7 @@ describe('KeyTable', () => {
       global: { plugins: [i18n] },
       attachTo: document.body,
     })
-    const corner = w.get('.cursor-nwse-resize').element
+    const corner = w.get('[data-corner="se"]').element
     corner.dispatchEvent(pointer('pointerdown', { x: 700, y: 400 }))
     corner.dispatchEvent(pointer('pointermove', { x: 9000, y: 9000 }))
     corner.dispatchEvent(pointer('pointerup', { x: 9000, y: 9000 }))
@@ -133,6 +133,24 @@ describe('KeyTable', () => {
     expect(p.x + p.w).toBeLessThanOrEqual(1)
     expect(p.y + p.h).toBeLessThanOrEqual(1)
     expect(p.x).toBeCloseTo(0.1, 3)
+    w.unmount()
+  })
+
+  it('a drag of its top-left corner resizes it with the bottom-right corner in place', () => {
+    const w = mount(KeyTable, {
+      props: { title: 'Keyboard keys', groups, placement },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    })
+    const corner = w.get('[data-corner="nw"]').element
+    corner.dispatchEvent(pointer('pointerdown', { x: 100, y: 100 }))
+    corner.dispatchEvent(pointer('pointermove', { x: 60, y: 80 }))
+    corner.dispatchEvent(pointer('pointerup', { x: 60, y: 80 }))
+    const [p] = w.emitted('place')![0] as [typeof placement]
+    expect(p.x).toBeLessThan(placement.x)
+    expect(p.y).toBeLessThan(placement.y)
+    expect(p.x + p.w).toBeCloseTo(placement.x + placement.w, 3)
+    expect(p.y + p.h).toBeCloseTo(placement.y + placement.h, 3)
     w.unmount()
   })
 

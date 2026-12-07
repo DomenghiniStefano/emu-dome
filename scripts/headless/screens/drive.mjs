@@ -1523,16 +1523,37 @@ for (const [name, s] of Object.entries(PCC))
       SCENARIOS[`pcc-${name}-${size}`] = { ...s, width, height };
 
 // pc-round-2 (#227 Cloud, #233 TV leftovers, #226 first run): `pcr2-<what>-<size>`.
-const PCR2_SIZES = { "1280": [1280, 800], "1920": [1920, 1080] };
+const PCR2_SIZES = { 1280: [1280, 800], 1920: [1920, 1080] };
 const PCR2 = {
   "cloud-out": { mock: { lang: "it", cloud: "out" }, steps: [toCloud] },
   "cloud-in": { mock: { lang: "it", cloud: "in" }, steps: [toCloud] },
-  "fr-controller": { mock: { firstRun: true, pad: true, lang: "it" }, steps: [firstRunNext, firstRunNext], only: "1280" },
-  "tv-controls": { mock: PCC_TV, steps: [nav("next"), nav("next")], only: "1920" },
-  "tv-saves": { mock: { ...PCC_TV, saves: true }, steps: [nav("next")], only: "1920" },
+  "fr-controller": {
+    mock: { firstRun: true, pad: true, lang: "it" },
+    steps: [firstRunNext, firstRunNext],
+    only: "1280",
+  },
+  "tv-controls": {
+    mock: PCC_TV,
+    steps: [nav("next"), nav("next")],
+    only: "1920",
+  },
+  "tv-saves": {
+    mock: { ...PCC_TV, saves: true },
+    steps: [nav("next")],
+    only: "1920",
+  },
   "tv-lib": { mock: PCC_TV, steps: [], only: "1920" },
-  "tv-lib-focus": { mock: PCC_TV, steps: [nav("down")], focus: true, only: "1920" },
-  "tv-settings": { mock: { ...PCC_TV, richSettings: true, wiredSettings: true }, steps: [nav("prev"), nav("right")], only: "1920" },
+  "tv-lib-focus": {
+    mock: PCC_TV,
+    steps: [nav("down")],
+    focus: true,
+    only: "1920",
+  },
+  "tv-settings": {
+    mock: { ...PCC_TV, richSettings: true, wiredSettings: true },
+    steps: [nav("prev"), nav("right")],
+    only: "1920",
+  },
 };
 for (const [name, s] of Object.entries(PCR2))
   for (const [size, [width, height]] of Object.entries(PCR2_SIZES))
@@ -1543,7 +1564,7 @@ for (const [name, s] of Object.entries(PCR2))
 // game played and one never played; `dr-info-<p780|l780>` Informazioni of a document game with
 // its versions («Dual Screen Tales»), `dr-infofile-<p780|l780>` of one added as a file.
 {
-  const DR_SIZES = { "1280": [1280, 800], "1920": [1920, 1080], "640": [640, 480] };
+  const DR_SIZES = { 1280: [1280, 800], 1920: [1920, 1080], 640: [640, 480] };
   for (const [size, [width, height]] of Object.entries(DR_SIZES))
     for (const [state, title, mock] of [
       ["played", "Pocket Quest Advance", filled],
@@ -1564,7 +1585,13 @@ for (const [name, s] of Object.entries(PCR2))
     };
     SCENARIOS[`dr-info-streamer-${size}`] = {
       ...tabState("Dual Screen Tales", -1, {}),
-      mock: { versions: true, android: true, streamer: true, device: "phone", lang: "it" },
+      mock: {
+        versions: true,
+        android: true,
+        streamer: true,
+        device: "phone",
+        lang: "it",
+      },
       touch: true,
       ...frame,
     };
@@ -1700,6 +1727,23 @@ SCENARIOS["input-display-gba-left-1280x800"] = {
   },
   steps: [],
 };
+
+// The key table (#382) at three sizes: low and narrow, low and wide, roomy. The list is shrunk to
+// fit the low ones, never scrolled.
+for (const [name, place] of Object.entries({
+  low: { x: 0.3, y: 0.1, w: 0.25, h: 0.2 },
+  "wide-low": { x: 0.1, y: 0.1, w: 0.6, h: 0.18 },
+  roomy: { x: 0.1, y: 0.1, w: 0.45, h: 0.8 },
+}))
+  SCENARIOS[`key-table-${name}-1280x800`] = {
+    mock: {
+      game: "gba",
+      frame: true,
+      lang: "it",
+      keyTablePlace: { ...place, collapsed: false },
+    },
+    steps: [],
+  };
 
 // The in-game toolbar (#245) over a GBA / DS game: the bar at the top and at the left, the tools at
 // two sizes, the right-click menu, «Altro», the two panels, and hover mode before and after the
