@@ -1,4 +1,12 @@
 {
+  "0.0.32": {
+    "en": [
+      "On a computer the test builds now update themselves: from this version on, a new test build is offered like a release."
+    ],
+    "it": [
+      "Sul computer le versioni di prova ora si aggiornano da sole: da questa in poi, una nuova versione di prova ti viene proposta come un aggiornamento normale."
+    ]
+  },
   "0.0.31": {
     "en": [
       "The pause screen is new: on a computer a column at the side with tabs, on the phone tabs in place of «More», and the game stays in view.",
