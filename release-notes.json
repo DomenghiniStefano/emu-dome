@@ -1,4 +1,16 @@
 {
+  "0.0.30": {
+    "en": [
+      "The volume setting now works, and you can change each game's volume from the quick menu.",
+      "Touch controls show on every phone, also where the fingerprint sensor was taken for a controller.",
+      "A game no longer counts as stuck while a toolbar panel keeps it paused."
+    ],
+    "it": [
+      "L'impostazione del volume ora funziona, e puoi cambiare il volume di ogni gioco dal menu rapido.",
+      "I controlli touch compaiono su ogni telefono, anche dove il sensore di impronte veniva preso per un controller.",
+      "Un gioco non viene più dato per bloccato mentre un pannello della barra strumenti lo tiene in pausa."
+    ]
+  },
   "0.0.29": {
     "en": [
       "The FPS counter setting now works: when it is on, the counter shows from the start of every game.",
