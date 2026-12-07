@@ -8,6 +8,13 @@
 //       (TAURI_SIGNING_PRIVATE_KEY, its content or a path) and the public key the app is built with
 //       (EMUDOME_UPDATER_PUBKEY) are set, and a key file is outside the repository (licence rule 6:
 //       no key in the repository). Prints no value.
+//   node scripts/updater-manifest.mjs build <platform> [tauri build options...]
+//       The release build (app/package.json `package:windows:release`, `package:linux:release`):
+//       `tauri build` with the platform's package config, package/updater.json, and a temporary
+//       config holding EMUDOME_UPDATER_PUBKEY as `plugins.updater.pubkey`. The Tauri CLI checks the
+//       installer's signature against that key once it is signed and stops on an empty one, while
+//       tauri.conf.json keeps it empty (the app takes the key at build time, updater.rs). The key is
+//       public; the temporary file is deleted after the build.
 //   node scripts/updater-manifest.mjs write --version V --out FILE [--notes TEXT] <platform>=<file>...
 //       Writes the manifest for release v<V>: for each platform (windows-x86_64, linux-x86_64) the
 //       package the updater installs (the NSIS setup .exe, the .AppImage), its signature (the
@@ -25,6 +32,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { currentVersion } from './versions.mjs'
 
@@ -51,6 +59,37 @@ export function envProblems(env, root = ROOT) {
   if ((env.EMUDOME_UPDATER_PUBKEY ?? '').trim() === '')
     problems.push('EMUDOME_UPDATER_PUBKEY is not set (the public key: the app checks updates with it)')
   return problems
+}
+
+/** The environment's problems as the one message check-env and build stop with. */
+const signingProblems = problems => `release signing:\n  ${problems.join('\n  ')}\n  (docs/release.md)`
+
+/** The Tauri config that hands the CLI the public key (see `build` above). */
+export function pubkeyConfig(pubkey) {
+  return { plugins: { updater: { pubkey: pubkey.trim() } } }
+}
+
+function runBuild([platform, ...extra], env = process.env) {
+  if (!PLATFORMS.includes(platform)) fail(`build: unknown platform ${platform} (${PLATFORMS.join(', ')})`)
+  const problems = envProblems(env)
+  if (problems.length > 0) fail(signingProblems(problems))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'emudome-updater-pubkey-'))
+  const config = path.join(dir, 'updater-pubkey.json')
+  try {
+    fs.writeFileSync(config, JSON.stringify(pubkeyConfig(env.EMUDOME_UPDATER_PUBKEY)))
+    const args = ['tauri', 'build', '--config', `src-tauri/package/${platform}.json`]
+    args.push('--config', 'src-tauri/package/updater.json', '--config', config, ...extra)
+    // pnpm is a .cmd on Windows: only a shell runs it there, and the shell needs the quotes.
+    const windows = process.platform === 'win32'
+    const result = spawnSync('pnpm', windows ? args.map(a => `"${a}"`) : args, {
+      cwd: path.join(ROOT, 'app'),
+      stdio: 'inherit',
+      shell: windows,
+    })
+    if (result.status !== 0) fail(`tauri build failed (${result.error?.message ?? `exit ${result.status}`})`)
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
 }
 
 /** The manifest for `version`, from `{ platform: { file, signature } }`. */
@@ -137,6 +176,11 @@ function selfTest() {
         if (p.length > 0) fail(p.join('; '))
       })
     }
+    // Build: the public key as the CLI reads it, a platform it does not know refused before anything runs.
+    if (pubkeyConfig(' PUB\n').plugins.updater.pubkey !== 'PUB')
+      throw new Error('self-test: the public key is not handed over trimmed')
+    expectFail('an unknown build platform', () => runBuild(['darwin-aarch64'], ok))
+    expectFail('a build without keys', () => runBuild(['windows-x86_64'], {}))
     // Manifest.
     const exe = path.join(dir, 'EmuDome_0.0.2_x64-setup.exe')
     fs.writeFileSync(exe, 'installer')
@@ -172,11 +216,12 @@ const [command, ...rest] = process.argv.slice(2)
 try {
   if (command === 'check-env') {
     const problems = envProblems(process.env)
-    if (problems.length > 0) fail(`release signing:\n  ${problems.join('\n  ')}\n  (docs/release.md)`)
+    if (problems.length > 0) fail(signingProblems(problems))
     console.log('release signing: the private and the public update keys are set.')
-  } else if (command === 'write') runWrite(rest)
+  } else if (command === 'build') runBuild(rest)
+  else if (command === 'write') runWrite(rest)
   else if (command === '--self-test') selfTest()
-  else fail('usage: updater-manifest.mjs check-env | write --version V --out FILE [--notes T] <platform>=<file>... | --self-test')
+  else fail('usage: updater-manifest.mjs check-env | build <platform> | write --version V --out FILE [--notes T] <platform>=<file>... | --self-test')
 } catch (e) {
   if (!(e instanceof Failure)) throw e
   console.error(`updater-manifest: ${e.message}`)

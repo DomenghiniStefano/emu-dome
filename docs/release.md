@@ -5,7 +5,7 @@ to end yet: no release exists.
 
 ## Today, as the code is
 
-- **Branches and tags.** `develop` is the integration branch (`CLAUDE.md`, «Current state»); `stage` the test
+- **Branches and tags.** `develop` is the integration branch (`CLAUDE.md`, Â«Current stateÂ»); `stage` the test
   builds (below). There is no `main` branch on the remote and no tag yet. Nobody pushes to `main` until the first
   release, 1.0.0.
 - **Version.** One number, written in one place: `[workspace.package] version` in the root `Cargo.toml` (today
@@ -35,8 +35,8 @@ to end yet: no release exists.
     (`bundle.windows.nsis.installMode: "currentUser"` in `tauri.conf.json`: no administrator rights, installed
     in the user's own local app data, Tauri's default for that mode). The data folders
     (`%APPDATA%\it.domehub.emudome`, `%LOCALAPPDATA%\it.domehub.emudome`) are outside the install folder, so
-    uninstalling keeps saves, settings and the library. Tauri's uninstaller offers a «Delete the application
-    data» box, unticked by default (Tauri's template; not seen on a real install yet): only a user who ticks it
+    uninstalling keeps saves, settings and the library. Tauri's uninstaller offers a Â«Delete the application
+    dataÂ» box, unticked by default (Tauri's template; not seen on a real install yet): only a user who ticks it
     loses them (it deletes both data folders). An update (below) runs the same installer in passive mode, over
     the old version.
   - Linux: `pnpm package:linux` on Linux builds an AppImage and a deb (`targets` of `package/linux-x86_64.json`);
@@ -85,15 +85,15 @@ to end yet: no release exists.
   (`https://github.com/DomenghiniStefano/emu-dome/releases/latest/download/latest.json`; the cores' releases are
   pre-releases, so they never count), downloads the package it names, checks its signature against the public
   key built into the app, and runs it. `general.updates` (per device) says when: automatic (look at start and
-  every 6 hours, download in the background, then X06 offers «Aggiorna l’app»), ask first (look, offer; the
-  download starts on «Aggiorna l’app»), off (only «Controlla ora» in Settings › Informazioni looks). Never in
+  every 6 hours, download in the background, then X06 offers Â«Aggiorna lâ€™appÂ»), ask first (look, offer; the
+  download starts on Â«Aggiorna lâ€™appÂ»), off (only Â«Controlla oraÂ» in Settings â€º Informazioni looks). Never in
   game: the card waits for the library, and installing refuses while a game is open.
 - **Android updates** (#209): Google Play's In-App Updates, flexible flow (`UpdateBridge.kt` in
   `crates/emudome-platform/android`, `com.google.android.play:app-update` under the README's section 7
   permission), behind the same `updater.rs` and the same rows, X06 and `updateReady` notification. Play tells
   testers of the internal track nothing when a build goes up: the app does, at start and every 6 hours. Play asks
-  the user in its own sheet before any download, so `general.updates` = automatic offers the version as «ask
-  first» does. «Update the app» opens EmuDome's page in the Play Store (`UpdateBridge.openStore`) and the user
+  the user in its own sheet before any download, so `general.updates` = automatic offers the version as Â«ask
+  firstÂ» does. Â«Update the appÂ» opens EmuDome's page in the Play Store (`UpdateBridge.openStore`) and the user
   updates there; the offer is put off until the next start, with no error, and X06 says Google Play opens
   (`UpdateStatus.store`). The reason (#215): an update installed while EmuDome is in front ends the app with no
   window on a Galaxy S23 (One UI relaunches the updated app and finishes it at once), whether Play's flexible
@@ -101,35 +101,37 @@ to end yet: no release exists.
   Play's in-app flows stay only for a download accepted in an older version (taken up with no tap, installed
   from the page too) and for a phone where no app opens the page. `adb install -r` does not show the problem:
   only an update through Play does. An app not installed from Google Play (a debug
-  build put on with adb) learns it at its first check and shows the rows disabled («This version of EmuDome can't
-  update itself»), no error. To try it: install from the internal track, upload a build with a higher version,
+  build put on with adb) learns it at its first check and shows the rows disabled (Â«This version of EmuDome can't
+  update itselfÂ»), no error. To try it: install from the internal track, upload a build with a higher version,
   open the app (Play may take a while to see the new build; opening the Play Store's page of the app refreshes
   it).
   - The **public key** is a build-time value, `EMUDOME_UPDATER_PUBKEY` (like the Google client id): a build
-    without it cannot update itself and says so (`general.updates` disabled, «This version of EmuDome can't
-    update itself»). `tauri.conf.json` keeps `plugins.updater.pubkey` empty on purpose. `EMUDOME_UPDATER_ENDPOINT`
+    without it cannot update itself and says so (`general.updates` disabled, Â«This version of EmuDome can't
+    update itselfÂ»). `tauri.conf.json` keeps `plugins.updater.pubkey` empty on purpose. `EMUDOME_UPDATER_ENDPOINT`
     may point a test build at another manifest (https only in a release build).
   - The **private key** never enters the repository nor the app: only the release build's environment has it
     (`TAURI_SIGNING_PRIVATE_KEY`, its content or the path of a file outside the repository, and
-    `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`). `pnpm package:windows:release` / `package:linux:release` add
-    `package/updater.json` (`createUpdaterArtifacts`: the installer's `.sig` beside it), whose
-    `beforeBuildCommand` runs `node scripts/updater-manifest.mjs check-env` first: both keys set, a key file
-    outside the repository, no value printed. Losing the private key means the installed apps can never update
+    `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`). `pnpm package:windows:release` / `package:linux:release` run
+    `node scripts/updater-manifest.mjs build <platform>`: it checks both keys are set and a key file is outside the
+    repository (no value printed), then runs `tauri build` with `package/updater.json`
+    (`createUpdaterArtifacts`: the installer's `.sig` beside it) and a temporary config giving the CLI the public
+    key as `plugins.updater.pubkey`: once it has signed the installer the CLI checks the signature against that
+    key, and stops on the empty one `tauri.conf.json` holds. Losing the private key means the installed apps can never update
     again (a new key needs a manual reinstall): keep it backed up, outside the repository.
   - `latest.json` is written by `node scripts/updater-manifest.mjs write` from the built packages and their
     `.sig` files, and uploaded to the release with them.
 
-## Release notes («Novità»)
+## Release notes (Â«NovitÃ Â»)
 
 Every version has its notes in `release-notes.json` at the repository's root (#209), written **before** the
-release: `{ "<x.y.z>": { "en": ["…"], "it": ["…"] } }`, newest version first, one short line per change, for the
-user (what they will notice, addressed with «tu» in Italian, no exclamation marks), the same number of lines in
+release: `{ "<x.y.z>": { "en": ["â€¦"], "it": ["â€¦"] } }`, newest version first, one short line per change, for the
+user (what they will notice, addressed with Â«tuÂ» in Italian, no exclamation marks), the same number of lines in
 each language. The same lines become:
 
-- the app's «Novità» (Settings › Informazioni › Novità), every version the build carries, read at build time
+- the app's Â«NovitÃ Â» (Settings â€º Informazioni â€º NovitÃ ), every version the build carries, read at build time
   (`emudome_core::news`); and, once per device on the first start of a new version, a notification in the bell
   (X03), unless `general.news` is off. A fresh install tells nothing: everything is new there.
-- Google Play's «What's new» of the upload: `play-release.yml` runs `node scripts/release-notes.mjs whatsnew`
+- Google Play's Â«What's newÂ» of the upload: `play-release.yml` runs `node scripts/release-notes.mjs whatsnew`
   before the build, which writes `whatsnew-en-US` and `whatsnew-it-IT` (a bullet per line, at most 500
   characters a language, Play's limit) for the upload's `whatsNewDirectory`.
 
@@ -160,9 +162,9 @@ A build from Google Play and a debug build (`android-build`, adb) are signed wit
 install one over the other, and the switch means uninstalling, which deletes the app's private folder (every save,
 state, setting and the library). The manifest's `hasFragileUserData` makes the uninstall ask whether to keep that
 data, but data kept that way is only taken back by a build with the same signature. Copy what matters out first
-(each game's «Esporta…» in the saves) before going from one to the other. The question is the system's uninstall
-dialog: uninstalling from the launcher (long press › Disinstalla) or Settings › App asks it; Google Play's own
-«Disinstalla» button does not, and deletes the data. Even with the data kept, Android takes back the folders' and
+(each game's Â«Esportaâ€¦Â» in the saves) before going from one to the other. The question is the system's uninstall
+dialog: uninstalling from the launcher (long press â€º Disinstalla) or Settings â€º App asks it; Google Play's own
+Â«DisinstallaÂ» button does not, and deletes the data. Even with the data kept, Android takes back the folders' and
 files' read permissions (the library shows them as to be chosen again).
 
 Once, by the owner, before the first run:
@@ -180,7 +182,7 @@ Once, by the owner, before the first run:
   content, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, `EMUDOME_UPDATER_PUBKEY` the public key file's content) and the
   desktop OAuth client for Drive (`EMUDOME_GOOGLE_CLIENT_ID`, `EMUDOME_GOOGLE_CLIENT_SECRET`).
 - The testers' addresses in the internal testing track's list (and in the OAuth consent screen's test users while
-  it is in «Testing», for Drive).
+  it is in Â«TestingÂ», for Drive).
 
 ## The update key (once)
 
@@ -192,7 +194,7 @@ Once, by the owner, before the first run:
 
 ## The release flow
 
-1. `node scripts/release.mjs production [--version …]` from `develop` (1.0.0 or later; `--version 1.0.0` the
+1. `node scripts/release.mjs production [--version â€¦]` from `develop` (1.0.0 or later; `--version 1.0.0` the
    first time): the version raised and committed, the full check on that commit, `develop` pushed and then pushed
    to `main` (a fast-forward).
 2. `main.yml` builds the Android package and, after your approval, tags that commit `v<version>`. The tag is the release: every package of it is built from the tagged
@@ -285,13 +287,13 @@ A published release is never replaced or edited: a new build is a new pin and a 
 
 Google Play takes an app targeting Android 15+ only if it supports 16 KB memory pages (updates without it are
 refused from 2027-02-01), and a device with 16 KB pages runs an app with a 4 KB-aligned library only in its
-compatibility mode, with a warning on first launch (seen on a Galaxy S23, Android 17: «Questa app non è
-compatibile con dimensioni pagina di 16 kB»). Two halves, both needed for every library in the APK:
+compatibility mode, with a warning on first launch (seen on a Galaxy S23, Android 17: Â«Questa app non Ã¨
+compatibile con dimensioni pagina di 16 kBÂ»). Two halves, both needed for every library in the APK:
 
 - **In the zip**: libraries stored uncompressed and 16 KB-aligned. AGP 8.5.1+ does it with
   `packaging.jniLibs.useLegacyPackaging = false` (written in `app/src-tauri/gen/android/app/build.gradle.kts`;
-  AGP 9.3.1 today). Check: `zipalign -c -P 16 -v 4 <apk>` (SDK build-tools 35+) ends with «Verification
-  successful».
+  AGP 9.3.1 today). Check: `zipalign -c -P 16 -v 4 <apk>` (SDK build-tools 35+) ends with Â«Verification
+  successfulÂ».
 - **In the ELF**: every `LOAD` segment `Align 0x4000`, and `GNU_RELRO` either ending on a 16 KB boundary or filling
   its `LOAD` segment. Check: `llvm-readelf -lW <lib>.so` (the NDK's) on each library taken out of the APK.
   - `libemudome_app.so` (ours): linked with `-z max-page-size=16384 -z common-page-size=16384`
