@@ -158,6 +158,7 @@ pub const SCREENS_RATIO: IntKey = IntKey::new("screens.ratio");
 pub const SCREENS_GAP: IntKey = IntKey::new("screens.gap");
 pub const SCREENS_ROTATION: TextKey = TextKey::new("screens.rot");
 pub const SCREENS_SWAP: TextKey = TextKey::new("screens.swap");
+pub const AUDIO_VOLUME: IntKey = IntKey::new("audio.vol");
 pub const AUDIO_FF: TextKey = TextKey::new("audio.ff");
 pub const AUDIO_OUT: TextKey = TextKey::new("audio.out");
 pub const AUDIO_LATENCY: TextKey = TextKey::new("audio.lat");

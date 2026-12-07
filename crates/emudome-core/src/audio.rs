@@ -82,6 +82,14 @@ impl Latency {
     }
 }
 
+/// `audio.vol` (a percent) as the gain the output multiplies the game's samples by: on a square
+/// curve, nearer to how loud it sounds than a straight line, so the low end is really quiet
+/// (5 % about -52 dB, 25 % -24 dB, 50 % -12 dB, 80 % -4 dB, 100 % the game as it is).
+pub fn volume_gain(percent: i64) -> f32 {
+    let p = percent.clamp(0, 100) as f32 / 100.0;
+    p * p
+}
+
 /// Samples (stereo, interleaved, an even count) in `ms` of audio at `rate`.
 pub fn samples_in(rate: f64, ms: u32) -> usize {
     ((rate * f64::from(ms) / 1000.0) as usize) * 2
@@ -306,6 +314,21 @@ mod tests {
             out.extend([l, r]);
         }
         out
+    }
+
+    #[test]
+    fn the_volume_is_quiet_at_the_low_end_and_whole_at_the_top() {
+        assert_eq!(volume_gain(0), 0.0);
+        assert_eq!(volume_gain(100), 1.0);
+        // Out of range values are clamped, never louder than the game.
+        assert_eq!(volume_gain(-5), 0.0);
+        assert_eq!(volume_gain(250), 1.0);
+        let db = |p: i64| 20.0 * f64::from(volume_gain(p)).log10();
+        assert!(db(5) < -50.0, "5 % at {} dB", db(5));
+        assert!((-13.0..-11.0).contains(&db(50)), "50 % at {} dB", db(50));
+        assert!((-4.0..-3.0).contains(&db(80)), "80 % at {} dB", db(80));
+        // Every step up is louder.
+        assert!((0..100).all(|p| volume_gain(p) < volume_gain(p + 1)));
     }
 
     #[test]

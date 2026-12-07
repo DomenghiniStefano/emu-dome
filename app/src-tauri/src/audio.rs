@@ -11,13 +11,13 @@
 //! are recorded only in bench mode, with `try_lock` (a callback never waits for the bench reading
 //! them).
 
-use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, AtomicU8, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use emudome_core::audio::{samples_in, Latency, TEST_TONE_HZ};
+use emudome_core::audio::{samples_in, volume_gain, Latency, TEST_TONE_HZ};
 use emudome_core::settings::{keys, Scope};
 use emudome_core::{ErrorCode, Shared};
 use parking_lot::Mutex;
@@ -35,11 +35,15 @@ pub struct AudioOutput {
     prefs: Arc<AudioPrefs>,
 }
 
-/// The output the user chose (`audio.out`, `audio.lat`), changed while it plays: the latency is
-/// read by every callback (an atomic), a new device makes the audio thread open it.
+/// The output the user chose (`audio.out`, `audio.lat`, `audio.vol`), changed while it plays: the
+/// latency and the volume are read by every callback (atomics), a new device makes the audio
+/// thread open it.
 pub struct AudioPrefs {
     /// [`Latency::to_u8`].
     latency: AtomicU8,
+    /// The volume's gain ([`volume_gain`]) as `f32` bits: the open game's `audio.vol`, with its
+    /// changes «in prova», or the «Tutti i giochi» value with no game open.
+    volume: AtomicU32,
     /// The chosen device's exact name; `None`: the system's default.
     device: Mutex<Option<String>>,
     /// Bumped when `device` changes: the playing stream is replaced.
@@ -47,9 +51,10 @@ pub struct AudioPrefs {
 }
 
 impl AudioPrefs {
-    pub fn new(device: Option<String>, latency: Latency) -> Self {
+    pub fn new(device: Option<String>, latency: Latency, volume: f32) -> Self {
         Self {
             latency: AtomicU8::new(latency.to_u8()),
+            volume: AtomicU32::new(volume.to_bits()),
             device: Mutex::new(device),
             generation: AtomicU64::new(0),
         }
@@ -69,6 +74,15 @@ impl AudioPrefs {
         }
     }
 
+    /// `audio.vol` changed, or the game it is read for: the next callback ramps to it.
+    pub fn set_volume(&self, gain: f32) {
+        self.volume.store(gain.to_bits(), Ordering::Relaxed);
+    }
+
+    fn volume(&self) -> f32 {
+        f32::from_bits(self.volume.load(Ordering::Relaxed))
+    }
+
     fn latency(&self) -> Latency {
         Latency::from_u8(self.latency.load(Ordering::Relaxed))
     }
@@ -82,10 +96,28 @@ impl AudioPrefs {
     }
 }
 
-/// `audio.out` (`system`: `None`) and `audio.lat` as `read` resolves them.
-pub fn prefs_from(read: impl Fn(&str) -> Option<emudome_core::settings::Value>) -> AudioPrefs {
+/// `audio.out` (`system`: `None`), `audio.lat` and `audio.vol` as `read` resolves them.
+pub fn prefs_from(
+    read: impl Fn(&str) -> Option<emudome_core::settings::Value> + Copy,
+) -> AudioPrefs {
     let (device, latency) = chosen(read);
-    AudioPrefs::new(device, latency)
+    AudioPrefs::new(device, latency, volume_from(read))
+}
+
+/// `audio.vol` as `read` resolves it, as the output's gain.
+fn volume_from(read: impl Fn(&str) -> Option<emudome_core::settings::Value>) -> f32 {
+    volume_gain(keys::Reader::new(read).int(keys::AUDIO_VOLUME))
+}
+
+/// `audio.vol` changed at any level, or a game opened or closed: the output follows the open
+/// game's value (its changes «in prova» included), or «Tutti i giochi» with none.
+pub fn volume_changed(app: &tauri::AppHandle) {
+    let Some(state) = app.try_state::<crate::AppState>() else {
+        return;
+    };
+    let scope = crate::settings::open_game_scope(app);
+    let gain = volume_from(crate::settings::resolver(app, &scope));
+    state.audio.prefs.set_volume(gain);
 }
 
 fn chosen(
@@ -669,6 +701,9 @@ struct Fill {
     check: Option<ToneCheck>,
     /// Bench mode only: where the callbacks' measurements go.
     metrics: Option<SharedAudioMetrics>,
+    /// The volume's gain the last callback ended on: a change ramps from it over one callback,
+    /// never a step (a click).
+    volume: f32,
 }
 
 impl Fill {
@@ -768,13 +803,21 @@ impl Fill {
     ) -> (u64, u64) {
         let mut underrun_frames = 0u64;
         let mut discontinuities = 0u64;
-        for frame in out.chunks_mut(self.channels.max(1)) {
+        let channels = self.channels.max(1);
+        // `audio.vol`: from the last callback's gain to the one asked for now, frame by frame.
+        let from = self.volume;
+        let to = self.prefs.volume();
+        let ramp = (to - from) / (out.len() / channels).max(1) as f32;
+        for (i, frame) in out.chunks_mut(channels).enumerate() {
             let [l, r] = self
                 .rs
                 .frame(step, gain_step, &mut underrun_frames, &mut pop);
+            // The bench's tone is checked as the game made it, before the volume.
             if let Some(c) = &mut self.check {
                 discontinuities += u64::from(c.step(l));
             }
+            let volume = from + ramp * (i + 1) as f32;
+            let (l, r) = (l * volume, r * volume);
             match frame.len() {
                 1 => frame[0] = (l + r) * 0.5,
                 _ => {
@@ -786,6 +829,7 @@ impl Fill {
                 }
             }
         }
+        self.volume = to;
         (underrun_frames, discontinuities)
     }
 }
@@ -893,6 +937,7 @@ fn build_stream(
         tone,
         check: tone.map(|a| ToneCheck::new(a, out_rate)),
         metrics: measured,
+        volume: prefs.volume(),
     };
     // cpal::SampleFormat is `#[non_exhaustive]`: a fallback arm is the only way to match it.
     #[expect(
@@ -1015,7 +1060,7 @@ mod tests {
 
     #[test]
     fn a_new_device_bumps_the_generation_a_new_latency_does_not() {
-        let prefs = AudioPrefs::new(None, Latency::Balanced);
+        let prefs = AudioPrefs::new(None, Latency::Balanced, 1.0);
         let g = prefs.generation();
         prefs.set(None, Latency::Low);
         assert_eq!(prefs.generation(), g, "the latency applies live");
@@ -1043,7 +1088,7 @@ mod tests {
             .collect();
         let mut fill = Fill {
             current: CurrentShared::default(),
-            prefs: Arc::new(AudioPrefs::new(None, Latency::Balanced)),
+            prefs: Arc::new(AudioPrefs::new(None, Latency::Balanced, 1.0)),
             fixed_target: None,
             out_rate: rate,
             channels: 2,
@@ -1052,6 +1097,7 @@ mod tests {
             tone: Some(amplitude as f32),
             check: Some(ToneCheck::new(amplitude as f32, rate)),
             metrics: None,
+            volume: 1.0,
         };
         // Already refilled and at full gain: the steady state of a game playing.
         fill.rs.begin(f64::INFINITY, 0.0);

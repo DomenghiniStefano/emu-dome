@@ -74,6 +74,9 @@ pub(crate) fn emit_changed(app: &AppHandle, keys: &[&str], level: Level) {
     if keys.iter().any(|k| crate::audio::is_output_key(k)) {
         crate::audio::settings_changed(app);
     }
+    if keys.contains(&keys::AUDIO_VOLUME.as_str()) {
+        crate::audio::volume_changed(app);
+    }
     if keys.contains(&keys::AUDIO_FF.as_str()) {
         let policy = fast_audio(app, &Scope::Session);
         crate::send_command(app, emudome_core::Command::SetFastAudio(policy));
@@ -94,9 +97,10 @@ pub fn begin_session(app: &AppHandle, console: ConsoleId, game: GameKey) {
             settings.begin_session(console, game);
             dropped
         };
-        // The controllers and the screen effect now follow this game's settings.
+        // The controllers, the screen effect and the volume now follow this game's settings.
         crate::pads::settings_changed();
         crate::effects::apply(app);
+        crate::audio::volume_changed(app);
         emit_changed(app, &dropped, Level::Session);
     }
 }
@@ -107,6 +111,7 @@ pub fn end_session(app: &AppHandle) {
         let dropped = state.0.lock().end_session();
         crate::pads::settings_changed();
         crate::effects::apply(app);
+        crate::audio::volume_changed(app);
         emit_changed(app, &dropped, Level::Session);
     }
 }
@@ -136,6 +141,19 @@ const REWIND_KEYS: [&str; 2] = [
     keys::SPEED_REWIND.as_str(),
     keys::SPEED_REWIND_LENGTH.as_str(),
 ];
+
+/// The open game's scope with its changes «in prova» (`Session`), or `Global` with no game open
+/// (`Session` alone would be refused then).
+pub(crate) fn open_game_scope(app: &AppHandle) -> Scope {
+    let open = app
+        .try_state::<SettingsState>()
+        .is_some_and(|state| state.0.lock().session_scope().is_some());
+    if open {
+        Scope::Session
+    } else {
+        Scope::Global
+    }
+}
 
 /// A setting's value as `scope` resolves it, `None` when it has none or cannot be read (logged):
 /// what [`keys::Reader`] takes, which puts the catalogue's default in its place.

@@ -1061,7 +1061,10 @@ app/src                  Vue interface, placed as «Interface structure» says: 
 - Audio: a lock-free SPSC ring (`emudome_core::audio::AudioRing`, rtrb) from the emulation thread to the cpal
   callback, linear resampling to the device's rate, ±0.5% correction on the ring's fill level towards the queue
   target; the reader drops what is queued beyond the limit, oldest first (`audio.lat`, `audio::Latency`, read by
-  every callback from an atomic: Low 30 / 75 ms, Balanced 60 / 150 ms, Safe 120 / 300 ms). The device is
+  every callback from an atomic: Low 30 / 75 ms, Balanced 60 / 150 ms, Safe 120 / 300 ms). The volume (`audio.vol`: the open game's, its changes «in prova» included, «Tutti i giochi» with none
+  open; `audio::volume_changed` at every change and when a game opens or closes) is a gain on a square curve
+  (`emudome_core::audio::volume_gain`: 5 % about -52 dB, 80 % -4 dB), read by every callback from an atomic and ramped
+  over one callback. The device is
   `audio.out` (the system's default, followed every 2 s, or a device by name: missing, the default plays until it
   is back; the names come from `settings_runtime_options`). A ring that runs dry (a stall: a 3DS quick save takes ~0.25 s, #98;
   a pause; a game's start) fades out and stays silent until it holds the queue target again, then fades back in
