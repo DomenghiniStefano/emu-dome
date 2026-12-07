@@ -36,6 +36,8 @@ pub(crate) struct StatsDto {
     /// The speed the game reaches, as a factor of 1× (`emu_fps` over `target_fps`), measured at
     /// the speed it runs at now; null before a second at it has run, while paused or at no rate.
     measured_speed: Option<f64>,
+    /// Seconds of play the rewind buffer goes back: how far «Torna indietro» reaches (0: none).
+    rewind_seconds: f64,
     paused: bool,
     /// Frames emulated since the game started (the interface's hang watchdog, E11).
     frames: u64,
@@ -203,6 +205,16 @@ pub(crate) fn rewind(state: tauri::State<'_, AppState>, on: bool) -> Result<(), 
     state.games.send(Command::Rewind(on))
 }
 
+/// The pause's «Torna indietro» (#381): the moment `seconds` before the pause shown, kept when
+/// the game resumes (`Command::Scrub`).
+#[tauri::command]
+pub(crate) fn rewind_scrub(
+    state: tauri::State<'_, AppState>,
+    seconds: f64,
+) -> Result<(), ErrorCode> {
+    state.games.send(Command::Scrub(seconds))
+}
+
 /// F12, L3 + B, quick menu › Strumenti: a PNG of the game next to the saves
 /// (`screenshotSaved` event, or `screenshotFailed`).
 #[tauri::command]
@@ -301,6 +313,7 @@ pub(crate) fn stats(state: tauri::State<'_, AppState>) -> StatsDto {
                 target_fps: s.av_info.timing.fps,
                 speed: s.speed,
                 measured_speed: s.measured_speed(),
+                rewind_seconds: s.rewind_seconds,
                 paused: s.paused,
                 frames: s.frames,
                 auto_saved_at: s.auto_saved_at.and_then(unix_ms),
@@ -313,6 +326,7 @@ pub(crate) fn stats(state: tauri::State<'_, AppState>) -> StatsDto {
             target_fps: 0.0,
             speed: None,
             measured_speed: None,
+            rewind_seconds: 0.0,
             paused: false,
             frames: 0,
             auto_saved_at: None,

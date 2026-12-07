@@ -225,6 +225,15 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     return rewinds
   }
 
+  /** «Torna indietro» in the pause (#381): the game shown `seconds` back. */
+  async function scrub(seconds: number) {
+    try {
+      await emu.rewindScrub(seconds)
+    } catch (e) {
+      toasts.failWith(e)
+    }
+  }
+
   /** G11 «Riavvia»: the game starts over and resumes. */
   async function restart() {
     if (flow.menuAction !== null) return
@@ -301,6 +310,7 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     save,
     setQuickSlot,
     holdRewind,
+    scrub,
     loadFromMenu: events.loadFromMenu,
     undoLoad: events.undoLoad,
     restart,
