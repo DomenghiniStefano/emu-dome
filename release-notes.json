@@ -1,4 +1,16 @@
 {
+  "0.0.29": {
+    "en": [
+      "The FPS counter setting now works: when it is on, the counter shows from the start of every game.",
+      "Play time counts only while you play, not while the game is paused or the quick menu is open.",
+      "In 3DS games at a higher resolution the gap between the two screens keeps its size."
+    ],
+    "it": [
+      "L'impostazione del contatore FPS ora funziona: se è attiva, il contatore compare dall'inizio di ogni gioco.",
+      "Il tempo di gioco conta solo mentre giochi, non con il gioco in pausa o il menu rapido aperto.",
+      "Nei giochi 3DS a risoluzione più alta lo spazio tra i due schermi mantiene la sua misura."
+    ]
+  },
   "0.0.28": {
     "en": [
       "Nintendo 3DS games open from any folder or file you picked, on newer Android versions too.",
