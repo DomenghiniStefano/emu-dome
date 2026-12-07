@@ -105,6 +105,11 @@ jobs:
           EMUDOME_GOOGLE_CLIENT_SECRET: ${{ secrets.EMUDOME_GOOGLE_CLIENT_SECRET }}
         run: |
           [ -n "$EMUDOME_GOOGLE_CLIENT_ID" ] || { echo 'EMUDOME_GOOGLE_CLIENT_ID is not set in this environment'; exit 1; }
+          # The id is compiled in as it is: one with a stray space or a wrong value builds an app
+          # whose every sign-in fails with invalid_client (0.0.29). A Google OAuth client id is
+          # digits, a dash, letters and digits, then .apps.googleusercontent.com.
+          [[ "$EMUDOME_GOOGLE_CLIENT_ID" =~ ^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$ ]] || { echo 'EMUDOME_GOOGLE_CLIENT_ID does not look like a Google OAuth client id (<digits>-<id>.apps.googleusercontent.com)'; exit 1; }
+          [[ "$EMUDOME_GOOGLE_CLIENT_SECRET" =~ ^[A-Za-z0-9_-]+$ ]] || { echo 'EMUDOME_GOOGLE_CLIENT_SECRET is empty or holds spaces or other characters'; exit 1; }
           pnpm package:windows:release
 
       - name: Release files
