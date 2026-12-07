@@ -149,8 +149,11 @@ and `main.yml` share):
 upload went through, `desktop-release.yml` builds the Windows installer on a Windows runner (`pnpm
 package:windows:release`, the shipped cores fetched from `cores.lock`, sha256-checked) and publishes it as a GitHub
 **pre-release** on the tag `stage-v<version>` (made at the run's commit), with its `.sig`, `cores/SOURCES.md` as
-`cores-SOURCES.md`, `THIRD_PARTY.md` and `LICENSE`, its text from `release-notes.json`. No `latest.json`: the
-installed apps never update to a pre-release, only to the next real release. The release is made as a draft, filled,
+`cores-SOURCES.md`, `THIRD_PARTY.md` and `LICENSE`, its text from `release-notes.json`. A test build is built
+with `EMUDOME_UPDATER_ENDPOINT` on the stage channel: the `latest.json` on the pre-release `stage-latest`, replaced
+by every stage run once its pre-release is published, so an installed test build updates to the next one (a build
+before 0.0.32 reads the default endpoint and must be installed again by hand once). A release build keeps the
+default endpoint, which never sees a pre-release. The release is made as a draft, filled,
 then published; one already there for that version stops the run. A Windows job that failed for a version already
 on Google Play is run again alone: `gh workflow run stage.yml --ref stage -f windows_only=true` (Play refuses the
 same version twice, so a full run would stop at its upload).
