@@ -81,17 +81,16 @@ const STATES = {
 };
 
 // The phone (owner, 2026-11-22, proposal «A»): the first level, «Altro» and its pages.
-const more = click("^(More|Altro)$");
 const PHONE_STATES = {
   home: { mock: { slots: "full" }, steps: [escape] },
-  slots: { mock: { slots: "full" }, steps: [escape, more, click("^(Saves|Salvataggi)")] },
-  speed: { mock: { trial: true }, steps: [escape, more, click("^(Speed|Velocità)")] },
-  screens: { mock: { trial: true }, steps: [escape, more, click("^(Screens and picture|Schermi e immagine)$")] },
+  slots: { mock: { slots: "full" }, steps: [escape, tab("^(Saves|Salvataggi)$")] },
+  speed: { mock: { trial: true }, steps: [escape] },
+  screens: { mock: { trial: true }, steps: [escape, tab("^(Picture|Immagine)$")] },
   effects: {
     mock: { nativeVideo: true, trial: "crt" },
-    steps: [escape, more, click("^(Screens and picture|Schermi e immagine)$")],
+    steps: [escape, tab("^(Picture|Immagine)$")],
   },
-  restart: { mock: {}, steps: [escape, more, click("^(Restart game|Riavvia il gioco)$")] },
+  restart: { mock: {}, steps: [escape, click("^(Restart game|Riavvia il gioco)$")] },
 };
 // The same on the Galaxy S23 as its webview reports itself (360 × 780 upright, 780 × 360 on its
 // side), a touch screen over a game picture, in Italian; GBA and DS: `qm-s23-*`.
@@ -109,15 +108,14 @@ const S23_STATES = {
     mock: { slots: "some" },
     steps: [`window.__emit('emu://session',{ type: 'stateLoaded', slot: 1 })`, escape],
   },
-  more: { mock: { slots: "some" }, steps: [escape, more] },
-  "more-volume": { mock: { slots: "some", volumeRow: 35 }, steps: [escape, more] },
-  saves: { mock: { slots: "some" }, steps: [escape, more, click("^(Saves|Salvataggi)")] },
+  "home-volume": { mock: { slots: "some", volumeRow: 35 }, steps: [escape] },
+  saves: { mock: { slots: "some" }, steps: [escape, tab("^(Saves|Salvataggi)$")] },
   "saves-auto": {
     mock: { slots: "some" },
-    steps: [escape, more, click("^(Saves|Salvataggi)"), click("(Automatic|Automatico)")],
+    steps: [escape, tab("^(Saves|Salvataggi)$"), click("(Automatic|Automatico)")],
   },
-  speed: { mock: { slots: "some" }, steps: [escape, more, click("^(Speed|Velocità)")] },
-  restart: { mock: {}, steps: [escape, more, click("^(Restart game|Riavvia il gioco)$")] },
+  speed: { mock: { slots: "some" }, steps: [escape] },
+  restart: { mock: {}, steps: [escape, click("^(Restart game|Riavvia il gioco)$")] },
 };
 
 const THEMES = ["dark", "black", "light"];
@@ -157,7 +155,7 @@ for (const game of ["gba", "nds"])
 // G09 on the phone (#140, #167): the cards' values readable at 360 and 412 px, upright and on
 // its side, and `video.scale` held by a touch placement (`phoneHeld`).
 const G09_SIZES = { ...S23, p915: [412, 915], l915: [915, 412] };
-const openG09 = [escape, more, click("^(Screens and picture|Schermi e immagine)$")];
+const openG09 = [escape, tab("^(Picture|Immagine)$")];
 for (const game of ["gba", "nds"])
   for (const [name, extra] of [
     ["", {}],

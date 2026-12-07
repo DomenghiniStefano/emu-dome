@@ -96,12 +96,11 @@ export const DEVICE_ROWS: Partial<Record<QuickMenuView, SettingKey[]>> = {
 /**
  * The rows a page sets for the open game at once, at its Game level, not «in prova»
  * (useGameSettings): entries that exist only for one game. «Schermo sotto come touchpad» (#244)
- * on a phone, a DS game's; the game's volume: the Audio tab on a computer, «Altro» on the phone
- * (whose main screen is the basic level).
+ * on a phone, a DS game's; the game's volume: the Audio tab on a computer, «Gioco» on the phone.
  */
 export const GAME_ROWS: Partial<Record<QuickMenuView, SettingKey[]>> = {
   [QuickMenuView.Controls]: ['touch.tbpad'],
-  [QuickMenuView.More]: ['audio.vol'],
+  [QuickMenuView.Home]: ['audio.vol'],
   [QuickMenuView.Audio]: ['audio.vol'],
 }
 
@@ -117,12 +116,19 @@ export const PAUSE_TABS: { view: QuickMenuView; label: MessageKey }[] = [
   { view: QuickMenuView.Slots, label: 'qm.tab.saves' },
 ]
 
-/** A view that is one of the pause's tabs. */
-export const isPauseTab = (view: QuickMenuView) => PAUSE_TABS.some(t => t.view === view)
+/** The phone's (#381): no «Audio», its volume is on «Gioco»; the tabs take «Altro»'s place. */
+export const PHONE_TABS = PAUSE_TABS.filter(t => t.view !== QuickMenuView.Audio)
 
-/** The page that shows the game's volume: the Audio tab, «Altro» on the phone. */
+/** The pause's tabs on this device. */
+export const pauseTabs = (phone: boolean) => (phone ? PHONE_TABS : PAUSE_TABS)
+
+/** A view that is one of the pause's tabs. */
+export const isPauseTab = (view: QuickMenuView, phone = false) =>
+  pauseTabs(phone).some(t => t.view === view)
+
+/** The page that shows the game's volume: the Audio tab, «Gioco» on the phone. */
 export function volumeView(phone: boolean): QuickMenuView {
-  return phone ? QuickMenuView.More : QuickMenuView.Audio
+  return phone ? QuickMenuView.Home : QuickMenuView.Audio
 }
 
 /** The pages that show settings «in prova». */

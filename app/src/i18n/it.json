@@ -2735,7 +2735,8 @@
       "ff": "Accelera",
       "mute": "Silenzia",
       "unmute": "Riattiva",
-      "close": "Chiudi"
+      "close": "Chiudi",
+      "shot": "Cattura"
     },
     "back": "Indietro",
     "savesPage": "Salvataggi",

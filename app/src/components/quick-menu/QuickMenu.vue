@@ -6,12 +6,13 @@
 // tools), «Immagine» (G09; NDS / 3DS: the layout card and the C09 screens editor, Trello #28),
 // «Audio», «Controlli» (G10), «Salvataggi» (G08), then «Chiudi il gioco» and «Riprendi», where the
 // focus starts.
-// The phone (owner, 2026-11-22, proposal «A»): a basic first level (PhoneHome: «Salva rapido»,
-// «Carica rapido» on the quick slot, «Riprendi», the strip with «Chiudi il gioco», #121) and a second level «Altro» growing
-// the same sheet (PhoneMore; «Altro › Salvataggi» is PhoneSaves, the pages G16 / G09 / G10 as
-// on desktop). In portrait a bottom sheet under the game, as tall as its content, no handle; on
-// its side (#29) a 300 px panel at the right edge, the game beside it. A tap on the game resumes;
-// B / Android's back go back one level.
+// The phone (#381): the tabs Gioco / Immagine / Controlli / Salvataggi at the top (furthest from
+// the thumb: the rarer pages), then the tab's rows, and at the foot (PhoneHome) the strip
+// «Accelera» · «Silenzia» · «Cattura» · «Chiudi» and «Salva rapido» · «Carica rapido» ·
+// «Riprendi» under the thumbs. Upright the sheet takes the touch controls' band, so the game does
+// not move (a band too short for it: as tall as its content, the game above it); on its side
+// (#29) a 300 px panel at the right edge, the game beside it. A tap on the game resumes; B /
+// Android's back go back to «Gioco», then resume.
 // Settings changed here are «in prova» (Session level): live, listed, saved for this game or its
 // console, or undone; closing the game drops them.
 //
@@ -81,14 +82,7 @@ import {
 import { pickChanges, screenPicks, type ScreenPickId } from './screenPicks'
 import { slotCount } from '@/components/details/gameSaves'
 import { loadedLine, mainSlotCount } from './slots'
-import {
-  SpeedChoiceId,
-  chosenSpeed,
-  followedSpeed,
-  modeSpeeds,
-  speedChoices,
-  toggledSpeed,
-} from './speedChoices'
+import { followedSpeed, modeSpeeds, speedChoices, toggledSpeed } from './speedChoices'
 import { ToolId, type Tool } from './tools'
 import { useControllerShortcuts } from './useControllerShortcuts'
 import { useMenuInset } from './useMenuInset'
@@ -97,7 +91,6 @@ import { useMenuSearch } from './useMenuSearch'
 import { useQuickMenuNavigation } from './useQuickMenuNavigation'
 import { useQuickSlots } from './useQuickSlots'
 import { useSay } from '@/i18n/message'
-import type { MessageKey } from '@/i18n/typed'
 import { useTrialSession } from './useTrialSession'
 import SessionSettingRows from './SessionSettingRows.vue'
 import {
@@ -107,7 +100,7 @@ import {
   SUB_PAGE_TITLE,
   isPauseTab,
   isSubPage,
-  phoneParent,
+  pauseTabs,
   volumeView,
 } from './view'
 
@@ -128,6 +121,8 @@ const props = defineProps<{
   screens: ScreenStatus | null
   /** The seconds the rewind holds now (0: off or nothing yet): «Torna indietro»'s length. */
   rewindSeconds: number
+  /** The game's inset when the menu opened: the touch controls' band the phone's sheet takes. */
+  playInset: InsetPx
 }>()
 const emit = defineEmits<{
   videoMode: [VideoMode]
@@ -136,8 +131,6 @@ const emit = defineEmits<{
   save: [number]
   /** The phone's «Rendi rapido»: this slot becomes the quick slot. */
   quickSlot: [number]
-  /** The phone's «Riavvolgi» pressed (true) and let go (false). */
-  rewind: [boolean]
   load: [number]
   undoLoad: []
   reset: []
@@ -209,7 +202,6 @@ const { combos, modifier, boundCount, load: loadShortcuts } = useControllerShort
 const { view, open, back, focusChosenSlot } = useQuickMenuNavigation(root, {
   resume: () => emit('resume'),
   home: () => void loadSlots(),
-  parent: v => (phone.value ? phoneParent(v) : QuickMenuView.Home),
 })
 
 /** The quick menu action the core has not answered yet («Carica», «Annulla il caricamento»,
@@ -222,19 +214,29 @@ const layout = useDeviceLayout()
 const phone = computed(() => layout.device.value === 'phone')
 /** The phone held upright: the bottom sheet; on its side, the side panel (the same content). */
 const sheet = layout.phone
-/** Desktop: the pages as the pause's tabs, the game's name, «Torna indietro» and the footer. */
-const tabbed = computed(() => !phone.value && isPauseTab(view.value))
+/** The pages as the pause's tabs; on desktop with the game's name, «Torna indietro» and the foot. */
+const tabbed = computed(() => isPauseTab(view.value, phone.value))
 /** C09: the screens editor over the whole game, in place of the menu. */
 const editorShown = computed(() => view.value === QuickMenuView.ScreenEditor)
 /** C06 (#29): the touch controls editor over the whole game, in place of the menu. */
 const touchEditorShown = computed(() => view.value === QuickMenuView.TouchEditor)
+/** Upright, the touch controls' band when the menu opened, if the pause fits in it (#381): the
+ * sheet takes exactly its place and the game stays where it was. */
+const BAND_MIN = 320
+const band = props.playInset.bottom
+const inBand = computed(() => sheet.value && band >= BAND_MIN)
 const panelClass = computed(() =>
-  sheet.value ? sheetPanel(view.value) : phone.value ? SIDE_PANEL : MENU_PANEL,
+  sheet.value
+    ? sheetPanel(inBand.value ? QuickMenuView.Home : view.value)
+    : phone.value
+      ? SIDE_PANEL
+      : MENU_PANEL,
 )
+const panelStyle = computed(() => (inBand.value ? { height: `${band}px` } : undefined))
 /** What the menu keeps clear of the game: the panel beside it (the desktop's, the phone's on its
  * side) or under it (#29, #381). */
 const insetKind = computed<MenuInset>(() =>
-  touchEditorShown.value
+  touchEditorShown.value || inBand.value
     ? MenuInset.Own
     : editorShown.value
       ? MenuInset.None
@@ -306,40 +308,29 @@ const savedLine = computed(() =>
 )
 const strip = computed(() =>
   stripButtons({
-    rewind: settingValue('speed.rew') === true,
     fastForward: sameSpeed(props.speed, modes.value.ff),
     muted: props.muted,
   }),
 )
-function runStrip(id: StripId, e: Event) {
+function runStrip(id: StripId) {
   switch (id) {
     case StripId.FastForward:
       return emit('speed', toggledSpeed(props.speed, modes.value.ff))
     case StripId.Mute:
       return emit('mute', !props.muted)
+    case StripId.Screenshot:
+      return emit('screenshot')
     case StripId.Close:
       // The close flow, as the desktop's «Chiudi il gioco» (MenuFooter).
       return emit('close')
-    case StripId.More:
-      return open(QuickMenuView.More, e)
-    case StripId.Rewind:
-      // Held: PhoneHome sends the press and the release.
-      return
   }
 }
+/** The phone's action rows: «Riavvia il gioco» on «Gioco», swap and the lid on «Immagine». */
 const more = computed(() => moreRows({ dualScreen: dualScreen.value, screens: props.screens }))
-const SPEED_NAME: Record<SpeedChoiceId, MessageKey> = {
-  [SpeedChoiceId.Normal]: 'qm.normal',
-  [SpeedChoiceId.FastForward]: 'qm.ff',
-  [SpeedChoiceId.SlowMotion]: 'qm.slow',
-}
-const moreValues = computed<Partial<Record<MoreId, string>>>(() => {
-  const speedId = chosenSpeed(choices.value, props.speed)
-  return {
-    [MoreId.Saves]: t('qm.quickSlotIs', { slot: props.currentSlot }),
-    ...(speedId ? { [MoreId.Speed]: t(SPEED_NAME[speedId]) } : {}),
-  }
-})
+const homeRows = computed(() => more.value.filter(r => r.id === MoreId.Restart))
+const screenRows = computed(() =>
+  more.value.filter(r => r.id === MoreId.SwapScreens || r.id === MoreId.CloseLid),
+)
 function runMore(row: MoreRow, e: Event) {
   if (row.page) return open(row.page, e)
   switch (row.id) {
@@ -554,6 +545,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
       v-else
       ref="root"
       :class="panelClass"
+      :style="panelStyle"
       :role="view === QuickMenuView.Restart ? 'alertdialog' : 'dialog'"
       :aria-label="view === QuickMenuView.Restart ? t('qm.restartTitle') : t('qm.label')"
     >
@@ -566,7 +558,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
 
       <template v-else>
         <template v-if="tabbed">
-          <header class="flex items-baseline gap-8">
+          <header v-if="!phone" class="flex items-baseline gap-8">
             <span class="min-w-0 truncate text-heading">{{ game.title }}</span>
             <span class="shrink-0 text-caption text-ink-muted">{{ consoleName }}</span>
             <!-- The search opens over the whole pause, so its keys sit by the title (X01). -->
@@ -579,12 +571,17 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
             </span>
           </header>
           <ScrubBar
-            v-if="scrubShown"
+            v-if="scrubShown && !phone"
             v-model="scrubBack"
             :seconds="rewindSeconds"
             @scrub="s => emit('scrub', s)"
           />
-          <PauseTabs :view="view" @open="v => open(v, null)" />
+          <PauseTabs
+            :view="view"
+            :tabs="pauseTabs(phone)"
+            :touch="phone"
+            @open="v => open(v, null)"
+          />
         </template>
 
         <UndoLoadBanner
@@ -609,34 +606,32 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         <div
           class="-mx-8 -my-4 flex min-h-0 flex-1 touch-pan-y flex-col gap-12 overflow-y-auto overscroll-contain px-8 py-4 touch:gap-8"
         >
-          <!-- The phone's levels (owner, 2026-11-22). -->
-          <PhoneHome
-            v-if="phone && view === QuickMenuView.Home"
-            :side="!sheet"
-            :quick-slot="currentSlot"
-            :quick-info="quickInfo"
-            :load-block="game.stateLoadBlock"
-            :strip="strip"
-            :saved="savedLine"
-            :undo-load-text="showUndoLoad ? loadedText : null"
-            :saving="saving"
-            :loading="menuAction === 'load'"
-            :undoing="undoing"
-            :undoing-load="menuAction === 'undoLoad'"
-            @quick-save="save(currentSlot)"
-            @quick-load="emit('load', currentSlot)"
-            @resume="emit('resume')"
-            @undo-save="undoSave"
-            @undo-load="emit('undoLoad')"
-            @strip="runStrip"
-            @rewind="on => emit('rewind', on)"
+          <!-- The game's volume, at its Game level at once (#379), first on its tab. -->
+          <SessionSettingRows
+            v-if="schema && volumeEntries.length"
+            :entries="volumeEntries"
+            :rows="gameRows"
+            :schema="schema"
+            level="game"
+            @set="setGame"
           />
-          <PhoneMore
-            v-else-if="phone && view === QuickMenuView.More"
-            :rows="more"
-            :values="moreValues"
-            @run="runMore"
-          />
+
+          <!-- The phone's «Gioco» (#381): the speeds, «Torna indietro», «Riavvia il gioco». -->
+          <template v-if="phone && view === QuickMenuView.Home">
+            <SpeedPage
+              :entries="entriesOf(QuickMenuView.Speed)"
+              :rows="sessionRows"
+              :schema="schema"
+              @set="setSession"
+            />
+            <ScrubBar
+              v-if="scrubShown"
+              v-model="scrubBack"
+              :seconds="rewindSeconds"
+              @scrub="s => emit('scrub', s)"
+            />
+            <PhoneMore :rows="homeRows" :values="{}" @run="runMore" />
+          </template>
           <PhoneSaves
             v-else-if="phone && view === QuickMenuView.Slots"
             :slots="slots"
@@ -710,6 +705,12 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
           <!-- Phone G09: the picks and the cards in the sheet, the game at full brightness above.
                One card a row, so a value reads whole (#167); the cards share the room left. -->
           <template v-else-if="view === QuickMenuView.Screens">
+            <PhoneMore
+              v-if="phone && screenRows.length"
+              :rows="screenRows"
+              :values="{}"
+              @run="runMore"
+            />
             <Button
               v-if="!phone && dualScreen && screens?.dualScreen"
               v-bind="{ [FocusMark.Customise]: '' }"
@@ -767,17 +768,29 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
               @set="setDevice"
             />
           </template>
-
-          <!-- The game's volume, at its Game level at once (#379). -->
-          <SessionSettingRows
-            v-if="schema && volumeEntries.length"
-            :entries="volumeEntries"
-            :rows="gameRows"
-            :schema="schema"
-            level="game"
-            @set="setGame"
-          />
         </div>
+
+        <!-- The phone's foot (#381): the strip, then save, load, resume under the thumbs. -->
+        <PhoneHome
+          v-if="phone && tabbed"
+          :side="!sheet"
+          :quick-slot="currentSlot"
+          :quick-info="quickInfo"
+          :load-block="game.stateLoadBlock"
+          :strip="strip"
+          :saved="savedLine"
+          :undo-load-text="showUndoLoad ? loadedText : null"
+          :saving="saving"
+          :loading="menuAction === 'load'"
+          :undoing="undoing"
+          :undoing-load="menuAction === 'undoLoad'"
+          @quick-save="save(currentSlot)"
+          @quick-load="emit('load', currentSlot)"
+          @resume="emit('resume')"
+          @undo-save="undoSave"
+          @undo-load="emit('undoLoad')"
+          @strip="runStrip"
+        />
 
         <!-- Changes «in prova» (G16, G10 and the phone's G09). -->
         <TrialPanel
@@ -789,7 +802,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         />
 
         <MenuFooter
-          v-if="tabbed"
+          v-if="tabbed && !phone"
           :hint="backKey"
           :touch="phone"
           @close="emit('close')"

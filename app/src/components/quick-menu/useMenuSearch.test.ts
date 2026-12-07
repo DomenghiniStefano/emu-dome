@@ -43,7 +43,7 @@ describe('the search’s pure parts in the quick menu', () => {
 
   it('puts the game’s volume on the main screen, and in «Altro» on the phone', () => {
     expect(volumeView(false)).toBe(QuickMenuView.Audio)
-    expect(volumeView(true)).toBe(QuickMenuView.More)
+    expect(volumeView(true)).toBe(QuickMenuView.Home)
   })
 
   it('names the keys that open the search for the input in use only', () => {

@@ -2735,7 +2735,8 @@
       "ff": "Speed up",
       "mute": "Mute",
       "unmute": "Unmute",
-      "close": "Close"
+      "close": "Close",
+      "shot": "Capture"
     },
     "back": "Back",
     "savesPage": "Saves",

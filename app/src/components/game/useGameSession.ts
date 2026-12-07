@@ -204,27 +204,6 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     }
   }
 
-  /** The phone quick menu's «Riavvolgi», held: the game runs backwards while held (a paused
-   * session holds rewind still, so it runs meanwhile), then pauses again under the menu. Presses
-   * and releases go to Rust in order, so a quick tap never leaves rewind on. */
-  let rewinds = Promise.resolve()
-  function holdRewind(on: boolean) {
-    rewinds = rewinds.then(async () => {
-      try {
-        if (on) {
-          await emu.setPaused(false)
-          await emu.rewind(true)
-        } else {
-          await emu.rewind(false)
-          if (menuOpen.value) await emu.setPaused(true)
-        }
-      } catch (e) {
-        toasts.failWith(e)
-      }
-    })
-    return rewinds
-  }
-
   /** «Torna indietro» in the pause (#381): the game shown `seconds` back. */
   async function scrub(seconds: number) {
     try {
@@ -309,7 +288,6 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     setSpeed,
     save,
     setQuickSlot,
-    holdRewind,
     scrub,
     loadFromMenu: events.loadFromMenu,
     undoLoad: events.undoLoad,
