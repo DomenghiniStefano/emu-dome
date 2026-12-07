@@ -78,8 +78,6 @@ const screens = useScreenStatus(toast)
 // Where the shell is (components/shell/route.ts): kept while a game is open, so closing it comes
 // back here (a game opened from its details comes back to them).
 const route = ref<Route>(START)
-// Touch screen (Android): on-screen buttons while playing, and E14 (components/touch, #29).
-const touch = coarsePointer()
 // Games with a touch screen (NDS, 3DS: what Rust's screen status says): the mouse or a finger on
 // the bottom screen is the stylus (no menu open), unless the game's bottom screen is the touchpad
 // (`touch.tbpad`, #244: TouchLayer says so).
@@ -98,6 +96,9 @@ useScreenTouch(
 // The phone, upright or on its side (#29), sets the touch density for the whole interface.
 const layout = useDeviceLayout()
 useDensity(layout.touchDensity)
+// Touch screen: on-screen buttons while playing, and E14 (components/touch, #29). Always on the
+// phone, even where its WebView does not report the touch screen as the main pointer.
+const touch = computed(() => coarsePointer() || layout.device.value === 'phone')
 // Dialogs over a running game are solid (tokens/colors.css).
 useInGame(computed(() => !!game.value))
 // TV mode (#30): `general.ui`, or at Automatica the answer to the TV question (TvModeDialog).
@@ -105,7 +106,7 @@ useUiMode(session.fullscreen, layout.device)
 startStreamerMode()
 // G12: the key table over the game, on a computer (a touch screen and the phone have the touch
 // controls instead). F10 shows and hides it.
-const keyTable = useKeyTable(session, () => !touch && layout.device.value !== 'phone')
+const keyTable = useKeyTable(session, () => !touch.value)
 const keyTableGroups = useKeyTableGroups(game, keyTable.visible, () => uiMode.pad)
 /** The quick menu's «Tutti i tasti»: the game goes on with the table on screen. */
 function showKeyTable() {
@@ -113,7 +114,7 @@ function showKeyTable() {
   report(session.setMenu(false))
 }
 // The input display over the game (#242), also on a computer only. F8 shows and hides it.
-const inputDisplay = useInputDisplay(session, () => !touch && layout.device.value !== 'phone')
+const inputDisplay = useInputDisplay(session, () => !touch.value)
 const keys = useGameKeys(session, {
   toggleKeyTable: keyTable.toggle,
   toggleInputDisplay: inputDisplay.toggle,
@@ -205,7 +206,7 @@ onMounted(async () => {
     />
     <!-- The toolbar (#245): the panels' toggles and the game's tools, on a computer only. -->
     <ToolbarLayer
-      v-if="!touch && layout.device.value !== 'phone' && !flow.ending"
+      v-if="!touch && !flow.ending"
       :key="session.launches.value"
       :session="session"
       :screens="screens"
