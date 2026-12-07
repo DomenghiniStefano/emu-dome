@@ -153,6 +153,26 @@ pub(crate) fn kind(vendor: u16, name: Option<&str>) -> PadKind {
     }
 }
 
+/// A part of the phone that tells Android it is a gamepad or a joystick but is not one: the
+/// fingerprint sensors' drivers (`uinput-goodix` on Xiaomi / Redmi phones, `uinput-fpc`, Silead,
+/// Egis...) declare gamepad keys. Taken for a controller, one hid the touch controls
+/// (`touch.tpad`) on a phone with no controller at all. Told apart by the name: their ids are no
+/// maker's, and a `uinput-` device is one the phone's own software made.
+pub(crate) fn is_phone_part(name: Option<&str>) -> bool {
+    let name = name.unwrap_or_default().to_ascii_lowercase();
+    name.starts_with("uinput-")
+        || [
+            "goodix",
+            "fingerprint",
+            "silead",
+            "egistec",
+            "gf_input",
+            "fpc1020",
+        ]
+        .iter()
+        .any(|w| name.contains(w))
+}
+
 /// A battery charge as Kotlin sends it: 0..=100, or negative when not told.
 pub(crate) fn battery(percent: i32) -> Option<u8> {
     u8::try_from(percent).ok().filter(|p| *p <= 100)
@@ -470,14 +490,39 @@ impl Pads {
 #[cfg(test)]
 mod tests {
     use super::{
-        amplitude, battery, key_target, kind, motor_amplitudes, ranges, rumble_duration,
-        AxisLayout, Key, Motors, Pads, Range, AXES, AXIS_BRAKE, AXIS_GAS, AXIS_HAT_X, AXIS_HAT_Y,
-        AXIS_LTRIGGER, AXIS_RTRIGGER, AXIS_RX, AXIS_RY, AXIS_RZ, AXIS_X, AXIS_Y, AXIS_Z, BRAKE,
-        GAS, LTRIGGER, RTRIGGER, RX, RY, RZ, Z,
+        amplitude, battery, is_phone_part, key_target, kind, motor_amplitudes, ranges,
+        rumble_duration, AxisLayout, Key, Motors, Pads, Range, AXES, AXIS_BRAKE, AXIS_GAS,
+        AXIS_HAT_X, AXIS_HAT_Y, AXIS_LTRIGGER, AXIS_RTRIGGER, AXIS_RX, AXIS_RY, AXIS_RZ, AXIS_X,
+        AXIS_Y, AXIS_Z, BRAKE, GAS, LTRIGGER, RTRIGGER, RX, RY, RZ, Z,
     };
     use crate::pads::{PadButton, PadDevice, PadEvent, PadKind, PadReading};
 
     const NONE: Range = None;
+
+    #[test]
+    fn a_fingerprint_sensor_is_no_controller_and_a_controller_is_one() {
+        for part in [
+            "uinput-goodix",
+            "uinput-fpc",
+            "uinput-silead",
+            "Goodix Fingerprint",
+            "gf_input",
+            "egistec_fp",
+        ] {
+            assert!(is_phone_part(Some(part)), "{part}");
+        }
+        for pad in [
+            "Xbox Wireless Controller",
+            "DualSense Wireless Controller",
+            "8BitDo SN30 Pro+",
+            "Pro Controller",
+            "Gamesir-X2",
+            "Razer Kishi V2",
+        ] {
+            assert!(!is_phone_part(Some(pad)), "{pad}");
+        }
+        assert!(!is_phone_part(None));
+    }
     const STICK: Range = Some((-1.0, 1.0));
     const TRIG: Range = Some((0.0, 1.0));
 

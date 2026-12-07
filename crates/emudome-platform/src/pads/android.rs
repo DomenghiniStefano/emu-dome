@@ -233,6 +233,15 @@ extern "system" fn native_pad_added(
         return;
     };
     let name = optional_string(&mut env, &name).filter(|n| !n.is_empty());
+    if android_map::is_phone_part(name.as_deref()) {
+        // Never a pad: its keys and motions stay the system's (an unknown id is left to it).
+        log::info!(
+            "android input device {} (id {id}) is a part of the phone, not a controller: left to \
+             the system",
+            name.as_deref().unwrap_or_default()
+        );
+        return;
+    }
     let descriptor = optional_string(&mut env, &descriptor).unwrap_or_default();
     let mut flat = [f32::NAN; AXES.len() * 2];
     if let Err(e) = env.get_float_array_region(&ranges, 0, &mut flat) {
