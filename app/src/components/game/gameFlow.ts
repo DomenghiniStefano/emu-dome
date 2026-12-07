@@ -73,10 +73,12 @@ export function gameStarted(stall: number) {
 
 /**
  * One stats sample while a game is open. `running` = the game should advance (not paused,
- * no menu, no dialog). Returns true when the core looks stuck (E11).
+ * no menu, no dialog). Rust's own `paused` counts too: every source of pause sets it (a toolbar
+ * panel, the background, the quick menu), so a pause the interface does not list here is still
+ * no hang. Returns true when the core looks stuck (E11).
  */
 export function sample(s: Stats, running: boolean, now = Date.now()): 'hang' | 'slow' | null {
-  if (!running || !s.running) {
+  if (!running || !s.running || s.paused) {
     lastChange = now
     slowSince = null
     lastFrames = s.frames
