@@ -1093,7 +1093,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   system, and so does a pad key EmuDome does not read), raw codes and axis values over JNI, mapped in Rust
   (`pads/android_map.rs`: `KEYCODE_BUTTON_A` the bottom button as SDL reads it, the right stick on `AXIS_Z` /
   `AXIS_RZ` or `AXIS_RX` / `AXIS_RY` and the triggers chosen from the device's motion ranges, a digital L2 / R2 a full
-  axis; the kind from the USB vendor id, then the name). Logcat: `android pad connected: <name> <vid>:<pid>` and,
+  axis; the kind from the USB vendor id, then the name). A part of the phone that says it is a gamepad or joystick (a fingerprint sensor's `uinput-goodix`, `uinput-fpc`:
+  `android_map::is_phone_part`) is never taken for one: logged and left to the system. Logcat: `android pad connected: <name> <vid>:<pid>` and,
   in a debug build, a line per key and per coarse change. RetroArch-style positional mapping; triggers and the left stick past half travel
   count as L2/R2 and d-pad. Both sticks also reach the core as `RETRO_DEVICE_ANALOG` while the game has the
   input (`Routed::game_has_input`). The core reads a frozen `input::Snapshot`, taken before each frame and at

@@ -805,7 +805,9 @@ pub static ENTRIES: &[Entry] = &[
         .device()
         .phone()
         .phase(4),
-    sw("touch.tpad", true, G).phone().phase(4),
+    // Shown now: it is read (touchVisibility.ts), and a phone that takes a part of its own for a
+    // controller needs the way out (Xiaomi's fingerprint sensor, before it was told apart).
+    sw("touch.tpad", true, G).phone(),
     // The touchpad (Trello #244): a free part of the screen moves the game like a stick, beside
     // the drawn d-pad. A GB / GBC / GBA game held upright has the room the layout leaves above
     // (and below) the game, on by default; per device, since it depends on this phone's screen.
