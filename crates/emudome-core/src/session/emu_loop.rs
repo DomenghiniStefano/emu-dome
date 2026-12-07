@@ -310,7 +310,11 @@ impl<C: Core> EmuLoop<C> {
         if !speed.is_normal() && self.fast_audio == FastAudio::Mute {
             self.shared.audio.clear();
         }
-        self.shared.stats.lock().speed = Some(speed);
+        {
+            let mut stats = self.shared.stats.lock();
+            stats.speed = Some(speed);
+            stats.fps_speed = None;
+        }
         self.restart_pacing(now);
     }
 
@@ -564,7 +568,9 @@ impl<C: Core> EmuLoop<C> {
         }
 
         if let Some(rate) = self.fps.frame(now) {
-            self.shared.stats.lock().emu_fps = rate;
+            let mut stats = self.shared.stats.lock();
+            stats.emu_fps = rate;
+            stats.fps_speed = Some(self.speed);
         }
 
         // Game save every 30 s: copied here, written by the worker (a failure is logged; the
@@ -1184,6 +1190,23 @@ mod tests {
         let t4 = r.at(41);
         r.lp.step(t4);
         assert!(near(r.lp.pace(t4), 1000.0 / 30.0));
+    }
+
+    #[test]
+    fn the_rate_names_the_speed_it_was_measured_at() {
+        let mut r = rig("loop-fps-speed");
+        let speed = |r: &Rig| r.lp.shared.stats.lock().fps_speed;
+        // A second at 1×: its rate is 1×'s.
+        r.lp.step(r.at(0));
+        r.lp.step(r.at(1));
+        assert_eq!(speed(&r), Some(Speed::Factor(1.0)));
+        // A change of speed: no rate until a second at the new one has run.
+        r.lp.command(Command::SetSpeed(Speed::Factor(4.0)), r.at(1));
+        assert_eq!(speed(&r), None);
+        r.lp.step(r.at(1));
+        assert_eq!(speed(&r), None);
+        r.lp.step(r.at(2));
+        assert_eq!(speed(&r), Some(Speed::Factor(4.0)));
     }
 
     #[test]

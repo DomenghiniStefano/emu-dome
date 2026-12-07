@@ -175,6 +175,7 @@ onMounted(async () => {
       :ff-speed="settings.ffSpeed"
       :paused="paused && !menuOpen"
       :fps="showFps && stats ? stats.emuFps : null"
+      :stats="stats"
     />
     <TouchLayer
       v-if="touch"

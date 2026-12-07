@@ -33,6 +33,9 @@ pub(crate) struct StatsDto {
     emu_fps: f64,
     target_fps: f64,
     speed: Option<Speed>,
+    /// The speed the game reaches, as a factor of 1× (`emu_fps` over `target_fps`), measured at
+    /// the speed it runs at now; null before a second at it has run, while paused or at no rate.
+    measured_speed: Option<f64>,
     paused: bool,
     /// Frames emulated since the game started (the interface's hang watchdog, E11).
     frames: u64,
@@ -297,6 +300,7 @@ pub(crate) fn stats(state: tauri::State<'_, AppState>) -> StatsDto {
                 emu_fps: s.emu_fps,
                 target_fps: s.av_info.timing.fps,
                 speed: s.speed,
+                measured_speed: s.measured_speed(),
                 paused: s.paused,
                 frames: s.frames,
                 auto_saved_at: s.auto_saved_at.and_then(unix_ms),
@@ -308,6 +312,7 @@ pub(crate) fn stats(state: tauri::State<'_, AppState>) -> StatsDto {
             emu_fps: 0.0,
             target_fps: 0.0,
             speed: None,
+            measured_speed: None,
             paused: false,
             frames: 0,
             auto_saved_at: None,

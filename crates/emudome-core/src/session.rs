@@ -168,6 +168,9 @@ pub struct Stats {
     pub paused: bool,
     /// Frames emulated in the last second.
     pub emu_fps: f64,
+    /// The speed `emu_fps` was measured at: `None` from a change of speed until the first second
+    /// at the new one has run, so a rate is never read against a speed it was not measured at.
+    pub fps_speed: Option<Speed>,
     /// Frames emulated since the start: a watchdog sees a core that stopped answering.
     pub frames: u64,
     /// When the auto quick save was last written in this session.
@@ -183,6 +186,17 @@ pub struct Stats {
     /// save whose write failed sets it again. The quick menu's «Chiudi il gioco» asks first
     /// while it is set.
     pub unsaved: bool,
+}
+
+impl Stats {
+    /// The speed the game reaches, as a factor of 1× (`emu_fps` over the core's rate), measured
+    /// at the speed it runs at now: `None` before a second at it has run, while paused, or with no
+    /// rate from the core (#256: the HUD names it when the game stays well under the one asked).
+    pub fn measured_speed(&self) -> Option<f64> {
+        let target = self.av_info.timing.fps;
+        let current = self.fps_speed.is_some() && self.fps_speed == self.speed;
+        (current && !self.paused && target > 0.0).then(|| self.emu_fps / target)
+    }
 }
 
 /// State shared by emulation, renderer, audio and interface.
@@ -766,6 +780,29 @@ mod tests {
     };
     use crate::settings::test_dir::TestDir;
     use crate::testing::FakeCore;
+
+    #[test]
+    fn the_measured_speed_is_the_current_speeds_only() {
+        use super::{Speed, Stats};
+        let mut s = Stats::default();
+        s.av_info.timing.fps = 60.0;
+        s.speed = Some(Speed::Factor(4.0));
+        s.emu_fps = 66.0;
+        // Not measured at this speed yet, or at another one.
+        assert_eq!(s.measured_speed(), None);
+        s.fps_speed = Some(Speed::Factor(1.0));
+        assert_eq!(s.measured_speed(), None);
+        // Measured at 4×: the game reaches 1.1×.
+        s.fps_speed = Some(Speed::Factor(4.0));
+        let reached = s.measured_speed().expect("measured at the current speed");
+        assert!((reached - 1.1).abs() < 1e-9, "{reached}");
+        // Paused, or no rate from the core: none.
+        s.paused = true;
+        assert_eq!(s.measured_speed(), None);
+        s.paused = false;
+        s.av_info.timing.fps = 0.0;
+        assert_eq!(s.measured_speed(), None);
+    }
 
     /// Runs `n` frames `period` apart from `start`, returning the rates the meter gave.
     fn run(meter: &mut FpsMeter, start: Instant, n: u32, period: Duration) -> Vec<f64> {
