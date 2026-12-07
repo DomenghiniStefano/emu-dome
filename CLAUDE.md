@@ -820,13 +820,19 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          `GameOverride.without`; «Salvataggi» opens with GameCloudRow (cloudSavesRow.ts,
                          useGameCloudSaves); «Informazioni» DetailsInfo with GameDriveFile; the tab row
                          sticky, a change of tab keeps the page, `keptScroll`), saves, settings, controls,
-                         quick-menu (on a computer each entry that has a shortcut shows its key at its right,
+                         quick-menu (#381: the pause as tabs, `PAUSE_TABS` / `PHONE_TABS`; a computer's a column as
+                         tall as the window at its right edge, the game beside it, not dimmed: the game's name, «Torna
+                         indietro» (ScrubBar), Gioco / Immagine / Audio / Controlli / Salvataggi, the foot «Chiudi il
+                         gioco» · «Riprendi», where the focus starts; the phone's tabs at the top, its foot (PhoneHome)
+                         the strip Accelera · Silenzia · Cattura · Chiudi and Salva · Carica · Riprendi, upright the
+                         sheet in the touch controls' band (the inset they set is kept, the game does not move) when
+                         it fits; on a computer each entry that has a shortcut shows its key at its right,
                          `hints.ts` `menuHints`: the keyboard's with mouse and keyboard, the controller's combo with a
                          controller, none on touch; «Tutti i tasti» is a tool that resumes the game with the key
                          table shown; the rows G10 sets at once, not «in prova», each at a scope of its own
                          through `useScopedRows`: the device's at «Tutti i giochi» (`DEVICE_ROWS`, `touch.tvib`)
-                         and the open game's at its Game level (`GAME_ROWS`, `useGameSettings`: the game's volume `audio.vol`, #379, at the
-                         bottom of the main screen on a computer and of «Altro» on the phone, the search opening it there; a DS game's
+                         and the open game's at its Game level (`GAME_ROWS`, `useGameSettings`: the game's volume `audio.vol`, #379, first on
+                         the Audio tab on a computer and on «Gioco» on the phone, the search opening it there; a DS game's
                          `touch.tbpad` «Schermo sotto come touchpad», #244)),
                          key-table (G12, #218: KeyTable, the keys of the game over the game on a computer, shown at
                          every start unless `pad.keytable` is off; F10 shows and hides it, its × hides it for this
@@ -1008,7 +1014,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   serializes and copies the bytes; the worker reads what the slot held, writes atomically, encodes the PNG and sends
   the event. The emulation thread waits for it before reading a slot (load), before `Flush` and at the end of the
   session, whose exit writes stay synchronous. Rewind serializes into reused buffers and encodes its differences on
-  its own thread (`emudome-rewind`); stepping back turns the newest state into the older one in place.
+  its own thread (`emudome-rewind`); stepping back turns the newest state into the older one in place. In the pause «Torna indietro» (#381, `Command::Scrub`) shows a state N seconds back (`Rewind::peek`, one frame run silent to draw it) and keeps the moment it paused; resuming, a quick save or holding rewind go on from the state shown (`Rewind::go_back` drops the newer ones), any other command (a load, a reset, a flush, the stop) gives the paused moment back first.
 - **Video, two paths:**
   - **Native**: wgpu draws on the window, under a transparent child webview ("ui").
     Needs Tauri's `unstable` feature (`window.add_child`). The device is made with the first surface and
