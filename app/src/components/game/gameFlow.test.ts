@@ -46,6 +46,16 @@ describe('E11: the core stops answering', () => {
     expect(sample(stats(10), true, STALL_MS * 5)).toBe('hang')
   })
 
+  it('the core paused by Rust is never a hang, whatever paused it (a toolbar panel, the background)', () => {
+    // The interface thinks the game runs (a toolbar panel's pause is not in its `running`), Rust
+    // says the core is paused: the frames stand still on purpose.
+    sample(stats(10), true, 0)
+    expect(sample(stats(10, { paused: true }), true, STALL_MS * 4)).toBeNull()
+    // Resumed: the clock starts from the last paused sample.
+    expect(sample(stats(10), true, STALL_MS * 4 + STALL_MS - 1)).toBeNull()
+    expect(sample(stats(10), true, STALL_MS * 5)).toBe('hang')
+  })
+
   it('a slow core’s frame longer than a 2D core’s limit is no hang, a longer stand-still is', () => {
     gameStarted(LONG_STALL_MS)
     sample(stats(10), true, 0)
