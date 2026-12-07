@@ -1,17 +1,20 @@
 <script setup lang="ts">
 // G12 «Tabella dei tasti» (mockup A «Pannello all'avvio»): the keys of the game over the game,
 // for a computer. Two groups side by side when it is wide («Gioco», «Scorciatoie»), one under the
-// other when narrow, scrolling when low. The title bar moves it, the corner resizes it, the arrow
+// other when narrow, shrunk to fit when low (never a scrollbar: useFitZoom). The title bar moves
+// it, any corner resizes it (ResizeCorners), the arrow
 // collapses it to the bar, the × hides it. It never takes the focus nor a press meant for the
 // game: its buttons are out of the tab order, a press on it stops here, and the game goes on.
-import { computed } from 'vue'
-import { ChevronDown, ChevronUp, GripHorizontal, MoveDiagonal2, X } from '@lucide/vue'
+import { computed, ref } from 'vue'
+import { ChevronDown, ChevronUp, GripHorizontal, X } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import type { KeyTablePlacement } from '@/generated/KeyTablePlacement'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Kbd, KbdSize } from '@/design-system/components/kbd'
 import { columnsFor } from './keyTableGeometry'
 import type { KeyGroup } from './keyTableRows'
+import ResizeCorners from './ResizeCorners.vue'
+import { useFitZoom } from './useFitZoom'
 import { useKeyTableBox } from './useKeyTableBox'
 
 const props = defineProps<{
@@ -27,7 +30,12 @@ const box = useKeyTableBox(
   () => props.placement,
   p => emit('place', p),
 )
+/** The columns before the list is measured (useFitZoom then lays it out to fit). */
 const columns = computed(() => columnsFor(box.rect.value.width))
+/** The room under the title bar and the list in it, shrunk to fit it. */
+const room = ref<HTMLElement | null>(null)
+const list = ref<HTMLElement | null>(null)
+useFitZoom(room, list, { columns: true })
 /** A single group needs no heading of its own: the title bar says it. */
 const headings = computed(() => props.groups.length > 1)
 const toggleLabel = computed(() =>
@@ -78,36 +86,37 @@ const toggleLabel = computed(() =>
 
     <div
       v-if="!box.collapsed.value"
-      class="grid min-h-0 flex-1 content-start gap-x-16 gap-y-8 overflow-auto border-t border-line px-8 py-6"
-      :class="columns === 2 ? 'grid-cols-2' : 'grid-cols-1'"
+      ref="room"
+      class="min-h-0 flex-1 overflow-hidden border-t border-line"
     >
-      <section v-for="g in groups" :key="g.id" class="flex min-w-0 flex-col">
-        <h3 v-if="headings" class="m-0 py-2 text-caption font-semibold text-ink-muted">
-          {{ g.title }}
-        </h3>
-        <p v-if="g.hint" class="m-0 py-2 text-caption text-ink-muted">{{ g.hint }}</p>
-        <div
-          v-for="r in g.rows"
-          :key="r.id"
-          class="flex min-h-control-sm items-center justify-between gap-8"
-        >
-          <span class="min-w-0 truncate text-body">{{ r.name }}</span>
-          <Kbd :size="KbdSize.Small" class="flex-none">{{ r.chip }}</Kbd>
-        </div>
-      </section>
+      <div
+        ref="list"
+        class="grid content-start gap-x-16 gap-y-8 px-8 py-6"
+        :class="columns === 2 ? 'grid-cols-2' : 'grid-cols-1'"
+      >
+        <section v-for="g in groups" :key="g.id" class="flex min-w-0 flex-col">
+          <h3 v-if="headings" class="m-0 py-2 text-caption font-semibold text-ink-muted">
+            {{ g.title }}
+          </h3>
+          <p v-if="g.hint" class="m-0 py-2 text-caption text-ink-muted">{{ g.hint }}</p>
+          <div
+            v-for="r in g.rows"
+            :key="r.id"
+            class="flex min-h-control-sm items-center justify-between gap-8"
+          >
+            <span class="min-w-0 truncate text-body">{{ r.name }}</span>
+            <Kbd :size="KbdSize.Small" class="flex-none">{{ r.chip }}</Kbd>
+          </div>
+        </section>
+      </div>
     </div>
 
-    <!-- The corner: where a press resizes. -->
-    <span
+    <!-- The corners: where a press resizes. -->
+    <ResizeCorners
       v-if="!box.collapsed.value"
-      class="absolute right-0 bottom-0 flex size-20 cursor-nwse-resize touch-none items-center justify-center"
-      aria-hidden="true"
-      @pointerdown="e => box.press('size', e)"
-      @pointermove.stop="box.move"
-      @pointerup.stop="box.end"
-      @pointercancel.stop="box.end"
-    >
-      <MoveDiagonal2 class="text-ink-muted" :size="14" :stroke-width="1.75" />
-    </span>
+      @press="(corner, e) => box.press('size', e, corner)"
+      @move="box.move"
+      @end="box.end"
+    />
   </section>
 </template>

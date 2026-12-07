@@ -3,16 +3,17 @@
 // streams, in the touch controls' «Fumé» colours: a button outlined on the dark glass, filled with
 // the text colour while it is held. One drawing per console (inputDisplayLayout.ts), scaled to the
 // box, which hugs it with the card's padding and has no title bar: a press anywhere on it moves it,
-// its corner resizes it (the key table's box, key-table/useKeyTableBox.ts), and it keeps its
+// any corner resizes it (the key table's box, key-table/useKeyTableBox.ts), and it keeps its
 // console's shape. Its × shows only while the pointer is over it. It never takes the focus nor a
 // press meant for the game: its button is out of the tab order, a press on it stops here, and the
 // game goes on.
 import { computed, useId } from 'vue'
-import { MoveDiagonal2, X } from '@lucide/vue'
+import { X } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import type { ConsoleId, InputDisplayState } from '@/emu'
 import type { KeyTablePlacement } from '@/generated/KeyTablePlacement'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import ResizeCorners from '@/components/key-table/ResizeCorners.vue'
 import { useKeyTableBox } from '@/components/key-table/useKeyTableBox'
 import {
   DPAD_ARMS,
@@ -232,16 +233,11 @@ const stickState = (which: 'left' | 'right') => props.state[which]
       @click="emit('hide')"
     />
 
-    <!-- The corner: where a press resizes. -->
-    <span
-      class="absolute right-0 bottom-0 flex size-20 cursor-nwse-resize touch-none items-center justify-center"
-      aria-hidden="true"
-      @pointerdown.stop="e => box.press('size', e)"
-      @pointermove.stop="box.move"
-      @pointerup.stop="box.end"
-      @pointercancel.stop="box.end"
-    >
-      <MoveDiagonal2 class="text-ink-muted" :size="14" :stroke-width="1.75" />
-    </span>
+    <!-- The corners: where a press resizes. -->
+    <ResizeCorners
+      @press="(corner, e) => box.press('size', e, corner)"
+      @move="box.move"
+      @end="box.end"
+    />
   </section>
 </template>

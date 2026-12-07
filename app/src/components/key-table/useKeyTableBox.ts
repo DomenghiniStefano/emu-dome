@@ -1,5 +1,5 @@
 // G12 «Tabella dei tasti»: the box the table fills, and the mouse moving or resizing it. A drag
-// from the title bar moves it, one from the bottom-right corner resizes it; the box follows the
+// from the title bar moves it, one from any of its corners resizes it; the box follows the
 // pointer live and is handed over (`place`) once, when it lets go. The geometry is
 // keyTableGeometry.ts's; the window's size is read again when it changes, so a placement kept as
 // fractions follows it. The input display (#242) is moved and resized by the same box, with its own
@@ -15,6 +15,7 @@ import {
   toPlacement,
   toRect,
   type Area,
+  type Corner,
   type BoxLimits,
   type Rect,
 } from './keyTableGeometry'
@@ -67,15 +68,23 @@ export function useKeyTableBox(
     height: collapsed.value ? undefined : `${rect.value.height}px`,
   }))
 
-  let gesture: { kind: Gesture; pointer: number; x: number; y: number; start: Rect } | null = null
+  let gesture: {
+    kind: Gesture
+    corner: Corner
+    pointer: number
+    x: number
+    y: number
+    start: Rect
+  } | null = null
 
-  /** A press on the title bar (`move`) or on the corner (`size`); a press on a button is theirs. */
-  function press(kind: Gesture, e: PointerEvent) {
+  /** A press on the title bar (`move`) or on a corner (`size`, from `corner`); a press on a button
+   * is theirs. */
+  function press(kind: Gesture, e: PointerEvent, corner: Corner = 'se') {
     const target = e.target as HTMLElement
     if (e.button !== 0 || target.closest('button')) return
     e.preventDefault()
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-    gesture = { kind, pointer: e.pointerId, x: e.clientX, y: e.clientY, start: rect.value }
+    gesture = { kind, corner, pointer: e.pointerId, x: e.clientX, y: e.clientY, start: rect.value }
   }
   function move(e: PointerEvent) {
     if (!gesture || e.pointerId !== gesture.pointer) return
@@ -85,7 +94,7 @@ export function useKeyTableBox(
     live.value =
       gesture.kind === 'move'
         ? dragged(gesture.start, dx, dy, area.value, collapsed.value, limits())
-        : resized(gesture.start, dx, dy, area.value, limits())
+        : resized(gesture.start, dx, dy, area.value, limits(), gesture.corner)
   }
   /** Let go (or cancelled): the box is kept, once. */
   function end(e: PointerEvent) {

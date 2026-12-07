@@ -708,13 +708,19 @@
   // computer, «Altro» on the phone), a Game level row, with the open game's scope answered.
   if (scenario.volumeRow !== undefined) {
     entries.push(
-      entry("audio.vol", "audio", { type: "slider", min: 0, max: 100, step: 5, unit: "percent" }, 80, {
-        levels: ["default", "global", "game", "session"],
-        phase: 1,
-        wired: true,
-        mostUsed: true,
-        consoles: ["gb", "gbc", "gba", "nds", "3ds"],
-      }),
+      entry(
+        "audio.vol",
+        "audio",
+        { type: "slider", min: 0, max: 100, step: 5, unit: "percent" },
+        80,
+        {
+          levels: ["default", "global", "game", "session"],
+          phase: 1,
+          wired: true,
+          mostUsed: true,
+          consoles: ["gb", "gbc", "gba", "nds", "3ds"],
+        },
+      ),
     );
     values["audio.vol"] = scenario.volumeRow;
   }
@@ -747,6 +753,16 @@
     values["pad.keytable"] = false;
     if (scenario.inputDisplayPlace)
       values["pad.idplace"] = JSON.stringify(scenario.inputDisplayPlace);
+  }
+  // `keyTablePlace` (#382): the key table on, at this `pad.ktplace` (a low one shows its list shrunk
+  // to fit, never a scrollbar).
+  if (scenario.keyTablePlace) {
+    entries.push(
+      entry("pad.keytable", "pad", { type: "toggle" }, true),
+      entry("pad.ktplace", "pad", { type: "keyTable" }, ""),
+    );
+    values["pad.keytable"] = true;
+    values["pad.ktplace"] = JSON.stringify(scenario.keyTablePlace);
   }
   // `toolbar: { mode, edge, locked, tools }` (#245): the in-game toolbar's four per-device rows (the
   // key table off, so the two never share a shot).
@@ -1557,7 +1573,11 @@
     settings_game_scope: scenario.bottomPadRow
       ? { level: "game", console: "nds", game: "nds:0" }
       : scenario.volumeRow !== undefined
-        ? { level: "game", console: scenario.game ?? "gba", game: `${scenario.game ?? "gba"}:0` }
+        ? {
+            level: "game",
+            console: scenario.game ?? "gba",
+            game: `${scenario.game ?? "gba"}:0`,
+          }
         : null,
     saves_summary: [],
     // `pads` (Controls) or `pad` (first run S04): one controller connected.

@@ -830,7 +830,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          `touch.tbpad` «Schermo sotto come touchpad», #244)),
                          key-table (G12, #218: KeyTable, the keys of the game over the game on a computer, shown at
                          every start unless `pad.keytable` is off; F10 shows and hides it, its × hides it for this
-                         game; the title bar moves it, the corner resizes it, the arrow collapses it to the bar, all
+                         game; the title bar moves it, any corner resizes it (its list shrunk to fit, never a scrollbar: useFitZoom), the arrow collapses it to the bar, all
                          kept in `pad.ktplace` as fractions of the window when the drag ends; hidden while the quick
                          menu is open; never takes the focus or a press meant for the game; useKeyTable the state,
                          useKeyTableGroups what is listed (keyboard: «Gioco» from `console-buttons.json` and the
@@ -840,7 +840,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          computer for streaming, in the touch controls' «Fumé» colours, one drawing per console
                          (inputDisplayLayout.ts, the buttons from `console-buttons.json`); shown at every start when
                          `pad.inputdisp` is on, F8 shows and hides it, its × hides it for this game; moved by its title
-                         bar and resized by its corner with the key table's box (`useKeyTableBox`, `keyTableGeometry.ts`
+                         bar and resized by any corner with the key table's box (`useKeyTableBox`, `keyTableGeometry.ts`
                          with `BoxLimits`: it keeps its console's shape, inputDisplayBox.ts), kept in `pad.idplace`;
                          hidden while the quick menu is open; never takes the focus or a press meant for the game;
                          useInputDisplay the state: it asks Rust for the input (`input_display_watch`) only while it is
