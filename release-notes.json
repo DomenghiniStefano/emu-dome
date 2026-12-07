@@ -1,4 +1,16 @@
 {
+  "0.0.31": {
+    "en": [
+      "The pause screen is new: on a computer a column at the side with tabs, on the phone tabs in place of «More», and the game stays in view.",
+      "«Go back» in the pause: drag the bar to see the game as it was a few seconds ago, then resume from there.",
+      "The speed shown in game says the speed the game really reaches, and the tool panels resize from any corner."
+    ],
+    "it": [
+      "La schermata di pausa è nuova: sul computer una colonna di lato con le schede, sul telefono le schede al posto di «Altro», e il gioco resta in vista.",
+      "«Torna indietro» in pausa: trascina la barra per vedere il gioco com'era qualche secondo fa, poi riprendi da lì.",
+      "La velocità mostrata in gioco dice quella che il gioco raggiunge davvero, e i pannelli degli strumenti si ridimensionano da ogni angolo."
+    ]
+  },
   "0.0.30": {
     "en": [
       "The volume setting now works, and you can change each game's volume from the quick menu.",
