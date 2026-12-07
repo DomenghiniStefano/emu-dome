@@ -704,6 +704,20 @@
     );
     values["touch.tbpad"] = scenario.bottomPadRow === "on";
   }
+  // `volumeRow: <percent>` (#379): the game's «Volume» row of the quick menu (the main screen on a
+  // computer, «Altro» on the phone), a Game level row, with the open game's scope answered.
+  if (scenario.volumeRow !== undefined) {
+    entries.push(
+      entry("audio.vol", "audio", { type: "slider", min: 0, max: 100, step: 5, unit: "percent" }, 80, {
+        levels: ["default", "global", "game", "session"],
+        phase: 1,
+        wired: true,
+        mostUsed: true,
+        consoles: ["gb", "gbc", "gba", "nds", "3ds"],
+      }),
+    );
+    values["audio.vol"] = scenario.volumeRow;
+  }
   // `layoutRows` (Trello #111): the two editor rows of the catalogue in phase 1, on their pages
   // (Schermi di DS e 3DS, Controlli touch), as Rust's schema has them.
   if (scenario.layoutRows) {
@@ -1542,7 +1556,9 @@
     settings_game_overrides: [],
     settings_game_scope: scenario.bottomPadRow
       ? { level: "game", console: "nds", game: "nds:0" }
-      : null,
+      : scenario.volumeRow !== undefined
+        ? { level: "game", console: scenario.game ?? "gba", game: `${scenario.game ?? "gba"}:0` }
+        : null,
     saves_summary: [],
     // `pads` (Controls) or `pad` (first run S04): one controller connected.
     gamepad_list:

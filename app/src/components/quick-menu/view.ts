@@ -90,10 +90,18 @@ export const DEVICE_ROWS: Partial<Record<QuickMenuView, SettingKey[]>> = {
 /**
  * The rows a page sets for the open game at once, at its Game level, not «in prova»
  * (useGameSettings): entries that exist only for one game. «Schermo sotto come touchpad» (#244)
- * on a phone, a DS game's.
+ * on a phone, a DS game's; the game's volume, one press away: the main screen on a computer,
+ * «Altro» on the phone (whose main screen is the basic level).
  */
 export const GAME_ROWS: Partial<Record<QuickMenuView, SettingKey[]>> = {
   [QuickMenuView.Controls]: ['touch.tbpad'],
+  [QuickMenuView.Home]: ['audio.vol'],
+  [QuickMenuView.More]: ['audio.vol'],
+}
+
+/** The page that shows the game's volume: the main screen, «Altro» on the phone. */
+export function volumeView(phone: boolean): QuickMenuView {
+  return phone ? QuickMenuView.More : QuickMenuView.Home
 }
 
 /** The pages that show settings «in prova». */

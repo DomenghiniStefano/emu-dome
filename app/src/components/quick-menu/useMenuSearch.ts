@@ -9,7 +9,8 @@
 //   resumes the game; the palette closes and the menu stays as the action leaves it. The held
 //   shortcuts and the pause carry a reason instead (searchContext.ts);
 // - a setting opens the menu's page that shows it «in prova» (G09 Schermi e immagine, G10
-//   Controlli, G16 Imposta le velocità); the others say to open them from the library;
+//   Controlli, G16 Imposta le velocità), the volume the page with its game row; the others say
+//   to open them from the library;
 // - another game closes this one («Chiudere senza salvare?» first with progress not in a quick
 //   save, then G14, the close flow #86 with its «Wait» / «Close anyway») and opens; the game being
 //   played carries a reason.
@@ -52,6 +53,8 @@ export interface MenuSearchOptions {
   }
   /** Opens one of the menu's pages. */
   openPage: (view: QuickMenuView) => void
+  /** The page that sets `key` for the open game at once (the volume), or null. */
+  gameRowView?: (key: SettingKey) => QuickMenuView | null
 }
 
 export function useMenuSearch(o: MenuSearchOptions) {
@@ -94,7 +97,7 @@ export function useMenuSearch(o: MenuSearchOptions) {
   }
 
   function setting(key: SettingKey) {
-    const view = sessionViewOf(key)
+    const view = sessionViewOf(key) ?? o.gameRowView?.(key) ?? null
     if (view) o.openPage(view)
   }
 

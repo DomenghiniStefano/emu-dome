@@ -8,7 +8,7 @@ import { searchKeyLabels } from './hints'
 import { steppedSlot } from './slots'
 import { toggledSpeed } from './speedChoices'
 import { useMenuSearch, type MenuSearchOptions } from './useMenuSearch'
-import { QuickMenuView, sessionViewOf } from './view'
+import { QuickMenuView, sessionViewOf, volumeView } from './view'
 
 vi.mock('@/emu', () => ({ AUTO_SLOT: 0, emu: {} }))
 vi.mock('@/nav', () => ({ activeScopeRoot: () => null }))
@@ -39,6 +39,11 @@ describe('the search’s pure parts in the quick menu', () => {
     expect(sessionViewOf('video.scale')).toBe(QuickMenuView.Screens)
     expect(sessionViewOf('touch.topac')).toBe(QuickMenuView.Controls)
     expect(sessionViewOf('audio.vol')).toBeNull()
+  })
+
+  it('puts the game’s volume on the main screen, and in «Altro» on the phone', () => {
+    expect(volumeView(false)).toBe(QuickMenuView.Home)
+    expect(volumeView(true)).toBe(QuickMenuView.More)
   })
 
   it('names the keys that open the search for the input in use only', () => {
@@ -83,6 +88,7 @@ function setup() {
     modes: () => ({ ff: x(4), slow: x(0.5) }),
     run,
     openPage,
+    gameRowView: key => (key === 'audio.vol' ? QuickMenuView.More : null),
   }
   const wrapper = mount(
     defineComponent({
@@ -143,7 +149,9 @@ describe('useMenuSearch', () => {
     host.setting('speed.ffval')
     expect(openPage).toHaveBeenCalledWith(QuickMenuView.Speed)
     host.setting('audio.vol')
-    expect(openPage).toHaveBeenCalledOnce()
+    expect(openPage).toHaveBeenLastCalledWith(QuickMenuView.More)
+    host.setting('video.vsync')
+    expect(openPage).toHaveBeenCalledTimes(2)
     const other = { id: 'nds:02' } as LibraryGame
     host.game(other, false)
     expect(run.openGame).toHaveBeenCalledWith(other)

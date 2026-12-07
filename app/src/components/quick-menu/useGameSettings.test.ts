@@ -121,7 +121,8 @@ describe('useGameSettings', () => {
     expect(bridge.page.mock.calls.length).toBe(calls)
     bridge.changed.forEach(cb => cb({ key: 'touch.tbpad', level: 'game' } as SettingsChanged))
     await new Promise(r => setTimeout(r, 0))
-    expect(bridge.page.mock.calls.length).toBe(calls + 1)
+    // One read of each page the game's rows are on: touch and audio.
+    expect(bridge.page.mock.calls.length).toBe(calls + 2)
   })
 
   it('reports a failed read or write', async () => {
