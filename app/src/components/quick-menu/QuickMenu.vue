@@ -96,7 +96,15 @@ import { useQuickSlots } from './useQuickSlots'
 import { useSay } from '@/i18n/message'
 import type { MessageKey } from '@/i18n/typed'
 import { useTrialSession } from './useTrialSession'
-import { QuickMenuView, SESSION_VIEWS, SUB_PAGE_TITLE, isSubPage, phoneParent } from './view'
+import SessionSettingRows from './SessionSettingRows.vue'
+import {
+  QuickMenuView,
+  SESSION_VIEWS,
+  SUB_PAGE_TITLE,
+  isSubPage,
+  phoneParent,
+  volumeView,
+} from './view'
 
 const props = defineProps<{
   game: GameInfo
@@ -438,9 +446,18 @@ async function applyPick(id: ScreenPickId) {
   for (const [key, v] of pickChanges(id, settingValue)) await setSession(key, v)
 }
 
+/** The game's volume (#379): its page's game rows, on that page only. */
+const volumeEntries = computed(() => {
+  const at = volumeView(phone.value)
+  return view.value === at ? gameEntries(at, schema.value, props.game.consoleId) : []
+})
+
 // ---- The search everywhere (X01, #32) ----
-/** The settings the menu's pages show «in prova». */
-const menuSettings = computed(() => SESSION_VIEWS.flatMap(v => entriesOf(v).map(e => e.key)))
+/** The settings the menu's pages show «in prova», and the game's volume. */
+const menuSettings = computed(() => [
+  ...SESSION_VIEWS.flatMap(v => entriesOf(v).map(e => e.key)),
+  ...gameEntries(volumeView(phone.value), schema.value, props.game.consoleId).map(e => e.key),
+])
 const { openSearch } = useMenuSearch({
   root,
   context: () => ({
@@ -472,6 +489,12 @@ const { openSearch } = useMenuSearch({
     openGame: g => emit('openGame', g),
   },
   openPage: v => open(v, null),
+  gameRowView: key =>
+    gameEntries(volumeView(phone.value), schema.value, props.game.consoleId).some(
+      e => e.key === key,
+    )
+      ? volumeView(phone.value)
+      : null,
 })
 useNavScope(root, { back, autofocus: true, search: openSearch })
 /** The keys at the right of the entries that have one: the input in use's, never on the phone. */
@@ -718,6 +741,16 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
             v-else-if="view === QuickMenuView.Shortcuts"
             :combos="combos"
             :modifier="modifier"
+          />
+
+          <!-- The game's volume, at its Game level at once (#379). -->
+          <SessionSettingRows
+            v-if="schema && volumeEntries.length"
+            :entries="volumeEntries"
+            :rows="gameRows"
+            :schema="schema"
+            level="game"
+            @set="setGame"
           />
         </div>
 

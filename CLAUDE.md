@@ -825,7 +825,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          controller, none on touch; «Tutti i tasti» is a tool that resumes the game with the key
                          table shown; the rows G10 sets at once, not «in prova», each at a scope of its own
                          through `useScopedRows`: the device's at «Tutti i giochi» (`DEVICE_ROWS`, `touch.tvib`)
-                         and the open game's at its Game level (`GAME_ROWS`, `useGameSettings`, a DS game's
+                         and the open game's at its Game level (`GAME_ROWS`, `useGameSettings`: the game's volume `audio.vol`, #379, at the
+                         bottom of the main screen on a computer and of «Altro» on the phone, the search opening it there; a DS game's
                          `touch.tbpad` «Schermo sotto come touchpad», #244)),
                          key-table (G12, #218: KeyTable, the keys of the game over the game on a computer, shown at
                          every start unless `pad.keytable` is off; F10 shows and hides it, its × hides it for this

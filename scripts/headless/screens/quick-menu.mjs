@@ -15,6 +15,7 @@ const STATES = {
   "home-empty": { mock: {}, steps: [escape] },
   "home-auto": { mock: { slots: "some" }, steps: [escape, click("^(Automatic|Automatico)")] },
   "home-mute": { mock: { slots: "full" }, steps: [escape, click("^(Mute|Muto)$")] },
+  "home-volume": { mock: { slots: "full", volumeRow: 35 }, steps: [escape] },
   saved: { mock: { slots: "full" }, steps: [escape, click("^(Save to slot|Salva nello slot)")] },
   "nds-controller": {
     mock: { slots: "full", game: "nds" },
@@ -102,6 +103,7 @@ const S23_STATES = {
     steps: [`window.__emit('emu://session',{ type: 'stateLoaded', slot: 1 })`, escape],
   },
   more: { mock: { slots: "some" }, steps: [escape, more] },
+  "more-volume": { mock: { slots: "some", volumeRow: 35 }, steps: [escape, more] },
   saves: { mock: { slots: "some" }, steps: [escape, more, click("^(Saves|Salvataggi)")] },
   "saves-auto": {
     mock: { slots: "some" },
