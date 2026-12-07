@@ -149,7 +149,7 @@ pnpm package:windows                          # installer (from app/): only the 
 pnpm package:windows:release                  # the same, signed for the updater (`.sig`): needs the update keys in the
                                               # environment (TAURI_SIGNING_PRIVATE_KEY, EMUDOME_UPDATER_PUBKEY; never in
                                               # the repo); package:linux:release on Linux
-node scripts/updater-manifest.mjs write ...   # latest.json of a release (check-env, --self-test)
+node scripts/updater-manifest.mjs write ...   # latest.json of a release (check-env, build <platform>, --self-test)
                                               # releases (tag on main, clean clone, where published, the update key):
                                               # docs/release.md
 node scripts/third-party-tables.mjs --write   # after a dependency change (and pnpm install): THIRD_PARTY.md's tables

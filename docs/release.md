@@ -111,10 +111,12 @@ to end yet: no release exists.
     may point a test build at another manifest (https only in a release build).
   - The **private key** never enters the repository nor the app: only the release build's environment has it
     (`TAURI_SIGNING_PRIVATE_KEY`, its content or the path of a file outside the repository, and
-    `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`). `pnpm package:windows:release` / `package:linux:release` add
-    `package/updater.json` (`createUpdaterArtifacts`: the installer's `.sig` beside it), whose
-    `beforeBuildCommand` runs `node scripts/updater-manifest.mjs check-env` first: both keys set, a key file
-    outside the repository, no value printed. Losing the private key means the installed apps can never update
+    `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`). `pnpm package:windows:release` / `package:linux:release` run
+    `node scripts/updater-manifest.mjs build <platform>`: it checks both keys are set and a key file is outside the
+    repository (no value printed), then runs `tauri build` with `package/updater.json`
+    (`createUpdaterArtifacts`: the installer's `.sig` beside it) and a temporary config giving the CLI the public
+    key as `plugins.updater.pubkey`: once it has signed the installer the CLI checks the signature against that
+    key, and stops on the empty one `tauri.conf.json` holds. Losing the private key means the installed apps can never update
     again (a new key needs a manual reinstall): keep it backed up, outside the repository.
   - `latest.json` is written by `node scripts/updater-manifest.mjs write` from the built packages and their
     `.sig` files, and uploaded to the release with them.
@@ -149,7 +151,9 @@ package:windows:release`, the shipped cores fetched from `cores.lock`, sha256-ch
 **pre-release** on the tag `stage-v<version>` (made at the run's commit), with its `.sig`, `cores/SOURCES.md` as
 `cores-SOURCES.md`, `THIRD_PARTY.md` and `LICENSE`, its text from `release-notes.json`. No `latest.json`: the
 installed apps never update to a pre-release, only to the next real release. The release is made as a draft, filled,
-then published; one already there for that version stops the run.
+then published; one already there for that version stops the run. A Windows job that failed for a version already
+on Google Play is run again alone: `gh workflow run stage.yml --ref stage -f windows_only=true` (Play refuses the
+same version twice, so a full run would stop at its upload).
 
 `node scripts/release.mjs internal [--version patch|minor|major|x.y.z] [--dry-run]`, from `develop` in the main
 worktree, once the new version's lines are in `release-notes.json` (above): it raises the version (the patch by default; Play refuses a versionCode it has seen), commits
