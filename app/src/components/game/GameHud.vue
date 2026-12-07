@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // In game there is no interface, except these discreet indicators at the top left: the speed
-// when it is not 1×, «In pausa» (L3 + A, menu closed), and the FPS (L3 + Y, F10).
+// when it is not 1× (the one the game reaches when it stays well under it, #256), «In pausa» (L3 + A, menu closed), and the FPS (L3 + Y, F10).
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import type { Speed } from '@/emu'
+import type { Speed, Stats } from '@/emu'
 import { speedLabel } from '@/i18n/labels'
-import { speedShown } from './session'
+import { hudSpeed, speedShown } from './session'
 import HudChip from './HudChip.vue'
 
 const props = defineProps<{
@@ -16,10 +16,14 @@ const props = defineProps<{
   paused: boolean
   /** The emulated FPS, when the counter is on; null: off. */
   fps: number | null
+  /** The open game's last stats: the speed it reaches (`hudSpeed`). */
+  stats: Pick<Stats, 'speed' | 'measuredSpeed'> | null
 }>()
 const { t, n } = useI18n()
 
-const speedText = computed(() => speedLabel(props.turboHeld ? props.ffSpeed : props.speed))
+const speedText = computed(() =>
+  speedLabel(hudSpeed(props.turboHeld ? props.ffSpeed : props.speed, props.stats)),
+)
 </script>
 
 <template>

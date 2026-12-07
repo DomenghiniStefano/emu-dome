@@ -7,6 +7,7 @@ const stats = (over: Partial<Stats>) =>
     running: true,
     emuFps: 60,
     targetFps: 60,
+    measuredSpeed: null,
     speed: null,
     paused: true,
     frames: 10,

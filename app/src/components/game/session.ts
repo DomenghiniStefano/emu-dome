@@ -12,6 +12,25 @@ export function speedShown(turboHeld: boolean, speed: Speed): boolean {
   return turboHeld || speed.kind === 'max' || (speed.kind === 'factor' && speed.value !== 1)
 }
 
+/** Under this share of the speed asked, the HUD names the speed the game reaches instead. */
+export const REACHED_SHARE = 0.85
+
+/**
+ * The speed the HUD's chip names (#256): the one asked, unless the game, measured at that very
+ * speed (`Stats.measuredSpeed`, Rust's), stays well under it (a 3DS at 4× on a phone reaching
+ * about 1×): then the speed it reaches, to a tenth. Max names itself.
+ */
+export function hudSpeed(
+  asked: Speed,
+  stats: Pick<Stats, 'speed' | 'measuredSpeed'> | null,
+): Speed {
+  const reached = stats?.measuredSpeed
+  if (asked.kind !== 'factor' || reached == null || !stats?.speed) return asked
+  if (stats.speed.kind !== 'factor' || stats.speed.value !== asked.value) return asked
+  if (reached >= asked.value * REACHED_SHARE) return asked
+  return { kind: 'factor', value: Math.round(reached * 10) / 10 }
+}
+
 /** The open game's settings the shell itself shows or applies (session level, «in prova»
  * included). Fast forward and rewind themselves run in Rust (the keys and the controllers). */
 export interface GameSettings {
