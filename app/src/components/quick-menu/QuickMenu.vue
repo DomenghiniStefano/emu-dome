@@ -497,7 +497,15 @@ const { openSearch } = useMenuSearch({
       ? volumeView(phone.value)
       : null,
 })
-useNavScope(root, { back, autofocus: true, search: openSearch })
+/** L1 / R1: the next or previous tab, around the row (a page that is no tab keeps them). */
+function stepTab(dir: -1 | 1) {
+  const tabs = pauseTabs(phone.value)
+  const at = tabs.findIndex(x => x.view === view.value)
+  if (at < 0) return false
+  const next = tabs[(at + dir + tabs.length) % tabs.length]
+  if (next) open(next.view, null)
+}
+useNavScope(root, { back, autofocus: true, search: openSearch, tab: stepTab })
 /** The keys at the right of the entries that have one: the input in use's, never on the phone. */
 const hints = computed(() =>
   phone.value ? {} : menuHints(inputMode.value, combos.value, modifier.value),
