@@ -76,6 +76,7 @@ import type { VideoInset } from '@/generated/VideoInset'
 import type { ScreenStatus } from '@/generated/ScreenStatus'
 import type { TouchLayout } from '@/generated/TouchLayout'
 import type { TouchSetup } from '@/generated/TouchSetup'
+import type { TouchControlId } from '@/generated/TouchControlId'
 import type { SaveExport } from '@/generated/app/SaveExport'
 import type { SaveMatch } from '@/generated/app/SaveMatch'
 import type { SavesMigration } from '@/generated/app/SavesMigration'
@@ -194,6 +195,9 @@ export type { TouchLayout } from '@/generated/TouchLayout'
 export type { TouchScreenShape } from '@/generated/TouchScreenShape'
 export type { TouchOrientation } from '@/generated/TouchOrientation'
 export type { TouchSetup } from '@/generated/TouchSetup'
+/** The touch controls that are a stick (`ControlId::stick` in Rust: the Circle Pad the left one,
+ * the C-stick the right one). */
+export type TouchStickId = Extract<TouchControlId, 'circlePad' | 'cStick'>
 export type { ScreenPlacements } from '@/generated/app/ScreenPlacements'
 export type { BiosRow } from '@/generated/app/BiosRow'
 export type { CloudAccount } from '@/generated/app/CloudAccount'
@@ -364,8 +368,10 @@ export const emu = {
      * write, and makes them the ones shown there. */
     setLayouts: (console: ConsoleId, portrait: TouchLayout | null, landscape: TouchLayout | null) =>
       invoke<void>('touch_set_layouts', { console, portrait, landscape }),
-    /** The Circle Pad at (x, y), each -1..1, y downwards; (0, 0) let go. */
-    stick: (x: number, y: number) => invoke<void>('touch_stick', { x, y }),
+    /** A touch stick (the Circle Pad: left stick, the C-stick: right stick) at (x, y), each
+     * -1..1, y downwards; (0, 0) let go. */
+    stick: (control: TouchStickId, x: number, y: number) =>
+      invoke<void>('touch_stick', { control, x, y }),
     /** A press's vibration, `strength` 1–100 (`touch.thapt`); nothing on the desktop. */
     haptic: (strength: number) => invoke<void>('haptic', { strength }),
   },

@@ -648,6 +648,9 @@
     "r": "R",
     "start": "START",
     "select": "SELECT",
+    "zl": "ZL",
+    "zr": "ZR",
+    "cStick": "C-stick",
     "lost": {
       "title": "Controller scollegato",
       "text": "Il gioco è in pausa. Ricollega il controller, oppure continua con i comandi touch.",
@@ -672,7 +675,10 @@
         "r": "R",
         "start": "Start",
         "select": "Select",
-        "menu": "Menu"
+        "menu": "Menu",
+        "zl": "ZL",
+        "zr": "ZR",
+        "cStick": "C-stick"
       },
       "none": "Tocca un comando",
       "screen": {
@@ -2342,7 +2348,10 @@
       },
       "mgbaall": {
         "name": "Tutte le opzioni di mGBA",
-        "desc": "{n} opzione, raggruppata come nel motore. | {n} opzioni, raggruppate come nel motore.",
+        "desc": "Le opzioni del motore, raggruppate come nel motore.",
+        "value": {
+          "count": "{n} opzione, raggruppata come nel motore. | {n} opzioni, raggruppate come nel motore."
+        },
         "button": "Mostra"
       },
       "mdsrender": {
@@ -2363,7 +2372,10 @@
       },
       "mdsall": {
         "name": "Tutte le opzioni di melonDS DS",
-        "desc": "{n} opzione. | {n} opzioni.",
+        "desc": "Le opzioni del motore.",
+        "value": {
+          "count": "{n} opzione. | {n} opzioni."
+        },
         "button": "Mostra"
       },
       "azaudio": {
@@ -2376,7 +2388,10 @@
       },
       "azall": {
         "name": "Tutte le opzioni di Azahar",
-        "desc": "{n} opzione. | {n} opzioni.",
+        "desc": "Le opzioni del motore.",
+        "value": {
+          "count": "{n} opzione. | {n} opzioni."
+        },
         "button": "Mostra"
       }
     },

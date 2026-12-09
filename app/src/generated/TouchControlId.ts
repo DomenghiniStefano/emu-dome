@@ -3,4 +3,4 @@
 /**
  * One control of the on-screen pad. TypeScript: `TouchControlId` (generated).
  */
-export type TouchControlId = "dpad" | "circlePad" | "a" | "b" | "x" | "y" | "l" | "r" | "start" | "select" | "menu";
+export type TouchControlId = "dpad" | "circlePad" | "a" | "b" | "x" | "y" | "l" | "r" | "start" | "select" | "menu" | "zl" | "zr" | "cStick";

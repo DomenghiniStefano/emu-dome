@@ -493,9 +493,11 @@ static AZAHAR: CoreProfile = CoreProfile {
     ],
     lid: Lid::Unsupported,
     options_row: "cores.azall",
-    // TODO(Phase 3): measured when the headless host runs 3DS games (#46); its row is hidden
-    // until then (phase 3).
-    declared_options: None,
+    // Measured 2026-12-09 on Windows with the 3DS test ROM, software renderer (Trello #269).
+    declared_options: Some(DeclaredOptions {
+        count: 32,
+        version: "2126.2",
+    }),
     stall_ms: AZAHAR_STALL_MS,
     // Its Android build reads every file through libretro's VFS when offered (`HAVE_LIBRETRO_VFS`,
     // `src/citra_libretro/environment.cpp`); the desktop build ignores it.
@@ -627,7 +629,7 @@ mod tests {
     fn the_all_options_rows_get_their_count_and_no_other_row_does() {
         assert_eq!(row_count("cores.mgbaall"), Some(17));
         assert_eq!(row_count("cores.mdsall"), Some(84));
-        assert_eq!(row_count("cores.azall"), None);
+        assert_eq!(row_count("cores.azall"), Some(32));
         assert_eq!(row_count("video.scale"), None);
         // In the schema the interface reads, only where there is one.
         let schema = crate::settings::schema::schema(crate::settings::schema::Device::Desktop);
@@ -641,7 +643,7 @@ mod tests {
                 .unwrap()
         };
         assert_eq!(row("cores.mgbaall")["count"], serde_json::json!(17));
-        assert!(row("cores.azall").get("count").is_none());
+        assert_eq!(row("cores.azall")["count"], serde_json::json!(32));
         assert!(row("video.scale").get("count").is_none());
     }
 

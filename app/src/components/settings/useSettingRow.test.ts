@@ -92,6 +92,13 @@ describe('useSettingRow', () => {
     expect(one.desc.value).toMatch(/^1 option\./)
   })
 
+  it('describes a row whose count is unknown without a number (#266)', () => {
+    const link = { type: 'action', style: 'link' } as const
+    const { row } = setup(entry('cores.azall', { kind: link, default: null }))
+    expect(row.desc.value).toBe(t('settings.cores.azall.desc'))
+    expect(row.desc.value).not.toMatch(/option\./)
+  })
+
   it('names the row and describes it from its messages', () => {
     const { row } = setup(entry('general.theme'))
     expect(row.name.value).toBe(t('settings.general.theme.name'))

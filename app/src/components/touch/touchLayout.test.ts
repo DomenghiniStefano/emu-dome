@@ -47,6 +47,9 @@ const BOX: Record<TouchControlId, Box> = {
   select: { w: 60, h: 32 },
   start: { w: 60, h: 32 },
   menu: { w: 36, h: 36 },
+  zl: { w: 84, h: 36 },
+  zr: { w: 84, h: 36 },
+  cStick: { w: 104, h: 104 },
 }
 const boxOf = (id: TouchControlId) => BOX[id]
 
@@ -56,8 +59,27 @@ const AVAILABLE: Record<ConsoleId, TouchControlId[]> = {
   gbc: ['dpad', 'b', 'a', 'select', 'start', 'menu'],
   gba: ['l', 'r', 'dpad', 'b', 'a', 'select', 'start', 'menu'],
   nds: ['l', 'r', 'dpad', 'y', 'x', 'b', 'a', 'select', 'start', 'menu'],
-  '3ds': ['l', 'r', 'circlePad', 'dpad', 'y', 'x', 'b', 'a', 'select', 'start', 'menu'],
+  '3ds': [
+    'l',
+    'r',
+    'circlePad',
+    'dpad',
+    'y',
+    'x',
+    'b',
+    'a',
+    'select',
+    'start',
+    'menu',
+    'zl',
+    'zr',
+    'cStick',
+  ],
 }
+/** The controls with no default place yet (the default layouts leave them out; C06 adds them). */
+const NO_DEFAULT_PLACE: TouchControlId[] = ['zl', 'zr', 'cStick']
+const placedByDefault = (console: ConsoleId) =>
+  AVAILABLE[console].filter(id => !NO_DEFAULT_PLACE.includes(id))
 const LIMITS = { sizeMin: 50, sizeMax: 200, opacityMin: 20, opacityMax: 100 }
 
 /** The phones of the card's checks: portrait 390 × 844, 360 × 740, 412 × 892 and the Galaxy S23
@@ -82,7 +104,7 @@ const areasOf = (console: ConsoleId) =>
 function setup(console: ConsoleId, saved: Partial<Record<TouchOrientation, TouchLayout>> = {}) {
   return {
     available: AVAILABLE[console],
-    buttons: AVAILABLE[console].filter(id => id !== 'dpad' && id !== 'circlePad' && id !== 'menu'),
+    buttons: AVAILABLE[console].filter(id => !['dpad', 'circlePad', 'cStick', 'menu'].includes(id)),
     portrait: saved.portrait ?? { controls: [], screens: [] },
     landscape: saved.landscape ?? { controls: [], screens: [] },
     screenShapes: [],
@@ -96,7 +118,7 @@ describe('default layouts', () => {
       const o = orientationOf(area)
       it(`${console} ${o} ${area.width}×${area.height}: every control, inside, none on another`, () => {
         const layout = defaultLayout(console, o, area, AVAILABLE[console])
-        expect(layout.controls.map(c => c.id)).toEqual(AVAILABLE[console])
+        expect(layout.controls.map(c => c.id)).toEqual(placedByDefault(console))
         const rects = layout.controls.map(c => ({ id: c.id, r: rectOf(c, area, boxOf(c.id)) }))
         for (const { id, r } of rects) {
           expect(r.left, id).toBeGreaterThanOrEqual(0)

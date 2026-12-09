@@ -103,7 +103,9 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          and as large as fits on a phone by default, #105); `auto` (`Arrangement::Auto`) is stacked in a window taller
                          than wide, side by side otherwise; pure, unit-tested)
                          touch.rs (the touch controls, #29: `ControlId` and the controls each console
-                         has (`ControlId::of`), `Layout` / `Layouts` the user's layout per orientation as
+                         has (`ControlId::of`; ZL / ZR and the C-stick the 3DS's only, last, so a layout
+                         saved before them still fits: a control a layout leaves out is not shown),
+                         the stick a control moves (`ControlId::stick`), `Layout` / `Layouts` the user's layout per orientation as
                          `touch.tedit` stores it (per device, per console), what a valid one is (each
                          control once, the menu kept, size / opacity limits, hold / turbo on buttons
                          only), `Setup` what the interface reads; the defaults and the geometry are the
@@ -534,7 +536,8 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          `Settings::set_many` write; one invalid layout refuses the whole save; over
                          an open game of that console whose placement is drawn swapped, the swap then
                          ends, the picture kept, #179: `ScreenSession::placement_saved`),
-                         touch_stick (the Circle Pad), haptic)
+                         touch_stick (a stick control: the Circle Pad the left stick, the C-stick the
+                         right one, `ControlId::stick`), haptic)
                          contract.rs (test only: the shell's DTOs generated into app/src/generated/app/)
 app/src                  Vue interface, placed as «Interface structure» says: main.ts, App.vue (the root),
                          emu.ts (typed bridge, its types from generated/), generated/ (written by the Rust
@@ -846,8 +849,8 @@ before changing it, and keep it current in the same commit.
   (`WindowEvent::Focused(false)`, and the page's `blur` through `window_focus`) let go of every keyboard button and
   end the keyboard's fast forward and held rewind, in Rust. The touch controls send buttons (`input`) on their own
   source (`input::Source::Touch`, so letting go of the keyboard never drops a finger's button), and the 3DS Circle
-  Pad drawn on screen (`touch_stick`) is the left stick while moved (`InputState::set_touch_stick`, merged into the
-  snapshot).
+  Pad and C-stick drawn on screen (`touch_stick` with the control's id) are the left and the right stick while moved
+  (`InputState::set_touch_stick`, one atomic per stick, merged into the snapshot).
   Controllers go through one controller thread (`gamepad.rs`, the same on every system) reading
   `emudome_platform::pads::PadSource`: SDL3 on the desktop; on Android (#47) the system's own `KeyEvent` /
   `MotionEvent` of gamepad and joystick devices, taken by `GamepadInput.kt` in a wrapper of the activity window's

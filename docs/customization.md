@@ -20,7 +20,7 @@ Conventions:
 
 | Area | Today | Where |
 |---|---|---|
-| Touch controls | Since Trello #29: layouts per console and orientation (defaults, the user's own from the C06 editor kept per device in `touch.tedit`), tap / hold / turbo, the 3DS Circle Pad, two built-in styles («Fumé», «Contorno»), `touch.*` settings, E14. Before it: a fixed overlay in CSS, no settings | `app/src/components/touch/`, `crates/emudome-core/src/touch.rs` |
+| Touch controls | Since Trello #29: layouts per console and orientation (defaults, the user's own from the C06 editor kept per device in `touch.tedit`), tap / hold / turbo, the 3DS Circle Pad, and ZL / ZR and the C-stick (in the model and C06, no default place or look of their own yet), two built-in styles («Fumé», «Contorno»), `touch.*` settings, E14. Before it: a fixed overlay in CSS, no settings | `app/src/components/touch/`, `crates/emudome-core/src/touch.rs` |
 | Controller routing | Pure `Router::step`; `Bindings { modifier, combos }` with `DEFAULT_MODIFIER = L3` and `DEFAULT_COMBOS`, remappable (`pad.mod`, `pad.combos`); Guide toggles the menu; menu navigation with repeat | `crates/emudome-core/src/hotkeys.rs`, `docs/combo-tasti.md` |
 | Controller mapping | SDL3 on the desktop, Android's own input events on Android (`emudome_platform::pads`), positional RetroArch-style (right face button = A), remappable (`pad.remap`); both sticks also reach the core as analog. Mask merged from keyboard / gamepad / touch | `app/src-tauri/src/gamepad.rs`, `crates/emudome-core/src/input.rs` |
 | Keyboard | The webview forwards raw keys (`key` command); Rust routes them: fixed shortcuts and the game keys of `pad.remap` | `crates/emudome-core/src/keyboard.rs`, `app/src-tauri/src/hotkeys.rs` |

@@ -1,9 +1,9 @@
 // The touch controls playing: a button's press as its behaviour says (touchPress.ts), the d-pad's
 // directions, the touchpad's (#244: its own finger, merged with the d-pad's so one letting go
-// never drops what the other still holds), the Circle Pad, and a short vibration on each press
+// never drops what the other still holds), the sticks, and a short vibration on each press
 // (`touch.thapt`). Everything a finger holds is let go when the controls go away (`releaseAll`).
 import { ref } from 'vue'
-import type { Button, TouchBehaviour } from '@/emu'
+import type { Button, TouchBehaviour, TouchStickId } from '@/emu'
 import { emu } from '@/emu'
 import { ignore, report } from '@/lib/errors'
 import { createPresser } from './touchPress'
@@ -16,7 +16,8 @@ export function useTouchPlay(haptics: () => number) {
   let dpadDirs: Button[] = []
   let padDirs: Button[] = []
   let dirs: Button[] = []
-  let stickMoved = false
+  /** The sticks off the centre now, centred when everything goes. */
+  const movedSticks = new Set<TouchStickId>()
 
   function feel() {
     const strength = haptics()
@@ -61,9 +62,10 @@ export function useTouchPlay(haptics: () => number) {
     applyDirs()
   }
 
-  function stick(x: number, y: number) {
-    stickMoved = x !== 0 || y !== 0
-    report(emu.touch.stick(x, y))
+  function stick(id: TouchStickId, x: number, y: number) {
+    if (x !== 0 || y !== 0) movedSticks.add(id)
+    else movedSticks.delete(id)
+    report(emu.touch.stick(id, x, y))
   }
 
   function releaseAll() {
@@ -72,7 +74,7 @@ export function useTouchPlay(haptics: () => number) {
     dirs = []
     presser.releaseAll()
     latched.value = new Set()
-    if (stickMoved) stick(0, 0)
+    for (const id of [...movedSticks]) stick(id, 0, 0)
   }
 
   return { down, up, setDirs, setPadDirs, stick, releaseAll, latched }
