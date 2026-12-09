@@ -236,9 +236,9 @@ impl Auth {
     /// invalidation brought (nor have the system clear it).
     pub async fn invalidate(&self, refused: &Secret) {
         let mut access = self.access.lock().await;
-        if !access
+        if access
             .as_ref()
-            .is_some_and(|current| current.token.expose() == refused.expose())
+            .is_none_or(|current| current.token.expose() != refused.expose())
         {
             return;
         }

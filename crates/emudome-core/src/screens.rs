@@ -972,15 +972,38 @@ fn turn(r: Rect, rotation: Rotation, cw: f32, ch: f32) -> Rect {
     }
 }
 
+/// How far from the touch screen a window point still touches it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reach {
+    /// Only on the screen: where a press starts.
+    Screen,
+    /// Anywhere, held at the screen's nearest edge: a press that started on the screen, as the
+    /// console's frame stops the stylus there (a drag that leaves the screen goes on).
+    Edge,
+}
+
 /// The touch-screen pixel under the window point `(x, y)`: `None` when the point is not on the
-/// bottom screen (a touch that leaves the screen is a release, as on the console).
+/// bottom screen.
 pub fn touch_at(placements: &[Placement], x: f32, y: f32) -> Option<(u32, u32)> {
+    touch_reaching(placements, x, y, Reach::Screen)
+}
+
+/// The touch-screen pixel for the window point `(x, y)` as `reach` says: off the screen `None`
+/// with [`Reach::Screen`], the nearest edge's pixel with [`Reach::Edge`]; `None` with no touch
+/// screen at all.
+pub fn touch_reaching(
+    placements: &[Placement],
+    x: f32,
+    y: f32,
+    reach: Reach,
+) -> Option<(u32, u32)> {
     let p = placements.iter().find(|p| p.id == ScreenId::Bottom)?;
-    if !p.dst.contains(x, y) {
+    if reach == Reach::Screen && !p.dst.contains(x, y) {
         return None;
     }
-    let u = (x - p.dst.x) / p.dst.w;
-    let v = (y - p.dst.y) / p.dst.h;
+    // Clamped to the screen: a no-op on it, the nearest edge off it.
+    let u = ((x - p.dst.x) / p.dst.w).clamp(0.0, 1.0);
+    let v = ((y - p.dst.y) / p.dst.h).clamp(0.0, 1.0);
     // Back from the turned picture to the screen's own axes (see `turn`).
     let (sx, sy) = match p.rotation {
         Rotation::None => (u, v),
@@ -1013,7 +1036,8 @@ pub fn pointer_value(src: PxRect, frame: (u32, u32), x: u32, y: u32) -> (i16, i1
 }
 
 /// The whole path: the pointer value for the window point `(x, y)` with `layout` in `area`, for
-/// a frame of `frame` size cut by `split`; `None` off the touch screen (or with no touch screen).
+/// a frame of `frame` size cut by `split`, reaching as `reach` says ([`touch_reaching`]); `None`
+/// off the touch screen with [`Reach::Screen`], or with no touch screen.
 pub fn pointer_at(
     layout: &Layout,
     split: Split,
@@ -1021,12 +1045,49 @@ pub fn pointer_at(
     area: Area,
     x: f32,
     y: f32,
+    reach: Reach,
 ) -> Option<(i16, i16)> {
     let screens = split.screens(frame.0, frame.1);
     let placements = compose(layout, &screens, area);
-    let (tx, ty) = touch_at(&placements, x, y)?;
+    let (tx, ty) = touch_reaching(&placements, x, y, reach)?;
     let bottom = screens.iter().find(|s| s.id == ScreenId::Bottom)?;
     Some(pointer_value(bottom.src, frame, tx, ty))
+}
+
+/// One press of the mouse or a finger over a game with a touch screen, from down to up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Press {
+    /// Nothing pressed.
+    #[default]
+    Up,
+    /// Pressed on the touch screen: the stylus, held at the edge when it leaves the screen.
+    Stylus,
+    /// Pressed elsewhere (the other screen, the bars beside the game): never the stylus, even
+    /// if it moves onto the touch screen, so a gesture started elsewhere is not a touch midway.
+    Elsewhere,
+}
+
+impl Press {
+    /// One report of the pointer, `pressed` or let go: the press it leaves and the stylus the
+    /// core gets (`None`: lifted). `at` is the pointer value at the report's point, reaching
+    /// as asked ([`pointer_at`]).
+    pub fn report(
+        self,
+        pressed: bool,
+        at: impl FnOnce(Reach) -> Option<(i16, i16)>,
+    ) -> (Press, Option<(i16, i16)>) {
+        if !pressed {
+            return (Press::Up, None);
+        }
+        match self {
+            Press::Up => match at(Reach::Screen) {
+                Some(p) => (Press::Stylus, Some(p)),
+                None => (Press::Elsewhere, None),
+            },
+            Press::Stylus => (Press::Stylus, at(Reach::Edge)),
+            Press::Elsewhere => (Press::Elsewhere, None),
+        }
+    }
 }
 
 /// One screen of a custom layout: its rectangle as fractions (0..1) of the game area.
@@ -1634,12 +1695,116 @@ impl ScreenSession {
 #[cfg(test)]
 mod tests {
     use super::{
-        compose, console_frame, fit, frame_scale, phone_start, pointer_at, pointer_value, preview,
-        touch_at, Align, Area, Arrangement, Aspect, CustomLayout, CustomScreen, Inset, Layout,
-        LayoutId, Placement, PxRect, Rect, Rotation, Scale, ScreenId, ScreenSession,
-        ScreenSettings, ScreenStatus, SourceScreen, Split,
+        compose, console_frame, fit, frame_scale, phone_start, pointer_value, preview, touch_at,
+        touch_reaching, Align, Area, Arrangement, Aspect, CustomLayout, CustomScreen, Inset,
+        Layout, LayoutId, Placement, Press, PxRect, Reach, Rect, Rotation, Scale, ScreenId,
+        ScreenSession, ScreenSettings, ScreenStatus, SourceScreen, Split,
     };
     use crate::settings::Value;
+
+    /// [`super::pointer_at`] where a press starts: only on the touch screen.
+    fn pointer_at(
+        layout: &Layout,
+        split: Split,
+        frame: (u32, u32),
+        a: Area,
+        x: f32,
+        y: f32,
+    ) -> Option<(i16, i16)> {
+        super::pointer_at(layout, split, frame, a, x, y, Reach::Screen)
+    }
+
+    #[test]
+    fn a_held_touch_stops_at_the_touch_screens_edge() {
+        // Default layout at 1080p: the bottom screen is (704, 540) to (1216, 924), 2x.
+        let p = ds(&Layout::default(), area(1920.0, 1080.0));
+        let held = |x, y| touch_reaching(&p, x, y, Reach::Edge);
+        // On the screen it is the touch itself.
+        assert_eq!(held(900.0, 700.0), Some((98, 80)));
+        assert_eq!(held(900.0, 700.0), touch_at(&p, 900.0, 700.0));
+        // Off each side: the nearest edge's pixel, the other axis followed.
+        assert_eq!(held(600.0, 700.0), Some((0, 80)), "left");
+        assert_eq!(held(1300.0, 700.0), Some((255, 80)), "right");
+        assert_eq!(held(900.0, 300.0), Some((98, 0)), "above: the top screen");
+        assert_eq!(held(900.0, 1050.0), Some((98, 191)), "below");
+        // Off a corner, and out of the window: the corner.
+        assert_eq!(held(-50.0, 2000.0), Some((0, 191)));
+        assert_eq!(held(5000.0, -5000.0), Some((255, 0)));
+        // Where a press starts, off the screen is no touch.
+        assert_eq!(
+            touch_reaching(&p, 600.0, 700.0, Reach::Screen),
+            None,
+            "left, starting"
+        );
+    }
+
+    #[test]
+    fn a_held_touch_stops_at_the_edge_of_a_turned_or_swapped_screen() {
+        let items: Vec<String> = CUSTOM.iter().map(|s| (*s).to_owned()).collect();
+        let s = settings(&[("screens.custom", Value::List(items))]);
+        let a = area(1000.0, 1000.0);
+        // Swapped: the bottom screen is drawn at (0, 0, 500, 500), the top one beside it; a
+        // drag onto the top screen stays on the touch screen's right edge.
+        let swapped = ds(&s.layout(LayoutId::Custom, true), a);
+        assert_eq!(
+            touch_reaching(&swapped, 900.0, 250.0, Reach::Edge),
+            Some((255, 96))
+        );
+        assert_eq!(
+            touch_reaching(&swapped, 900.0, 900.0, Reach::Edge),
+            Some((255, 191))
+        );
+        // Turned left: the bottom screen fills (0, 0, 1000, 500), its own top-right corner at
+        // the window's top-left; past the window's bottom-right is its own bottom-left corner.
+        let turned = ScreenSettings {
+            rotation: Rotation::Left,
+            ..s
+        };
+        let p = ds(&turned.layout(LayoutId::Custom, false), a);
+        assert_eq!(
+            touch_reaching(&p, -50.0, -50.0, Reach::Edge),
+            Some((255, 0))
+        );
+        assert_eq!(
+            touch_reaching(&p, 2000.0, 2000.0, Reach::Edge),
+            Some((0, 191))
+        );
+        // Below the turned screen (the top screen's place) is its own left edge.
+        assert_eq!(touch_reaching(&p, 500.0, 900.0, Reach::Edge), Some((0, 96)));
+    }
+
+    #[test]
+    fn a_press_that_starts_on_the_touch_screen_stays_the_stylus_until_let_go() {
+        let on = |reach: Reach| Some(if reach == Reach::Edge { (9, 9) } else { (1, 1) });
+        let off = |reach: Reach| (reach == Reach::Edge).then_some((-7, -7));
+        // Down on the screen: the stylus.
+        let (press, stylus) = Press::Up.report(true, on);
+        assert_eq!((press, stylus), (Press::Stylus, Some((1, 1))));
+        // Dragged off it: still pressed, at the edge.
+        let (press, stylus) = press.report(true, off);
+        assert_eq!((press, stylus), (Press::Stylus, Some((-7, -7))));
+        // Back on, then let go.
+        let (press, stylus) = press.report(true, on);
+        assert_eq!((press, stylus), (Press::Stylus, Some((9, 9))));
+        assert_eq!(press.report(false, on), (Press::Up, None));
+        assert_eq!(press.report(false, off), (Press::Up, None));
+    }
+
+    #[test]
+    fn a_press_that_starts_elsewhere_is_never_the_stylus() {
+        let on = |_: Reach| Some((1, 1));
+        let off = |reach: Reach| (reach == Reach::Edge).then_some((-7, -7));
+        let (press, stylus) = Press::Up.report(true, off);
+        assert_eq!((press, stylus), (Press::Elsewhere, None));
+        // Moved onto the touch screen: still not a touch.
+        let (press, stylus) = press.report(true, on);
+        assert_eq!((press, stylus), (Press::Elsewhere, None));
+        // Let go, the next press on the screen is the stylus again.
+        let (press, _) = press.report(false, on);
+        assert_eq!(press.report(true, on), (Press::Stylus, Some((1, 1))));
+        // A release with nothing pressed stays up.
+        assert_eq!(Press::Up.report(false, on), (Press::Up, None));
+    }
 
     fn settings(values: &[(&str, Value)]) -> ScreenSettings {
         ScreenSettings::from_settings(|key| {

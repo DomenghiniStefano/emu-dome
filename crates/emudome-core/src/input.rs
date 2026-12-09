@@ -8,6 +8,8 @@
 
 use std::sync::atomic::{AtomicU16, AtomicU32, AtomicU64, Ordering};
 
+use crate::screens::{Press, Reach};
+
 /// RetroPad buttons, each with the bit of its libretro id.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -104,6 +106,10 @@ pub struct InputState {
     /// ([`crate::screens::pointer_value`]): x in bits 0-15, y in 16-31, pressed in bit 32.
     /// One pointer whatever moves it (mouse, finger): the last writer wins.
     pointer: AtomicU64,
+    /// The press under way of the mouse or finger reported by the shell ([`Self::report_pointer`]):
+    /// a press that started on the touch screen stays the stylus, held at the edge, until let go.
+    /// Read and written only by the shell's pointer reports, never by the core.
+    press: parking_lot::Mutex<Press>,
     /// Both sticks, `-0x8000..=0x7FFF` each: left x, left y, right x, right y in bits 0-15,
     /// 16-31, 32-47, 48-63. Written by the controllers only.
     sticks: AtomicU64,
@@ -173,6 +179,17 @@ impl InputState {
             None => self.pointer.load(Ordering::Relaxed) & !POINTER_PRESSED,
         };
         self.pointer.store(packed, Ordering::Relaxed);
+    }
+
+    /// One report of the shell's mouse or finger over the game, `pressed` or let go, `at` its
+    /// pointer value reaching as asked ([`crate::screens::pointer_at`]): the stylus follows
+    /// [`Press::report`], so a drag that started on the touch screen and leaves it stays pressed
+    /// at the screen's edge, as the console's frame holds the stylus there.
+    pub fn report_pointer(&self, pressed: bool, at: impl FnOnce(Reach) -> Option<(i16, i16)>) {
+        let mut press = self.press.lock();
+        let (next, stylus) = press.report(pressed, at);
+        *press = next;
+        self.set_pointer(stylus);
     }
 
     pub fn pointer(&self) -> Pointer {
@@ -292,6 +309,28 @@ mod tests {
         assert_eq!(input.mask(), Button::B.bit());
         input.release(Source::Gamepad);
         assert_eq!(input.mask(), 0);
+    }
+
+    #[test]
+    fn a_drag_off_the_touch_screen_stays_pressed_at_its_edge() {
+        use crate::screens::Reach;
+        let input = InputState::default();
+        let pressed = |x, y| Pointer {
+            x,
+            y,
+            pressed: true,
+        };
+        input.report_pointer(true, |_| Some((100, 200)));
+        assert_eq!(input.pointer(), pressed(100, 200));
+        // Off the screen: the edge's value, still pressed.
+        input.report_pointer(true, |reach| (reach == Reach::Edge).then_some((32767, 200)));
+        assert_eq!(input.pointer(), pressed(32767, 200));
+        input.report_pointer(false, |_| Some((0, 0)));
+        assert!(!input.pointer().pressed);
+        // A new press off the screen is no touch, even once on it.
+        input.report_pointer(true, |reach| (reach == Reach::Edge).then_some((1, 1)));
+        input.report_pointer(true, |_| Some((5, 5)));
+        assert!(!input.pointer().pressed);
     }
 
     #[test]
