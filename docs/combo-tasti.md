@@ -317,6 +317,9 @@ what the controller hotkey with the same id does.
 | F2 / F3 | Previous / next slot (the same current slot as L3 + d-pad left / right) | done |
 | Tab (held) | Fast forward (`speed.ffval`) while held; with `speed.ffmode` = toggle, on at one press and off at the next (the quick menu and the window losing the focus also turn it off) | done (toggle: Trello #99) |
 | Backspace (held) | Rewind (toggled with `a11y.toggle`) | done (Trello #42); Select's default key moved to the right Shift |
+| F5 (held) | Swap the two screens: toggled, or swapped while held with `screens.swap` = hold; `dualScreen`: DS and 3DS games only, nothing with a one-screen game; G12 lists it for those games only | done (Trello #293) |
+| F6 | Next screen layout of `screens.cycle`; `dualScreen`; under the touch layout's placement the layout stays and a toast says why | done (Trello #293) |
+| F7 | Close / open the lid; `dualScreen`; the 3DS core has none, so nothing there | done (Trello #293) |
 | F8 | Show / hide the input display (#242); no controller combo | done (Trello #242) |
 | F9 | FPS indicator on/off | done |
 | F10 | Show / hide the key table (G12); the Windows menu bar is not triggered; no controller combo | done (Trello #218) |

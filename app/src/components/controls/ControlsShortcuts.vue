@@ -213,7 +213,7 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void load())
             :key="k.code"
             :action="hotkeyName(k.action)"
             :muted="k.status !== 'active'"
-            :badge="k.status !== 'active' ? t('controls.badge.soon') : undefined"
+            :badge="badgeOf(k.status)"
           >
             <Kbd>{{ keyName(k.code) }}</Kbd>
           </ShortcutRow>

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import type { Button, ComboRow } from '@/emu'
+import type { Button, ComboRow, ConsoleId } from '@/emu'
 import { i18n } from '@/i18n'
 import {
   BAR_HEIGHT,
@@ -220,6 +220,17 @@ describe('keyTableRows', () => {
     const shortcuts = groups[1]!.rows
     expect(shortcuts.find(r => r.id === 'save')?.chip).toBe('F1')
     expect(shortcuts.find(r => r.id === 'keytable')?.chip).toBe('F10')
+  })
+
+  it('the two-screen keys (swap, layout, lid) are listed for a DS and a 3DS only', () => {
+    const ids = (c: ConsoleId) => keyboardGroups(c, keymap)[1]!.rows.map(r => r.id)
+    expect(ids('gba')).not.toContain('swap')
+    expect(ids('gba')).not.toContain('lid')
+    for (const c of ['nds', '3ds'] as const) {
+      expect(ids(c)).toEqual(expect.arrayContaining(['swap', 'layout', 'lid']))
+    }
+    const lid = keyboardGroups('nds', keymap)[1]!.rows.find(r => r.id === 'lid')
+    expect(lid?.chip).toBe('F7')
   })
 
   it('a 3DS lists the Circle Pad and the C-stick; the keyboard has no key for them', () => {

@@ -23,6 +23,9 @@ describe('the tools', () => {
     expect(shortcutCode('screenshot')).toBe('F12')
     expect(shortcutCode('fullscreen')).toBe('F11')
     expect(shortcutCode('save')).toBe('F1')
+    expect(shortcutCode('swap')).toBe('F5')
+    expect(shortcutCode('layout')).toBe('F6')
+    expect(shortcutCode('lid')).toBe('F7')
     expect(shortcutCode(null)).toBeNull()
   })
   it('only name keys the table has', () => {

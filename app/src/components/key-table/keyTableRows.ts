@@ -7,6 +7,7 @@ import type { Button, ComboRow, ConsoleId, PadFamily, Pos } from '@/emu'
 import consoleButtons from '@/generated/console-buttons.json'
 import { t } from '@/i18n'
 import { keyboardRememberLines, padRememberLines } from '@/components/controls/shortcutLines'
+import { isDualScreen } from '@/components/touch/touchLayout'
 import { buttonName, keyName, posName } from '@/lib/controls'
 
 export interface KeyRow {
@@ -74,7 +75,11 @@ export function keyboardGroups(
     {
       id: 'shortcuts',
       title: t('keyTable.shortcuts'),
-      rows: keyboardRememberLines().map(l => ({ id: l.key, name: l.name, chip: l.chip })),
+      rows: keyboardRememberLines(isDualScreen(console)).map(l => ({
+        id: l.key,
+        name: l.name,
+        chip: l.chip,
+      })),
     },
   ]
 }

@@ -35,6 +35,21 @@
     "status": "active"
   },
   {
+    "action": "swap",
+    "code": "F5",
+    "status": "dualScreen"
+  },
+  {
+    "action": "layout",
+    "code": "F6",
+    "status": "dualScreen"
+  },
+  {
+    "action": "lid",
+    "code": "F7",
+    "status": "dualScreen"
+  },
+  {
     "action": "inputdisplay",
     "code": "F8",
     "status": "active"
