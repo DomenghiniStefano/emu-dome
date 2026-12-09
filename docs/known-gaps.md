@@ -329,8 +329,10 @@ before working on any area listed here, and update it in the same commit as a ch
   `emudome_platform::azahar_user_dirs`), which the app sees only after the session, by comparing that folder's
   entries before and after (`n3ds::fallback`, `coreSavedOutsideGame` on `emu://health`, read only): a write there by
   another program (the standalone Azahar) during the session looks the same, and nothing is moved back.
-  Cheats (L08) and patches (L09) have no backend yet, and no tab in the game details until they do (#120). Screen
-  effects run on the native video path only.
+  Cheats (L08, #287) have a backend (mGBA and melonDS DS; none on the 3DS, Azahar has no libretro cheats) and a
+  functional placeholder tab in the game details (a switch per code, add, import a `.cht`); the designed L08 (editing a
+  code, code types, sharing between games) is not built, and no real game has been run with a code yet. Patches (L09)
+  have no backend and no tab yet (#120). Screen effects run on the native video path only.
 - Google Drive sync (Trello #20 backend, #31 wiring; `crates/emudome-sync`, `app/src-tauri/src/cloud.rs`): tested on
   `FakeDrive` and a local mock server, never against Google by the checks (`drive_probe` and the app's real sign-in
   are the owner's UAT; the short request limits and the retry on a new connection are not measured on a phone yet).

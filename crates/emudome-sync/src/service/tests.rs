@@ -593,6 +593,8 @@ async fn quick_saves_follow_the_setting() {
     pc.save("auto.state", b"auto");
     // The game's quick slot (#110) is not a quick save: it travels whatever `cloud.squick` says.
     pc.save("quick-slot.json", br#"{"$schema":1,"slot":3}"#);
+    // The game's cheats (#287) travel with its saves, whatever `cloud.squick` says.
+    pc.save("cheats.json", br#"{"$schema":1,"cheats":[]}"#);
     let s = pc.service(&drive, "PC");
     let none = Prefs {
         quick: QuickSync::None,
@@ -601,6 +603,9 @@ async fn quick_saves_follow_the_setting() {
     s.push_game(&none, &game()).await.unwrap();
     assert!(drive
         .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
+        .is_some());
+    assert!(drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "cheats.json"])
         .is_some());
     assert!(drive
         .at(&["EmuDome", "Game Boy Advance", "My Game", "quick-slot.json"])

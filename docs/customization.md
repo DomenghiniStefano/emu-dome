@@ -32,8 +32,8 @@ Conventions:
 | Settings | The settings engine: one schema of 166 entries, levels Default → Global → Console → Game → Session plus the per-device axis, files per level, the interface generated from the schema | `crates/emudome-core/src/settings/` |
 
 What this study planned that is still missing: imported touch skins and skin packs, more than one control of
-the same kind, a layout per game, cheats and patches (no backend), RetroAchievements, netplay, the motion
-and light sensors' sources (the host side is there), OpenGL hardware rendering (melonDS DS upscaling).
+the same kind, a layout per game, patches (no backend), the designed cheats editor, RetroAchievements, netplay,
+the motion and light sensors' sources (the host side is there), OpenGL hardware rendering (melonDS DS upscaling).
 
 ---
 
@@ -593,10 +593,13 @@ settings: S–M.
   3DS cheats would need a core patch or upstream work.
 - Host side: `retro_cheat_reset` / `retro_cheat_set(index, enabled, code)` — the API has no field for the code
   type, a known limitation [X1].
-- Storage: per game, `cheats/<game-id>.json` (name, code, enabled, type hint). Import from RetroArch `.cht`
-  (simple key=value format) later.
-- Editor: list with toggles, add/edit code, import file. M. Cheat databases are third-party content: user import
-  only.
+- Storage (built, #287): per game, `cheats.json` in the game's saves folder, keyed by its `GameKey` and synced with
+  the saves (`{ name, code, enabled }` each; no type hint, the core reads the code's form). Import from RetroArch
+  `.cht` (`cheatN_desc` / `cheatN_code` / `cheatN_enable`; entries with an address and a value instead of a code are
+  left out). A code is one or more lines, sent to the core joined by `+`; only the enabled ones are sent, and a
+  change resends the whole list (`Command::SetCheats`), also while the game runs.
+- Editor: a placeholder tab in the game details (list with switches, add, import) is built; the designed editor
+  (edit a code, types) is L08, not built. Cheat databases are third-party content: user import only.
 
 ### Patches (soft-patching)
 

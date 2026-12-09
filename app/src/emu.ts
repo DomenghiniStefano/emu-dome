@@ -59,6 +59,8 @@ import type { GameInfo } from '@/generated/app/GameInfo'
 import type { GameSaves } from '@/generated/app/GameSaves'
 import type { HotkeyEvent } from '@/generated/app/HotkeyEvent'
 import type { ImportCandidate } from '@/generated/app/ImportCandidate'
+import type { GameCheats } from '@/generated/app/GameCheats'
+import type { Cheat } from '@/generated/Cheat'
 import type { Library } from '@/generated/app/Library'
 import type { LibraryChanged } from '@/generated/app/LibraryChanged'
 import type { LibraryGame } from '@/generated/app/LibraryGame'
@@ -240,6 +242,8 @@ export type { GameInfo } from '@/generated/app/GameInfo'
 export type { GameSaves } from '@/generated/app/GameSaves'
 export type { HotkeyEvent } from '@/generated/app/HotkeyEvent'
 export type { ImportCandidate } from '@/generated/app/ImportCandidate'
+export type { GameCheats } from '@/generated/app/GameCheats'
+export type { Cheat } from '@/generated/Cheat'
 export type { Library } from '@/generated/app/Library'
 export type { FolderAccess } from '@/generated/app/FolderAccess'
 export type { LibraryFolder } from '@/generated/app/LibraryFolder'
@@ -560,6 +564,14 @@ export const emu = {
     /** The one-time move ended (`saves://migration`). */
     onMigration: (cb: (e: SavesMigration) => void): Promise<UnlistenFn> =>
       listen<SavesMigration>('saves://migration', e => cb(e.payload)),
+  },
+  cheats: {
+    /** The game's cheats, and whether its console's emulator takes any (L08, #287). */
+    get: (game: GameId) => invoke<GameCheats>('cheats_get', { game }),
+    /** `list` becomes the game's cheats (the open game gets them at once); resolves what was saved. */
+    set: (game: GameId, list: Cheat[]) => invoke<Cheat[]>('cheats_set', { game, list }),
+    /** Picks a RetroArch .cht file and adds its cheats; resolves the new list, null = cancelled. */
+    import: (game: GameId) => invoke<Cheat[] | null>('cheats_import', { game }),
   },
   firstRun: {
     /** Whether to start with the first run (not done on this device, library not set up). */

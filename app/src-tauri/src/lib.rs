@@ -18,6 +18,7 @@ mod bench;
 #[path = "bench_off.rs"]
 mod bench;
 mod bios;
+mod cheats;
 mod closing;
 mod cloud;
 mod commands;
@@ -651,6 +652,9 @@ pub fn run() {
             saves::saves_delete_quick,
             saves::saves_export,
             saves::saves_import_pick,
+            cheats::cheats_get,
+            cheats::cheats_set,
+            cheats::cheats_import,
             saves::saves_import,
             saves::saves_import_folder,
             saves::saves_import_many,

@@ -147,6 +147,7 @@ pub fn pick_read(
     let picked = match kind {
         PickKind::Image => pick_file(app, "Image", &["png", "jpg", "jpeg", "webp"]),
         PickKind::Save => pick_file(app, "Save", &["sav", "srm", "dsv", "duc"]),
+        PickKind::Cheats => pick_file(app, "Cheats", &["cht"]),
     };
     let Some(path) = picked else {
         return Ok(None);

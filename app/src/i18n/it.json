@@ -243,7 +243,20 @@
     "tabs": {
       "saves": "Salvataggi",
       "settingsCount": "Impostazioni · {n}",
+      "cheats": "Cheat",
       "info": "Informazioni"
+    },
+    "cheats": {
+      "lead": "I cheat modificano questo gioco mentre giochi. Attivali o disattivali quando vuoi: un gioco aperto li riceve subito.",
+      "unsupported": "L’emulatore di questa console non supporta i cheat.",
+      "empty": "Nessun cheat. Aggiungi un codice o importa un file .cht di RetroArch.",
+      "remove": "Rimuovi",
+      "addTitle": "Aggiungi un cheat",
+      "name": "Nome",
+      "code": "Codice (es. 02000000 00000063)",
+      "add": "Aggiungi",
+      "import": "Importa un file .cht",
+      "imported": "Nessun cheat importato | Un cheat importato | {n} cheat importati"
     },
     "saves": {
       "quickHint": "Un salvataggio rapido è una foto esatta della partita",
@@ -779,6 +792,12 @@
     "dataMoveConflict": "La nuova cartella dei dati di EmuDome ({new}) conteneva già dei dati, quindi i tuoi dati precedenti non sono stati copiati sopra. Sono ancora in {old}, intatti: copia a mano quello che ti serve. Vedi {report}.",
     "screenshotFailed": "Impossibile salvare la schermata. {cause}",
     "screenshotsUnreadable": "Impossibile leggere gli screenshot di questo gioco. {cause}",
+    "cheatsReadFailed": "Impossibile leggere i cheat di questo gioco: la modifica non è stata salvata e il file è rimasto com’era. {cause}",
+    "cheatsWriteFailed": "Impossibile salvare i cheat. {cause}",
+    "cheatsUnsupported": "L’emulatore di questa console non supporta i cheat.",
+    "cheatInvalid": "Ogni cheat ha bisogno di un codice. Scrivi il codice o rimuovi il cheat.",
+    "cheatsFileInvalid": "Questo file non contiene cheat che EmuDome sa leggere. Scegli un file .cht di RetroArch per questo gioco.",
+    "cheatsFileUnreadable": "{cause}",
     "lidUnsupported": "L’emulatore di questo gioco non può chiudere il coperchio. Metti in pausa il gioco dal menu rapido.",
     "screenLayoutUnavailable": "Questa disposizione degli schermi non è disponibile per questo gioco. Scegline un’altra dal menu rapido.",
     "effectNotLoaded": "Impossibile usare l’effetto «{name}»: il gioco si vede senza. Scegli un altro effetto o un altro file.",
@@ -848,6 +867,11 @@
       "notFound": "Impossibile trovare il file del salvataggio. Potrebbe essere stato spostato o cancellato: scegli di nuovo il file.",
       "permissionDenied": "EmuDome non ha il permesso di leggere il file del salvataggio. Scegli di nuovo il file.",
       "other": "Impossibile leggere il file del salvataggio. Riprova a sceglierlo; se fallisce ancora, copialo prima nella memoria del telefono."
+    },
+    "cheatsFileUnreadable": {
+      "notFound": "Il file dei cheat non si trova. Forse è stato spostato o eliminato: sceglilo di nuovo.",
+      "permissionDenied": "EmuDome non ha il permesso di leggere il file dei cheat. Sceglilo di nuovo.",
+      "other": "Impossibile leggere il file dei cheat. Sceglilo di nuovo; se non funziona ancora, copialo prima nella memoria del dispositivo."
     },
     "biosUnreadable": {
       "notFound": "Impossibile trovare questo file. Controlla che ci sia ancora e sceglilo di nuovo.",

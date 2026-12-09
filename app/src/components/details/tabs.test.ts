@@ -11,12 +11,12 @@ import {
 
 describe('shownTabs', () => {
   it('has «Impostazioni» only when the game has settings of its own', () => {
-    expect(shownTabs(0)).toEqual(['saves', 'info'])
-    expect(shownTabs(3)).toEqual(['saves', 'settings', 'info'])
+    expect(shownTabs(0)).toEqual(['saves', 'cheats', 'info'])
+    expect(shownTabs(3)).toEqual(['saves', 'settings', 'cheats', 'info'])
   })
 
   it('keeps the order of DETAILS_TABS', () => {
-    expect(DETAILS_TABS).toEqual(['saves', 'settings', 'info'])
+    expect(DETAILS_TABS).toEqual(['saves', 'settings', 'cheats', 'info'])
   })
 })
 
@@ -27,7 +27,7 @@ describe('the tabs with L1 / R1', () => {
       acc => ({ tab: cycle(shown, acc.tab, 1), seen: [...acc.seen, acc.tab] }),
       { tab: 'saves', seen: [] },
     )
-    expect(turn.seen).toEqual(['saves', 'info'])
+    expect(turn.seen).toEqual(['saves', 'cheats', 'info'])
     expect(turn.tab).toBe('saves')
   })
 })

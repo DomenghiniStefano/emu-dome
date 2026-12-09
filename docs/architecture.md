@@ -175,6 +175,15 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          from a time and an offset, pure, tested; older files keep their UTC names; the
                          interface dates them by the file's time, never the name), outside the game's
                          saves folder (not synced, not in a core's path budget); listing, plain-name check)
+                         cheats.rs (each game's cheats, L08 / #287: `cheats.json` in its saves folder,
+                         `{ "$schema": 1, "cheats": [{ "name", "code", "enabled" }] }`, synced with the
+                         saves (not a quick save for `cloud.squick`); `read` / `write` (atomic) are the
+                         shell's, off the emulation thread, `restore` is what a game starts with; an
+                         unreadable file is never written over; `core_code` the form the cores take (lines
+                         joined by `+`), `enabled_codes` what `Command::SetCheats` carries, `parse_cht`
+                         RetroArch's `.cht` (user import only, no database ships), `supported` (mGBA and
+                         melonDS DS through `retro_cheat_reset` / `retro_cheat_set`, `LoadedCore::set_cheats`;
+                         the 3DS has none: Azahar does not implement them); unit-tested)
                          quick_slot.rs (each game's quick slot, #110: `quick-slot.json` in its saves folder,
                          `{ "$schema": 1, "slot": n }`, synced with the saves (not a quick save for
                          `cloud.squick`); read when the game opens (`restore`: none or unreadable = slot 1,
@@ -408,7 +417,9 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
 app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, the per-game hooks, setup, the
                          command list, `blocking()` for heavy commands), game_session.rs (`GameSession`: the
                          open game and what lives as long as it does, open / take / close / abandon; exit-path
-                         tests on `FakeCore`), game.rs (opening a game, `close_game`, `abandon_game`),
+                         tests on `FakeCore`), cheats.rs (`cheats_get` / `cheats_set` / `cheats_import`:
+                         the file read and written off the emulation thread, the open game's session sent
+                         `Command::SetCheats` at once), game.rs (opening a game, `close_game`, `abandon_game`),
                          commands.rs (the one-line in-game commands, `key`), protocol.rs (the `emu://` scheme:
                          one route per resource, unknown paths 404), events.rs (every event name),
                          input_display.rs (#242: `input_display_watch(on)`: while on, a thread polls the open game's merged
@@ -537,9 +548,10 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          StorageWarning, phone only; StoragePage «Gestisci lo spazio», its
                          SpaceCard, StorageGameRow, QuickSavesChooser, ScreenshotsGallery,
                          StorageConfirm; storage.ts the pure decisions, tested), library,
-                         details (#120: the hero and three tabs, tabs.ts; «Impostazioni · n» only while the
+                         details (#120: the hero and four tabs, tabs.ts; «Impostazioni · n» only while the
                          game has settings of its own, useGameOverrides, each row «Senza: …» from Rust's
-                         `GameOverride.without`; «Salvataggi» opens with GameCloudRow (cloudSavesRow.ts,
+                         `GameOverride.without`; «Cheat» (#287) DetailsCheats, a placeholder for L08: a switch
+                         per code, add, import, saves queued, cheatList.ts pure; «Salvataggi» opens with GameCloudRow (cloudSavesRow.ts,
                          useGameCloudSaves); «Informazioni» DetailsInfo with GameDriveFile; the tab row
                          sticky, a change of tab keeps the page, `keptScroll`), saves, settings, controls,
                          quick-menu (#381: the pause as tabs, `PAUSE_TABS` / `PHONE_TABS`; a computer's a column as

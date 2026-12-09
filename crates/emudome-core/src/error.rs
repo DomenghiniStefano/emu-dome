@@ -308,6 +308,21 @@ pub enum ErrorCode {
     ScreenshotFailed { cause: IoCause },
     /// A game's screenshots folder is there but could not be listed (L12 «Da uno screenshot»).
     ScreenshotsUnreadable { cause: IoCause },
+    /// A game's cheats file is there but could not be read: no change is saved over it until it
+    /// reads again (`crate::cheats`).
+    CheatsReadFailed { cause: IoCause },
+    /// A game's cheats could not be written.
+    CheatsWriteFailed { cause: IoCause },
+    /// This console's core takes no cheats (the 3DS: Azahar). The interface shows them disabled
+    /// before this.
+    CheatsUnsupported,
+    /// A cheat has no code.
+    CheatInvalid,
+    /// The file picked to import cheats holds none EmuDome can read (not a RetroArch `.cht`, no
+    /// codes, or too large).
+    CheatsFileInvalid,
+    /// The file picked to import cheats could not be read (`cause`; the OS's text in the log).
+    CheatsFileUnreadable { cause: IoCause },
     /// The open game's core has no way to close the lid (`core_profile::Lid::Unsupported`:
     /// Azahar, a one-screen console). The interface shows the lid disabled before this.
     LidUnsupported,

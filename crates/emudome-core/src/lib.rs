@@ -15,6 +15,7 @@ mod session;
 pub mod audio;
 pub mod bindings;
 pub mod bios;
+pub mod cheats;
 pub mod close_flow;
 pub mod console;
 pub mod contract;
