@@ -15,6 +15,7 @@ import {
   SaveAll,
   Volume2,
   VolumeX,
+  WandSparkles,
 } from '@lucide/vue'
 import type { ScreenStatus } from '@/emu'
 import { QuickMenuView } from './view'
@@ -81,6 +82,8 @@ export const MoreId = {
   Screenshot: 'shot',
   SwapScreens: 'swap',
   CloseLid: 'lid',
+  /** «Cheat»: the game's cheats, just before «Riavvia il gioco» on «Gioco». */
+  Cheats: 'cheats',
   Restart: 'restart',
 } as const
 export type MoreId = (typeof MoreId)[keyof typeof MoreId]
@@ -94,9 +97,15 @@ export interface MoreRow {
   page?: QuickMenuView
   /** A row that stays on (swap): whether it is on now. */
   pressed?: boolean
+  /** The row cannot be used: shown disabled, with `why` under it (the phone has no tooltip). */
+  disabled?: boolean
+  /** Message key of the reason a disabled row cannot be used. */
+  why?: MessageKey
 }
 
 export interface MoreContext {
+  /** Whether the game's emulator takes cheats (the 3DS's does not). */
+  cheats: boolean
   /** NDS and 3DS. */
   dualScreen: boolean
   /** The open game's screens (null until known: the lid then waits, listed). */
@@ -138,7 +147,16 @@ export function moreRows(c: MoreContext): MoreRow[] {
       pressed: c.screens?.swapped ?? false,
     })
   }
-  list.push({ id: MoreId.Restart, icon: RefreshCw, label: 'qm.reset' })
+  list.push(
+    {
+      id: MoreId.Cheats,
+      icon: WandSparkles,
+      label: 'qm.cheats',
+      page: QuickMenuView.Cheats,
+      ...(c.cheats ? {} : { disabled: true, why: 'details.cheats.unsupported' as const }),
+    },
+    { id: MoreId.Restart, icon: RefreshCw, label: 'qm.reset' },
+  )
   // Only where the core has a lid (melonDS DS; Azahar has none). Last, so its place does not move
   // with the other rows (Trello #163).
   if (c.dualScreen && (c.screens?.lidSupported ?? true)) {

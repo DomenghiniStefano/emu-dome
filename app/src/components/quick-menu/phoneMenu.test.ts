@@ -42,7 +42,7 @@ describe('moreRows', () => {
   const status = (s: Partial<ScreenStatus>): ScreenStatus => s as ScreenStatus
 
   it('lists the pages, the screenshot and restart last on a one-screen game', () => {
-    const rows = moreRows({ dualScreen: false, screens: null })
+    const rows = moreRows({ dualScreen: false, screens: null, cheats: true })
     expect(rows.map(r => r.id)).toEqual([
       MoreId.Saves,
       MoreId.Speed,
@@ -50,6 +50,7 @@ describe('moreRows', () => {
       MoreId.Controls,
       MoreId.Layout,
       MoreId.Screenshot,
+      MoreId.Cheats,
       MoreId.Restart,
     ])
     expect(rows.filter(r => r.page).map(r => r.page)).toEqual([
@@ -58,13 +59,30 @@ describe('moreRows', () => {
       QuickMenuView.Screens,
       QuickMenuView.Controls,
       QuickMenuView.TouchEditor,
+      QuickMenuView.Cheats,
     ])
     // «Modifica la disposizione» (Trello #111): a verb, the touch editor's icon.
     expect(rows.find(r => r.id === MoreId.Layout)?.label).toBe('qm.editLayout')
   })
 
+  it('puts «Cheat» next to «Riavvia il gioco», disabled with its reason where the emulator has none', () => {
+    const on = moreRows({ dualScreen: false, screens: null, cheats: true })
+    const row = on.find(r => r.id === MoreId.Cheats)
+    expect(row).toMatchObject({ label: 'qm.cheats', page: QuickMenuView.Cheats })
+    expect(row?.disabled).toBeUndefined()
+    expect(on.at(-1)?.id).toBe(MoreId.Restart)
+    expect(on.at(-2)?.id).toBe(MoreId.Cheats)
+
+    const off = moreRows({ dualScreen: true, screens: null, cheats: false })
+    expect(off.find(r => r.id === MoreId.Cheats)).toMatchObject({
+      disabled: true,
+      why: 'details.cheats.unsupported',
+    })
+  })
+
   it('adds swap and the lid on a DS, the lid last, named for what a tap does', () => {
     const open = moreRows({
+      cheats: true,
       dualScreen: true,
       screens: status({ swapped: true, lidSupported: true, lidClosed: false }),
     })
@@ -77,6 +95,7 @@ describe('moreRows', () => {
     expect(open.at(-2)?.id).toBe(MoreId.Restart)
 
     const closed = moreRows({
+      cheats: true,
       dualScreen: true,
       screens: status({ swapped: false, lidSupported: true, lidClosed: true }),
     })
@@ -85,7 +104,11 @@ describe('moreRows', () => {
 
   it('keeps the other rows in their places whatever the lid does (Trello #163)', () => {
     const ids = (dualScreen: boolean) =>
-      moreRows({ dualScreen, screens: status({ lidSupported: true, lidClosed: true }) })
+      moreRows({
+        cheats: true,
+        dualScreen,
+        screens: status({ lidSupported: true, lidClosed: true }),
+      })
         .map(r => r.id)
         .filter(id => id !== MoreId.SwapScreens && id !== MoreId.CloseLid)
     expect(ids(true)).toEqual(ids(false))
@@ -93,6 +116,7 @@ describe('moreRows', () => {
 
   it('leaves the lid out where the core has none (3DS)', () => {
     const rows = moreRows({
+      cheats: true,
       dualScreen: true,
       screens: status({ swapped: false, lidSupported: false, lidClosed: false }),
     })
