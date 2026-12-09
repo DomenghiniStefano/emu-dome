@@ -559,7 +559,7 @@ pub fn run(gpu: GpuSetup<'_>) -> anyhow::Result<()> {
             autosave_on_exit: false,
             autosave_keep: 3,
             quick_slot: 1,
-            resume_newest: false,
+            resume: emudome_core::Resume::Off,
             app_version: env!("CARGO_PKG_VERSION").into(),
             core_options,
             rewind_seconds: args.rewind,

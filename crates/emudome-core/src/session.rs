@@ -147,8 +147,8 @@ pub enum Event {
     StateSaved {
         slot: u8,
     },
-    /// `resumed` is true only for the load the session makes at its start (the newest save of
-    /// all, `resume_newest`), false for every load asked later.
+    /// `resumed` is true only for the load the session makes at its start
+    /// ([`SessionOptions::resume`]), false for every load asked later.
     StateLoaded {
         slot: u8,
         resumed: bool,
@@ -271,6 +271,20 @@ pub struct CoreOptionInfo {
     pub default: String,
 }
 
+/// The quick save a session loads right after the game starts, before the first frame: the
+/// start's own load, said as [`Event::StateLoaded`] with `resumed`, undoable like any load.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Resume {
+    /// None: the game starts from its in-game save.
+    Off,
+    /// The newest save of all, automatic or the user's (`saves.resume` = always,
+    /// [`crate::saves::newest_slot`]); none when there is no save.
+    Newest,
+    /// This quick save, picked by the user to start from (the library's «Riprendi», V03 «Apri
+    /// il gioco e carica»): it wins over `saves.resume`.
+    Slot(u8),
+}
+
 pub struct SessionOptions {
     pub core_path: PathBuf,
     pub game_path: PathBuf,
@@ -294,9 +308,8 @@ pub struct SessionOptions {
     /// The game's quick slot at the start ([`crate::quick_slot::restore`]): what «Salva e
     /// chiudi» writes ([`ExitSave::QuickSlot`]) unless the user moves it.
     pub quick_slot: u8,
-    /// Load the newest save of all right after the game starts (`saves.resume` = always,
-    /// [`crate::saves::newest_slot`]).
-    pub resume_newest: bool,
+    /// What the session loads right after the game starts ([`Resume`]).
+    pub resume: Resume,
     /// EmuDome's version, recorded beside every quick save with the core's
     /// ([`crate::saves::SlotMeta`]).
     pub app_version: String,
@@ -308,7 +321,7 @@ pub struct SessionOptions {
     pub rewind_seconds: Option<u32>,
     /// Why loading states would crash this game's core
     /// ([`crate::core_profile::state_load_block`]): then every load (quick loads,
-    /// `resume_newest`, [`Command::UndoLoad`]) and rewind are refused with
+    /// the start's [`SessionOptions::resume`], [`Command::UndoLoad`]) and rewind are refused with
     /// `stateLoadUnsupported` and never reach the core, and nothing is recorded for rewind; the
     /// core options it forces win over [`SessionOptions::core_options`]
     /// ([`crate::core_profile::StateLoadBlock::forced_options`]). `None`: loads work.
@@ -1277,7 +1290,7 @@ mod tests {
                 autosave_on_exit: true,
                 autosave_keep: 3,
                 quick_slot: 1,
-                resume_newest: false,
+                resume: crate::session::Resume::Off,
                 app_version: "test".into(),
                 core_options: Vec::new(),
                 rewind_seconds: None,
@@ -1311,7 +1324,7 @@ mod tests {
             autosave_on_exit: true,
             autosave_keep: 3,
             quick_slot: 1,
-            resume_newest: false,
+            resume: crate::session::Resume::Off,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,
@@ -1358,7 +1371,7 @@ mod tests {
             autosave_on_exit: true,
             autosave_keep: 3,
             quick_slot: 1,
-            resume_newest: false,
+            resume: crate::session::Resume::Off,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,

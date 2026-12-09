@@ -26,7 +26,17 @@ export function useGameEvents(
   },
 ) {
   const { t } = useI18n()
-  const { menuOpen, showFps, speed, turboHeld, paused, comboSlot, undoLoadSlot, gameSize } = state
+  const {
+    menuOpen,
+    showFps,
+    speed,
+    turboHeld,
+    paused,
+    comboSlot,
+    undoLoadSlot,
+    loadLineSeen,
+    gameSize,
+  } = state
 
   /** G13 «Schermata salvata», with «Usa come copertina» for a library game. */
   function screenshotToast(path: string) {
@@ -43,8 +53,9 @@ export function useGameEvents(
 
   // A load asked from the quick menu: its `stateLoaded` shows G17.
   let menuLoad: number | null = null
-  // A load the shell asks at the start (the resume question's answer, «always» through the
-  // interface): its `stateLoaded` is the start's resume, though the core sent it as a plain load.
+  // A load the shell asks at the start (the resume question's answer, E11's «Riprendi»): its
+  // `stateLoaded` is the start's resume, though the core sent it as a plain load. The session's own
+  // start load (`saves.resume` = always, the library's «Riprendi») comes `resumed`.
   let resumeLoad: number | null = null
   // The line of the start's resume (#257) is still the one `undoLoadSlot` holds.
   let startNotice = false
@@ -53,12 +64,14 @@ export function useGameEvents(
     menuLoad = null
     resumeLoad = null
     startNotice = false
+    loadLineSeen.value = false
   }
-  // Once the menu that showed it closes, the start's line is gone: reopening shows no resume line.
+  // Once the menu that showed it closes, the start's line is not shown again (reopening shows no
+  // resume line); its undo stays where the saves page offers it, like any load's.
   watch(menuOpen, open => {
     if (open || !startNotice) return
     startNotice = false
-    undoLoadSlot.value = null
+    loadLineSeen.value = true
   })
 
   /** Carica in the quick menu: loads the slot and resumes at once; `stateLoaded` shows G17. */
@@ -151,6 +164,7 @@ export function useGameEvents(
     }
     if (ev.type === 'stateLoaded') {
       undoLoadSlot.value = ev.slot
+      loadLineSeen.value = false
       // The start's resume (the newest save of all: an automatic one or a numbered slot): its
       // line is shown once. Rust says it (`resumed`) for the core's own; the shell's asked load
       // is the one `resumeFromSave` made.

@@ -793,7 +793,10 @@ before changing it, and keep it current in the same commit.
   `saves.autoq`, `saves::exit_auto_slot`, so closes and Android's trips to the background keep the backups spaced); the slots 1…x are the user's; a game resumes from its
   newest save of all (`saves::newest_slot`, by the time in each save's record `slotN.json` / `auto-k.json`,
   `SlotMeta.saved_at_ms`, else the file's mtime, which a pull sets to Drive's `modifiedTime`: a save pulled from Drive
-  is not newer for its download). Only
+  is not newer for its download). The start's load is the session's own (`SessionOptions::resume`: `Resume::Newest` for
+  `saves.resume` = always, `Resume::Slot` for the slot the library's «Riprendi» / V03 names through `library_open`,
+  which then asks nothing, `game::start_load`): one load before the first frame, `StateLoaded { resumed: true }`, so the
+  quick menu shows its «Caricato lo slot N · Annulla» line only until the first menu closes (#257). Only
   «Salva e chiudi» writes a numbered slot on a close. Android going to the background
   (`onPause`) sends `Command::Flush` (the same writes; the game keeps running, or pauses with `general.bgpause`
   until `onResume`, `background_pause.rs`); its sender is told once the writes are done, and with Drive sync on the

@@ -10,7 +10,8 @@ export type GameInfo = {
  */
 id: GameId, title: string, console: string, consoleId: ConsoleId, core: string, 
 /**
- * `saves.resume` is «ask» and the game has a save: the interface asks.
+ * `saves.resume` is «ask», the game has a save and the open named no slot: the interface
+ * asks.
  */
 resumable: boolean, 
 /**

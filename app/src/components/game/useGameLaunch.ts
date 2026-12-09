@@ -5,7 +5,7 @@ import { useI18n } from '@/i18n/typed'
 import { emu, type GameId, type GameInfo, type LibraryGame } from '@/emu'
 import { clearToLaunch } from '@/components/cloud/cloudState'
 import { flow } from './gameFlow'
-import { launchFailure, startProblem, type Launch } from './launch'
+import { launchFailure, startProblem, type Launch, type Opened } from './launch'
 import type { GameSession } from './useGameSession'
 import type { Toasts } from '@/composables/useToasts'
 
@@ -71,7 +71,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
     try {
       return opened.kind === 'path'
         ? await emu.openGame(opened.path)
-        : await emu.library.open(opened.game.id)
+        : await emu.library.open(opened.game.id, opened.slot)
     } catch (e) {
       const failure = launchFailure(e)
       if (failure.kind === 'saveBroken') {
@@ -113,25 +113,17 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
   }
 
   /**
-   * A game from the library (L01). With `slot` (V03 «Apri il gioco e carica») that quick save is
-   * loaded once the game runs.
+   * A game from the library (L01). With `slot` (the library's «Riprendi», V03 «Apri il gioco e
+   * carica») the game starts from that quick save: the session loads it as its start's load, so
+   * the resume question is not asked and its line in the quick menu shows once (#257).
    */
   async function openLibraryGame(g: LibraryGame, slot?: number) {
-    const started = await start(
-      { opened: { kind: 'library', game: g }, title: g.title, colour: g.colour },
+    await start(
+      { opened: { kind: 'library', game: g, slot }, title: g.title, colour: g.colour },
       false,
       // G05 (#31): open on another device → asked first; «Annulla» opens nothing.
       () => clearToLaunch(g),
     )
-    if (!started || slot === undefined) return
-    // The quick save asked for wins over the resume question.
-    flow.resumeAsk = false
-    try {
-      await emu.setPaused(false)
-      await emu.loadState(slot)
-    } catch (e) {
-      toasts.failWith(e)
-    }
   }
 
   /**
@@ -229,12 +221,16 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
     }
   }
   const crashToLibrary = () => leaveCrashed()
-  /** «Riprendi dal salvataggio automatico»: the same game again, from its auto quick save. */
+  /** «Riprendi dal salvataggio automatico»: the same game again, from its newest save (not the
+   * slot the stopped launch started from, if it named one). */
   async function crashResume() {
     const again = last
     const title = session.game.value?.title ?? ''
     await leaveCrashed()
-    if (again) await start({ ...again, title }, true)
+    if (!again) return
+    const opened: Opened =
+      again.opened.kind === 'library' ? { kind: 'library', game: again.opened.game } : again.opened
+    await start({ ...again, opened, title }, true)
   }
   async function crashCopy() {
     try {

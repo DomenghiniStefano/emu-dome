@@ -13,8 +13,8 @@ use libretro_sys::retro_system_av_info;
 
 use super::io;
 use super::{
-    write_on_exit, Command, Event, ExitSave, ExitWrites, Outbox, SessionOptions, Shared, Speed,
-    Writer, AUTO_SLOT,
+    write_on_exit, Command, Event, ExitSave, ExitWrites, Outbox, Resume, SessionOptions, Shared,
+    Speed, Writer, AUTO_SLOT,
 };
 use crate::core::GameFiles;
 use crate::core_profile::StateLoadBlock;
@@ -140,7 +140,7 @@ pub(super) struct EmuLoop<C: Core> {
 
 impl<C: Core> EmuLoop<C> {
     /// The loop for a loaded `core`: its version recorded, the I/O worker started, `Started`
-    /// sent, and the auto quick save loaded when `saves.resume` is «always».
+    /// sent, and the start's load ([`SessionOptions::resume`]) made.
     pub(super) fn start(
         core: C,
         opts: &SessionOptions,
@@ -233,10 +233,14 @@ impl<C: Core> EmuLoop<C> {
             undo: None,
             load_block: opts.state_load_block,
         };
-        // The newest save of all, automatic or the user's: read before the first frame, like
-        // the load it leads to.
-        let newest = crate::saves::newest_slot(&lp.files).filter(|_| opts.resume_newest);
-        if let Some(slot) = newest.filter(|_| !lp.load_refused()) {
+        // The start's load (the newest save of all, or the slot the user picked): read before the
+        // first frame, like the load it leads to. One load, said `resumed`.
+        let start_slot = match opts.resume {
+            Resume::Off => None,
+            Resume::Newest => crate::saves::newest_slot(&lp.files),
+            Resume::Slot(slot) => Some(slot),
+        };
+        if let Some(slot) = start_slot.filter(|_| !lp.load_refused()) {
             let loaded = lp.load_undoable(slot);
             let ok = loaded.is_ok();
             lp.send(match loaded {
@@ -1066,7 +1070,7 @@ mod tests {
             autosave_on_exit: true,
             autosave_keep: 3,
             quick_slot: 1,
-            resume_newest: false,
+            resume: crate::session::Resume::Off,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,
@@ -1148,7 +1152,7 @@ mod tests {
     #[test]
     fn starting_says_started_and_resumes_the_auto_quick_save_when_asked() {
         let mut r = rig_with("loop-resume", |opts, dir| {
-            opts.resume_newest = true;
+            opts.resume = crate::session::Resume::Newest;
             let auto = GameFiles::new(&opts.save_dir, &opts.game).slot(AUTO_SLOT);
             std::fs::create_dir_all(auto.parent().unwrap()).unwrap();
             std::fs::write(&auto, 9u64.to_le_bytes()).unwrap();
@@ -1425,7 +1429,7 @@ mod tests {
             opts.state_load_block = Some(StateLoadBlock::VulkanNoTitleId);
             opts.rewind_seconds = Some(10);
             // An auto quick save to resume from at the start: refused too.
-            opts.resume_newest = true;
+            opts.resume = crate::session::Resume::Newest;
             let auto = GameFiles::new(&opts.save_dir, &opts.game).slot(AUTO_SLOT);
             std::fs::create_dir_all(auto.parent().unwrap()).unwrap();
             std::fs::write(&auto, 9u64.to_le_bytes()).unwrap();
@@ -2121,7 +2125,7 @@ mod tests {
     #[test]
     fn resume_loads_the_newest_of_all() {
         let mut r = rig_with("loop-resume-newest", |opts, _| {
-            opts.resume_newest = true;
+            opts.resume = crate::session::Resume::Newest;
             let files = GameFiles::new(&opts.save_dir, &opts.game);
             std::fs::create_dir_all(files.dir()).unwrap();
             let save = |slot: u8, counter: u64, at_ms: u64| {
@@ -2143,5 +2147,56 @@ mod tests {
                 resumed: true
             }
         )));
+    }
+
+    /// #257: the library's «Riprendi» (V03) starts from the slot it names as the start's one load,
+    /// said `resumed`, whatever the newest save is; its undo goes back to the game's start.
+    #[test]
+    fn a_picked_slot_is_the_starts_one_load() {
+        let mut r = rig_with("loop-resume-slot", |opts, _| {
+            opts.resume = crate::session::Resume::Slot(1);
+            let files = GameFiles::new(&opts.save_dir, &opts.game);
+            std::fs::create_dir_all(files.dir()).unwrap();
+            let save = |slot: u8, counter: u64, at_ms: u64| {
+                std::fs::write(files.slot(slot), counter.to_le_bytes()).unwrap();
+                let meta = format!(
+                    r#"{{"core":"Fake","coreVersion":"1","appVersion":"t","savedAtMs":{at_ms}}}"#
+                );
+                std::fs::write(files.meta(slot), meta).unwrap();
+            };
+            save(1, 4, 100);
+            save(AUTO_SLOT, 9, 300);
+        });
+        assert_eq!(r.counter(), 4);
+        let loads: Vec<_> = r
+            .events()
+            .into_iter()
+            .filter(|e| matches!(e, Event::StateLoaded { .. }))
+            .collect();
+        assert!(matches!(
+            loads.as_slice(),
+            [Event::StateLoaded {
+                slot: 1,
+                resumed: true
+            }]
+        ));
+        r.frames(2);
+        r.cmd(Command::UndoLoad);
+        assert_eq!(r.counter(), 0);
+    }
+
+    #[test]
+    fn a_picked_slot_with_no_file_says_why_and_the_game_starts() {
+        let mut r = rig_with("loop-resume-slot-missing", |opts, _| {
+            opts.resume = crate::session::Resume::Slot(3);
+        });
+        assert_eq!(r.counter(), 0);
+        let events = r.events();
+        assert!(!events
+            .iter()
+            .any(|e| matches!(e, Event::StateLoaded { .. })));
+        assert!(events
+            .iter()
+            .any(|e| is_error(e, &ErrorCode::SlotEmpty { slot: 3 })));
     }
 }

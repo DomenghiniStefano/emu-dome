@@ -183,7 +183,7 @@ describe('useGameLaunch', () => {
     })
     await launch.switchToLibraryGame(minish)
     expect(order).toEqual(['close', 'open'])
-    expect(bridge.libraryOpen).toHaveBeenCalledWith('gba:01')
+    expect(bridge.libraryOpen).toHaveBeenCalledWith('gba:01', undefined)
     expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, false)
   })
 
@@ -259,7 +259,7 @@ describe('useGameLaunch', () => {
     bridge.startupGame.mockResolvedValueOnce(null)
     bridge.startupLastGame.mockResolvedValueOnce(minish)
     await launch.openStartupGame()
-    expect(bridge.libraryOpen).toHaveBeenCalledWith(minish.id)
+    expect(bridge.libraryOpen).toHaveBeenCalledWith(minish.id, undefined)
     expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, false)
     // A game given at startup wins: the last game is not even asked for.
     bridge.startupLastGame.mockClear()
@@ -271,18 +271,21 @@ describe('useGameLaunch', () => {
   it('opens a library game by its id, over its cover colour, and counts it as that game', async () => {
     const { launch, session } = setup()
     await launch.openLibraryGame(minish)
-    expect(bridge.libraryOpen).toHaveBeenCalledWith(minish.id)
+    expect(bridge.libraryOpen).toHaveBeenCalledWith(minish.id, undefined)
     expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, false)
     expect(bridge.loadState).not.toHaveBeenCalled()
   })
 
-  it('«Apri il gioco e carica»: the quick save asked for wins over the resume question', async () => {
-    const { launch } = setup()
-    flow.resumeAsk = true
+  it('«Riprendi» / «Apri il gioco e carica»: the session starts from the slot itself (#257)', async () => {
+    const { launch, session } = setup()
     await launch.openLibraryGame(minish, 3)
-    expect(flow.resumeAsk).toBe(false)
-    expect(bridge.setPaused).toHaveBeenCalledWith(false)
-    expect(bridge.loadState).toHaveBeenCalledWith(3)
+    // Rust loads it as the start's one load (`stateLoaded` resumed): the shell loads nothing
+    // after the start and asks nothing (Rust answers `resumable` false).
+    expect(bridge.libraryOpen).toHaveBeenCalledWith(minish.id, 3)
+    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), minish, false)
+    expect(bridge.loadState).not.toHaveBeenCalled()
+    expect(session.resumeFromSave).not.toHaveBeenCalled()
+    expect(bridge.setPaused).not.toHaveBeenCalled()
   })
 
   it('a game that cannot start shows G02 with the reason, and loads no quick save', async () => {
@@ -318,7 +321,7 @@ describe('useGameLaunch', () => {
     expect(flow.launching).toBeNull()
     // The answer let go of the launch: the next one goes through.
     await launch.openLibraryGame(minish)
-    expect(bridge.libraryOpen).toHaveBeenCalledWith(minish.id)
+    expect(bridge.libraryOpen).toHaveBeenCalledWith(minish.id, undefined)
   })
 
   it('#188: G01 shows on the press, while G05 is checked, not only once the core loads', async () => {
@@ -499,6 +502,16 @@ describe('useGameLaunch', () => {
       expect(bridge.abandonGame).toHaveBeenCalledOnce()
       expect(session.end).toHaveBeenCalledOnce()
       expect(titleWhileLoading).toBe('MINISH')
+      expect(session.begin).toHaveBeenLastCalledWith(info('MINISH'), minish, true)
+    })
+
+    it('«Riprendi» after a launch from a slot opens from the newest save, not that slot', async () => {
+      const { launch, session } = setup()
+      await launch.openLibraryGame(minish, 3)
+      session.game.value = info('MINISH')
+      flow.crashed = { console: 'gba', at: 1, detail: '' }
+      await launch.crashResume()
+      expect(bridge.libraryOpen).toHaveBeenLastCalledWith(minish.id, undefined)
       expect(session.begin).toHaveBeenLastCalledWith(info('MINISH'), minish, true)
     })
 

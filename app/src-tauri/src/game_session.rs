@@ -374,7 +374,7 @@ mod tests {
             autosave_on_exit,
             autosave_keep: 3,
             quick_slot: 1,
-            resume_newest: false,
+            resume: emudome_core::Resume::Off,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,

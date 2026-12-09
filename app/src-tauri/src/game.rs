@@ -9,8 +9,8 @@ use emudome_core::save_path::{PathLimits, PathUnit};
 use emudome_core::settings::ConsoleId;
 use emudome_core::vfs::ReadAt;
 use emudome_core::{
-    Command, ErrorCode, Event, ExitSave, GameKey, GameReader, IoCause, Session, SessionOptions,
-    Speed, StartError, VideoSetup,
+    Command, ErrorCode, Event, ExitSave, GameKey, GameReader, IoCause, Resume, Session,
+    SessionOptions, Speed, StartError, VideoSetup,
 };
 use emudome_platform::CoreLookupError;
 use serde::Serialize;
@@ -32,7 +32,8 @@ pub(crate) struct GameInfo {
     console: String,
     console_id: ConsoleId,
     core: String,
-    /// `saves.resume` is «ask» and the game has a save: the interface asks.
+    /// `saves.resume` is «ask», the game has a save and the open named no slot: the interface
+    /// asks.
     resumable: bool,
     /// The game's newest save, automatic or the user's: what «Riprendi» loads (the resume
     /// question, E11's), null when there is none.
@@ -261,7 +262,7 @@ pub(crate) async fn open_game(app: tauri::AppHandle, path: String) -> Result<Gam
 fn open_game_now(app: &tauri::AppHandle, path: String) -> Result<GameInfo, ErrorCode> {
     let state = app.state::<AppState>();
     if let Some((key, title)) = library::game_at(app, &path) {
-        return open_library_game(app, &state, &key, GameFile::open(app, &path)?, title);
+        return open_library_game(app, &state, &key, GameFile::open(app, &path)?, title, None);
     }
     let file = GameFile::open(app, &path)?;
     // An extension EmuDome does not run is refused before any hashing.
@@ -270,20 +271,41 @@ fn open_game_now(app: &tauri::AppHandle, path: String) -> Result<GameInfo, Error
     // same game has the same key both ways.
     let identity = library::identify_game_file(app, &file)?;
     if let Some(title) = library::title_of(app, &identity.id) {
-        return open_library_game(app, &state, &identity.id, file, title);
+        return open_library_game(app, &state, &identity.id, file, title, None);
     }
-    open_path(app, &state, file, identity.id, Some(identity.title), false)
+    open_path(
+        app,
+        &state,
+        file,
+        identity.id,
+        Some(identity.title),
+        false,
+        None,
+    )
 }
 
-/// Opens a library game: its play time counts until it closes.
+/// Opens a library game: its play time counts until it closes. `slot`: the quick save to start
+/// from (the library's «Riprendi», V03), loaded by the session as its start's load.
 pub(crate) fn open_library_game(
     app: &tauri::AppHandle,
     state: &AppState,
     key: &GameKey,
     file: GameFile,
     title: String,
+    slot: Option<u8>,
 ) -> Result<GameInfo, ErrorCode> {
-    open_path(app, state, file, key.clone(), Some(title), true)
+    open_path(app, state, file, key.clone(), Some(title), true, slot)
+}
+
+/// What a game loads at its start, and whether the interface asks first: a slot the open names
+/// wins (the user already chose, so nothing is asked and nothing else is loaded); else
+/// `saves.resume` («always»: the newest save; «ask»: the question, when there is a save).
+fn start_load(resume_setting: &str, picked: Option<u8>, newest: Option<u8>) -> (Resume, bool) {
+    match picked {
+        Some(slot) => (Resume::Slot(slot), false),
+        None if resume_setting == "always" => (Resume::Newest, false),
+        None => (Resume::Off, resume_setting == "ask" && newest.is_some()),
+    }
 }
 
 /// A game file as the core reads it: a filesystem path, or a `content://` document (Android's
@@ -541,7 +563,8 @@ fn game_video(app: &tauri::AppHandle, state: &AppState, core: CoreId) -> (Render
 
 /// Closes the open game, then opens `file` as the game `game` (its console, saves and
 /// settings). `title` comes from the library or the ROM (else the file name); `library`: a
-/// library game, whose play time counts. A document stays open until the session's thread ended.
+/// library game, whose play time counts; `slot`: the quick save to start from ([`start_load`]).
+/// A document stays open until the session's thread ended.
 fn open_path(
     app: &tauri::AppHandle,
     state: &AppState,
@@ -549,6 +572,7 @@ fn open_path(
     game: GameKey,
     title: Option<String>,
     library: bool,
+    slot: Option<u8>,
 ) -> Result<GameInfo, ErrorCode> {
     let label = file.label();
     let GameFile {
@@ -606,7 +630,7 @@ fn open_path(
     // E04 (a broken in-game save is set aside and the open refused) and the launch backup.
     saves::before_open(app, &save_dir, &game)?;
     let newest_save = emudome_core::newest_save(&save_dir, &game);
-    let resumable = flow.resume == "ask" && newest_save.is_some();
+    let (resume, resumable) = start_load(&flow.resume, slot, newest_save);
     // The game's own quick slot (#110), read here, off the emulation thread, after the pull.
     let game_files = emudome_core::GameFiles::new(&save_dir, &game);
     let quick_slot = emudome_core::quick_slot::restore(&game_files);
@@ -635,7 +659,7 @@ fn open_path(
             autosave_keep: flow.autosave_keep,
             autosave_on_exit: flow.autosave_on_exit,
             quick_slot,
-            resume_newest: flow.resume == "always",
+            resume,
             app_version: app.package_info().version.to_string(),
             core_options: core_options(core, renderer, &flow),
             rewind_seconds: flow.rewind_seconds,
@@ -748,9 +772,25 @@ pub(crate) fn abandon_game(state: tauri::State<'_, AppState>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{content_error, file_title, uri_file_name};
-    use emudome_core::{ErrorCode, IoCause};
+    use super::{content_error, file_title, start_load, uri_file_name};
+    use emudome_core::{ErrorCode, IoCause, Resume};
     use emudome_platform::ContentError;
+
+    /// #257: a slot the open names (the library's «Riprendi», V03) is the start's one load and
+    /// is never asked about, whatever `saves.resume` says; without one the setting decides.
+    #[test]
+    fn a_picked_slot_wins_over_the_resume_setting() {
+        for setting in ["always", "ask", "ingame"] {
+            assert_eq!(
+                start_load(setting, Some(1), Some(0)),
+                (Resume::Slot(1), false)
+            );
+        }
+        assert_eq!(start_load("always", None, Some(1)), (Resume::Newest, false));
+        assert_eq!(start_load("ask", None, Some(1)), (Resume::Off, true));
+        assert_eq!(start_load("ask", None, None), (Resume::Off, false));
+        assert_eq!(start_load("ingame", None, Some(1)), (Resume::Off, false));
+    }
 
     /// A document the provider did not open keeps the kind of failure as the cause the user is
     /// told: gone, refused, or another failure (Trello #146).

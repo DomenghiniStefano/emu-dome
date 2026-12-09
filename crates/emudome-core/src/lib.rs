@@ -65,7 +65,7 @@ pub use frame::{rgba_png, Frame};
 pub use game_key::GameKey;
 pub use session::{
     core_needs_restart, is_auto, newest_save, slot_infos, Closed, Command, Core, CoreInfo,
-    CoreOptionInfo, Event, ExitSave, ExitWrites, GameReader, Session, SessionOptions, Shared,
-    SinkFactory, SlotInfo, Speed, Stats, VideoSetup, AUTO_KEEP_MAX, AUTO_SLOT, AUTO_SLOTS,
+    CoreOptionInfo, Event, ExitSave, ExitWrites, GameReader, Resume, Session, SessionOptions,
+    Shared, SinkFactory, SlotInfo, Speed, Stats, VideoSetup, AUTO_KEEP_MAX, AUTO_SLOT, AUTO_SLOTS,
     CLOSE_TIMEOUT,
 };

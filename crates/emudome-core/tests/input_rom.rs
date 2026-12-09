@@ -89,7 +89,7 @@ fn each_key_lights_only_its_own_box() {
             autosave_on_exit: false,
             autosave_keep: 3,
             quick_slot: 1,
-            resume_newest: false,
+            resume: emudome_core::Resume::Off,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,

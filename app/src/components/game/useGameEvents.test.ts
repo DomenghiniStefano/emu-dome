@@ -137,7 +137,9 @@ describe('useGameEvents', () => {
     expect(state.undoLoadSlot.value).toBe(0)
     state.menuOpen.value = false
     await nextTick()
-    expect(state.undoLoadSlot.value).toBeNull()
+    // The line is not shown again; the undo stays in the saves page until the next save or load.
+    expect(state.loadLineSeen.value).toBe(true)
+    expect(state.undoLoadSlot.value).toBe(0)
   })
 
   it('the start resume from a numbered slot (the newest save) also shows its line only once, whatever events come between', async () => {
@@ -154,7 +156,11 @@ describe('useGameEvents', () => {
     expect(state.undoLoadSlot.value).toBe(1)
     state.menuOpen.value = false
     await nextTick()
-    expect(state.undoLoadSlot.value).toBeNull()
+    expect(state.loadLineSeen.value).toBe(true)
+    // Reopened: still seen, until the next load.
+    state.menuOpen.value = true
+    await nextTick()
+    expect(state.loadLineSeen.value).toBe(true)
   })
 
   it('the resume asked by the shell (the answer to the question) shows its line only once', async () => {
@@ -167,7 +173,7 @@ describe('useGameEvents', () => {
     await nextTick()
     state.menuOpen.value = false
     await nextTick()
-    expect(state.undoLoadSlot.value).toBeNull()
+    expect(state.loadLineSeen.value).toBe(true)
   })
 
   it('a resume that fails is thrown and forgotten: the next load is not taken for it', async () => {
@@ -180,6 +186,7 @@ describe('useGameEvents', () => {
     state.menuOpen.value = false
     await nextTick()
     expect(state.undoLoadSlot.value).toBe(1)
+    expect(state.loadLineSeen.value).toBe(false)
   })
 
   it('a numbered slot loaded later (resumed false) is not taken for the resume', async () => {
@@ -192,6 +199,7 @@ describe('useGameEvents', () => {
     state.menuOpen.value = false
     await nextTick()
     expect(state.undoLoadSlot.value).toBe(2)
+    expect(state.loadLineSeen.value).toBe(false)
   })
 
   it('a load from the menu keeps its line across closing the menu', async () => {
@@ -202,6 +210,37 @@ describe('useGameEvents', () => {
     state.menuOpen.value = false
     await nextTick()
     expect(state.undoLoadSlot.value).toBe(0)
+    expect(state.loadLineSeen.value).toBe(false)
+  })
+
+  it('after the start line was seen, a load from the menu shows its own line again', async () => {
+    const { state, events } = setup()
+    events.onEmuEvent({ type: 'stateLoaded', slot: 1, resumed: true } as never)
+    state.menuOpen.value = true
+    await nextTick()
+    state.menuOpen.value = false
+    await nextTick()
+    expect(state.loadLineSeen.value).toBe(true)
+    state.menuOpen.value = true
+    await nextTick()
+    await events.loadFromMenu(2)
+    events.onEmuEvent({ type: 'stateLoaded', slot: 2, resumed: false } as never)
+    expect(state.undoLoadSlot.value).toBe(2)
+    expect(state.loadLineSeen.value).toBe(false)
+    state.menuOpen.value = false
+    await nextTick()
+    expect(state.loadLineSeen.value).toBe(false)
+  })
+
+  it('a new game forgets that the line was seen', async () => {
+    const { state, events } = setup()
+    events.onEmuEvent({ type: 'stateLoaded', slot: 1, resumed: true } as never)
+    state.menuOpen.value = true
+    await nextTick()
+    state.menuOpen.value = false
+    await nextTick()
+    events.reset()
+    expect(state.loadLineSeen.value).toBe(false)
   })
 
   it('an error is reported and forgets the pending menu load', async () => {
