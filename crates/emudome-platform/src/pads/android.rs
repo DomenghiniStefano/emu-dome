@@ -27,7 +27,7 @@ use jni::{JNIEnv, JavaVM, NativeMethod};
 use parking_lot::{Condvar, Mutex};
 
 use super::android_map::{self, AxisLayout, Motors, Pads, AXES};
-use super::{PadDevice, PadEvent, PadReading};
+use super::{PadDevice, PadEvent, PadMotion, PadReading, PadSensors};
 
 pub const NAME: &str = "Android input";
 
@@ -151,6 +151,20 @@ impl Source {
 
     pub fn read(&mut self, id: u32) -> Option<PadReading> {
         PADS.lock().read(id)
+    }
+
+    /// Android's pads report no motion through the input events (the phone's own sensors are
+    /// another source).
+    pub fn sensors(&mut self, _id: u32) -> PadSensors {
+        PadSensors::NONE
+    }
+
+    pub fn set_sensors(&mut self, _id: u32, _on: PadSensors) -> PadSensors {
+        PadSensors::NONE
+    }
+
+    pub fn read_motion(&mut self, _id: u32) -> Option<PadMotion> {
+        None
     }
 
     /// Vibrates the pad through its own vibrators (`GamepadInput.rumble`, never the phone's):

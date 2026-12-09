@@ -317,8 +317,9 @@ before working on any area listed here, and update it in the same commit as a ch
   and `GameInfo.stateLoadBlock` has the quick menu's Carica and the resume question's «Riprendi» disabled with the
   reason; saving works. The issue text for Azahar: `docs/upstream/azahar-vulkan-state-load-title-id-0.md`. A core's log lines (`GET_LOG_INTERFACE`) longer than 1023 bytes
   are cut (` [...]`); `GET_LANGUAGE` always answers English; `SET_MESSAGE` is
-  logged, not shown; the sensor interface is answered but nothing feeds it yet (no sensor is available, so the
-  cores' requests are refused and they keep their fallback; sources: `docs/feasibility-hw-render.md` «Sensors»).
+  logged, not shown; the sensor interface is answered but nothing feeds it yet (the desktop sources exist,
+  #273, but are not wired to a session: no sensor is declared available, so the
+  cores' requests are refused and they keep their fallback; wiring #275; sources: `docs/feasibility-hw-render.md` «Sensors»).
   Azahar's path limit (#94) is guarded for the NAND tail only: what it creates at load (`n3ds::SAVE_DEPTH`, measured
   on homebrew). The SD-card tail, the saves a retail game writes on the emulated SD card while it runs
   (`Azahar/sdmc/Nintendo 3DS/<32>/<32>/title/...`, names chosen by the game, deeper), is not covered: it cannot be
@@ -336,7 +337,9 @@ before working on any area listed here, and update it in the same commit as a ch
   Cheats (L08, #287) have a backend (mGBA and melonDS DS; none on the 3DS, Azahar has no libretro cheats) and a
   functional placeholder tab in the game details (a switch per code, add, import a `.cht`); the designed L08 (editing a
   code, code types, sharing between games) is not built, and no real game has been run with a code yet. Patches (L09)
-  have no backend and no tab yet (#120). Screen effects run on the native video path only.
+  have a backend (`emudome_core::patch`, #289: IPS, UPS and BPS applied in memory, the patch files and their order
+  kept per game, the patched game's identity from the patched content) that nothing calls yet: opening a game applies
+  no patch, there are no commands and no tab (#120), and no real hack has been run. The 3DS has none. Screen effects run on the native video path only.
 - Google Drive sync (Trello #20 backend, #31 wiring; `crates/emudome-sync`, `app/src-tauri/src/cloud.rs`): tested on
   `FakeDrive` and a local mock server, never against Google by the checks (`drive_probe` and the app's real sign-in
   are the owner's UAT; the short request limits and the retry on a new connection are not measured on a phone yet).

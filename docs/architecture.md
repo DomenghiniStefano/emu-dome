@@ -102,6 +102,10 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          `Integer` whole scales from 1×, `Fill` stretched; whole scales on a computer
                          and as large as fits on a phone by default, #105); `auto` (`Arrangement::Auto`) is stacked in a window taller
                          than wide, side by side otherwise; pure, unit-tested)
+                         tilt.rs (sensor sources that are no sensor, #273: `stick_motion` and `MouseTilt` read the
+                         right stick / the mouse as the tilt of the device, an accelerometer with gravity in
+                         libretro's m/s², `push_motion` writes a `Motion` into `InputState`; pure, tested; not yet
+                         wired to a session, #275)
                          touch.rs (the touch controls, #29: `ControlId` and the controls each console
                          has (`ControlId::of`; ZL / ZR and the C-stick the 3DS's only, last, so a layout
                          saved before them still fits: a control a layout leaves out is not shown),
@@ -115,8 +119,9 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          contract.rs (the Rust ↔ TypeScript contract: ts-rs types and fixtures generated
                          into app/src/generated/, the staleness check; see CLAUDE.md «The Rust ↔ TypeScript contract»)
                          speed_audio.rs (audio off 1×: `audio.ff` mute / resample / WSOLA time-stretch; pure)
-                         library/ (game library: identity.rs console, `<console>:<hex>` id from the content,
-                         title and NDS/3DS icon; scan.rs folder walk with a path+size+mtime hash cache,
+                         library/ (game library: identity.rs console, `<console>:<hex>` id from the content
+                         (of a file, an open document or a buffer in memory: `identify_bytes`, the patched
+                         ROM's, `patch::patched`), title and NDS/3DS icon; scan.rs folder walk with a path+size+mtime hash cache,
                          the ROM files it skipped counted by reason (`Skipped`: encrypted 3DS,
                          unrecognised; on `library://scan` done, said by L11 only after a folder the user
                          picked, `lib/library.ts`);
@@ -184,6 +189,27 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          RetroArch's `.cht` (user import only, no database ships), `supported` (mGBA and
                          melonDS DS through `retro_cheat_reset` / `retro_cheat_set`, `LoadedCore::set_cheats`;
                          the 3DS has none: Azahar does not implement them); unit-tested)
+                         patch/ (ROM patches, L09 / #289; the backend only, nothing calls it yet: opening a
+                         game applies no patch and the patch screen is not built. mod.rs `apply` /
+                         `apply_all` (IPS, UPS, BPS on byte slices, in-house, no crate; hand-checked reads,
+                         a bad or hostile patch is a `PatchError`, never a panic; UPS and BPS check the CRC-32
+                         of the source, the target and the patch, a patch for another ROM is refused; IPS has
+                         no checksum; result at most `MAX_OUTPUT` = 512 MiB, the largest DS cartridge),
+                         `inspect` (format and the ROM a UPS / BPS was made for), `supported` (not the 3DS:
+                         Azahar takes a path and 3DS mods are LayeredFS); ips.rs / ups.rs / bps.rs,
+                         crc32.rs (table made at compile time), reader.rs (bounds-checked cursor, varints,
+                         the footer); store.rs the files, in the ORIGINAL game's saves folder (synced with it):
+                         `patches.json` `{ "$schema": 1, "patches": [{ "file", "name", "format" }] }`, in
+                         the order applied, and each patch as given in `patches/<sha1>.<ips|ups|bps>`
+                         (`add` / `remove` / `reorder` / `load`; a list that cannot be read is never written
+                         over, the patch file is written before the list and removed after it; a file name
+                         in the list that is not `<40 hex>.<ext>` makes the list unreadable), and the link
+                         in the PATCHED game's own folder, `patched-from.json`
+                         `{ "$schema": 1, "original": "<console>:<hex>" }` (`write_link` / `read_link`); game.rs
+                         `patched`: the patches applied in order to the original's bytes, the patched game's
+                         identity from the patched content (`identify_bytes`, so its saves are its own, never
+                         the original's) and the original's key; the list is a per-game file like the cheats,
+                         not the `content.patches` setting; unit-tested)
                          quick_slot.rs (each game's quick slot, #110: `quick-slot.json` in its saves folder,
                          `{ "$schema": 1, "slot": n }`, synced with the saves (not a quick save for
                          `cloud.squick`); read when the game opens (`restore`: none or unreadable = slot 1,
@@ -229,7 +255,7 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          the push's foreground service, type dataSync, a failure per game with
                          «Riprova», `POST_NOTIFICATIONS` asked once, at the first start; the channels' names in res/values*);
                          jniLibs: only the cores.lock files from cores/android/<abi>/, sha256-checked);
-                         pads/ (the controllers, #47: `PadSource` (open / poll / read / rumble), `PadEvent`,
+                         pads/ (the controllers, #47: `PadSource` (open / poll / read / rumble / sensors / set_sensors / read_motion), `PadEvent`,
                          `PadReading` (buttons by position, six axes in SDL's ranges), `PadDevice::rumble` (the pad
                          has a motor); sdl.rs SDL3 on the desktop (`SDL_RumbleGamepad`); android.rs the JNI side of
                          GamepadInput.kt, and its `rumble` (#262: `GamepadInput.rumble` from the controller thread, the
@@ -239,7 +265,8 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          ranges, the pads' state, and the vibration's maths (`motor_amplitudes`: strengths
                          0..=65535 to amplitudes 1..=255 for the two vibrators, the stronger of the two for a pad with
                          one, on / off from a quarter of full without amplitude control; `rumble_duration`): pure,
-                         tested on every system),
+                         tested on every system); motion.rs (#273: `PadSensors`, `PadMotion` in libretro's axes,
+                         `from_sdl`; the SDL3 gamepad sensors read in sdl.rs, none on Android),
                          content.rs (games as `content://` documents, opened without a copy: the
                          provider's file descriptor kept open for the session and read through
                          duplicates of it; a link `<cache>/content/<fd>/<name>` → `/proc/self/fd/<fd>`

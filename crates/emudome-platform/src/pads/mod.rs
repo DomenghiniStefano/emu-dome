@@ -17,6 +17,8 @@
 #[cfg(target_os = "android")]
 pub(crate) mod android;
 mod android_map;
+mod motion;
+pub use motion::{from_sdl, PadMotion, PadSensors};
 #[cfg(not(target_os = "android"))]
 mod sdl;
 
@@ -182,5 +184,23 @@ impl PadSource {
     /// refuses it. On Android it goes through `GamepadInput.rumble` to the pad's own vibrators.
     pub fn rumble(&mut self, id: u32, strong: u16, weak: u16, duration_ms: u32) -> bool {
         self.inner.rumble(id, strong, weak, duration_ms)
+    }
+
+    /// The motion sensors the pad has (SDL3's gamepad sensors; none on Android).
+    pub fn sensors(&mut self, id: u32) -> PadSensors {
+        self.inner.sensors(id)
+    }
+
+    /// Turns the pad's gyroscope and accelerometer on or off (each only if it has it); they
+    /// are off until asked, as a running sensor costs the pad's battery. Returns what is on now.
+    pub fn set_sensors(&mut self, id: u32, on: PadSensors) -> PadSensors {
+        self.inner.set_sensors(id, on)
+    }
+
+    /// The latest sample of the sensors that are on, in libretro's axes; `None` for a pad that
+    /// is not connected or has none on. Call [`PadSource::poll`] regularly: SDL takes new
+    /// samples there.
+    pub fn read_motion(&mut self, id: u32) -> Option<PadMotion> {
+        self.inner.read_motion(id)
     }
 }

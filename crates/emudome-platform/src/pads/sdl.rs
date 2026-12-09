@@ -12,21 +12,23 @@ use sdl3_sys::events::{
     SDL_EVENT_JOYSTICK_BATTERY_UPDATED,
 };
 use sdl3_sys::gamepad::{
-    SDL_CloseGamepad, SDL_Gamepad, SDL_GamepadAxis, SDL_GamepadButton, SDL_GamepadType,
-    SDL_GetGamepadAxis, SDL_GetGamepadButton, SDL_GetGamepadName, SDL_GetGamepadPowerInfo,
-    SDL_GetGamepadProduct, SDL_GetGamepadProperties, SDL_GetGamepadStringForType,
-    SDL_GetGamepadType, SDL_GetGamepadVendor, SDL_GetGamepads, SDL_OpenGamepad, SDL_RumbleGamepad,
-    SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY, SDL_GAMEPAD_AXIS_LEFT_TRIGGER,
-    SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER,
-    SDL_GAMEPAD_BUTTON_BACK, SDL_GAMEPAD_BUTTON_DPAD_DOWN, SDL_GAMEPAD_BUTTON_DPAD_LEFT,
-    SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_EAST,
-    SDL_GAMEPAD_BUTTON_GUIDE, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_GAMEPAD_BUTTON_LEFT_STICK,
-    SDL_GAMEPAD_BUTTON_NORTH, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, SDL_GAMEPAD_BUTTON_RIGHT_STICK,
-    SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_START, SDL_GAMEPAD_BUTTON_WEST,
-    SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT, SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR,
-    SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT, SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO,
-    SDL_GAMEPAD_TYPE_PS3, SDL_GAMEPAD_TYPE_PS4, SDL_GAMEPAD_TYPE_PS5, SDL_GAMEPAD_TYPE_STEAM,
-    SDL_GAMEPAD_TYPE_XBOX360, SDL_GAMEPAD_TYPE_XBOXONE, SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN,
+    SDL_CloseGamepad, SDL_Gamepad, SDL_GamepadAxis, SDL_GamepadButton, SDL_GamepadHasSensor,
+    SDL_GamepadSensorEnabled, SDL_GamepadType, SDL_GetGamepadAxis, SDL_GetGamepadButton,
+    SDL_GetGamepadName, SDL_GetGamepadPowerInfo, SDL_GetGamepadProduct, SDL_GetGamepadProperties,
+    SDL_GetGamepadSensorData, SDL_GetGamepadStringForType, SDL_GetGamepadType,
+    SDL_GetGamepadVendor, SDL_GetGamepads, SDL_OpenGamepad, SDL_RumbleGamepad,
+    SDL_SetGamepadSensorEnabled, SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY,
+    SDL_GAMEPAD_AXIS_LEFT_TRIGGER, SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY,
+    SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, SDL_GAMEPAD_BUTTON_BACK, SDL_GAMEPAD_BUTTON_DPAD_DOWN,
+    SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_UP,
+    SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_GUIDE, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,
+    SDL_GAMEPAD_BUTTON_LEFT_STICK, SDL_GAMEPAD_BUTTON_NORTH, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,
+    SDL_GAMEPAD_BUTTON_RIGHT_STICK, SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_START,
+    SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT,
+    SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR, SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT,
+    SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO, SDL_GAMEPAD_TYPE_PS3, SDL_GAMEPAD_TYPE_PS4,
+    SDL_GAMEPAD_TYPE_PS5, SDL_GAMEPAD_TYPE_STEAM, SDL_GAMEPAD_TYPE_XBOX360,
+    SDL_GAMEPAD_TYPE_XBOXONE, SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN,
 };
 use sdl3_sys::hints::{
     SDL_SetHint, SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, SDL_HINT_JOYSTICK_HIDAPI_STEAM,
@@ -37,9 +39,10 @@ use sdl3_sys::power::{
     SDL_PowerState, SDL_POWERSTATE_CHARGED, SDL_POWERSTATE_CHARGING, SDL_POWERSTATE_ON_BATTERY,
 };
 use sdl3_sys::properties::SDL_GetBooleanProperty;
+use sdl3_sys::sensor::{SDL_SensorType, SDL_SENSOR_ACCEL, SDL_SENSOR_GYRO};
 use sdl3_sys::stdinc::SDL_free;
 
-use super::{PadButton, PadDevice, PadEvent, PadKind, PadReading};
+use super::{from_sdl, PadButton, PadDevice, PadEvent, PadKind, PadMotion, PadReading, PadSensors};
 
 pub const NAME: &str = "SDL3";
 
@@ -173,6 +176,80 @@ impl Source {
         // events are polled (every poll of the controller thread).
         unsafe { SDL_RumbleGamepad(*raw, strong, weak, duration_ms) }
     }
+
+    pub fn sensors(&mut self, id: u32) -> PadSensors {
+        let Some((_, raw)) = self.pads.iter().find(|(p, _)| *p == id) else {
+            return PadSensors::NONE;
+        };
+        // SAFETY: `raw` is open while the pad is in the list.
+        unsafe {
+            PadSensors {
+                accel: SDL_GamepadHasSensor(*raw, SDL_SENSOR_ACCEL),
+                gyro: SDL_GamepadHasSensor(*raw, SDL_SENSOR_GYRO),
+            }
+        }
+    }
+
+    pub fn set_sensors(&mut self, id: u32, on: PadSensors) -> PadSensors {
+        let Some((_, raw)) = self.pads.iter().find(|(p, _)| *p == id) else {
+            return PadSensors::NONE;
+        };
+        // SAFETY: `raw` is open while the pad is in the list.
+        unsafe {
+            PadSensors {
+                accel: switch(*raw, SDL_SENSOR_ACCEL, on.accel),
+                gyro: switch(*raw, SDL_SENSOR_GYRO, on.gyro),
+            }
+        }
+    }
+
+    pub fn read_motion(&mut self, id: u32) -> Option<PadMotion> {
+        let (_, raw) = self.pads.iter().find(|(p, _)| *p == id)?;
+        // SAFETY: `raw` is open while the pad is in the list.
+        let (accel, gyro) = unsafe {
+            (
+                sample(*raw, SDL_SENSOR_ACCEL),
+                sample(*raw, SDL_SENSOR_GYRO),
+            )
+        };
+        if accel.is_none() && gyro.is_none() {
+            return None;
+        }
+        Some(PadMotion {
+            accel: accel.map(from_sdl).unwrap_or_default(),
+            gyro: gyro.map(from_sdl).unwrap_or_default(),
+        })
+    }
+}
+
+/// Turns one sensor on or off when the pad has it; whether it is on afterwards.
+///
+/// # Safety
+/// `raw` must be an open gamepad, used from SDL's thread.
+unsafe fn switch(raw: *mut SDL_Gamepad, sensor: SDL_SensorType, on: bool) -> bool {
+    if !SDL_GamepadHasSensor(raw, sensor) {
+        return false;
+    }
+    if SDL_GamepadSensorEnabled(raw, sensor) != on && !SDL_SetGamepadSensorEnabled(raw, sensor, on)
+    {
+        log::warn!(
+            "controller sensor cannot be switched: {}",
+            text(SDL_GetError())
+        );
+    }
+    SDL_GamepadSensorEnabled(raw, sensor)
+}
+
+/// The latest values of a sensor that is on (SDL's axes).
+///
+/// # Safety
+/// `raw` must be an open gamepad, used from SDL's thread.
+unsafe fn sample(raw: *mut SDL_Gamepad, sensor: SDL_SensorType) -> Option<[f32; 3]> {
+    if !SDL_GamepadSensorEnabled(raw, sensor) {
+        return None;
+    }
+    let mut data = [0.0_f32; 3];
+    SDL_GetGamepadSensorData(raw, sensor, data.as_mut_ptr(), 3).then_some(data)
 }
 
 impl Drop for Source {

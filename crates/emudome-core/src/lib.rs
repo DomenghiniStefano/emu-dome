@@ -38,6 +38,7 @@ pub mod n3ds;
 pub mod nds;
 pub mod news;
 pub mod notifications;
+pub mod patch;
 pub mod quick_slot;
 pub mod rewind;
 pub mod rumble;
@@ -50,6 +51,7 @@ pub mod speed_audio;
 pub mod storage;
 #[doc(hidden)]
 pub mod testing;
+pub mod tilt;
 pub mod touch;
 pub mod updates;
 pub mod vfs;
