@@ -3,13 +3,14 @@
 // phone has no keys for («Accelera», «Silenzia», «Cattura», «Chiudi il gioco» in danger ink), then
 // «Salva rapido», «Carica rapido» on the quick slot and «Riprendi», the sheet's only amber, under
 // the thumbs, upright and on its side. Above them, while there is one, the line of a save made
-// here or of a load that can be undone. What each does is QuickMenu.vue's.
+// here or of a load that can be undone (PhoneNotice: out of the panel's flow). What each does is QuickMenu.vue's.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Play, RotateCcw, Save } from '@lucide/vue'
 import type { SlotInfo, StateLoadBlock } from '@/emu'
 import { slotTimeLabel, stateLoadBlockText } from '@/i18n/labels'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import PhoneNotice from './PhoneNotice.vue'
 import SavedLine from './SavedLine.vue'
 import UndoLoadBanner from './UndoLoadBanner.vue'
 import type { StripButton, StripId } from './phoneMenu'
@@ -62,19 +63,21 @@ const resumeMark = { 'data-nav-initial': '', [FocusMark.Resume]: '' }
 </script>
 
 <template>
-  <UndoLoadBanner
-    v-if="undoLoadText"
-    :text="undoLoadText"
-    :undoing="undoingLoad"
-    @undo="emit('undoLoad')"
-  />
-  <SavedLine
-    v-else-if="saved"
-    :saved="saved.slot"
-    :thumb="saved.thumb"
-    :undoing="undoing"
-    @undo="emit('undoSave')"
-  />
+  <PhoneNotice v-if="undoLoadText || saved" :side="side">
+    <UndoLoadBanner
+      v-if="undoLoadText"
+      :text="undoLoadText"
+      :undoing="undoingLoad"
+      @undo="emit('undoLoad')"
+    />
+    <SavedLine
+      v-else-if="saved"
+      :saved="saved.slot"
+      :thumb="saved.thumb"
+      :undoing="undoing"
+      @undo="emit('undoSave')"
+    />
+  </PhoneNotice>
 
   <nav class="flex gap-4" :aria-label="t('qm.toolsTitle')">
     <Button
