@@ -864,9 +864,16 @@ before changing it, and keep it current in the same commit.
   `AXIS_RZ` or `AXIS_RX` / `AXIS_RY` and the triggers chosen from the device's motion ranges, a digital L2 / R2 a full
   axis; the kind from the USB vendor id, then the name). A part of the phone that says it is a gamepad or joystick (a fingerprint sensor's `uinput-goodix`, `uinput-fpc`:
   `android_map::is_phone_part`) is never taken for one: logged and left to the system. Logcat: `android pad connected: <name> <vid>:<pid>` and,
-  in a debug build, a line per key and per coarse change. RetroArch-style positional mapping; triggers and the left stick past half travel
-  count as L2/R2 and d-pad. Both sticks also reach the core as `RETRO_DEVICE_ANALOG` while the game has the
-  input (`Routed::game_has_input`). The core reads a frozen `input::Snapshot`, taken before each frame
+  in a debug build, a line per key and per coarse change. RetroArch-style positional mapping; triggers past half travel
+  count as L2/R2, and the left stick as the d-pad in the interface and in a game with no left analog
+  (`bindings::left_stick_is_dpad`, `has_left_analog`: only the 3DS has one, so its Circle Pad is an analog only).
+  Both sticks also reach the core as `RETRO_DEVICE_ANALOG` while the game has the
+  input (`Routed::game_has_input`); the touch controls' sticks too read centred while the interface has it
+  (`InputState::set_interface_has_input`, from the controller thread's poll and `set_menu_open`). The console's
+  own buttons only reach the core: `Session::start` gives the `InputState` its console (`set_console`,
+  `bindings::unused_buttons`), and `mask()` drops the others (L2 / R2 on a GB, GBC, GBA or DS, L3 / R3 on all)
+  from the keyboard's, the controllers' and the touch controls' sources, never from the shell's own (the DS lid's
+  L2 + Y chord); the combos are decided by the router before that. The core reads a frozen `input::Snapshot`, taken before each frame
   (`frame_snapshot`, which also holds a pointer tap shorter than a frame) and at its `input_poll`, never the live
   state mid-frame.
   Sensors (`GET_SENSOR_INTERFACE`, mGBA's tilt / gyro / solar cartridges, Azahar's accelerometer and gyroscope): one

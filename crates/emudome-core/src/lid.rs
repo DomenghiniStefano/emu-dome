@@ -115,6 +115,30 @@ mod tests {
     }
 
     #[test]
+    fn on_a_ds_the_lid_chord_reaches_the_core_while_a_controllers_l2_does_not() {
+        use crate::input::Source;
+        use crate::ConsoleId;
+        let shared = Arc::new(Shared::default());
+        shared.input.set_console(ConsoleId::Nds);
+        // A controller's (and the keyboard's) L2 + Y never reach melonDS DS, so never flip the lid.
+        shared
+            .input
+            .set_mask(Source::Gamepad, Button::L2.bit() | Button::Y.bit());
+        shared.input.set(Source::Keyboard, Button::L2, true);
+        assert_eq!(shared.input.mask(), Button::Y.bit());
+        shared.input.set_mask(Source::Gamepad, 0);
+        shared.input.set(Source::Keyboard, Button::L2, false);
+        // The shell's own chord (L3 + Select, the touch button, the quick menu) is the lid.
+        let s = shared.clone();
+        let pressing =
+            std::thread::spawn(move || press_chord(&s, Button::L2, Button::Y, &|| true, POLL));
+        let seen = run_frames(&shared, LID_FRAMES * 3);
+        assert!(pressing.join().unwrap(), "delivered");
+        assert_eq!(presses(&seen), 1, "the core saw L2 + Y once");
+        assert_eq!(shared.input.mask(), 0, "let go");
+    }
+
+    #[test]
     fn two_presses_in_a_row_are_two_edges() {
         let shared = Arc::new(Shared::default());
         let s = shared.clone();

@@ -144,6 +144,12 @@ pub(crate) fn is_fullscreen(app: tauri::AppHandle) -> bool {
 #[tauri::command]
 pub(crate) fn set_menu_open(state: tauri::State<'_, AppState>, open: bool) {
     state.menu_open.store(open, Ordering::Relaxed);
+    // At once, not at the controller thread's next poll (which keeps it right while a shortcut
+    // button is held, and which a build without controllers never runs): a touch stick still held
+    // reads centred in the game.
+    if let Some(shared) = state.games.current().load().as_ref() {
+        shared.input.set_interface_has_input(open);
+    }
     if open {
         state.release_keyboard();
     }

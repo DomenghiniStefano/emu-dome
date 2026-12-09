@@ -10,6 +10,7 @@
 
 use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU32, AtomicU64, AtomicU8, Ordering};
 
+use crate::console::ConsoleId;
 use crate::screens::{Press, Reach};
 
 /// RetroPad buttons, each with the bit of its libretro id.
@@ -132,6 +133,15 @@ pub struct InputState {
     sensors_available: AtomicU8,
     /// The sensors the core turned on and has not turned off ([`SensorSet`] bits).
     sensors_enabled: AtomicU8,
+    /// The buttons the game's console has no use for ([`crate::bindings::unused_buttons`]), kept
+    /// out of the keyboard's, the controllers' and the touch controls' masks; 0 until
+    /// [`Self::set_console`]: nothing blocked.
+    unused: AtomicU16,
+    /// The game's console has a left analog stick ([`crate::bindings::has_left_analog`]).
+    left_analog: AtomicBool,
+    /// The interface has the input (quick menu open, shortcut button held): the touch sticks read
+    /// centred, as the controllers' do ([`Self::set_interface_has_input`]).
+    interface_has_input: AtomicBool,
 }
 
 /// One analog stick of the RetroPad.
@@ -244,10 +254,34 @@ impl InputState {
         self.sources[source as usize].store(mask, Ordering::Relaxed);
     }
 
+    /// The buttons the core reads: every source's, the ones the console has no use for removed
+    /// ([`Self::set_console`]), then the shell's own presses, which are the core's chords (the
+    /// lid) and pass as they are.
     pub fn mask(&self) -> u16 {
-        self.sources
-            .iter()
-            .fold(0, |m, s| m | s.load(Ordering::Relaxed))
+        let held = |source: Source| self.sources[source as usize].load(Ordering::Relaxed);
+        let users = held(Source::Keyboard) | held(Source::Gamepad) | held(Source::Touch);
+        (users & !self.unused.load(Ordering::Relaxed)) | held(Source::Shell)
+    }
+
+    /// The console of the game the session runs, set once before the core reads anything: the
+    /// buttons it has no use for stop reaching the core, and the left stick's role is known.
+    pub fn set_console(&self, console: ConsoleId) {
+        self.unused
+            .store(crate::bindings::unused_buttons(console), Ordering::Relaxed);
+        self.left_analog
+            .store(crate::bindings::has_left_analog(console), Ordering::Relaxed);
+    }
+
+    /// The game's console reads a left analog stick: the controller thread then keeps that stick
+    /// out of the d-pad while the game has the input ([`crate::bindings::left_stick_is_dpad`]).
+    pub fn left_stick_is_analog(&self) -> bool {
+        self.left_analog.load(Ordering::Relaxed)
+    }
+
+    /// The interface has the input (the quick menu is open, or the shortcut button is held): the
+    /// touch sticks read centred until it gives it back, wherever the finger is.
+    pub fn set_interface_has_input(&self, has: bool) {
+        self.interface_has_input.store(has, Ordering::Relaxed);
     }
 
     /// Touches the screen at `at` (pointer values), or lets go with `None`: the last position
@@ -357,16 +391,18 @@ impl InputState {
     }
 
     /// What the core reads until the next snapshot. Each touch stick, while moved, is its stick
-    /// (a controller's otherwise).
+    /// (a controller's otherwise), unless the interface has the input: then it reads centred.
     pub fn snapshot(&self) -> Snapshot {
         let mut sticks = self.sticks();
-        for (stick, value) in [
-            (Stick::Left, &mut sticks.left),
-            (Stick::Right, &mut sticks.right),
-        ] {
-            let touch = self.touch_stick(stick);
-            if touch != (0, 0) {
-                *value = touch;
+        if !self.interface_has_input.load(Ordering::Relaxed) {
+            for (stick, value) in [
+                (Stick::Left, &mut sticks.left),
+                (Stick::Right, &mut sticks.right),
+            ] {
+                let touch = self.touch_stick(stick);
+                if touch != (0, 0) {
+                    *value = touch;
+                }
             }
         }
         Snapshot {
@@ -516,6 +552,30 @@ mod tests {
         );
         input.set_touch_stick(Stick::Left, 0, 0);
         assert_eq!(input.snapshot().sticks, pad);
+    }
+
+    #[test]
+    fn a_touch_stick_held_while_the_interface_has_the_input_reads_centred() {
+        let input = InputState::default();
+        let pad = Sticks {
+            left: (1000, -2000),
+            right: (5, 6),
+        };
+        input.set_sticks(pad);
+        input.set_touch_stick(Stick::Left, -32768, 32767);
+        input.set_touch_stick(Stick::Right, 32767, -32768);
+        // The quick menu opens (or the shortcut button goes down) under the finger.
+        input.set_interface_has_input(true);
+        assert_eq!(input.snapshot().sticks, pad, "the finger is still down");
+        // The finger's value is kept: the game gets it back when the interface lets go.
+        input.set_interface_has_input(false);
+        assert_eq!(
+            input.snapshot().sticks,
+            Sticks {
+                left: (-32768, 32767),
+                right: (32767, -32768)
+            }
+        );
     }
 
     #[test]

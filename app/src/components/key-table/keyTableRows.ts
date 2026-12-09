@@ -27,6 +27,14 @@ export interface KeyGroup {
 
 const BUTTONS = consoleButtons as Readonly<Record<ConsoleId, readonly Button[]>>
 
+/** A button's name in this table: ZL / ZR plain (only the 3DS lists them here, so the remap page's
+ * «(solo 3DS)» says nothing). */
+function rowName(button: Button): string {
+  if (button === 'l2') return t('keyTable.zl')
+  if (button === 'r2') return t('keyTable.zr')
+  return buttonName(button)
+}
+
 /** The console's buttons, each with the keys that press it (`keymap`: key code → button). */
 export function gameRows(console: ConsoleId, keymap: Readonly<Record<string, Button>>): KeyRow[] {
   return BUTTONS[console].map(button => {
@@ -35,7 +43,7 @@ export function gameRows(console: ConsoleId, keymap: Readonly<Record<string, But
       .map(([code]) => keyName(code))
     return {
       id: button,
-      name: buttonName(button),
+      name: rowName(button),
       chip: keys.length ? keys.join(' / ') : t('controls.none'),
     }
   })

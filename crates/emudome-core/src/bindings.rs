@@ -241,6 +241,33 @@ pub fn console_buttons(console: ConsoleId) -> Vec<Button> {
     REMAPPABLE.into_iter().filter(|b| has(*b)).collect()
 }
 
+/// The RetroPad buttons no game of `console` reads, as a router mask ([`Button::bit`]): everything
+/// but [`console_buttons`], so L2 / R2 never reach a Game Boy, GBA or DS core (melonDS DS flips the
+/// lid on Y with L2 held) and no console gets L3 / R3. The session keeps them out of every source
+/// ([`crate::input::InputState::set_console`]); the shell's own lid chord is not one of them.
+pub fn unused_buttons(console: ConsoleId) -> u16 {
+    !console_buttons(console)
+        .into_iter()
+        .fold(0, |mask, button| mask | button.bit())
+}
+
+/// Whether the games of `console` read a left analog stick: the 3DS Circle Pad. The other
+/// consoles have only the d-pad.
+pub fn has_left_analog(console: ConsoleId) -> bool {
+    match console {
+        ConsoleId::N3ds => true,
+        ConsoleId::Gb | ConsoleId::Gbc | ConsoleId::Gba | ConsoleId::Nds => false,
+    }
+}
+
+/// Whether the left stick is also the d-pad (`pad.stickdpad`) at this moment: always in the
+/// interface (menu navigation by stick), and in a game only where it has no analog to be (`left_analog`,
+/// [`has_left_analog`]). The 3DS Circle Pad reaches the core as an analog and never also as the
+/// d-pad.
+pub fn left_stick_is_dpad(left_analog: bool, ui_has_input: bool) -> bool {
+    ui_has_input || !left_analog
+}
+
 /// The keyboard's default keys (`KeyboardEvent.code`), from the design (C02 «Tastiera»),
 /// except Select: the design gave it Backspace, which is also rewind's key (Trello #42,
 /// docs/combo-tasti.md section 5), so Select moved to the right Shift, RetroArch's default.
