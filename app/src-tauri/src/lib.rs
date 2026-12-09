@@ -51,6 +51,7 @@ mod saves;
 mod screens;
 mod settings;
 mod startup;
+mod stick_pointer;
 mod storage;
 mod theme;
 mod touch;
@@ -573,6 +574,7 @@ pub fn run() {
             commands::input,
             commands::key,
             commands::pointer,
+            stick_pointer::stick_pointer_area,
             touch::touch_layouts,
             touch::touch_set_layouts,
             touch::touch_stick,

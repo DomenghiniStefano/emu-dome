@@ -1711,6 +1711,9 @@
           "mouse": "Mouse",
           "right_stick": "Right stick as a pointer",
           "touch": "Touch screen"
+        },
+        "optionWhy": {
+          "right_stick": "On the 3DS the right stick is the C-stick, so it cannot move the pointer."
         }
       },
       "confirm": {

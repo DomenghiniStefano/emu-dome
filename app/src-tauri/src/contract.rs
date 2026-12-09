@@ -16,6 +16,7 @@ fn generate() -> Result<Generated, String> {
     g.ts::<crate::game::GameInfo>()?;
     g.ts::<crate::commands::StatsDto>()?;
     g.ts::<crate::commands::PointerArea>()?;
+    g.ts::<crate::stick_pointer::StickCursor>()?;
     g.ts::<crate::screens::ScreenPlacements>()?;
     g.ts::<crate::bios::BiosRow>()?;
     g.ts::<crate::hotkeys::HotkeyEvent>()?;

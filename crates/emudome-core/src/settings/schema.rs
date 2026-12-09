@@ -660,6 +660,11 @@ pub struct EntryDto {
     /// The consoles whose games the entry is about, every one unless restricted (the DS / 3DS
     /// screens): a page's console level offers only the consoles of its entries.
     pub consoles: Vec<super::ConsoleId>,
+    /// Options of a choice that the games of some consoles cannot use, though the choice is offered:
+    /// at those consoles the interface shows them disabled with the reason ([`unavailable_options`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub unavailable_options: Option<Vec<OptionConsoles>>,
     /// Something reads it; otherwise shown disabled with «arrives in a future update».
     pub wired: bool,
     /// The number the row's text shows as `{n}` (plural forms): the options a core declares, on
@@ -668,6 +673,31 @@ pub struct EntryDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub count: Option<u32>,
+}
+
+/// An option of a choice that the games of `consoles` cannot use. TypeScript: `SettingOptionConsoles`
+/// (generated).
+#[derive(Debug, Serialize, TS)]
+#[ts(rename = "SettingOptionConsoles")]
+pub struct OptionConsoles {
+    pub option: &'static str,
+    pub consoles: Vec<super::ConsoleId>,
+}
+
+/// The options of `key` that some console's games cannot use: `pad.pointer`'s `right_stick` where the
+/// right stick is not free to be the stylus (the 3DS's C-stick, [`crate::stick_pointer::available`]).
+pub fn unavailable_options(key: &str) -> Vec<OptionConsoles> {
+    if key != super::keys::PAD_POINTER.as_str() {
+        return Vec::new();
+    }
+    let consoles = super::ConsoleId::ALL
+        .into_iter()
+        .filter(|c| super::catalog::TWO_SCREENS.contains(c) && !crate::stick_pointer::available(*c))
+        .collect();
+    vec![OptionConsoles {
+        option: "right_stick",
+        consoles,
+    }]
 }
 
 /// The search synonyms of `key`: its own and those of a `<page>.*` row of its page.
@@ -712,6 +742,7 @@ pub fn schema(device: Device) -> SchemaDto {
                 unsupported_consoles: crate::core_profile::unsupported_consoles(e.key),
                 consoles: e.applies_to(),
                 wired: e.wired,
+                unavailable_options: Some(unavailable_options(e.key)).filter(|u| !u.is_empty()),
                 count: crate::core_profile::row_count(e.key),
             })
             .collect(),

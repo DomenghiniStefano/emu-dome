@@ -17,7 +17,7 @@ import {
 const props = defineProps<{
   label: string
   value: string
-  options: { id: string; text: string }[]
+  options: { id: string; text: string; why?: string }[]
   disabled?: boolean
   /** Inside a title: no edge or fill, the title's colour and weight. */
   inTitle?: boolean
@@ -43,7 +43,15 @@ const current = computed(() => props.options.find(o => o.id === props.value)?.te
         <SelectValue>{{ current }}</SelectValue>
       </SelectTrigger>
       <SelectContent :aria-label="label" :anchor="inTitle ? root : null">
-        <SelectItem v-for="o in options" :key="o.id" :value="o.id">{{ o.text }}</SelectItem>
+        <SelectItem
+          v-for="o in options"
+          :key="o.id"
+          :value="o.id"
+          :disabled="!!o.why"
+          :title="o.why"
+        >
+          {{ o.text }}
+        </SelectItem>
       </SelectContent>
     </Select>
   </div>

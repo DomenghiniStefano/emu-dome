@@ -68,6 +68,7 @@ import type { LibraryScanEvent } from '@/generated/app/LibraryScanEvent'
 import type { PadInfo } from '@/generated/app/PadInfo'
 import type { PadState } from '@/generated/app/PadState'
 import type { PointerArea } from '@/generated/app/PointerArea'
+import type { StickCursor } from '@/generated/app/StickCursor'
 import type { ScreenPlacements } from '@/generated/app/ScreenPlacements'
 import type { CustomLayout } from '@/generated/CustomLayout'
 import type { CustomScreen } from '@/generated/CustomScreen'
@@ -253,6 +254,7 @@ export type { LibraryScanEvent } from '@/generated/app/LibraryScanEvent'
 export type { PadInfo } from '@/generated/app/PadInfo'
 export type { PadState } from '@/generated/app/PadState'
 export type { PointerArea } from '@/generated/app/PointerArea'
+export type { StickCursor } from '@/generated/app/StickCursor'
 export type { QuickSave } from '@/generated/app/QuickSave'
 export type { RemapRow } from '@/generated/app/RemapRow'
 export type { SaveBackup } from '@/generated/app/SaveBackup'
@@ -782,6 +784,15 @@ export const emu = {
   /** A connected controller's battery charge changed. */
   onGamepadChanged: (cb: (e: PadInfo) => void): Promise<UnlistenFn> =>
     listen<PadInfo>('emu://gamepad-changed', e => cb(e.payload)),
+  /** The right stick as the stylus (`pad.pointer` = `right_stick`, #286). */
+  stickPointer: {
+    /** The area the screens are composed in, so Rust can place the cursor; null when there is none
+     * to measure (no game, or no touch screen shown). */
+    area: (area: PointerArea | null) => invoke<void>('stick_pointer_area', { area }),
+    /** The cursor to draw, or null to hide it. */
+    onCursor: (cb: (cursor: StickCursor | null) => void): Promise<UnlistenFn> =>
+      listen<StickCursor | null>('emu://stick-pointer', e => cb(e.payload)),
+  },
   /** The input display over the game (#242). */
   inputDisplay: {
     /** While on, `onState` receives the buttons and sticks the core reads at every change, the

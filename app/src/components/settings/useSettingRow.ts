@@ -29,6 +29,7 @@ import {
   descNotes,
   hasRuntimeOptions,
   offeredOptions,
+  optionUnavailable,
   rowState,
   rowValue,
   runtimeOptions,
@@ -42,6 +43,8 @@ export interface RowOption {
   desc: string
   /** Shown, not pickable yet (X05). */
   notYet: boolean
+  /** Offered, but not for this console's games: the reason, and the option is not pickable. */
+  why?: string
 }
 
 export interface SettingRowInput {
@@ -170,7 +173,10 @@ export function useSettingRow(props: SettingRowInput) {
   const desc = computed(() => {
     const { reason, notYet } = descNotes(state.value, !!props.lockNote)
     const own = reason ? `${t(reason)} ${baseDesc.value}`.trim() : baseDesc.value
-    return notYet ? `${own} ${t('settingsUi.notYet')}` : own
+    // An option this console's games cannot use says why, beside the row's own words.
+    const whys = options.value.flatMap(o => (o.why ? [o.why] : []))
+    const withWhys = [own, ...whys].join(' ')
+    return notYet ? `${withWhys} ${t('settingsUi.notYet')}` : withWhys
   })
 
   /** A file row with no file chosen says so beside its button («Nessuna immagine scelta»). */
@@ -260,6 +266,9 @@ export function useSettingRow(props: SettingRowInput) {
         }),
         desc: te(msg.optionDesc(key.value, id)) ? t(msg.optionDesc(key.value, id)) : '',
         notYet: optionNotYet(props.entry, id),
+        why: optionUnavailable(props.entry, id, props.console ?? null)
+          ? t(msg.optionWhy(key.value, id))
+          : undefined,
       })),
       ...runtimeOptions(fixed, found.value).map(id => ({ id, text: id, desc: '', notYet: false })),
     ]

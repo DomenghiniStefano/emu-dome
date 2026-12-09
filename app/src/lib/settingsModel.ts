@@ -62,6 +62,9 @@ export const msg = {
   option: (key: SettingKey, id: string) => backendKey(`settings.${key}.option.${optionKey(id)}`),
   optionDesc: (key: SettingKey, id: string) =>
     backendKey(`settings.${key}.optionDesc.${optionKey(id)}`),
+  /** Why option `id` cannot be picked for some console (`SettingEntry.unavailableOptions`). */
+  optionWhy: (key: SettingKey, id: string) =>
+    backendKey(`settings.${key}.optionWhy.${optionKey(id)}`),
   page: (page: string) => backendKey(`settings.pages.${page}.name`),
   summary: (page: string) => backendKey(`settings.pages.${page}.summary`),
   section: (page: string, id: string) => backendKey(`settings.sections.${page}.${id}`),

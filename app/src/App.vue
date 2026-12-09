@@ -21,6 +21,7 @@ import { useGameSession } from '@/components/game/useGameSession'
 import { useScreenStatus } from '@/components/game/useScreenStatus'
 import { stylusActive } from '@/components/game/screenTouch'
 import { useScreenTouch } from '@/components/game/useScreenTouch'
+import { useStickCursor } from '@/components/game/useStickCursor'
 import { useMouseTilt } from '@/components/game/useMouseTilt'
 import { useShellEvents } from '@/components/shell/useShellEvents'
 import { provideShellArea } from '@/components/shell/useShellArea'
@@ -52,6 +53,7 @@ import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
 import TouchLayer from '@/components/touch/TouchLayer.vue'
 import TvModeDialog from '@/components/tv-mode/TvModeDialog.vue'
 import GameHud from '@/components/game/GameHud.vue'
+import StickCursorRing from '@/components/game/StickCursorRing.vue'
 
 // The toasts: provided to every screen (useToasts / useErrorSink) and the sink of lib/errors.ts
 // from the start, so a failure before the stack is mounted waits in the list instead of being lost.
@@ -90,6 +92,19 @@ useScreenTouch(
       screens: screens.status.value,
       menuOpen: menuOpen.value,
       padOff: stylusOff.value,
+    }),
+  videoMode,
+  () => videoInset.value,
+)
+// `pad.pointer` = right_stick: Rust places the stylus (DS), told the area the screens are in; the
+// interface draws its ring. Not under a menu, which has the controller.
+const stickCursor = useStickCursor(
+  () =>
+    stylusActive({
+      game: !!game.value,
+      screens: screens.status.value,
+      menuOpen: menuOpen.value,
+      padOff: false,
     }),
   videoMode,
   () => videoInset.value,
@@ -182,6 +197,7 @@ onMounted(async () => {
       :fps="showFps && stats ? stats.emuFps : null"
       :stats="stats"
     />
+    <StickCursorRing :cursor="stickCursor.cursor.value" />
     <TouchLayer
       v-if="touch"
       :key="session.launches.value"

@@ -434,14 +434,21 @@ mod tests {
                 };
                 // The levels and consoles too: the interface's tests hold the scope bar and
                 // the lock reasons against every entry (#168, #176).
-                json!({
+                let mut entry = json!({
                     "key": e.key,
                     "page": e.page(),
                     "kind": kind,
                     "options": options,
                     "levels": e.levels.list(),
                     "consoles": e.applies_to(),
-                })
+                });
+                // The options a console's games cannot use (the interface's tests hold each one to
+                // its reason text); only the entries that have some.
+                let unavailable = crate::settings::schema::unavailable_options(e.key);
+                if !unavailable.is_empty() {
+                    entry["unavailableOptions"] = json!(unavailable);
+                }
+                entry
             })
             .collect();
         // The colour entries' swatches and default (`general.accent`): the interface needs them

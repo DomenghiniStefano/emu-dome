@@ -48,6 +48,7 @@ pub mod screens;
 pub mod screenshot;
 pub mod settings;
 pub mod speed_audio;
+pub mod stick_pointer;
 pub mod storage;
 #[doc(hidden)]
 pub mod testing;

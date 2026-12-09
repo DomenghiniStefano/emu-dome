@@ -447,6 +447,9 @@ pub struct PadConfig {
     /// `pad.gyro`: the option id, which source feeds the motion sensors
     /// ([`crate::tilt::choose_source`]).
     pub gyro: String,
+    /// `pad.pointer`: the option id, what moves the touch-screen pointer; `right_stick` makes the
+    /// right stick the stylus ([`crate::stick_pointer`]).
+    pub pointer: String,
     pub layout: AbLayout,
     /// `pad.confirm` is `bottom`.
     pub confirm_bottom: bool,
@@ -510,6 +513,7 @@ impl PadConfig {
             trigger: percent(keys::PAD_TRIGGER),
             rumble: percent(keys::PAD_RUMBLE),
             gyro: settings.text(keys::PAD_GYRO),
+            pointer: settings.text(keys::PAD_POINTER),
             layout: if settings.text(keys::PAD_LAYOUT) == "printed" {
                 AbLayout::Printed
             } else {

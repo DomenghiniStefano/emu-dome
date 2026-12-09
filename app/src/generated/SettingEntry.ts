@@ -3,6 +3,7 @@ import type { ConsoleId } from "./ConsoleId";
 import type { SettingKey } from "./SettingKey";
 import type { SettingKind } from "./SettingKind";
 import type { SettingLevel } from "./SettingLevel";
+import type { SettingOptionConsoles } from "./SettingOptionConsoles";
 import type { SettingPlatform } from "./SettingPlatform";
 import type { SettingShowIf } from "./SettingShowIf";
 import type { SettingValue } from "./SettingValue";
@@ -48,6 +49,11 @@ unsupportedConsoles: Array<ConsoleId>,
  * screens): a page's console level offers only the consoles of its entries.
  */
 consoles: Array<ConsoleId>, 
+/**
+ * Options of a choice that the games of some consoles cannot use, though the choice is offered:
+ * at those consoles the interface shows them disabled with the reason ([`unavailable_options`]).
+ */
+unavailableOptions?: Array<SettingOptionConsoles>, 
 /**
  * Something reads it; otherwise shown disabled with «arrives in a future update».
  */

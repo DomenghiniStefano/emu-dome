@@ -10,6 +10,7 @@ import {
   hasRuntimeOptions,
   offeredOptions,
   onlyHere,
+  optionUnavailable,
   rowState,
   rowValue,
   runtimeOptions,
@@ -246,5 +247,29 @@ describe('runtimeOptions', () => {
     expect(
       runtimeOptions(['system'], ['Speakers', '', 'system', 'Headphones', 'Speakers']),
     ).toEqual(['Speakers', 'Headphones'])
+  })
+})
+
+describe('optionUnavailable', () => {
+  const pointer = entry({
+    key: 'pad.pointer',
+    kind: {
+      type: 'choice',
+      style: 'list',
+      options: ['mouse', 'right_stick'],
+      moreAtRuntime: false,
+    },
+    unavailableOptions: [{ option: 'right_stick', consoles: ['3ds'] }],
+  })
+
+  it('locks the option for the console that cannot use it, and only there', () => {
+    expect(optionUnavailable(pointer, 'right_stick', '3ds')).toBe(true)
+    expect(optionUnavailable(pointer, 'right_stick', 'nds')).toBe(false)
+    expect(optionUnavailable(pointer, 'mouse', '3ds')).toBe(false)
+  })
+
+  it('leaves every option open without a console, and on a row with no such option', () => {
+    expect(optionUnavailable(pointer, 'right_stick', null)).toBe(false)
+    expect(optionUnavailable(entry(), 'right_stick', '3ds')).toBe(false)
   })
 })

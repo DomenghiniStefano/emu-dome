@@ -169,8 +169,10 @@ before working on any area listed here, and update it in the same commit as a ch
   the lid closed again. A state written before the record was kept leaves the lid as it is (open and asleep,
   black, until the lid shortcut twice), and «Annulla il caricamento» does not put the lid back, nor does rewind);
   Azahar has none (`pad.lid` unsupported on 3DS). The screen effects run once on the whole
-  frame, so a curved CRT bends the frame as the core stacks it, not each screen. `pad.pointer`'s right-stick
-  cursor has no backend (the mouse and touch go through `pointer`).
+  frame, so a curved CRT bends the frame as the core stacks it, not each screen. `pad.pointer`'s right stick is the stylus on the DS (#286): a ring in the accent colour is its placeholder
+  look (the final one is the owner's), the click R3 touches (R2 when `pad.mod` is r3), `pad.dead` is its dead zone, and on the
+  3DS the option is disabled with its reason (the right stick is the C-stick: no way to share it was decided). `pad.gyro` =
+  `right_stick` reads the same stick, so a DS game with both set tilts and aims at once.
   The phone: `auto` («Automatica») is the first of the phone's cycle, so a phone's game opens
   with its screens apart and filling the width; `vertical` and `side` are left out of the phone's default cycle
   (`auto` is each of them in its orientation) and stay choosable in the cycle's setting. Every game on a phone,

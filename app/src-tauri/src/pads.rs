@@ -70,6 +70,9 @@ pub struct Pads {
     /// `quick-slot.json` when it opens (`game.rs`); every move is recorded there by the session
     /// (`Command::SetQuickSlot`). 0 before any game: slot 1.
     slot: AtomicU8,
+    /// The area the screens are composed in, as the interface last reported it
+    /// (`stick_pointer_area`): where the right stick's cursor is placed.
+    pub stick_area: Mutex<Option<emudome_core::screens::Area>>,
 }
 
 impl Pads {

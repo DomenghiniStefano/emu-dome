@@ -1546,7 +1546,15 @@
         "right_stick",
         "touch"
       ],
-      "page": "pad"
+      "page": "pad",
+      "unavailableOptions": [
+        {
+          "consoles": [
+            "3ds"
+          ],
+          "option": "right_stick"
+        }
+      ]
     },
     {
       "consoles": [

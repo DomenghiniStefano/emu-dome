@@ -42,6 +42,7 @@ use tauri::{AppHandle, Emitter};
 use crate::health::{Part, SharedHealth};
 use crate::hotkeys::{HotkeyRunner, Origin};
 use crate::pads::{self, PadInfo, PadState, PadStates, PadsState};
+use crate::stick_pointer::{self, StickPointerOut, Touch};
 use crate::{events, CurrentShared};
 
 /// The source's buttons by position (the Guide button is [`PadInput::guide`], not a position).
@@ -430,6 +431,7 @@ fn run(
     let mut events_in = Vec::new();
     let mut rumble = RumbleOut::new();
     let mut motion = MotionOut::new();
+    let mut stylus = StickPointerOut::default();
     loop {
         let generation = pads::config_generation();
         if config_at != Some(generation) {
@@ -580,6 +582,33 @@ fn run(
             shared.as_deref(),
             tilt_stick,
         );
+        // The right stick as the stylus: the DS only, the setting on, the game has the controller.
+        let stylus_on = config.pointer == "right_stick"
+            && routed.game_has_input
+            && shared
+                .as_ref()
+                .is_some_and(|s| s.input.stick_pointer_available());
+        let press = emudome_core::stick_pointer::press_pos(config.modifier);
+        let out = stylus.step(
+            stick_pointer::Poll {
+                on: stylus_on,
+                stick: game_sticks(&readings).right,
+                pressed: readings.iter().any(|r| r.held & press.bit() != 0),
+                dead: config.dead_zone,
+                now: Instant::now(),
+            },
+            || stick_pointer::world(&app, &shared_pads, shared.as_deref()?),
+        );
+        if let Some(shared) = shared.as_deref() {
+            match out.touch {
+                Touch::Keep => {}
+                Touch::Press(at) => shared.input.set_pointer(Some(at)),
+                Touch::Release => shared.input.set_pointer(None),
+            }
+        }
+        if let Some(cursor) = out.cursor {
+            emit(&app, events::STICK_POINTER, cursor);
+        }
         if let Some(shared) = shared {
             // The router lets positions through; each pad turns its own into game buttons.
             // The console's own buttons only are kept later, by the input itself (`mask`).
