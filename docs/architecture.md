@@ -583,8 +583,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          StorageConfirm; storage.ts the pure decisions, tested), library,
                          details (#120: the hero and four tabs, tabs.ts; «Impostazioni · n» only while the
                          game has settings of its own, useGameOverrides, each row «Senza: …» from Rust's
-                         `GameOverride.without`; «Cheat» (#287) DetailsCheats, a placeholder for L08: a switch
-                         per code, add, import, saves queued, cheatList.ts pure; «Salvataggi» opens with GameCloudRow (cloudSavesRow.ts,
+                         `GameOverride.without`; «Cheat» (#287) CheatsPanel, a placeholder for L08 shared with the
+                         quick menu's «Cheat» page: a switch per code, add, import, saves queued, cheatList.ts pure; «Salvataggi» opens with GameCloudRow (cloudSavesRow.ts,
                          useGameCloudSaves); «Informazioni» DetailsInfo with GameDriveFile; the tab row
                          sticky, a change of tab keeps the page, `keptScroll`), saves, settings, controls,
                          quick-menu (#381: the pause as tabs, `PAUSE_TABS` / `PHONE_TABS`; a computer's a column as
@@ -593,7 +593,9 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          gioco» · «Riprendi», where the focus starts; the phone's tabs at the top, its foot (PhoneHome)
                          the strip Accelera · Silenzia · Cattura · Chiudi and Salva · Carica · Riprendi, upright the
                          sheet in the touch controls' band (the inset they set is kept, the game does not move) when
-                         it fits; on a computer each entry that has a shortcut shows its key at its right,
+                         it fits; «Cheat» is a tool tile (desktop tiles and the phone's grid) that opens the `Cheats` page, the
+                         details' CheatsPanel on the open game (disabled with the reason where the emulator takes none);
+                         on a computer each entry that has a shortcut shows its key at its right,
                          `hints.ts` `menuHints`: the keyboard's with mouse and keyboard, the controller's combo with a
                          controller, none on touch; «Tutti i tasti» is a tool that resumes the game with the key
                          table shown; the rows G10 sets at once, not «in prova», each at a scope of its own

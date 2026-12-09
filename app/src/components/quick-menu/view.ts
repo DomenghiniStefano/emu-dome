@@ -21,6 +21,8 @@ export const QuickMenuView = {
   Shortcuts: 'shortcuts',
   /** G16: the speeds of fast forward and slow motion. */
   Speed: 'speed',
+  /** The game's cheats: a switch each, add, import (the shared details panel). */
+  Cheats: 'cheats',
   /** G11: the confirmation of «Riavvia», in place of the menu. */
   Restart: 'restart',
   /** C09 from G09 «Personalizza gli schermi»: the screens editor over the game, in place of the
@@ -50,6 +52,7 @@ export const SUB_PAGE_TITLE: Record<SubPage, MessageKey> = {
   [QuickMenuView.Controls]: 'qm.row.controls.name',
   [QuickMenuView.Shortcuts]: 'qm.shortcuts',
   [QuickMenuView.Speed]: 'qm.speedPage',
+  [QuickMenuView.Cheats]: 'qm.cheats',
 }
 
 export function isSubPage(view: QuickMenuView): view is SubPage {

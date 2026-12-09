@@ -29,14 +29,15 @@ import { Rows2 } from '@lucide/vue'
 import { Button, ButtonVariant } from '@/design-system/components/button'
 import { Kbd } from '@/design-system/components/kbd'
 
-import type {
-  CustomScreen,
-  GameInfo,
-  LibraryGame,
-  ScreenLayoutId,
-  ScreenStatus,
-  Speed,
-  VideoMode,
+import {
+  emu,
+  type CustomScreen,
+  type GameInfo,
+  type LibraryGame,
+  type ScreenLayoutId,
+  type ScreenStatus,
+  type Speed,
+  type VideoMode,
 } from '@/emu'
 import ScreenEditor from '@/components/screen-editor/ScreenEditor.vue'
 import TouchEditor from '@/components/touch/TouchEditor.vue'
@@ -48,6 +49,7 @@ import { inputMode } from '@/lib/inputMode'
 import { useErrorSink } from '@/composables/useToasts'
 import { lockReason } from '@/lib/settingsModel'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
+import CheatsPanel from '@/components/details/CheatsPanel.vue'
 import ControlsPage from './ControlsPage.vue'
 import MenuFooter from './MenuFooter.vue'
 import PhoneHome from './PhoneHome.vue'
@@ -362,6 +364,18 @@ watch(modes, (now, before) => {
 })
 
 // ---- Tools (listed by QuickMenuHome) ----
+/** Whether the game's emulator takes cheats (asked of the backend: the 3DS's does not); true until
+ * known, so «Cheat» is not shown disabled for a moment. */
+const cheatsSupported = ref(true)
+async function loadCheatsSupport() {
+  const id = props.game.id
+  try {
+    const got = await emu.cheats.get(id)
+    if (props.game.id === id) cheatsSupported.value = got.supported
+  } catch (e) {
+    if (props.game.id === id) failWith(e)
+  }
+}
 const dualScreen = computed(() => props.game.consoleId === 'nds' || props.game.consoleId === '3ds')
 function runTool(tool: Tool, e: Event) {
   switch (tool.id) {
@@ -373,6 +387,8 @@ function runTool(tool: Tool, e: Event) {
       return emit('fullscreen')
     case ToolId.KeyTable:
       return emit('keyTable')
+    case ToolId.Cheats:
+      return open(QuickMenuView.Cheats, e)
     case ToolId.Restart:
       return open(QuickMenuView.Restart, e)
     case ToolId.SwapScreens:
@@ -513,6 +529,7 @@ const hints = computed(() =>
 const searchKeys = computed(() => searchKeyLabels(inputMode.value).map(k => t(k)))
 
 onMounted(async () => {
+  void loadCheatsSupport()
   await startSession()
   await loadDevice()
   await loadGame()
@@ -696,6 +713,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
             :dual-screen="dualScreen"
             :muted="muted"
             :fullscreen="fullscreen"
+            :cheats="cheatsSupported"
             :screens="screens"
             :hints="hints"
             @speed="s => emit('speed', s)"
@@ -753,6 +771,12 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
             @set-game="setGame"
             @shortcuts="e => open(QuickMenuView.Shortcuts, e)"
             @touch-edit="e => open(QuickMenuView.TouchEditor, e)"
+          />
+
+          <CheatsPanel
+            v-else-if="view === QuickMenuView.Cheats"
+            v-bind="{ [FocusMark.SubInitial]: '' }"
+            :game-id="game.id"
           />
 
           <ShortcutsPage
