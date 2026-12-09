@@ -51,7 +51,6 @@ import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
 import TouchLayer from '@/components/touch/TouchLayer.vue'
 import TvModeDialog from '@/components/tv-mode/TvModeDialog.vue'
 import GameHud from '@/components/game/GameHud.vue'
-import LidClosedCard from '@/components/game/LidClosedCard.vue'
 
 // The toasts: provided to every screen (useToasts / useErrorSink) and the sink of lib/errors.ts
 // from the start, so a failure before the stack is mounted waits in the list instead of being lost.
@@ -175,6 +174,7 @@ onMounted(async () => {
       :turbo-held="session.turboHeld.value"
       :ff-speed="settings.ffSpeed"
       :paused="paused && !menuOpen"
+      :lid-closed="!!screens.shown.value?.lidClosed && !menuOpen"
       :fps="showFps && stats ? stats.emuFps : null"
       :stats="stats"
     />
@@ -215,7 +215,6 @@ onMounted(async () => {
       :key-table="keyTable"
       :input-display="inputDisplay"
     />
-    <LidClosedCard v-if="screens.shown.value?.lidClosed && !menuOpen" @open="screens.toggleLid" />
     <QuickMenu
       v-if="menuOpen && !flow.ending"
       :game="game"

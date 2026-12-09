@@ -15,10 +15,13 @@ import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
 import PageRow from './PageRow.vue'
 import QuickSlotTile from './QuickSlotTile.vue'
+import PhoneNotice from './PhoneNotice.vue'
 import SavedLine from './SavedLine.vue'
 import { canMakeQuick } from './phoneMenu'
 
 const props = defineProps<{
+  /** On its side: the save notice sits left of the panel (PhoneNotice). */
+  side?: boolean
   slots: SlotInfo[]
   chosen: number
   chosenEmpty: boolean
@@ -125,14 +128,11 @@ const undoLoadValue = computed(() =>
     <span v-if="loadBlock !== null" class="text-caption text-ink-muted">
       {{ stateLoadBlockText(loadBlock) }}
     </span>
-    <SavedLine
-      v-if="savedSlot !== null"
-      :saved="savedSlot"
-      :thumb="savedThumb"
-      :undoing="undoing"
-      @undo="emit('undoSave')"
-    />
   </LabelledBlock>
+
+  <PhoneNotice v-if="savedSlot !== null" :side="side">
+    <SavedLine :saved="savedSlot" :thumb="savedThumb" :undoing="undoing" @undo="emit('undoSave')" />
+  </PhoneNotice>
 
   <LabelledBlock :title="t('qm.undoTitle')" :aria-label="t('qm.undoTitle')">
     <div class="flex flex-col gap-2">

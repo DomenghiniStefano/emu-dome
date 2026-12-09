@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // In game there is no interface, except these discreet indicators at the top left: the speed
-// when it is not 1× (the one the game reaches when it stays well under it, #256), «In pausa» (L3 + A, menu closed), and the FPS (L3 + Y, F10).
+// when it is not 1× (the one the game reaches when it stays well under it, #256), «In pausa» (L3 + A, menu closed), the FPS (L3 + Y, F10),
+// and «Coperchio chiuso» while the DS lid is closed (#394; it opens again from the quick menu, L3 + Select or the keyboard).
 import { computed } from 'vue'
+import { Laptop } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import type { Speed, Stats } from '@/emu'
 import { speedLabel } from '@/i18n/labels'
@@ -14,6 +16,8 @@ const props = defineProps<{
   turboHeld: boolean
   ffSpeed: Speed
   paused: boolean
+  /** The DS lid is closed (menu closed). */
+  lidClosed: boolean
   /** The emulated FPS, when the counter is on; null: off. */
   fps: number | null
   /** The open game's last stats: the speed it reaches (`hudSpeed`). */
@@ -30,6 +34,10 @@ const speedText = computed(() =>
   <div class="pointer-events-none fixed top-12 left-12 flex gap-6">
     <HudChip v-if="speedShown(turboHeld, speed)" class="tabular-nums">{{ speedText }}</HudChip>
     <HudChip v-if="paused">{{ t('hud.paused') }}</HudChip>
+    <HudChip v-if="lidClosed" class="gap-4">
+      <Laptop :size="16" :stroke-width="1.75" aria-hidden="true" />
+      {{ t('flow.lid.title') }}
+    </HudChip>
     <HudChip v-if="fps !== null" class="tabular-nums">
       {{ t('hud.fps', { fps: n(fps, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }) }}
     </HudChip>

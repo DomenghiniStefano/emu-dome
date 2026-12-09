@@ -642,6 +642,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
           </template>
           <PhoneSaves
             v-else-if="phone && view === QuickMenuView.Slots"
+            :side="!sheet"
             :slots="slots"
             :chosen="chosen"
             :chosen-empty="chosenEmpty"

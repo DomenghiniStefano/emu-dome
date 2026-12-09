@@ -2644,10 +2644,7 @@
   },
   "flow": {
     "lid": {
-      "title": "Coperchio chiuso",
-      "text": "Il gioco si comporta come su una console chiusa: di solito va in standby.",
-      "open": "Apri il coperchio",
-      "hint": "{modifier} + {button} per riaprirlo"
+      "title": "Coperchio chiuso"
     },
     "starting": "Avvio in corso",
     "startFailed": "Impossibile avviare {title}",

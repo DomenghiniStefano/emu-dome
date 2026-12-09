@@ -142,16 +142,15 @@ before working on any area listed here, and update it in the same commit as a ch
 - DS / 3DS screens (Trello #28): layouts, swap, custom layout per console or game, rotation, lid, touch through
   the layout, both video paths, and their interface: the quick menu's swap and lid tiles, G09's layout card
   (stepping shows the layout at once and keeps it «in prova» as `screens.cycle` turned to start with it, the
-  layout the game opens with), the C09 editor (`components/screen-editor`) and the G15 card. The `screens.*`
+  layout the game opens with), the C09 editor (`components/screen-editor`) and the «Coperchio chiuso» chip. The `screens.*`
   rows are phase 2 except `screens.custom` (phase 1, #111), so Settings › Schermi di DS e 3DS shows that one row
   while `CURRENT_PHASE` is 1, on every device: its button opens C09 at the page's scope for DS / 3DS (a console
   or a game), and at «Tutti i giochi» or a one-screen console's scope a dialog asks for DS or 3DS first and saves
   for that console. With no game the screens are named placeholders over the dark ground (no screenshot behind
   them); nothing is «in prova». The editor's «Salva» stores the layout at its scope and
   drops only its own preview; the other G09 changes «in prova» stay to be saved or undone. It draws the
-  rectangles unturned: with `screens.rot` set, the game shows them turned as a whole. The G15 card's button is
-  for the mouse and the keyboard: while the card shows the game keeps the controller, and the card names the
-  lid's shortcut instead. The lid exists on melonDS DS only (its L2 + Y
+  rectangles unturned: with `screens.rot` set, the game shows them turned as a whole. The «Coperchio chiuso» chip (top left, never
+  takes a touch) only shows the lid; it opens again from the quick menu, L3 + Select or the keyboard. The lid exists on melonDS DS only (its L2 + Y
   chord, pressed by the shell for 6 frames the core runs, then let go for 6, one press at a time, so a press
   asked while paused reaches the core when the game runs again (#166, `emudome_core::lid`): the game sees Y in
   those frames, and the shell's «closed» is its own count, not read back from the core. melonDS keeps the lid

@@ -2644,10 +2644,7 @@
   },
   "flow": {
     "lid": {
-      "title": "Lid closed",
-      "text": "The game behaves as on a closed console: it usually goes to sleep.",
-      "open": "Open the lid",
-      "hint": "{modifier} + {button} to open it again"
+      "title": "Lid closed"
     },
     "starting": "Starting",
     "startFailed": "Can’t start {title}",
