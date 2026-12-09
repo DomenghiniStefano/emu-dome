@@ -1,0 +1,57 @@
+# Android: documents, back button, system bars
+
+How EmuDome behaves on Android where it differs from the desktop. Moved out of `CLAUDE.md` to keep the instruction
+files under their size limit; read it before touching Android storage, input or the system bars, and keep it
+current in the same commit.
+
+- Android game folders and files (Trello #47, Storage Access Framework): «Aggiungi una cartella» is
+  `ACTION_OPEN_DOCUMENT_TREE` and «Apri un file» `ACTION_OPEN_DOCUMENT` (every file offered: ROMs have no MIME type;
+  Rust checks the extension, `unsupportedFormat`), both from `SystemBridge.kt` through an activity result, the read
+  permission persisted. A folder is stored in `library.folders` as its tree URI (never a path; the desktop's paths
+  unchanged), shown by its display name (`LibraryFolder.name`: the provider's, else the one kept in library.json's
+  `folderNames` from an earlier read, else the last folder of the tree's document id, `document_tree_label`, #141),
+  walked by the scan one `listTree` call per folder
+  (`emudome_core::library::scan_with_documents`, games keyed by document URI + size + mtime), unreachable (E01) when
+  it cannot be listed (permission given back, folder gone; `LibraryFolder.access`: `permissionLost` when the app no
+  longer holds the tree's persisted permission, `SystemBridge.treePermitted`, as after an uninstall that kept the data,
+  #138: E01 then says to pick it again, its picker opening on that folder (`library_choose_folder`'s `start`, the
+  picker's `EXTRA_INITIAL_URI`), and picking the same folder keeps its entry and games; `blocked` when, besides, the
+  folder is one Android 11+ refuses to the picker: `Download`, a volume's root, `Android/data` / `obb`,
+  `emudome_platform::document_tree_blocked`: E01 says to move the games into a subfolder or choose the files), its
+  persisted permission given back when removed; not
+  watched (rescan at start / on demand). «Aggiungi giochi» offers a folder or files: «Scegli dei file»
+  (`library_add_files`) is `SystemBridge.pickDocuments` (`ACTION_OPEN_DOCUMENT`, several at once, each permission
+  persisted; files can be picked from `Download`), each game a library record with no folder (`GameRecord.folder`
+  `None`), read again at every scan through `SystemBridge.documentEntry` (`ScanInput::documents`; unreadable: the game
+  unavailable, its cache entry kept); the desktop's file dialog gives paths (`ScanInput::files`). A library game that
+  cannot start asks why and offers the way back (`GameUnavailableDialog`, `unavailableReason`: blocked,
+  permissionLost, unreachable, missing). A document that does not open says why (`SystemBridge.openDocument`'s
+  negative codes: not found, permission denied, other, read from the exception's cause chain and from the
+  `FileNotFoundException` a provider names only in an `IllegalArgumentException`'s message;
+  `ContentError::Unreadable`'s `kind`, the `IoCause` of
+  `romUnreadable`). Every document is read through its descriptor (`ContentFile::reader`):
+  Android 17 refuses `/proc/self/fd/<fd>` for some providers (Downloads, «Permission denied»), so identification,
+  hashing, icons and the bytes a core gets come from the descriptor; a `need_fullpath` core (Azahar) gets the link's
+  path, and its opens of that path come back to EmuDome through libretro's VFS interface (#321,
+  `emudome_core::vfs`): the game is served from the descriptor, one handle with its own position per open, read
+  with `pread` (`emudome_platform::read_at`), never reopened by path and never copied; a `need_fullpath` core that
+  does not take the VFS gets the path only when it opens, else the open is refused (`documentNeedsPath`), named by
+  the core's name (`details.files.core.<id>`, labels.ts). Logcat: `vfs: the core takes EmuDome's file functions`,
+  `vfs: … served from its descriptor`, `vfs: the game … opened from its descriptor`. A file outside the library is titled by
+  the document's display name (`game_file_title`), never its URI. An image (L12 «Immagine tua», the background
+  image) is `ACTION_OPEN_DOCUMENT` with the PNG / JPEG / WebP types (`SystemBridge.pickImage`), opened once
+  (`openOnce`, its permission not persisted) and read through its descriptor, at most 16 MiB
+  (`emudome_platform::pick_image`, the desktop's file dialog behind the same call). Logcat: `android folder picked:`,
+  `android file picked:`, `android image picked:`, `library scan: tree …`, `document … opened: … reopenable by path …`.
+- Android's back button (Trello #14, `SystemBridge.kt` → `hotkeys::back_button`): in game with the quick menu
+  closed it is the controller's menu button (`emu://menu`), anywhere else its B (`emu://nav` back). At the shell's
+  root on the phone (#29) B goes to the section left last (the route's `trail`), then the Library, then leaves to the
+  background (`leave_to_background` → `SystemBridge.moveToBack`, the app keeps running). Both events carry `system:
+  true`, so the interface shows no focus ring for it and keeps the input in use as it was (#131). Not yet: «Open
+  with» while the app already runs (needs the interface).
+- Android's system bars (#131, `emudome_platform::set_immersive` → `SystemBridge.setImmersive`): shown in the shell,
+  which is edge-to-edge (`enableEdgeToEdge`) and keeps inside the bars through the `safe-*` spacing tokens
+  (`env(safe-area-inset-*)`, which the WebView reports); hidden (a swipe shows them for a moment) while a game is
+  open, the quick menu and its editors included (a hook of `game_hooks`), and while C06 / C09 are open from Settings
+  (`set_immersive` command, `composables/useImmersive.ts`), so the editors place things as a game is placed. Applied
+  again each time the window gets the focus back.

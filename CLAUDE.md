@@ -250,57 +250,8 @@ cargo run -p emudome-sync --example drive_probe -- status|sign-in [--print-url]|
   old folders and is tried again. Android data does not carry over (another package's storage).
 - The executable accepts a game path as an argument and opens it at startup. On Android: the `game` extra of the
   launch intent, else the `content://` document of «Open with» (`ACTION_VIEW`, octet-stream).
-- Android game folders and files (Trello #47, Storage Access Framework): «Aggiungi una cartella» is
-  `ACTION_OPEN_DOCUMENT_TREE` and «Apri un file» `ACTION_OPEN_DOCUMENT` (every file offered: ROMs have no MIME type;
-  Rust checks the extension, `unsupportedFormat`), both from `SystemBridge.kt` through an activity result, the read
-  permission persisted. A folder is stored in `library.folders` as its tree URI (never a path; the desktop's paths
-  unchanged), shown by its display name (`LibraryFolder.name`: the provider's, else the one kept in library.json's
-  `folderNames` from an earlier read, else the last folder of the tree's document id, `document_tree_label`, #141),
-  walked by the scan one `listTree` call per folder
-  (`emudome_core::library::scan_with_documents`, games keyed by document URI + size + mtime), unreachable (E01) when
-  it cannot be listed (permission given back, folder gone; `LibraryFolder.access`: `permissionLost` when the app no
-  longer holds the tree's persisted permission, `SystemBridge.treePermitted`, as after an uninstall that kept the data,
-  #138: E01 then says to pick it again, its picker opening on that folder (`library_choose_folder`'s `start`, the
-  picker's `EXTRA_INITIAL_URI`), and picking the same folder keeps its entry and games; `blocked` when, besides, the
-  folder is one Android 11+ refuses to the picker: `Download`, a volume's root, `Android/data` / `obb`,
-  `emudome_platform::document_tree_blocked`: E01 says to move the games into a subfolder or choose the files), its
-  persisted permission given back when removed; not
-  watched (rescan at start / on demand). «Aggiungi giochi» offers a folder or files: «Scegli dei file»
-  (`library_add_files`) is `SystemBridge.pickDocuments` (`ACTION_OPEN_DOCUMENT`, several at once, each permission
-  persisted; files can be picked from `Download`), each game a library record with no folder (`GameRecord.folder`
-  `None`), read again at every scan through `SystemBridge.documentEntry` (`ScanInput::documents`; unreadable: the game
-  unavailable, its cache entry kept); the desktop's file dialog gives paths (`ScanInput::files`). A library game that
-  cannot start asks why and offers the way back (`GameUnavailableDialog`, `unavailableReason`: blocked,
-  permissionLost, unreachable, missing). A document that does not open says why (`SystemBridge.openDocument`'s
-  negative codes: not found, permission denied, other, read from the exception's cause chain and from the
-  `FileNotFoundException` a provider names only in an `IllegalArgumentException`'s message;
-  `ContentError::Unreadable`'s `kind`, the `IoCause` of
-  `romUnreadable`). Every document is read through its descriptor (`ContentFile::reader`):
-  Android 17 refuses `/proc/self/fd/<fd>` for some providers (Downloads, «Permission denied»), so identification,
-  hashing, icons and the bytes a core gets come from the descriptor; a `need_fullpath` core (Azahar) gets the link's
-  path, and its opens of that path come back to EmuDome through libretro's VFS interface (#321,
-  `emudome_core::vfs`): the game is served from the descriptor, one handle with its own position per open, read
-  with `pread` (`emudome_platform::read_at`), never reopened by path and never copied; a `need_fullpath` core that
-  does not take the VFS gets the path only when it opens, else the open is refused (`documentNeedsPath`), named by
-  the core's name (`details.files.core.<id>`, labels.ts). Logcat: `vfs: the core takes EmuDome's file functions`,
-  `vfs: … served from its descriptor`, `vfs: the game … opened from its descriptor`. A file outside the library is titled by
-  the document's display name (`game_file_title`), never its URI. An image (L12 «Immagine tua», the background
-  image) is `ACTION_OPEN_DOCUMENT` with the PNG / JPEG / WebP types (`SystemBridge.pickImage`), opened once
-  (`openOnce`, its permission not persisted) and read through its descriptor, at most 16 MiB
-  (`emudome_platform::pick_image`, the desktop's file dialog behind the same call). Logcat: `android folder picked:`,
-  `android file picked:`, `android image picked:`, `library scan: tree …`, `document … opened: … reopenable by path …`.
-- Android's back button (Trello #14, `SystemBridge.kt` → `hotkeys::back_button`): in game with the quick menu
-  closed it is the controller's menu button (`emu://menu`), anywhere else its B (`emu://nav` back). At the shell's
-  root on the phone (#29) B goes to the section left last (the route's `trail`), then the Library, then leaves to the
-  background (`leave_to_background` → `SystemBridge.moveToBack`, the app keeps running). Both events carry `system:
-  true`, so the interface shows no focus ring for it and keeps the input in use as it was (#131). Not yet: «Open
-  with» while the app already runs (needs the interface).
-- Android's system bars (#131, `emudome_platform::set_immersive` → `SystemBridge.setImmersive`): shown in the shell,
-  which is edge-to-edge (`enableEdgeToEdge`) and keeps inside the bars through the `safe-*` spacing tokens
-  (`env(safe-area-inset-*)`, which the WebView reports); hidden (a swipe shows them for a moment) while a game is
-  open, the quick menu and its editors included (a hook of `game_hooks`), and while C06 / C09 are open from Settings
-  (`set_immersive` command, `composables/useImmersive.ts`), so the editors place things as a game is placed. Applied
-  again each time the window gets the focus back.
+- Android: documents and folders through the Storage Access Framework, the back button, the system bars:
+  **`docs/android.md`**, read before touching Android storage, input or the system bars.
 - Homebrew test ROM: `tools/test-rom/emudome-test.gba`. One box per GBA key (A, B, L, R, Start, Select, the d-pad) that takes its colour while the key is held, and a bar along the bottom that grows one column per frame (layout: `tools/test-rom/README.md`; checked on mGBA by `crates/emudome-core/tests/input_rom.rs`, `--ignored`).
 - Homebrew DS test ROM: `tools/test-rom-nds/emudome-test.nds`. One box per DS key (A, B, X, Y, L, R, Start, Select, the d-pad) and the lid on the top screen, and on the bottom screen a trail that follows the stylus (a lift leaves a gap, a short tap clears it and leaves a dot); layout in `tools/test-rom-nds/README.md`, checked on melonDS DS by `crates/emudome-core/tests/nds_input_rom.rs`: `EMUDOME_MELONDS=<path of melondsds_libretro> cargo test -p emudome-core --test nds_input_rom -- --ignored --nocapture` (or the core fetched into `cores/`).
 - Homebrew 3DS test ROM: `tools/test-rom-3ds/emudome-test.3dsx`, freestanding ARM11 assembly (no libctru, no devkitPro: raw system calls and `srv:` / `gsp::Gpu` / `hid:USER` / `ir:rst` requests; `build.mjs` links it at the 3DSX loader's addresses and writes the file). One box per 3DS key (A, B, X, Y, L, R, ZL, ZR, Start, Select, the d-pad) and two dials (Circle Pad, C-stick: a ring for the full travel, a dot where the stick is) on the top screen, the stylus trail on the bottom screen as on the DS ROM; layout in `tools/test-rom-3ds/README.md`. Checked on Windows on the real Azahar core (software renderer) by `crates/emudome-core/tests/n3ds_input_rom.rs`: `cargo test -p emudome-core --test n3ds_input_rom -- --ignored --nocapture`, the core from `./scripts/fetch-cores.ps1 -Cores azahar` or `EMUDOME_AZAHAR=<path of azahar_libretro>`.
@@ -326,309 +277,36 @@ app/src                  Vue interface: components/<feature>/, design-system/, c
                          generated/ (from the Rust contract), nav.ts, emu.ts
 ```
 
-- The interface never touches the core: it calls the Tauri commands, which send `Command` to the `Session`.
-  The core runs on its own thread. The libretro callbacks find their context through the loaded core's slot
-  (`callbacks.rs`: 8 static slots, one callback set per slot), so calls from a core's own threads reach it and
-  a core let go keeps its slot, empty, forever. The core's logger (`GET_LOG_INTERFACE`) is variadic C, so it is
-  C: `crates/emudome-core/csrc/core_log.c` (built by its `build.rs` with `cc`) formats the line with `vsnprintf`
-  into a 1 KiB stack buffer (cut with ` [...]`, the trailing newline stripped) and hands it to Rust
-  (`emudome_core_log_line`), logged under the target `core` at the core's level (#159). A `need_fullpath` core (Azahar) gets the game's path only: the
-  host never reads its file (`GameContent`, `core.rs`); when the core took the VFS interface (`vfs.rs`) and the game
-  is an Android document, the core's opens of that path are served from the document's descriptor.
-- The open game is one `GameSession` (`app/src-tauri/src/game_session.rs`): the `Session`, `CurrentShared`, the
-  key of the game whose files are in use (until its thread ended), and the per-game parts as `Hooks` started in
-  order and stopped in reverse (renderer source, settings session, core options that follow the settings, the
-  screens, the window's size, play time; a new per-game part is one more hook in `lib.rs`).
-- Ending a game: every way out (closing the game, opening another, closing the window, quitting) takes it out
-  through `GameSession::take` (the close flow, `closing.rs`) or, for `RunEvent::Exit` only, `GameSession::close`,
-  and waits up to `CLOSE_TIMEOUT` (10 s) for the thread's exit writes: the `.sav` first, then the state the stop's
-  `ExitSave` asks for (`Command::Stop(ExitSave)`, `Session::stop_with`, `Leaving::stop`; `setting`, the default of
-  every way out, writes one automatic save into the rotation only with `saves.autoexit` on, off by default;
-  `quickSlot` and `skip` are the quick menu's «Chiudere senza salvare?» answers, below; `closing::close_game` takes
-  it and hands it to the close it starts, no other request's). The saves model (#197, `docs/superpowers/specs/
-  2026-12-09-saves-model-design.md`): the automatic saves are EmuDome's backup, written every `saves.autoq` in turn
-  over `saves.autokeep` files (`AUTO_SLOTS`: `auto.state`, `auto-2.state`… ; `saves::next_auto_slot`, picked by the
-  I/O worker), never by a close unless `saves.autoexit` asks (then over the newest member while it is younger than
-  `saves.autoq`, `saves::exit_auto_slot`, so closes and Android's trips to the background keep the backups spaced); the slots 1…x are the user's; a game resumes from its
-  newest save of all (`saves::newest_slot`, by the time in each save's record `slotN.json` / `auto-k.json`,
-  `SlotMeta.saved_at_ms`, else the file's mtime, which a pull sets to Drive's `modifiedTime`: a save pulled from Drive
-  is not newer for its download). Only
-  «Salva e chiudi» writes a numbered slot on a close. Android going to the background
-  (`onPause`) sends `Command::Flush` (the same writes; the game keeps running, or pauses with `general.bgpause`
-  until `onResume`, `background_pause.rs`); its sender is told once the writes are done, and with Drive sync on the
-  game's saves are then pushed in the background (`cloud::push_running`: the marker and the pending entry stay). A thread that does not stop in
-  time, or is abandoned after E11, is let go: the session is dead (no file, no event, no `retro_unload_game` /
-  `retro_deinit`) and its core is refused with `coreNeedsRestart` until the app restarts. With Drive sync on, the
-  session's end-of-thread check (`AfterEnd`) also starts the game's push in the background (`cloud::after_exit`);
-  closing the game never waits for it; quitting does, with the window hidden, for at most `close_flow::PUSH_GRACE`
-  (60 s, desktop; `closing.rs`), and a game let go, ended by `RunEvent::Exit` or cut off there stays pending for the
-  next start.
-- Writes while the game runs (quick saves, the periodic auto quick save and `.sav` flush, «Annulla» of a save,
-  screenshots, the game's quick slot) go to the session's I/O worker (`session/io.rs`, thread `emudome-io`): the emulation thread only
-  serializes and copies the bytes; the worker reads what the slot held, writes atomically, encodes the PNG and sends
-  the event. The emulation thread waits for it before reading a slot (load), before `Flush` and at the end of the
-  session, whose exit writes stay synchronous. Rewind serializes into reused buffers and encodes its differences on
-  its own thread (`emudome-rewind`); stepping back turns the newest state into the older one in place. In the pause «Torna indietro» (#381, `Command::Scrub`) shows a state N seconds back (`Rewind::peek`, one frame run silent to draw it) and keeps the moment it paused; resuming, a quick save or holding rewind go on from the state shown (`Rewind::go_back` drops the newer ones), any other command (a load, a reset, a flush, the stop) gives the paused moment back first.
-- **Video, two paths:**
-  - **Native**: wgpu draws on the window, under a transparent child webview ("ui").
-    Needs Tauri's `unstable` feature (`window.add_child`). The device is made with the first surface and
-    kept: a detach or a new surface replaces the surface only (a new device only if the GPU cannot present
-    to the new surface). It presents only when something changed (a new frame wakes it through
-    `Shared::frame_wake`, or a message), else sleeps; a minimized window draws nothing; a failed present waits
-    8 ms. A detach waits for the GPU to finish before the surface goes (Android destroys it right after). Pacing
-    options (present-driven / audio-driven): `docs/video-pacing.md`. `video.vsync` picks the present mode
-    (on: `AutoVsync`, off: `AutoNoVsync`), applied at once by configuring the surface again; the
-    `EMUDOME_PRESENT_MODE` knob overrides it (`tuning.rs`). The row is disabled on Compatible.
-  - **Webview**: the RGBA frames reach a `<canvas>` through the `emu://frame?since=N` protocol.
-  - **Smoothing** (`video.filter`, `emudome_core::effects::Smoothing`): «none» nearest, «light» sharp bilinear (each
-    pixel enlarged by the largest whole scale that fits along the frame's axes, blended only across what is left),
-    «soft» bilinear. Native: one linear sampler, the shader picks the sample point per screen (`game_uv`, the
-    `Screen` uniform's `smoothing` and `scale`), clamped inside the screen's own part of the frame so two screens
-    never bleed into each other; the effect's own output is still sampled nearest. Webview: `screenSmoothing`
-    (`screenDraw.ts`), the screen enlarged sharp into a canvas of its own, then drawn smoothed. Live on a change,
-    «in prova» included.
-  - **Screens** (Trello #28): both paths draw each screen of the frame where `emudome_core::screens::compose`
-    puts it for the open game's layout (`screens.*`, the layout shown, swapped or not, and `video.aspect` and
-    `video.scale` for every console: 4:3 / 16:9 stretch the composed picture, «fit» / «integer» / «fill» size it,
-    a custom layout excepted): the native renderer one
-    draw per screen (`Renderer::set_layout`), the webview canvas from `screens_placements` (it decides no
-    geometry: `GameCanvas.vue`, `screenDraw.ts`). Touch maps back through the same layout (`pointer`).
-    A press (mouse, finger, pen) that starts on the touch screen is the stylus until let go: dragged off
-    the screen it stays pressed at the nearest edge, as the console's frame holds the stylus; one that
-    starts elsewhere is never the stylus (`screens::Press`, `Reach`, `InputState::report_pointer`).
-    On a phone a two-screen game opens on `auto` (`screens.cycle`'s phone default:
-    `auto`, `big_small`, `top_only`) and, like a one-screen game (#105), fills its room: `video.scale`'s
-    phone default is «fit» (a `default_rules` entry; «integer» on a computer), so a GBA upright is 360 px wide on
-    a 360 px phone; the touch controls' inset carries the rest (`Inset::between`, `Align::Apart`
-    upright, `Align::Top` on the side), so both renderers and `pointer` get the same placements.
-    A phone placement saved in C06 (#134, `touch.tscreens`) replaces the chosen layout while the touch controls are
-    in use: `TouchLayer` sends it and withdraws it when the controls are
-    hidden (`touch.tpad`; `touch.thide` only fades them); `useGameSession` sends a placement and the inset of the
-    same change as one call (`screens_set_phone` with the inset, `Renderer::set_view`), so no frame pairs the new
-    placement with the old inset; an inset alone stays `set_video_inset`. It is placed over the whole window, not in what the
-    controls leave (they may overlap it); the quick menu's inset fits its screens, taken together, into the room
-    left (scaled uniformly, never past their size, centred across, against the phone's sheet upright) and it comes
-    back at its place when the menu closes; G09 says «Dalla disposizione touch» on the layout card and on
-    «Dimensione dell'immagine» (`video.scale` does not apply to it) and offers no cycle, and L3 + R3
-    shows G09's reason as a toast (`emu://hotkey` `layoutHeld`).
-  - The default per OS is `NATIVE_VIDEO_DEFAULT` in `emudome-platform`: Linux uses the webview.
-  - `Shared::frame` holds its pixels in an `Arc`: the sink converts the core's frame into a back buffer outside the
-    lock and swaps it in; readers (texture upload, the webview's copy, PNG thumbnails and screenshots) clone the
-    `Arc` under the lock and work after letting go. A buffer no reader holds is converted into again.
-- tauri, wgpu and librashader are pinned to exact versions (`=x.y.z`, `app/src-tauri/Cargo.toml`, tauri also in
-  `emudome-platform`) and upgrade only together, as one task ending with a native-video smoke test.
-- Screen effects (`fx.*`): librashader 0.12 (its wgpu must stay our wgpu version) renders the game texture
-  (`Rgba8Unorm`, the core's sRGB bytes as they are: the whole frame, every screen) into a texture of the frame's
-  size times the largest screen's scale; our pass cuts each screen out of it like the plain image and mixes it
-  over the plain image (`fx.fxint`, `fx.fxbright`). Rows with `needs_native_video` are disabled on Compatible (X05).
-  GPU check without a window: `cargo test -p emudome --lib gpu_tests -- --ignored` (`EMUDOME_FX_DUMP=<dir>` for PNGs).
-- Audio: a lock-free SPSC ring (`emudome_core::audio::AudioRing`, rtrb) from the emulation thread to the cpal
-  callback, linear resampling to the device's rate, ±0.5% correction on the ring's fill level towards the queue
-  target; the reader drops what is queued beyond the limit, oldest first (`audio.lat`, `audio::Latency`, read by
-  every callback from an atomic: Low 30 / 75 ms, Balanced 60 / 150 ms, Safe 120 / 300 ms). The volume (`audio.vol`: the open game's, its changes «in prova» included, «Tutti i giochi» with none
-  open; `audio::volume_changed` at every change and when a game opens or closes) is a gain on a square curve
-  (`emudome_core::audio::volume_gain`: 5 % about -52 dB, 80 % -4 dB), read by every callback from an atomic and ramped
-  over one callback. The device is
-  `audio.out` (the system's default, followed every 2 s, or a device by name: missing, the default plays until it
-  is back; the names come from `settings_runtime_options`). A ring that runs dry (a stall: a 3DS quick save takes ~0.25 s, #98;
-  a pause; a game's start) fades out and stays silent until it holds the queue target again, then fades back in
-  (`Resampler` in `app/src-tauri/src/audio.rs`). Off 1× `audio.ff` decides (`speed_audio.rs`, on the emulation thread,
-  before the push): muted, resampled by the speed (pitch moves), or time-stretched (pitch kept); either way about
-  real time reaches the ring. At Max the speed is measured. The real-time threads (audio callback, controllers)
-  read the open game through `CurrentShared` (an `ArcSwapOption`, no lock); the callback records its measurements
-  only in bench mode, with `try_lock`.
-- Core options: the settings' values come from `settings::core_values` (a `CoreTable` per core: setting → core
-  option, `Live` or `Restart`). A change while the game runs: live options go to the core
-  (`GET_VARIABLE_UPDATE`), restart ones are listed in `emu://core-restart` (`core_settings.rs`).
-- Keyboard (Trello #81): the webview has the focus, so it receives the keys and forwards them raw to Rust (`key`
-  command: `KeyboardEvent.code`, down / up, repeat); Rust routes them (`emudome_core::keyboard::KeyRouter`, the
-  keyboard's row of `pad.remap` for the game's buttons) and carries the shortcuts out with the controllers' runner
-  (`hotkeys.rs`). What stays in the page (`useGameKeys.ts`, `keyRoute.ts`): Esc (quick menu / back), F8 (the input display), F10 (the key table, G12),
-  F11 and the menus' focus keys (`nav.ts`). Opening the quick menu (`set_menu_open`) and the window losing the focus
-  (`WindowEvent::Focused(false)`, and the page's `blur` through `window_focus`) let go of every keyboard button and
-  end the keyboard's fast forward and held rewind, in Rust. The touch controls send buttons (`input`) on their own
-  source (`input::Source::Touch`, so letting go of the keyboard never drops a finger's button), and the 3DS Circle
-  Pad drawn on screen (`touch_stick`) is the left stick while moved (`InputState::set_touch_stick`, merged into the
-  snapshot).
-  Controllers go through one controller thread (`gamepad.rs`, the same on every system) reading
-  `emudome_platform::pads::PadSource`: SDL3 on the desktop; on Android (#47) the system's own `KeyEvent` /
-  `MotionEvent` of gamepad and joystick devices, taken by `GamepadInput.kt` in a wrapper of the activity window's
-  `Window.Callback` before the WebView sees them (touch, the phone's own back key, keyboards and IME go on to the
-  system, and so does a pad key EmuDome does not read), raw codes and axis values over JNI, mapped in Rust
-  (`pads/android_map.rs`: `KEYCODE_BUTTON_A` the bottom button as SDL reads it, the right stick on `AXIS_Z` /
-  `AXIS_RZ` or `AXIS_RX` / `AXIS_RY` and the triggers chosen from the device's motion ranges, a digital L2 / R2 a full
-  axis; the kind from the USB vendor id, then the name). A part of the phone that says it is a gamepad or joystick (a fingerprint sensor's `uinput-goodix`, `uinput-fpc`:
-  `android_map::is_phone_part`) is never taken for one: logged and left to the system. Logcat: `android pad connected: <name> <vid>:<pid>` and,
-  in a debug build, a line per key and per coarse change. RetroArch-style positional mapping; triggers and the left stick past half travel
-  count as L2/R2 and d-pad. Both sticks also reach the core as `RETRO_DEVICE_ANALOG` while the game has the
-  input (`Routed::game_has_input`). The core reads a frozen `input::Snapshot`, taken before each frame and at
-  its `input_poll`, never the live state mid-frame.
-- **Controller routing lives in Rust**, as a pure function: `emudome_core::hotkeys::Router::step`
-  (previous state, buttons, time → game mask + actions), unit-tested without SDL. Three modes:
-  - in game: buttons go to the core, except the modifier L3, which never does;
-  - L3 held: combos from the **one table** `DEFAULT_COMBOS` (`hotkeys.rs`, remappable in Phase 1),
-    carried out by `HotkeyRunner` in `hotkeys.rs`, shared with the keyboard (session `Command`s, or events for
-    the UI; a hold from both, Tab and L3 + R2, ends with the last release; with `speed.ffmode` = toggle Tab
-    latches its hold until its next press, the quick menu or the focus loss, `keyboard::KeyRouter`);
-    the full table and its TODOs are in `docs/combo-tasti.md` section 5;
-  - the interface has the input (quick menu open, or no game): the game gets nothing, d-pad / A / B
-    become `emu://nav` steps with key repeat (400 ms, then every 120 ms; a repeat is `Action::NavRepeat`,
-    which nav.ts drops where the focus is in a `data-nav-once` part: the sections' bar, a TV row whose
-    ◀ ▶ change a value in place; a stick direction goes off only `STICK_RELEASE_MARGIN` under
-    `pad.stickdpad`, so a stick near it does not flicker presses); L1 / R1 `prev` / `next`, X `more`,
-    Select `select`, Y `search` (the shell opens the search everywhere, X01: a scope's `search` handler,
-    bubbling like `back`), and the right stick past `pad.stickdpad` (`PadInput::stick`) `stickUp` /
-    `stickDown` / `stickLeft` / `stickRight`, repeating like the d-pad (the C09 screens editor's own steps).
-  The interface tells Rust the menu is open with the `set_menu_open` command.
-- The library's cover grid is windowed (Trello #91, `components/library/useCoverWindow.ts`, sums in
-  `coverWindow.ts`): only the rows near the screen plus 2 are in the DOM, the grid's padding stands for the rest
-  (rows measured once rendered, the others estimated), and a re-render never moves what is on screen. Inside it
-  the controller and the arrows move by row and column (`coverGridNav.ts`, registered with nav.ts's
-  `useNavGrid`), and leave it at its edges by the spatial rule; a focused tile scrolled out of the DOM parks the
-  focus on the grid (no ring) and gets it back when rendered again. Measured headless with 3005 / 10 005 mock
-  games (`scripts/headless/screens/library-scale.mjs`): a d-pad step 64 / 146 ms before, under 1 ms after.
-  The phone's list (`GameList.vue`, one column of `GameRow`s, two on its side: #105) is the same windowing, its
-  steps `listStep` (by row in the same column, a row ↔ its button ↔ the next column's row), which the compact
-  grid (`CompactTile`, every tile's play button in its corner) follows too; the phone's play buttons are the
-  accent glyph alone on every game (`ButtonVariant.Glyph`, owner 2026-12-02), «Riprendi» on the game played
-  last looking the same; `library-scale.mjs --phone [--grid]` measures
-  and checks them at 412 × 892 (under 1 ms a step, 3005 / 10 005), `--phone --side` the two-column list at
-  780 × 360 (at least 6 games in view).
-- Navigation in the interface: `app/src/nav.ts`. A screen calls `useNavScope(root, { back, autofocus })`
-  and marks its first element with `data-nav-initial`; steps from `emu://nav` and from the arrows / Enter
-  move the focus spatially (nearest element in that direction, looked for in the focused element's scroll
-  container first; disabled, `aria-disabled`, `inert` and `visibility:hidden` elements skipped), confirm clicks,
-  back calls `back`. Scopes are a tree that follows the component tree (provide / inject): the steps go to the
-  newest shown child at each level, whatever the mount order. A part of a screen with steps of its own (the
-  shell's sections) calls `useNavSection(root, { back, tab })`: the focus still moves across the whole screen,
-  and `back` / `tab` bubble up to the screen when the section returns `false` (or has none), never past a
-  scope. A screen that works by steps of its own (the C09 screens editor: the d-pad moves a screen) passes
-  `own` to `useNavScope`: it sees every step first while the focus moves in its scope, and returns `false` to
-  leave one to nav.ts. The focus ring (`data-nav` on `<html>`, styles.css) shows only while moving without the
-  mouse.
-- The shell's place is one typed `Route` (`components/shell/route.ts`: section, the game whose details show,
-  the arrival a section is opened for), held by App.vue and passed down as props; no module-level «mailbox»
-  refs. Toasts and errors reach the user through `provide` / `inject` (`composables/useToasts.ts`:
-  `useToasts`, `useErrorSink`), never through `error` / `notice` emits.
-- Streamer mode (`general.streamer`, a per-device switch on the Generale page, off by default): `App.vue` calls
-  `startStreamerMode` (`composables/useStreamerMode.ts`), which reads the setting into `lib/streamerMode.ts`; a screen
-  that shows a path, a folder or the Drive account takes its text from `useStreamerMode()` (`path`: the file name only;
-  `folder`: «Cartella scelta»; `account`: «Account Google»), never from its own check, and `errorText` hides the
-  `path` / `folder` parameters of an error. Over a game `ToastStack` draws no notice (`visibleToasts`: errors stay);
-  the notification centre keeps what Rust recorded. Settings pages still show their values.
-- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 188 entries on 18 pages: key
-  `<prefix>.<key>`, page (its own field: «Avanzate» keeps the `perf.` / `cores.` / `adv.` keys), kind, default
-  (with `default_rules`: another default on one device or for some consoles, first match wins, read by `resolve` at
-  the Default level; e.g. `speed.rew` off on phones and for 3DS, Trello #89), accepted levels, per-device flag, platform
-  (a row of another device is shown disabled with the reason, except `Platform::Keyboard`, left out of the phone's
-  schema altogether: `speed.ffmode`), phase, `show_if` on another row's value, `wired`: whether anything
-  reads it, the unwired ones shown disabled with «arrives in a future update», `consoles`: the consoles whose
-  games it is about, every one unless restricted (`for_consoles`: the DS / 3DS screens' rows and `pad.lid` the
-  two-screen ones, `TWO_SCREENS`)); the interface builds its
-  pages from `settings_schema` and never lists settings by hand. A page's console level offers only the consoles
-  of its per-console rows (`pageConsoles`, `settingsPage.ts`); a row locked at a level names the levels it accepts
-  (`levelsReason`, `lib/settingsModel.ts`); the page list's counters and «Mostra solo le impostazioni modificate»
-  count a row changed at the level it is set at while a level is edited (`rowLevel`: the level itself, else the
-  strongest weaker one it accepts, so a row only «Tutti i giochi» sets counts at a console too). A key the interface names is a `SettingKey`
-  (generated union); one the Rust code reads is a typed constant of `settings/keys.rs`, its default the catalogue's. Levels Default → Global → Console → Game →
-  Session; `resolve` returns the value and the level it comes from; a level the entry does not accept is refused
-  (`settingLevelRefused`). A value written at a level (or committed from the session) that equals what the weaker
-  levels give there, the Default with its `default_rules` included, removes the key at that level instead of
-  storing it, so a row set back to its default is no longer «Modificato»; one that differs (a game back to the
-  default while its console has another value) is stored. Files: `<app data>/settings/{global,console/<id>,game/<console>-<hex>}.json` (synced later),
-  per-device values in `<app local data>/local-settings/device.json` (never synced: the DS / 3DS screens'
-  `screens.cycle` / `custom` / `ratio` / `gap` / `rot`, `video.scale`, `video.aspect`, the touch layouts and the
-  controls' look `touch.tskin` / `topac` / `thide` / `thapt` among them, #196, the touchpad's `touch.tfree` / `tbpad`, #244, and the key table's place `pad.ktplace` and the input
-  display's `pad.inputdisp` / `pad.idplace`, the places row-less `Kind::KeyTable` holding `key_table::Placement` as text; the
-  controller's other `pad.*` sync); atomic writes, unknown keys
-  kept, invalid values ignored with a `settingInvalidValue` log; a file that is there but cannot be read is never
-  written over (writes to it refused with `settingsReadFailed` until it reads again; the library does the same
-  with `libraryReadFailed`, the notifications and the sync index and state with theirs). A write reads the settings
-  file again in full first, and the library, notifications and sync stores check theirs with `check_readable`: a
-  file made unreadable after it was read (a permission taken away, a lock held elsewhere) keeps its mtime and size,
-  and is refused the same way. Every file says its layout (`"$schema": 4`, written on save; none = 0; older ones go
-  through `store.rs`'s `MIGRATIONS` in memory: 1 → 2 reads the old touch styles as the new ones, 2 → 3 the old
-  `cloud.sauto` as the sync's moments; 3 → 4 is the device file's: once per device, before it is first written as
-  layout 4, it takes the values of `DEVICE_KEYS_AT_4` (the keys made per device in #196) from this device's synced
-  files at the same level, with their change times, the synced files left as they are for older versions and a
-  per-device key never read from them; a synced file that cannot be read moves nothing and keeps device.json below
-  4 to try again; a device first started on layout 4 moves nothing, so another device's synced values never become
-  its own) and is read again before use when its mtime or size changed. The
-  sync rules as they are today are tests (`settings/tests.rs`, «Sync rules»). Session = the quick menu's changes «in prova»:
-  in memory, bound to the open game, committed to Game or Console (all or nothing), dropped on close.
-  A game is its `GameKey` everywhere (settings, saves, library, the interface's `GameId`); a file opened by its path
-  is identified first (the library's hash cache, else hashed, with no lock held). Option ids, slider ranges and chips defaults are the final ones (Trello #41, #26); search synonyms
-  live in `SYNONYMS` (catalog.rs).
-- **The Rust ↔ TypeScript contract** (Trello #73): the bridge's types are generated from the Rust types by ts-rs
-  (`#[derive(TS)]`, MIT) into `app/src/generated/` (core types; the shell's DTOs in `generated/app/`), with
-  `SettingKey` (the catalogue's keys), `HotkeyId` and `Button` from Rust lists, and the fixtures
-  `error-codes.json` / `settings-catalog.json` (each entry's levels and consoles, which the settings tests hold
-  the scope bar and the lock reasons against; its `colours`: a colour entry's swatches and default, read by
-  `design-system/lib/accent.ts`) / `keyboard-shortcuts.json` (read by `lib/keyboard.ts`) / `console-buttons.json` (the buttons each console's games use,
-  `bindings::console_buttons`, read by the key table). `emu.ts` only re-exports them. The files are committed; the contract
-  test of each crate (`cargo test -p emudome-core contract`, `cargo test -p emudome contract`) fails when they are
-  stale, and `EMUDOME_BLESS=1` writes them again. `app/src/i18n/parity.test.ts` holds the fixtures against the
-  message files. `session::Speed` / `Event` are typed through shadow types in `contract.rs` (session.rs untouched),
-  held to the real serialization by a test. Still by hand: the command names and argument lists in `emu.ts` and
-  `BenchFrame` (the `bench` feature). The generated folder is
-  left out of ESLint and Prettier (compared byte for byte).
-- Events, every name a constant of `app/src-tauri/src/events.rs` (`<domain>://<event>`; `emu://` the emulator,
-  `library://`, `settings://`, `saves://` theirs): `emu://session` (the session's `Event`s), `emu://gamepad-connected`,
-  `emu://gamepad-disconnected`, `emu://gamepad-changed` (a `PadInfo`), `emu://gamepad-state` (while watched), `emu://menu`
-  (`{ system }`), `emu://nav` (`{ action, system, repeat }`; `system`: Android's back button; `repeat`: a held direction's step again, not a press), `emu://input-display` (an `InputDisplayState`, only while `input_display_watch` is on), `emu://hotkey` (`{ kind, ... }`: fps, slot, speed, turbo, paused, layoutHeld: L3 + R3 under
-  the touch layout's placement),
-  `emu://screens` (a `ScreenStatus`: the layout shown, the cycle, swapped, the lid supported / closed),
-  `library://changed` (`LibraryChanged`: the rows that changed, the families of regional versions, or the
-  whole library), `library://scan`,
-  `saves://migration`, `emu://effect-error`, `notifications://changed` (the whole list, newest first),
-  `cloud://status` (the whole `CloudStatus`), `cloud://progress` (`CloudProgress`: pull G03, push G14, sync,
-  a game file moving), `cloud://conflict` (`CloudGameConflict`, G04), `cloud://in-use` (`CloudInUseEvent`, G05),
-  `cloud://push` (`CloudPushEvent`: the push after a game closed, or its «Riprova», started / done / failed, #195),
-  `settings://changed` (`{ key, level }`), `emu://core-restart` (`{ settings }`: keys waiting for the game to be
-  opened again), `emu://bios-fallback` (an `ErrorCode`: a setting asked for system files that are not in place),
-  `emu://closing` (`{ phase, purpose, error }`: a game closing, see «Closing with a game open» below),
-  `emu://health` (the whole list of `ErrorCode`s of what is not working, see below), `updates://changed` (an
-  `UpdateStatus`, #44).
-- Health (Trello #79, `app/src-tauri/src/health.rs`): backend failures that change what the user gets are one
-  `ErrorCode` per part (`video.api`'s backend missing `graphicsApiUnavailable`, native video fallen back
-  `nativeVideoFallback`, surface `videoSurfaceFailed`, audio output
-  `audioUnavailable`, controllers `controllersUnavailable`, a thread that panicked `threadStopped`, a 3DS session that
-  wrote into Azahar's own folder `coreSavedOutsideGame`, kept until restart), set and cleared
-  by that part; each change sends the whole list on `emu://health`, the `diagnostics` command answers it. The shell
-  (`useShellEvents.ts`) toasts each code once while it lasts. The audio thread rebuilds its stream on a stream error
-  or a change of the default output (polled every 2 s when no device is forced), retrying with a growing pause
-  while none can be opened; every cpal integer and float sample format is played.
-- Closing with a game open (Trello #86): the window's X, a quit, `close_game` and opening another game go through
-  one pure state machine, `emudome_core::close_flow` (requested → saving → saved → finish; timeout / failed → the
-  user's «Wait» / «Close anyway»; a second request while saving is ignored, a quit turns a game close into a quit).
-  `app/src-tauri/src/closing.rs` carries it out: `CloseRequested` / `ExitRequested` are prevented while a game is
-  open, a worker waits for the session's thread (`Session::stop` / `Session::wait`, which never lets it go by
-  itself), `emu://closing` reports `phase` (`saving` / `saved` / `timeout` / `failed` / `closed`) and `purpose`
-  (`game` / `quit`), «Saved» stays `SAVED_VISIBLE` (600 ms), then the app exits (with the exit code asked for).
-  `RunEvent::Exit`, which cannot be prevented, closes what is left in place (bounded by `CLOSE_TIMEOUT`). The
-  commands that wait or read files (`open_game`, `library_open`, `close_game`, the `saves_*` that touch files) run
-  on a blocking thread of the async runtime (`blocking()` in `lib.rs`), never on the event loop.
-  Interface: `components/closing/` (`closing.ts` the view, `useClosing.ts`; `ClosingStrip.vue` the bottom strip
-  while saving / saved, `ClosingAsk.vue` the timeout / failure question, `ClosingOverlay.vue` places them).
-- «Chiudere senza salvare?»: the quick menu's «Chiudi il gioco» (the desktop's and TV's footer, the phone's strip
-  «Chiudi») and the search's other game ask first when the game moved since the user's last quick save or quick
-  load (any slot), or since it opened if none: `Stats::unsaved` (the `stats` command's `unsaved`), set by every
-  frame run (rewinding too), a reset and an undone save or load, cleared by the user's quick save or load; the auto
-  quick save the app writes does not clear it, a quick save whose write failed sets it again (`session/io.rs`).
-  The question is asked only with `saves.autoexit` off (on, the close saves an automatic save and asks nothing),
-  and its text names the save the next open resumes from: the newest of every slot, automatic or the user's (its
-  time, with the date when it is not today), or that there is none (the game's own save is all there is), or, when
-  the slots list cannot be read, that the latest progress will not be saved; the times are `list_slots`' (count
-  `LAST_SLOT`), the records' times. «Salva e chiudi» runs the close flow with `ExitSave::QuickSlot` (`close_game`'s
-  `exitSave`: the `.sav` and the game's quick slot as the session holds it, with its thumbnail and record; no
-  automatic save). «Chiudi senza salvare» runs it with `ExitSave::Skip`: the `.sav` is written and no state.
-  «Annulla» (and B) keeps the game. With nothing to ask the close follows `saves.autoexit`, as the search's other
-  game does after its question. Interface: `components/game/closeAsk.ts` (the answers and `exitSaveOf`,
-  `resumePoint`, `savedOnClose`: pure), `useGameEnding.ts` (`requestClose`), `CloseUnsavedDialog.vue`. Which slots
-  are automatic the interface reads from `generated/save-slots.json` (`isAutoSlot`, `LAST_SLOT` in `emu.ts`).
-  The window's X, a quit, Android going to the background, the Drive «in use» answer and abandoning a hung game
-  close without asking and follow `saves.autoexit`; so does `open_game` closing a game still open (the interface
-  closes it through `requestClose` first).
+The flows below are in full in `docs/architecture.md` «How the parts work together»: **read the one you touch first.**
+
+- The interface never touches the core: Tauri commands send `Command` to the `Session`, the core runs on its own
+  thread; callbacks find their context through the core's slot (`callbacks.rs`); the core logger is C (`csrc/core_log.c`);
+  a `need_fullpath` core gets only the path, Android documents served through the VFS.
+- The open game is one `GameSession`, its per-game parts `Hooks` started in order, stopped in reverse (`lib.rs`).
+- Ending a game: every way out goes through `GameSession::take` / `close`, waits `CLOSE_TIMEOUT` for the exit writes
+  (`.sav`, then the state `ExitSave` asks for); saves model #197 (automatic saves in rotation, none on close unless
+  `saves.autoexit`, resume from the newest save); Android background = `Command::Flush`; a hung thread is let go
+  (`coreNeedsRestart`); the Drive push after exit runs in the background, quitting waits `PUSH_GRACE`.
+- Writes while the game runs go to the I/O worker (`session/io.rs`), never the emulation thread; rewind on its own thread.
+- Video: native (wgpu under a transparent webview) or webview (`emu://frame`); smoothing; screens composed by
+  `screens::compose` for both paths and for touch; phone placement from C06; `Shared::frame` is an `Arc` swap.
+- tauri, wgpu, librashader pinned with `=` and upgraded together, ending with a native-video smoke test.
+- Screen effects (`fx.*`) through librashader, native path only.
+- Audio: lock-free SPSC ring to cpal, resampling and fill correction, `audio.lat`, volume curve, dry ring fades.
+- Core options from `settings::core_values` (`Live` / `Restart`, `emu://core-restart`).
+- Keyboard: raw keys to Rust (`KeyRouter`), only Esc / F8 / F10 / F11 and nav keys stay in the page.
+- Controller routing is a pure Rust function (`hotkeys::Router::step`): in game / L3 combos / interface `emu://nav`.
+- The library grid and the phone list are windowed (`useCoverWindow.ts`).
+- Navigation: `nav.ts`, `useNavScope` / `useNavSection`, spatial steps, scope tree.
+- The shell's place is one typed `Route`; toasts and errors through `provide` / `inject`.
+- Streamer mode hides paths, folders and the account through `useStreamerMode()`.
+- Settings engine (`emudome_core::settings`): one schema, levels Default → Global → Console → Game → Session plus
+  per device, value equal to the weaker levels removed, files with `$schema` and migrations, unreadable never overwritten.
+- The Rust ↔ TypeScript contract: ts-rs into `app/src/generated/`, `EMUDOME_BLESS=1` to regenerate, parity tests.
+- Events: every name a constant of `app/src-tauri/src/events.rs` (`<domain>://<event>`).
+- Health: one `ErrorCode` per failing part on `emu://health`.
+- Closing with a game open: one pure state machine `close_flow`, carried out by `closing.rs`.
+- «Chiudere senza salvare?»: asked when `Stats::unsaved` and `saves.autoexit` off (`closeAsk.ts`).
 
 ## Lessons already learned (do not repeat)
 
@@ -804,7 +482,7 @@ sha256, only a fetch / build can, nor a library not fetched).
 Each gate's comment says what it cannot see. The pre-commit hook runs the fast ones (`cargo fmt`, conflict markers,
 Prettier on the staged frontend files).
 
-**Checked by the Rust ↔ TypeScript contract** (Trello #73, in `cargo test` and Vitest; see the section below): the
+**Checked by the Rust ↔ TypeScript contract** (Trello #73, in `cargo test` and Vitest; `docs/architecture.md` «How the parts work together»): the
 bridge's types and the `SettingKey` union are generated and not stale; every `ErrorCode` has `errors.<code>` in both
 message files; en.json and it.json have the same keys, placeholders and plural cases; every catalogue key, option,
 page, section and group has its texts and no text is left for a key the catalogue lost; a setting's description
