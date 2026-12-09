@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SettingRow } from '@/emu'
-import { gameButton, prefsFrom, stickOf } from './touchControls'
+import { gameButton, prefsFrom, stickMark, stickOf } from './touchControls'
 import { DEFAULT_PREFS } from './touchVisibility'
 
 const row = (key: SettingRow['key'], value: SettingRow['value']): SettingRow => ({
@@ -28,6 +28,13 @@ describe('touch controls', () => {
     expect(stickOf('cStick')).toBe('cStick')
     expect(stickOf('dpad')).toBeNull()
     expect(stickOf('zl')).toBeNull()
+  })
+
+  it('marks the C-stick alone, so the two rings differ', () => {
+    expect(stickMark('cStick')).toBe('touch.cStickMark')
+    expect(stickMark('circlePad')).toBeNull()
+    expect(stickMark('dpad')).toBeNull()
+    expect(stickMark('a')).toBeNull()
   })
 
   it('reads the touch page, with the defaults for what is missing or unknown', () => {

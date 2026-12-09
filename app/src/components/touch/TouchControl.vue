@@ -17,7 +17,7 @@ import PadShape, { type PadShapeKind } from './PadShape.vue'
 import TouchDpad from './TouchDpad.vue'
 import TouchStick from './TouchStick.vue'
 import { SKIN_BUTTON, type TouchSkin } from './skins'
-import { gameButton, stickOf } from './touchControls'
+import { gameButton, stickMark, stickOf } from './touchControls'
 
 const props = defineProps<{
   control: TouchControl
@@ -55,8 +55,9 @@ const LOOK: Partial<Record<TouchControl['id'], { size: ButtonSize; shape: PadSha
   select: { size: ButtonSize.PadSystem, shape: 'pill' },
 }
 const look = computed(() => LOOK[props.control.id])
-/** The stick the control is (the C-stick drawn as the Circle Pad until it has its own look). */
+/** The stick the control is (both rings alike, the C-stick told by its letter). */
 const stick = computed(() => stickOf(props.control.id))
+const letter = computed(() => stickMark(props.control.id))
 
 const place = computed(() => ({
   left: `${props.control.x * 100}%`,
@@ -101,6 +102,7 @@ function release(b: GameButton) {
           :skin="skin"
           :interactive="interactive"
           :label="t(`touch.${stick}`)"
+          :mark="letter ? t(letter) : undefined"
           @move="(x, y) => emit('stick', stick!, x, y)"
         />
         <Button

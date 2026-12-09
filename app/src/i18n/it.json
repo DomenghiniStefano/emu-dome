@@ -658,6 +658,7 @@
     "zl": "ZL",
     "zr": "ZR",
     "cStick": "C-stick",
+    "cStickMark": "C",
     "lost": {
       "title": "Controller scollegato",
       "text": "Il gioco è in pausa. Ricollega il controller, oppure continua con i comandi touch.",

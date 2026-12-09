@@ -28,6 +28,11 @@ const STICKS: readonly TouchStickId[] = ['circlePad', 'cStick']
 export const stickOf = (id: TouchControlId): TouchStickId | null =>
   STICKS.find(s => s === id) ?? null
 
+/** The letter a stick shows in its ring (the way a button shows its own): the C-stick's «C», so it
+ * is told from the Circle Pad, which stays bare. The message key of the mark, or null. */
+export const stickMark = (id: TouchControlId): 'touch.cStickMark' | null =>
+  id === 'cStick' ? 'touch.cStickMark' : null
+
 const num = (v: unknown, fallback: number) => (typeof v === 'number' ? v : fallback)
 
 /** The `touch.*` values of a page's rows (the touch page at the session's scope). */

@@ -8,7 +8,7 @@ import StickRing from './StickRing.vue'
 import type { TouchSkin } from './skins'
 import { stickAt } from './stick'
 
-const props = defineProps<{ skin: TouchSkin; interactive: boolean; label: string }>()
+const props = defineProps<{ skin: TouchSkin; interactive: boolean; label: string; mark?: string }>()
 const emit = defineEmits<{ move: [number, number] }>()
 
 const root = ref<HTMLElement | null>(null)
@@ -49,5 +49,12 @@ function up() {
     @pointercancel="up"
   >
     <StickRing :skin="skin" :at="at" />
+    <!-- The C-stick's letter, in the buttons' letter style, in the ring's centre. -->
+    <span
+      v-if="mark"
+      class="pointer-events-none absolute inset-0 flex items-center justify-center text-pad-face text-pad-ink"
+      aria-hidden="true"
+      >{{ mark }}</span
+    >
   </div>
 </template>
