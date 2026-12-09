@@ -38,8 +38,8 @@ Answers to the ten questions of `docs/customization.md` section 12. The desk che
   - **games: optional, per game, as a setting** ("Upload to Drive" / "Download to this device"), with the Drive
     space shown before uploading. It must be explained well in the app. A game added by hand with the same
     identity picks up its saves automatically;
-  - sync points: pull before launch, push after exit (and periodically while playing: not built yet, only the
-    «in use» marker beats while playing); conflict = changed on both
+  - sync points: pull before launch, push after exit (and periodically while playing, `cloud.speriod`: off, or every 5 / 10 / 30 minutes; the
+    «in use» marker also beats while playing); conflict = changed on both
     sides since the last sync → ask, showing date, device and play time, keep both; a non-blocking "in use on
     <device>" marker.
   - Later idea: PC → phone transfer over the local network (no Drive quota, good for large 3DS games).
