@@ -47,7 +47,7 @@ export function useKeyTableGroups(
     const g = game.value
     if (!g) return []
     return withController.value
-      ? padGroups(family.value, modifier.value, combos.value)
+      ? padGroups(family.value, modifier.value, combos.value, g.consoleId)
       : keyboardGroups(g.consoleId, keymap.value)
   })
   /** The title bar's words: the table's name for the keyboard, the controller's shortcuts' own. */

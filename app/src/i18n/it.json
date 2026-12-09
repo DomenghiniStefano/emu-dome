@@ -579,7 +579,10 @@
     "expand": "Espandi",
     "hide": "Nascondi",
     "zl": "ZL",
-    "zr": "ZR"
+    "zr": "ZR",
+    "sticks": "Levette",
+    "leftStick": "Levetta sinistra",
+    "rightStick": "Levetta destra"
   },
   "inputDisplay": {
     "label": "Tasti premuti ora",

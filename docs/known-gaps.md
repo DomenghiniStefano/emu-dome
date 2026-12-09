@@ -76,8 +76,9 @@ before working on any area listed here, and update it in the same commit as a ch
   today) a phone placement is turned as a custom layout is, each rectangle turned inside the window, while the
   editor draws it unturned: the editor and the game then differ. To be decided before phase 2 shows the row.
 - The keyboard cannot move the 3DS Circle Pad or the C-stick: its keys are digital buttons only (`KEYBOARD_DEFAULTS`,
-  the `pad.remap` keyboard table); the sticks come from a controller or the touch controls. The keys table lists
-  neither stick as a fixed binding of the controller (left stick: Circle Pad, right stick: C-stick). A controller's
+  the `pad.remap` keyboard table); the sticks come from a controller or the touch controls. The in-game key table
+  lists both on a 3DS game (#391): with the keyboard in use as «None», with a controller as its own group (left
+  stick: Circle Pad, right stick: C-stick, fixed bindings); its touch column does not exist. A controller's
   left stick is the d-pad (`pad.stickdpad`) in the interface and on the consoles without a left analog, never on the 3DS.
 - Android controllers (Trello #47): built from Android's input events (`pads/android.rs`, `GamepadInput.kt`) but
   not run on a device yet. To verify there: which physical button a Nintendo-layout pad (Switch Pro, an 8BitDo in
