@@ -635,7 +635,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          order and a press on it stops there),
                          game (GameCanvas: webview mode, the game flow,
                          useScreenStatus: the open game's `ScreenStatus` from `emu://screens`,
-                         LidClosedCard: G15 «Coperchio chiuso»),
+                         GameHud's «Coperchio chiuso» chip, #394),
                          touch (#29: TouchLayer, the touch controls over the game (App.vue, a touch screen):
                          the layout of the console and orientation (touchLayout.ts: the defaults anchored
                          to the window's edges, the geometry, the 8 px grid, the edges kept clear of the
