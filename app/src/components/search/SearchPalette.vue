@@ -3,7 +3,7 @@
 // glass panel near the top of the window, over a scrim (on the phone the whole screen, clear of
 // the system's bars and the camera, with «back» before the field, #214); the field on top, the results grouped
 // Azioni / Impostazioni / Giochi, the hints at the bottom. Nothing found: «Nessun risultato per
-// «…»» with «Forse cercavi:» from the catalogue's synonyms (search.ts).
+// «…»» with «Forse cercavi:» from near misses, typos (search.ts).
 //
 // Mounted once by App.vue, it opens over the screen registered as the search's host
 // (useSearch.ts): the shell, or the quick menu over an open game. Where it is decides what can be

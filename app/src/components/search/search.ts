@@ -9,9 +9,9 @@
 // - its other words (a setting's description and page, a game's console) contain the query, or
 //   every word of the query;
 // - a synonym (`SYNONYMS` in catalog.rs) starts with the query, contains it or is contained in it.
-// Synonym hits rank after every other hit of their group. When no candidate matches by its name or
-// its words, the synonym hits are the suggestions (X02: «tearing» suggests V-Sync), and failing
-// those, the names and synonyms one or two letters away from a word of the query (a typo).
+// Synonym hits are results like any other (#234: «dynarec» lists the JIT row), ranked after every
+// other hit of their group. When nothing matches at all (X02), the suggestions are the names and
+// synonyms one or two letters away from a word of the query (a typo).
 import { fold } from '@/lib/settingsModel'
 
 /** What a candidate is found by, in the current language. */
@@ -149,20 +149,18 @@ export function search<A, S, G>(raw: string, src: Sources<A, S, G>): Results<A, 
   const actions = rank(q, src.actions, src.action)
   const settings = rank(q, src.settings, src.setting)
   const games = rank(q, src.games, src.game)
-  const direct = <T>(hits: Hit<T>[]) => hits.filter(h => !h.bySynonym)
-  const found = direct(actions).length + direct(settings).length + direct(games).length > 0
+  const found = actions.length + settings.length + games.length > 0
   const items = <T>(hits: Hit<T>[], limit: number) => hits.slice(0, limit).map(h => h.item)
   if (found)
     return {
       actions: items(actions, LIMITS.actions),
-      // Synonym hits stay, after the others (`rank` puts them last).
+      // Synonym hits are in, after the others (`rank` puts them last).
       settings: items(settings, LIMITS.settings),
       games: items(games, LIMITS.games),
       suggestions: [],
     }
-  const bySynonym = items(settings, LIMITS.suggestions)
-  const suggestions = bySynonym.length
-    ? bySynonym
-    : src.settings.filter(s => nearMiss(q, src.setting(s))).slice(0, LIMITS.suggestions)
+  const suggestions = src.settings
+    .filter(s => nearMiss(q, src.setting(s)))
+    .slice(0, LIMITS.suggestions)
   return { ...none, suggestions }
 }
