@@ -1,4 +1,22 @@
 {
+  "0.0.33": {
+    "en": [
+      "Automatic saves come in turn, and a game resumes from your newest save.",
+      "Cheats for GBA and DS games, switched from the pause menu.",
+      "A notification centre in the top bar.",
+      "Resize screens and touch controls with one finger from the corner handle; ZL, ZR and the C-stick on the 3DS.",
+      "On a computer the right stick can move the DS stylus.",
+      "Game Boy and Game Boy Color versions are one library entry."
+    ],
+    "it": [
+      "I salvataggi automatici si alternano e un gioco riprende dal salvataggio più recente.",
+      "Cheat per i giochi GBA e DS, da accendere nel menu di pausa.",
+      "Un centro notifiche nella barra in alto.",
+      "Ridimensiona schermi e controlli touch con un dito dalla maniglia nell’angolo; ZL, ZR e C-stick sul 3DS.",
+      "Sul computer lo stick destro può muovere il pennino del DS.",
+      "Le versioni Game Boy e Game Boy Color sono una sola voce in libreria."
+    ]
+  },
   "0.0.32": {
     "en": [
       "On a computer the test builds now update themselves: from this version on, a new test build is offered like a release."
