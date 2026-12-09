@@ -368,6 +368,24 @@ pub async fn saves_restore_latest(app: AppHandle, game: GameKey) -> Result<(), E
     .await?
 }
 
+/// E04: the folder that holds the game's saves (the unreadable one set aside included) in the
+/// system's file manager. The desktop only: `storageFolderUnavailable` where it cannot open.
+#[tauri::command]
+pub async fn saves_open_folder(app: AppHandle, game: GameKey) -> Result<(), ErrorCode> {
+    crate::blocking(app, move |app| {
+        crate::migration::wait(app);
+        let save_dir = app.state::<AppState>().save_dir();
+        let folder = emudome_core::GameFiles::new(&save_dir, &game)
+            .dir()
+            .to_path_buf();
+        emudome_platform::open_folder(&folder).map_err(|e| {
+            log::warn!("saves: {} not opened: {e}", folder.display());
+            ErrorCode::StorageFolderUnavailable
+        })
+    })
+    .await?
+}
+
 /// V03: deletes a quick save and its thumbnail.
 #[tauri::command]
 pub async fn saves_delete_quick(app: AppHandle, game: GameKey, slot: u8) -> Result<(), ErrorCode> {

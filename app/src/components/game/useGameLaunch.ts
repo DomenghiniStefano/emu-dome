@@ -201,6 +201,19 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
     if (b) await start(b.launch)
   }
   const closeBroken = () => void takeBroken()
+  /** «Apri la cartella»: the folder with the game's saves in the file manager; the dialog stays. */
+  async function openBrokenFolder() {
+    if (!broken || flow.saveBroken?.opening) return
+    const { game } = broken
+    if (flow.saveBroken) flow.saveBroken.opening = true
+    try {
+      await emu.saves.openFolder(game)
+    } catch (e) {
+      toasts.failWith(e)
+    } finally {
+      if (flow.saveBroken) flow.saveBroken.opening = false
+    }
+  }
 
   // ---- E11: the emulator stopped ----
   /** Lets go of the stopped core and leaves the game, whether or not Rust could let go: the
@@ -241,6 +254,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
     useLatestBackup,
     playWithoutSave,
     closeBroken,
+    openBrokenFolder,
     crashToLibrary,
     crashResume,
     crashCopy,

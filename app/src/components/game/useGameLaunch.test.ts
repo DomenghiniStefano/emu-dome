@@ -19,6 +19,7 @@ const bridge = vi.hoisted(() => ({
   loadState: vi.fn(),
   abandonGame: vi.fn(),
   restoreLatest: vi.fn(),
+  openSavesFolder: vi.fn(),
   pick: vi.fn(),
   title: vi.fn(),
   clearToLaunch: vi.fn(),
@@ -38,7 +39,7 @@ vi.mock('@/emu', () => ({
     setPaused: bridge.setPaused,
     loadState: bridge.loadState,
     abandonGame: bridge.abandonGame,
-    saves: { restoreLatest: bridge.restoreLatest },
+    saves: { restoreLatest: bridge.restoreLatest, openFolder: bridge.openSavesFolder },
   },
 }))
 
@@ -101,7 +102,13 @@ beforeEach(() => {
     (path.split('/').pop() ?? path).replace(/\.[^.]+$/, ''),
   )
   bridge.clearToLaunch.mockResolvedValue(true)
-  for (const f of [bridge.setPaused, bridge.loadState, bridge.abandonGame, bridge.restoreLatest])
+  for (const f of [
+    bridge.setPaused,
+    bridge.loadState,
+    bridge.abandonGame,
+    bridge.restoreLatest,
+    bridge.openSavesFolder,
+  ])
     f.mockResolvedValue(undefined)
 })
 
@@ -431,6 +438,26 @@ describe('useGameLaunch', () => {
       expect(bridge.restoreLatest).not.toHaveBeenCalled()
       expect(bridge.openGame).toHaveBeenCalledTimes(2)
       expect(session.begin).toHaveBeenCalledOnce()
+    })
+
+    it('«Apri la cartella» opens the folder of the game Rust named and keeps the dialog', async () => {
+      const { launch } = setup()
+      bridge.libraryOpen.mockRejectedValueOnce(unreadable)
+      await launch.openLibraryGame(minish)
+      await launch.openBrokenFolder()
+      expect(bridge.openSavesFolder).toHaveBeenCalledWith(minish.id)
+      expect(flow.saveBroken?.opening).toBe(false)
+      expect(bridge.openGame).not.toHaveBeenCalled()
+    })
+
+    it('a folder that cannot be opened is reported and the dialog stays', async () => {
+      const { launch, toasts } = setup()
+      bridge.libraryOpen.mockRejectedValueOnce(unreadable)
+      await launch.openLibraryGame(minish)
+      bridge.openSavesFolder.mockRejectedValueOnce({ code: 'storageFolderUnavailable' })
+      await launch.openBrokenFolder()
+      expect(toasts.failWith).toHaveBeenCalledWith({ code: 'storageFolderUnavailable' })
+      expect(flow.saveBroken).not.toBeNull()
     })
 
     it('closing E04 forgets the game: its buttons then do nothing', async () => {
