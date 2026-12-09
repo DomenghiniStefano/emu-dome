@@ -2,6 +2,7 @@
 // What shows over a running game: the HUD's chips at the top left (GameHud: the speed when not
 // 1×, «In pausa», the FPS) and, the first few games, the hint at the top centre (QuickMenuHint).
 // Both are `fixed` in the app; here they sit in a stage that holds them.
+import { Rewind } from '@lucide/vue'
 import HudChip from '@/components/game/HudChip.vue'
 import QuickMenuHint from '@/components/game/QuickMenuHint.vue'
 import KitIssue from '@/design-system/kit/KitIssue.vue'
@@ -13,11 +14,15 @@ import GameStage from './GameStage.vue'
 
 <template>
   <KitSection title="HUD chip and quick menu hint" :group="KitGroup.Game">
-    <KitState label="HUD: 4× · In pausa · 59.7 FPS">
+    <KitState label="HUD: 4× · In pausa · Riavvolgimento · 59.7 FPS">
       <GameStage :scrim="false">
         <div class="flex gap-8">
           <HudChip class="tabular-nums">4×</HudChip>
           <HudChip>In pausa</HudChip>
+          <HudChip class="gap-4">
+            <Rewind :size="16" :stroke-width="1.75" aria-hidden="true" />
+            Riavvolgimento
+          </HudChip>
           <HudChip class="tabular-nums">59,7 FPS</HudChip>
         </div>
       </GameStage>

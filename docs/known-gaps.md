@@ -153,7 +153,7 @@ before working on any area listed here, and update it in the same commit as a ch
   them); nothing is «in prova». The editor's «Salva» stores the layout at its scope and
   drops only its own preview; the other G09 changes «in prova» stay to be saved or undone. It draws the
   rectangles unturned: with `screens.rot` set, the game shows them turned as a whole. The «Coperchio chiuso» chip (top left, never
-  takes a touch) only shows the lid; it opens again from the quick menu or L3 + Select. The lid exists on melonDS DS only (its L2 + Y
+  takes a touch) only shows the lid; it opens again from the quick menu, L3 + Select or F7. The lid exists on melonDS DS only (its L2 + Y
   chord, pressed by the shell for 6 frames the core runs, then let go for 6, one press at a time, so a press
   asked while paused reaches the core when the game runs again (#166, `emudome_core::lid`): the game sees Y in
   those frames, and the shell's «closed» is its own count, not read back from the core. melonDS keeps the lid
@@ -162,10 +162,10 @@ before working on any area listed here, and update it in the same commit as a ch
   puts it back through the same chord (`Event::StateLid`, `screens::restore_lid`): a state saved with the lid
   closed (with `saves.autoexit` on, closing the game with the lid closed writes the automatic save so) opens with
   the lid closed again. A state written before the record was kept leaves the lid as it is (open and asleep,
-  black, until L3 + Select twice), and «Annulla il caricamento» does not put the lid back, nor does rewind);
+  black, until the lid shortcut twice), and «Annulla il caricamento» does not put the lid back, nor does rewind);
   Azahar has none (`pad.lid` unsupported on 3DS). The screen effects run once on the whole
   frame, so a curved CRT bends the frame as the core stacks it, not each screen. `pad.pointer`'s right-stick
-  cursor has no backend (the mouse and touch go through `pointer`). No keyboard key for swap, layout or lid.
+  cursor has no backend (the mouse and touch go through `pointer`).
   The phone: `auto` («Automatica») is the first of the phone's cycle, so a phone's game opens
   with its screens apart and filling the width; `vertical` and `side` are left out of the phone's default cycle
   (`auto` is each of them in its orientation) and stay choosable in the cycle's setting. Every game on a phone,
@@ -294,7 +294,8 @@ before working on any area listed here, and update it in the same commit as a ch
   shared by several library games, no library game, the new place already taken); the app no longer reads those.
   The core's save directory is now the game's own folder, so melonDS DS's DLDI / DSi SD card images are per game
   (`saves/nds/<hex>/melonDS DS/`); an existing shared `saves/melonDS DS/` is left untouched and not read any more.
-- Rewind is silent and has no on-screen sign; screenshots are the core's frame only (not "as shown": on DS / 3DS
+- Rewind has no sound while it plays back, and shows a «Riavvolgimento» chip in the HUD (`emu://hotkey` `rewinding`,
+  #296); screenshots are the core's frame only (not "as shown": on DS / 3DS
   both screens as the core stacks them, whatever layout is on screen), and the user frames that in «Adatta la
   copertina» when one becomes a cover (#85).
 - Covers from a screenshot or an image (#85): the screenshot toast's «Usa come copertina» is a button for the mouse

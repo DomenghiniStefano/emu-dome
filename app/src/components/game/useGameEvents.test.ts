@@ -114,6 +114,17 @@ describe('useGameEvents', () => {
     expect(state.paused.value).toBe(true)
   })
 
+  it('rewinding shows while it lasts and a new game starts without it', () => {
+    const { state, events } = setup()
+    events.onHotkey({ kind: 'rewinding', on: true })
+    expect(state.rewinding.value).toBe(true)
+    events.onHotkey({ kind: 'rewinding', on: false })
+    expect(state.rewinding.value).toBe(false)
+    events.onHotkey({ kind: 'rewinding', on: true })
+    events.reset()
+    expect(state.rewinding.value).toBe(false)
+  })
+
   it('L3 + R3 under the touch layout says why the layout stays', () => {
     const { toasts, events } = setup()
     events.onHotkey({ kind: 'layoutHeld' })

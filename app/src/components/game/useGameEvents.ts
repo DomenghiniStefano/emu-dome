@@ -27,6 +27,7 @@ export function useGameEvents(
 ) {
   const { t } = useI18n()
   const { menuOpen, showFps, speed, turboHeld, paused, comboSlot, undoLoadSlot, gameSize } = state
+  const { rewinding } = state
 
   /** G13 «Schermata salvata», with «Usa come copertina» for a library game. */
   function screenshotToast(path: string) {
@@ -53,6 +54,7 @@ export function useGameEvents(
     menuLoad = null
     resumeLoad = null
     startNotice = false
+    rewinding.value = false
   }
   // Once the menu that showed it closes, the start's line is gone: reopening shows no resume line.
   watch(menuOpen, open => {
@@ -134,6 +136,9 @@ export function useGameEvents(
         return
       case 'paused':
         paused.value = h.paused
+        return
+      case 'rewinding':
+        rewinding.value = h.on
         return
       case 'layoutHeld':
         // L3 + R3 did nothing: the touch layout's placement holds the screens (G09's words).

@@ -20,6 +20,9 @@ export function createGameState() {
     overlayOpen: ref(false),
     /** Paused with the controller combo (L3 + A), menu closed. */
     paused: ref(false),
+    /** Rewind is playing back (Backspace, L3 + L2, the toolbar's hold; `emu://hotkey` says so):
+     * the HUD's «Riavvolgimento» chip. */
+    rewinding: ref(false),
     showFps: ref(false),
     stats: ref<Stats | null>(null),
     speed: ref<Speed>({ ...NORMAL }),
