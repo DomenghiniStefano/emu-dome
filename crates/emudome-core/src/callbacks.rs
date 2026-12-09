@@ -98,6 +98,10 @@ pub(crate) struct CallbackCtx {
     pub hw: Box<dyn HwRenderHandler>,
     /// The input the core reads ([`Snapshot`]), taken at `input_poll` and before each frame.
     pub input: Snapshot,
+    /// The pointer of this frame's snapshot when it was pressed: the core's `input_poll` keeps it
+    /// pressed for the frame even when the touch was let go since, so a tap shorter than a frame
+    /// still reaches the game ([`crate::input::InputState::frame_snapshot`]).
+    pub frame_pointer: Option<crate::input::Pointer>,
     /// Whether `GET_VFS_INTERFACE` is answered ([`crate::vfs`]): the core's profile says so.
     pub vfs_offered: bool,
     /// The core took the VFS interface: it opens its files, the game included, through it.
@@ -129,6 +133,7 @@ impl CallbackCtx {
             video: Box::new(SharedFrameSink::new(shared.clone())),
             hw: Box::new(SoftwareOnly::default()),
             input: Snapshot::default(),
+            frame_pointer: None,
             vfs_offered: false,
             vfs_taken: false,
         }
@@ -289,7 +294,10 @@ impl Slot {
     /// Freezes the input for the next frame (also done at the core's `input_poll`): a core that
     /// reads without polling still sees this frame's input.
     pub(crate) fn refresh_input(&self) {
-        self.with(|c| c.input = c.shared.input.snapshot());
+        self.with(|c| {
+            c.input = c.shared.input.frame_snapshot();
+            c.frame_pointer = c.input.pointer.pressed.then_some(c.input.pointer);
+        });
     }
 
     /// After `retro_load_game`: the core's `context_reset`, when its hardware rendering was
@@ -900,7 +908,14 @@ unsafe extern "C" fn audio_sample_batch<const S: usize>(data: *const i16, frames
 /// frame, [`Slot::refresh_input`]), never input changing between two of its reads.
 unsafe extern "C" fn input_poll<const S: usize>() {
     guard("input_poll", (), || {
-        SLOTS[S].with("input_poll", |c| c.input = c.shared.input.snapshot());
+        SLOTS[S].with("input_poll", |c| {
+            let mut snapshot = c.shared.input.snapshot();
+            // A touch pressed at the frame's start and let go since stays pressed to its end.
+            if let Some(pointer) = c.frame_pointer.filter(|_| !snapshot.pointer.pressed) {
+                snapshot.pointer = pointer;
+            }
+            c.input = snapshot;
+        });
     });
 }
 
@@ -1438,6 +1453,42 @@ mod tests {
         assert_eq!(read(RETRO_DEVICE_JOYPAD, 0, 8), 0);
         // Other ports read nothing.
         assert_eq!(unsafe { (cb.input_state)(1, RETRO_DEVICE_JOYPAD, 0, 8) }, 0);
+        slot.release();
+    }
+
+    #[test]
+    fn a_tap_shorter_than_a_frame_is_read_pressed_for_one_frame() {
+        use libretro_sys::{
+            RETRO_DEVICE_ID_POINTER_PRESSED, RETRO_DEVICE_ID_POINTER_X, RETRO_DEVICE_ID_POINTER_Y,
+            RETRO_DEVICE_POINTER,
+        };
+        let _serial = SERIAL.lock();
+        let (shared, ctx) = ctx();
+        let slot = Slot::claim(ctx).unwrap();
+        let cb = slot.callbacks();
+        let read = |id| unsafe { (cb.input_state)(0, RETRO_DEVICE_POINTER, 0, id) };
+        // One frame as the loop runs it: the frame's input, then the core's poll and reads.
+        let frame = || {
+            slot.refresh_input();
+            unsafe { (cb.input_poll)() };
+            (
+                read(RETRO_DEVICE_ID_POINTER_PRESSED),
+                read(RETRO_DEVICE_ID_POINTER_X),
+                read(RETRO_DEVICE_ID_POINTER_Y),
+            )
+        };
+        assert_eq!(frame().0, 0);
+        // Down and up between two frames.
+        shared.input.report_pointer(true, |_| Some((100, 200)));
+        shared.input.report_pointer(false, |_| None);
+        assert_eq!(frame(), (1, 100, 200));
+        assert_eq!(frame().0, 0);
+        // A touch held over frames and lifted before a poll: the frame it began still sees it.
+        shared.input.report_pointer(true, |_| Some((7, 8)));
+        assert_eq!(frame(), (1, 7, 8));
+        assert_eq!(frame(), (1, 7, 8));
+        shared.input.report_pointer(false, |_| None);
+        assert_eq!(frame().0, 0);
         slot.release();
     }
 

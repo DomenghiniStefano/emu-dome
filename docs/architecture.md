@@ -785,6 +785,10 @@ before changing it, and keep it current in the same commit.
     A press (mouse, finger, pen) that starts on the touch screen is the stylus until let go: dragged off
     the screen it stays pressed at the nearest edge, as the console's frame holds the stylus; one that
     starts elsewhere is never the stylus (`screens::Press`, `Reach`, `InputState::report_pointer`).
+    A tap let go before the core's next frame still reads pressed for that frame, at its position: the pointer
+    going down sets a latch (`InputState::touched`) that the frame's snapshot (`InputState::frame_snapshot`)
+    clears, and `input_poll` keeps that frame's pressed pointer (`CallbackCtx::frame_pointer`); the next
+    frame reads it let go.
     On a phone a two-screen game opens on `auto` (`screens.cycle`'s phone default:
     `auto`, `big_small`, `top_only`) and, like a one-screen game (#105), fills its room: `video.scale`'s
     phone default is «fit» (a `default_rules` entry; «integer» on a computer), so a GBA upright is 360 px wide on
@@ -850,8 +854,9 @@ before changing it, and keep it current in the same commit.
   `android_map::is_phone_part`) is never taken for one: logged and left to the system. Logcat: `android pad connected: <name> <vid>:<pid>` and,
   in a debug build, a line per key and per coarse change. RetroArch-style positional mapping; triggers and the left stick past half travel
   count as L2/R2 and d-pad. Both sticks also reach the core as `RETRO_DEVICE_ANALOG` while the game has the
-  input (`Routed::game_has_input`). The core reads a frozen `input::Snapshot`, taken before each frame and at
-  its `input_poll`, never the live state mid-frame.
+  input (`Routed::game_has_input`). The core reads a frozen `input::Snapshot`, taken before each frame
+  (`frame_snapshot`, which also holds a pointer tap shorter than a frame) and at its `input_poll`, never the live
+  state mid-frame.
   Sensors (`GET_SENSOR_INTERFACE`, mGBA's tilt / gyro / solar cartridges, Azahar's accelerometer and gyroscope): one
   `set_sensor_state` / `get_sensor_input` per callback slot (`callbacks.rs`), port 0 only. The seven readings
   (accelerometer x/y/z in m/s², gyroscope x/y/z in rad/s, light in lux) are `f32` bits in atomics in `InputState`
