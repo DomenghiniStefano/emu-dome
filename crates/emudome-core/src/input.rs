@@ -8,7 +8,7 @@
 //! The core never reads these atomics directly: the session takes a [`Snapshot`] before each
 //! frame and at the core's `input_poll`, so every `input_state` of one poll sees the same input.
 
-use std::sync::atomic::{AtomicU16, AtomicU32, AtomicU64, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU32, AtomicU64, AtomicU8, Ordering};
 
 use crate::screens::{Press, Reach};
 
@@ -108,6 +108,11 @@ pub struct InputState {
     /// ([`crate::screens::pointer_value`]): x in bits 0-15, y in 16-31, pressed in bit 32.
     /// One pointer whatever moves it (mouse, finger): the last writer wins.
     pointer: AtomicU64,
+    /// A press of the pointer began since the last [`Self::frame_snapshot`]: a touch let go before
+    /// the core's next frame still reads as pressed in that frame (at the position it was), so
+    /// the shortest tap reaches the game. Set when the pointer goes down, cleared by the frame's
+    /// snapshot.
+    touched: AtomicBool,
     /// The press under way of the mouse or finger reported by the shell ([`Self::report_pointer`]):
     /// a press that started on the touch screen stays the stylus, held at the edge, until let go.
     /// Read and written only by the shell's pointer reports, never by the core.
@@ -252,7 +257,10 @@ impl InputState {
             Some((x, y)) => u64::from(x as u16) | (u64::from(y as u16) << 16) | POINTER_PRESSED,
             None => self.pointer.load(Ordering::Relaxed) & !POINTER_PRESSED,
         };
-        self.pointer.store(packed, Ordering::Relaxed);
+        let before = self.pointer.swap(packed, Ordering::Relaxed);
+        if packed & POINTER_PRESSED != 0 && before & POINTER_PRESSED == 0 {
+            self.touched.store(true, Ordering::Release);
+        }
     }
 
     /// One report of the shell's mouse or finger over the game, `pressed` or let go, `at` its
@@ -335,6 +343,17 @@ impl InputState {
         }
         self.sensors_enabled.fetch_or(bit, Ordering::Relaxed);
         true
+    }
+
+    /// What the core reads for the frame about to run: the [`Self::snapshot`], with the pointer
+    /// pressed also when it went down and up again since the previous frame's (the touch is held
+    /// for this one frame, at its last position; the next reads it let go).
+    pub fn frame_snapshot(&self) -> Snapshot {
+        let mut snapshot = self.snapshot();
+        if self.touched.swap(false, Ordering::AcqRel) {
+            snapshot.pointer.pressed = true;
+        }
+        snapshot
     }
 
     /// What the core reads until the next snapshot. Each touch stick, while moved, is its stick
@@ -555,5 +574,54 @@ mod tests {
                 pressed: false
             }
         );
+    }
+
+    #[test]
+    fn a_tap_inside_one_frame_is_pressed_for_that_frame_and_let_go_in_the_next() {
+        let input = InputState::default();
+        input.frame_snapshot();
+        // Down and up before the core's next frame.
+        input.report_pointer(true, |_| Some((100, 200)));
+        input.report_pointer(false, |_| None);
+        assert!(!input.pointer().pressed);
+        let first = input.frame_snapshot().pointer;
+        assert_eq!(
+            first,
+            Pointer {
+                x: 100,
+                y: 200,
+                pressed: true
+            }
+        );
+        let next = input.frame_snapshot().pointer;
+        assert_eq!((next.x, next.y, next.pressed), (100, 200, false));
+        // The live view never carries the latch.
+        input.report_pointer(true, |_| Some((1, 2)));
+        input.report_pointer(false, |_| None);
+        assert!(!input.snapshot().pointer.pressed);
+    }
+
+    #[test]
+    fn a_held_touch_reads_pressed_and_follows_the_drag_frame_after_frame() {
+        let input = InputState::default();
+        input.report_pointer(true, |_| Some((10, 20)));
+        assert_eq!(input.frame_snapshot().pointer.x, 10);
+        input.report_pointer(true, |_| Some((30, 40)));
+        input.report_pointer(true, |_| Some((50, 60)));
+        let moved = input.frame_snapshot().pointer;
+        assert_eq!((moved.x, moved.y, moved.pressed), (50, 60, true));
+        let held = input.frame_snapshot().pointer;
+        assert!(held.pressed);
+        input.report_pointer(false, |_| None);
+        assert!(!input.frame_snapshot().pointer.pressed);
+    }
+
+    #[test]
+    fn a_press_off_the_touch_screen_latches_nothing() {
+        use crate::screens::Reach;
+        let input = InputState::default();
+        input.report_pointer(true, |reach| (reach == Reach::Edge).then_some((1, 1)));
+        input.report_pointer(false, |_| None);
+        assert!(!input.frame_snapshot().pointer.pressed);
     }
 }
