@@ -579,7 +579,10 @@
     "expand": "Expand",
     "hide": "Hide",
     "zl": "ZL",
-    "zr": "ZR"
+    "zr": "ZR",
+    "sticks": "Sticks",
+    "leftStick": "Left stick",
+    "rightStick": "Right stick"
   },
   "inputDisplay": {
     "label": "Buttons pressed now",

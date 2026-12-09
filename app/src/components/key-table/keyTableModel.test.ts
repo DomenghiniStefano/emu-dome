@@ -222,6 +222,28 @@ describe('keyTableRows', () => {
     expect(shortcuts.find(r => r.id === 'keytable')?.chip).toBe('F10')
   })
 
+  it('a 3DS lists the Circle Pad and the C-stick; the keyboard has no key for them', () => {
+    const game = keyboardGroups('3ds', keymap)[0]!.rows
+    expect(game.find(r => r.id === 'circlePad')).toMatchObject({ name: 'Circle Pad', chip: 'None' })
+    expect(game.find(r => r.id === 'cStick')).toMatchObject({ name: 'C-stick', chip: 'None' })
+    for (const c of ['gba', 'nds', 'gb'] as const) {
+      const ids = keyboardGroups(c, keymap)[0]!.rows.map(r => r.id)
+      expect(ids).not.toContain('circlePad')
+      expect(ids).not.toContain('cStick')
+    }
+  })
+
+  it('a controller on a 3DS shows which stick drives each, and none on other consoles', () => {
+    const sticks = padGroups('xbox', 'l3', [], '3ds')
+    expect(sticks.map(g => g.id)).toEqual(['sticks', 'pad'])
+    expect(sticks[0]!.rows.map(r => [r.name, r.chip])).toEqual([
+      ['Circle Pad', 'Left stick'],
+      ['C-stick', 'Right stick'],
+    ])
+    expect(padGroups('xbox', 'l3', [], 'nds').map(g => g.id)).toEqual(['pad'])
+    expect(padGroups('xbox', 'l3', []).map(g => g.id)).toEqual(['pad'])
+  })
+
   it('a controller has its shortcuts only, with the button to hold', () => {
     const combos: ComboRow[] = [
       { hotkey: 'save', pos: 'r1', default: 'r1', status: 'active', toRemember: true },

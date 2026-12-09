@@ -18,7 +18,7 @@ export interface KeyRow {
 }
 
 export interface KeyGroup {
-  id: 'game' | 'shortcuts' | 'pad'
+  id: 'game' | 'shortcuts' | 'pad' | 'sticks'
   title: string
   /** A line under the title (the controller's «Tieni premuto L3 e premi un tasto»). */
   hint?: string
@@ -49,13 +49,28 @@ export function gameRows(console: ConsoleId, keymap: Readonly<Record<string, But
   })
 }
 
-/** The keyboard's table: the game's buttons, then the shortcuts. */
+/** A 3DS's two sticks, the Circle Pad and the C-stick: the rows get their chip from the caller. */
+function stickRows(console: ConsoleId, chips: readonly [string, string]): KeyRow[] {
+  if (console !== '3ds') return []
+  return [
+    { id: 'circlePad', name: t('touch.circlePad'), chip: chips[0] },
+    { id: 'cStick', name: t('touch.cStick'), chip: chips[1] },
+  ]
+}
+
+/** The keyboard's table: the game's buttons (a 3DS's sticks too, which no key moves), then the
+ * shortcuts. */
 export function keyboardGroups(
   console: ConsoleId,
   keymap: Readonly<Record<string, Button>>,
 ): KeyGroup[] {
+  const none = t('controls.none')
   return [
-    { id: 'game', title: t('keyTable.game'), rows: gameRows(console, keymap) },
+    {
+      id: 'game',
+      title: t('keyTable.game'),
+      rows: [...gameRows(console, keymap), ...stickRows(console, [none, none])],
+    },
     {
       id: 'shortcuts',
       title: t('keyTable.shortcuts'),
@@ -64,13 +79,24 @@ export function keyboardGroups(
   ]
 }
 
-/** A controller's table: the shortcuts held with its shortcut button. */
-export function padGroups(family: PadFamily, modifier: Pos, combos: ComboRow[]): KeyGroup[] {
+/** A controller's table: on a 3DS the sticks (left: Circle Pad, right: C-stick, fixed bindings),
+ * then the shortcuts held with its shortcut button. */
+export function padGroups(
+  family: PadFamily,
+  modifier: Pos,
+  combos: ComboRow[],
+  console?: ConsoleId,
+): KeyGroup[] {
   const rows = padRememberLines(family, modifier, combos).map(l => ({
     id: l.key,
     name: l.name,
     chip: l.chip,
   }))
   const hint = t('qm.shortcutsHint', { modifier: posName(family, modifier, false) })
-  return [{ id: 'pad', title: t('qm.shortcuts'), hint, rows }]
+  const sticks = console
+    ? stickRows(console, [t('keyTable.leftStick'), t('keyTable.rightStick')])
+    : []
+  const shortcuts: KeyGroup = { id: 'pad', title: t('qm.shortcuts'), hint, rows }
+  if (sticks.length === 0) return [shortcuts]
+  return [{ id: 'sticks', title: t('keyTable.sticks'), rows: sticks }, shortcuts]
 }
