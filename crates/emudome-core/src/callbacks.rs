@@ -22,9 +22,9 @@ use libretro_sys::{
     retro_core_option_v2_definition, retro_core_option_value, retro_core_options_intl,
     retro_core_options_v2, retro_core_options_v2_intl, retro_environment_t, retro_game_geometry,
     retro_game_info_ext, retro_hw_render_callback, retro_input_poll_t, retro_input_state_t,
-    retro_log_callback, retro_message, retro_rumble_interface, retro_set_rumble_state_t,
-    retro_system_av_info, retro_variable, retro_vfs_interface_info, retro_video_refresh_t,
-    RETRO_DEVICE_ANALOG, RETRO_DEVICE_ID_ANALOG_X, RETRO_DEVICE_ID_ANALOG_Y,
+    retro_log_callback, retro_message, retro_rumble_interface, retro_sensor_interface,
+    retro_set_rumble_state_t, retro_system_av_info, retro_variable, retro_vfs_interface_info,
+    retro_video_refresh_t, RETRO_DEVICE_ANALOG, RETRO_DEVICE_ID_ANALOG_X, RETRO_DEVICE_ID_ANALOG_Y,
     RETRO_DEVICE_ID_JOYPAD_MASK, RETRO_DEVICE_ID_POINTER_COUNT, RETRO_DEVICE_ID_POINTER_PRESSED,
     RETRO_DEVICE_ID_POINTER_X, RETRO_DEVICE_ID_POINTER_Y, RETRO_DEVICE_INDEX_ANALOG_BUTTON,
     RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_JOYPAD,
@@ -33,22 +33,22 @@ use libretro_sys::{
     RETRO_ENVIRONMENT_GET_INPUT_BITMASKS, RETRO_ENVIRONMENT_GET_INPUT_DEVICE_CAPABILITIES,
     RETRO_ENVIRONMENT_GET_LANGUAGE, RETRO_ENVIRONMENT_GET_LOG_INTERFACE,
     RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE, RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY,
-    RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, RETRO_ENVIRONMENT_GET_USERNAME,
-    RETRO_ENVIRONMENT_GET_VARIABLE, RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE,
-    RETRO_ENVIRONMENT_GET_VFS_INTERFACE, RETRO_ENVIRONMENT_SET_CORE_OPTIONS,
-    RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY, RETRO_ENVIRONMENT_SET_CORE_OPTIONS_INTL,
-    RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2, RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL,
-    RETRO_ENVIRONMENT_SET_GEOMETRY, RETRO_ENVIRONMENT_SET_HW_RENDER,
-    RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS, RETRO_ENVIRONMENT_SET_MESSAGE,
-    RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS,
-    RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO, RETRO_ENVIRONMENT_SET_VARIABLES,
-    RETRO_HW_FRAME_BUFFER_VALID, RETRO_LANGUAGE_ENGLISH, RETRO_LOG_DEBUG, RETRO_LOG_ERROR,
-    RETRO_LOG_INFO, RETRO_LOG_WARN, RETRO_NUM_CORE_OPTION_VALUES_MAX, RETRO_PIXEL_FORMAT_0RGB1555,
-    RETRO_PIXEL_FORMAT_RGB565, RETRO_PIXEL_FORMAT_XRGB8888,
-    RETRO_SERIALIZATION_QUIRK_CORE_VARIABLE_SIZE, RETRO_SERIALIZATION_QUIRK_ENDIAN_DEPENDENT,
-    RETRO_SERIALIZATION_QUIRK_FRONT_VARIABLE_SIZE, RETRO_SERIALIZATION_QUIRK_INCOMPLETE,
-    RETRO_SERIALIZATION_QUIRK_MUST_INITIALIZE, RETRO_SERIALIZATION_QUIRK_PLATFORM_DEPENDENT,
-    RETRO_SERIALIZATION_QUIRK_SINGLE_SESSION,
+    RETRO_ENVIRONMENT_GET_SENSOR_INTERFACE, RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY,
+    RETRO_ENVIRONMENT_GET_USERNAME, RETRO_ENVIRONMENT_GET_VARIABLE,
+    RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, RETRO_ENVIRONMENT_GET_VFS_INTERFACE,
+    RETRO_ENVIRONMENT_SET_CORE_OPTIONS, RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY,
+    RETRO_ENVIRONMENT_SET_CORE_OPTIONS_INTL, RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2,
+    RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL, RETRO_ENVIRONMENT_SET_GEOMETRY,
+    RETRO_ENVIRONMENT_SET_HW_RENDER, RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS,
+    RETRO_ENVIRONMENT_SET_MESSAGE, RETRO_ENVIRONMENT_SET_PIXEL_FORMAT,
+    RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS, RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO,
+    RETRO_ENVIRONMENT_SET_VARIABLES, RETRO_HW_FRAME_BUFFER_VALID, RETRO_LANGUAGE_ENGLISH,
+    RETRO_LOG_DEBUG, RETRO_LOG_ERROR, RETRO_LOG_INFO, RETRO_LOG_WARN,
+    RETRO_NUM_CORE_OPTION_VALUES_MAX, RETRO_PIXEL_FORMAT_0RGB1555, RETRO_PIXEL_FORMAT_RGB565,
+    RETRO_PIXEL_FORMAT_XRGB8888, RETRO_SERIALIZATION_QUIRK_CORE_VARIABLE_SIZE,
+    RETRO_SERIALIZATION_QUIRK_ENDIAN_DEPENDENT, RETRO_SERIALIZATION_QUIRK_FRONT_VARIABLE_SIZE,
+    RETRO_SERIALIZATION_QUIRK_INCOMPLETE, RETRO_SERIALIZATION_QUIRK_MUST_INITIALIZE,
+    RETRO_SERIALIZATION_QUIRK_PLATFORM_DEPENDENT, RETRO_SERIALIZATION_QUIRK_SINGLE_SESSION,
 };
 use parking_lot::Mutex;
 
@@ -57,7 +57,7 @@ use crate::core::GameStrings;
 use crate::core_options::{CoreOptions, OptionDef};
 use crate::frame::bytes_per_pixel;
 use crate::hw_render::{is_hw_command, HwRenderHandler, SoftwareOnly};
-use crate::input::Snapshot;
+use crate::input::{Sensor, Snapshot};
 use crate::screens::Split;
 use crate::session::Shared;
 use crate::speed_audio::SpeedAudio;
@@ -407,8 +407,55 @@ const KNOWN_QUIRKS: u64 = RETRO_SERIALIZATION_QUIRK_INCOMPLETE
 
 unsafe extern "C" fn environment<const S: usize>(cmd: c_uint, data: *mut c_void) -> bool {
     guard("environment", false, || {
-        environment_in(&SLOTS[S], set_rumble_state::<S>, cmd, data)
+        let sensor = retro_sensor_interface {
+            set_sensor_state: Some(set_sensor_state::<S>),
+            get_sensor_input: Some(get_sensor_input::<S>),
+        };
+        environment_in(&SLOTS[S], set_rumble_state::<S>, sensor, cmd, data)
     })
+}
+
+/// The core's `set_sensor_state` (`GET_SENSOR_INTERFACE`), one copy per slot: turning a sensor on
+/// succeeds only when the shell can feed it ([`crate::input::InputState::switch_sensor`]); port 0
+/// only (one player). It may come from the core's own thread: the slot lock and atomics, no I/O
+/// but a log line.
+unsafe extern "C" fn set_sensor_state<const S: usize>(
+    port: c_uint,
+    action: c_uint,
+    _rate: c_uint,
+) -> bool {
+    guard("set_sensor_state", false, || {
+        let Some((sensor, on)) = Sensor::of_action(action).filter(|_| port == 0) else {
+            return false;
+        };
+        let done = SLOTS[S]
+            .with("set_sensor_state", |c| {
+                c.shared.input.switch_sensor(sensor, on)
+            })
+            .unwrap_or(false);
+        log::info!(
+            "sensors: the core turns {sensor:?} {} ({done})",
+            if on { "on" } else { "off" }
+        );
+        done
+    })
+}
+
+/// The core's `get_sensor_input`: a value of the frozen input ([`Snapshot::sensors`]), 0 for
+/// another port or an unknown id.
+unsafe extern "C" fn get_sensor_input<const S: usize>(port: c_uint, id: c_uint) -> f32 {
+    guard("get_sensor_input", 0.0, || {
+        SLOTS[S]
+            .with("get_sensor_input", |c| read_sensor(&c.input, port, id))
+            .unwrap_or(0.0)
+    })
+}
+
+fn read_sensor(s: &Snapshot, port: c_uint, id: c_uint) -> f32 {
+    if port != 0 {
+        return 0.0;
+    }
+    s.sensors.get(id as usize).copied().unwrap_or(0.0)
 }
 
 /// The core's `set_rumble_state` (`GET_RUMBLE_INTERFACE`), one copy per slot like every callback.
@@ -445,6 +492,7 @@ unsafe fn read<T: Copy>(data: *mut c_void) -> Option<T> {
 unsafe fn environment_in(
     slot: &SlotState,
     set_rumble: retro_set_rumble_state_t,
+    sensor: retro_sensor_interface,
     raw: c_uint,
     data: *mut c_void,
 ) -> bool {
@@ -568,6 +616,11 @@ unsafe fn environment_in(
                     set_rumble_state: Some(set_rumble),
                 },
             )
+        }
+        // Sensors: the readings come from `InputState` through the frozen input
+        // (`Snapshot::sensors`), the sensors turned on are kept there for the shell.
+        x if x == (RETRO_ENVIRONMENT_GET_SENSOR_INTERFACE & !RETRO_ENVIRONMENT_EXPERIMENTAL) => {
+            answer(data, sensor)
         }
         // The devices the host feeds: RetroPad and the touch-screen pointer.
         RETRO_ENVIRONMENT_GET_INPUT_DEVICE_CAPABILITIES => answer::<u64>(
@@ -1030,6 +1083,7 @@ mod tests {
             RETRO_ENVIRONMENT_GET_LOG_INTERFACE,
             RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS,
             RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE,
+            libretro_sys::RETRO_ENVIRONMENT_GET_SENSOR_INTERFACE,
         ] {
             assert!(!unsafe { env(cmd, std::ptr::null_mut()) }, "cmd {cmd}");
         }
@@ -1081,6 +1135,95 @@ mod tests {
         slot.retire();
         assert!(!unsafe { set(0, RETRO_RUMBLE_STRONG, 0) });
         assert_eq!(shared.rumble.levels(0).strong, 0xc000);
+    }
+
+    /// mGBA and Azahar ask for the sensor interface (with the experimental flag), turn sensors
+    /// on, possibly from the core's own thread, and read them: a sensor turns on only when the
+    /// shell can feed it, the readings are those frozen at `input_poll`, and a retired slot
+    /// answers nothing.
+    #[test]
+    fn the_sensor_interface_is_answered_per_slot_and_reads_the_frozen_input() {
+        use crate::input::{Reading, Sensor, SensorSet};
+        use libretro_sys::{
+            retro_sensor_interface, RETRO_ENVIRONMENT_GET_SENSOR_INTERFACE,
+            RETRO_SENSOR_ACCELEROMETER_ENABLE, RETRO_SENSOR_ACCELEROMETER_X,
+            RETRO_SENSOR_GYROSCOPE_DISABLE, RETRO_SENSOR_GYROSCOPE_ENABLE,
+            RETRO_SENSOR_GYROSCOPE_Z, RETRO_SENSOR_ILLUMINANCE, RETRO_SENSOR_ILLUMINANCE_ENABLE,
+        };
+        let _serial = SERIAL.lock();
+        let (shared, ctx) = ctx();
+        let slot = Slot::claim(ctx).unwrap();
+        let cb = slot.callbacks();
+        let mut iface = retro_sensor_interface {
+            set_sensor_state: None,
+            get_sensor_input: None,
+        };
+        assert!(unsafe {
+            (cb.environment)(
+                RETRO_ENVIRONMENT_GET_SENSOR_INTERFACE,
+                &mut iface as *mut _ as *mut c_void,
+            )
+        });
+        let set = iface
+            .set_sensor_state
+            .expect("set_sensor_state handed over");
+        let get = iface
+            .get_sensor_input
+            .expect("get_sensor_input handed over");
+
+        // Nothing to feed them yet: the core's requests are refused, so it keeps its fallback.
+        assert!(!unsafe { set(0, RETRO_SENSOR_ACCELEROMETER_ENABLE, 60) });
+        shared.input.set_sensors_available(
+            SensorSet::NONE
+                .with(Sensor::Accelerometer)
+                .with(Sensor::Gyroscope),
+        );
+        let accepted = std::thread::spawn(move || unsafe {
+            [
+                set(0, RETRO_SENSOR_ACCELEROMETER_ENABLE, 60),
+                set(0, RETRO_SENSOR_GYROSCOPE_ENABLE, 60),
+                set(0, RETRO_SENSOR_ILLUMINANCE_ENABLE, 60),
+                set(1, RETRO_SENSOR_ACCELEROMETER_ENABLE, 60),
+                set(0, 6, 60),
+            ]
+        })
+        .join()
+        .unwrap();
+        assert_eq!(accepted, [true, true, false, false, false]);
+        assert_eq!(
+            shared.input.sensors_enabled(),
+            SensorSet::NONE
+                .with(Sensor::Accelerometer)
+                .with(Sensor::Gyroscope)
+        );
+
+        shared.input.set_reading(Reading::AccelX, 2.5);
+        shared.input.set_reading(Reading::GyroZ, -0.75);
+        shared.input.set_reading(Reading::Light, 120.0);
+        // Not polled yet: the core still reads the previous snapshot.
+        assert_eq!(unsafe { get(0, RETRO_SENSOR_ACCELEROMETER_X) }, 0.0);
+        unsafe { (cb.input_poll)() };
+        shared.input.set_reading(Reading::AccelX, 9.0);
+        assert_eq!(unsafe { get(0, RETRO_SENSOR_ACCELEROMETER_X) }, 2.5);
+        assert_eq!(unsafe { get(0, RETRO_SENSOR_GYROSCOPE_Z) }, -0.75);
+        assert_eq!(unsafe { get(0, RETRO_SENSOR_ILLUMINANCE) }, 120.0);
+        assert_eq!(unsafe { get(1, RETRO_SENSOR_ACCELEROMETER_X) }, 0.0);
+        assert_eq!(unsafe { get(0, 7) }, 0.0);
+
+        assert!(unsafe { set(0, RETRO_SENSOR_GYROSCOPE_DISABLE, 60) });
+        assert_eq!(
+            shared.input.sensors_enabled(),
+            SensorSet::NONE.with(Sensor::Accelerometer)
+        );
+
+        // A retired slot: refused, nothing read, nothing changed.
+        slot.retire();
+        assert!(!unsafe { set(0, RETRO_SENSOR_GYROSCOPE_ENABLE, 60) });
+        assert_eq!(unsafe { get(0, RETRO_SENSOR_ACCELEROMETER_X) }, 0.0);
+        assert_eq!(
+            shared.input.sensors_enabled(),
+            SensorSet::NONE.with(Sensor::Accelerometer)
+        );
     }
 
     /// Azahar asks with `{1, nullptr}`: the answer carries the host's version (libretro-common

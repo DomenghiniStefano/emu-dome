@@ -263,17 +263,27 @@ What the hardware-rendering work builds on (Trello #78); the GPU rendering itsel
   device is on Vulkan (opened for cores), else `Software`, reported as `hwRenderFallback` (`emu://health`).
 - **Not yet:** the native renderer sampling the game texture directly (every frame is read back today); OpenGL.
 
-## Sensors (plan, not implemented)
+## Sensors (host side done, sources planned)
 
-Who needs them: mGBA (GBA cartridges with a tilt sensor or gyro, the solar sensor: `mgba_solar_sensor_level` has a
-`sensor` value that reads the light level) and Azahar (3DS accelerometer and gyroscope); melonDS DS none.
+Who needs them, read in the pinned sources: mGBA (`src/platform/libretro/libretro.c` at 7a12d6d: `_initSensors`
+turns on the accelerometer, gyroscope and illuminance on port 0 at 60 Hz, lines 1089-1115; tilt cartridges read
+`ACCELEROMETER_X` / `_Y` and gyro ones `GYROSCOPE_Z`, lines 2550-2562; the solar sensor reads `ILLUMINANCE` only when
+`mgba_solar_sensor_level` is `sensor`, lines 2449-2455, which EmuDome never sets) and Azahar
+(`src/citra_libretro/input/input_factory.cpp` at 2126.2: `LibRetroMotion` turns on the accelerometer and gyroscope
+when `citra_enable_motion` is on, lines 149-171, and reads all six axes, lines 113-142; turned off at shutdown,
+lines 204-212); melonDS DS none. Both ask once (mGBA at its first use, Azahar when its motion device is made) and do
+not ask again after a refusal. Azahar takes the accelerometer in g with gravity (its fallback is (0, 0, -1)), not
+libretro's m/s² without gravity: the source card scales per core.
 
-1. **libretro side**: answer `RETRO_ENVIRONMENT_GET_SENSOR_INTERFACE` (25) with `retro_sensor_interface`: one
-   `set_sensor_state(port, action, rate)` and one `get_sensor_input(port, id)` per callback slot, like the other
-   callbacks. `get_sensor_input` reads the frozen input (`input::Snapshot`, taken at `input_poll`), never live values.
-2. **State**: `InputState` gains the seven readings (accelerometer x/y/z, gyroscope x/y/z, illuminance) as `f32` bits
-   in atomics, and the set of sensors the core switched on (`set_sensor_state`), which the shell reads to start and
-   stop the device's sensors (battery on Android).
+1. **libretro side** (done): `RETRO_ENVIRONMENT_GET_SENSOR_INTERFACE` (25, experimental) is answered with
+   `retro_sensor_interface`: one `set_sensor_state(port, action, rate)` and one `get_sensor_input(port, id)` per
+   callback slot (`callbacks.rs`), port 0 only. `get_sensor_input` reads the frozen input (`input::Snapshot::sensors`,
+   taken at `input_poll` and before each frame), never live values.
+2. **State** (done): `InputState` holds the seven readings (accelerometer x/y/z, gyroscope x/y/z, illuminance) as
+   `f32` bits in atomics (`set_reading`), the sensors the shell can feed (`set_sensors_available`) and the ones the
+   core turned on (`sensors_enabled`), which the shell reads to start and stop the device's sensors (battery on
+   Android). Turning one on is accepted only when it is available: none is today, so the cores keep their own
+   fallback, as before. The source card makes the available ones known before the core asks (while it loads).
 3. **Sources**, in order: the phone's own sensors on Android (through `emudome-platform`, SensorManager), the
    controller's gyro and accelerometer on desktop (SDL3 gamepad sensors: DualShock 4, DualSense, Switch Pro), else
    tilt from the right stick (a pure mapping, unit-tested). Light: the phone's light sensor, else the `consoles.solar`

@@ -852,6 +852,13 @@ before changing it, and keep it current in the same commit.
   count as L2/R2 and d-pad. Both sticks also reach the core as `RETRO_DEVICE_ANALOG` while the game has the
   input (`Routed::game_has_input`). The core reads a frozen `input::Snapshot`, taken before each frame and at
   its `input_poll`, never the live state mid-frame.
+  Sensors (`GET_SENSOR_INTERFACE`, mGBA's tilt / gyro / solar cartridges, Azahar's accelerometer and gyroscope): one
+  `set_sensor_state` / `get_sensor_input` per callback slot (`callbacks.rs`), port 0 only. The seven readings
+  (accelerometer x/y/z in m/s², gyroscope x/y/z in rad/s, light in lux) are `f32` bits in atomics in `InputState`
+  (`set_reading`), frozen into `Snapshot::sensors`, which `get_sensor_input` reads. The core turning a sensor on is
+  accepted only when the shell said it can feed it (`set_sensors_available`, none today: the cores keep their own
+  fallback, as before); the sensors turned on are `InputState::sensors_enabled`, for the shell to start and stop
+  their sources. No source yet (`docs/feasibility-hw-render.md` «Sensors»).
 - **Controller routing lives in Rust**, as a pure function: `emudome_core::hotkeys::Router::step`
   (previous state, buttons, time → game mask + actions), unit-tested without SDL. Three modes:
   - in game: buttons go to the core, except the modifier L3, which never does;
