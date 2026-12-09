@@ -18,7 +18,8 @@ before working on any area listed here, and update it in the same commit as a ch
   (`CURRENT_PHASE`), so they are shown on every device, though no desktop release ships Azahar. The interface does not show `emu://core-restart` yet. The «All … options»
   rows (`cores.*all`, still links to nothing) show the count of options the pinned build declares
   (`CoreProfile::declared_options`, measured with `headless --list-options`, held to `cores.lock`'s version by a
-  test); Azahar's is not measured yet.
+  test): 17 for mGBA, 84 for melonDS DS, 32 for Azahar. A core whose count is unknown shows the row's
+  text without a number (`settings.<key>.desc`; the count's own text is `settings.<key>.value.count`).
 - 18 catalogue entries have no reader yet (`wired: false`, shown disabled with «arrives in a future update»; the
   list is `the_entries_not_wired_yet_are_these` in settings/tests.rs). The action rows carried out are `cloud.acct`,
   `cloud.space`, `about.ver`, `about.upd`, `about.lic` and `about.log`, and the rows that lead to where their

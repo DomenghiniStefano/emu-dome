@@ -2318,7 +2318,10 @@
       },
       "mgbaall": {
         "name": "All mGBA options",
-        "desc": "{n} option, grouped as in the engine. | {n} options, grouped as in the engine.",
+        "desc": "The engine’s options, grouped as in the engine.",
+        "value": {
+          "count": "{n} option, grouped as in the engine. | {n} options, grouped as in the engine."
+        },
         "button": "Show"
       },
       "mdsrender": {
@@ -2339,7 +2342,10 @@
       },
       "mdsall": {
         "name": "All melonDS DS options",
-        "desc": "{n} option. | {n} options.",
+        "desc": "The engine’s options.",
+        "value": {
+          "count": "{n} option. | {n} options."
+        },
         "button": "Show"
       },
       "azaudio": {
@@ -2352,7 +2358,10 @@
       },
       "azall": {
         "name": "All Azahar options",
-        "desc": "{n} option. | {n} options.",
+        "desc": "The engine’s options.",
+        "value": {
+          "count": "{n} option. | {n} options."
+        },
         "button": "Show"
       }
     },
