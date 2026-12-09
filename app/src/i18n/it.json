@@ -256,7 +256,9 @@
       "code": "Codice (es. 02000000 00000063)",
       "add": "Aggiungi",
       "import": "Importa un file .cht",
-      "imported": "Nessun cheat importato | Un cheat importato | {n} cheat importati"
+      "imported": "Nessun cheat importato | Un cheat importato | {n} cheat importati",
+      "addedToast": "Cheat aggiunto",
+      "removedToast": "Cheat rimosso"
     },
     "saves": {
       "quickHint": "Un salvataggio rapido è una foto esatta della partita",

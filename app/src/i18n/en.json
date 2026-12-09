@@ -256,7 +256,9 @@
       "code": "Code (e.g. 02000000 00000063)",
       "add": "Add",
       "import": "Import a .cht file",
-      "imported": "No cheats imported | One cheat imported | {n} cheats imported"
+      "imported": "No cheats imported | One cheat imported | {n} cheats imported",
+      "addedToast": "Cheat added",
+      "removedToast": "Cheat removed"
     },
     "saves": {
       "quickHint": "A quick save is an exact snapshot of the game",
