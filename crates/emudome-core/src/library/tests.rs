@@ -190,6 +190,23 @@ fn a_patched_rom_is_another_game() {
 }
 
 #[test]
+fn a_rom_in_memory_has_the_identity_it_has_as_a_file() {
+    // The identity of a patched ROM (`patch::patched`) is made from its bytes, not from a file.
+    let dir = TestDir::new("lib-bytes");
+    for (name, rom) in [
+        ("g.gba", gba_rom("EMUTEST", 3)),
+        ("g.gb", gb_rom("HELLO", 0)),
+        ("g.nds", nds_rom()),
+    ] {
+        let from_file = identify(&write(&dir, name, &rom)).unwrap();
+        let from_bytes = super::identify_bytes(Path::new(name), &rom).unwrap();
+        assert_eq!(from_bytes, from_file, "{name}");
+    }
+    assert!(super::identify_bytes(Path::new("g.gba"), &[0; 16]).is_err());
+    assert!(super::identify_bytes(Path::new("g.txt"), &gba_rom("X", 0)).is_err());
+}
+
+#[test]
 fn a_gba_file_without_the_fixed_value_is_not_a_game() {
     let dir = TestDir::new("lib-gba-bad");
     let mut rom = gba_rom("EMUTEST", 0);

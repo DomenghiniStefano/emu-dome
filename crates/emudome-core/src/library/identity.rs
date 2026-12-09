@@ -22,7 +22,7 @@
 
 use std::fmt;
 use std::fs::File;
-use std::io::{self, Read, Seek, SeekFrom};
+use std::io::{self, Cursor, Read, Seek, SeekFrom};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -197,9 +197,21 @@ pub fn identify(path: &Path) -> Result<Identity, NotAGame> {
     identify_file(path, &mut File::open(path)?)
 }
 
+/// What the readers here need of a ROM: bytes at a position. A file, an Android document read
+/// through its descriptor, or a buffer in memory (a ROM with patches applied, [`identify_bytes`]).
+pub trait ReadSeek: Read + Seek {}
+
+impl<T: Read + Seek> ReadSeek for T {}
+
+/// [`identify`] on a ROM held in memory: `name` gives only the extension and the title, it is
+/// never opened. The identity of a patched ROM ([`crate::patch::patched`]).
+pub fn identify_bytes(name: &Path, rom: &[u8]) -> Result<Identity, NotAGame> {
+    identify_file(name, &mut Cursor::new(rom))
+}
+
 /// [`identify`] on a file already open at its start (an Android document, read through its
 /// descriptor); `path` gives only the name (extension and title), it is never opened.
-pub fn identify_file(path: &Path, file: &mut File) -> Result<Identity, NotAGame> {
+pub fn identify_file(path: &Path, file: &mut impl ReadSeek) -> Result<Identity, NotAGame> {
     let header = inspect(path, file)?;
     let hex = match header.key {
         Key::Hash(n) => sha1_prefix(file, n)?,
@@ -226,7 +238,7 @@ pub fn read_icon(path: &Path) -> Result<Option<Icon>, NotAGame> {
 }
 
 /// [`read_icon`] on a file already open; `path` gives only the name (extension).
-pub fn read_icon_file(path: &Path, file: &mut File) -> Result<Option<Icon>, NotAGame> {
+pub fn read_icon_file(path: &Path, file: &mut impl ReadSeek) -> Result<Option<Icon>, NotAGame> {
     let header = inspect(path, file)?;
     Ok(match header.icon {
         Some(IconAt::Banner(at)) => Some(nds_icon(&read_at(file, at + 0x20, 0x220)?)),
@@ -235,9 +247,9 @@ pub fn read_icon_file(path: &Path, file: &mut File) -> Result<Option<Icon>, NotA
     })
 }
 
-fn inspect(path: &Path, file: &mut File) -> Result<Header, NotAGame> {
+fn inspect(path: &Path, file: &mut impl ReadSeek) -> Result<Header, NotAGame> {
     let format = format_of(path).ok_or(NotAGame::Extension)?;
-    let len = file.metadata()?.len();
+    let len = file.seek(SeekFrom::End(0))?;
     match format {
         Format::Gb | Format::Gbc => gb(file, len, format),
         Format::Gba => gba(file, len),
@@ -251,7 +263,7 @@ fn inspect(path: &Path, file: &mut File) -> Result<Header, NotAGame> {
 
 // ---- GB / GBC ----
 
-fn gb(file: &mut File, len: u64, format: Format) -> Result<Header, NotAGame> {
+fn gb(file: &mut impl ReadSeek, len: u64, format: Format) -> Result<Header, NotAGame> {
     if len < 0x150 {
         return Err(NotAGame::Header("GB file shorter than its header"));
     }
@@ -284,7 +296,7 @@ fn gb(file: &mut File, len: u64, format: Format) -> Result<Header, NotAGame> {
 
 // ---- GBA ----
 
-fn gba(file: &mut File, len: u64) -> Result<Header, NotAGame> {
+fn gba(file: &mut impl ReadSeek, len: u64) -> Result<Header, NotAGame> {
     if len < 0xC0 {
         return Err(NotAGame::Header("GBA file shorter than its header"));
     }
@@ -305,7 +317,7 @@ fn gba(file: &mut File, len: u64) -> Result<Header, NotAGame> {
 
 // ---- NDS ----
 
-fn nds(file: &mut File, len: u64) -> Result<Header, NotAGame> {
+fn nds(file: &mut impl ReadSeek, len: u64) -> Result<Header, NotAGame> {
     if len < 0x200 {
         return Err(NotAGame::Header("NDS file shorter than its header"));
     }
@@ -426,7 +438,7 @@ fn nds_icon(b: &[u8]) -> Icon {
 
 use crate::n3ds::rom::{ncch_encrypted, ncsd_game_partition, MEDIA_UNIT};
 
-fn ncsd(file: &mut File, len: u64) -> Result<Header, NotAGame> {
+fn ncsd(file: &mut impl ReadSeek, len: u64) -> Result<Header, NotAGame> {
     if len < 0x200 {
         return Err(NotAGame::Header("NCSD file shorter than its header"));
     }
@@ -438,7 +450,7 @@ fn ncsd(file: &mut File, len: u64) -> Result<Header, NotAGame> {
 
 /// The NCCH at `base`, or `None` when there is none there. An encrypted one is not a game
 /// ([`NotAGame::Encrypted`]): EmuDome never adds or opens it.
-fn ncch(file: &mut File, base: u64, len: u64) -> Result<Option<Header>, NotAGame> {
+fn ncch(file: &mut impl ReadSeek, base: u64, len: u64) -> Result<Option<Header>, NotAGame> {
     if base + 0x200 > len {
         return Ok(None);
     }
@@ -482,7 +494,7 @@ fn ncch(file: &mut File, base: u64, len: u64) -> Result<Option<Header>, NotAGame
     }))
 }
 
-fn cia(file: &mut File, len: u64) -> Result<Header, NotAGame> {
+fn cia(file: &mut impl ReadSeek, len: u64) -> Result<Header, NotAGame> {
     if len < 0x20 {
         return Err(NotAGame::Header("CIA file shorter than its header"));
     }
@@ -523,7 +535,7 @@ fn cia(file: &mut File, len: u64) -> Result<Header, NotAGame> {
 
 /// A `.3dsx` (3dbrew «3DSX Format»): magic `3DSX`, the header's size at 0x04; a header of 0x2C
 /// bytes or more is the extended one, with the SMDH's offset at 0x20 and its size at 0x24.
-fn homebrew_3dsx(file: &mut File, len: u64) -> Result<Header, NotAGame> {
+fn homebrew_3dsx(file: &mut impl ReadSeek, len: u64) -> Result<Header, NotAGame> {
     if len < 0x2C {
         return Err(NotAGame::Header("3DSX file shorter than its header"));
     }
@@ -546,7 +558,11 @@ fn homebrew_3dsx(file: &mut File, len: u64) -> Result<Header, NotAGame> {
 }
 
 /// The short title of the SMDH at `at`, `None` when there is no valid SMDH there.
-fn smdh_title(file: &mut File, at: Option<u64>, len: u64) -> Result<Option<String>, NotAGame> {
+fn smdh_title(
+    file: &mut impl ReadSeek,
+    at: Option<u64>,
+    len: u64,
+) -> Result<Option<String>, NotAGame> {
     let Some(at) = at.filter(|at| at + 0x36C0 <= len) else {
         return Ok(None);
     };
@@ -602,7 +618,7 @@ fn pick_title(languages: usize, title: impl Fn(usize) -> String) -> String {
 }
 
 /// SHA-1 of the first `n` bytes of the file (all of it if shorter), as lowercase hex.
-fn sha1_prefix(file: &mut File, n: u64) -> io::Result<String> {
+fn sha1_prefix(file: &mut impl ReadSeek, n: u64) -> io::Result<String> {
     file.seek(SeekFrom::Start(0))?;
     let mut hasher = Sha1::new();
     let mut reader = file.take(n);
@@ -621,7 +637,7 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn read_at(file: &mut File, at: u64, len: usize) -> io::Result<Vec<u8>> {
+fn read_at(file: &mut impl ReadSeek, at: u64, len: usize) -> io::Result<Vec<u8>> {
     file.seek(SeekFrom::Start(at))?;
     let mut buf = vec![0u8; len];
     file.read_exact(&mut buf)?;

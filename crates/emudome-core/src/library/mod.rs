@@ -24,8 +24,8 @@ pub use details::{console_phase_pending, core_of, open_extensions, opens, region
 pub use elsewhere::{DevicePlays, OtherDevices, PlayElsewhere, PlayedGame};
 pub use group::Family;
 pub use identity::{
-    console_of_extension, identify, identify_file, read_icon, read_icon_file, Icon, Identity,
-    NotAGame, EXTENSIONS,
+    console_of_extension, identify, identify_bytes, identify_file, read_icon, read_icon_file, Icon,
+    Identity, NotAGame, ReadSeek, EXTENSIONS,
 };
 pub use scan::{
     identify_cached, identify_open_file, scan, scan_with_documents, DocEntry, DocumentError,

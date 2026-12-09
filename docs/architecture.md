@@ -115,8 +115,9 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          contract.rs (the Rust ↔ TypeScript contract: ts-rs types and fixtures generated
                          into app/src/generated/, the staleness check; see CLAUDE.md «The Rust ↔ TypeScript contract»)
                          speed_audio.rs (audio off 1×: `audio.ff` mute / resample / WSOLA time-stretch; pure)
-                         library/ (game library: identity.rs console, `<console>:<hex>` id from the content,
-                         title and NDS/3DS icon; scan.rs folder walk with a path+size+mtime hash cache,
+                         library/ (game library: identity.rs console, `<console>:<hex>` id from the content
+                         (of a file, an open document or a buffer in memory: `identify_bytes`, the patched
+                         ROM's, `patch::patched`), title and NDS/3DS icon; scan.rs folder walk with a path+size+mtime hash cache,
                          the ROM files it skipped counted by reason (`Skipped`: encrypted 3DS,
                          unrecognised; on `library://scan` done, said by L11 only after a folder the user
                          picked, `lib/library.ts`);
@@ -184,6 +185,27 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          RetroArch's `.cht` (user import only, no database ships), `supported` (mGBA and
                          melonDS DS through `retro_cheat_reset` / `retro_cheat_set`, `LoadedCore::set_cheats`;
                          the 3DS has none: Azahar does not implement them); unit-tested)
+                         patch/ (ROM patches, L09 / #289; the backend only, nothing calls it yet: opening a
+                         game applies no patch and the patch screen is not built. mod.rs `apply` /
+                         `apply_all` (IPS, UPS, BPS on byte slices, in-house, no crate; hand-checked reads,
+                         a bad or hostile patch is a `PatchError`, never a panic; UPS and BPS check the CRC-32
+                         of the source, the target and the patch, a patch for another ROM is refused; IPS has
+                         no checksum; result at most `MAX_OUTPUT` = 512 MiB, the largest DS cartridge),
+                         `inspect` (format and the ROM a UPS / BPS was made for), `supported` (not the 3DS:
+                         Azahar takes a path and 3DS mods are LayeredFS); ips.rs / ups.rs / bps.rs,
+                         crc32.rs (table made at compile time), reader.rs (bounds-checked cursor, varints,
+                         the footer); store.rs the files, in the ORIGINAL game's saves folder (synced with it):
+                         `patches.json` `{ "$schema": 1, "patches": [{ "file", "name", "format" }] }`, in
+                         the order applied, and each patch as given in `patches/<sha1>.<ips|ups|bps>`
+                         (`add` / `remove` / `reorder` / `load`; a list that cannot be read is never written
+                         over, the patch file is written before the list and removed after it; a file name
+                         in the list that is not `<40 hex>.<ext>` makes the list unreadable), and the link
+                         in the PATCHED game's own folder, `patched-from.json`
+                         `{ "$schema": 1, "original": "<console>:<hex>" }` (`write_link` / `read_link`); game.rs
+                         `patched`: the patches applied in order to the original's bytes, the patched game's
+                         identity from the patched content (`identify_bytes`, so its saves are its own, never
+                         the original's) and the original's key; the list is a per-game file like the cheats,
+                         not the `content.patches` setting; unit-tested)
                          quick_slot.rs (each game's quick slot, #110: `quick-slot.json` in its saves folder,
                          `{ "$schema": 1, "slot": n }`, synced with the saves (not a quick save for
                          `cloud.squick`); read when the game opens (`restore`: none or unreadable = slot 1,
