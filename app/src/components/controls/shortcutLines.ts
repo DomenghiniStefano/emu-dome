@@ -40,9 +40,13 @@ export function padRememberLines(
   }))
 }
 
-/** The keyboard's lines: every key of its table, the slot pair on one line. */
-export function keyboardRememberLines(): RememberLine[] {
-  return shortcutLines([...KEYBOARD_SHORTCUTS], k => k.action).map(l => ({
+/**
+ * The keyboard's lines: every key of its table, the slot pair on one line. `dualScreen` false
+ * leaves out the keys of the two-screen games (swap, layout, lid) for a game that has one screen.
+ */
+export function keyboardRememberLines(dualScreen = true): RememberLine[] {
+  const keys = KEYBOARD_SHORTCUTS.filter(k => dualScreen || k.status !== 'dualScreen')
+  return shortcutLines([...keys], k => k.action).map(l => ({
     key: l.action,
     chip: l.items.map(k => keyName(k.code)).join(' / '),
     name: shortName(l.action),

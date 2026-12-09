@@ -35,6 +35,7 @@ export function useGameEvents(
     comboSlot,
     undoLoadSlot,
     loadLineSeen,
+    rewinding,
     gameSize,
   } = state
 
@@ -65,6 +66,7 @@ export function useGameEvents(
     resumeLoad = null
     startNotice = false
     loadLineSeen.value = false
+    rewinding.value = false
   }
   // Once the menu that showed it closes, the start's line is not shown again (reopening shows no
   // resume line); its undo stays where the saves page offers it, like any load's.
@@ -147,6 +149,9 @@ export function useGameEvents(
         return
       case 'paused':
         paused.value = h.paused
+        return
+      case 'rewinding':
+        rewinding.value = h.on
         return
       case 'layoutHeld':
         // L3 + R3 did nothing: the touch layout's placement holds the screens (G09's words).

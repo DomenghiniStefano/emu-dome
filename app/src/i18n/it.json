@@ -572,7 +572,8 @@
   },
   "hud": {
     "fps": "{fps} FPS",
-    "paused": "In pausa"
+    "paused": "In pausa",
+    "rewinding": "Riavvolgimento"
   },
   "keyTable": {
     "game": "Gioco",

@@ -57,8 +57,10 @@ pub struct KeyShortcut {
 
 /// Esc menu · F1 save · F4 load · F2 / F3 previous / next slot · Tab fast forward (held, or
 /// toggled with `speed.ffmode`, [`KeyRouter::set_fast_forward_toggle`]) ·
-/// Backspace rewind (held; toggled with `a11y.toggle`) · F8 input display · F9 FPS · F10 key
-/// table · F11 full screen · F12 screenshot. F1 and F4 act on the current slot, the one F2 / F3 and L3 + ← → move.
+/// Backspace rewind (held; toggled with `a11y.toggle`) · F5 swap screens (held, or toggled with
+/// `screens.swap`) · F6 next layout · F7 lid (the last three with DS and 3DS games only) · F8 input
+/// display · F9 FPS · F10 key table · F11 full screen · F12 screenshot. F1 and F4 act on the
+/// current slot, the one F2 / F3 and L3 + ← → move.
 pub const KEYBOARD_SHORTCUTS: &[KeyShortcut] = &[
     KeyShortcut {
         code: "Escape",
@@ -89,6 +91,19 @@ pub const KEYBOARD_SHORTCUTS: &[KeyShortcut] = &[
         code: "Backspace",
         action: KeyAction::Hotkey(Hotkey::Rewind),
     },
+    // The two-screen keys (#293): they do nothing with a one-screen game (`Status::DualScreen`).
+    KeyShortcut {
+        code: "F5",
+        action: KeyAction::Hotkey(Hotkey::SwapScreens),
+    },
+    KeyShortcut {
+        code: "F6",
+        action: KeyAction::Hotkey(Hotkey::NextLayout),
+    },
+    KeyShortcut {
+        code: "F7",
+        action: KeyAction::Hotkey(Hotkey::Lid),
+    },
     KeyShortcut {
         code: "F8",
         action: KeyAction::InputDisplay,
@@ -111,11 +126,12 @@ pub const KEYBOARD_SHORTCUTS: &[KeyShortcut] = &[
     },
 ];
 
-/// The working shortcut of a key, if it has one.
+/// The working shortcut of a key, if it has one. A [`Status::DualScreen`] one works: the shell
+/// does nothing with it for a one-screen game, as for the controller's combo.
 pub fn shortcut(code: &str) -> Option<KeyAction> {
     KEYBOARD_SHORTCUTS
         .iter()
-        .find(|k| k.code == code && k.action.status() == Status::Active)
+        .find(|k| k.code == code && k.action.status() != Status::Later)
         .map(|k| k.action)
 }
 
@@ -283,6 +299,31 @@ mod tests {
             r.key("Tab", false, false, None, true).actions,
             [Action::Release(Hotkey::FastForwardHold)]
         );
+    }
+
+    #[test]
+    fn the_two_screen_keys_fire_like_the_combos_and_swap_is_a_hold() {
+        let mut r = KeyRouter::default();
+        assert_eq!(
+            r.key("F5", true, false, A, true).actions,
+            [Action::Press(Hotkey::SwapScreens)]
+        );
+        assert!(r.key("F5", true, true, A, true).actions.is_empty());
+        assert_eq!(
+            r.key("F5", false, false, A, true).actions,
+            [Action::Release(Hotkey::SwapScreens)]
+        );
+        assert_eq!(
+            r.key("F6", true, false, None, true).actions,
+            [Action::Press(Hotkey::NextLayout)]
+        );
+        assert_eq!(
+            r.key("F7", true, false, None, true).actions,
+            [Action::Press(Hotkey::Lid)]
+        );
+        // The menu open: nothing fires.
+        assert!(r.key("F7", true, false, None, false).actions.is_empty());
+        assert_eq!(shortcut("F6"), Some(KeyAction::Hotkey(Hotkey::NextLayout)));
     }
 
     #[test]

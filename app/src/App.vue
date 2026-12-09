@@ -177,6 +177,7 @@ onMounted(async () => {
       :turbo-held="session.turboHeld.value"
       :ff-speed="settings.ffSpeed"
       :paused="paused && !menuOpen"
+      :rewinding="session.rewinding.value && !menuOpen"
       :lid-closed="!!screens.shown.value?.lidClosed && !menuOpen"
       :fps="showFps && stats ? stats.emuFps : null"
       :stats="stats"

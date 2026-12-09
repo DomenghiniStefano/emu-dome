@@ -68,7 +68,7 @@ export function menuHints(mode: InputMode, combos: readonly ComboRow[], modifier
 
 function keysOf(actions: KeyAction[]): string | null {
   const keys = actions.flatMap(a =>
-    KEYBOARD_SHORTCUTS.filter(k => k.action === a && k.status === 'active').map(k =>
+    KEYBOARD_SHORTCUTS.filter(k => k.action === a && k.status !== 'later').map(k =>
       keyName(k.code),
     ),
   )

@@ -84,17 +84,17 @@ export const TOOLS: readonly ToolDef[] = [
     id: ToolId.SwapScreens,
     icon: ArrowDownUp,
     label: 'toolbar.swap',
-    key: null,
+    key: 'swap',
     needs: 'dualScreen',
   },
   {
     id: ToolId.Layout,
     icon: LayoutPanelTop,
     label: 'toolbar.layout',
-    key: null,
+    key: 'layout',
     needs: 'dualScreen',
   },
-  { id: ToolId.Lid, icon: Laptop, label: 'toolbar.lid', key: null, needs: 'dualScreen' },
+  { id: ToolId.Lid, icon: Laptop, label: 'toolbar.lid', key: 'lid', needs: 'dualScreen' },
 ]
 
 export const TOOL_IDS: readonly ToolId[] = TOOLS.map(t => t.id)
@@ -103,7 +103,7 @@ const isTool = (v: unknown): v is ToolId => TOOL_IDS.includes(v as ToolId)
 /** `KeyboardEvent.code` of the working shortcut of an action, if it has one. */
 export function shortcutCode(action: KeyAction | null): string | null {
   if (action === null) return null
-  return KEYBOARD_SHORTCUTS.find(k => k.action === action && k.status === 'active')?.code ?? null
+  return KEYBOARD_SHORTCUTS.find(k => k.action === action && k.status !== 'later')?.code ?? null
 }
 
 export interface ToolContext {

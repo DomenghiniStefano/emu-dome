@@ -24,15 +24,17 @@ export interface KeyShortcut {
 
 /**
  * Esc menu · F1 save · F4 load · F2 / F3 previous / next slot · Tab fast forward (held) ·
- * Backspace rewind (held; toggled with `a11y.toggle`) · F8 input display · F9 FPS · F10 key table ·
- * F11 full screen · F12 screenshot.
+ * Backspace rewind (held; toggled with `a11y.toggle`) · F5 swap screens · F6 next layout · F7 lid
+ * (the three with DS and 3DS games only) · F8 input display · F9 FPS · F10 key table · F11 full
+ * screen · F12 screenshot.
  * F1 and F4 act on the current slot, the one F2 / F3 and L3 + ← → move.
  */
 export const KEYBOARD_SHORTCUTS = table as readonly KeyShortcut[]
 
-/** The working shortcut of a key, if it has one. */
+/** The working shortcut of a key, if it has one (`dualScreen` ones work: Rust does nothing with
+ * them for a one-screen game). */
 export function keyShortcut(code: string): KeyShortcut | undefined {
-  return KEYBOARD_SHORTCUTS.find(k => k.code === code && k.status === 'active')
+  return KEYBOARD_SHORTCUTS.find(k => k.code === code && k.status !== 'later')
 }
 
 /** One line of a shortcut list: the previous / next slot pair shares one line («Cambia slot»). */
