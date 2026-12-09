@@ -1,6 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import { NO_INSET } from '@/components/game/inset'
-import { MenuInset, panelInset } from './panel'
+import { MenuInset, panelInset, sheetPanel } from './panel'
+import { QuickMenuView } from './view'
+
+describe('sheetPanel (#398)', () => {
+  it('gives every tab and page the same sheet, so the tab row never moves', () => {
+    const tabs = [
+      QuickMenuView.Home,
+      QuickMenuView.Screens,
+      QuickMenuView.Controls,
+      QuickMenuView.Slots,
+    ]
+    for (const v of tabs) expect(sheetPanel(v)).toBe(sheetPanel(QuickMenuView.Screens))
+    expect(sheetPanel(QuickMenuView.Home)).toContain('top-[')
+  })
+
+  it('leaves the top free when the band or the content sets the height', () => {
+    expect(sheetPanel(QuickMenuView.Home, true)).not.toContain('top-[')
+    expect(sheetPanel(QuickMenuView.Restart)).not.toContain('top-[')
+  })
+})
 
 describe('panelInset', () => {
   const upright = { width: 412, height: 892 }

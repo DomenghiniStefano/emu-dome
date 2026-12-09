@@ -593,7 +593,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          gioco» · «Riprendi», where the focus starts; the phone's tabs at the top, its foot (PhoneHome)
                          the strip Accelera · Silenzia · Cattura · Chiudi and Salva · Carica · Riprendi, upright the
                          sheet in the touch controls' band (the inset they set is kept, the game does not move) when
-                         it fits; «Cheat» is a tool tile (desktop tiles and the phone's grid) that opens the `Cheats` page, the
+                         it fits, else one height for every tab (`sheetPanel`, panel.ts: it starts at G09's place, #398,
+                         so the tab row never moves; a longer tab scrolls inside); «Cheat» is a tool tile on a computer and a row of the phone's «Gioco» tab, both opening the `Cheats` page, the
                          details' CheatsPanel on the open game (disabled with the reason where the emulator takes none);
                          on a computer each entry that has a shortcut shows its key at its right,
                          `hints.ts` `menuHints`: the keyboard's with mouse and keyboard, the controller's combo with a
