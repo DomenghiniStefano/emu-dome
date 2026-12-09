@@ -429,9 +429,9 @@ pub mod vulkan;
 /// The functions every libretro core exports, loaded by name.
 pub mod symbols {
     use super::{
-        c_uint, c_void, retro_audio_sample_batch_t, retro_audio_sample_t, retro_environment_t,
-        retro_game_info, retro_input_poll_t, retro_input_state_t, retro_system_av_info,
-        retro_system_info, retro_video_refresh_t,
+        c_char, c_uint, c_void, retro_audio_sample_batch_t, retro_audio_sample_t,
+        retro_environment_t, retro_game_info, retro_input_poll_t, retro_input_state_t,
+        retro_system_av_info, retro_system_info, retro_video_refresh_t,
     };
     pub type RetroInit = unsafe extern "C" fn();
     pub type RetroDeinit = unsafe extern "C" fn();
@@ -454,4 +454,7 @@ pub mod symbols {
     pub type RetroUnloadGame = unsafe extern "C" fn();
     pub type RetroGetMemoryData = unsafe extern "C" fn(id: c_uint) -> *mut c_void;
     pub type RetroGetMemorySize = unsafe extern "C" fn(id: c_uint) -> usize;
+    pub type RetroCheatReset = unsafe extern "C" fn();
+    pub type RetroCheatSet =
+        unsafe extern "C" fn(index: c_uint, enabled: bool, code: *const c_char);
 }

@@ -1,6 +1,6 @@
 // The game details' tabs (#120), in their order on screen: «Salvataggi», «Impostazioni» (only
-// when the game has settings of its own) and «Informazioni». Pure.
-export const DETAILS_TABS = ['saves', 'settings', 'info'] as const
+// when the game has settings of its own), «Cheat» (#287) and «Informazioni». Pure.
+export const DETAILS_TABS = ['saves', 'settings', 'cheats', 'info'] as const
 export type DetailsTab = (typeof DETAILS_TABS)[number]
 
 /** Whether a value Tabs reports is one of the details' tabs. */

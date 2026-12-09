@@ -56,6 +56,10 @@ pub trait Core {
     fn set_fast_audio(&mut self, _policy: FastAudio) {}
     /// A core option changed while the game runs.
     fn set_core_option(&mut self, _key: String, _value: String) {}
+    /// The game's cheats become `codes` ([`crate::cheats`]); false when the core has none.
+    fn set_cheats(&mut self, _codes: &[String]) -> bool {
+        false
+    }
     /// The session ended: the core is unloaded, or (`let_go`) left loaded as it is, since a
     /// thread that was let go may still be inside it.
     fn end(self, let_go: bool)
@@ -102,6 +106,9 @@ pub(super) struct EmuLoop<C: Core> {
     autosave_on_exit: bool,
     /// The game's quick slot: what «Salva e chiudi» writes ([`ExitSave::QuickSlot`]).
     quick_slot: u8,
+    /// The cheats the core has now (the last [`Command::SetCheats`]), kept so a reset can send
+    /// them again without reading the disk: a core may drop its cheats when the game starts over.
+    cheats: Vec<String>,
     /// What the `Stop` that ended the loop asked about the auto quick save; [`ExitSave::Setting`]
     /// until one comes (a loop that ends otherwise follows `saves.autoexit`).
     exit_save: ExitSave,
@@ -200,6 +207,7 @@ impl<C: Core> EmuLoop<C> {
             autosave_every: opts.autosave_every,
             autosave_keep: opts.autosave_keep,
             autosave_on_exit: opts.autosave_on_exit,
+            cheats: Vec::new(),
             quick_slot: crate::quick_slot::clamp(opts.quick_slot),
             exit_save: ExitSave::Setting,
             screenshots: crate::screenshot::game_dir(&opts.save_dir, &opts.game),
@@ -303,9 +311,16 @@ impl<C: Core> EmuLoop<C> {
             Command::Reset => {
                 self.end_scrub(false);
                 self.core.reset();
+                if !self.cheats.is_empty() {
+                    self.send_cheats();
+                }
                 // The game starts over: what it was shaking is not what it asks again.
                 self.shared.rumble.clear();
                 self.set_unsaved(true);
+            }
+            Command::SetCheats(codes) => {
+                self.cheats = codes;
+                self.send_cheats();
             }
             Command::Rewind(on) => {
                 self.end_scrub(true);
@@ -335,6 +350,17 @@ impl<C: Core> EmuLoop<C> {
     }
 
     /// A pacing restart: the next frame is due now, the FPS window and the diagnostics start over.
+    /// The kept cheats to the core (an empty list clears them); said in the log when the core
+    /// takes none and there were some to send.
+    fn send_cheats(&mut self) {
+        if !self.core.set_cheats(&self.cheats) && !self.cheats.is_empty() {
+            log::warn!(
+                "{} cheats not applied: the core takes none",
+                self.cheats.len()
+            );
+        }
+    }
+
     fn restart_pacing(&mut self, now: Instant) {
         self.next_frame = now;
         self.fps.restart(now);
@@ -1663,6 +1689,80 @@ mod tests {
         assert_eq!(calls.lock().ended, Some(true));
         assert!(!files.sram.exists());
         assert!(!files.slot(AUTO_SLOT).exists());
+    }
+
+    #[test]
+    fn the_cheats_go_to_the_core_as_they_are_sent_and_an_empty_list_clears_them() {
+        let mut r = rig("loop-cheats");
+        let codes = vec!["02000000 00000063".to_owned()];
+        assert_eq!(r.cmd(Command::SetCheats(codes.clone())), Flow::Continue);
+        assert_eq!(r.lp.core.calls.lock().cheats, Some(codes));
+        r.cmd(Command::SetCheats(Vec::new()));
+        assert_eq!(r.lp.core.calls.lock().cheats, Some(Vec::new()));
+        assert!(r.events().iter().all(|e| !matches!(e, Event::Error { .. })));
+    }
+
+    #[test]
+    fn a_reset_sends_the_cheats_again_from_the_loops_own_copy() {
+        let mut r = rig("loop-cheats-reset");
+        // Nothing kept: a reset does not touch the core's cheats.
+        r.cmd(Command::Reset);
+        assert_eq!(r.lp.core.calls.lock().cheats, None);
+        let codes = vec![
+            "02000000 00000063".to_owned(),
+            "12000004 00000001".to_owned(),
+        ];
+        r.cmd(Command::SetCheats(codes.clone()));
+        // A core that forgets them when the game starts over.
+        r.lp.core.calls.lock().cheats = None;
+        r.cmd(Command::Reset);
+        assert_eq!(r.lp.core.calls.lock().cheats, Some(codes));
+        r.cmd(Command::SetCheats(Vec::new()));
+        r.lp.core.calls.lock().cheats = None;
+        r.cmd(Command::Reset);
+        assert_eq!(r.lp.core.calls.lock().cheats, None);
+    }
+
+    #[test]
+    fn a_games_cheats_file_survives_every_way_its_session_ends_even_when_it_is_unreadable() {
+        for (name, readable) in [
+            ("loop-cheats-exit", true),
+            ("loop-cheats-exit-broken", false),
+        ] {
+            let mut r = rig(name);
+            let path = r.files.cheats();
+            let cheats = vec![crate::cheats::Cheat {
+                name: "Soldi".into(),
+                code: "02000000 00000063".into(),
+                enabled: true,
+            }];
+            if readable {
+                crate::cheats::write(&r.files, &cheats).unwrap();
+            } else {
+                std::fs::write(&path, b"{ broken").unwrap();
+            }
+            let before = std::fs::read(&path).unwrap();
+            let codes = crate::cheats::restore(&r.files);
+            assert_eq!(codes.len(), usize::from(readable), "{name}");
+            r.cmd(Command::SetCheats(codes));
+            r.frames(3);
+            // The ways a game writes on its way out: a state, a flush (Android's background), a
+            // reset, the stop that ends the session.
+            r.cmd(Command::SaveState(2));
+            r.cmd(Command::Flush(None));
+            r.cmd(Command::Reset);
+            r.cmd(Command::SetCheats(Vec::new()));
+            r.cmd(Command::Stop(ExitSave::Setting));
+            let Rig { lp, files, .. } = r;
+            assert_eq!(lp.finish(), Ok(()), "{name}");
+            assert_eq!(std::fs::read(&path).unwrap(), before, "{name}");
+            if readable {
+                assert!(matches!(
+                    crate::cheats::read(&files),
+                    crate::cheats::Found::Cheats(c) if c == cheats
+                ));
+            }
+        }
     }
 
     #[test]

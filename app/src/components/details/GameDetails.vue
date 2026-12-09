@@ -28,6 +28,7 @@ import { Tabs, TabsList, TabsSize, TabsTrigger } from '@/design-system/component
 import CoverPicker from '@/components/cover/CoverPicker.vue'
 import GameRenameDialog from '@/components/cover/GameRenameDialog.vue'
 import DetailsInfo from './DetailsInfo.vue'
+import DetailsCheats from './DetailsCheats.vue'
 import DetailsSaves from './DetailsSaves.vue'
 import DetailsSettings from './DetailsSettings.vue'
 import DetailsHero from './DetailsHero.vue'
@@ -245,6 +246,7 @@ onMounted(async () => {
         @reset-all="overrides.resetAll"
         @open="emit('settings', game!)"
       />
+      <DetailsCheats v-else-if="current === 'cheats'" :game="game" />
       <DetailsInfo
         v-else
         :game="game"

@@ -608,8 +608,10 @@ fn open_path(
     let newest_save = emudome_core::newest_save(&save_dir, &game);
     let resumable = flow.resume == "ask" && newest_save.is_some();
     // The game's own quick slot (#110), read here, off the emulation thread, after the pull.
-    let quick_slot =
-        emudome_core::quick_slot::restore(&emudome_core::GameFiles::new(&save_dir, &game));
+    let game_files = emudome_core::GameFiles::new(&save_dir, &game);
+    let quick_slot = emudome_core::quick_slot::restore(&game_files);
+    // Its cheats (#287), read here too; sent once the session runs.
+    let cheats = emudome_core::cheats::restore(&game_files);
     let (renderer, video) = game_video(app, state, core);
     // Trello #93: on this renderer the core would crash loading a state of this game.
     let state_load_block = state_load_block(core, renderer, &game);
@@ -655,6 +657,10 @@ fn open_path(
     // `speed.spstart`: queued before the first frame runs.
     if flow.start_speed != NORMAL_SPEED {
         session.send(Command::SetSpeed(flow.start_speed));
+    }
+    // The cheats too: before the first frame, on the loaded game.
+    if !cheats.is_empty() {
+        session.send(Command::SetCheats(cheats));
     }
 
     // The core's events go to the interface.

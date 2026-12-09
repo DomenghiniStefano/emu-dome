@@ -243,7 +243,20 @@
     "tabs": {
       "saves": "Saves",
       "settingsCount": "Settings · {n}",
+      "cheats": "Cheats",
       "info": "Information"
+    },
+    "cheats": {
+      "lead": "Cheats change this game while you play. Turn one on or off any time: an open game gets it at once.",
+      "unsupported": "This console’s emulator doesn’t support cheats.",
+      "empty": "No cheats yet. Add a code, or import a RetroArch .cht file.",
+      "remove": "Remove",
+      "addTitle": "Add a cheat",
+      "name": "Name",
+      "code": "Code (e.g. 02000000 00000063)",
+      "add": "Add",
+      "import": "Import a .cht file",
+      "imported": "No cheats imported | One cheat imported | {n} cheats imported"
     },
     "saves": {
       "quickHint": "A quick save is an exact snapshot of the game",
@@ -773,6 +786,12 @@
     "dataMoveConflict": "EmuDome’s new data folder ({new}) already held data, so your earlier data wasn’t copied over it. It’s still in {old}, untouched: copy what you need by hand. See {report}.",
     "screenshotFailed": "Couldn’t save the screenshot. {cause}",
     "screenshotsUnreadable": "Couldn’t read this game’s screenshots. {cause}",
+    "cheatsReadFailed": "Couldn’t read this game’s cheats, so the change wasn’t saved and the file was left as it is. {cause}",
+    "cheatsWriteFailed": "Couldn’t save the cheats. {cause}",
+    "cheatsUnsupported": "This console’s emulator doesn’t support cheats.",
+    "cheatInvalid": "Each cheat needs a code. Type the code, or remove the cheat.",
+    "cheatsFileInvalid": "This file has no cheats EmuDome can read. Choose a RetroArch .cht file for this game.",
+    "cheatsFileUnreadable": "{cause}",
     "lidUnsupported": "This game’s emulator can’t close the lid. Pause the game from the quick menu instead.",
     "screenLayoutUnavailable": "This screen layout isn’t available for this game. Pick another one in the quick menu.",
     "effectNotLoaded": "Couldn’t use the effect “{name}”, so the game shows without it. Choose another effect or another file.",
@@ -842,6 +861,11 @@
       "notFound": "Can’t find the save file. It may have been moved or deleted: pick it again.",
       "permissionDenied": "EmuDome isn’t allowed to read the save file. Pick it again.",
       "other": "Couldn’t read the save file. Pick it again; if it still fails, copy it to the phone’s storage first."
+    },
+    "cheatsFileUnreadable": {
+      "notFound": "Can’t find the cheats file. It may have been moved or deleted: choose it again.",
+      "permissionDenied": "EmuDome isn’t allowed to read the cheats file. Choose it again.",
+      "other": "Couldn’t read the cheats file. Choose it again; if it still fails, copy it to the device’s storage first."
     },
     "biosUnreadable": {
       "notFound": "Can’t find this file. Check that it’s still there and choose it again.",

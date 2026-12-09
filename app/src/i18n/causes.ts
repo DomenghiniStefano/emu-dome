@@ -37,6 +37,9 @@ export const CAUSE_CODES: Record<CauseCode, CauseSet> = {
   biosFileFailed: 'data',
   cloudIndexReadFailed: 'data',
   storageDeleteFailed: 'data',
+  cheatsReadFailed: 'data',
+  cheatsWriteFailed: 'data',
+  cheatsFileUnreadable: 'cheatsFileUnreadable',
 }
 
 export const IO_CAUSES: Record<IoCause, true> = {

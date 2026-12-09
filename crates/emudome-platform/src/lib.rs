@@ -584,12 +584,13 @@ pub struct PickedFile {
     pub name: Option<String>,
 }
 
-/// What a file picker offers: the image types (covers, backgrounds), or any file for a save
-/// (saves have no MIME type on Android; the extension is checked by the caller).
+/// What a file picker offers: the image types (covers, backgrounds), or any file for a save or
+/// a cheats file (they have no MIME type on Android; the caller checks what it read).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum PickKind {
     Image,
     Save,
+    Cheats,
 }
 
 /// Why a picked file could not be read ([`pick_image`], [`pick_save_file`]).
@@ -625,6 +626,16 @@ pub fn pick_save_file(
     limit: u64,
 ) -> Result<Option<PickedFile>, PickFileError> {
     imp::pick_read(app, PickKind::Save, limit)
+}
+
+/// Lets the user pick one cheats file (RetroArch's `.cht`) and reads it, at most `limit` bytes,
+/// as [`pick_save_file`] does (Android: every file offered). Blocks until the user answers:
+/// never call it on the main thread.
+pub fn pick_cheats_file(
+    app: &tauri::AppHandle,
+    limit: u64,
+) -> Result<Option<PickedFile>, PickFileError> {
+    imp::pick_read(app, PickKind::Cheats, limit)
 }
 
 /// A folder the user picked for save imports: a path (the desktop's file dialog) or a picked

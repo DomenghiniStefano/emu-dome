@@ -122,6 +122,17 @@ impl GameSession {
         }
     }
 
+    /// A command to `game` if it is the open game; false otherwise (closed, or another game).
+    pub fn send_to(&self, game: &GameKey, cmd: Command) -> bool {
+        match self.running.lock().as_ref() {
+            Some(r) if &r.key == game => {
+                r.session.send(cmd);
+                true
+            }
+            Some(_) | None => false,
+        }
+    }
+
     /// A started session becomes the open game: the real-time readers see it, then each part
     /// is told. The previous game must be closed first (the close flow does it). `after_end`
     /// runs once its thread ended ([`AfterEnd`]).

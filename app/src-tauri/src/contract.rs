@@ -30,6 +30,7 @@ fn generate() -> Result<Generated, String> {
     g.ts::<crate::saves::SummaryDto>()?;
     g.ts::<crate::saves::GameSavesDto>()?;
     g.ts::<crate::saves::ImportDto>()?;
+    g.ts::<crate::cheats::CheatsDto>()?;
     g.ts::<crate::saves::ExportWhat>()?;
     g.ts::<crate::saves::FolderSavesDto>()?;
     g.ts::<crate::settings::Changed<'static>>()?;

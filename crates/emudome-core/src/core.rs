@@ -10,11 +10,11 @@ use crate::callbacks::Callbacks;
 use crate::error::IoCause;
 use crate::GameKey;
 use libretro_sys::symbols::{
-    RetroApiVersion, RetroDeinit, RetroGetMemoryData, RetroGetMemorySize, RetroGetSystemAvInfo,
-    RetroGetSystemInfo, RetroInit, RetroLoadGame, RetroReset, RetroRun, RetroSerialize,
-    RetroSerializeSize, RetroSetAudioSample, RetroSetAudioSampleBatch,
-    RetroSetControllerPortDevice, RetroSetEnvironment, RetroSetInputPoll, RetroSetInputState,
-    RetroSetVideoRefresh, RetroUnloadGame, RetroUnserialize,
+    RetroApiVersion, RetroCheatReset, RetroCheatSet, RetroDeinit, RetroGetMemoryData,
+    RetroGetMemorySize, RetroGetSystemAvInfo, RetroGetSystemInfo, RetroInit, RetroLoadGame,
+    RetroReset, RetroRun, RetroSerialize, RetroSerializeSize, RetroSetAudioSample,
+    RetroSetAudioSampleBatch, RetroSetControllerPortDevice, RetroSetEnvironment, RetroSetInputPoll,
+    RetroSetInputState, RetroSetVideoRefresh, RetroUnloadGame, RetroUnserialize,
 };
 use libretro_sys::{
     retro_game_info, retro_game_info_ext, retro_system_av_info, retro_system_info,
@@ -103,6 +103,9 @@ pub struct LoadedCore {
     pub get_memory_data: RetroGetMemoryData,
     pub get_memory_size: RetroGetMemorySize,
     pub set_controller_port_device: RetroSetControllerPortDevice,
+    /// `retro_cheat_reset` / `retro_cheat_set`, when the core exports them ([`Self::set_cheats`]).
+    cheat_reset: Option<RetroCheatReset>,
+    cheat_set: Option<RetroCheatSet>,
     /// The timing and geometry the core gave at load, updated by the session when the core
     /// changes them (`SET_SYSTEM_AV_INFO`).
     pub av_info: retro_system_av_info,
@@ -144,6 +147,9 @@ struct Symbols {
     get_av_info: RetroGetSystemAvInfo,
     unload_game: RetroUnloadGame,
     deinit: RetroDeinit,
+    // Optional: a core without cheats still runs its games.
+    cheat_reset: Option<RetroCheatReset>,
+    cheat_set: Option<RetroCheatSet>,
 }
 
 macro_rules! sym {
@@ -191,6 +197,14 @@ impl Symbols {
             get_av_info: sym!(lib, RetroGetSystemAvInfo, "retro_get_system_av_info"),
             unload_game: sym!(lib, RetroUnloadGame, "retro_unload_game"),
             deinit: sym!(lib, RetroDeinit, "retro_deinit"),
+            cheat_reset: lib
+                .get::<RetroCheatReset>(b"retro_cheat_reset\0")
+                .ok()
+                .map(|s| *s),
+            cheat_set: lib
+                .get::<RetroCheatSet>(b"retro_cheat_set\0")
+                .ok()
+                .map(|s| *s),
         })
     }
 }
@@ -239,6 +253,8 @@ impl LoadedCore {
             get_memory_data: s.get_memory_data,
             get_memory_size: s.get_memory_size,
             set_controller_port_device: s.set_controller_port_device,
+            cheat_reset: s.cheat_reset,
+            cheat_set: s.cheat_set,
             av_info: retro_system_av_info::default(),
             library_name: cstr(info.library_name),
             library_version: cstr(info.library_version),
@@ -270,6 +286,30 @@ impl LoadedCore {
         (self.get_av_info)(&mut self.av_info);
         (self.set_controller_port_device)(0, RETRO_DEVICE_JOYPAD);
         Ok(())
+    }
+
+    /// The game's cheats become `codes` (each one cheat, in the core's form:
+    /// [`crate::cheats::core_code`]): all cleared, then each sent enabled. mGBA ignores
+    /// `retro_cheat_set`'s `enabled` and index, so a disabled cheat is never sent at all. Only
+    /// with a game loaded (mGBA reads its core without checking). False when the core has no
+    /// cheats.
+    pub fn set_cheats(&self, codes: &[String]) -> bool {
+        let (Some(reset), Some(set)) = (self.cheat_reset, self.cheat_set) else {
+            return false;
+        };
+        if !self.game_loaded {
+            return false;
+        }
+        unsafe {
+            reset();
+            for (index, code) in (0..).zip(codes) {
+                match CString::new(code.as_str()) {
+                    Ok(c) => set(index, true, c.as_ptr()),
+                    Err(e) => log::warn!("cheat {index} not sent: {e}"),
+                }
+            }
+        }
+        true
     }
 
     /// Full emulation state (for the slots and, later, rewind).
@@ -507,6 +547,11 @@ impl GameFiles {
     /// The game's quick slot (`quick-slot.json`, [`crate::quick_slot`]).
     pub fn quick_slot(&self) -> PathBuf {
         self.dir.join("quick-slot.json")
+    }
+
+    /// The game's cheats (`cheats.json`, [`crate::cheats`]).
+    pub fn cheats(&self) -> PathBuf {
+        self.dir.join("cheats.json")
     }
 
     /// The game's own folder: its saves, slots, backups, and the core's save directory.

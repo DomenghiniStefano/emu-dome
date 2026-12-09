@@ -68,6 +68,8 @@ pub struct FakeCalls {
     pub unserializes: u32,
     /// `end` was called, and whether the core was let go.
     pub ended: Option<bool>,
+    /// The codes of the last `set_cheats`.
+    pub cheats: Option<Vec<String>>,
 }
 
 /// The fake core. `calls` is shared, so a test keeps a handle on it after the core moved into a
@@ -195,6 +197,11 @@ impl Core for FakeCore {
 
     fn set_fast_audio(&mut self, policy: FastAudio) {
         self.calls.lock().fast_audio = Some(policy);
+    }
+
+    fn set_cheats(&mut self, codes: &[String]) -> bool {
+        self.calls.lock().cheats = Some(codes.to_vec());
+        true
     }
 
     fn set_core_option(&mut self, key: String, value: String) {

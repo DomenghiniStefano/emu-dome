@@ -775,6 +775,8 @@ pub fn pick_read(
     let (what, method) = match kind {
         PickKind::Image => ("image picker", "pickImage"),
         PickKind::Save => ("save picker", "pickSave"),
+        // Any file, as for saves: `.cht` has no MIME type either.
+        PickKind::Cheats => ("cheats picker", "pickSave"),
     };
     let picked = pick(what, |env, activity, bridge| {
         env.call_static_method(

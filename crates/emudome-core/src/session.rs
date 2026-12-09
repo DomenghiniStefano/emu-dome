@@ -105,6 +105,10 @@ pub enum Command {
         value: String,
     },
     Reset,
+    /// The game's cheats become these codes, in the core's form ([`crate::cheats::enabled_codes`]):
+    /// sent at the start and at every change; empty clears them. Nothing happens on a core
+    /// without cheats.
+    SetCheats(Vec<String>),
     /// Rewind on (held, or toggled with `a11y.toggle`) or off. With `speed.rew` off, or nothing
     /// recorded yet, the game only stays on its picture until it is released.
     Rewind(bool),

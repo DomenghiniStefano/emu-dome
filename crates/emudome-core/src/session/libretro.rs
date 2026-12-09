@@ -196,6 +196,10 @@ impl Core for Libretro {
         self.slot.set_core_option(key, value);
     }
 
+    fn set_cheats(&mut self, codes: &[String]) -> bool {
+        self.core.set_cheats(codes)
+    }
+
     fn end(self, let_go: bool) {
         let Libretro { core, slot, served } = self;
         if let_go {
