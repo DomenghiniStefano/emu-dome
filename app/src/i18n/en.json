@@ -659,6 +659,7 @@
     "zl": "ZL",
     "zr": "ZR",
     "cStick": "C-stick",
+    "cStickMark": "C",
     "lost": {
       "title": "Controller disconnected",
       "text": "The game is paused. Reconnect the controller, or carry on with the touch controls.",
