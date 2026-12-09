@@ -10,8 +10,8 @@ use emudome_core::GameKey;
 use parking_lot::Mutex;
 
 use super::{
-    reach, Choice, CloudService, Connection, Flags, GameRef, GameState, Moment, Notice, Paths,
-    Phase, Prefs, PushState, Reach, RowChange,
+    missing_room, reach, Choice, CloudService, Connection, Flags, FreeSpace, GameRef, GameState,
+    Moment, Notice, Paths, Phase, Prefs, PushState, Reach, RowChange, DOWNLOAD_MARGIN,
 };
 use crate::drive::fake::FakeDrive;
 use crate::drive::GameSource;
@@ -1558,6 +1558,75 @@ async fn a_stopped_download_leaves_no_file_here_and_nothing_for_the_library() {
     assert!(files_under(&other.dir.path("games")).is_empty());
     // Asked again, it comes down whole.
     let path = d.download_game(&key()).await.unwrap();
+    assert_eq!(fs::read(path).unwrap(), vec![3u8; 4096]);
+}
+
+#[test]
+fn a_download_needs_its_size_and_the_margin_and_the_edge_fits() {
+    assert_eq!(missing_room(0, 0), Some(DOWNLOAD_MARGIN));
+    assert_eq!(
+        missing_room(1000, DOWNLOAD_MARGIN + 999),
+        Some(DOWNLOAD_MARGIN + 1000)
+    );
+    assert_eq!(missing_room(1000, DOWNLOAD_MARGIN + 1000), None);
+    assert_eq!(missing_room(1000, u64::MAX), None);
+    // A size at the top of the range does not wrap around into a small need.
+    assert_eq!(missing_room(u64::MAX, u64::MAX - 1), Some(u64::MAX));
+}
+
+#[tokio::test]
+async fn a_download_with_no_room_is_refused_before_any_request_and_leaves_nothing() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("no-room-pc");
+    pc.dir.write("roms/My Game.gba", &[3u8; 4096]);
+    let rec = record(&pc.dir.path("roms/My Game.gba"));
+    pc.service(&drive, "PC")
+        .upload_game(&rec, source(&rec))
+        .await
+        .unwrap();
+
+    let deck = Peer::new("no-room-deck");
+    let room = |free: Option<u64>| -> FreeSpace { Arc::new(move |_| free) };
+    let downloads = drive.calls_of("download");
+    let d = deck
+        .service(&drive, "Deck")
+        .with_free_space(room(Some(DOWNLOAD_MARGIN + 4095)));
+    let refused = d.download_game(&key()).await;
+    assert_eq!(
+        refused,
+        Err(SyncError::NoRoom {
+            needed: DOWNLOAD_MARGIN + 4096,
+            free: DOWNLOAD_MARGIN + 4095
+        })
+    );
+    assert_eq!(drive.calls_of("download"), downloads, "no file requested");
+    assert!(
+        files_under(&deck.dir.path("games")).is_empty(),
+        "{:?}",
+        files_under(&deck.dir.path("games")).keys()
+    );
+    assert!(!d.status(ON).syncing);
+    assert_eq!(
+        d.status(ON).error,
+        Some(emudome_core::ErrorCode::CloudDownloadNoRoom {
+            needed: DOWNLOAD_MARGIN + 4096,
+            free: DOWNLOAD_MARGIN + 4095
+        })
+    );
+
+    // Exactly enough: it comes down whole.
+    let enough = deck
+        .service(&drive, "Deck")
+        .with_free_space(room(Some(DOWNLOAD_MARGIN + 4096)));
+    let path = enough.download_game(&key()).await.unwrap();
+    assert_eq!(fs::read(path).unwrap(), vec![3u8; 4096]);
+
+    // A disk the system cannot read never stops a download.
+    let unknown = Peer::new("no-room-unknown");
+    let u = unknown
+        .service(&drive, "Unknown")
+        .with_free_space(room(None));
+    let path = u.download_game(&key()).await.unwrap();
     assert_eq!(fs::read(path).unwrap(), vec![3u8; 4096]);
 }
 

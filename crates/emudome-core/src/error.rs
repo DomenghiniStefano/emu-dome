@@ -363,6 +363,10 @@ pub enum ErrorCode {
     /// Google Drive has no room for `needed` bytes (`available` left, 0 when Drive only said it
     /// is full).
     CloudQuotaFull { needed: u64, available: u64 },
+    /// «Scarica» was refused before it began: the game file needs `needed` bytes (its size and a
+    /// fixed margin) and the disk of EmuDome's games folder has only `free` left. Nothing was
+    /// requested or written.
+    CloudDownloadNoRoom { needed: u64, free: u64 },
     /// Google Drive answered with an error none of the other codes names (its status and
     /// reason in the log).
     CloudRequestFailed,

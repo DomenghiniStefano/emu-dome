@@ -144,6 +144,18 @@ describe('errorText', () => {
       }
     }
   })
+  it('says the room a download needs and the room left in units, not bytes (Trello #331)', () => {
+    for (const locale of ['en', 'it'] as const) {
+      i18n.global.locale.value = locale
+      const text = errorText({
+        code: 'cloudDownloadNoRoom',
+        params: { needed: 1_073_741_824, free: 5_242_880 },
+      })
+      expect(text).toMatch(/1\s?GB/)
+      expect(text).toMatch(/5\s?MB/)
+      expect(text).not.toContain('1073741824')
+    }
+  })
   it('keeps an ErrorCode’s own text', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     expect(errorText({ code: 'nothingToUndo' })).toBe(i18n.global.t('errors.nothingToUndo'))
