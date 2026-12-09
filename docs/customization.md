@@ -32,7 +32,7 @@ Conventions:
 | Settings | The settings engine: one schema of 166 entries, levels Default → Global → Console → Game → Session plus the per-device axis, files per level, the interface generated from the schema | `crates/emudome-core/src/settings/` |
 
 What this study planned that is still missing: imported touch skins and skin packs, more than one control of
-the same kind, a layout per game, patches (no backend), the designed cheats editor, RetroAchievements, netplay,
+the same kind, a layout per game, patches (a backend that nothing calls, no screen), the designed cheats editor, RetroAchievements, netplay,
 the motion and light sensors' sources (the host side is there), OpenGL hardware rendering (melonDS DS upscaling).
 
 ---
@@ -610,6 +610,12 @@ settings: S–M.
 - Storage: patch files next to the ROM with the same name (RetroArch convention) or chosen per game (Game level
   setting `content.patches = [..]`, ordered). The game id must then be the **patched** hash for saves (a ROM hack
   is a different game) — product decision.
+- Built (backend, #289; nothing calls it yet, no screen): `emudome_core::patch`, written in-house (no crate). IPS,
+  UPS and BPS applied to a buffer; UPS / BPS check the CRC-32 of the source, the target and the patch, and a patch
+  for another ROM is refused. The chosen patches are not a `content.patches` setting but a per-game file in the
+  original game's saves folder (`patches.json` and `patches/<sha1>.<ext>`, synced with it), in order; the patched
+  game's id is the hash of the patched content, its saves are its own, and `patched-from.json` in its folder keeps
+  the link to the original. Not built: IPS32, undoing a UPS, the same-name file next to the ROM, the 3DS.
 - Effort: S–M (the three formats are small; in-house code or a crate, **to verify** crate quality).
 
 ### RetroAchievements

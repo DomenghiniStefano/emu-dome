@@ -554,6 +554,24 @@ impl GameFiles {
         self.dir.join("cheats.json")
     }
 
+    /// The patches of the game (`patches.json`, [`crate::patch::store`]): which patch files are
+    /// applied to its ROM, in order.
+    pub fn patches(&self) -> PathBuf {
+        self.dir.join("patches.json")
+    }
+
+    /// A patch file kept for the game, by its stored name (`patches/<sha1>.<ips|ups|bps>`,
+    /// [`crate::patch::store`]).
+    pub fn patch_file(&self, stored: &str) -> PathBuf {
+        self.dir.join("patches").join(stored)
+    }
+
+    /// The link of a patched game to the game it comes from (`patched-from.json`,
+    /// [`crate::patch::store`]).
+    pub fn patched_from(&self) -> PathBuf {
+        self.dir.join("patched-from.json")
+    }
+
     /// The game's own folder: its saves, slots, backups, and the core's save directory.
     pub fn dir(&self) -> &Path {
         &self.dir

@@ -332,7 +332,9 @@ before working on any area listed here, and update it in the same commit as a ch
   Cheats (L08, #287) have a backend (mGBA and melonDS DS; none on the 3DS, Azahar has no libretro cheats) and a
   functional placeholder tab in the game details (a switch per code, add, import a `.cht`); the designed L08 (editing a
   code, code types, sharing between games) is not built, and no real game has been run with a code yet. Patches (L09)
-  have no backend and no tab yet (#120). Screen effects run on the native video path only.
+  have a backend (`emudome_core::patch`, #289: IPS, UPS and BPS applied in memory, the patch files and their order
+  kept per game, the patched game's identity from the patched content) that nothing calls yet: opening a game applies
+  no patch, there are no commands and no tab (#120), and no real hack has been run. The 3DS has none. Screen effects run on the native video path only.
 - Google Drive sync (Trello #20 backend, #31 wiring; `crates/emudome-sync`, `app/src-tauri/src/cloud.rs`): tested on
   `FakeDrive` and a local mock server, never against Google by the checks (`drive_probe` and the app's real sign-in
   are the owner's UAT; the short request limits and the retry on a new connection are not measured on a phone yet).
