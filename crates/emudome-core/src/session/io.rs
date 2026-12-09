@@ -20,7 +20,7 @@ use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::SystemTime;
 
-use super::{Event, Outbox, Shared, Writer, AUTO_SLOT};
+use super::{Event, Outbox, Shared, Writer};
 use crate::core::GameFiles;
 use crate::error::ErrorCode;
 use crate::frame::Frame;
@@ -176,7 +176,7 @@ impl Worker {
     /// A quick save: what the slot held set aside for «Annulla» (not for the auto quick save),
     /// the state, its thumbnail and its record written, then the event.
     fn slot(&mut self, slot: u8, state: &[u8], frame: &Frame) {
-        let auto = slot == AUTO_SLOT;
+        let auto = crate::is_auto(slot);
         let before = if auto {
             None
         } else {
@@ -191,7 +191,12 @@ impl Worker {
             Ok(written) => {
                 if written {
                     writer.thumb_of(slot, frame);
-                    if let Err(e) = crate::saves::write_slot_meta(&self.files, slot, &self.meta) {
+                    if let Err(e) = crate::saves::write_slot_meta(
+                        &self.files,
+                        slot,
+                        &self.meta,
+                        SystemTime::now(),
+                    ) {
                         log::warn!("slot {slot} record not written: {e}");
                     }
                     if auto {
@@ -319,6 +324,7 @@ mod tests {
             core: "mGBA".into(),
             core_version: "0.11".into(),
             app_version: "test".into(),
+            saved_at_ms: None,
         };
         let io = Io::start(Worker::new(
             files.clone(),

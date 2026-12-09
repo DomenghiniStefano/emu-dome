@@ -145,6 +145,7 @@ impl<C: Core> EmuLoop<C> {
             core: info.name.clone(),
             core_version: info.version.clone(),
             app_version: opts.app_version.clone(),
+            saved_at_ms: None,
         };
         if let Err(e) = crate::saves::note_core_version(
             &opts.save_dir,
@@ -753,9 +754,12 @@ impl<C: Core> EmuLoop<C> {
         match writer.state(core, AUTO_SLOT) {
             Ok(true) => {
                 writer.thumb(AUTO_SLOT, &self.shared);
-                if let Err(e) =
-                    crate::saves::write_slot_meta(&self.files, AUTO_SLOT, &self.slot_meta)
-                {
+                if let Err(e) = crate::saves::write_slot_meta(
+                    &self.files,
+                    AUTO_SLOT,
+                    &self.slot_meta,
+                    SystemTime::now(),
+                ) {
                     log::warn!("slot {AUTO_SLOT} record not written: {e}");
                 }
                 self.shared.stats.lock().auto_saved_at = Some(SystemTime::now());

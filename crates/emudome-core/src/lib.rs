@@ -61,7 +61,8 @@ pub use error::{ErrorCode, ImageProblem, IoCause, PlayUpdateProblem, SignInProbl
 pub use frame::{rgba_png, Frame};
 pub use game_key::GameKey;
 pub use session::{
-    core_needs_restart, has_auto_save, slot_infos, Closed, Command, Core, CoreInfo, CoreOptionInfo,
-    Event, ExitSave, ExitWrites, GameReader, Session, SessionOptions, Shared, SinkFactory,
-    SlotInfo, Speed, Stats, VideoSetup, AUTO_SLOT, CLOSE_TIMEOUT,
+    core_needs_restart, has_auto_save, is_auto, slot_infos, Closed, Command, Core, CoreInfo,
+    CoreOptionInfo, Event, ExitSave, ExitWrites, GameReader, Session, SessionOptions, Shared,
+    SinkFactory, SlotInfo, Speed, Stats, VideoSetup, AUTO_KEEP_MAX, AUTO_SLOT, AUTO_SLOTS,
+    CLOSE_TIMEOUT,
 };

@@ -161,9 +161,22 @@ pub enum Event {
     Stopped,
 }
 
-/// The auto quick save («Salvataggio rapido automatico»): written periodically
-/// (`saves.autoq`) and on close (`saves.autoexit`), loaded to resume (`saves.resume`).
+/// The first automatic save («Salvataggio automatico», `auto.state`): EmuDome's own, written
+/// periodically (`saves.autoq`) and on close only with `saves.autoexit`, in turn with the other
+/// members of [`AUTO_SLOTS`].
 pub const AUTO_SLOT: u8 = 0;
+
+/// The most automatic saves kept in turn (`saves.autokeep`).
+pub const AUTO_KEEP_MAX: u8 = 5;
+
+/// The automatic saves' slots, the rotation's members in order: [`AUTO_SLOT`], then `100 + k`
+/// for member k (`auto-k.state`), out of the user's slots' range.
+pub const AUTO_SLOTS: [u8; AUTO_KEEP_MAX as usize] = [AUTO_SLOT, 102, 103, 104, 105];
+
+/// Whether `slot` is one of EmuDome's automatic saves, not a slot of the user's.
+pub fn is_auto(slot: u8) -> bool {
+    AUTO_SLOTS.contains(&slot)
+}
 
 /// Statistics read by the interface (about once a second).
 #[derive(Debug, Clone, Default)]
@@ -331,7 +344,9 @@ pub struct SlotInfo {
 /// The auto quick save and slots `1..=count` of a game.
 pub fn slot_infos(save_dir: &std::path::Path, game: &crate::GameKey, count: u8) -> Vec<SlotInfo> {
     let files = GameFiles::new(save_dir, game);
-    (0..=count)
+    AUTO_SLOTS
+        .into_iter()
+        .chain(1..=count)
         .map(|slot| {
             let saved_at = std::fs::metadata(files.slot(slot))
                 .and_then(|m| m.modified())
@@ -869,10 +884,13 @@ mod tests {
         let dir = Path::new("saves").join("gba").join("9a3e");
         assert_eq!(files.slot(AUTO_SLOT), dir.join("auto.state"));
         assert_eq!(files.slot(1), dir.join("slot1.state"));
+        assert_eq!(files.slot(105), dir.join("auto-5.state"));
+        assert_eq!(files.meta(102), dir.join("auto-2.json"));
         assert_eq!(files.thumb(3), dir.join("slot3.png"));
         assert_eq!(files.sram, dir.join("game.sav"));
         let empty = slot_infos(Path::new("no-such-dir"), &key(), 3);
-        assert_eq!(empty.len(), 4);
+        // The five automatic saves, then slots 1 to 3.
+        assert_eq!(empty.len(), 8);
         assert!(empty
             .iter()
             .all(|s| s.saved_at.is_none() && s.thumb.is_none()));

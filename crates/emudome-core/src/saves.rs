@@ -24,7 +24,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::core::GameFiles;
-use crate::session::AUTO_SLOT;
+use crate::session::{AUTO_KEEP_MAX, AUTO_SLOT, AUTO_SLOTS};
 use crate::settings::keys::{Reader, SAVES_AUTOSAVE};
 use crate::{write_atomic, GameKey};
 
@@ -84,6 +84,10 @@ pub struct SlotMeta {
     pub core_version: String,
     /// EmuDome's version.
     pub app_version: String,
+    /// When it was saved, Unix ms: the order of the saves, which a file's mtime cannot give once
+    /// it came from Drive. None in a record from before it was kept ([`saved_at`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub saved_at_ms: Option<u64>,
 }
 
 /// The last version seen of each core, by `library_name`, written at every game start.
@@ -134,10 +138,62 @@ pub fn slot_meta(files: &GameFiles, slot: u8) -> Option<SlotMeta> {
         .and_then(|b| serde_json::from_slice(&b).ok())
 }
 
-/// Records what wrote slot `slot`.
-pub fn write_slot_meta(files: &GameFiles, slot: u8, meta: &SlotMeta) -> io::Result<()> {
-    let bytes = serde_json::to_vec(meta).map_err(io::Error::other)?;
+/// Records what wrote slot `slot`, saved `at`.
+pub fn write_slot_meta(
+    files: &GameFiles,
+    slot: u8,
+    meta: &SlotMeta,
+    at: SystemTime,
+) -> io::Result<()> {
+    let meta = SlotMeta {
+        saved_at_ms: unix_ms(at),
+        ..meta.clone()
+    };
+    let bytes = serde_json::to_vec(&meta).map_err(io::Error::other)?;
     write_atomic(&files.meta(slot), &bytes)
+}
+
+fn unix_ms(at: SystemTime) -> Option<u64> {
+    let since = at.duration_since(std::time::UNIX_EPOCH).ok()?;
+    u64::try_from(since.as_millis()).ok()
+}
+
+/// When slot `slot` was saved, Unix ms: its record's time, else its state's mtime (a record from
+/// before times were kept); None when it holds no state.
+pub fn saved_at(files: &GameFiles, slot: u8) -> Option<u64> {
+    let modified = stamp(&files.slot(slot))?.modified;
+    slot_meta(files, slot)
+        .and_then(|m| m.saved_at_ms)
+        .or_else(|| modified.and_then(unix_ms))
+}
+
+/// The automatic save to write next, among the first `keep` of [`AUTO_SLOTS`] (clamped to
+/// 1..=[`AUTO_KEEP_MAX`]): the first with no state, else the oldest. The members past `keep`
+/// are left as they are.
+pub fn next_auto_slot(files: &GameFiles, keep: u8) -> u8 {
+    let members = &AUTO_SLOTS[..usize::from(keep.clamp(1, AUTO_KEEP_MAX))];
+    members
+        .iter()
+        .copied()
+        .find(|slot| !files.slot(*slot).is_file())
+        .or_else(|| {
+            members
+                .iter()
+                .copied()
+                .min_by_key(|slot| saved_at(files, *slot))
+        })
+        .unwrap_or(AUTO_SLOT)
+}
+
+/// The newest save of all, automatic or the user's (every slot that can exist, whatever
+/// `saves.slots` lists now): where a game resumes.
+pub fn newest_slot(files: &GameFiles) -> Option<u8> {
+    AUTO_SLOTS
+        .into_iter()
+        .chain(1..=crate::quick_slot::LAST)
+        .filter_map(|slot| Some((saved_at(files, slot)?, slot)))
+        .max_by_key(|(at, _)| *at)
+        .map(|(_, slot)| slot)
 }
 
 /// One backup of the in-game save.
@@ -256,12 +312,13 @@ pub fn backups(save_dir: &Path, game: &GameKey) -> Vec<Backup> {
     list
 }
 
-/// What is saved for a game: in-game save, quick saves among the auto one and `1..=slots`,
+/// What is saved for a game: in-game save, quick saves among the automatic ones and `1..=slots`,
 /// backups, saves set aside.
 pub fn game_saves(save_dir: &Path, game: &GameKey, slots: u8) -> GameSaves {
     let files = GameFiles::new(save_dir, game);
     let seen = core_versions(save_dir);
-    let quick = std::iter::once(AUTO_SLOT)
+    let quick = AUTO_SLOTS
+        .into_iter()
         .chain(1..=slots)
         .filter_map(|slot| {
             let file = stamp(&files.slot(slot))?;
@@ -799,11 +856,11 @@ pub fn autosave_every(option: &str) -> Option<std::time::Duration> {
 mod tests {
     use super::{
         backup, backups, check_in_game, core_versions, delete_quick, find_saves, game_saves,
-        import, import_file, is_outdated, list_dir, match_saves, note_core_version, parse_backup,
-        parse_import, read_import_document, restore, set_aside, slot_meta, with_core_version,
-        write_slot_meta, BackupReason, CoreVersions, FolderImport, FoundSave, ImportError,
-        ImportFailure, ImportFormat, SaveHealth, SlotContent, SlotMeta, DSV_COOKIE, DSV_FOOTER,
-        DSV_TEXT, DUC_HEADER, DUC_ID,
+        import, import_file, is_outdated, list_dir, match_saves, newest_slot, next_auto_slot,
+        note_core_version, parse_backup, parse_import, read_import_document, restore, saved_at,
+        set_aside, slot_meta, with_core_version, write_slot_meta, BackupReason, CoreVersions,
+        FolderImport, FoundSave, ImportError, ImportFailure, ImportFormat, SaveHealth, SlotContent,
+        SlotMeta, DSV_COOKIE, DSV_FOOTER, DSV_TEXT, DUC_HEADER, DUC_ID,
     };
     use crate::core::GameFiles;
     use crate::settings::test_dir::TestDir;
@@ -818,6 +875,95 @@ mod tests {
         let path = dir.path(rel);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, bytes).unwrap();
+    }
+
+    /// A quick save of `slot` with the time its record says (`None`: a record from before times).
+    fn quick(files: &GameFiles, slot: u8, at_ms: Option<u64>) {
+        std::fs::create_dir_all(files.dir()).unwrap();
+        std::fs::write(files.slot(slot), [0; 8]).unwrap();
+        let meta = SlotMeta {
+            saved_at_ms: at_ms,
+            ..meta("mGBA", "0.10")
+        };
+        std::fs::write(files.meta(slot), serde_json::to_vec(&meta).unwrap()).unwrap();
+    }
+
+    #[test]
+    fn rotation_fills_missing_members_first() {
+        let dir = TestDir::new("saves-rot-fill");
+        let files = GameFiles::new(&dir.path("saves"), &lanterna());
+        assert_eq!(next_auto_slot(&files, 3), 0);
+        quick(&files, 0, Some(10));
+        assert_eq!(next_auto_slot(&files, 3), 102);
+        quick(&files, 102, Some(20));
+        assert_eq!(next_auto_slot(&files, 3), 103);
+        assert_eq!(files.slot(103), files.dir().join("auto-3.state"));
+    }
+
+    #[test]
+    fn rotation_overwrites_the_oldest() {
+        let dir = TestDir::new("saves-rot-oldest");
+        let files = GameFiles::new(&dir.path("saves"), &lanterna());
+        quick(&files, 0, Some(10));
+        quick(&files, 102, Some(30));
+        quick(&files, 103, Some(20));
+        assert_eq!(next_auto_slot(&files, 3), 0);
+        quick(&files, 0, Some(40));
+        assert_eq!(next_auto_slot(&files, 3), 103);
+    }
+
+    #[test]
+    fn lowering_keep_leaves_the_extra_files() {
+        let dir = TestDir::new("saves-rot-lower");
+        let files = GameFiles::new(&dir.path("saves"), &lanterna());
+        quick(&files, 0, Some(30));
+        quick(&files, 102, Some(40));
+        quick(&files, 103, Some(10));
+        // Member 3 is the oldest, but only members 1 and 2 rotate now.
+        assert_eq!(next_auto_slot(&files, 2), 0);
+        let listed: Vec<u8> = game_saves(&dir.path("saves"), &lanterna(), 3)
+            .quick
+            .iter()
+            .map(|q| q.slot)
+            .collect();
+        assert_eq!(listed, vec![0, 102, 103]);
+    }
+
+    #[test]
+    fn newest_uses_the_recorded_time_not_the_mtime() {
+        let dir = TestDir::new("saves-newest");
+        let files = GameFiles::new(&dir.path("saves"), &lanterna());
+        assert_eq!(newest_slot(&files), None);
+        quick(&files, 0, Some(200));
+        // Written after the auto save (a pull from Drive), saved before it.
+        quick(&files, 1, Some(100));
+        assert_eq!(newest_slot(&files), Some(0));
+        assert_eq!(saved_at(&files, 1), Some(100));
+        quick(&files, 104, Some(300));
+        assert_eq!(newest_slot(&files), Some(104));
+    }
+
+    #[test]
+    fn a_record_without_a_time_falls_back_to_the_mtime() {
+        let dir = TestDir::new("saves-newest-old");
+        let files = GameFiles::new(&dir.path("saves"), &lanterna());
+        quick(&files, 2, None);
+        let mtime = std::fs::metadata(files.slot(2))
+            .unwrap()
+            .modified()
+            .unwrap();
+        let ms = u64::try_from(
+            mtime
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_millis(),
+        )
+        .unwrap();
+        assert_eq!(saved_at(&files, 2), Some(ms));
+        assert_eq!(newest_slot(&files), Some(2));
+        // No state: no time, whatever the record says.
+        std::fs::remove_file(files.slot(2)).unwrap();
+        assert_eq!(saved_at(&files, 2), None);
     }
 
     #[test]
@@ -1009,6 +1155,7 @@ mod tests {
             core: core.into(),
             core_version: version.into(),
             app_version: "0.1.0".into(),
+            saved_at_ms: None,
         }
     }
 
@@ -1049,8 +1196,20 @@ mod tests {
         write(&dir, "saves/gba/1a/slot1.state", b"old");
         write(&dir, "saves/gba/1a/slot2.state", b"new");
         write(&dir, "saves/gba/1a/slot3.state", b"no record");
-        write_slot_meta(&files, 1, &meta("mGBA", "0.10.2")).unwrap();
-        write_slot_meta(&files, 2, &meta("mGBA", "0.11.0")).unwrap();
+        write_slot_meta(
+            &files,
+            1,
+            &meta("mGBA", "0.10.2"),
+            std::time::UNIX_EPOCH + std::time::Duration::from_millis(5),
+        )
+        .unwrap();
+        write_slot_meta(
+            &files,
+            2,
+            &meta("mGBA", "0.11.0"),
+            std::time::UNIX_EPOCH + std::time::Duration::from_millis(5),
+        )
+        .unwrap();
         // Before any core version is known: nothing is outdated.
         let outdated = |dir: &std::path::Path| -> Vec<(u8, bool)> {
             game_saves(dir, &lanterna(), 5)
@@ -1066,7 +1225,13 @@ mod tests {
             Some("0.11.0")
         );
         assert_eq!(outdated(&save_dir), [(1, true), (2, false), (3, false)]);
-        assert_eq!(slot_meta(&files, 2), Some(meta("mGBA", "0.11.0")));
+        assert_eq!(
+            slot_meta(&files, 2),
+            Some(SlotMeta {
+                saved_at_ms: Some(5),
+                ..meta("mGBA", "0.11.0")
+            })
+        );
     }
 
     #[test]
@@ -1074,12 +1239,30 @@ mod tests {
         let dir = TestDir::new("saves-slot-undo-meta");
         let files = GameFiles::new(&dir.path("saves"), &lanterna());
         write(&dir, "saves/gba/1a/slot4.state", b"old state");
-        write_slot_meta(&files, 4, &meta("mGBA", "0.10.2")).unwrap();
+        write_slot_meta(
+            &files,
+            4,
+            &meta("mGBA", "0.10.2"),
+            std::time::UNIX_EPOCH + std::time::Duration::from_millis(5),
+        )
+        .unwrap();
         let before = SlotContent::read(&files, 4).unwrap();
         write(&dir, "saves/gba/1a/slot4.state", b"new state");
-        write_slot_meta(&files, 4, &meta("mGBA", "0.11.0")).unwrap();
+        write_slot_meta(
+            &files,
+            4,
+            &meta("mGBA", "0.11.0"),
+            std::time::UNIX_EPOCH + std::time::Duration::from_millis(5),
+        )
+        .unwrap();
         before.restore(&files, 4).unwrap();
-        assert_eq!(slot_meta(&files, 4), Some(meta("mGBA", "0.10.2")));
+        assert_eq!(
+            slot_meta(&files, 4),
+            Some(SlotMeta {
+                saved_at_ms: Some(5),
+                ..meta("mGBA", "0.10.2")
+            })
+        );
     }
 
     #[test]
