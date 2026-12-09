@@ -2171,12 +2171,15 @@
             "select",
             "start",
             "menu",
+            "zl",
+            "zr",
+            "cStick",
           ],
         }[args.console];
         return {
           available: of,
           buttons: of.filter(
-            (id) => !["dpad", "circlePad", "menu"].includes(id),
+            (id) => !["dpad", "circlePad", "cStick", "menu"].includes(id),
           ),
           portrait: { controls: [] },
           landscape: { controls: scenario.touchSaved ?? [] },

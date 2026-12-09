@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SettingRow } from '@/emu'
-import { gameButton, prefsFrom } from './touchControls'
+import { gameButton, prefsFrom, stickOf } from './touchControls'
 import { DEFAULT_PREFS } from './touchVisibility'
 
 const row = (key: SettingRow['key'], value: SettingRow['value']): SettingRow => ({
@@ -17,6 +17,17 @@ describe('touch controls', () => {
     expect(gameButton('dpad')).toBeNull()
     expect(gameButton('circlePad')).toBeNull()
     expect(gameButton('menu')).toBeNull()
+    // The 3DS ZL / ZR are the RetroPad's L2 / R2; the C-stick is a stick.
+    expect(gameButton('zl')).toBe('l2')
+    expect(gameButton('zr')).toBe('r2')
+    expect(gameButton('cStick')).toBeNull()
+  })
+
+  it('knows the two sticks and nothing else as a stick', () => {
+    expect(stickOf('circlePad')).toBe('circlePad')
+    expect(stickOf('cStick')).toBe('cStick')
+    expect(stickOf('dpad')).toBeNull()
+    expect(stickOf('zl')).toBeNull()
   })
 
   it('reads the touch page, with the defaults for what is missing or unknown', () => {

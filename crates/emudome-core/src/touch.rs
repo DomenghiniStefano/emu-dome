@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::core_profile::CoreId;
+use crate::input::Stick;
 use crate::screens::{console_frame, console_screens, placement_fits, CustomScreen, ScreenId};
 use crate::ConsoleId;
 
@@ -34,10 +35,15 @@ pub enum ControlId {
     Select,
     /// Opens the quick menu (not a game button): every layout keeps it.
     Menu,
+    /// The 3DS ZL and ZR (RetroPad L2 / R2).
+    Zl,
+    Zr,
+    /// The 3DS C-stick: the right analog stick.
+    CStick,
 }
 
 impl ControlId {
-    pub const ALL: [ControlId; 11] = [
+    pub const ALL: [ControlId; 14] = [
         ControlId::Dpad,
         ControlId::CirclePad,
         ControlId::A,
@@ -49,6 +55,9 @@ impl ControlId {
         ControlId::Start,
         ControlId::Select,
         ControlId::Menu,
+        ControlId::Zl,
+        ControlId::Zr,
+        ControlId::CStick,
     ];
 
     /// The stable id (the serde name): the stored value uses it.
@@ -65,6 +74,9 @@ impl ControlId {
             ControlId::Start => "start",
             ControlId::Select => "select",
             ControlId::Menu => "menu",
+            ControlId::Zl => "zl",
+            ControlId::Zr => "zr",
+            ControlId::CStick => "cStick",
         }
     }
 
@@ -83,20 +95,45 @@ impl ControlId {
             | ControlId::L
             | ControlId::R
             | ControlId::Start
-            | ControlId::Select => true,
-            ControlId::Dpad | ControlId::CirclePad | ControlId::Menu => false,
+            | ControlId::Select
+            | ControlId::Zl
+            | ControlId::Zr => true,
+            ControlId::Dpad | ControlId::CirclePad | ControlId::CStick | ControlId::Menu => false,
+        }
+    }
+
+    /// The analog stick a control moves (the Circle Pad the left one, the C-stick the right one).
+    pub fn stick(self) -> Option<Stick> {
+        match self {
+            ControlId::CirclePad => Some(Stick::Left),
+            ControlId::CStick => Some(Stick::Right),
+            ControlId::Dpad
+            | ControlId::A
+            | ControlId::B
+            | ControlId::X
+            | ControlId::Y
+            | ControlId::L
+            | ControlId::R
+            | ControlId::Start
+            | ControlId::Select
+            | ControlId::Menu
+            | ControlId::Zl
+            | ControlId::Zr => None,
         }
     }
 
     /// The controls a console's games have, in drawing order: GB and GBC no shoulders, the GBA
-    /// L / R, the DS X / Y too, the 3DS its Circle Pad as well.
+    /// L / R, the DS X / Y too, the 3DS its Circle Pad as well, and ZL / ZR and the C-stick last
+    /// (a layout saved before them simply does not show them: see [`Layout::fits`]).
     pub fn of(console: ConsoleId) -> &'static [ControlId] {
-        use ControlId::{CirclePad, Dpad, Menu, Select, Start, A, B, L, R, X, Y};
+        use ControlId::{CStick, CirclePad, Dpad, Menu, Select, Start, Zl, Zr, A, B, L, R, X, Y};
         match console {
             ConsoleId::Gb | ConsoleId::Gbc => &[Dpad, B, A, Select, Start, Menu],
             ConsoleId::Gba => &[L, R, Dpad, B, A, Select, Start, Menu],
             ConsoleId::Nds => &[L, R, Dpad, Y, X, B, A, Select, Start, Menu],
-            ConsoleId::N3ds => &[L, R, CirclePad, Dpad, Y, X, B, A, Select, Start, Menu],
+            ConsoleId::N3ds => &[
+                L, R, CirclePad, Dpad, Y, X, B, A, Select, Start, Menu, Zl, Zr, CStick,
+            ],
         }
     }
 }
@@ -224,7 +261,9 @@ impl Layout {
                     .all(|(i, c)| c.is_valid() && self.controls[..i].iter().all(|o| o.id != c.id)))
     }
 
-    /// Valid, and only with controls `console`'s games have.
+    /// Valid, and only with controls `console`'s games have. A control the console has but the
+    /// layout leaves out is simply not shown (a 3DS layout saved before ZL / ZR / the C-stick
+    /// existed still fits; the C06 editor offers them back).
     pub fn fits(&self, console: ConsoleId) -> bool {
         self.is_valid()
             && self
@@ -559,7 +598,11 @@ mod tests {
                 "landscape/menu:0.5,0.5,100,100,tap",
             ],
             &["sideways/menu:0.5,0.5,100,100,tap"],
-            &["landscape/zr:0.5,0.5,100,100,tap"],
+            &["landscape/home:0.5,0.5,100,100,tap"],
+            &[
+                "landscape/cStick:0.5,0.5,100,100,turbo", // the C-stick is no game button
+                "landscape/menu:0.5,0.5,100,100,tap",
+            ],
             &["landscape/menu:0.5,0.5,100,100"],
             &["landscape/menu:0.5,0.5,100,100,tap,more"],
             &["landscape/menu:NaN,0.5,100,100,tap"],
@@ -589,6 +632,80 @@ mod tests {
             let ids = ControlId::of(console);
             assert!(ids.contains(&ControlId::Menu), "{console:?}");
             assert!(ids.contains(&ControlId::Dpad), "{console:?}");
+        }
+    }
+
+    #[test]
+    fn zl_zr_and_the_c_stick_are_the_3ds_only() {
+        for console in ConsoleId::ALL {
+            let ids = ControlId::of(console);
+            let has = [ControlId::Zl, ControlId::Zr, ControlId::CStick].map(|c| ids.contains(&c));
+            assert_eq!(has, [console == ConsoleId::N3ds; 3], "{console:?}");
+        }
+        let layout = Layouts::from_items(&items(&[
+            "landscape/zl:0.1,0.1,100,100,hold",
+            "landscape/zr:0.9,0.1,100,100,turbo",
+            "landscape/cStick:0.8,0.4,120,80,tap",
+            "landscape/menu:0.5,0.5,100,100,tap",
+        ]))
+        .unwrap()
+        .landscape;
+        assert!(layout.fits(ConsoleId::N3ds));
+        for console in [ConsoleId::Nds, ConsoleId::Gba, ConsoleId::Gb] {
+            assert!(!layout.fits(console), "{console:?}");
+        }
+        let setup = Setup::new(ConsoleId::N3ds, Layouts::default());
+        assert!(setup
+            .available
+            .ends_with(&[ControlId::Zl, ControlId::Zr, ControlId::CStick]));
+        assert!(setup.buttons.contains(&ControlId::Zl) && setup.buttons.contains(&ControlId::Zr));
+        assert!(!setup.buttons.contains(&ControlId::CStick));
+    }
+
+    #[test]
+    fn a_3ds_layout_saved_before_zl_zr_and_the_c_stick_still_loads() {
+        // Written by the version before them: every 3DS control of that time, none of the new.
+        let stored = items(&[
+            "portrait/l:0.1,0.6,100,100,tap",
+            "portrait/r:0.9,0.6,100,100,tap",
+            "portrait/circlePad:0.2,0.7,100,100,tap",
+            "portrait/dpad:0.2,0.85,100,100,tap",
+            "portrait/y:0.7,0.8,100,100,tap",
+            "portrait/x:0.8,0.75,100,100,tap",
+            "portrait/b:0.8,0.85,100,100,tap",
+            "portrait/a:0.9,0.8,100,100,turbo",
+            "portrait/select:0.45,0.95,100,100,tap",
+            "portrait/start:0.55,0.95,100,100,tap",
+            "portrait/menu:0.5,0.6,100,100,tap",
+        ]);
+        assert!(Layouts::valid_items(&stored));
+        let read = Layouts::read(&stored, &[]).fitting(ConsoleId::N3ds);
+        assert_eq!(read.portrait.controls.len(), 11);
+        assert!(read.portrait.fits(ConsoleId::N3ds));
+        // Absent is not shown: nothing is added to what was saved, and it writes back the same.
+        assert!(!read
+            .portrait
+            .controls
+            .iter()
+            .any(|c| matches!(c.id, ControlId::Zl | ControlId::Zr | ControlId::CStick)));
+        assert_eq!(read.to_items(), stored);
+    }
+
+    #[test]
+    fn each_stick_control_moves_its_own_stick() {
+        use crate::input::Stick;
+        for c in ControlId::ALL {
+            let expected = [
+                (ControlId::CirclePad, Stick::Left),
+                (ControlId::CStick, Stick::Right),
+            ]
+            .into_iter()
+            .find(|(id, _)| *id == c)
+            .map(|(_, s)| s);
+            assert_eq!(c.stick(), expected, "{c:?}");
+            if c.stick().is_some() {
+                assert!(!c.is_button(), "{c:?}");
+            }
         }
     }
 
