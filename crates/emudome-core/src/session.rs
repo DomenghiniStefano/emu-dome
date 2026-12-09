@@ -150,6 +150,11 @@ pub enum Event {
     StateLoaded {
         slot: u8,
     },
+    /// Sent after `StateLoaded` when the state's record holds the lid it was saved with: the
+    /// shell closes or opens the lid to match (a core does not keep it in its states).
+    StateLid {
+        closed: bool,
+    },
     /// The last load was undone.
     LoadUndone,
     /// The last save was undone: `slot` holds what it held before.
@@ -235,6 +240,8 @@ pub struct Shared {
     /// callback writes it, the controller thread carries it to the pad ([`crate::rumble`]).
     pub rumble: crate::rumble::Rumble,
     pub stats: Mutex<Stats>,
+    /// The lid as the shell has it, recorded beside every state ([`crate::lid::LidState`]).
+    pub lid: crate::lid::LidState,
     /// «Muto» in the quick menu: the audio output plays silence for this game.
     pub muted: std::sync::atomic::AtomicBool,
     /// The options the core declared (empty until it does), sorted by key.

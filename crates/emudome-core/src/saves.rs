@@ -90,6 +90,12 @@ pub struct SlotMeta {
     /// it came from Drive. None in a record from before it was kept ([`saved_at`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub saved_at_ms: Option<u64>,
+    /// The console's lid when it was saved (NDS only: melonDS keeps it out of its states). A
+    /// loaded state brings the lid back to it ([`crate::lid::flip_needed`]). None: a record from
+    /// before it was kept, or a console with no lid; read as «leave the lid alone». No `$schema`
+    /// bump: an older EmuDome ignores the field, and this one reads its absence.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lid_closed: Option<bool>,
 }
 
 /// The last version seen of each core, by `library_name`, written at every game start.
@@ -1206,6 +1212,7 @@ mod tests {
             core_version: version.into(),
             app_version: "0.1.0".into(),
             saved_at_ms: None,
+            lid_closed: None,
         }
     }
 
@@ -1282,6 +1289,38 @@ mod tests {
                 ..meta("mGBA", "0.11.0")
             })
         );
+    }
+
+    #[test]
+    fn a_record_keeps_the_lid_and_an_old_one_reads_as_none() {
+        let dir = TestDir::new("saves-slot-lid");
+        let files = GameFiles::new(&dir.path("saves"), &lanterna());
+        write(&dir, "saves/gba/1a/slot1.state", b"state");
+        let at = std::time::UNIX_EPOCH + std::time::Duration::from_millis(5);
+        for lid in [Some(true), Some(false), None] {
+            let record = SlotMeta {
+                lid_closed: lid,
+                ..meta("melonDS DS", "1.4")
+            };
+            write_slot_meta(&files, 1, &record, at).unwrap();
+            assert_eq!(slot_meta(&files, 1).unwrap().lid_closed, lid);
+        }
+        // None is not written at all: the file is what an older EmuDome wrote.
+        let text = std::fs::read_to_string(files.meta(1)).unwrap();
+        assert!(!text.contains("lidClosed"), "{text}");
+        // A record from before the field, and one with it (the camelCase key).
+        std::fs::write(
+            files.meta(1),
+            br#"{"core":"melonDS DS","coreVersion":"1.4","appVersion":"0.1.0"}"#,
+        )
+        .unwrap();
+        assert_eq!(slot_meta(&files, 1).unwrap().lid_closed, None);
+        std::fs::write(
+            files.meta(1),
+            br#"{"core":"melonDS DS","coreVersion":"1.4","appVersion":"0.1.0","lidClosed":true}"#,
+        )
+        .unwrap();
+        assert_eq!(slot_meta(&files, 1).unwrap().lid_closed, Some(true));
     }
 
     #[test]

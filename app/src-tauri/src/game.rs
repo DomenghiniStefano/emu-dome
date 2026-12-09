@@ -663,14 +663,6 @@ fn open_path(
         session.send(Command::SetCheats(cheats));
     }
 
-    // The core's events go to the interface.
-    let app_events = app.clone();
-    std::thread::spawn(move || {
-        for ev in rx {
-            let _ = app_events.emit(crate::events::SESSION, ev);
-        }
-    });
-
     let shared = session.shared().clone();
     if let Some(tone) = state.bench.as_ref().and_then(|b| b.tone()) {
         shared.audio.set_test_tone(Some(tone));
@@ -689,6 +681,18 @@ fn open_path(
         },
         after_end,
     );
+    // The core's events go to the interface. Read only once the game is open and its parts have
+    // started (they queue meanwhile): the lid a resumed state records is put back through the
+    // screens' session, which exists from then on.
+    let app_events = app.clone();
+    std::thread::spawn(move || {
+        for ev in rx {
+            if let Event::StateLid { closed } = ev {
+                crate::screens::restore_lid(&app_events, closed);
+            }
+            let _ = app_events.emit(crate::events::SESSION, ev);
+        }
+    });
     bios::emit_fallbacks(app, &flow.bios.fallbacks);
 
     Ok(GameInfo {

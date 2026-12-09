@@ -157,6 +157,7 @@ impl<C: Core> EmuLoop<C> {
             core_version: info.version.clone(),
             app_version: opts.app_version.clone(),
             saved_at_ms: None,
+            lid_closed: None,
         };
         if let Err(e) = crate::saves::note_core_version(
             &opts.save_dir,
@@ -236,13 +237,26 @@ impl<C: Core> EmuLoop<C> {
         // the load it leads to.
         let newest = crate::saves::newest_slot(&lp.files).filter(|_| opts.resume_newest);
         if let Some(slot) = newest.filter(|_| !lp.load_refused()) {
-            let event = match lp.load_undoable(slot) {
+            let loaded = lp.load_undoable(slot);
+            let ok = loaded.is_ok();
+            lp.send(match loaded {
                 Ok(()) => Event::StateLoaded { slot },
                 Err(error) => Event::Error { error },
-            };
-            let _ = lp.events.send(event);
+            });
+            if ok {
+                lp.say_lid_of(slot);
+            }
         }
         lp
+    }
+
+    /// After a state of `slot` loaded: the lid its record holds, for the shell to put back (a
+    /// core keeps no lid in its states). Nothing for a record without one.
+    fn say_lid_of(&self, slot: u8) {
+        if let Some(closed) = crate::saves::slot_meta(&self.files, slot).and_then(|m| m.lid_closed)
+        {
+            self.send(Event::StateLid { closed });
+        }
     }
 
     fn writer(&self) -> Writer<'_> {
@@ -414,16 +428,21 @@ impl<C: Core> EmuLoop<C> {
     /// Serializes into `slot` and hands the write to the worker; false (and an error event) when
     /// the core cannot serialize.
     fn save_async(&mut self, slot: u8) -> bool {
-        let Some((state, frame)) = self.serialize_now(slot) else {
+        let Some((state, frame, lid_closed)) = self.serialize_now(slot) else {
             return false;
         };
-        self.io.send(io::Job::Slot { slot, state, frame });
+        self.io.send(io::Job::Slot {
+            slot,
+            state,
+            frame,
+            lid_closed,
+        });
         true
     }
 
-    /// The state and the frame on screen, for a save into `slot` (named in the log and in the
-    /// error a failure sends).
-    fn serialize_now(&mut self, slot: u8) -> Option<(Vec<u8>, crate::frame::Frame)> {
+    /// The state, the frame on screen and the lid at that moment, for a save into `slot` (named
+    /// in the log and in the error a failure sends).
+    fn serialize_now(&mut self, slot: u8) -> Option<(Vec<u8>, crate::frame::Frame, Option<bool>)> {
         let started = Instant::now();
         match self.core.serialize() {
             Ok(state) => {
@@ -433,7 +452,11 @@ impl<C: Core> EmuLoop<C> {
                     state.len() / 1024,
                     started.elapsed().as_secs_f64() * 1000.0
                 );
-                Some((state, self.shared.frame.lock().clone()))
+                Some((
+                    state,
+                    self.shared.frame.lock().clone(),
+                    self.shared.lid.get(),
+                ))
             }
             Err(e) => {
                 log::warn!("quick save: slot {slot} not serialized: {e:#}");
@@ -460,10 +483,14 @@ impl<C: Core> EmuLoop<C> {
             // The game is what the slot holds.
             self.set_unsaved(false);
         }
+        let ok = loaded.is_ok();
         self.send(match loaded {
             Ok(()) => Event::StateLoaded { slot },
             Err(error) => Event::Error { error },
         });
+        if ok {
+            self.say_lid_of(slot);
+        }
     }
 
     /// [`load_slot`], keeping the state from before it for «Annulla» when it succeeds.
@@ -709,11 +736,12 @@ impl<C: Core> EmuLoop<C> {
         if let Some(every) = self.autosave_every {
             if now.saturating_duration_since(self.last_autosave) >= every {
                 // A failure is sent as an event; the next one tries again.
-                if let Some((state, frame)) = self.serialize_now(AUTO_SLOT) {
+                if let Some((state, frame, lid_closed)) = self.serialize_now(AUTO_SLOT) {
                     self.io.send(io::Job::Auto {
                         keep: self.autosave_keep,
                         state,
                         frame,
+                        lid_closed,
                     });
                 }
                 self.last_autosave = now;
@@ -815,12 +843,13 @@ impl<C: Core> EmuLoop<C> {
         match writer.state(core, slot) {
             Ok(true) => {
                 writer.thumb(slot, &self.shared);
-                if let Err(e) = crate::saves::write_slot_meta(
-                    &self.files,
-                    slot,
-                    &self.slot_meta,
-                    SystemTime::now(),
-                ) {
+                let meta = SlotMeta {
+                    lid_closed: self.shared.lid.get(),
+                    ..self.slot_meta.clone()
+                };
+                if let Err(e) =
+                    crate::saves::write_slot_meta(&self.files, slot, &meta, SystemTime::now())
+                {
                     log::warn!("slot {slot} record not written: {e}");
                 }
                 if crate::is_auto(slot) {
@@ -1154,6 +1183,102 @@ mod tests {
         assert!(events
             .last()
             .is_some_and(|e| is_error(e, &ErrorCode::NothingToUndo)));
+    }
+
+    fn lid_events(events: &[Event]) -> Vec<bool> {
+        events
+            .iter()
+            .filter_map(|e| {
+                if let Event::StateLid { closed } = e {
+                    Some(*closed)
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_state_saved_with_the_lid_closed_brings_it_back_when_it_loads() {
+        let mut r = rig("loop-lid-closed");
+        r.lp.shared.lid.set(Some(true));
+        r.frames(2);
+        r.cmd(Command::SaveState(1));
+        r.lp.io.sync();
+        assert_eq!(
+            crate::saves::slot_meta(&r.files, 1).and_then(|m| m.lid_closed),
+            Some(true),
+            "the record holds the lid"
+        );
+        // The game went on with the lid open; loading the state asks for it closed again, after
+        // the load's own event.
+        r.lp.shared.lid.set(Some(false));
+        r.frames(2);
+        r.cmd(Command::LoadState(1));
+        let events = r.events();
+        let loaded = events
+            .iter()
+            .position(|e| matches!(e, Event::StateLoaded { slot: 1 }))
+            .unwrap();
+        assert!(matches!(
+            events.get(loaded + 1),
+            Some(Event::StateLid { closed: true })
+        ));
+        assert_eq!(lid_events(&events), [true]);
+    }
+
+    #[test]
+    fn a_state_saved_with_the_lid_open_asks_for_it_open() {
+        let mut r = rig("loop-lid-open");
+        r.lp.shared.lid.set(Some(false));
+        r.cmd(Command::SaveState(2));
+        r.lp.shared.lid.set(Some(true));
+        r.cmd(Command::LoadState(2));
+        assert_eq!(lid_events(&r.events()), [false]);
+    }
+
+    #[test]
+    fn a_state_with_no_lid_in_its_record_leaves_the_lid_alone() {
+        // A console with no lid records none, and loads without a word about it.
+        let mut r = rig("loop-lid-none");
+        r.cmd(Command::SaveState(1));
+        r.cmd(Command::LoadState(1));
+        assert!(lid_events(&r.events()).is_empty());
+        assert_eq!(
+            crate::saves::slot_meta(&r.files, 1).map(|m| m.lid_closed),
+            Some(None)
+        );
+        // A record from before the lid was kept: the same.
+        std::fs::write(
+            r.files.meta(1),
+            br#"{"core":"Fake","coreVersion":"1","appVersion":"0.1.0"}"#,
+        )
+        .unwrap();
+        r.lp.shared.lid.set(Some(true));
+        r.cmd(Command::LoadState(1));
+        assert!(lid_events(&r.events()).is_empty());
+    }
+
+    #[test]
+    fn an_automatic_save_and_the_exit_save_record_the_lid_too() {
+        let mut r = rig_with("loop-lid-auto", |opts, _| {
+            opts.autosave_every = Some(Duration::from_secs(60));
+        });
+        r.lp.shared.lid.set(Some(true));
+        r.lp.step(r.at(61));
+        r.lp.io.sync();
+        assert_eq!(
+            crate::saves::slot_meta(&r.files, AUTO_SLOT).and_then(|m| m.lid_closed),
+            Some(true),
+            "the periodic save"
+        );
+        // «Salva e chiudi» writes on the emulation thread, with the lid at that moment.
+        r.lp.shared.lid.set(Some(false));
+        let (files, _dir) = stop_as(r, ExitSave::QuickSlot);
+        assert_eq!(
+            crate::saves::slot_meta(&files, 1).and_then(|m| m.lid_closed),
+            Some(false)
+        );
     }
 
     #[test]

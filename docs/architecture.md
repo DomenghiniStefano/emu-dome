@@ -21,7 +21,10 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          that the file can still be read),
                          hotkeys.rs (controller routing: game / combos / menu navigation, the combo table),
                          lid.rs (#166: a core's lid chord pressed for `LID_FRAMES` frames the core runs,
-                         then let go as long, so a press asked while paused reaches it; tested),
+                         then let go as long, so a press asked while paused reaches it; `LidState` in
+                         `Shared`: the shell's lid for the emulation thread to record beside a state
+                         (`SlotMeta.lid_closed`, NDS only; a load sends `Event::StateLid` and the shell
+                         flips the lid when `flip_needed`); tested),
                          keyboard.rs (the keyboard's fixed keys `KEYBOARD_SHORTCUTS` and `KeyRouter`: keys in
                          game → game buttons and the same hotkey actions as the controllers; Esc, F8 (the input
                          display, `KeyAction::InputDisplay`), F10 (the key
@@ -456,7 +459,8 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          a new turn on ends the older thread; a closed game sends nothing; tested),
                          hotkeys.rs (`HotkeyRunner`: the shortcuts of the pads and of the keyboard carried out,
                          one hold shared by both), screens.rs (the open game's `ScreenSession` carried out:
-                         the renderer's layout, `emu://screens`, the lid chord pressed on the core, the
+                         the renderer's layout, `emu://screens`, the lid chord pressed on the core (also
+                         for a loaded state's recorded lid, `restore_lid`), the
                          `screens_*` commands, `screens_set_phone` (the phone's placement of the open game,
                          empty withdraws it, with the inset it is fitted in: one renderer message) and `screens_phone_start` (where the editor starts it, which
                          replaced `screens_preview`); the webview canvas gets its placements from
