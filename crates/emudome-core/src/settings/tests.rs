@@ -1703,6 +1703,10 @@ fn options_of_another_device_are_hidden_refused_and_skipped() {
         vec!["phone"]
     );
     assert_eq!(
+        entry("pad.gyro").unwrap().hidden_options(Device::Phone),
+        vec!["mouse"]
+    );
+    assert_eq!(
         entry("pad.pointer")
             .unwrap()
             .hidden_options(Device::Desktop),

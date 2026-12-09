@@ -27,10 +27,10 @@ use std::time::{Duration, Instant};
 
 use emudome_core::bindings::{left_stick_is_dpad, Family, PadConfig, PadMap, Pos};
 use emudome_core::hotkeys::{PadInput, Router};
-use emudome_core::input::{Sensor, SensorSet, Source, Sticks};
+use emudome_core::input::{InputState, Sensor, SensorSet, Source, Sticks};
 use emudome_core::rumble::{pick_pad, wanted, Candidate, Driver, Gates, Levels};
 use emudome_core::tilt::{
-    choose_source, in_core_units, push_motion, stick_motion, Motion, MotionSource,
+    choose_source, in_core_units, push_motion, stick_motion, Motion, MotionSource, MouseTilt,
 };
 use emudome_core::{ErrorCode, Shared};
 use emudome_platform::pads::{
@@ -178,6 +178,10 @@ struct MotionOut {
     last: Option<MotionSource>,
     /// Pads whose sensors, or whose refusal, are in the log.
     logged: Vec<u32>,
+    /// The mouse as a tilt, fed by `motion_mouse` through `InputState::add_mouse_move`.
+    mouse: MouseTilt,
+    /// When the mouse tilt was last eased.
+    mouse_at: Option<Instant>,
 }
 
 impl MotionOut {
@@ -185,7 +189,25 @@ impl MotionOut {
         Self {
             last: None,
             logged: Vec::new(),
+            mouse: MouseTilt::default(),
+            mouse_at: None,
         }
+    }
+
+    /// The mouse tilt after this poll: the movement taken since the last one pushed, the tilt
+    /// eased by the time passed. Any other source (or no game) drains the movement and levels it.
+    fn mouse_motion(&mut self, input: &InputState, on: bool, now: Instant) -> Motion {
+        let (delta, extent) = input.take_mouse_move();
+        if !on {
+            self.mouse.recenter();
+            self.mouse_at = None;
+            return Motion::REST;
+        }
+        let dt = self.mouse_at.map_or(0.0, |at| (now - at).as_secs_f32());
+        self.mouse_at = Some(now);
+        self.mouse.push_delta(delta.0, delta.1, extent);
+        self.mouse.ease(dt);
+        self.mouse.motion()
     }
 
     /// One poll. `shared`: the open game, `None` with no game (every pad's sensors go off).
@@ -229,7 +251,9 @@ impl MotionOut {
             return;
         };
         let input = &shared.input;
+        let mouse = self.mouse_motion(input, active == MotionSource::Mouse, Instant::now());
         let motion = match active {
+            MotionSource::Mouse => Some(mouse),
             MotionSource::Controller => target
                 .and_then(|i| source.read_motion(pads[i].info.id))
                 .map(|m| Motion {
@@ -237,9 +261,8 @@ impl MotionOut {
                     gyro: m.gyro,
                 }),
             MotionSource::RightStick => Some(stick_motion(stick.0, stick.1)),
-            // The phone's sensors wait for Trello #274 and the mouse for a feed of its movement
-            // over the game: both level the device, as `off` does.
-            MotionSource::Phone | MotionSource::Mouse | MotionSource::Off => {
+            // The phone's sensors wait for Trello #274: they level the device, as `off` does.
+            MotionSource::Phone | MotionSource::Off => {
                 (self.last != Some(active)).then_some(Motion::REST)
             }
         };

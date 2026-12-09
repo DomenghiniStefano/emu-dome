@@ -47,9 +47,11 @@ export interface GameSettings {
   smoothing: string
   /** `video.fps`: the FPS counter is on when the game opens (F9 / L3 + X change it for the session). */
   fpsCounter: boolean
+  /** `pad.gyro` is the mouse: its movement over the game is the tilt (`useMouseTilt`). */
+  mouseTilt: boolean
 }
 
-export const GAME_SETTING_PAGES = ['speed', 'saves', 'a11y', 'video'] as const
+export const GAME_SETTING_PAGES = ['speed', 'saves', 'a11y', 'video', 'pad'] as const
 
 export function gameSettingsFrom(
   rows: { key: string; value: SettingValue | null }[],
@@ -63,6 +65,7 @@ export function gameSettingsFrom(
     colourBlind: String(of('a11y.cblind') ?? 'none'),
     smoothing: String(of('video.filter') ?? 'light'),
     fpsCounter: of('video.fps') === true,
+    mouseTilt: of('pad.gyro') === 'mouse',
   }
 }
 

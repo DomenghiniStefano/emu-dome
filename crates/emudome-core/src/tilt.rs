@@ -54,8 +54,12 @@ pub fn stick_motion(x: i16, y: i16) -> Motion {
     }
 }
 
-/// The mouse as a tilt: its movement piles up as the tilt (a dead-reckoning joystick), so a
-/// window-sized sweep goes edge to edge. [`MouseTilt::recenter`] levels the device again.
+/// The time constant of a mouse tilt falling back to level once the mouse stops, in seconds.
+pub const MOUSE_EASE_SECS: f32 = 0.4;
+
+/// The mouse as a tilt: its movement piles up as the tilt, so a window-sized sweep goes edge to
+/// edge, and it falls back to level when the mouse rests ([`MouseTilt::ease`]).
+/// [`MouseTilt::recenter`] levels the device at once.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct MouseTilt {
     x: f32,
@@ -80,6 +84,26 @@ impl MouseTilt {
 
     pub fn recenter(&mut self) {
         *self = MouseTilt::default();
+    }
+
+    /// Lets the tilt fall back towards level over `dt_secs` (exponential, [`MOUSE_EASE_SECS`]):
+    /// a mouse that stops leaves the device levelling out, and a tilt too small to feel is level.
+    pub fn ease(&mut self, dt_secs: f32) {
+        let keep = if dt_secs.is_finite() && dt_secs > 0.0 {
+            (-dt_secs / MOUSE_EASE_SECS).exp()
+        } else {
+            1.0
+        };
+        let fall = |v: f32| {
+            let v = v * keep;
+            if v.abs() < 0.001 {
+                0.0
+            } else {
+                v
+            }
+        };
+        self.x = fall(self.x);
+        self.y = fall(self.y);
     }
 
     pub fn motion(&self) -> Motion {
@@ -305,6 +329,21 @@ mod tests {
         assert!(m.motion().accel[0] < 0.0);
         m.recenter();
         assert_eq!(m.motion(), Motion::REST);
+    }
+
+    #[test]
+    fn mouse_tilt_eases_back_to_level() {
+        let mut m = MouseTilt::default();
+        m.push_delta(200.0, -100.0, (400.0, 300.0));
+        let before = m.x;
+        m.ease(MOUSE_EASE_SECS);
+        assert!(close(m.x, before * (-1.0f32).exp()));
+        assert!(m.x > 0.0);
+        m.ease(0.0);
+        m.ease(f32::NAN);
+        assert!(close(m.x, before * (-1.0f32).exp()));
+        m.ease(20.0);
+        assert_eq!(m, MouseTilt::default());
     }
 
     #[test]

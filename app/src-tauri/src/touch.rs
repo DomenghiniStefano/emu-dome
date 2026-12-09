@@ -151,6 +151,22 @@ pub(crate) fn touch_stick(state: tauri::State<'_, AppState>, control: ControlId,
     }
 }
 
+/// The mouse's movement over the game (`pad.gyro` = mouse): `dx`, `dy` pixels (y downwards) summed
+/// by the interface since its last call, in a game area of `width` x `height` pixels. Only added to
+/// the input's atomics; the pad poll turns it into the tilt, and drops it for any other source.
+#[tauri::command]
+pub(crate) fn motion_mouse(
+    state: tauri::State<'_, AppState>,
+    dx: f32,
+    dy: f32,
+    width: f32,
+    height: f32,
+) {
+    if let Some(shared) = state.games.current().load().as_ref() {
+        shared.input.add_mouse_move(dx, dy, (width, height));
+    }
+}
+
 /// A short vibration for a touch control's press, `strength` 1–100 (`touch.thapt`); nothing
 /// where the device cannot vibrate (the desktop) or with 0.
 #[tauri::command]

@@ -739,7 +739,10 @@ pub static ENTRIES: &[Entry] = &[
         "controller",
         CG,
     )
-    .options_on(&[("phone", Platform::Phone)])
+    // `controller` stays everywhere (a pad without a gyroscope is a moment, not a platform); the
+    // mouse is the desktop's and the phone's own sensors the phone's: no row offers a source the
+    // device cannot feed.
+    .options_on(&[("mouse", Platform::Desktop), ("phone", Platform::Phone)])
     .phase(3),
     sel(
         "pad.pointer",

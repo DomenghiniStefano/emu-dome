@@ -55,6 +55,7 @@ describe('gameSettingsFrom', () => {
       colourBlind: 'none',
       smoothing: 'light',
       fpsCounter: false,
+      mouseTilt: false,
     })
   })
   it('reads the rows', () => {
@@ -65,8 +66,10 @@ describe('gameSettingsFrom', () => {
       { key: 'a11y.cblind', value: 'deutan' },
       { key: 'video.filter', value: 'soft' },
       { key: 'video.fps', value: true },
+      { key: 'pad.gyro', value: 'mouse' },
     ])
     expect(s.fpsCounter).toBe(true)
+    expect(s.mouseTilt).toBe(true)
     expect(s.ffSpeed).toEqual({ kind: 'max' })
     expect(s.undoAllowed).toBe(false)
     expect(s.rewind).toBe(true)
