@@ -218,8 +218,9 @@ before working on any area listed here, and update it in the same commit as a ch
   then opens, with no question before (none designed). The page opened shows its first control, the row is not
   lit. The notifications (#386 part 1): saves not uploaded, two versions of a game's saves, played on another device,
   games found, an update ready, news, a part not working; «sincronizzazione completata» has no producer yet (#329).
-  Part 2, the system notifications (Android's with the cover and buttons, Windows' toasts) for them, is not done; the
-  in-app banners show only while EmuDome runs.
+  Part 2, the system notifications: Windows' toasts are done (a notice arriving while EmuDome is not in front, with
+  the game's cover, latest screenshot and the action's button; only while EmuDome runs); Android's (a notification
+  with the cover and the buttons) is not built (`notify::NOTICES` false there), nor Linux'.
 - Cores are pinned (`cores.lock`: commit, URL, sha256; Trello #71) and packages list only those files with their
   licences and `cores/SOURCES.md`. mGBA for Windows and Android is built by EmuDome from the pinned source archive
   of the commit the buildbot built (Trello #88, `scripts/build-mgba.ps1`): reproducible, but only with the toolchain

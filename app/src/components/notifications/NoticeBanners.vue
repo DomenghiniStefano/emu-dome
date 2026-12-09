@@ -6,9 +6,12 @@
 // stops the time; × or «Più tardi» puts it away (it stays in the bell's list). At most two at
 // once, then «+N nel centro notifiche» (banners.ts). In game one line, no actions, 3 s, at the top
 // centre, never over the game's middle; none over a game in streamer mode.
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { X } from '@lucide/vue'
-import type { Notification } from '@/emu'
+import { emu, type Notification } from '@/emu'
+import { useListeners } from '@/composables/useListeners'
+import { ignore, report } from '@/lib/errors'
+import { systemNotice } from './systemNotice'
 import { useI18n } from '@/i18n/typed'
 import { streamerMode } from '@/lib/streamerMode'
 import { cn } from '@/design-system/lib/cn'
@@ -30,7 +33,40 @@ const rows = useNoticeRows()
 const state = ref<BannerState | null>(null)
 const mounted = Date.now()
 watch([list, loaded], ([l, ready]) => {
-  if (ready) state.value = arrive(state.value, l, mounted)
+  if (!ready) return
+  const before = new Set(state.value?.queue ?? [])
+  state.value = arrive(state.value, l, mounted)
+  // EmuDome not in front: each one that just arrived is a system notification too (#386 part 2).
+  if (!document.hasFocus()) {
+    for (const id of state.value.queue.filter(id => !before.has(id))) toast(id)
+  }
+})
+
+function toast(id: number) {
+  const n = list.value.find(x => x.id === id)
+  if (!n) return
+  const r = rows.rowOf(n)
+  const notice = systemNotice(n, r.view, r.action, a => t(`notifications.action.${a}`))
+  // A system notification not shown is only logged by Rust; the banner and the bell still have it.
+  if (notice) ignore(emu.notifications.toast(notice), 'system notification of a notice')
+}
+
+// Its system notification pressed: the shell carries out its action as the bell's row does (in
+// game nothing is carried out: EmuDome only comes to the front, the bell keeps it).
+const listeners = useListeners()
+onMounted(() => {
+  if (props.inGame) return
+  report(
+    listeners.add(
+      emu.notifications.onPressed(p => {
+        const n = list.value.find(x => x.id === p.id)
+        if (!n) return
+        const action = rows.rowOf(n).action
+        if (p.action && action === p.action) report(rows.act(n, action))
+        else report(rows.open(n))
+      }),
+    ),
+  )
 })
 
 const shown = computed(() => (state.value ? shownBanners(state.value) : { ids: [], more: 0 }))

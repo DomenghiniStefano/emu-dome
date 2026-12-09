@@ -22,7 +22,7 @@ use emudome_sync::notices::{Action, Notices, PushKind};
 use emudome_sync::service::{Notice, Phase, PushState};
 use parking_lot::Mutex;
 use serde::Deserialize;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 use ts_rs::TS;
 
 /// The notifications' words, the interface's (`i18n`). TypeScript: `CloudNoticeTexts`.
@@ -224,13 +224,25 @@ pub fn cloud_notice_texts(app: AppHandle, texts: NoticeTexts) {
 }
 
 /// What the user presses on a notification, from now on: «Riprova» pushes that game again (as the
-/// bar's), and EmuDome comes in front.
+/// bar's), a notice's (#386 part 2) goes to the interface (`notifications://pressed`, which carries
+/// out its action as the bell's row does), and EmuDome comes in front.
 pub fn listen(app: &AppHandle) {
     let app = app.clone();
     notify::listen(move |activation| {
         to_front(&app);
-        let Activation::Retry(game) = activation else {
-            return;
+        let game = match activation {
+            Activation::Retry(game) => game,
+            Activation::Notice { id, action } => {
+                let pressed = serde_json::json!({ "id": id, "action": action });
+                if let Err(e) = app.emit(crate::events::NOTIFICATIONS_PRESSED, pressed) {
+                    log::warn!(
+                        "{} not delivered: {e}",
+                        crate::events::NOTIFICATIONS_PRESSED
+                    );
+                }
+                return;
+            }
+            Activation::Open => return,
         };
         let id = match GameKey::parse(&game) {
             Ok(id) => id,

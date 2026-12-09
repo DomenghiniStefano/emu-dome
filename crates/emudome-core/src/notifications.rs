@@ -81,6 +81,20 @@ pub enum Matter {
 }
 
 impl Notice {
+    /// The game this notice is about, if one.
+    pub fn game(&self) -> Option<&GameKey> {
+        match self {
+            Notice::SavesNotUploaded { game, .. }
+            | Notice::SavesConflict { game, .. }
+            | Notice::PlayedElsewhere { game, .. } => Some(game),
+            Notice::ControllerConnected { .. }
+            | Notice::UpdateReady { .. }
+            | Notice::News { .. }
+            | Notice::GamesFound { .. }
+            | Notice::Problem { .. } => None,
+        }
+    }
+
     /// The open matter this notice is about; `None`: it stands alone.
     pub fn matter(&self) -> Option<Matter> {
         match self {

@@ -664,6 +664,7 @@ pub fn run() {
             notifications::notifications_mark_all_read,
             notifications::notifications_remove,
             notifications::notifications_clear_read,
+            notifications::notifications_toast,
             news::news_list,
             cloud::cloud_status,
             cloud::cloud_sign_in,

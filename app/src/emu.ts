@@ -650,6 +650,19 @@ export const emu = {
     remove: (ids: number[]) => invoke<void>('notifications_remove', { ids }),
     /** «Elimina le lette». */
     clearRead: () => invoke<void>('notifications_clear_read'),
+    /** A notice as a system notification, EmuDome not in front (#386 part 2): its words, its
+     * game's name and its button; Rust adds the game's cover and screenshot. */
+    toast: (n: {
+      id: number
+      title: string
+      text: string
+      game: string | null
+      action: string | null
+      actionLabel: string | null
+    }) => invoke<void>('notifications_toast', n),
+    /** A notice's system notification was pressed (`notifications://pressed`). */
+    onPressed: (cb: (p: { id: number; action: string | null }) => void): Promise<UnlistenFn> =>
+      listen<{ id: number; action: string | null }>('notifications://pressed', e => cb(e.payload)),
     /** The list changed (`notifications://changed`): the whole list, newest first. */
     onChanged: (cb: (list: Notification[]) => void): Promise<UnlistenFn> =>
       listen<Notification[]>('notifications://changed', e => cb(e.payload)),
