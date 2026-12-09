@@ -14,9 +14,9 @@ export const PanelLayout = {
    */
   Menu: 'menu',
   /**
-   * Phone in portrait: a bottom sheet under the game, as tall as its content (owner, 2026-11-22:
-   * the first level is one row of tiles and a strip, «Altro» grows the same sheet), never higher
-   * than leaves `sheet-game-min` of the game above it; no handle. G09 starts at a fixed place.
+   * Phone in portrait: a bottom sheet under the game, one height for every tab (#398: it starts
+   * at G09's place, so the tab row never moves), never higher than leaves `sheet-game-min` of the
+   * game above it; no handle.
    * Its foot keeps above the navigation bar should the system show it (`safe-bottom`; in game
    * the bars are hidden and it is 0, #131).
    */
@@ -32,9 +32,9 @@ export type PanelLayout = (typeof PanelLayout)[keyof typeof PanelLayout]
 
 /** Where the phone's sheet starts. */
 export const SheetTop = {
-  /** The levels and their pages: as tall as the content. */
+  /** As tall as the content (the restart confirmation; a sheet whose height is set inline). */
   Content: 'content',
-  /** G09, the screens: under the game's 3:2 image and lower, more of the game above. */
+  /** Every tab and page (#398): under the game's 3:2 image and lower, more of the game above. */
   Screens: 'screens',
 } as const
 export type SheetTop = (typeof SheetTop)[keyof typeof SheetTop]
@@ -60,9 +60,14 @@ export const panelVariants = cva('glass-thick-flat flex flex-col border-line', {
 export const MENU_PANEL = panelVariants({ layout: PanelLayout.Menu })
 export const SIDE_PANEL = panelVariants({ layout: PanelLayout.Side })
 
-/** The phone's sheet for a view: G09 starts at its place, every other view is as tall as it is. */
-export function sheetPanel(view: QuickMenuView): string {
-  const top = view === QuickMenuView.Screens ? SheetTop.Screens : SheetTop.Content
+/**
+ * The phone's sheet for a view (#398): every tab and page starts at G09's place, so the sheet has
+ * one height and the tabs never move under a thumb (a shorter page's content sits in the glass, a
+ * longer one scrolls inside). Only the restart confirmation, which is no tab, is as tall as it is,
+ * and so is a sheet that takes the touch controls' band (`inBand`: its height is set by the band).
+ */
+export function sheetPanel(view: QuickMenuView, inBand = false): string {
+  const top = inBand || view === QuickMenuView.Restart ? SheetTop.Content : SheetTop.Screens
   return panelVariants({ layout: PanelLayout.Sheet, top })
 }
 

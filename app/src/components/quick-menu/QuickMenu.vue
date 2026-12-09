@@ -10,7 +10,8 @@
 // the thumb: the rarer pages), then the tab's rows, and at the foot (PhoneHome) the strip
 // «Accelera» · «Silenzia» · «Cattura» · «Chiudi» and «Salva rapido» · «Carica rapido» ·
 // «Riprendi» under the thumbs. Upright the sheet takes the touch controls' band, so the game does
-// not move (a band too short for it: as tall as its content, the game above it); on its side
+// not move (a band too short for it: one height for every tab, from G09's place, #398, so the tabs
+// never move; the game above it); on its side
 // (#29) a 300 px panel at the right edge, the game beside it. A tap on the game resumes; B /
 // Android's back go back to «Gioco», then resume.
 // Settings changed here are «in prova» (Session level): live, listed, saved for this game or its
@@ -228,11 +229,7 @@ const BAND_MIN = 320
 const band = props.playInset.bottom
 const inBand = computed(() => sheet.value && band >= BAND_MIN)
 const panelClass = computed(() =>
-  sheet.value
-    ? sheetPanel(inBand.value ? QuickMenuView.Home : view.value)
-    : phone.value
-      ? SIDE_PANEL
-      : MENU_PANEL,
+  sheet.value ? sheetPanel(view.value, inBand.value) : phone.value ? SIDE_PANEL : MENU_PANEL,
 )
 const panelStyle = computed(() => (inBand.value ? { height: `${band}px` } : undefined))
 /** What the menu keeps clear of the game: the panel beside it (the desktop's, the phone's on its
