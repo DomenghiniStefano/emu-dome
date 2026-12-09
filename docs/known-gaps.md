@@ -125,8 +125,13 @@ before working on any area listed here, and update it in the same commit as a ch
   «Continua a giocare» and the search the versions themselves, and the details' «Versioni» block lists them in a
   fixed order (by region) with «Gioca questa», «Separa dal gruppo» and «Mostra questa in libreria», which switches
   the details to that version. The phone's list and the TV shelves have no «…» (no «Rinomina…», no «Separa dal
-  gruppo» there; the details have both). No region rule (`library.region` is gone). Game Boy / Game Boy
-  Color are never grouped (the header's licensee and Japan / overseas flag are not read). On a TV shelf the
+  gruppo» there; the details have both). No region rule (`library.region` is gone). Game Boy and Game Boy
+  Color are grouped from their header (#301): the identity reads a code `<title>:<licensee>:<J|A>`
+  (`identity::gb_code`; the destination flag is the region, Japan or World), and the same title and licensee
+  in a GB and a GBC release, or differing in the flag, are one family, the GBC version shown when none was
+  launched; no licensee (homebrew) or an unknown flag is never grouped, a hack of a game keeps its header
+  (use «Separa dal gruppo»), and a game whose title differs between releases is not grouped. The details'
+  «Codice del gioco» shows that code. On a TV shelf the
   focused cover's ring hides most of the deck behind it.
 - Window, video and audio settings (Trello #100): `video.winsize` «free» is not remembered across starts (a start
   opens at 1280×800); `video.api` applies at the next start and nothing says a restart is waiting (no general

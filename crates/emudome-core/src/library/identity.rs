@@ -46,7 +46,8 @@ pub struct Identity {
     /// From the header / banner / SMDH; empty when the ROM has none.
     pub title: String,
     pub has_icon: bool,
-    /// Game / product code from the header (GBA 0xAC, NDS 0x0C, 3DS product code), if any.
+    /// Game / product code from the header (GBA 0xAC, NDS 0x0C, 3DS product code; GB / GBC: title,
+    /// licensee and destination, see `gb_code`), if any.
     pub code: Option<String>,
     /// ROM version (GBA 0xBC, NDS 0x1E, 3DS remaster or title version).
     pub version: Option<u16>,
@@ -287,11 +288,44 @@ fn gb(file: &mut impl ReadSeek, len: u64, format: Format) -> Result<Header, NotA
     Ok(Header {
         console,
         title: ascii(&h[..title_len]),
-        code: None,
+        code: gb_code(&h, title_len),
         version: Some(u16::from(h[0x18])),
         icon: None,
         key: Key::Hash(len),
     })
+}
+
+/// The "code" of a GB / GBC game: the header has none, so it is what a game is told apart by,
+/// `<title>:<licensee>:<J|A>` (`J` sold in Japan, `A` overseas: the destination byte 0x14A read
+/// as a region by [`super::details::region`]). On a cartridge with the 4-letter game code at
+/// 0x13F the title stops before that code's last letter, the region's, so the versions of one
+/// game share the title part. `None` (never grouped, `group::family_key`) for a header with no
+/// title, no licensee (0x00: homebrew) or a destination that is neither 0 nor 1.
+fn gb_code(h: &[u8], title_len: usize) -> Option<String> {
+    let has_game_code = title_len == 15
+        && h[0x0B..0x0F]
+            .iter()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
+    let title = ascii(&h[..if has_game_code { 0x0E } else { title_len }]);
+    // Old licensee 0x14B; 0x33 says the new one, two characters at 0x144.
+    let licensee = match h[0x17] {
+        0x00 => return None,
+        0x33 => {
+            let new = ascii(&h[0x10..0x12]);
+            let valid = new.len() == 2 && new.bytes().all(|c| c.is_ascii_alphanumeric());
+            if !valid || new == "00" {
+                return None;
+            }
+            format!("N{new}")
+        }
+        old => format!("{old:02X}"),
+    };
+    let destination = match h[0x16] {
+        0 => 'J',
+        1 => 'A',
+        _ => return None,
+    };
+    (!title.is_empty()).then(|| format!("{title}:{licensee}:{destination}"))
 }
 
 // ---- GBA ----
@@ -380,13 +414,15 @@ fn banner_title(text: &str) -> String {
 /// The rule the titles are read with, recorded with each entry of the hash cache: an entry read
 /// under an older rule is read again when the rule changed for its console
 /// ([`title_outdated`]). 1: NDS banners keep their subtitle (before, their first line only).
-pub const TITLE_RULE: u32 = 1;
+/// 2: GB / GBC games get a code from their header (title, licensee, destination), for the versions.
+pub const TITLE_RULE: u32 = 2;
 
 /// Whether a title read under `rule` would be read otherwise now.
 pub fn title_outdated(console: ConsoleId, rule: u32) -> bool {
     match console {
         ConsoleId::Nds => rule < 1,
-        ConsoleId::Gb | ConsoleId::Gbc | ConsoleId::Gba | ConsoleId::N3ds => false,
+        ConsoleId::Gb | ConsoleId::Gbc => rule < 2,
+        ConsoleId::Gba | ConsoleId::N3ds => false,
     }
 }
 
