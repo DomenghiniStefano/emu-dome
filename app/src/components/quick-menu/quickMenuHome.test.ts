@@ -24,6 +24,7 @@ function home(sheet: boolean) {
       dualScreen: false,
       muted: false,
       fullscreen: false,
+      cheats: true,
       screens: null,
       hints: {},
     },

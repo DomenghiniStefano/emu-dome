@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Game details › «Cheat» (L08, #287). A functional placeholder until L08 is designed: the game's
-// cheats with a switch each and «Rimuovi», then a card to add one (name, code) or import a
-// RetroArch .cht file. Every change saves the whole list (the backend sends the enabled codes to
+// A game's cheats (L08, #287): the game details' «Cheat» tab and the quick menu's «Cheat» page.
+// A functional placeholder until L08 is designed: the game's cheats with a switch each and
+// «Rimuovi», then a card to add one (name, code) or import a RetroArch .cht file. Every change saves the whole list (the backend sends the enabled codes to
 // the game at once if it is open) and shows what was saved. On a console whose emulator takes no
 // cheats (the 3DS) the tab says why and offers nothing.
 //
@@ -9,7 +9,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { FileUp, Plus, Trash2 } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
-import { emu, type Cheat, type LibraryGame } from '@/emu'
+import { emu, type Cheat, type GameId } from '@/emu'
 import { useErrorSink, useToasts } from '@/composables/useToasts'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Heading, HeadingVariant } from '@/design-system/components/heading'
@@ -19,7 +19,7 @@ import DetailsAction from './DetailsAction.vue'
 import DetailsCard from './DetailsCard.vue'
 import { added, cheatTitle, hasCode, removed, switched } from './cheatList'
 
-const props = defineProps<{ game: LibraryGame }>()
+const props = defineProps<{ gameId: GameId }>()
 
 const { t } = useI18n()
 const failWith = useErrorSink()
@@ -33,18 +33,18 @@ const name = ref('')
 const code = ref('')
 
 async function load() {
-  const id = props.game.id
+  const id = props.gameId
   try {
     const got = await emu.cheats.get(id)
     // Rule 7: the details show another game now.
-    if (props.game.id !== id) return
+    if (props.gameId !== id) return
     supported.value = got.supported
     list.value = got.cheats
   } catch (e) {
-    if (props.game.id === id) failWith(e)
+    if (props.gameId === id) failWith(e)
   }
 }
-watch(() => props.game.id, load)
+watch(() => props.gameId, load)
 onMounted(load)
 
 /** The saves go to the backend one after another; the last one's answer is what the list shows. */
@@ -57,7 +57,7 @@ let queued = 0
  * what the backend has.
  */
 async function save(next: Cheat[]): Promise<boolean> {
-  const id = props.game.id
+  const id = props.gameId
   list.value = next
   queued++
   const run = tail.then(() => emu.cheats.set(id, next))
@@ -66,11 +66,11 @@ async function save(next: Cheat[]): Promise<boolean> {
   try {
     const saved = await run
     queued--
-    if (props.game.id === id && queued === 0) list.value = saved
+    if (props.gameId === id && queued === 0) list.value = saved
     return true
   } catch (e) {
     queued--
-    if (props.game.id === id) {
+    if (props.gameId === id) {
       failWith(e)
       if (queued === 0) await load()
     }
@@ -95,18 +95,18 @@ async function add() {
 }
 
 async function importFile() {
-  const id = props.game.id
+  const id = props.gameId
   const before = list.value?.length ?? 0
   busy.value = 'import'
   try {
     const got = await emu.cheats.import(id)
-    if (got && props.game.id === id) {
+    if (got && props.gameId === id) {
       list.value = got
       const n = got.length - before
       toasts.notify(t('details.cheats.imported', { n }, n))
     }
   } catch (e) {
-    if (props.game.id === id) failWith(e)
+    if (props.gameId === id) failWith(e)
   } finally {
     busy.value = null
   }

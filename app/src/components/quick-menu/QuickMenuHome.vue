@@ -26,6 +26,8 @@ const props = defineProps<{
   dualScreen: boolean
   muted: boolean
   fullscreen: boolean
+  /** Whether the game's emulator takes cheats. */
+  cheats: boolean
   /** The open game's screens: swap and the lid pressed, the lid disabled where there is none. */
   screens: ScreenStatus | null
   /** The keys at the right of the entries that have one (desktop). */
@@ -45,6 +47,7 @@ const tools = computed(() =>
     dualScreen: props.dualScreen,
     muted: props.muted,
     fullscreen: props.fullscreen,
+    cheats: props.cheats,
     screens: props.screens,
   }),
 )

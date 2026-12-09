@@ -10,6 +10,7 @@ import {
   PanelTopOpen,
   RefreshCw,
   VolumeX,
+  WandSparkles,
 } from '@lucide/vue'
 import type { ScreenStatus } from '@/emu'
 
@@ -29,6 +30,8 @@ export const ToolId = {
   KeyTable: 'keys',
   SwapScreens: 'swap',
   CloseLid: 'lid',
+  /** Opens the «Cheat» page (the game's cheats, switched on and off while it runs). */
+  Cheats: 'cheats',
   Restart: 'restart',
 } as const
 export type ToolId = (typeof ToolId)[keyof typeof ToolId]
@@ -55,6 +58,8 @@ export interface ToolContext {
   fullscreen: boolean
   /** The open game's screens (null until known: the lid then waits, enabled). */
   screens: ScreenStatus | null
+  /** Whether the game's emulator takes cheats (the 3DS's does not; true until known). */
+  cheats: boolean
 }
 
 /** The tools in the order the menu shows them. */
@@ -94,6 +99,13 @@ export function quickTools(c: ToolContext): Tool[] {
       },
     )
   }
+  list.push({
+    id: ToolId.Cheats,
+    icon: WandSparkles,
+    label: 'qm.cheats',
+    available: c.cheats,
+    ...(c.cheats ? {} : { why: 'details.cheats.unsupported' }),
+  })
   list.push({ id: ToolId.Restart, icon: RefreshCw, label: 'qm.reset', available: true })
   return list
 }
