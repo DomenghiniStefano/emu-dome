@@ -117,6 +117,9 @@ const props = defineProps<{
   currentSlot: number
   /** A quick save was loaded in this game and can be undone (`saves.undo`): the slot, else null. */
   undoLoadSlot: number | null
+  /** That load was the start's and its line has been seen (#257): the line is not shown again,
+   * the saves page keeps «Annulla il caricamento». */
+  loadLineSeen?: boolean
   muted: boolean
   fullscreen: boolean
   /** The open game's screens (NDS, 3DS: swap, the lid, the layout card); null until known. */
@@ -291,9 +294,13 @@ const undoableLoad = computed(() =>
   settingValue('saves.undo') !== false ? props.undoLoadSlot : null,
 )
 /** With a controller, «Annulla il caricamento» sits at the top until the next save or load; on
- * the phone always (the toast told where to undo it). */
+ * the phone always (the toast told where to undo it). The start's load only until its first menu
+ * closes (#257). */
 const showUndoLoad = computed(
-  () => undoableLoad.value !== null && (phone.value || inputMode.value === 'controller'),
+  () =>
+    undoableLoad.value !== null &&
+    !props.loadLineSeen &&
+    (phone.value || inputMode.value === 'controller'),
 )
 const loadedText = computed(() => say(loadedLine(props.undoLoadSlot ?? 0)))
 

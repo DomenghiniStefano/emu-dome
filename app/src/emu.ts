@@ -500,8 +500,11 @@ export const emu = {
     addPaths: (paths: string[]) => invoke<void>('library_add_paths', { paths }),
     /** Rescans every folder in the background; progress on `library://scan`. */
     scan: () => invoke<void>('library_scan'),
-    /** Opens the game (like `openGame`) and counts its play time until it closes. */
-    open: (id: GameId) => invoke<GameInfo>('library_open', { id }),
+    /** Opens the game (like `openGame`) and counts its play time until it closes. `slot`: the
+     * quick save to start from, loaded by the session as the start's load (`stateLoaded`
+     * `resumed`); nothing is asked then. */
+    open: (id: GameId, slot?: number) =>
+      invoke<GameInfo>('library_open', { id, slot: slot ?? null }),
     /** L12: the generated cover, the ROM's icon, or the user cover the game already has. */
     setCover: (id: GameId, kind: CoverKind) => invoke<void>('library_set_cover', { id, kind }),
     /** L12 «Immagine tua»: the native image picker; the image is kept for «Adatta la copertina».

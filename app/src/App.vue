@@ -227,6 +227,7 @@ onMounted(async () => {
       :controller="uiMode.pad ? gamepadName(uiMode.pad) : null"
       :current-slot="session.comboSlot.value"
       :undo-load-slot="settings.undoAllowed ? session.undoLoadSlot.value : null"
+      :load-line-seen="session.loadLineSeen.value"
       :muted="session.muted.value"
       :fullscreen="session.fullscreen.value"
       :screens="screens.shown.value"

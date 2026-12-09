@@ -3,8 +3,10 @@
 import type { GameId, LibraryGame } from '@/emu'
 import { errorText, isErrorCode } from '@/i18n/labels'
 
-/** What was opened: a file, or a library game (whose play time the backend counts). */
-export type Opened = { kind: 'path'; path: string } | { kind: 'library'; game: LibraryGame }
+/** What was opened: a file, or a library game (whose play time the backend counts), with the
+ * quick save it starts from when one was picked (`slot`: the library's «Riprendi», V03). */
+export type Opened =
+  { kind: 'path'; path: string } | { kind: 'library'; game: LibraryGame; slot?: number }
 
 /** One opening: what, under which title, over which cover colour. */
 export interface Launch {

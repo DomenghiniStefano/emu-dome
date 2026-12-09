@@ -219,7 +219,7 @@ fn the_3ds_test_rom_shows_every_key_the_sticks_and_the_stylus_trail() {
             autosave_on_exit: false,
             autosave_keep: 3,
             quick_slot: 1,
-            resume_newest: false,
+            resume: emudome_core::Resume::Off,
             app_version: "test".into(),
             core_options,
             rewind_seconds: None,

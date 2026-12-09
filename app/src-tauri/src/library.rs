@@ -1552,13 +1552,19 @@ pub fn library_scan(app: AppHandle) {
 
 /// Opens a library game and counts its play time until it closes. Off the event loop (a
 /// blocking thread): it loads the core and the ROM, and may wait for the open game to close
-/// (`closing::close_game`).
+/// (`closing::close_game`). `slot`: the quick save to start from (the library's «Riprendi», V03
+/// «Apri il gioco e carica»), the session's own start load: once, said `resumed`, and nothing
+/// asked (#257).
 #[tauri::command]
-pub async fn library_open(app: AppHandle, id: GameKey) -> Result<GameInfo, ErrorCode> {
-    crate::blocking(app, move |app| open_now(app, id)).await?
+pub async fn library_open(
+    app: AppHandle,
+    id: GameKey,
+    slot: Option<u8>,
+) -> Result<GameInfo, ErrorCode> {
+    crate::blocking(app, move |app| open_now(app, id, slot)).await?
 }
 
-fn open_now(app: &AppHandle, id: GameKey) -> Result<GameInfo, ErrorCode> {
+fn open_now(app: &AppHandle, id: GameKey, slot: Option<u8>) -> Result<GameInfo, ErrorCode> {
     let app_state = app.state::<AppState>();
     let state = app.state::<LibraryState>();
     let (path, title) = {
@@ -1573,7 +1579,7 @@ fn open_now(app: &AppHandle, id: GameKey) -> Result<GameInfo, ErrorCode> {
         return Err(ErrorCode::LibraryGameUnavailable { id: id.to_string() });
     }
     let file = crate::game::GameFile::open(app, &path)?;
-    crate::open_library_game(app, &app_state, &id, file, title)
+    crate::open_library_game(app, &app_state, &id, file, title, slot)
 }
 
 /// Changes the cover (L12) to the generated one, the ROM's icon, or the user cover the game
