@@ -31,6 +31,9 @@ pub enum SyncError {
     Offline(String),
     /// Drive has no room for `needed` bytes (`available` left, `u64::MAX` when unlimited).
     QuotaFull { needed: u64, available: u64 },
+    /// This device's disk has no room for a game file coming down: `needed` bytes (the file and
+    /// the fixed margin), `free` left. Raised before any request or file.
+    NoRoom { needed: u64, free: u64 },
     /// Drive answered with an error none of the others names (status and reason).
     Request(String),
     /// A Drive file the request named is gone (deleted on Drive, or never visible to the app).
@@ -101,6 +104,9 @@ impl fmt::Display for SyncError {
                     "Drive full: {needed} bytes needed, {available} available"
                 )
             }
+            SyncError::NoRoom { needed, free } => {
+                write!(f, "disk full: {needed} bytes needed, {free} free")
+            }
             SyncError::Request(d) => write!(f, "Drive request failed: {d}"),
             SyncError::NotFound(d) => write!(f, "not found on Drive: {d}"),
             SyncError::Local(_, d) => write!(f, "local file: {d}"),
@@ -151,6 +157,7 @@ impl From<SyncError> for ErrorCode {
             | SyncError::SignInUnsupported
             | SyncError::AccessExpired
             | SyncError::QuotaFull { .. }
+            | SyncError::NoRoom { .. }
             | SyncError::Cancelled => {}
         }
         match e {
@@ -163,6 +170,7 @@ impl From<SyncError> for ErrorCode {
             SyncError::QuotaFull { needed, available } => {
                 ErrorCode::CloudQuotaFull { needed, available }
             }
+            SyncError::NoRoom { needed, free } => ErrorCode::CloudDownloadNoRoom { needed, free },
             SyncError::Request(_) | SyncError::NotFound(_) => ErrorCode::CloudRequestFailed,
             SyncError::Local(cause, _) => ErrorCode::SaveFileFailed { cause },
             SyncError::GameUnreadable {
@@ -224,6 +232,13 @@ mod tests {
                     available: 2,
                 },
                 json!({ "code": "cloudQuotaFull", "params": { "needed": 10, "available": 2 } }),
+            ),
+            (
+                SyncError::NoRoom {
+                    needed: 10,
+                    free: 2,
+                },
+                json!({ "code": "cloudDownloadNoRoom", "params": { "needed": 10, "free": 2 } }),
             ),
             (
                 SyncError::Request("HTTP 500 backendError".into()),

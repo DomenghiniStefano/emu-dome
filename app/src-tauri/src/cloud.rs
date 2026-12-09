@@ -292,12 +292,23 @@ impl Cloud {
             }
             None => emudome_sync::http::upload_client()?,
         };
-        let made = Arc::new(CloudService::new(
-            RestDrive::new(auth.http().clone(), upload_http, auth),
-            paths,
-            system::device_name(),
-            Arc::new(move |notice| notify(&notify_app, notice)),
-        ));
+        // The room on the disk a download comes to (#331): the system's, or none when it cannot
+        // say (logged by the service; the download then goes on).
+        let free_space: emudome_sync::service::FreeSpace = Arc::new(|dir| {
+            emudome_platform::disk_space(dir)
+                .map(|space| space.free)
+                .map_err(|e| log::warn!("cloud: disk space of {}: {e}", dir.display()))
+                .ok()
+        });
+        let made = Arc::new(
+            CloudService::new(
+                RestDrive::new(auth.http().clone(), upload_http, auth),
+                paths,
+                system::device_name(),
+                Arc::new(move |notice| notify(&notify_app, notice)),
+            )
+            .with_free_space(free_space),
+        );
         // Made twice at once: the first one stays (one index per run).
         Ok(self.service.lock().get_or_insert(made).clone())
     }

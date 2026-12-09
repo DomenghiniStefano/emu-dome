@@ -74,6 +74,7 @@
   "cloudAccessExpired",
   "cloudOffline",
   "cloudQuotaFull",
+  "cloudDownloadNoRoom",
   "cloudRequestFailed",
   "cloudIndexReadFailed",
   "cloudCredentialsUnavailable",

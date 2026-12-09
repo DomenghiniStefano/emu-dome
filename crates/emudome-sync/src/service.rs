@@ -97,6 +97,21 @@ pub const LAUNCH_CHECK_LIMIT: Duration = Duration::from_secs(5);
 /// next pull ([`CloudService::skip_next_pull`]): the open that follows it at once.
 const SKIP_NEXT_FOR: Duration = Duration::from_secs(60);
 
+/// What a game file coming down needs on the disk besides its own size (#331): room for the
+/// library's record, the saves and whatever else the device writes meanwhile.
+pub const DOWNLOAD_MARGIN: u64 = 64 * 1024 * 1024;
+
+/// How much room is left on the disk holding a path, in bytes; `None` when the system cannot say
+/// (the shell passes `emudome_platform::disk_space`: this crate has no OS code).
+pub type FreeSpace = Arc<dyn Fn(&Path) -> Option<u64> + Send + Sync>;
+
+/// The room a download of `size` bytes still lacks when `free` bytes are left: `Some(needed)`
+/// (the size and [`DOWNLOAD_MARGIN`]) when `free` is under it, `None` when it fits.
+fn missing_room(size: u64, free: u64) -> Option<u64> {
+    let needed = size.saturating_add(DOWNLOAD_MARGIN);
+    (free < needed).then_some(needed)
+}
+
 // ---- What the interface sees ----
 
 /// Who is signed in. TypeScript: `CloudAccount`.
@@ -740,6 +755,8 @@ pub struct CloudService<D> {
     /// The rows of the last list of the games on Drive, each changed by the actions since: an
     /// action answers its row from here, never by reading Drive again (#187).
     rows: Mutex<BTreeMap<GameKey, CloudGame>>,
+    /// The room left on a disk, asked before a download begins (none: never checked).
+    free_space: Option<FreeSpace>,
 }
 
 /// The account flags only the app knows (build, system, credential store).
@@ -776,7 +793,15 @@ impl<D: DriveApi> CloudService<D> {
             shown: Mutex::new(BTreeMap::new()),
             cancels: Mutex::new(HashMap::new()),
             rows: Mutex::new(BTreeMap::new()),
+            free_space: None,
         }
+    }
+
+    /// The service checks the disk's room with `free_space` before a game file comes down.
+    #[must_use]
+    pub fn with_free_space(mut self, free_space: FreeSpace) -> Self {
+        self.free_space = Some(free_space);
+        self
     }
 
     /// Keeps the titles of `library`'s games for their folders on Drive.
@@ -2146,6 +2171,21 @@ impl<D: DriveApi> CloudService<D> {
         tokio::fs::create_dir_all(&dir)
             .await
             .map_err(|e| SyncError::local(&dir, &e))?;
+        // No room: refused before the first request, with nothing written (#331). A size Drive
+        // did not tell, or a disk the system cannot read, goes on as before.
+        if let (Some(size), Some(ask)) = (rom.size, &self.free_space) {
+            match ask(&dir) {
+                Some(free) => {
+                    if let Some(needed) = missing_room(size, free) {
+                        return Err(SyncError::NoRoom { needed, free });
+                    }
+                }
+                None => log::warn!(
+                    "cloud: the room left in {} is unknown, the download goes on",
+                    dir.display()
+                ),
+            }
+        }
         let target = free_name(&dir, &clean_name(&title), &ext);
         let temp = dir.join(format!(
             ".{}.{}-download.emudome-tmp",
