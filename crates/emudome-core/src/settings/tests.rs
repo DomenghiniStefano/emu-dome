@@ -3011,6 +3011,32 @@ fn the_vibration_row_is_wired_for_every_device() {
     assert!(e.platform.includes(Device::Phone));
 }
 
+/// `pad.pointer`'s right stick is the DS's: the 3DS reads it as the C-stick, so its option is
+/// listed for that console to show disabled with the reason, and no other row has such an option.
+#[test]
+fn the_right_stick_pointer_is_unavailable_on_the_3ds_only() {
+    assert!(entry("pad.pointer").unwrap().wired);
+    let listed = super::schema::unavailable_options("pad.pointer");
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].option, "right_stick");
+    assert_eq!(listed[0].consoles, [ConsoleId::N3ds]);
+    for e in ENTRIES.iter().filter(|e| e.key != "pad.pointer") {
+        assert!(
+            super::schema::unavailable_options(e.key).is_empty(),
+            "{}",
+            e.key
+        );
+    }
+    let dto = super::schema::schema(Device::Desktop);
+    let has = |key: &str| {
+        dto.entries
+            .iter()
+            .find(|e| e.key == key)
+            .is_some_and(|e| e.unavailable_options.is_some())
+    };
+    assert!(has("pad.pointer") && !has("pad.gyro"));
+}
+
 /// The FPS counter's start state (#295): the interface reads `video.fps` when a game opens.
 #[test]
 fn the_fps_counter_row_is_wired_and_off_by_default() {
@@ -3043,7 +3069,6 @@ fn the_entries_not_wired_yet_are_these() {
             "screens.stereo",
             "audio.mic",
             "speed.runahead",
-            "pad.pointer",
             "library.group",
             "library.covers",
             "bios.b3ds",

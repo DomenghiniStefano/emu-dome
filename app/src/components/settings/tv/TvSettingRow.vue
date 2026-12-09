@@ -152,7 +152,9 @@ function step(e: CustomEvent<-1 | 1>) {
     return
   }
   const list =
-    k.type === 'colour' ? swatches.value.map(id => ({ id, notYet: false })) : options.value
+    k.type === 'colour'
+      ? swatches.value.map(id => ({ id, notYet: false }))
+      : options.value.map(o => ({ id: o.id, notYet: o.notYet || !!o.why }))
   const current = k.type === 'colour' ? chosenSwatch.value : String(v ?? '')
   const next = stepOption(list, current, dir)
   if (next !== null) set(next)
@@ -208,7 +210,7 @@ const sheetOptions = computed<SheetOption[]>(() => {
     id: o.id,
     text: o.text,
     desc: o.notYet ? `${o.desc} ${t('settingsUi.notYet')}`.trim() : o.desc,
-    disabled: o.notYet,
+    disabled: o.notYet || !!o.why,
   }))
 })
 const sheetChosen = computed(() => {

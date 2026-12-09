@@ -161,3 +161,15 @@ export function cardPreview(key: string, id: string, index: number, image?: stri
 export function swatchKey(key: string, hex: string): MessageKey {
   return backendKey(`settings.${key}.swatch.${hex.replace('#', '')}`)
 }
+
+/** Option `id` of a choice is offered but the games of `console` cannot use it (the right stick as
+ * the stylus on the 3DS, where it is the C-stick): shown disabled, with its reason. False without a
+ * console («Tutti i giochi»: the option is fine for the consoles that have it). */
+export function optionUnavailable(
+  entry: SettingEntry,
+  id: string,
+  console: ConsoleId | null,
+): boolean {
+  if (!console) return false
+  return (entry.unavailableOptions ?? []).some(u => u.option === id && u.consoles.includes(console))
+}

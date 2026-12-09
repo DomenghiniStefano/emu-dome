@@ -122,6 +122,10 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          contract.rs (the Rust ↔ TypeScript contract: ts-rs types and fixtures generated
                          into app/src/generated/, the staleness check; see CLAUDE.md «The Rust ↔ TypeScript contract»)
                          speed_audio.rs (audio off 1×: `audio.ff` mute / resample / WSOLA time-stretch; pure)
+                         stick_pointer.rs (the right stick as the stylus, #286: `Cursor` moves over the touch screen in fractions
+                         of its drawn rectangle at `FULL_SPEED` × the push past `pad.dead` (`deflection`, a round dead zone rescaled
+                         to 0 at its edge), `press_pos` (R3, or R2 when `pad.mod` is r3), `available` (the DS only: the 3DS's right
+                         stick is the C-stick); pure, tested through `screens::pointer_at`)
                          library/ (game library: identity.rs console, `<console>:<hex>` id from the content
                          (of a file, an open document or a buffer in memory: `identify_bytes`, the patched
                          ROM's, `patch::patched`), title and NDS/3DS icon; scan.rs folder walk with a path+size+mtime hash cache,
@@ -481,6 +485,9 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          image as a texture, raw barriers), hw_render.rs (a Vulkan core's frames: GPU copy
                          of the core's image into a game texture, readback into `Shared::frame`;
                          `headless_setup` for `examples/headless_gpu.rs`),
+                         stick_pointer.rs (`pad.pointer` = `right_stick`, #286: `StickPointerOut`, the stylus between polls of the
+                         controller thread: the press, the time, what to send; `Poll` / `World` / `Out` keep it testable without Tauri;
+                         command `stick_pointer_area`, event `emu://stick-pointer` with a `StickCursor`),
                          audio.rs (cpal), gamepad.rs (the controller thread on emudome_platform::pads,
                          the same on every system; it also carries the game's vibration to the pad last played
                          that has a motor, `pad.rumble` read with the other `pad.*` values, logged as
@@ -938,6 +945,13 @@ before changing it, and keep it current in the same commit.
   poll takes them (`take_mouse_move`), piles them into the tilt and eases it back to level when the mouse rests
   (`MouseTilt::ease`). `phone` (#274, Android's SensorManager, an Android-only option) has no source yet and reads as `off`: the
   device lies flat.
+  `pad.pointer` = `right_stick` (#286, the DS only) is the stylus: `StickPointerOut` (`stick_pointer.rs`, polled by `gamepad.rs`
+  while the game has the controller) moves a `stick_pointer::Cursor`, kept as fractions of the touch screen's drawn
+  rectangle (`screens::touch_rect`, composed in the area the interface reports with `stick_pointer_area`), and touches
+  through `screens::pointer_at` held at the edge, the mouse's own path, into `InputState::set_pointer`; the stick's click
+  (R3) is the press. On the 3DS (`InputState::stick_pointer_available` false) it does nothing, the C-stick stays the
+  game's, and the row shows `right_stick` disabled with its reason there (`EntryDto::unavailable_options`). The ring is
+  `StickCursorRing.vue`, placed by the `emu://stick-pointer` shares of the window (`useStickCursor.ts`).
   See also `docs/feasibility-hw-render.md` «Sensors».
 - **Controller routing lives in Rust**, as a pure function: `emudome_core::hotkeys::Router::step`
   (previous state, buttons, time → game mask + actions), unit-tested without SDL. Three modes:
@@ -1051,7 +1065,7 @@ before changing it, and keep it current in the same commit.
 - Events, every name a constant of `app/src-tauri/src/events.rs` (`<domain>://<event>`; `emu://` the emulator,
   `library://`, `settings://`, `saves://` theirs): `emu://session` (the session's `Event`s), `emu://gamepad-connected`,
   `emu://gamepad-disconnected`, `emu://gamepad-changed` (a `PadInfo`), `emu://gamepad-state` (while watched), `emu://menu`
-  (`{ system }`), `emu://nav` (`{ action, system, repeat }`; `system`: Android's back button; `repeat`: a held direction's step again, not a press), `emu://input-display` (an `InputDisplayState`, only while `input_display_watch` is on), `emu://hotkey` (`{ kind, ... }`: fps, slot, speed, turbo, paused, rewinding (the HUD chip), layoutHeld: L3 + R3 under
+  (`{ system }`), `emu://nav` (`{ action, system, repeat }`; `system`: Android's back button; `repeat`: a held direction's step again, not a press), `emu://input-display` (an `InputDisplayState`, only while `input_display_watch` is on), `emu://stick-pointer` (a `StickCursor` or `null`: the right stick's ring), `emu://hotkey` (`{ kind, ... }`: fps, slot, speed, turbo, paused, rewinding (the HUD chip), layoutHeld: L3 + R3 under
   the touch layout's placement),
   `emu://screens` (a `ScreenStatus`: the layout shown, the cycle, swapped, the lid supported / closed),
   `library://changed` (`LibraryChanged`: the rows that changed, the families of regional versions, or the

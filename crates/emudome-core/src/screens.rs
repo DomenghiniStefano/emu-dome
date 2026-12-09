@@ -1054,6 +1054,17 @@ pub fn pointer_at(
     Some(pointer_value(bottom.src, frame, tx, ty))
 }
 
+/// The touch screen's rectangle in the window, as `layout` composes it in `area` for a frame of
+/// `frame` size cut by `split` (the same composition [`pointer_at`] maps through, swapped or not);
+/// `None` with no touch screen. The right stick's cursor ([`crate::stick_pointer`]) moves inside it.
+pub fn touch_rect(layout: &Layout, split: Split, frame: (u32, u32), area: Area) -> Option<Rect> {
+    let screens = split.screens(frame.0, frame.1);
+    compose(layout, &screens, area)
+        .into_iter()
+        .find(|p| p.id == ScreenId::Bottom)
+        .map(|p| p.dst)
+}
+
 /// One press of the mouse or a finger over a game with a touch screen, from down to up.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Press {

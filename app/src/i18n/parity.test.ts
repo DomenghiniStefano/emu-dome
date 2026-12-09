@@ -162,6 +162,14 @@ describe('the settings catalogue', () => {
     expect(missing(keys)).toEqual([])
   })
 
+  it('every option a console cannot use says why (the right stick on the 3DS)', () => {
+    const keys = catalog.entries.flatMap(e =>
+      (e.unavailableOptions ?? []).map(u => msg.optionWhy(sk(e.key), u.option)),
+    )
+    expect(keys.length).toBeGreaterThan(0)
+    expect(missing(keys)).toEqual([])
+  })
+
   it('every page, section and group has its text', () => {
     const keys = [
       ...catalog.pages.flatMap(p => [msg.page(p), msg.summary(p)]),

@@ -135,6 +135,8 @@ pub struct InputState {
     sensors_available: AtomicU8,
     /// The sensors the core turned on and has not turned off ([`SensorSet`] bits).
     sensors_enabled: AtomicU8,
+    /// The right stick can be the stylus in the game's console ([`crate::stick_pointer::available`]).
+    stick_pointer: AtomicBool,
     /// The game's core reads the acceleration in g ([`crate::tilt::reads_g`]); set with the console.
     accel_in_g: AtomicBool,
     /// The buttons the game's console has no use for ([`crate::bindings::unused_buttons`]), kept
@@ -282,6 +284,13 @@ impl InputState {
             .store(crate::bindings::has_left_analog(console), Ordering::Relaxed);
         self.accel_in_g
             .store(crate::tilt::reads_g(console), Ordering::Relaxed);
+        self.stick_pointer
+            .store(crate::stick_pointer::available(console), Ordering::Relaxed);
+    }
+
+    /// The right stick can be the stylus in this game (`pad.pointer` = `right_stick`): the DS.
+    pub fn stick_pointer_available(&self) -> bool {
+        self.stick_pointer.load(Ordering::Relaxed)
     }
 
     /// The core reads the acceleration in g, not m/s² ([`crate::tilt::in_core_units`]).

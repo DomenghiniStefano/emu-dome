@@ -750,9 +750,11 @@ pub static ENTRIES: &[Entry] = &[
         "mouse",
         CG,
     )
+    // `right_stick` is the DS's alone (`stick_pointer::available`): the 3DS's right stick is the
+    // C-stick, so there the interface shows that option disabled with the reason
+    // (`schema::unavailable_options`).
     .options_on(&[("touch", Platform::Touch)])
-    .phase(2)
-    .not_wired(),
+    .phase(2),
     seg("pad.confirm", &["right", "bottom"], "right", G),
     sel("pad.repeat", &["slow", "normal", "fast"], "normal", G),
     // ---- Controlli touch (touch) ----

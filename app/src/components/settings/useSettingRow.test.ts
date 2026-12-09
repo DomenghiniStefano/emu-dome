@@ -333,6 +333,26 @@ describe('useSettingRow', () => {
     ])
   })
 
+  it('shows an option the console cannot use disabled, with its reason in the row', () => {
+    const pointer = entry('pad.pointer', {
+      kind: {
+        type: 'choice',
+        style: 'list',
+        options: ['mouse', 'right_stick'],
+        moreAtRuntime: false,
+      },
+      default: 'mouse',
+      unavailableOptions: [{ option: 'right_stick', consoles: ['3ds'] }],
+    })
+    const why = t('settings.pad.pointer.optionWhy.right_stick')
+    const ds = setup(pointer, { console: 'nds' }).row
+    expect(ds.options.value.map(o => o.why)).toEqual([undefined, undefined])
+    expect(ds.desc.value).toBe(t('settings.pad.pointer.desc'))
+    const n3ds = setup(pointer, { console: '3ds' }).row
+    expect(n3ds.options.value.map(o => o.why)).toEqual([undefined, why])
+    expect(n3ds.desc.value).toBe(`${t('settings.pad.pointer.desc')} ${why}`)
+  })
+
   it('an option without a description of its own gets none', () => {
     const theme = entry('general.theme', {
       kind: { type: 'choice', style: 'segments', options: ['dark'], moreAtRuntime: false },

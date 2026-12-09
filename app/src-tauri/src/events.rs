@@ -40,6 +40,9 @@ pub const GAMEPAD_STATE: &str = "emu://gamepad-state";
 /// The input of the open game while the interface shows the input display (#242): an
 /// `emudome_core::input_display::InputDisplayState`, only when it changed.
 pub const INPUT_DISPLAY: &str = "emu://input-display";
+/// The right stick's cursor over the touch screen (`pad.pointer` = `right_stick`): a
+/// `stick_pointer::StickCursor`, or `null` to hide it.
+pub const STICK_POINTER: &str = "emu://stick-pointer";
 /// A setting changed (`settings::Changed`).
 pub const SETTINGS_CHANGED: &str = "settings://changed";
 /// What changed in the library (`library::LibraryChanged`).

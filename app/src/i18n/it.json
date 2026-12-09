@@ -1710,6 +1710,9 @@
           "mouse": "Mouse",
           "right_stick": "Stick destro come puntatore",
           "touch": "Tocco sullo schermo"
+        },
+        "optionWhy": {
+          "right_stick": "Sul 3DS lo stick destro è il C-stick, quindi non può muovere il puntatore."
         }
       },
       "confirm": {
