@@ -86,7 +86,9 @@ export function gameFacts(game: LibraryGame, t: Translator['t']): GameFact[] {
       // Header revision: 0 is the first release (1.0). The 3DS remaster version is a number.
       value: is3ds ? String(game.version) : `1.${game.version}`,
     })
-  if (game.code) facts.push({ label: t('details.files.code'), value: game.code })
+  // A GB / GBC game has no code of its own: Rust's is made from the header to group versions.
+  const hasOwnCode = game.console !== 'gb' && game.console !== 'gbc'
+  if (game.code && hasOwnCode) facts.push({ label: t('details.files.code'), value: game.code })
   facts.push({
     label: t(is3ds ? 'details.files.titleId' : 'details.files.hash'),
     value: is3ds ? idHex.slice(0, 16).toUpperCase() : idHex,

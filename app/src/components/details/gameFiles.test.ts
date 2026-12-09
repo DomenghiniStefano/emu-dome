@@ -35,6 +35,13 @@ describe('gameFacts', () => {
     ])
   })
 
+  it('never shows the code made for a Game Boy game', () => {
+    for (const console of ['gb', 'gbc'] as const) {
+      const labels = gameFacts(game({ console, code: 'ZELDA:01:A' }), t).map(f => f.label)
+      expect(labels).not.toContain('details.files.code')
+    }
+  })
+
   it('leaves out what the header does not have', () => {
     const labels = gameFacts(game({ region: null, version: null, code: null }), t).map(f => f.label)
     expect(labels).toEqual(['details.files.hash', 'details.files.engine'])
