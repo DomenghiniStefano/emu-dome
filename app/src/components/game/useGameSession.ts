@@ -130,7 +130,7 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
       if (s) state.showFps.value = s.fpsCounter
     })
     if (resumeNewest && info.newestSave !== null) {
-      await emu.loadState(info.newestSave)
+      await events.resumeFromSave(info.newestSave)
     } else if (info.resumable) {
       // `saves.resume` = ask: hold the game until the answer.
       await emu.setPaused(true)
@@ -283,6 +283,7 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     setQuickSlot,
     scrub,
     loadFromMenu: events.loadFromMenu,
+    resumeFromSave: events.resumeFromSave,
     undoLoad: events.undoLoad,
     restart,
     setMuted,

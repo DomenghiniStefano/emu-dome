@@ -327,9 +327,18 @@ function runStrip(id: StripId) {
       return emit('close')
   }
 }
-/** The phone's action rows: «Riavvia il gioco» on «Gioco», swap and the lid on «Immagine». */
-const more = computed(() => moreRows({ dualScreen: dualScreen.value, screens: props.screens }))
-const homeRows = computed(() => more.value.filter(r => r.id === MoreId.Restart))
+/** The phone's action rows: «Cheat» and «Riavvia il gioco» on «Gioco», swap and the lid on
+ * «Immagine». */
+const more = computed(() =>
+  moreRows({
+    dualScreen: dualScreen.value,
+    screens: props.screens,
+    cheats: cheatsSupported.value,
+  }),
+)
+const homeRows = computed(() =>
+  more.value.filter(r => r.id === MoreId.Cheats || r.id === MoreId.Restart),
+)
 const screenRows = computed(() =>
   more.value.filter(r => r.id === MoreId.SwapScreens || r.id === MoreId.CloseLid),
 )
@@ -349,6 +358,7 @@ function runMore(row: MoreRow, e: Event) {
     case MoreId.Screens:
     case MoreId.Controls:
     case MoreId.Layout:
+    case MoreId.Cheats:
       // Pages (and the C06 editor): opened above.
       return
   }

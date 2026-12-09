@@ -13,7 +13,7 @@ import { emu, type Cheat, type GameId } from '@/emu'
 import { useErrorSink, useToasts } from '@/composables/useToasts'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Heading, HeadingVariant } from '@/design-system/components/heading'
-import { Input } from '@/design-system/components/input'
+import { Input, InputVariant } from '@/design-system/components/input'
 import { Switch } from '@/design-system/components/switch'
 import DetailsAction from './DetailsAction.vue'
 import DetailsCard from './DetailsCard.vue'
@@ -81,7 +81,11 @@ async function save(next: Cheat[]): Promise<boolean> {
 // `save` reports its own failure (`failWith`): what it resolves is not needed here.
 const toggle = (index: number, on: boolean) =>
   list.value && void save(switched(list.value, index, on))
-const remove = (index: number) => list.value && void save(removed(list.value, index))
+/** Removes a cheat and says so once it is saved (a failure says itself through `save`). */
+async function remove(index: number) {
+  if (!list.value) return
+  if (await save(removed(list.value, index))) toasts.notify(t('details.cheats.removedToast'))
+}
 
 const canAdd = computed(() => hasCode(code.value) && busy.value === null)
 async function add() {
@@ -90,6 +94,7 @@ async function add() {
   if (await save(added(list.value, name.value, code.value))) {
     name.value = ''
     code.value = ''
+    toasts.notify(t('details.cheats.addedToast'))
   }
   busy.value = null
 }
@@ -156,11 +161,13 @@ async function importFile() {
         }}</Heading>
         <Input
           v-model="name"
+          :variant="InputVariant.Block"
           :placeholder="t('details.cheats.name')"
           :aria-label="t('details.cheats.name')"
         />
         <Input
           v-model="code"
+          :variant="InputVariant.Block"
           class="font-mono"
           :placeholder="t('details.cheats.code')"
           :aria-label="t('details.cheats.code')"

@@ -147,8 +147,11 @@ pub enum Event {
     StateSaved {
         slot: u8,
     },
+    /// `resumed` is true only for the load the session makes at its start (the newest save of
+    /// all, `resume_newest`), false for every load asked later.
     StateLoaded {
         slot: u8,
+        resumed: bool,
     },
     /// Sent after `StateLoaded` when the state's record holds the lid it was saved with: the
     /// shell closes or opens the lid to match (a core does not keep it in its states).

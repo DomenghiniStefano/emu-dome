@@ -20,16 +20,19 @@ const { t } = useI18n()
 
 <template>
   <nav class="flex flex-col gap-2" :aria-label="t('qm.moreLabel')">
-    <PageRow
-      v-for="(r, i) in rows"
-      :key="r.id"
-      v-bind="{ ...openerMark(r.id), ...(i === 0 ? { 'data-sub-initial': '' } : {}) }"
-      :icon="r.icon"
-      :label="t(r.label)"
-      :value="values[r.id]"
-      :leads="r.page !== undefined"
-      :pressed="r.pressed"
-      @click="emit('run', r, $event)"
-    />
+    <template v-for="(r, i) in rows" :key="r.id">
+      <PageRow
+        v-bind="{ ...openerMark(r.id), ...(i === 0 ? { 'data-sub-initial': '' } : {}) }"
+        :icon="r.icon"
+        :label="t(r.label)"
+        :value="values[r.id]"
+        :leads="r.page !== undefined"
+        :pressed="r.pressed"
+        :disabled="r.disabled"
+        @click="emit('run', r, $event)"
+      />
+      <!-- The phone has no tooltip: the reason a row is disabled is written under it. -->
+      <span v-if="r.disabled && r.why" class="text-caption text-ink-muted">{{ t(r.why) }}</span>
+    </template>
   </nav>
 </template>

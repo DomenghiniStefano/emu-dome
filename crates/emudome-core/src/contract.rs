@@ -195,8 +195,10 @@ enum EventShape {
     StateSaved {
         slot: u8,
     },
+    /// `resumed`: the load the session makes at its start, not one asked later.
     StateLoaded {
         slot: u8,
+        resumed: bool,
     },
     /// After `stateLoaded`: the lid the state was saved with (NDS); the shell already put it back.
     StateLid {
@@ -599,7 +601,7 @@ mod tests {
                 height,
             },
             Event::StateSaved { slot } => EventShape::StateSaved { slot },
-            Event::StateLoaded { slot } => EventShape::StateLoaded { slot },
+            Event::StateLoaded { slot, resumed } => EventShape::StateLoaded { slot, resumed },
             Event::StateLid { closed } => EventShape::StateLid { closed },
             Event::LoadUndone => EventShape::LoadUndone,
             Event::SaveUndone { slot } => EventShape::SaveUndone { slot },
@@ -626,7 +628,10 @@ mod tests {
                 height: 160,
             },
             Event::StateSaved { slot: 1 },
-            Event::StateLoaded { slot: 2 },
+            Event::StateLoaded {
+                slot: 2,
+                resumed: true,
+            },
             Event::StateLid { closed: true },
             Event::LoadUndone,
             Event::SaveUndone { slot: 3 },

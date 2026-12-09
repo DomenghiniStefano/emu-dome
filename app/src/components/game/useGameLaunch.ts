@@ -158,7 +158,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
     flow.resumeAsk = false
     try {
       const newest = session.game.value?.newestSave ?? null
-      if (resume && newest !== null) await emu.loadState(newest)
+      if (resume && newest !== null) await session.resumeFromSave(newest)
     } catch (e) {
       toasts.failWith(e)
     }
