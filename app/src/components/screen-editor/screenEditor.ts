@@ -3,6 +3,7 @@
 // the numeric fields and the order are here, pure; where a layout puts the screens to begin with
 // («Parti da») is Rust's (`emu.screens.presetCustom`), never worked out again here.
 import type { ConsoleId, CustomLayout, CustomScreen, ScreenId } from '@/emu'
+import { dragSize } from './resizeHandle'
 
 /** The two screens an editor moves (`main` is a one-screen console's). */
 export type EditorScreen = Exclude<ScreenId, 'main'>
@@ -110,6 +111,31 @@ export function resizeTo(
     nw = widthFor(nh, p.ratio, p.area)
   }
   return contain({ ...s, w: nw, h: nh })
+}
+
+/**
+ * `s` after its resize handle was dragged by (`dx`, `dy`) px (its top-left stays put): the size
+ * is `dragSize`'s (the handle's one rule, shared with the controls' editor) inside the area and
+ * the minimum, then `resizeTo` snaps it when `snap` and keeps the proportions when they are kept.
+ */
+export function dragCorner(
+  s: CustomScreen,
+  dx: number,
+  dy: number,
+  p: Proportion,
+  snap: boolean,
+): CustomScreen {
+  const { width, height } = p.area
+  const size = dragSize(
+    { w: s.w * width, h: s.h * height },
+    { x: dx, y: dy },
+    {
+      min: { w: MIN_SIZE * width, h: (MIN_SIZE / 2) * height },
+      max: { w: (1 - s.x) * width, h: (1 - s.y) * height },
+      keepAspect: p.keep,
+    },
+  )
+  return resizeTo(s, size.w / width, size.h / height, p, snap)
 }
 
 /** One right-stick step: one grid step wider (right) or narrower (left), taller (down) or

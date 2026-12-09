@@ -3,7 +3,7 @@
 // controls and the game screens (#134) over the game at their real place, in the whole window,
 // as the C09 screens editor. Tap a control or a screen to pick it (accent ring), drag it to move
 // it (8 px snap, not drawn; while a screen moves, accent guides show the window's centre lines it
-// meets), pinch a control or pull a screen's accent corner to resize it; the glass toolbar at
+// meets), pinch a control or pull the round handle outside its corner (a screen's too) to resize it; the glass toolbar at
 // the top (TouchToolbar) has undo / redo, add, size, opacity, behaviour and the rest (a screen:
 // size and «Mantieni le proporzioni» only), «Riduci» folds it into a pill (TouchEditorPill) and
 // «Salva» stores the layout on this device for the console and the way the phone is held. It
@@ -21,6 +21,7 @@ import { useI18n } from '@/i18n/typed'
 import type { ConsoleId, CustomScreen, ScreenId } from '@/emu'
 import type { InsetPx } from '@/components/game/inset'
 import EditorHints from '@/components/screen-editor/EditorHints.vue'
+import ResizeHandle from '@/components/screen-editor/ResizeHandle.vue'
 import ScreenFrame from '@/components/screen-editor/ScreenFrame.vue'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useImmersive } from '@/composables/useImmersive'
@@ -163,6 +164,7 @@ const fade = computed(() => (gesturing.value ? 'pointer-events-none opacity-0' :
       :label="screenName(s.id)"
       :selected="s.id === selected"
       :placeholder="!live"
+      :area="editor.area.value"
       @press="(e, corner) => editor.pressScreen(s.id, e, corner)"
       @focus="editor.select(s.id)"
     />
@@ -180,6 +182,14 @@ const fade = computed(() => (gesturing.value ? 'pointer-events-none opacity-0' :
       :aria-current="c.id === selected ? 'true' : undefined"
       class="focus-ring-none"
       @focus="editor.select(c.id)"
+    />
+
+    <!-- Outside the picked control's bottom-right corner: drag it to resize the control. -->
+    <ResizeHandle
+      v-if="editor.handle.value"
+      :x="editor.handle.value.x"
+      :y="editor.handle.value.y"
+      @press="editor.pressHandle"
     />
 
     <div

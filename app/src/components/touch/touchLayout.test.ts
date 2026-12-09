@@ -15,6 +15,7 @@ import {
   playInset,
   playPlacement,
   pinchSize,
+  resizeFromHandle,
   rectOf,
   remove,
   reservedBottom,
@@ -203,6 +204,26 @@ describe('geometry', () => {
   it('follows a pinch', () => {
     expect(pinchSize(100, 50, 75)).toBe(150)
     expect(pinchSize(100, 0, 75)).toBe(100)
+  })
+
+  it('follows its resize handle, the top-left corner staying put', () => {
+    const box = BOX.a
+    const left = a.x * area.width - box.w / 2
+    const top = a.y * area.height - box.h / 2
+    const grown = resizeFromHandle(a, 24, 24, area, box, LIMITS)
+    expect(grown.size).toBeGreaterThan(a.size)
+    const r = rectOf(grown, area, box)
+    expect(r.left).toBeCloseTo(left, 0)
+    expect(r.top).toBeCloseTo(top, 0)
+    const small = resizeFromHandle(a, -10, -10, area, box, LIMITS)
+    expect(small.size).toBeLessThan(a.size)
+  })
+
+  it('stops its resize handle at the limits, keeping the control uniform', () => {
+    const big = resizeFromHandle(a, 5000, 5000, area, BOX.a, LIMITS)
+    expect(big.size).toBe(LIMITS.sizeMax)
+    const small = resizeFromHandle(a, -5000, -5000, area, BOX.a, LIMITS)
+    expect(small.size).toBe(minSize(BOX.a, LIMITS))
   })
 
   it('keeps the opacity within the limits', () => {

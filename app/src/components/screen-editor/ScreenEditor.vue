@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // C09 «Disposizione degli schermi» (Trello #28, option A of the owner's mockup, 2026-11-21): the
 // two screens over the game at their real size, in the whole window. Drag a screen to move it,
-// its accent corner to resize it; the side panel (EditorPanel) has the numbers and the choices
+// the round handle outside its corner to resize it; the side panel (EditorPanel) has the numbers and the choices
 // and folds into a pill (EditorPill) to leave the window free; it fades while a screen is dragged,
 // opens on the side away from the selected screen and keeps that side while the user works (#156).
 // The keys are in the pill at the bottom (EditorHints).
@@ -139,6 +139,7 @@ const fade = computed(() => (dragging.value ? 'pointer-events-none opacity-0' : 
       :label="names[s.id as EditorScreen]"
       :selected="s.id === selected"
       :placeholder="!live"
+      :area="editor.area.value"
       @press="(e, corner) => editor.pointerDown(e, s.id as EditorScreen, corner)"
       @focus="editor.select(s.id as EditorScreen)"
     />
