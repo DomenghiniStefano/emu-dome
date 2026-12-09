@@ -116,11 +116,11 @@ describe('search', () => {
     ])
   })
 
-  it('X02: only synonyms match, so they are the suggestions and the groups are empty', () => {
+  it('a synonym is a direct result, not a suggestion (#234)', () => {
     const r = search('tearing', src)
     expect(r.actions).toEqual([])
-    expect(r.settings).toEqual([])
-    expect(r.suggestions.map(s => s.name)).toEqual(['Sincronizzazione verticale (V-Sync)'])
+    expect(r.settings.map(s => s.name)).toEqual(['Sincronizzazione verticale (V-Sync)'])
+    expect(r.suggestions).toEqual([])
   })
 
   it('X02: nothing at all matches, so the typos are the suggestions', () => {
@@ -147,11 +147,22 @@ describe('search', () => {
 })
 
 describe('the JIT row (Trello #234)', () => {
-  // The row's real name; the synonyms are Rust's `SYNONYMS` (held by a Rust test).
-  const jit = c(en.settings.perf.jit.name, 'Advanced', ['dynarec', 'recompiler'])
+  // The row as the app builds it (useSearchSources): the real name, Rust's `SYNONYMS` words.
+  const jit = { name: en.settings.perf.jit.name, page: 'Advanced', syn: ['dynarec', 'recompiler'] }
+  const src = {
+    actions: [] as string[],
+    action: (n: string) => c(n),
+    settings: [jit],
+    setting: (s: typeof jit) => c(s.name, s.page, s.syn),
+    games: [] as string[],
+    game: (n: string) => c(n),
+  }
 
-  it('is found by «jit» and by «dynarec»', () => {
-    expect(match(toQuery('jit'), jit)).not.toBeNull()
-    expect(match(toQuery('dynarec'), jit)?.bySynonym).toBe(true)
+  it('is a direct result for «jit» and for «dynarec», never only a suggestion', () => {
+    for (const q of ['jit', 'dynarec', 'recompiler']) {
+      const r = search(q, src)
+      expect(r.settings).toEqual([jit])
+      expect(r.suggestions).toEqual([])
+    }
   })
 })
