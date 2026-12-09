@@ -138,11 +138,13 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          one gone drops), `total` (the library shows every device's sum and latest
                          play; a reinstalled device's old list counts as another device); pure, tested;
                          group.rs the regional versions of one game as a family (GBA / NDS code
-                         and 3DS product code without the region letter; never homebrew, GB / GBC,
-                         hidden games or games the user separated, #192), the version shown: the
-                         user's pin, else the one launched last, else the one added first (#102);
+                         and 3DS product code without the region letter; GB and GBC together by
+                         the title and licensee `identity::gb_code` reads from the header, the
+                         destination flag as region, #301; never homebrew, hidden games or games
+                         the user separated, #192), the version shown: the user's pin, else the
+                         one launched last, else the GBC one, then the one added first (#102);
                          the rows in a fixed order: Europe, USA, Japan, the other regions, none,
-                         then added first (`region_rank`, #192); pure, unit-tested)
+                         then GBC, then added first (`region_rank`, #192); pure, unit-tested)
                          first_run.rs (first run: its steps, whether to show it; pure, unit-tested)
                          storage.rs («Gestisci lo spazio», #29: sizes walked without following links,
                          the quick saves (`auto.state` / `slotN.state` with their thumbnail and

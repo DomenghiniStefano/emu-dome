@@ -239,6 +239,79 @@ fn gb_and_gbc_identity() {
     assert!(identify(&write(&dir, "bad.gb", &bad)).is_err());
 }
 
+/// [`gb_rom`] with a licensee (old 0x14B, new at 0x144 when old is 0x33), a destination (0x14A)
+/// and, when given, the 4-letter game code at 0x13F; the header checksum made again.
+fn gb_rom_with(
+    title: &str,
+    cgb_flag: u8,
+    old_licensee: u8,
+    new_licensee: &[u8; 2],
+    destination: u8,
+    game_code: Option<&[u8; 4]>,
+) -> Vec<u8> {
+    let mut rom = vec![0; 0x8000];
+    put(&mut rom, 0x134, title.as_bytes());
+    if let Some(code) = game_code {
+        put(&mut rom, 0x13F, code);
+    }
+    rom[0x143] = cgb_flag;
+    put(&mut rom, 0x144, new_licensee);
+    rom[0x14A] = destination;
+    rom[0x14B] = old_licensee;
+    let sum = rom[0x134..0x14D]
+        .iter()
+        .fold(0u8, |x, b| x.wrapping_sub(*b).wrapping_sub(1));
+    rom[0x14D] = sum;
+    rom
+}
+
+#[test]
+fn a_gb_header_gives_a_code_from_its_title_licensee_and_destination() {
+    let dir = TestDir::new("lib-gb-code");
+    let code = |name: &str, rom: &[u8]| identify(&write(&dir, name, rom)).unwrap().code;
+    // Old licensee 0x01, Japan then overseas: the title and licensee are the same, the flag differs.
+    let jp = gb_rom_with("ZELDA", 0, 0x01, b"\0\0", 0, None);
+    let os = gb_rom_with("ZELDA", 0, 0x01, b"\0\0", 1, None);
+    assert_eq!(code("jp.gb", &jp).as_deref(), Some("ZELDA:01:J"));
+    assert_eq!(code("os.gb", &os).as_deref(), Some("ZELDA:01:A"));
+    assert_eq!(region(code("os2.gb", &os).as_deref()), Some(Region::World));
+    assert_eq!(region(code("jp2.gb", &jp).as_deref()), Some(Region::Japan));
+    // The new licensee (0x33 at 0x14B, two characters at 0x144).
+    let new = gb_rom_with("ZELDA", 0x80, 0x33, b"01", 1, None);
+    assert_eq!(code("new.gbc", &new).as_deref(), Some("ZELDA:N01:A"));
+    // A 4-letter game code: the title stops before its last letter, the region's.
+    let a = gb_rom_with("GOLDGOLDGOL", 0x80, 0x01, b"\0\0", 0, Some(b"AAXJ"));
+    let b = gb_rom_with("GOLDGOLDGOL", 0x80, 0x01, b"\0\0", 1, Some(b"AAXE"));
+    assert_eq!(code("a.gbc", &a).as_deref(), Some("GOLDGOLDGOLAAX:01:J"));
+    assert_eq!(code("b.gbc", &b).as_deref(), Some("GOLDGOLDGOLAAX:01:A"));
+    // No licensee (homebrew), no title, or a destination that is neither: no code.
+    assert_eq!(
+        code("h.gb", &gb_rom_with("HOMEBREW", 0, 0, b"\0\0", 0, None)),
+        None
+    );
+    assert_eq!(
+        code("n.gb", &gb_rom_with("", 0, 0x01, b"\0\0", 0, None)),
+        None
+    );
+    assert_eq!(
+        code("d.gb", &gb_rom_with("X", 0, 0x01, b"\0\0", 2, None)),
+        None
+    );
+    assert_eq!(
+        code("l.gb", &gb_rom_with("X", 0, 0x33, b"\0\0", 0, None)),
+        None
+    );
+}
+
+#[test]
+fn a_cache_entry_of_a_gb_game_from_before_its_code_is_read_again() {
+    use super::identity::title_outdated;
+    assert!(title_outdated(ConsoleId::Gb, 1));
+    assert!(title_outdated(ConsoleId::Gbc, 0));
+    assert!(!title_outdated(ConsoleId::Gb, 2));
+    assert!(!title_outdated(ConsoleId::Gba, 0));
+}
+
 #[test]
 fn a_dual_gb_cartridge_follows_its_extension() {
     // CGB flag 0x80: runs on both. As .gb it is a Game Boy game, as .gbc a Game Boy Color one;
@@ -735,7 +808,10 @@ fn a_rescan_refreshes_the_ds_titles_read_under_the_old_rule() {
     json["games"][nds_id.as_str()]["title"] = "Synthetic".into();
     for entry in json["hashCache"].as_object_mut().unwrap().values_mut() {
         let entry = entry.as_object_mut().unwrap();
-        assert_eq!(entry.remove("titleRule"), Some(1.into()));
+        assert_eq!(
+            entry.remove("titleRule"),
+            Some(super::identity::TITLE_RULE.into())
+        );
         if entry["identity"]["console"] == "nds" {
             entry.get_mut("identity").unwrap()["title"] = "Synthetic".into();
         } else {

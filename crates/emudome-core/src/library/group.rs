@@ -13,12 +13,17 @@
 //!   kept (`CTR` and `KTR`, New 3DS only, are never one game);
 //! - never grouped: a game without a code, a code that is not a maker's (homebrew writes none,
 //!   `####`, digits, or the tools' defaults: PassMe's `PASS` on DS, makerom's `CTAP` on 3DS), a
-//!   region letter [`super::region`] does not know, Game Boy / Game Boy Color (their header has a
-//!   title, a licensee and a Japan / overseas flag, which EmuDome does not read: a title alone
-//!   also matches hacks and other games, so nothing is grouped rather than something wrongly),
-//!   a game the user hid (it shows on its own when hidden games are shown), and a game the user
+//!   region letter [`super::region`] does not know, a Game Boy / Game Boy Color header with no
+//!   licensee or no valid destination flag (see [`gb_family`]), a game the user hid (it shows on its own when hidden games are shown), and a game the user
 //!   separated from its group («Separa dal gruppo», [`Separated`], Trello #192: a romhack keeps
 //!   its original's code, so it is another game the rule cannot tell apart).
+//!
+//! - Game Boy and Game Boy Color together (`gb:` family, a GB and a GBC release of one title are
+//!   versions of one game): the header has no code, so the identity reads one from it
+//!   (`<title>:<licensee>:<J|A>`, Trello #301): the same title and licensee, differing only in
+//!   the Japan / overseas flag (and in the console), are a family. A title shared with another
+//!   licensee is another game; a hack keeps its original's header, so only the user can tell it
+//!   apart («Separa dal gruppo»).
 //!
 //! Two dumps with the same code and region (revisions, or a good and a bad dump) are one family
 //! too.
@@ -28,13 +33,15 @@
 //! 1. The version the user pinned («Mostra questa in libreria», [`Pins`]): it always wins (two
 //!    pins in one family, from a file written elsewhere: the one the next rules put first);
 //! 2. else the version launched last (so the tile's «Gioca» resumes the game being played);
-//! 3. else, in a family never launched, the version added to the library first;
+//! 3. else, in a family never launched, the Game Boy Color version (a GB / GBC family), then the
+//!    version added to the library first;
 //! 4. then the content id, so two equal ones never swap.
 //!
 //! # In which order the versions are listed (Trello #192: rows never jump)
 //!
 //! By region, Europe, USA, Japan first, then the other regions, then a code naming none
-//! ([`region_rank`]); in one region the version added first, then the content id. Fixed: choosing
+//! ([`region_rank`]); in one region the Game Boy Color version first, then the version added
+//! first, then the content id. Fixed: choosing
 //! or launching another version never moves a row.
 //!
 //! Pure: the caller passes the games, the pins and the separations; the library's store keeps
@@ -131,8 +138,18 @@ pub fn family_key(console: ConsoleId, code: Option<&str>) -> Option<String> {
                 && maker_code(game, N3DS_PLACEHOLDERS);
             ok.then(|| format!("3ds:{platform}-{}", &game[..3]))
         }
-        ConsoleId::Gb | ConsoleId::Gbc => None,
+        ConsoleId::Gb | ConsoleId::Gbc => gb_family(code),
     }
+}
+
+/// The family of a GB / GBC game from the code the identity read (`<title>:<licensee>:<J|A>`):
+/// `gb:<title>:<licensee>`, the console and the destination left out. Anything that is not that
+/// shape, or has an empty part, is never grouped.
+fn gb_family(code: &str) -> Option<String> {
+    let mut parts = code.rsplitn(3, ':');
+    let (destination, licensee, title) = (parts.next()?, parts.next()?, parts.next()?);
+    let ok = matches!(destination, "J" | "A") && !licensee.is_empty() && !title.trim().is_empty();
+    ok.then(|| format!("gb:{title}:{licensee}"))
 }
 
 /// The families among `games`: only those with two or more versions, in the order of their ids.
@@ -180,22 +197,30 @@ fn family(id: String, mut members: Vec<Member<'_>>, pins: &Pins) -> Option<Famil
     })
 }
 
-/// `a` before `b`: launched more recently; never launched after any launched one, the one
-/// added first among those; then the content id.
+/// `a` before `b`: launched more recently; never launched after any launched one, the Game
+/// Boy Color one, then the one added first among those; then the content id.
 fn before(a: &Member<'_>, b: &Member<'_>) -> Ordering {
     let key = |m: &Member<'_>| {
         (
             m.last_played.is_none(),
             Reverse(m.last_played.unwrap_or_default()),
+            m.console != ConsoleId::Gbc,
             m.added_at,
         )
     };
     key(a).cmp(&key(b)).then_with(|| a.id.cmp(b.id))
 }
 
-/// The rows' order: by [`region_rank`], then the version added first, then the content id.
+/// The rows' order: by [`region_rank`], the Game Boy Color version, the version added first,
+/// then the content id.
 fn in_rows(a: &Member<'_>, b: &Member<'_>) -> Ordering {
-    let key = |m: &Member<'_>| (region_rank(region(m.code)), m.added_at);
+    let key = |m: &Member<'_>| {
+        (
+            region_rank(region(m.code)),
+            m.console != ConsoleId::Gbc,
+            m.added_at,
+        )
+    };
     key(a).cmp(&key(b)).then_with(|| a.id.cmp(b.id))
 }
 
@@ -304,6 +329,9 @@ mod tests {
             (N3DS, Some("CTR-P-AJRE-1")),
             (ConsoleId::Gb, Some("BPEE")),
             (ConsoleId::Gbc, Some("BPEE")),
+            (ConsoleId::Gb, Some("TETRIS::A")),
+            (ConsoleId::Gb, Some(":01:A")),
+            (ConsoleId::Gb, Some("TETRIS:01:X")),
         ] {
             assert_eq!(family_key(console, code), None, "{console:?} {code:?}");
         }
@@ -438,6 +466,39 @@ mod tests {
         ];
         assert_eq!(run(&dumps, &[])[0].2, [k(8), k(6), k(7)]);
         assert!(region_rank(Some(Region::China)) < region_rank(None));
+    }
+
+    #[test]
+    fn gb_and_gbc_versions_of_a_title_and_licensee_are_one_family() {
+        let gb = ConsoleId::Gb;
+        let gbc = ConsoleId::Gbc;
+        assert_eq!(
+            family_key(gb, Some("ZELDA:01:J")).as_deref(),
+            Some("gb:ZELDA:01")
+        );
+        assert_eq!(
+            family_key(gbc, Some("ZELDA:01:A")).as_deref(),
+            Some("gb:ZELDA:01")
+        );
+        let games = [
+            (1, gb, Some("ZELDA:01:J"), Some(50), 1),
+            (2, gbc, Some("ZELDA:01:A"), None, 2),
+            (3, gb, Some("ZELDA:08:A"), None, 3), // same title, another licensee
+            (4, gb, Some("OTHER:01:A"), None, 4),
+        ];
+        let k = |n| key(if n == 2 { gbc } else { gb }, n);
+        // The one launched last is shown; the rows go Japan, then overseas (World).
+        assert_eq!(
+            run(&games, &[]),
+            [("gb:ZELDA:01".into(), k(1), vec![k(1), k(2)], false)]
+        );
+        // Never launched: the Game Boy Color version is shown, though it was added later.
+        let fresh = [
+            (1, gb, Some("ZELDA:01:A"), None, 1),
+            (2, gbc, Some("ZELDA:01:A"), None, 2),
+        ];
+        assert_eq!(run(&fresh, &[])[0].1, k(2));
+        assert_eq!(run(&fresh, &[])[0].2, [k(2), k(1)]);
     }
 
     #[test]
