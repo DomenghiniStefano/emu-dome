@@ -33,11 +33,13 @@ BIOS and firmware replacements; you can point EmuDome at your own dumps if you h
 - Keyboard and controllers (SDL3 on desktop, the system's input events on Android), remappable, with L3
   shortcuts; every menu works with the controller.
 - Touch controls on phones, per console and orientation, with an editor for their layout and two styles.
-- Save states in slots, the game's own saves, a quick menu (Esc or the controller's Home button).
+- Save states in slots, automatic saves kept in turn as a backup, the game's own saves; a game resumes from its
+  newest save. A quick menu (Esc or the controller's Home button).
 - Settings at several levels (global, console, game, and changes tried in the quick menu) generated from one
   schema; three themes and five accent colours (amber by default).
 - Layouts for the desktop, the phone (upright and on its side) and a TV mode for controllers.
-- Search everywhere (Ctrl + K or the controller's Y) and a notification centre.
+- Search everywhere (Ctrl + K or the controller's Y) and a notification centre: what to do first, then by day,
+  each notice with its action; arriving ones as banners, and on Windows as system notifications.
 - Optional Google Drive sync of saves, settings and your own game files (desktop; sign-in is not available on
   Android yet).
 - The desktop app updates itself from signed GitHub releases (`docs/release.md`).

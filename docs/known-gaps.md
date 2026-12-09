@@ -305,7 +305,7 @@ before working on any area listed here, and update it in the same commit as a ch
   Azahar 2126.2 crashes on a state load (and with its disk shader cache off) for content without a title ID
   (`.3dsx` homebrew: its pipeline cache is skipped for title 0). Guarded until Azahar fixes it (Trello #93):
   `core_profile::state_load_block` (Azahar + Vulkan + `n3ds::title_id` 0) makes the session refuse every load, the
-  auto quick save's resume, «Annulla il caricamento» and rewind with `stateLoadUnsupported` (rewind records nothing),
+  resume of the newest save, «Annulla il caricamento» and rewind with `stateLoadUnsupported` (rewind records nothing),
   and `GameInfo.stateLoadBlock` has the quick menu's Carica and the resume question's «Riprendi» disabled with the
   reason; saving works. The issue text for Azahar: `docs/upstream/azahar-vulkan-state-load-title-id-0.md`. A core's log lines (`GET_LOG_INTERFACE`) longer than 1023 bytes
   are cut (` [...]`); `GET_LANGUAGE` always answers English; `SET_MESSAGE` is
