@@ -6,18 +6,18 @@
 // sizes…), so the screens measure its box from the element (`data-touch-control`, `offsetWidth`
 // ignores the scale); the box is what takes the touch, the shape drawn in it may be smaller
 // (PadShape.vue).
-// Playing (`interactive`): a button reports its presses, the d-pad its directions, the stick its
+// Playing (`interactive`): a button reports its presses, the d-pad its directions, a stick its
 // place, the menu opens the quick menu. In the C06 editor it only draws, ringed in the accent
 // when it is the chosen one; the editor takes the pointer on the wrapper.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import type { Button as GameButton, TouchControl } from '@/emu'
+import type { Button as GameButton, TouchControl, TouchStickId } from '@/emu'
 import { Button, ButtonSize } from '@/design-system/components/button'
 import PadShape, { type PadShapeKind } from './PadShape.vue'
 import TouchDpad from './TouchDpad.vue'
 import TouchStick from './TouchStick.vue'
 import { SKIN_BUTTON, type TouchSkin } from './skins'
-import { gameButton } from './touchControls'
+import { gameButton, stickOf } from './touchControls'
 
 const props = defineProps<{
   control: TouchControl
@@ -34,7 +34,7 @@ const emit = defineEmits<{
   down: [GameButton]
   up: [GameButton]
   dirs: [GameButton[]]
-  stick: [number, number]
+  stick: [TouchStickId, number, number]
   menu: []
 }>()
 const { t } = useI18n()
@@ -44,6 +44,9 @@ const button = computed(() => gameButton(props.control.id))
 const LOOK: Partial<Record<TouchControl['id'], { size: ButtonSize; shape: PadShapeKind }>> = {
   l: { size: ButtonSize.PadShoulder, shape: 'shoulderL' },
   r: { size: ButtonSize.PadShoulder, shape: 'shoulderR' },
+  // shortcut: ZL / ZR borrow the shoulders' look until their own is designed with the owner.
+  zl: { size: ButtonSize.PadShoulder, shape: 'shoulderL' },
+  zr: { size: ButtonSize.PadShoulder, shape: 'shoulderR' },
   a: { size: ButtonSize.PadFace, shape: 'face' },
   b: { size: ButtonSize.PadFace, shape: 'face' },
   x: { size: ButtonSize.PadFace, shape: 'face' },
@@ -52,6 +55,8 @@ const LOOK: Partial<Record<TouchControl['id'], { size: ButtonSize; shape: PadSha
   select: { size: ButtonSize.PadSystem, shape: 'pill' },
 }
 const look = computed(() => LOOK[props.control.id])
+/** The stick the control is (the C-stick drawn as the Circle Pad until it has its own look). */
+const stick = computed(() => stickOf(props.control.id))
 
 const place = computed(() => ({
   left: `${props.control.x * 100}%`,
@@ -92,10 +97,11 @@ function release(b: GameButton) {
           @dirs="d => emit('dirs', d)"
         />
         <TouchStick
-          v-else-if="control.id === 'circlePad'"
+          v-else-if="stick"
           :skin="skin"
           :interactive="interactive"
-          @move="(x, y) => emit('stick', x, y)"
+          :label="t(`touch.${stick}`)"
+          @move="(x, y) => emit('stick', stick!, x, y)"
         />
         <Button
           v-else-if="control.id === 'menu'"

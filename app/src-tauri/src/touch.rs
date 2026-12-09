@@ -1,10 +1,10 @@
 //! The touch controls (Trello #29): the user's layouts read and saved for one console (the C06
-//! editor), the touch Circle Pad, and the vibration of a press. What a layout is, and which
+//! editor), the touch sticks (Circle Pad, C-stick), and the vibration of a press. What a layout is, and which
 //! controls a console has, is `emudome_core::touch`'s; the default layouts and the drawing are
 //! the interface's (`app/src/components/touch/`).
 
 use emudome_core::settings::{keys, ConsoleId, Scope, Value};
-use emudome_core::touch::{Layout, Layouts, Orientation, Setup};
+use emudome_core::touch::{ControlId, Layout, Layouts, Orientation, Setup};
 use emudome_core::ErrorCode;
 use tauri::{AppHandle, Manager};
 
@@ -130,9 +130,14 @@ pub(crate) fn touch_set_layouts(
     Ok(())
 }
 
-/// The touch Circle Pad (3DS) at (`x`, `y`), each -1..1 (y downwards); (0, 0) when let go.
+/// The touch stick `control` (3DS: the Circle Pad the left stick, the C-stick the right one) at
+/// (`x`, `y`), each -1..1 (y downwards); (0, 0) when let go. A control that is no stick moves
+/// nothing (the interface sends only the sticks).
 #[tauri::command]
-pub(crate) fn touch_stick(state: tauri::State<'_, AppState>, x: f32, y: f32) {
+pub(crate) fn touch_stick(state: tauri::State<'_, AppState>, control: ControlId, x: f32, y: f32) {
+    let Some(stick) = control.stick() else {
+        return;
+    };
     let axis = |v: f32| {
         let v = if v.is_finite() {
             v.clamp(-1.0, 1.0)
@@ -142,7 +147,7 @@ pub(crate) fn touch_stick(state: tauri::State<'_, AppState>, x: f32, y: f32) {
         (v * f32::from(i16::MAX)).round() as i16
     };
     if let Some(shared) = state.games.current().load().as_ref() {
-        shared.input.set_touch_stick(axis(x), axis(y));
+        shared.input.set_touch_stick(stick, axis(x), axis(y));
     }
 }
 
@@ -157,7 +162,7 @@ pub(crate) fn haptic(strength: u8) {
 
 #[cfg(test)]
 mod tests {
-    use emudome_core::touch::{Behaviour, Control, ControlId};
+    use emudome_core::touch::{Behaviour, Control};
 
     use super::*;
 

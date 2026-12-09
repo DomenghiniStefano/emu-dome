@@ -635,6 +635,9 @@
     "r": "R",
     "start": "START",
     "select": "SELECT",
+    "zl": "ZL",
+    "zr": "ZR",
+    "cStick": "C-stick",
     "lost": {
       "title": "Controller scollegato",
       "text": "Il gioco è in pausa. Ricollega il controller, oppure continua con i comandi touch.",
@@ -659,7 +662,10 @@
         "r": "R",
         "start": "Start",
         "select": "Select",
-        "menu": "Menu"
+        "menu": "Menu",
+        "zl": "ZL",
+        "zr": "ZR",
+        "cStick": "C-stick"
       },
       "none": "Tocca un comando",
       "screen": {
