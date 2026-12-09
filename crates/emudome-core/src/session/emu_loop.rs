@@ -768,9 +768,16 @@ impl<C: Core> EmuLoop<C> {
     fn exit_writes(&self, exit: ExitSave) -> ExitWrites {
         let slot = match exit {
             ExitSave::QuickSlot => Some(self.quick_slot),
-            ExitSave::Setting | ExitSave::Skip => exit
-                .writes_auto(self.autosave_on_exit)
-                .then(|| crate::saves::next_auto_slot(&self.files, self.autosave_keep)),
+            ExitSave::Setting | ExitSave::Skip => {
+                exit.writes_auto(self.autosave_on_exit).then(|| {
+                    crate::saves::exit_auto_slot(
+                        &self.files,
+                        self.autosave_keep,
+                        self.autosave_every,
+                        SystemTime::now(),
+                    )
+                })
+            }
         };
         write_on_exit(&self.core, &self.writer(), slot, |core, slot| {
             self.save_state_now(core, slot)

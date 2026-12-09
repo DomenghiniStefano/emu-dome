@@ -187,6 +187,32 @@ pub fn next_auto_slot(files: &GameFiles, keep: u8) -> u8 {
         .unwrap_or(AUTO_SLOT)
 }
 
+/// The automatic save a close or a flush writes (`saves.autoexit` on): over the newest member
+/// when it is younger than `every` (`saves.autoq`), so the backups stay spaced however often the
+/// game closes or Android goes to the background; else the next one, as a periodic save.
+pub fn exit_auto_slot(
+    files: &GameFiles,
+    keep: u8,
+    every: Option<std::time::Duration>,
+    now: SystemTime,
+) -> u8 {
+    let members = &AUTO_SLOTS[..usize::from(keep.clamp(1, AUTO_KEEP_MAX))];
+    let newest = members
+        .iter()
+        .filter_map(|slot| Some((saved_at(files, *slot)?, *slot)))
+        .max();
+    let recent = |at: u64| {
+        let age = unix_ms(now).map(|n| n.saturating_sub(at));
+        every
+            .zip(age)
+            .is_some_and(|(every, age)| u128::from(age) < every.as_millis())
+    };
+    match newest {
+        Some((at, slot)) if recent(at) => slot,
+        _ => next_auto_slot(files, keep),
+    }
+}
+
 /// The newest save of all, automatic or the user's (every slot that can exist, whatever
 /// `saves.slots` lists now): where a game resumes.
 pub fn newest_slot(files: &GameFiles) -> Option<u8> {
@@ -858,12 +884,12 @@ pub fn autosave_every(option: &str) -> Option<std::time::Duration> {
 #[cfg(test)]
 mod tests {
     use super::{
-        backup, backups, check_in_game, core_versions, delete_quick, find_saves, game_saves,
-        import, import_file, is_outdated, list_dir, match_saves, newest_slot, next_auto_slot,
-        note_core_version, parse_backup, parse_import, read_import_document, restore, saved_at,
-        set_aside, slot_meta, with_core_version, write_slot_meta, BackupReason, CoreVersions,
-        FolderImport, FoundSave, ImportError, ImportFailure, ImportFormat, SaveHealth, SlotContent,
-        SlotMeta, DSV_COOKIE, DSV_FOOTER, DSV_TEXT, DUC_HEADER, DUC_ID,
+        backup, backups, check_in_game, core_versions, delete_quick, exit_auto_slot, find_saves,
+        game_saves, import, import_file, is_outdated, list_dir, match_saves, newest_slot,
+        next_auto_slot, note_core_version, parse_backup, parse_import, read_import_document,
+        restore, saved_at, set_aside, slot_meta, with_core_version, write_slot_meta, BackupReason,
+        CoreVersions, FolderImport, FoundSave, ImportError, ImportFailure, ImportFormat,
+        SaveHealth, SlotContent, SlotMeta, DSV_COOKIE, DSV_FOOTER, DSV_TEXT, DUC_HEADER, DUC_ID,
     };
     use crate::core::GameFiles;
     use crate::settings::test_dir::TestDir;
@@ -913,6 +939,27 @@ mod tests {
         assert_eq!(next_auto_slot(&files, 3), 0);
         quick(&files, 0, Some(40));
         assert_eq!(next_auto_slot(&files, 3), 103);
+    }
+
+    #[test]
+    fn a_close_soon_after_an_automatic_save_writes_over_it() {
+        // With `saves.autoexit` on, Android going to the background three times in a minute
+        // must not take every member of the rotation: the backup minutes back stays.
+        let dir = TestDir::new("saves-exit-auto");
+        let files = GameFiles::new(&dir.path("saves"), &lanterna());
+        let now = std::time::UNIX_EPOCH + std::time::Duration::from_secs(10_000);
+        let every = Some(std::time::Duration::from_secs(300));
+        // Empty rotation: the first member.
+        assert_eq!(exit_auto_slot(&files, 3, every, now), 0);
+        quick(&files, 0, Some(9_000_000));
+        quick(&files, 102, Some(9_940_000));
+        // The newest is a minute old: written over.
+        assert_eq!(exit_auto_slot(&files, 3, every, now), 102);
+        // Ten minutes old: the next member, as a periodic save would.
+        let later = now + std::time::Duration::from_secs(540);
+        assert_eq!(exit_auto_slot(&files, 3, every, later), 103);
+        // No periodic saves (`saves.autoq` never): each close takes the next member.
+        assert_eq!(exit_auto_slot(&files, 3, None, now), 103);
     }
 
     #[test]

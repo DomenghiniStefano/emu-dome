@@ -1860,3 +1860,41 @@ fn every_automatic_save_of_the_rotation_is_a_quick_save() {
     assert_eq!(quick_stem("Azahar/auto-2.state"), None);
     assert_eq!(quick_stem("game.sav"), None);
 }
+
+#[tokio::test]
+async fn a_pulled_file_keeps_drive_s_time_not_the_download_s() {
+    // A save with no time in its record is ordered by its file's time (#197): a pull must not
+    // make an older save look like the newest.
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    pc.save("slot1.state", b"state-1");
+    let area = pc.game();
+    pc.syncer(&drive)
+        .push_after_exit(&area, 5_000)
+        .await
+        .unwrap();
+    let on_drive = drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "slot1.state"])
+        .unwrap()
+        .modified;
+
+    let mut phone = Phone::new("phone");
+    let area = phone.game();
+    phone
+        .syncer(&drive)
+        .pull_before_launch(&area)
+        .await
+        .unwrap();
+    let pulled = fs::metadata(phone.dir.path("saves/gba/1a2b/slot1.state"))
+        .unwrap()
+        .modified()
+        .unwrap();
+    let ms = u64::try_from(
+        pulled
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis(),
+    )
+    .unwrap();
+    assert_eq!(ms, on_drive);
+}

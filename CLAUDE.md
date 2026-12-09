@@ -1002,9 +1002,11 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   it and hands it to the close it starts, no other request's). The saves model (#197, `docs/superpowers/specs/
   2026-12-09-saves-model-design.md`): the automatic saves are EmuDome's backup, written every `saves.autoq` in turn
   over `saves.autokeep` files (`AUTO_SLOTS`: `auto.state`, `auto-2.state`… ; `saves::next_auto_slot`, picked by the
-  I/O worker), never by a close unless `saves.autoexit` asks; the slots 1…x are the user's; a game resumes from its
+  I/O worker), never by a close unless `saves.autoexit` asks (then over the newest member while it is younger than
+  `saves.autoq`, `saves::exit_auto_slot`, so closes and Android's trips to the background keep the backups spaced); the slots 1…x are the user's; a game resumes from its
   newest save of all (`saves::newest_slot`, by the time in each save's record `slotN.json` / `auto-k.json`,
-  `SlotMeta.saved_at_ms`, else the file's mtime: a save pulled from Drive is not newer for its download). Only
+  `SlotMeta.saved_at_ms`, else the file's mtime, which a pull sets to Drive's `modifiedTime`: a save pulled from Drive
+  is not newer for its download). Only
   «Salva e chiudi» writes a numbered slot on a close. Android going to the background
   (`onPause`) sends `Command::Flush` (the same writes; the game keeps running, or pauses with `general.bgpause`
   until `onResume`, `background_pause.rs`); its sender is told once the writes are done, and with Drive sync on the
