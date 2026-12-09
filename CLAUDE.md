@@ -359,8 +359,8 @@ The flows below are in full in `docs/architecture.md` «How the parts work toget
 - A fix tried on a phone from a test worktree is not on `develop` until it is merged: check
   `git merge-base --is-ancestor <branch> develop` before calling it done.
 - A debug build and the Play build are signed with different keys: Android refuses one over the other, and the
-  uninstall in between deleted every save on the phone (2026-11-24). Export the saves first; no `.debug` package
-  (owner's choice). `hasFragileUserData` only keeps data for a build with the same signature.
+  uninstall in between deletes every save on the phone. Export the saves first; no `.debug` package.
+  `hasFragileUserData` only keeps data for a build with the same signature.
 - Android SDK packages carry a minor number since Android 16: `compileSdk = 37` is `platforms;android-37.0`
   (`platforms;android-37` does not exist and sdkmanager fails).
 - A reusable workflow (`play-release.yml`) gets its environment's secrets only when the caller says
@@ -520,7 +520,7 @@ checked; `te()` and `<I18nT keypath>` take any string.
   failure; a screen that changes visibly at the end (a dialog closing, the signed-in view) says it by itself.
 - A control whose action may be slow (a Drive call, a file read or write, a scan, a core loading, any awaited
   command) shows it is working on the press, before anything is awaited: Button's `loading`, the flow's scene or
-  strip, a progress line. Never a wait with nothing on screen (owner, 2026-11-30; #188, audit #194).
+  strip, a progress line. Never a wait with nothing on screen (#188, audit #194).
 - Every menu is fully usable with the controller: a new screen registers `useNavScope` (`app/src/nav.ts`)
   and marks its first element; the routing itself is unit-tested (`hotkeys.rs`), the scope tree and the primitives'
   keys too (`nav.test.ts`, `design-system/components/nav.test.ts`), the screens are not.
@@ -550,7 +550,7 @@ review-only list above. A rule in neither place is the thing this section exists
   - neutral graphite, the colour comes from the covers;
   - amber (`accent`, the app icon's #faa40f, dark text on it; `general.accent` offers four other
     swatches) only on the main action, and as the play glyph of every game in the phone's library
-    (`ButtonVariant.Glyph`, owner 2026-12-02). For these colours the repo's tokens (`colors.css`,
+    (`ButtonVariant.Glyph`). For these colours the repo's tokens (`colors.css`,
     `design-system/lib/accent.ts`) are the reference, not the design system artifact;
   - glass for panels and menus;
   - Lucide icons, no emoji.
