@@ -148,7 +148,7 @@ before working on any area listed here, and update it in the same commit as a ch
   asked while paused reaches the core when the game runs again (#166, `emudome_core::lid`): the game sees Y in
   those frames, and the shell's «closed» is its own count, not read back from the core. melonDS keeps the lid
   out of its states (`NDS.cpp`: `TODO: save KeyInput`) while a sleeping console's state stays asleep: a state
-  saved with the lid closed (closing the game with the lid closed writes the auto quick save so) opens with the
+  saved with the lid closed (with `saves.autoexit` on, closing the game with the lid closed writes the automatic save so) opens with the
   lid open and the game asleep, black, until the lid is closed and opened again (L3 + Select twice); EmuDome
   does not record the lid beside a state yet); Azahar has none (`pad.lid` unsupported on 3DS). The screen effects run once on the whole
   frame, so a curved CRT bends the frame as the core stacks it, not each screen. `pad.pointer`'s right-stick
@@ -339,7 +339,7 @@ before working on any area listed here, and update it in the same commit as a ch
   answers; «Sincronizza ora» and a game file going up or down stop with their X (`cloud_cancel`). What moves is
   `cloud.ssaves`, `cloud.squick`, `cloud.ssettings`; when, one setting per moment: `cloud.spull` (before a game
   opens), `cloud.spush` (after it closes; off: it stays pending), `cloud.speriod` (off / 5 / 10 / 30 minutes while
-  it runs: what the session last wrote, its periodic auto quick save and in-game save flush; a background app
+  it runs, with no notification: what the session last wrote, its periodic automatic save and in-game save flush; a background app
   keeps pushing, unchanged files cost only the listing), `cloud.sbg` (phone: Android going to the background with
   a game open pushes its flushed saves, `push_running`; the marker and the pending entry stay), `cloud.sstart`
   (at start), `cloud.swifi` (phone: every automatic moment waits while Android says the active network is metered,

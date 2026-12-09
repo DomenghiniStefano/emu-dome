@@ -5,7 +5,7 @@ use std::fs;
 
 use emudome_core::GameKey;
 
-use super::{excluded, library_snapshot, Area, Device, Direction, Keep, Syncer};
+use super::{excluded, library_snapshot, quick_stem, Area, Device, Direction, Keep, Syncer};
 use crate::decide::Decision;
 use crate::drive::fake::FakeDrive;
 use crate::drive::{md5_hex, DriveApi, Properties};
@@ -1846,4 +1846,17 @@ async fn a_tree_listing_that_fails_stops_the_plan_and_changes_nothing() {
     drive.fail_on(None);
     assert_eq!(drive.tree().len(), before);
     assert!(phone.read("game.sav").is_none());
+}
+
+#[test]
+fn every_automatic_save_of_the_rotation_is_a_quick_save() {
+    assert_eq!(quick_stem("auto.state"), Some("auto"));
+    assert_eq!(quick_stem("auto-3.state"), Some("auto-3"));
+    assert_eq!(quick_stem("auto-5.png"), Some("auto-5"));
+    assert_eq!(quick_stem("auto-2.json"), Some("auto-2"));
+    assert_eq!(quick_stem("slot4.json"), Some("slot4"));
+    assert_eq!(quick_stem("auto-.state"), None);
+    assert_eq!(quick_stem("auto-x.state"), None);
+    assert_eq!(quick_stem("Azahar/auto-2.state"), None);
+    assert_eq!(quick_stem("game.sav"), None);
 }

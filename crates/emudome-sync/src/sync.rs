@@ -112,7 +112,7 @@ pub struct Area {
 }
 
 /// Which quick saves sync (`cloud.squick`): a quick save is its `.state` with its thumbnail
-/// (`.png`) and record (`.json`), `auto` or `slotN`, at the top of the game's folder.
+/// (`.png`) and record (`.json`), `auto`, `auto-k` or `slotN`, at the top of the game's folder.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum QuickSync {
     /// Every one (`all`).
@@ -135,16 +135,18 @@ impl QuickSync {
     }
 }
 
-/// The quick save `rel` belongs to (`auto`, `slot3`), if it is one of a quick save's files.
+/// The quick save `rel` belongs to (`auto`, `auto-2`, `slot3`), if it is one of a quick save's
+/// files.
 fn quick_stem(rel: &str) -> Option<&str> {
     if rel.contains('/') {
         return None;
     }
     let (stem, ext) = rel.rsplit_once('.')?;
+    let digits = |n: &str| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit());
+    // `auto`, the rotation's `auto-k` (#197) and the user's `slotN`.
     let slot = stem == "auto"
-        || stem
-            .strip_prefix("slot")
-            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+        || stem.strip_prefix("auto-").is_some_and(digits)
+        || stem.strip_prefix("slot").is_some_and(digits);
     (slot && matches!(ext, "state" | "png" | "json")).then_some(stem)
 }
 
