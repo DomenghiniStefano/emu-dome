@@ -1433,24 +1433,29 @@
         }
       },
       "autoq": {
-        "name": "Auto quick save",
-        "desc": "A slot EmuDome updates by itself while you play.",
+        "name": "Automatic save",
+        "desc": "EmuDome saves by itself while you play, this often. Your slots are left alone.",
         "option": {
           "1min": "Every minute",
           "5min": "Every 5 minutes",
           "never": "Never"
         }
       },
+      "autokeep": {
+        "name": "Automatic saves to keep",
+        "desc": "Each new automatic save takes the place of the oldest. If you get stuck, you can go back to an earlier one.",
+        "unit": "copies"
+      },
       "autoexit": {
-        "name": "Auto quick save on close",
-        "desc": "So you can pick up exactly where you left off."
+        "name": "Automatic save on close",
+        "desc": "Off, closing the game saves nothing: the automatic saves stay a backup and you are asked whether to save. On, closing saves into an automatic one."
       },
       "resume": {
         "name": "When a game starts",
         "desc": "What to do when you open a game you have played before.",
         "option": {
           "ask": "Ask whether to resume",
-          "always": "Always resume",
+          "always": "Resume from the latest save",
           "ingame": "Start from the in-game save"
         }
       },
@@ -1936,10 +1941,10 @@
       },
       "squick": {
         "name": "Quick saves",
-        "desc": "Your quick saves and the automatic one on exit. Nintendo 3DS ones can take more than 100 MB.",
+        "desc": "Your quick saves and the automatic ones. Nintendo 3DS ones can take more than 100 MB.",
         "option": {
           "all": "All",
-          "last": "Only the latest",
+          "last": "Only the most recent",
           "none": "None"
         }
       },
@@ -1965,7 +1970,7 @@
       },
       "speriod": {
         "name": "While you play",
-        "desc": "Uploads the open game’s saves this often, so a crash or a flat battery loses little.",
+        "desc": "Uploads the open game’s saves this often, without notifications, so a crash or a flat battery loses little.",
         "option": {
           "off": "Off",
           "5min": "5 min",
@@ -2611,7 +2616,8 @@
     "hintHome": "Home",
     "hintText": "for the quick menu",
     "closing": "Closing {title}",
-    "stepAuto": "Auto quick save",
+    "stepAuto": "Automatic save",
+    "stepQuick": "Save to the quick slot",
     "stepInGame": "In-game save",
     "resumeTitle": "Do you want to resume where you left off?",
     "resume": "Resume",
@@ -2621,12 +2627,12 @@
     },
     "crashTitle": "The game stopped because of an error",
     "crashText": "The {console} emulator stopped responding.",
-    "crashSaved": "The auto quick save from {when} is safe.",
-    "crashNoSave": "This game has no auto quick save yet.",
+    "crashSaved": "The automatic save from {when} is safe.",
+    "crashNoSave": "This game has no automatic save yet.",
     "copyDetails": "Copy the details for a report",
     "detailsCopied": "Details copied",
     "backToLibrary": "Back to the library",
-    "resumeAuto": "Resume from the auto quick save",
+    "resumeAuto": "Resume from the latest save",
     "slowTitle": "The game runs slower than normal ({fps} FPS of {target})",
     "slowText": "This device struggles to keep the game at the right speed. The “{preset}” preset lightens the settings of every game.",
     "slowApply": "Apply “{preset}”",
@@ -2639,8 +2645,8 @@
     "close": "Close",
     "unsaved": {
       "title": "Close without saving?",
-      "textResume": "You will resume from the auto save made {when}.",
-      "textNone": "There is no auto save: you will resume from the game’s own save.",
+      "textResume": "You will resume from your most recent save, made {when}.",
+      "textNone": "You have no saves: you will resume from the game’s own save.",
       "textUnknown": "Your latest progress will not be saved.",
       "save": "Save and close",
       "discard": "Close without saving",

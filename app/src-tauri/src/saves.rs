@@ -313,7 +313,7 @@ fn game_detail(app: &AppHandle, game: &GameKey, slots: u8) -> GameSavesDto {
             .quick
             .into_iter()
             .map(|q| {
-                let saved_at = q.file.modified.and_then(crate::unix_ms);
+                let saved_at = q.saved_at_ms;
                 QuickDto {
                     slot: q.slot,
                     size: q.file.size,

@@ -3,6 +3,7 @@ import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { getVersion } from '@tauri-apps/api/app'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
+import saveSlots from '@/generated/save-slots.json'
 import type { BiosStatus } from '@/generated/BiosStatus'
 import type { Button } from '@/generated/Button'
 import type { ClosingProgress } from '@/generated/ClosingProgress'
@@ -261,8 +262,15 @@ export type { VideoMode } from '@/generated/app/VideoMode'
 /** Kept for the toasts, which only need the name. */
 export type GamepadEvent = Pick<PadInfo, 'name'>
 
-/** Slot 0: the auto quick save («Salvataggio rapido automatico»). */
-export const AUTO_SLOT = 0
+/** The first automatic save (`auto.state`), Rust's `AUTO_SLOT`. */
+export const AUTO_SLOT: number = saveSlots.auto
+
+/** Whether a slot is one of EmuDome's automatic saves (Rust's `AUTO_SLOTS`, kept in turn), not a
+ * slot of the user's. */
+export const isAutoSlot = (slot: number): boolean => saveSlots.rotation.includes(slot)
+
+/** The last of the user's slots (Rust's `quick_slot::LAST`). */
+export const LAST_SLOT: number = saveSlots.last
 
 /**
  * One round of the canvas loop in bench mode (`WebviewFrame` in src-tauri/src/bench.rs, behind

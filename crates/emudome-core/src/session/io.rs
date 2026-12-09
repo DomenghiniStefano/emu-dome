@@ -28,10 +28,17 @@ use crate::saves::{SlotContent, SlotMeta};
 
 /// One piece of work for the worker.
 pub(super) enum Job {
-    /// A quick save (the auto quick save when `slot` is [`AUTO_SLOT`]): the state serialized on
+    /// A quick save of the user's: the state serialized on
     /// the emulation thread and the frame on screen when it was asked for.
     Slot {
         slot: u8,
+        state: Vec<u8>,
+        frame: Frame,
+    },
+    /// An automatic save (`saves.autoq`): written over the rotation's next member, picked here
+    /// ([`crate::saves::next_auto_slot`] among `keep`).
+    Auto {
+        keep: u8,
         state: Vec<u8>,
         frame: Frame,
     },
@@ -107,6 +114,10 @@ impl Worker {
     fn run(&mut self, job: Job) {
         match job {
             Job::Slot { slot, state, frame } => self.slot(slot, &state, &frame),
+            Job::Auto { keep, state, frame } => {
+                let slot = crate::saves::next_auto_slot(&self.files, keep);
+                self.slot(slot, &state, &frame);
+            }
             Job::Sram(bytes) => {
                 // A failure was logged; the next flush tries again.
                 let _ = self.writer().sram_bytes(&bytes);

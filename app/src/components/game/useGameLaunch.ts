@@ -2,7 +2,7 @@
 // G01 from the press until the core loaded (G05 asked over it), G02 if it cannot start, E04 if its in-game save is unreadable, the
 // resume question, and starting again after E11.
 import { useI18n } from '@/i18n/typed'
-import { AUTO_SLOT, emu, type GameId, type GameInfo, type LibraryGame } from '@/emu'
+import { emu, type GameId, type GameInfo, type LibraryGame } from '@/emu'
 import { clearToLaunch } from '@/components/cloud/cloudState'
 import { flow } from './gameFlow'
 import { launchFailure, startProblem, type Launch } from './launch'
@@ -26,7 +26,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
    * launch at a time and under G01; false opens nothing. */
   async function start(
     launch: Launch,
-    resumeAuto = false,
+    resumeNewest = false,
     before?: () => Promise<boolean>,
   ): Promise<boolean> {
     if (starting) return false
@@ -39,7 +39,7 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
       // The game runs from here: what fails now (the auto quick save, the pause for the resume
       // question) is told over it, never as G02 «could not start».
       try {
-        await session.begin(info, opened.kind === 'library' ? opened.game : null, resumeAuto)
+        await session.begin(info, opened.kind === 'library' ? opened.game : null, resumeNewest)
       } catch (e) {
         toasts.failWith(e)
       }
@@ -157,11 +157,12 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
   async function answerResume(resume: boolean) {
     flow.resumeAsk = false
     try {
-      if (resume) await emu.loadState(AUTO_SLOT)
+      const newest = session.game.value?.newestSave ?? null
+      if (resume && newest !== null) await emu.loadState(newest)
     } catch (e) {
       toasts.failWith(e)
     }
-    // Played on even when the auto quick save could not be loaded: the game is open.
+    // Played on even when the save could not be loaded: the game is open.
     try {
       await emu.setPaused(false)
     } catch (e) {

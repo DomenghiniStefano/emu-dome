@@ -32,8 +32,11 @@ pub(crate) struct GameInfo {
     console: String,
     console_id: ConsoleId,
     core: String,
-    /// `saves.resume` is «ask» and an auto quick save exists: the interface asks.
+    /// `saves.resume` is «ask» and the game has a save: the interface asks.
     resumable: bool,
+    /// The game's newest save, automatic or the user's: what «Riprendi» loads (the resume
+    /// question, E11's), null when there is none.
+    newest_save: Option<u8>,
     /// `saves.autoexit`: closing writes the auto quick save (G14 lists the step).
     autosave_on_exit: bool,
     /// The game's own quick slot (#110), current from its start: the last one chosen for it,
@@ -602,7 +605,8 @@ fn open_path(
     let save_dir = state.save_dir();
     // E04 (a broken in-game save is set aside and the open refused) and the launch backup.
     saves::before_open(app, &save_dir, &game)?;
-    let resumable = flow.resume == "ask" && emudome_core::has_auto_save(&save_dir, &game);
+    let newest_save = emudome_core::newest_save(&save_dir, &game);
+    let resumable = flow.resume == "ask" && newest_save.is_some();
     // The game's own quick slot (#110), read here, off the emulation thread, after the pull.
     let quick_slot =
         emudome_core::quick_slot::restore(&emudome_core::GameFiles::new(&save_dir, &game));
@@ -626,8 +630,10 @@ fn open_path(
             save_dir,
             game: game.clone(),
             autosave_every: flow.autosave_every,
+            autosave_keep: flow.autosave_keep,
             autosave_on_exit: flow.autosave_on_exit,
-            resume_auto: flow.resume == "always",
+            quick_slot,
+            resume_newest: flow.resume == "always",
             app_version: app.package_info().version.to_string(),
             core_options: core_options(core, renderer, &flow),
             rewind_seconds: flow.rewind_seconds,
@@ -691,6 +697,7 @@ fn open_path(
         console_id,
         core: core.name().into(),
         resumable,
+        newest_save,
         autosave_on_exit: flow.autosave_on_exit,
         quick_slot,
         state_load_block,

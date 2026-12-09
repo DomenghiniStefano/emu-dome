@@ -615,7 +615,10 @@ pub static ENTRIES: &[Entry] = &[
     // ---- Salvataggi (saves) ----
     seg("saves.slots", &["3", "5", "10"], "10", G),
     seg("saves.autoq", &["1min", "5min", "never"], "5min", ALL).most_used(),
-    sw("saves.autoexit", true, ALL),
+    // The automatic saves kept in turn (#197): a backup to go back to, never written by a close
+    // unless `saves.autoexit` asks.
+    slider("saves.autokeep", 3, (1, 5, 1), Unit::Copies, ALL),
+    sw("saves.autoexit", false, ALL),
     seg("saves.resume", &["ask", "always", "ingame"], "always", ALL),
     sw("saves.undo", true, G),
     slider("saves.backups", 5, (0, 10, 1), Unit::Copies, G),
@@ -1233,6 +1236,7 @@ pub static SECTIONS: &[Section] = &[
         keys: &[
             "saves.slots",
             "saves.autoq",
+            "saves.autokeep",
             "saves.autoexit",
             "saves.resume",
             "saves.undo",
@@ -1544,7 +1548,7 @@ mod tests {
         // `general.streamer` (#243), plus `pad.inputdisp` and `pad.idplace` (#242), plus the
         // toolbar's `pad.toolbar`, `pad.tbedge` and `pad.tblock` and `pad.tbtools` (#245), plus
         // the touchpad's `touch.tfree` and `touch.tbpad` (#244).
-        assert_eq!(ENTRIES.len(), 187);
+        assert_eq!(ENTRIES.len(), 188);
         for (i, entry) in ENTRIES.iter().enumerate() {
             assert!(
                 ENTRIES[..i].iter().all(|other| other.key != entry.key),

@@ -2,8 +2,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { choiceNext, coverChoices } from './coverChoice'
 import { screenshotName } from './useCoverRequest'
 
-// libraryView reads AUTO_SLOT from the bridge, which needs Tauri.
-vi.mock('@/emu', () => ({ AUTO_SLOT: 0 }))
+// libraryView reads the automatic slots from the bridge, which needs Tauri.
+vi.mock('@/emu', () => ({
+  AUTO_SLOT: 0,
+  isAutoSlot: (s: number) => [0, 102, 103, 104, 105].includes(s),
+}))
 
 describe('coverChoice', () => {
   it('offers the screenshot before the user image, the icon only when the ROM has one', () => {

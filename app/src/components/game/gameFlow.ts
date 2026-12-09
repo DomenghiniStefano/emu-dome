@@ -27,8 +27,9 @@ export const flow = reactive({
   hint: false,
   /** «Riprendi» asked at start (`saves.resume` = ask, an auto quick save exists). */
   resumeAsk: false,
-  /** G14: closing (auto quick save, in-game save). */
-  closing: null as null | { title: string; autosave: boolean },
+  /** G14: closing (the state the close writes: an automatic save, the quick slot or none; the
+   * in-game save). */
+  closing: null as null | { title: string; saved: 'auto' | 'quick' | null },
   /** «Chiudere senza salvare?» (closeAsk.ts): `resume` = the auto quick save the next open
    * resumes from, which the text names. */
   closeAsk: null as null | { resume: ResumePoint },

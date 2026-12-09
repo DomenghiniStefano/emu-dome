@@ -65,6 +65,8 @@ pub struct QuickSave {
     /// [`AUTO_SLOT`] for the auto quick save.
     pub slot: u8,
     pub file: FileStamp,
+    /// When it was saved, Unix ms ([`saved_at`]: its record's time, else the file's).
+    pub saved_at_ms: Option<u64>,
     pub thumb: Option<PathBuf>,
     /// Made by another version of its core than the last one seen: it might not load
     /// ([`is_outdated`]).
@@ -326,6 +328,7 @@ pub fn game_saves(save_dir: &Path, game: &GameKey, slots: u8) -> GameSaves {
             let outdated = is_outdated(slot_meta(&files, slot).as_ref(), &seen);
             Some(QuickSave {
                 slot,
+                saved_at_ms: saved_at(&files, slot),
                 file,
                 thumb,
                 outdated,

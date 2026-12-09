@@ -1,28 +1,29 @@
-// «Chiudere senza salvare?»: the quick menu's «Chiudi il gioco» asks first when the game moved
-// since the user's last quick save or quick load (Rust's `Stats.unsaved`). «Salva e chiudi» closes
-// writing the auto quick save (the numbered slots are the user's, written only by «Salva
-// rapido»), «Chiudi senza salvare» closes leaving the auto quick save as it is, and the question
-// says which auto quick save the next open resumes from. Pure: useGameEnding carries it out.
+// «Chiudere senza salvare?» (#197): with `saves.autoexit` off the quick menu's «Chiudi il gioco»
+// asks first when the game moved since the user's last quick save or quick load (Rust's
+// `Stats.unsaved`). «Salva e chiudi» writes the game's quick slot (a save of the user's, so the
+// next open resumes from it); «Chiudi senza salvare» writes no state, and the question says which
+// save the next open resumes from: the newest there is. The automatic saves stay EmuDome's
+// backup. With `saves.autoexit` on there is no question: the close saves. Pure: useGameEnding
+// carries it out.
 import type { ExitSave, SlotInfo, Stats } from '@/emu'
 
 /** The answers of the question. */
 export const CloseAnswer = {
-  /** The close flow writing the auto quick save, `saves.autoexit` off included. */
+  /** The close flow writing the game's quick slot. */
   Save: 'save',
-  /** The close flow leaving the auto quick save as it is, `saves.autoexit` on included; the
-   * in-game save is written all the same. */
+  /** The close flow writing no state; the in-game save is written all the same. */
   Discard: 'discard',
   /** The game stays open, the quick menu too. */
   Cancel: 'cancel',
 } as const
 export type CloseAnswer = (typeof CloseAnswer)[keyof typeof CloseAnswer]
 
-/** What Rust's close does about the auto quick save for an answer (`close_game`'s `exitSave`);
- * null for «Annulla», which does not close. */
+/** What Rust's close saves for an answer (`close_game`'s `exitSave`); null for «Annulla», which
+ * does not close. */
 export function exitSaveOf(answer: CloseAnswer): ExitSave | null {
   switch (answer) {
     case CloseAnswer.Save:
-      return 'write'
+      return 'quickSlot'
     case CloseAnswer.Discard:
       return 'skip'
     case CloseAnswer.Cancel:
@@ -30,30 +31,39 @@ export function exitSaveOf(answer: CloseAnswer): ExitSave | null {
   }
 }
 
-/** Whether a close with `exit` writes the auto quick save, given `saves.autoexit` (G14 lists the
- * step; Rust's `ExitSave::writes_auto`). */
-export function writesAutoSave(exit: ExitSave, autoexit: boolean): boolean {
-  return exit === 'setting' ? autoexit : exit === 'write'
+/** The state a close with `exit` writes (G14 lists the step; Rust's `ExitSave`): an automatic save
+ * as `saves.autoexit` says, the quick slot for «Salva e chiudi», else none. */
+export function savedOnClose(exit: ExitSave, autoexit: boolean): 'auto' | 'quick' | null {
+  switch (exit) {
+    case 'setting':
+      return autoexit ? 'auto' : null
+    case 'quickSlot':
+      return 'quick'
+    case 'skip':
+      return null
+  }
 }
 
-/** Where the next open resumes from if the game closes without saving: the auto quick save's
- * time (Unix ms), none (the game's own save is all there is), or not known (the slots could not
- * be read). */
+/** Where the next open resumes from if the game closes without saving: the newest save's time
+ * (Unix ms), none (the game's own save is all there is), or not known (the slots could not be
+ * read). */
 export type ResumePoint = { at: number } | 'none' | 'unknown'
 
-/** The resume point from the slots list (`slots` null: it could not be read); `autoSlot` is the
- * auto quick save's slot (`AUTO_SLOT`, passed in to keep this module free of the bridge). */
-export function resumePoint(slots: SlotInfo[] | null, autoSlot: number): ResumePoint {
+/** The resume point from the slots list, automatic and the user's (`slots` null: it could not be
+ * read). */
+export function resumePoint(slots: SlotInfo[] | null): ResumePoint {
   if (slots === null) return 'unknown'
-  const savedAt = slots.find(s => s.slot === autoSlot)?.savedAt ?? null
-  return savedAt === null ? 'none' : { at: savedAt }
+  const times = slots.flatMap(s => (s.savedAt === null ? [] : [s.savedAt]))
+  return times.length === 0 ? 'none' : { at: Math.max(...times) }
 }
 
 /**
- * Whether closing asks first: the game moved since the user's last quick save or load. Stats
- * that could not be read ask too: a question too many loses nothing, a missing one may.
+ * Whether closing asks first: `saves.autoexit` off and the game moved since the user's last quick
+ * save or load. Stats that could not be read ask too: a question too many loses nothing, a missing
+ * one may.
  */
-export function asksBeforeClose(stats: Stats | null): boolean {
+export function asksBeforeClose(stats: Stats | null, autoexit: boolean): boolean {
+  if (autoexit) return false
   if (stats === null) return true
   return stats.running && stats.unsaved
 }

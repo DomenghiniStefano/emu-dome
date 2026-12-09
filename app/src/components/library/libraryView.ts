@@ -1,7 +1,7 @@
 // The Library section's pure parts (boards L01, L11, L12, E01): what the view shows, computed
 // from the library and the saves. No Vue, no i18n: the components turn the keys into text.
 import {
-  AUTO_SLOT,
+  isAutoSlot,
   type ConsoleId,
   type CoverKind,
   type FolderAccess,
@@ -116,7 +116,7 @@ export const showReconnectHint = (folders: UnreachableFolder[]): boolean =>
 export function resumeSource(point: ResumePoint | undefined): Message | null {
   if (!point || point.none) return null
   if (point.slot === null) return { key: 'library.continue.fromInGame' }
-  if (point.slot === AUTO_SLOT) return { key: 'library.continue.fromAuto' }
+  if (isAutoSlot(point.slot)) return { key: 'library.continue.fromAuto' }
   return { key: 'library.continue.fromSlot', params: { slot: point.slot } }
 }
 

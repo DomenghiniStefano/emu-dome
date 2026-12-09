@@ -117,9 +117,12 @@ pub fn end_session(app: &AppHandle) {
 }
 
 /// What the game flow reads from the settings for one game (step 4): `saves.autoq`,
-/// `saves.autoexit`, `saves.resume`. Missing values fall back to the schema's defaults.
+/// `saves.autokeep`, `saves.autoexit`, `saves.resume`. Missing values fall back to the schema's
+/// defaults.
 pub struct GameFlow {
     pub autosave_every: Option<std::time::Duration>,
+    /// How many automatic saves are kept in turn.
+    pub autosave_keep: u8,
     pub autosave_on_exit: bool,
     /// `ask`, `always` or `ingame`.
     pub resume: String,
@@ -201,6 +204,9 @@ pub fn game_flow(
     let settings = keys::Reader::new(&read);
     GameFlow {
         autosave_every: emudome_core::saves::autosave_every(&settings.text(keys::SAVES_AUTOSAVE)),
+        autosave_keep: u8::try_from(settings.int(keys::SAVES_AUTOSAVE_KEEP))
+            .unwrap_or(emudome_core::AUTO_KEEP_MAX)
+            .clamp(1, emudome_core::AUTO_KEEP_MAX),
         autosave_on_exit: settings.bool(keys::SAVES_AUTOSAVE_ON_EXIT),
         resume: settings.text(keys::SAVES_RESUME),
         rewind_seconds: rewind_seconds(app, &scope),

@@ -56,31 +56,32 @@ impl Speed {
     }
 }
 
-/// What closing the game does about the auto quick save (`auto.state`, its thumbnail and record):
-/// the in-game save (`.sav`) is written whatever this says. The numbered slots are never written
-/// on a close: they change only on the user's quick save.
+/// What closing the game saves besides the in-game save (`.sav`), which is written whatever this
+/// says: an automatic save only as `saves.autoexit` says, the game's quick slot only for «Salva e
+/// chiudi»; nothing else.
 #[derive(
     Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize, ts_rs::TS,
 )]
 #[serde(rename_all = "camelCase")]
 pub enum ExitSave {
-    /// As `saves.autoexit` says: every way out but the quick menu's «Chiudi il gioco».
+    /// One automatic save as `saves.autoexit` says (off by default): every way out but the quick
+    /// menu's «Chiudi il gioco».
     #[default]
     Setting,
-    /// Write it, `saves.autoexit` off included: «Salva e chiudi».
-    Write,
-    /// Leave it exactly as it is, `saves.autoexit` on included: «Chiudi senza salvare». The next
-    /// open resumes from the last periodic auto quick save or the previous close.
+    /// The game's quick slot, with its thumbnail and record, and no automatic save: «Salva e
+    /// chiudi», a save of the user's, so the next open resumes from it.
+    QuickSlot,
+    /// No state at all, `saves.autoexit` on included: «Chiudi senza salvare». The next open
+    /// resumes from the newest save there is.
     Skip,
 }
 
 impl ExitSave {
-    /// Whether the auto quick save is written, given `saves.autoexit`.
+    /// Whether an automatic save is written, given `saves.autoexit`.
     pub fn writes_auto(self, autoexit: bool) -> bool {
         match self {
             ExitSave::Setting => autoexit,
-            ExitSave::Write => true,
-            ExitSave::Skip => false,
+            ExitSave::QuickSlot | ExitSave::Skip => false,
         }
     }
 }
@@ -270,12 +271,18 @@ pub struct SessionOptions {
     pub save_dir: PathBuf,
     /// The game's one identity: names its saves.
     pub game: crate::GameKey,
-    /// Auto quick save this often while the game runs (`saves.autoq`; None = never).
+    /// An automatic save this often while the game runs (`saves.autoq`; None = never).
     pub autosave_every: Option<Duration>,
-    /// Auto quick save when the game closes (`saves.autoexit`).
+    /// How many automatic saves are kept in turn (`saves.autokeep`, 1 to [`AUTO_KEEP_MAX`]).
+    pub autosave_keep: u8,
+    /// An automatic save when the game closes (`saves.autoexit`).
     pub autosave_on_exit: bool,
-    /// Load the auto quick save right after the game starts (`saves.resume` = always).
-    pub resume_auto: bool,
+    /// The game's quick slot at the start ([`crate::quick_slot::restore`]): what «Salva e
+    /// chiudi» writes ([`ExitSave::QuickSlot`]) unless the user moves it.
+    pub quick_slot: u8,
+    /// Load the newest save of all right after the game starts (`saves.resume` = always,
+    /// [`crate::saves::newest_slot`]).
+    pub resume_newest: bool,
     /// EmuDome's version, recorded beside every quick save with the core's
     /// ([`crate::saves::SlotMeta`]).
     pub app_version: String,
@@ -287,7 +294,7 @@ pub struct SessionOptions {
     pub rewind_seconds: Option<u32>,
     /// Why loading states would crash this game's core
     /// ([`crate::core_profile::state_load_block`]): then every load (quick loads,
-    /// `resume_auto`, [`Command::UndoLoad`]) and rewind are refused with
+    /// `resume_newest`, [`Command::UndoLoad`]) and rewind are refused with
     /// `stateLoadUnsupported` and never reach the core, and nothing is recorded for rewind; the
     /// core options it forces win over [`SessionOptions::core_options`]
     /// ([`crate::core_profile::StateLoadBlock::forced_options`]). `None`: loads work.
@@ -341,16 +348,24 @@ pub struct SlotInfo {
     pub thumb: Option<PathBuf>,
 }
 
-/// The auto quick save and slots `1..=count` of a game.
+/// The slots of a game for the quick menu: its newest automatic save first ([`AUTO_SLOT`],
+/// empty, when it has none), slots `1..=count`, then its older automatic saves, newest first.
+/// The menu's first tiles stay «Automatico» and the user's slots.
 pub fn slot_infos(save_dir: &std::path::Path, game: &crate::GameKey, count: u8) -> Vec<SlotInfo> {
     let files = GameFiles::new(save_dir, game);
-    AUTO_SLOTS
+    let mut autos: Vec<(u64, u8)> = AUTO_SLOTS
         .into_iter()
+        .filter_map(|slot| Some((crate::saves::saved_at(&files, slot)?, slot)))
+        .collect();
+    autos.sort_by(|a, b| b.cmp(a));
+    let newest = autos.first().map_or(AUTO_SLOT, |(_, slot)| *slot);
+    std::iter::once(newest)
         .chain(1..=count)
+        .chain(autos.into_iter().skip(1).map(|(_, slot)| slot))
         .map(|slot| {
-            let saved_at = std::fs::metadata(files.slot(slot))
-                .and_then(|m| m.modified())
-                .ok();
+            // The record's time, not the file's: a save pulled from Drive is not newer for it.
+            let saved_at = crate::saves::saved_at(&files, slot)
+                .map(|ms| std::time::UNIX_EPOCH + Duration::from_millis(ms));
             let thumb = files.thumb(slot);
             SlotInfo {
                 slot,
@@ -436,21 +451,20 @@ impl Writer<'_> {
 }
 
 /// Closing the game (and [`Command::Flush`]): the in-game save first, the smallest and the one
-/// that matters most, then the auto quick save when `saves.autoexit` is on. Both are tried; the
-/// first failure is returned.
+/// that matters most, then the state `slot` when one is to be written ([`ExitSave`]). Both are
+/// tried; the first failure is returned.
 fn write_on_exit<C: Core>(
     core: &C,
     writer: &Writer<'_>,
-    autosave_on_exit: bool,
-    save_auto: impl FnOnce(&C) -> Result<(), ErrorCode>,
+    slot: Option<u8>,
+    save_state: impl FnOnce(&C, u8) -> Result<(), ErrorCode>,
 ) -> Result<(), ErrorCode> {
     let sram = writer.sram(core);
-    let auto = if autosave_on_exit {
-        save_auto(core)
-    } else {
-        Ok(())
+    let state = match slot {
+        Some(slot) => save_state(core, slot),
+        None => Ok(()),
     };
-    sram.and(auto)
+    sram.and(state)
 }
 
 /// The emulation thread's events: dropped once the session is dead, so a game that was let go
@@ -508,9 +522,9 @@ fn mark_core_needs_restart(core_path: &Path) {
     }
 }
 
-/// Whether a game has an auto quick save to resume from.
-pub fn has_auto_save(save_dir: &std::path::Path, game: &crate::GameKey) -> bool {
-    GameFiles::new(save_dir, game).slot(AUTO_SLOT).is_file()
+/// The save a game resumes from: its newest, automatic or the user's ([`crate::saves::newest_slot`]).
+pub fn newest_save(save_dir: &std::path::Path, game: &crate::GameKey) -> Option<u8> {
+    crate::saves::newest_slot(&GameFiles::new(save_dir, game))
 }
 
 /// What the emulation thread reports when it ends: its exit writes all done, or the first one
@@ -796,7 +810,7 @@ mod tests {
 
     use super::emu_loop::FpsMeter;
     use super::{
-        core_needs_restart, has_auto_save, mark_core_needs_restart, slot_infos, write_on_exit,
+        core_needs_restart, mark_core_needs_restart, newest_save, slot_infos, write_on_exit,
         Closed, Command, ErrorCode, Event, ExitWrites, GameFiles, Outbox, Session, SessionOptions,
         Shared, Writer, AUTO_SLOT,
     };
@@ -879,6 +893,22 @@ mod tests {
     }
 
     #[test]
+    fn the_menu_lists_the_newest_automatic_save_first_and_the_older_ones_last() {
+        let dir = std::env::temp_dir().join(format!("emudome-slot-infos-{}", std::process::id()));
+        let files = GameFiles::new(&dir, &key());
+        std::fs::create_dir_all(files.dir()).unwrap();
+        for (slot, at) in [(AUTO_SLOT, 100), (102, 300), (103, 200), (2, 50)] {
+            std::fs::write(files.slot(slot), [0]).unwrap();
+            let meta =
+                format!(r#"{{"core":"F","coreVersion":"1","appVersion":"t","savedAtMs":{at}}}"#);
+            std::fs::write(files.meta(slot), meta).unwrap();
+        }
+        let order: Vec<u8> = slot_infos(&dir, &key(), 3).iter().map(|s| s.slot).collect();
+        assert_eq!(order, vec![102, 1, 2, 3, 103, AUTO_SLOT]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn the_auto_quick_save_has_its_own_file() {
         let files = GameFiles::new(Path::new("saves"), &key());
         let dir = Path::new("saves").join("gba").join("9a3e");
@@ -889,12 +919,12 @@ mod tests {
         assert_eq!(files.thumb(3), dir.join("slot3.png"));
         assert_eq!(files.sram, dir.join("game.sav"));
         let empty = slot_infos(Path::new("no-such-dir"), &key(), 3);
-        // The five automatic saves, then slots 1 to 3.
-        assert_eq!(empty.len(), 8);
+        // The (empty) automatic save, then slots 1 to 3.
+        assert_eq!(empty.len(), 4);
         assert!(empty
             .iter()
             .all(|s| s.saved_at.is_none() && s.thumb.is_none()));
-        assert!(!has_auto_save(Path::new("no-such-dir"), &key()));
+        assert_eq!(newest_save(Path::new("no-such-dir"), &key()), None);
     }
 
     // ---- Exit writes, dead sessions, bounded close (Trello #69) ----
@@ -936,7 +966,7 @@ mod tests {
             dead: &dead,
         };
         let core = stub();
-        let written = write_on_exit(&core, &writer, true, |c| {
+        let written = write_on_exit(&core, &writer, Some(AUTO_SLOT), |c, _| {
             assert!(writer.state(c, AUTO_SLOT).unwrap());
             Ok(())
         });
@@ -958,7 +988,7 @@ mod tests {
             files: &files,
             dead: &dead,
         };
-        let written = write_on_exit(&stub(), &writer, false, |_| {
+        let written = write_on_exit(&stub(), &writer, None, |_, _| {
             panic!("the auto quick save is off")
         });
         assert_eq!(written, Ok(()));
@@ -980,7 +1010,7 @@ mod tests {
             dead: &dead,
         };
         let mut auto_tried = false;
-        let written = write_on_exit(&stub(), &writer, true, |_| {
+        let written = write_on_exit(&stub(), &writer, Some(AUTO_SLOT), |_, _| {
             auto_tried = true;
             Ok(())
         });
@@ -998,7 +1028,12 @@ mod tests {
             slot: AUTO_SLOT,
             cause: crate::IoCause::Other,
         };
-        let written = write_on_exit(&stub(), &writer, true, |_| Err(failed.clone()));
+        let written = write_on_exit(
+            &stub(),
+            &writer,
+            Some(AUTO_SLOT),
+            |_, _| Err(failed.clone()),
+        );
         assert_eq!(written, Err(failed));
         assert_eq!(std::fs::read(&files.sram).unwrap(), seven());
     }
@@ -1014,7 +1049,7 @@ mod tests {
             dead: &dead,
         };
         let core = stub();
-        let written = write_on_exit(&core, &writer, true, |c| {
+        let written = write_on_exit(&core, &writer, Some(AUTO_SLOT), |c, _| {
             assert!(!writer.state(c, AUTO_SLOT).unwrap());
             Ok(())
         });
@@ -1160,7 +1195,7 @@ mod tests {
                 dead: &dead,
             };
             let core = stub();
-            let _ = write_on_exit(&core, &writer, true, |c| {
+            let _ = write_on_exit(&core, &writer, Some(AUTO_SLOT), |c, _| {
                 let _ = writer.state(c, AUTO_SLOT);
                 Ok(())
             });
@@ -1220,7 +1255,9 @@ mod tests {
                 game: key(),
                 autosave_every: None,
                 autosave_on_exit: true,
-                resume_auto: false,
+                autosave_keep: 3,
+                quick_slot: 1,
+                resume_newest: false,
                 app_version: "test".into(),
                 core_options: Vec::new(),
                 rewind_seconds: None,
@@ -1251,7 +1288,9 @@ mod tests {
             game: key(),
             autosave_every: None,
             autosave_on_exit: true,
-            resume_auto: false,
+            autosave_keep: 3,
+            quick_slot: 1,
+            resume_newest: false,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,
@@ -1295,7 +1334,9 @@ mod tests {
             game: key(),
             autosave_every: None,
             autosave_on_exit: true,
-            resume_auto: false,
+            autosave_keep: 3,
+            quick_slot: 1,
+            resume_newest: false,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,

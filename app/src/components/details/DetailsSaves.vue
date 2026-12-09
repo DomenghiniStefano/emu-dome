@@ -7,7 +7,7 @@
 // Controller / keyboard: the shell's nav scope; V03 opens its own.
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { AUTO_SLOT, type GameSaves, type LibraryGame, type QuickSave } from '@/emu'
+import { isAutoSlot, type GameSaves, type LibraryGame, type QuickSave } from '@/emu'
 import { useErrorSink } from '@/composables/useToasts'
 import { saveWhenLabel } from '@/i18n/labels'
 import { loadGameSaves } from './gameSaves'
@@ -50,7 +50,7 @@ watch(
 )
 onMounted(load)
 
-const slotName = (slot: number) => (slot === AUTO_SLOT ? t('qm.auto') : t('qm.slot', { slot }))
+const slotName = (slot: number) => (isAutoSlot(slot) ? t('qm.auto') : t('qm.slot', { slot }))
 
 // ---- V03 ----
 const quick = ref<QuickSave | null>(null)

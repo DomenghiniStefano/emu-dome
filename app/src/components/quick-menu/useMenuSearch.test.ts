@@ -10,7 +10,11 @@ import { toggledSpeed } from './speedChoices'
 import { useMenuSearch, type MenuSearchOptions } from './useMenuSearch'
 import { QuickMenuView, sessionViewOf, volumeView } from './view'
 
-vi.mock('@/emu', () => ({ AUTO_SLOT: 0, emu: {} }))
+vi.mock('@/emu', () => ({
+  AUTO_SLOT: 0,
+  isAutoSlot: (s: number) => [0, 102, 103, 104, 105].includes(s),
+  emu: {},
+}))
 vi.mock('@/nav', () => ({ activeScopeRoot: () => null }))
 
 const x = (value: number): Speed => ({ kind: 'factor', value })
