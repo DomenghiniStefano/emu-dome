@@ -559,7 +559,14 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          `VIBRATE` permission of the library's manifest; nothing on the desktop),
                          notify.rs (#195: the saves going up as system notifications, the texts handed
                          in: Android's ongoing one and failures, Windows' failure toasts (WinRT, the
-                         installer's AppUserModelID), nothing on Linux yet; `listen` hears «Riprova»)
+                         installer's AppUserModelID), nothing on Linux yet; `listen` hears «Riprova»;
+                         #386 part 2: a notice of the notification centre as a Windows toast (`notice`:
+                         title, text, the game as attribution, its cover as the logo and its latest
+                         screenshot on top, its action's button; `keep_notices` takes away those no
+                         longer unread; `Activation::Notice` back to the app, `notifications://pressed`
+                         to the interface), asked by the interface's NoticeBanners when a notice
+                         arrives with the window not in front (`notifications_toast`, systemNotice.ts;
+                         saves not uploaded keep #195's own); `NOTICES` false on Android, not built)
 crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (PKCE S256, the authorization
                          URL, code exchange, refresh, revoke; the client id and secret are build-time
                          values, `option_env!("EMUDOME_GOOGLE_CLIENT_ID" / "..._SECRET")`, none = sync not

@@ -58,10 +58,13 @@ impl Notifications {
     }
 }
 
-/// The whole list, newest first, to the interface.
+/// The whole list, newest first, to the interface; the system notifications of the notices no
+/// longer unread go (#386 part 2).
 fn changed(app: &AppHandle, state: &Notifications) {
     match state.list() {
         Ok(list) => {
+            let unread: Vec<u64> = list.iter().filter(|n| !n.read).map(|n| n.id).collect();
+            emudome_platform::notify::keep_notices(&unread);
             if let Err(e) = app.emit(events::NOTIFICATIONS_CHANGED, list) {
                 log::warn!("{} not delivered: {e}", events::NOTIFICATIONS_CHANGED);
             }
@@ -239,6 +242,60 @@ pub async fn notifications_clear_read(app: AppHandle) -> Result<(), ErrorCode> {
         Ok(())
     })
     .await?
+}
+
+/// A notice as a system notification (#386 part 2): the interface asks for it when a notice
+/// arrives while EmuDome is not in front, with its words; its game's cover and latest screenshot
+/// are found here. Nothing on a system that shows none (`notify::NOTICES`), nor for a notice no
+/// longer there or already read.
+#[tauri::command]
+pub async fn notifications_toast(
+    app: AppHandle,
+    id: u64,
+    title: String,
+    text: String,
+    game: Option<String>,
+    action: Option<String>,
+    action_label: Option<String>,
+) -> Result<(), ErrorCode> {
+    if !emudome_platform::notify::NOTICES {
+        return Ok(());
+    }
+    crate::blocking(app, move |app| {
+        let state: State<Notifications> = app.state();
+        let list = state.list()?;
+        let Some(n) = list.iter().find(|n| n.id == id && !n.read) else {
+            return Ok(());
+        };
+        let key = n.notice.game().cloned();
+        let logo = key
+            .as_ref()
+            .and_then(|k| crate::library::cover_file(app, k));
+        let hero = key.as_ref().and_then(|k| latest_screenshot(app, k));
+        emudome_platform::notify::notice(&emudome_platform::notify::Notice {
+            id,
+            title: &title,
+            text: &text,
+            game: game.as_deref(),
+            action: action
+                .as_deref()
+                .zip(action_label.as_deref())
+                .map(|(id, label)| emudome_platform::notify::NoticeAction { label, id }),
+            logo: logo.as_deref(),
+            hero: hero.as_deref(),
+        });
+        Ok(())
+    })
+    .await?
+}
+
+/// The newest screenshot of a game, if it has one.
+fn latest_screenshot(app: &AppHandle, game: &emudome_core::GameKey) -> Option<std::path::PathBuf> {
+    let dir = emudome_core::screenshot::game_dir(&app.state::<crate::AppState>().save_dir(), game);
+    let shots = emudome_core::screenshot::list(&dir)
+        .inspect_err(|e| log::warn!("screenshots of {game} not listed: {e}"))
+        .ok()?;
+    shots.first().map(|s| dir.join(&s.name))
 }
 
 #[cfg(test)]

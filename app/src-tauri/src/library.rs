@@ -779,16 +779,21 @@ fn cache_icons(app: &AppHandle, state: &LibraryState) {
 }
 
 /// `emu://cover/<console>-<hex>`: the game's icon or user image.
+/// The image file of a game's cover: the user's or the ROM icon; none for a generated cover.
+pub fn cover_file(app: &AppHandle, id: &GameKey) -> Option<PathBuf> {
+    let state = app.try_state::<LibraryState>()?;
+    let game = state.lib.lock().game(id).ok().cloned()?;
+    match game.cover {
+        CoverKind::Icon => cache_icon(app, &state.covers, &game),
+        CoverKind::User => user_cover_file(&state.covers, game.user_cover.as_deref()),
+        CoverKind::Generated => None,
+    }
+}
+
 pub fn cover_response(app: &AppHandle, path: &str) -> tauri::http::Response<Vec<u8>> {
     use tauri::http::{header, Response, StatusCode};
-    let found = app.try_state::<LibraryState>().and_then(|state| {
-        let id = GameKey::from_file_stem(path)?;
-        let game = state.lib.lock().game(&id).ok().cloned()?;
-        let file = match game.cover {
-            CoverKind::Icon => cache_icon(app, &state.covers, &game)?,
-            CoverKind::User => user_cover_file(&state.covers, game.user_cover.as_deref())?,
-            CoverKind::Generated => return None,
-        };
+    let found = GameKey::from_file_stem(path).and_then(|id| {
+        let file = cover_file(app, &id)?;
         let bytes = std::fs::read(&file)
             .inspect_err(|e| log::warn!("cover {}: {e}", file.display()))
             .ok()?;
