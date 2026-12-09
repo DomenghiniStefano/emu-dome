@@ -1,12 +1,14 @@
 //! RetroPad button state, written by keyboard, controllers and touch,
 //! read by the core. One bitmask per source, merged on read.
 //! Also the touch-screen pointer (NDS, 3DS), read as `RETRO_DEVICE_POINTER`, and the two analog
-//! sticks (3DS Circle Pad and C-stick, read as `RETRO_DEVICE_ANALOG`).
+//! sticks (3DS Circle Pad and C-stick, read as `RETRO_DEVICE_ANALOG`), and the motion and light
+//! sensors (`GET_SENSOR_INTERFACE`: mGBA's tilt, gyro and solar cartridges, the 3DS's
+//! accelerometer and gyroscope).
 //!
 //! The core never reads these atomics directly: the session takes a [`Snapshot`] before each
 //! frame and at the core's `input_poll`, so every `input_state` of one poll sees the same input.
 
-use std::sync::atomic::{AtomicU16, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU16, AtomicU32, AtomicU64, AtomicU8, Ordering};
 
 use crate::screens::{Press, Reach};
 
@@ -117,6 +119,66 @@ pub struct InputState {
     /// 16-31, the left stick's values. Centred (0) leaves the controllers' left stick alone;
     /// moved, it is the left stick the core reads.
     touch_stick: AtomicU32,
+    /// The sensor readings as `f32` bits, indexed by libretro's sensor value id ([`Reading`]).
+    sensors: [AtomicU32; READINGS],
+    /// The sensors the shell can feed ([`SensorSet`] bits): a core's request to turn one on is
+    /// accepted only then, so without a source the core keeps its own fallback.
+    sensors_available: AtomicU8,
+    /// The sensors the core turned on and has not turned off ([`SensorSet`] bits).
+    sensors_enabled: AtomicU8,
+}
+
+/// How many sensor values a core can read (libretro's ids 0 to 6).
+pub const READINGS: usize = 7;
+
+/// One sensor value, numbered as libretro's ids (`RETRO_SENSOR_ACCELEROMETER_X`…): acceleration in
+/// m/s², angular velocity in rad/s, illuminance in lux.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reading {
+    AccelX = 0,
+    AccelY = 1,
+    AccelZ = 2,
+    GyroX = 3,
+    GyroY = 4,
+    GyroZ = 5,
+    Light = 6,
+}
+
+/// One device sensor a core turns on or off (`set_sensor_state`), in libretro's action order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sensor {
+    Accelerometer = 0,
+    Gyroscope = 1,
+    Illuminance = 2,
+}
+
+impl Sensor {
+    /// libretro's `retro_sensor_action`: (the sensor, true to turn it on); `None` for an unknown one.
+    pub fn of_action(action: u32) -> Option<(Sensor, bool)> {
+        let sensor = match action / 2 {
+            0 => Sensor::Accelerometer,
+            1 => Sensor::Gyroscope,
+            2 => Sensor::Illuminance,
+            _ => return None,
+        };
+        Some((sensor, action.is_multiple_of(2)))
+    }
+}
+
+/// A set of [`Sensor`]s.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct SensorSet(u8);
+
+impl SensorSet {
+    pub const NONE: SensorSet = SensorSet(0);
+
+    pub fn with(self, sensor: Sensor) -> SensorSet {
+        SensorSet(self.0 | 1 << sensor as u8)
+    }
+
+    pub fn contains(self, sensor: Sensor) -> bool {
+        self.0 & 1 << sensor as u8 != 0
+    }
 }
 
 /// The analog sticks as the core reads them (`RETRO_DEVICE_ANALOG`; y grows downwards).
@@ -127,11 +189,13 @@ pub struct Sticks {
 }
 
 /// Everything the core can read, frozen at one moment.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Snapshot {
     pub mask: u16,
     pub pointer: Pointer,
     pub sticks: Sticks,
+    /// The sensor values, indexed by libretro's id ([`Reading`]).
+    pub sensors: [f32; READINGS],
 }
 
 /// Where the touch-screen pointer is, as the core reads it.
@@ -232,6 +296,37 @@ impl InputState {
         (p as u16 as i16, (p >> 16) as u16 as i16)
     }
 
+    /// A sensor's latest value, kept until the next one.
+    pub fn set_reading(&self, reading: Reading, value: f32) {
+        self.sensors[reading as usize].store(value.to_bits(), Ordering::Relaxed);
+    }
+
+    /// The sensors the shell can feed; set before the core asks (cores ask once, while loading
+    /// or at their first frame, and do not ask again after a refusal).
+    pub fn set_sensors_available(&self, sensors: SensorSet) {
+        self.sensors_available.store(sensors.0, Ordering::Relaxed);
+    }
+
+    /// The sensors the core turned on: the shell starts their sources, and stops the others.
+    pub fn sensors_enabled(&self) -> SensorSet {
+        SensorSet(self.sensors_enabled.load(Ordering::Relaxed))
+    }
+
+    /// The core's `set_sensor_state` for `sensor`: turning it on is accepted only for an available
+    /// one; turning it off always is. True when accepted.
+    pub fn switch_sensor(&self, sensor: Sensor, on: bool) -> bool {
+        let bit = SensorSet::NONE.with(sensor).0;
+        if !on {
+            self.sensors_enabled.fetch_and(!bit, Ordering::Relaxed);
+            return true;
+        }
+        if self.sensors_available.load(Ordering::Relaxed) & bit == 0 {
+            return false;
+        }
+        self.sensors_enabled.fetch_or(bit, Ordering::Relaxed);
+        true
+    }
+
     /// What the core reads until the next snapshot. The touch stick, while moved, is the left
     /// stick (a controller's left stick otherwise).
     pub fn snapshot(&self) -> Snapshot {
@@ -244,13 +339,18 @@ impl InputState {
             mask: self.mask(),
             pointer: self.pointer(),
             sticks,
+            sensors: std::array::from_fn(|i| {
+                f32::from_bits(self.sensors[i].load(Ordering::Relaxed))
+            }),
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Button, InputState, Pointer, Snapshot, Source, Sticks};
+    use super::{
+        Button, InputState, Pointer, Reading, Sensor, SensorSet, Snapshot, Source, Sticks,
+    };
 
     #[test]
     fn sticks_keep_both_axes_and_their_signs() {
@@ -269,12 +369,60 @@ mod tests {
             Snapshot {
                 mask: Button::A.bit(),
                 pointer: Pointer::default(),
-                sticks: s
+                sticks: s,
+                sensors: [0.0; super::READINGS],
             }
         );
         // A snapshot does not move with later input.
         input.set_sticks(Sticks::default());
         assert_eq!(snap.sticks, s);
+    }
+
+    #[test]
+    fn sensor_readings_are_frozen_in_the_snapshot() {
+        let input = InputState::default();
+        assert_eq!(input.snapshot().sensors, [0.0; super::READINGS]);
+        input.set_reading(Reading::AccelX, -9.81);
+        input.set_reading(Reading::GyroZ, 1.5);
+        input.set_reading(Reading::Light, 400.0);
+        let snap = input.snapshot();
+        assert_eq!(snap.sensors, [-9.81, 0.0, 0.0, 0.0, 0.0, 1.5, 400.0]);
+        input.set_reading(Reading::AccelX, 0.0);
+        assert_eq!(snap.sensors[Reading::AccelX as usize], -9.81);
+    }
+
+    #[test]
+    fn a_core_turns_on_only_the_sensors_the_shell_can_feed() {
+        let input = InputState::default();
+        assert!(!input.switch_sensor(Sensor::Accelerometer, true));
+        assert_eq!(input.sensors_enabled(), SensorSet::NONE);
+        input.set_sensors_available(
+            SensorSet::NONE
+                .with(Sensor::Accelerometer)
+                .with(Sensor::Gyroscope),
+        );
+        assert!(input.switch_sensor(Sensor::Accelerometer, true));
+        assert!(input.switch_sensor(Sensor::Gyroscope, true));
+        assert!(!input.switch_sensor(Sensor::Illuminance, true));
+        let on = input.sensors_enabled();
+        assert!(on.contains(Sensor::Accelerometer) && on.contains(Sensor::Gyroscope));
+        assert!(!on.contains(Sensor::Illuminance));
+        // Turning off always succeeds, an unavailable sensor included.
+        assert!(input.switch_sensor(Sensor::Accelerometer, false));
+        assert!(input.switch_sensor(Sensor::Illuminance, false));
+        assert_eq!(
+            input.sensors_enabled(),
+            SensorSet::NONE.with(Sensor::Gyroscope)
+        );
+    }
+
+    #[test]
+    fn sensor_actions_follow_libretros_order() {
+        assert_eq!(Sensor::of_action(0), Some((Sensor::Accelerometer, true)));
+        assert_eq!(Sensor::of_action(3), Some((Sensor::Gyroscope, false)));
+        assert_eq!(Sensor::of_action(4), Some((Sensor::Illuminance, true)));
+        assert_eq!(Sensor::of_action(6), None);
+        assert_eq!(Sensor::of_action(u32::MAX), None);
     }
 
     #[test]

@@ -63,6 +63,7 @@ pub const RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE: c_uint = 17;
 pub const RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME: c_uint = 18;
 pub const RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE: c_uint = 23;
 pub const RETRO_ENVIRONMENT_GET_INPUT_DEVICE_CAPABILITIES: c_uint = 24;
+pub const RETRO_ENVIRONMENT_GET_SENSOR_INTERFACE: c_uint = 25 | RETRO_ENVIRONMENT_EXPERIMENTAL;
 pub const RETRO_ENVIRONMENT_GET_LOG_INTERFACE: c_uint = 27;
 pub const RETRO_ENVIRONMENT_GET_CORE_ASSETS_DIRECTORY: c_uint = 30;
 pub const RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY: c_uint = 31;
@@ -181,6 +182,40 @@ pub type retro_set_rumble_state_t =
 #[derive(Debug, Clone, Copy)]
 pub struct retro_rumble_interface {
     pub set_rumble_state: Option<retro_set_rumble_state_t>,
+}
+
+/// `retro_sensor_action`: the core turns a sensor on (even values) or off (the odd ones after).
+pub const RETRO_SENSOR_ACCELEROMETER_ENABLE: c_uint = 0;
+pub const RETRO_SENSOR_ACCELEROMETER_DISABLE: c_uint = 1;
+pub const RETRO_SENSOR_GYROSCOPE_ENABLE: c_uint = 2;
+pub const RETRO_SENSOR_GYROSCOPE_DISABLE: c_uint = 3;
+pub const RETRO_SENSOR_ILLUMINANCE_ENABLE: c_uint = 4;
+pub const RETRO_SENSOR_ILLUMINANCE_DISABLE: c_uint = 5;
+
+/// The sensor value ids of `get_sensor_input`: acceleration in m/s² (x right, y up, z towards the
+/// user), angular velocity in rad/s around the same axes, illuminance in lux.
+pub const RETRO_SENSOR_ACCELEROMETER_X: c_uint = 0;
+pub const RETRO_SENSOR_ACCELEROMETER_Y: c_uint = 1;
+pub const RETRO_SENSOR_ACCELEROMETER_Z: c_uint = 2;
+pub const RETRO_SENSOR_GYROSCOPE_X: c_uint = 3;
+pub const RETRO_SENSOR_GYROSCOPE_Y: c_uint = 4;
+pub const RETRO_SENSOR_GYROSCOPE_Z: c_uint = 5;
+pub const RETRO_SENSOR_ILLUMINANCE: c_uint = 6;
+
+/// `retro_set_sensor_state_t`: `action` is a `retro_sensor_action` (an int-sized C enum), `rate`
+/// a hint in Hz; true when the sensor was turned on or off.
+pub type retro_set_sensor_state_t =
+    unsafe extern "C" fn(port: c_uint, action: c_uint, rate: c_uint) -> bool;
+
+/// `retro_sensor_get_input_t`: the current value of sensor value `id` (0 for an unknown one).
+pub type retro_sensor_get_input_t = unsafe extern "C" fn(port: c_uint, id: c_uint) -> f32;
+
+/// `GET_SENSOR_INTERFACE`: the frontend fills in the functions the core calls for its sensors.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct retro_sensor_interface {
+    pub set_sensor_state: Option<retro_set_sensor_state_t>,
+    pub get_sensor_input: Option<retro_sensor_get_input_t>,
 }
 
 /// `retro_language`: the one EmuDome answers today.
