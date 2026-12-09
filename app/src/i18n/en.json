@@ -3157,14 +3157,87 @@
     "title": "Notifications",
     "bell": "Notifications | Notifications, 1 unread | Notifications, {n} unread",
     "markAll": "Mark all as read",
-    "empty": "No notifications",
-    "controllerConnected": "Controller connected",
-    "updateReady": "EmuDome {version} is here",
-    "updateReadySub": "Update the app to install it",
-    "news": "What's new in EmuDome {version}",
-    "newsSub": "See what changed",
-    "count": "×{n}",
-    "back": "Back"
+    "now": "now",
+    "later": "Later",
+    "more": "+{n} in the notification centre",
+    "timeLeft": "Time before it goes",
+    "back": "Back",
+    "unread": "Unread",
+    "remove": "Delete",
+    "clearRead": "Delete the read ones",
+    "filters": "Show",
+    "filter": {
+      "all": "All {n}",
+      "todo": "To do {n}",
+      "unread": "Unread {n}"
+    },
+    "section": {
+      "todo": "To do",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "earlier": "Earlier"
+    },
+    "empty": {
+      "all": "No notifications",
+      "todo": "Nothing to do",
+      "unread": "You have read everything"
+    },
+    "action": {
+      "retryPush": "Try again",
+      "chooseConflict": "Choose",
+      "update": "Update",
+      "showLibrary": "Show",
+      "readNews": "Read",
+      "audioSettings": "Choose the output",
+      "videoSettings": "Settings"
+    },
+    "kind": {
+      "savesNotUploaded": {
+        "title": "Saves not uploaded",
+        "text": "Drive did not answer. They stay on this device until you try again."
+      },
+      "savesConflict": {
+        "title": "Two versions of the saves",
+        "text": "They changed here and on another device. Choose which to keep."
+      },
+      "playedElsewhere": {
+        "title": "Played on {device}",
+        "text": "1 minute played. | {n} minutes played."
+      },
+      "gamesFound": {
+        "title": "1 new game in the library | {n} new games in the library",
+        "text": "You will find them in the library."
+      },
+      "updateReady": {
+        "title": "EmuDome {version} is ready",
+        "text": "It installs in a few seconds. Saves and settings stay."
+      },
+      "news": {
+        "title": "What’s new in EmuDome {version}",
+        "text": "See what changed."
+      },
+      "controllerConnected": {
+        "title": "Controller connected"
+      },
+      "problem": {
+        "audio": {
+          "title": "No audio",
+          "text": "No audio output found. Plug in headphones or choose another one."
+        },
+        "video": {
+          "title": "A problem with the video",
+          "text": "The game is drawn another way. Check the graphics API in the settings."
+        },
+        "controllers": {
+          "title": "Controllers not available",
+          "text": "EmuDome cannot read the controllers. Restart the app if they do not come back."
+        },
+        "data": {
+          "title": "A file of EmuDome cannot be read",
+          "text": "Restart the app. If it happens again, export the log from About."
+        }
+      }
+    }
   },
   "search": {
     "title": "Search",

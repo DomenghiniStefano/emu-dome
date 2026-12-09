@@ -58,6 +58,9 @@ pub struct LibraryState {
     scanning: AtomicBool,
     /// A scan was asked for while one was running: run another when it ends.
     rescan: AtomicBool,
+    /// The user asked for the scan (added a folder or files, «Aggiorna», a game from Drive): the
+    /// interface already says what it found, so no «giochi nuovi» notification (#386).
+    by_user: AtomicBool,
     /// Files dropped on the window, for the next scan.
     pending: Mutex<Vec<PathBuf>>,
     /// The library game being played, and its stopwatch (counts only while the core runs).
@@ -123,6 +126,7 @@ pub fn open(app: &tauri::App) -> tauri::Result<LibraryState> {
         next_token: AtomicU32::new(0),
         scanning: AtomicBool::new(false),
         rescan: AtomicBool::new(false),
+        by_user: AtomicBool::new(false),
         pending: Mutex::new(Vec::new()),
         playing: Mutex::new(None),
         watcher: Mutex::new(None),
@@ -460,6 +464,14 @@ fn now_ms() -> u64 {
 
 // ---- Scan ----
 
+/// A scan the user asked for ([`LibraryState::by_user`]).
+fn start_user_scan(app: &AppHandle) {
+    if let Some(state) = app.try_state::<LibraryState>() {
+        state.by_user.store(true, Ordering::SeqCst);
+    }
+    start_scan(app);
+}
+
 /// Starts a background scan (or queues one after the running scan).
 pub fn start_scan(app: &AppHandle) {
     let Some(state) = app.try_state::<LibraryState>() else {
@@ -510,6 +522,8 @@ pub fn start_scan(app: &AppHandle) {
 }
 
 fn run_scan(app: &AppHandle, state: &LibraryState) {
+    // Taken at the start: a request of the user's that comes in meanwhile is for the next run.
+    let by_user = state.by_user.swap(false, Ordering::SeqCst);
     emit_scan(app, ScanEvent::Started);
     let (paths, trees): (Vec<String>, Vec<String>) = folders(app)
         .into_iter()
@@ -604,6 +618,16 @@ fn run_scan(app: &AppHandle, state: &LibraryState) {
         started.elapsed()
     );
     cache_icons(app, state);
+    // Only for the scans EmuDome starts by itself (at start, the folder watcher): the user's own
+    // see their games come in (#386).
+    if report.added > 0 && !by_user {
+        crate::notifications::record(
+            app,
+            emudome_core::notifications::Notice::GamesFound {
+                count: u32::try_from(report.added).unwrap_or(u32::MAX),
+            },
+        );
+    }
     emit_scan(
         app,
         ScanEvent::Done {
@@ -1096,13 +1120,54 @@ pub fn apply_other_devices(app: &AppHandle, others: &library::OtherDevices) {
     let Some(state) = app.try_state::<LibraryState>() else {
         return;
     };
-    let changed = match state.lib.lock().set_play_elsewhere(others) {
-        Ok(changed) => changed,
-        Err(e) => {
-            log::warn!("play time of the other devices not kept: {e:?}");
-            return;
-        }
+    let (changed, played) = {
+        let mut lib = state.lib.lock();
+        let before: Vec<(GameKey, Vec<library::PlayElsewhere>)> = others
+            .read
+            .iter()
+            .flat_map(|d| d.games.iter().map(|g| g.id.clone()))
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .map(|id| {
+                let kept = lib.play_elsewhere(&id).to_vec();
+                (id, kept)
+            })
+            .collect();
+        let changed = match lib.set_play_elsewhere(others) {
+            Ok(changed) => changed,
+            Err(e) => {
+                log::warn!("play time of the other devices not kept: {e:?}");
+                return;
+            }
+        };
+        let played: Vec<(GameKey, String, String, u64)> = before
+            .iter()
+            .filter(|(id, _)| changed.contains(id))
+            .flat_map(|(id, kept)| {
+                let title = lib.game(id).ok().map(|g| g.shown_title().to_owned());
+                let now = lib.play_elsewhere(id).to_vec();
+                played_more(kept, &now)
+                    .into_iter()
+                    .filter_map(move |(device, minutes)| {
+                        title.clone().map(|t| (id.clone(), t, device, minutes))
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        (changed, played)
     };
+    // A game played on another device since its list was last read (#386).
+    for (game, title, device, minutes) in played {
+        crate::notifications::record(
+            app,
+            emudome_core::notifications::Notice::PlayedElsewhere {
+                game,
+                title,
+                device,
+                minutes,
+            },
+        );
+    }
     let shown: Vec<&GameKey> = changed.iter().collect();
     if !shown.is_empty() {
         log::info!(
@@ -1111,6 +1176,23 @@ pub fn apply_other_devices(app: &AppHandle, others: &library::OtherDevices) {
         );
         emit_games(app, &state, &shown);
     }
+}
+
+/// The devices that played a game since `before` (the entries of a device already known: a
+/// device seen for the first time, or reinstalled, tells nothing new), with the minutes they
+/// added; under a minute is nothing.
+fn played_more(
+    before: &[library::PlayElsewhere],
+    now: &[library::PlayElsewhere],
+) -> Vec<(String, u64)> {
+    now.iter()
+        .filter_map(|n| {
+            let b = before.iter().find(|b| b.device_id == n.device_id)?;
+            let later = n.last_played > b.last_played;
+            let minutes = n.play_time_secs.saturating_sub(b.play_time_secs) / 60;
+            (later && minutes > 0).then(|| (n.device.clone(), minutes))
+        })
+        .collect()
 }
 
 /// The library game whose file is `path`: its key and title.
@@ -1172,7 +1254,7 @@ pub fn file_removed(app: &AppHandle, id: &GameKey) -> Result<(), ErrorCode> {
 pub fn add_file(app: &AppHandle, path: PathBuf) {
     if let Some(state) = app.try_state::<LibraryState>() {
         state.pending.lock().push(path);
-        start_scan(app);
+        start_user_scan(app);
     }
 }
 
@@ -1349,7 +1431,7 @@ fn choose_folder(app: &AppHandle, start: Option<&str>) -> Result<Option<String>,
         folder.to_string_lossy().into_owned()
     };
     add_folders(app, std::slice::from_ref(&folder))?;
-    start_scan(app);
+    start_user_scan(app);
     // The folder shows at once, by its name, while its games are searched: the scan tells the
     // whole library again only once it ends (a large folder on Android takes a while).
     if let Some(state) = app.try_state::<LibraryState>() {
@@ -1411,7 +1493,7 @@ pub fn library_add_paths(
         }
     }
     add_folders(&app, &new_folders)?;
-    start_scan(&app);
+    start_user_scan(&app);
     Ok(())
 }
 
@@ -1453,14 +1535,14 @@ fn add_files_now(app: &AppHandle, filter: &str) -> Result<Option<u32>, ErrorCode
     log::info!("library: {count} files added on their own");
     let state = app.state::<LibraryState>();
     state.pending.lock().extend(picked);
-    start_scan(app);
+    start_user_scan(app);
     Ok(Some(count))
 }
 
 /// Rescans every folder in the background.
 #[tauri::command]
 pub fn library_scan(app: AppHandle) {
-    start_scan(&app);
+    start_user_scan(&app);
 }
 
 /// Opens a library game and counts its play time until it closes. Off the event loop (a
@@ -1702,9 +1784,44 @@ pub fn library_set_name(
 
 #[cfg(test)]
 mod tests {
-    use super::{folder_dto, screenshot_file, user_cover_file, FolderAccess, TreeSeen};
+    use super::{
+        folder_dto, played_more, screenshot_file, user_cover_file, FolderAccess, TreeSeen,
+    };
+    use emudome_core::library::PlayElsewhere;
     use std::collections::HashMap;
     use std::path::Path;
+
+    fn elsewhere(id: &str, secs: u64, last: Option<u64>) -> PlayElsewhere {
+        PlayElsewhere {
+            device_id: id.into(),
+            device: format!("{id}-name"),
+            play_time_secs: secs,
+            last_played: last,
+        }
+    }
+
+    /// #386: «Giocato su …» only for a device already known that played on, a minute or more.
+    #[test]
+    fn played_elsewhere_names_the_known_devices_that_played_on() {
+        let before = [
+            elsewhere("pixel", 600, Some(1)),
+            elsewhere("tab", 600, Some(1)),
+        ];
+        let now = [
+            // 40 minutes more, later: told.
+            elsewhere("pixel", 600 + 40 * 60, Some(2)),
+            // 30 seconds more: nothing.
+            elsewhere("tab", 630, Some(2)),
+            // Seen for the first time (or reinstalled): nothing new to tell.
+            elsewhere("new", 9_000, Some(2)),
+        ];
+        assert_eq!(
+            played_more(&before, &now),
+            vec![("pixel-name".to_owned(), 40)]
+        );
+        // The same list again tells nothing.
+        assert_eq!(played_more(&now, &now), Vec::<(String, u64)>::new());
+    }
 
     /// A picked folder is named by the provider, else by the name kept from an earlier run,
     /// else by its URI; never all alike when the permission is gone (#141).

@@ -248,7 +248,8 @@ export async function retryPush(id: GameId) {
     const bar = cloud.pushBars.find(b => b.id === id)
     // The push ran and failed: its bar already says why.
     if (bar?.state === 'failed') return
-    if (!isErrorCode(e)) reportError(e)
+    // No bar to tell it (the notification centre's «Riprova», #386): told as any failure.
+    if (!isErrorCode(e) || !bar) reportError(e)
     if (bar && isErrorCode(e)) {
       told = e.code
       cloud.pushBars = cloud.pushBars.map(b =>

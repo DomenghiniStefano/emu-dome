@@ -1199,7 +1199,7 @@ const typeQuery = (q) =>
   `(() => { const i = document.querySelector('[role=dialog] input'); if (!i) return false; i.value = ${JSON.stringify(q)}; i.dispatchEvent(new Event('input', { bubbles: true })) })()`;
 // Taken by the field (cancelled), so `dispatchEvent` answers false: the step answers true.
 const enterInQuery = `(document.querySelector('[role=dialog] input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true })), true)`;
-const openBell = `document.querySelector('header [aria-haspopup=dialog]').click()`;
+const openBell = `document.querySelector('header button[aria-label*="otifich"]').click()`;
 const SEARCH = {
   topbar: { steps: [] },
   open: { steps: [openSearch] },
@@ -1234,22 +1234,24 @@ for (const screen of ["topbar", "results", "bell"])
     height: 844,
   };
 
-// Grouped notices (#229): three identical «Controller collegato» in a row show as one row with ×3.
-SCENARIOS["notice-groups-bell"] = {
-  steps: [openBell],
-  mock: { theme: "dark", lang: "it", notifications: "grouped" },
-  width: 1280,
-  height: 800,
-};
-SCENARIOS["notice-groups-phone"] = {
-  steps: [
-    `document.querySelector('header button[aria-label*="otifich"]').click()`,
-  ],
-  mock: { lang: "it", notifications: "grouped", device: "phone" },
+// Real notifications (#386, mockup A): the bell's panel on the computer, its filter «Da fare»,
+// the phone's page, and a notification arriving (a banner on the computer and on the phone).
+const arriving = `window.__emit('notifications://changed', [{ id: 9, at: Date.now(), read: false, notice: { kind: 'savesNotUploaded', game: 'gba:05', title: 'Star Pilot' } }])`;
+const NOTICE_DESK = { mock: { theme: "dark", lang: "it", notifications: true }, width: 1280, height: 800 };
+const NOTICE_PHONE = {
+  mock: { lang: "it", notifications: true, device: "phone" },
   touch: true,
   width: 360,
   height: 780,
 };
+SCENARIOS["notice-bell"] = { ...NOTICE_DESK, steps: [openBell] };
+SCENARIOS["notice-bell-todo"] = {
+  ...NOTICE_DESK,
+  steps: [openBell, `[...document.querySelectorAll('button')].find(b => /^Da fare/.test(b.textContent.trim())).click()`],
+};
+SCENARIOS["notice-phone"] = { ...NOTICE_PHONE, steps: [openBell] };
+SCENARIOS["notice-banner"] = { ...NOTICE_DESK, steps: [arriving] };
+SCENARIOS["notice-banner-phone"] = { ...NOTICE_PHONE, steps: [arriving] };
 
 // Google Drive sync (#31, #190): the Cloud section signed out / not configured / signed in (the
 // games «Questo dispositivo» and «Su cloud», filtered), a conflict and G04, offline (E07), G05,

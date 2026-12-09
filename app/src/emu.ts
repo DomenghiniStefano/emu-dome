@@ -646,6 +646,10 @@ export const emu = {
     markRead: (id: number) => invoke<void>('notifications_mark_read', { id }),
     /** «Segna tutte come lette». */
     markAllRead: () => invoke<void>('notifications_mark_all_read'),
+    /** Removes the ones given (a row's ×, a swipe on the phone). */
+    remove: (ids: number[]) => invoke<void>('notifications_remove', { ids }),
+    /** «Elimina le lette». */
+    clearRead: () => invoke<void>('notifications_clear_read'),
     /** The list changed (`notifications://changed`): the whole list, newest first. */
     onChanged: (cb: (list: Notification[]) => void): Promise<UnlistenFn> =>
       listen<Notification[]>('notifications://changed', e => cb(e.payload)),

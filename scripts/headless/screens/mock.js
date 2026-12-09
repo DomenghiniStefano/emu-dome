@@ -615,38 +615,49 @@
       keys: ["saves.space"],
     });
   }
-  // `notifications` (X03, #32): what the bell shows, newest first, two unread.
+  // `notifications` (X03, #386): what the bell shows, newest first, as mockup A: three to do
+  // (saves not uploaded, two versions, an update), today's (played elsewhere, games found),
+  // yesterday's (news, no audio, read).
+  const minutes = (m) => Date.now() - m * 60_000;
   const notifications = scenario.notifications
     ? [
-        // `notifications: "grouped"` (#229): the same controller connected three times in a row.
-        ...(scenario.notifications === "grouped"
-          ? [6, 5, 4].map((id, i) => ({
-              id,
-              at: Date.now() - (i + 1) * 60_000,
-              read: false,
-              notice: { kind: "controllerConnected", name: "8BitDo Ultimate" },
-            }))
-          : []),
         {
-          id: 3,
-          at: Date.now() - 5 * 60_000,
+          id: 7,
+          at: minutes(12),
           read: false,
-          notice: { kind: "controllerConnected", name: "8BitDo Ultimate" },
+          notice: { kind: "savesNotUploaded", game: "gba:01", title: "Pocket Quest Advance" },
         },
         {
-          id: 2,
-          at: Date.now() - 3 * 3_600_000,
+          id: 6,
+          at: minutes(60),
           read: false,
-          notice: { kind: "controllerConnected", name: "" },
+          notice: { kind: "savesConflict", game: "nds:02", title: "Dual Screen Tales" },
         },
+        {
+          id: 5,
+          at: minutes(120),
+          read: false,
+          notice: { kind: "updateReady", version: "0.0.33" },
+        },
+        {
+          id: 4,
+          at: minutes(140),
+          read: false,
+          notice: {
+            kind: "playedElsewhere",
+            game: "gba:05",
+            title: "Star Pilot",
+            device: "Pixel 8",
+            minutes: 40,
+          },
+        },
+        { id: 3, at: minutes(200), read: true, notice: { kind: "gamesFound", count: 3 } },
+        { id: 2, at: minutes(26 * 60), read: true, notice: { kind: "news", version: "0.0.31" } },
         {
           id: 1,
-          at: Date.now() - 26 * 3_600_000,
+          at: minutes(28 * 60),
           read: true,
-          notice: {
-            kind: "controllerConnected",
-            name: "Xbox Wireless Controller",
-          },
+          notice: { kind: "problem", part: "audio" },
         },
       ]
     : [];
@@ -1536,6 +1547,8 @@
       : {}),
     library_get: library,
     notifications_list: notifications,
+    notifications_remove: null,
+    notifications_clear_read: null,
     // A build that cannot update itself (#44), as a dev build: no update card, no failure.
     updates_status: {
       state: { state: "unavailable" },

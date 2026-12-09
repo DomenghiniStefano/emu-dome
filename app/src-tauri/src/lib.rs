@@ -384,6 +384,9 @@ pub fn run() {
                 },
             )?;
             let size = window.inner_size()?;
+            // Before the health, which records its parts not working into it (#386), and the
+            // controllers' thread.
+            app.manage(notifications::open(app.handle()));
             // What is not working, for the interface (`emu://health`, `diagnostics`).
             let health = health::SharedHealth::default();
             health.attach(app.handle().clone());
@@ -468,8 +471,6 @@ pub fn run() {
             let pads = pads::PadsState::default();
             app.manage(pads.clone());
             app.manage(input_display::WatchState::default());
-            // Before the controllers' thread, which records their connections (X03).
-            app.manage(notifications::open(app.handle()));
             // After the settings (`general.updates`) and the notifications (X06's record).
             app.manage(updates::start(app.handle()));
             // After the notifications, which it records into, and the settings (`general.news`).
@@ -661,6 +662,8 @@ pub fn run() {
             notifications::notifications_list,
             notifications::notifications_mark_read,
             notifications::notifications_mark_all_read,
+            notifications::notifications_remove,
+            notifications::notifications_clear_read,
             news::news_list,
             cloud::cloud_status,
             cloud::cloud_sign_in,

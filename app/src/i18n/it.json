@@ -3157,14 +3157,87 @@
     "title": "Notifiche",
     "bell": "Notifiche | Notifiche, 1 da leggere | Notifiche, {n} da leggere",
     "markAll": "Segna tutte come lette",
-    "empty": "Nessuna notifica",
-    "controllerConnected": "Controller collegato",
-    "updateReady": "EmuDome {version} è qui",
-    "updateReadySub": "Aggiorna l’app per installarla",
-    "news": "Novità di EmuDome {version}",
-    "newsSub": "Scopri cosa è cambiato",
-    "count": "×{n}",
-    "back": "Indietro"
+    "now": "ora",
+    "later": "Più tardi",
+    "more": "+{n} nel centro notifiche",
+    "timeLeft": "Tempo prima che sparisca",
+    "back": "Indietro",
+    "unread": "Da leggere",
+    "remove": "Elimina",
+    "clearRead": "Elimina le lette",
+    "filters": "Mostra",
+    "filter": {
+      "all": "Tutte {n}",
+      "todo": "Da fare {n}",
+      "unread": "Non lette {n}"
+    },
+    "section": {
+      "todo": "Da fare",
+      "today": "Oggi",
+      "yesterday": "Ieri",
+      "earlier": "Prima"
+    },
+    "empty": {
+      "all": "Nessuna notifica",
+      "todo": "Niente da fare",
+      "unread": "Hai letto tutto"
+    },
+    "action": {
+      "retryPush": "Riprova",
+      "chooseConflict": "Scegli",
+      "update": "Aggiorna",
+      "showLibrary": "Mostra",
+      "readNews": "Leggi",
+      "audioSettings": "Scegli l’uscita",
+      "videoSettings": "Impostazioni"
+    },
+    "kind": {
+      "savesNotUploaded": {
+        "title": "Salvataggi non caricati",
+        "text": "Drive non ha risposto. Restano su questo dispositivo finché non riprovi."
+      },
+      "savesConflict": {
+        "title": "Due versioni dei salvataggi",
+        "text": "Sono cambiati qui e su un altro dispositivo. Scegli quale tenere."
+      },
+      "playedElsewhere": {
+        "title": "Giocato su {device}",
+        "text": "1 minuto di gioco. | {n} minuti di gioco."
+      },
+      "gamesFound": {
+        "title": "1 gioco nuovo nella libreria | {n} giochi nuovi nella libreria",
+        "text": "Li trovi nella libreria."
+      },
+      "updateReady": {
+        "title": "EmuDome {version} è pronto",
+        "text": "Si installa in pochi secondi. Salvataggi e impostazioni restano."
+      },
+      "news": {
+        "title": "Novità di EmuDome {version}",
+        "text": "Scopri cosa è cambiato."
+      },
+      "controllerConnected": {
+        "title": "Controller collegato"
+      },
+      "problem": {
+        "audio": {
+          "title": "Audio non disponibile",
+          "text": "Nessuna uscita audio trovata. Collega le cuffie o scegline un’altra."
+        },
+        "video": {
+          "title": "Problema con il video",
+          "text": "Il gioco usa un altro modo di disegnare. Controlla l’API grafica nelle impostazioni."
+        },
+        "controllers": {
+          "title": "Controller non disponibili",
+          "text": "EmuDome non riesce a leggere i controller. Riavvia l’app se non tornano."
+        },
+        "data": {
+          "title": "Un file di EmuDome non si legge",
+          "text": "Riavvia l’app. Se succede ancora, esporta il log da Informazioni."
+        }
+      }
+    }
   },
   "search": {
     "title": "Cerca",

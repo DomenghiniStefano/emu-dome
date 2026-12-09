@@ -597,4 +597,11 @@ describe('the bar of a push after the close (#195)', () => {
     await again
     expect(cloud.pushBars[0]).toMatchObject({ state: 'done', retrying: false })
   })
+
+  it('a refusal with no bar (the notification centre’s «Riprova», #386) is told to the user', async () => {
+    cloud.pushBars = []
+    bridge.gamePush.mockRejectedValueOnce({ code: 'saveGameOpen' })
+    await retryPush(id('01'))
+    expect(bridge.report).toHaveBeenCalledWith({ code: 'saveGameOpen' })
+  })
 })

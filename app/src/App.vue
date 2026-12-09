@@ -47,6 +47,7 @@ import LibraryDropTarget from '@/components/library/LibraryDropTarget.vue'
 import QuickMenu from '@/components/quick-menu/QuickMenu.vue'
 import SearchPalette from '@/components/search/SearchPalette.vue'
 import ToastStack from '@/components/toasts/ToastStack.vue'
+import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
 import TouchLayer from '@/components/touch/TouchLayer.vue'
 import TvModeDialog from '@/components/tv-mode/TvModeDialog.vue'
 import GameHud from '@/components/game/GameHud.vue'
@@ -306,4 +307,6 @@ onMounted(async () => {
   />
 
   <ToastStack :in-game="!!game" :area="shellArea" />
+  <!-- In game: one line, no actions (the shell has its own, with the jumps). -->
+  <NoticeBanners v-if="game" in-game />
 </template>

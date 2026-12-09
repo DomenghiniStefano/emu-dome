@@ -446,7 +446,11 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          `UpdateStatus.store`: X06 says Play's page opens, #215), a download taken up
                          from an earlier run, a no on Play's sheet or Play's page taking over as «Più tardi», not installed from Play = unavailable, no error;
                          pure, unit-tested)
-                         notifications.rs (X03, #32: `Notice` codes + values, `Notifications` newest
+                         notifications.rs (X03, #32, #386: `Notice` codes + values (saves not uploaded, two
+                         versions of a game's saves, played on another device, games found, update ready,
+                         news, a part not working `ProblemPart`), an open matter (`Matter`: one per
+                         matter kept, settled by `resolve` / `settle` once it is over), `remove` /
+                         `clear_read`; `Notifications` newest
                          first, at most 100, a newer kind kept unlisted; `Store` on
                          `<app local data>/notifications.json`, `$schema` 1, write_atomic, unreadable
                          never written over; unit-tested)
@@ -743,9 +747,17 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          `storage_delete_*` / `storage_clear_temp` / `storage_remove_game` deletions,
                          `storage_open_folder`)
                          notifications.rs (X03: the store of emudome_core::notifications, the
-                         notifications_* commands, notifications://changed; `record` writes off the
-                         caller's thread: gamepad.rs records a controller connected after start;
-                         `record_now` on the caller's, for news.rs)
+                         notifications_* commands (`_remove`, `_clear_read` too), notifications://changed;
+                         `record`, `resolve`, `settle` and `offer_update` run one at a time, in order, on
+                         the `emudome-notices` thread (`Serial`: a record never swaps with its resolve),
+                         `record_now` on the caller's (news.rs); the store is managed before the health,
+                         which records into it from the start;
+                         recorded by cloud.rs (saves not uploaded, two versions; settled when the status
+                         no longer lists them), library.rs (games a scan EmuDome started added, never the
+                         user's own scans, `by_user`; added up in the unread one, its id kept; a game played on a device
+                         already known for a minute or more, `played_more`), health.rs (a part not
+                         working, settled when it works), updates.rs, news.rs; a controller connected is
+                         a toast only, #386)
                          news.rs (#209: `news_list`, every version's notes; at each start, off the setup's
                          thread, `Notice::News` for a new version as emudome_core::news decides, then
                          the marker)
@@ -952,13 +964,21 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          what can be chosen there, search.ts the matching, both pure, tested;
                          useSearchSources the actions, settings and games; the quick menu's side is
                          quick-menu/useMenuSearch.ts),
-                         notifications (X03: NotificationBell in the top bar, its panel on the desktop
-                         and TV (a second press closes it, #212); on the phone NotificationsPage in the
-                         sections' room instead (#212, AppShell's `notices`: any move closes it), the
-                         update offered there as its notice's action (`offersUpdate`); the rows shared,
-                         useNoticeRows + NoticeContent; notifications.ts
-                         the words, pure, tested; `noticeJump`: the «Novità» notice opens its page
-                         through the shell's jump), about (`about.lic`'s licences page, a functional
+                         notifications (X03, #386 mockup A: NotificationBell in the top bar, its panel on
+                         the desktop and TV (a second press closes it, #212); on the phone
+                         NotificationsPage in the sections' room instead (#212, AppShell's `notices`: any
+                         move closes it); both NoticeList: filters Tutte / Da fare / Non lette, «Da fare»
+                         (open matters and the update) on top, then Oggi / Ieri / Prima, NoticeRow (the
+                         game's cover with the type's icon, or the type's tile; unread on a lighter ground
+                         with a dot; the cover's colours smeared behind, `notice-smear`; its action in the
+                         row; × removes it, a swipe left on the phone, swipe.ts), «Elimina le lette»;
+                         useNoticeRows the actions (Riprova `retryPush`, Scegli G04, Aggiorna the update
+                         offered, Mostra / Leggi / the settings through the shell's jump);
+                         notifications.ts the words, icons, sections and filters, pure, tested;
+                         NoticeBanners: one arriving while the app runs shows as a banner (computer top
+                         right, phone at the top, 6 s with a bar, the pointer stops it, at most 2 + «+N»;
+                         in game one line, no actions, 3 s; none over a game in streamer mode; banners.ts
+                         pure, tested), in AppShell and, in game, in App.vue), about (`about.lic`'s licences page, a functional
                          placeholder; NewsPage `about.news`, «Novità», #209: every version's notes, the
                          installed one marked, news.ts pure, tested), updates (X06, the update card in the shell on the desktop and TV,
                          UpdateReadyDialog the popup on the phone; the bell keeps one update notice,

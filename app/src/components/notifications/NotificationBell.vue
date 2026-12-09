@@ -1,14 +1,13 @@
 <script setup lang="ts">
-// X03 (mockup «Ricerca e notifiche», approved 2026-11-21): the top bar's bell with the unread
-// count (accent badge). On the desktop and in TV mode it opens a thick glass panel under it:
-// «Notifiche» with «Segna tutte come lette» (its icon alone, #104), then every notification,
-// newest first (NoticeContent). A second press closes it (#212). On the phone it opens the
-// notifications page instead (`page`, NotificationsPage, #212): a page reads and scrolls better
-// there than a panel, and the bell is lit while it is open (`pageOpen`, aria-current). They
-// stay until read: choosing one marks it read; a new version's «Novità» notice (#209) also closes the panel and opens Settings › Informazioni › Novità (the shell's
-// jump). In game only the short toasts show (G13); the same events are found here afterwards.
-// Controller: the panel is a Popover (its nav scope: d-pad through the items, A reads one, B
-// closes); closing puts the focus back on the bell.
+// X03 (#386, mockup A): the top bar's bell with the unread count (accent badge). On the desktop
+// and in TV mode it opens a thick glass panel under it: «Notifiche» with «Segna tutte come lette»
+// (its icon alone, #104), then the list (NoticeList: filters, «Da fare», Oggi / Ieri / Prima, each
+// row with its action and ×). A second press closes it (#212). On the phone it opens the
+// notifications page instead (`page`, NotificationsPage, #212), and the bell is lit while it is
+// open (`pageOpen`, aria-current). An action that leads elsewhere («Mostra», «Leggi», the
+// settings) closes the panel. In game the arriving ones show as one line (NoticeBanners).
+// Controller: the panel is a Popover (its nav scope: d-pad through the rows, A on a row's words
+// reads it, B closes); closing puts the focus back on the bell.
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Bell, CheckCheck } from '@lucide/vue'
@@ -16,8 +15,7 @@ import { Badge, BadgeSize, BadgeVariant } from '@/design-system/components/badge
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Popover, PopoverContent, PopoverVariant } from '@/design-system/components/popover'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
-import type { NoticeGroup } from './notifications'
-import NoticeContent from './NoticeContent.vue'
+import NoticeList from './NoticeList.vue'
 import { badgeText } from './notifications'
 import { useNoticeRows } from './useNoticeRows'
 
@@ -28,7 +26,8 @@ defineProps<{
 const emit = defineEmits<{ page: [] }>()
 const { t } = useI18n()
 const layout = useDeviceLayout()
-const { rows, unread, markAllRead, refresh, choose } = useNoticeRows()
+const rows = useNoticeRows()
+const { unread } = rows
 
 const open = ref(false)
 const button = ref<InstanceType<typeof Button> | null>(null)
@@ -41,11 +40,8 @@ function close() {
 function toggle() {
   if (layout.touchDensity.value) return emit('page')
   if (open.value) return close()
-  refresh()
+  rows.refresh()
   open.value = true
-}
-async function pick(g: NoticeGroup) {
-  if (await choose(g)) open.value = false
 }
 </script>
 
@@ -85,23 +81,11 @@ async function pick(g: NoticeGroup) {
           :icon="CheckCheck"
           :label="t('notifications.markAll')"
           :disabled="unread === 0"
-          :data-nav-initial="rows.length === 0 ? '' : undefined"
-          @click="markAllRead"
+          :data-nav-initial="rows.sections.value.length === 0 ? '' : undefined"
+          @click="rows.markAllRead"
         />
       </div>
-      <div v-if="rows.length" class="flex min-h-0 flex-col divide-y divide-line overflow-auto">
-        <Button
-          v-for="(r, i) in rows"
-          :key="r.n.id"
-          :variant="ButtonVariant.Result"
-          :size="ButtonSize.Notice"
-          :data-nav-initial="i === 0 ? '' : undefined"
-          @click="pick(r.g)"
-        >
-          <NoticeContent :view="r.view" :read="r.g.read" :count="r.g.ids.length" :when="r.when" />
-        </Button>
-      </div>
-      <div v-else class="px-8 pb-8 text-ink-muted">{{ t('notifications.empty') }}</div>
+      <NoticeList :rows="rows" initial class="px-4 pb-4" @away="open = false" />
     </PopoverContent>
   </Popover>
 </template>

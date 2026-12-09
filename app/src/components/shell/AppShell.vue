@@ -87,6 +87,7 @@ import { hasOwnInitialFocus, isFlush, isTvLaidOut, sectionStep } from './shellLa
 import { useCoverHaze } from './useCoverHaze'
 import { useShellAreaReport } from './useShellArea'
 import { provideShellJump } from './useShellJump'
+import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
 
 const emit = defineEmits<{
   /** `slot`: a quick save to load once the game runs (Saves, V03). */
@@ -351,6 +352,8 @@ provideShellJump(j => {
     <UpdateReadyDialog />
     <!-- #195: a closed game's saves going up to Drive, at the bottom, inside the nav scope. -->
     <CloudPushBars />
+    <!-- #386: a notification arriving, with its action (the shell's jumps reach it here). -->
+    <NoticeBanners />
     <GameUnavailableDialog
       v-if="unavailable.game.value"
       :game="unavailable.game.value"

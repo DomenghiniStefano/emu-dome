@@ -6,6 +6,7 @@ import DeviceCardSection from './DeviceCardSection.vue'
 import FlowDialogSection from './FlowDialogSection.vue'
 import HudChipSection from './HudChipSection.vue'
 import MenuFooterSection from './MenuFooterSection.vue'
+import NoticeRowSection from './NoticeRowSection.vue'
 import PageRowSection from './PageRowSection.vue'
 import QuickSavesSection from './QuickSavesSection.vue'
 import RemapTableRowSection from './RemapTableRowSection.vue'
@@ -34,6 +35,7 @@ import UndoLoadBannerSection from './UndoLoadBannerSection.vue'
     <MenuFooterSection />
     <HudChipSection />
     <ToastStackSection />
+    <NoticeRowSection />
     <FlowDialogSection />
     <TouchPadSection />
     <TvGlyphSection />

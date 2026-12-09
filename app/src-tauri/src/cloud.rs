@@ -75,7 +75,8 @@ use emudome_sync::marker::InUse;
 use emudome_sync::oauth::{Endpoints, OAuthClient, Secret};
 use emudome_sync::service::{
     game_saves_row, Choice, CloudGame, CloudService, CloudStatus, Connection, Flags, FoldersDto,
-    GameConflict, GameRef, GameSaves as CloudSaves, Moment, Notice, Paths, Prefs, Reach, RowChange,
+    GameConflict, GameRef, GameSaves as CloudSaves, Moment, Notice, Paths, Prefs, PushEvent,
+    PushState, Reach, RowChange,
 };
 use emudome_sync::sync::QuickSync;
 use emudome_sync::SyncError;
@@ -385,12 +386,15 @@ fn notify(app: &AppHandle, notice: Notice) {
     if let Some(notices) = crate::push_notices::of(app) {
         notices.notice(&notice);
     }
+    record_notice(app, &notice);
     let sent = match notice {
         Notice::Status => {
             let Some(cloud) = app.try_state::<Cloud>() else {
                 return;
             };
-            app.emit(events::CLOUD_STATUS, cloud.status_now())
+            let status = cloud.status_now();
+            settle_notices(app, &status);
+            app.emit(events::CLOUD_STATUS, status)
         }
         Notice::Progress(p) => app.emit(events::CLOUD_PROGRESS, p),
         Notice::Conflict(c) => app.emit(events::CLOUD_CONFLICT, c),
@@ -405,6 +409,52 @@ fn notify(app: &AppHandle, notice: Notice) {
     if let Err(e) = sent {
         log::warn!("cloud event not sent to the interface: {e}");
     }
+}
+
+/// The notification centre's part of a notice (#386): a push that failed and a conflict are
+/// open matters, settled by the status that no longer lists them ([`settle_notices`]).
+fn record_notice(app: &AppHandle, notice: &Notice) {
+    use emudome_core::notifications::Notice as Centre;
+    match notice {
+        Notice::Push(PushEvent {
+            id,
+            title,
+            state: PushState::Failed { .. },
+        }) => crate::notifications::record(
+            app,
+            Centre::SavesNotUploaded {
+                game: id.clone(),
+                title: title.clone(),
+            },
+        ),
+        Notice::Conflict(c) => crate::notifications::record(
+            app,
+            Centre::SavesConflict {
+                game: c.id.clone(),
+                title: c.title.clone(),
+            },
+        ),
+        Notice::Push(PushEvent {
+            state: PushState::Started | PushState::Done,
+            ..
+        })
+        | Notice::Status
+        | Notice::Progress(_)
+        | Notice::InUse(_)
+        | Notice::OtherDevices(_) => {}
+    }
+}
+
+/// The games still pending or in conflict keep their notification; the others' go.
+fn settle_notices(app: &AppHandle, status: &CloudStatus) {
+    use emudome_core::notifications::Matter;
+    let pending = status.pending.clone();
+    let conflicts = status.conflicts.clone();
+    crate::notifications::settle(app, move |m| match m {
+        Matter::SavesNotUploaded(game) => pending.contains(game),
+        Matter::SavesConflict(game) => conflicts.contains(game),
+        Matter::Problem(_) => true,
+    });
 }
 
 /// The `cloud.*` settings a run follows, at the console's level when it is about one game

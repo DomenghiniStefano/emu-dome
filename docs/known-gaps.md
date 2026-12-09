@@ -216,9 +216,10 @@ before working on any area listed here, and update it in the same commit as a ch
   menu page shows it «in prova» (G09, G10, G16: seven rows), every other is disabled with «Aprila dalle
   Impostazioni della libreria»; another game closes this one as «Chiudi il gioco» does (G14, close flow) and
   then opens, with no question before (none designed). The page opened shows its first control, the row is not
-  lit. The notifications recorded today are a controller connected after start and an update ready
-  (`Notice::UpdateReady`, recorded by `updates.rs` once per version per run); sync done and cover not found have no
-  producer and no `Notice` kind yet, and X06's install behaviour waits for the owner's answer and #44.
+  lit. The notifications (#386 part 1): saves not uploaded, two versions of a game's saves, played on another device,
+  games found, an update ready, news, a part not working; «sincronizzazione completata» has no producer yet (#329).
+  Part 2, the system notifications (Android's with the cover and buttons, Windows' toasts) for them, is not done; the
+  in-app banners show only while EmuDome runs.
 - Cores are pinned (`cores.lock`: commit, URL, sha256; Trello #71) and packages list only those files with their
   licences and `cores/SOURCES.md`. mGBA for Windows and Android is built by EmuDome from the pinned source archive
   of the commit the buildbot built (Trello #88, `scripts/build-mgba.ps1`): reproducible, but only with the toolchain

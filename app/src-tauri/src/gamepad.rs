@@ -28,7 +28,6 @@ use std::time::{Duration, Instant};
 use emudome_core::bindings::{Family, PadConfig, PadMap, Pos};
 use emudome_core::hotkeys::{PadInput, Router};
 use emudome_core::input::{Source, Sticks};
-use emudome_core::notifications::Notice;
 use emudome_core::rumble::{pick_pad, wanted, Candidate, Driver, Gates, Levels};
 use emudome_core::ErrorCode;
 use emudome_platform::pads::{PadButton, PadDevice, PadEvent, PadKind, PadReading, PadSource};
@@ -298,7 +297,7 @@ fn run(
         source.poll(&mut events_in);
         for event in events_in.drain(..) {
             match event {
-                PadEvent::Added { device, at_start } => {
+                PadEvent::Added { device, .. } => {
                     let pad = Pad {
                         info: info(&device),
                         map: config.pad_map(family(device.kind)),
@@ -316,16 +315,7 @@ fn run(
                         pad.rumble,
                     );
                     emit(&app, events::GAMEPAD_CONNECTED, pad.info.clone());
-                    // The controllers already there at start arrive as «added» too: only the ones
-                    // connected afterwards become a notification (X03, #32).
-                    if !at_start {
-                        crate::notifications::record(
-                            &app,
-                            Notice::ControllerConnected {
-                                name: pad.info.name.clone().unwrap_or_default(),
-                            },
-                        );
-                    }
+                    // A toast only (#386): the notification centre keeps what needs the user.
                     shared_pads.list.lock().push(pad.info.clone());
                     pads.push(pad);
                 }
