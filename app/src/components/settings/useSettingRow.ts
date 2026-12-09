@@ -144,9 +144,10 @@ export function useSettingRow(props: SettingRowInput) {
     const k = key.value
     const status = backendKey(`settings.${k}.status.${biosStatus(k)}`)
     if (k.startsWith('bios.') && te(status)) return t(status)
-    // A number from Rust (`count`: the options a core declares), in the text's plural form.
+    // A number from Rust (`count`: the options a core declares), in the text's plural form;
+    // without it the plain description, which names no number.
     const count = props.entry.count
-    if (count !== undefined) return t(msg.desc(k), { n: count }, count)
+    if (count !== undefined) return t(msg.count(k), { n: count }, count)
     switch (k) {
       // The Google account and its space (#31): the sync's live status (cloudState.ts).
       case 'cloud.acct':
