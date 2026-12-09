@@ -7,6 +7,7 @@ use emudome_core::core_profile::{state_load_block, CoreId, Renderer, StateLoadBl
 use emudome_core::n3ds::fallback::FallbackWatch;
 use emudome_core::save_path::{PathLimits, PathUnit};
 use emudome_core::settings::ConsoleId;
+use emudome_core::vfs::ReadAt;
 use emudome_core::{
     Command, ErrorCode, Event, ExitSave, GameKey, GameReader, IoCause, Session, SessionOptions,
     Speed, StartError, VideoSetup,
@@ -31,8 +32,11 @@ pub(crate) struct GameInfo {
     console: String,
     console_id: ConsoleId,
     core: String,
-    /// `saves.resume` is «ask» and an auto quick save exists: the interface asks.
+    /// `saves.resume` is «ask» and the game has a save: the interface asks.
     resumable: bool,
+    /// The game's newest save, automatic or the user's: what «Riprendi» loads (the resume
+    /// question, E11's), null when there is none.
+    newest_save: Option<u8>,
     /// `saves.autoexit`: closing writes the auto quick save (G14 lists the step).
     autosave_on_exit: bool,
     /// The game's own quick slot (#110), current from its start: the last one chosen for it,
@@ -44,6 +48,23 @@ pub(crate) struct GameInfo {
     state_load_block: Option<StateLoadBlock>,
     /// The speed it starts at (`speed.spstart`).
     speed: Speed,
+    /// E11: how long, in ms, the frame counter may stand still while the game should run before
+    /// the interface calls the core stopped. The core's own (`CoreProfile::stall_ms`).
+    stall_ms: u32,
+}
+
+/// An Android document's bytes for the session: a duplicate of its descriptor, read at an offset
+/// (`emudome_platform::read_at`, `pread`), from any of the core's threads.
+struct DocumentBytes(std::fs::File);
+
+impl ReadAt for DocumentBytes {
+    fn read_at(&self, buf: &mut [u8], offset: u64) -> std::io::Result<usize> {
+        emudome_platform::read_at(&self.0, buf, offset)
+    }
+
+    fn size(&self) -> std::io::Result<u64> {
+        self.0.metadata().map(|m| m.len())
+    }
 }
 
 /// Which core to use for a file, and its console, by its extension.
@@ -539,15 +560,16 @@ fn open_path(
     migration::wait(app);
     let (core, console) = core_for(&game_path)?;
     refuse_encrypted(console, &game_path, document.as_ref())?;
-    // A document is read through its descriptor (Android 17 may refuse its path), duplicated
-    // here: duplicates share the position, which the checks above moved.
+    // A document is read through its descriptor (Android 17 may refuse its path): a duplicate
+    // of it, read at an offset, so no position is shared with anything else reading it (a core
+    // that takes the VFS reads the game through it, #321).
     let game_file = match &document {
         None => None,
         Some(doc) => Some(GameReader {
-            file: doc.reader().map_err(|e| {
+            source: std::sync::Arc::new(DocumentBytes(doc.reader().map_err(|e| {
                 log::warn!("{}: cannot be read: {e}", game_path.display());
                 label.unreadable(IoCause::of(&e))
-            })?,
+            })?)),
             path_opens: doc.reopenable(),
         }),
     };
@@ -583,7 +605,8 @@ fn open_path(
     let save_dir = state.save_dir();
     // E04 (a broken in-game save is set aside and the open refused) and the launch backup.
     saves::before_open(app, &save_dir, &game)?;
-    let resumable = flow.resume == "ask" && emudome_core::has_auto_save(&save_dir, &game);
+    let newest_save = emudome_core::newest_save(&save_dir, &game);
+    let resumable = flow.resume == "ask" && newest_save.is_some();
     // The game's own quick slot (#110), read here, off the emulation thread, after the pull.
     let quick_slot =
         emudome_core::quick_slot::restore(&emudome_core::GameFiles::new(&save_dir, &game));
@@ -607,8 +630,10 @@ fn open_path(
             save_dir,
             game: game.clone(),
             autosave_every: flow.autosave_every,
+            autosave_keep: flow.autosave_keep,
             autosave_on_exit: flow.autosave_on_exit,
-            resume_auto: flow.resume == "always",
+            quick_slot,
+            resume_newest: flow.resume == "always",
             app_version: app.package_info().version.to_string(),
             core_options: core_options(core, renderer, &flow),
             rewind_seconds: flow.rewind_seconds,
@@ -618,6 +643,7 @@ fn open_path(
             username: flow.username.clone(),
             fast_audio: flow.fast_audio,
             video,
+            vfs: core.profile().vfs,
         },
         tx,
     )
@@ -671,10 +697,12 @@ fn open_path(
         console_id,
         core: core.name().into(),
         resumable,
+        newest_save,
         autosave_on_exit: flow.autosave_on_exit,
         quick_slot,
         state_load_block,
         speed: flow.start_speed,
+        stall_ms: core.profile().stall_ms,
     })
 }
 

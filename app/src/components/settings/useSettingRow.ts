@@ -17,6 +17,7 @@ import { LOCALE } from '@/i18n'
 import { errorText, saveWhenLabel, sizeLabel } from '@/i18n/labels'
 import { spaceBar } from '@/components/cloud/cloud'
 import { cloud } from '@/components/cloud/cloudState'
+import { useStreamerMode } from '@/composables/useStreamerMode'
 import { useUpdates } from '@/composables/useUpdates'
 import { biosStatus, refreshBiosStatus } from '@/lib/biosStatus'
 import { report } from '@/lib/errors'
@@ -60,6 +61,7 @@ export interface SettingRowInput {
 
 export function useSettingRow(props: SettingRowInput) {
   const { t, te } = useI18n()
+  const streamer = useStreamerMode()
   const key = computed(() => props.entry.key)
   const value = computed(() => rowValue(props.entry, props.row))
   const state: ComputedRef<RowState> = computed(() =>
@@ -120,7 +122,7 @@ export function useSettingRow(props: SettingRowInput) {
     if (s && !s.configured) return errorText({ code: 'cloudNotConfigured' })
     if (s && !s.supported) return errorText({ code: 'cloudSignInUnsupported' })
     if (!s?.signedIn) return t('settings.cloud.acct.value.signedOut')
-    const name = s.account?.name ?? s.account?.email ?? t('cloud.header.accountUnknown')
+    const name = streamer.account(s.account)
     return t('settings.cloud.acct.desc', { name })
   }
   /** `cloud.space`: what EmuDome uses and what is free, as last measured. */
@@ -142,9 +144,10 @@ export function useSettingRow(props: SettingRowInput) {
     const k = key.value
     const status = backendKey(`settings.${k}.status.${biosStatus(k)}`)
     if (k.startsWith('bios.') && te(status)) return t(status)
-    // A number from Rust (`count`: the options a core declares), in the text's plural form.
+    // A number from Rust (`count`: the options a core declares), in the text's plural form;
+    // without it the plain description, which names no number.
     const count = props.entry.count
-    if (count !== undefined) return t(msg.desc(k), { n: count }, count)
+    if (count !== undefined) return t(msg.count(k), { n: count }, count)
     switch (k) {
       // The Google account and its space (#31): the sync's live status (cloudState.ts).
       case 'cloud.acct':

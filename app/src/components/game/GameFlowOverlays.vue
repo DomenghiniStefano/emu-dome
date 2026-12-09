@@ -79,7 +79,8 @@ const share = computed(() =>
     :held="closingAsks"
   >
     <ul class="m-0 list-none p-0 text-center text-ink-muted">
-      <li v-if="flow.closing.autosave">{{ t('flow.stepAuto') }}</li>
+      <li v-if="flow.closing.saved === 'auto'">{{ t('flow.stepAuto') }}</li>
+      <li v-else-if="flow.closing.saved === 'quick'">{{ t('flow.stepQuick') }}</li>
       <li>{{ t('flow.stepInGame') }}</li>
     </ul>
   </GameScene>

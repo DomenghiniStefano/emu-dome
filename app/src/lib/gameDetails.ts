@@ -40,3 +40,18 @@ export function resumePoint(saves: GameSaves): ResumePoint {
     none: !newest && !saves.inGame,
   }
 }
+
+/**
+ * Whether the main action says «Gioca»: no quick save to load and the game never played (no play
+ * time on any device). An in-game save alone does not count for a game never played, nor does a
+ * point still unread (`resume` null): opening it then starts from the game's own save as «Gioca»
+ * would.
+ */
+export function startsFresh(
+  game: Pick<LibraryGame, 'lastPlayed' | 'playTimeSecs'>,
+  resume: ResumePoint | null,
+): boolean {
+  const neverPlayed = game.lastPlayed === null && game.playTimeSecs === 0
+  if (resume === null) return neverPlayed
+  return resume.none || (resume.slot === null && neverPlayed)
+}

@@ -353,7 +353,8 @@ fn check_touch(session: &Session) -> anyhow::Result<()> {
         (960.0, 300.0), // the top screen: not a touch
     ] {
         let want = screens::touch_at(&placements, wx, wy);
-        let pointer = screens::pointer_at(&layout, split, frame, area, wx, wy);
+        let pointer =
+            screens::pointer_at(&layout, split, frame, area, wx, wy, screens::Reach::Screen);
         session.shared().input.set_pointer(pointer);
         std::thread::sleep(Duration::from_millis(150));
         let got = screen_rgb5(session, ScreenId::Bottom, 5, 5);
@@ -556,7 +557,9 @@ pub fn run(gpu: GpuSetup<'_>) -> anyhow::Result<()> {
             game: game.clone(),
             autosave_every: None,
             autosave_on_exit: false,
-            resume_auto: false,
+            autosave_keep: 3,
+            quick_slot: 1,
+            resume_newest: false,
             app_version: env!("CARGO_PKG_VERSION").into(),
             core_options,
             rewind_seconds: args.rewind,
@@ -566,6 +569,7 @@ pub fn run(gpu: GpuSetup<'_>) -> anyhow::Result<()> {
             username: None,
             fast_audio: args.fast_audio.unwrap_or_default(),
             video: video.unwrap_or_default(),
+            vfs: profile.vfs,
         },
         tx,
     )?;

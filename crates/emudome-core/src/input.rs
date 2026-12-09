@@ -8,6 +8,8 @@
 
 use std::sync::atomic::{AtomicU16, AtomicU32, AtomicU64, Ordering};
 
+use crate::screens::{Press, Reach};
+
 /// RetroPad buttons, each with the bit of its libretro id.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -104,13 +106,27 @@ pub struct InputState {
     /// ([`crate::screens::pointer_value`]): x in bits 0-15, y in 16-31, pressed in bit 32.
     /// One pointer whatever moves it (mouse, finger): the last writer wins.
     pointer: AtomicU64,
+    /// The press under way of the mouse or finger reported by the shell ([`Self::report_pointer`]):
+    /// a press that started on the touch screen stays the stylus, held at the edge, until let go.
+    /// Read and written only by the shell's pointer reports, never by the core.
+    press: parking_lot::Mutex<Press>,
     /// Both sticks, `-0x8000..=0x7FFF` each: left x, left y, right x, right y in bits 0-15,
     /// 16-31, 32-47, 48-63. Written by the controllers only.
     sticks: AtomicU64,
-    /// The touch controls' stick (the 3DS Circle Pad drawn on screen): x in bits 0-15, y in
-    /// 16-31, the left stick's values. Centred (0) leaves the controllers' left stick alone;
-    /// moved, it is the left stick the core reads.
-    touch_stick: AtomicU32,
+    /// The touch controls' sticks drawn on screen, by [`Stick`] (the 3DS Circle Pad left, its
+    /// C-stick right): x in bits 0-15, y in 16-31. One atomic each, so the two never overwrite
+    /// each other. Centred (0) leaves the controllers' stick alone; moved, it is the stick the
+    /// core reads.
+    touch_sticks: [AtomicU32; 2],
+}
+
+/// One analog stick of the RetroPad.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stick {
+    /// The 3DS Circle Pad.
+    Left = 0,
+    /// The 3DS C-stick.
+    Right = 1,
 }
 
 /// The analog sticks as the core reads them (`RETRO_DEVICE_ANALOG`; y grows downwards).
@@ -175,6 +191,17 @@ impl InputState {
         self.pointer.store(packed, Ordering::Relaxed);
     }
 
+    /// One report of the shell's mouse or finger over the game, `pressed` or let go, `at` its
+    /// pointer value reaching as asked ([`crate::screens::pointer_at`]): the stylus follows
+    /// [`Press::report`], so a drag that started on the touch screen and leaves it stays pressed
+    /// at the screen's edge, as the console's frame holds the stylus there.
+    pub fn report_pointer(&self, pressed: bool, at: impl FnOnce(Reach) -> Option<(i16, i16)>) {
+        let mut press = self.press.lock();
+        let (next, stylus) = press.report(pressed, at);
+        *press = next;
+        self.set_pointer(stylus);
+    }
+
     pub fn pointer(&self) -> Pointer {
         let p = self.pointer.load(Ordering::Relaxed);
         Pointer {
@@ -203,25 +230,30 @@ impl InputState {
         }
     }
 
-    /// The touch controls' stick at (x, y) (`-0x8000..=0x7FFF`, y downwards), centred with
+    /// The touch controls' `stick` at (x, y) (`-0x8000..=0x7FFF`, y downwards), centred with
     /// `(0, 0)` when the finger lets go.
-    pub fn set_touch_stick(&self, x: i16, y: i16) {
+    pub fn set_touch_stick(&self, stick: Stick, x: i16, y: i16) {
         let packed = u32::from(x as u16) | (u32::from(y as u16) << 16);
-        self.touch_stick.store(packed, Ordering::Relaxed);
+        self.touch_sticks[stick as usize].store(packed, Ordering::Relaxed);
     }
 
-    fn touch_stick(&self) -> (i16, i16) {
-        let p = self.touch_stick.load(Ordering::Relaxed);
+    fn touch_stick(&self, stick: Stick) -> (i16, i16) {
+        let p = self.touch_sticks[stick as usize].load(Ordering::Relaxed);
         (p as u16 as i16, (p >> 16) as u16 as i16)
     }
 
-    /// What the core reads until the next snapshot. The touch stick, while moved, is the left
-    /// stick (a controller's left stick otherwise).
+    /// What the core reads until the next snapshot. Each touch stick, while moved, is its stick
+    /// (a controller's otherwise).
     pub fn snapshot(&self) -> Snapshot {
         let mut sticks = self.sticks();
-        let touch = self.touch_stick();
-        if touch != (0, 0) {
-            sticks.left = touch;
+        for (stick, value) in [
+            (Stick::Left, &mut sticks.left),
+            (Stick::Right, &mut sticks.right),
+        ] {
+            let touch = self.touch_stick(stick);
+            if touch != (0, 0) {
+                *value = touch;
+            }
         }
         Snapshot {
             mask: self.mask(),
@@ -233,7 +265,7 @@ impl InputState {
 
 #[cfg(test)]
 mod tests {
-    use super::{Button, InputState, Pointer, Snapshot, Source, Sticks};
+    use super::{Button, InputState, Pointer, Snapshot, Source, Stick, Sticks};
 
     #[test]
     fn sticks_keep_both_axes_and_their_signs() {
@@ -268,7 +300,7 @@ mod tests {
             right: (5, 6),
         };
         input.set_sticks(pad);
-        input.set_touch_stick(-32768, 32767);
+        input.set_touch_stick(Stick::Left, -32768, 32767);
         assert_eq!(
             input.snapshot().sticks,
             Sticks {
@@ -278,7 +310,44 @@ mod tests {
         );
         // The controllers' own state is untouched; centred, the controller's stick is back.
         assert_eq!(input.sticks(), pad);
-        input.set_touch_stick(0, 0);
+        input.set_touch_stick(Stick::Left, 0, 0);
+        assert_eq!(input.snapshot().sticks, pad);
+    }
+
+    #[test]
+    fn the_touch_c_stick_is_the_right_stick_while_moved_beside_the_circle_pad() {
+        let input = InputState::default();
+        let pad = Sticks {
+            left: (1000, -2000),
+            right: (5, 6),
+        };
+        input.set_sticks(pad);
+        input.set_touch_stick(Stick::Right, 32767, -32768);
+        assert_eq!(
+            input.snapshot().sticks,
+            Sticks {
+                left: (1000, -2000),
+                right: (32767, -32768)
+            }
+        );
+        // Both at once, each its own; centring one leaves the other moved.
+        input.set_touch_stick(Stick::Left, -100, 200);
+        assert_eq!(
+            input.snapshot().sticks,
+            Sticks {
+                left: (-100, 200),
+                right: (32767, -32768)
+            }
+        );
+        input.set_touch_stick(Stick::Right, 0, 0);
+        assert_eq!(
+            input.snapshot().sticks,
+            Sticks {
+                left: (-100, 200),
+                right: (5, 6)
+            }
+        );
+        input.set_touch_stick(Stick::Left, 0, 0);
         assert_eq!(input.snapshot().sticks, pad);
     }
 
@@ -292,6 +361,28 @@ mod tests {
         assert_eq!(input.mask(), Button::B.bit());
         input.release(Source::Gamepad);
         assert_eq!(input.mask(), 0);
+    }
+
+    #[test]
+    fn a_drag_off_the_touch_screen_stays_pressed_at_its_edge() {
+        use crate::screens::Reach;
+        let input = InputState::default();
+        let pressed = |x, y| Pointer {
+            x,
+            y,
+            pressed: true,
+        };
+        input.report_pointer(true, |_| Some((100, 200)));
+        assert_eq!(input.pointer(), pressed(100, 200));
+        // Off the screen: the edge's value, still pressed.
+        input.report_pointer(true, |reach| (reach == Reach::Edge).then_some((32767, 200)));
+        assert_eq!(input.pointer(), pressed(32767, 200));
+        input.report_pointer(false, |_| Some((0, 0)));
+        assert!(!input.pointer().pressed);
+        // A new press off the screen is no touch, even once on it.
+        input.report_pointer(true, |reach| (reach == Reach::Edge).then_some((1, 1)));
+        input.report_pointer(true, |_| Some((5, 5)));
+        assert!(!input.pointer().pressed);
     }
 
     #[test]

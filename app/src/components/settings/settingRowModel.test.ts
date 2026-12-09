@@ -6,6 +6,7 @@ import {
   chosenFileName,
   chosenList,
   descNotes,
+  levelTag,
   hasRuntimeOptions,
   offeredOptions,
   onlyHere,
@@ -176,6 +177,23 @@ describe('chosenFileName', () => {
     expect(chosenFileName('')).toBe('')
     expect(chosenFileName(null)).toBe('')
     expect(chosenFileName(true)).toBe('')
+  })
+})
+
+describe('levelTag', () => {
+  it('has one tag for each reason levelsReason gives, none for any other', () => {
+    expect(levelTag('settingsUi.lockedForGame')).toBe('settingsUi.lockTag.forGame')
+    expect(levelTag('settingsUi.lockedForConsole')).toBe('settingsUi.lockTag.forConsole')
+    expect(levelTag('settingsUi.lockedScoped')).toBe('settingsUi.lockTag.scoped')
+    expect(levelTag('settingsUi.lockedGlobal')).toBe('settingsUi.lockTag.global')
+    expect(levelTag('settingsUi.lockedDesktop')).toBeNull()
+    expect(levelTag(null)).toBeNull()
+  })
+
+  it('takes a tagged reason out of the description when the page says it once', () => {
+    const game = { reason: 'settingsUi.lockedForGame' as const, notYet: false }
+    expect(descNotes(game, true).reason).toBeNull()
+    expect(descNotes(game, false).reason).toBe('settingsUi.lockedForGame')
   })
 })
 

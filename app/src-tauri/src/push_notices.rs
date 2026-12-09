@@ -22,7 +22,7 @@ use emudome_sync::notices::{Action, Notices, PushKind};
 use emudome_sync::service::{Notice, Phase, PushState};
 use parking_lot::Mutex;
 use serde::Deserialize;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 use ts_rs::TS;
 
 /// The notifications' words, the interface's (`i18n`). TypeScript: `CloudNoticeTexts`.
@@ -95,7 +95,6 @@ enum Shown {
         retry: String,
     },
     ClearFailed(String),
-    AskPermission,
 }
 
 fn shown(action: Action, texts: Option<&NoticeTexts>) -> Option<Shown> {
@@ -123,7 +122,6 @@ fn shown(action: Action, texts: Option<&NoticeTexts>) -> Option<Shown> {
             }
         }
         Action::ClearFailed { id } => Shown::ClearFailed(id.to_string()),
-        Action::AskPermission => Shown::AskPermission,
     })
 }
 
@@ -143,7 +141,6 @@ fn show(what: Shown) {
             retry: &retry,
         }),
         Shown::ClearFailed(game) => notify::clear_failed(&game),
-        Shown::AskPermission => notify::ask_permission(),
     }
 }
 
@@ -169,7 +166,7 @@ impl PushNotices {
                 let (id, title) = (&p.id, p.title.as_str());
                 match &p.state {
                     PushState::Started => {
-                        self.decide(|n, front| n.started(id, title, PushKind::AfterExit, front))
+                        self.decide(|n, _| n.started(id, title, PushKind::AfterExit))
                     }
                     PushState::Done => {
                         self.decide(|n, front| n.ended(id, PushKind::AfterExit, Ok(()), front));
@@ -194,7 +191,7 @@ impl PushNotices {
 
     /// The open game's push as the app goes to the background (Android) started.
     pub fn background_started(&self, id: &GameKey, title: &str) {
-        self.decide(|n, front| n.started(id, title, PushKind::Background, front));
+        self.decide(|n, _| n.started(id, title, PushKind::Background));
     }
 
     /// The open game's background push ended.
@@ -227,13 +224,25 @@ pub fn cloud_notice_texts(app: AppHandle, texts: NoticeTexts) {
 }
 
 /// What the user presses on a notification, from now on: «Riprova» pushes that game again (as the
-/// bar's), and EmuDome comes in front.
+/// bar's), a notice's (#386 part 2) goes to the interface (`notifications://pressed`, which carries
+/// out its action as the bell's row does), and EmuDome comes in front.
 pub fn listen(app: &AppHandle) {
     let app = app.clone();
     notify::listen(move |activation| {
         to_front(&app);
-        let Activation::Retry(game) = activation else {
-            return;
+        let game = match activation {
+            Activation::Retry(game) => game,
+            Activation::Notice { id, action } => {
+                let pressed = serde_json::json!({ "id": id, "action": action });
+                if let Err(e) = app.emit(crate::events::NOTIFICATIONS_PRESSED, pressed) {
+                    log::warn!(
+                        "{} not delivered: {e}",
+                        crate::events::NOTIFICATIONS_PRESSED
+                    );
+                }
+                return;
+            }
+            Activation::Open => return,
         };
         let id = match GameKey::parse(&game) {
             Ok(id) => id,

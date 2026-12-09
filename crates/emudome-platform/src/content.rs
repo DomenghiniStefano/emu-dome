@@ -11,8 +11,11 @@
 //! descriptor is a FUSE file the app has no path permission for). So EmuDome itself reads the
 //! descriptor (a duplicate of it, [`crate::ContentFile::reader`]): identification, hashing, the
 //! icon and the bytes a core is given. The link is kept for its name and extension, and as the
-//! path a core that opens the game by itself (Azahar, `need_fullpath`) is given, which works only
-//! when the reopen does ([`crate::ContentFile::reopenable`]); otherwise that open is refused.
+//! path a core that opens the game by itself (Azahar, `need_fullpath`) is given: Azahar's opens of
+//! it come back to EmuDome through libretro's VFS interface and are served from the descriptor
+//! (`emudome_core::vfs`, positional reads with [`crate::read_at`], Trello #321). A core that does
+//! not take the VFS opens the path itself, which works only when the reopen does
+//! ([`crate::ContentFile::reopenable`]); otherwise that open is refused.
 //!
 //! What it cannot do: a document that is not a file on the device (a pipe from a cloud
 //! provider) cannot be read again from the start, so it is refused ([`crate::ContentError::NotLocal`]).

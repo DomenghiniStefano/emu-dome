@@ -21,7 +21,10 @@
 //!
 //! What never syncs: `backups/` and `broken-*` (this device's own safety copies), `conflicts/`
 //! (the copies a conflict kept), the atomic writer's temporary files, files moved aside as
-//! unreadable.
+//! unreadable, and what a core caches for this device's GPU and driver
+//! ([`emudome_core::CoreProfile::device_caches`]: Azahar's compiled shaders): they stay where they
+//! are on the device; the copies older builds put on Drive are put in Drive's trash once, as a
+//! plan lists the game's folder ([`Syncer::clean_caches`]).
 //!
 //! Keeping the data (engineering rule 1):
 //! - a pulled file is checked against Drive's MD5 before it is written, and written with
@@ -32,7 +35,8 @@
 //! - the index records a file only after its transfer succeeded, and is written after each one;
 //! - a conflict is never touched by [`Syncer::run`]; [`Syncer::resolve`] keeps the side not
 //!   chosen as a copy under `conflicts/<when>-<device>/` on the side it lived on;
-//! - nothing is ever deleted, on either side.
+//! - nothing is ever deleted, on either side (the old device caches go to Drive's trash, and
+//!   nothing else does).
 //!
 //! Drive has no conditional write on a checksum: between the check and the upload (a second
 //! for a save) another device can still write the same file; the next sync then sees both
@@ -44,14 +48,15 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use emudome_core::GameKey;
+use emudome_core::core_profile::{CoreId, CoreProfile};
+use emudome_core::{GameKey, IoCause};
 use futures_util::stream::{self, StreamExt};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::decide::{decide, Decision};
-use crate::drive::{md5_hex, rest, Content, DriveApi, Properties, RemoteFile};
+use crate::drive::{self, md5_hex, rest, Content, DriveApi, Properties, RemoteFile};
 use crate::index::{Entry, SyncIndex};
 use crate::layout;
 use crate::marker::{self, InUse, Marker, Phase, CLOSING_REFRESH};
@@ -100,10 +105,14 @@ pub struct Area {
     pub props: Properties,
     /// Which quick saves of a game's folder sync (`cloud.squick`).
     pub quick: QuickSync,
+    /// The core that plays the game, for the folders it keeps its device-specific caches in
+    /// (`CoreProfile::device_caches`): never planned, pushed, pulled or deleted. None: no core
+    /// (the settings).
+    pub core: Option<&'static CoreProfile>,
 }
 
 /// Which quick saves sync (`cloud.squick`): a quick save is its `.state` with its thumbnail
-/// (`.png`) and record (`.json`), `auto` or `slotN`, at the top of the game's folder.
+/// (`.png`) and record (`.json`), `auto`, `auto-k` or `slotN`, at the top of the game's folder.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum QuickSync {
     /// Every one (`all`).
@@ -126,16 +135,18 @@ impl QuickSync {
     }
 }
 
-/// The quick save `rel` belongs to (`auto`, `slot3`), if it is one of a quick save's files.
+/// The quick save `rel` belongs to (`auto`, `auto-2`, `slot3`), if it is one of a quick save's
+/// files.
 fn quick_stem(rel: &str) -> Option<&str> {
     if rel.contains('/') {
         return None;
     }
     let (stem, ext) = rel.rsplit_once('.')?;
+    let digits = |n: &str| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit());
+    // `auto`, the rotation's `auto-k` (#197) and the user's `slotN`.
     let slot = stem == "auto"
-        || stem
-            .strip_prefix("slot")
-            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+        || stem.strip_prefix("auto-").is_some_and(digits)
+        || stem.strip_prefix("slot").is_some_and(digits);
     (slot && matches!(ext, "state" | "png" | "json")).then_some(stem)
 }
 
@@ -153,6 +164,7 @@ impl Area {
             },
             props,
             quick: QuickSync::All,
+            core: Some(CoreId::for_console(game.console()).profile()),
         }
     }
 
@@ -179,6 +191,7 @@ impl Area {
             remote: Remote::Path(vec!["settings".into()]),
             props: Properties::new(),
             quick: QuickSync::All,
+            core: None,
         }
     }
 
@@ -230,6 +243,15 @@ pub fn excluded(rel: &str) -> bool {
         || name.starts_with("broken-")
         || name.ends_with(".emudome-tmp")
         || name.ends_with(".unreadable")
+}
+
+/// Whether the file at `rel` (`/`-separated, under `game`'s folder) is one of the game's saves:
+/// synced, so neither excluded nor a device cache of the core that plays the game.
+pub fn is_game_save(game: &GameKey, rel: &str) -> bool {
+    !excluded(rel)
+        && !CoreId::for_console(game.console())
+            .profile()
+            .is_device_cache(rel)
 }
 
 /// A local file as planned.
@@ -368,9 +390,18 @@ enum Sent {
     Done(Uploaded),
     /// One side changed since the plan (left for the next sync).
     Changed,
+    /// The local file is gone since the plan (a core rewrites and deletes its own files while it
+    /// runs): nothing to send, and the index is not touched.
+    Gone,
     /// The file is to be made and no folder was given for it: it was gone from Drive since the
     /// plan.
     NeedsParent,
+}
+
+/// A planned push whose local file is gone: said in the log, and skipped.
+fn gone(job: &PushJob) -> Sent {
+    log::info!("cloud: {} is gone since the plan, skipped", job.logical);
+    Sent::Gone
 }
 
 /// The folders of `rel` under its area, as names.
@@ -380,10 +411,12 @@ fn parent_path(rel: &str) -> Vec<String> {
 
 /// Sends the local file of `job` to Drive: over the copy Drive has, or as a new file in
 /// `parent`. Touches nothing but Drive (the index is the caller's), so several run at once.
+/// `sent` follows a file above [`READ_WHOLE`] as its pieces go up.
 async fn send_push<D: DriveApi>(
     drive: &D,
     job: &PushJob,
     parent: Option<&str>,
+    sent: Option<drive::Sent>,
 ) -> Result<Sent, SyncError> {
     let step = &job.step;
     let local = step
@@ -391,17 +424,31 @@ async fn send_push<D: DriveApi>(
         .as_ref()
         .ok_or_else(|| SyncError::Request("push without a local file".into()))?;
     let content = if local.size <= READ_WHOLE {
-        let bytes = read_file(&job.path).await?;
+        let bytes = match read_file(&job.path).await {
+            Ok(bytes) => bytes,
+            Err(SyncError::Local(IoCause::NotFound, _)) => return Ok(gone(job)),
+            Err(e) => return Err(e),
+        };
         if md5_hex(&bytes) != local.md5 {
             return Ok(Sent::Changed);
         }
         Content::Bytes(bytes)
     } else {
+        // A big file is read piece by piece while it goes up: its absence is looked for here
+        // first, and again if a piece cannot be read.
+        if matches!(
+            tokio::fs::metadata(&job.path).await,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound
+        ) {
+            return Ok(gone(job));
+        }
         Content::File {
             path: job.path.clone(),
             size: local.size,
+            sent,
         }
     };
+    let checking = Instant::now();
     let existing = match &step.remote {
         Some(planned) => match drive.get(&planned.id).await {
             Ok(now) if now.md5 == planned.md5 => Some(now.id),
@@ -413,14 +460,29 @@ async fn send_push<D: DriveApi>(
         None => None,
     };
     let size = content.len();
+    if size > READ_WHOLE {
+        // Info: the time before a big file's first byte, piece by piece (#237).
+        log::info!(
+            "cloud: Push {}: Drive's copy checked in {} ms, {size} bytes going up",
+            job.logical,
+            checking.elapsed().as_millis()
+        );
+    }
     let started = Instant::now();
     let made = match (existing, parent) {
-        (Some(id), _) => drive.update(&id, &job.props, content).await?,
+        (Some(id), _) => drive.update(&id, &job.props, content).await,
         (None, Some(parent)) => {
             let (_, name) = split_rel(&step.rel);
-            drive.create(parent, name, &job.props, content).await?
+            drive.create(parent, name, &job.props, content).await
         }
         (None, None) => return Ok(Sent::NeedsParent),
+    };
+    let made = match made {
+        Ok(made) => made,
+        // Drive's own failures are never a local file's `NotFound`: this one is the content's
+        // file, taken away while it went up. Nothing was made on Drive.
+        Err(SyncError::Local(IoCause::NotFound, _)) => return Ok(gone(job)),
+        Err(e) => return Err(e),
     };
     Ok(Sent::Done(Uploaded {
         made,
@@ -442,11 +504,12 @@ pub enum Keep {
 /// The syncing of this device against `drive`, recording into `index`.
 pub struct Syncer<'a, D> {
     drive: &'a D,
-    index: &'a mut SyncIndex,
+    index: SyncIndex,
     device: Device,
     /// Set: the run stops before its next transfer (the rest waits for the next sync).
     cancel: Option<&'a AtomicBool>,
-    /// Told `(bytes done, bytes in all)` of the run's transfers, after each one.
+    /// Told `(bytes done, bytes in all)` of the run's transfers, after each one (and each piece
+    /// of a big file pushed, [`Syncer::push_followed`]).
     progress: Option<&'a (dyn Fn(u64, u64) + Send + Sync)>,
     /// EmuDome's folder on Drive, once found ([`root::resolve`]): looked for once per syncer
     /// (again for a write when a lookup found it without the index remembering it).
@@ -476,10 +539,10 @@ struct FoundRoot {
 }
 
 impl<'a, D: DriveApi> Syncer<'a, D> {
-    pub fn new(drive: &'a D, index: &'a mut SyncIndex, device: Device) -> Self {
+    pub fn new(drive: &'a D, index: &SyncIndex, device: Device) -> Self {
         Self {
             drive,
-            index,
+            index: index.clone(),
             device,
             cancel: None,
             progress: None,
@@ -503,7 +566,8 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         self
     }
 
-    /// A run that tells `progress(done, total)` (bytes of its transfers) after each file.
+    /// A run that tells `progress(done, total)` (bytes of its transfers) after each file, and
+    /// for a push of a file above [`READ_WHOLE`] at each piece as it goes up.
     pub fn with_progress(mut self, progress: &'a (dyn Fn(u64, u64) + Send + Sync)) -> Self {
         self.progress = Some(progress);
         self
@@ -513,16 +577,22 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         self.cancel.is_some_and(|c| c.load(Ordering::SeqCst))
     }
 
-    /// The decision for every file of `area`, nothing changed.
+    /// The decision for every file of `area`. No file changes; the one thing it does besides
+    /// reading is [`Syncer::clean_caches`]: a core's device caches that older builds put on
+    /// Drive go to Drive's trash as the listing finds them.
     pub async fn plan(&mut self, area: &Area) -> Result<Vec<Step>, SyncError> {
         self.index.readable()?;
         let started = Instant::now();
-        let mut local = scan_local(&area.local).await?;
+        let mut local = scan_local(&area.local, area.core).await?;
         let scanned = started.elapsed();
-        let mut remote = match self.area_folder(area, false).await? {
-            Some(folder) => self.list_tree(&folder).await?,
-            None => BTreeMap::new(),
+        let (mut remote, caches) = match self.area_folder(area, false).await? {
+            Some(folder) => {
+                let listing = self.list_tree(&folder, area.core).await?;
+                (listing.files, listing.caches)
+            }
+            None => (BTreeMap::new(), Vec::new()),
         };
+        self.clean_caches(area, caches).await?;
         area.filter_quick(&mut local, &mut remote);
         let prefix = area.prefix();
         let mut rels: Vec<&String> = local.keys().chain(remote.keys()).collect();
@@ -539,7 +609,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                     decision: decide(
                         l.map(|l| l.md5.as_str()),
                         r.map(|r| r.md5.as_deref().unwrap_or("")),
-                        base.map(|b| b.md5.as_str()),
+                        base.as_ref().map(|b| b.md5.as_str()),
                     ),
                     local: l.cloned(),
                     remote: r.cloned(),
@@ -611,8 +681,13 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             };
         let batched = !batch.is_empty();
         if batched {
+            let (count, small_started) = (batch.len(), Instant::now());
             self.push_small(area, batch, &mut out, &mut done, total)
                 .await?;
+            log::info!(
+                "cloud: Push {prefix}: {count} small files in {} ms",
+                small_started.elapsed().as_millis()
+            );
         }
         for step in steps {
             let path = format!("{prefix}{}", step.rel);
@@ -620,6 +695,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                 out.waiting.push(path);
                 continue;
             }
+            let before = done;
             if moves(&step) {
                 done += size(&step);
             }
@@ -635,7 +711,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                     }
                 }
                 Decision::Push if direction != Direction::Pull => {
-                    if let Some(transfer) = self.push(area, &step).await? {
+                    if let Some(transfer) = self.push_followed(area, &step, before, total).await? {
                         log::info!("{}", transfer.line());
                         out.pushed.push(path);
                     } else {
@@ -703,7 +779,15 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         if !steps.iter().any(|s| s.decision == Decision::Push) {
             return self.carry_out(area, Direction::Push, steps).await;
         }
-        let marked = match self.mark_closed(area, now, true).await {
+        let marking = Instant::now();
+        let marked = self.mark_closed(area, now, true).await;
+        // Info: one of the steps before the first byte (#237).
+        log::info!(
+            "cloud: closing marker of {}: {} ms",
+            area.prefix(),
+            marking.elapsed().as_millis()
+        );
+        let marked = match marked {
             Ok(marked) => marked,
             Err(e) => {
                 // The push goes on: it is what matters; it most likely fails the same way.
@@ -928,7 +1012,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                     modified: r.modified,
                     size: l.size,
                 };
-                if self.index.get(path) != Some(&entry) {
+                if self.index.get(path).as_ref() != Some(&entry) {
                     self.index.set(path, entry)?;
                 }
                 Ok(())
@@ -963,6 +1047,9 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         }
         let size = bytes.len() as u64;
         write_file(&path, bytes).await?;
+        // Drive's time, not the download's: a save with no time in its record is ordered by its
+        // file's (#197), and a pull must not make it look like the newest.
+        keep_time(&path, remote.modified).await;
         self.index.set(
             &logical,
             Entry {
@@ -980,17 +1067,70 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
     /// Sends this device's copy of `step` to Drive. `Ok(None)`: one side changed since the
     /// plan (left for the next sync).
     async fn push(&mut self, area: &Area, step: &Step) -> Result<Option<Transfer>, SyncError> {
+        self.push_with(area, step, None).await
+    }
+
+    /// [`Syncer::push`], its bytes told to `follow` as they go up (a file above
+    /// [`READ_WHOLE`]).
+    async fn push_with(
+        &mut self,
+        area: &Area,
+        step: &Step,
+        follow: Option<drive::Sent>,
+    ) -> Result<Option<Transfer>, SyncError> {
         let job = self.push_job(area, step);
         let parent = self.parent_for(area, &job).await?;
-        let mut sent = send_push(self.drive, &job, parent.as_deref()).await?;
+        let mut sent = send_push(self.drive, &job, parent.as_deref(), follow.clone()).await?;
         if matches!(sent, Sent::NeedsParent) {
             // Gone from Drive since the plan: made again, in its folder.
             let parent = self.ensure_in_area(area, &parent_path(&step.rel)).await?;
-            sent = send_push(self.drive, &job, Some(&parent)).await?;
+            sent = send_push(self.drive, &job, Some(&parent), follow).await?;
         }
         match sent {
             Sent::Done(up) => self.record_push(&job, up).map(Some),
-            Sent::Changed | Sent::NeedsParent => Ok(None),
+            Sent::Changed | Sent::Gone | Sent::NeedsParent => Ok(None),
+        }
+    }
+
+    /// [`Syncer::push`] in a run that has moved `before` of its `total` bytes. A file above
+    /// [`READ_WHOLE`] goes up a piece at a time, and the run's progress (and the closing marker's)
+    /// follows each piece as it goes to the connection, not only the file's end (#237: a DS quick
+    /// save of 19 MB held the bar at «0 of 19 MB» for its whole trip). A smaller file is one
+    /// request: its bytes are counted when it ends, by the caller.
+    async fn push_followed(
+        &mut self,
+        area: &Area,
+        step: &Step,
+        before: u64,
+        total: u64,
+    ) -> Result<Option<Transfer>, SyncError> {
+        if step.local.as_ref().is_none_or(|l| l.size <= READ_WHOLE) {
+            return self.push(area, step).await;
+        }
+        // The pieces are read on the connection's side (the request body), where the syncer's
+        // borrowed progress cannot go: they are handed over through a watch channel, and told
+        // from here while the push runs.
+        let (tx, mut rx) = tokio::sync::watch::channel(0u64);
+        let follow = drive::Sent::new(move |n| {
+            tx.send_replace(n);
+        });
+        let (progress, moved) = (self.progress, self.moved.clone());
+        let tell = async move {
+            while rx.changed().await.is_ok() {
+                let n = before.saturating_add(*rx.borrow_and_update()).min(total);
+                *moved.lock() = (n, total);
+                if let Some(progress) = progress {
+                    progress(n, total);
+                }
+            }
+            // Every follower dropped (the upload ended): nothing more comes; wait for the push.
+            std::future::pending::<()>().await;
+        };
+        let push = std::pin::pin!(self.push_with(area, step, Some(follow)));
+        let tell = std::pin::pin!(tell);
+        match futures_util::future::select(push, tell).await {
+            futures_util::future::Either::Left((result, _)) => result,
+            futures_util::future::Either::Right(((), push)) => push.await,
         }
     }
 
@@ -1075,7 +1215,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
                 if stop {
                     return (job, Ok(None));
                 }
-                let sent = send_push(drive, &job, parent.as_deref()).await;
+                let sent = send_push(drive, &job, parent.as_deref(), None).await;
                 if sent.is_err() {
                     failed_ref.store(true, Ordering::SeqCst);
                 }
@@ -1088,7 +1228,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             match sent {
                 // Not started: cancelled, or another file failed first.
                 Ok(None) => out.waiting.push(job.logical),
-                Ok(Some(Sent::Changed)) => {
+                Ok(Some(Sent::Changed | Sent::Gone)) => {
                     out.waiting.push(job.logical.clone());
                     self.moved_one(done, total, &job);
                 }
@@ -1150,6 +1290,43 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         props
     }
 
+    /// The gate of the folders' structure on Drive, shared by every syncer of the run
+    /// ([`SyncIndex::structure`]): held while a folder is looked for or made, never during a
+    /// transfer. Waited for in steps of 50 ms, so a stop (`with_cancel`) ends the wait.
+    async fn lock_structure(&self) -> Result<tokio::sync::OwnedMutexGuard<()>, SyncError> {
+        let gate = self.index.structure();
+        let started = Instant::now();
+        let mut told = false;
+        // Free: no stop is looked at (a run stopped before it began plans, and moves nothing).
+        if let Ok(guard) = gate.clone().try_lock_owned() {
+            return Ok(guard);
+        }
+        loop {
+            if self.cancelled() {
+                return Err(SyncError::Cancelled);
+            }
+            match tokio::time::timeout(Duration::from_millis(50), gate.clone().lock_owned()).await {
+                Ok(guard) => {
+                    if told {
+                        log::info!(
+                            "cloud: the folders on Drive were free after {} ms",
+                            started.elapsed().as_millis()
+                        );
+                    }
+                    return Ok(guard);
+                }
+                Err(_) => {
+                    if !told {
+                        log::info!(
+                            "cloud: waits for another run to finish making folders on Drive"
+                        );
+                        told = true;
+                    }
+                }
+            }
+        }
+    }
+
     /// The id of EmuDome's folder ([`root::resolve`]), made when missing only with `create`.
     /// The first time a device uses a folder it remembers, what older versions left in it is
     /// adopted ([`layout::migrate`]) before anything else is looked for in it.
@@ -1160,7 +1337,8 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             }
         }
         let want = if create { Want::Write } else { Want::Look };
-        let Some(folder) = root::resolve(self.drive, self.index, want).await? else {
+        let _structure = self.lock_structure().await?;
+        let Some(folder) = root::resolve(self.drive, &self.index, want).await? else {
             self.root = None;
             return Ok(None);
         };
@@ -1208,6 +1386,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         let Some(root) = root else {
             return Ok(None);
         };
+        let _structure = self.lock_structure().await?;
         let title = title.map(str::to_owned).or_else(|| {
             self.titles
                 .and_then(|t| t.get(game))
@@ -1265,6 +1444,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             .root_id(true)
             .await?
             .ok_or_else(|| SyncError::NotFound("EmuDome's folder".into()))?;
+        let _structure = self.lock_structure().await?;
         layout::ensure_games_console(self.drive, &root, console).await
     }
 
@@ -1274,6 +1454,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             .root_id(true)
             .await?
             .ok_or_else(|| SyncError::NotFound("EmuDome's folder".into()))?;
+        let _structure = self.lock_structure().await?;
         self.ensure_under(id, path).await
     }
 
@@ -1296,25 +1477,100 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
     }
 
     /// Every file under the folder `id`, by its `/`-separated path (the oldest of two with the
-    /// same name), the excluded ones left out.
-    async fn list_tree(&self, id: &str) -> Result<BTreeMap<String, RemoteFile>, SyncError> {
-        let mut out = BTreeMap::new();
-        let mut folders = vec![(id.to_owned(), String::new())];
-        while let Some((folder, prefix)) = folders.pop() {
-            for f in self.drive.list(&folder).await? {
-                let rel = format!("{prefix}{}", f.name);
-                if excluded(&rel) {
-                    continue;
-                }
-                if f.folder {
-                    folders.push((f.id, format!("{rel}/")));
-                } else {
-                    out.entry(rel).or_insert(f);
+    /// same name), the excluded ones left out. `core`'s device caches are not files of the
+    /// sync and are not descended into: what stands at such a path (the folder itself when
+    /// Drive has one) is listed apart, in `Listing::caches`.
+    ///
+    /// The tree is walked one level at a time, each call asking for the children of up to
+    /// [`drive::LIST_PARENTS_MAX`] folders of the level at once (`DriveApi::list_in`, each file
+    /// placed by its `parents`): a tree of any number of folders costs about its depth in
+    /// calls, not one call per folder (a 3DS game's saves have dozens). It is always read from
+    /// Drive as it is now, never from a listing made earlier. Where a level takes several
+    /// calls, the oldest of two same-named files wins only within one call's answer.
+    async fn list_tree(&self, id: &str, core: Option<&CoreProfile>) -> Result<Listing, SyncError> {
+        let mut out = Listing::default();
+        // The folders of the level being listed, each with the path prefixes its children take
+        // (a folder found under two names of the tree is listed once, placed under both).
+        let mut level: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        level.insert(id.to_owned(), vec![String::new()]);
+        while !level.is_empty() {
+            let mut next: BTreeMap<String, Vec<String>> = BTreeMap::new();
+            let ids: Vec<String> = level.keys().cloned().collect();
+            for batch in ids.chunks(drive::LIST_PARENTS_MAX) {
+                for f in self.drive.list_in(batch).await? {
+                    for folder in f.parents.iter().filter(|p| batch.contains(p)) {
+                        for prefix in level.get(folder).into_iter().flatten() {
+                            let rel = format!("{prefix}{}", f.name);
+                            if excluded(&rel) {
+                                continue;
+                            }
+                            if core.is_some_and(|c| c.is_device_cache(&rel)) {
+                                out.caches.push((rel, f.clone()));
+                            } else if f.folder {
+                                let below = next.entry(f.id.clone()).or_default();
+                                let prefix = format!("{rel}/");
+                                if !below.contains(&prefix) {
+                                    below.push(prefix);
+                                }
+                            } else {
+                                out.files.entry(rel).or_insert_with(|| f.clone());
+                            }
+                        }
+                    }
                 }
             }
+            level = next;
         }
         Ok(out)
     }
+
+    /// Drive's old copies of `area`'s core's device caches (`caches`, from
+    /// [`Syncer::list_tree`]) put in Drive's trash (never deleted for good), and the index's
+    /// entries for every such path dropped, found on Drive or not, in one write. Only a path
+    /// the core calls a cache is touched: a game's own saves (`Azahar/nand`, `sdmc`,
+    /// `sysdata`) never are. A copy that cannot be trashed is logged and the next sync tries
+    /// again; one already gone counts as trashed. A second run finds nothing to do.
+    async fn clean_caches(
+        &self,
+        area: &Area,
+        caches: Vec<(String, RemoteFile)>,
+    ) -> Result<(), SyncError> {
+        let Some(core) = area.core else {
+            return Ok(());
+        };
+        let prefix = area.prefix();
+        for (rel, f) in caches {
+            match self.drive.trash(&f.id).await {
+                Ok(()) => log::info!("cloud: old cache {prefix}{rel} put in Drive's trash"),
+                Err(SyncError::NotFound(_)) => {}
+                Err(e) => log::warn!("cloud: old cache {prefix}{rel} not trashed: {e}"),
+            }
+        }
+        let stale: Vec<String> = self
+            .index
+            .under(&prefix)
+            .into_iter()
+            .map(|(path, _)| path)
+            .filter(|path| core.is_device_cache(&path[prefix.len()..]))
+            .collect();
+        if !stale.is_empty() {
+            self.index.remove_many(&stale)?;
+            log::info!(
+                "cloud: {} index entries of {prefix}'s device caches dropped",
+                stale.len()
+            );
+        }
+        Ok(())
+    }
+}
+
+/// What [`Syncer::list_tree`] found under a folder.
+#[derive(Default)]
+struct Listing {
+    /// The files of the sync, by path.
+    files: BTreeMap<String, RemoteFile>,
+    /// What stands at a device cache's path (a folder or a file), by path: every one found.
+    caches: Vec<(String, RemoteFile)>,
 }
 
 /// While a push after exit runs: its closing marker written again as the push moves (looked at
@@ -1431,6 +1687,25 @@ async fn write_file(path: &Path, bytes: Vec<u8>) -> Result<(), SyncError> {
         .map_err(|e| SyncError::local(path, &e))
 }
 
+/// Sets `path`'s mtime to `modified_ms` (Unix ms); a failure is logged: the file is whole either
+/// way, it only orders as the download's time.
+async fn keep_time(path: &Path, modified_ms: u64) {
+    let target = path.to_path_buf();
+    let at = std::time::UNIX_EPOCH + std::time::Duration::from_millis(modified_ms);
+    let set = tokio::task::spawn_blocking(move || {
+        std::fs::File::options()
+            .write(true)
+            .open(&target)?
+            .set_modified(at)
+    })
+    .await;
+    match set {
+        Ok(Ok(())) => {}
+        Ok(Err(e)) => log::warn!("{}: Drive's time not kept: {e}", path.display()),
+        Err(e) => log::warn!("{}: Drive's time not kept: {e}", path.display()),
+    }
+}
+
 async fn local_md5(path: &Path) -> Result<Option<String>, SyncError> {
     match tokio::fs::read(path).await {
         Ok(bytes) => Ok(Some(md5_hex(&bytes))),
@@ -1439,13 +1714,16 @@ async fn local_md5(path: &Path) -> Result<Option<String>, SyncError> {
     }
 }
 
-/// Every file of `dir` (not the excluded ones) with its MD5, by `/`-separated path. A missing
-/// folder has no files.
-async fn scan_local(dir: &Path) -> Result<BTreeMap<String, LocalFile>, SyncError> {
+/// Every file of `dir` (not the excluded ones, nor `core`'s device caches, which are not even
+/// read) with its MD5, by `/`-separated path. A missing folder has no files.
+async fn scan_local(
+    dir: &Path,
+    core: Option<&'static CoreProfile>,
+) -> Result<BTreeMap<String, LocalFile>, SyncError> {
     let dir = dir.to_path_buf();
     tokio::task::spawn_blocking(move || {
         let mut out = BTreeMap::new();
-        scan_into(&dir, "", &mut out)?;
+        scan_into(&dir, "", core, &mut out)?;
         Ok(out)
     })
     .await
@@ -1455,12 +1733,15 @@ async fn scan_local(dir: &Path) -> Result<BTreeMap<String, LocalFile>, SyncError
 fn scan_into(
     dir: &Path,
     prefix: &str,
+    core: Option<&CoreProfile>,
     out: &mut BTreeMap<String, LocalFile>,
 ) -> Result<(), SyncError> {
     let local = |e: std::io::Error| SyncError::local(dir, &e);
     let entries = match std::fs::read_dir(dir) {
         Ok(entries) => entries,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound && prefix.is_empty() => return Ok(()),
+        // The area's own folder missing has no files; a folder that went while it was walked
+        // (a core removes its own) has none left either.
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(e) => return Err(local(e)),
     };
     for entry in entries {
@@ -1473,14 +1754,23 @@ fn scan_into(
             continue;
         };
         let rel = format!("{prefix}{name}");
-        if excluded(&rel) {
+        if excluded(&rel) || core.is_some_and(|c| c.is_device_cache(&rel)) {
             continue;
         }
-        let meta = entry.metadata().map_err(local)?;
+        let meta = match entry.metadata() {
+            Ok(meta) => meta,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(local(e)),
+        };
         if meta.is_dir() {
-            scan_into(&entry.path(), &format!("{rel}/"), out)?;
+            scan_into(&entry.path(), &format!("{rel}/"), core, out)?;
         } else if meta.is_file() {
-            let bytes = std::fs::read(entry.path()).map_err(local)?;
+            let bytes = match std::fs::read(entry.path()) {
+                Ok(bytes) => bytes,
+                // Gone between the listing and the read: a core's file, not a failure.
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(e) => return Err(local(e)),
+            };
             let modified = meta
                 .modified()
                 .ok()

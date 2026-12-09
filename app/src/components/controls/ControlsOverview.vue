@@ -17,13 +17,16 @@ import { Gamepad2, Keyboard } from '@lucide/vue'
 import {
   emu,
   type ComboRow,
+  type PadFamily,
   type PadInfo,
   type PadState,
   type Pos,
   type RemapRow,
   type SettingRow,
 } from '@/emu'
+import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useKeyboardKeys } from '@/composables/useKeyboardKeys'
+import { uiMode } from '@/composables/useUiMode'
 import { useErrorSink } from '@/composables/useToasts'
 import { useShellJump } from '@/components/shell/useShellJump'
 import { gamepadName } from '@/i18n/labels'
@@ -33,8 +36,9 @@ import { Card, CardVariant } from '@/design-system/components/card'
 import DeviceCard from './DeviceCard.vue'
 import TesterCard from './TesterCard.vue'
 import ShortcutsToRemember from './ShortcutsToRemember.vue'
+import ShortcutsTable from './ShortcutsTable.vue'
 import { connectionText, familyOf, isSameDevice, type Device, type DeviceId } from './devices'
-import { keyboardRememberLines, padRememberLines } from './shortcutLines'
+import { keyboardRememberLines, padRememberLines, shortcutTableRows } from './shortcutLines'
 import { ControlsTab } from './tabs'
 import { buttonsUsing } from './tester'
 import { useButtonTester } from './useButtonTester'
@@ -64,6 +68,13 @@ const family = computed(() => familyOf(props.device))
 const isKeyboard = computed(() => props.device === 'keyboard')
 /** The keyboard's card: on the phone only once a physical keyboard was used (#118). */
 const keyboardKeys = useKeyboardKeys()
+/** The computer shows every shortcut in one table; the phone and the TV keep the device's list. */
+const { touchDensity } = useDeviceLayout()
+const fullTable = computed(() => !touchDensity.value && !uiMode.tv)
+/** The keyboard has no controller shortcuts: the table's controller column is a generic pad's. */
+const padFamily = computed<PadFamily>(() =>
+  family.value === 'keyboard' ? 'generic' : family.value,
+)
 
 // ---- Bindings in force at «Tutti i giochi»: the shortcuts and what a press does in the game ----
 const combos = ref<ComboRow[]>([])
@@ -73,8 +84,10 @@ async function load() {
   try {
     const own = await emu.controls.bindings(family.value, GLOBAL)
     remap.value = own.remap
-    combos.value = own.combos
-    modifier.value = own.modifier
+    const pad =
+      padFamily.value === family.value ? own : await emu.controls.bindings(padFamily.value, GLOBAL)
+    combos.value = pad.combos
+    modifier.value = pad.modifier
   } catch (e) {
     failWith(e)
   }
@@ -93,6 +106,17 @@ const lines = computed(() =>
   isKeyboard.value
     ? keyboardRememberLines()
     : padRememberLines(family.value, modifier.value, combos.value),
+)
+const tableRows = computed(() =>
+  shortcutTableRows(
+    keyboardRememberLines(),
+    padRememberLines(padFamily.value, modifier.value, combos.value),
+  ),
+)
+const tableHint = computed(() =>
+  t('controls.overview.shortcutsHint', {
+    modifier: posName(padFamily.value, modifier.value, false),
+  }),
 )
 const shortcutsHint = computed(() =>
   isKeyboard.value
@@ -163,7 +187,14 @@ const sticksSub = computed(() =>
     <div
       class="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-start gap-12 max-controls-stack:grid-cols-[minmax(0,1fr)]"
     >
+      <ShortcutsTable
+        v-if="fullTable"
+        :rows="tableRows"
+        :hint="tableHint"
+        @edit="emit('open', ControlsTab.Shortcuts)"
+      />
       <ShortcutsToRemember
+        v-else
         :lines="lines"
         :hint="shortcutsHint"
         @edit="emit('open', ControlsTab.Shortcuts)"
@@ -195,13 +226,11 @@ const sticksSub = computed(() =>
             :sub="t('controls.overview.touchEdit')"
             @click="jump('touchEditor')"
           />
-          <LinkRow
-            v-else
-            as="div"
-            :name="t('controls.overview.touch')"
-            :sub="t('controls.overview.touchSub')"
-          />
         </Card>
+        <!-- Not a row: nothing here leads anywhere, the touch layout is edited on the phone. -->
+        <p v-if="!(touchEditable && jump)" class="m-0 px-12 text-caption text-ink-muted">
+          {{ t('controls.overview.touch') }} · {{ t('controls.overview.touchSub') }}
+        </p>
       </section>
     </div>
   </SectionPage>

@@ -10,11 +10,14 @@
 // `useUiMode` once; it reads the settings and the controllers, follows their changes and the
 // window's size (the TV sizes grow on a larger screen; a resize also asks Rust whether the window
 // is full screen, kept for the quick menu's tile: it no longer decides TV), and sets the
-// attribute. Every other screen reads `uiMode` (the layout, the question, the controller to name
+// attribute. It also hands appearance.ts the desktop's interface scale (`general.uiscale`,
+// lib/interfaceScale.ts: 1 in TV and on a phone). Every other screen reads `uiMode` (the layout, the question, the controller to name
 // and draw the glyphs of, the confirm side).
 import { computed, onMounted, readonly, ref, watch, watchEffect, type Ref } from 'vue'
 import { emu, type PadInfo, type SettingDevice } from '@/emu'
+import { layoutScale } from '@/lib/appearance'
 import { ignore, report, reportError } from '@/lib/errors'
+import { interfaceScale, uiScaleChoice, type UiScaleChoice } from '@/lib/interfaceScale'
 import { confirmSide, type ConfirmSide } from '@/lib/padGlyphs'
 import { GLOBAL, readSetting } from '@/lib/settingsModel'
 import {
@@ -39,6 +42,8 @@ const pads = ref<PadInfo[]>([])
 const preference = ref<UiPreference>('auto')
 const confirm = ref<ConfirmSide>('right')
 const tv = ref(false)
+/** `general.uiscale`: the desktop interface's size (Automatica grows it with the window). */
+const scaleChoice = ref<UiScaleChoice>('auto')
 /** Automatica: what the user answered for this run. */
 const answered = ref<UiLayout | null>(null)
 /** The TV question on screen, if any. */
@@ -110,6 +115,17 @@ export function useUiMode(fullscreen: Ref<boolean>, deviceOf: Readonly<Ref<Setti
       root.style.removeProperty('--tv-scale')
     }
   })
+  // The desktop's scale (lib/interfaceScale.ts), applied as the page's zoom by appearance.ts: it
+  // follows the window, the layout (TV keeps its own scale) and the setting.
+  watchEffect(() => {
+    layoutScale.value = interfaceScale({
+      choice: scaleChoice.value,
+      device: device.value,
+      tv: tv.value,
+      width: size.value.width,
+      height: size.value.height,
+    })
+  })
   // A fixed layout chosen in Settings never asks: a question on screen goes away.
   watch(preference, p => {
     if (p !== 'auto') ask.value = null
@@ -127,6 +143,7 @@ export function useUiMode(fullscreen: Ref<boolean>, deviceOf: Readonly<Ref<Setti
   let prefsRead = false
   async function readPreferences() {
     preference.value = uiPreference((await readSetting('general.ui'))?.value)
+    scaleChoice.value = uiScaleChoice((await readSetting('general.uiscale'))?.value)
     confirm.value = confirmSide((await readSetting('pad.confirm'))?.value)
     prefsRead = true
   }
@@ -152,7 +169,7 @@ export function useUiMode(fullscreen: Ref<boolean>, deviceOf: Readonly<Ref<Setti
     window.addEventListener('resize', onResize)
     try {
       await listeners.add(
-        onSettingsChanged(['general.ui', 'pad.confirm'], refresh),
+        onSettingsChanged(['general.ui', 'general.uiscale', 'pad.confirm'], refresh),
         emu.onGamepadConnected(p => padsChanged('connected', p)),
         emu.onGamepadChanged(p => (pads.value = padsAfter(pads.value, p, 'changed'))),
         emu.onGamepadDisconnected(p => padsChanged('disconnected', p)),

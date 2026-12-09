@@ -5,9 +5,10 @@
 //! same list (for what happened before the page listened). A part that recovers clears its code
 //! and the list is sent again.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, OnceLock};
 
+use emudome_core::notifications::{Matter, Notice, ProblemPart};
 use emudome_core::ErrorCode;
 use parking_lot::Mutex;
 use tauri::{AppHandle, Emitter};
@@ -35,6 +36,18 @@ pub enum Part {
 }
 
 impl Part {
+    /// What the notification centre calls this part (#386).
+    pub fn problem(self) -> ProblemPart {
+        match self {
+            Part::GraphicsApi | Part::NativeVideo | Part::Surface | Part::HwRender => {
+                ProblemPart::Video
+            }
+            Part::Audio => ProblemPart::Audio,
+            Part::Controllers => ProblemPart::Controllers,
+            Part::DataFolder | Part::CoreUserFolder => ProblemPart::Data,
+        }
+    }
+
     /// The name `threadStopped` carries for a thread of this part.
     pub fn thread(self) -> &'static str {
         match self {
@@ -48,8 +61,8 @@ impl Part {
     }
 }
 
-/// Sends the whole list to the interface.
-type Sink = Box<dyn Fn(Vec<ErrorCode>) + Send + Sync>;
+/// Sends the whole list to the interface, with the parts it is about.
+type Sink = Box<dyn Fn(Vec<ErrorCode>, BTreeSet<Part>) + Send + Sync>;
 
 #[derive(Default)]
 pub struct Health {
@@ -89,21 +102,49 @@ impl Health {
         self.issues.lock().values().cloned().collect()
     }
 
-    /// The app is there: what was reported before is sent.
+    /// The app is there: what was reported before is sent. Each part that stops working becomes
+    /// a notification (#386), settled once it works again; at start the ones an earlier run left
+    /// are settled unless their part is still not working.
     pub fn attach(&self, app: AppHandle) {
-        let sink: Sink = Box::new(move |list| {
+        let told: Mutex<Option<BTreeSet<ProblemPart>>> = Mutex::new(None);
+        let sink: Sink = Box::new(move |list, parts| {
             if let Err(e) = app.emit(crate::events::HEALTH, list) {
                 log::warn!("emu://health not sent: {e}");
             }
+            let now: BTreeSet<ProblemPart> = parts.into_iter().map(Part::problem).collect();
+            let mut told = told.lock();
+            let before = told.take();
+            if before.is_none() {
+                let kept = now.clone();
+                crate::notifications::settle(&app, move |m| match m {
+                    Matter::Problem(part) => kept.contains(part),
+                    Matter::SavesNotUploaded(_) | Matter::SavesConflict(_) => true,
+                });
+            }
+            let before = before.unwrap_or_default();
+            for part in now.difference(&before) {
+                crate::notifications::record(&app, Notice::Problem { part: *part });
+            }
+            for part in before.difference(&now) {
+                crate::notifications::resolve(&app, Matter::Problem(*part));
+            }
+            *told = Some(now);
         });
-        if self.sink.set(sink).is_ok() && !self.issues.lock().is_empty() {
+        if self.sink.set(sink).is_ok() {
             self.emit();
         }
     }
 
     fn emit(&self) {
         if let Some(sink) = self.sink.get() {
-            sink(self.list());
+            let (list, parts) = {
+                let issues = self.issues.lock();
+                (
+                    issues.values().cloned().collect(),
+                    issues.keys().copied().collect(),
+                )
+            };
+            sink(list, parts);
         }
     }
 

@@ -10,12 +10,13 @@
 // Each kind's control is its own component in settings/; the state is settingRowModel.ts's, the
 // words useSettingRow's. The quick menu and the Controls section render rows too: these props
 // and events are theirs as well.
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Undo2 } from '@lucide/vue'
 import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import type {
   ConsoleId,
+  Preset,
   SettingEntry,
   SettingLevel,
   SettingRow,
@@ -28,6 +29,7 @@ import SettingCards from './SettingCards.vue'
 import SettingChips from './SettingChips.vue'
 import SettingDateTime from './SettingDateTime.vue'
 import SettingFileAction from './SettingFileAction.vue'
+import PresetConfirmDialog from './PresetConfirmDialog.vue'
 import SettingFolders from './SettingFolders.vue'
 import SettingRowText from './SettingRowText.vue'
 import SettingSegments from './SettingSegments.vue'
@@ -36,7 +38,7 @@ import SettingSwatches from './SettingSwatches.vue'
 import SettingTextField from './SettingTextField.vue'
 import SettingToggle from './SettingToggle.vue'
 import { rowActionIcon } from './rowActionIcon'
-import { chosenList, onlyHere } from './settingRowModel'
+import { chosenList, levelTag, onlyHere } from './settingRowModel'
 import { useRowChoose } from './useRowChoose'
 import { useSettingRow } from './useSettingRow'
 
@@ -96,6 +98,13 @@ function set(v: SettingValue) {
   if (!disabled.value) emit('set', v)
 }
 
+/** The preset a card asked for, while its confirmation is open (`presets.preset`). */
+const pendingPreset = ref<Preset | null>(null)
+function askPreset(id: string) {
+  // The options of `presets.preset` are the `Preset` ids (Rust's `Preset`).
+  if (!disabled.value) pendingPreset.value = id as Preset
+}
+
 /** A file or action row's button (useRowChoose): here, or the page's. */
 const { choose, busy: choosing } = useRowChoose(
   () => key.value,
@@ -116,6 +125,7 @@ const { choose, busy: choosing } = useRowChoose(
         :changed-here="state.changedHere"
         :only-on="onlyHere(entry, schema)"
         :locked="disabled"
+        :tag="lockNote ? levelTag(state.reason) : null"
       >
         <!-- the level marks under the description, so the control keeps its place at every level -->
         <span v-if="state.inheritedFrom && !state.changedHere && !compact" class="text-ink-muted">
@@ -278,6 +288,14 @@ const { choose, busy: choosing } = useRowChoose(
       :disabled="disabled"
       :not-yet="state.notYet"
       @set="set"
+      @apply="askPreset"
+    />
+    <PresetConfirmDialog
+      v-if="pendingPreset"
+      :preset="pendingPreset"
+      escape-closes
+      @close="pendingPreset = null"
+      @applied="pendingPreset = null"
     />
   </div>
 </template>

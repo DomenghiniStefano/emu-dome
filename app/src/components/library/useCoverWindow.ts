@@ -24,9 +24,10 @@ import {
   type Ref,
 } from 'vue'
 import type { GameId, LibraryGame } from '@/emu'
-import { COVER_PARTS, type CoverCell, type CoverPart } from './coverGridNav'
+import { COVER_PARTS, leadOf, type CoverCell, type CoverPart } from './coverGridNav'
 import {
   averageHeight,
+  firstIndexOfRow,
   firstTrack,
   padding,
   rowCount,
@@ -76,6 +77,8 @@ export function useCoverWindow(
   anchor: GameId | null,
   /** The phone's list (#29) is one column of rows: its own estimate. */
   rowEstimate: RowEstimate = coverRowEstimate,
+  /** The first game is drawn two columns wide when the grid has the columns for it (#223). */
+  wide: () => boolean = () => false,
 ) {
   /** False until the grid's columns are read: nothing is rendered before. */
   const ready = ref(false)
@@ -97,7 +100,9 @@ export function useCoverWindow(
   let hold: { id: GameId; top: number } | null = null
 
   const indexOf = computed(() => new Map(games().map((g, i) => [g.id, i])))
-  const rows = computed(() => rowCount(games().length, cols.value))
+  /** 1 while the first game holds two columns (coverWindow.ts `rowCount`), else 0. */
+  const lead = computed(() => leadOf({ cols: cols.value, wide: wide() }))
+  const rows = computed(() => rowCount(games().length, cols.value, lead.value))
   const layout = computed<RowLayout>(() => {
     void measures.value
     return {
@@ -114,7 +119,12 @@ export function useCoverWindow(
     return { start: Math.min(range.value.start, end), end }
   })
   const visible = computed(() =>
-    ready.value ? games().slice(shown.value.start * cols.value, shown.value.end * cols.value) : [],
+    ready.value
+      ? games().slice(
+          firstIndexOfRow(shown.value.start, cols.value, lead.value),
+          firstIndexOfRow(shown.value.end, cols.value, lead.value),
+        )
+      : [],
   )
   const style = computed(() => {
     const p = padding(tops.value, rows.value, shown.value)
@@ -167,9 +177,11 @@ export function useCoverWindow(
     let changed = false
     for (const child of el.children) {
       const index = tileIndex(child)
-      if (index === undefined || index % cols.value !== 0) continue
+      if (index === undefined) continue
+      const row = rowOf(index, cols.value, lead.value)
+      // The first game of its row: grid items stretch to their row.
+      if (index !== firstIndexOfRow(row, cols.value, lead.value)) continue
       const h = (child as HTMLElement).offsetHeight
-      const row = rowOf(index, cols.value)
       if (h > 0 && heights[row] !== h) {
         heights[row] = h
         changed = true
@@ -186,8 +198,11 @@ export function useCoverWindow(
     if (el && active instanceof HTMLElement && active !== el && el.contains(active)) {
       const index = tileIndex(active)
       const part = active.getAttribute(PART_ATTR) ?? undefined
-      const first = next.start * cols.value
-      const out = index === undefined || index < first || index >= next.end * cols.value
+      const first = firstIndexOfRow(next.start, cols.value, lead.value)
+      const out =
+        index === undefined ||
+        index < first ||
+        index >= firstIndexOfRow(next.end, cols.value, lead.value)
       const game = index === undefined ? undefined : games()[index]
       if (out && game && isPart(part)) {
         parked = { id: game.id, part }
@@ -233,7 +248,9 @@ export function useCoverWindow(
    */
   function onScreen(el: HTMLElement, box: HTMLElement, next: RowRange) {
     const stays = (index: number | undefined) =>
-      index !== undefined && index >= next.start * cols.value && index < next.end * cols.value
+      index !== undefined &&
+      index >= firstIndexOfRow(next.start, cols.value, lead.value) &&
+      index < firstIndexOfRow(next.end, cols.value, lead.value)
     const tile = (child: Element | null) => {
       const t = child?.closest(`[${TILE_OF}]`)
       const id = t?.getAttribute(TILE_OF)
@@ -270,7 +287,7 @@ export function useCoverWindow(
   async function reveal(cell: CoverCell): Promise<HTMLElement | null> {
     const el = grid.value
     if (el && scroller) {
-      const row = rowOf(cell.index, cols.value)
+      const row = rowOf(cell.index, cols.value, lead.value)
       const t = tops.value
       const v = view(el, scroller)
       const top = t[row] ?? 0
@@ -339,7 +356,7 @@ export function useCoverWindow(
     renderedCols = 0
     const at = anchor === null ? undefined : indexOf.value.get(anchor)
     if (at !== undefined) {
-      const row = rowOf(at, cols.value)
+      const row = rowOf(at, cols.value, lead.value)
       range.value = {
         start: Math.max(0, row - MARGIN_ROWS),
         end: Math.min(rows.value, row + 1 + MARGIN_ROWS),
@@ -357,11 +374,18 @@ export function useCoverWindow(
   })
   // Another list (a filter, an order, a scan): the rows it makes in view.
   watch(games, schedule)
+  // The first game gained or lost its second column: every row's height is another.
+  watch(lead, () => {
+    heights = []
+    measures.value++
+    schedule()
+  })
 
   return {
     visible,
     style,
     cols,
+    lead,
     shown,
     cellOf,
     cellElement,

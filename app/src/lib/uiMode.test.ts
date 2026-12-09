@@ -126,11 +126,15 @@ describe('padsAfter / activePad', () => {
 })
 
 describe('tvScale', () => {
-  it('keeps the mockup sizes up to 1920 × 1080, grows them on a larger screen', () => {
-    expect(tvScale(1280, 720)).toBe(1)
+  it('scales the mockup sizes with the screen, both ways, on the tighter side', () => {
     expect(tvScale(1920, 1080)).toBe(1)
+    expect(tvScale(1280, 720)).toBeCloseTo(0.667, 3)
+    expect(tvScale(1366, 768)).toBeCloseTo(0.711, 3)
     expect(tvScale(3840, 2160)).toBe(2)
     expect(tvScale(3840, 1080)).toBe(1)
     expect(tvScale(2560, 1600)).toBeCloseTo(1.333, 3)
+  })
+  it('never goes under the half-size layout', () => {
+    expect(tvScale(640, 480)).toBe(0.5)
   })
 })

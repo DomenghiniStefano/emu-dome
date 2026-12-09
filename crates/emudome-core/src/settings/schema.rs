@@ -223,9 +223,9 @@ pub enum Kind {
     /// controls in C06 (`touch.tscreens`; no row of its own). Value: list, shape in
     /// `crate::touch::Layouts::screen_items` (empty: none).
     TouchScreens,
-    /// Where the key table sits over the game (G12, `pad.ktplace`; no row of its own), written by
-    /// the table itself when it is moved, resized or collapsed. Value: text, JSON of
-    /// `crate::key_table::Placement` (empty: not placed yet).
+    /// Where a panel over the game sits: the key table (G12, `pad.ktplace`) or the input display
+    /// (`pad.idplace`); no row of its own, written by the panel itself when it is moved, resized
+    /// or collapsed. Value: text, JSON of `crate::key_table::Placement` (empty: not placed yet).
     KeyTable,
     /// A local date and time to the minute, `YYYY-MM-DDTHH:MM` with the year in
     /// `min_year..=max_year` (`saves.rtcdate`). Value: text, read with [`DateTime::parse`].

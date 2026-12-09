@@ -14,11 +14,12 @@ before working on any area listed here, and update it in the same commit as a ch
   DS only (`melonds_start_time_mode` real / relative / absolute, applied when the game opens again): «Shifted» reads
   `saves.rtcdays` / `rtchours` / `rtcminutes` (days past 14 round to the core's 30, 60… 364), «Fixed» reads
   `saves.rtcdate` (`Kind::DateTime`, local `YYYY-MM-DDTHH:MM`, 2000–2099); mGBA and Azahar declare no clock
-  option, so the rows are disabled on GB / GBC / GBA / 3DS with the reason. The 3DS rows are phase 3, so the interface still hides them
-  (`CURRENT_PHASE`). The interface does not show `emu://core-restart` yet. The «All … options»
+  option, so the rows are disabled on GB / GBC / GBA / 3DS with the reason. The 3DS rows are phase 3, the current phase
+  (`CURRENT_PHASE`), so they are shown on every device, though no desktop release ships Azahar. The interface does not show `emu://core-restart` yet. The «All … options»
   rows (`cores.*all`, still links to nothing) show the count of options the pinned build declares
   (`CoreProfile::declared_options`, measured with `headless --list-options`, held to `cores.lock`'s version by a
-  test); Azahar's is not measured yet.
+  test): 17 for mGBA, 84 for melonDS DS, 32 for Azahar. A core whose count is unknown shows the row's
+  text without a number (`settings.<key>.desc`; the count's own text is `settings.<key>.value.count`).
 - 18 catalogue entries have no reader yet (`wired: false`, shown disabled with «arrives in a future update»; the
   list is `the_entries_not_wired_yet_are_these` in settings/tests.rs). The action rows carried out are `cloud.acct`,
   `cloud.space`, `about.ver`, `about.upd`, `about.lic` and `about.log`, and the rows that lead to where their
@@ -40,7 +41,10 @@ before working on any area listed here, and update it in the same commit as a ch
   Select / Start (60 × 32) and the menu (36) are under the 44 touch minimum by design and never shrink below their
   own size in C06 (`minSize`); the face buttons (48) and the d-pad (116, the whole box) are not. Not yet: imported skins (our pack format, `.deltaskin`, RetroArch overlays: Phase 5,
   `docs/decisions.md`), more than one control of the same kind (a second, turbo A), a layout per game (#135; the
-  touch layout and the screens' placement are per console), the right stick of the 3DS (C-stick) and ZL / ZR. The `touch.*` rows are phase 4 except the style
+  touch layout and the screens' placement are per console), the 3DS ZL / ZR and C-stick's own look and default places
+  (the model has them, 3DS only: ZL / ZR the RetroPad's L2 / R2, the C-stick the right stick through `touch_stick`;
+  no default layout places them, C06 adds them, drawn meanwhile with the shoulders' and the Circle Pad's looks; a
+  layout saved before them loads as it was, without them). The `touch.*` rows are phase 4 except the style
   (`touch.tskin`), the vibration (`touch.tvib`, `touch.thapt`) and the editor (`touch.tedit`, #111), phase 1, so
   Settings › Controlli touch shows those rows while `CURRENT_PHASE` is 1 (on the phone; on the desktop disabled
   with «Solo su questo telefono.»), and the other rows keep their defaults (E14 «Pausa e domanda», 100 %). C06
@@ -76,7 +80,11 @@ before working on any area listed here, and update it in the same commit as a ch
   Switch mode) reports as `KEYCODE_BUTTON_A` (the table reads it as the bottom one, as SDL does); whether Guide /
   Home reaches the app (`KEYCODE_BUTTON_MODE`) or the system takes it; the right stick and trigger guess on pads
   without a key layout file of their own. The battery is read once, at connection (no `emu://gamepad-changed` on
-  Android yet); no rumble, no gamepad motion sensors; a keyboard or a TV remote that has arrow keys only
+  Android yet); rumble (#262) goes to the pad's own vibrators (`InputDevice.getVibratorManager()`, Android 12+;
+  `getVibrator()` before) as one-shot effects, `pad.rumble` on every device: not run on a device yet (whether a
+  Bluetooth pad exposes its motors to Android at all depends on the pad and its mode; one that does not stays
+  still, and the phone's own vibration is not used for the games' rumble; the effects use the default
+  vibration attributes, which a system setting for vibration may silence), no gamepad motion sensors; a keyboard or a TV remote that has arrow keys only
   (`SOURCE_DPAD`) is not a controller and stays the system's.
   Not run on a device yet (vibration, the Circle Pad on Azahar). The game is fitted in what the controls leave
   (`reservedInset`, the video inset of `screens::Inset`): upright against the band at the bottom, the whole width
@@ -119,6 +127,14 @@ before working on any area listed here, and update it in the same commit as a ch
   restart notice; `emu://core-restart` is for core options), and its «Automatic ({api})» value is not shown;
   `general.bgpause` on the desktop follows the page's focus (a pause toggled with L3 + Start while EmuDome is in
   the background is not seen: coming back resumes); `audio.out` lists the devices when its row is shown, not live.
+- Touchpad (Trello #244): on the phone, a free part of the screen moves the game like a stick (`touch.tfree`, the room
+  above or below a GB / GBC / GBA game held upright, on by default; `touch.tbpad`, a DS or 3DS game's bottom screen (on
+  the 3DS the pad is the Circle Pad, `padMode('3ds')`), the game's own choice from the quick menu, off by default, the
+  stylus off meanwhile). A 3DS game's touch screen reaches Azahar as `RETRO_DEVICE_POINTER` (the same stylus path as the
+  DS, gated on the screen status's `dualScreen`; the mapping is tested against Azahar's `mouse_tracker.cpp`, read in
+  2126.2, not against the running core: no 3DS game has touched it on a device yet). Not yet: a free room on its side (the controls fill the columns), a computer (the touchpad is for a touch screen;
+  the pure mapping is reusable), a pad of the user's own placing, and more than one finger on it. In a DS game whose
+  bottom screen is the pad the stylus still works for the first tens of milliseconds, until the touch settings are read.
 - DS / 3DS screens (Trello #28): layouts, swap, custom layout per console or game, rotation, lid, touch through
   the layout, both video paths, and their interface: the quick menu's swap and lid tiles, G09's layout card
   (stepping shows the layout at once and keeps it «in prova» as `screens.cycle` turned to start with it, the
@@ -136,11 +152,10 @@ before working on any area listed here, and update it in the same commit as a ch
   asked while paused reaches the core when the game runs again (#166, `emudome_core::lid`): the game sees Y in
   those frames, and the shell's «closed» is its own count, not read back from the core. melonDS keeps the lid
   out of its states (`NDS.cpp`: `TODO: save KeyInput`) while a sleeping console's state stays asleep: a state
-  saved with the lid closed (closing the game with the lid closed writes the auto quick save so) opens with the
+  saved with the lid closed (with `saves.autoexit` on, closing the game with the lid closed writes the automatic save so) opens with the
   lid open and the game asleep, black, until the lid is closed and opened again (L3 + Select twice); EmuDome
   does not record the lid beside a state yet); Azahar has none (`pad.lid` unsupported on 3DS). The screen effects run once on the whole
-  frame, so a curved CRT bends the frame as the core stacks it, not each screen. `screens.gap` is in the frame's
-  pixels, so an upscaled frame (Azahar's internal resolution) gets a thinner gap. `pad.pointer`'s right-stick
+  frame, so a curved CRT bends the frame as the core stacks it, not each screen. `pad.pointer`'s right-stick
   cursor has no backend (the mouse and touch go through `pointer`). No keyboard key for swap, layout or lid.
   The phone: `auto` («Automatica») is the first of the phone's cycle, so a phone's game opens
   with its screens apart and filling the width; `vertical` and `side` are left out of the phone's default cycle
@@ -162,13 +177,9 @@ before working on any area listed here, and update it in the same commit as a ch
   games, then a game's panel or the import over them with «‹ Salvataggi», `saves/SavesView.vue`), a rail item or
   tab always opening its section at its root (the Library's grid even with details left open behind another
   section; the section shown, picked again, mounted again: `route.ts` `pickSection`, `AppShell.vue`), the quick menu
-  (`quick-menu/PhoneHome.vue`, `PhoneMore.vue`, `PhoneSaves.vue`, `phoneMenu.ts`: a first
-  level of «Salva rapido» / «Carica rapido» on Rust's current slot, «Riprendi» and a strip «Riavvolgi» (when
-  `speed.rew` is on: held, the game unpaused meanwhile; A / Enter rewind for 1 s) / «Accelera» / «Silenzia» /
-  «Chiudi» («Chiudi il gioco», danger ink, the close flow, #121) / «Altro» (on its side five go in two rows, three
-  above and two below); «Altro» and «Altro › Salvataggi» growing the same sheet («Altro» also has «Modifica la disposizione»,
-  C06 for the game's console, back onto that row when it closes, #111), no handle, a tap on the game resumes; a 300 px
-  side panel on its side; «Rendi rapido» makes the chosen slot the game's quick slot with `set_slot`, the same
+  (#381: the tabs Gioco / Immagine / Controlli / Salvataggi at the top, the foot `quick-menu/PhoneHome.vue` with the strip
+  «Accelera» / «Silenzia» / «Cattura» / «Chiudi» and «Salva» / «Carica» / «Riprendi»; upright the sheet takes the touch
+  controls' band when it fits, no handle, a tap on the game resumes; a 300 px side panel on its side; «Rendi rapido» makes the chosen slot the game's quick slot with `set_slot`, the same
   slot the shortcuts move, kept per game in its saves folder: `emudome_core::quick_slot`), E13's warning (`storage_status`), Android's back at the shell's root. The library on the phone:
   no «Continua a giocare» and no heading, its own toolbar (`PhoneLibraryToolbar`:
   short console names on a sideways-scrolling row, the order's name, Lista / Griglia, a square «+»; one row on its
@@ -196,8 +207,8 @@ before working on any area listed here, and update it in the same commit as a ch
   «In <cartella>» and, on the desktop, «Apri la cartella» (`emudome_platform::open_folder`; Android: no button).
   Every deletion asks first (whatever `general.confirmdel` says) and never touches `game.sav`, backups or a core's
   own files. Temporary files are the document links (`<cache>/content`, Android), a Drive download's leftover
-  temporary file older than an hour, and Azahar's shader cache (`<game>/Azahar/shaders`, the folder name taken
-  from Citra's layout, not seen on a device) of a 3DS game not open. Not yet: the screenshots gallery is per game
+  temporary file older than an hour, and Azahar's shader cache (`<game>/Azahar/shaders`, with `vulkan/` and `pipeline/` inside, seen on a
+  device) of a 3DS game not open. Not yet: the screenshots gallery is per game
   with its own selection, not the details' look; sizes are walked on every open (no cache); the
   other apps' share counts games on another disk as ours.
 - Audio off 1× follows `audio.ff` for fast forward and slow motion alike (no separate slow-motion setting).
@@ -209,9 +220,11 @@ before working on any area listed here, and update it in the same commit as a ch
   menu page shows it «in prova» (G09, G10, G16: seven rows), every other is disabled with «Aprila dalle
   Impostazioni della libreria»; another game closes this one as «Chiudi il gioco» does (G14, close flow) and
   then opens, with no question before (none designed). The page opened shows its first control, the row is not
-  lit. The notifications recorded today are a controller connected after start and an update ready
-  (`Notice::UpdateReady`, recorded by `updates.rs` once per version per run); sync done and cover not found have no
-  producer and no `Notice` kind yet, and X06's install behaviour waits for the owner's answer and #44.
+  lit. The notifications (#386 part 1): saves not uploaded, two versions of a game's saves, played on another device,
+  games found, an update ready, news, a part not working; «sincronizzazione completata» has no producer yet (#329).
+  Part 2, the system notifications: Windows' toasts are done (a notice arriving while EmuDome is not in front, with
+  the game's cover, latest screenshot and the action's button; only while EmuDome runs); Android's (a notification
+  with the cover and the buttons) is not built (`notify::NOTICES` false there), nor Linux'.
 - Cores are pinned (`cores.lock`: commit, URL, sha256; Trello #71) and packages list only those files with their
   licences and `cores/SOURCES.md`. mGBA for Windows and Android is built by EmuDome from the pinned source archive
   of the commit the buildbot built (Trello #88, `scripts/build-mgba.ps1`): reproducible, but only with the toolchain
@@ -226,10 +239,24 @@ before working on any area listed here, and update it in the same commit as a ch
   using ftruncate! (Invalid argument)» at start (#165): melonDS's fastmem area (`ARMJIT_Memory.cpp`) is made
   already sized by `ASharedMemory_create`, and the `ftruncate` it runs after on every system fails on that
   ashmem descriptor (not a regular file); nothing reacts to it, the JIT and fastmem stay on: harmless, unchanged
-  upstream. Azahar is fetchable but not packaged (Phase 3):
-  a core this build does not ship for its platform (`cores.lock` `ship` off, or no build there;
-  `emudome_platform::core_shipped`) and no folder holds is `CoreLookupError::NotShipped` in a release and on
-  Android, and opening its game says `coreUnavailable` («Nintendo 3DS isn't available on this device yet»), not a
+  upstream. Azahar is packaged in Android APKs, release and debug (`ship`; its Windows entry is `ship_debug`: a Windows
+  debug build finds the DLL in `cores/`, no installer carries it): built by
+  EmuDome from its cleaned source tarball (`azahar-2126.2-emudome-src.tar.xz`: the official unified tarball with the
+  patches of `patches/azahar/` applied, and without the key blob, ClCertA and LibreSSL files; `scripts/azahar-source.mjs`
+  makes it again byte for byte, `cores.lock` `source.clean`) and the key blob off; it and the library are in the EmuDome
+  release `cores-azahar-219d743`, and the fetch makes the cleaned source itself when that cannot be downloaded. The pinned
+  Windows DLL was built (MSVC) from the official tarball with the same patches applied, the same source text; it is not
+  yet rebuilt from the cleaned tarball (a follow-up). The
+  open source system archives' provenance (Mii data, country list) and the source offer are settled (#260 / #268). Upstream's libretro builds are not used anywhere (they carry the 3DS keys and
+  ClCertA, and link LibreSSL). The emulated http:C service has no HTTPS, and with no ClCertA in
+  the user's own system files it reports it missing: a game's online features that need them fail as on a console
+  offline. 3DS has no core in a desktop package (a desktop release says `coreUnavailable` for a 3DS game), and none
+  on Linux at all (no build there yet); a Windows debug build loads the `azahar_libretro.dll` that
+  `./scripts/fetch-cores.ps1 -Cores azahar` puts in `cores/`, unchecked against `cores.lock` (the fetch checks it).
+  The Android build was not run on a device yet.
+  A core this build does not ship for its platform (`cores.lock` `ship` off, a `ship_debug` entry in a release,
+  or no build there; `emudome_platform::core_shipped`) and no folder holds is `CoreLookupError::NotShipped` in a
+  release and on Android, and opening its game says `coreUnavailable` («Nintendo 3DS isn't available on this device yet»), not a
   reinstall; a desktop debug build without the file keeps `coreNotFound` (the fetch hint). The library still lists
   those games with «Gioca» enabled (showing it disabled with the reason needs a design). The Gradle side of the lock builds
   (`scripts/android-build.ps1`: melonDS DS packaged, sha256-checked) but was not run on a device yet, nor was the
@@ -270,11 +297,19 @@ before working on any area listed here, and update it in the same commit as a ch
   `migration-85/report.json`, not shown in the interface).
 - Core host (#78, #46): hardware rendering is Vulkan only, for Azahar (`Renderer::Vulkan` when the app's device
   is on Vulkan, else software with `hwRenderFallback` in `emu://health`); OpenGL (melonDS DS upscaling) is refused.
-  Every Vulkan frame is read back into `Shared::frame` (the native renderer does not sample the GPU frame yet).
+  Every Vulkan frame is read back into `Shared::frame` (the native renderer does not sample the GPU frame yet); a
+  readback slot that another thread's poll of the device mapped is published before its buffer is used again
+  (`Readback::free_next`), else the copy into the still mapped buffer fails the submit and the frame is lost.
+  On Android (A71: Adreno 618, Android 13, a debug APK) a retail 3DS game runs on the app's Vulkan device: title
+  and 3D menu at 59–60 core FPS, 57–59 presented, about 1 GB PSS (619 MB native heap). With its shader cache still
+  cold it runs at 25–30 FPS for about a minute and stalls for longer than 5 s at a time; the interface's hang
+  detection takes the limit from the core (`CoreProfile::stall_ms`, `GameInfo.stallMs`: 30 s for Azahar, 5 s for
+  the other cores, Trello #248), so those stalls no longer show E11 (a really stuck Azahar shows it after 30 s;
+  how long the longest stall is, is not measured). Not measured yet: long play, audio, heat.
   Azahar 2126.2 crashes on a state load (and with its disk shader cache off) for content without a title ID
   (`.3dsx` homebrew: its pipeline cache is skipped for title 0). Guarded until Azahar fixes it (Trello #93):
   `core_profile::state_load_block` (Azahar + Vulkan + `n3ds::title_id` 0) makes the session refuse every load, the
-  auto quick save's resume, «Annulla il caricamento» and rewind with `stateLoadUnsupported` (rewind records nothing),
+  resume of the newest save, «Annulla il caricamento» and rewind with `stateLoadUnsupported` (rewind records nothing),
   and `GameInfo.stateLoadBlock` has the quick menu's Carica and the resume question's «Riprendi» disabled with the
   reason; saving works. The issue text for Azahar: `docs/upstream/azahar-vulkan-state-load-title-id-0.md`. A core's log lines (`GET_LOG_INTERFACE`) longer than 1023 bytes
   are cut (` [...]`); `GET_LANGUAGE` always answers English; `SET_MESSAGE` is
@@ -297,8 +332,9 @@ before working on any area listed here, and update it in the same commit as a ch
   effects run on the native video path only.
 - Google Drive sync (Trello #20 backend, #31 wiring; `crates/emudome-sync`, `app/src-tauri/src/cloud.rs`): tested on
   `FakeDrive` and a local mock server, never against Google by the checks (`drive_probe` and the app's real sign-in
-  are the owner's UAT). Wired: pull before launch (in the open, before anything reads the saves; «Gioca senza
-  aspettare» stops it before its next file, a file already moving finishes), the «in use» marker and its heartbeat
+  are the owner's UAT; the short request limits and the retry on a new connection are not measured on a phone yet).
+  Wired: pull before launch (in the open, before anything reads the saves; «Gioca senza aspettare» ends it at once,
+  a Drive request under way abandoned, a file being written locally finished first), the «in use» marker and its heartbeat
   while the game runs, then «closing» with the push's progress and «not uploaded» when the push fails or the settings
   leave it for later (#195: another device waits in its starting scene, or asks), push after exit (background, after
   the exit writes; the close never waits, a quit on the desktop waits up to 60 s with the window hidden; a game is pending
@@ -309,13 +345,17 @@ before working on any area listed here, and update it in the same commit as a ch
   answers; «Sincronizza ora» and a game file going up or down stop with their X (`cloud_cancel`). What moves is
   `cloud.ssaves`, `cloud.squick`, `cloud.ssettings`; when, one setting per moment: `cloud.spull` (before a game
   opens), `cloud.spush` (after it closes; off: it stays pending), `cloud.speriod` (off / 5 / 10 / 30 minutes while
-  it runs: what the session last wrote, its periodic auto quick save and in-game save flush; a background app
+  it runs, with no notification: what the session last wrote, its periodic automatic save and in-game save flush; a background app
   keeps pushing, unchanged files cost only the listing), `cloud.sbg` (phone: Android going to the background with
   a game open pushes its flushed saves, `push_running`; the marker and the pending entry stay), `cloud.sstart`
-  (at start), `cloud.swifi` (phone: every automatic moment waits while Android says the network is not Wi-Fi or
-  wired, `CloudBridge.onWifi`, not run on a device yet; what the user starts goes on any network). Settings files
+  (at start), `cloud.swifi` (phone: every automatic moment waits while Android says the active network is metered,
+  `CloudBridge.network`; what the user starts goes on any network). With no network at all (airplane mode, no
+  validated internet) a game opens at once with no in-use check, pull or marker claim, whatever `cloud.swifi`
+  says (`emudome_sync::service::reach`); the push after its exit is still tried and the game stays pending. Settings files
   of layout 2 read `cloud.sauto` = `manual` as every moment off. `cloud.acct`, `cloud.space`, `cloud.sgames` are
-  the account, space and games rows. Screenshots do not sync (they live outside the game's saves folder). Not yet:
+  the account, space and games rows. Screenshots do not sync (they live outside the game's saves folder), nor does a core's device cache
+  (Azahar's `Azahar/shaders/`: specific to the GPU and driver; files an older build already put on Drive are put in Drive's trash by the game's next sync, only
+  those paths; a game with nothing local and nothing but a cache on Drive keeps it until it is synced). Not yet:
   pulled settings reach the open screens only when the settings store reads the file again (no `settings://changed`
   for them); a game file going up reports its progress at each 8 MiB chunk (none inside a small multipart one), and a
   resumable upload resumes within its call, not after a restart; the
@@ -349,9 +389,8 @@ before working on any area listed here, and update it in the same commit as a ch
 - Game details and the cloud (#120, #190): the details' «Informazioni» › «Sul cloud» reads the shared games list
   (`ensureGames`: the last read, or one running, or a new one when older than 5 minutes). Its Cloud row in
   «Salvataggi» says «Inviati …» from this device's last push of the game (`state.json`'s `pushed`), else from the
-  newest of its files in the sync index (saves that only came down, or synced before the push times were kept);
-  while a run holds the index that fallback is skipped and the row says «Mai inviati» until the run's status reads
-  it again. No row with `cloud.ssaves` off.
+  newest of its files in the sync index (saves that only came down, or synced before the push times were kept).
+  No row with `cloud.ssaves` off.
 - Cloud interface (Trello #31, #190, `components/cloud`): the games only on Drive are in the Cloud section only
   («Su cloud», «Scarica»), not in the library (the owner's choice: the library shows what can be played now);
   a downloaded game joins the library and is not opened by itself. The games list is one read of Drive shared by
@@ -383,9 +422,13 @@ before working on any area listed here, and update it in the same commit as a ch
   saves' status, the games' two views, the sync rows; no tabs, no devices or activity list) follow the owner's
   picture of #190 (C1 / C2); not run on a phone or with a real Google account by the checks.
 - Android folders and files (Trello #47): not run on a device by the checks (the owner's UAT on the S23). A 3DS game
-  (Azahar, `need_fullpath`) from a document whose descriptor cannot be opened again by path is refused
-  (`documentNeedsPath`): the fix is serving it through libretro's VFS interface (the host has none yet), not a copy
-  of GBs. `save_file` (exports) and the path pickers of screen effect presets, BIOS files and the saves import
+  (Azahar, `need_fullpath`) is served to the core through libretro's VFS interface from the document's descriptor
+  (#321), whether its path would open again or not; this is checked by tests on a fake provider and on the A71, not
+  yet on a phone whose provider refuses the reopen (the S23). Through the VFS, all of Azahar's file I/O (its NAND /
+  SD saves, system data, shader cache) goes through EmuDome's `vfs.rs`. Reads are unbuffered: one call per read,
+  which costs only on Azahar's byte-by-byte reading of small text files. Azahar's cheats files and
+  `sysdata/aes_keys.txt` are answered as missing, since its `IOFile::GetFd()` cannot use a frontend's handle; a
+  proper fix belongs in the next Azahar patch. `save_file` (exports) and the path pickers of screen effect presets, BIOS files and the saves import
   folder have no Android picker yet (`ACTION_CREATE_DOCUMENT` would write through a descriptor, not
   `write_atomic`'s rename); an image for a cover or the background has one (`emudome_platform::pick_image`). A tree game's details (L10) show its document URI as the path, and the saves import pairs
   saves with ROMs by file stem, which a URI does not have. Single files picked with «Apri un file» or added with
@@ -404,4 +447,10 @@ before working on any area listed here, and update it in the same commit as a ch
   webview element, so it is never in a screenshot (the core's frame); not run on a device by the checks. The quick
   menu shows each key only with a keyboard or a controller in use, and not on the phone; Rewind has no entry on the
   computer's menu to carry one.
+- Input display (#242): on a computer only, like the key table. F8 shows and hides it, its × hides it for the game being
+  played, `pad.inputdisp` shows it at each start; it is hidden while the quick menu is open. It draws the buttons and
+  sticks the core reads (the merged keyboard, controller and touch input), polled by Rust every 8 ms while it is on
+  screen and sent at most every 33 ms, only on a change. Its place and size are kept on this device (`pad.idplace`,
+  not synced). There is no controller combo to show it. It is a webview element, so it is never in a screenshot;
+  not run on a device by the checks.
 

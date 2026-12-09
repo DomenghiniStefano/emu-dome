@@ -16,6 +16,7 @@ import { ChevronLeft, ChevronRight, LoaderCircle } from '@lucide/vue'
 import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import type {
   ConsoleId,
+  Preset,
   SettingEntry,
   SettingLevel,
   SettingRow,
@@ -24,7 +25,13 @@ import type {
 } from '@/emu'
 import { cn } from '@/design-system/lib/cn'
 import { msg } from '@/lib/settingsModel'
-import { chosenList, swatchKey, toggleChosen } from '@/components/settings/settingRowModel'
+import {
+  chosenList,
+  levelTag,
+  swatchKey,
+  toggleChosen,
+} from '@/components/settings/settingRowModel'
+import PresetConfirmDialog from '@/components/settings/PresetConfirmDialog.vue'
 import { useRowChoose } from '@/components/settings/useRowChoose'
 import { useSettingRow } from '@/components/settings/useSettingRow'
 import TvChoiceSheet, { type SheetOption } from './TvChoiceSheet.vue'
@@ -66,6 +73,7 @@ const emit = defineEmits<{
 
 const { t, te } = useI18n()
 const { key, value, state, name, desc, fileState, buttonText, options } = useSettingRow(props)
+const lockTag = computed(() => (props.lockNote ? levelTag(state.value.reason) : null))
 const kind = computed(() => props.entry.kind)
 const edit = computed(() => tvEdit(props.entry))
 const disabled = computed(() => state.value.disabled)
@@ -152,9 +160,19 @@ function step(e: CustomEvent<-1 | 1>) {
 
 const sheet = ref(false)
 const self = ref<{ $el: HTMLElement } | null>(null)
+/** The preset the sheet picked, while its confirmation is open (`presets.preset`). */
+const pendingPreset = ref<Preset | null>(null)
+function refocus() {
+  void nextTick(() => self.value?.$el.focus())
+}
 function closeSheet() {
   sheet.value = false
-  void nextTick(() => self.value?.$el.focus())
+  // A preset picked: its confirmation takes the focus, and gives it back when it closes.
+  if (!pendingPreset.value) refocus()
+}
+function closePreset() {
+  pendingPreset.value = null
+  refocus()
 }
 
 async function confirm() {
@@ -186,13 +204,11 @@ function more() {
 const sheetOptions = computed<SheetOption[]>(() => {
   if (kind.value.type === 'colour')
     return swatches.value.map(hex => ({ id: hex, text: swatchName(hex), swatch: hex }))
-  const apply = kind.value.type === 'apply'
   return options.value.map(o => ({
     id: o.id,
     text: o.text,
-    desc: o.notYet || apply ? `${o.desc} ${t('settingsUi.notYet')}`.trim() : o.desc,
-    // Presets are not carried out yet (the desk's cards are never picked either).
-    disabled: o.notYet || apply,
+    desc: o.notYet ? `${o.desc} ${t('settingsUi.notYet')}`.trim() : o.desc,
+    disabled: o.notYet,
   }))
 })
 const sheetChosen = computed(() => {
@@ -203,6 +219,11 @@ const sheetChosen = computed(() => {
   return [String(value.value ?? '')]
 })
 function pickInSheet(id: string) {
+  if (kind.value.type === 'apply') {
+    // Never stored: the preset asks to be confirmed (the options are the `Preset` ids).
+    if (!disabled.value) pendingPreset.value = id as Preset
+    return
+  }
   if (kind.value.type !== 'multi') return set(id)
   set(
     toggleChosen(
@@ -252,6 +273,7 @@ const note = computed(() =>
           {{ t('settingsUi.changed') }}
         </span>
         <!-- The desk's badge words, in the TV hint's type (the badge's own is under 18 px). -->
+        <span v-if="lockTag" class="text-tv-hint text-ink-muted">{{ t(lockTag) }}</span>
         <span v-if="entry.perDevice" class="text-tv-hint text-ink-muted">
           {{ t(`settingsUi.onlyHere.${schema.device}`) }}
         </span>
@@ -303,5 +325,12 @@ const note = computed(() =>
     :multi="kind.type === 'multi'"
     @pick="pickInSheet"
     @close="closeSheet"
+  />
+  <PresetConfirmDialog
+    v-if="pendingPreset"
+    :preset="pendingPreset"
+    escape-closes
+    @close="closePreset"
+    @applied="closePreset"
   />
 </template>

@@ -153,9 +153,93 @@ pub(crate) fn kind(vendor: u16, name: Option<&str>) -> PadKind {
     }
 }
 
+/// A part of the phone that tells Android it is a gamepad or a joystick but is not one: the
+/// fingerprint sensors' drivers (`uinput-goodix` on Xiaomi / Redmi phones, `uinput-fpc`, Silead,
+/// Egis...) declare gamepad keys. Taken for a controller, one hid the touch controls
+/// (`touch.tpad`) on a phone with no controller at all. Told apart by the name: their ids are no
+/// maker's, and a `uinput-` device is one the phone's own software made.
+pub(crate) fn is_phone_part(name: Option<&str>) -> bool {
+    let name = name.unwrap_or_default().to_ascii_lowercase();
+    name.starts_with("uinput-")
+        || [
+            "goodix",
+            "fingerprint",
+            "silead",
+            "egistec",
+            "gf_input",
+            "fpc1020",
+        ]
+        .iter()
+        .any(|w| name.contains(w))
+}
+
 /// A battery charge as Kotlin sends it: 0..=100, or negative when not told.
 pub(crate) fn battery(percent: i32) -> Option<u8> {
     u8::try_from(percent).ok().filter(|p| *p <= 100)
+}
+
+/// What a pad can vibrate with, as Kotlin reports it at connection: the vibrators of the
+/// device itself (`InputDevice.getVibratorManager()`, `getVibrator()`), never the phone's.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Motors {
+    /// 0: nothing to vibrate; 1: one vibrator; 2: a heavy and a light one (a device with more
+    /// reports two).
+    pub(crate) count: u8,
+    /// Every vibrator takes an amplitude (`Vibrator.hasAmplitudeControl`); else it is on or off.
+    pub(crate) amplitude_control: bool,
+}
+
+impl Motors {
+    /// Kotlin sends the count as an int; anything above two is two, below zero none.
+    pub(crate) fn from_report(count: i32, amplitude_control: bool) -> Motors {
+        Motors {
+            count: u8::try_from(count.clamp(0, 2)).unwrap_or(0),
+            amplitude_control,
+        }
+    }
+}
+
+/// A vibrator without amplitude control is on from this strength (a quarter of full) up.
+const ON_OFF_THRESHOLD: u16 = u16::MAX / 4;
+
+/// The longest one vibration is asked to last (the controller thread asks again before it ends).
+const MAX_RUMBLE_MS: u32 = 10_000;
+
+/// A rumble strength (0..=65535, libretro's and SDL's) as `VibrationEffect`'s amplitude: 0 is off,
+/// anything else 1..=255.
+fn amplitude(strength: u16) -> i32 {
+    match strength {
+        0 => 0,
+        s => i32::from(s.div_ceil(257)).max(1),
+    }
+}
+
+/// The amplitudes, 0 (off) or 1..=255, for the first and the second vibrator of a pad, from the
+/// strengths the game asks for: two vibrators get the heavy and the light motor each, one gets
+/// the stronger of the two. Without amplitude control a vibrator is on (255) or off. The second
+/// is 0 when the pad has one vibrator or none.
+pub(crate) fn motor_amplitudes(strong: u16, weak: u16, motors: Motors) -> [i32; 2] {
+    let level = |s: u16| {
+        if !motors.amplitude_control {
+            if s >= ON_OFF_THRESHOLD {
+                255
+            } else {
+                0
+            }
+        } else {
+            amplitude(s)
+        }
+    };
+    match motors.count {
+        0 => [0, 0],
+        1 => [level(strong.max(weak)), 0],
+        _ => [level(strong), level(weak)],
+    }
+}
+
+/// How long a vibration lasts, ms, as Kotlin gets it: at least 1, at most [`MAX_RUMBLE_MS`].
+pub(crate) fn rumble_duration(duration_ms: u32) -> i32 {
+    i32::try_from(duration_ms.clamp(1, MAX_RUMBLE_MS)).unwrap_or(i32::MAX)
 }
 
 /// One axis's motion range on the device, `None` when it has no such axis (Kotlin sends NaN).
@@ -253,6 +337,8 @@ struct Pad {
     axes: [f32; AXES.len()],
     /// The last reading logged ([`Pads::coarse_change`]).
     logged: Option<PadReading>,
+    /// What the pad vibrates with.
+    motors: Motors,
 }
 
 impl Pad {
@@ -319,6 +405,7 @@ impl Pads {
             r2: false,
             axes: [0.0; AXES.len()],
             logged: None,
+            motors: Motors::default(),
         });
         self.events.push(PadEvent::Added { device, at_start });
     }
@@ -362,6 +449,22 @@ impl Pads {
         true
     }
 
+    /// What a pad vibrates with, as told when it connected (`set_motors`); none for an unknown
+    /// pad.
+    pub(crate) fn motors(&self, id: u32) -> Motors {
+        self.pads
+            .iter()
+            .find(|p| p.id == id)
+            .map_or_else(Motors::default, |p| p.motors)
+    }
+
+    /// Records what the pad just added vibrates with.
+    pub(crate) fn set_motors(&mut self, id: u32, motors: Motors) {
+        if let Some(pad) = self.pads.iter_mut().find(|p| p.id == id) {
+            pad.motors = motors;
+        }
+    }
+
     pub(crate) fn take_events(&mut self, out: &mut Vec<PadEvent>) {
         out.append(&mut self.events);
     }
@@ -387,13 +490,39 @@ impl Pads {
 #[cfg(test)]
 mod tests {
     use super::{
-        battery, key_target, kind, ranges, AxisLayout, Key, Pads, Range, AXES, AXIS_BRAKE,
-        AXIS_GAS, AXIS_HAT_X, AXIS_HAT_Y, AXIS_LTRIGGER, AXIS_RTRIGGER, AXIS_RX, AXIS_RY, AXIS_RZ,
-        AXIS_X, AXIS_Y, AXIS_Z, BRAKE, GAS, LTRIGGER, RTRIGGER, RX, RY, RZ, Z,
+        amplitude, battery, is_phone_part, key_target, kind, motor_amplitudes, ranges,
+        rumble_duration, AxisLayout, Key, Motors, Pads, Range, AXES, AXIS_BRAKE, AXIS_GAS,
+        AXIS_HAT_X, AXIS_HAT_Y, AXIS_LTRIGGER, AXIS_RTRIGGER, AXIS_RX, AXIS_RY, AXIS_RZ, AXIS_X,
+        AXIS_Y, AXIS_Z, BRAKE, GAS, LTRIGGER, RTRIGGER, RX, RY, RZ, Z,
     };
     use crate::pads::{PadButton, PadDevice, PadEvent, PadKind, PadReading};
 
     const NONE: Range = None;
+
+    #[test]
+    fn a_fingerprint_sensor_is_no_controller_and_a_controller_is_one() {
+        for part in [
+            "uinput-goodix",
+            "uinput-fpc",
+            "uinput-silead",
+            "Goodix Fingerprint",
+            "gf_input",
+            "egistec_fp",
+        ] {
+            assert!(is_phone_part(Some(part)), "{part}");
+        }
+        for pad in [
+            "Xbox Wireless Controller",
+            "DualSense Wireless Controller",
+            "8BitDo SN30 Pro+",
+            "Pro Controller",
+            "Gamesir-X2",
+            "Razer Kishi V2",
+        ] {
+            assert!(!is_phone_part(Some(pad)), "{pad}");
+        }
+        assert!(!is_phone_part(None));
+    }
     const STICK: Range = Some((-1.0, 1.0));
     const TRIG: Range = Some((0.0, 1.0));
 
@@ -416,6 +545,7 @@ mod tests {
             vendor: 0x045e,
             product: 0x0b13,
             battery: None,
+            rumble: false,
         }
     }
 
@@ -594,6 +724,93 @@ mod tests {
         assert_eq!(battery(0), Some(0));
         assert_eq!(battery(-1), None);
         assert_eq!(battery(101), None);
+    }
+
+    const TWO: Motors = Motors {
+        count: 2,
+        amplitude_control: true,
+    };
+    const ONE: Motors = Motors {
+        count: 1,
+        amplitude_control: true,
+    };
+
+    #[test]
+    fn a_strength_becomes_an_amplitude_that_is_never_zero_unless_off() {
+        assert_eq!(amplitude(0), 0);
+        assert_eq!(amplitude(1), 1);
+        assert_eq!(amplitude(257), 1);
+        assert_eq!(amplitude(258), 2);
+        assert_eq!(amplitude(32768), 128);
+        assert_eq!(amplitude(u16::MAX), 255);
+    }
+
+    #[test]
+    fn two_vibrators_get_the_heavy_and_the_light_motor_each() {
+        assert_eq!(motor_amplitudes(u16::MAX, 0, TWO), [255, 0]);
+        assert_eq!(motor_amplitudes(0, u16::MAX, TWO), [0, 255]);
+        assert_eq!(motor_amplitudes(32768, 257, TWO), [128, 1]);
+        assert_eq!(motor_amplitudes(0, 0, TWO), [0, 0]);
+    }
+
+    #[test]
+    fn one_vibrator_gets_the_stronger_of_the_two() {
+        assert_eq!(motor_amplitudes(32768, 257, ONE), [128, 0]);
+        assert_eq!(motor_amplitudes(257, u16::MAX, ONE), [255, 0]);
+        assert_eq!(motor_amplitudes(0, 0, ONE), [0, 0]);
+    }
+
+    #[test]
+    fn a_pad_without_vibrators_gets_nothing() {
+        assert_eq!(
+            motor_amplitudes(u16::MAX, u16::MAX, Motors::default()),
+            [0, 0]
+        );
+    }
+
+    #[test]
+    fn a_vibrator_without_amplitude_control_is_on_or_off() {
+        let on_off = Motors {
+            count: 2,
+            amplitude_control: false,
+        };
+        assert_eq!(motor_amplitudes(u16::MAX, 100, on_off), [255, 0]);
+        assert_eq!(motor_amplitudes(16382, 16383, on_off), [0, 255]);
+        let single = Motors {
+            count: 1,
+            amplitude_control: false,
+        };
+        assert_eq!(motor_amplitudes(1000, 20000, single), [255, 0]);
+        assert_eq!(motor_amplitudes(1000, 2000, single), [0, 0]);
+    }
+
+    #[test]
+    fn the_motors_kotlin_reports_are_clamped() {
+        assert_eq!(Motors::from_report(-1, true).count, 0);
+        assert_eq!(Motors::from_report(0, true).count, 0);
+        assert_eq!(Motors::from_report(1, false).count, 1);
+        assert_eq!(Motors::from_report(5, true).count, 2);
+    }
+
+    #[test]
+    fn a_duration_is_one_ms_at_least_and_ten_seconds_at_most() {
+        assert_eq!(rumble_duration(0), 1);
+        assert_eq!(rumble_duration(1000), 1000);
+        assert_eq!(rumble_duration(u32::MAX), 10_000);
+    }
+
+    #[test]
+    fn a_pad_remembers_its_motors_until_it_goes() {
+        let mut pads = Pads::new();
+        assert_eq!(pads.motors(4), Motors::default());
+        pads.add(device(4), xbox_layout(), false);
+        assert_eq!(pads.motors(4), Motors::default());
+        pads.set_motors(4, TWO);
+        assert_eq!(pads.motors(4), TWO);
+        pads.set_motors(9, TWO);
+        assert_eq!(pads.motors(9), Motors::default());
+        assert!(pads.remove(4));
+        assert_eq!(pads.motors(4), Motors::default());
     }
 
     #[test]

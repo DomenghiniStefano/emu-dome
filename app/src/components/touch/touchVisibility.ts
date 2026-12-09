@@ -37,6 +37,10 @@ export interface TouchPrefs {
   hide: HideAfter
   /** `touch.tpad`: hidden while a controller is connected. */
   hideWithPad: boolean
+  /** `touch.tfree`: the free room of a GB / GBC / GBA game upright is the touchpad (#244). */
+  freePad: boolean
+  /** `touch.tbpad`: this DS game's bottom screen is the touchpad, not the stylus (#244). */
+  bottomPad: boolean
 }
 
 export const DEFAULT_PREFS: TouchPrefs = {
@@ -47,6 +51,8 @@ export const DEFAULT_PREFS: TouchPrefs = {
   haptics: 40,
   hide: 'never',
   hideWithPad: true,
+  freePad: true,
+  bottomPad: false,
 }
 
 export interface ShownInputs {

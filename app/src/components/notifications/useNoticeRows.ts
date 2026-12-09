@@ -1,39 +1,130 @@
-// X03's list as rows, shared by the bell's panel (desktop, TV) and the phone's notifications page
-// (#212): each notification in words with when it happened, and what choosing one does (marked
-// read; a new version's «Novità» notice opens that page, through the shell's jump). `now` is read
+// X03's list as rows (#386), shared by the bell's panel (desktop, TV) and the phone's notifications
+// page: the filter (Tutte / Da fare / Non lette) with its counts, the sections («Da fare», Oggi,
+// Ieri, Prima), each notification in words with its game's cover and when it happened, and what
+// its button does: «Riprova» pushes the game's saves again, «Scegli» asks G04, «Aggiorna» installs
+// the update offered, «Mostra» / «Leggi» / the settings open the shell's place. Any action marks
+// the notification read; a row's × removes it, «Elimina le lette» the read ones. `now` is read
 // once per opening (`refresh`): «5 minuti fa» does not tick while the list is shown.
 import { computed, ref } from 'vue'
+import type { Notification } from '@/emu'
 import { useI18n } from '@/i18n/typed'
 import { saveWhenLabel, timeAgoLabel } from '@/i18n/labels'
+import { library } from '@/lib/library'
+import { useUpdateOffer } from '@/composables/useUpdateOffer'
+import type { Jump } from '@/components/shell/route'
 import { useShellJump } from '@/components/shell/useShellJump'
-import type { Notification } from '@/emu'
-import { noticeJump, noticeView, noticeWhen } from './notifications'
+import { retryPush } from '@/components/cloud/cloudState'
+import { useCloudSync } from '@/components/cloud/useCloudSync'
+import {
+  filterCounts,
+  filterNotices,
+  noticeSections,
+  noticeView,
+  noticeWhen,
+  offersUpdate,
+  type NoticeAction,
+  type NoticeFilter,
+} from './notifications'
 import { useNotifications } from './useNotifications'
 
 export function useNoticeRows() {
-  const { t } = useI18n()
-  const { list, unread, markRead, markAllRead } = useNotifications()
+  const i18n = useI18n()
+  const { list, unread, markRead, markAllRead, remove, clearRead } = useNotifications()
   const jump = useShellJump()
+  const offer = useUpdateOffer()
+  const sync = useCloudSync()
 
   const now = ref(Date.now())
   const refresh = () => (now.value = Date.now())
+  const filter = ref<NoticeFilter>('all')
+  /** The notifications whose button is working (each turns until its action answers; the
+   * others stay usable meanwhile). */
+  const acting = ref<ReadonlySet<number>>(new Set())
 
-  const rows = computed(() =>
-    list.value.map(n => ({
+  const row = (n: Notification) => {
+    const view = noticeView(n, i18n)
+    return {
       n,
-      view: noticeView(n, { t }),
+      view,
       when: noticeWhen(n.at, now.value, { ago: timeAgoLabel, time: saveWhenLabel }),
+      cover: view.game ? (library.games.find(g => g.id === view.game) ?? null) : null,
+      // «Aggiorna» only while that version is the one offered; else the update row is words.
+      action:
+        view.action === 'update' && !offersUpdate(n, offer.version.value) ? null : view.action,
+    }
+  }
+  const counts = computed(() => filterCounts(list.value))
+  const sections = computed(() =>
+    noticeSections(filterNotices(list.value, filter.value), now.value).map(s => ({
+      key: s.key,
+      rows: s.items.map(row),
     })),
   )
+  const hasRead = computed(() => list.value.some(n => n.read))
 
-  /** Marks `n` read; true when it led elsewhere (the caller closes its list). */
-  async function choose(n: Notification): Promise<boolean> {
+  /** Marks `n` read (choosing its row). */
+  async function open(n: Notification) {
     if (!n.read) await markRead(n.id)
-    const to = noticeJump(n)
-    if (!to || !jump) return false
+  }
+
+  /** Carries out `n`'s action; true when it led elsewhere (the caller closes its list). */
+  async function act(n: Notification, action: NoticeAction): Promise<boolean> {
+    if (acting.value.has(n.id)) return false
+    acting.value = new Set([...acting.value, n.id])
+    try {
+      await open(n)
+      return await run(n, action)
+    } finally {
+      acting.value = new Set([...acting.value].filter(id => id !== n.id))
+    }
+  }
+
+  async function run(n: Notification, action: NoticeAction): Promise<boolean> {
+    const game = noticeView(n, i18n).game
+    switch (action) {
+      case 'retryPush':
+        // Its bar at the bottom of the shell follows the push and says how it ended.
+        if (game) await retryPush(game)
+        return false
+      case 'chooseConflict':
+        // G04 opens over the list; a conflict already settled asks nothing (the status follows).
+        if (game) await sync.choose(game)
+        return false
+      case 'update':
+        await offer.restart()
+        return false
+      case 'showLibrary':
+        return go('library')
+      case 'readNews':
+        return go('news')
+      case 'audioSettings':
+        return go('audioSettings')
+      case 'videoSettings':
+        return go('videoSettings')
+    }
+  }
+
+  function go(to: Jump): boolean {
+    if (!jump) return false
     jump(to)
     return true
   }
 
-  return { rows, unread, markAllRead, refresh, choose }
+  return {
+    sections,
+    counts,
+    filter,
+    setFilter: (f: NoticeFilter) => (filter.value = f),
+    unread,
+    hasRead,
+    acting,
+    /** One notification as a row (the banners'). */
+    rowOf: row,
+    refresh,
+    open,
+    act,
+    remove: (n: Notification) => remove([n.id]),
+    markAllRead,
+    clearRead,
+  }
 }

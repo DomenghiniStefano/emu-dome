@@ -1,7 +1,7 @@
 // The Library section's pure parts (boards L01, L11, L12, E01): what the view shows, computed
 // from the library and the saves. No Vue, no i18n: the components turn the keys into text.
 import {
-  AUTO_SLOT,
+  isAutoSlot,
   type ConsoleId,
   type CoverKind,
   type FolderAccess,
@@ -11,7 +11,7 @@ import {
 } from '@/emu'
 import type { ResumePoint } from '@/lib/gameDetails'
 import type { Message } from '@/i18n/message'
-import { CONSOLES } from './librarySort'
+import { CONSOLES, type Sort } from './librarySort'
 
 /**
  * Option ids of the `library.view` setting (crates/emudome-core/src/settings/catalog.rs, held to
@@ -68,6 +68,16 @@ export function recentlyPlayed(games: LibraryGame[], count = CONTINUE_COUNT): Li
     .slice(0, count)
 }
 
+/**
+ * The computer's grid view (#223): the game played last, drawn as a wide first tile with its
+ * «Riprendi» and «Salvataggi». It is the grid's first game, under the order «ultima partita», and
+ * has been played; else none, and the grid is plain. `sort` is the order the games are in.
+ */
+export function lastPlayedTile(games: LibraryGame[], sort: Sort): LibraryGame | null {
+  const first = games[0]
+  return sort === 'last_played' && first !== undefined && first.lastPlayed !== null ? first : null
+}
+
 /** E01: a folder that is not reachable, with how many of its games stay listed. */
 export interface UnreachableFolder {
   /** As `library.folders` holds it (a path, or a picked Android folder's URI). */
@@ -106,7 +116,7 @@ export const showReconnectHint = (folders: UnreachableFolder[]): boolean =>
 export function resumeSource(point: ResumePoint | undefined): Message | null {
   if (!point || point.none) return null
   if (point.slot === null) return { key: 'library.continue.fromInGame' }
-  if (point.slot === AUTO_SLOT) return { key: 'library.continue.fromAuto' }
+  if (isAutoSlot(point.slot)) return { key: 'library.continue.fromAuto' }
   return { key: 'library.continue.fromSlot', params: { slot: point.slot } }
 }
 

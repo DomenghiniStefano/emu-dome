@@ -47,6 +47,7 @@ const squared = computed(() => pos.value === 'l1' || pos.value === 'r1' || dpad.
       :is="SHAPES[glyph.shape]"
       v-if="'shape' in glyph"
       :size="16"
+      class="size-tv-glyph-icon"
       :stroke-width="2.25"
       :aria-label="t(shapeName)"
     />

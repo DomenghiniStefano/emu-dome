@@ -45,6 +45,8 @@
 @source '../components/touch';
 @source '../components/storage';
 @source '../components/key-table';
+@source '../components/input-display';
+@source '../components/toolbar';
 
 /* The touch density: `touch:` styles an element while the interface is laid out for a finger
    (`data-density="touch"` on <html>, set once by design-system/lib/useDensity.ts: the phone, upright
@@ -52,6 +54,11 @@
    `phone` prop through just to change a look. Any ancestor carrying the attribute counts, so the
    Kit page can show the touch look beside the desktop one. `:where` keeps the specificity of the
    plain utility: the touch class wins by coming later, as any variant does. */
+/* `short:` styles a window less than `--breakpoint-short-window` tall (tokens/spacing.css).
+   Declared before `touch:` so the touch look, which has its own sizes, wins where both set one
+   property. */
+@custom-variant short (@media (height < theme(--breakpoint-short-window)));
+
 @custom-variant touch (&:where([data-density='touch'], [data-density='touch'] *));
 
 /* TV mode (Trello #30): `tv:` styles an element while the interface is laid out for the sofa
@@ -60,6 +67,17 @@
    look grows with the TV tokens (the «TV» blocks of tokens/*.css); a component never takes a `tv`
    prop only to change its look. */
 @custom-variant tv (&:where([data-layout='tv'], [data-layout='tv'] *));
+
+/* Pending (owner, #225): `scope-short:` styles an element in a window lower than 560 px on a computer
+   (not the phone, whose own layout is its density). The Settings scope bar becomes one line
+   there. A height is not a Tailwind breakpoint (those are widths), so the one value is here. */
+@custom-variant scope-short {
+  @media (max-height: 560px) {
+    &:where(:root:not([data-density='touch']) *) {
+      @slot;
+    }
+  }
+}
 
 @import './tokens/colors.css';
 @import './tokens/typography.css';

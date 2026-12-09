@@ -66,6 +66,20 @@ describe('keyRoute', () => {
     })
   })
 
+  it('F8 is always taken; it toggles the input display on a first press in game, menu closed', () => {
+    expect(route('F8')).toEqual({ kind: 'inputDisplay', toggle: true })
+    expect(route('F8', true, true)).toEqual({ kind: 'inputDisplay', toggle: false })
+    expect(route('F8', false)).toEqual({ kind: 'inputDisplay', toggle: false })
+    expect(route('F8', true, false, { menuOpen: true })).toEqual({
+      kind: 'inputDisplay',
+      toggle: false,
+    })
+    expect(route('F8', true, false, { inGame: false })).toEqual({
+      kind: 'inputDisplay',
+      toggle: false,
+    })
+  })
+
   it('outside the game and in the menu, a pressed key is focus navigation, never Rust’s', () => {
     expect(route('ArrowUp', true, false, { inGame: false })).toEqual({ kind: 'nav' })
     expect(route('KeyX', true, false, { menuOpen: true })).toEqual({ kind: 'nav' })
@@ -96,10 +110,11 @@ describe('keyRoute', () => {
 })
 
 function setup(opts: { inGame?: boolean } = {}) {
-  const actions = { toggleKeyTable: vi.fn() }
+  const actions = { toggleKeyTable: vi.fn(), toggleInputDisplay: vi.fn() }
   const session = {
     game: ref<GameInfo | null>(opts.inGame === false ? null : ({ title: 'MINISH' } as GameInfo)),
     menuOpen: ref(false),
+    overlayOpen: ref(false),
     setMenu: vi.fn(async () => {}),
     toggleFullscreen: vi.fn(async () => {}),
   }
@@ -173,6 +188,21 @@ describe('useGameKeys', () => {
     session.menuOpen.value = true
     expect(press('F10').defaultPrevented).toBe(true)
     expect(actions.toggleKeyTable).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('F8 shows and hides the input display, never reaches Rust', () => {
+    const { session, wrapper, actions } = setup()
+    const down = press('F8')
+    press('F8', true)
+    release('F8')
+    expect(down.defaultPrevented).toBe(true)
+    expect(actions.toggleInputDisplay).toHaveBeenCalledTimes(1)
+    expect(actions.toggleKeyTable).not.toHaveBeenCalled()
+    expect(bridge.key).not.toHaveBeenCalled()
+    session.menuOpen.value = true
+    expect(press('F8').defaultPrevented).toBe(true)
+    expect(actions.toggleInputDisplay).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })
 

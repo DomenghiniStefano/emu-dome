@@ -450,3 +450,19 @@ NDS detail: intro + title, emulation thread 76-86 % of one core, 0 resets with r
 dlopen failed`: Azahar is not packaged).
 Errors and fixes: none (no code touched).
 Proposed next step: keep `speed.rew` off by default on phones for DS; decide whether 3DS games are listed while no 3DS core is shipped.
+
+## 2026-12-06 12:20-12:40 · Nintendo 3DS on a Galaxy A71 (Android 13), Azahar 2126.2 core, Vulkan, debug APK 0.0.26 of develop 9a3d231 (adb, no human)
+| Item | Result | Notes |
+| --- | --- | --- |
+| 1. Native video under the menu | ok | 3DS game and the test ROM draw on the SurfaceView under the touch controls, both screens, quick menu opens over them |
+| 2. FPS at 1× | measured 59.0-60.1 f/s in 25 of 26 ten-second windows of a 4.5 min run (core, `pacing:` lines); one window 45.89 at a scene change; cold shader cache run: 58.85-60.13 after the load | Pokémon Mystery Dungeon (Europe); presented 56.7-59.5 f/s; at 4× (quick menu «Accelera») only 50.2 and 68.8 f/s over 10 s |
+| 3. Audio | not tested by ear | log: 0 ring-dry / fade lines in three runs; audible quality and delay not tested |
+| 4. Controller | not tested | touch controls only: every key, d-pad and the Circle Pad of the 3DS test ROM answered (see below); no pad connected, ZL / ZR / C-stick not tested |
+| 5. Native vs webview | not tested | native only |
+| 6. Start-up with a cold shader cache | ok | game load to first frame 7-8 s (cache rebuilt, 118 KB after 2 min; a warm cache 562 KB loads in the same time), longest stall in play ≈ 2.4 s, under Azahar's 30 s stall limit; E11 never shown |
+| 7. 3DS input test ROM on Azahar | ok | 12 of 12 touch keys light their box in the colour of the README (A red, B yellow, X peach, Y mint, L sky blue, R purple, Select cyan, Start green, d-pad blue / magenta / orange / white); Circle Pad dot moves ±113 of 154 for 100 px of ring travel, dead zone holds; stylus trail drawn, pen box reads x/10 and y/4 exactly, a 100 ms tap clears and leaves the yellow dot; ZL, ZR, C-stick not tested (no touch control) |
+| Memory | TOTAL PSS 715-772 MB, RSS 787-842 MB, Native heap 449-492 MB, Graphics 63 MB | `dumpsys meminfo` in game, device 5.6 GB |
+| CPU | emulation thread 72 % of one core, video 21 %, audio 14 %, VulkanWorker 10 % | one `top -H` snapshot |
+
+Errors and fixes: none in the app that stopped the test. Noted: Drive pull restores a deleted local shader cache; the start sync aborts when a file disappears between plan and push (see the device report).
+Proposed next step: card for the sync (shader cache files should not make the sync of a game fail or be pulled back), then repeat the E11 check on the owner's phone with a first-ever start of a new game.

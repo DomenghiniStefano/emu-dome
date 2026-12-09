@@ -13,9 +13,12 @@ plugins {
 
 // The libretro cores packaged in the APK: exactly the files cores.lock (repo root) lists for an
 // Android ABI of a shipped core, sha256-checked, copied into build/emudome-cores/ (jniLibs/<abi>/
-// for the libraries, assets/cores/ for their licences and the source offer). Nothing else in
-// cores/android/ is packaged. A file with the wrong hash fails every build; a missing file fails a
-// release build and only warns in a debug one (development without cores keeps working).
+// for the libraries, assets/cores/ for their licences and the source offer). A core whose Android
+// build says `ship_debug: true` (an entry of a shipped core) goes into a debug APK only, never a
+// release one; emudome-platform's `core_shipped` answers the same way (cores.rs `ships`).
+// Nothing else in cores/android/ is packaged. A file with the wrong hash fails every build; a
+// missing file fails a release build and only warns in a debug one (development without cores
+// keeps working).
 // scripts/fetch-cores-android.ps1 puts the files in place (it downloads the cores cores.lock pins
 // as upstream builds and builds the ones it marks `built`, mGBA and melonDS DS, from source: the hashes are checked
 // the same way); scripts/cores.mjs is the desktop side.
@@ -23,6 +26,8 @@ val repoRoot: File = projectDir.resolve("../../..").canonicalFile
 val coresOut: File = layout.buildDirectory.dir("emudome-cores").get().asFile
 
 data class PackagedFile(val from: File, val into: String, val sha256: String?)
+
+val releaseRequested = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
 
 @Suppress("UNCHECKED_CAST")
 fun packagedCoreFiles(): List<PackagedFile> {
@@ -32,10 +37,14 @@ fun packagedCoreFiles(): List<PackagedFile> {
         PackagedFile(repoRoot.resolve("LICENSE"), "assets/LICENSE.txt", null),
         PackagedFile(repoRoot.resolve("cores/SOURCES.md"), "assets/cores/SOURCES.md", null),
     )
-    val perCore = cores.values.filter { it["ship"] == true }.flatMap { core ->
+    val perCore = cores.values.flatMap { core ->
         val license = core["license"] as Map<String, String>
         val builds = core["builds"] as Map<String, Map<String, Any?>>
-        builds.filterKeys { it.startsWith("android-") }.flatMap { (platform, build) ->
+        val shipped = { build: Map<String, Any?> ->
+            core["ship"] == true && (!releaseRequested || build["ship_debug"] != true)
+        }
+        val packaged = builds.filter { (platform, build) -> platform.startsWith("android-") && shipped(build) }
+        packaged.flatMap { (platform, build) ->
             val abi = platform.removePrefix("android-")
             val notices = repoRoot.resolve("cores/notices/$platform")
             val library = build["library"] as Map<String, String>
@@ -62,12 +71,12 @@ fun packagedCoreFiles(): List<PackagedFile> {
 fun sha256Of(file: File): String =
     MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
 
-val releaseRequested = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
-
 val emudomeCores = tasks.register("emudomeCores") {
     description = "Copies the cores listed in cores.lock into the APK sources, sha256-checked."
     inputs.file(repoRoot.resolve("cores.lock"))
     inputs.dir(repoRoot.resolve("cores")).optional()
+    // A debug APK's cores (with the `ship_debug` ones) are never taken as a release's up to date.
+    inputs.property("release", releaseRequested)
     outputs.dir(coresOut)
     doLast {
         coresOut.deleteRecursively()

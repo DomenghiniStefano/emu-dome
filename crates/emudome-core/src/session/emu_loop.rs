@@ -97,7 +97,11 @@ pub(super) struct EmuLoop<C: Core> {
     io: io::Io,
     slot_meta: SlotMeta,
     autosave_every: Option<Duration>,
+    /// How many automatic saves are kept in turn (`saves.autokeep`).
+    autosave_keep: u8,
     autosave_on_exit: bool,
+    /// The game's quick slot: what «Salva e chiudi» writes ([`ExitSave::QuickSlot`]).
+    quick_slot: u8,
     /// What the `Stop` that ended the loop asked about the auto quick save; [`ExitSave::Setting`]
     /// until one comes (a loop that ends otherwise follows `saves.autoexit`).
     exit_save: ExitSave,
@@ -111,6 +115,9 @@ pub(super) struct EmuLoop<C: Core> {
     paused: bool,
     rewind: Rewind,
     rewinding: bool,
+    /// The pause's «Torna indietro» under way: the game's own state at the pause and the steps
+    /// back shown now ([`Command::Scrub`]).
+    scrub: Option<Scrub>,
     next_frame: Instant,
     fps: FpsMeter,
     last_sram_flush: Instant,
@@ -142,6 +149,7 @@ impl<C: Core> EmuLoop<C> {
             core: info.name.clone(),
             core_version: info.version.clone(),
             app_version: opts.app_version.clone(),
+            saved_at_ms: None,
         };
         if let Err(e) = crate::saves::note_core_version(
             &opts.save_dir,
@@ -190,7 +198,9 @@ impl<C: Core> EmuLoop<C> {
             io,
             slot_meta,
             autosave_every: opts.autosave_every,
+            autosave_keep: opts.autosave_keep,
             autosave_on_exit: opts.autosave_on_exit,
+            quick_slot: crate::quick_slot::clamp(opts.quick_slot),
             exit_save: ExitSave::Setting,
             screenshots: crate::screenshot::game_dir(&opts.save_dir, &opts.game),
             base_fps,
@@ -205,6 +215,7 @@ impl<C: Core> EmuLoop<C> {
                 base_fps,
             ),
             rewinding: false,
+            scrub: None,
             next_frame: now,
             fps: FpsMeter::new(now),
             last_sram_flush: now,
@@ -213,9 +224,12 @@ impl<C: Core> EmuLoop<C> {
             undo: None,
             load_block: opts.state_load_block,
         };
-        if opts.resume_auto && lp.files.slot(AUTO_SLOT).is_file() && !lp.load_refused() {
-            let event = match lp.load_undoable(AUTO_SLOT) {
-                Ok(()) => Event::StateLoaded { slot: AUTO_SLOT },
+        // The newest save of all, automatic or the user's: read before the first frame, like
+        // the load it leads to.
+        let newest = crate::saves::newest_slot(&lp.files).filter(|_| opts.resume_newest);
+        if let Some(slot) = newest.filter(|_| !lp.load_refused()) {
+            let event = match lp.load_undoable(slot) {
+                Ok(()) => Event::StateLoaded { slot },
                 Err(error) => Event::Error { error },
             };
             let _ = lp.events.send(event);
@@ -261,30 +275,63 @@ impl<C: Core> EmuLoop<C> {
     pub(super) fn command(&mut self, cmd: Command, now: Instant) -> Flow {
         match cmd {
             Command::SetSpeed(s) => self.set_speed(s, now),
-            Command::SetPaused(p) => self.set_paused(p, now),
-            Command::SaveState(slot) => self.save_state(slot),
-            Command::LoadState(slot) => self.load_state(slot),
-            Command::UndoLoad => self.undo_load(),
+            Command::SetPaused(p) => {
+                if !p {
+                    self.end_scrub(true);
+                }
+                self.set_paused(p, now);
+            }
+            Command::SaveState(slot) => {
+                // What is saved is the moment shown.
+                self.end_scrub(true);
+                self.save_state(slot);
+            }
+            Command::LoadState(slot) => {
+                self.end_scrub(false);
+                self.load_state(slot);
+            }
+            Command::UndoLoad => {
+                self.end_scrub(false);
+                self.undo_load();
+            }
             Command::UndoSave => self.undo_save(),
-            Command::SetQuickSlot(slot) => self
-                .io
-                .send(io::Job::QuickSlot(crate::quick_slot::clamp(slot))),
+            Command::SetQuickSlot(slot) => {
+                self.quick_slot = crate::quick_slot::clamp(slot);
+                self.io.send(io::Job::QuickSlot(self.quick_slot));
+            }
             Command::SetCoreOption { key, value } => self.core.set_core_option(key, value),
             Command::Reset => {
+                self.end_scrub(false);
                 self.core.reset();
+                // The game starts over: what it was shaking is not what it asks again.
+                self.shared.rumble.clear();
                 self.set_unsaved(true);
             }
-            Command::Rewind(on) => self.set_rewinding(on),
+            Command::Rewind(on) => {
+                self.end_scrub(true);
+                self.set_rewinding(on);
+            }
             Command::SetRewindLength(seconds) => self.set_rewind_length(seconds),
+            Command::Scrub(seconds) => self.scrub(seconds),
             Command::SetFastAudio(policy) => self.set_fast_audio(policy),
             Command::Screenshot => self.screenshot(SystemTime::now()),
-            Command::Flush(done) => self.flush(now, done),
+            Command::Flush(done) => {
+                self.end_scrub(false);
+                self.flush(now, done);
+            }
             Command::Stop(exit) => {
+                self.end_scrub(false);
                 self.exit_save = exit;
                 return Flow::Stop;
             }
         }
         Flow::Continue
+    }
+
+    /// The motors stay off while the game is paused or rewinding (no frame runs to turn them off
+    /// again); what the core asked for is kept and goes on with it.
+    fn hold_rumble(&self) {
+        self.shared.rumble.hold(self.paused || self.rewinding);
     }
 
     /// A pacing restart: the next frame is due now, the FPS window and the diagnostics start over.
@@ -302,12 +349,17 @@ impl<C: Core> EmuLoop<C> {
         if !speed.is_normal() && self.fast_audio == FastAudio::Mute {
             self.shared.audio.clear();
         }
-        self.shared.stats.lock().speed = Some(speed);
+        {
+            let mut stats = self.shared.stats.lock();
+            stats.speed = Some(speed);
+            stats.fps_speed = None;
+        }
         self.restart_pacing(now);
     }
 
     fn set_paused(&mut self, paused: bool, now: Instant) {
         self.paused = paused;
+        self.hold_rumble();
         {
             // Paused, nothing runs: 0 frames/s, not the last second before it.
             let mut stats = self.shared.stats.lock();
@@ -336,6 +388,16 @@ impl<C: Core> EmuLoop<C> {
     /// Serializes into `slot` and hands the write to the worker; false (and an error event) when
     /// the core cannot serialize.
     fn save_async(&mut self, slot: u8) -> bool {
+        let Some((state, frame)) = self.serialize_now(slot) else {
+            return false;
+        };
+        self.io.send(io::Job::Slot { slot, state, frame });
+        true
+    }
+
+    /// The state and the frame on screen, for a save into `slot` (named in the log and in the
+    /// error a failure sends).
+    fn serialize_now(&mut self, slot: u8) -> Option<(Vec<u8>, crate::frame::Frame)> {
         let started = Instant::now();
         match self.core.serialize() {
             Ok(state) => {
@@ -345,9 +407,7 @@ impl<C: Core> EmuLoop<C> {
                     state.len() / 1024,
                     started.elapsed().as_secs_f64() * 1000.0
                 );
-                let frame = self.shared.frame.lock().clone();
-                self.io.send(io::Job::Slot { slot, state, frame });
-                true
+                Some((state, self.shared.frame.lock().clone()))
             }
             Err(e) => {
                 log::warn!("quick save: slot {slot} not serialized: {e:#}");
@@ -357,7 +417,7 @@ impl<C: Core> EmuLoop<C> {
                         cause: crate::IoCause::of_any(&e),
                     },
                 });
-                false
+                None
             }
         }
     }
@@ -384,6 +444,7 @@ impl<C: Core> EmuLoop<C> {
     fn load_undoable(&mut self, slot: u8) -> Result<(), ErrorCode> {
         let before = self.core.serialize().ok();
         load_slot(&mut self.core, &self.files, slot)?;
+        self.shared.rumble.clear();
         self.undo = before.map(Undo::Load);
         Ok(())
     }
@@ -395,6 +456,7 @@ impl<C: Core> EmuLoop<C> {
         let event = match self.undo.take() {
             Some(Undo::Load(data)) => match self.core.unserialize(&data) {
                 Ok(()) => {
+                    self.shared.rumble.clear();
                     // Back to the state from before the load: neither saved nor loaded.
                     self.set_unsaved(true);
                     Event::LoadUndone
@@ -440,7 +502,11 @@ impl<C: Core> EmuLoop<C> {
         }
         if on != self.rewinding {
             self.rewinding = on;
-            // Silence while going back.
+            // Silence while going back, and the motors off: the game's state is being replaced.
+            self.hold_rumble();
+            if on {
+                self.shared.rumble.clear();
+            }
             self.core.set_audio_enabled(!on);
             self.shared.audio.clear();
             self.shared.stats.lock().rewinding = on;
@@ -448,12 +514,93 @@ impl<C: Core> EmuLoop<C> {
     }
 
     fn set_rewind_length(&mut self, seconds: Option<u32>) {
+        // The states scrubbed over may go: the pause's own moment comes back first.
+        self.end_scrub(false);
         // With loads refused rewind stays off whatever `speed.rew` says.
         self.rewind
             .set_seconds(seconds.filter(|_| self.load_block.is_none()));
+        self.publish_rewind();
+    }
+
+    /// The rewind buffer's states, bytes and seconds into the stats.
+    fn publish_rewind(&self) {
         let (states, bytes) = self.rewind.usage();
+        let seconds = states.saturating_sub(1) as f64 * self.rewind.seconds_per_state();
         let mut stats = self.shared.stats.lock();
         (stats.rewind_states, stats.rewind_bytes) = (states, bytes);
+        stats.rewind_seconds = seconds;
+    }
+
+    /// The pause's «Torna indietro»: shows the moment `seconds` before the pause (one frame run
+    /// from its state, silent), nothing dropped. Only while paused, with rewind on and loads
+    /// allowed; the first one keeps the game's own state to come back to.
+    fn scrub(&mut self, seconds: f64) {
+        if !self.paused || self.rewinding || self.load_refused() || !self.rewind.enabled() {
+            return;
+        }
+        let per = self.rewind.seconds_per_state();
+        if per <= 0.0 || !seconds.is_finite() {
+            return;
+        }
+        let held = self.rewind.usage().0;
+        // `as` saturates; the buffer's states bound it anyway.
+        let back = ((seconds.max(0.0) / per).round() as usize).min(held.saturating_sub(1));
+        if self.scrub.is_none() {
+            let mut origin = Vec::new();
+            if let Err(e) = self.core.serialize_into(&mut origin) {
+                log::warn!("scrub: the game's state not kept, not scrubbing: {e:#}");
+                return;
+            }
+            self.scrub = Some(Scrub { origin, back: 0 });
+        }
+        let Some(scrub) = &mut self.scrub else {
+            return;
+        };
+        let mut state = Vec::new();
+        let shown = if back == 0 {
+            Some(&scrub.origin)
+        } else if self.rewind.peek(back, &mut state) {
+            Some(&state)
+        } else {
+            None
+        };
+        let Some(shown) = shown else {
+            log::warn!("scrub: {back} states back not rebuilt");
+            return;
+        };
+        if let Err(e) = self.core.unserialize(shown) {
+            log::warn!("scrub: state not loaded: {e:#}");
+            return;
+        }
+        scrub.back = back;
+        // One silent frame to show it; the state shown is loaded again exactly when kept.
+        self.core.set_audio_enabled(false);
+        self.core.refresh_input();
+        self.core.run();
+        self.core.set_audio_enabled(true);
+        self.shared.audio.clear();
+    }
+
+    /// Ends the pause's «Torna indietro», if one is under way: `keep` goes on from the moment
+    /// shown (the newer states dropped), otherwise (or when that moment cannot be rebuilt) the
+    /// game is back at the pause's own state.
+    fn end_scrub(&mut self, keep: bool) {
+        let Some(scrub) = self.scrub.take() else {
+            return;
+        };
+        let mut state = Vec::new();
+        let kept = keep
+            && scrub.back > 0
+            && self.rewind.go_back(scrub.back)
+            && self.rewind.peek(0, &mut state);
+        let target = if kept { &state } else { &scrub.origin };
+        if let Err(e) = self.core.unserialize(target) {
+            log::warn!("scrub: the state to go on from not loaded: {e:#}");
+        }
+        if kept {
+            self.set_unsaved(true);
+        }
+        self.publish_rewind();
     }
 
     fn set_fast_audio(&mut self, policy: FastAudio) {
@@ -508,13 +655,12 @@ impl<C: Core> EmuLoop<C> {
             self.rewind.record(|buf| core.serialize_into(buf).is_ok());
         }
         {
-            let (states, bytes) = self.rewind.usage();
             let mut stats = self.shared.stats.lock();
             stats.frames += 1;
             // A frame forward or a step back: the game is no longer what was saved or loaded.
             stats.unsaved = true;
-            (stats.rewind_states, stats.rewind_bytes) = (states, bytes);
         }
+        self.publish_rewind();
 
         // The core changed its timing (`SET_SYSTEM_AV_INFO`, e.g. a mode switch): pacing, the
         // speed meter and rewind follow it from the next frame.
@@ -532,11 +678,18 @@ impl<C: Core> EmuLoop<C> {
             }
         }
 
-        // Auto quick save every `saves.autoq`, only while the game runs.
+        // An automatic save every `saves.autoq`, only while the game runs, into the rotation
+        // (the worker picks the member: no file read on this thread).
         if let Some(every) = self.autosave_every {
             if now.saturating_duration_since(self.last_autosave) >= every {
                 // A failure is sent as an event; the next one tries again.
-                self.save_async(AUTO_SLOT);
+                if let Some((state, frame)) = self.serialize_now(AUTO_SLOT) {
+                    self.io.send(io::Job::Auto {
+                        keep: self.autosave_keep,
+                        state,
+                        frame,
+                    });
+                }
                 self.last_autosave = now;
             }
         }
@@ -549,7 +702,9 @@ impl<C: Core> EmuLoop<C> {
         }
 
         if let Some(rate) = self.fps.frame(now) {
-            self.shared.stats.lock().emu_fps = rate;
+            let mut stats = self.shared.stats.lock();
+            stats.emu_fps = rate;
+            stats.fps_speed = Some(self.speed);
         }
 
         // Game save every 30 s: copied here, written by the worker (a failure is logged; the
@@ -607,36 +762,51 @@ impl<C: Core> EmuLoop<C> {
 
     // ---- The end ----
 
-    /// The in-game save, and the auto quick save when `exit` and `saves.autoexit` say so
-    /// ([`ExitSave::writes_auto`]), written here and waited for: closing and [`Command::Flush`]
-    /// only.
+    /// The in-game save, and the state `exit` asks for ([`ExitSave`]): one automatic save when
+    /// `saves.autoexit` says so, the quick slot for «Salva e chiudi». Written here and waited
+    /// for: closing and [`Command::Flush`] only.
     fn exit_writes(&self, exit: ExitSave) -> ExitWrites {
-        write_on_exit(
-            &self.core,
-            &self.writer(),
-            exit.writes_auto(self.autosave_on_exit),
-            |core| self.save_auto_now(core),
-        )
+        let slot = match exit {
+            ExitSave::QuickSlot => Some(self.quick_slot),
+            ExitSave::Setting | ExitSave::Skip => {
+                exit.writes_auto(self.autosave_on_exit).then(|| {
+                    crate::saves::exit_auto_slot(
+                        &self.files,
+                        self.autosave_keep,
+                        self.autosave_every,
+                        SystemTime::now(),
+                    )
+                })
+            }
+        };
+        write_on_exit(&self.core, &self.writer(), slot, |core, slot| {
+            self.save_state_now(core, slot)
+        })
     }
 
-    fn save_auto_now(&self, core: &C) -> Result<(), ErrorCode> {
+    fn save_state_now(&self, core: &C, slot: u8) -> Result<(), ErrorCode> {
         let writer = self.writer();
-        match writer.state(core, AUTO_SLOT) {
+        match writer.state(core, slot) {
             Ok(true) => {
-                writer.thumb(AUTO_SLOT, &self.shared);
-                if let Err(e) =
-                    crate::saves::write_slot_meta(&self.files, AUTO_SLOT, &self.slot_meta)
-                {
-                    log::warn!("slot {AUTO_SLOT} record not written: {e}");
+                writer.thumb(slot, &self.shared);
+                if let Err(e) = crate::saves::write_slot_meta(
+                    &self.files,
+                    slot,
+                    &self.slot_meta,
+                    SystemTime::now(),
+                ) {
+                    log::warn!("slot {slot} record not written: {e}");
                 }
-                self.shared.stats.lock().auto_saved_at = Some(SystemTime::now());
+                if crate::is_auto(slot) {
+                    self.shared.stats.lock().auto_saved_at = Some(SystemTime::now());
+                }
                 Ok(())
             }
             Ok(false) => Ok(()),
             Err(e) => {
-                log::warn!("auto quick save not written: {e:#}");
+                log::warn!("state of slot {slot} not written on exit: {e:#}");
                 let error = ErrorCode::StateSaveFailed {
-                    slot: AUTO_SLOT,
+                    slot,
                     cause: crate::IoCause::of_any(&e),
                 };
                 self.send(Event::Error {
@@ -650,6 +820,8 @@ impl<C: Core> EmuLoop<C> {
     /// The session's end: what the worker still has queued lands first (the exit writes are the
     /// newest), then the exit writes, the core unloaded, `Stopped` sent.
     pub(super) fn finish(mut self) -> ExitWrites {
+        // The game is over: the controller's motors go off now, not after the exit writes.
+        self.end_rumble();
         let io = std::mem::replace(&mut self.io, io::Io::Finished);
         io.finish();
         let written = self.exit_writes(self.exit_save);
@@ -659,12 +831,20 @@ impl<C: Core> EmuLoop<C> {
         written
     }
 
+    /// The session is over: nothing vibrates any more, and a core thread that still calls the
+    /// rumble interface finds it held.
+    fn end_rumble(&self) {
+        self.shared.rumble.hold(true);
+        self.shared.rumble.clear();
+    }
+
     /// A session that was let go: another session may be using this core's module now (the core
     /// is refused, but the module's globals are shared), so neither files nor unloading. The
     /// core stays loaded until the process ends; the worker is not waited for (it sees the
     /// session dead and writes nothing more).
     pub(super) fn let_go(self) {
         log::warn!("a let-go emulation thread ended: nothing written, the core left loaded");
+        self.end_rumble();
         let Self { core, io, .. } = self;
         core.end(true);
         drop(io);
@@ -743,6 +923,14 @@ impl FpsMeter {
     }
 }
 
+/// The pause's «Torna indietro» under way.
+struct Scrub {
+    /// The game's state at the pause: where it goes back to unless the moment shown is kept.
+    origin: Vec<u8>,
+    /// Steps back in the rewind buffer shown now (0: the pause's own moment).
+    back: usize,
+}
+
 /// What «Annulla» goes back to: the newest save or load only.
 enum Undo {
     /// The game's state from before the last load.
@@ -815,7 +1003,9 @@ mod tests {
             game: crate::GameKey::parse("gba:9a3e").unwrap(),
             autosave_every: None,
             autosave_on_exit: true,
-            resume_auto: false,
+            autosave_keep: 3,
+            quick_slot: 1,
+            resume_newest: false,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,
@@ -824,6 +1014,7 @@ mod tests {
             username: None,
             fast_audio: FastAudio::Mute,
             video: Default::default(),
+            vfs: false,
         }
     }
 
@@ -895,7 +1086,7 @@ mod tests {
     #[test]
     fn starting_says_started_and_resumes_the_auto_quick_save_when_asked() {
         let mut r = rig_with("loop-resume", |opts, dir| {
-            opts.resume_auto = true;
+            opts.resume_newest = true;
             let auto = GameFiles::new(&opts.save_dir, &opts.game).slot(AUTO_SLOT);
             std::fs::create_dir_all(auto.parent().unwrap()).unwrap();
             std::fs::write(&auto, 9u64.to_le_bytes()).unwrap();
@@ -1013,6 +1204,51 @@ mod tests {
         assert_eq!(r.counter(), now + 1);
     }
 
+    /// #381: the pause's «Torna indietro» shows any moment back and forth, keeps the one shown
+    /// when the game resumes, and goes back to the pause's own moment on a flush.
+    #[test]
+    fn scrubbing_in_the_pause_shows_keeps_or_gives_back() {
+        let mut r = rig_with("loop-scrub", |opts, _| opts.rewind_seconds = Some(10));
+        for _ in 0..40 {
+            r.frames(1);
+            r.lp.rewind.sync();
+        }
+        r.lp.publish_rewind();
+        assert!(r.lp.shared.stats.lock().rewind_seconds > 0.5);
+        // Not paused: nothing.
+        r.cmd(Command::Scrub(0.2));
+        assert_eq!(r.counter(), 40);
+
+        r.cmd(Command::SetPaused(true));
+        r.cmd(Command::Scrub(0.2));
+        let shown = r.counter();
+        assert!(shown < 40, "{shown}");
+        assert_eq!(
+            r.lp.core.calls.lock().audio_enabled,
+            Some(true),
+            "the sound is back on"
+        );
+        // Forward again to the pause's own moment (one frame run to show it), then back.
+        r.cmd(Command::Scrub(0.0));
+        assert_eq!(r.counter(), 41);
+        r.cmd(Command::Scrub(0.2));
+        assert_eq!(r.counter(), shown);
+        // A flush gives the game back as it was at the pause.
+        r.cmd(Command::Flush(None));
+        assert_eq!(r.counter(), 40);
+
+        // Scrubbed and resumed: the game goes on from the moment shown, the newer ones gone.
+        r.cmd(Command::Scrub(0.2));
+        r.cmd(Command::SetPaused(false));
+        assert_eq!(r.counter(), shown - 1, "exactly the state shown");
+        let mut newest = Vec::new();
+        assert!(r.lp.rewind.peek(0, &mut newest));
+        assert_eq!(newest, (shown - 1).to_le_bytes());
+        assert!(r.lp.shared.stats.lock().unsaved);
+        r.frames(1);
+        assert_eq!(r.counter(), shown);
+    }
+
     /// Trello #93: a core that would crash loading a state never gets one; saving still works.
     #[test]
     fn with_state_loads_blocked_no_load_or_rewind_reaches_the_core() {
@@ -1023,7 +1259,7 @@ mod tests {
             opts.state_load_block = Some(StateLoadBlock::VulkanNoTitleId);
             opts.rewind_seconds = Some(10);
             // An auto quick save to resume from at the start: refused too.
-            opts.resume_auto = true;
+            opts.resume_newest = true;
             let auto = GameFiles::new(&opts.save_dir, &opts.game).slot(AUTO_SLOT);
             std::fs::create_dir_all(auto.parent().unwrap()).unwrap();
             std::fs::write(&auto, 9u64.to_le_bytes()).unwrap();
@@ -1161,6 +1397,23 @@ mod tests {
     }
 
     #[test]
+    fn the_rate_names_the_speed_it_was_measured_at() {
+        let mut r = rig("loop-fps-speed");
+        let speed = |r: &Rig| r.lp.shared.stats.lock().fps_speed;
+        // A second at 1×: its rate is 1×'s.
+        r.lp.step(r.at(0));
+        r.lp.step(r.at(1));
+        assert_eq!(speed(&r), Some(Speed::Factor(1.0)));
+        // A change of speed: no rate until a second at the new one has run.
+        r.lp.command(Command::SetSpeed(Speed::Factor(4.0)), r.at(1));
+        assert_eq!(speed(&r), None);
+        r.lp.step(r.at(1));
+        assert_eq!(speed(&r), None);
+        r.lp.step(r.at(2));
+        assert_eq!(speed(&r), Some(Speed::Factor(4.0)));
+    }
+
+    #[test]
     fn reset_options_and_audio_reach_the_core() {
         let mut r = rig("loop-core-calls");
         r.frames(3);
@@ -1216,6 +1469,63 @@ mod tests {
             Some(6)
         );
         assert!(matches!(events.try_iter().last(), Some(Event::Stopped)));
+    }
+
+    /// The motors the core asked for are off while the game is paused or rewinding, back with it,
+    /// forgotten at a reset or a load, and off for good once the session ends.
+    #[test]
+    fn the_motors_are_off_while_paused_rewinding_or_over() {
+        use crate::rumble::Levels;
+        use libretro_sys::{RETRO_RUMBLE_STRONG, RETRO_RUMBLE_WEAK};
+
+        let mut r = rig_with("loop-rumble", |opts, _| opts.rewind_seconds = Some(5));
+        let shared = r.lp.shared.clone();
+        let on = Levels {
+            strong: 40_000,
+            weak: 10_000,
+        };
+        let ask = |levels: Levels| {
+            assert!(shared.rumble.set(0, RETRO_RUMBLE_STRONG, levels.strong));
+            assert!(shared.rumble.set(0, RETRO_RUMBLE_WEAK, levels.weak));
+        };
+        ask(on);
+        r.frames(2);
+        assert_eq!(shared.rumble.levels(0), on);
+
+        r.cmd(Command::SetPaused(true));
+        assert_eq!(shared.rumble.levels(0), Levels::OFF);
+        r.cmd(Command::SetPaused(false));
+        assert_eq!(
+            shared.rumble.levels(0),
+            on,
+            "the core's ask goes on with the game"
+        );
+
+        r.cmd(Command::Rewind(true));
+        assert_eq!(shared.rumble.levels(0), Levels::OFF);
+        r.cmd(Command::Rewind(false));
+        // Going back replaced the game's state: the core says it again if it still vibrates.
+        assert_eq!(shared.rumble.levels(0), Levels::OFF);
+
+        ask(on);
+        r.cmd(Command::Reset);
+        assert_eq!(shared.rumble.levels(0), Levels::OFF);
+
+        ask(on);
+        r.cmd(Command::SaveState(1));
+        r.frames(1);
+        r.cmd(Command::LoadState(1));
+        assert_eq!(shared.rumble.levels(0), Levels::OFF);
+
+        ask(on);
+        assert_eq!(shared.rumble.levels(0), on);
+        assert_eq!(r.cmd(Command::Stop(ExitSave::Setting)), Flow::Stop);
+        let Rig { lp, .. } = r;
+        assert_eq!(lp.finish(), Ok(()));
+        assert_eq!(shared.rumble.levels(0), Levels::OFF);
+        // A thread of the core that still calls after the end changes nothing audible.
+        ask(on);
+        assert_eq!(shared.rumble.levels(0), Levels::OFF);
     }
 
     /// Every file of the game's folder with its bytes, sorted by name.
@@ -1289,21 +1599,6 @@ mod tests {
     }
 
     #[test]
-    fn closing_with_write_saves_the_auto_quick_save_with_saves_autoexit_off() {
-        let mut r = rig_with("loop-exit-write", |opts, _| opts.autosave_on_exit = false);
-        r.frames(6);
-        let (files, _dir) = stop_as(r, ExitSave::Write);
-        assert_eq!(
-            FakeCore::counter(&std::fs::read(&files.sram).unwrap()),
-            Some(6)
-        );
-        assert_eq!(
-            FakeCore::counter(&std::fs::read(files.slot(AUTO_SLOT)).unwrap()),
-            Some(6)
-        );
-    }
-
-    #[test]
     fn a_plain_stop_follows_saves_autoexit() {
         let mut r = rig_with("loop-exit-setting-off", |opts, _| {
             opts.autosave_on_exit = false;
@@ -1315,9 +1610,8 @@ mod tests {
     }
 
     #[test]
-    fn no_way_of_closing_writes_a_numbered_slot() {
+    fn only_save_and_close_writes_a_numbered_slot() {
         for (name, exit) in [
-            ("loop-exit-slots-write", ExitSave::Write),
             ("loop-exit-slots-skip", ExitSave::Skip),
             ("loop-exit-slots-setting", ExitSave::Setting),
         ] {
@@ -1335,8 +1629,8 @@ mod tests {
     fn exit_save_decides_the_auto_quick_save_over_the_setting() {
         assert!(ExitSave::Setting.writes_auto(true));
         assert!(!ExitSave::Setting.writes_auto(false));
-        assert!(ExitSave::Write.writes_auto(true));
-        assert!(ExitSave::Write.writes_auto(false));
+        assert!(!ExitSave::QuickSlot.writes_auto(true));
+        assert!(!ExitSave::QuickSlot.writes_auto(false));
         assert!(!ExitSave::Skip.writes_auto(true));
         assert!(!ExitSave::Skip.writes_auto(false));
         assert_eq!(ExitSave::default(), ExitSave::Setting);
@@ -1346,7 +1640,7 @@ mod tests {
     fn exit_save_is_sent_as_camel_case_words() {
         for (exit, word) in [
             (ExitSave::Setting, "setting"),
-            (ExitSave::Write, "write"),
+            (ExitSave::QuickSlot, "quickSlot"),
             (ExitSave::Skip, "skip"),
         ] {
             assert_eq!(serde_json::to_value(exit).unwrap(), word);
@@ -1502,5 +1796,109 @@ mod tests {
         r.cmd(Command::SetQuickSlot(6));
         r.events();
         assert!(!r.files.quick_slot().exists());
+    }
+
+    // ---- The saves model (#197): automatic saves in turn, none on a close unless asked ----
+
+    /// The automatic saves on disk, by slot, with the counter each holds.
+    fn autos(files: &GameFiles) -> Vec<(u8, Option<u64>)> {
+        crate::AUTO_SLOTS
+            .into_iter()
+            .filter_map(|slot| {
+                let bytes = std::fs::read(files.slot(slot)).ok()?;
+                Some((slot, FakeCore::counter(&bytes)))
+            })
+            .collect()
+    }
+
+    #[test]
+    fn periodic_saves_rotate_over_keep_members() {
+        let mut r = rig_with("loop-rotate", |opts, _| {
+            opts.autosave_every = Some(Duration::from_secs(60));
+            opts.autosave_keep = 2;
+        });
+        r.lp.step(r.at(61));
+        r.lp.io.sync();
+        assert_eq!(autos(&r.files), vec![(0, Some(1))]);
+        r.lp.step(r.at(122));
+        r.lp.io.sync();
+        assert_eq!(autos(&r.files), vec![(0, Some(1)), (102, Some(2))]);
+        // Two kept: the third goes over the oldest.
+        r.lp.step(r.at(183));
+        r.lp.io.sync();
+        assert_eq!(autos(&r.files), vec![(0, Some(3)), (102, Some(2))]);
+    }
+
+    #[test]
+    fn a_close_writes_no_automatic_save_with_autoexit_off() {
+        let mut r = rig_with("loop-close-off", |opts, _| opts.autosave_on_exit = false);
+        r.frames(3);
+        let (files, _dir) = stop_as(r, ExitSave::Setting);
+        assert_eq!(autos(&files), vec![]);
+        assert_eq!(
+            FakeCore::counter(&std::fs::read(&files.sram).unwrap()),
+            Some(3)
+        );
+    }
+
+    #[test]
+    fn a_flush_writes_no_automatic_save_with_autoexit_off() {
+        let mut r = rig_with("loop-flush-off", |opts, _| opts.autosave_on_exit = false);
+        r.frames(2);
+        r.cmd(Command::Flush(None));
+        assert_eq!(autos(&r.files), vec![]);
+        assert_eq!(r.on_disk(&r.files.sram), Some(2));
+    }
+
+    #[test]
+    fn a_close_with_autoexit_on_writes_one_member() {
+        let mut r = rig("loop-close-on");
+        r.frames(3);
+        r.cmd(Command::Flush(None));
+        assert_eq!(autos(&r.files), vec![(0, Some(3))]);
+        r.frames(4);
+        let (files, _dir) = stop_as(r, ExitSave::Setting);
+        // The earlier one stays as the backup.
+        assert_eq!(autos(&files), vec![(0, Some(3)), (102, Some(7))]);
+    }
+
+    #[test]
+    fn save_and_close_writes_the_quick_slot() {
+        let mut r = rig_with("loop-close-quick", |opts, _| opts.quick_slot = 2);
+        r.cmd(Command::SetQuickSlot(4));
+        r.frames(3);
+        let (files, _dir) = stop_as(r, ExitSave::QuickSlot);
+        assert_eq!(
+            FakeCore::counter(&std::fs::read(files.slot(4)).unwrap()),
+            Some(3)
+        );
+        // The fake core draws no frame, so no thumbnail: its record says the save is the user's.
+        assert!(files.meta(4).exists());
+        assert!(!files.slot(2).exists());
+        assert_eq!(autos(&files), vec![]);
+    }
+
+    #[test]
+    fn resume_loads_the_newest_of_all() {
+        let mut r = rig_with("loop-resume-newest", |opts, _| {
+            opts.resume_newest = true;
+            let files = GameFiles::new(&opts.save_dir, &opts.game);
+            std::fs::create_dir_all(files.dir()).unwrap();
+            let save = |slot: u8, counter: u64, at_ms: u64| {
+                std::fs::write(files.slot(slot), counter.to_le_bytes()).unwrap();
+                let meta = format!(
+                    r#"{{"core":"Fake","coreVersion":"1","appVersion":"t","savedAtMs":{at_ms}}}"#
+                );
+                std::fs::write(files.meta(slot), meta).unwrap();
+            };
+            save(AUTO_SLOT, 9, 100);
+            save(2, 5, 300);
+            save(103, 7, 200);
+        });
+        assert_eq!(r.counter(), 5);
+        assert!(r
+            .events()
+            .iter()
+            .any(|e| matches!(e, Event::StateLoaded { slot: 2 })));
     }
 }

@@ -51,7 +51,7 @@ impl Peer {
     }
 
     fn syncer<'a>(&'a mut self, drive: &'a FakeDrive) -> Syncer<'a, FakeDrive> {
-        Syncer::new(drive, &mut self.index, self.device.clone())
+        Syncer::new(drive, &self.index, self.device.clone())
     }
 }
 
@@ -202,10 +202,7 @@ async fn legacy(drive: &FakeDrive, phone: &mut Peer) -> Legacy {
 }
 
 fn index_entries(index: &SyncIndex) -> Vec<(String, Entry)> {
-    index
-        .under("")
-        .map(|(p, e)| (p.to_owned(), e.clone()))
-        .collect()
+    index.under("")
 }
 
 #[tokio::test]

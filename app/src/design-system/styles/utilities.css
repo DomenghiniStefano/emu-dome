@@ -71,6 +71,23 @@
     --cover-3 var(--duration-ambient) var(--ease-out);
 }
 
+/* A notification row's smear (X03, #386): its game's cover colours (--smear-1/2, set by
+   NoticeRow from ambient.ts) faint behind the words, from the cover's side. Decoration only; as
+   faint as the haze, and off where the haze is (Nero, «Riduci la trasparenza»). */
+@utility notice-smear {
+  background-image:
+    radial-gradient(
+      70% 140% at 0% 50%,
+      color-mix(in oklab, var(--smear-1) calc(var(--haze-opacity) * 40%), transparent) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      50% 120% at 30% 100%,
+      color-mix(in oklab, var(--smear-2) calc(var(--haze-opacity) * 30%), transparent) 0%,
+      transparent 70%
+    );
+}
+
 /* A glyph alone over a picture (ButtonVariant.Glyph, the library's play triangle). */
 @utility glyph-shadow {
   filter: drop-shadow(var(--glyph-shadow));
@@ -153,6 +170,17 @@
       transparent 70%
     ),
     var(--bg);
+}
+
+/* A non-interactive picture of a screen shown behind its pitch (the signed-out Cloud page's
+   preview): blurred like the dimmed scene, faded to nothing toward the bottom. The element
+   carrying it is also `inert` and `aria-hidden`. */
+@utility preview-veil {
+  filter: blur(var(--blur-veil));
+  opacity: var(--opacity-dim);
+  pointer-events: none;
+  user-select: none;
+  mask-image: linear-gradient(to bottom, black 0%, color-mix(in srgb, black 20%, transparent) 100%);
 }
 
 /* The band of an indeterminate progress bar (ui/progress: a library scan, a game starting or

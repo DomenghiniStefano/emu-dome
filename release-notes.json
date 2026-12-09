@@ -1,4 +1,98 @@
 {
+  "0.0.32": {
+    "en": [
+      "On a computer the test builds now update themselves: from this version on, a new test build is offered like a release."
+    ],
+    "it": [
+      "Sul computer le versioni di prova ora si aggiornano da sole: da questa in poi, una nuova versione di prova ti viene proposta come un aggiornamento normale."
+    ]
+  },
+  "0.0.31": {
+    "en": [
+      "The pause screen is new: on a computer a column at the side with tabs, on the phone tabs in place of «More», and the game stays in view.",
+      "«Go back» in the pause: drag the bar to see the game as it was a few seconds ago, then resume from there.",
+      "The speed shown in game says the speed the game really reaches, and the tool panels resize from any corner."
+    ],
+    "it": [
+      "La schermata di pausa è nuova: sul computer una colonna di lato con le schede, sul telefono le schede al posto di «Altro», e il gioco resta in vista.",
+      "«Torna indietro» in pausa: trascina la barra per vedere il gioco com'era qualche secondo fa, poi riprendi da lì.",
+      "La velocità mostrata in gioco dice quella che il gioco raggiunge davvero, e i pannelli degli strumenti si ridimensionano da ogni angolo."
+    ]
+  },
+  "0.0.30": {
+    "en": [
+      "The volume setting now works, and you can change each game's volume from the quick menu.",
+      "Touch controls show on every phone, also where the fingerprint sensor was taken for a controller.",
+      "A game no longer counts as stuck while a toolbar panel keeps it paused."
+    ],
+    "it": [
+      "L'impostazione del volume ora funziona, e puoi cambiare il volume di ogni gioco dal menu rapido.",
+      "I controlli touch compaiono su ogni telefono, anche dove il sensore di impronte veniva preso per un controller.",
+      "Un gioco non viene più dato per bloccato mentre un pannello della barra strumenti lo tiene in pausa."
+    ]
+  },
+  "0.0.29": {
+    "en": [
+      "The FPS counter setting now works: when it is on, the counter shows from the start of every game.",
+      "Play time counts only while you play, not while the game is paused or the quick menu is open.",
+      "In 3DS games at a higher resolution the gap between the two screens keeps its size."
+    ],
+    "it": [
+      "L'impostazione del contatore FPS ora funziona: se è attiva, il contatore compare dall'inizio di ogni gioco.",
+      "Il tempo di gioco conta solo mentre giochi, non con il gioco in pausa o il menu rapido aperto.",
+      "Nei giochi 3DS a risoluzione più alta lo spazio tra i due schermi mantiene la sua misura."
+    ]
+  },
+  "0.0.28": {
+    "en": [
+      "Nintendo 3DS games open from any folder or file you picked, on newer Android versions too.",
+      "With no network a game starts at once, without waiting for Google Drive.",
+      "The quick menu shows that the game resumed from the automatic save only the first time you open it."
+    ],
+    "it": [
+      "I giochi Nintendo 3DS si aprono da qualsiasi cartella o file che hai scelto, anche sulle versioni più recenti di Android.",
+      "Senza rete un gioco parte subito, senza aspettare Google Drive.",
+      "Il menu rapido dice che il gioco è ripartito dal salvataggio automatico solo la prima volta che lo apri."
+    ]
+  },
+  "0.0.27": {
+    "en": [
+      "Nintendo 3DS games now play on your phone.",
+      "Controllers vibrate when the game asks for it, on the phone too. You can turn it off in Settings.",
+      "Google Drive sync is faster for 3DS games and no longer uploads their shader caches. The Cloud page shows the time of the last upload."
+    ],
+    "it": [
+      "I giochi Nintendo 3DS ora funzionano sul telefono.",
+      "I controller vibrano quando il gioco lo chiede, anche sul telefono. Puoi spegnere la vibrazione in Impostazioni.",
+      "La sincronizzazione con Google Drive è più veloce per i giochi 3DS e non carica più la loro cache degli shader. La pagina Cloud mostra l'ora dell'ultimo caricamento."
+    ]
+  },
+  "0.0.26": {
+    "en": [
+      "The presets in Settings now work: you see what changes for every game and confirm. When a game runs slow, its popup offers Maximum performance.",
+      "With the phone upright, drag in the free room above or below a game to move, like the d-pad. A DS game can use its bottom screen the same way, chosen per game in the quick menu.",
+      "EmuDome asks once, at the first start, to show notifications for your saves going up to Google Drive."
+    ],
+    "it": [
+      "Le preimpostazioni in Impostazioni ora funzionano: vedi cosa cambia per tutti i giochi e confermi. Quando un gioco va lento, il suo popup propone Prestazioni massime.",
+      "Con il telefono in verticale, trascina nello spazio libero sopra o sotto il gioco per muoverti, come con la croce. Un gioco DS può usare così lo schermo sotto, da scegliere per gioco nel menu rapido.",
+      "Al primo avvio EmuDome chiede una volta di mostrare le notifiche dei salvataggi che vanno su Google Drive."
+    ]
+  },
+  "0.0.25": {
+    "en": [
+      "While your saves go up to Google Drive after a game, the bar now moves as the bytes go, even for a large DS quick save.",
+      "Signed out, the Cloud page shows a preview of what you get once you sign in.",
+      "In a game's details, a game from a folder shows its file name and folder, and Play stays Play until you have played it.",
+      "Dialogs over a running game are solid, and the first start stays inside the system bars."
+    ],
+    "it": [
+      "Mentre i salvataggi vanno su Google Drive dopo una partita, la barra ora avanza con i byte, anche per un salvataggio rapido DS grande.",
+      "Da disconnesso, la pagina Cloud mostra un'anteprima di cosa ottieni accedendo.",
+      "Nei dettagli di un gioco preso da una cartella vedi il nome del file e la cartella, e il pulsante dice Gioca finché non ci hai giocato.",
+      "Le finestre sopra un gioco in corso sono piene, e il primo avvio resta dentro le barre di sistema."
+    ]
+  },
   "0.0.24": {
     "en": [
       "When a new version is out, the popup tells you Google Play opens: tap Update there.",

@@ -243,10 +243,13 @@ pub fn find_core(core: &str, resource_dir: Option<&Path>) -> Result<PathBuf, Cor
     })
 }
 
-/// Whether this build ships `core` for this platform (`cores.lock`: `ship` on and a build for
-/// [`CORES_PLATFORM`]). False on a platform the lock has no key for.
+/// Whether this build ships `core` for this platform (`cores.lock`: a build for
+/// [`CORES_PLATFORM`], `ship` on, and that build not `ship_debug` unless this is a debug build). False
+/// on a platform the lock has no key for.
 pub fn core_shipped(core: &str) -> bool {
-    imp::CORES_PLATFORM.is_some_and(|platform| cores::ships(cores::cores_lock(), core, platform))
+    imp::CORES_PLATFORM.is_some_and(|platform| {
+        cores::ships(cores::cores_lock(), core, platform, cores::DEBUG_BUILD)
+    })
 }
 
 /// True where the native video cannot draw on Tauri's window and gets a surface of
@@ -457,6 +460,66 @@ impl ContentFile {
     /// itself needs). False where the system refuses to open the descriptor again by its path.
     pub fn reopenable(&self) -> bool {
         self.reopenable
+    }
+}
+
+/// Reads into `buf` from `offset` of `file`; 0 at the end. On Android and Linux it is `pread`:
+/// the position the file's duplicates share does not move, so threads and handles reading one
+/// document never disturb each other (the game a core reads through the VFS, Trello #321). On
+/// Windows (`seek_read`) the shared position moves: nothing there reads a document that way.
+pub fn read_at(file: &std::fs::File, buf: &mut [u8], offset: u64) -> std::io::Result<usize> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        std::os::unix::fs::FileExt::read_at(file, buf, offset)
+    }
+    #[cfg(target_os = "windows")]
+    {
+        std::os::windows::fs::FileExt::seek_read(file, buf, offset)
+    }
+}
+
+#[cfg(test)]
+mod read_at_tests {
+    use super::read_at;
+
+    #[test]
+    fn a_file_is_read_at_any_offset_and_ends_with_zero() {
+        let path =
+            std::env::temp_dir().join(format!("emudome-test-read-at-{}.bin", std::process::id()));
+        std::fs::write(&path, b"0123456789").unwrap();
+        let file = std::fs::File::open(&path).unwrap();
+        let mut buf = [0u8; 4];
+        assert_eq!(read_at(&file, &mut buf, 3).unwrap(), 4);
+        assert_eq!(&buf, b"3456");
+        assert_eq!(read_at(&file, &mut buf, 8).unwrap(), 2);
+        assert_eq!(&buf[..2], b"89");
+        assert_eq!(read_at(&file, &mut buf, 0).unwrap(), 4);
+        assert_eq!(&buf, b"0123");
+        assert_eq!(read_at(&file, &mut buf, 10).unwrap(), 0);
+        assert_eq!(read_at(&file, &mut buf, 1 << 40).unwrap(), 0);
+        drop(file);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    /// On Android and Linux, a positional read leaves the shared position where it was.
+    #[cfg(not(target_os = "windows"))]
+    #[test]
+    fn a_positional_read_leaves_the_shared_position_alone() {
+        use std::io::{Read, Seek, SeekFrom};
+        let path = std::env::temp_dir().join(format!(
+            "emudome-test-read-at-pos-{}.bin",
+            std::process::id()
+        ));
+        std::fs::write(&path, b"abcdefgh").unwrap();
+        let mut file = std::fs::File::open(&path).unwrap();
+        let twin = file.try_clone().unwrap();
+        file.seek(SeekFrom::Start(2)).unwrap();
+        let mut buf = [0u8; 3];
+        read_at(&twin, &mut buf, 5).unwrap();
+        let mut next = [0u8; 1];
+        file.read_exact(&mut next).unwrap();
+        assert_eq!(&next, b"c");
+        let _ = std::fs::remove_file(&path);
     }
 }
 

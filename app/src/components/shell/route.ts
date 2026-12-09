@@ -175,6 +175,12 @@ export type Jump =
   | 'syncSettings'
   /** Settings › Informazioni with «Novità» opened (X03's notice of a new version, #209). */
   | 'news'
+  /** The library (a notification of games found, #386). */
+  | 'library'
+  /** Settings › Audio, its output row lit (a notification of no audio, #386). */
+  | 'audioSettings'
+  /** Settings › Video, its graphics API row lit (a notification of the video, #386). */
+  | 'videoSettings'
 
 /** The Settings row whose editor or page a jump opens. */
 const EDITED_ROWS = {
@@ -211,6 +217,19 @@ export function jumpTo(r: Route, j: Jump): Route {
         ...r,
         section: 'settings',
         arrival: { section: 'settings', game: null, row: EDITED_ROWS[j], edit: true },
+      }
+    case 'library':
+      return { ...openSection(r, 'library'), details: null }
+    case 'audioSettings':
+    case 'videoSettings':
+      return {
+        ...r,
+        section: 'settings',
+        arrival: {
+          section: 'settings',
+          game: null,
+          row: j === 'audioSettings' ? 'audio.out' : 'video.api',
+        },
       }
     case 'syncSettings':
       return {

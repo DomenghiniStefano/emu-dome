@@ -2,6 +2,7 @@
 //! commands the interface calls (through `app/src/emu.ts` only) and the `settings://changed`
 //! event, `{ key, level }`, sent after every change so any screen showing the value refreshes.
 
+use emudome_core::settings::presets::{Preset, PresetChange};
 use emudome_core::settings::{
     keys, CommitTarget, ConsoleId, Device, GameKey, GameOverride, Level, PageValue, RecentChange,
     SchemaDto, Scope, Settings, Value,
@@ -73,6 +74,9 @@ pub(crate) fn emit_changed(app: &AppHandle, keys: &[&str], level: Level) {
     if keys.iter().any(|k| crate::audio::is_output_key(k)) {
         crate::audio::settings_changed(app);
     }
+    if keys.contains(&keys::AUDIO_VOLUME.as_str()) {
+        crate::audio::volume_changed(app);
+    }
     if keys.contains(&keys::AUDIO_FF.as_str()) {
         let policy = fast_audio(app, &Scope::Session);
         crate::send_command(app, emudome_core::Command::SetFastAudio(policy));
@@ -93,9 +97,10 @@ pub fn begin_session(app: &AppHandle, console: ConsoleId, game: GameKey) {
             settings.begin_session(console, game);
             dropped
         };
-        // The controllers and the screen effect now follow this game's settings.
+        // The controllers, the screen effect and the volume now follow this game's settings.
         crate::pads::settings_changed();
         crate::effects::apply(app);
+        crate::audio::volume_changed(app);
         emit_changed(app, &dropped, Level::Session);
     }
 }
@@ -106,14 +111,18 @@ pub fn end_session(app: &AppHandle) {
         let dropped = state.0.lock().end_session();
         crate::pads::settings_changed();
         crate::effects::apply(app);
+        crate::audio::volume_changed(app);
         emit_changed(app, &dropped, Level::Session);
     }
 }
 
 /// What the game flow reads from the settings for one game (step 4): `saves.autoq`,
-/// `saves.autoexit`, `saves.resume`. Missing values fall back to the schema's defaults.
+/// `saves.autokeep`, `saves.autoexit`, `saves.resume`. Missing values fall back to the schema's
+/// defaults.
 pub struct GameFlow {
     pub autosave_every: Option<std::time::Duration>,
+    /// How many automatic saves are kept in turn.
+    pub autosave_keep: u8,
     pub autosave_on_exit: bool,
     /// `ask`, `always` or `ingame`.
     pub resume: String,
@@ -135,6 +144,19 @@ const REWIND_KEYS: [&str; 2] = [
     keys::SPEED_REWIND.as_str(),
     keys::SPEED_REWIND_LENGTH.as_str(),
 ];
+
+/// The open game's scope with its changes «in prova» (`Session`), or `Global` with no game open
+/// (`Session` alone would be refused then).
+pub(crate) fn open_game_scope(app: &AppHandle) -> Scope {
+    let open = app
+        .try_state::<SettingsState>()
+        .is_some_and(|state| state.0.lock().session_scope().is_some());
+    if open {
+        Scope::Session
+    } else {
+        Scope::Global
+    }
+}
 
 /// A setting's value as `scope` resolves it, `None` when it has none or cannot be read (logged):
 /// what [`keys::Reader`] takes, which puts the catalogue's default in its place.
@@ -182,6 +204,9 @@ pub fn game_flow(
     let settings = keys::Reader::new(&read);
     GameFlow {
         autosave_every: emudome_core::saves::autosave_every(&settings.text(keys::SAVES_AUTOSAVE)),
+        autosave_keep: u8::try_from(settings.int(keys::SAVES_AUTOSAVE_KEEP))
+            .unwrap_or(emudome_core::AUTO_KEEP_MAX)
+            .clamp(1, emudome_core::AUTO_KEEP_MAX),
         autosave_on_exit: settings.bool(keys::SAVES_AUTOSAVE_ON_EXIT),
         resume: settings.text(keys::SAVES_RESUME),
         rewind_seconds: rewind_seconds(app, &scope),
@@ -309,6 +334,34 @@ pub fn settings_reset(
     emit_changed(&app, &[&key], level);
     crate::library::on_setting_changed(&app, &key);
     Ok(())
+}
+
+/// Settings › Preimpostazioni: what applying `preset` would change at «Tutti i giochi»
+/// (only the values that really change), for the confirmation.
+#[tauri::command]
+pub fn settings_preset_plan(
+    state: State<'_, SettingsState>,
+    preset: Preset,
+) -> Result<Vec<PresetChange>, ErrorCode> {
+    state.0.lock().preset_plan(preset)
+}
+
+/// Applies `preset` at «Tutti i giochi»: every change in one write (all or nothing), then the
+/// usual `settings://changed` for each key, so an open game follows like after any Global write
+/// (the restart options are listed in `emu://core-restart`). Returns what changed.
+#[tauri::command]
+pub fn settings_preset_apply(
+    app: AppHandle,
+    state: State<'_, SettingsState>,
+    preset: Preset,
+) -> Result<Vec<PresetChange>, ErrorCode> {
+    let (level, changes) = state.0.lock().preset_apply(preset)?;
+    let keys: Vec<&str> = changes.iter().map(|c| c.key).collect();
+    emit_changed(&app, &keys, level);
+    for key in &keys {
+        crate::library::on_setting_changed(&app, key);
+    }
+    Ok(changes)
 }
 
 /// Saves the changes «in prova» for this game or for its console (all or nothing).

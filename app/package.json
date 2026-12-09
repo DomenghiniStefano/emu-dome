@@ -32,8 +32,8 @@
     "tauri": "tauri",
     "package:windows": "tauri build --config src-tauri/package/windows-x86_64.json",
     "package:linux": "tauri build --config src-tauri/package/linux-x86_64.json",
-    "package:windows:release": "tauri build --config src-tauri/package/windows-x86_64.json --config src-tauri/package/updater.json",
-    "package:linux:release": "tauri build --config src-tauri/package/linux-x86_64.json --config src-tauri/package/updater.json"
+    "package:windows:release": "node ../scripts/updater-manifest.mjs build windows-x86_64",
+    "package:linux:release": "node ../scripts/updater-manifest.mjs build linux-x86_64"
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4",

@@ -5,7 +5,8 @@
 //! Google client id: `EMUDOME_UPDATER_PUBKEY` (the public half of the key the owner signs
 //! releases with, made with `pnpm tauri signer generate` outside the repository;
 //! docs/release.md) and, optionally, `EMUDOME_UPDATER_ENDPOINT` (default: [`DEFAULT_ENDPOINT`],
-//! the `latest.json` of the newest GitHub release that is not a pre-release). A build without
+//! the `latest.json` of the newest GitHub release that is not a pre-release; a test build is
+//! built with the stage channel's, docs/release.md «Test builds»). A build without
 //! the key cannot update itself ([`CONFIGURED`] false): the plugin is not even registered, and
 //! the interface shows `general.updates` disabled with the reason. The private key never enters
 //! the repository nor the app: only the release build's environment has it

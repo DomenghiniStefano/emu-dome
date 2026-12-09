@@ -9,7 +9,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Play, Share, Trash2 } from '@lucide/vue'
-import { AUTO_SLOT, emu, type LibraryGame, type QuickSave } from '@/emu'
+import { isAutoSlot, emu, type LibraryGame, type QuickSave } from '@/emu'
 import { useErrorSink, useToasts } from '@/composables/useToasts'
 import { saveWhenLabel, sizeLabel } from '@/i18n/labels'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
@@ -98,7 +98,7 @@ async function deleteIt() {
     <template #actions>
       <!-- The Automatico slot cannot be deleted (#59 item 3): EmuDome fills it by itself. -->
       <Button
-        v-if="quick.slot !== AUTO_SLOT"
+        v-if="!isAutoSlot(quick.slot)"
         :size="ButtonSize.Medium"
         :icon="Trash2"
         :loading="deleting"

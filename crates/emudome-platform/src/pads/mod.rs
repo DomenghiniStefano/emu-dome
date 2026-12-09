@@ -123,6 +123,9 @@ pub struct PadDevice {
     pub product: u16,
     /// Battery charge left, 0..=100; `None` when wired or not told.
     pub battery: Option<u8>,
+    /// The pad has a motor [`PadSource::rumble`] can drive (on Android: the device has a vibrator
+    /// of its own, never the phone's).
+    pub rumble: bool,
 }
 
 /// One pad read at one poll.
@@ -171,5 +174,13 @@ impl PadSource {
     /// The pad's state now; `None` for an id that is not connected.
     pub fn read(&mut self, id: u32) -> Option<PadReading> {
         self.inner.read(id)
+    }
+
+    /// Vibrates the pad: `strong` the heavy motor, `weak` the light one, each 0..=0xFFFF, for
+    /// `duration_ms` (the pad stops by itself after it; both 0 stops it now, and each call
+    /// replaces the last). False when the pad is not connected, has no motor or the system
+    /// refuses it. On Android it goes through `GamepadInput.rumble` to the pad's own vibrators.
+    pub fn rumble(&mut self, id: u32, strong: u16, weak: u16, duration_ms: u32) -> bool {
+        self.inner.rumble(id, strong, weak, duration_ms)
     }
 }

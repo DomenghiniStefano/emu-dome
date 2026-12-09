@@ -14,7 +14,8 @@ export const PopoverVariant = {
 } as const
 export type PopoverVariant = (typeof PopoverVariant)[keyof typeof PopoverVariant]
 
-export const popoverVariants = cva('glass-thick z-raised flex flex-col', {
+// `tv:zoom-tv`: in TV mode the panel is shown larger, as the dialogs are (#233).
+export const popoverVariants = cva('glass-thick z-raised flex flex-col tv:zoom-tv', {
   variants: {
     variant: {
       [PopoverVariant.Panel]: 'max-h-(--reka-popover-content-available-height) w-menu gap-8 p-10',

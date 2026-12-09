@@ -87,6 +87,7 @@ import { hasOwnInitialFocus, isFlush, isTvLaidOut, sectionStep } from './shellLa
 import { useCoverHaze } from './useCoverHaze'
 import { useShellAreaReport } from './useShellArea'
 import { provideShellJump } from './useShellJump'
+import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
 
 const emit = defineEmits<{
   /** `slot`: a quick save to load once the game runs (Saves, V03). */
@@ -286,6 +287,8 @@ provideShellJump(j => {
               // TV mode: the sections not laid out for it yet (Saves, Controls, Cloud, a game's
               // details) keep the desk's layout, scaled up as it is.
               !isTvLaidOut(section, details !== null) && 'tv:zoom-tv',
+              // …and keep the TV's edge margin, as the tabs and the settings do (#233 n.40).
+              !isTvLaidOut(section, details !== null) && details === null && 'tv:px-tv-page-x',
             )
           "
         >
@@ -349,6 +352,8 @@ provideShellJump(j => {
     <UpdateReadyDialog />
     <!-- #195: a closed game's saves going up to Drive, at the bottom, inside the nav scope. -->
     <CloudPushBars />
+    <!-- #386: a notification arriving, with its action (the shell's jumps reach it here). -->
+    <NoticeBanners />
     <GameUnavailableDialog
       v-if="unavailable.game.value"
       :game="unavailable.game.value"

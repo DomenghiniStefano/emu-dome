@@ -53,6 +53,8 @@
     size: 4194304,
     available: true,
     playTimeSecs: play,
+    playHereSecs: play,
+    playElsewhere: [],
     lastPlayed: last,
     addedAt: FIXED - 20 * day,
     cover: "generated",
@@ -85,6 +87,20 @@
   ];
   // `hiddenGame` (#132): «Star Pilot» is hidden (the library leaves it out until L03 shows it).
   if (scenario.hiddenGame) games[4].hidden = true;
+  // `android` (#239): the games are documents of a picked folder «ROMs» (`content://` URIs, as
+  // Android sends them), «Tiny Blocks» one added as a file (no folder).
+  const TREE =
+    "content://com.android.externalstorage.documents/tree/primary%3AROMs";
+  const docOf = (g) =>
+    `${TREE}/document/primary%3AROMs%2F${encodeURIComponent(g.title)}.${g.console}`;
+  const androidGame = (g) => {
+    const file = g.id === "gb:03";
+    g.path = file
+      ? `content://com.android.providers.downloads.documents/document/msf%3A1042`
+      : docOf(g);
+    g.folder = file ? null : TREE;
+  };
+  if (scenario.android) games.forEach(androidGame);
   for (let n = 0; n < (scenario.manyGames ?? 0); n++) {
     const consoles = ["gba", "nds", "gb", "gbc"];
     const console_ = consoles[n % consoles.length];
@@ -156,6 +172,7 @@
       pinned: false,
     });
   }
+  if (scenario.android) games.forEach(androidGame);
   if (scenario.manyFamilies)
     for (let i = 5; i + 1 < games.length; i += 2)
       families.push({
@@ -172,7 +189,9 @@
     folders: scenario.emptyLibrary
       ? []
       : [
-          { path: "C:/Games", name: null, access: "reachable" },
+          scenario.android
+            ? { path: TREE, name: "ROMs", access: "reachable" }
+            : { path: "C:/Games", name: null, access: "reachable" },
           ...(scenario.unreachableFolder
             ? [{ path: "D:/Old games", name: null, access: "unreachable" }]
             : []),
@@ -231,6 +250,19 @@
       choice("cards", ["auto", "desktop", "tv"]),
       "auto",
     ),
+    // Trello #240: the desktop interface's size (Automatica grows it with the window).
+    entry(
+      "general.uiscale",
+      "general",
+      choice("segments", ["auto", "100", "125", "150"]),
+      "auto",
+      {
+        levels: ["default", "global"],
+        perDevice: true,
+        platform: "desktop",
+        wired: true,
+      },
+    ),
     entry(
       "general.lang",
       "general",
@@ -239,6 +271,7 @@
     ),
     entry("general.bgpause", "general", { type: "toggle" }, true),
     entry("general.confirmdel", "general", { type: "toggle" }, false),
+    entry("general.streamer", "general", { type: "toggle" }, false),
     entry(
       "general.start",
       "general",
@@ -394,7 +427,13 @@
       {
         page: "general",
         id: "look",
-        keys: ["general.theme", "general.accent", "general.ui", "general.lang"],
+        keys: [
+          "general.theme",
+          "general.accent",
+          "general.ui",
+          "general.uiscale",
+          "general.lang",
+        ],
       },
       {
         page: "general",
@@ -576,36 +615,73 @@
       keys: ["saves.space"],
     });
   }
-  // `notifications` (X03, #32): what the bell shows, newest first, two unread.
+  // `notifications` (X03, #386): what the bell shows, newest first, as mockup A: three to do
+  // (saves not uploaded, two versions, an update), today's (played elsewhere, games found),
+  // yesterday's (news, no audio, read).
+  const minutes = (m) => Date.now() - m * 60_000;
   const notifications = scenario.notifications
     ? [
         {
-          id: 3,
-          at: Date.now() - 5 * 60_000,
+          id: 7,
+          at: minutes(12),
           read: false,
-          notice: { kind: "controllerConnected", name: "8BitDo Ultimate" },
+          notice: { kind: "savesNotUploaded", game: "gba:01", title: "Pocket Quest Advance" },
         },
         {
-          id: 2,
-          at: Date.now() - 3 * 3_600_000,
+          id: 6,
+          at: minutes(60),
           read: false,
-          notice: { kind: "controllerConnected", name: "" },
+          notice: { kind: "savesConflict", game: "nds:02", title: "Dual Screen Tales" },
         },
+        {
+          id: 5,
+          at: minutes(120),
+          read: false,
+          notice: { kind: "updateReady", version: "0.0.33" },
+        },
+        {
+          id: 4,
+          at: minutes(140),
+          read: false,
+          notice: {
+            kind: "playedElsewhere",
+            game: "gba:05",
+            title: "Star Pilot",
+            device: "Pixel 8",
+            minutes: 40,
+          },
+        },
+        { id: 3, at: minutes(200), read: true, notice: { kind: "gamesFound", count: 3 } },
+        { id: 2, at: minutes(26 * 60), read: true, notice: { kind: "news", version: "0.0.31" } },
         {
           id: 1,
-          at: Date.now() - 26 * 3_600_000,
+          at: minutes(28 * 60),
           read: true,
-          notice: {
-            kind: "controllerConnected",
-            name: "Xbox Wireless Controller",
-          },
+          notice: { kind: "problem", part: "audio" },
         },
       ]
     : [];
   const values = { "general.bgpause": true, "general.confirmdel": false };
+  // `streamer: true` (#243): streamer mode on (`general.streamer`).
+  if (scenario.streamer) values["general.streamer"] = true;
   // TV mode (#30): `ui` fixes `general.ui` ("tv" / "desktop"; Automatica otherwise).
   if (scenario.ui) values["general.ui"] = scenario.ui;
+  // `uiscale` fixes `general.uiscale` ("100" / "125" / "150"; Automatica otherwise, #240).
+  if (scenario.uiscale) values["general.uiscale"] = scenario.uiscale;
   if (scenario.libraryView) values["library.view"] = scenario.libraryView;
+  // `librarySort` fixes `library.sort` ("name": no wide «Ultima partita» tile in the grid, #223).
+  if (scenario.librarySort) {
+    entries.push(
+      entry(
+        "library.sort",
+        "library",
+        choice("select", ["last_played", "name", "play_time", "added"]),
+        "last_played",
+        { levels: ["default", "global"] },
+      ),
+    );
+    values["library.sort"] = scenario.librarySort;
+  }
   // «Sfondo ai lati del gioco» (#105): `surround` gives the video page that row with this value
   // ("builtin", "cover"…; the built-in background is the first, Aurora).
   if (scenario.surround && !scenario.richSettings) {
@@ -623,6 +699,42 @@
   // `touch.tlost`, `touch.tland`…), each a row of the page.
   for (const [key, value] of Object.entries(scenario.touchRows ?? {}))
     entries.push(entry(key, "touch", { type: "text" }, value, { phase: 4 }));
+  // `bottomPadRow: "on" | "off"` (#244): the DS game's «Schermo sotto come touchpad» row of the
+  // quick menu's Controlli, a Game level row on a phone, with the open game's scope answered.
+  if (scenario.bottomPadRow) {
+    entries.push(
+      entry("touch.tbpad", "touch", { type: "toggle" }, false, {
+        levels: ["default", "game"],
+        perDevice: true,
+        platform: "phone",
+        phase: 1,
+        wired: true,
+        mostUsed: false,
+        consoles: ["nds"],
+      }),
+    );
+    values["touch.tbpad"] = scenario.bottomPadRow === "on";
+  }
+  // `volumeRow: <percent>` (#379): the game's «Volume» row of the quick menu (the main screen on a
+  // computer, «Altro» on the phone), a Game level row, with the open game's scope answered.
+  if (scenario.volumeRow !== undefined) {
+    entries.push(
+      entry(
+        "audio.vol",
+        "audio",
+        { type: "slider", min: 0, max: 100, step: 5, unit: "percent" },
+        80,
+        {
+          levels: ["default", "global", "game", "session"],
+          phase: 1,
+          wired: true,
+          mostUsed: true,
+          consoles: ["gb", "gbc", "gba", "nds", "3ds"],
+        },
+      ),
+    );
+    values["audio.vol"] = scenario.volumeRow;
+  }
   // `layoutRows` (Trello #111): the two editor rows of the catalogue in phase 1, on their pages
   // (Schermi di DS e 3DS, Controlli touch), as Rust's schema has them.
   if (scenario.layoutRows) {
@@ -639,6 +751,87 @@
         platform: "phone",
       }),
     );
+  }
+  // `inputDisplay: { buttons, left, right }` (#242): the input display on, showing this state (the
+  // key table off, so the two never share a shot). `inputDisplayPlace` is `pad.idplace`.
+  if (scenario.inputDisplay) {
+    entries.push(
+      entry("pad.inputdisp", "pad", { type: "toggle" }, false),
+      entry("pad.keytable", "pad", { type: "toggle" }, true),
+      entry("pad.idplace", "pad", { type: "keyTable" }, ""),
+    );
+    values["pad.inputdisp"] = true;
+    values["pad.keytable"] = false;
+    if (scenario.inputDisplayPlace)
+      values["pad.idplace"] = JSON.stringify(scenario.inputDisplayPlace);
+  }
+  // `keyTablePlace` (#382): the key table on, at this `pad.ktplace` (a low one shows its list shrunk
+  // to fit, never a scrollbar).
+  if (scenario.keyTablePlace) {
+    entries.push(
+      entry("pad.keytable", "pad", { type: "toggle" }, true),
+      entry("pad.ktplace", "pad", { type: "keyTable" }, ""),
+    );
+    values["pad.keytable"] = true;
+    values["pad.ktplace"] = JSON.stringify(scenario.keyTablePlace);
+  }
+  // `toolbar: { mode, edge, locked, tools }` (#245): the in-game toolbar's four per-device rows (the
+  // key table off, so the two never share a shot).
+  if (scenario.toolbar) {
+    const tb = scenario.toolbar;
+    const TOOLS = [
+      "keytable",
+      "inputdisplay",
+      "pause",
+      "save",
+      "load",
+      "slots",
+      "screenshot",
+      "mute",
+      "ff",
+      "speed",
+      "fullscreen",
+      "menu",
+      "rewind",
+      "prev_slot",
+      "next_slot",
+      "restart",
+      "swap",
+      "layout",
+      "lid",
+    ];
+    const pc = { perDevice: true, platform: "desktop" };
+    const DEFAULT_PINS = TOOLS.slice(0, 12);
+    entries.push(
+      entry("pad.keytable", "pad", { type: "toggle" }, true),
+      entry(
+        "pad.toolbar",
+        "pad",
+        choice("segments", ["always", "hover", "never"]),
+        "hover",
+        pc,
+      ),
+      entry(
+        "pad.tbedge",
+        "pad",
+        choice("segments", ["top", "bottom", "left", "right"]),
+        "top",
+        pc,
+      ),
+      entry("pad.tblock", "pad", { type: "toggle" }, false, pc),
+      entry(
+        "pad.tbtools",
+        "pad",
+        { type: "multi", options: TOOLS },
+        DEFAULT_PINS,
+        pc,
+      ),
+    );
+    values["pad.keytable"] = false;
+    values["pad.toolbar"] = tb.mode ?? "hover";
+    values["pad.tbedge"] = tb.edge ?? "top";
+    values["pad.tblock"] = !!tb.locked;
+    values["pad.tbtools"] = tb.tools ?? DEFAULT_PINS;
   }
   if (scenario.rtc) {
     values["saves.rtc"] = scenario.rtc;
@@ -668,7 +861,98 @@
   // `richSettings`: every kind of setting row on a few pages (the Settings stream's scenarios),
   // with values set per level so changed, inherited and locked rows show. Off by default, so the
   // other scenarios keep the small schema above.
-  const rich = scenario.richSettings ? richSettings() : null;
+  // `fullCatalog` (the Settings round, #225): the REAL catalogue, built by the driver from
+  // generated/settings-catalog.json and catalog.rs (settings-pages.mjs) and handed over as
+  // `scenario.catalog`; every row wired, slider ranges 0-100 (the fixture holds none), a default
+  // per kind, the page's rows at their defaults.
+  const full = scenario.catalog ? fullCatalog(scenario.catalog) : null;
+  function fullCatalog(c) {
+    const G = ["default", "global"];
+    const kindOf = (e) => {
+      switch (e.kind) {
+        case "choice":
+          return choice(e.options.length <= 4 ? "segments" : "list", e.options);
+        case "multi":
+          return { type: "multi", options: e.options };
+        case "slider":
+          return { type: "slider", min: 0, max: 100, step: 5, unit: "percent" };
+        case "colour":
+          return { type: "colour", swatches: c.swatches };
+        case "apply":
+          return { type: "apply", options: e.options };
+        case "action":
+          return { type: "action", style: "button" };
+        case "bindings":
+          return { type: "bindings", table: "remap" };
+        case "dateTime":
+          return { type: "dateTime", minYear: 1990, maxYear: 2099 };
+        default:
+          return { type: e.kind };
+      }
+    };
+    const defaultOf = (e, kind) => {
+      switch (kind.type) {
+        case "toggle":
+          return false;
+        case "choice":
+          return kind.options[0];
+        case "multi":
+          return [];
+        case "slider":
+          return 50;
+        case "colour":
+          return c.swatches[0];
+        case "text":
+        case "file":
+          return "";
+        case "folders":
+          return [];
+        case "dateTime":
+          return "2024-02-29T07:05";
+        default:
+          return null;
+      }
+    };
+    // The fixture does not say which rows are «Usate più spesso»: a few, for the overview.
+    const MOST_USED = [
+      "video.scale",
+      "video.filter",
+      "audio.vol",
+      "speed.ffval",
+      "saves.slots",
+      "general.theme",
+      "general.accent",
+    ];
+    const all = c.entries.map((e) => {
+      const kind = kindOf(e);
+      return entry(e.key, e.page, kind, defaultOf(e, kind), {
+        levels: ["default", ...e.levels],
+        consoles: e.consoles,
+        mostUsed: MOST_USED.includes(e.key),
+        wired: true,
+        phase: 0,
+      });
+    });
+    const schema_ = {
+      device: schema.device,
+      currentPhase: 2,
+      pages: c.pages,
+      groups: c.groups,
+      sections: c.sections,
+      entries: all,
+    };
+    const rowsAt = (page) =>
+      all
+        .filter((e) => e.page === page)
+        .map((e) => ({
+          key: e.key,
+          value: e.default,
+          source: "default",
+          changed: false,
+        }));
+    return { schema: schema_, recent: [], rowsAt };
+  }
+  const rich = scenario.richSettings ? richSettings() : full;
   function richSettings() {
     const G = ["default", "global"];
     const ALL = ["default", "global", "console", "game", "session"];
@@ -1251,6 +1535,8 @@
             running: false,
             emuFps: 59.7,
             targetFps: 59.7,
+            measuredSpeed: null,
+            rewindSeconds: scenario.rewind ? 42 : 0,
             speed: { kind: "factor", value: 1 },
             paused: false,
             frames: 600,
@@ -1261,6 +1547,8 @@
       : {}),
     library_get: library,
     notifications_list: notifications,
+    notifications_remove: null,
+    notifications_clear_read: null,
     // A build that cannot update itself (#44), as a dev build: no update card, no failure.
     updates_status: {
       state: { state: "unavailable" },
@@ -1297,7 +1585,15 @@
     settings_schema: rich ? rich.schema : schema,
     settings_recent: rich ? rich.recent : [],
     settings_game_overrides: [],
-    settings_game_scope: null,
+    settings_game_scope: scenario.bottomPadRow
+      ? { level: "game", console: "nds", game: "nds:0" }
+      : scenario.volumeRow !== undefined
+        ? {
+            level: "game",
+            console: scenario.game ?? "gba",
+            game: `${scenario.game ?? "gba"}:0`,
+          }
+        : null,
     saves_summary: [],
     // `pads` (Controls) or `pad` (first run S04): one controller connected.
     gamepad_list:
@@ -1466,6 +1762,7 @@
           thumbUrl: null,
           outdated: true,
         },
+        { slot: 3, size: 0, savedAt: null, thumbUrl: null, outdated: false },
       ],
       backups: [
         { name: "b2", at: FIXED - day, reason: "launch", size: 65536 },
@@ -1497,9 +1794,12 @@
   {
     const mode = scenario.cloud ?? "out";
     const signedIn = ["in", "conflict", "offline"].includes(mode);
-    const fallback = mode === "notConfigured" ? "hidden" : signedIn ? "synced" : "signedOut";
+    const fallback =
+      mode === "notConfigured" ? "hidden" : signedIn ? "synced" : "signedOut";
     const state = scenario.gameCloud ?? fallback;
-    const at = { synced: FIXED - 5 * 60000, pending: FIXED - 2 * 3600000 }[state] ?? null;
+    const at =
+      { synced: FIXED - 5 * 60000, pending: FIXED - 2 * 3600000 }[state] ??
+      null;
     answers.cloud_game_saves = {
       state,
       at,
@@ -1757,6 +2057,12 @@
       if (cmd === "plugin:event|listen") {
         const ids = listeners.get(args.event) ?? [];
         listeners.set(args.event, [...ids, args.handler]);
+        // The input display is sent its state once it asks (#242).
+        if (args.event === "emu://input-display" && scenario.inputDisplay)
+          setTimeout(
+            () => window.__emit("emu://input-display", scenario.inputDisplay),
+            30,
+          );
         return next++;
       }
       if (cmd === "list_slots") return listSlots(args.count);
@@ -1825,6 +2131,8 @@
           running: !!scenario.unsaved,
           emuFps: 59.7,
           targetFps: 59.7,
+          measuredSpeed: null,
+          rewindSeconds: scenario.rewind ? 42 : 0,
           speed: { kind: "factor", value: 1 },
           paused: false,
           frames: 600,
@@ -1863,12 +2171,15 @@
             "select",
             "start",
             "menu",
+            "zl",
+            "zr",
+            "cStick",
           ],
         }[args.console];
         return {
           available: of,
           buttons: of.filter(
-            (id) => !["dpad", "circlePad", "menu"].includes(id),
+            (id) => !["dpad", "circlePad", "cStick", "menu"].includes(id),
           ),
           portrait: { controls: [] },
           landscape: { controls: scenario.touchSaved ?? [] },
@@ -1884,7 +2195,14 @@
       if (cmd === "diagnostics") return [];
       // EmuDome's own update: nothing to say (no X06 card).
       if (cmd === "updates_status")
-        return { state: { state: "idle" }, checkedAt: null, prompt: false };
+        return scenario.update
+          ? {
+              state: { state: "ready", version: "0.0.12" },
+              checkedAt: null,
+              prompt: true,
+              store: false,
+            }
+          : { state: { state: "idle" }, checkedAt: null, prompt: false };
       // E13 (#29): the data folder's room; `storage: "low"` leaves 380 MB of 128 GB.
       if (cmd === "storage_status")
         return scenario.storage === "low"
@@ -1980,6 +2298,11 @@
         return args.controller
           ? ["welcome", "games", "controller", "ready"]
           : ["welcome", "games", "ready"];
+      // A document's display name, as the provider tells it (no extension): `android`.
+      if (cmd === "game_file_title" && scenario.android)
+        return (
+          window.__mockAllGames.find((g) => g.path === args.path)?.title ?? null
+        );
       if (cmd in answers) return JSON.parse(JSON.stringify(answers[cmd]));
       return null;
     },

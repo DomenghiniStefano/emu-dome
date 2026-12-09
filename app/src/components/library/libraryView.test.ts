@@ -6,6 +6,7 @@ import {
   consoleChips,
   coverKinds,
   isGamesView,
+  lastPlayedTile,
   ofConsole,
   recentlyPlayed,
   resumeSource,
@@ -16,7 +17,10 @@ import {
 } from './libraryView'
 
 // emu.ts reaches for the Tauri bridge when it loads; these functions need only its constant.
-vi.mock('@/emu', () => ({ AUTO_SLOT: 0 }))
+vi.mock('@/emu', () => ({
+  AUTO_SLOT: 0,
+  isAutoSlot: (s: number) => [0, 102, 103, 104, 105].includes(s),
+}))
 
 const game = (id: string, over: Partial<LibraryGame> = {}): LibraryGame =>
   ({
@@ -121,6 +125,10 @@ describe('resumeSource', () => {
     expect(resumeSource({ slot: AUTO_SLOT, thumbUrl: null, none: false })).toEqual({
       key: 'library.continue.fromAuto',
     })
+    // Every automatic save in the rotation, not only the first.
+    expect(resumeSource({ slot: 103, thumbUrl: null, none: false })).toEqual({
+      key: 'library.continue.fromAuto',
+    })
     expect(resumeSource({ slot: 3, thumbUrl: null, none: false })).toEqual({
       key: 'library.continue.fromSlot',
       params: { slot: 3 },
@@ -161,5 +169,17 @@ describe('coverKinds', () => {
   it('offers the ROM icon only when the ROM has one', () => {
     expect(coverKinds({ hasIcon: false })).toEqual(['generated', 'user'])
     expect(coverKinds({ hasIcon: true })).toEqual(['generated', 'icon', 'user'])
+  })
+})
+
+describe('lastPlayedTile (#223)', () => {
+  const played = game('a', { lastPlayed: 5 })
+  it('is the first game of the order «ultima partita» once played', () => {
+    expect(lastPlayedTile([played, game('b', { lastPlayed: 1 })], 'last_played')).toBe(played)
+  })
+  it('is none under another order, with an unplayed first game, or with no games', () => {
+    expect(lastPlayedTile([played], 'name')).toBeNull()
+    expect(lastPlayedTile([game('n')], 'last_played')).toBeNull()
+    expect(lastPlayedTile([], 'last_played')).toBeNull()
   })
 })

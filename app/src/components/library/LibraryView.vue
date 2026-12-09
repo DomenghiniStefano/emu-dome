@@ -1,8 +1,9 @@
 <script setup lang="ts">
-// The Library section (board L01 · Desktop · Libreria, Libreria2 17/11): «Continua a giocare»
-// with up to four games played last («Riprendi» opens one and loads its newest quick save,
-// «Salvataggi» shows its saves), then «I tuoi giochi»: the console chips, the order
-// (`library.sort`, Global) and the L03 panel, the cover grid. Around it: E01 banners for folders
+// The Library section (board L01 · Desktop · Libreria, Libreria2 17/11): «I tuoi giochi»: the
+// console chips, the order (`library.sort`, Global) and the L03 panel, the cover grid. On the
+// computer's grid the game played last is its wide first tile under the order «ultima partita»
+// (#223, LastPlayedTile: «Riprendi» opens it and loads its newest quick save, «Salvataggi» shows
+// its saves); the list view keeps «Continua a giocare» above it, with up to four games. Around it: E01 banners for folders
 // that are not reachable (their games stay, faded), the scan progress, L11 «N giochi aggiunti»
 // after a scan. A game that cannot start says why and offers the way back (GameUnavailableDialog,
 // AppShell's). A cover's click opens its game details (L04, #34); back from the details focuses
@@ -19,7 +20,7 @@
 // (CoverGrid `compact`), as `library.view` says for this device. The game played last carries
 // «Riprendi» on its row or cover (`resumeTarget`), the others «Gioca» (the list) or nothing (the
 // grid). The desktop shows the list too when the user picks it in Settings, with «Continua a
-// giocare» kept above it and «Gioca» on every row.
+// giocare» above it and «Gioca» on every row.
 //
 // L11 says every scan since it was closed (lib/library.ts `mergeSummary`) and is seen once: it
 // closes when this view goes (another section, a game's details, a game; #127).
@@ -42,6 +43,7 @@ import GameList from './GameList.vue'
 import LibraryToolbar from './LibraryToolbar.vue'
 import PhoneLibraryToolbar from './PhoneLibraryToolbar.vue'
 import {
+  lastPlayedTile,
   recentlyPlayed,
   resumeTarget,
   showReconnectHint,
@@ -95,14 +97,23 @@ async function resetFilters() {
 }
 
 const recent = computed(() => recentlyPlayed(library.games))
-const resume = useResumePoints(recent, failWith)
+/** The phone (upright or on its side): its toolbar, no «Continua a giocare», «Riprendi» in place. */
+const { touchDensity: phone } = useDeviceLayout()
+const { view, setView } = useGamesView(() => (phone.value ? 'list' : 'grid'), failWith)
+/** The computer's grid: the game played last as its wide first tile (#223), or none. */
+const last = computed(() =>
+  !phone.value && view.value === 'grid' ? lastPlayedTile(games.value, sort.value) : null,
+)
+// «Riprendi» points: the games played last, and the wide first tile's game (the filters may make
+// it another).
+const needResume = computed(() =>
+  last.value ? [last.value, ...recent.value.filter(g => g.id !== last.value?.id)] : recent.value,
+)
+const resume = useResumePoints(needResume, failWith)
 const foreground = useForegroundGame(recent, games)
 const { menuFor, toggleMenu, closeMenu, setFlags, setSeparated, renaming, rename, closeRename } =
   useCoverMenu(failWith, useSeparateGame())
 
-/** The phone (upright or on its side): its toolbar, no «Continua a giocare», «Riprendi» in place. */
-const { touchDensity: phone } = useDeviceLayout()
-const { view, setView } = useGamesView(() => (phone.value ? 'list' : 'grid'), failWith)
 /** The game whose row or cover carries «Riprendi» on the phone. */
 const resumeId = computed(() => (phone.value ? resumeTarget(recent.value, resume.value) : null))
 // The way back from a game's details is read once, here: the shell's route lets go of it while
@@ -194,7 +205,7 @@ const shelves = computed(
       />
       <template v-else-if="view">
         <ContinuePlaying
-          v-if="recent.length"
+          v-if="view === 'list' && recent.length"
           :games="recent"
           :resume="resume"
           @resume="resumeGame"
@@ -204,7 +215,7 @@ const shelves = computed(
         <LibraryToolbar
           v-model:console="consoleFilter"
           :chips="chips"
-          :initial-chip="!recent.length"
+          :initial-chip="view !== 'list' || !recent.length"
           :sort="sort"
           :show="show"
           :adding="adding"
@@ -234,9 +245,12 @@ const shelves = computed(
         :anchor="anchor"
         :compact="phone"
         :resume-id="resumeId"
+        :last="last"
+        :last-point="last ? resume[last.id] : undefined"
         @details="g => emit('details', g)"
         @play="g => open(g)"
         @resume="resumeGame"
+        @open-saves="g => emit('openSaves', g)"
         @toggle-menu="toggleMenu"
         @close-menu="closeMenu"
         @flags="setFlags"

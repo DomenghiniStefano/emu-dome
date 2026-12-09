@@ -2,17 +2,24 @@
 // all at the Global level, followed live through `settings://changed`:
 // - `general.accent`: the accent tokens of accent.ts, written as a <style> after styles.css;
 // - `a11y.textsize`: the whole interface scaled (CSS `zoom` on <html>, so the layout reflows);
-//   the game is not scaled: layers sized in px from window sizes divide by `uiZoom`;
+//   the desktop's own scale (`general.uiscale`, `layoutScale`, interfaceScale.ts) multiplies into
+//   the same zoom; the game is not scaled: layers sized in px from window sizes divide by `uiZoom`;
 // - `a11y.motion`: `data-motion="reduce"` on <html> (styles.css keeps only short fades);
 // - `a11y.transp`: `data-transp="reduce"` on <html> (glass becomes solid surface, haze off).
 // «Come il sistema» follows `prefers-reduced-motion` / `prefers-reduced-transparency`.
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { accentTokens } from '@/design-system/lib/accent'
 import { onSettingsChanged } from '@/composables/useSettingsChanged'
 import { emu, type SettingKey, type SettingRow, type SettingValue } from '@/emu'
 import { GLOBAL } from './settingsModel'
 
-/** The interface's scale (`a11y.textsize` / 100). */
+/**
+ * The desktop's interface scale (`general.uiscale`: automatic with the window, or fixed; 1 in TV
+ * mode and on a phone), decided by lib/interfaceScale.ts and set by composables/useUiMode.ts,
+ * which knows the window, the layout and the device.
+ */
+export const layoutScale = ref(1)
+/** The interface's whole scale: `a11y.textsize` / 100 times `layoutScale`. */
 export const uiZoom = ref(1)
 /** Movement replaced by short fades (`a11y.motion`, or the system's preference). */
 export const reducedMotion = ref(false)
@@ -61,7 +68,9 @@ function apply() {
   const root = document.documentElement
   applyAccent(values['general.accent'])
   const size = Number(values['a11y.textsize'] ?? 100)
-  uiZoom.value = Number.isFinite(size) && size > 0 ? size / 100 : 1
+  const text = Number.isFinite(size) && size > 0 ? size / 100 : 1
+  // Rounded to the thousandth: 1.1 × 1.25 is not exactly 1.375 as a float.
+  uiZoom.value = Math.round(text * layoutScale.value * 1000) / 1000
   root.style.zoom = uiZoom.value === 1 ? '' : String(uiZoom.value)
   reducedMotion.value = choice(values['a11y.motion'], systemMotion)
   reducedTransparency.value = choice(values['a11y.transp'], systemTransp)
@@ -88,5 +97,6 @@ export function startAppearance() {
   void refresh()
   systemMotion.addEventListener('change', apply)
   systemTransp.addEventListener('change', apply)
+  watch(layoutScale, apply)
   void onSettingsChanged(KEYS, () => void refresh())
 }

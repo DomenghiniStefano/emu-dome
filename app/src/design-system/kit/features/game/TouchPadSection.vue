@@ -24,6 +24,9 @@ const CONTROLS: [TouchControlId, string][] = [
   ['a', 'size-pad-face'],
   ['select', 'h-pad-system-h w-pad-system'],
   ['start', 'h-pad-system-h w-pad-system'],
+  ['zl', 'h-pad-strip w-pad-shoulder'],
+  ['zr', 'h-pad-strip w-pad-shoulder'],
+  ['cStick', 'size-pad-stick'],
 ]
 const control = (id: TouchControlId): Control => ({
   id,
@@ -40,7 +43,7 @@ const control = (id: TouchControlId): Control => ({
     <KitState
       v-for="skin in TOUCH_SKINS"
       :key="skin"
-      :label="`${skin}: L, menu, R, d-pad, Circle Pad, Y X B A, Select, Start (press them)`"
+      :label="`${skin}: L, menu, R, d-pad, Circle Pad, Y X B A, Select, Start, ZL, ZR, C-stick (press them)`"
     >
       <GameStage :scrim="false">
         <div class="flex flex-wrap items-center gap-12">

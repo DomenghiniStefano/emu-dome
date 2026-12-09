@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   averageHeight,
+  firstIndexOfRow,
   firstTrack,
   padding,
   rowCount,
@@ -95,5 +96,25 @@ describe('scrollToShow', () => {
     expect(scrollToShow(50, 150, 100, 500)).toBe(-50)
     // Taller than the view: its top at the top.
     expect(scrollToShow(600, 1300, 0, 500)).toBe(600)
+  })
+})
+
+describe('a wide first game (lead 1, #223)', () => {
+  it('counts the second column of the first game', () => {
+    // 4 columns: row 0 holds games 0 (two slots), 1, 2; row 1 games 3-6; row 2 games 7-9.
+    expect(rowCount(10, 4, 1)).toBe(3)
+    expect(rowCount(9, 4, 1)).toBe(3)
+    expect(rowCount(7, 4, 1)).toBe(2)
+    expect(rowCount(1, 4, 1)).toBe(1)
+    expect(rowCount(0, 4, 1)).toBe(0)
+    expect([0, 1, 2, 3, 6, 7, 9].map(i => rowOf(i, 4, 1))).toEqual([0, 0, 0, 1, 1, 2, 2])
+  })
+  it('finds the first game of a row, the one a row range starts at', () => {
+    expect([0, 1, 2, 3].map(r => firstIndexOfRow(r, 4, 1))).toEqual([0, 3, 7, 11])
+    expect([0, 1, 2].map(r => firstIndexOfRow(r, 4))).toEqual([0, 4, 8])
+  })
+  it('agrees with the plain grid at lead 0', () => {
+    for (const i of [0, 3, 4, 11]) expect(rowOf(i, 4, 0)).toBe(rowOf(i, 4))
+    expect(rowCount(10, 4, 0)).toBe(rowCount(10, 4))
   })
 })

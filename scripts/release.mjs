@@ -1,10 +1,12 @@
 // One command for a release (docs/release.md): raises the version, checks, pushes, and lets the CI build and upload.
 //
 //   node scripts/release.mjs internal   [--version patch|minor|major|x.y.z] [--dry-run]
-//       A test build: Google Play's internal testing track, through `stage` (.github/workflows/stage.yml).
+//       A test build: Google Play's internal testing track and a Windows pre-release on GitHub, through `stage`
+//       (.github/workflows/stage.yml).
 //   node scripts/release.mjs production [--version patch|minor|major|x.y.z] [--dry-run]
 //       A release (1.0.0 and later): Google Play's production track after the owner's approval in GitHub Actions,
-//       through `main` (.github/workflows/main.yml), which tags the commit v<version>.
+//       through `main` (.github/workflows/main.yml), which tags the commit v<version> and publishes the Windows
+//       installer and latest.json as its GitHub release.
 //
 // Steps: on `develop`, clean, not behind origin/develop, `release-notes.json` holding the new
 // version's entry (scripts/release-notes.mjs: the app's «Novità» and Google Play's «What's new»);
@@ -26,8 +28,8 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const ACTIONS = 'https://github.com/DomenghiniStefano/emu-dome/actions'
 
 const TARGETS = {
-  internal: { branch: 'stage', workflow: 'stage.yml', what: "Google Play's internal testing track" },
-  production: { branch: 'main', workflow: 'main.yml', what: "Google Play's production, after your approval" },
+  internal: { branch: 'stage', workflow: 'stage.yml', what: "Google Play's internal testing track and a Windows pre-release" },
+  production: { branch: 'main', workflow: 'main.yml', what: "Google Play's production and the GitHub release, after your approval" },
 }
 
 class Stop extends Error {}

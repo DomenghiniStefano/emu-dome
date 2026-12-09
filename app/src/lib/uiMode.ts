@@ -107,9 +107,13 @@ export function activePad(pads: readonly PadInfo[]): PadInfo | null {
 export const TV_DESIGN = { width: 1920, height: 1080 } as const
 
 /**
- * How much the TV sizes grow on a window of `width` × `height` CSS pixels: its ratio to the
- * mockup's screen on the tighter side, never under 1 (the 18px minimum stays).
+ * How much the TV sizes scale on a window of `width` × `height` CSS pixels: its ratio to the
+ * mockup's screen on the tighter side, both ways, so a small monitor gets the same layout smaller
+ * and a 4K TV larger; never under `TV_SCALE_MIN`.
  */
 export function tvScale(width: number, height: number): number {
-  return Math.max(1, Math.min(width / TV_DESIGN.width, height / TV_DESIGN.height))
+  return Math.max(TV_SCALE_MIN, Math.min(width / TV_DESIGN.width, height / TV_DESIGN.height))
 }
+
+/** The smallest TV scale: a window under half the mockup's size keeps the half-size layout. */
+export const TV_SCALE_MIN = 0.5

@@ -20,7 +20,7 @@ use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::SystemTime;
 
-use super::{Event, Outbox, Shared, Writer, AUTO_SLOT};
+use super::{Event, Outbox, Shared, Writer};
 use crate::core::GameFiles;
 use crate::error::ErrorCode;
 use crate::frame::Frame;
@@ -28,10 +28,17 @@ use crate::saves::{SlotContent, SlotMeta};
 
 /// One piece of work for the worker.
 pub(super) enum Job {
-    /// A quick save (the auto quick save when `slot` is [`AUTO_SLOT`]): the state serialized on
+    /// A quick save of the user's: the state serialized on
     /// the emulation thread and the frame on screen when it was asked for.
     Slot {
         slot: u8,
+        state: Vec<u8>,
+        frame: Frame,
+    },
+    /// An automatic save (`saves.autoq`): written over the rotation's next member, picked here
+    /// ([`crate::saves::next_auto_slot`] among `keep`).
+    Auto {
+        keep: u8,
         state: Vec<u8>,
         frame: Frame,
     },
@@ -107,6 +114,10 @@ impl Worker {
     fn run(&mut self, job: Job) {
         match job {
             Job::Slot { slot, state, frame } => self.slot(slot, &state, &frame),
+            Job::Auto { keep, state, frame } => {
+                let slot = crate::saves::next_auto_slot(&self.files, keep);
+                self.slot(slot, &state, &frame);
+            }
             Job::Sram(bytes) => {
                 // A failure was logged; the next flush tries again.
                 let _ = self.writer().sram_bytes(&bytes);
@@ -176,7 +187,7 @@ impl Worker {
     /// A quick save: what the slot held set aside for «Annulla» (not for the auto quick save),
     /// the state, its thumbnail and its record written, then the event.
     fn slot(&mut self, slot: u8, state: &[u8], frame: &Frame) {
-        let auto = slot == AUTO_SLOT;
+        let auto = crate::is_auto(slot);
         let before = if auto {
             None
         } else {
@@ -191,7 +202,12 @@ impl Worker {
             Ok(written) => {
                 if written {
                     writer.thumb_of(slot, frame);
-                    if let Err(e) = crate::saves::write_slot_meta(&self.files, slot, &self.meta) {
+                    if let Err(e) = crate::saves::write_slot_meta(
+                        &self.files,
+                        slot,
+                        &self.meta,
+                        SystemTime::now(),
+                    ) {
                         log::warn!("slot {slot} record not written: {e}");
                     }
                     if auto {
@@ -319,6 +335,7 @@ mod tests {
             core: "mGBA".into(),
             core_version: "0.11".into(),
             app_version: "test".into(),
+            saved_at_ms: None,
         };
         let io = Io::start(Worker::new(
             files.clone(),

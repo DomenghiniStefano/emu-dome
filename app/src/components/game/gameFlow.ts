@@ -6,8 +6,6 @@ import type { ConsoleId, Stats } from '@/emu'
 import type { ResumePoint } from './closeAsk'
 import type { StartProblem } from './launch'
 
-/** E11: frames stand still this long while the game should run → the core stopped answering. */
-export const HANG_MS = 5000
 /** E12: this long under 90 % of the target FPS at 1× → suggest a lighter setting (once per game). */
 export const SLOW_MS = 10_000
 /** G06: the hint shows on the first few games only. */
@@ -29,8 +27,9 @@ export const flow = reactive({
   hint: false,
   /** «Riprendi» asked at start (`saves.resume` = ask, an auto quick save exists). */
   resumeAsk: false,
-  /** G14: closing (auto quick save, in-game save). */
-  closing: null as null | { title: string; autosave: boolean },
+  /** G14: closing (the state the close writes: an automatic save, the quick slot or none; the
+   * in-game save). */
+  closing: null as null | { title: string; saved: 'auto' | 'quick' | null },
   /** «Chiudere senza salvare?» (closeAsk.ts): `resume` = the auto quick save the next open
    * resumes from, which the text names. */
   closeAsk: null as null | { resume: ResumePoint },
@@ -45,11 +44,17 @@ export const flow = reactive({
 // ---- Watchdogs, fed by the stats poll ----
 let lastFrames = -1
 let lastChange = 0
+// E11: frames stand still this long while the game should run → the core stopped answering. The
+// core's own limit (Rust's `CoreProfile::stall_ms`, `GameInfo.stallMs`): a core that compiles
+// shaders on its emulation thread is slow, not stopped. No game open, never a hang.
+let stallMs = Number.POSITIVE_INFINITY
 let slowSince: number | null = null
 let slowShown = false
 
-/** A game started: watchdogs from zero, the hint the first few times. */
-export function gameStarted() {
+/** A game started (`stallMs`: how long its core's frames may stand still): watchdogs from zero,
+ * the hint the first few times. */
+export function gameStarted(stall: number) {
+  stallMs = stall
   lastFrames = -1
   lastChange = Date.now()
   slowSince = null
@@ -69,10 +74,12 @@ export function gameStarted() {
 
 /**
  * One stats sample while a game is open. `running` = the game should advance (not paused,
- * no menu, no dialog). Returns true when the core looks stuck (E11).
+ * no menu, no dialog). Rust's own `paused` counts too: every source of pause sets it (a toolbar
+ * panel, the background, the quick menu), so a pause the interface does not list here is still
+ * no hang. Returns true when the core looks stuck (E11).
  */
 export function sample(s: Stats, running: boolean, now = Date.now()): 'hang' | 'slow' | null {
-  if (!running || !s.running) {
+  if (!running || !s.running || s.paused) {
     lastChange = now
     slowSince = null
     lastFrames = s.frames
@@ -81,7 +88,7 @@ export function sample(s: Stats, running: boolean, now = Date.now()): 'hang' | '
   if (s.frames !== lastFrames) {
     lastFrames = s.frames
     lastChange = now
-  } else if (now - lastChange >= HANG_MS) {
+  } else if (now - lastChange >= stallMs) {
     return 'hang'
   }
   const atNormalSpeed = s.speed?.kind === 'factor' && s.speed.value === 1

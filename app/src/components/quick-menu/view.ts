@@ -10,8 +10,11 @@ export const QuickMenuView = {
   Slots: 'slots',
   /** The phone's second level, «Altro» (owner, 2026-11-22): the pages and the rarer actions. */
   More: 'more',
-  /** G09: screens and picture (a bar at the bottom on desktop, the game visible above). */
+  /** G09: screens and picture (the «Immagine» tab on desktop, #381). */
   Screens: 'screens',
+  /** The «Audio» tab on desktop (#381): the game's volume, the sound at other speeds, the
+   * device's output and delay. */
+  Audio: 'audio',
   /** G10: controls. */
   Controls: 'controls',
   /** G10: the controller shortcuts, read-only. */
@@ -43,6 +46,7 @@ export const SUB_PAGE_TITLE: Record<SubPage, MessageKey> = {
   [QuickMenuView.Slots]: 'qm.more',
   [QuickMenuView.More]: 'qm.moreLabel',
   [QuickMenuView.Screens]: 'qm.row.screens.name',
+  [QuickMenuView.Audio]: 'qm.tab.audio',
   [QuickMenuView.Controls]: 'qm.row.controls.name',
   [QuickMenuView.Shortcuts]: 'qm.shortcuts',
   [QuickMenuView.Speed]: 'qm.speedPage',
@@ -76,7 +80,8 @@ export const SESSION_PAGES = ['video', 'fx', 'screens', 'audio', 'speed', 'saves
 export const SESSION_ROWS: Partial<Record<QuickMenuView, SettingKey[]>> = {
   [QuickMenuView.Screens]: ['video.scale', 'video.filter', 'fx.fxpick'],
   [QuickMenuView.Controls]: ['touch.topac'],
-  [QuickMenuView.Speed]: ['speed.ffval', 'speed.slow', 'audio.ff'],
+  [QuickMenuView.Speed]: ['speed.ffval', 'speed.slow'],
+  [QuickMenuView.Audio]: ['audio.ff'],
 }
 
 /**
@@ -85,6 +90,45 @@ export const SESSION_ROWS: Partial<Record<QuickMenuView, SettingKey[]>> = {
  */
 export const DEVICE_ROWS: Partial<Record<QuickMenuView, SettingKey[]>> = {
   [QuickMenuView.Controls]: ['touch.tvib'],
+  [QuickMenuView.Audio]: ['audio.out', 'audio.lat'],
+}
+
+/**
+ * The rows a page sets for the open game at once, at its Game level, not «in prova»
+ * (useGameSettings): entries that exist only for one game. «Schermo sotto come touchpad» (#244)
+ * on a phone, a DS game's; the game's volume: the Audio tab on a computer, «Gioco» on the phone.
+ */
+export const GAME_ROWS: Partial<Record<QuickMenuView, SettingKey[]>> = {
+  [QuickMenuView.Controls]: ['touch.tbpad'],
+  [QuickMenuView.Home]: ['audio.vol'],
+  [QuickMenuView.Audio]: ['audio.vol'],
+}
+
+/**
+ * The pause's tabs on desktop (#381), by how often each is changed while playing: «Gioco» (the
+ * main screen), «Immagine», «Audio», «Controlli», «Salvataggi». Always opened on «Gioco».
+ */
+export const PAUSE_TABS: { view: QuickMenuView; label: MessageKey }[] = [
+  { view: QuickMenuView.Home, label: 'qm.tab.game' },
+  { view: QuickMenuView.Screens, label: 'qm.tab.picture' },
+  { view: QuickMenuView.Audio, label: 'qm.tab.audio' },
+  { view: QuickMenuView.Controls, label: 'qm.tab.controls' },
+  { view: QuickMenuView.Slots, label: 'qm.tab.saves' },
+]
+
+/** The phone's (#381): no «Audio», its volume is on «Gioco»; the tabs take «Altro»'s place. */
+export const PHONE_TABS = PAUSE_TABS.filter(t => t.view !== QuickMenuView.Audio)
+
+/** The pause's tabs on this device. */
+export const pauseTabs = (phone: boolean) => (phone ? PHONE_TABS : PAUSE_TABS)
+
+/** A view that is one of the pause's tabs. */
+export const isPauseTab = (view: QuickMenuView, phone = false) =>
+  pauseTabs(phone).some(t => t.view === view)
+
+/** The page that shows the game's volume: the Audio tab, «Gioco» on the phone. */
+export function volumeView(phone: boolean): QuickMenuView {
+  return phone ? QuickMenuView.Home : QuickMenuView.Audio
 }
 
 /** The pages that show settings «in prova». */
@@ -104,6 +148,8 @@ export const FocusMark = {
   Back: 'data-qm-back',
   Shortcuts: 'data-shortcuts',
   ChosenSlot: 'data-qm-chosen',
+  /** «Riprendi»: the focus starts there when the menu opens (#381, B1). */
+  Resume: 'data-qm-resume',
   MoreSlots: 'data-qm-more',
   /** G09's «Personalizza gli schermi»: the focus comes back to it from the editor. */
   Customise: 'data-qm-customise',

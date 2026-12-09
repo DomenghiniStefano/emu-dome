@@ -166,23 +166,23 @@ fn a_key_stored_at_a_level_its_entry_refuses_is_reported_and_still_ignored() {
     use super::store::{refused_keys, Layer};
 
     let dir = TestDir::new("refused-level-report");
-    // `perf.jit` accepts only Console and Game: in global.json it is ignored.
+    // `perf.shcache` accepts only Console: in global.json it is ignored.
     dir.write(
         "synced/global.json",
-        r#"{ "perf.jit": false, "video.fps": true, "unknown.key": 1, "$schema": 4 }"#,
+        r#"{ "perf.shcache": false, "video.fps": true, "unknown.key": 1, "$schema": 4 }"#,
     );
     let layer: Layer = serde_json::from_str(&dir.read("synced/global.json")).unwrap();
-    assert_eq!(refused_keys(&layer, Level::Global), vec!["perf.jit"]);
+    assert_eq!(refused_keys(&layer, Level::Global), vec!["perf.shcache"]);
     assert!(refused_keys(&layer, Level::Console).contains(&"video.fps"));
 
     let mut s = settings(&dir);
-    let (value, source) = value_of(&mut s, "perf.jit", &console_scope());
+    let (value, source) = value_of(&mut s, "perf.shcache", &console_scope());
     assert_eq!(source, Level::Default);
     assert_eq!(value, Some(Value::Bool(true)));
     // Reading never rewrites the file.
     assert!(dir
         .read("synced/global.json")
-        .contains("\"perf.jit\": false"));
+        .contains("\"perf.shcache\": false"));
 }
 
 #[test]
@@ -708,11 +708,21 @@ fn screen_layouts_and_the_touch_look_are_per_device_and_controls_stay_synced() {
         assert!(entry(key).is_some_and(|e| e.per_device), "{key}");
     }
     // The controller's settings keep syncing.
-    // (The key table's placement is the one `pad.` value that depends on the screen.)
-    for e in ENTRIES
-        .iter()
-        .filter(|e| e.key.starts_with("pad.") && e.key != "pad.ktplace")
-    {
+    // (The key table's placement and the input display's switch and place are the `pad.` values
+    // that depend on the screen.)
+    for e in ENTRIES.iter().filter(|e| {
+        e.key.starts_with("pad.")
+            && ![
+                "pad.ktplace",
+                "pad.inputdisp",
+                "pad.idplace",
+                "pad.toolbar",
+                "pad.tbedge",
+                "pad.tblock",
+                "pad.tbtools",
+            ]
+            .contains(&e.key)
+    }) {
         assert!(!e.per_device, "{}", e.key);
     }
     // Set now, they are written on this device only, at their level.
@@ -1423,8 +1433,13 @@ fn the_catalogue_has_the_entries_of_the_design_and_the_bios_rows() {
     // `library.region` (owner, 2026-11-22, #102), plus «Se il controller si scollega»
     // (`touch.tlost`, E14, owner 2026-11-22, #29), plus the library's Lista / Griglia
     // (`library.view`, owner 2026-11-22, #29), plus «Gestisci lo spazio» (`saves.space`, #29),
-    // plus «Quando» of the Drive sync as five rows in place of `cloud.sauto`.
-    assert_eq!(ENTRIES.len(), 177);
+    // plus «Quando» of the Drive sync as five rows in place of `cloud.sauto`, plus
+    // «Dimensione dell’interfaccia» (`general.uiscale`, #240), plus «Modalità streamer»
+    // (`general.streamer`, #243), plus the input display's switch and place (`pad.inputdisp`,
+    // `pad.idplace`, #242), plus the toolbar's three rows (`pad.toolbar`, `pad.tbedge`,
+    // `pad.tblock`, #245), plus its pinned tools (`pad.tbtools`), plus the touchpad's
+    // `touch.tfree` and `touch.tbpad` (#244).
+    assert_eq!(ENTRIES.len(), 188);
 }
 
 #[test]
@@ -1554,12 +1569,12 @@ fn sliders_levels_and_phases_are_sane() {
         assert!(!e.levels.list().is_empty(), "{}: no level", e.key);
         assert!((1..=5).contains(&e.phase), "{}: phase {}", e.key, e.phase);
     }
-    assert_eq!(CURRENT_PHASE, 2);
+    assert_eq!(CURRENT_PHASE, 3);
 }
 
 #[test]
 fn the_jit_row_is_shown_and_found_by_its_synonyms() {
-    // Phase 2 is the current phase: the DS rows are on the pages and in both searches.
+    // Phase 2 is behind the current phase: the DS rows are on the pages and in both searches.
     let jit = entry("perf.jit").expect("the JIT row");
     assert!(jit.phase <= CURRENT_PHASE && jit.wired);
     let synonyms = super::catalog::SYNONYMS
@@ -1568,6 +1583,22 @@ fn the_jit_row_is_shown_and_found_by_its_synonyms() {
         .map(|(_, words)| *words)
         .unwrap_or(&[]);
     assert!(synonyms.contains(&"dynarec"));
+}
+
+#[test]
+fn the_3ds_rows_are_shown_and_read() {
+    // Phase 3: the rows Azahar's options follow are on the pages.
+    for key in [
+        "video.texf",
+        "consoles.n3dsmodel",
+        "consoles.n3dsreg",
+        "perf.shcache",
+        "perf.cpuclock",
+        "cores.azaudio",
+    ] {
+        let e = entry(key).expect(key);
+        assert!(e.phase <= CURRENT_PHASE && e.wired, "{key}");
+    }
 }
 
 #[test]
@@ -1634,7 +1665,20 @@ fn keyboard_rows_are_left_out_of_the_phones_schema() {
         .filter(|e| e.platform == Platform::Keyboard)
         .map(|e| e.key)
         .collect();
-    assert_eq!(keyboard, ["speed.ffmode", "pad.keytable", "pad.ktplace"]);
+    assert_eq!(
+        keyboard,
+        [
+            "speed.ffmode",
+            "pad.keytable",
+            "pad.ktplace",
+            "pad.inputdisp",
+            "pad.idplace",
+            "pad.toolbar",
+            "pad.tbedge",
+            "pad.tblock",
+            "pad.tbtools",
+        ]
+    );
     let listed =
         |device: Device, key: &str| super::schema(device).entries.iter().any(|e| e.key == key);
     assert!(listed(Device::Desktop, "speed.ffmode"));
@@ -2952,6 +2996,30 @@ fn a_choice_with_options_at_run_time_takes_any_non_empty_id() {
     assert!(!fixed.accepts_value(&Value::Text("Speakers (Realtek)".into())));
 }
 
+/// The game's vibration reaches the controller on the desktop (SDL3) and on Android (the pad's own
+/// vibrators, #262), so the row is on every device.
+#[test]
+fn the_vibration_row_is_wired_for_every_device() {
+    let e = entry("pad.rumble").unwrap();
+    assert!(e.wired);
+    assert_eq!(e.platform, Platform::All);
+    assert!(e.platform.includes(Device::Desktop));
+    assert!(e.platform.includes(Device::Phone));
+}
+
+/// The FPS counter's start state (#295): the interface reads `video.fps` when a game opens.
+#[test]
+fn the_fps_counter_row_is_wired_and_off_by_default() {
+    let e = entry("video.fps").unwrap();
+    assert!(e.wired);
+    let dir = TestDir::new("fps-counter-default");
+    let mut s = settings(&dir);
+    assert_eq!(
+        value_of(&mut s, "video.fps", &game_scope()),
+        (Some(Value::Bool(false)), Level::Default)
+    );
+}
+
 #[test]
 fn the_entries_not_wired_yet_are_these() {
     // A setting the user can change is read by the code or shown disabled with the reason
@@ -2965,14 +3033,12 @@ fn the_entries_not_wired_yet_are_these() {
     assert_eq!(
         unwired,
         [
-            "video.fps",
             "video.portrait",
             "video.orient",
             "screens.second",
             "screens.stereo",
             "audio.mic",
             "speed.runahead",
-            "pad.rumble",
             "pad.gyro",
             "pad.pointer",
             "library.group",
@@ -3002,6 +3068,7 @@ fn the_entries_not_wired_yet_are_these() {
             "cloud.acct",
             "cloud.space",
             "cloud.sgames",
+            "presets.preset",
             "about.ver",
             "about.news",
             "about.upd",
@@ -3075,6 +3142,21 @@ fn set_many_writes_every_value_or_none() {
 }
 
 #[test]
+fn the_bottom_screen_as_touchpad_is_offered_to_every_touch_screen_console() {
+    // #244: the DS and the 3DS both have a touch screen that reaches the core (the stylus), so
+    // both can give the bottom screen to the touchpad instead; the others have no such screen.
+    let e = entry("touch.tbpad").expect("the bottom screen touchpad");
+    let touch: Vec<ConsoleId> = ConsoleId::ALL
+        .into_iter()
+        .filter(|c| crate::screens::console_screens(*c).len() == 2)
+        .collect();
+    assert_eq!(e.applies_to(), touch);
+    assert_eq!(e.applies_to(), vec![ConsoleId::Nds, ConsoleId::N3ds]);
+    let free = entry("touch.tfree").expect("the free space touchpad");
+    assert!(!free.applies_to().contains(&ConsoleId::N3ds));
+}
+
+#[test]
 fn the_screens_rows_are_about_the_two_screen_consoles_only() {
     // #176: a page's console level offers only the consoles of its entries.
     let two: Vec<ConsoleId> = ConsoleId::ALL
@@ -3130,5 +3212,105 @@ fn the_key_table_is_shown_by_default_and_its_placement_stays_on_this_device() {
     assert_eq!(
         value_of(&mut fresh, "pad.ktplace", &Scope::Global),
         (Some(left), Level::Global)
+    );
+}
+
+#[test]
+fn the_toolbar_hovers_at_the_top_unlocked_and_its_three_values_stay_on_this_device() {
+    // #245: shown when the pointer comes near, at the top, free to move; computer only (out
+    // of the phone's schema), per device, at the Global level, and none of them reaches the synced files.
+    for (key, default) in [
+        ("pad.toolbar", Value::Text("hover".to_owned())),
+        ("pad.tbedge", Value::Text("top".to_owned())),
+        ("pad.tblock", Value::Bool(false)),
+    ] {
+        let e = entry(key).unwrap();
+        assert!(
+            e.per_device && e.platform == Platform::Keyboard && e.levels.global,
+            "{key}"
+        );
+        assert_eq!(e.default_value(), Some(default), "{key}");
+    }
+    let dir = TestDir::new("toolbar-settings");
+    let mut s = settings(&dir);
+    s.set("pad.toolbar", &Scope::Global, option("pad.toolbar", 0))
+        .unwrap();
+    s.set("pad.tbedge", &Scope::Global, option("pad.tbedge", 2))
+        .unwrap();
+    s.set("pad.tblock", &Scope::Global, Value::Bool(true))
+        .unwrap();
+    let pinned = Value::List(vec!["pause".to_owned(), "rewind".to_owned()]);
+    s.set("pad.tbtools", &Scope::Global, pinned.clone())
+        .unwrap();
+    assert!(s
+        .set(
+            "pad.tbtools",
+            &Scope::Global,
+            Value::List(vec!["teleport".to_owned()])
+        )
+        .is_err());
+    assert!(s
+        .set(
+            "pad.tbedge",
+            &Scope::Global,
+            Value::Text("middle".to_owned())
+        )
+        .is_err());
+    s.set(PORTABLE, &Scope::Global, option(PORTABLE, 1))
+        .unwrap();
+    let synced = synced_text(&dir);
+    assert!(!synced.contains("pad.toolbar") && !synced.contains("pad.tbedge"));
+    assert!(!synced.contains("pad.tblock") && !synced.contains("pad.tbtools"));
+    let mut fresh = settings(&dir);
+    assert_eq!(
+        value_of(&mut fresh, "pad.tblock", &Scope::Global),
+        (Some(Value::Bool(true)), Level::Global)
+    );
+    assert_eq!(
+        value_of(&mut fresh, "pad.tbtools", &Scope::Global),
+        (Some(pinned), Level::Global)
+    );
+    // The default pins the two panels and the basic tools (saves and speed included).
+    let tools = entry("pad.tbtools").unwrap().default_value();
+    assert!(matches!(&tools, Some(Value::List(l)) if l.len() == 12 && l[0] == "keytable"));
+}
+
+#[test]
+fn the_input_display_is_off_by_default_and_both_its_values_stay_on_this_device() {
+    // #242: the switch is off until turned on; its place (`pad.idplace`) is the key table's
+    // placement type, per device, and neither reaches the synced files.
+    let shown = entry("pad.inputdisp").unwrap();
+    assert!(shown.per_device && shown.default_value() == Some(Value::Bool(false)));
+    assert!(shown.platform == Platform::Keyboard && shown.levels.global);
+    let place = entry("pad.idplace").unwrap();
+    assert!(place.per_device && matches!(place.kind, Kind::KeyTable));
+    assert_eq!(place.default_value(), Some(Value::Text(String::new())));
+
+    let dir = TestDir::new("input-display-settings");
+    let mut s = settings(&dir);
+    let left = Value::Text(r#"{"x":0.7,"y":0.6,"w":0.25,"h":0.3,"collapsed":false}"#.to_owned());
+    s.set("pad.idplace", &Scope::Global, left.clone()).unwrap();
+    s.set("pad.inputdisp", &Scope::Global, Value::Bool(true))
+        .unwrap();
+    let outside = r#"{"x":0.7,"y":2,"w":0.25,"h":0.3,"collapsed":false}"#;
+    assert!(s
+        .set(
+            "pad.idplace",
+            &Scope::Global,
+            Value::Text(outside.to_owned())
+        )
+        .is_err());
+    s.set(PORTABLE, &Scope::Global, option(PORTABLE, 1))
+        .unwrap();
+    let synced = synced_text(&dir);
+    assert!(!synced.contains("pad.idplace") && !synced.contains("pad.inputdisp"));
+    let mut fresh = settings(&dir);
+    assert_eq!(
+        value_of(&mut fresh, "pad.idplace", &Scope::Global),
+        (Some(left), Level::Global)
+    );
+    assert_eq!(
+        value_of(&mut fresh, "pad.inputdisp", &Scope::Global),
+        (Some(Value::Bool(true)), Level::Global)
     );
 }

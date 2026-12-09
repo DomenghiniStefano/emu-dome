@@ -47,6 +47,11 @@ object CloudBridge {
     const val UNAVAILABLE = 3
     const val FAILED = 4
 
+    // `network`'s answer codes (`Network::from_code` in cloud.rs).
+    private const val NETWORK_NONE = 0
+    private const val NETWORK_UNMETERED = 1
+    private const val NETWORK_METERED = 2
+
     private const val DRIVE_FILE = "https://www.googleapis.com/auth/drive.file"
     private const val CONSENT_KEY = "emudome-cloud-consent"
     private const val PREFS = "emudome-cloud"
@@ -258,15 +263,26 @@ object CloudBridge {
     }
 
     /**
-     * Whether the active network is Wi-Fi or wired («Solo con Wi-Fi», `cloud.swifi`): false on
-     * mobile data and with no network. Needs `ACCESS_NETWORK_STATE` (a normal permission).
+     * The active network's state as a code (`Network::from_code` in `cloud.rs`): 0 none (no active
+     * network, or one that does not reach the internet: airplane mode, Wi-Fi off and no data), 1
+     * unmetered (Wi-Fi, wired), 2 metered (mobile data, a metered hotspot). For «Solo con Wi-Fi»
+     * (`cloud.swifi`) and for skipping the sync at once with no network. Needs
+     * `ACCESS_NETWORK_STATE` (a normal permission).
      */
     @JvmStatic
-    fun onWifi(context: Context): Boolean {
-        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return false
-        val caps = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
-        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+    fun network(context: Context): Int {
+        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return NETWORK_NONE
+        val caps = manager.getNetworkCapabilities(manager.activeNetwork) ?: return NETWORK_NONE
+        if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) ||
+            !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        ) {
+            return NETWORK_NONE
+        }
+        return if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) {
+            NETWORK_UNMETERED
+        } else {
+            NETWORK_METERED
+        }
     }
 
     /** The device's name as the user set it (Android 7.1+), else its maker and model. */

@@ -10,9 +10,14 @@ export type GameInfo = {
  */
 id: GameId, title: string, console: string, consoleId: ConsoleId, core: string, 
 /**
- * `saves.resume` is «ask» and an auto quick save exists: the interface asks.
+ * `saves.resume` is «ask» and the game has a save: the interface asks.
  */
 resumable: boolean, 
+/**
+ * The game's newest save, automatic or the user's: what «Riprendi» loads (the resume
+ * question, E11's), null when there is none.
+ */
+newestSave: number | null, 
 /**
  * `saves.autoexit`: closing writes the auto quick save (G14 lists the step).
  */
@@ -31,4 +36,9 @@ stateLoadBlock: StateLoadBlock | null,
 /**
  * The speed it starts at (`speed.spstart`).
  */
-speed: Speed, };
+speed: Speed, 
+/**
+ * E11: how long, in ms, the frame counter may stand still while the game should run before
+ * the interface calls the core stopped. The core's own (`CoreProfile::stall_ms`).
+ */
+stallMs: number, };

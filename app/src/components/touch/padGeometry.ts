@@ -71,6 +71,21 @@ export const DPAD_CROSS = roundedPolygon(
   ],
 )
 
+/** A shoulder button's outline, 84 × 26 centred in its 84 × 36 box (PadShape.vue, the input
+ * display): outer top corner 12, the others 3 (L's outer side is its left; R is the same path
+ * mirrored), the edge kept inside the box. */
+export const SHOULDER_BOX = { width: 84, height: 36 } as const
+export const SHOULDER = (() => {
+  const [x0, x1, y0, y1, R, r] = [DPAD_EDGE / 2, 84 - DPAD_EDGE / 2, 5, 31, 12, 3]
+  return [
+    `M${x0 + R} ${y0}`,
+    `H${x1 - r} Q${x1} ${y0} ${x1} ${y0 + r}`,
+    `V${y1 - r} Q${x1} ${y1} ${x1 - r} ${y1}`,
+    `H${x0 + r} Q${x0} ${y1} ${x0} ${y1 - r}`,
+    `V${y0 + R} Q${x0} ${y0} ${x0 + R} ${y0} Z`,
+  ].join(' ')
+})()
+
 type Dir = Extract<GameButton, 'up' | 'down' | 'left' | 'right'>
 
 /** Each arm from its end to the centre (lit while its direction is held; clipped to the cross),
@@ -78,6 +93,9 @@ type Dir = Extract<GameButton, 'up' | 'down' | 'left' | 'right'>
 export interface DpadArm {
   dir: Dir
   rect: { x: number; y: number; width: number; height: number }
+  /** Only the arm itself, from the centre square's edge to the arm's end (the input display's
+   * lit arm; the touch d-pad lights `rect`, which runs to the centre). */
+  lit: { x: number; y: number; width: number; height: number }
   arrow: string
 }
 
@@ -104,8 +122,28 @@ function arrow(dx: number, dy: number): string {
 }
 
 export const DPAD_ARMS: readonly DpadArm[] = [
-  { dir: 'up', rect: { x: a, y: 0, width: DPAD_ARM, height: mid }, arrow: arrow(0, -1) },
-  { dir: 'down', rect: { x: a, y: mid, width: DPAD_ARM, height: mid }, arrow: arrow(0, 1) },
-  { dir: 'left', rect: { x: 0, y: a, width: mid, height: DPAD_ARM }, arrow: arrow(-1, 0) },
-  { dir: 'right', rect: { x: mid, y: a, width: mid, height: DPAD_ARM }, arrow: arrow(1, 0) },
+  {
+    dir: 'up',
+    rect: { x: a, y: 0, width: DPAD_ARM, height: mid },
+    lit: { x: a, y: 0, width: DPAD_ARM, height: a },
+    arrow: arrow(0, -1),
+  },
+  {
+    dir: 'down',
+    rect: { x: a, y: mid, width: DPAD_ARM, height: mid },
+    lit: { x: a, y: b, width: DPAD_ARM, height: DPAD_BOX - b },
+    arrow: arrow(0, 1),
+  },
+  {
+    dir: 'left',
+    rect: { x: 0, y: a, width: mid, height: DPAD_ARM },
+    lit: { x: 0, y: a, width: a, height: DPAD_ARM },
+    arrow: arrow(-1, 0),
+  },
+  {
+    dir: 'right',
+    rect: { x: mid, y: a, width: mid, height: DPAD_ARM },
+    lit: { x: b, y: a, width: DPAD_BOX - b, height: DPAD_ARM },
+    arrow: arrow(1, 0),
+  },
 ]

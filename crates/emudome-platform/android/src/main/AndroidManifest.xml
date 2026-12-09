@@ -3,8 +3,8 @@
     <!-- The touch controls' vibration on a press (SystemBridge.vibrate, `touch.thapt`): a normal
          permission, granted at install, never asked. -->
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Whether the phone is on Wi-Fi, for «Solo con Wi-Fi» (CloudBridge.onWifi, `cloud.swifi`):
-         a normal permission, granted at install, never asked. -->
+    <!-- The phone's network (none, unmetered, metered), for «Solo con Wi-Fi» and for skipping the
+         sync with no network (CloudBridge.network, `cloud.swifi`): a normal permission, granted at install, never asked. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- The saves going up to Google Drive as notifications (SyncNotifications.kt, Trello #195):
          POST_NOTIFICATIONS is asked once on Android 13+ (a runtime permission); the foreground

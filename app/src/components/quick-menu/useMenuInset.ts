@@ -1,7 +1,7 @@
 // The quick menu's part of the window kept clear of the game (#29): the phone's sheet or side
 // panel measured where it is, again whenever it moves or changes size, the window is resized or
 // the phone turned, so the game is laid out beside the panel and never left where the other way
-// round put it. The desktop's G09 bar measures its own (ScreensBar), and C06 sends its own
+// round put it. C06 sends its own
 // (TouchEditor).
 import { nextTick, onBeforeUnmount, onMounted, watch, type Ref } from 'vue'
 import { NO_INSET, type InsetPx } from '@/components/game/inset'

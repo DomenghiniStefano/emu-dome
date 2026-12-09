@@ -92,7 +92,9 @@ export const buttonName = (b: Button) =>
 
 /** The long name of a shortcut (C03, G10: «Salvataggio rapido nello slot attuale»). */
 export const hotkeyName = (h: KeyAction) =>
-  h === 'fullscreen' || h === 'keytable' ? t(`controls.keys.${h}`) : t(`controls.hotkey.${h}`)
+  h === 'fullscreen' || h === 'keytable' || h === 'inputdisplay'
+    ? t(`controls.keys.${h}`)
+    : t(`controls.hotkey.${h}`)
 
 /** The short name of a line of «Scorciatoie da ricordare» (C01: «Salvataggio rapido»). */
 export const shortName = (a: KeyAction | 'slot') =>

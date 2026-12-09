@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The Cloud section before the sign-in (Trello #31, mockup section 1): what the sync does in
-// three points and «Accedi con Google», then how it works (CloudHowPoints). From the top of the
-// section, never centred in it: no empty band above and below on the phone (#183). A build without the Google client (`configured` false)
+// three points, side by side as the window allows, and «Accedi con Google», then «Come funziona»
+// closed (CloudHowFold, as signed in; #227). From the top of the section, never centred in it: no
+// empty band above and below on the phone (#183), none on the right of a wide window (#227). A build without the Google client (`configured` false)
 // or a system that cannot sign in yet (`supported` false, Android) keeps the button disabled and
 // says why with the existing `cloudNotConfigured` / `cloudSignInUnsupported` texts.
 import { computed } from 'vue'
@@ -11,7 +12,8 @@ import type { CloudStatus, ErrorCode } from '@/emu'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { Heading, HeadingVariant } from '@/design-system/components/heading'
 import { errorText } from '@/i18n/labels'
-import CloudHowPoints from './CloudHowPoints.vue'
+import CloudHowFold from './CloudHowFold.vue'
+import CloudPreview from './CloudPreview.vue'
 
 const props = defineProps<{ status: CloudStatus; signingIn: boolean }>()
 const emit = defineEmits<{ signIn: [] }>()
@@ -29,11 +31,13 @@ const POINTS = ['saves', 'settings', 'games'] as const
 </script>
 
 <template>
-  <div class="flex flex-col gap-24">
-    <section class="flex w-full max-w-lead flex-col gap-12">
+  <div class="flex flex-1 flex-col gap-24">
+    <section class="flex w-full flex-col gap-12">
       <Heading as="h1" :variant="HeadingVariant.Display">{{ t('cloud.signedOut.title') }}</Heading>
-      <p class="m-0 text-lead text-ink-muted">{{ t('cloud.signedOut.lead') }}</p>
-      <ul class="m-0 flex list-none flex-col gap-8 p-0 text-lead">
+      <p class="m-0 max-w-page text-lead text-ink-muted">{{ t('cloud.signedOut.lead') }}</p>
+      <ul
+        class="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(var(--spacing-tile-min),1fr))] gap-x-24 gap-y-8 p-0 text-lead"
+      >
         <li v-for="p in POINTS" :key="p" class="flex gap-8">
           <!-- Down to sit on the text's first line. -->
           <Check
@@ -64,9 +68,7 @@ const POINTS = ['saves', 'settings', 'games'] as const
       <p v-if="blocked" class="m-0 text-ink-muted">{{ errorText(blocked) }}</p>
       <p v-else-if="failure" class="m-0 text-danger" role="alert">{{ errorText(failure) }}</p>
     </section>
-    <section class="flex w-full max-w-lead flex-col gap-8">
-      <Heading as="h2" :variant="HeadingVariant.Overline">{{ t('cloud.links.howTitle') }}</Heading>
-      <CloudHowPoints />
-    </section>
+    <CloudHowFold />
+    <CloudPreview />
   </div>
 </template>

@@ -1,5 +1,5 @@
 // X03: the notifications the bell shows, kept in step with Rust (`notifications://changed` sends
-// the whole list after every change), and the two ways to read them. A failure reaches the user
+// the whole list after every change), the ways to read them and to remove them (#386). A failure reaches the user
 // (useErrorSink); an answer older than the latest event or load is dropped (rule 7).
 import { computed, onMounted, ref } from 'vue'
 import { emu, type Notification } from '@/emu'
@@ -12,6 +12,8 @@ export function useNotifications() {
   const failWith = useErrorSink()
   const listeners = useListeners()
   const list = ref<Notification[]>([])
+  /** The first list came (read, failed or sent by an event): what is there now is not new. */
+  const loaded = ref(false)
   const loads = latest()
 
   async function load() {
@@ -21,6 +23,8 @@ export function useNotifications() {
       if (fresh()) list.value = answer
     } catch (e) {
       if (fresh()) failWith(e)
+    } finally {
+      loaded.value = true
     }
   }
 
@@ -31,6 +35,7 @@ export function useNotifications() {
           // Newer than any list still on its way.
           loads.next()
           list.value = l
+          loaded.value = true
         }),
       )
     } catch (e) {
@@ -55,5 +60,29 @@ export function useNotifications() {
     }
   }
 
-  return { list, unread: computed(() => unreadCount(list.value)), markRead, markAllRead }
+  async function remove(ids: number[]) {
+    try {
+      await emu.notifications.remove(ids)
+    } catch (e) {
+      failWith(e)
+    }
+  }
+
+  async function clearRead() {
+    try {
+      await emu.notifications.clearRead()
+    } catch (e) {
+      failWith(e)
+    }
+  }
+
+  return {
+    list,
+    loaded,
+    unread: computed(() => unreadCount(list.value)),
+    markRead,
+    markAllRead,
+    remove,
+    clearRead,
+  }
 }

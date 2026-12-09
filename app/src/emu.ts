@@ -3,6 +3,7 @@ import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { getVersion } from '@tauri-apps/api/app'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
+import saveSlots from '@/generated/save-slots.json'
 import type { BiosStatus } from '@/generated/BiosStatus'
 import type { Button } from '@/generated/Button'
 import type { ClosingProgress } from '@/generated/ClosingProgress'
@@ -15,8 +16,11 @@ import type { FirstRunStep } from '@/generated/FirstRunStep'
 import type { FolderImport } from '@/generated/FolderImport'
 import type { GameId } from '@/generated/GameId'
 import type { GameOverride } from '@/generated/GameOverride'
+import type { InputDisplayState } from '@/generated/InputDisplayState'
 import type { NavAction } from '@/generated/NavAction'
 import type { Notification } from '@/generated/Notification'
+import type { Preset } from '@/generated/Preset'
+import type { PresetChange } from '@/generated/PresetChange'
 import type { ReleaseNotes } from '@/generated/ReleaseNotes'
 import type { UpdateStatus } from '@/generated/UpdateStatus'
 import type { PadFamily } from '@/generated/PadFamily'
@@ -70,6 +74,7 @@ import type { VideoInset } from '@/generated/VideoInset'
 import type { ScreenStatus } from '@/generated/ScreenStatus'
 import type { TouchLayout } from '@/generated/TouchLayout'
 import type { TouchSetup } from '@/generated/TouchSetup'
+import type { TouchControlId } from '@/generated/TouchControlId'
 import type { SaveExport } from '@/generated/app/SaveExport'
 import type { SaveMatch } from '@/generated/app/SaveMatch'
 import type { SavesMigration } from '@/generated/app/SavesMigration'
@@ -130,6 +135,8 @@ export type { ErrorCode } from '@/generated/ErrorCode'
 export type { FirstRunStep } from '@/generated/FirstRunStep'
 export type { FolderImport } from '@/generated/FolderImport'
 export type { GameId } from '@/generated/GameId'
+export type { InputDisplayState } from '@/generated/InputDisplayState'
+export type { StickPosition } from '@/generated/StickPosition'
 export type { GameFamily } from '@/generated/GameFamily'
 export type { GameOverride } from '@/generated/GameOverride'
 export type { GameRegion } from '@/generated/GameRegion'
@@ -142,6 +149,8 @@ export type { Notification } from '@/generated/Notification'
 export type { ReleaseNotes } from '@/generated/ReleaseNotes'
 export type { PadFamily } from '@/generated/PadFamily'
 export type { Pos } from '@/generated/Pos'
+export type { Preset } from '@/generated/Preset'
+export type { PresetChange } from '@/generated/PresetChange'
 export type { SettingDevice } from '@/generated/SettingDevice'
 export type { SettingEntry } from '@/generated/SettingEntry'
 export type { SettingKey } from '@/generated/SettingKey'
@@ -184,6 +193,9 @@ export type { TouchLayout } from '@/generated/TouchLayout'
 export type { TouchScreenShape } from '@/generated/TouchScreenShape'
 export type { TouchOrientation } from '@/generated/TouchOrientation'
 export type { TouchSetup } from '@/generated/TouchSetup'
+/** The touch controls that are a stick (`ControlId::stick` in Rust: the Circle Pad the left one,
+ * the C-stick the right one). */
+export type TouchStickId = Extract<TouchControlId, 'circlePad' | 'cStick'>
 export type { ScreenPlacements } from '@/generated/app/ScreenPlacements'
 export type { BiosRow } from '@/generated/app/BiosRow'
 export type { CloudAccount } from '@/generated/app/CloudAccount'
@@ -254,8 +266,15 @@ export type { VideoMode } from '@/generated/app/VideoMode'
 /** Kept for the toasts, which only need the name. */
 export type GamepadEvent = Pick<PadInfo, 'name'>
 
-/** Slot 0: the auto quick save («Salvataggio rapido automatico»). */
-export const AUTO_SLOT = 0
+/** The first automatic save (`auto.state`), Rust's `AUTO_SLOT`. */
+export const AUTO_SLOT: number = saveSlots.auto
+
+/** Whether a slot is one of EmuDome's automatic saves (Rust's `AUTO_SLOTS`, kept in turn), not a
+ * slot of the user's. */
+export const isAutoSlot = (slot: number): boolean => saveSlots.rotation.includes(slot)
+
+/** The last of the user's slots (Rust's `quick_slot::LAST`). */
+export const LAST_SLOT: number = saveSlots.last
 
 /**
  * One round of the canvas loop in bench mode (`WebviewFrame` in src-tauri/src/bench.rs, behind
@@ -324,6 +343,9 @@ export const emu = {
   reset: () => invoke<void>('reset_game'),
   /** Rewind on or off (Backspace and L3 + L2 reach it in Rust, `key` and the controllers). */
   rewind: (on: boolean) => invoke<void>('rewind', { on }),
+  /** The pause's «Torna indietro» (#381): the game shows the moment `seconds` before the pause;
+   * resuming goes on from it. */
+  rewindScrub: (seconds: number) => invoke<void>('rewind_scrub', { seconds }),
   /** F12, L3 + B, quick menu › Strumenti: PNG next to the saves (`screenshotSaved`). */
   screenshot: () => invoke<void>('screenshot'),
   /** «Annulla il caricamento» (`saves.undo`): back to before the last load (`loadUndone`). */
@@ -342,8 +364,10 @@ export const emu = {
      * write, and makes them the ones shown there. */
     setLayouts: (console: ConsoleId, portrait: TouchLayout | null, landscape: TouchLayout | null) =>
       invoke<void>('touch_set_layouts', { console, portrait, landscape }),
-    /** The Circle Pad at (x, y), each -1..1, y downwards; (0, 0) let go. */
-    stick: (x: number, y: number) => invoke<void>('touch_stick', { x, y }),
+    /** A touch stick (the Circle Pad: left stick, the C-stick: right stick) at (x, y), each
+     * -1..1, y downwards; (0, 0) let go. */
+    stick: (control: TouchStickId, x: number, y: number) =>
+      invoke<void>('touch_stick', { control, x, y }),
     /** A press's vibration, `strength` 1–100 (`touch.thapt`); nothing on the desktop. */
     haptic: (strength: number) => invoke<void>('haptic', { strength }),
   },
@@ -422,6 +446,12 @@ export const emu = {
     /** «Ripristina tutte»: every value stored for one game removed, in one write. */
     resetGame: (scope: Extract<SettingsScope, { level: 'game' }>) =>
       invoke<void>('settings_reset_game', { console: scope.console, game: scope.game }),
+    /** Settings › Preimpostazioni: what applying `preset` would change at «Tutti i giochi» (only the
+     * values that really change), for its confirmation. */
+    presetPlan: (preset: Preset) => invoke<PresetChange[]>('settings_preset_plan', { preset }),
+    /** Applies `preset` at «Tutti i giochi», every change in one write (all or nothing); returns
+     * what changed. */
+    presetApply: (preset: Preset) => invoke<PresetChange[]>('settings_preset_apply', { preset }),
     /** The open game's scope (null without one). */
     gameScope: () => invoke<SettingsScope | null>('settings_game_scope'),
     set: (key: SettingKey, scope: SettingsScope, value: SettingValue) =>
@@ -622,6 +652,23 @@ export const emu = {
     markRead: (id: number) => invoke<void>('notifications_mark_read', { id }),
     /** «Segna tutte come lette». */
     markAllRead: () => invoke<void>('notifications_mark_all_read'),
+    /** Removes the ones given (a row's ×, a swipe on the phone). */
+    remove: (ids: number[]) => invoke<void>('notifications_remove', { ids }),
+    /** «Elimina le lette». */
+    clearRead: () => invoke<void>('notifications_clear_read'),
+    /** A notice as a system notification, EmuDome not in front (#386 part 2): its words, its
+     * game's name and its button; Rust adds the game's cover and screenshot. */
+    toast: (n: {
+      id: number
+      title: string
+      text: string
+      game: string | null
+      action: string | null
+      actionLabel: string | null
+    }) => invoke<void>('notifications_toast', n),
+    /** A notice's system notification was pressed (`notifications://pressed`). */
+    onPressed: (cb: (p: { id: number; action: string | null }) => void): Promise<UnlistenFn> =>
+      listen<{ id: number; action: string | null }>('notifications://pressed', e => cb(e.payload)),
     /** The list changed (`notifications://changed`): the whole list, newest first. */
     onChanged: (cb: (list: Notification[]) => void): Promise<UnlistenFn> =>
       listen<Notification[]>('notifications://changed', e => cb(e.payload)),
@@ -714,6 +761,14 @@ export const emu = {
   /** A connected controller's battery charge changed. */
   onGamepadChanged: (cb: (e: PadInfo) => void): Promise<UnlistenFn> =>
     listen<PadInfo>('emu://gamepad-changed', e => cb(e.payload)),
+  /** The input display over the game (#242). */
+  inputDisplay: {
+    /** While on, `onState` receives the buttons and sticks the core reads at every change, the
+     * first state at once; off when the display is hidden. */
+    watch: (on: boolean) => invoke<void>('input_display_watch', { on }),
+    onState: (cb: (state: InputDisplayState) => void): Promise<UnlistenFn> =>
+      listen<InputDisplayState>('emu://input-display', e => cb(e.payload)),
+  },
   controls: {
     /** The connected controllers. */
     pads: () => invoke<PadInfo[]>('gamepad_list'),

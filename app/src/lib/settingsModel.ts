@@ -53,6 +53,9 @@ export const optionKey = (id: string) => id.replace(/\./g, '_')
 export const msg = {
   name: (key: SettingKey): MessageKey => `settings.${key}.name`,
   desc: (key: SettingKey): MessageKey => `settings.${key}.desc`,
+  /** A description with the number Rust gives the row (`count`), in its plural form; the row's
+   * `desc` stays the text without it, shown while the number is unknown (Trello #266). */
+  count: (key: SettingKey) => backendKey(`settings.${key}.value.count`),
   /** The part of a description that names one input's keys (#148), shown only for that input. */
   keys: (key: SettingKey, input: KeyInput) => backendKey(`settings.${key}.keys.${input}`),
   button: (key: SettingKey) => backendKey(`settings.${key}.button`),

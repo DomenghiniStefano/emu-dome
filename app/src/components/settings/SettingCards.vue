@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Choice cards with a preview: a single choice (`choice`, style `cards`), or presets that each
-// apply a bundle and are never selected (`apply`). An option shown but not available yet is
-// faded and says so.
+// apply a bundle and are never selected (`apply`: a card asks to apply its preset, the row opens
+// the confirmation). An option shown but not available yet is faded and says so.
 import { useI18n } from '@/i18n/typed'
 import { Card, CardDescription, CardVariant } from '@/design-system/components/card'
 import { cardPreview } from './settingRowModel'
@@ -18,10 +18,10 @@ defineProps<{
   /** The thumbnail of the chosen background image, for «Immagine tua» (`video.surround`). */
   imageUrl?: string | null
   disabled: boolean
-  /** The whole row has no backend yet (presets): every card says so on hover. */
+  /** The whole row has no backend yet: every card says so on hover. */
   notYet: boolean
 }>()
-const emit = defineEmits<{ set: [string] }>()
+const emit = defineEmits<{ set: [string]; apply: [string] }>()
 const { t } = useI18n()
 
 function cardDesc(o: RowOption): string {
@@ -47,8 +47,9 @@ function cardDesc(o: RowOption): string {
       :role="apply ? undefined : 'radio'"
       :aria-checked="apply ? undefined : o.id === value"
       :disabled="disabled || o.notYet"
+      :aria-haspopup="apply ? 'dialog' : undefined"
       :title="o.notYet || (apply && notYet) ? t('settingsUi.notYet') : undefined"
-      @click="!apply && emit('set', o.id)"
+      @click="apply ? emit('apply', o.id) : emit('set', o.id)"
     >
       <span
         class="block h-thumb rounded-control border border-line"

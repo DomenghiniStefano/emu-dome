@@ -97,17 +97,25 @@ pub struct QuickFile {
     pub modified_ms: Option<u64>,
 }
 
-/// The slot a quick save's file name stands for: `auto.state` the auto quick save,
-/// `slotN.state` slot N (1 to 255); anything else is not a quick save.
+/// The slot a quick save's file name stands for: `auto.state` and `auto-k.state` the automatic
+/// saves ([`crate::AUTO_SLOTS`]), `slotN.state` slot N (1 to 255, the automatic ids excepted);
+/// anything else is not a quick save.
 pub fn parse_slot(name: &str) -> Option<u8> {
     if name == "auto.state" {
         return Some(AUTO_SLOT);
+    }
+    if let Some(k) = name
+        .strip_prefix("auto-")
+        .and_then(|r| r.strip_suffix(".state"))
+    {
+        let slot = k.parse::<u8>().ok().filter(|k| *k >= 2)?.checked_add(100)?;
+        return crate::is_auto(slot).then_some(slot);
     }
     let n = name.strip_prefix("slot")?.strip_suffix(".state")?;
     if n.is_empty() || !n.bytes().all(|b| b.is_ascii_digit()) || n.starts_with('0') {
         return None;
     }
-    n.parse().ok().filter(|slot| *slot != AUTO_SLOT)
+    n.parse().ok().filter(|slot| !crate::is_auto(*slot))
 }
 
 /// The quick saves in one game's folder, by slot (the auto quick save first).
@@ -421,6 +429,11 @@ mod tests {
         assert_eq!(parse_slot("auto.state"), Some(AUTO_SLOT));
         assert_eq!(parse_slot("slot1.state"), Some(1));
         assert_eq!(parse_slot("slot10.state"), Some(10));
+        assert_eq!(parse_slot("auto-3.state"), Some(103));
+        assert_eq!(parse_slot("auto-5.state"), Some(105));
+        assert_eq!(parse_slot("auto-1.state"), None);
+        assert_eq!(parse_slot("auto-6.state"), None);
+        assert_eq!(parse_slot("slot102.state"), None);
         assert_eq!(parse_slot("slot0.state"), None);
         assert_eq!(parse_slot("slot01.state"), None);
         assert_eq!(parse_slot("slot.state"), None);

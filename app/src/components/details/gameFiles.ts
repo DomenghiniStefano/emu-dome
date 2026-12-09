@@ -1,6 +1,6 @@
 // L10 File e informazioni: what the tab says about a game's cover and file. Pure: the
 // translations come in as `t`.
-import type { LibraryGame, SettingDevice } from '@/emu'
+import type { LibraryFolder, LibraryGame, SettingDevice } from '@/emu'
 import type { Translator } from '@/i18n/message'
 import { backendKey } from '@/i18n/typed'
 
@@ -26,6 +26,25 @@ export function coverDescription(game: LibraryGame, t: Translator['t']): string 
 /** Where the file is: on this phone or on this computer. */
 export function deviceLine(device: SettingDevice | null | undefined, t: Translator['t']): string {
   return t(device === 'phone' ? 'details.files.onPhone' : 'details.files.onComputer')
+}
+
+/** The game file is an Android document (a `content://` URI), never shown as it is (#239). */
+export function isDocument(game: Pick<LibraryGame, 'path'>): boolean {
+  return game.path.startsWith('content://')
+}
+
+/**
+ * The folder a document game was picked from, as Android shows it: its display name (`unnamed`
+ * while the provider has not told it). None for a game added as a file (no folder), and for a game
+ * of a path (the desktop shows the path itself).
+ */
+export function documentFolder(
+  game: Pick<LibraryGame, 'path' | 'folder'>,
+  folders: LibraryFolder[],
+  unnamed: string,
+): string | null {
+  if (!isDocument(game) || game.folder === null) return null
+  return folders.find(f => f.path === game.folder)?.name ?? unnamed
 }
 
 /**

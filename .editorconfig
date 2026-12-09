@@ -21,3 +21,7 @@ indent_style = tab
 # Markdown: two trailing spaces are a hard line break.
 [*.md]
 trim_trailing_whitespace = false
+
+# Patches to a core (patches/): a blank context line is a single space, and must stay.
+[*.patch]
+trim_trailing_whitespace = false

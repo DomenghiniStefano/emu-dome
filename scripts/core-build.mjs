@@ -1,14 +1,24 @@
 // Builds a libretro core from its pinned source, for the cores EmuDome builds itself instead of
 // downloading a binary (cores.lock: `source.archive` + `build`, and `built` on a platform's entry;
-// today mGBA, Trello #88, and melonDS DS for Android). Used by scripts/cores.mjs: its `build` command
-// (behind scripts/build-mgba.ps1 / .sh and build-melondsds.ps1 / .sh) and `fetch`, when a built
+// today mGBA, Trello #88, and melonDS DS and Azahar for Android). Used by scripts/cores.mjs: its `build`
+// command (behind scripts/build-mgba.ps1 / .sh, build-melondsds.ps1 / .sh and build-azahar.ps1 / .sh) and
+// `fetch`, when a built
 // core's files are not in place and cannot be downloaded from EmuDome's release of the build
 // (`built.release`), or with --build.
 //
 // Steps, every one checked:
 //   1. the source archive of the pinned commit, downloaded once into the work folder, sha256-checked
-//      against cores.lock (`source.archive_sha256`) before anything reads it;
-//   2. extracted by this file (no tool from the archive runs, only the core's own CMake build);
+//      against cores.lock (`source.archive_sha256`) before anything reads it. With `source.clean` (Azahar,
+//      Trello #268) it is EmuDome's cleaned tarball (the official one with the patches applied and the keys,
+//      ClCertA and LibreSSL taken out, scripts/azahar-source.mjs), from EmuDome's release; when that cannot
+//      be downloaded the same tar is made here from the official tarball, and either way its tar's sha256
+//      (`source.clean.tar_sha256`) must match and every file of it is scanned for scripts/core-forbidden.mjs's
+//      bytes (also as `0x..` arrays). The patches are then already in it: `build.patches` is empty;
+//   2. extracted by this file (no tool from the archive runs, only the core's own CMake build); a
+//      .tar.xz (Azahar's unified source tarball) is decompressed with xz first (XZ, `xz` on PATH, or
+//      Git for Windows' own). `build.links: "skip"`: the archive's symbolic links are not created
+//      (Azahar's tarball has a few in test folders nothing builds). `build.patches`: EmuDome's
+//      patches (patches/, each sha256-checked against cores.lock) applied in order with git apply;
 //   3. `build.git_depth`: the commit's history fetched with git to that depth, so the core reports
 //      the same version string as the libretro buildbot's build of the same commit (mGBA computes it
 //      from `git describe` / `git rev-list --count` at build time; the buildbot clones 50 deep). The
@@ -21,13 +31,20 @@
 //      FETCHCONTENT_FULLY_DISCONNECTED=ON: CMake downloads nothing, and a dependency missing from
 //      the lock fails the configure instead of being cloned. Their symbolic links are skipped
 //      (libslirp's fuzzing corpus has some; nothing built reads them);
-//   5. CMake with `build.cmake` plus the platform's toolchain (below), `--parallel <jobs>` (default 2);
+//   5. CMake with `build.cmake`, then the platform entry's own `cmake`, plus the platform's toolchain
+//      (below), `--parallel <jobs>` (default 2);
+//      `build.source_date_epoch` (the pinned commit's time, seconds since 1970) is handed to both as
+//      SOURCE_DATE_EPOCH, the time CMake's string(TIMESTAMP) and the compiler's __DATE__ / __TIME__
+//      give (Azahar writes its configure time into scm_rev.cpp as its build date), so the bytes do not
+//      depend on when the build ran;
 //   6. the library (`build.output` + the platform's extension, found anywhere in the build tree)
-//      copied to <work>/<platform>/out/ (stripped on Linux and Android), its sha256 compared with
-//      cores.lock; only a match is installed into cores/ (temp file + rename), with the licence and
+//      copied to <work>/<platform>/out/ (stripped on Linux and Android) and scanned for the bytes
+//      scripts/core-forbidden.mjs lists (licence rule 4: a hit refuses it whatever its sha256), its
+//      sha256 compared with cores.lock; only a match is installed into cores/ (temp file + rename), with the licence and
 //      the entry's `notices` (licences of code the core compiles in), each checked against its
 //      sha256: `member` is a path in the source archive, `output` a file the core's own build
-//      writes in its build folder (melonDS DS: melondsds-LICENSE.txt, every bundled licence). Then
+//      writes in its build folder (melonDS DS: melondsds-LICENSE.txt, every bundled licence), `repo` a
+//      file kept in this repository (Azahar: patches/azahar/azahar-bundled-LICENSES.txt). Then
 //      the source and build trees are removed (the archives and out/ stay); after a failure they stay.
 //
 // Toolchains (the one used is printed, and cores.lock records the one the pinned sha256 came from in
@@ -37,7 +54,10 @@
 //                      libraries and link.exe of Visual Studio (Build Tools) 2022 (vswhere,
 //                      vcvars64.bat) and the Windows SDK, Ninja; static CRT (no VC++ redistributable
 //                      needed), /Brepro (no time stamps). CMake: CMAKE, else `cmake` on PATH, else
-//                      the one inside Visual Studio (with its Ninja).
+//                      the one inside Visual Studio (with its Ninja). `built.compiler: "msvc"`:
+//                      Microsoft's cl.exe of the same Build Tools instead of clang-cl (Azahar: the
+//                      MSVC STL refuses the NDK's clang 18), the source and build folders trimmed
+//                      from __FILE__ with /d1trimfile.
 //   android-<abi>      the NDK (NDK_HOME / ANDROID_NDK_HOME / ANDROID_NDK_ROOT, else
 //                      <sdk>/ndk/<the version cores.lock names>, else the newest there), API 26 (the
 //                      app's minSdk), Ninja; CMake and Ninja: CMAKE, else <sdk>/cmake/<newest>/bin,
@@ -54,7 +74,12 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import zlib from 'node:zlib'
+
+import { forbiddenIn, forbiddenInSource } from './core-forbidden.mjs'
+
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 
 export class BuildFailure extends Error {}
 const fail = message => {
@@ -91,7 +116,7 @@ const isFile = file => {
   }
 }
 
-// --- The source archive (.tar.gz), read here: no tar program, nothing from the archive runs
+// --- The source archive (.tar.gz, or .tar.xz decompressed by xz), read here: nothing from the archive runs
 
 const tarString = (block, start, length) => {
   const raw = block.subarray(start, start + length)
@@ -107,13 +132,52 @@ const paxPath = body =>
     .find(record => record.startsWith('path='))
     ?.slice('path='.length)
 
+const isXz = url => /\.tar\.xz$/.test(url)
+
 /**
- * Extracts a gzipped tar into `into`, dropping the archive's top folder (GitHub's `<repo>-<commit>/`).
- * Only plain files and folders; a path that would leave `into` or any other entry kind fails, except
- * links with `skipLinks` (a dependency's archive): those are skipped, never created, and counted.
+ * xz, to decompress a .tar.xz (Azahar's source tarball): XZ, else `xz` on PATH, else Git for
+ * Windows' copy. It only decompresses; the tar is then read by `extractTar`.
  */
-const extractTarGz = (archive, into, { skipLinks = false } = {}) => {
-  const tar = zlib.gunzipSync(archive)
+export const findXz = () => {
+  const git = process.env.ProgramFiles && path.join(process.env.ProgramFiles, 'Git')
+  const candidates = [
+    process.env.XZ,
+    'xz',
+    git && path.join(git, 'mingw64', 'bin', 'xz.exe'),
+    git && path.join(git, 'usr', 'bin', 'xz.exe'),
+  ].filter(Boolean)
+  return (
+    candidates.find(c => output(c, ['--version']) !== null) ??
+    fail(`xz not found (tried ${candidates.join(', ')}): set XZ to an xz program`)
+  )
+}
+
+/** The plain tar of a source archive: gunzipped here, or decompressed by xz (into `scratch`). */
+export const tarOf = (archive, url, scratch) => {
+  if (!isXz(url)) return zlib.gunzipSync(archive)
+  const xz = findXz()
+  const tarFile = `${scratch}.tar`
+  fs.writeFileSync(`${scratch}.tar.xz`, archive)
+  const fd = fs.openSync(tarFile, 'w')
+  try {
+    const result = spawnSync(xz, ['-dc', `${scratch}.tar.xz`], { stdio: ['ignore', fd, 'inherit'] })
+    if (result.error || result.status !== 0) fail(`xz could not decompress ${url}`)
+  } finally {
+    fs.closeSync(fd)
+  }
+  const tar = fs.readFileSync(tarFile)
+  fs.rmSync(tarFile)
+  fs.rmSync(`${scratch}.tar.xz`)
+  return tar
+}
+
+/**
+ * Extracts a tar into `into`, dropping the archive's top folder (GitHub's `<repo>-<commit>/`).
+ * Only plain files and folders; a path that would leave `into` or any other entry kind fails, except
+ * links with `skipLinks` (a dependency's archive, or a core whose `build.links` is `skip`): those are
+ * skipped, never created, and counted.
+ */
+const extractTar = (tar, into, { skipLinks = false } = {}) => {
   let offset = 0
   let longPath
   let count = 0
@@ -162,9 +226,9 @@ const extractTarGz = (archive, into, { skipLinks = false } = {}) => {
 }
 
 /** A pinned source archive (`archive`, `archive_sha256`, `commit`), downloaded once into `dir`. */
-const downloadArchive = async (what, source, dir) => {
+export const downloadArchive = async (what, source, dir, name = source.commit) => {
   fs.mkdirSync(dir, { recursive: true })
-  const file = path.join(dir, `${source.commit}.tar.gz`)
+  const file = path.join(dir, `${name}${isXz(source.archive) ? '.tar.xz' : '.tar.gz'}`)
   if (isFile(file) && sha256(fs.readFileSync(file)) === source.archive_sha256) {
     console.log(`${what}: ${file} (cached, sha256 verified)`)
     return fs.readFileSync(file)
@@ -316,35 +380,62 @@ const toolchain = (platform, built, dirs) => {
     // the Android NDK (needed for the Android build anyway, cores.lock names its version); the
     // headers, libraries and linker are MSVC's and the Windows SDK's, so the DLL is an ordinary
     // MSVC-ABI DLL with the static CRT (no VC++ redistributable needed).
+    // `built.compiler: "msvc"`: Microsoft's own cl.exe instead (Azahar: its C++ library needs the
+    // MSVC STL of the Build Tools, 14.44 of which refuses a clang older than 19, and the NDK's is 18;
+    // upstream builds its Windows application with MSVC too).
     if (process.platform !== 'win32') fail('windows-x86_64 is built on Windows')
     const vs = visualStudio()
-    const ndk = findNdk(pinnedNdk(built))
-    const clangCl = path.join(ndk, 'toolchains', 'llvm', 'prebuilt', 'windows-x86_64', 'bin', 'clang-cl.exe')
-    if (!isFile(clangCl)) fail(`${clangCl} not found`)
-    const clangVersion = /clang version (\S+)/.exec(output(clangCl, ['--version']) ?? '')?.[1] ?? 'unknown'
     const vsCmake = path.join(vs.where, 'Common7', 'IDE', 'CommonExtensions', 'Microsoft', 'CMake')
     const cmake = findCmake(['cmake', path.join(vsCmake, 'CMake', 'bin', 'cmake.exe')])
     const besideCmake = path.join(path.dirname(cmake), 'ninja.exe')
     const ninja = [besideCmake, path.join(vsCmake, 'Ninja', 'ninja.exe')].find(isFile) ?? 'ninja'
     const vcEnv = vcvarsEnv(vs)
-    const linker = path.join(vcEnv.VCToolsInstallDir ?? '', 'bin', 'Hostx64', 'x64', 'link.exe')
+    const msvcBin = path.join(vcEnv.VCToolsInstallDir ?? '', 'bin', 'Hostx64', 'x64')
+    const linker = path.join(msvcBin, 'link.exe')
     if (!isFile(linker)) fail(`MSVC's link.exe not found at ${linker}`)
+    const sdk = (vcEnv.WindowsSDKVersion ?? 'unknown').replace(/\\$/, '')
+    const common = [
+      '-G',
+      'Ninja',
+      `-DCMAKE_MAKE_PROGRAM=${ninja}`,
+      `-DCMAKE_LINKER=${linker}`,
+      '-DCMAKE_BUILD_TYPE=Release',
+      '-DCMAKE_POLICY_DEFAULT_CMP0091=NEW',
+      '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded',
+    ]
+    if (built.compiler === 'msvc') {
+      const cl = path.join(msvcBin, 'cl.exe')
+      if (!isFile(cl)) fail(`MSVC's cl.exe not found at ${cl}`)
+      // The banner is on stderr, in the system's language («versione 19.44.35207 per x64»).
+      const clVersion = /\b(\d+\.\d+\.\d+(?:\.\d+)?)\b[^\d\r\n]*x64/.exec(
+        spawnSync(cl, [], { encoding: 'utf8', env: vcEnv }).stderr ?? '',
+      )?.[1]
+      // No folder of this machine in the binary: the source and build folders trimmed from __FILE__
+      // (the assertions and the log's file names), the way -ffile-prefix-map does for the others.
+      const trims = [dirs.src, dirs.build].map(dir => `/d1trimfile:${dir}\\`).join(' ')
+      return {
+        cmake,
+        description:
+          `MSVC cl ${clVersion ?? 'unknown'} (toolset ${vs.msvc}, Visual Studio 2022 Build Tools),` +
+          ` Windows SDK ${sdk}, CMake ${cmakeVersion(cmake)}`,
+        configure: [...common, `-DCMAKE_C_COMPILER=${cl}`, `-DCMAKE_CXX_COMPILER=${cl}`],
+        baseEnv: vcEnv,
+        // /Brepro: no time stamp in the DLL (the linker's; cl takes none of its own).
+        env: { CFLAGS: trims, CXXFLAGS: trims, LDFLAGS: '/Brepro' },
+        extension: '.dll',
+        strip: null,
+      }
+    }
+    const ndk = findNdk(pinnedNdk(built))
+    const clangCl = path.join(ndk, 'toolchains', 'llvm', 'prebuilt', 'windows-x86_64', 'bin', 'clang-cl.exe')
+    if (!isFile(clangCl)) fail(`${clangCl} not found`)
+    const clangVersion = /clang version (\S+)/.exec(output(clangCl, ['--version']) ?? '')?.[1] ?? 'unknown'
     return {
       cmake,
       description:
         `clang-cl ${clangVersion} (Android NDK ${ndkVersion(ndk)}), MSVC ${vs.msvc} libraries and linker,` +
-        ` Windows SDK ${(vcEnv.WindowsSDKVersion ?? 'unknown').replace(/\\$/, '')}, CMake ${cmakeVersion(cmake)}`,
-      configure: [
-        '-G',
-        'Ninja',
-        `-DCMAKE_MAKE_PROGRAM=${ninja}`,
-        `-DCMAKE_C_COMPILER=${clangCl}`,
-        `-DCMAKE_CXX_COMPILER=${clangCl}`,
-        `-DCMAKE_LINKER=${linker}`,
-        '-DCMAKE_BUILD_TYPE=Release',
-        '-DCMAKE_POLICY_DEFAULT_CMP0091=NEW',
-        '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded',
-      ],
+        ` Windows SDK ${sdk}, CMake ${cmakeVersion(cmake)}`,
+      configure: [...common, `-DCMAKE_C_COMPILER=${clangCl}`, `-DCMAKE_CXX_COMPILER=${clangCl}`],
       baseEnv: vcEnv,
       // /Brepro: no time stamps in the objects and the DLL, so the same toolchain gives the same bytes.
       env: { CFLAGS: '/Brepro', CXXFLAGS: '/Brepro', LDFLAGS: '/Brepro' },
@@ -439,7 +530,8 @@ const placeDependencies = async (dependencies, work, buildDir) => {
     const archive = await downloadArchive(`dependency ${dep.name}`, dep, path.join(work, 'deps'))
     const into = path.join(buildDir, '_deps', `${dep.name.toLowerCase()}-src`)
     fs.mkdirSync(into, { recursive: true })
-    const { count, skipped } = extractTarGz(archive, into, { skipLinks: true })
+    const tar = tarOf(archive, dep.archive, path.join(work, 'deps', `${dep.commit}-x`))
+    const { count, skipped } = extractTar(tar, into, { skipLinks: true })
     console.log(
       `dependency ${dep.name} ${dep.commit}: ${count} files into ${into}` +
         (skipped > 0 ? ` (${skipped} symbolic links skipped)` : ''),
@@ -447,6 +539,63 @@ const placeDependencies = async (dependencies, work, buildDir) => {
     args.push(`-DFETCHCONTENT_SOURCE_DIR_${dep.name.toUpperCase()}=${into.replaceAll('\\', '/')}`)
   }
   return args
+}
+
+// --- EmuDome's patches to a core (`build.patches`), kept in the repository and named in cores.lock
+
+/**
+ * Applies each patch (a unified diff, paths relative to the source root with a/ b/ prefixes) to the
+ * extracted source with `git apply`, in order, after checking its sha256 against cores.lock. A patch
+ * that does not apply cleanly fails the build.
+ */
+export const applyPatches = (patches, src) => {
+  for (const p of patches) {
+    const file = path.join(ROOT, ...p.file.split('/'))
+    if (!isFile(file)) fail(`patch ${p.file} (cores.lock build.patches) does not exist`)
+    const actual = sha256(fs.readFileSync(file))
+    if (actual !== p.sha256) fail(`patch ${p.file}: sha256 ${actual}, cores.lock says ${p.sha256}`)
+    // autocrlf off: the patched files keep the archive's LF endings on every host.
+    run('git', ['-c', 'core.autocrlf=false', 'apply', '-p1', '--verbose', file], {
+      cwd: src,
+      env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(src) },
+    })
+  }
+}
+
+// --- The source's plain tar
+
+/**
+ * The plain tar of the core's source. Without `source.clean` it is the pinned archive's. With it
+ * (Azahar, Trello #268) the archive is EmuDome's cleaned tarball (the official one with the patches
+ * applied and the keys and LibreSSL removed, scripts/azahar-source.mjs): downloaded from where
+ * cores.lock says, and when that cannot be had made here from the official tarball, the same bytes
+ * (the tar's sha256 is pinned). Either way the files are scanned for the bytes core-forbidden.mjs
+ * lists first.
+ */
+const sourceTar = async (id, core, work) => {
+  const clean = core.source.clean
+  if (!clean) {
+    const archive = await downloadArchive('source archive', core.source, work)
+    return tarOf(archive, core.source.archive, path.join(work, `${core.source.commit}-x`))
+  }
+  const { cleanSource, forbiddenInEntries, readTar } = await import('./azahar-source.mjs')
+  let tar
+  try {
+    const archive = await downloadArchive('source archive (cleaned)', core.source, work)
+    tar = tarOf(archive, core.source.archive, path.join(work, `${core.source.commit}-x`))
+  } catch (error) {
+    if (!(error instanceof BuildFailure)) throw error
+    console.warn(`warning: ${error.message}; making the cleaned source from the official tarball (azahar-source.mjs)`)
+    tar = (await cleanSource({ id, core, work })).tar
+  }
+  const actual = sha256(tar)
+  if (actual !== clean.tar_sha256) {
+    fail(`${id}: the cleaned source's tar has sha256 ${actual}, cores.lock says ${clean.tar_sha256}; nothing was built`)
+  }
+  const hits = forbiddenInEntries(readTar(tar), (name, bytes) => forbiddenInSource(id, name, bytes))
+  if (hits.length > 0) fail(`${id}: the source holds ${hits.map(h => `${h.what} in ${h.path}`).join('; ')}. Nothing was built.`)
+  console.log(`${id}: the source's tar is the pinned one, none of the forbidden bytes in any file`)
+  return tar
 }
 
 // --- The build
@@ -476,11 +625,16 @@ export const buildCore = async ({ id, core, platform, workDir, jobs = 2, install
     )
   }
 
-  const archive = await downloadArchive('source archive', core.source, work)
+  const tar = await sourceTar(id, core, work)
   fs.rmSync(path.join(work, platform), { recursive: true, force: true })
   fs.mkdirSync(dirs.src, { recursive: true })
-  console.log(`extracted ${extractTarGz(archive, dirs.src).count} files into ${dirs.src}`)
+  const extracted = extractTar(tar, dirs.src, { skipLinks: core.build.links === 'skip' })
+  console.log(
+    `extracted ${extracted.count} files into ${dirs.src}` +
+      (extracted.skipped > 0 ? ` (${extracted.skipped} symbolic links skipped)` : ''),
+  )
   if (core.build.git_depth) addGitHistory(dirs.src, core.source, core.build.git_depth)
+  applyPatches(core.build.patches ?? [], dirs.src)
   const dependencies = await placeDependencies(core.build.dependencies ?? [], work, dirs.build)
 
   const env = {
@@ -488,10 +642,24 @@ export const buildCore = async ({ id, core, platform, workDir, jobs = 2, install
     ...tools.env,
     // git (run by the core's CMake for its version) never climbs above the source folder.
     GIT_CEILING_DIRECTORIES: path.dirname(dirs.src),
+    // The time a build writes into the core (Azahar's build date): the pinned commit's, never now.
+    ...(core.build.source_date_epoch !== undefined
+      ? { SOURCE_DATE_EPOCH: String(core.build.source_date_epoch) }
+      : {}),
   }
-  run(tools.cmake, ['-S', dirs.src, '-B', dirs.build, ...tools.configure, ...dependencies, ...core.build.cmake], {
-    env,
-  })
+  // `build.cmake`: the arguments every platform's build takes; the platform entry's own `cmake` (the
+  // linker's flags of one toolchain, an option one system needs) follows.
+  const configure = [
+    '-S',
+    dirs.src,
+    '-B',
+    dirs.build,
+    ...tools.configure,
+    ...dependencies,
+    ...core.build.cmake,
+    ...(build.cmake ?? []),
+  ]
+  run(tools.cmake, configure, { env })
   run(
     tools.cmake,
     ['--build', dirs.build, '--config', 'Release', '--target', core.build.target, '--parallel', String(jobs)],
@@ -523,6 +691,13 @@ export const buildCore = async ({ id, core, platform, workDir, jobs = 2, install
   const bytes = fs.readFileSync(file)
   const actual = sha256(bytes)
   console.log(`${id} (${platform}): ${file}\n  sha256 ${actual}`)
+  // Licence rule 4: a build that carries a key or certificate core-forbidden.mjs lists is never
+  // installed, whatever its sha256 (the file stays in out/ to look at).
+  const forbidden = forbiddenIn(id, bytes)
+  if (forbidden.length > 0) {
+    fail(`${id} (${platform}): ${file} holds ${forbidden.map(f => f.what).join('; ')}. Nothing was installed.`)
+  }
+  console.log(`${id} (${platform}): none of the forbidden bytes (core-forbidden.mjs) found`)
   if (actual !== build.library.sha256) {
     fail(
       `${id} (${platform}): the build's sha256 is ${actual}, cores.lock says ${build.library.sha256}.` +
@@ -539,13 +714,15 @@ export const buildCore = async ({ id, core, platform, workDir, jobs = 2, install
   }
   const fromSource = member => path.join(dirs.src, ...member.split('/'))
   const licence = verified(fromSource(core.build.license), core.license.sha256, 'license.sha256')
-  const notices = build.notices.map((n, i) =>
-    verified(
-      n.output !== undefined ? outputs.find(o => path.basename(o) === n.file) : fromSource(n.member),
-      n.sha256,
-      `notices[${i}].sha256`,
-    ),
-  )
+  // `repo`: a file kept in EmuDome's repository (Azahar's bundled licences: the texts its source
+  // archive does not carry, assembled by scripts/azahar-notices.mjs).
+  const noticeFile = n =>
+    n.output !== undefined
+      ? outputs.find(o => path.basename(o) === n.file)
+      : n.repo !== undefined
+        ? path.join(ROOT, ...n.repo.split('/'))
+        : fromSource(n.member)
+  const notices = build.notices.map((n, i) => verified(noticeFile(n), n.sha256, `notices[${i}].sha256`))
   install(bytes, licence, notices)
   // Installed: the source and build trees (about 100 MB) go; the archive and out/ stay. After a
   // failure they stay, to look at.

@@ -53,6 +53,7 @@ export function actionReason(id: KeyAction, c: SearchContext): Message | null {
     case 'fps':
     case 'fullscreen':
     case 'keytable':
+    case 'inputdisplay':
       return null
     case 'save':
       return g.slot.auto ? { key: 'qm.autoUpdates' } : null

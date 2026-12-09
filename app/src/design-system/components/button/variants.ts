@@ -20,8 +20,7 @@ export const ButtonVariant = {
   Danger: 'danger',
   // Confirming a step that throws progress away (quick menu G11 «Riavvia»): danger ink and edge.
   DangerOutline: 'dangerOutline',
-  // A second action in accent ink on the accent's soft fill, quieter than Primary (a save
-  // slot's «Gioca da qui»).
+  // A second action in accent ink on the accent's soft fill, quieter than Primary.
   SoftAccent: 'softAccent',
   // An action inside a message (a toast's «Annulla», G17): raised fill without an edge, its label
   // in accent text, semibold. Not SoftAccent, whose fill is the accent's soft one.
@@ -100,6 +99,10 @@ export const ButtonVariant = {
   // strong edge, in ink. Never the accent: the sheet's only amber is «Riprendi». With
   // ButtonSize.Strip.
   Strip: 'strip',
+  // A tool of the in-game toolbar on a computer (#245): ink text, no fill until hovered; one that is
+  // on (`aria-pressed`: a panel shown, mute, fast forward) on surface-hover with a strong edge,
+  // never the accent. With the Small or IconSmall sizes.
+  Toolbar: 'toolbar',
   // The strip's «Chiudi il gioco» (Trello #121): Strip with its icon and words in danger ink.
   // With ButtonSize.Strip.
   StripDanger: 'stripDanger',
@@ -337,6 +340,8 @@ export const buttonVariants = cva(
           'w-full justify-start border-0 bg-transparent text-left font-regular whitespace-normal text-ink hover:bg-surface-hover focus:bg-accent-soft disabled:hover:bg-transparent',
         [ButtonVariant.Strip]:
           'bg-transparent text-ink-muted hover:bg-surface-hover aria-pressed:border-line-strong aria-pressed:bg-surface-hover aria-pressed:text-ink [&_svg]:text-ink',
+        [ButtonVariant.Toolbar]:
+          'bg-transparent text-ink hover:bg-surface-hover aria-pressed:border-line-strong aria-pressed:bg-surface-hover',
         [ButtonVariant.StripDanger]: 'bg-transparent text-danger hover:bg-surface-hover',
         [ButtonVariant.Glyph]:
           'glyph-shadow border-0 bg-transparent text-accent hover:text-accent-hover',

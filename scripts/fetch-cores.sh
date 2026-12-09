@@ -5,9 +5,10 @@
 # that build (`built.release`), and built from its pinned source (as scripts/build-mgba.sh does) only
 # when that fails or with --build; for linux-x86_64 mGBA is still the buildbot's file until Trello #92.
 # Usage, from the repo root:
-#   sh scripts/fetch-cores.sh [--cores mgba,melondsds,azahar|all] [--platform linux-x86_64] [--build]
-# Default: the cores cores.lock ships, for linux-x86_64. Needs Node (the logic is scripts/cores.mjs,
-# shared by every platform). The cores are separate projects with their own licences: THIRD_PARTY.md.
+#   sh scripts/fetch-cores.sh [--cores mgba,melondsds|all] [--platform linux-x86_64] [--build]
+# Default: the cores cores.lock ships for linux-x86_64 (Azahar, 3DS, has no Linux entry). Needs Node
+# (the logic is scripts/cores.mjs, shared by every platform). The cores are separate projects
+# with their own licences: THIRD_PARTY.md.
 # For running only (not packaging), the distribution's package also works (e.g. libretro-mgba on
 # Debian/Ubuntu): EmuDome finds it by itself in /usr/lib/x86_64-linux-gnu/libretro.
 set -eu

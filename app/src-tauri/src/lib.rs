@@ -37,11 +37,13 @@ mod gpu_interop;
 mod health;
 mod hotkeys;
 mod hw_render;
+mod input_display;
 mod library;
 mod migration;
 mod news;
 mod notifications;
 mod pads;
+mod play_clock;
 mod protocol;
 mod push_notices;
 mod saves;
@@ -214,7 +216,7 @@ fn game_hooks(app: &tauri::AppHandle) -> Vec<Hooks> {
     let play_time = Hooks::new(
         move |g| {
             if g.library {
-                library::begin_play(&a, &g.key);
+                library::begin_play(&a, &g.key, g.shared.clone());
             }
         },
         move || library::end_play(&b),
@@ -382,6 +384,9 @@ pub fn run() {
                 },
             )?;
             let size = window.inner_size()?;
+            // Before the health, which records its parts not working into it (#386), and the
+            // controllers' thread.
+            app.manage(notifications::open(app.handle()));
             // What is not working, for the interface (`emu://health`, `diagnostics`).
             let health = health::SharedHealth::default();
             health.attach(app.handle().clone());
@@ -465,8 +470,7 @@ pub fn run() {
             let menu_open = Arc::new(AtomicBool::new(false));
             let pads = pads::PadsState::default();
             app.manage(pads.clone());
-            // Before the controllers' thread, which records their connections (X03).
-            app.manage(notifications::open(app.handle()));
+            app.manage(input_display::WatchState::default());
             // After the settings (`general.updates`) and the notifications (X06's record).
             app.manage(updates::start(app.handle()));
             // After the notifications, which it records into, and the settings (`general.news`).
@@ -564,6 +568,7 @@ pub fn run() {
             commands::reset_game,
             commands::rewind,
             commands::screenshot,
+            commands::rewind_scrub,
             commands::input,
             commands::key,
             commands::pointer,
@@ -608,6 +613,8 @@ pub fn run() {
             settings::settings_set,
             settings::settings_reset,
             settings::settings_reset_game,
+            settings::settings_preset_plan,
+            settings::settings_preset_apply,
             settings::settings_session_commit,
             settings::settings_session_discard,
             effects::effects_choose_file,
@@ -617,6 +624,7 @@ pub fn run() {
             settings::settings_background_name,
             pads::gamepad_list,
             pads::gamepad_watch,
+            input_display::input_display_watch,
             pads::gamepad_capture,
             pads::current_slot,
             pads::set_slot,
@@ -654,6 +662,9 @@ pub fn run() {
             notifications::notifications_list,
             notifications::notifications_mark_read,
             notifications::notifications_mark_all_read,
+            notifications::notifications_remove,
+            notifications::notifications_clear_read,
+            notifications::notifications_toast,
             news::news_list,
             cloud::cloud_status,
             cloud::cloud_sign_in,

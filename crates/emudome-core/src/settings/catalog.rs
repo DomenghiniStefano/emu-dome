@@ -17,8 +17,9 @@ use super::schema::{
 };
 use super::ConsoleId;
 
-/// Phase the app is in: entries of later phases stay hidden.
-pub const CURRENT_PHASE: u8 = 2;
+/// Phase the app is in: entries of later phases stay hidden. Phase 3 (3DS): the 3DS rows are on
+/// the pages.
+pub const CURRENT_PHASE: u8 = 3;
 
 /// The groups of the category list, in order, with their pages (text `settings.groups.<id>`).
 pub static GROUPS: &[PageGroup] = &[
@@ -166,10 +167,10 @@ const fn chips(
     )
 }
 
-/// Cards that each apply a bundle of settings (`presets.preset`): no stored value.
-/// Not wired until the bundles exist.
+/// Cards that each apply a bundle of settings (`presets.preset`, the bundles in `presets.rs`):
+/// no stored value.
 const fn apply(key: &'static str, options: &'static [&'static str], levels: Levels) -> Entry {
-    e(key, Kind::Apply { options }, DefaultValue::None, levels).not_wired()
+    e(key, Kind::Apply { options }, DefaultValue::None, levels)
 }
 
 const fn slider(
@@ -428,7 +429,7 @@ pub static ENTRIES: &[Entry] = &[
     slider("video.surroundDim", 40, (0, 80, 5), Unit::Percent, ALL)
         .show_unless("video.surround", &["black"]),
     sw("video.surroundAnim", false, G).show_if("video.surround", &["builtin"]),
-    sw("video.fps", false, G).not_wired(),
+    sw("video.fps", false, G),
     seg(
         "video.window",
         &["windowed", "fullscreen", "borderless"],
@@ -472,12 +473,12 @@ pub static ENTRIES: &[Entry] = &[
     // Direct3D 12 is a Windows API: never on a phone (on Linux it falls back, with the reason).
     .options_on(&[("d3d12", Platform::Desktop)]),
     // 3DS only (Azahar, `core_values/azahar.rs`); the other cores list them as unsupported.
-    sel("video.res3d", &["1x", "2x", "3x", "4x"], "1x", CG).phase(2),
+    sel("video.res3d", &["1x", "2x", "3x", "4x"], "1x", ALL).phase(2),
     sel(
         "video.texf",
         &["none", "bicubic", "scaleforce", "xbrz", "mmpx", "anime4k"],
         "none",
-        CG,
+        ALL,
     )
     .phase(3),
     // ---- Effetti schermo (fx) ----
@@ -614,7 +615,10 @@ pub static ENTRIES: &[Entry] = &[
     // ---- Salvataggi (saves) ----
     seg("saves.slots", &["3", "5", "10"], "10", G),
     seg("saves.autoq", &["1min", "5min", "never"], "5min", ALL).most_used(),
-    sw("saves.autoexit", true, ALL),
+    // The automatic saves kept in turn (#197): a backup to go back to, never written by a close
+    // unless `saves.autoexit` asks.
+    slider("saves.autokeep", 3, (1, 5, 1), Unit::Copies, ALL),
+    sw("saves.autoexit", false, ALL),
     seg("saves.resume", &["ask", "always", "ingame"], "always", ALL),
     sw("saves.undo", true, G),
     slider("saves.backups", 5, (0, 10, 1), Unit::Copies, G),
@@ -662,13 +666,73 @@ pub static ENTRIES: &[Entry] = &[
     e("pad.ktplace", Kind::KeyTable, DefaultValue::Text(""), G)
         .device()
         .keyboard(),
+    // The input display over the game (#242, `components/input-display`): the buttons held, for
+    // whoever streams. Off until turned on, on a computer only; its place and size are per device
+    // like the key table's, in a row-less entry of the same kind.
+    sw("pad.inputdisp", false, G).device().keyboard(),
+    e("pad.idplace", Kind::KeyTable, DefaultValue::Text(""), G)
+        .device()
+        .keyboard(),
+    // The toolbar over the game (#245, `components/toolbar`): one toggle per overlay panel, on a
+    // computer only (left out of the phone's schema, like the key table's rows). When it shows,
+    // the window's edge it sits on and whether it can be dragged depend on the screen, so all
+    // three are per device.
+    seg("pad.toolbar", &["always", "hover", "never"], "hover", G)
+        .device()
+        .keyboard(),
+    seg("pad.tbedge", &["top", "bottom", "left", "right"], "top", G)
+        .device()
+        .keyboard(),
+    sw("pad.tblock", false, G).device().keyboard(),
+    // The tools pinned on the bar (the rest are under «Altro»); the order is the bar's own.
+    chips(
+        "pad.tbtools",
+        &[
+            "keytable",
+            "inputdisplay",
+            "pause",
+            "save",
+            "load",
+            "slots",
+            "screenshot",
+            "mute",
+            "ff",
+            "speed",
+            "fullscreen",
+            "menu",
+            "rewind",
+            "prev_slot",
+            "next_slot",
+            "restart",
+            "swap",
+            "layout",
+            "lid",
+        ],
+        &[
+            "keytable",
+            "inputdisplay",
+            "pause",
+            "save",
+            "load",
+            "slots",
+            "screenshot",
+            "mute",
+            "ff",
+            "speed",
+            "fullscreen",
+            "menu",
+        ],
+        G,
+    )
+    .device()
+    .keyboard(),
     slider("pad.dead", 15, (0, 50, 1), Unit::Percent, G),
     slider("pad.stickdpad", 50, (20, 90, 5), Unit::Percent, GC),
     slider("pad.trig", 50, (10, 90, 5), Unit::Percent, G),
-    // No rumble backend yet (the DS Rumble Pak is `consoles.slot2`, the core's own).
-    slider("pad.rumble", 70, (0, 100, 10), Unit::Percent, GG)
-        .phase(2)
-        .not_wired(),
+    // The strength the game asks for, scaled (`rumble.rs`), on the controller (SDL3 on the desktop,
+    // the pad's own vibrators on Android; never the phone's). The DS Rumble Pak is
+    // `consoles.slot2`, the core's own.
+    slider("pad.rumble", 70, (0, 100, 10), Unit::Percent, GG).phase(2),
     sel(
         "pad.gyro",
         &["controller", "phone", "mouse", "right_stick", "off"],
@@ -744,7 +808,25 @@ pub static ENTRIES: &[Entry] = &[
         .device()
         .phone()
         .phase(4),
-    sw("touch.tpad", true, G).phone().phase(4),
+    // Shown now: it is read (touchVisibility.ts), and a phone that takes a part of its own for a
+    // controller needs the way out (Xiaomi's fingerprint sensor, before it was told apart).
+    sw("touch.tpad", true, G).phone(),
+    // The touchpad (Trello #244): a free part of the screen moves the game like a stick, beside
+    // the drawn d-pad. A GB / GBC / GBA game held upright has the room the layout leaves above
+    // (and below) the game, on by default; per device, since it depends on this phone's screen.
+    sw("touch.tfree", true, G).device().phone().for_consoles(&[
+        ConsoleId::Gb,
+        ConsoleId::Gbc,
+        ConsoleId::Gba,
+    ]),
+    // A DS or 3DS game whose bottom screen does nothing can have it as the touchpad instead of the
+    // stylus: the game's own choice, off by default, set from the quick menu (a touch there is
+    // never the stylus while it is on; on the 3DS the pad is the Circle Pad). Per device like the
+    // touch layout it belongs to.
+    sw("touch.tbpad", false, GM)
+        .device()
+        .phone()
+        .for_consoles(TWO_SCREENS),
     // E14 (owner, 2026-11-22): the last controller gone while playing pauses and asks, or
     // brings the touch controls back without a pause.
     seg("touch.tlost", &["pause", "touch"], "pause", G)
@@ -773,6 +855,12 @@ pub static ENTRIES: &[Entry] = &[
     seg("general.ui", &["auto", "desktop", "tv"], "auto", G)
         .device()
         .pc(),
+    // How large the interface is drawn on a computer (Trello #240): Automatica grows it with the
+    // window (`lib/interfaceScale.ts`), the others fix it. Read by `lib/appearance.ts`; TV mode
+    // keeps its own scale and a phone its touch density.
+    seg("general.uiscale", &["auto", "100", "125", "150"], "auto", G)
+        .device()
+        .pc(),
     seg("general.start", &["library", "last_game"], "library", G),
     sw("general.bgpause", true, G).device(),
     sw("general.confirmdel", true, G),
@@ -783,6 +871,9 @@ pub static ENTRIES: &[Entry] = &[
     // Read at each start (app/src-tauri/src/news.rs, Trello #209): off, a new version's «Novità»
     // is not told in the notification centre; the page stays in Informazioni.
     sw("general.news", true, G).device(),
+    // Streamer mode (Trello #243): the interface hides what an audience must not read (toasts over
+    // the game, paths and folder names, the Drive account). Read by `lib/streamerMode.ts`.
+    sw("general.streamer", false, G).device(),
     // ---- Libreria (library) ----
     e("library.folders", Kind::Folders, DefaultValue::List(&[]), G).device(),
     sw("library.scanstart", true, G).device(),
@@ -853,8 +944,8 @@ pub static ENTRIES: &[Entry] = &[
         GG,
     ),
     // ---- Preimpostazioni (presets) ----
-    // An action, not a value: applying one changes the settings it bundles.
-    // TODO(presets): the bundles, and the confirmation that lists their changes.
+    // An action, not a value: applying one changes the settings it bundles (`presets.rs`), after
+    // the interface lists the changes and the user confirms.
     apply(
         "presets.preset",
         &["faithful", "performance", "quality", "battery"],
@@ -927,7 +1018,7 @@ pub static ENTRIES: &[Entry] = &[
     )
     .device()
     .on_page(ADV),
-    sw("perf.jit", true, CG).phase(2).on_page(ADV),
+    sw("perf.jit", true, ALL).phase(2).on_page(ADV),
     sw("perf.shcache", true, C).device().phase(3).on_page(ADV),
     // 3DS only (Azahar); the other cores list it as unsupported.
     slider("perf.cpuclock", 100, (50, 400, 25), Unit::Percent, GM)
@@ -994,6 +1085,11 @@ pub static ENTRIES: &[Entry] = &[
 pub static SYNONYMS: &[(&str, &[&str])] = &[
     ("video.vsync", &["tearing", "strappo"]),
     ("touch.tvib", &["haptic", "aptico", "vibra"]),
+    ("touch.tfree", &["touchpad", "trackpad", "stick", "d-pad"]),
+    (
+        "touch.tbpad",
+        &["touchpad", "trackpad", "stylus", "pennino"],
+    ),
     (
         "video.scale",
         &["zoom", "pixel perfect", "integer", "intero"],
@@ -1140,6 +1236,7 @@ pub static SECTIONS: &[Section] = &[
         keys: &[
             "saves.slots",
             "saves.autoq",
+            "saves.autokeep",
             "saves.autoexit",
             "saves.resume",
             "saves.undo",
@@ -1182,6 +1279,12 @@ pub static SECTIONS: &[Section] = &[
             "pad.lid",
             "pad.keytable",
             "pad.ktplace",
+            "pad.inputdisp",
+            "pad.idplace",
+            "pad.toolbar",
+            "pad.tbedge",
+            "pad.tblock",
+            "pad.tbtools",
         ],
     },
     Section {
@@ -1221,6 +1324,8 @@ pub static SECTIONS: &[Section] = &[
             "touch.thapt",
             "touch.thide",
             "touch.tpad",
+            "touch.tfree",
+            "touch.tbpad",
             "touch.tlost",
         ],
     },
@@ -1232,6 +1337,7 @@ pub static SECTIONS: &[Section] = &[
             "general.theme",
             "general.accent",
             "general.ui",
+            "general.uiscale",
         ],
     },
     Section {
@@ -1243,6 +1349,7 @@ pub static SECTIONS: &[Section] = &[
             "general.confirmdel",
             "general.updates",
             "general.news",
+            "general.streamer",
         ],
     },
     Section {
@@ -1437,8 +1544,11 @@ mod tests {
         // The design's 155, plus five BIOS rows (Trello #89) and four game clock rows (#102);
         // `library.versions` took the place of `library.region` (#102), plus E14's
         // `touch.tlost` (#29), plus `library.view` and `saves.space` (#29), plus the Drive
-        // sync's five moments in place of `cloud.sauto`.
-        assert_eq!(ENTRIES.len(), 177);
+        // sync's five moments in place of `cloud.sauto`, plus `general.uiscale` (#240), plus
+        // `general.streamer` (#243), plus `pad.inputdisp` and `pad.idplace` (#242), plus the
+        // toolbar's `pad.toolbar`, `pad.tbedge` and `pad.tblock` and `pad.tbtools` (#245), plus
+        // the touchpad's `touch.tfree` and `touch.tbpad` (#244).
+        assert_eq!(ENTRIES.len(), 188);
         for (i, entry) in ENTRIES.iter().enumerate() {
             assert!(
                 ENTRIES[..i].iter().all(|other| other.key != entry.key),

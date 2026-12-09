@@ -1,6 +1,8 @@
-//! The notification centre (X03, Trello #32): what happened while the user was elsewhere (a
-//! controller connected, later a sync done or a cover not found), kept until read. In game only the
-//! short toasts show (G13); the notification is recorded and found in the panel later.
+//! The notification centre (X03, Trello #32, #386): what happened while the user was elsewhere,
+//! kept until removed. Some are an open matter (saves not uploaded, two versions of a game's saves,
+//! something not working, [`Notice::matter`]): one per matter is kept, a newer one replaces it,
+//! and it goes once the matter is settled ([`Notifications::resolve`]). The interface shows each
+//! new one as a banner, then in the bell's list.
 //!
 //! Per device, never synced: `<app local data>/notifications.json`, written through
 //! [`crate::write_atomic`]. The file says its layout (`"$schema": 1`); one that is there but cannot
@@ -19,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
 use ts_rs::TS;
 
-use crate::{ErrorCode, IoCause};
+use crate::{ErrorCode, GameKey, IoCause};
 
 /// The layout written today.
 pub const SCHEMA: u64 = 1;
@@ -39,6 +41,73 @@ pub enum Notice {
     /// The first start of a new version with notes on this device («Novità», Trello #209):
     /// choosing it opens Settings › Informazioni › Novità. Only with `general.news` on.
     News { version: String },
+    /// A game's saves did not go up to Drive after it closed (#386): «Riprova». An open matter,
+    /// settled by a push of the game that goes through.
+    SavesNotUploaded { game: GameKey, title: String },
+    /// A game's saves changed here and on Drive (G04, #386): «Scegli». An open matter, settled
+    /// once the user chose.
+    SavesConflict { game: GameKey, title: String },
+    /// A game was played on another device since its list was last read (#386): `minutes` more
+    /// on `device` (its name, as its list says).
+    PlayedElsewhere {
+        game: GameKey,
+        title: String,
+        device: String,
+        minutes: u64,
+    },
+    /// A scan added `count` games to the library (#386).
+    GamesFound { count: u32 },
+    /// A part of EmuDome is not working (#386; the health list's code is the toast's): an open
+    /// matter, settled once it works again.
+    Problem { part: ProblemPart },
+}
+
+/// What a [`Notice::Problem`] is about. TypeScript: `ProblemPart` (generated).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ProblemPart {
+    Video,
+    Audio,
+    Controllers,
+    Data,
+}
+
+/// An open matter: the notices of one are the same question, so only the newest is kept.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Matter {
+    SavesNotUploaded(GameKey),
+    SavesConflict(GameKey),
+    Problem(ProblemPart),
+}
+
+impl Notice {
+    /// The game this notice is about, if one.
+    pub fn game(&self) -> Option<&GameKey> {
+        match self {
+            Notice::SavesNotUploaded { game, .. }
+            | Notice::SavesConflict { game, .. }
+            | Notice::PlayedElsewhere { game, .. } => Some(game),
+            Notice::ControllerConnected { .. }
+            | Notice::UpdateReady { .. }
+            | Notice::News { .. }
+            | Notice::GamesFound { .. }
+            | Notice::Problem { .. } => None,
+        }
+    }
+
+    /// The open matter this notice is about; `None`: it stands alone.
+    pub fn matter(&self) -> Option<Matter> {
+        match self {
+            Notice::SavesNotUploaded { game, .. } => Some(Matter::SavesNotUploaded(game.clone())),
+            Notice::SavesConflict { game, .. } => Some(Matter::SavesConflict(game.clone())),
+            Notice::Problem { part } => Some(Matter::Problem(*part)),
+            Notice::ControllerConnected { .. }
+            | Notice::UpdateReady { .. }
+            | Notice::News { .. }
+            | Notice::PlayedElsewhere { .. }
+            | Notice::GamesFound { .. } => None,
+        }
+    }
 }
 
 /// One notification. TypeScript: `Notification` (generated).
@@ -72,6 +141,13 @@ fn update_version(item: &Item) -> Option<&str> {
 }
 
 impl Item {
+    fn matter(&self) -> Option<Matter> {
+        match self {
+            Item::Known(n) => n.notice.matter(),
+            Item::Other(_) => None,
+        }
+    }
+
     fn id(&self) -> Option<u64> {
         match self {
             Item::Known(n) => Some(n.id),
@@ -138,6 +214,71 @@ impl Notifications {
         );
         self.items.truncate(MAX_KEPT);
         id
+    }
+
+    /// Adds a notification as [`push`](Self::push) does; one of an open matter first takes the
+    /// place of the earlier ones of that matter. Games found add up in the unread «games found»
+    /// there is (a copy into a watched folder takes several scans): its count summed, its time
+    /// now, first in the list, its id kept, so the interface shows no second banner.
+    pub fn put(&mut self, notice: Notice, at: u64) -> u64 {
+        if let Notice::GamesFound { count } = notice {
+            if let Some(id) = self.add_to_unread_found(count, at) {
+                return id;
+            }
+        }
+        if let Some(matter) = notice.matter() {
+            self.resolve(&matter);
+        }
+        self.push(notice, at)
+    }
+
+    fn add_to_unread_found(&mut self, count: u32, at: u64) -> Option<u64> {
+        let pos = self.items.iter().position(|i| {
+            matches!(i, Item::Known(n) if !n.read && matches!(n.notice, Notice::GamesFound { .. }))
+        })?;
+        let Item::Known(mut n) = self.items.remove(pos) else {
+            return None;
+        };
+        if let Notice::GamesFound { count: before } = n.notice {
+            n.notice = Notice::GamesFound {
+                count: before.saturating_add(count),
+            };
+        }
+        n.at = at;
+        let id = n.id;
+        self.items.insert(0, Item::Known(n));
+        Some(id)
+    }
+
+    /// The matter is settled: its notifications go. Returns whether one went.
+    pub fn resolve(&mut self, matter: &Matter) -> bool {
+        let before = self.items.len();
+        self.items.retain(|i| i.matter().as_ref() != Some(matter));
+        self.items.len() != before
+    }
+
+    /// Every open matter `open` says is no longer open is settled: for a list that says which are
+    /// (the sync's pending games and conflicts). Returns whether one went.
+    pub fn settle(&mut self, open: impl Fn(&Matter) -> bool) -> bool {
+        let before = self.items.len();
+        self.items.retain(|i| i.matter().is_none_or(|m| open(&m)));
+        self.items.len() != before
+    }
+
+    /// Removes the ones whose id is in `ids` (the user's ×). Returns whether one went.
+    pub fn remove(&mut self, ids: &[u64]) -> bool {
+        let before = self.items.len();
+        self.items
+            .retain(|i| i.id().is_none_or(|id| !ids.contains(&id)));
+        self.items.len() != before
+    }
+
+    /// «Elimina le lette»: every read one goes; the ones this build does not read stay.
+    pub fn clear_read(&mut self) -> bool {
+        let before = self.items.len();
+        self.items
+            .retain(|i| !matches!(i, Item::Known(Notification { read: true, .. })));
+        self.items.len() != before
     }
 
     /// Marks one read; false when it was already read or is not there.
@@ -251,11 +392,47 @@ impl Store {
         Ok(self.ready()?.list())
     }
 
-    /// Records a notification and writes the file.
+    /// Records a notification ([`Notifications::put`]) and writes the file.
     pub fn record(&mut self, notice: Notice, at: u64) -> Result<u64, ErrorCode> {
-        let id = self.ready()?.push(notice, at);
+        let id = self.ready()?.put(notice, at);
         self.save()?;
         Ok(id)
+    }
+
+    /// [`Notifications::resolve`], written when it changed.
+    pub fn resolve(&mut self, matter: &Matter) -> Result<bool, ErrorCode> {
+        let changed = self.ready()?.resolve(matter);
+        if changed {
+            self.save()?;
+        }
+        Ok(changed)
+    }
+
+    /// [`Notifications::settle`], written when it changed.
+    pub fn settle(&mut self, open: impl Fn(&Matter) -> bool) -> Result<bool, ErrorCode> {
+        let changed = self.ready()?.settle(open);
+        if changed {
+            self.save()?;
+        }
+        Ok(changed)
+    }
+
+    /// [`Notifications::remove`], written when it changed.
+    pub fn remove(&mut self, ids: &[u64]) -> Result<bool, ErrorCode> {
+        let changed = self.ready()?.remove(ids);
+        if changed {
+            self.save()?;
+        }
+        Ok(changed)
+    }
+
+    /// [`Notifications::clear_read`], written when it changed.
+    pub fn clear_read(&mut self) -> Result<bool, ErrorCode> {
+        let changed = self.ready()?.clear_read();
+        if changed {
+            self.save()?;
+        }
+        Ok(changed)
     }
 
     /// [`Notifications::offer_update`], written when it changed.
@@ -341,9 +518,10 @@ fn write(path: &Path, bytes: &[u8]) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Notice, Notifications, Store, MAX_KEPT};
+    use super::{Matter, Notice, Notifications, ProblemPart, Store, MAX_KEPT};
     use crate::settings::test_dir::TestDir;
     use crate::ErrorCode;
+    use crate::GameKey;
 
     fn pad(name: &str) -> Notice {
         Notice::ControllerConnected { name: name.into() }
@@ -361,6 +539,77 @@ mod tests {
 
     fn scratch() -> TestDir {
         TestDir::new("notifications")
+    }
+
+    fn unsent(game: &str) -> Notice {
+        Notice::SavesNotUploaded {
+            game: GameKey::parse(game).unwrap(),
+            title: "Game".into(),
+        }
+    }
+
+    #[test]
+    fn one_notice_per_open_matter_the_newest_unread_and_gone_once_settled() {
+        let mut n = Notifications::default();
+        n.put(unsent("gba:01"), 10);
+        n.put(pad("Xbox"), 15);
+        n.put(unsent("gba:02"), 18);
+        n.mark_all_read();
+        let newest = n.put(unsent("gba:01"), 20);
+        n.put(
+            Notice::Problem {
+                part: ProblemPart::Audio,
+            },
+            21,
+        );
+        n.put(
+            Notice::Problem {
+                part: ProblemPart::Audio,
+            },
+            22,
+        );
+        let list = n.list();
+        assert_eq!(list.len(), 4);
+        assert_eq!(list[1].id, newest);
+        assert!(!list[1].read);
+        assert!(n.resolve(&Matter::SavesNotUploaded(GameKey::parse("gba:01").unwrap())));
+        assert!(n.resolve(&Matter::Problem(ProblemPart::Audio)));
+        assert!(!n.resolve(&Matter::Problem(ProblemPart::Audio)));
+        assert_eq!(notices(&n), vec![unsent("gba:02"), pad("Xbox")]);
+        assert!(!n.settle(|m| *m == Matter::SavesNotUploaded(GameKey::parse("gba:02").unwrap())));
+        assert!(n.settle(|_| false));
+        assert_eq!(notices(&n), vec![pad("Xbox")]);
+    }
+
+    #[test]
+    fn games_found_add_up_in_the_unread_one_which_keeps_its_id() {
+        let found = |count| Notice::GamesFound { count };
+        let mut n = Notifications::default();
+        let first = n.put(found(2), 1);
+        n.put(pad("Xbox"), 2);
+        // A copy that takes a few scans: one notification, its count summed, newest, same id
+        // (so no second banner).
+        assert_eq!(n.put(found(3), 3), first);
+        assert_eq!(notices(&n), vec![found(5), pad("Xbox")]);
+        assert_eq!(n.list()[0].at, 3);
+        // Once read, the next scan is a new notification.
+        n.mark_all_read();
+        assert_ne!(n.put(found(1), 4), first);
+        assert_eq!(notices(&n), vec![found(1), found(5), pad("Xbox")]);
+    }
+
+    #[test]
+    fn removed_and_read_ones_go_the_unknown_kinds_stay() {
+        let bytes = br#"{"$schema":1,"nextId":3,"items":[{"id":2,"at":3,"read":true,"notice":{"kind":"fromTheFuture"}},{"id":1,"at":2,"read":true,"notice":{"kind":"news","version":"1.0.0"}},{"id":0,"at":1,"read":false,"notice":{"kind":"gamesFound","count":3}}]}"#;
+        let mut n = Notifications::parse(bytes).unwrap();
+        assert!(n.clear_read());
+        assert_eq!(notices(&n), vec![Notice::GamesFound { count: 3 }]);
+        assert!(n.remove(&[0]));
+        assert!(!n.remove(&[0]));
+        assert!(n.list().is_empty());
+        assert!(String::from_utf8(n.to_bytes())
+            .unwrap()
+            .contains("fromTheFuture"));
     }
 
     #[test]

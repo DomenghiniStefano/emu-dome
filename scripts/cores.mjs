@@ -14,7 +14,11 @@
 //       no release, it is built as `build` does. --build: the `built` entries are built from source
 //       even when their files are in place or downloadable (to reproduce a pin, or make a new one).
 //       Default platform: this machine's (windows-x86_64 / linux-x86_64). Default cores: the ones
-//       cores.lock ships (`ship: true`); `--cores all` for every core in the lock.
+//       cores.lock ships on that platform (`ship: true` and an entry for it that is not
+//       `ship_debug`), and, on Android only, the platform's `ship_debug` ones (packaged in debug
+//       APKs only); a desktop `ship_debug` entry (Azahar for Windows: a desktop debug build loads
+//       it from cores/, no installer carries it) is fetched with `--cores azahar`; `--cores all`
+//       for every core with an entry for the platform.
 //   node scripts/cores.mjs build    [--platform P] [--cores a,b] [--work-dir D] [--jobs N]
 //       Builds the cores cores.lock builds from source (`built` entries) for the platform, always,
 //       from the pinned source archive (scripts/core-build.mjs says how), and installs the result
@@ -33,8 +37,10 @@
 //       `generate` would write, tauri.conf.json lists no resource of its own, the Gradle build
 //       reads cores.lock, the app's Android project (app/src-tauri/gen/android, versioned) is
 //       there and adds no jniLibs folder of its own (the cores reach the APK only through the
-//       platform library's Gradle build), THIRD_PARTY.md names every core's commit, and the build
-//       scripts a built core names exist.
+//       platform library's Gradle build), THIRD_PARTY.md names every core's commit, the build
+//       scripts a built core names exist, its patches and the notices kept in the repository
+//       (patches/) match their sha256, and no library installed in cores/ holds the bytes
+//       scripts/core-forbidden.mjs lists (licence rule 4; a library not fetched is not scanned).
 //       --self-test feeds each rule a broken copy first and fails if a rule does not fire.
 //       Blind spots: it cannot tell whether a URL still serves the pinned bytes (only `fetch` can),
 //       and THIRD_PARTY.md's prose is matched by the commit hash only. The Android project rule
@@ -50,6 +56,7 @@ import { fileURLToPath } from 'node:url'
 import zlib from 'node:zlib'
 
 import { BuildFailure, buildCore } from './core-build.mjs'
+import { WINDOW, fingerprint, forbiddenIn, scan } from './core-forbidden.mjs'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const LOCK = path.join(ROOT, 'cores.lock')
@@ -92,6 +99,16 @@ const installedFiles = (core, platform) => {
 const abs = relative => path.join(ROOT, ...relative.split('/'))
 
 /**
+ * Whether a build for `platform` ships the core: `ship` on, an entry for the platform, and that
+ * entry not `ship_debug` unless the build is a debug one (`debug`). A core shipped on some platforms
+ * only has entries for those. The same rule as emudome-platform's `ships` and the Gradle build's.
+ */
+const shipsOn = (core, platform, debug = false) => {
+  const entry = core.builds[platform]
+  return core.ship === true && entry !== undefined && (entry.ship_debug !== true || debug)
+}
+
+/**
  * The download folder of the GitHub release a built core's files are published to: one release per
  * core and pinned commit, named `cores-<core>-<first 7 characters of the commit>` (docs/release.md).
  */
@@ -125,6 +142,38 @@ const lockProblems = lock => {
       core.source?.archive === undefined || HEX64.test(core.source?.archive_sha256 ?? ''),
       `${at}.source.archive needs archive_sha256`,
     )
+    // A cleaned source (Azahar, #268): the archive is EmuDome's tarball made from the official one by
+    // scripts/azahar-source.mjs, which applies the patches and removes paths. So the patches are named
+    // there and never also in build.patches (they would be applied twice).
+    if (core.source?.clean !== undefined) {
+      const clean = core.source.clean
+      const ct = `${at}.source.clean`
+      need(/^https:\/\//.test(clean.from ?? ''), `${ct}.from (the official archive)`)
+      need(HEX64.test(clean.from_sha256 ?? ''), `${ct}.from_sha256`)
+      need(HEX64.test(clean.tar_sha256 ?? ''), `${ct}.tar_sha256 (the plain tar of the cleaned archive)`)
+      need(FILE_NAME.test(clean.top ?? ''), `${ct}.top (the archive's top folder)`)
+      need(
+        (core.source.archive ?? '').endsWith(`/${clean.top}.tar.xz`),
+        `${ct}: source.archive must be <top>.tar.xz, the cleaned tarball`,
+      )
+      need(
+        Array.isArray(clean.remove) && clean.remove.length > 0 && clean.remove.every(r => typeof r === 'string' && r !== '' && !r.startsWith('/') && !r.split('/').includes('..')),
+        `${ct}.remove must list the paths taken out`,
+      )
+      need(typeof clean.compression === 'string', `${ct}.compression (the xz used)`)
+      need(Array.isArray(clean.patches), `${ct}.patches must be a list`)
+      for (const [i, patch] of (clean.patches ?? []).entries()) {
+        need(
+          /^patches\/[A-Za-z0-9._/-]+\.patch$/.test(patch?.file ?? '') && !patch.file.includes('..'),
+          `${ct}.patches[${i}].file (a .patch under patches/)`,
+        )
+        need(HEX64.test(patch?.sha256 ?? ''), `${ct}.patches[${i}].sha256`)
+      }
+      need(
+        (core.build?.patches ?? []).length === 0,
+        `${at}.build.patches must be empty: source.clean.patches are already applied in the archive`,
+      )
+    }
     need(
       (core.license?.url ?? '').includes(core.source?.commit ?? '-'),
       `${at}.license.url must point at the pinned commit`,
@@ -148,12 +197,34 @@ const lockProblems = lock => {
         core.build?.git_depth === undefined || Number.isInteger(core.build.git_depth),
         `${at}.build.git_depth must be a whole number`,
       )
+      // The time the build writes into the core (SOURCE_DATE_EPOCH): the pinned commit's, in seconds.
+      need(
+        core.build?.source_date_epoch === undefined ||
+          (Number.isInteger(core.build.source_date_epoch) && core.build.source_date_epoch > 0),
+        `${at}.build.source_date_epoch must be the commit's time in seconds since 1970`,
+      )
       // What the core's CMake would fetch at configure time: each pinned to a commit and its source
       // archive (the build feeds them to CMake offline), with its licence for the source offer.
       need(
         core.build?.dependencies === undefined || Array.isArray(core.build.dependencies),
         `${at}.build.dependencies must be a list`,
       )
+      need(
+        core.build?.links === undefined || core.build.links === 'skip',
+        `${at}.build.links: "skip" (the archive's symbolic links are not created) or absent (refused)`,
+      )
+      // EmuDome's patches to the core (licence rule 3: kept recognisable), in the repository.
+      need(
+        core.build?.patches === undefined || Array.isArray(core.build.patches),
+        `${at}.build.patches must be a list`,
+      )
+      for (const [i, patch] of (core.build?.patches ?? []).entries()) {
+        need(
+          /^patches\/[A-Za-z0-9._/-]+\.patch$/.test(patch?.file ?? '') && !patch.file.includes('..'),
+          `${at}.build.patches[${i}].file (a .patch under patches/)`,
+        )
+        need(HEX64.test(patch?.sha256 ?? ''), `${at}.build.patches[${i}].sha256`)
+      }
       for (const [i, dep] of (core.build?.dependencies ?? []).entries()) {
         const dt = `${at}.build.dependencies[${i}]`
         need(/^[A-Za-z0-9_-]+$/.test(dep?.name ?? ''), `${dt}.name (the FetchContent name)`)
@@ -173,6 +244,11 @@ const lockProblems = lock => {
       const isBuilt = build.built !== undefined
       if (isBuilt) {
         need(typeof build.built?.toolchain === 'string', `${bt}.built.toolchain missing`)
+        // Windows: clang-cl of the Android NDK (the default), or Microsoft's cl.exe (core-build.mjs).
+        need(
+          build.built?.compiler === undefined || (build.built.compiler === 'msvc' && platform === 'windows-x86_64'),
+          `${bt}.built.compiler: "msvc" on windows-x86_64 only, or absent (clang-cl)`,
+        )
         need(build.url === undefined && build.sha256 === undefined, `${bt}: built from source, so no url / sha256`)
         // Optional (a new pin is built before it is published), but when named it is the release of
         // this core and commit: a re-pin that forgets to publish its build cannot point at the old one.
@@ -189,16 +265,33 @@ const lockProblems = lock => {
       for (const [i, file] of [build.library, ...(build.notices ?? [])].entries()) {
         const ft = i === 0 ? `${bt}.library` : `${bt}.notices[${i - 1}]`
         // member: the file's path in the downloaded archive; for a built core, a notice's path in
-        // the source archive, or `output`, a file the build writes in its build folder (its library
-        // is the build's output: neither).
+        // the source archive, `output`, a file the build writes in its build folder, or `repo`, a
+        // file kept in this repository under patches/ (its library is the build's output: none).
         const inside = name => typeof name === 'string' && !name.split('/').includes('..')
         need(
-          (isBuilt && i === 0) || inside(file?.member) || (isBuilt && inside(file?.output)),
+          (isBuilt && i === 0) ||
+            inside(file?.member) ||
+            (isBuilt && inside(file?.output)) ||
+            (isBuilt && i > 0 && inside(file?.repo) && file.repo.startsWith('patches/')),
           `${ft}.member`,
         )
         need(FILE_NAME.test(file?.file ?? ''), `${ft}.file`)
         need(HEX64.test(file?.sha256 ?? ''), `${ft}.sha256`)
       }
+      // ship_debug: this entry is for development builds only, on an entry of a shipped core: packaged
+      // in debug APKs (the Gradle build and emudome-platform's `ships` read it), found in cores/ by a
+      // desktop debug build and never in a release or a desktop package (packageConfig leaves it
+      // out; the check below holds it). On a core that does not ship at all it would mean nothing.
+      if (build.ship_debug !== undefined) {
+        need(build.ship_debug === true, `${bt}.ship_debug must be true when present`)
+        need(core.ship === true, `${bt}.ship_debug: only for a core whose ship is true (it narrows a shipped core's entry)`)
+      }
+      // The CMake arguments of this platform's build, after the core's (`build.cmake`).
+      need(
+        build.cmake === undefined || (Array.isArray(build.cmake) && build.cmake.every(a => typeof a === 'string')),
+        `${bt}.cmake must be a list of CMake arguments`,
+      )
+      need(build.cmake === undefined || isBuilt, `${bt}.cmake: only a build from source takes CMake arguments`)
       need(Array.isArray(build.notices), `${bt}.notices must be a list`)
       need(
         !platform.startsWith('android-') || /^lib.+\.so$/.test(build.library?.file ?? ''),
@@ -290,14 +383,19 @@ const hostPlatform = () => {
   return known[key] ?? fail(`no default platform for ${key}: pass --platform (${PLATFORMS.join(', ')})`)
 }
 
-/** The cores a command works on: --cores, else the shipped ones; only those built for the platform. */
+/**
+ * The cores a command works on: --cores, else the ones shipped on the platform (`ship` and an entry
+ * for it: a shipped core ships on the platforms it has an entry for) and, on Android, the platform's
+ * `ship_debug` entries too (a debug APK packages them). A desktop `ship_debug` entry is never chosen
+ * by default, so that the packaging check (`verify --package`) never asks for it: --cores names it.
+ */
 const selectCores = (lock, platform, wanted) => {
   const ids = Object.keys(lock.cores)
   const chosen =
     wanted === undefined
-      ? ids.filter(id => lock.cores[id].ship)
+      ? ids.filter(id => shipsOn(lock.cores[id], platform, platform.startsWith('android-')))
       : wanted === 'all'
-        ? ids
+        ? ids.filter(id => lock.cores[id].builds[platform] !== undefined)
         : wanted.split(',').map(s => s.trim()).filter(Boolean)
   const unknown = chosen.filter(id => !ids.includes(id))
   if (unknown.length > 0) fail(`unknown core(s): ${unknown.join(', ')} (cores.lock has ${ids.join(', ')})`)
@@ -462,12 +560,13 @@ const sourcesMarkdown = lock => {
   const line = (id, core) => {
     const builds = Object.entries(core.builds)
       .map(([platform, b]) =>
-        b.built
+        (b.built
           ? `  - ${platform}: \`${b.library.file}\`, built by EmuDome from the source archive above with` +
             ` ${core.build.scripts.map(s => `\`${s}\``).join(' / ')} (${b.built.toolchain};` +
             ` sha256 \`${b.library.sha256}\`)` +
             (b.built.release ? `, published as ${b.built.release}${b.library.file}` : '')
-          : `  - ${platform}: \`${b.library.file}\`, from ${b.url} (sha256 \`${b.sha256}\`)`,
+          : `  - ${platform}: \`${b.library.file}\`, from ${b.url} (sha256 \`${b.sha256}\`)`) +
+        (b.ship_debug === true ? '; development builds only, no release or installer carries this one' : ''),
       )
       .join('\n')
     const built = Object.values(core.builds).some(b => b.built)
@@ -487,6 +586,29 @@ const sourcesMarkdown = lock => {
         ? [
             `  The build scripts and their CMake options are in ${EMUDOME_REPO}` +
               ` (\`cores.lock\`, \`scripts/core-build.mjs\`, ${core.build.scripts.map(s => `\`${s}\``).join(', ')}).`,
+          ]
+        : []),
+      ...(built && core.source.clean
+        ? [
+            `  That archive is EmuDome's cleaned copy of the official tarball ${core.source.clean.from}` +
+              ` (sha256 \`${core.source.clean.from_sha256}\`): the patches below applied, and these paths` +
+              ` removed: ${core.source.clean.remove.map(r => `\`${r}\``).join(', ')}.` +
+              ` Anyone can make it again with \`${core.source.clean.script}\` (\`node ${core.source.clean.script} make\`);` +
+              ` its tar has sha256 \`${core.source.clean.tar_sha256}\` (compressed with ${core.source.clean.compression}).`,
+          ]
+        : []),
+      ...(built && (core.build.patches ?? []).length > 0
+        ? [
+            '  EmuDome changes it with these patches, kept in the same repository and applied to that' +
+              ' archive in this order (each says why):',
+            ...core.build.patches.map(p => `  - \`${p.file}\` (sha256 \`${p.sha256}\`)`),
+          ]
+        : []),
+      ...(built && (core.source.clean?.patches ?? []).length > 0
+        ? [
+            '  EmuDome changes it with these patches, kept in the same repository, applied in this order to the' +
+              ' official tarball to make that archive (already applied in it; each says why):',
+            ...core.source.clean.patches.map(p => `  - \`${p.file}\` (sha256 \`${p.sha256}\`)`),
           ]
         : []),
       ...(built && (core.build.dependencies ?? []).length > 0
@@ -509,15 +631,17 @@ const sourcesMarkdown = lock => {
     '',
     '<!-- Generated from cores.lock by `node scripts/cores.mjs generate`. Do not edit by hand. -->',
     '',
-    'EmuDome ships these libretro cores unmodified, as separate programs it loads at run time.',
-    'Some are the upstream builds, downloaded; the others EmuDome builds from the unmodified',
-    'upstream source and publishes in its own GitHub releases (said per build below). Each keeps',
-    'its own licence, whose text is in `notices/`. The Corresponding Source of each binary is the',
-    'upstream commit named below (for a build of EmuDome, the source archive of that commit and',
-    'the build scripts named with it). If a link stops working, open',
+    'EmuDome ships these libretro cores as separate programs it loads at run time. Some are the',
+    'upstream builds, downloaded; the others EmuDome builds from the upstream source, unmodified',
+    'unless patches are named with it, and publishes in its own GitHub releases (said per build',
+    'below). Each keeps its own licence, whose text is in `notices/`. The Corresponding Source of',
+    'each binary is the upstream commit named below (for a build of EmuDome, the source archive of',
+    'that commit, the patches and the build scripts named with it). If a link stops working, open',
     `an issue at ${EMUDOME_REPO}/issues and the project will provide that source.`,
     '',
-    ...shipped(lock).map(([id, core]) => line(id, core)),
+    ...Object.entries(lock.cores)
+      .filter(([, core]) => core.ship)
+      .map(([id, core]) => line(id, core)),
   ].join('\n')
 }
 
@@ -537,14 +661,16 @@ const packageConfig = (lock, platform) => {
     // The other components' licences, shown by the licences page (`about.lic`, about.rs).
     ['../../THIRD_PARTY.md', 'THIRD_PARTY.md'],
     ['../../cores/SOURCES.md', 'cores/SOURCES.md'],
-    ...shipped(lock).flatMap(([, core]) =>
-      installedFiles(core, platform).map(f => [
-        `../../${f.path}`,
-        f.path.startsWith(`${noticesDir(platform)}/`)
-          ? `cores/notices/${path.posix.basename(f.path)}`
-          : f.path,
-      ]),
-    ),
+    ...shipped(lock)
+      .filter(([, core]) => shipsOn(core, platform))
+      .flatMap(([, core]) =>
+        installedFiles(core, platform).map(f => [
+          `../../${f.path}`,
+          f.path.startsWith(`${noticesDir(platform)}/`)
+            ? `cores/notices/${path.posix.basename(f.path)}`
+            : f.path,
+        ]),
+      ),
   ])
   return {
     build: { beforeBundleCommand: `node ../scripts/cores.mjs verify --platform ${platform} --package` },
@@ -569,8 +695,11 @@ const runGenerate = lock => {
 
 const read = file => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null)
 
-/** Every disagreement between the lock and the files that must follow it. */
-const checkProblems = (lock, files) => {
+/**
+ * Every disagreement between the lock and the files that must follow it. `forbidden` finds the
+ * bytes core-forbidden.mjs lists in an installed library (the self-test hands in its own).
+ */
+const checkProblems = (lock, files, forbidden = forbiddenIn) => {
   const problems = lockProblems(lock)
   if (problems.length > 0) return problems.map(p => `cores.lock: ${p}`)
   const stale = derivedFiles(lock)
@@ -604,24 +733,97 @@ const checkProblems = (lock, files) => {
     .flatMap(([id, core]) => (core.build?.scripts ?? []).map(script => [id, script]))
     .filter(([, script]) => files.read(abs(script)) === null)
     .map(([id, script]) => `${id}: its build script ${script} (cores.lock build.scripts) does not exist`)
-  return [...stale, ...ownResources, ...gradle, ...androidProject, ...undocumented, ...noScript]
+  // A `ship_debug` build is for development builds only: the bundle list of a desktop package never
+  // names its files (the lists are derived from `ship` cores; this reads the files as they are on disk).
+  const inPackage = DESKTOP.flatMap(platform => {
+    const listed = Object.values(JSON.parse(files.read(path.join(PACKAGE_DIR, `${platform}.json`)) ?? '{}').bundle?.resources ?? {})
+    return Object.entries(lock.cores).flatMap(([id, core]) =>
+      Object.entries(core.builds)
+        .filter(([, b]) => b.ship_debug === true)
+        .flatMap(([p]) => installedFiles(core, p))
+        .filter(f => listed.some(r => r === f.path || r === `cores/notices/${path.posix.basename(f.path)}`))
+        .map(f => `${id}: ${f.path} is ship_debug (development builds only) but ${platform}'s bundle list packages it`),
+    )
+  })
+  // EmuDome's patches and the notices kept in the repository, as cores.lock pins them.
+  const repoFiles = Object.entries(lock.cores).flatMap(([id, core]) => [
+    ...(core.build?.patches ?? []).map(p => [id, p.file, p.sha256]),
+    ...(core.source?.clean?.patches ?? []).map(p => [id, p.file, p.sha256]),
+    ...Object.values(core.builds).flatMap(b => b.notices.filter(n => n.repo !== undefined).map(n => [id, n.repo, n.sha256])),
+  ])
+  const repoMismatch = repoFiles
+    .filter(([, file, expected]) => {
+      const bytes = files.bytes(abs(file))
+      return bytes === null || sha256(bytes) !== expected
+    })
+    .map(([id, file]) => `${id}: ${file} is missing or does not match its sha256 in cores.lock`)
+  // Licence rule 4: an installed library (when cores/ holds one) never carries the key or
+  // certificate bytes core-forbidden.mjs lists.
+  const carrying = Object.entries(lock.cores).flatMap(([id, core]) =>
+    Object.keys(core.builds).flatMap(platform => {
+      const library = installedFiles(core, platform)[0].path
+      const bytes = files.bytes(abs(library))
+      return bytes === null ? [] : forbidden(id, bytes).map(f => `${library} holds ${f.what}: delete it`)
+    }),
+  )
+  return [
+    ...stale,
+    ...ownResources,
+    ...gradle,
+    ...androidProject,
+    ...undocumented,
+    ...inPackage,
+    ...noScript,
+    ...repoMismatch,
+    ...carrying,
+  ]
 }
 
-const disk = { read }
+const bytesOf = file => (fs.existsSync(file) ? fs.readFileSync(file) : null)
+const disk = { read, bytes: bytesOf }
 
 /** Each rule, fed a broken copy of the real inputs, must report something. */
 const selfTest = lock => {
-  const override = (file, text) => ({ read: f => (f === file ? text : read(f)) })
+  const override = (file, text) => ({
+    read: f => (f === file ? text : read(f)),
+    bytes: f => (f === file ? (text === null ? null : Buffer.from(text)) : bytesOf(f)),
+  })
   // `change` gets the first core, or with `which` the first core one of whose builds passes it.
   const mutated = (change, which = () => true) => {
     const copy = JSON.parse(JSON.stringify(lock))
-    const core = Object.values(copy.cores).find(c => Object.values(c.builds).some(which))
+    const core = Object.values(copy.cores).find(c => Object.values(c.builds).some(b => which(b)))
     if (!core) fail('self-test: cores.lock has no core this case can break')
     change(core, Object.values(core.builds).find(which))
     return copy
   }
   const isBuilt = build => build.built !== undefined
   const isDownloaded = build => !isBuilt(build)
+  const patched = Object.values(lock.cores).flatMap(c => [...(c.build?.patches ?? []), ...(c.source?.clean?.patches ?? [])])[0]
+  // `change` gets the first core that has a cleaned source (`source.clean`).
+  const mutatedClean = change => {
+    const copy = JSON.parse(JSON.stringify(lock))
+    const core = Object.values(copy.cores).find(c => c.source?.clean !== undefined)
+    if (!core) fail('self-test: cores.lock has no cleaned source this case can break')
+    change(core)
+    return copy
+  }
+  const repoNotice = Object.values(lock.cores)
+    .flatMap(c => Object.values(c.builds).flatMap(b => b.notices))
+    .find(n => n.repo !== undefined)
+  // An installed library holding a listed array: random bytes stand in for the key material (never
+  // in the repo), fingerprinted as core-forbidden.mjs does, inside a stand-in for the first library.
+  const forbiddenCase = (() => {
+    const [id, core] = Object.entries(lock.cores)[0] ?? []
+    if (!core) return null
+    const secret = Buffer.from(Array.from({ length: WINDOW * 3 }, (_, i) => (i * 131 + 7) % 251))
+    const entry = { what: 'a stand-in array', windows: [fingerprint(secret, 0)] }
+    const library = abs(installedFiles(core, Object.keys(core.builds)[0])[0].path)
+    const files = {
+      read,
+      bytes: f => (f === library ? Buffer.concat([Buffer.alloc(100), secret, Buffer.alloc(100)]) : bytesOf(f)),
+    }
+    return ['an installed library holding forbidden bytes', lock, files, (cid, bytes) => (cid === id ? scan(bytes, [entry]) : [])]
+  })()
   const newCommit = 'f'.repeat(40)
   const cases = [
     ['malformed lock', mutated(core => (core.source.commit = 'abc')), disk],
@@ -680,12 +882,74 @@ const selfTest = lock => {
       disk,
     ],
     [
+      // A desktop ship_debug core (Azahar) listed in the Windows bundle by hand: the stale-file rule
+      // catches it too, so the file is made equal to what the lock gives plus the library.
+      'a ship_debug library in a desktop bundle list',
+      lock,
+      (() => {
+        const [id, core] = Object.entries(lock.cores).find(([, c]) => c.builds['windows-x86_64']?.ship_debug === true) ?? []
+        const file = path.join(PACKAGE_DIR, 'windows-x86_64.json')
+        if (!core) return disk
+        const config = JSON.parse(read(file))
+        config.bundle.resources[`../../${installedFiles(core, 'windows-x86_64')[0].path}`] = `${id}.dll`
+        return override(file, `${JSON.stringify(config, null, 2)}\n`)
+      })(),
+    ],
+    [
+      // ship_debug narrows a shipped core's entry: on a core that does not ship it means nothing.
+      'ship_debug on a core that is not shipped',
+      mutated(core => {
+        core.ship = false
+        core.builds[Object.keys(core.builds)[0]].ship_debug = true
+      }, build => build.built !== undefined),
+      disk,
+    ],
+    [
+      // A debug-only entry is out of a release: the Windows bundle list (derived from the lock) names
+      // no ship_debug library, so a lock that dropped the flag no longer matches the committed one.
+      'ship_debug dropped from a development-only entry',
+      mutated(core => {
+        delete core.builds['windows-x86_64'].ship_debug
+      }, build => build.ship_debug === true && build.library?.file.endsWith('.dll')),
+      disk,
+    ],
+    [
+      'a patch outside patches/',
+      mutated(core => (core.build.patches = [{ file: 'src/fix.patch', sha256: '0'.repeat(64) }]), isBuilt),
+      disk,
+    ],
+    [
+      'a cleaned source whose patches are also applied by the build',
+      mutatedClean(core => (core.build.patches = JSON.parse(JSON.stringify(core.source.clean.patches)))),
+      disk,
+    ],
+    ['a cleaned source without its tar sha256', mutatedClean(core => delete core.source.clean.tar_sha256), disk],
+    ['a cleaned source removing nothing', mutatedClean(core => (core.source.clean.remove = [])), disk],
+    [
+      'a cleaned source whose archive is not its tarball',
+      mutatedClean(core => (core.source.archive = core.source.clean.from)),
+      disk,
+    ],
+    ['a links value other than skip', mutated(core => (core.build.links = 'follow'), isBuilt), disk],
+    [
+      'a source_date_epoch that is not a time in seconds',
+      mutated(core => (core.build.source_date_epoch = '2026-10-08'), isBuilt),
+      disk,
+    ],
+    ...(patched ? [['a patch changed after it was pinned', lock, override(abs(patched.file), 'changed\n')]] : []),
+    ...(repoNotice
+      ? [['a repo notice changed after it was pinned', lock, override(abs(repoNotice.repo), 'changed\n')]]
+      : []),
+    ...(forbiddenCase ? [forbiddenCase] : []),
+    [
       'a built core whose build script is missing',
       mutated(core => (core.build.scripts = ['scripts/no-such-build-script.ps1']), isBuilt),
       disk,
     ],
   ]
-  const silent = cases.filter(([, l, files]) => checkProblems(l, files).length === 0).map(([name]) => name)
+  const silent = cases
+    .filter(([, l, files, forbidden]) => checkProblems(l, files, forbidden).length === 0)
+    .map(([name]) => name)
   if (silent.length > 0) fail(`self-test: these cases were not caught:\n  ${silent.join('\n  ')}`)
   console.log(`self-test: all ${cases.length} broken inputs caught`)
 }
@@ -696,7 +960,7 @@ const runCheck = (lock, options) => {
   if (problems.length > 0) fail(`cores check:\n  ${problems.join('\n  ')}`)
   console.log(
     'cores.lock, the bundle lists, cores/SOURCES.md, Gradle, the Android project, THIRD_PARTY.md' +
-      ' and the build scripts agree.',
+      ', the build scripts, the patches and the installed libraries agree.',
   )
 }
 

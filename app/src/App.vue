@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // The root: the first run, the shell, or the game being played, with the game flow's overlays
 // and the toasts over all of them. The logic lives in the composables; this file composes.
-import { nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { flow } from '@/components/game/gameFlow'
 import { START, type Route } from '@/components/shell/route'
 import { useDensity } from '@/design-system/lib/useDensity'
+import { useInGame } from '@/design-system/lib/useInGame'
 import { uiMode, useUiMode } from '@/composables/useUiMode'
 import { coarsePointer, useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useClosing } from '@/components/closing/useClosing'
@@ -12,14 +13,17 @@ import { useCloudEvents } from '@/components/cloud/useCloudEvents'
 import { useDropTarget } from '@/components/library/useDropTarget'
 import { useFirstRun } from '@/components/first-run/useFirstRun'
 import { useGameKeys } from '@/components/game/useGameKeys'
+import { useInputDisplay } from '@/components/input-display/useInputDisplay'
 import { useKeyTable } from '@/components/key-table/useKeyTable'
 import { useKeyTableGroups } from '@/components/key-table/useKeyTableGroups'
 import { useGameLaunch } from '@/components/game/useGameLaunch'
 import { useGameSession } from '@/components/game/useGameSession'
 import { useScreenStatus } from '@/components/game/useScreenStatus'
+import { stylusActive } from '@/components/game/screenTouch'
 import { useScreenTouch } from '@/components/game/useScreenTouch'
 import { useShellEvents } from '@/components/shell/useShellEvents'
 import { provideShellArea } from '@/components/shell/useShellArea'
+import { startStreamerMode } from '@/composables/useStreamerMode'
 import { createToasts, provideToasts } from '@/composables/useToasts'
 import { createCoverRequest } from '@/components/cover/useCoverRequest'
 import CoverCropDialog from '@/components/cover/CoverCropDialog.vue'
@@ -36,11 +40,14 @@ import FirstRun from '@/components/first-run/FirstRun.vue'
 import GameCanvas from '@/components/game/GameCanvas.vue'
 import GameFlowOverlays from '@/components/game/GameFlowOverlays.vue'
 import GameSurround from '@/components/game/GameSurround.vue'
+import InputDisplay from '@/components/input-display/InputDisplay.vue'
 import KeyTable from '@/components/key-table/KeyTable.vue'
+import ToolbarLayer from '@/components/toolbar/ToolbarLayer.vue'
 import LibraryDropTarget from '@/components/library/LibraryDropTarget.vue'
 import QuickMenu from '@/components/quick-menu/QuickMenu.vue'
 import SearchPalette from '@/components/search/SearchPalette.vue'
 import ToastStack from '@/components/toasts/ToastStack.vue'
+import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
 import TouchLayer from '@/components/touch/TouchLayer.vue'
 import TvModeDialog from '@/components/tv-mode/TvModeDialog.vue'
 import GameHud from '@/components/game/GameHud.vue'
@@ -72,29 +79,47 @@ const screens = useScreenStatus(toast)
 // Where the shell is (components/shell/route.ts): kept while a game is open, so closing it comes
 // back here (a game opened from its details comes back to them).
 const route = ref<Route>(START)
-// Touch screen (Android): on-screen buttons while playing, and E14 (components/touch, #29).
-const touch = coarsePointer()
-// DS games: the mouse or a finger on the bottom screen is the stylus (no menu open).
+// Games with a touch screen (NDS, 3DS: what Rust's screen status says): the mouse or a finger on
+// the bottom screen is the stylus (no menu open), unless the game's bottom screen is the touchpad
+// (`touch.tbpad`, #244: TouchLayer says so).
+const stylusOff = ref(false)
 useScreenTouch(
-  () => game.value?.consoleId === 'nds' && !menuOpen.value,
+  () =>
+    stylusActive({
+      game: !!game.value,
+      screens: screens.status.value,
+      menuOpen: menuOpen.value,
+      padOff: stylusOff.value,
+    }),
   videoMode,
   () => videoInset.value,
 )
 // The phone, upright or on its side (#29), sets the touch density for the whole interface.
 const layout = useDeviceLayout()
 useDensity(layout.touchDensity)
+// Touch screen: on-screen buttons while playing, and E14 (components/touch, #29). Always on the
+// phone, even where its WebView does not report the touch screen as the main pointer.
+const touch = computed(() => coarsePointer() || layout.device.value === 'phone')
+// Dialogs over a running game are solid (tokens/colors.css).
+useInGame(computed(() => !!game.value))
 // TV mode (#30): `general.ui`, or at Automatica the answer to the TV question (TvModeDialog).
 useUiMode(session.fullscreen, layout.device)
+startStreamerMode()
 // G12: the key table over the game, on a computer (a touch screen and the phone have the touch
 // controls instead). F10 shows and hides it.
-const keyTable = useKeyTable(session, () => !touch && layout.device.value !== 'phone')
+const keyTable = useKeyTable(session, () => !touch.value)
 const keyTableGroups = useKeyTableGroups(game, keyTable.visible, () => uiMode.pad)
 /** The quick menu's «Tutti i tasti»: the game goes on with the table on screen. */
 function showKeyTable() {
   keyTable.show()
   report(session.setMenu(false))
 }
-const keys = useGameKeys(session, { toggleKeyTable: keyTable.toggle })
+// The input display over the game (#242), also on a computer only. F8 shows and hides it.
+const inputDisplay = useInputDisplay(session, () => !touch.value)
+const keys = useGameKeys(session, {
+  toggleKeyTable: keyTable.toggle,
+  toggleInputDisplay: inputDisplay.toggle,
+})
 
 // Startup: the keys and the backend's events first, so the controller works whatever fails
 // after; each step on its own, a failed one reported (lib/errors.ts) and the next still run.
@@ -151,16 +176,19 @@ onMounted(async () => {
       :ff-speed="settings.ffSpeed"
       :paused="paused && !menuOpen"
       :fps="showFps && stats ? stats.emuFps : null"
+      :stats="stats"
     />
     <TouchLayer
       v-if="touch"
       :key="session.launches.value"
       :console="game.consoleId"
       :menu-open="menuOpen"
+      :video-mode="videoMode"
       @menu="session.setMenu(true)"
       @placement="s => session.setPlacement('layer', s)"
       @inset="session.setInset"
       @paused="p => (session.paused.value = p)"
+      @stylus-off="off => (stylusOff = off)"
     />
     <KeyTable
       v-if="keyTable.visible.value && !flow.ending"
@@ -169,6 +197,23 @@ onMounted(async () => {
       :placement="keyTable.placement.value"
       @place="keyTable.place"
       @hide="keyTable.hide"
+    />
+    <InputDisplay
+      v-if="inputDisplay.visible.value && !flow.ending"
+      :console="game.consoleId"
+      :state="inputDisplay.state.value"
+      :placement="inputDisplay.placement.value"
+      @place="inputDisplay.place"
+      @hide="inputDisplay.hide"
+    />
+    <!-- The toolbar (#245): the panels' toggles and the game's tools, on a computer only. -->
+    <ToolbarLayer
+      v-if="!touch && !flow.ending"
+      :key="session.launches.value"
+      :session="session"
+      :screens="screens"
+      :key-table="keyTable"
+      :input-display="inputDisplay"
     />
     <LidClosedCard v-if="screens.shown.value?.lidClosed && !menuOpen" @open="screens.toggleLid" />
     <QuickMenu
@@ -183,12 +228,14 @@ onMounted(async () => {
       :muted="session.muted.value"
       :fullscreen="session.fullscreen.value"
       :screens="screens.shown.value"
+      :rewind-seconds="stats?.rewindSeconds ?? 0"
+      :play-inset="videoInset"
       @video-mode="setVideoMode"
       @resume="session.setMenu(false)"
       @speed="session.setSpeed"
       @save="session.save"
       @quick-slot="session.setQuickSlot"
-      @rewind="session.holdRewind"
+      @scrub="session.scrub"
       @load="session.loadFromMenu"
       @undo-load="session.undoLoad"
       @reset="session.restart"
@@ -260,4 +307,6 @@ onMounted(async () => {
   />
 
   <ToastStack :in-game="!!game" :area="shellArea" />
+  <!-- In game: one line, no actions (the shell has its own, with the jumps). -->
+  <NoticeBanners v-if="game" in-game />
 </template>

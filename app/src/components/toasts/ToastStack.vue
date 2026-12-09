@@ -7,8 +7,16 @@
 import { computed, onBeforeUnmount, watch } from 'vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { useToasts } from '@/composables/useToasts'
+import { streamerMode } from '@/lib/streamerMode'
 import { cn } from '@/design-system/lib/cn'
-import { ToastKind, toastAreaStyle, toastDuration, type Toast, type ToastArea } from './toasts'
+import {
+  ToastKind,
+  toastAreaStyle,
+  toastDuration,
+  visibleToasts,
+  type Toast,
+  type ToastArea,
+} from './toasts'
 
 const props = defineProps<{
   inGame?: boolean
@@ -16,6 +24,11 @@ const props = defineProps<{
   area?: ToastArea | null
 }>()
 const toasts = useToasts()
+
+// Streamer mode: a notice over the game is not drawn, but its time runs out like any toast's.
+const shown = computed(() =>
+  visibleToasts(toasts.list.value, { inGame: !!props.inGame, streamer: streamerMode.value }),
+)
 
 const timers = new Map<number, number>()
 watch(
@@ -61,7 +74,7 @@ const stackClass = computed(() => {
 const stackStyle = computed(() => (inArea.value ? toastAreaStyle(inArea.value) : undefined))
 const toastClass = (t: Toast) =>
   cn(
-    'glass-thick flex max-w-toast min-h-control-lg items-center gap-8 rounded-card py-2 pl-10 font-medium touch:min-h-touch',
+    'glass-thick flex max-w-toast min-h-control-lg items-center gap-8 rounded-card py-2 pl-10 font-medium tv:zoom-tv touch:min-h-touch',
     // The action's button (28, the touch 44) fills the row but for a hairline: every toast is
     // as tall, with or without one, and a text that wraps keeps 6 from the edges (its own 4).
     t.action ? 'pointer-events-auto pr-2 touch:py-0' : 'pr-10',
@@ -75,7 +88,7 @@ const toastClass = (t: Toast) =>
     :style="stackStyle"
     aria-live="polite"
   >
-    <div v-for="t in toasts.list.value" :key="t.id" :class="toastClass(t)">
+    <div v-for="t in shown" :key="t.id" :class="toastClass(t)">
       <span class="min-w-0 flex-1 py-4">
         {{ t.text }}
         <span v-if="t.note" class="font-regular text-ink-muted before:content-['_·_']">

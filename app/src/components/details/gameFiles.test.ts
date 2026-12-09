@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import type { LibraryGame } from '@/emu'
-import { coverDescription, deviceLine, gameFacts, playFacts } from './gameFiles'
+import type { LibraryFolder, LibraryGame } from '@/emu'
+import {
+  coverDescription,
+  deviceLine,
+  documentFolder,
+  gameFacts,
+  isDocument,
+  playFacts,
+} from './gameFiles'
 
 const t = (key: string, values?: Record<string, unknown>) =>
   values ? `${key} ${JSON.stringify(values)}` : key
@@ -95,5 +102,31 @@ describe('playFacts', () => {
       { label: 'details.files.playHere', value: '90s' },
       { label: 'details.files.playOn {"device":"Galaxy A71"}', value: '7200s' },
     ])
+  })
+})
+
+describe('documents (#239)', () => {
+  const tree = 'content://com.android.externalstorage.documents/tree/primary%3AROMs'
+  const doc = { path: `${tree}/document/primary%3AROMs%2Fgame.gba`, folder: tree }
+  const folder: LibraryFolder = { path: tree, name: 'ROMs', access: 'reachable' }
+  const folders = [folder]
+
+  it('tells a document from a path', () => {
+    expect(isDocument(doc)).toBe(true)
+    expect(isDocument({ path: 'C:/Games/game.gba' })).toBe(false)
+  })
+
+  it('names the picked folder as Android shows it', () => {
+    expect(documentFolder(doc, folders, 'unnamed')).toBe('ROMs')
+  })
+
+  it('uses the unnamed word while the provider has no name for the folder', () => {
+    expect(documentFolder(doc, [{ ...folder, name: null }], 'unnamed')).toBe('unnamed')
+    expect(documentFolder(doc, [], 'unnamed')).toBe('unnamed')
+  })
+
+  it('has no folder for a game added as a file, nor for a path', () => {
+    expect(documentFolder({ ...doc, folder: null }, folders, 'unnamed')).toBeNull()
+    expect(documentFolder({ path: 'C:/Games/game.gba', folder: 'C:/Games' }, [], 'u')).toBeNull()
   })
 })

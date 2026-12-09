@@ -58,8 +58,11 @@ describe('quick menu main screen', () => {
         expect(button.attributes(FocusMark.Opener)).toBe(run?.at(-1)?.[0].id)
     }
     expect(marks).toContain(QuickMenuView.Speed)
-    expect(marks).toContain(QuickMenuView.Screens)
-    expect(marks).toContain(QuickMenuView.Controls)
+    // On desktop Immagine and Controlli are the pause's tabs (#381).
+    if (sheet) {
+      expect(marks).toContain(QuickMenuView.Screens)
+      expect(marks).toContain(QuickMenuView.Controls)
+    }
     expect(marks).toContain('restart')
   })
 })

@@ -2,14 +2,14 @@
 // first), or E11 (the emulator stopped, or stopped answering), found by the stats poll that also
 // feeds the HUD and E12 «lento».
 import { onUnmounted } from 'vue'
-import { AUTO_SLOT, emu, type ExitSave, type Stats } from '@/emu'
+import { emu, LAST_SLOT, type ExitSave, type Stats } from '@/emu'
 import { ignore, reportError } from '@/lib/errors'
 import {
   asksBeforeClose,
   CloseAnswer,
   exitSaveOf,
   resumePoint,
-  writesAutoSave,
+  savedOnClose,
   type ResumePoint,
 } from './closeAsk'
 import { flow, sample } from './gameFlow'
@@ -72,7 +72,7 @@ export function useGameEnding(state: GameState) {
       reportError(e)
     }
     if (game.value !== playing) return false
-    if (!asksBeforeClose(now)) {
+    if (!asksBeforeClose(now, playing.autosaveOnExit)) {
       await close()
       return true
     }
@@ -87,28 +87,28 @@ export function useGameEnding(state: GameState) {
     return true
   }
 
-  /** The auto quick save the question names, from the slots list the quick menu reads too (the
-   * count 0 asks for the auto slot alone). A list that cannot be read is reported, and the
+  /** The save the question names, the newest of the slots list the quick menu reads too (every
+   * automatic save and every slot of the user's). A list that cannot be read is reported, and the
    * question says it does not know. */
   async function readResumePoint(): Promise<ResumePoint> {
     try {
-      return resumePoint(await emu.listSlots(0), AUTO_SLOT)
+      return resumePoint(await emu.listSlots(LAST_SLOT))
     } catch (e) {
       reportError(e)
-      return resumePoint(null, AUTO_SLOT)
+      return resumePoint(null)
     }
   }
 
   /**
-   * G14: auto quick save and in-game save, then back to the section you came from. `exit` is
-   * what the close does about the auto quick save (Rust's `ExitSave`): `setting` follows
+   * G14: the state the close writes, if any, and the in-game save, then back to the section you
+   * came from. `exit` is what the close saves (Rust's `ExitSave`): `setting` follows
    * `saves.autoexit`.
    */
   async function close(exit: ExitSave = 'setting') {
     if (!game.value) return
     flow.closing = {
       title: game.value.title,
-      autosave: writesAutoSave(exit, game.value.autosaveOnExit),
+      saved: savedOnClose(exit, game.value.autosaveOnExit),
     }
     menuOpen.value = false
     closingNow = true

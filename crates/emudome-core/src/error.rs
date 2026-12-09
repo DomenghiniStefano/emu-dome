@@ -160,7 +160,9 @@ pub enum ErrorCode {
     /// a format this core does not run.
     CoreRefusedGame,
     /// The game came as a document (Android) the system lets EmuDome read only through the
-    /// handle it gave, and its core (`core`: Azahar) opens the game file by itself, by its path.
+    /// handle it gave, and its core opens the game file by itself, by its path, without taking
+    /// the VFS interface (`vfs.rs`). `core`: the core's id (`CoreId::name`); the interface writes
+    /// its name (`details.files.core.<id>`).
     DocumentNeedsPath { core: String },
     /// The file opened has the extension of a console but its content is not a game of it (its
     /// header does not match): it has no identity, so it has no place for its saves.

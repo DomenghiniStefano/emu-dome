@@ -2,12 +2,12 @@
 
 <!-- Generated from cores.lock by `node scripts/cores.mjs generate`. Do not edit by hand. -->
 
-EmuDome ships these libretro cores unmodified, as separate programs it loads at run time.
-Some are the upstream builds, downloaded; the others EmuDome builds from the unmodified
-upstream source and publishes in its own GitHub releases (said per build below). Each keeps
-its own licence, whose text is in `notices/`. The Corresponding Source of each binary is the
-upstream commit named below (for a build of EmuDome, the source archive of that commit and
-the build scripts named with it). If a link stops working, open
+EmuDome ships these libretro cores as separate programs it loads at run time. Some are the
+upstream builds, downloaded; the others EmuDome builds from the upstream source, unmodified
+unless patches are named with it, and publishes in its own GitHub releases (said per build
+below). Each keeps its own licence, whose text is in `notices/`. The Corresponding Source of
+each binary is the upstream commit named below (for a build of EmuDome, the source archive of
+that commit, the patches and the build scripts named with it). If a link stops working, open
 an issue at https://github.com/DomenghiniStefano/emu-dome/issues and the project will provide that source.
 
 ## mGBA (GB, GBC, GBA)
@@ -43,3 +43,18 @@ an issue at https://github.com/DomenghiniStefano/emu-dome/issues and the project
   - windows-x86_64: `melondsds_libretro.dll`, from https://github.com/JesseTG/melonds-ds/releases/download/v1.4.0/melondsds_libretro-win32-x86_64-Release.zip (sha256 `f03af0318fee91a83880f438b369a1368fea6b5c1524a09dde849ca8fa68603f`)
   - linux-x86_64: `melondsds_libretro.so`, from https://github.com/JesseTG/melonds-ds/releases/download/v1.4.0/melondsds_libretro-linux-x86_64-Release.zip (sha256 `ca6b0be914a9d3f822a885547879b279e3fa25326e41d0dc9b8a670fc79df0d0`)
   - android-arm64-v8a: `libmelondsds_libretro_android.so`, built by EmuDome from the source archive above with `scripts/build-melondsds.ps1` / `scripts/build-melondsds.sh` (Android NDK 27.1.12297006, API 26, CMake 3.31.6-msvc6; sha256 `73e357cee10c2bce5f61088461bd55bf110c7572fea8b5e31a87cef4cc2236f0`), published as https://github.com/DomenghiniStefano/emu-dome/releases/download/cores-melondsds-f394adb/libmelondsds_libretro_android.so
+
+## Azahar (3DS)
+
+- Licence: GPL-2.0-or-later AND GPL-3.0-or-later; its text is `notices/azahar-license.txt`, and the licences of what it bundles are next to it.
+- Source: https://github.com/azahar-emu/azahar, commit `219d743a1e698101fe1ab8bef43e6563126c3c27` (2126.2; version 2126.2).
+  Source archive of that commit: https://github.com/DomenghiniStefano/emu-dome/releases/download/cores-azahar-219d743/azahar-2126.2-emudome-src.tar.xz (sha256 `fae9cf6e736d3bbfa2ff5de6d3ca693366c190193fcca2a99b39a438e56e647e`).
+  The build scripts and their CMake options are in https://github.com/DomenghiniStefano/emu-dome (`cores.lock`, `scripts/core-build.mjs`, `scripts/build-azahar.ps1`, `scripts/build-azahar.sh`).
+  That archive is EmuDome's cleaned copy of the official tarball https://github.com/azahar-emu/azahar/releases/download/2126.2/azahar-unified-source-2126.2.tar.xz (sha256 `85c8b56fac703df04720125044b8ff887997911858a6cde545dfb1107ba4cd26`): the patches below applied, and these paths removed: `src/core/hw/default_keys.h`, `src/core/hle/service/http/ctr-common-1-cert.h`, `src/core/hle/service/http/ctr-common-1-key.h`, `externals/libressl`. Anyone can make it again with `scripts/azahar-source.mjs` (`node scripts/azahar-source.mjs make`); its tar has sha256 `7327e950419a18d86584998bf0378d1d62884e84ae79035c9ea24e8be54ba8ea` (compressed with xz -6 -T1 --check=crc64 (XZ Utils 5.8.2)).
+  EmuDome changes it with these patches, kept in the same repository, applied in this order to the official tarball to make that archive (already applied in it; each says why):
+  - `patches/azahar/0001-no-builtin-clcerta.patch` (sha256 `bd97cbdfd413d148e09f0757304871c44ece09249d3ea7b34a1c6dc1dcfebd51`)
+  - `patches/azahar/0002-no-openssl.patch` (sha256 `9bd2e440f1598518239d9163f7d1877aa4eb8e943239dd2c077ad6bb6e0779e9`)
+  - `patches/azahar/0003-android-strerror-r.patch` (sha256 `2469ee4bec0447cc77c10fe01443d238b6b40f32f9a0c0cae0719e8a2b1ee45c`)
+- Builds:
+  - windows-x86_64: `azahar_libretro.dll`, built by EmuDome from the source archive above with `scripts/build-azahar.ps1` / `scripts/build-azahar.sh` (MSVC cl 19.44.35225 (toolset 14.44.35207, Visual Studio 2022 Build Tools), Windows SDK 10.0.26100.0, CMake 3.31.6-msvc6; sha256 `a5828d36ec16fc5f9ff26b853b9d8ea73b5cad6a4a3ce83fb802780e1e835342`), published as https://github.com/DomenghiniStefano/emu-dome/releases/download/cores-azahar-219d743/azahar_libretro.dll; development builds only, no release or installer carries this one
+  - android-arm64-v8a: `libazahar_libretro_android.so`, built by EmuDome from the source archive above with `scripts/build-azahar.ps1` / `scripts/build-azahar.sh` (Android NDK 27.1.12297006, API 26, CMake 3.31.6-msvc6; sha256 `bf3000bc46dc5ea071734a9255f2ba5c03cda56035e4159e0b97b8d12ae81956`), published as https://github.com/DomenghiniStefano/emu-dome/releases/download/cores-azahar-219d743/libazahar_libretro_android.so

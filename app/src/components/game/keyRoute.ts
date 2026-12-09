@@ -1,5 +1,5 @@
-// Where a key goes (useGameKeys): the quick menu (Esc), fullscreen (F11), the key table (F10) and
-// moving the focus in menus stay in the interface; every other key of a game goes raw to Rust, which routes it to
+// Where a key goes (useGameKeys): the quick menu (Esc), fullscreen (F11), the key table (F10), the
+// input display (F8) and moving the focus in menus stay in the interface; every other key of a game goes raw to Rust, which routes it to
 // the game's buttons and the keyboard's shortcuts as it routes the controllers
 // (crates/emudome-core/src/keyboard.rs). Pure; useGameKeys carries the route out.
 import { keyShortcut } from '@/lib/keyboard'
@@ -20,6 +20,9 @@ export type KeyRoute =
   /** F10: the browser's / window's menu-bar default is stopped; `toggle` on a first press, in game
    * with the quick menu closed (the table is hidden while it is open). */
   | { kind: 'keyTable'; toggle: boolean }
+  /** F8: the input display, shown and hidden on a first press, in game with the quick menu closed
+   * like the key table. */
+  | { kind: 'inputDisplay'; toggle: boolean }
   /** Outside the game or in the menu, a key pressed: arrows and Enter move the focus. */
   | { kind: 'nav' }
   /** To Rust (`emu.key`); `prevent`: the browser's default is stopped (in game, menu closed). */
@@ -42,6 +45,8 @@ export function keyRoute(
   if (action === 'fullscreen') return { kind: 'fullscreen', toggle: pressed && !repeat }
   if (action === 'keytable')
     return { kind: 'keyTable', toggle: pressed && !repeat && ctx.inGame && !ctx.menuOpen }
+  if (action === 'inputdisplay')
+    return { kind: 'inputDisplay', toggle: pressed && !repeat && ctx.inGame && !ctx.menuOpen }
   const forRust = (action !== undefined && action !== 'menu') || code in gameKeys
   if (!ctx.inGame) return pressed ? { kind: 'nav' } : { kind: 'none' }
   if (ctx.menuOpen) {

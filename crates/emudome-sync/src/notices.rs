@@ -9,9 +9,10 @@
 //!   when no push runs any more; no «done» notification;
 //! - a push after exit (or its «Riprova») that failed while EmuDome was not in front: a
 //!   notification of its own, per game, taken away when a later push of that game went
-//!   through. In front, nothing: the bar at the bottom of the shell says it;
-//! - Android's notification permission is asked at the first push after exit of the run that
-//!   starts with EmuDome in front (the platform asks once ever: it remembers the answer).
+//!   through. In front, nothing: the bar at the bottom of the shell says it.
+//!
+//! Android's notification permission is not decided here: the platform asks it at the first start
+//! (`SyncNotifications.attach`).
 
 use emudome_core::{ErrorCode, GameKey};
 
@@ -45,8 +46,6 @@ pub enum Action {
     },
     /// The failure notification of `id` is out of date: a later push went through.
     ClearFailed { id: GameKey },
-    /// Ask the system's permission to show notifications (Android 13+; the platform asks once).
-    AskPermission,
 }
 
 /// How finely the progress is shown: an update only when it moved by a step (the system drops
@@ -68,8 +67,6 @@ pub struct Notices {
     running: Vec<Running>,
     /// The games whose failure notification is shown.
     failed: Vec<GameKey>,
-    /// The permission was asked in this run.
-    asked: bool,
     /// What the ongoing notification shows now: its game and its progress step.
     shown: Option<(GameKey, Option<u64>)>,
 }
@@ -86,27 +83,15 @@ impl Notices {
         Self::default()
     }
 
-    /// A push of `id` started; `in_front`: EmuDome is in front now.
-    pub fn started(
-        &mut self,
-        id: &GameKey,
-        title: &str,
-        kind: PushKind,
-        in_front: bool,
-    ) -> Vec<Action> {
-        let mut actions = Vec::new();
-        if kind == PushKind::AfterExit && in_front && !self.asked {
-            self.asked = true;
-            actions.push(Action::AskPermission);
-        }
+    /// A push of `id` started.
+    pub fn started(&mut self, id: &GameKey, title: &str, kind: PushKind) -> Vec<Action> {
         self.running.push(Running {
             id: id.clone(),
             title: title.to_owned(),
             kind,
             progress: None,
         });
-        actions.extend(self.ongoing(true));
-        actions
+        self.ongoing(true).into_iter().collect()
     }
 
     /// `id`'s push moved: `done` of `total` bytes (0 of 0: nothing measured yet).
@@ -212,7 +197,7 @@ mod tests {
     fn a_push_shows_its_progress_then_goes_without_a_done_notification() {
         let mut n = Notices::new();
         let a = key("aa");
-        let started = n.started(&a, "Alpha", PushKind::AfterExit, false);
+        let started = n.started(&a, "Alpha", PushKind::AfterExit);
         assert_eq!(started, vec![ongoing(&a, "Alpha", None)]);
         assert_eq!(
             n.progress(&a, 10, 100),
@@ -230,7 +215,7 @@ mod tests {
     fn progress_updates_only_when_it_moved_by_a_step() {
         let mut n = Notices::new();
         let a = key("aa");
-        n.started(&a, "Alpha", PushKind::AfterExit, true);
+        n.started(&a, "Alpha", PushKind::AfterExit);
         // The total told (before the first file, #197): the unknown amount becomes a bar at 0 %.
         assert_eq!(
             n.progress(&a, 0, 1000),
@@ -248,10 +233,10 @@ mod tests {
     fn the_newest_push_is_shown_and_the_older_comes_back_when_it_ends() {
         let mut n = Notices::new();
         let (a, b) = (key("aa"), key("bb"));
-        n.started(&a, "Alpha", PushKind::AfterExit, true);
+        n.started(&a, "Alpha", PushKind::AfterExit);
         n.progress(&a, 50, 100);
         assert_eq!(
-            n.started(&b, "Beta", PushKind::AfterExit, true),
+            n.started(&b, "Beta", PushKind::AfterExit),
             vec![ongoing(&b, "Beta", None)]
         );
         assert_eq!(n.progress(&a, 60, 100), vec![], "not the one shown");
@@ -270,13 +255,13 @@ mod tests {
         let error = ErrorCode::CloudOffline;
         let mut n = Notices::new();
         let a = key("aa");
-        n.started(&a, "Alpha", PushKind::AfterExit, true);
+        n.started(&a, "Alpha", PushKind::AfterExit);
         assert_eq!(
             n.ended(&a, PushKind::AfterExit, Err(error.clone()), true),
             vec![Action::EndOngoing],
             "in front: the bar says it"
         );
-        n.started(&a, "Alpha", PushKind::AfterExit, false);
+        n.started(&a, "Alpha", PushKind::AfterExit);
         assert_eq!(
             n.ended(&a, PushKind::AfterExit, Err(error.clone()), false),
             vec![
@@ -294,7 +279,7 @@ mod tests {
     fn a_background_push_that_failed_is_never_notified() {
         let mut n = Notices::new();
         let a = key("aa");
-        n.started(&a, "Alpha", PushKind::Background, false);
+        n.started(&a, "Alpha", PushKind::Background);
         assert_eq!(
             n.ended(
                 &a,
@@ -310,21 +295,21 @@ mod tests {
     fn a_later_push_that_went_through_takes_the_failure_away_once() {
         let mut n = Notices::new();
         let (a, b) = (key("aa"), key("bb"));
-        n.started(&a, "Alpha", PushKind::AfterExit, false);
+        n.started(&a, "Alpha", PushKind::AfterExit);
         n.ended(&a, PushKind::AfterExit, Err(ErrorCode::CloudOffline), false);
         // Another game's push changes nothing of it.
-        n.started(&b, "Beta", PushKind::AfterExit, false);
+        n.started(&b, "Beta", PushKind::AfterExit);
         assert_eq!(
             n.ended(&b, PushKind::AfterExit, Ok(()), false),
             vec![Action::EndOngoing]
         );
         // Its «Riprova», in front this time.
-        n.started(&a, "Alpha", PushKind::AfterExit, true);
+        n.started(&a, "Alpha", PushKind::AfterExit);
         assert_eq!(
             n.ended(&a, PushKind::AfterExit, Ok(()), true),
             vec![Action::ClearFailed { id: a.clone() }, Action::EndOngoing]
         );
-        n.started(&a, "Alpha", PushKind::AfterExit, true);
+        n.started(&a, "Alpha", PushKind::AfterExit);
         assert_eq!(
             n.ended(&a, PushKind::AfterExit, Ok(()), true),
             vec![Action::EndOngoing],
@@ -336,25 +321,13 @@ mod tests {
     fn the_open_games_background_push_also_takes_its_failure_away() {
         let mut n = Notices::new();
         let a = key("aa");
-        n.started(&a, "Alpha", PushKind::AfterExit, false);
+        n.started(&a, "Alpha", PushKind::AfterExit);
         n.ended(&a, PushKind::AfterExit, Err(ErrorCode::CloudOffline), false);
-        n.started(&a, "Alpha", PushKind::Background, false);
+        n.started(&a, "Alpha", PushKind::Background);
         assert_eq!(
             n.ended(&a, PushKind::Background, Ok(()), false),
             vec![Action::ClearFailed { id: a.clone() }, Action::EndOngoing]
         );
-    }
-
-    #[test]
-    fn the_permission_is_asked_once_at_the_first_push_after_exit_in_front() {
-        let mut n = Notices::new();
-        let (a, b) = (key("aa"), key("bb"));
-        let asks = |actions: &[Action]| actions.contains(&Action::AskPermission);
-        assert!(!asks(&n.started(&a, "A", PushKind::Background, true)));
-        assert!(!asks(&n.started(&a, "A", PushKind::AfterExit, false)));
-        assert!(asks(&n.started(&b, "B", PushKind::AfterExit, true)));
-        n.ended(&b, PushKind::AfterExit, Ok(()), true);
-        assert!(!asks(&n.started(&b, "B", PushKind::AfterExit, true)));
     }
 
     #[test]

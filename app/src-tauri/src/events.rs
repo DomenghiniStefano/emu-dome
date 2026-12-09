@@ -37,6 +37,9 @@ pub const GAMEPAD_CHANGED: &str = "emu://gamepad-changed";
 /// `emu://pad-state` before #81.
 #[allow(dead_code, reason = "sent by gamepad.rs, desktop only (SDL3)")]
 pub const GAMEPAD_STATE: &str = "emu://gamepad-state";
+/// The input of the open game while the interface shows the input display (#242): an
+/// `emudome_core::input_display::InputDisplayState`, only when it changed.
+pub const INPUT_DISPLAY: &str = "emu://input-display";
 /// A setting changed (`settings::Changed`).
 pub const SETTINGS_CHANGED: &str = "settings://changed";
 /// What changed in the library (`library::LibraryChanged`).
@@ -47,6 +50,8 @@ pub const LIBRARY_SCAN: &str = "library://scan";
 pub const SAVES_MIGRATION: &str = "saves://migration";
 /// The notifications changed (X03): the whole list, newest first (`notifications::Notification`).
 pub const NOTIFICATIONS_CHANGED: &str = "notifications://changed";
+/// A notice's system notification was pressed (#386 part 2): `{ id, action }`.
+pub const NOTIFICATIONS_PRESSED: &str = "notifications://pressed";
 /// Where EmuDome's own update stands (`emudome_core::updates::UpdateStatus`), after every change.
 pub const UPDATES_CHANGED: &str = "updates://changed";
 /// The Cloud status changed: the whole `CloudStatus` (`cloud.rs`).

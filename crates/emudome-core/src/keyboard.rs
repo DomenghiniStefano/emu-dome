@@ -5,40 +5,45 @@
 //! down / up, repeat) to Rust; [`KeyRouter::key`] turns each into the game's button and the
 //! shell's [`Action`]s, the same actions the controller combos give, carried out by the same code
 //! in the shell. What stays in the interface: the menu key (Esc: open the quick menu, or back in
-//! it), fullscreen (F11), the key table (F10) and moving the focus in menus (arrows, Enter).
+//! it), fullscreen (F11), the key table (F10), the input display (F8) and moving the focus in
+//! menus (arrows, Enter).
 //!
 //! The table is [`KEYBOARD_SHORTCUTS`], also generated for the interface's lists
 //! (`app/src/generated/keyboard-shortcuts.json`, C01 / C03) and written in docs/combo-tasti.md,
-//! section 5. A key does what the controller hotkey with the same id does, plus fullscreen and
-//! the key table, which only the keyboard (and the quick menu) has.
+//! section 5. A key does what the controller hotkey with the same id does, plus fullscreen, the
+//! key table and the input display, which only the keyboard (and the quick menu) has.
 
 use crate::hotkeys::{Action, Hotkey, Status};
 use crate::input::Button;
 
-/// What a key does: a controller hotkey's action, or one only the keyboard has: fullscreen and
-/// the key table (both carried out by the interface).
+/// What a key does: a controller hotkey's action, or one only the keyboard has: fullscreen, the
+/// key table and the input display (all carried out by the interface).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyAction {
     Hotkey(Hotkey),
     Fullscreen,
     /// Shows or hides the key table over the game (G12).
     KeyTable,
+    /// Shows or hides the input display over the game (#242).
+    InputDisplay,
 }
 
 impl KeyAction {
-    /// The id the interface shows it by: the hotkey's id, `fullscreen` or `keytable`.
+    /// The id the interface shows it by: the hotkey's id, `fullscreen`, `keytable` or
+    /// `inputdisplay`.
     pub fn id(self) -> &'static str {
         match self {
             KeyAction::Hotkey(h) => h.id(),
             KeyAction::Fullscreen => "fullscreen",
             KeyAction::KeyTable => "keytable",
+            KeyAction::InputDisplay => "inputdisplay",
         }
     }
 
     pub fn status(self) -> Status {
         match self {
             KeyAction::Hotkey(h) => h.status(),
-            KeyAction::Fullscreen | KeyAction::KeyTable => Status::Active,
+            KeyAction::Fullscreen | KeyAction::KeyTable | KeyAction::InputDisplay => Status::Active,
         }
     }
 }
@@ -52,8 +57,8 @@ pub struct KeyShortcut {
 
 /// Esc menu · F1 save · F4 load · F2 / F3 previous / next slot · Tab fast forward (held, or
 /// toggled with `speed.ffmode`, [`KeyRouter::set_fast_forward_toggle`]) ·
-/// Backspace rewind (held; toggled with `a11y.toggle`) · F9 FPS · F10 key table · F11 full
-/// screen · F12 screenshot. F1 and F4 act on the current slot, the one F2 / F3 and L3 + ← → move.
+/// Backspace rewind (held; toggled with `a11y.toggle`) · F8 input display · F9 FPS · F10 key
+/// table · F11 full screen · F12 screenshot. F1 and F4 act on the current slot, the one F2 / F3 and L3 + ← → move.
 pub const KEYBOARD_SHORTCUTS: &[KeyShortcut] = &[
     KeyShortcut {
         code: "Escape",
@@ -83,6 +88,10 @@ pub const KEYBOARD_SHORTCUTS: &[KeyShortcut] = &[
     KeyShortcut {
         code: "Backspace",
         action: KeyAction::Hotkey(Hotkey::Rewind),
+    },
+    KeyShortcut {
+        code: "F8",
+        action: KeyAction::InputDisplay,
     },
     KeyShortcut {
         code: "F9",
@@ -174,7 +183,10 @@ impl KeyRouter {
         let action = shortcut(code);
         match action {
             Some(
-                KeyAction::Fullscreen | KeyAction::KeyTable | KeyAction::Hotkey(Hotkey::ToggleMenu),
+                KeyAction::Fullscreen
+                | KeyAction::KeyTable
+                | KeyAction::InputDisplay
+                | KeyAction::Hotkey(Hotkey::ToggleMenu),
             ) => return routed,
             Some(KeyAction::Hotkey(hotkey)) => {
                 if game_has_keys && pressed && !repeat {
@@ -295,6 +307,11 @@ mod tests {
         assert_eq!(KeyAction::KeyTable.id(), "keytable");
         assert_eq!(r.key("F10", true, false, A, true), KeyRouted::default());
         assert_eq!(r.key("F10", false, false, A, true), KeyRouted::default());
+        // F8 shows and hides the input display (#242): the page's too.
+        assert_eq!(shortcut("F8"), Some(KeyAction::InputDisplay));
+        assert_eq!(KeyAction::InputDisplay.id(), "inputdisplay");
+        assert_eq!(r.key("F8", true, false, A, true), KeyRouted::default());
+        assert_eq!(r.key("F8", false, false, A, true), KeyRouted::default());
     }
 
     #[test]

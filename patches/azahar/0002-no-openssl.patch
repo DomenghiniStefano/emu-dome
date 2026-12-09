@@ -1,0 +1,120 @@
+EmuDome patch to Azahar 2126.2: no OpenSSL / LibreSSL.
+
+Upstream links the bundled LibreSSL (externals/libressl) for cpp-httplib's HTTPS
+client. LibreSSL carries the original OpenSSL License and the SSLeay licence, whose
+advertising clauses are not compatible with the GPL. With this patch LibreSSL is not
+built and httplib is built without CPPHTTPLIB_OPENSSL_SUPPORT: the emulated http:C
+service makes no HTTPS request (it logs the refusal and completes the request with
+no response, as after a failed connection). The two calls of OpenSSL's RAND_bytes
+(ssl:C GenerateRandomData, AM ticket wrapping) take Crypto++'s AutoSeededRandomPool,
+which the core already uses elsewhere (cfg.cpp, certificate.cpp).
+Applied by scripts/core-build.mjs (cores.lock build.patches), after 0001.
+
+diff -ruN a/externals/CMakeLists.txt b/externals/CMakeLists.txt
+--- a/externals/CMakeLists.txt
++++ b/externals/CMakeLists.txt
+@@ -316,22 +316,8 @@
+     target_disable_warnings(json-headers)
+ endif()
+
+-# OpenSSL
+-if (USE_SYSTEM_OPENSSL)
+-    find_package(OpenSSL 1.1)
+-    set(OPENSSL_LIBRARIES OpenSSL::SSL OpenSSL::Crypto)
+-else()
+-    # LibreSSL
+-    set(LIBRESSL_SKIP_INSTALL ON CACHE BOOL "")
+-    set(OPENSSLDIR "/etc/ssl/")
+-    add_subdirectory(libressl EXCLUDE_FROM_ALL)
+-    target_include_directories(ssl INTERFACE ./libressl/include)
+-    target_disable_warnings(ssl)
+-    target_compile_definitions(ssl PRIVATE -DHAVE_INET_NTOP)
+-    get_directory_property(OPENSSL_LIBRARIES
+-        DIRECTORY libressl
+-        DEFINITION OPENSSL_LIBS)
+-endif()
++# EmuDome: no OpenSSL / LibreSSL (the original OpenSSL License is not GPL-compatible): httplib is
++# built without TLS, so the emulated http:C service has no HTTPS.
+
+ # httplib
+ add_library(httplib INTERFACE)
+@@ -358,8 +344,6 @@
+     target_include_directories(httplib INTERFACE ./httplib)
+     target_disable_warnings(httplib)
+ endif()
+-target_compile_options(httplib INTERFACE -DCPPHTTPLIB_OPENSSL_SUPPORT)
+-target_link_libraries(httplib INTERFACE ${OPENSSL_LIBRARIES})
+
+ if (UNIX AND NOT APPLE)
+     add_subdirectory(gamemode EXCLUDE_FROM_ALL)
+diff -ruN a/src/core/hle/service/am/am.cpp b/src/core/hle/service/am/am.cpp
+--- a/src/core/hle/service/am/am.cpp
++++ b/src/core/hle/service/am/am.cpp
+@@ -8,8 +8,8 @@
+ #include <optional>
+ #include <cryptopp/aes.h>
+ #include <cryptopp/modes.h>
++#include <cryptopp/osrng.h>
+ #include <fmt/format.h>
+-#include <openssl/rand.h>
+ #include "common/alignment.h"
+ #include "common/archives.h"
+ #include "common/common_paths.h"
+@@ -5173,8 +5173,9 @@
+     std::vector<u8> key(0x10);
+     std::vector<u8> iv(0x10);
+
+-    RAND_bytes(key.data(), static_cast<int>(key.size()));
+-    RAND_bytes(iv.data(), static_cast<int>(iv.size()));
++    CryptoPP::AutoSeededRandomPool rng;
++    rng.GenerateBlock(key.data(), key.size());
++    rng.GenerateBlock(iv.data(), iv.size());
+
+     CryptoPP::CBC_Mode<CryptoPP::AES>::Encryption e(key.data(), key.size(), iv.data());
+     e.ProcessData(ticket_data.data(), ticket_data.data(), ticket_data.size());
+diff -ruN a/src/core/hle/service/http/http_c.cpp b/src/core/hle/service/http/http_c.cpp
+--- a/src/core/hle/service/http/http_c.cpp
++++ b/src/core/hle/service/http/http_c.cpp
+@@ -500,6 +500,12 @@
+
+ void Context::MakeRequestSSL(httplib::Request& request, const Common::URLInfo& url_info,
+                              std::vector<Context::RequestHeader>& pending_headers) {
++#ifndef CPPHTTPLIB_OPENSSL_SUPPORT
++    // EmuDome: built without OpenSSL / LibreSSL, so there is no HTTPS client.
++    LOG_ERROR(Service_HTTP, "HTTPS is not available in this build: {}", url_info.host);
++    state = RequestState::Completed;
++    FinishTransfer();
++#else
+     httplib::Error error{-1};
+     X509* cert = nullptr;
+     EVP_PKEY* key = nullptr;
+@@ -556,6 +562,7 @@
+     }
+
+     FinishTransfer();
++#endif
+ }
+
+ bool Context::ContentProvider(size_t offset, size_t length, httplib::DataSink& sink) {
+diff -ruN a/src/core/hle/service/ssl/ssl_c.cpp b/src/core/hle/service/ssl/ssl_c.cpp
+--- a/src/core/hle/service/ssl/ssl_c.cpp
++++ b/src/core/hle/service/ssl/ssl_c.cpp
+@@ -2,7 +2,7 @@
+ // Licensed under GPLv2 or any later version
+ // Refer to the license.txt file included.
+
+-#include <openssl/rand.h>
++#include <cryptopp/osrng.h>
+ #include "common/archives.h"
+ #include "common/common_types.h"
+ #include "core/core.h"
+@@ -75,7 +75,8 @@
+
+ void GenerateRandomData(std::vector<u8>& out) {
+     // Fill the output buffer with random data.
+-    RAND_bytes(out.data(), static_cast<int>(out.size()));
++    CryptoPP::AutoSeededRandomPool rng;
++    rng.GenerateBlock(out.data(), out.size());
+ }
+
+ } // namespace Service::SSL

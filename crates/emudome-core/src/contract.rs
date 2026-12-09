@@ -491,6 +491,8 @@ mod tests {
         g.ts::<crate::settings::GameOverride>().unwrap();
         g.ts::<crate::settings::RecentChange>().unwrap();
         g.ts::<crate::settings::CommitTarget>().unwrap();
+        g.ts::<crate::settings::presets::Preset>().unwrap();
+        g.ts::<crate::settings::presets::PresetChange>().unwrap();
         g.ts::<crate::close_flow::Progress>().unwrap();
         g.ts::<crate::first_run::Step>().unwrap();
         g.ts::<crate::hotkeys::Nav>().unwrap();
@@ -518,6 +520,8 @@ mod tests {
         g.ts::<crate::screens::Inset>().unwrap();
         g.ts::<crate::screens::Align>().unwrap();
         g.ts::<crate::key_table::Placement>().unwrap();
+        g.ts::<crate::input_display::InputDisplayState>().unwrap();
+        g.ts::<crate::input_display::StickPosition>().unwrap();
         g.ts::<crate::touch::Setup>().unwrap();
         g.ts::<crate::touch::Orientation>().unwrap();
         g.ts::<crate::notifications::Notification>().unwrap();
@@ -545,6 +549,16 @@ mod tests {
             })
             .collect();
         g.file("console-buttons.json", pretty(&Json::Object(buttons)));
+        // The automatic saves' slots and the user's last slot (#197): the interface asks, never
+        // types them.
+        g.file(
+            "save-slots.json",
+            pretty(&json!({
+                "auto": crate::AUTO_SLOT,
+                "rotation": crate::AUTO_SLOTS,
+                "last": crate::quick_slot::LAST,
+            })),
+        );
         g
     }
 

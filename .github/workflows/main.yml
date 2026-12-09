@@ -5,7 +5,9 @@
 # closed test a personal Play account needs before its first production release; that run tags nothing.
 # Environment `play-production`: deployments limited to `main`, the owner as required reviewer; its service
 # account can release to production.
-# Not here yet: the desktop packages (Windows installer, updater manifest, GitHub release), docs/release.md.
+# Then, on that tag, the Windows installer and latest.json as the GitHub release (desktop-release.yml): from then
+# on the installed desktop apps update to it. Not after an `alpha` run, which tags nothing.
+# Not here yet: the Linux packages (blocked on #92), docs/release.md.
 
 name: main
 
@@ -38,3 +40,14 @@ jobs:
       environment: play-production
       track: ${{ inputs.track || 'production' }}
       tag: ${{ (inputs.track || 'production') == 'production' }}
+
+  windows-release:
+    # After the approved upload and its v<version> tag; an `alpha` run makes no release.
+    needs: play-production
+    if: (inputs.track || 'production') == 'production'
+    uses: ./.github/workflows/desktop-release.yml
+    secrets: inherit
+    permissions:
+      contents: write
+    with:
+      prerelease: false

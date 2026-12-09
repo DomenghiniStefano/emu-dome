@@ -1,91 +1,177 @@
 import { describe, expect, it } from 'vitest'
-import type { Notification } from '@/emu'
+import type { Notice, Notification } from '@/emu'
 import {
   NoticeTone,
   badgeText,
-  noticeJump,
+  filterCounts,
+  filterNotices,
+  isToDo,
+  noticeSections,
   noticeView,
   noticeWhen,
   offersUpdate,
   unreadCount,
 } from './notifications'
 
-const t = (key: string) => `<${key}>`
-const pad = (id: number, read: boolean, name = 'Xbox Wireless Controller'): Notification => ({
-  id,
+const t = (key: string, p?: Record<string, unknown>, n?: number) =>
+  `<${key}${n === undefined ? '' : `#${n}`}${p ? JSON.stringify(p) : ''}>`
+// The module's own `t` type is vue-i18n's; the fake answers the same calls.
+const i18n = { t } as unknown as Parameters<typeof noticeView>[1]
+
+let next = 1
+const note = (notice: Notice, over: Partial<Notification> = {}): Notification => ({
+  id: next++,
   at: 0,
-  read,
-  notice: { kind: 'controllerConnected', name },
+  read: false,
+  notice,
+  ...over,
 })
 
-describe('notifications', () => {
-  it('a controller connected names it, or says «controller» when it has no name', () => {
-    expect(noticeView(pad(1, false), { t })).toEqual({
-      title: '<notifications.controllerConnected>',
-      sub: 'Xbox Wireless Controller',
-      tone: NoticeTone.Faint,
-    })
-    expect(noticeView(pad(1, false, ''), { t }).sub).toBe('<toast.gamepadUnnamed>')
-  })
+const GAME = 'gba:1a2b'
 
-  it('an update ready names its version, in the accent', () => {
-    const tv = (key: string, p?: Record<string, unknown>) => `<${key}${p ? JSON.stringify(p) : ''}>`
-    const n: Notification = {
-      id: 2,
-      at: 0,
-      read: false,
-      notice: { kind: 'updateReady', version: '0.0.2' },
-    }
-    expect(noticeView(n, { t: tv })).toEqual({
-      title: '<notifications.updateReady{"version":"0.0.2"}>',
-      sub: '<notifications.updateReadySub>',
-      tone: NoticeTone.Accent,
+describe('noticeView', () => {
+  it('saves not uploaded: the game, Drive’s silence, «Riprova»', () => {
+    const v = noticeView(note({ kind: 'savesNotUploaded', game: GAME, title: 'Star Pilot' }), i18n)
+    expect(v).toEqual({
+      title: '<notifications.kind.savesNotUploaded.title>',
+      game: GAME,
+      gameTitle: 'Star Pilot',
+      text: '<notifications.kind.savesNotUploaded.text>',
+      icon: 'cloudOff',
+      tone: NoticeTone.Warning,
+      action: 'retryPush',
     })
   })
 
-  it('the notes of a new version name it and lead to the «Novità» page; the others lead nowhere', () => {
-    const tv = (key: string, p?: Record<string, unknown>) => `<${key}${p ? JSON.stringify(p) : ''}>`
-    const n: Notification = {
-      id: 3,
-      at: 0,
-      read: false,
-      notice: { kind: 'news', version: '0.0.15' },
-    }
-    expect(noticeView(n, { t: tv })).toEqual({
-      title: '<notifications.news{"version":"0.0.15"}>',
-      sub: '<notifications.newsSub>',
-      tone: NoticeTone.Faint,
-    })
-    expect(noticeJump(n)).toBe('news')
-    expect(noticeJump(pad(1, false))).toBeNull()
+  it('two versions of the saves: «Scegli»', () => {
+    const v = noticeView(note({ kind: 'savesConflict', game: GAME, title: 'Star Pilot' }), i18n)
+    expect(v.action).toBe('chooseConflict')
+    expect(v.gameTitle).toBe('Star Pilot')
+    expect(v.tone).toBe(NoticeTone.Warning)
   })
 
-  it('a new version’s notice offers the update only while that version is the one offered (#212)', () => {
-    const ready = (version: string): Notification => ({
-      id: 4,
-      at: 0,
-      read: false,
-      notice: { kind: 'updateReady', version },
-    })
-    expect(offersUpdate(ready('0.0.16'), '0.0.16')).toBe(true)
-    // An older notice, a newer version offered since, or none offered (installed, put off).
-    expect(offersUpdate(ready('0.0.15'), '0.0.16')).toBe(false)
-    expect(offersUpdate(ready('0.0.16'), null)).toBe(false)
-    // Another kind never does.
-    expect(offersUpdate(pad(1, false), '0.0.16')).toBe(false)
+  it('played on another device: its name and the minutes, no action', () => {
+    const v = noticeView(
+      note({
+        kind: 'playedElsewhere',
+        game: GAME,
+        title: 'Star Pilot',
+        device: 'Pixel 8',
+        minutes: 40,
+      }),
+      i18n,
+    )
+    expect(v.title).toBe('<notifications.kind.playedElsewhere.title{"device":"Pixel 8"}>')
+    expect(v.text).toBe('<notifications.kind.playedElsewhere.text#40{"n":40}>')
+    expect(v.action).toBeNull()
   })
 
-  it('counts the unread ones, and the badge stops at 99+', () => {
-    expect(unreadCount([pad(1, false), pad(2, true), pad(3, false)])).toBe(2)
+  it('games found: how many, «Mostra» the library', () => {
+    const v = noticeView(note({ kind: 'gamesFound', count: 3 }), i18n)
+    expect(v.title).toBe('<notifications.kind.gamesFound.title#3{"n":3}>')
+    expect(v.game).toBeNull()
+    expect(v.action).toBe('showLibrary')
+  })
+
+  it('an update ready: its version, «Aggiorna», in the accent', () => {
+    const v = noticeView(note({ kind: 'updateReady', version: '0.0.33' }), i18n)
+    expect(v.title).toBe('<notifications.kind.updateReady.title{"version":"0.0.33"}>')
+    expect(v.action).toBe('update')
+    expect(v.tone).toBe(NoticeTone.Accent)
+  })
+
+  it('the notes of a new version: «Leggi»', () => {
+    expect(noticeView(note({ kind: 'news', version: '0.0.33' }), i18n).action).toBe('readNews')
+  })
+
+  it('a part not working: audio and video lead to their settings, the others to nothing', () => {
+    const part = (p: 'audio' | 'video' | 'controllers' | 'data') =>
+      noticeView(note({ kind: 'problem', part: p }), i18n)
+    expect(part('audio').action).toBe('audioSettings')
+    expect(part('video').action).toBe('videoSettings')
+    expect(part('controllers').action).toBeNull()
+    expect(part('data').action).toBeNull()
+    expect(part('audio').title).toBe('<notifications.kind.problem.audio.title>')
+    expect(part('audio').tone).toBe(NoticeTone.Danger)
+  })
+
+  it('a controller connected, kept from an older build, still reads', () => {
+    const v = noticeView(note({ kind: 'controllerConnected', name: '' }), i18n)
+    expect(v.text).toBe('<toast.gamepadUnnamed>')
+    expect(v.action).toBeNull()
+  })
+})
+
+describe('sections and filters', () => {
+  // Days in UTC here: the test does not depend on the machine's zone.
+  const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+  const DAY = 86_400_000
+  const now = Date.UTC(2026, 11, 9, 12)
+
+  const todo = note({ kind: 'savesNotUploaded', game: GAME, title: 'A' }, { at: now - 3 * DAY })
+  const update = note({ kind: 'updateReady', version: '1' }, { at: now - 60_000, read: true })
+  const today = note({ kind: 'gamesFound', count: 2 }, { at: now - 3_600_000 })
+  const yesterday = note({ kind: 'news', version: '1' }, { at: now - DAY, read: true })
+  const earlier = note({ kind: 'problem', part: 'controllers' }, { at: now - 5 * DAY, read: true })
+  const list = [update, today, yesterday, todo, earlier]
+
+  it('what is to do: open matters and an update, however old', () => {
+    expect(list.filter(isToDo)).toEqual([update, todo, earlier])
+  })
+
+  it('«Da fare» first, then today, yesterday and earlier; empty sections left out', () => {
+    expect(noticeSections(list, now, dayOf)).toEqual([
+      { key: 'todo', items: [update, todo, earlier] },
+      { key: 'today', items: [today] },
+      { key: 'yesterday', items: [yesterday] },
+    ])
+    expect(noticeSections([today], now, dayOf)).toEqual([{ key: 'today', items: [today] }])
+    expect(noticeSections([], now, dayOf)).toEqual([])
+  })
+
+  it('a notice just after midnight is today, one just before is yesterday, older is earlier', () => {
+    const midnight = Date.UTC(2026, 11, 9)
+    const after = note({ kind: 'gamesFound', count: 1 }, { at: midnight + 1 })
+    const before = note({ kind: 'gamesFound', count: 1 }, { at: midnight - 1 })
+    const old = note({ kind: 'gamesFound', count: 1 }, { at: midnight - DAY - 1 })
+    expect(noticeSections([after, before, old], now, dayOf).map(s => s.key)).toEqual([
+      'today',
+      'yesterday',
+      'earlier',
+    ])
+  })
+
+  it('filters: every one, what is to do, what is unread; with their counts', () => {
+    expect(filterNotices(list, 'all')).toEqual(list)
+    expect(filterNotices(list, 'todo')).toEqual([update, todo, earlier])
+    expect(filterNotices(list, 'unread')).toEqual([today, todo])
+    expect(filterCounts(list)).toEqual({ all: 5, todo: 3, unread: 2 })
+  })
+})
+
+describe('the bell', () => {
+  it('counts the unread ones; the badge says 99+ past 99 and nothing at 0', () => {
+    expect(
+      unreadCount([
+        note({ kind: 'gamesFound', count: 1 }),
+        note({ kind: 'gamesFound', count: 1 }, { read: true }),
+      ]),
+    ).toBe(1)
     expect(badgeText(0)).toBe('')
     expect(badgeText(7)).toBe('7')
     expect(badgeText(100)).toBe('99+')
   })
 
-  it('says minutes ago under an hour, else the day and time', () => {
+  it('under an hour: minutes ago; else the day and time', () => {
     const labels = { ago: () => 'ago', time: () => 'time' }
-    const now = 10_000_000
-    expect(noticeWhen(now - 59 * 60_000, now, labels)).toBe('ago')
-    expect(noticeWhen(now - 61 * 60_000, now, labels)).toBe('time')
+    expect(noticeWhen(0, 3_599_999, labels)).toBe('ago')
+    expect(noticeWhen(0, 3_600_000, labels)).toBe('time')
+  })
+
+  it('the update notice offers «Aggiorna» only while its version is the one offered', () => {
+    const n = note({ kind: 'updateReady', version: '0.0.33' })
+    expect(offersUpdate(n, '0.0.33')).toBe(true)
+    expect(offersUpdate(n, '0.0.34')).toBe(false)
+    expect(offersUpdate(n, null)).toBe(false)
   })
 })

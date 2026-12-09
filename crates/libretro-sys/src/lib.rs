@@ -4,7 +4,7 @@
 //! needs are here; more are added as they are needed.
 #![allow(non_camel_case_types, dead_code)]
 
-use std::os::raw::{c_char, c_uint, c_void};
+use std::os::raw::{c_char, c_int, c_uint, c_void};
 
 pub const RETRO_API_VERSION: c_uint = 1;
 
@@ -61,6 +61,7 @@ pub const RETRO_ENVIRONMENT_GET_VARIABLE: c_uint = 15;
 pub const RETRO_ENVIRONMENT_SET_VARIABLES: c_uint = 16;
 pub const RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE: c_uint = 17;
 pub const RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME: c_uint = 18;
+pub const RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE: c_uint = 23;
 pub const RETRO_ENVIRONMENT_GET_INPUT_DEVICE_CAPABILITIES: c_uint = 24;
 pub const RETRO_ENVIRONMENT_GET_LOG_INTERFACE: c_uint = 27;
 pub const RETRO_ENVIRONMENT_GET_CORE_ASSETS_DIRECTORY: c_uint = 30;
@@ -82,6 +83,82 @@ pub const RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL: c_uint = 68;
 pub const RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS: c_uint = 44;
 /// `const struct retro_game_info_ext **`: more about the loaded content than `retro_game_info`.
 pub const RETRO_ENVIRONMENT_GET_GAME_INFO_EXT: c_uint = 66;
+/// `struct retro_vfs_interface_info *`: the core asks for the frontend's file functions, giving
+/// the lowest version it needs; the frontend writes its own version and its table.
+pub const RETRO_ENVIRONMENT_GET_VFS_INTERFACE: c_uint = 45 | RETRO_ENVIRONMENT_EXPERIMENTAL;
+
+// VFS (`retro_vfs_*`): open modes, seek origins.
+pub const RETRO_VFS_FILE_ACCESS_READ: c_uint = 1 << 0;
+/// Creates the file or empties it, unless with `UPDATE_EXISTING`.
+pub const RETRO_VFS_FILE_ACCESS_WRITE: c_uint = 1 << 1;
+pub const RETRO_VFS_FILE_ACCESS_READ_WRITE: c_uint =
+    RETRO_VFS_FILE_ACCESS_READ | RETRO_VFS_FILE_ACCESS_WRITE;
+/// Keeps an existing file's content when opened for writing.
+pub const RETRO_VFS_FILE_ACCESS_UPDATE_EXISTING: c_uint = 1 << 2;
+pub const RETRO_VFS_SEEK_POSITION_START: c_int = 0;
+pub const RETRO_VFS_SEEK_POSITION_CURRENT: c_int = 1;
+pub const RETRO_VFS_SEEK_POSITION_END: c_int = 2;
+
+/// `struct retro_vfs_file_handle`: opaque to the core, the frontend's own object.
+#[repr(C)]
+pub struct retro_vfs_file_handle {
+    _private: [u8; 0],
+}
+
+pub type retro_vfs_get_path_t =
+    unsafe extern "C" fn(stream: *mut retro_vfs_file_handle) -> *const c_char;
+pub type retro_vfs_open_t = unsafe extern "C" fn(
+    path: *const c_char,
+    mode: c_uint,
+    hints: c_uint,
+) -> *mut retro_vfs_file_handle;
+pub type retro_vfs_close_t = unsafe extern "C" fn(stream: *mut retro_vfs_file_handle) -> c_int;
+pub type retro_vfs_size_t = unsafe extern "C" fn(stream: *mut retro_vfs_file_handle) -> i64;
+pub type retro_vfs_tell_t = unsafe extern "C" fn(stream: *mut retro_vfs_file_handle) -> i64;
+pub type retro_vfs_seek_t = unsafe extern "C" fn(
+    stream: *mut retro_vfs_file_handle,
+    offset: i64,
+    seek_position: c_int,
+) -> i64;
+pub type retro_vfs_read_t =
+    unsafe extern "C" fn(stream: *mut retro_vfs_file_handle, s: *mut c_void, len: u64) -> i64;
+pub type retro_vfs_write_t =
+    unsafe extern "C" fn(stream: *mut retro_vfs_file_handle, s: *const c_void, len: u64) -> i64;
+pub type retro_vfs_flush_t = unsafe extern "C" fn(stream: *mut retro_vfs_file_handle) -> c_int;
+pub type retro_vfs_remove_t = unsafe extern "C" fn(path: *const c_char) -> c_int;
+pub type retro_vfs_rename_t =
+    unsafe extern "C" fn(old_path: *const c_char, new_path: *const c_char) -> c_int;
+pub type retro_vfs_truncate_t =
+    unsafe extern "C" fn(stream: *mut retro_vfs_file_handle, length: i64) -> i64;
+
+/// `struct retro_vfs_interface` up to VFS API v2 (the v3 directory functions are not offered).
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct retro_vfs_interface {
+    // v1
+    pub get_path: Option<retro_vfs_get_path_t>,
+    pub open: Option<retro_vfs_open_t>,
+    pub close: Option<retro_vfs_close_t>,
+    pub size: Option<retro_vfs_size_t>,
+    pub tell: Option<retro_vfs_tell_t>,
+    pub seek: Option<retro_vfs_seek_t>,
+    pub read: Option<retro_vfs_read_t>,
+    pub write: Option<retro_vfs_write_t>,
+    pub flush: Option<retro_vfs_flush_t>,
+    pub remove: Option<retro_vfs_remove_t>,
+    pub rename: Option<retro_vfs_rename_t>,
+    // v2
+    pub truncate: Option<retro_vfs_truncate_t>,
+}
+
+/// `GET_VFS_INTERFACE`'s argument: the core sets the version it needs, the frontend overwrites it
+/// with its own and points `iface` at its table.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct retro_vfs_interface_info {
+    pub required_interface_version: u32,
+    pub iface: *const retro_vfs_interface,
+}
 
 // Analog sticks (`RETRO_DEVICE_ANALOG`): index = which stick, id = which axis; -0x8000..=0x7FFF.
 pub const RETRO_DEVICE_INDEX_ANALOG_LEFT: c_uint = 0;
@@ -89,6 +166,22 @@ pub const RETRO_DEVICE_INDEX_ANALOG_RIGHT: c_uint = 1;
 pub const RETRO_DEVICE_INDEX_ANALOG_BUTTON: c_uint = 2;
 pub const RETRO_DEVICE_ID_ANALOG_X: c_uint = 0;
 pub const RETRO_DEVICE_ID_ANALOG_Y: c_uint = 1;
+
+/// `retro_rumble_effect`: which motor a `set_rumble_state` call is about. The strong one is the
+/// heavy, low-frequency motor, the weak one the light, high-frequency one.
+pub const RETRO_RUMBLE_STRONG: c_uint = 0;
+pub const RETRO_RUMBLE_WEAK: c_uint = 1;
+
+/// `retro_set_rumble_state_t`: `strength` is 0 (off) to 0xFFFF; true when the effect was set.
+pub type retro_set_rumble_state_t =
+    unsafe extern "C" fn(port: c_uint, effect: c_uint, strength: u16) -> bool;
+
+/// `GET_RUMBLE_INTERFACE`: the frontend fills in the function the core calls to vibrate.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct retro_rumble_interface {
+    pub set_rumble_state: Option<retro_set_rumble_state_t>,
+}
 
 /// `retro_language`: the one EmuDome answers today.
 pub const RETRO_LANGUAGE_ENGLISH: c_uint = 0;

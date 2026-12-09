@@ -54,18 +54,28 @@ to end yet: no release exists.
   the build is reproducible, but gives the pinned sha256 only with the toolchain `cores.lock` names (Visual Studio
   2022 Build Tools with MSVC 14.44, the Android NDK 27.1 and its clang-cl, the Windows SDK, CMake); another
   toolchain is refused. So the built files are published once, in a GitHub release of this repository named
-  `cores-<core>-<first 7 characters of the commit>` (today `cores-mgba-7a12d6d`, Trello #95, and
-  `cores-melondsds-f394adb`), and `cores.lock`
+  `cores-<core>-<first 7 characters of the commit>` (today `cores-mgba-7a12d6d`, Trello #95,
+  `cores-melondsds-f394adb`; `cores-azahar-219d743`, which holds Azahar's cleaned source tarball too), and `cores.lock`
   names its download folder (`built.release`). The fetch scripts download them from there, sha256-checked, and
-  build from source only when the download fails or with `-Build` / `--build`. That release hosts binaries only:
-  the source offer is the pinned upstream source archive with the build scripts (`cores/SOURCES.md`). melonDS DS
+  build from source only when the download fails or with `-Build` / `--build`. That release hosts binaries only
+  (Azahar's also holds its cleaned source tarball): the source offer is the pinned source archive with the build
+  scripts (`cores/SOURCES.md`). melonDS DS
   for Android is built the same way (`scripts/build-melondsds.ps1`, NDK 27.1, 16 KB pages), and
   so are the libraries its CMake would git-clone, each pinned in `cores.lock` (`build.dependencies`: commit, source
   archive, sha256, licence) and handed to CMake offline; its Windows and Linux files are still upstream's release
   assets. mGBA for
   Linux is still the libretro buildbot's `latest/`, which has no stable URL: packaging refuses it unless
   `EMUDOME_ALLOW_UNSTABLE_CORES=1`, allowed for local test packages only, never for a release, until it is built on
-  Linux (Trello #92, a release blocker for Linux only). Azahar is not packaged (Phase 3).
+  Linux (Trello #92, a release blocker for Linux only). Azahar (3DS) is packaged in the Android APKs, release too (`ship`, its Android entry), built the same
+  way (`scripts/build-azahar.ps1`, NDK 27.1, 16 KB pages) from EmuDome's cleaned source tarball (the official unified
+  tarball with EmuDome's patches, `patches/azahar/`, applied and without the key blob, ClCertA and LibreSSL files:
+  `scripts/azahar-source.mjs`, pinned in `cores.lock` `source.clean`), its licences in `azahar-bundled-LICENSES.txt`;
+  its release `cores-azahar-219d743` holds the library, the licences and that tarball (the source offer). Its Windows entry
+  is `ship_debug`: a desktop debug build finds the DLL in `cores/` (`./scripts/fetch-cores.ps1 -Cores azahar`), built
+  with MSVC cl 19.44 of the Visual Studio 2022 Build Tools (the MSVC STL refuses the NDK's clang 18) from the same
+  source; that DLL is in the same release, not yet rebuilt from the cleaned tarball (it was built from the official one
+  with the same patches). The desktop packages carry no 3DS core: their bundle lists are derived from the `ship` cores
+  without their `ship_debug` entries, and `node scripts/cores.mjs check` fails if one names a `ship_debug` file.
 - **Signing.** No Windows code signing for now (#50): the installer is unsigned and Windows SmartScreen warns on
   first run. Android release builds are signed with the project's release keystore, kept outside the repository.
   Desktop updates are signed with the project's update key (below).
@@ -101,10 +111,12 @@ to end yet: no release exists.
     may point a test build at another manifest (https only in a release build).
   - The **private key** never enters the repository nor the app: only the release build's environment has it
     (`TAURI_SIGNING_PRIVATE_KEY`, its content or the path of a file outside the repository, and
-    `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`). `pnpm package:windows:release` / `package:linux:release` add
-    `package/updater.json` (`createUpdaterArtifacts`: the installer's `.sig` beside it), whose
-    `beforeBuildCommand` runs `node scripts/updater-manifest.mjs check-env` first: both keys set, a key file
-    outside the repository, no value printed. Losing the private key means the installed apps can never update
+    `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`). `pnpm package:windows:release` / `package:linux:release` run
+    `node scripts/updater-manifest.mjs build <platform>`: it checks both keys are set and a key file is outside the
+    repository (no value printed), then runs `tauri build` with `package/updater.json`
+    (`createUpdaterArtifacts`: the installer's `.sig` beside it) and a temporary config giving the CLI the public
+    key as `plugins.updater.pubkey`: once it has signed the installer the CLI checks the signature against that
+    key, and stops on the empty one `tauri.conf.json` holds. Losing the private key means the installed apps can never update
     again (a new key needs a manual reinstall): keep it backed up, outside the repository.
   - `latest.json` is written by `node scripts/updater-manifest.mjs write` from the built packages and their
     `.sig` files, and uploaded to the release with them.
@@ -133,7 +145,18 @@ The 0.0.x versions go to testers through Google Play's internal testing track (n
 added by their Google account's address). `.github/workflows/stage.yml` does it on every push to `stage`, through `play-release.yml` (the job `stage.yml`
 and `main.yml` share):
 `sh scripts/android-build.sh --bundle` on an Ubuntu runner, then the AAB uploaded to the `internal` track
-(r0adkll/upload-google-play, MIT, pinned to a commit), the AAB also kept 14 days as the run's artifact.
+(r0adkll/upload-google-play, MIT, pinned to a commit), the AAB also kept 14 days as the run's artifact. Once the
+upload went through, `desktop-release.yml` builds the Windows installer on a Windows runner (`pnpm
+package:windows:release`, the shipped cores fetched from `cores.lock`, sha256-checked) and publishes it as a GitHub
+**pre-release** on the tag `stage-v<version>` (made at the run's commit), with its `.sig`, `cores/SOURCES.md` as
+`cores-SOURCES.md`, `THIRD_PARTY.md` and `LICENSE`, its text from `release-notes.json`. A test build is built
+with `EMUDOME_UPDATER_ENDPOINT` on the stage channel: the `latest.json` on the pre-release `stage-latest`, replaced
+by every stage run once its pre-release is published, so an installed test build updates to the next one (a build
+before 0.0.32 reads the default endpoint and must be installed again by hand once). A release build keeps the
+default endpoint, which never sees a pre-release. The release is made as a draft, filled,
+then published; one already there for that version stops the run. A Windows job that failed for a version already
+on Google Play is run again alone: `gh workflow run stage.yml --ref stage -f windows_only=true` (Play refuses the
+same version twice, so a full run would stop at its upload).
 
 `node scripts/release.mjs internal [--version patch|minor|major|x.y.z] [--dry-run]`, from `develop` in the main
 worktree, once the new version's lines are in `release-notes.json` (above): it raises the version (the patch by default; Play refuses a versionCode it has seen), commits
@@ -159,6 +182,10 @@ Once, by the owner, before the first run:
   permissions) with the release rights on the app.
 - GitHub: an environment `play-internal`, its deployments limited to `stage`, with the secrets the workflow's
   header lists (the keystore as base64). Secrets never reach a workflow run from a fork's pull request.
+- GitHub: an environment `desktop-release`, its deployments limited to `stage` and `main`, with the secrets
+  `desktop-release.yml`'s header lists: the update key (below: `TAURI_SIGNING_PRIVATE_KEY` the private key file's
+  content, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, `EMUDOME_UPDATER_PUBKEY` the public key file's content) and the
+  desktop OAuth client for Drive (`EMUDOME_GOOGLE_CLIENT_ID`, `EMUDOME_GOOGLE_CLIENT_SECRET`).
 - The testers' addresses in the internal testing track's list (and in the OAuth consent screen's test users while
   it is in «Testing», for Drive).
 
@@ -176,7 +203,12 @@ Once, by the owner, before the first run:
    first time): the version raised and committed, the full check on that commit, `develop` pushed and then pushed
    to `main` (a fast-forward).
 2. `main.yml` builds the Android package and, after your approval, tags that commit `v<version>`. The tag is the release: every package of it is built from the tagged
-   commit, never from a working copy.
+   commit, never from a working copy. Then `desktop-release.yml` builds the Windows installer from that commit and
+   publishes the GitHub release on the tag (not a pre-release): the installer and its `.sig`, `latest.json`
+   (`updater-manifest.mjs write`, its notes the English lines of `release-notes.json`), `cores-SOURCES.md`,
+   `THIRD_PARTY.md`, `LICENSE`; made as a draft and published once every file is there, so the updater never sees
+   it without `latest.json`. Steps 3 and 4 below are what is still done by hand: Linux, the APK to attach,
+   domehub.it.
 3. Build each package **from a clean clone** of the tag (`git clone --branch v<version>`, no leftovers in
    `target/`, `node_modules/` or `cores/`):
    - `./scripts/check.ps1` (Windows) / `sh scripts/check` (Linux) green in that clone;
@@ -204,16 +236,18 @@ Once, by the owner, before the first run:
      production track and tags the commit `v<version>` (a lightweight tag, made by the run; a version already
      tagged stops it before the build). Run by hand (Actions > main > Run workflow) it can go to the closed
      testing track `alpha` instead, tagging nothing: a personal Play account needs a closed test with at least
-     12 testers for 14 days before its first production release. The desktop packages are not in the workflow
-     yet (the steps above).
+     12 testers for 14 days before its first production release, and makes no GitHub release. The Windows
+     package is in the workflow (step 2); Linux is not yet (#92).
 5. Merge `main` back into `develop` if anything was committed on the way.
 
-## A new pin of a core EmuDome builds (today mGBA, and melonDS DS for Android)
+## A new pin of a core EmuDome builds (today mGBA, melonDS DS for Android, and Azahar for Android and Windows)
 
 A new commit, or a toolchain change, gives new bytes: they are built once, checked, published, then pinned.
 
 1. In `cores.lock`, change the core's `source` (commit, version, `archive`, and `archive_sha256`: download the
-   archive and hash it) and `license` (`url` at the new commit, its `sha256`); remove `built.release` from the
+   archive and hash it; Azahar: its `source.clean`: the new official tarball, its sha256, the patches, the removals,
+   then `node scripts/azahar-source.mjs make --pin` prints the sha256 of the cleaned tar and tarball to pin, and again
+   from another work folder to see that it gives the same ones; the release is published with that tarball) and `license` (`url` at the new commit, its `sha256`); remove `built.release` from the
    entries being re-pinned (the check refuses a release named after another commit). A core whose CMake fetches
    libraries at configure time (melonDS DS: `cmake/FetchDependencies.cmake`) lists each in `build.dependencies`
    with the name FetchContent gives it, the commit its ref names at the new commit (a branch: its head when the
@@ -221,16 +255,31 @@ A new commit, or a toolchain change, gives new bytes: they are built once, check
    its licence (checked GPL-compatible first); a library missing from the list fails the configure, since the
    build passes `FETCHCONTENT_FULLY_DISCONNECTED`.
 2. Build each platform on a machine with the toolchain to record: `./scripts/build-mgba.ps1 -Platform
-   windows-x86_64` and `-Platform android-arm64-v8a`, `./scripts/build-melondsds.ps1` (or
-   `./scripts/fetch-cores.ps1 -Build`). A notice the build writes (`output`, melonDS DS's
+   windows-x86_64` and `-Platform android-arm64-v8a`, `./scripts/build-melondsds.ps1`, `./scripts/build-azahar.ps1`
+   (`-Platform windows-x86_64` too: MSVC cl, `built.compiler: "msvc"`, its objects' `__FILE__` trimmed of the source
+   and build folders with `/d1trimfile` and the DLL linked with `/Brepro`) (or `./scripts/fetch-cores.ps1 -Build`). Azahar: check its patches still apply to the new tarball (the build
+   stops on one that does not) and that `scripts/core-forbidden.mjs` still finds no key blob or ClCertA in the
+   build (the build stops if it does; a new copy of those arrays in the source needs its fingerprints added),
+   then write its licences again (`node scripts/azahar-notices.mjs write --source <extracted tarball>`, after
+   reading the new tarball's `externals/` for libraries added or removed) and pin the file's sha256. A notice the build writes (`output`, melonDS DS's
    `melondsds-LICENSE.txt`) lands in `out/` too, with its sha256 printed. The sha256 differs
    from the old pin, so the install is refused and the file stays in `<work dir>/<core>/<platform>/out/`: put its
    sha256 in the entry's `library.sha256` and the toolchain printed by the build in `built.toolchain`, then build
-   again; now it installs. Build twice from a clean work folder to see the same sha256.
+   again; now it installs. Then check that the pin is reproducible: build again from a second copy of the
+   repository in another folder (only `scripts/`, `patches/` and `cores.lock` are read: copy them), with another
+   `-WorkDir` and another `-Jobs`; that build must install too (the same sha256). Two builds that differ are
+   compared byte by byte (section by section with `llvm-readelf -S`): the build ID alone means a part the linker
+   hashed and the strip step removed afterwards differed (an LTO build's symbol table, named after the build
+   folder: `--strip-all` in `build.cmake` keeps it out of the link); a time or a path of this machine in the bytes
+   means an input the build does not fix yet. A core whose build writes the time into the binary (Azahar: its
+   configure time as the build date) gets `build.source_date_epoch`, the pinned commit's committer time in seconds,
+   which `scripts/core-build.mjs` hands to CMake and the compiler as `SOURCE_DATE_EPOCH`; paths are kept out by its
+   `-ffile-prefix-map` and `-g0`.
 3. Publish a GitHub release of this repository with the tag `cores-<core>-<first 7 characters of the commit>`
    (e.g. `cores-mgba-7a12d6d`), never a `v<version>` tag (mark it as a pre-release, so that it never shows as the
    app's latest release). Its assets are the installed files under their file names: every platform's library,
-   the licence (`license.file`, from `cores/notices/<platform>/`), each notice, and a `SHA256SUMS.txt` of them.
+   the licence (`license.file`, from `cores/notices/<platform>/`), each notice, and a `SHA256SUMS.txt` of them (Azahar:
+   also its cleaned source tarball, `source.clean.top` + `.tar.xz`, the file `source.archive` names).
    Download the assets again and compare their sha256 with the lock.
 4. Add `"release": "https://github.com/DomenghiniStefano/emu-dome/releases/download/<tag>/"` to each `built`
    entry, run `node scripts/cores.mjs generate` and `node scripts/cores.mjs check --self-test`, update
@@ -262,6 +311,9 @@ compatibile con dimensioni pagina di 16 kB»). Two halves, both needed for every
     NDK r27d, `LOAD` align 0x1000), so EmuDome builds it from the pinned v1.4.0 source and its pinned dependencies
     with `-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON` (`scripts/build-melondsds.ps1`), published as
     `cores-melondsds-f394adb`: `LOAD` align 0x4000, `GNU_RELRO` filling its `LOAD`.
+  - `libazahar_libretro_android.so`: built by EmuDome (`scripts/build-azahar.ps1`, the same toolchain flags),
+    published as `cores-azahar-219d743` with its source tarball, in the release APKs: `LOAD` align 0x4000,
+    `GNU_RELRO` filling its `LOAD`.
 
 ## Still open
 

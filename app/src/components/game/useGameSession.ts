@@ -3,14 +3,7 @@
 // useGameEnding's; this file puts them together as one session. Opening a game is
 // useGameLaunch's.
 import { ref, watch } from 'vue'
-import {
-  AUTO_SLOT,
-  emu,
-  type CustomScreen,
-  type GameInfo,
-  type LibraryGame,
-  type Speed,
-} from '@/emu'
+import { emu, type CustomScreen, type GameInfo, type LibraryGame, type Speed } from '@/emu'
 import { flow, gameStarted } from './gameFlow'
 import { report } from '@/lib/errors'
 import { loadKeymap } from '@/lib/keymap'
@@ -30,6 +23,7 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     game,
     playingGame,
     menuOpen,
+    overlayOpen,
     paused,
     speed,
     comboSlot,
@@ -108,8 +102,8 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     )
   }
 
-  /** The core runs `info`: a fresh session, then the auto quick save or the resume question. */
-  async function begin(info: GameInfo, from: LibraryGame | null, resumeAuto = false) {
+  /** The core runs `info`: a fresh session, then its newest save or the resume question. */
+  async function begin(info: GameInfo, from: LibraryGame | null, resumeNewest = false) {
     // The new Rust session holds no placement: forget what was sent and what it came from, so a
     // late `setPlacement` of the old game's layer or editor sends nothing of the old game's.
     layerPlacement = []
@@ -122,16 +116,21 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     // `speed.spstart`: Rust started the game at it.
     speed.value = { ...info.speed }
     menuOpen.value = false
+    overlayOpen.value = false
     paused.value = false
     undoLoadSlot.value = null
     // The game's own quick slot (#110), already current in Rust.
     comboSlot.value = info.quickSlot
     events.reset()
     muted.value = false
-    gameStarted()
-    void loadSettings()
-    if (resumeAuto) {
-      await emu.loadState(AUTO_SLOT)
+    gameStarted(info.stallMs)
+    // `video.fps` sets the counter at the start; F9 / L3 + X then change it for this session only.
+    state.showFps.value = false
+    void loadSettings().then(s => {
+      if (s) state.showFps.value = s.fpsCounter
+    })
+    if (resumeNewest && info.newestSave !== null) {
+      await emu.loadState(info.newestSave)
     } else if (info.resumable) {
       // `saves.resume` = ask: hold the game until the answer.
       await emu.setPaused(true)
@@ -149,6 +148,32 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     paused.value = false
   }
   const toggleMenu = () => setMenu(!menuOpen.value)
+
+  /** A toolbar panel (saves, speed) opens or closes: the game pauses and the interface has the
+   * input, with the same two calls as the quick menu (`set_paused`, then `set_menu_open`, which
+   * the `menuOpen` watch makes); a failure leaves it as it was and is thrown to the caller. */
+  async function setOverlay(open: boolean) {
+    if (!game.value || (open && flow.ending)) return
+    // Open: paused. Closed: as the user left it (a «Pausa» pressed from the panel stays).
+    // The quick menu opened from the panel (`setMenu`) already holds both: it is left as it is.
+    await emu.setPaused(open || paused.value || menuOpen.value)
+    await emu.setMenuOpen(open || menuOpen.value)
+    overlayOpen.value = open
+  }
+
+  /** The toolbar's «Pausa»: what the controller's pause shortcut does in Rust (`Command::SetPaused`
+   * of the opposite, then the `paused` hotkey event, which sets `paused`). */
+  async function togglePause() {
+    if (!game.value || menuOpen.value) return
+    const next = !paused.value
+    paused.value = next
+    try {
+      await emu.setPaused(next)
+    } catch (e) {
+      paused.value = !next
+      toasts.failWith(e)
+    }
+  }
 
   async function setSpeed(s: Speed) {
     speed.value = s
@@ -172,25 +197,13 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     }
   }
 
-  /** The phone quick menu's «Riavvolgi», held: the game runs backwards while held (a paused
-   * session holds rewind still, so it runs meanwhile), then pauses again under the menu. Presses
-   * and releases go to Rust in order, so a quick tap never leaves rewind on. */
-  let rewinds = Promise.resolve()
-  function holdRewind(on: boolean) {
-    rewinds = rewinds.then(async () => {
-      try {
-        if (on) {
-          await emu.setPaused(false)
-          await emu.rewind(true)
-        } else {
-          await emu.rewind(false)
-          if (menuOpen.value) await emu.setPaused(true)
-        }
-      } catch (e) {
-        toasts.failWith(e)
-      }
-    })
-    return rewinds
+  /** «Torna indietro» in the pause (#381): the game shown `seconds` back. */
+  async function scrub(seconds: number) {
+    try {
+      await emu.rewindScrub(seconds)
+    } catch (e) {
+      toasts.failWith(e)
+    }
   }
 
   /** G11 «Riavvia»: the game starts over and resumes. */
@@ -262,11 +275,13 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     answerClose: ending.answerClose,
     crashed: ending.crashed,
     setMenu,
+    setOverlay,
+    togglePause,
     toggleMenu,
     setSpeed,
     save,
     setQuickSlot,
-    holdRewind,
+    scrub,
     loadFromMenu: events.loadFromMenu,
     undoLoad: events.undoLoad,
     restart,

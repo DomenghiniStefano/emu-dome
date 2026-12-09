@@ -3,10 +3,11 @@
 // console tag, the size, and where the game is: the square «SU DRIVE» tag for a game EmuDome
 // downloaded that Drive has too («Togli dal telefono»), «In <cartella>» for a game of the user's
 // folders («Apri la cartella» where the system can show it). EmuDome never deletes a user's
-// file. The actions are the icon alone, their words as name and tooltip (#104: repeated on
-// every row).
+// file. The removal keeps its words (#230: it takes something away); «Apri la cartella» is
+// the icon alone, its words as name and tooltip (#104: repeated on every row).
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import { useStreamerMode } from '@/composables/useStreamerMode'
 import { FolderOpen, Trash2 } from '@lucide/vue'
 import type { StorageGame } from '@/emu'
 import { Badge, BadgeVariant } from '@/design-system/components/badge'
@@ -28,6 +29,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ remove: []; openFolder: [] }>()
 const { t } = useI18n()
+const streamer = useStreamerMode()
 
 const cover = computed<CoverGame>(
   () =>
@@ -42,7 +44,9 @@ const cover = computed<CoverGame>(
 const where = computed(() => {
   const l = props.game.location
   if (l.kind === 'app') return null
-  return l.name ? t('storage.page.inFolder', { folder: l.name }) : t('storage.page.inYourFolder')
+  return l.name
+    ? t('storage.page.inFolder', { folder: streamer.folder(l.name) })
+    : t('storage.page.inYourFolder')
 })
 </script>
 
@@ -68,12 +72,14 @@ const where = computed(() => {
     </div>
     <Button
       v-if="action === 'remove'"
-      :size="ButtonSize.IconRow"
+      class="flex-none"
+      :size="ButtonSize.RowTool"
       :icon="Trash2"
-      :label="removeLabel"
       :disabled="busy"
       @click="emit('remove')"
-    />
+    >
+      {{ removeLabel }}
+    </Button>
     <Button
       v-else-if="action === 'openFolder'"
       :size="ButtonSize.IconRow"

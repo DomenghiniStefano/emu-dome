@@ -1,9 +1,10 @@
 // What the controller combos (already run in Rust) and the core's events change in the game
 // being played, and the toasts they show: saves and loads (G17 with its «Annulla»), the slot,
 // screenshots, errors, the frame size, a stop.
+import { watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Image as ImageIcon, Undo2 } from '@lucide/vue'
-import { AUTO_SLOT, emu, type EmuEvent, type HotkeyEvent } from '@/emu'
+import { isAutoSlot, emu, type EmuEvent, type HotkeyEvent } from '@/emu'
 import { inputMode } from '@/lib/inputMode'
 import type { GameState } from './gameState'
 import type { useGameSettings } from './useGameSettings'
@@ -42,8 +43,19 @@ export function useGameEvents(
 
   // A load asked from the quick menu: its `stateLoaded` shows G17.
   let menuLoad: number | null = null
+  // The line of the start's resume (#257) is still the one `undoLoadSlot` holds.
+  let startNotice = false
   /** A new game: no load from the menu is pending. */
-  const reset = () => (menuLoad = null)
+  const reset = () => {
+    menuLoad = null
+    startNotice = false
+  }
+  // Once the menu that showed it closes, the start's line is gone: reopening shows no resume line.
+  watch(menuOpen, open => {
+    if (open || !startNotice) return
+    startNotice = false
+    undoLoadSlot.value = null
+  })
 
   /** Carica in the quick menu: loads the slot and resumes at once; `stateLoaded` shows G17. */
   async function loadFromMenu(slot: number) {
@@ -78,7 +90,7 @@ export function useGameEvents(
   /** G17: «Caricato lo slot N» with «Annulla» for about 5 s; with a controller the undo is in
    * the quick menu instead (board TV-MenuRapido3-Annulla). */
   function loadedToast(slot: number) {
-    const text = slot === AUTO_SLOT ? t('toast.autoLoaded') : t('toast.stateLoaded', { slot })
+    const text = isAutoSlot(slot) ? t('toast.autoLoaded') : t('toast.stateLoaded', { slot })
     if (!settings.value.undoAllowed) return toasts.notify(text)
     if (inputMode.value === 'controller')
       return toasts.notify(text, { note: t('toast.undoFromMenu'), ms: 5000 })
@@ -117,14 +129,16 @@ export function useGameEvents(
   function onEmuEvent(ev: EmuEvent) {
     // Slot 0 is the auto quick save: it works silently. In the menu a save shows its own
     // line «Salvato nello slot N · Annulla» instead of a toast.
-    if (ev.type === 'stateSaved' && ev.slot !== AUTO_SLOT) {
+    if (ev.type === 'stateSaved' && !isAutoSlot(ev.slot)) {
       undoLoadSlot.value = null
       if (!menuOpen.value) toasts.notify(t('toast.stateSaved', { slot: ev.slot }))
     }
     if (ev.type === 'stateLoaded') {
       undoLoadSlot.value = ev.slot
+      // The start's resume (auto slot, not asked from the menu): its line is shown once.
+      startNotice = menuLoad !== ev.slot && isAutoSlot(ev.slot)
       if (menuLoad === ev.slot) loadedToast(ev.slot)
-      else if (ev.slot !== AUTO_SLOT) toasts.notify(t('toast.stateLoaded', { slot: ev.slot }))
+      else if (!isAutoSlot(ev.slot)) toasts.notify(t('toast.stateLoaded', { slot: ev.slot }))
       menuLoad = null
     }
     if (ev.type === 'screenshotSaved') screenshotToast(ev.path)

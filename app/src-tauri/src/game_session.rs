@@ -361,7 +361,9 @@ mod tests {
             game: game.clone(),
             autosave_every: None,
             autosave_on_exit,
-            resume_auto: false,
+            autosave_keep: 3,
+            quick_slot: 1,
+            resume_newest: false,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,
@@ -370,6 +372,7 @@ mod tests {
             username: None,
             fast_audio: emudome_core::speed_audio::FastAudio::Mute,
             video: Default::default(),
+            vfs: false,
         }
     }
 
@@ -628,7 +631,7 @@ mod tests {
     }
 
     #[test]
-    fn save_and_close_writes_the_auto_quick_save_even_with_saves_autoexit_off() {
+    fn save_and_close_writes_the_quick_slot_and_no_automatic_save() {
         let dir = Dir::new("gs-write");
         let games = games(&Log::default());
         let game = key("0f");
@@ -639,11 +642,12 @@ mod tests {
             true,
         );
         let mut leaving = games.take().unwrap();
-        assert_eq!(stop_and_wait_as(&mut leaving, ExitSave::Write), Ok(()));
+        assert_eq!(stop_and_wait_as(&mut leaving, ExitSave::QuickSlot), Ok(()));
         let files = GameFiles::new(&dir.0.join("saves"), &game);
-        assert_exit_writes(&files);
-        // The quick slot «Salva e chiudi» used to write stays the user's.
-        assert_no_numbered_slot(&files);
+        let sram = counter(&files.sram).expect("the in-game save");
+        assert_eq!(counter(&files.slot(1)), Some(sram), "the quick slot");
+        // The automatic saves stay EmuDome's backup.
+        assert!(!files.slot(AUTO_SLOT).exists());
     }
 
     #[test]
@@ -749,6 +753,35 @@ mod tests {
         wait_let_go_ended(&fake);
         assert_eq!(counter(&files.sram), Some(41));
         assert!(!files.slot(AUTO_SLOT).exists());
+    }
+
+    /// Trello #248: a core inside one slow frame (Azahar compiling shaders) has a frame counter
+    /// that stands still, which the interface may take for a stop (`CoreProfile::stall_ms`); the
+    /// session itself never does: nothing is let go, and the game goes on and closes normally.
+    #[test]
+    fn a_slow_frame_does_not_end_the_session() {
+        let dir = Dir::new("gs-slow-frame");
+        let games = games(&Log::default());
+        let game = key("0a");
+        let gate = Gate::new();
+        let opts = options(&dir.0, &game, "slow_frame_libretro.dll", true);
+        let core_path = opts.core_path.clone();
+        let shared = open_with(&games, opts, FakeCore::stuck(gate.clone()), false);
+        assert!(gate.wait_held(PATIENCE), "the core never ran");
+        let before = frames(&shared);
+        std::thread::sleep(Duration::from_millis(300));
+        assert_eq!(
+            frames(&shared),
+            before,
+            "the counter moved inside the frame"
+        );
+        assert!(games.is_open());
+        assert!(!core_needs_restart(&core_path));
+        // The frame ends: the counter moves again, with the same session.
+        gate.open();
+        wait_until("a frame after the slow one", || frames(&shared) > before);
+        assert_eq!(games.close(PATIENCE), Some((CoreId::Mgba, Closed::Joined)));
+        assert!(!core_needs_restart(&core_path));
     }
 
     #[test]

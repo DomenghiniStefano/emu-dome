@@ -7,6 +7,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { emu, type CloudFolder, type CloudStatus } from '@/emu'
+import { useStreamerMode } from '@/composables/useStreamerMode'
 import { useToasts } from '@/composables/useToasts'
 import { latest } from '@/lib/latest'
 import { applyStatus, failCloud, userAction } from './cloudState'
@@ -74,6 +75,7 @@ export function useFolderQuestion(done: () => void = () => {}) {
 export function useFolderRow() {
   const { t } = useI18n()
   const toasts = useToasts()
+  const streamer = useStreamerMode()
   const busy = ref(false)
   /** «Apri in Google Drive» is asking the system to open it. */
   const opening = ref(false)
@@ -83,7 +85,12 @@ export function useFolderRow() {
     busy.value = true
     try {
       const done = await answer(() => emu.cloud.renameFolder(name))
-      if (done) toasts.notify(t('cloud.folder.renamed', { name: name.trim() }))
+      if (done)
+        toasts.notify(
+          streamer.on.value
+            ? t('cloud.folder.renamedHidden')
+            : t('cloud.folder.renamed', { name: name.trim() }),
+        )
       return done
     } finally {
       busy.value = false

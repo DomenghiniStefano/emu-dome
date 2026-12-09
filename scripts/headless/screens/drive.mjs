@@ -6,6 +6,7 @@ import path from "node:path";
 import { layoutEditorScenarios } from "./layout-editors.mjs";
 import { phoneShellScenarios } from "./phone-shell.mjs";
 import { quickMenuScenarios } from "./quick-menu.mjs";
+import { fullCatalog, settingsPageScenarios } from "./settings-pages.mjs";
 import { storageScenarios } from "./storage.mjs";
 import { startFailedStep, touchScenarios } from "./touch.mjs";
 
@@ -163,6 +164,8 @@ const LIBRARY_SHOTS = Object.fromEntries(
     ),
   ),
 );
+let catalog = null;
+const catalogOnce = () => (catalog ??= fullCatalog());
 const SCENARIOS = {
   ...LIBRARY_SHOTS,
   "library-dark": { mock: {}, steps: [] },
@@ -331,6 +334,7 @@ const SCENARIOS = {
   ...phoneShellScenarios,
   ...layoutEditorScenarios,
   ...storageScenarios,
+  ...settingsPageScenarios,
 };
 
 // Saves (V01–V06, and the slot tile in Game details): every state in Scuro / Nero / Chiaro, at
@@ -379,6 +383,13 @@ const SAVES_STATES = {
   },
   conflict: { steps: [rail(1)], hash: "#conflict" },
   details: { steps: [`document.querySelector('[data-game] button').click()`] },
+  // The in-game save's backups list (#228: «Ripristina» keeps its words).
+  "details-backups": {
+    steps: [
+      `document.querySelector('[data-game] button').click()`,
+      `(() => { const b = [...document.querySelectorAll('button')].find(b => /^(Show backups|Mostra i backup)/.test(b.textContent.trim())); b && b.click(); return !!b })()`,
+    ],
+  },
   "details-quick": {
     steps: [
       `document.querySelector('[data-game] button').click()`,
@@ -684,12 +695,21 @@ const tabState = (title, tab, mock = {}) => ({
 // The page scrolled down past the hero, then another tab: the tab row stays where it stuck.
 const switchScrolled = (title, tab, mock) => ({
   mock,
-  steps: [openDetails(title), detailsScroll("1e6"), keepTabRow, detailsTab(tab), tabRowKept],
+  steps: [
+    openDetails(title),
+    detailsScroll("1e6"),
+    keepTabRow,
+    detailsTab(tab),
+    tabRowKept,
+  ],
 });
 const DETAILS_STATES = {
   saves: { mock: filled, steps: [openDetails("Pocket Quest Advance")] },
   "saves-empty": tabState("Tiny Blocks", null),
-  "saves-cloud-in": tabState("Pocket Quest Advance", null, { ...filled, cloud: "in" }),
+  "saves-cloud-in": tabState("Pocket Quest Advance", null, {
+    ...filled,
+    cloud: "in",
+  }),
   "saves-cloud-pending": tabState("Pocket Quest Advance", null, {
     ...filled,
     cloud: "in",
@@ -716,7 +736,10 @@ const DETAILS_STATES = {
   },
   "no-settings-tab": tabState("Tiny Blocks", null),
   info: tabState("Pocket Quest Advance", -1, filled),
-  "info-cloud-in": tabState("Pocket Quest Advance", -1, { ...filled, cloud: "in" }),
+  "info-cloud-in": tabState("Pocket Quest Advance", -1, {
+    ...filled,
+    cloud: "in",
+  }),
   "info-versions": tabState("Dual Screen Tales", -1, { versions: true }),
   menu: {
     mock: {},
@@ -769,8 +792,16 @@ for (const [state, s] of Object.entries(DETAILS_STATES)) {
 }
 // The phone, upright and on its side, in Italian (the owner's language), dark.
 const DETAILS_PHONE = {
-  p780: { width: 360, height: 780, orientation: { type: "portraitPrimary", angle: 0 } },
-  l780: { width: 780, height: 360, orientation: { type: "landscapePrimary", angle: 90 } },
+  p780: {
+    width: 360,
+    height: 780,
+    orientation: { type: "portraitPrimary", angle: 0 },
+  },
+  l780: {
+    width: 780,
+    height: 360,
+    orientation: { type: "landscapePrimary", angle: 90 },
+  },
 };
 for (const [state, s] of Object.entries(DETAILS_STATES)) {
   if (state.startsWith("focus")) continue;
@@ -783,6 +814,39 @@ for (const [state, s] of Object.entries(DETAILS_STATES)) {
     };
   }
 }
+
+// Details at the windows #224 is measured at: 1280 × 800 and 640 × 480 (desktop), 360 × 780 (phone).
+for (const [sizeName, [width, height]] of Object.entries({
+  w1280: [1280, 800],
+  w640: [640, 480],
+})) {
+  for (const [state, s] of Object.entries({
+    saves: DETAILS_STATES.saves,
+    info: tabState("Pocket Quest Advance", 2, {
+      ...filled,
+      cloud: "in",
+      gameCloud: "synced",
+    }),
+  }))
+    SCENARIOS[`details-rules-${state}-${sizeName}`] = { ...s, width, height };
+}
+SCENARIOS["details-rules-saves-phone"] = {
+  ...DETAILS_STATES.saves,
+  mock: { ...filled, device: "phone", lang: "it" },
+  touch: true,
+  ...DETAILS_PHONE.p780,
+};
+SCENARIOS["details-rules-saves-empty-w1280"] = {
+  ...tabState("Tiny Blocks", null),
+  width: 1280,
+  height: 800,
+};
+SCENARIOS["details-rules-saves-page-w1280"] = {
+  mock: { saves: true },
+  steps: [rail(1)],
+  width: 1280,
+  height: 800,
+};
 
 // Settings (T01-T19, SettingRow, SettingSelect), on the rich mock schema (every kind of row), in
 // the three themes at the smallest and the largest window. Names are the Italian ones: headless
@@ -1029,6 +1093,49 @@ for (const [name, s] of Object.entries(TV))
         height,
       };
 
+// The desktop interface's size (#240, `general.uiscale`): Automatica grows it with the window, the
+// library, Settings (its first page, where the setting is) and a game's details at the sizes the
+// card names, then a fixed 150 % in the smallest, and the phone, which keeps its own density.
+const UISCALE = {
+  library: { mock: {}, steps: [] },
+  settings: { mock: {}, steps: [rail(4)] },
+  details: {
+    mock: {},
+    steps: [`document.querySelector('[data-game] button').click()`],
+  },
+};
+for (const [name, s] of Object.entries(UISCALE))
+  for (const [width, height] of [
+    [1280, 800],
+    [1920, 1080],
+    [2560, 1440],
+    [640, 480],
+  ])
+    SCENARIOS[`uiscale-${name}-${width}x${height}`] = {
+      ...s,
+      mock: { ...s.mock, lang: "it" },
+      width,
+      height,
+    };
+for (const name of ["library", "settings"])
+  SCENARIOS[`uiscale-${name}-150-1280x800`] = {
+    ...UISCALE[name],
+    mock: { ...UISCALE[name].mock, lang: "it", uiscale: "150" },
+  };
+SCENARIOS["uiscale-library-100-2560x1440"] = {
+  mock: { lang: "it", uiscale: "100" },
+  steps: [],
+  width: 2560,
+  height: 1440,
+};
+SCENARIOS["uiscale-library-phone-360x780"] = {
+  mock: { lang: "it", device: "phone" },
+  steps: [],
+  touch: true,
+  width: 360,
+  height: 780,
+};
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function page() {
@@ -1092,7 +1199,7 @@ const typeQuery = (q) =>
   `(() => { const i = document.querySelector('[role=dialog] input'); if (!i) return false; i.value = ${JSON.stringify(q)}; i.dispatchEvent(new Event('input', { bubbles: true })) })()`;
 // Taken by the field (cancelled), so `dispatchEvent` answers false: the step answers true.
 const enterInQuery = `(document.querySelector('[role=dialog] input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true })), true)`;
-const openBell = `document.querySelector('header [aria-haspopup=dialog]').click()`;
+const openBell = `document.querySelector('header button[aria-label*="otifich"]').click()`;
 const SEARCH = {
   topbar: { steps: [] },
   open: { steps: [openSearch] },
@@ -1126,6 +1233,25 @@ for (const screen of ["topbar", "results", "bell"])
     width: 390,
     height: 844,
   };
+
+// Real notifications (#386, mockup A): the bell's panel on the computer, its filter «Da fare»,
+// the phone's page, and a notification arriving (a banner on the computer and on the phone).
+const arriving = `window.__emit('notifications://changed', [{ id: 9, at: Date.now(), read: false, notice: { kind: 'savesNotUploaded', game: 'gba:05', title: 'Star Pilot' } }])`;
+const NOTICE_DESK = { mock: { theme: "dark", lang: "it", notifications: true }, width: 1280, height: 800 };
+const NOTICE_PHONE = {
+  mock: { lang: "it", notifications: true, device: "phone" },
+  touch: true,
+  width: 360,
+  height: 780,
+};
+SCENARIOS["notice-bell"] = { ...NOTICE_DESK, steps: [openBell] };
+SCENARIOS["notice-bell-todo"] = {
+  ...NOTICE_DESK,
+  steps: [openBell, `[...document.querySelectorAll('button')].find(b => /^Da fare/.test(b.textContent.trim())).click()`],
+};
+SCENARIOS["notice-phone"] = { ...NOTICE_PHONE, steps: [openBell] };
+SCENARIOS["notice-banner"] = { ...NOTICE_DESK, steps: [arriving] };
+SCENARIOS["notice-banner-phone"] = { ...NOTICE_PHONE, steps: [arriving] };
 
 // Google Drive sync (#31, #190): the Cloud section signed out / not configured / signed in (the
 // games «Questo dispositivo» and «Su cloud», filtered), a conflict and G04, offline (E07), G05,
@@ -1283,6 +1409,45 @@ for (const screen of ["out", "in", "g04"])
     width: SIZES.small[0],
     height: SIZES.small[1],
   };
+// Cloud signed out with its preview (#227): the windows the card is measured at, dark and light.
+for (const [size, [width, height]] of Object.entries({
+  "1280x800": [1280, 800],
+  "1920x1080": [1920, 1080],
+  "640x480": [640, 480],
+}))
+  for (const theme of ["dark", "light"])
+    SCENARIOS[`cloud-preview-${theme}-${size}`] = {
+      mock: { cloud: "out", lang: "it", theme },
+      steps: [toCloud],
+      width,
+      height,
+    };
+// Streamer mode (#243): Cloud, its «Gestisci» sheet and details › Informazioni, off and on, on the
+// desktop and on the phone (360 × 780). The details' file path and the Drive account are what show.
+{
+  const STREAMER_VIEWS = {
+    cloud: { mock: { cloud: "in" }, steps: [toCloud] },
+    "cloud-manage": { mock: { cloud: "in" }, steps: [toCloud, manage] },
+    info: tabState("Pocket Quest Advance", -1, { ...filled, cloud: "in" }),
+  };
+  const STREAMER_SIZES = {
+    desk: { width: 1280, height: 800 },
+    phone: { width: 360, height: 780, touch: true, device: "phone" },
+  };
+  for (const [view, v] of Object.entries(STREAMER_VIEWS))
+    for (const [size, { device, ...win }] of Object.entries(STREAMER_SIZES))
+      for (const on of [false, true])
+        SCENARIOS[`streamer-${view}-${on ? "on" : "off"}-${size}`] = {
+          ...v,
+          ...win,
+          mock: {
+            ...v.mock,
+            lang: "it",
+            ...(device ? { device } : {}),
+            ...(on ? { streamer: true } : {}),
+          },
+        };
+}
 for (const screen of ["out", "in", "g04", "drive", "folder", "offline"])
   SCENARIOS[`cloud-${screen}-phone`] = {
     ...CLOUD[screen],
@@ -1324,6 +1489,133 @@ for (const screen of [
       height,
     };
 
+// Computer graphic fixes (pc-components: #233 TV dialogs / search / update card / empty library,
+// #231 first run, #226 Controls): `pcc-<what>-<size>`; sizes 1280x800, 1920x1080, 2560x1440.
+const PCC_SIZES = { 1280: [1280, 800], 1920: [1920, 1080], 2560: [2560, 1440] };
+const PCC_TV = { ui: "tv", pads: true, lang: "it", theme: "dark" };
+const PCC = {
+  "tv-search": {
+    mock: { ...PCC_TV, search: true },
+    steps: [nav("search")],
+    tv: true,
+  },
+  "tv-update": { mock: { ...PCC_TV, update: true }, steps: [], tv: true },
+  "tv-empty": { mock: { ...PCC_TV, emptyLibrary: true }, steps: [], tv: true },
+  "desk-empty": { mock: { lang: "it", emptyLibrary: true }, steps: [] },
+  "desk-update": { mock: { lang: "it", update: true }, steps: [] },
+  "fr-welcome": { mock: { firstRun: true, lang: "it" }, steps: [] },
+  "fr-games": { mock: { firstRun: true, lang: "it" }, steps: [firstRunNext] },
+  "fr-controller": {
+    mock: { firstRun: true, pad: true, lang: "it" },
+    steps: [firstRunNext, firstRunNext],
+  },
+  "fr-ready": {
+    mock: { firstRun: true, pad: true, lang: "it" },
+    steps: [firstRunNext, firstRunNext, firstRunNext],
+  },
+  "controls-pad": {
+    mock: { pads: true, lang: "it", ui: "desktop" },
+    steps: [rail(2)],
+  },
+  "controls-nopad": { mock: { lang: "it" }, steps: [rail(2)] },
+};
+for (const [name, s] of Object.entries(PCC))
+  for (const [size, [width, height]] of Object.entries(PCC_SIZES))
+    if (!s.tv || size === "1920")
+      SCENARIOS[`pcc-${name}-${size}`] = { ...s, width, height };
+
+// pc-round-2 (#227 Cloud, #233 TV leftovers, #226 first run): `pcr2-<what>-<size>`.
+const PCR2_SIZES = { 1280: [1280, 800], 1920: [1920, 1080] };
+const PCR2 = {
+  "cloud-out": { mock: { lang: "it", cloud: "out" }, steps: [toCloud] },
+  "cloud-in": { mock: { lang: "it", cloud: "in" }, steps: [toCloud] },
+  "fr-controller": {
+    mock: { firstRun: true, pad: true, lang: "it" },
+    steps: [firstRunNext, firstRunNext],
+    only: "1280",
+  },
+  "tv-controls": {
+    mock: PCC_TV,
+    steps: [nav("next"), nav("next")],
+    only: "1920",
+  },
+  "tv-saves": {
+    mock: { ...PCC_TV, saves: true },
+    steps: [nav("next")],
+    only: "1920",
+  },
+  "tv-lib": { mock: PCC_TV, steps: [], only: "1920" },
+  "tv-lib-focus": {
+    mock: PCC_TV,
+    steps: [nav("down")],
+    focus: true,
+    only: "1920",
+  },
+  "tv-settings": {
+    mock: { ...PCC_TV, richSettings: true, wiredSettings: true },
+    steps: [nav("prev"), nav("right")],
+    only: "1920",
+  },
+};
+for (const [name, s] of Object.entries(PCR2))
+  for (const [size, [width, height]] of Object.entries(PCR2_SIZES))
+    if (!s.only || s.only === size)
+      SCENARIOS[`pcr2-${name}-${size}`] = { ...s, width, height };
+
+// Details round (#224 computer, #239 phone): `dr-overview-<played|new>-<1280|1920|640>` the hero of a
+// game played and one never played; `dr-info-<p780|l780>` Informazioni of a document game with
+// its versions («Dual Screen Tales»), `dr-infofile-<p780|l780>` of one added as a file.
+{
+  const DR_SIZES = { 1280: [1280, 800], 1920: [1920, 1080], 640: [640, 480] };
+  for (const [size, [width, height]] of Object.entries(DR_SIZES))
+    for (const [state, title, mock] of [
+      ["played", "Pocket Quest Advance", filled],
+      ["new", "Colour Runner", {}],
+    ])
+      SCENARIOS[`dr-overview-${state}-${size}`] = {
+        mock: { ...mock, lang: "it" },
+        steps: [openDetails(title)],
+        width,
+        height,
+      };
+  for (const [size, frame] of Object.entries(DETAILS_PHONE)) {
+    SCENARIOS[`dr-info-${size}`] = {
+      ...tabState("Dual Screen Tales", -1, { versions: true, android: true }),
+      mock: { versions: true, android: true, device: "phone", lang: "it" },
+      touch: true,
+      ...frame,
+    };
+    SCENARIOS[`dr-info-streamer-${size}`] = {
+      ...tabState("Dual Screen Tales", -1, {}),
+      mock: {
+        versions: true,
+        android: true,
+        streamer: true,
+        device: "phone",
+        lang: "it",
+      },
+      touch: true,
+      ...frame,
+    };
+    SCENARIOS[`dr-versions-${size}`] = {
+      mock: { versions: true, android: true, device: "phone", lang: "it" },
+      steps: [
+        openDetails("Dual Screen Tales"),
+        detailsTab(-1),
+        `(() => { const e = [...document.querySelectorAll('main *')].find(e => e.children.length === 0 && /^versioni$/i.test(e.textContent.trim())); e?.scrollIntoView(); return !!e })()`,
+      ],
+      touch: true,
+      ...frame,
+    };
+    SCENARIOS[`dr-infofile-${size}`] = {
+      ...tabState("Tiny Blocks", -1, { android: true }),
+      mock: { android: true, device: "phone", lang: "it" },
+      touch: true,
+      ...frame,
+    };
+  }
+}
+
 /** A trusted key press, the pointer moved over an element, or the phone turned (`resize`:
  * [width, height], the way round following it). */
 async function act(p, step) {
@@ -1339,6 +1631,11 @@ async function act(p, step) {
           ? { type: "landscapePrimary", angle: 90 }
           : { type: "portraitPrimary", angle: 0 },
     });
+    return;
+  }
+  if (step.move) {
+    const [x, y] = step.move;
+    await p.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
     return;
   }
   if (step.key) {
@@ -1362,6 +1659,154 @@ async function act(p, step) {
   const [x, y] = r.result.result.value;
   await p.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
 }
+
+// The input display (#242) over each console's game, some buttons held, at the sizes of the shots
+// the card asks for. `lang: "en"` (headless Chrome takes the system's language otherwise).
+const NO_STICKS = { left: { x: 0, y: 0 }, right: { x: 0, y: 0 } };
+const INPUT_DISPLAY = {
+  gba: { buttons: ["right", "a", "l"], ...NO_STICKS },
+  gb: { buttons: ["up", "b", "start"], ...NO_STICKS },
+  nds: { buttons: ["down", "left", "x", "r"], ...NO_STICKS },
+  "3ds": {
+    buttons: ["up", "a", "b", "l", "r2"],
+    left: { x: 70, y: -40 },
+    right: { x: -20, y: 85 },
+  },
+};
+for (const [console, inputDisplay] of Object.entries(INPUT_DISPLAY))
+  for (const [width, height] of [
+    [1280, 800],
+    [1920, 1080],
+  ])
+    SCENARIOS[`input-display-${console}-${width}x${height}`] = {
+      mock: { game: console, frame: true, lang: "en", inputDisplay },
+      steps: [],
+      width,
+      height,
+    };
+SCENARIOS["input-display-3ds-idle-1280x800"] = {
+  mock: {
+    game: "3ds",
+    frame: true,
+    lang: "en",
+    inputDisplay: { buttons: [], ...NO_STICKS },
+  },
+  steps: [],
+};
+SCENARIOS["input-display-gba-hover-1280x800"] = {
+  mock: {
+    game: "gba",
+    frame: true,
+    lang: "en",
+    inputDisplay: INPUT_DISPLAY.gba,
+  },
+  steps: [{ hover: "[data-input-display]" }],
+};
+for (const [name, buttons] of Object.entries({
+  up: ["up"],
+  down: ["down"],
+  left: ["left"],
+  right: ["right"],
+  "up-right": ["up", "right"],
+  "down-left": ["down", "left"],
+}))
+  SCENARIOS[`input-display-dpad-${name}-1280x800`] = {
+    mock: {
+      game: "nds",
+      frame: true,
+      lang: "en",
+      inputDisplay: { buttons, ...NO_STICKS },
+    },
+    steps: [],
+  };
+SCENARIOS["input-display-gba-left-1280x800"] = {
+  mock: {
+    game: "gba",
+    frame: true,
+    lang: "it",
+    inputDisplay: INPUT_DISPLAY.gba,
+    inputDisplayPlace: { x: 0.03, y: 0.12, w: 0.2, h: 0.2, collapsed: false },
+  },
+  steps: [],
+};
+
+// The key table (#382) at three sizes: low and narrow, low and wide, roomy. The list is shrunk to
+// fit the low ones, never scrolled.
+for (const [name, place] of Object.entries({
+  low: { x: 0.3, y: 0.1, w: 0.25, h: 0.2 },
+  "wide-low": { x: 0.1, y: 0.1, w: 0.6, h: 0.18 },
+  roomy: { x: 0.1, y: 0.1, w: 0.45, h: 0.8 },
+}))
+  SCENARIOS[`key-table-${name}-1280x800`] = {
+    mock: {
+      game: "gba",
+      frame: true,
+      lang: "it",
+      keyTablePlace: { ...place, collapsed: false },
+    },
+    steps: [],
+  };
+
+// The in-game toolbar (#245) over a GBA / DS game: the bar at the top and at the left, the tools at
+// two sizes, the right-click menu, «Altro», the two panels, and hover mode before and after the
+// pointer comes near. `always` keeps it up for the shot.
+const rightClick = (selector) =>
+  `(() => { const r = document.querySelector('${selector}').getBoundingClientRect(); document.querySelector('${selector}').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + 6, clientY: r.y + 6, button: 2 })) })()`;
+const clickTool = (id) => `document.querySelector('[data-tool=${id}]').click()`;
+const tbMock = (game, toolbar) => ({ game, frame: true, lang: "en", toolbar });
+for (const [width, height] of [
+  [1280, 800],
+  [1920, 1080],
+])
+  SCENARIOS[`toolbar-top-gba-${width}x${height}`] = {
+    mock: tbMock("gba", { mode: "always" }),
+    steps: [],
+    width,
+    height,
+  };
+SCENARIOS["toolbar-left-gba-1280x800"] = {
+  mock: tbMock("gba", { mode: "always", edge: "left" }),
+  steps: [],
+};
+SCENARIOS["toolbar-bottom-it-1920x1080"] = {
+  mock: { ...tbMock("gba", { mode: "always", edge: "bottom" }), lang: "it" },
+  steps: [],
+  width: 1920,
+  height: 1080,
+};
+SCENARIOS["toolbar-menu-gba-1280x800"] = {
+  mock: tbMock("gba", { mode: "always" }),
+  steps: [rightClick("[data-toolbar]")],
+};
+SCENARIOS["toolbar-menu-tools-gba-1280x800"] = {
+  mock: tbMock("gba", { mode: "always" }),
+  steps: [
+    rightClick("[data-toolbar]"),
+    `[...document.querySelectorAll('[role=menuitem]')].at(-1).click()`,
+  ],
+};
+SCENARIOS["toolbar-more-nds-1920x1080"] = {
+  mock: tbMock("nds", { mode: "always" }),
+  steps: [clickTool("more")],
+  width: 1920,
+  height: 1080,
+};
+SCENARIOS["toolbar-saves-gba-1280x800"] = {
+  mock: tbMock("gba", { mode: "always" }),
+  steps: [clickTool("slots")],
+};
+SCENARIOS["toolbar-speed-gba-1280x800"] = {
+  mock: tbMock("gba", { mode: "always" }),
+  steps: [clickTool("speed")],
+};
+SCENARIOS["toolbar-hover-before-gba-1280x800"] = {
+  mock: tbMock("gba", { mode: "hover" }),
+  steps: [{ move: [640, 300] }],
+};
+SCENARIOS["toolbar-hover-after-gba-1280x800"] = {
+  mock: tbMock("gba", { mode: "hover" }),
+  steps: [{ move: [640, 300] }, { move: [640, 2] }],
+};
 
 for (const [name, s] of Object.entries(SCENARIOS)) {
   // A `*` stands for any text: `saves-*` takes every scenario starting with `saves-`,
@@ -1408,7 +1853,12 @@ for (const [name, s] of Object.entries(SCENARIOS)) {
     ],
   });
   await p.send("Page.addScriptToEvaluateOnNewDocument", {
-    source: mockSource.replace("__SCENARIO__", JSON.stringify(s.mock)),
+    source: mockSource.replace(
+      "__SCENARIO__",
+      JSON.stringify(
+        s.mock.fullCatalog ? { ...s.mock, catalog: catalogOnce() } : s.mock,
+      ),
+    ),
   });
   await p.send("Page.navigate", { url: baseUrl + (s.hash ?? "") });
   await sleep(3500);

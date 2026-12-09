@@ -1,0 +1,39 @@
+EmuDome patch to Azahar 2126.2 (licence rule 4): no built-in ClCertA.
+
+Upstream compiles Nintendo's ClCertA client certificate and private key
+(src/core/hle/service/http/ctr-common-1-cert.h / -key.h) into the core and uses
+them when the user's NAND has no ClCertA archive. With this patch they are not
+included: only the user's own system archive is read, and without it the http:C
+service reports ClCertA missing, as it already does when the archive is unreadable.
+Applied by scripts/core-build.mjs (cores.lock build.patches).
+
+diff -ruN a/src/core/hle/service/http/http_c.cpp b/src/core/hle/service/http/http_c.cpp
+--- a/src/core/hle/service/http/http_c.cpp
++++ b/src/core/hle/service/http/http_c.cpp
+@@ -34,8 +34,8 @@
+
+ namespace Service::HTTP {
+
+-#include "ctr-common-1-cert.h"
+-#include "ctr-common-1-key.h"
++// EmuDome: no built-in ClCertA (ctr-common-1-cert.h / -key.h are not compiled in); only the
++// user's own system archive is read.
+
+ namespace ErrCodes {
+ enum {
+@@ -2279,13 +2279,8 @@
+     open_mode.read_flag.Assign(1);
+     auto file_result = archive.OpenFile(file_path, open_mode, 0);
+     if (file_result.Failed()) {
+-        LOG_ERROR(Service_HTTP, "ClCertA file missing, using default");
+-
+-        cert_file_data.resize(ctr_common_1_cert_bin_size);
+-        memcpy(cert_file_data.data(), ctr_common_1_cert_bin, cert_file_data.size());
+-
+-        key_file_data.resize(ctr_common_1_key_bin_size);
+-        memcpy(key_file_data.data(), ctr_common_1_key_bin, key_file_data.size());
++        LOG_ERROR(Service_HTTP, "ClCertA file missing");
++        return;
+     } else {
+         auto romfs = std::move(file_result).Unwrap();
+         std::vector<u8> romfs_buffer(romfs->GetSize());

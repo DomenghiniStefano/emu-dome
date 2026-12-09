@@ -6,6 +6,7 @@
 // run finishes without it.
 import { computed, onMounted } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import { useStreamerMode } from '@/composables/useStreamerMode'
 import { Check, LogIn } from '@lucide/vue'
 import { Button, ButtonFade } from '@/design-system/components/button'
 import { cloud, failCloud, loadStatus } from '@/components/cloud/cloudState'
@@ -15,6 +16,7 @@ import { driveRow } from './driveRow'
 import ReadyRow from './ReadyRow.vue'
 
 const { t } = useI18n()
+const streamer = useStreamerMode()
 const account = useCloudAccount()
 const row = computed(() => driveRow(cloud.status, account.signingIn.value))
 
@@ -27,7 +29,9 @@ const line = computed(() => {
     case 'signingIn':
       return t('cloud.signedOut.signingIn')
     case 'signedIn':
-      return t('cloud.header.account', { name: r.name ?? t('cloud.header.accountUnknown') })
+      return streamer.on.value
+        ? t('settings.cloud.acct.name')
+        : t('cloud.header.account', { name: r.name ?? t('cloud.header.accountUnknown') })
     case 'unknown':
     case 'signedOut':
       return ''

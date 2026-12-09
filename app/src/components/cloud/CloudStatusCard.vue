@@ -11,6 +11,7 @@
 // space: CloudManage).
 import { computed, type Component } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import { useStreamerMode } from '@/composables/useStreamerMode'
 import {
   CircleCheck,
   Clock,
@@ -40,6 +41,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ choose: [GameId]; cancel: [GameId | null]; manage: [] }>()
 const { t } = useI18n()
+const streamer = useStreamerMode()
 
 const line = computed<StatusLine>(() => statusLine(props.status, props.progress))
 const transfer = computed<TransferLine | null>(() =>
@@ -127,7 +129,9 @@ const detail = computed(() => {
 /** The account line: Google Drive and EmuDome's folder once Drive named it. */
 const where = computed(() =>
   props.status.folder
-    ? t('cloud.account.folder', { name: props.status.folder.name })
+    ? streamer.on.value
+      ? t('cloud.account.folderHidden')
+      : t('cloud.account.folder', { name: props.status.folder.name })
     : t('cloud.account.noFolder'),
 )
 </script>
@@ -176,12 +180,7 @@ const where = computed(() =>
     >
       <Cloud class="flex-none" :size="14" :stroke-width="1.75" aria-hidden="true" />
       <span class="min-w-0 flex-1 wrap-anywhere">{{ where }}</span>
-      <Button
-        :variant="ButtonVariant.Link"
-        :size="ButtonSize.Text"
-        :icon="Settings2"
-        @click="emit('manage')"
-      >
+      <Button :size="ButtonSize.Small" :icon="Settings2" @click="emit('manage')">
         {{ t('cloud.account.manage') }}
       </Button>
     </div>

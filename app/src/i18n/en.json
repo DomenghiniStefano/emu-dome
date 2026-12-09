@@ -174,6 +174,9 @@
       }
     },
     "clearFilters": "Clear filters",
+    "lastGame": {
+      "when": "Played"
+    },
     "continue": {
       "title": "Continue playing",
       "lead": "“Resume” picks up exactly where you left off",
@@ -217,7 +220,7 @@
       "title": "Versions",
       "inLibrary": "In the library",
       "play": "Play this one",
-      "pin": "Show this one in the library",
+      "pin": "Show in the library",
       "meta": "{region} · {time} played · {when}",
       "metaNew": "{region} · Never played",
       "noRegion": "Region unknown",
@@ -296,6 +299,9 @@
       "cover": "Cover",
       "coverChange": "Change…",
       "fileTitle": "GAME FILE",
+      "folder": "Folder: {name}",
+      "copyPath": "Copy the path",
+      "pathCopied": "Path copied",
       "onComputer": "On this computer",
       "onPhone": "On this phone",
       "playTime": "Play time",
@@ -367,7 +373,9 @@
       "changeTitle": "Change the Google Drive folder",
       "changeText": "Pick another EmuDome folder or create a new one. Nothing is deleted: the previous folder stays on Drive as it is, and from now on EmuDome syncs with the new one.",
       "inUse": "In use",
-      "renamed": "The folder is now called “{name}”."
+      "renamed": "The folder is now called “{name}”.",
+      "hidden": "hidden",
+      "renamedHidden": "The folder was renamed."
     },
     "header": {
       "account": "Google account: {name}",
@@ -524,7 +532,8 @@
       "folder": "Google Drive · folder «{name}»",
       "noFolder": "Google Drive · no folder yet",
       "manage": "Manage",
-      "title": "Google Drive account"
+      "title": "Google Drive account",
+      "folderHidden": "Google Drive · folder hidden"
     },
     "sync": {
       "title": "Syncing",
@@ -557,6 +566,55 @@
     "expand": "Expand",
     "hide": "Hide"
   },
+  "inputDisplay": {
+    "label": "Buttons pressed now",
+    "hide": "Hide",
+    "zl": "ZL",
+    "zr": "ZR"
+  },
+  "toolbar": {
+    "label": "Game toolbar",
+    "more": "More",
+    "keytable": "Key table",
+    "inputdisplay": "Input display",
+    "pause": "Pause",
+    "resume": "Resume",
+    "save": "Quick save",
+    "load": "Quick load",
+    "slots": "Saves",
+    "screenshot": "Screenshot",
+    "mute": "Mute",
+    "ff": "Fast forward",
+    "speed": "Speed",
+    "fullscreen": "Full screen",
+    "quickMenu": "Quick menu",
+    "menu": {
+      "label": "Toolbar options",
+      "position": "Position",
+      "edge": {
+        "top": "Top",
+        "bottom": "Bottom",
+        "left": "Left",
+        "right": "Right"
+      },
+      "when": "Show the bar",
+      "mode": {
+        "always": "Always",
+        "hover": "When the pointer comes near",
+        "never": "Never"
+      },
+      "lock": "Lock the bar",
+      "tools": "Tools on the bar",
+      "toolsHint": "The tools you unpin stay under More."
+    },
+    "rewind": "Rewind",
+    "prevSlot": "Previous slot",
+    "nextSlot": "Next slot",
+    "restart": "Restart game",
+    "swap": "Swap screens",
+    "layout": "Next layout",
+    "lid": "Lid"
+  },
   "speed": {
     "max": "Max",
     "factor": "{value}×"
@@ -577,6 +635,9 @@
     "r": "R",
     "start": "START",
     "select": "SELECT",
+    "zl": "ZL",
+    "zr": "ZR",
+    "cStick": "C-stick",
     "lost": {
       "title": "Controller disconnected",
       "text": "The game is paused. Reconnect the controller, or carry on with the touch controls.",
@@ -601,7 +662,10 @@
         "r": "R",
         "start": "Start",
         "select": "Select",
-        "menu": "Menu"
+        "menu": "Menu",
+        "zl": "ZL",
+        "zr": "ZR",
+        "cStick": "C-stick"
       },
       "none": "Tap a control",
       "screen": {
@@ -1375,24 +1439,29 @@
         }
       },
       "autoq": {
-        "name": "Auto quick save",
-        "desc": "A slot EmuDome updates by itself while you play.",
+        "name": "Automatic save",
+        "desc": "EmuDome saves by itself while you play, this often. Your slots are left alone.",
         "option": {
           "1min": "Every minute",
           "5min": "Every 5 minutes",
           "never": "Never"
         }
       },
+      "autokeep": {
+        "name": "Automatic saves to keep",
+        "desc": "Each new automatic save takes the place of the oldest. If you get stuck, you can go back to an earlier one.",
+        "unit": "copies"
+      },
       "autoexit": {
-        "name": "Auto quick save on close",
-        "desc": "So you can pick up exactly where you left off."
+        "name": "Automatic save on close",
+        "desc": "Off, closing the game saves nothing: the automatic saves stay a backup and you are asked whether to save. On, closing saves into an automatic one."
       },
       "resume": {
         "name": "When a game starts",
         "desc": "What to do when you open a game you have played before.",
         "option": {
           "ask": "Ask whether to resume",
-          "always": "Always resume",
+          "always": "Resume from the latest save",
           "ingame": "Start from the in-game save"
         }
       },
@@ -1515,6 +1584,65 @@
         "name": "Key table position",
         "desc": "Where the key table sits over the game, kept on this device."
       },
+      "inputdisp": {
+        "name": "Show the input display when a game starts",
+        "desc": "The buttons you press appear over the game, for streaming. Drag it to move it, pull its corner to resize it.",
+        "keys": {
+          "keyboard": "F8 shows and hides it."
+        }
+      },
+      "idplace": {
+        "name": "Input display position",
+        "desc": "Where the input display sits over the game, kept on this device."
+      },
+      "toolbar": {
+        "name": "Show the toolbar",
+        "desc": "The bar over the game with the panels and the tools. Right-click it to change it.",
+        "option": {
+          "always": "Always",
+          "hover": "When the pointer comes near",
+          "never": "Never"
+        }
+      },
+      "tbedge": {
+        "name": "Toolbar position",
+        "desc": "The window edge the toolbar sits on. Drag the bar to move it.",
+        "option": {
+          "top": "Top",
+          "bottom": "Bottom",
+          "left": "Left",
+          "right": "Right"
+        }
+      },
+      "tblock": {
+        "name": "Lock the toolbar",
+        "desc": "The bar stays where it is and cannot be dragged."
+      },
+      "tbtools": {
+        "name": "Tools on the toolbar",
+        "desc": "The others are under More. Right-click the bar to pick them while you play.",
+        "option": {
+          "keytable": "Key table",
+          "inputdisplay": "Input display",
+          "pause": "Pause",
+          "save": "Quick save",
+          "load": "Quick load",
+          "slots": "Saves",
+          "screenshot": "Screenshot",
+          "mute": "Mute",
+          "ff": "Fast forward",
+          "speed": "Speed",
+          "fullscreen": "Full screen",
+          "menu": "Quick menu",
+          "rewind": "Rewind",
+          "prev_slot": "Previous slot",
+          "next_slot": "Next slot",
+          "restart": "Restart game",
+          "swap": "Swap screens",
+          "layout": "Next layout",
+          "lid": "Lid"
+        }
+      },
       "dead": {
         "name": "Stick dead zone",
         "desc": "How far to move the stick before the game notices."
@@ -1628,6 +1756,14 @@
         "name": "Hide when a controller is connected",
         "desc": "The buttons come back if you disconnect the controller."
       },
+      "tfree": {
+        "name": "Free space as touchpad",
+        "desc": "Drag in the room above or below the game to move, like the d-pad. Only with the phone held upright."
+      },
+      "tbpad": {
+        "name": "Bottom screen as touchpad",
+        "desc": "Drag on the bottom screen to move, like the d-pad. The stylus stops working in this game."
+      },
       "tlost": {
         "name": "If the controller disconnects",
         "desc": "What the game does when the controller turns off or runs flat.",
@@ -1684,6 +1820,16 @@
           "tv": "TV mode"
         }
       },
+      "uiscale": {
+        "name": "Interface size",
+        "desc": "Automatic makes the interface larger in larger windows, up to 200%. TV mode and the phone keep their own sizes.",
+        "option": {
+          "auto": "Automatic",
+          "100": "100%",
+          "125": "125%",
+          "150": "150%"
+        }
+      },
       "start": {
         "name": "When EmuDome starts, open",
         "desc": "What you see when you open the app.",
@@ -1712,6 +1858,10 @@
       "news": {
         "name": "Tell me what's new",
         "desc": "A notification when a new version brings something new. The notes stay in About."
+      },
+      "streamer": {
+        "name": "Streamer mode",
+        "desc": "Hides what an audience should not read: notices over the game, file and folder names, and your Google account."
       }
     },
     "library": {
@@ -1797,10 +1947,10 @@
       },
       "squick": {
         "name": "Quick saves",
-        "desc": "Your quick saves and the automatic one on exit. Nintendo 3DS ones can take more than 100 MB.",
+        "desc": "Your quick saves and the automatic ones. Nintendo 3DS ones can take more than 100 MB.",
         "option": {
           "all": "All",
-          "last": "Only the latest",
+          "last": "Only the most recent",
           "none": "None"
         }
       },
@@ -1826,7 +1976,7 @@
       },
       "speriod": {
         "name": "While you play",
-        "desc": "Uploads the open game’s saves this often, so a crash or a flat battery loses little.",
+        "desc": "Uploads the open game’s saves this often, without notifications, so a crash or a flat battery loses little.",
         "option": {
           "off": "Off",
           "5min": "5 min",
@@ -1896,10 +2046,10 @@
           "battery": "Battery saver"
         },
         "optionDesc": {
-          "faithful": "Whole pixels, LCD effect, 1× speed",
-          "performance": "Frame skipping, no effects",
-          "quality": "High 3D resolution, LCD screen effect",
-          "battery": "Black theme, 30 FPS in menus, no blur"
+          "faithful": "Whole pixels, no smoothing, LCD screen effect",
+          "performance": "No effects, no smoothing, no rewind",
+          "quality": "Light smoothing, LCD screen effect, no skipped frames, 3× 3D resolution",
+          "battery": "No effects, no rewind, V-Sync on"
         }
       },
       "export": {
@@ -2174,7 +2324,10 @@
       },
       "mgbaall": {
         "name": "All mGBA options",
-        "desc": "{n} option, grouped as in the engine. | {n} options, grouped as in the engine.",
+        "desc": "The engine’s options, grouped as in the engine.",
+        "value": {
+          "count": "{n} option, grouped as in the engine. | {n} options, grouped as in the engine."
+        },
         "button": "Show"
       },
       "mdsrender": {
@@ -2195,7 +2348,10 @@
       },
       "mdsall": {
         "name": "All melonDS DS options",
-        "desc": "{n} option. | {n} options.",
+        "desc": "The engine’s options.",
+        "value": {
+          "count": "{n} option. | {n} options."
+        },
         "button": "Show"
       },
       "azaudio": {
@@ -2208,7 +2364,10 @@
       },
       "azall": {
         "name": "All Azahar options",
-        "desc": "{n} option. | {n} options.",
+        "desc": "The engine’s options.",
+        "value": {
+          "count": "{n} option. | {n} options."
+        },
         "button": "Show"
       }
     },
@@ -2374,6 +2533,16 @@
     "lockedForConsole": "It is set per console only: choose the console at the top.",
     "lockedForGame": "It is set per game only: choose “This game only” at the top, or open the settings from the game’s details.",
     "lockedNote": "Greyed-out items apply to all games: to change them, choose “All games”.",
+    "lockedNoteConsole": "“One console only” items are set per console: choose a console at the top.",
+    "lockedNoteScoped": "“Console or game” items are set per console or per game: choose a level at the top.",
+    "lockedNoteGame": "“One game only” items are set for a game: choose “This game only” at the top.",
+    "lockedNoteOpenGame": "“One game only” items are set from a game: open a game and change them from its quick menu.",
+    "lockTag": {
+      "global": "All games",
+      "scoped": "Console or game",
+      "forConsole": "One console only",
+      "forGame": "One game only"
+    },
     "lockedPhone": "Only on this phone.",
     "lockedDesktop": "Only on this computer.",
     "lockedNeedsNative": "Needs the Accelerated display method: choose it in the quick menu, under “Screens and picture”.",
@@ -2436,6 +2605,16 @@
     "wait": "Wait",
     "closeAnyway": "Close without saving"
   },
+  "presets": {
+    "title": "Apply “{name}”?",
+    "intro": "These settings change for all games:",
+    "change": "{name}: {from} → {to}",
+    "none": "Nothing changes: the settings already match this preset.",
+    "apply": "Apply",
+    "cancel": "Cancel",
+    "close": "Close",
+    "applied": "Preset “{name}” applied"
+  },
   "flow": {
     "lid": {
       "title": "Lid closed",
@@ -2452,7 +2631,8 @@
     "hintHome": "Home",
     "hintText": "for the quick menu",
     "closing": "Closing {title}",
-    "stepAuto": "Auto quick save",
+    "stepAuto": "Automatic save",
+    "stepQuick": "Save to the quick slot",
     "stepInGame": "In-game save",
     "resumeTitle": "Do you want to resume where you left off?",
     "resume": "Resume",
@@ -2462,14 +2642,15 @@
     },
     "crashTitle": "The game stopped because of an error",
     "crashText": "The {console} emulator stopped responding.",
-    "crashSaved": "The auto quick save from {when} is safe.",
-    "crashNoSave": "This game has no auto quick save yet.",
+    "crashSaved": "The automatic save from {when} is safe.",
+    "crashNoSave": "This game has no automatic save yet.",
     "copyDetails": "Copy the details for a report",
     "detailsCopied": "Details copied",
     "backToLibrary": "Back to the library",
-    "resumeAuto": "Resume from the auto quick save",
+    "resumeAuto": "Resume from the latest save",
     "slowTitle": "The game runs slower than normal ({fps} FPS of {target})",
-    "slowText": "This device struggles to keep the game at the right speed. Try the “Maximum performance” preset in Settings.",
+    "slowText": "This device struggles to keep the game at the right speed. The “{preset}” preset lightens the settings of every game.",
+    "slowApply": "Apply “{preset}”",
     "notNow": "Not now",
     "brokenTitle": "{title}’s save can’t be read",
     "brokenText": "We can’t read the save of {game}. We set it aside: you can start again from the latest backup, from {date}.",
@@ -2479,8 +2660,8 @@
     "close": "Close",
     "unsaved": {
       "title": "Close without saving?",
-      "textResume": "You will resume from the auto save made {when}.",
-      "textNone": "There is no auto save: you will resume from the game’s own save.",
+      "textResume": "You will resume from your most recent save, made {when}.",
+      "textNone": "You have no saves: you will resume from the game’s own save.",
       "textUnknown": "Your latest progress will not be saved.",
       "save": "Save and close",
       "discard": "Close without saving",
@@ -2575,7 +2756,8 @@
       "ff": "Speed up",
       "mute": "Mute",
       "unmute": "Unmute",
-      "close": "Close"
+      "close": "Close",
+      "shot": "Capture"
     },
     "back": "Back",
     "savesPage": "Saves",
@@ -2595,6 +2777,18 @@
     "source": {
       "session": "On trial · this game only",
       "game": "This game only"
+    },
+    "tab": {
+      "game": "Game",
+      "picture": "Picture",
+      "audio": "Audio",
+      "controls": "Controls",
+      "saves": "Saves"
+    },
+    "scrub": {
+      "name": "Go back",
+      "now": "Now",
+      "back": "−{s} s"
     }
   },
   "controls": {
@@ -2770,7 +2964,8 @@
       "swap": "Swap screens (Nintendo DS and 3DS)",
       "lid": "Close the lid (Nintendo DS and 3DS)",
       "fullscreen": "Full screen",
-      "keytable": "All keys"
+      "keytable": "All keys",
+      "inputdisplay": "Input display"
     },
     "modNote": "No GBA, DS or 3DS game uses L3, so it never gets in the way. The Home button always opens the quick menu.",
     "menuCombo": "Home, or {combo}",
@@ -2783,7 +2978,8 @@
     },
     "keys": {
       "fullscreen": "Full screen",
-      "keytable": "All keys"
+      "keytable": "All keys",
+      "inputdisplay": "Input display"
     },
     "keyboardOnly": "Keyboard: {key}",
     "stickLabel": "Current position of the left stick",
@@ -2793,6 +2989,8 @@
       "battery": "battery {percent}%",
       "shortcuts": "SHORTCUTS TO REMEMBER",
       "shortcutsHint": "Hold {modifier} and press a button",
+      "colAction": "Action",
+      "colController": "Controller",
       "keyboardKeys": "Keyboard keys",
       "editShortcuts": "Edit shortcuts",
       "press": "Press a button",
@@ -2974,13 +3172,87 @@
     "title": "Notifications",
     "bell": "Notifications | Notifications, 1 unread | Notifications, {n} unread",
     "markAll": "Mark all as read",
-    "empty": "No notifications",
-    "controllerConnected": "Controller connected",
-    "updateReady": "EmuDome {version} is here",
-    "updateReadySub": "Update the app to install it",
-    "news": "What's new in EmuDome {version}",
-    "newsSub": "See what changed",
-    "back": "Back"
+    "now": "now",
+    "later": "Later",
+    "more": "+{n} in the notification centre",
+    "timeLeft": "Time before it goes",
+    "back": "Back",
+    "unread": "Unread",
+    "remove": "Delete",
+    "clearRead": "Delete the read ones",
+    "filters": "Show",
+    "filter": {
+      "all": "All {n}",
+      "todo": "To do {n}",
+      "unread": "Unread {n}"
+    },
+    "section": {
+      "todo": "To do",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "earlier": "Earlier"
+    },
+    "empty": {
+      "all": "No notifications",
+      "todo": "Nothing to do",
+      "unread": "You have read everything"
+    },
+    "action": {
+      "retryPush": "Try again",
+      "chooseConflict": "Choose",
+      "update": "Update",
+      "showLibrary": "Show",
+      "readNews": "Read",
+      "audioSettings": "Choose the output",
+      "videoSettings": "Settings"
+    },
+    "kind": {
+      "savesNotUploaded": {
+        "title": "Saves not uploaded",
+        "text": "Drive did not answer. They stay on this device until you try again."
+      },
+      "savesConflict": {
+        "title": "Two versions of the saves",
+        "text": "They changed here and on another device. Choose which to keep."
+      },
+      "playedElsewhere": {
+        "title": "Played on {device}",
+        "text": "1 minute played. | {n} minutes played."
+      },
+      "gamesFound": {
+        "title": "1 new game in the library | {n} new games in the library",
+        "text": "You will find them in the library."
+      },
+      "updateReady": {
+        "title": "EmuDome {version} is ready",
+        "text": "It installs in a few seconds. Saves and settings stay."
+      },
+      "news": {
+        "title": "What’s new in EmuDome {version}",
+        "text": "See what changed."
+      },
+      "controllerConnected": {
+        "title": "Controller connected"
+      },
+      "problem": {
+        "audio": {
+          "title": "No audio",
+          "text": "No audio output found. Plug in headphones or choose another one."
+        },
+        "video": {
+          "title": "A problem with the video",
+          "text": "The game is drawn another way. Check the graphics API in the settings."
+        },
+        "controllers": {
+          "title": "Controllers not available",
+          "text": "EmuDome cannot read the controllers. Restart the app if they do not come back."
+        },
+        "data": {
+          "title": "A file of EmuDome cannot be read",
+          "text": "Restart the app. If it happens again, export the log from About."
+        }
+      }
+    }
   },
   "search": {
     "title": "Search",
@@ -3070,6 +3342,7 @@
   "storage": {
     "low": "Storage almost full: {free} free",
     "manage": "Manage storage",
+    "freeUp": "Free up space",
     "page": {
       "title": "Manage storage",
       "free": "{size} free",

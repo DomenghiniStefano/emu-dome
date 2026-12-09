@@ -1,6 +1,6 @@
 //! `SyncNotifications.kt` through JNI (#195 step 2): the ongoing notification of the saves going
-//! up (its foreground service, `SyncService.kt`), a failed push's notification, the permission,
-//! and «Riprova» back from the notification ([`crate::notify::Activation::Retry`]).
+//! up (its foreground service, `SyncService.kt`), a failed push's notification (the
+//! permission is the Kotlin side's, asked at the first start), and «Riprova» back from the notification ([`crate::notify::Activation::Retry`]).
 
 use std::ffi::c_void;
 
@@ -134,18 +134,6 @@ pub fn clear_failed(game: &str) {
             "clearFailed",
             "(Landroid/content/Context;Ljava/lang/String;)V",
             &[JValue::Object(activity), JValue::Object(&game)],
-        )
-        .map(|_| ())
-    });
-}
-
-pub fn ask_permission() {
-    call("permission", |env, activity, class| {
-        env.call_static_method(
-            class,
-            "askPermission",
-            "(Landroid/app/Activity;)V",
-            &[JValue::Object(activity)],
         )
         .map(|_| ())
     });

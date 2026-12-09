@@ -3,7 +3,7 @@
 // changed at this level, «Solo su questo computer» for a per-device value; the slot is a line under
 // the description (the row's «Ripristina» / «Come in …»). A locked row fades
 // this text and greys the name (the control beside it keeps its colour).
-import { useI18n } from '@/i18n/typed'
+import { useI18n, type MessageKey } from '@/i18n/typed'
 import type { SettingDevice } from '@/emu'
 import { Badge } from '@/design-system/components/badge'
 
@@ -14,6 +14,8 @@ defineProps<{
   /** The device a per-device value belongs to, when it is one. */
   onlyOn: SettingDevice | null
   locked: boolean
+  /** Why a locked row is locked, in a few words (`levelTag`), when the page says it once. */
+  tag?: MessageKey | null
 }>()
 
 const { t } = useI18n()
@@ -31,6 +33,7 @@ const { t } = useI18n()
         {{ t('settingsUi.changed') }}
         <span class="sr-only">{{ t('settingsUi.changedSr') }}</span>
       </span>
+      <Badge v-if="tag">{{ t(tag) }}</Badge>
       <Badge v-if="onlyOn">{{ t(`settingsUi.onlyHere.${onlyOn}`) }}</Badge>
     </div>
     <div class="text-caption text-ink-muted">{{ desc }}</div>

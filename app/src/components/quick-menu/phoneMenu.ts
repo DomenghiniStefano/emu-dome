@@ -5,14 +5,12 @@ import type { Component } from 'vue'
 import {
   ArrowDownUp,
   Camera,
-  Ellipsis,
   FastForward,
   Gamepad2,
   Gauge,
   Hand,
   Power,
   RefreshCw,
-  Rewind,
   Rows2,
   SaveAll,
   Volume2,
@@ -23,16 +21,14 @@ import { QuickMenuView } from './view'
 import { lidAction } from './tools'
 
 export const StripId = {
-  /** Rewinds while held (`speed.rew` on for this game only). */
-  Rewind: 'rewind',
   /** Fast forward on / off at the chosen speed. */
   FastForward: 'ff',
   /** Sound off / on for this game. */
   Mute: 'mute',
+  /** A screenshot: the phone has no shortcut keys (#381). */
+  Screenshot: 'shot',
   /** «Chiudi il gioco» (Trello #121): the close flow, as the desktop's foot. */
   Close: 'close',
-  /** The second level. */
-  More: 'more',
 } as const
 export type StripId = (typeof StripId)[keyof typeof StripId]
 
@@ -51,19 +47,15 @@ export interface StripButton {
 }
 
 export interface StripContext {
-  /** The resolved `speed.rew` of the open game. */
-  rewind: boolean
   /** The game runs at the fast forward speed. */
   fastForward: boolean
   muted: boolean
 }
 
-/** The strip under the three tiles: «Riavvolgi» first when rewind is on for the game, then
- * «Accelera», «Silenzia», «Chiudi il gioco» (one tap, Trello #121), «Altro» last. */
+/** The strip above the three tiles (#381): the switches the phone has no keys for, «Accelera»,
+ * «Silenzia», «Cattura», then «Chiudi il gioco» (one tap, Trello #121), far from «Riprendi». */
 export function stripButtons(c: StripContext): StripButton[] {
-  const list: StripButton[] = []
-  if (c.rewind) list.push({ id: StripId.Rewind, icon: Rewind, label: 'qm.verb.rewind' })
-  list.push(
+  return [
     {
       id: StripId.FastForward,
       icon: FastForward,
@@ -73,18 +65,9 @@ export function stripButtons(c: StripContext): StripButton[] {
     c.muted
       ? { id: StripId.Mute, icon: Volume2, label: 'qm.verb.unmute', pressed: true }
       : { id: StripId.Mute, icon: VolumeX, label: 'qm.verb.mute', pressed: false },
+    { id: StripId.Screenshot, icon: Camera, label: 'qm.verb.shot', name: 'qm.screenshot' },
     { id: StripId.Close, icon: Power, label: 'qm.verb.close', name: 'qm.close', danger: true },
-    { id: StripId.More, icon: Ellipsis, label: 'qm.moreLabel' },
-  )
-  return list
-}
-
-/** On its side the panel is 300 px wide: its strip holds four buttons in one row, and five
- * («Riavvolgi» on) would cut «Riavvolgi» and «Accelera», so they go in two rows, three above and
- * two below (Trello #121). Upright one row always fits. */
-export const SIDE_STRIP_ONE_ROW = 4
-export function stripTwoRows(side: boolean, count: number): boolean {
-  return side && count > SIDE_STRIP_ONE_ROW
+  ]
 }
 
 export const MoreId = {

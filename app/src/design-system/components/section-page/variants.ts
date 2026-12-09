@@ -28,7 +28,7 @@ export const sectionPageVariants = cva(
       // A page that scrolls itself (it fills the rest of its row); without, it grows with its
       // content inside a scroller of its parent (a game's details, under the hero).
       scroll: {
-        true: 'min-h-0 flex-1 overflow-y-auto',
+        true: 'min-h-0 flex-1 overflow-y-auto tv:[scrollbar-width:none]',
         false: '',
       },
     },

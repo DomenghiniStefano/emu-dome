@@ -26,7 +26,18 @@ const phone = args.includes("--phone");
 const compact = phone && args.includes("--grid");
 const list = phone && !compact;
 const side = phone && args.includes("--side");
-const FLAGS = ["--check", "--families", "--phone", "--grid", "--side"];
+// `--wide` (#223): the computer's default order «ultima partita», whose first game is the wide
+// tile; checks it at 1280 × 800 and 640 × 480. Without it the desk is sorted by name (a plain
+// grid, which the other checks walk).
+const wide = args.includes("--wide");
+const FLAGS = [
+  "--check",
+  "--families",
+  "--phone",
+  "--grid",
+  "--side",
+  "--wide",
+];
 const [cdpPort, baseUrl, count = "3000"] = args.filter(
   (a) => !FLAGS.includes(a),
 );
@@ -45,6 +56,7 @@ const mock = fs.readFileSync(path.join(here, "mock.js"), "utf8").replace(
     lang: "en",
     manyGames: Number(count),
     manyFamilies: grouped,
+    ...(!phone && !wide ? { librarySort: "name" } : {}),
     ...(phone
       ? { device: "phone", libraryView: compact ? "grid" : "list" }
       : {}),
@@ -107,7 +119,9 @@ await send(
       }
     : phone
       ? { width: 412, height: 892, deviceScaleFactor: 1, mobile: true }
-      : { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false },
+      : wide
+        ? { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }
+        : { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false },
 );
 // The focus ring and `:focus` as in a focused window.
 await send("Emulation.setFocusEmulationEnabled", { enabled: true });
@@ -179,7 +193,76 @@ await run("right", Array(20).fill("right"));
 await run("up", Array(40).fill("up"));
 console.log("after the steps", JSON.stringify(await stats()));
 
-if (checking) {
+if (checking && wide) {
+  const box = (sel) =>
+    js(
+      `(() => { const e = document.querySelector('${sel}'); if (!e) return null; const r = e.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width) } })()`,
+    );
+  const cols = () =>
+    js(
+      "getComputedStyle(document.querySelector('[data-game]').parentElement).gridTemplateColumns.trim().split(' ').length",
+    );
+  await js(`${main}.scrollTop = 0`);
+  await sleep(300);
+  const tiles = await js(
+    "[...document.querySelectorAll('[data-game]')].slice(0, 2).map(t => t.getBoundingClientRect().width)",
+  );
+  check(
+    "1280: the first tile spans two columns",
+    tiles[0] > tiles[1] * 1.9,
+    true,
+  );
+  await js(
+    "document.querySelector('[data-cover-part=cover]').focus({ preventScroll: true })",
+  );
+  const heroId = (await js("__at()")).game;
+  const nextId = await js("__ids()[1]");
+  await js("__step('right')");
+  check("right from the cover: Riprendi", await js("__at()"), {
+    game: heroId,
+    part: "play",
+  });
+  await js("__step('right')");
+  check("right from Riprendi: the next tile", await js("__at()"), {
+    game: nextId,
+    part: "cover",
+  });
+  await js("__step('left')");
+  await js("__step('left')");
+  check("left back to the wide cover", await js("__at()"), {
+    game: heroId,
+    part: "cover",
+  });
+  const before = await js("document.activeElement.getBoundingClientRect().top");
+  await js("__step('down')");
+  const at = await js("__at()");
+  check(
+    "down from the wide cover: a tile below it",
+    at.game !== heroId &&
+      at.part === "cover" &&
+      (await js("document.activeElement.getBoundingClientRect().top")) > before,
+    true,
+  );
+  // 640 x 480: two columns, so the grid is plain.
+  await send("Emulation.setDeviceMetricsOverride", {
+    width: 640,
+    height: 480,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await sleep(800);
+  check("640: two columns", await cols(), 2);
+  const t640 = await js(
+    "[...document.querySelectorAll('[data-game]')].slice(0, 2).map(t => Math.round(t.getBoundingClientRect().width))",
+  );
+  check(
+    "640: the first tile is as wide as the others",
+    t640[0] === t640[1],
+    true,
+  );
+  check("640: no wide panel", await box("[data-game] dl"), null);
+  console.log(`checks: ${failures ? `${failures} failed` : "all passed"}`);
+} else if (checking) {
   // The checks below expect the windowed grid (data-cover-part, Trello #91).
   const grid = "document.querySelector('[data-game]').parentElement";
   const coverOf = (game) =>

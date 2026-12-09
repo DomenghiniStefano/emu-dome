@@ -27,6 +27,7 @@ const bridge = vi.hoisted(() => ({
 vi.mock('@/components/cloud/cloudState', () => ({ clearToLaunch: bridge.clearToLaunch }))
 vi.mock('@/emu', () => ({
   AUTO_SLOT: 0,
+  isAutoSlot: (s: number) => [0, 102, 103, 104, 105].includes(s),
   emu: {
     openGame: bridge.openGame,
     library: { open: bridge.libraryOpen },
@@ -352,12 +353,13 @@ describe('useGameLaunch', () => {
     expect(bridge.openGame).toHaveBeenCalledWith('C:/roms/kirby.gba')
   })
 
-  it('answers the resume question: from the auto quick save, or from where the game starts', async () => {
-    const { launch } = setup()
+  it('answers the resume question: from the newest save, or from where the game starts', async () => {
+    const { launch, session } = setup()
+    session.game.value = { newestSave: 103 } as GameInfo
     flow.resumeAsk = true
     await launch.answerResume(true)
     expect(flow.resumeAsk).toBe(false)
-    expect(bridge.loadState).toHaveBeenCalledWith(0)
+    expect(bridge.loadState).toHaveBeenCalledWith(103)
     expect(bridge.setPaused).toHaveBeenCalledWith(false)
 
     vi.clearAllMocks()
@@ -367,8 +369,9 @@ describe('useGameLaunch', () => {
     expect(bridge.setPaused).toHaveBeenCalledWith(false)
   })
 
-  it('a resume whose auto quick save cannot load says so and plays on', async () => {
-    const { launch, toasts } = setup()
+  it('a resume whose save cannot load says so and plays on', async () => {
+    const { launch, session, toasts } = setup()
+    session.game.value = { newestSave: 0 } as GameInfo
     bridge.loadState.mockRejectedValueOnce({ code: 'stateInvalid', params: { slot: 0 } })
     await launch.answerResume(true)
     expect(toasts.failWith).toHaveBeenCalledWith({ code: 'stateInvalid', params: { slot: 0 } })

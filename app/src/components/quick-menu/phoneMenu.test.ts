@@ -1,35 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { ScreenStatus } from '@/emu'
-import {
-  MoreId,
-  SIDE_STRIP_ONE_ROW,
-  StripId,
-  canMakeQuick,
-  moreRows,
-  stripButtons,
-  stripTwoRows,
-} from './phoneMenu'
+import { MoreId, StripId, canMakeQuick, moreRows, stripButtons } from './phoneMenu'
 import { QuickMenuView, phoneParent } from './view'
 
 describe('stripButtons', () => {
-  const off = { rewind: false, fastForward: false, muted: false }
+  const off = { fastForward: false, muted: false }
 
-  it('shows four buttons when rewind is off for the game', () => {
+  it('shows the switches the phone has no keys for, then «Chiudi» (#381)', () => {
     expect(stripButtons(off).map(b => b.id)).toEqual([
       StripId.FastForward,
       StripId.Mute,
+      StripId.Screenshot,
       StripId.Close,
-      StripId.More,
-    ])
-  })
-
-  it('puts «Riavvolgi» first when rewind is on', () => {
-    expect(stripButtons({ ...off, rewind: true }).map(b => b.id)).toEqual([
-      StripId.Rewind,
-      StripId.FastForward,
-      StripId.Mute,
-      StripId.Close,
-      StripId.More,
     ])
   })
 
@@ -38,38 +20,21 @@ describe('stripButtons', () => {
     expect(plain.map(b => b.label)).toEqual([
       'qm.verb.ff',
       'qm.verb.mute',
+      'qm.verb.shot',
       'qm.verb.close',
-      'qm.moreLabel',
     ])
     expect(plain.map(b => b.pressed)).toEqual([false, false, undefined, undefined])
-    const on = stripButtons({ rewind: true, fastForward: true, muted: true })
-    expect(on.map(b => b.label)).toEqual([
-      'qm.verb.rewind',
-      'qm.verb.ff',
-      'qm.verb.unmute',
-      'qm.verb.close',
-      'qm.moreLabel',
-    ])
-    expect(on.map(b => b.pressed)).toEqual([undefined, true, true, undefined, undefined])
+    const on = stripButtons({ fastForward: true, muted: true })
+    expect(on.map(b => b.label)[1]).toBe('qm.verb.unmute')
+    expect(on.map(b => b.pressed)).toEqual([true, true, undefined, undefined])
   })
 
-  it('has «Chiudi il gioco» one tap away (#121): in danger ink, named in full, «Altro» last', () => {
-    for (const rewind of [false, true]) {
-      const list = stripButtons({ ...off, rewind })
-      const close = list.filter(b => b.danger)
-      expect(close.map(b => b.id)).toEqual([StripId.Close])
-      expect(close[0]?.name).toBe('qm.close')
-      expect(list.at(-1)?.id).toBe(StripId.More)
-      expect(list.at(-2)?.id).toBe(StripId.Close)
-    }
-  })
-})
-
-describe('stripTwoRows', () => {
-  it('splits the strip only on its side with five buttons', () => {
-    expect(stripTwoRows(true, SIDE_STRIP_ONE_ROW)).toBe(false)
-    expect(stripTwoRows(true, SIDE_STRIP_ONE_ROW + 1)).toBe(true)
-    expect(stripTwoRows(false, SIDE_STRIP_ONE_ROW + 1)).toBe(false)
+  it('has «Chiudi il gioco» one tap away (#121): in danger ink, named in full, last', () => {
+    const list = stripButtons(off)
+    const close = list.filter(b => b.danger)
+    expect(close.map(b => b.id)).toEqual([StripId.Close])
+    expect(close[0]?.name).toBe('qm.close')
+    expect(list.at(-1)?.id).toBe(StripId.Close)
   })
 })
 

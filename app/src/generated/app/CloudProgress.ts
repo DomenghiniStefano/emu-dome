@@ -18,8 +18,8 @@ title: string | null,
  */
 cancellable: boolean, 
 /**
- * Bytes moved so far (for saves, after each file; a game file as it streams down, or as
- * each chunk of a large one went up).
+ * Bytes moved so far (saves after each file, one above the multipart limit a piece at a
+ * time as it goes up; a game file as it streams down, or a piece at a time going up).
  */
 done: number, 
 /**

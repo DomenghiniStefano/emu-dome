@@ -247,6 +247,12 @@ pub struct CoreProfile {
     /// shell checks them first ([`CoreProfile::check_save_dir`]). `None`: nothing deep, or a
     /// core that reports the failure itself.
     pub save_depth: Option<SaveDepth>,
+    /// Folders under the game's folder (`/`-separated, no trailing `/`) holding what the core
+    /// caches for this device's GPU and driver (compiled shaders): rebuilt by the core, never
+    /// part of the game's saves, so the Drive sync leaves them where they are
+    /// ([`CoreProfile::is_device_cache`]). Only folders that are surely caches: never the
+    /// core's own system or save files.
+    pub device_caches: &'static [&'static str],
     /// Settings that act through cores but have no equivalent in this one: on its consoles the
     /// interface shows them disabled with the reason (`unsupportedConsoles` in the schema).
     pub unsupported_settings: &'static [&'static str],
@@ -257,7 +263,25 @@ pub struct CoreProfile {
     /// How many options the pinned build declares, the number that row shows; `None` until
     /// measured.
     pub declared_options: Option<DeclaredOptions>,
+    /// How long, in ms, the core's frame counter may stand still while the game should run
+    /// before the interface calls it stopped (E11, `GameInfo.stallMs`): a core that is slow is
+    /// not a core that is stuck.
+    pub stall_ms: u32,
+    /// Whether the core is offered libretro's VFS interface ([`crate::vfs`], Trello #321): a core
+    /// that opens the game by its path and reads it through the VFS (Azahar's Android build) is
+    /// then served an Android document from its descriptor, never by reopening its path. Off for
+    /// the cores that read the bytes EmuDome hands them, so their file I/O stays their own.
+    pub vfs: bool,
 }
+
+/// The frame counter standing still this long is a stopped core, for a core whose frames
+/// always come quickly (mGBA, melonDS DS).
+const STALL_MS: u32 = 5_000;
+
+/// Azahar compiles its Vulkan shaders on the emulation thread, one pipeline per new state, and a
+/// cold shader cache (A71, Adreno 618) holds a frame for longer than [`STALL_MS`] over and over
+/// for about a minute (Trello #248); loading a multi-GB game stalls the same way.
+const AZAHAR_STALL_MS: u32 = 30_000;
 
 /// The options a core declares (`SET_CORE_OPTIONS*` / `SET_VARIABLES`), counted on one build.
 /// The core tells them only once loaded, so the count is measured on the build `cores.lock`
@@ -283,6 +307,15 @@ pub fn row_count(setting: &str) -> Option<u32> {
 }
 
 impl CoreProfile {
+    /// Whether `rel` (a path under the game's folder, `/`-separated) is one of the core's
+    /// [`CoreProfile::device_caches`] folders or inside one.
+    pub fn is_device_cache(&self, rel: &str) -> bool {
+        self.device_caches.iter().any(|cache| {
+            rel.strip_prefix(cache)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+        })
+    }
+
     /// The settings → core options table of this core, if it has one.
     pub fn option_table(&self) -> Option<&'static CoreTable> {
         core_values::table(self.id)
@@ -345,6 +378,7 @@ static MGBA: CoreProfile = CoreProfile {
     },
     save_model: SaveModel::SaveRam,
     save_depth: None,
+    device_caches: &[],
     // 3D rendering settings (Azahar's): a 2D core has no internal resolution, texture filter
     // or CPU clock option; no JIT either (an interpreter, 0.11-212 `--list-options`) and no
     // shader cache. No clock option either (its 17 options, measured again 2026-11-22): a game
@@ -369,6 +403,8 @@ static MGBA: CoreProfile = CoreProfile {
         count: 17,
         version: "0.11-212-7a12d6d",
     }),
+    stall_ms: STALL_MS,
+    vfs: false,
 };
 
 static MELONDSDS: CoreProfile = CoreProfile {
@@ -389,6 +425,7 @@ static MELONDSDS: CoreProfile = CoreProfile {
     save_model: SaveModel::SaveRamAndCoreFiles,
     // Its DLDI / DSi SD card images sit one folder down (`melonDS DS/`).
     save_depth: None,
+    device_caches: &[],
     // melonDS DS has no frameskip option (1.4.0, `config/constants.hpp`), no texture filter or
     // CPU clock; its internal resolution belongs to the OpenGL renderer the shell refuses; its
     // software renderer keeps no shader cache.
@@ -411,6 +448,8 @@ static MELONDSDS: CoreProfile = CoreProfile {
         count: 84,
         version: "1.4.0",
     }),
+    stall_ms: STALL_MS,
+    vfs: false,
 };
 
 static AZAHAR: CoreProfile = CoreProfile {
@@ -435,6 +474,10 @@ static AZAHAR: CoreProfile = CoreProfile {
     },
     save_model: SaveModel::CoreFiles,
     save_depth: Some(crate::n3ds::SAVE_DEPTH),
+    // Compiled Vulkan shaders and pipelines: specific to this device's GPU and driver, rebuilt by
+    // the core (the A71 shows `Azahar/shaders/vulkan/*` and `pipeline/*.bin`). The NAND, the SD
+    // card and the system data beside it are real saves and are not listed.
+    device_caches: &[crate::storage::AZAHAR_SHADERS],
     // Azahar 2126.2 has no frameskip option (`headless --list-options`), and no lid: nothing in
     // its libretro frontend (`src/citra_libretro/`) closes it, and its PTM service's
     // `shell_open` is never set to false. No clock option either (`core_settings.cpp` at the
@@ -450,9 +493,15 @@ static AZAHAR: CoreProfile = CoreProfile {
     ],
     lid: Lid::Unsupported,
     options_row: "cores.azall",
-    // TODO(Phase 3): measured when the headless host runs 3DS games (#46); its row is hidden
-    // until then (phase 3).
-    declared_options: None,
+    // Measured 2026-12-09 on Windows with the 3DS test ROM, software renderer (Trello #269).
+    declared_options: Some(DeclaredOptions {
+        count: 32,
+        version: "2126.2",
+    }),
+    stall_ms: AZAHAR_STALL_MS,
+    // Its Android build reads every file through libretro's VFS when offered (`HAVE_LIBRETRO_VFS`,
+    // `src/citra_libretro/environment.cpp`); the desktop build ignores it.
+    vfs: true,
 };
 
 #[cfg(test)]
@@ -526,6 +575,28 @@ mod tests {
         );
     }
 
+    /// Trello #248: Azahar compiles shaders on its emulation thread, so a frame that takes
+    /// longer than the 2D cores' limit is slow, not stopped; the 2D cores keep the 5 s.
+    #[test]
+    fn azahar_may_stand_still_longer_than_the_other_cores() {
+        assert_eq!(CoreId::Mgba.profile().stall_ms, 5_000);
+        assert_eq!(CoreId::MelonDsDs.profile().stall_ms, 5_000);
+        assert_eq!(CoreId::Azahar.profile().stall_ms, 30_000);
+        for core in CoreId::ALL {
+            // Well over the interface's half-second stats poll, so a limit is never one tick.
+            assert!(core.profile().stall_ms >= 2_000, "{core}");
+        }
+    }
+
+    /// Trello #321: only the core that opens the game by its path is offered the VFS; mGBA and
+    /// melonDS DS keep their own file functions.
+    #[test]
+    fn only_azahar_is_offered_the_vfs() {
+        for core in CoreId::ALL {
+            assert_eq!(core.profile().vfs, core == CoreId::Azahar, "{core}");
+        }
+    }
+
     #[test]
     fn the_option_counts_were_measured_on_the_pinned_builds() {
         let lock: serde_json::Value =
@@ -558,7 +629,7 @@ mod tests {
     fn the_all_options_rows_get_their_count_and_no_other_row_does() {
         assert_eq!(row_count("cores.mgbaall"), Some(17));
         assert_eq!(row_count("cores.mdsall"), Some(84));
-        assert_eq!(row_count("cores.azall"), None);
+        assert_eq!(row_count("cores.azall"), Some(32));
         assert_eq!(row_count("video.scale"), None);
         // In the schema the interface reads, only where there is one.
         let schema = crate::settings::schema::schema(crate::settings::schema::Device::Desktop);
@@ -572,7 +643,7 @@ mod tests {
                 .unwrap()
         };
         assert_eq!(row("cores.mgbaall")["count"], serde_json::json!(17));
-        assert!(row("cores.azall").get("count").is_none());
+        assert_eq!(row("cores.azall")["count"], serde_json::json!(32));
         assert!(row("video.scale").get("count").is_none());
     }
 
@@ -698,6 +769,33 @@ mod tests {
                     .is_some_and(|t| t.rules.iter().any(|r| r.setting == *key));
                 assert!(!mapped, "{core} maps {key} and lists it as unsupported");
             }
+        }
+    }
+
+    /// The device caches are the shader folder and what is inside it, and nothing that holds a
+    /// game's own saves.
+    #[test]
+    fn only_azahars_shader_folder_is_a_device_cache() {
+        let azahar = CoreId::Azahar.profile();
+        for cache in [
+            "Azahar/shaders",
+            "Azahar/shaders/vulkan/x.vkch",
+            "Azahar/shaders/pipeline/a.bin",
+        ] {
+            assert!(azahar.is_device_cache(cache), "{cache}");
+        }
+        for save in [
+            "Azahar/shadersx/a",
+            "Azahar/nand/data/00000000000000000000000000000000/extdata/a.dat",
+            "Azahar/sdmc/Nintendo 3DS/a",
+            "Azahar/sysdata/a",
+            "game.sav",
+            "shaders/a",
+        ] {
+            assert!(!azahar.is_device_cache(save), "{save}");
+        }
+        for core in [CoreId::Mgba, CoreId::MelonDsDs] {
+            assert!(core.profile().device_caches.is_empty(), "{core}");
         }
     }
 }

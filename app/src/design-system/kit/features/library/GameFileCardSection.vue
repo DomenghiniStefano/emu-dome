@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // GameFileCard (details/GameFileCard.vue): L10 «File del gioco», with the DetailsCard and
 // DetailsAction every card of the details' tabs is made of.
+import { createToasts, provideToasts } from '@/composables/useToasts'
 import DetailsAction from '@/components/details/DetailsAction.vue'
 import DetailsCard from '@/components/details/DetailsCard.vue'
 import GameFileCard from '@/components/details/GameFileCard.vue'
@@ -11,6 +12,8 @@ import KitState from '@/design-system/kit/KitState.vue'
 import LibraryGameFileCardProposal from '@/design-system/kit/proposals/LibraryGameFileCardProposal.vue'
 import { IssueStatus, KitGroup } from '@/design-system/kit/review'
 import { GB_LONG, GBA, GBC_MISSING, N3DS_USER } from './mock'
+
+provideToasts(createToasts())
 </script>
 
 <template>

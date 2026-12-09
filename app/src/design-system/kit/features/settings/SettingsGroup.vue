@@ -4,6 +4,7 @@
 // rows reach the app's toasts (useToasts): the group gives them a list of their own, as App.vue
 // does, which nothing shows.
 import { createToasts, provideToasts } from '@/composables/useToasts'
+import PresetConfirmSection from './PresetConfirmSection.vue'
 import SaveConflictSection from './SaveConflictSection.vue'
 import SavesEmptySection from './SavesEmptySection.vue'
 import SavesGameRowSection from './SavesGameRowSection.vue'
@@ -23,6 +24,7 @@ provideToasts(createToasts())
     <SettingRowControlsSection />
     <SettingRowBlocksSection />
     <SettingsScopeBarSection />
+    <PresetConfirmSection />
     <SlotTileSection />
     <SavesGameRowSection />
     <SaveWarningSection />

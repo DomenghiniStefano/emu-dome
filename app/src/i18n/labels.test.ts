@@ -131,6 +131,19 @@ describe('errorText', () => {
     expect(errorText(null)).toBe(generic)
     expect(errorText({ code: 'notACodeWeKnow' })).toBe(generic)
   })
+  it('names a core by its name, not by the id Rust sends (Trello #321)', () => {
+    for (const locale of ['en', 'it'] as const) {
+      i18n.global.locale.value = locale
+      for (const code of ['documentNeedsPath', 'coreNeedsRestart'] as const) {
+        const text = errorText({ code, params: { core: 'azahar' } })
+        expect(text).toContain('Azahar')
+        expect(text).not.toContain('azahar')
+        expect(errorText({ code, params: { core: 'melondsds' } })).toContain('melonDS DS')
+        // A core with no name in the message files keeps its id.
+        expect(errorText({ code, params: { core: 'newcore' } })).toContain('newcore')
+      }
+    }
+  })
   it('keeps an ErrorCode’s own text', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     expect(errorText({ code: 'nothingToUndo' })).toBe(i18n.global.t('errors.nothingToUndo'))

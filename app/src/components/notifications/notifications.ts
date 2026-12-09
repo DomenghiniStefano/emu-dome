@@ -1,64 +1,230 @@
-// X03, the notification centre's words and looks, pure: what a notification says (its code and
-// values from Rust, `Notice`, turned into text here), the colour of its dot, when it happened,
-// and the bell's count.
-import type { Notification } from '@/emu'
-import type { Translator } from '@/i18n/message'
+// X03, the notification centre (#386): what each notification says (its code and values from
+// Rust, `Notice`, turned into words here), its icon, tone and action, the «Da fare» / Oggi / Ieri
+// / Prima sections, the filters, when it happened, and the bell's count. Pure.
+import type { GameId, Notification } from '@/emu'
+import type { useI18n } from '@/i18n/typed'
 
-/** The colour of a notification's dot, by what it is about (mockup «Ricerca e notifiche»). */
+/** The colour of a notification's type icon. */
 export const NoticeTone = {
-  /** Something done (a sync). */
-  Success: 'success',
-  /** Something to look at (a cover not found). */
-  Warning: 'warning',
   /** Something offered (an update ready). */
   Accent: 'accent',
-  /** A fact (a controller connected). */
+  /** Something to look at (saves not uploaded, two versions). */
+  Warning: 'warning',
+  /** Something not working (audio, video, controllers). */
+  Danger: 'danger',
+  /** A fact (played elsewhere, games found, news). */
   Faint: 'faint',
 } as const
 export type NoticeTone = (typeof NoticeTone)[keyof typeof NoticeTone]
 
+/** What a notification's button does (useNoticeRows carries it out). */
+export type NoticeAction =
+  | 'retryPush'
+  | 'chooseConflict'
+  | 'update'
+  | 'showLibrary'
+  | 'readNews'
+  | 'audioSettings'
+  | 'videoSettings'
+
+/** The type's icon (the component maps it to a Lucide icon). */
+export type NoticeIcon =
+  | 'cloudOff'
+  | 'versions'
+  | 'devices'
+  | 'library'
+  | 'update'
+  | 'news'
+  | 'audio'
+  | 'video'
+  | 'controller'
+  | 'data'
+
 /** One notification in words. */
 export interface NoticeView {
   title: string
-  sub: string
+  /** The game it is about (its cover shows), null for the others. */
+  game: GameId | null
+  gameTitle: string | null
+  text: string
+  icon: NoticeIcon
   tone: NoticeTone
+  action: NoticeAction | null
 }
 
-export function noticeView(n: Notification, { t }: Pick<Translator, 't'>): NoticeView {
-  switch (n.notice.kind) {
-    case 'controllerConnected':
+/** `t`, with a count as its third argument for a plural. */
+type Words = Pick<ReturnType<typeof useI18n>, 't'>
+
+type Part = Extract<Notification['notice'], { kind: 'problem' }>['part']
+const PROBLEM_ICON: Record<Part, NoticeIcon> = {
+  audio: 'audio',
+  video: 'video',
+  controllers: 'controller',
+  data: 'data',
+}
+const PROBLEM_ACTION: Record<Part, NoticeAction | null> = {
+  audio: 'audioSettings',
+  video: 'videoSettings',
+  controllers: null,
+  data: null,
+}
+
+export function noticeView(n: Notification, { t }: Words): NoticeView {
+  const none = { game: null, gameTitle: null, action: null }
+  const notice = n.notice
+  switch (notice.kind) {
+    case 'savesNotUploaded':
       return {
-        title: t('notifications.controllerConnected'),
-        sub: n.notice.name || t('toast.gamepadUnnamed'),
+        title: t('notifications.kind.savesNotUploaded.title'),
+        game: notice.game,
+        gameTitle: notice.title,
+        text: t('notifications.kind.savesNotUploaded.text'),
+        icon: 'cloudOff',
+        tone: NoticeTone.Warning,
+        action: 'retryPush',
+      }
+    case 'savesConflict':
+      return {
+        title: t('notifications.kind.savesConflict.title'),
+        game: notice.game,
+        gameTitle: notice.title,
+        text: t('notifications.kind.savesConflict.text'),
+        icon: 'versions',
+        tone: NoticeTone.Warning,
+        action: 'chooseConflict',
+      }
+    case 'playedElsewhere': {
+      const minutes = Number(notice.minutes)
+      return {
+        title: t('notifications.kind.playedElsewhere.title', { device: notice.device }),
+        game: notice.game,
+        gameTitle: notice.title,
+        text: t('notifications.kind.playedElsewhere.text', { n: minutes }, minutes),
+        icon: 'devices',
         tone: NoticeTone.Faint,
+        action: null,
+      }
+    }
+    case 'gamesFound':
+      return {
+        ...none,
+        title: t('notifications.kind.gamesFound.title', { n: notice.count }, notice.count),
+        text: t('notifications.kind.gamesFound.text'),
+        icon: 'library',
+        tone: NoticeTone.Faint,
+        action: 'showLibrary',
       }
     case 'updateReady':
       return {
-        title: t('notifications.updateReady', { version: n.notice.version }),
-        sub: t('notifications.updateReadySub'),
+        ...none,
+        title: t('notifications.kind.updateReady.title', { version: notice.version }),
+        text: t('notifications.kind.updateReady.text'),
+        icon: 'update',
         tone: NoticeTone.Accent,
+        action: 'update',
       }
     case 'news':
       return {
-        title: t('notifications.news', { version: n.notice.version }),
-        sub: t('notifications.newsSub'),
+        ...none,
+        title: t('notifications.kind.news.title', { version: notice.version }),
+        text: t('notifications.kind.news.text'),
+        icon: 'news',
+        tone: NoticeTone.Faint,
+        action: 'readNews',
+      }
+    case 'problem':
+      return {
+        ...none,
+        title: t(`notifications.kind.problem.${notice.part}.title`),
+        text: t(`notifications.kind.problem.${notice.part}.text`),
+        icon: PROBLEM_ICON[notice.part],
+        tone: NoticeTone.Danger,
+        action: PROBLEM_ACTION[notice.part],
+      }
+    case 'controllerConnected':
+      return {
+        ...none,
+        title: t('notifications.kind.controllerConnected.title'),
+        text: notice.name || t('toast.gamepadUnnamed'),
+        icon: 'controller',
         tone: NoticeTone.Faint,
       }
   }
 }
 
-/** Where choosing a notification leads, besides marking it read: the «Novità» page for a new
- * version's notice (#209); nowhere for the others. */
-export const noticeJump = (n: Notification): 'news' | null =>
-  n.notice.kind === 'news' ? 'news' : null
+/** «Da fare»: an open matter (it leaves once settled, Rust's `resolve`) or an update to install. */
+export function isToDo(n: Notification): boolean {
+  switch (n.notice.kind) {
+    case 'savesNotUploaded':
+    case 'savesConflict':
+    case 'problem':
+    case 'updateReady':
+      return true
+    case 'playedElsewhere':
+    case 'gamesFound':
+    case 'news':
+    case 'controllerConnected':
+      return false
+  }
+}
 
-/** The phone's page (#212): the update notice carries «Aggiorna l’app» while its version is the
- * one offered or on its way (`offered`: useUpdateOffer's, null when none), put off with «Più
- * tardi» or not; a notice of another version, or one installed, is only words. */
-export const offersUpdate = (n: Notification, offered: string | null): boolean =>
-  n.notice.kind === 'updateReady' && offered !== null && n.notice.version === offered
+export type NoticeFilter = 'all' | 'todo' | 'unread'
+
+export function filterNotices(list: readonly Notification[], f: NoticeFilter): Notification[] {
+  switch (f) {
+    case 'all':
+      return [...list]
+    case 'todo':
+      return list.filter(isToDo)
+    case 'unread':
+      return list.filter(n => !n.read)
+  }
+}
 
 export const unreadCount = (list: readonly Notification[]) => list.filter(n => !n.read).length
+
+export const filterCounts = (list: readonly Notification[]): Record<NoticeFilter, number> => ({
+  all: list.length,
+  todo: list.filter(isToDo).length,
+  unread: unreadCount(list),
+})
+
+export type NoticeSectionKey = 'todo' | 'today' | 'yesterday' | 'earlier'
+export interface NoticeSection {
+  key: NoticeSectionKey
+  items: Notification[]
+}
+
+/** The device's own calendar day of a time: the list is read where it is shown. */
+export const localDay = (ms: number) => new Date(ms).toDateString()
+
+/**
+ * «Da fare» first (however old), then the rest by the day it happened: today, yesterday,
+ * earlier; newest first as the list is, empty sections left out. `dayOf` names a time's day.
+ */
+export function noticeSections(
+  list: readonly Notification[],
+  now: number,
+  dayOf: (ms: number) => string = localDay,
+): NoticeSection[] {
+  const today = dayOf(now)
+  const yesterday = dayOf(now - 86_400_000)
+  const keyOf = (n: Notification): NoticeSectionKey => {
+    if (isToDo(n)) return 'todo'
+    const day = dayOf(n.at)
+    if (day === today) return 'today'
+    return day === yesterday ? 'yesterday' : 'earlier'
+  }
+  const order: NoticeSectionKey[] = ['todo', 'today', 'yesterday', 'earlier']
+  return order
+    .map(key => ({ key, items: list.filter(n => keyOf(n) === key) }))
+    .filter(s => s.items.length > 0)
+}
+
+/** The update row: «Aggiorna» while its version is the one offered or on its way (`offered`:
+ * useUpdateOffer's, null when none); a notice of another version is only words. */
+export const offersUpdate = (n: Notification, offered: string | null): boolean =>
+  n.notice.kind === 'updateReady' && offered !== null && n.notice.version === offered
 
 /** The bell's badge: the count, «99+» past it; empty when nothing is unread (no badge). */
 export function badgeText(unread: number): string {

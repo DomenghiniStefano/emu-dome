@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { i18n } from '@/i18n'
 import { inputMode } from '@/lib/inputMode'
 import { gameSettingsFrom } from './session'
@@ -14,6 +14,7 @@ const bridge = vi.hoisted(() => ({
 }))
 vi.mock('@/emu', () => ({
   AUTO_SLOT: 0,
+  isAutoSlot: (s: number) => [0, 102, 103, 104, 105].includes(s),
   emu: {
     loadState: bridge.loadState,
     undoLoad: bridge.undoLoad,
@@ -125,6 +126,28 @@ describe('useGameEvents', () => {
     expect(state.gameSize.value).toEqual({ w: 240, h: 160 })
     events.onEmuEvent({ type: 'stopped' } as never)
     expect(stopped).toHaveBeenCalledOnce()
+  })
+
+  it('the start resume line is shown in the menu once, not again when it is reopened', async () => {
+    const { state, events } = setup()
+    events.onEmuEvent({ type: 'stateLoaded', slot: 0 } as never)
+    expect(state.undoLoadSlot.value).toBe(0)
+    state.menuOpen.value = true
+    await nextTick()
+    expect(state.undoLoadSlot.value).toBe(0)
+    state.menuOpen.value = false
+    await nextTick()
+    expect(state.undoLoadSlot.value).toBeNull()
+  })
+
+  it('a load from the menu keeps its line across closing the menu', async () => {
+    const { state, events } = setup()
+    state.menuOpen.value = true
+    await events.loadFromMenu(0)
+    events.onEmuEvent({ type: 'stateLoaded', slot: 0 } as never)
+    state.menuOpen.value = false
+    await nextTick()
+    expect(state.undoLoadSlot.value).toBe(0)
   })
 
   it('an error is reported and forgets the pending menu load', async () => {

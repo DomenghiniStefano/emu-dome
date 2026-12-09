@@ -27,6 +27,7 @@ pub mod game_key;
 pub mod hotkeys;
 pub mod hw_render;
 pub mod input;
+pub mod input_display;
 pub mod key_table;
 pub mod keyboard;
 pub mod library;
@@ -38,6 +39,7 @@ pub mod news;
 pub mod notifications;
 pub mod quick_slot;
 pub mod rewind;
+pub mod rumble;
 pub mod save_path;
 pub mod saves;
 pub mod screens;
@@ -49,6 +51,7 @@ pub mod storage;
 pub mod testing;
 pub mod touch;
 pub mod updates;
+pub mod vfs;
 pub mod video_sink;
 
 pub use atomic::{check_readable, write_atomic};
@@ -58,7 +61,8 @@ pub use error::{ErrorCode, ImageProblem, IoCause, PlayUpdateProblem, SignInProbl
 pub use frame::{rgba_png, Frame};
 pub use game_key::GameKey;
 pub use session::{
-    core_needs_restart, has_auto_save, slot_infos, Closed, Command, Core, CoreInfo, CoreOptionInfo,
-    Event, ExitSave, ExitWrites, GameReader, Session, SessionOptions, Shared, SinkFactory,
-    SlotInfo, Speed, Stats, VideoSetup, AUTO_SLOT, CLOSE_TIMEOUT,
+    core_needs_restart, is_auto, newest_save, slot_infos, Closed, Command, Core, CoreInfo,
+    CoreOptionInfo, Event, ExitSave, ExitWrites, GameReader, Session, SessionOptions, Shared,
+    SinkFactory, SlotInfo, Speed, Stats, VideoSetup, AUTO_KEEP_MAX, AUTO_SLOT, AUTO_SLOTS,
+    CLOSE_TIMEOUT,
 };

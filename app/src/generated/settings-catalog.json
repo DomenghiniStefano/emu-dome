@@ -360,6 +360,7 @@
       "key": "video.res3d",
       "kind": "choice",
       "levels": [
+        "global",
         "console",
         "game",
         "session"
@@ -383,6 +384,7 @@
       "key": "video.texf",
       "kind": "choice",
       "levels": [
+        "global",
         "console",
         "game",
         "session"
@@ -906,6 +908,25 @@
         "nds",
         "3ds"
       ],
+      "key": "saves.autokeep",
+      "kind": "slider",
+      "levels": [
+        "global",
+        "console",
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "saves"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
       "key": "saves.autoexit",
       "kind": "toggle",
       "levels": [
@@ -1296,6 +1317,131 @@
         "nds",
         "3ds"
       ],
+      "key": "pad.inputdisp",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "pad"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "pad.idplace",
+      "kind": "keyTable",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "pad"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "pad.toolbar",
+      "kind": "choice",
+      "levels": [
+        "global"
+      ],
+      "options": [
+        "always",
+        "hover",
+        "never"
+      ],
+      "page": "pad"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "pad.tbedge",
+      "kind": "choice",
+      "levels": [
+        "global"
+      ],
+      "options": [
+        "top",
+        "bottom",
+        "left",
+        "right"
+      ],
+      "page": "pad"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "pad.tblock",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "pad"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "pad.tbtools",
+      "kind": "multi",
+      "levels": [
+        "global"
+      ],
+      "options": [
+        "keytable",
+        "inputdisplay",
+        "pause",
+        "save",
+        "load",
+        "slots",
+        "screenshot",
+        "mute",
+        "ff",
+        "speed",
+        "fullscreen",
+        "menu",
+        "rewind",
+        "prev_slot",
+        "next_slot",
+        "restart",
+        "swap",
+        "layout",
+        "lid"
+      ],
+      "page": "pad"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
       "key": "pad.dead",
       "kind": "slider",
       "levels": [
@@ -1629,6 +1775,34 @@
       "consoles": [
         "gb",
         "gbc",
+        "gba"
+      ],
+      "key": "touch.tfree",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "touch"
+    },
+    {
+      "consoles": [
+        "nds",
+        "3ds"
+      ],
+      "key": "touch.tbpad",
+      "kind": "toggle",
+      "levels": [
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "touch"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
         "gba",
         "nds",
         "3ds"
@@ -1729,6 +1903,27 @@
         "nds",
         "3ds"
       ],
+      "key": "general.uiscale",
+      "kind": "choice",
+      "levels": [
+        "global"
+      ],
+      "options": [
+        "auto",
+        "100",
+        "125",
+        "150"
+      ],
+      "page": "general"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
       "key": "general.start",
       "kind": "choice",
       "levels": [
@@ -1801,6 +1996,22 @@
         "3ds"
       ],
       "key": "general.news",
+      "kind": "toggle",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "general"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
+      "key": "general.streamer",
       "kind": "toggle",
       "levels": [
         "global"
@@ -2784,6 +2995,7 @@
       "key": "perf.jit",
       "kind": "toggle",
       "levels": [
+        "global",
         "console",
         "game",
         "session"

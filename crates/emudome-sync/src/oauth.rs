@@ -349,6 +349,8 @@ async fn post_form_bytes(
             "application/x-www-form-urlencoded",
         )
         .body(body)
+        // A small request: no answer in time is a failure, not a 60 s wait on a dead connection.
+        .timeout(crate::http::ANSWER_TIMEOUT)
         .send()
         .await
         .map_err(|e| TokenError::Other(e.into()))?;
