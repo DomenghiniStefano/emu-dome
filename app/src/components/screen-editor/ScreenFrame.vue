@@ -18,6 +18,8 @@ const props = defineProps<{
   placeholder: boolean
   /** The window the frame's fractions are of, CSS px (where the handle has room). */
   area: { width: number; height: number }
+  /** The open options panel's rectangle in the window (CSS px), which the handle keeps clear of. */
+  panel?: { x: number; y: number; w: number; h: number } | null
 }>()
 const emit = defineEmits<{
   /** A press on the frame (`corner`: on its resize corner). */
@@ -40,7 +42,7 @@ const handle = computed(() => {
   const { x, y, w, h } = props.screen
   const { width, height } = props.area
   const rect = { x: x * width, y: y * height, w: w * width, h: h * height }
-  const at = handleAt(rect, { w: width, h: height })
+  const at = handleAt(rect, { w: width, h: height }, undefined, props.panel ?? null)
   return { x: at.x - rect.x, y: at.y - rect.y }
 })
 </script>

@@ -135,7 +135,21 @@ export function dragCorner(
       keepAspect: p.keep,
     },
   )
-  return resizeTo(s, size.w / width, size.h / height, p, snap)
+  if (!p.keep) return resizeTo(s, size.w / width, size.h / height, p, snap)
+  // Keeping the proportions a drag keeps the rectangle as it is drawn now: `resizeTo` would
+  // derive the height from the screen's picture ratio and make a rectangle stored at another
+  // window's ratio (a phone turned since) jump at the first move.
+  let w = size.w / width
+  let h = size.h / height
+  if (snap && w > 0) {
+    const f = (snapTo(s.x + w) - s.x) / w
+    if (f > 0) {
+      w *= f
+      h *= f
+    }
+  }
+  const fit = Math.min(1, (1 - s.x) / w, (1 - s.y) / h)
+  return contain({ ...s, w: w * fit, h: h * fit })
 }
 
 /** One right-stick step: one grid step wider (right) or narrower (left), taller (down) or

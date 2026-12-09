@@ -11,7 +11,7 @@
 // Controller: L1 / R1 pick a screen, the d-pad moves it, the right stick resizes it, Select folds
 // the panel, A saves, B cancels. Keyboard: PageUp / PageDown or [ ], the arrows, Shift + arrows,
 // Enter, Esc. The state and the steps are useScreenEditor's, the geometry screenEditor.ts's.
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import type { ConsoleId, ScreenStatus, SettingsScope } from '@/emu'
 import { useImmersive } from '@/composables/useImmersive'
@@ -99,6 +99,29 @@ function panelExtent(): PanelExtent | null {
   const { innerWidth: w, innerHeight: h } = window
   return { w: (side.value === 'left' ? r.right : w - r.left) / w, h: r.bottom / h }
 }
+/** The open panel's rectangle in the window, kept current as it grows (the options expand) or
+ * moves: the selected screen's handle keeps clear of it. Null while folded. */
+const panelRect = ref<{ x: number; y: number; w: number; h: number } | null>(null)
+let panelWatch: ResizeObserver | null = null
+function measurePanel() {
+  const r = panelBox.value?.getBoundingClientRect()
+  panelRect.value = r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null
+}
+watch(
+  panelBox,
+  el => {
+    panelWatch?.disconnect()
+    panelWatch = null
+    measurePanel()
+    if (el && typeof ResizeObserver !== 'undefined') {
+      panelWatch = new ResizeObserver(measurePanel)
+      panelWatch.observe(el)
+    }
+  },
+  { flush: 'post' },
+)
+watch(side, () => void nextTick(measurePanel))
+onBeforeUnmount(() => panelWatch?.disconnect())
 watch([current, editor.presets], ([s, presets]) => {
   if (!s) return
   if (!placed || presets !== presetsSeen) {
@@ -140,6 +163,7 @@ const fade = computed(() => (dragging.value ? 'pointer-events-none opacity-0' : 
       :selected="s.id === selected"
       :placeholder="!live"
       :area="editor.area.value"
+      :panel="panelRect"
       @press="(e, corner) => editor.pointerDown(e, s.id as EditorScreen, corner)"
       @focus="editor.select(s.id as EditorScreen)"
     />

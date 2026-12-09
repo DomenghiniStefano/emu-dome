@@ -425,19 +425,24 @@ export function resizeFromHandle(
 ): TouchControl {
   const start = { w: (box.w * c.size) / 100, h: (box.h * c.size) / 100 }
   if (start.w <= 0 || start.h <= 0) return c
+  const left = c.x * area.width - start.w / 2
+  const top = c.y * area.height - start.h / 2
+  // The top-left stays put, so the control grows only as far as the window's edges allow: no room
+  // left, no growth (a control already past an edge keeps its size and does not grow further).
+  const fit = Math.min(((area.width - left) * 100) / box.w, ((area.height - top) * 100) / box.h)
+  const room = Math.max(c.size, Math.min(limits.sizeMax, Math.floor(fit / SIZE_STEP) * SIZE_STEP))
+  const fitted = { sizeMin: limits.sizeMin, sizeMax: room }
   const least = minSize(box, limits)
   const size = dragSize(
     start,
     { x: dx, y: dy },
     {
       min: { w: (box.w * least) / 100, h: (box.h * least) / 100 },
-      max: { w: (box.w * limits.sizeMax) / 100, h: (box.h * limits.sizeMax) / 100 },
+      max: { w: (box.w * room) / 100, h: (box.h * room) / 100 },
       keepAspect: true,
     },
   )
-  const grown = resizeTo(c, (c.size * size.w) / start.w, area, box, limits)
-  const left = c.x * area.width - start.w / 2
-  const top = c.y * area.height - start.h / 2
+  const grown = resizeTo(c, (c.size * size.w) / start.w, area, box, fitted)
   return moveTo(
     grown,
     left + (box.w * grown.size) / 200,
