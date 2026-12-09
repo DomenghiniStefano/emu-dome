@@ -240,7 +240,10 @@ impl<C: Core> EmuLoop<C> {
             let loaded = lp.load_undoable(slot);
             let ok = loaded.is_ok();
             lp.send(match loaded {
-                Ok(()) => Event::StateLoaded { slot },
+                Ok(()) => Event::StateLoaded {
+                    slot,
+                    resumed: true,
+                },
                 Err(error) => Event::Error { error },
             });
             if ok {
@@ -485,7 +488,10 @@ impl<C: Core> EmuLoop<C> {
         }
         let ok = loaded.is_ok();
         self.send(match loaded {
-            Ok(()) => Event::StateLoaded { slot },
+            Ok(()) => Event::StateLoaded {
+                slot,
+                resumed: false,
+            },
             Err(error) => Event::Error { error },
         });
         if ok {
@@ -1153,7 +1159,10 @@ mod tests {
         assert!(matches!(events.first(), Some(Event::Started { .. })));
         assert!(matches!(
             events.get(1),
-            Some(Event::StateLoaded { slot: AUTO_SLOT })
+            Some(Event::StateLoaded {
+                slot: AUTO_SLOT,
+                resumed: true
+            })
         ));
         // The resume is undoable like any load.
         r.frames(2);
@@ -1177,9 +1186,14 @@ mod tests {
         assert!(events
             .iter()
             .any(|e| matches!(e, Event::StateSaved { slot: 1 })));
-        assert!(events
-            .iter()
-            .any(|e| matches!(e, Event::StateLoaded { slot: 1 })));
+        // A load asked after the start is not the start's resume.
+        assert!(events.iter().any(|e| matches!(
+            e,
+            Event::StateLoaded {
+                slot: 1,
+                resumed: false
+            }
+        )));
         assert!(events.iter().any(|e| matches!(e, Event::LoadUndone)));
         assert!(events
             .last()
@@ -1219,7 +1233,7 @@ mod tests {
         let events = r.events();
         let loaded = events
             .iter()
-            .position(|e| matches!(e, Event::StateLoaded { slot: 1 }))
+            .position(|e| matches!(e, Event::StateLoaded { slot: 1, .. }))
             .unwrap();
         assert!(matches!(
             events.get(loaded + 1),
@@ -2122,9 +2136,12 @@ mod tests {
             save(103, 7, 200);
         });
         assert_eq!(r.counter(), 5);
-        assert!(r
-            .events()
-            .iter()
-            .any(|e| matches!(e, Event::StateLoaded { slot: 2 })));
+        assert!(r.events().iter().any(|e| matches!(
+            e,
+            Event::StateLoaded {
+                slot: 2,
+                resumed: true
+            }
+        )));
     }
 }

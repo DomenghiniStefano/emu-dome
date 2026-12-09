@@ -66,6 +66,7 @@ const noFile = { file: null, path: null }
 function setup() {
   const session = {
     begin: vi.fn(async () => {}),
+    resumeFromSave: vi.fn((slot: number) => bridge.loadState(slot)),
     close: vi.fn(async () => {}),
     requestClose: vi.fn(async () => true),
     end: vi.fn(),

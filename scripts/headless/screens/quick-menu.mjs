@@ -24,7 +24,7 @@ const STATES = {
   "nds-controller": {
     mock: { slots: "full", game: "nds" },
     steps: [
-      `window.__emit('emu://session',{ type: 'stateLoaded', slot: 2 })`,
+      `window.__emit('emu://session',{ type: 'stateLoaded', slot: 2, resumed: false })`,
       controllerMenu,
     ],
   },
@@ -106,7 +106,7 @@ const S23_STATES = {
   saved: { mock: { slots: "some" }, steps: [escape, click("^(Quick save|Salva rapido)")] },
   loaded: {
     mock: { slots: "some" },
-    steps: [`window.__emit('emu://session',{ type: 'stateLoaded', slot: 1 })`, escape],
+    steps: [`window.__emit('emu://session',{ type: 'stateLoaded', slot: 1, resumed: false })`, escape],
   },
   "home-volume": { mock: { slots: "some", volumeRow: 35 }, steps: [escape] },
   saves: { mock: { slots: "some" }, steps: [escape, tab("^(Saves|Salvataggi)$")] },

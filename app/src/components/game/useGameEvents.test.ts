@@ -130,7 +130,7 @@ describe('useGameEvents', () => {
 
   it('the start resume line is shown in the menu once, not again when it is reopened', async () => {
     const { state, events } = setup()
-    events.onEmuEvent({ type: 'stateLoaded', slot: 0 } as never)
+    events.onEmuEvent({ type: 'stateLoaded', slot: 0, resumed: true } as never)
     expect(state.undoLoadSlot.value).toBe(0)
     state.menuOpen.value = true
     await nextTick()
@@ -140,10 +140,12 @@ describe('useGameEvents', () => {
     expect(state.undoLoadSlot.value).toBeNull()
   })
 
-  it('the start resume from a numbered slot (the newest save) also shows its line only once', async () => {
+  it('the start resume from a numbered slot (the newest save) also shows its line only once, whatever events come between', async () => {
     const { state, toasts, events } = setup()
     events.onEmuEvent({ type: 'started', width: 240, height: 160 } as never)
-    events.onEmuEvent({ type: 'stateLoaded', slot: 1 } as never)
+    // Events of the phone's start between `started` and the resume.
+    events.onEmuEvent({ type: 'stateSaved', slot: 0 } as never)
+    events.onEmuEvent({ type: 'stateLoaded', slot: 1, resumed: true } as never)
     expect(toasts.notify).toHaveBeenCalledOnce()
     // The DS lid the state records comes back after the load; then the menu opens and closes.
     events.onEmuEvent({ type: 'stateLid', closed: true } as never)
@@ -155,11 +157,36 @@ describe('useGameEvents', () => {
     expect(state.undoLoadSlot.value).toBeNull()
   })
 
-  it('a numbered slot loaded later (not right after the start) is not taken for the resume', async () => {
+  it('the resume asked by the shell (the answer to the question) shows its line only once', async () => {
+    const { state, events } = setup()
+    await events.resumeFromSave(1)
+    expect(bridge.loadState).toHaveBeenCalledWith(1)
+    events.onEmuEvent({ type: 'stateLoaded', slot: 1, resumed: false } as never)
+    expect(state.undoLoadSlot.value).toBe(1)
+    state.menuOpen.value = true
+    await nextTick()
+    state.menuOpen.value = false
+    await nextTick()
+    expect(state.undoLoadSlot.value).toBeNull()
+  })
+
+  it('a resume that fails is thrown and forgotten: the next load is not taken for it', async () => {
+    const { state, events } = setup()
+    bridge.loadState.mockRejectedValueOnce({ code: 'io' })
+    await expect(events.resumeFromSave(1)).rejects.toEqual({ code: 'io' })
+    events.onEmuEvent({ type: 'stateLoaded', slot: 1, resumed: false } as never)
+    state.menuOpen.value = true
+    await nextTick()
+    state.menuOpen.value = false
+    await nextTick()
+    expect(state.undoLoadSlot.value).toBe(1)
+  })
+
+  it('a numbered slot loaded later (resumed false) is not taken for the resume', async () => {
     const { state, events } = setup()
     events.onEmuEvent({ type: 'started', width: 240, height: 160 } as never)
     events.onEmuEvent({ type: 'stateSaved', slot: 2 } as never)
-    events.onEmuEvent({ type: 'stateLoaded', slot: 2 } as never)
+    events.onEmuEvent({ type: 'stateLoaded', slot: 2, resumed: false } as never)
     state.menuOpen.value = true
     await nextTick()
     state.menuOpen.value = false

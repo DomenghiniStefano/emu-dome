@@ -43,16 +43,16 @@ export function useGameEvents(
 
   // A load asked from the quick menu: its `stateLoaded` shows G17.
   let menuLoad: number | null = null
+  // A load the shell asks at the start (the resume question's answer, «always» through the
+  // interface): its `stateLoaded` is the start's resume, though the core sent it as a plain load.
+  let resumeLoad: number | null = null
   // The line of the start's resume (#257) is still the one `undoLoadSlot` holds.
   let startNotice = false
-  // No event since `started`: a `stateLoaded` now is the start's resume (the core sends it right
-  // after `started`, before any frame), whichever slot it came from.
-  let justStarted = false
   /** A new game: no load from the menu is pending. */
   const reset = () => {
     menuLoad = null
+    resumeLoad = null
     startNotice = false
-    justStarted = false
   }
   // Once the menu that showed it closes, the start's line is gone: reopening shows no resume line.
   watch(menuOpen, open => {
@@ -77,6 +77,18 @@ export function useGameEvents(
       flow.menuAction = null
     }
     await game.setMenu(false)
+  }
+
+  /** The start's resume from `slot` (the answer to the resume question): loads it like the core's
+   * own resume at the start does, so its line is shown once (#257). A failure is thrown. */
+  async function resumeFromSave(slot: number) {
+    resumeLoad = slot
+    try {
+      await emu.loadState(slot)
+    } catch (e) {
+      resumeLoad = null
+      throw e
+    }
   }
 
   async function undoLoad() {
@@ -131,8 +143,6 @@ export function useGameEvents(
 
   /** The core's events while a game runs. */
   function onEmuEvent(ev: EmuEvent) {
-    const atStart = justStarted
-    justStarted = ev.type === 'started'
     // Slot 0 is the auto quick save: it works silently. In the menu a save shows its own
     // line «Salvato nello slot N · Annulla» instead of a toast.
     if (ev.type === 'stateSaved' && !isAutoSlot(ev.slot)) {
@@ -142,11 +152,13 @@ export function useGameEvents(
     if (ev.type === 'stateLoaded') {
       undoLoadSlot.value = ev.slot
       // The start's resume (the newest save of all: an automatic one or a numbered slot): its
-      // line is shown once. Told by where the event comes (right after `started`), or by an automatic slot.
-      startNotice = menuLoad !== ev.slot && (atStart || isAutoSlot(ev.slot))
+      // line is shown once. Rust says it (`resumed`) for the core's own; the shell's asked load
+      // is the one `resumeFromSave` made.
+      startNotice = menuLoad !== ev.slot && (ev.resumed || resumeLoad === ev.slot)
       if (menuLoad === ev.slot) loadedToast(ev.slot)
       else if (!isAutoSlot(ev.slot)) toasts.notify(t('toast.stateLoaded', { slot: ev.slot }))
       menuLoad = null
+      resumeLoad = null
     }
     if (ev.type === 'screenshotSaved') screenshotToast(ev.path)
     if (ev.type === 'loadUndone') {
@@ -155,11 +167,12 @@ export function useGameEvents(
     }
     if (ev.type === 'error') {
       menuLoad = null
+      resumeLoad = null
       toasts.failWith(ev.error)
     }
     if (ev.type === 'started') gameSize.value = { w: ev.width, h: ev.height }
     if (ev.type === 'stopped') game.stopped()
   }
 
-  return { reset, loadFromMenu, undoLoad, onHotkey, onEmuEvent }
+  return { reset, loadFromMenu, resumeFromSave, undoLoad, onHotkey, onEmuEvent }
 }
