@@ -264,7 +264,11 @@ Notes on the table:
 - While the quick menu is open only the menu combo (L3 + Start) and Guide work; the d-pad / left stick,
   A and B navigate the menu (see `app/src/nav.ts`). Y alone is the `search` step there: outside a
   game it opens the search everywhere (X01, #32); in game Y is the game's button, L3 + Y the swap.
-- The left stick past half travel is the d-pad; the triggers past half travel are L2/R2.
+- The left stick past half travel is the d-pad in the interface and in the games of the consoles without a left
+  analog (GB, GBC, GBA, NDS), where it also gives the combos' d-pad directions; on the 3DS it is the Circle Pad in a
+  game, an analog only, and the combos' directions come from the real d-pad. The triggers past half travel are
+  L2/R2; the games of a console get only that console's buttons (a controller's or the keyboard's L2 / R2 never
+  reach a GB, GBC, GBA or DS core, R3 none), the combos being decided before that.
 
 ### Implemented table
 

@@ -577,7 +577,9 @@
     "shortcuts": "Shortcuts",
     "collapse": "Collapse",
     "expand": "Expand",
-    "hide": "Hide"
+    "hide": "Hide",
+    "zl": "ZL",
+    "zr": "ZR"
   },
   "inputDisplay": {
     "label": "Buttons pressed now",

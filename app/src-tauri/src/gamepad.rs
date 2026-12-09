@@ -25,7 +25,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use emudome_core::bindings::{Family, PadConfig, PadMap, Pos};
+use emudome_core::bindings::{left_stick_is_dpad, Family, PadConfig, PadMap, Pos};
 use emudome_core::hotkeys::{PadInput, Router};
 use emudome_core::input::{Source, Sticks};
 use emudome_core::rumble::{pick_pad, wanted, Candidate, Driver, Gates, Levels};
@@ -166,16 +166,47 @@ fn game_sticks(readings: &[Reading]) -> Sticks {
 /// One poll of one pad.
 #[derive(Debug, PartialEq)]
 struct Reading {
-    /// Positions held: buttons and triggers past the threshold, plus the left stick as d-pad.
-    input: PadInput,
-    /// The same without the stick, for the tester.
+    /// Positions held: buttons and triggers past the threshold, without the sticks (the tester's
+    /// and the vibration's).
     held: u16,
+    /// The Guide / Home button.
+    guide: bool,
     axes: [i16; 6],
     /// The sticks' directions, kept for the next poll.
     sticks: StickDirs,
 }
 
-/// What the router reads of one pad's state; `before`: its sticks' directions at the previous
+impl Reading {
+    /// What the router reads of this pad: the positions held, the left stick as the d-pad too when
+    /// `fold_left_stick` ([`emudome_core::bindings::left_stick_is_dpad`]: always in the interface,
+    /// in a game only on a console with no left analog), and the right stick as directions for the
+    /// interface's own steps (`Nav::Stick*`).
+    fn input(&self, fold_left_stick: bool) -> PadInput {
+        PadInput {
+            buttons: if fold_left_stick {
+                self.held | self.sticks.left
+            } else {
+                self.held
+            },
+            guide: self.guide,
+            stick: self.sticks.right,
+        }
+    }
+}
+
+/// Every pad's [`Reading::input`], merged: the controllers are one player.
+fn merged_input(readings: &[Reading], fold_left_stick: bool) -> PadInput {
+    readings
+        .iter()
+        .map(|r| r.input(fold_left_stick))
+        .fold(PadInput::default(), |all, input| PadInput {
+            buttons: all.buttons | input.buttons,
+            guide: all.guide || input.guide,
+            stick: all.stick | input.stick,
+        })
+}
+
+/// What one pad's state is; `before`: its sticks' directions at the previous
 /// poll, so a stick near `pad.stickdpad` does not flicker a direction (each flicker a press).
 fn reading(raw: &PadReading, config: &PadConfig, before: StickDirs) -> Reading {
     let mut held = MAP
@@ -195,13 +226,8 @@ fn reading(raw: &PadReading, config: &PadConfig, before: StickDirs) -> Reading {
         right: config.stick_dpad_held(axes[2], axes[3], before.right),
     };
     Reading {
-        input: PadInput {
-            buttons: held | sticks.left,
-            guide: raw.buttons & PadButton::Guide.bit() != 0,
-            // The right stick as directions too: the interface's own steps (`Nav::Stick*`).
-            stick: sticks.right,
-        },
         held,
+        guide: raw.buttons & PadButton::Guide.bit() != 0,
         axes,
         sticks,
     }
@@ -356,13 +382,6 @@ fn run(
                 r
             })
             .collect();
-        let input = readings
-            .iter()
-            .fold(PadInput::default(), |all, r| PadInput {
-                buttons: all.buttons | r.input.buttons,
-                guide: all.guide || r.input.guide,
-                stick: all.stick | r.input.stick,
-            });
 
         if shared_pads.watch.load(Ordering::Relaxed) {
             let states = PadStates {
@@ -389,10 +408,11 @@ fn run(
         let shared = current.load_full();
         if shared_pads.capture.load(Ordering::Relaxed) {
             // The Controls section is waiting for a button: nothing plays, nothing navigates.
-            router.absorb(input);
+            router.absorb(merged_input(&readings, true));
             if let Some(shared) = shared {
                 shared.input.set_mask(Source::Gamepad, 0);
                 shared.input.set_sticks(Sticks::default());
+                shared.input.set_interface_has_input(true);
             }
             rumble.update(&mut source, &pads, &readings, Levels::OFF, Instant::now());
             std::thread::sleep(POLL);
@@ -400,6 +420,15 @@ fn run(
         }
         // Without a game the interface (start screen) takes the controller.
         let ui_has_input = shared.is_none() || menu_open.load(Ordering::Relaxed);
+        // The left stick is also the d-pad in the interface, and in a game only where the console
+        // has no left analog: the 3DS's Circle Pad is an analog, never a d-pad as well.
+        let fold_left_stick = left_stick_is_dpad(
+            shared
+                .as_ref()
+                .is_some_and(|s| s.input.left_stick_is_analog()),
+            ui_has_input,
+        );
+        let input = merged_input(&readings, fold_left_stick);
         let routed = router.step(input, ui_has_input, Instant::now());
         // The game's vibration: off unless a game is open, in front and has the controller.
         let want = wanted(
@@ -415,10 +444,15 @@ fn run(
         rumble.update(&mut source, &pads, &readings, want, Instant::now());
         if let Some(shared) = shared {
             // The router lets positions through; each pad turns its own into game buttons.
+            // The console's own buttons only are kept later, by the input itself (`mask`).
             let mask = pads.iter().zip(&readings).fold(0, |mask, (pad, r)| {
-                mask | pad.map.apply(r.input.buttons & routed.game_mask)
+                mask | pad
+                    .map
+                    .apply(r.input(fold_left_stick).buttons & routed.game_mask)
             });
             shared.input.set_mask(Source::Gamepad, mask);
+            // The touch sticks too read centred while the menu or a combo has the input.
+            shared.input.set_interface_has_input(!routed.game_has_input);
             // The sticks as they are (cores keep their own dead zones), from the first pad that
             // moves one; centred while the menu or a combo has the controller.
             shared.input.set_sticks(if routed.game_has_input {
@@ -440,11 +474,12 @@ fn emit<S: Serialize + Clone>(app: &AppHandle, name: &str, payload: S) {
 
 #[cfg(test)]
 mod tests {
-    use emudome_core::bindings::{Family, PadConfig, Pos};
+    use emudome_core::bindings::{has_left_analog, left_stick_is_dpad, Family, PadConfig, Pos};
     use emudome_core::hotkeys::PadInput;
+    use emudome_core::ConsoleId;
     use emudome_platform::pads::{PadButton, PadKind, PadReading};
 
-    use super::{family, reading, Reading, StickDirs, MAP};
+    use super::{family, merged_input, reading, Reading, StickDirs, MAP};
 
     #[test]
     fn every_position_but_the_triggers_has_a_button_and_guide_has_none() {
@@ -488,17 +523,71 @@ mod tests {
         assert_eq!(
             r,
             Reading {
-                input: PadInput {
-                    buttons: held | sticks.left,
-                    guide: true,
-                    stick: sticks.right,
-                },
                 held,
+                guide: true,
                 axes: raw.axes,
                 sticks,
             }
         );
-        assert_ne!(r.input.stick, 0, "the right stick up is a step");
+        // Folded (the interface, and a game with no left analog): the left stick is the d-pad.
+        assert_eq!(
+            r.input(true),
+            PadInput {
+                buttons: held | sticks.left,
+                guide: true,
+                stick: sticks.right,
+            }
+        );
+        assert_ne!(r.input(true).stick, 0, "the right stick up is a step");
+    }
+
+    #[test]
+    fn the_circle_pad_is_not_the_d_pad_in_a_3ds_game() {
+        let config = PadConfig::default();
+        let raw = PadReading {
+            buttons: PadButton::South.bit(),
+            axes: [32767, 0, 0, 0, 0, 0],
+        };
+        let r = reading(&raw, &config, StickDirs::default());
+        assert_ne!(r.sticks.left, 0, "the stick is past pad.stickdpad");
+        for console in ConsoleId::ALL {
+            let in_game = left_stick_is_dpad(has_left_analog(console), false);
+            let in_menu = left_stick_is_dpad(has_left_analog(console), true);
+            assert!(in_menu, "{console:?}: the menus step with the stick");
+            let buttons = r.input(in_game).buttons;
+            if console == ConsoleId::N3ds {
+                assert_eq!(buttons, Pos::South.bit(), "3DS: analog only");
+            } else {
+                assert_eq!(buttons, Pos::South.bit() | r.sticks.left, "{console:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn several_pads_are_one_player_and_one_fold() {
+        let config = PadConfig::default();
+        let a = reading(
+            &PadReading {
+                buttons: PadButton::South.bit(),
+                axes: [0; 6],
+            },
+            &config,
+            StickDirs::default(),
+        );
+        let b = reading(
+            &PadReading {
+                buttons: PadButton::Guide.bit(),
+                axes: [-32768, 0, 0, 32767, 0, 0],
+            },
+            &config,
+            StickDirs::default(),
+        );
+        let readings = [a, b];
+        let folded = merged_input(&readings, true);
+        assert_eq!(folded.buttons, Pos::South.bit() | readings[1].sticks.left);
+        assert!(folded.guide);
+        assert_eq!(folded.stick, readings[1].sticks.right);
+        assert_eq!(merged_input(&readings, false).buttons, Pos::South.bit());
     }
 
     #[test]
@@ -519,8 +608,7 @@ mod tests {
         };
         let kept = reading(&near, &config, first.sticks);
         assert_eq!(kept.sticks, first.sticks, "no release, so no new press");
-        assert_eq!(kept.input.buttons, first.input.buttons);
-        assert_eq!(kept.input.stick, first.input.stick);
+        assert_eq!(kept.input(true), first.input(true));
         // From rest the same position is nothing.
         let fresh = reading(&near, &config, StickDirs::default());
         assert_eq!(fresh.sticks, StickDirs::default());

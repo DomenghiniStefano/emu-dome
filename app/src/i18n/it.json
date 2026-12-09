@@ -577,7 +577,9 @@
     "shortcuts": "Scorciatoie",
     "collapse": "Riduci",
     "expand": "Espandi",
-    "hide": "Nascondi"
+    "hide": "Nascondi",
+    "zl": "ZL",
+    "zr": "ZR"
   },
   "inputDisplay": {
     "label": "Tasti premuti ora",

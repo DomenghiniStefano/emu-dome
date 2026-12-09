@@ -205,6 +205,12 @@ describe('keyTableRows', () => {
     expect(gameRows('gba', keymap).some(r => r.id === 'x')).toBe(false)
   })
 
+  it('a 3DS game lists ZL and ZR plain, without the remap page’s «(3DS only)»', () => {
+    const rows = gameRows('3ds', { Digit1: 'l2', Digit2: 'r2' })
+    expect(rows.find(r => r.id === 'l2')).toMatchObject({ name: 'ZL', chip: '1' })
+    expect(rows.find(r => r.id === 'r2')).toMatchObject({ name: 'ZR', chip: '2' })
+  })
+
   it('the keyboard has «Game» and «Shortcuts», the shortcuts as C01 lists them', () => {
     const groups = keyboardGroups('gba', keymap)
     expect(groups.map(g => [g.id, g.title])).toEqual([

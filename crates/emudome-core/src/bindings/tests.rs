@@ -396,3 +396,263 @@ fn a_console_lists_only_the_buttons_its_games_use() {
         assert!(of(console).iter().all(|b| REMAPPABLE.contains(b)));
     }
 }
+
+// The factory mapping, written out button by button: a change to a default must fail here and be
+// made on purpose (docs/combo-tasti.md, the Controls page).
+
+/// A controller's defaults by position, `pad.ab` Nintendo (the default): the same on every family.
+const DEFAULT_PADS: [(Button, Pos); 14] = [
+    (Button::A, Pos::East),
+    (Button::B, Pos::South),
+    (Button::X, Pos::North),
+    (Button::Y, Pos::West),
+    (Button::L, Pos::L1),
+    (Button::R, Pos::R1),
+    (Button::L2, Pos::L2),
+    (Button::R2, Pos::R2),
+    (Button::Start, Pos::Start),
+    (Button::Select, Pos::Back),
+    (Button::Up, Pos::Up),
+    (Button::Down, Pos::Down),
+    (Button::Left, Pos::Left),
+    (Button::Right, Pos::Right),
+];
+
+/// The keyboard's defaults.
+const DEFAULT_KEYS: [(Button, &str); 14] = [
+    (Button::A, "KeyX"),
+    (Button::B, "KeyZ"),
+    (Button::X, "KeyS"),
+    (Button::Y, "KeyA"),
+    (Button::L, "KeyQ"),
+    (Button::R, "KeyW"),
+    (Button::L2, "Digit1"),
+    (Button::R2, "Digit2"),
+    (Button::Start, "Enter"),
+    (Button::Select, "ShiftRight"),
+    (Button::Up, "ArrowUp"),
+    (Button::Down, "ArrowDown"),
+    (Button::Left, "ArrowLeft"),
+    (Button::Right, "ArrowRight"),
+];
+
+#[test]
+fn the_default_keyboard_table_is_pinned_button_by_button() {
+    assert_eq!(super::KEYBOARD_DEFAULTS, DEFAULT_KEYS);
+    let table = PadConfig::default().remap_table(Family::Keyboard);
+    let got: Vec<(Button, Option<&str>, bool)> = table
+        .iter()
+        .map(|(b, key, changed)| (*b, key.as_deref(), *changed))
+        .collect();
+    let expected: Vec<(Button, Option<&str>, bool)> = DEFAULT_KEYS
+        .iter()
+        .map(|(b, key)| (*b, Some(*key), false))
+        .collect();
+    assert_eq!(got, expected);
+}
+
+#[test]
+fn a_default_key_is_never_a_fixed_shortcut_key_nor_another_buttons() {
+    for (button, key) in super::KEYBOARD_DEFAULTS {
+        assert!(
+            crate::keyboard::KEYBOARD_SHORTCUTS
+                .iter()
+                .all(|shortcut| shortcut.code != key),
+            "{button:?} defaults to {key}, a fixed shortcut: the key would never reach the game"
+        );
+    }
+    for (i, (_, key)) in super::KEYBOARD_DEFAULTS.iter().enumerate() {
+        assert!(
+            super::KEYBOARD_DEFAULTS[..i].iter().all(|(_, k)| k != key),
+            "{key} is the default of two buttons"
+        );
+    }
+}
+
+#[test]
+fn every_console_button_has_its_default_position_on_every_controller_family() {
+    use crate::console::ConsoleId;
+    let controllers = [
+        Family::Xbox,
+        Family::PlayStation,
+        Family::Switch,
+        Family::Generic,
+    ];
+    for console in ConsoleId::ALL {
+        let has = super::console_buttons(console);
+        let expected: Vec<(Button, Option<String>)> = DEFAULT_PADS
+            .iter()
+            .filter(|(b, _)| has.contains(b))
+            .map(|(b, pos)| (*b, Some(pos.id().to_owned())))
+            .collect();
+        assert_eq!(expected.len(), has.len(), "{console:?}");
+        for family in controllers {
+            let got: Vec<(Button, Option<String>)> = PadConfig::default()
+                .remap_table(family)
+                .into_iter()
+                .filter(|(b, _, _)| has.contains(b))
+                .map(|(b, pos, changed)| {
+                    assert!(!changed, "{console:?} {family:?} {b:?}");
+                    (b, pos)
+                })
+                .collect();
+            assert_eq!(got, expected, "{console:?} on {family:?}");
+        }
+    }
+}
+
+#[test]
+fn the_printed_layout_swaps_the_four_face_buttons_and_nothing_else() {
+    let printed = config(&[("pad.ab", Value::Text("printed".into()))]);
+    let faces = [
+        (Button::A, Pos::South),
+        (Button::B, Pos::East),
+        (Button::X, Pos::West),
+        (Button::Y, Pos::North),
+    ];
+    for family in [Family::Xbox, Family::PlayStation, Family::Generic] {
+        for (button, pos, _) in printed.remap_table(family) {
+            let default = DEFAULT_PADS.iter().find(|(b, _)| *b == button).unwrap().1;
+            let expected = faces
+                .iter()
+                .find(|(b, _)| *b == button)
+                .map_or(default, |(_, p)| *p);
+            assert_eq!(pos.as_deref(), Some(expected.id()), "{family:?} {button:?}");
+        }
+    }
+    // A Nintendo-letter pad is already as printed.
+    for (button, pos, _) in printed.remap_table(Family::Switch) {
+        let default = DEFAULT_PADS.iter().find(|(b, _)| *b == button).unwrap().1;
+        assert_eq!(pos.as_deref(), Some(default.id()), "{button:?}");
+    }
+}
+
+#[test]
+fn each_console_gets_the_buttons_it_has_and_nothing_else_from_a_pad_held_whole() {
+    use crate::console::ConsoleId;
+    use crate::hotkeys::{PadInput, Router};
+    use crate::input::{InputState, Source};
+    use std::time::Instant;
+    // Every position but the shortcut button (L3), which is the modifier.
+    let held = Pos::ALL
+        .into_iter()
+        .filter(|p| *p != Pos::L3)
+        .fold(0, |m, p| m | p.bit());
+    let layouts = [
+        ("nintendo", "xbox"),
+        ("printed", "xbox"),
+        ("printed", "generic"),
+    ];
+    for console in ConsoleId::ALL {
+        let expected = mask(&super::console_buttons(console));
+        for (layout, family) in layouts {
+            let config = config(&[("pad.ab", Value::Text(layout.into()))]);
+            let map = config.pad_map(Family::from_id(family).unwrap());
+            let mut router = Router::new(config.bindings());
+            let routed = router.step(
+                PadInput {
+                    buttons: held,
+                    ..PadInput::default()
+                },
+                false,
+                Instant::now(),
+            );
+            assert!(routed.game_has_input);
+            let input = InputState::default();
+            input.set_console(console);
+            input.set_mask(Source::Gamepad, map.apply(routed.game_mask));
+            assert_eq!(
+                input.mask(),
+                expected,
+                "{console:?} ({layout}, {family}): {:?}",
+                Pos::in_mask(input.mask())
+            );
+        }
+    }
+}
+
+#[test]
+fn the_buttons_a_console_lacks_stay_out_of_every_source_but_the_shells_own_chord() {
+    use crate::console::ConsoleId;
+    use crate::input::{InputState, Source};
+    let input = InputState::default();
+    input.set_console(ConsoleId::Nds);
+    for source in [Source::Keyboard, Source::Gamepad, Source::Touch] {
+        input.set_mask(
+            source,
+            mask(&[Button::L2, Button::R2, Button::R3, Button::Y]),
+        );
+    }
+    assert_eq!(input.mask(), Button::Y.bit(), "Y is the DS's, L2 is not");
+    // melonDS DS flips the lid on L2 + Y: pressed by the shell itself, it passes.
+    input.set(Source::Shell, Button::L2, true);
+    assert_eq!(input.mask(), mask(&[Button::Y, Button::L2]));
+    // Before a console is known nothing is blocked (a bare `InputState`).
+    let bare = InputState::default();
+    bare.set(Source::Keyboard, Button::L2, true);
+    assert_eq!(bare.mask(), Button::L2.bit());
+}
+
+#[test]
+fn the_combos_are_decided_before_the_console_filter() {
+    use crate::console::ConsoleId;
+    use crate::hotkeys::{Action, PadInput, Router};
+    use std::time::Instant;
+    // L3 held with R2, L2, R3: fast forward, rewind and the next layout fire on a GBA too, whose
+    // game never has those buttons, and the game gets nothing meanwhile.
+    let mut router = Router::new(PadConfig::default().bindings());
+    let routed = router.step(
+        PadInput {
+            buttons: mask(&[Button::L3, Button::R2, Button::L2, Button::R3]),
+            ..PadInput::default()
+        },
+        false,
+        Instant::now(),
+    );
+    for hotkey in [Hotkey::FastForwardHold, Hotkey::Rewind, Hotkey::NextLayout] {
+        assert!(
+            routed.actions.contains(&Action::Press(hotkey)),
+            "{hotkey:?}"
+        );
+    }
+    assert_eq!(routed.game_mask, 0);
+    assert_eq!(
+        super::unused_buttons(ConsoleId::Gba) & mask(&[Button::L2, Button::R2, Button::R3]),
+        mask(&[Button::L2, Button::R2, Button::R3])
+    );
+}
+
+#[test]
+fn only_the_3ds_keeps_its_left_stick_an_analog_in_a_game() {
+    use super::{has_left_analog, left_stick_is_dpad};
+    use crate::console::ConsoleId;
+    for console in ConsoleId::ALL {
+        assert_eq!(has_left_analog(console), console == ConsoleId::N3ds);
+        // In the interface the stick always steps the menus.
+        assert!(left_stick_is_dpad(has_left_analog(console), true));
+        // In a game it is the d-pad only where there is no analog.
+        assert_eq!(
+            left_stick_is_dpad(has_left_analog(console), false),
+            console != ConsoleId::N3ds,
+            "{console:?}"
+        );
+    }
+}
+
+#[test]
+fn the_unused_buttons_are_the_complement_of_the_consoles_own() {
+    use crate::console::ConsoleId;
+    for console in ConsoleId::ALL {
+        let used = mask(&super::console_buttons(console));
+        assert_eq!(super::unused_buttons(console), !used, "{console:?}");
+        // The shortcut button and R3 are no console's.
+        assert_ne!(
+            super::unused_buttons(console) & mask(&[Button::L3, Button::R3]),
+            0
+        );
+    }
+    assert_eq!(
+        super::unused_buttons(ConsoleId::N3ds),
+        mask(&[Button::L3, Button::R3])
+    );
+}

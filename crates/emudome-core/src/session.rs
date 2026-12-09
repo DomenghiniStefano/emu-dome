@@ -595,6 +595,8 @@ impl Session {
         })?;
 
         let shared = Arc::new(Shared::default());
+        // Before anything reads the input: the console decides which buttons and sticks count.
+        shared.input.set_console(opts.game.console());
         let dead = Arc::new(AtomicBool::new(false));
         let core_path = opts.core_path.clone();
         let (tx, rx) = mpsc::channel();
