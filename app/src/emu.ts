@@ -372,6 +372,10 @@ export const emu = {
      * -1..1, y downwards; (0, 0) let go. */
     stick: (control: TouchStickId, x: number, y: number) =>
       invoke<void>('touch_stick', { control, x, y }),
+    /** The mouse's movement over the game (`pad.gyro` = mouse): `dx`, `dy` pixels summed since the
+     * last call, in a `width` x `height` pixel game area. Rust turns it into the tilt. */
+    mouseMove: (dx: number, dy: number, width: number, height: number) =>
+      invoke<void>('motion_mouse', { dx, dy, width, height }),
     /** A press's vibration, `strength` 1–100 (`touch.thapt`); nothing on the desktop. */
     haptic: (strength: number) => invoke<void>('haptic', { strength }),
   },

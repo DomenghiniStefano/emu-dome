@@ -8,7 +8,9 @@
 //! The core never reads these atomics directly: the session takes a [`Snapshot`] before each
 //! frame and at the core's `input_poll`, so every `input_state` of one poll sees the same input.
 
-use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU32, AtomicU64, AtomicU8, Ordering};
+use std::sync::atomic::{
+    AtomicBool, AtomicI32, AtomicU16, AtomicU32, AtomicU64, AtomicU8, Ordering,
+};
 
 use crate::console::ConsoleId;
 use crate::screens::{Press, Reach};
@@ -144,6 +146,12 @@ pub struct InputState {
     /// The interface has the input (quick menu open, shortcut button held): the touch sticks read
     /// centred, as the controllers' do ([`Self::set_interface_has_input`]).
     interface_has_input: AtomicBool,
+    /// The mouse's movement over the game since the motion poll last took it, in whole pixels
+    /// (x, y; y downwards): the `pad.gyro` = mouse source ([`crate::tilt::MouseTilt`]). Written by
+    /// the shell's command, taken by the pad poll.
+    mouse_move: [AtomicI32; 2],
+    /// The game area the movement is measured in, whole pixels: width in bits 0-31, height in 32-63.
+    mouse_extent: AtomicU64,
 }
 
 /// One analog stick of the RetroPad.
@@ -357,6 +365,35 @@ impl InputState {
         (p as u16 as i16, (p >> 16) as u16 as i16)
     }
 
+    /// Adds the mouse's movement of `dx`, `dy` pixels in a game area of `extent` pixels. Lock-free,
+    /// so any thread may call it; values that are not finite count as nothing, and the sums
+    /// saturate.
+    pub fn add_mouse_move(&self, dx: f32, dy: f32, extent: (f32, f32)) {
+        let whole = |v: f32| if v.is_finite() { v.round() as i32 } else { 0 };
+        for (acc, d) in self.mouse_move.iter().zip([whole(dx), whole(dy)]) {
+            acc.update(Ordering::Relaxed, Ordering::Relaxed, |v| {
+                v.saturating_add(d)
+            });
+        }
+        let size = |v: f32| {
+            if v.is_finite() && v > 0.0 {
+                v as u32
+            } else {
+                0
+            }
+        };
+        let packed = u64::from(size(extent.0)) | (u64::from(size(extent.1)) << 32);
+        self.mouse_extent.store(packed, Ordering::Relaxed);
+    }
+
+    /// The movement added since the last call and the area it was measured in, the sums back to 0.
+    pub fn take_mouse_move(&self) -> ((f32, f32), (f32, f32)) {
+        let dx = self.mouse_move[0].swap(0, Ordering::Relaxed) as f32;
+        let dy = self.mouse_move[1].swap(0, Ordering::Relaxed) as f32;
+        let e = self.mouse_extent.load(Ordering::Relaxed);
+        ((dx, dy), (e as u32 as f32, (e >> 32) as u32 as f32))
+    }
+
     /// A sensor's latest value, kept until the next one.
     pub fn set_reading(&self, reading: Reading, value: f32) {
         self.sensors[reading as usize].store(value.to_bits(), Ordering::Relaxed);
@@ -561,6 +598,15 @@ mod tests {
         );
         input.set_touch_stick(Stick::Left, 0, 0);
         assert_eq!(input.snapshot().sticks, pad);
+    }
+
+    #[test]
+    fn mouse_movement_sums_until_taken() {
+        let input = InputState::default();
+        input.add_mouse_move(10.0, -4.0, (640.0, 480.0));
+        input.add_mouse_move(5.4, f32::NAN, (640.0, 480.0));
+        assert_eq!(input.take_mouse_move(), ((15.0, -4.0), (640.0, 480.0)));
+        assert_eq!(input.take_mouse_move().0, (0.0, 0.0));
     }
 
     #[test]

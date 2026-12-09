@@ -321,8 +321,9 @@ before working on any area listed here, and update it in the same commit as a ch
   are cut (` [...]`); `GET_LANGUAGE` always answers English; `SET_MESSAGE` is
   logged, not shown; the sensor interface is fed by the one source `pad.gyro` chooses (#275: a pad's
   gyroscope on the desktop, the right stick as a tilt; `off` declares no sensor, so the core keeps its fallback). Still
-  missing: the phone's sensors (`phone`, #274) and a feed of the mouse's movement for `mouse`; both read as `off`, and the
-  row does not yet show itself disabled where its source is missing. The gyroscope unit Azahar expects and the pad axes
+  missing: the phone's sensors (`phone`, #274), which reads as `off`. The row offers `mouse` only on the desktop and `phone` only
+  on Android; `controller` stays everywhere, and without a pad with a gyroscope it is `off`. The mouse tilt (#396) uses the
+  window's movement without locking the pointer: it stops at the screen's edge, and the cursor stays visible. The gyroscope unit Azahar expects and the pad axes
   are not checked on a real pad or game (sources: `docs/feasibility-hw-render.md` «Sensors»).
   Azahar's path limit (#94) is guarded for the NAND tail only: what it creates at load (`n3ds::SAVE_DEPTH`, measured
   on homebrew). The SD-card tail, the saves a retail game writes on the emulated SD card while it runs

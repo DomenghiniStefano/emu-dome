@@ -21,6 +21,7 @@ import { useGameSession } from '@/components/game/useGameSession'
 import { useScreenStatus } from '@/components/game/useScreenStatus'
 import { stylusActive } from '@/components/game/screenTouch'
 import { useScreenTouch } from '@/components/game/useScreenTouch'
+import { useMouseTilt } from '@/components/game/useMouseTilt'
 import { useShellEvents } from '@/components/shell/useShellEvents'
 import { provideShellArea } from '@/components/shell/useShellArea'
 import { startStreamerMode } from '@/composables/useStreamerMode'
@@ -93,6 +94,8 @@ useScreenTouch(
   videoMode,
   () => videoInset.value,
 )
+// `pad.gyro` = mouse: the mouse's movement over the game is the tilt, while no menu is open.
+useMouseTilt(() => !!game.value && !menuOpen.value && settings.value.mouseTilt)
 // The phone, upright or on its side (#29), sets the touch density for the whole interface.
 const layout = useDeviceLayout()
 useDensity(layout.touchDensity)

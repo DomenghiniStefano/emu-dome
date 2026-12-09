@@ -576,6 +576,7 @@ pub fn run() {
             touch::touch_layouts,
             touch::touch_set_layouts,
             touch::touch_stick,
+            touch::motion_mouse,
             touch::haptic,
             screens::screens_status,
             screens::screens_next_layout,

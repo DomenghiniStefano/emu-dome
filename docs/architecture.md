@@ -920,8 +920,13 @@ before changing it, and keep it current in the same commit.
   device offers, `Offers`; a choice the device cannot feed is `off`): `controller` is the first pad with sensors (SDL3 on
   the desktop, `PadSource::MOTION`; its sensors run only while the core has them on), `right_stick` the right stick as a tilt
   (`tilt::stick_motion`), written by `MotionOut` on the controller thread (`gamepad.rs`) through `tilt::push_motion`, the
-  acceleration in g for Azahar (`InputState::accel_in_g`). `phone` (#274, Android's SensorManager) and `mouse` (a feed of
-  the mouse's movement over the game, `tilt::MouseTilt`) have no source yet and read as `off`: the device lies flat.
+  acceleration in g for Azahar (`InputState::accel_in_g`). `mouse` (#396, desktop only: the
+  row's option is `options_on` Desktop) is `tilt::MouseTilt`: the game view (`useMouseTilt.ts`, while a game is open, the
+  quick menu closed and `pad.gyro` is mouse) sends the movement of `pointermove` events of a mouse, summed per animation
+  frame, through `touch::motion_mouse` (`emu.touch.mouseMove`) into two atomics of `InputState` (`add_mouse_move`); the pad
+  poll takes them (`take_mouse_move`), piles them into the tilt and eases it back to level when the mouse rests
+  (`MouseTilt::ease`). `phone` (#274, Android's SensorManager, an Android-only option) has no source yet and reads as `off`: the
+  device lies flat.
   See also `docs/feasibility-hw-render.md` «Sensors».
 - **Controller routing lives in Rust**, as a pure function: `emudome_core::hotkeys::Router::step`
   (previous state, buttons, time → game mask + actions), unit-tested without SDL. Three modes:
