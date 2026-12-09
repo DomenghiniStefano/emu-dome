@@ -51,6 +51,7 @@ pub mod speed_audio;
 pub mod storage;
 #[doc(hidden)]
 pub mod testing;
+pub mod tilt;
 pub mod touch;
 pub mod updates;
 pub mod vfs;

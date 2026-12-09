@@ -313,8 +313,9 @@ before working on any area listed here, and update it in the same commit as a ch
   and `GameInfo.stateLoadBlock` has the quick menu's Carica and the resume question's «Riprendi» disabled with the
   reason; saving works. The issue text for Azahar: `docs/upstream/azahar-vulkan-state-load-title-id-0.md`. A core's log lines (`GET_LOG_INTERFACE`) longer than 1023 bytes
   are cut (` [...]`); `GET_LANGUAGE` always answers English; `SET_MESSAGE` is
-  logged, not shown; the sensor interface is answered but nothing feeds it yet (no sensor is available, so the
-  cores' requests are refused and they keep their fallback; sources: `docs/feasibility-hw-render.md` «Sensors»).
+  logged, not shown; the sensor interface is answered but nothing feeds it yet (the desktop sources exist,
+  #273, but are not wired to a session: no sensor is declared available, so the
+  cores' requests are refused and they keep their fallback; wiring #275; sources: `docs/feasibility-hw-render.md` «Sensors»).
   Azahar's path limit (#94) is guarded for the NAND tail only: what it creates at load (`n3ds::SAVE_DEPTH`, measured
   on homebrew). The SD-card tail, the saves a retail game writes on the emulated SD card while it runs
   (`Azahar/sdmc/Nintendo 3DS/<32>/<32>/title/...`, names chosen by the game, deeper), is not covered: it cannot be

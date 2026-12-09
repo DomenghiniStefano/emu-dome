@@ -263,7 +263,7 @@ What the hardware-rendering work builds on (Trello #78); the GPU rendering itsel
   device is on Vulkan (opened for cores), else `Software`, reported as `hwRenderFallback` (`emu://health`).
 - **Not yet:** the native renderer sampling the game texture directly (every frame is read back today); OpenGL.
 
-## Sensors (host side done, sources planned)
+## Sensors (host side and desktop sources done, wiring planned)
 
 Who needs them, read in the pinned sources: mGBA (`src/platform/libretro/libretro.c` at 7a12d6d: `_initSensors`
 turns on the accelerometer, gyroscope and illuminance on port 0 at 60 Hz, lines 1089-1115; tilt cartridges read
@@ -288,6 +288,15 @@ libretro's m/s² without gravity: the source card scales per core.
    controller's gyro and accelerometer on desktop (SDL3 gamepad sensors: DualShock 4, DualSense, Switch Pro), else
    tilt from the right stick (a pure mapping, unit-tested). Light: the phone's light sensor, else the `consoles.solar`
    slider as today.
+   Desktop sources, done (#273, no wiring yet): `emudome_platform::pads::PadSource::{sensors, set_sensors,
+   read_motion}` (SDL3 gamepad sensors, off until asked, on one controller thread; none on Android's controller
+   backend) give a `PadMotion` already in libretro's axes (`pads/motion.rs`: SDL's x right, y up, z towards the
+   player becomes x right, y away, z up, so a pad lying flat reads `(0, 0, +g)`; not yet checked on a real pad). The
+   right stick and the mouse as tilt are `emudome_core::tilt` (`stick_motion`, `MouseTilt`: accelerometer with
+   gravity in m/s², up to 45 degrees, no gyroscope movement) and `tilt::push_motion` writes a sample into
+   `InputState`. Units stay libretro's at that boundary; Azahar's g is the wiring's job (#275), which also reads
+   `pad.gyro` (`controller`, `phone`, `mouse`, `right_stick`, `off`), declares the available sensors and starts
+   and stops the pad's sensors from `sensors_enabled`.
 4. **Settings**: one choice per console for the source (device / controller / right stick), from the Rust schema;
    rows disabled with the reason where the platform has no such sensor.
 5. **Tests**: the sensor interface answered per slot, the stick-to-tilt mapping, the snapshot; on a device, a tilt
