@@ -5,7 +5,7 @@ use std::fs;
 
 use emudome_core::GameKey;
 
-use super::{excluded, library_snapshot, Area, Device, Direction, Keep, Syncer};
+use super::{excluded, library_snapshot, quick_stem, Area, Device, Direction, Keep, Syncer};
 use crate::decide::Decision;
 use crate::drive::fake::FakeDrive;
 use crate::drive::{md5_hex, DriveApi, Properties};
@@ -1846,4 +1846,55 @@ async fn a_tree_listing_that_fails_stops_the_plan_and_changes_nothing() {
     drive.fail_on(None);
     assert_eq!(drive.tree().len(), before);
     assert!(phone.read("game.sav").is_none());
+}
+
+#[test]
+fn every_automatic_save_of_the_rotation_is_a_quick_save() {
+    assert_eq!(quick_stem("auto.state"), Some("auto"));
+    assert_eq!(quick_stem("auto-3.state"), Some("auto-3"));
+    assert_eq!(quick_stem("auto-5.png"), Some("auto-5"));
+    assert_eq!(quick_stem("auto-2.json"), Some("auto-2"));
+    assert_eq!(quick_stem("slot4.json"), Some("slot4"));
+    assert_eq!(quick_stem("auto-.state"), None);
+    assert_eq!(quick_stem("auto-x.state"), None);
+    assert_eq!(quick_stem("Azahar/auto-2.state"), None);
+    assert_eq!(quick_stem("game.sav"), None);
+}
+
+#[tokio::test]
+async fn a_pulled_file_keeps_drive_s_time_not_the_download_s() {
+    // A save with no time in its record is ordered by its file's time (#197): a pull must not
+    // make an older save look like the newest.
+    let drive = FakeDrive::new();
+    let mut pc = Phone::new("pc");
+    pc.save("slot1.state", b"state-1");
+    let area = pc.game();
+    pc.syncer(&drive)
+        .push_after_exit(&area, 5_000)
+        .await
+        .unwrap();
+    let on_drive = drive
+        .at(&["EmuDome", "Game Boy Advance", "My Game", "slot1.state"])
+        .unwrap()
+        .modified;
+
+    let mut phone = Phone::new("phone");
+    let area = phone.game();
+    phone
+        .syncer(&drive)
+        .pull_before_launch(&area)
+        .await
+        .unwrap();
+    let pulled = fs::metadata(phone.dir.path("saves/gba/1a2b/slot1.state"))
+        .unwrap()
+        .modified()
+        .unwrap();
+    let ms = u64::try_from(
+        pulled
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis(),
+    )
+    .unwrap();
+    assert_eq!(ms, on_drive);
 }

@@ -6,6 +6,7 @@ import type { ResumePoint } from './closeAsk'
 
 vi.mock('@/emu', () => ({
   AUTO_SLOT: 0,
+  isAutoSlot: (s: number) => [0, 102, 103, 104, 105].includes(s),
   emu: { settings: { onChanged: () => Promise.resolve(() => {}) } },
 }))
 
@@ -30,35 +31,35 @@ async function bodyFor(resume: ResumePoint): Promise<string> {
 }
 
 describe('CloseUnsavedDialog', () => {
-  it('names the auto save the next open resumes from, with its time', async () => {
+  it('names the newest save the next open resumes from, with its time', async () => {
     const now = new Date()
     const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0).getTime()
-    expect(await bodyFor({ at })).toMatch(/^You will resume from the auto save made today at /)
+    expect(await bodyFor({ at })).toMatch(
+      /^You will resume from your most recent save, made today at /,
+    )
   })
 
-  it('adds the date when the auto save is not from today', async () => {
+  it('adds the date when the newest save is not from today', async () => {
     const at = new Date(2020, 2, 12, 19, 2).getTime()
     const text = await bodyFor({ at })
-    expect(text).toMatch(/^You will resume from the auto save made /)
+    expect(text).toMatch(/^You will resume from your most recent save, made /)
     expect(text).not.toContain('today')
     expect(text).toContain('2020')
   })
 
-  it('says there is no auto save and the game’s own save is what is resumed', async () => {
+  it('says there is no save and the game’s own save is what is resumed', async () => {
     expect(await bodyFor('none')).toBe(
-      'There is no auto save: you will resume from the game’s own save.',
+      'You have no saves: you will resume from the game’s own save.',
     )
   })
 
-  it('says the progress will not be saved when the auto save could not be read', async () => {
+  it('says the progress will not be saved when the saves could not be read', async () => {
     expect(await bodyFor('unknown')).toBe('Your latest progress will not be saved.')
   })
 
   it('is in Italian too', async () => {
     i18n.global.locale.value = 'it'
-    expect(await bodyFor('none')).toBe(
-      'Non c’è un salvataggio automatico: riprenderai dal salvataggio del gioco.',
-    )
+    expect(await bodyFor('none')).toBe('Non hai salvataggi: riprenderai dal salvataggio del gioco.')
   })
 
   it('answers with the three choices', async () => {

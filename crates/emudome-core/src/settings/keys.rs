@@ -169,6 +169,7 @@ pub const SPEED_SLOW: TextKey = TextKey::new("speed.slow");
 pub const SPEED_REWIND: BoolKey = BoolKey::new("speed.rew");
 pub const SPEED_REWIND_LENGTH: IntKey = IntKey::new("speed.rewlen");
 pub const SAVES_AUTOSAVE: TextKey = TextKey::new("saves.autoq");
+pub const SAVES_AUTOSAVE_KEEP: IntKey = IntKey::new("saves.autokeep");
 pub const SAVES_AUTOSAVE_ON_EXIT: BoolKey = BoolKey::new("saves.autoexit");
 pub const SAVES_RESUME: TextKey = TextKey::new("saves.resume");
 pub const SAVES_BACKUPS: IntKey = IntKey::new("saves.backups");

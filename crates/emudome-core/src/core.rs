@@ -482,11 +482,14 @@ impl GameFiles {
         }
     }
 
-    /// The file of a quick save slot; slot 0 ([`crate::AUTO_SLOT`]) is the auto quick
-    /// save («Salvataggio rapido automatico»), the others are the user's slots.
+    /// The file of a quick save slot: the automatic saves ([`crate::AUTO_SLOTS`]) `auto.state`
+    /// and `auto-k.state`, the user's slots `slotN.state`.
     pub fn slot(&self, slot: u8) -> PathBuf {
         if slot == crate::AUTO_SLOT {
             return self.dir.join("auto.state");
+        }
+        if crate::is_auto(slot) {
+            return self.dir.join(format!("auto-{}.state", slot - 100));
         }
         self.dir.join(format!("slot{slot}.state"))
     }

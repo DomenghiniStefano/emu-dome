@@ -3,14 +3,7 @@
 // useGameEnding's; this file puts them together as one session. Opening a game is
 // useGameLaunch's.
 import { ref, watch } from 'vue'
-import {
-  AUTO_SLOT,
-  emu,
-  type CustomScreen,
-  type GameInfo,
-  type LibraryGame,
-  type Speed,
-} from '@/emu'
+import { emu, type CustomScreen, type GameInfo, type LibraryGame, type Speed } from '@/emu'
 import { flow, gameStarted } from './gameFlow'
 import { report } from '@/lib/errors'
 import { loadKeymap } from '@/lib/keymap'
@@ -109,8 +102,8 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     )
   }
 
-  /** The core runs `info`: a fresh session, then the auto quick save or the resume question. */
-  async function begin(info: GameInfo, from: LibraryGame | null, resumeAuto = false) {
+  /** The core runs `info`: a fresh session, then its newest save or the resume question. */
+  async function begin(info: GameInfo, from: LibraryGame | null, resumeNewest = false) {
     // The new Rust session holds no placement: forget what was sent and what it came from, so a
     // late `setPlacement` of the old game's layer or editor sends nothing of the old game's.
     layerPlacement = []
@@ -136,8 +129,8 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     void loadSettings().then(s => {
       if (s) state.showFps.value = s.fpsCounter
     })
-    if (resumeAuto) {
-      await emu.loadState(AUTO_SLOT)
+    if (resumeNewest && info.newestSave !== null) {
+      await emu.loadState(info.newestSave)
     } else if (info.resumable) {
       // `saves.resume` = ask: hold the game until the answer.
       await emu.setPaused(true)

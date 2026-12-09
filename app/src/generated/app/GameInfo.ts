@@ -10,9 +10,14 @@ export type GameInfo = {
  */
 id: GameId, title: string, console: string, consoleId: ConsoleId, core: string, 
 /**
- * `saves.resume` is «ask» and an auto quick save exists: the interface asks.
+ * `saves.resume` is «ask» and the game has a save: the interface asks.
  */
 resumable: boolean, 
+/**
+ * The game's newest save, automatic or the user's: what «Riprendi» loads (the resume
+ * question, E11's), null when there is none.
+ */
+newestSave: number | null, 
 /**
  * `saves.autoexit`: closing writes the auto quick save (G14 lists the step).
  */

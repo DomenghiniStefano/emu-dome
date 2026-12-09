@@ -17,7 +17,10 @@ import {
 } from './libraryView'
 
 // emu.ts reaches for the Tauri bridge when it loads; these functions need only its constant.
-vi.mock('@/emu', () => ({ AUTO_SLOT: 0 }))
+vi.mock('@/emu', () => ({
+  AUTO_SLOT: 0,
+  isAutoSlot: (s: number) => [0, 102, 103, 104, 105].includes(s),
+}))
 
 const game = (id: string, over: Partial<LibraryGame> = {}): LibraryGame =>
   ({
@@ -120,6 +123,10 @@ describe('resumeSource', () => {
       key: 'library.continue.fromInGame',
     })
     expect(resumeSource({ slot: AUTO_SLOT, thumbUrl: null, none: false })).toEqual({
+      key: 'library.continue.fromAuto',
+    })
+    // Every automatic save in the rotation, not only the first.
+    expect(resumeSource({ slot: 103, thumbUrl: null, none: false })).toEqual({
       key: 'library.continue.fromAuto',
     })
     expect(resumeSource({ slot: 3, thumbUrl: null, none: false })).toEqual({

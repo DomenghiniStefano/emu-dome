@@ -908,6 +908,25 @@
         "nds",
         "3ds"
       ],
+      "key": "saves.autokeep",
+      "kind": "slider",
+      "levels": [
+        "global",
+        "console",
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "saves"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
       "key": "saves.autoexit",
       "kind": "toggle",
       "levels": [

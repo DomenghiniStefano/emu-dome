@@ -1433,24 +1433,29 @@
         }
       },
       "autoq": {
-        "name": "Salvataggio rapido automatico",
-        "desc": "Uno slot che EmuDome aggiorna da solo mentre giochi.",
+        "name": "Salvataggio automatico",
+        "desc": "EmuDome salva da solo mentre giochi, a questo intervallo. Non tocca i tuoi slot.",
         "option": {
           "1min": "Ogni minuto",
           "5min": "Ogni 5 minuti",
           "never": "Mai"
         }
       },
+      "autokeep": {
+        "name": "Salvataggi automatici da tenere",
+        "desc": "Ogni nuovo salvataggio automatico prende il posto del più vecchio. Se resti bloccato, puoi tornare a uno di prima.",
+        "unit": "copie"
+      },
       "autoexit": {
-        "name": "Salvataggio rapido automatico alla chiusura",
-        "desc": "Così puoi riprendere esattamente da dove hai lasciato."
+        "name": "Salvataggio automatico alla chiusura",
+        "desc": "Spento, chiudere il gioco non salva: gli automatici restano un backup e ti chiediamo se salvare. Acceso, la chiusura salva in un automatico."
       },
       "resume": {
         "name": "All’avvio del gioco",
         "desc": "Cosa fare quando apri un gioco che hai già giocato.",
         "option": {
           "ask": "Chiedi se riprendere",
-          "always": "Riprendi sempre",
+          "always": "Riprendi dall’ultimo salvataggio",
           "ingame": "Ricomincia dal salvataggio del gioco"
         }
       },
@@ -1936,10 +1941,10 @@
       },
       "squick": {
         "name": "Salvataggi rapidi",
-        "desc": "I tuoi salvataggi rapidi e quello automatico all’uscita. Quelli del Nintendo 3DS possono pesare oltre 100 MB.",
+        "desc": "I tuoi salvataggi rapidi e quelli automatici. Quelli del Nintendo 3DS possono pesare oltre 100 MB.",
         "option": {
           "all": "Tutti",
-          "last": "Solo l’ultimo",
+          "last": "Solo il più recente",
           "none": "Nessuno"
         }
       },
@@ -1965,7 +1970,7 @@
       },
       "speriod": {
         "name": "Mentre giochi",
-        "desc": "Carica i salvataggi del gioco aperto con questa frequenza: se l’app si chiude all’improvviso perdi poco.",
+        "desc": "Carica i salvataggi del gioco aperto con questa frequenza, senza notifiche: se l’app si chiude all’improvviso perdi poco.",
         "option": {
           "off": "No",
           "5min": "5 min",
@@ -2611,7 +2616,8 @@
     "hintHome": "Home",
     "hintText": "per il menu rapido",
     "closing": "Chiusura di {title}",
-    "stepAuto": "Salvataggio rapido automatico",
+    "stepAuto": "Salvataggio automatico",
+    "stepQuick": "Salvataggio nello slot rapido",
     "stepInGame": "Salvataggio del gioco",
     "resumeTitle": "Vuoi riprendere da dove avevi lasciato?",
     "resume": "Riprendi",
@@ -2626,7 +2632,7 @@
     "copyDetails": "Copia i dettagli per una segnalazione",
     "detailsCopied": "Dettagli copiati",
     "backToLibrary": "Torna alla libreria",
-    "resumeAuto": "Riprendi dal salvataggio automatico",
+    "resumeAuto": "Riprendi dall’ultimo salvataggio",
     "slowTitle": "Il gioco va più lento del normale ({fps} FPS su {target})",
     "slowText": "Questo dispositivo fatica a tenere il gioco alla velocità giusta. La preimpostazione «{preset}» alleggerisce le impostazioni di tutti i giochi.",
     "slowApply": "Applica «{preset}»",
@@ -2639,8 +2645,8 @@
     "close": "Chiudi",
     "unsaved": {
       "title": "Chiudere senza salvare?",
-      "textResume": "Riprenderai dal salvataggio automatico fatto {when}.",
-      "textNone": "Non c’è un salvataggio automatico: riprenderai dal salvataggio del gioco.",
+      "textResume": "Riprenderai dal salvataggio più recente, fatto {when}.",
+      "textNone": "Non hai salvataggi: riprenderai dal salvataggio del gioco.",
       "textUnknown": "Gli ultimi progressi non verranno salvati.",
       "save": "Salva e chiudi",
       "discard": "Chiudi senza salvare",

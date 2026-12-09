@@ -112,7 +112,7 @@ pub struct Area {
 }
 
 /// Which quick saves sync (`cloud.squick`): a quick save is its `.state` with its thumbnail
-/// (`.png`) and record (`.json`), `auto` or `slotN`, at the top of the game's folder.
+/// (`.png`) and record (`.json`), `auto`, `auto-k` or `slotN`, at the top of the game's folder.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum QuickSync {
     /// Every one (`all`).
@@ -135,16 +135,18 @@ impl QuickSync {
     }
 }
 
-/// The quick save `rel` belongs to (`auto`, `slot3`), if it is one of a quick save's files.
+/// The quick save `rel` belongs to (`auto`, `auto-2`, `slot3`), if it is one of a quick save's
+/// files.
 fn quick_stem(rel: &str) -> Option<&str> {
     if rel.contains('/') {
         return None;
     }
     let (stem, ext) = rel.rsplit_once('.')?;
+    let digits = |n: &str| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit());
+    // `auto`, the rotation's `auto-k` (#197) and the user's `slotN`.
     let slot = stem == "auto"
-        || stem
-            .strip_prefix("slot")
-            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+        || stem.strip_prefix("auto-").is_some_and(digits)
+        || stem.strip_prefix("slot").is_some_and(digits);
     (slot && matches!(ext, "state" | "png" | "json")).then_some(stem)
 }
 
@@ -1045,6 +1047,9 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         }
         let size = bytes.len() as u64;
         write_file(&path, bytes).await?;
+        // Drive's time, not the download's: a save with no time in its record is ordered by its
+        // file's (#197), and a pull must not make it look like the newest.
+        keep_time(&path, remote.modified).await;
         self.index.set(
             &logical,
             Entry {
@@ -1680,6 +1685,25 @@ async fn write_file(path: &Path, bytes: Vec<u8>) -> Result<(), SyncError> {
         .await
         .map_err(SyncError::local_other)?
         .map_err(|e| SyncError::local(path, &e))
+}
+
+/// Sets `path`'s mtime to `modified_ms` (Unix ms); a failure is logged: the file is whole either
+/// way, it only orders as the download's time.
+async fn keep_time(path: &Path, modified_ms: u64) {
+    let target = path.to_path_buf();
+    let at = std::time::UNIX_EPOCH + std::time::Duration::from_millis(modified_ms);
+    let set = tokio::task::spawn_blocking(move || {
+        std::fs::File::options()
+            .write(true)
+            .open(&target)?
+            .set_modified(at)
+    })
+    .await;
+    match set {
+        Ok(Ok(())) => {}
+        Ok(Err(e)) => log::warn!("{}: Drive's time not kept: {e}", path.display()),
+        Err(e) => log::warn!("{}: Drive's time not kept: {e}", path.display()),
+    }
 }
 
 async fn local_md5(path: &Path) -> Result<Option<String>, SyncError> {

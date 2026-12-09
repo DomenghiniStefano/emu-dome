@@ -18,7 +18,11 @@ import { trialNames, trialTitle } from './trial'
 import { QuickMenuView, isSubPage } from './view'
 
 // The bridge reads Tauri's internals when it loads; these pure functions need only its constant.
-vi.mock('@/emu', () => ({ AUTO_SLOT: 0, emu: {} }))
+vi.mock('@/emu', () => ({
+  AUTO_SLOT: 0,
+  isAutoSlot: (s: number) => [0, 102, 103, 104, 105].includes(s),
+  emu: {},
+}))
 
 const x = (value: number) => ({ kind: 'factor', value }) as const
 const MAX = { kind: 'max' } as const

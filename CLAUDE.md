@@ -341,7 +341,7 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          being played among those with a motor, `Driver` what the device is told: only a change, and
                          again every 500 ms while it lasts (the device's duration is 1 s), a stop at once; pure,
                          unit-tested),
-                         settings/ (settings engine: schema.rs types, catalog.rs the 187 entries,
+                         settings/ (settings engine: schema.rs types, catalog.rs the 188 entries,
                          mod.rs levels / resolve / session, store.rs files,
                          keys.rs the keys the Rust code reads, typed and checked against the catalogue when
                          compiled, and `Reader` (a value or the catalogue's default),
@@ -995,11 +995,19 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   screens, the window's size, play time; a new per-game part is one more hook in `lib.rs`).
 - Ending a game: every way out (closing the game, opening another, closing the window, quitting) takes it out
   through `GameSession::take` (the close flow, `closing.rs`) or, for `RunEvent::Exit` only, `GameSession::close`,
-  and waits up to `CLOSE_TIMEOUT` (10 s) for the thread's exit writes: the `.sav` first, then the auto quick save
-  as the stop's `ExitSave` says (`Command::Stop(ExitSave)`, `Session::stop_with`, `Leaving::stop`; `setting`, the
-  default of every way out, follows `saves.autoexit`; `write` and `skip` are the quick menu's «Chiudere senza
-  salvare?» answers, below; `closing::close_game` takes it and hands it to the close it starts, no other request's).
-  The numbered quick slots are never written on a close. Android going to the background
+  and waits up to `CLOSE_TIMEOUT` (10 s) for the thread's exit writes: the `.sav` first, then the state the stop's
+  `ExitSave` asks for (`Command::Stop(ExitSave)`, `Session::stop_with`, `Leaving::stop`; `setting`, the default of
+  every way out, writes one automatic save into the rotation only with `saves.autoexit` on, off by default;
+  `quickSlot` and `skip` are the quick menu's «Chiudere senza salvare?» answers, below; `closing::close_game` takes
+  it and hands it to the close it starts, no other request's). The saves model (#197, `docs/superpowers/specs/
+  2026-12-09-saves-model-design.md`): the automatic saves are EmuDome's backup, written every `saves.autoq` in turn
+  over `saves.autokeep` files (`AUTO_SLOTS`: `auto.state`, `auto-2.state`… ; `saves::next_auto_slot`, picked by the
+  I/O worker), never by a close unless `saves.autoexit` asks (then over the newest member while it is younger than
+  `saves.autoq`, `saves::exit_auto_slot`, so closes and Android's trips to the background keep the backups spaced); the slots 1…x are the user's; a game resumes from its
+  newest save of all (`saves::newest_slot`, by the time in each save's record `slotN.json` / `auto-k.json`,
+  `SlotMeta.saved_at_ms`, else the file's mtime, which a pull sets to Drive's `modifiedTime`: a save pulled from Drive
+  is not newer for its download). Only
+  «Salva e chiudi» writes a numbered slot on a close. Android going to the background
   (`onPause`) sends `Command::Flush` (the same writes; the game keeps running, or pauses with `general.bgpause`
   until `onResume`, `background_pause.rs`); its sender is told once the writes are done, and with Drive sync on the
   game's saves are then pushed in the background (`cloud::push_running`: the marker and the pending entry stay). A thread that does not stop in
@@ -1162,7 +1170,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   `folder`: «Cartella scelta»; `account`: «Account Google»), never from its own check, and `errorText` hides the
   `path` / `folder` parameters of an error. Over a game `ToastStack` draws no notice (`visibleToasts`: errors stay);
   the notification centre keeps what Rust recorded. Settings pages still show their values.
-- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 187 entries on 18 pages: key
+- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 188 entries on 18 pages: key
   `<prefix>.<key>`, page (its own field: «Avanzate» keeps the `perf.` / `cores.` / `adv.` keys), kind, default
   (with `default_rules`: another default on one device or for some consoles, first match wins, read by `resolve` at
   the Default level; e.g. `speed.rew` off on phones and for 3DS, Trello #89), accepted levels, per-device flag, platform
@@ -1261,17 +1269,17 @@ app/src                  Vue interface, placed as «Interface structure» says: 
   load (any slot), or since it opened if none: `Stats::unsaved` (the `stats` command's `unsaved`), set by every
   frame run (rewinding too), a reset and an undone save or load, cleared by the user's quick save or load; the auto
   quick save the app writes does not clear it, a quick save whose write failed sets it again (`session/io.rs`).
-  The question is asked whatever `saves.autoexit` says, and its text names the auto quick save the next open
-  resumes from: its time (with the date when it is not today), or that there is none (the game's own save is all
-  there is), or, when the slots list cannot be read, that the latest progress will not be saved; the time is the
-  auto slot's from `list_slots` (count 0), not a file read of its own. «Salva e chiudi» runs the close flow with
-  `ExitSave::Write` (`close_game`'s `exitSave`: the `.sav` and the auto quick save, `saves.autoexit` off included);
-  it saves nothing into the quick slot, which is written only by the user's «Salva rapido». «Chiudi senza salvare»
-  runs it with `ExitSave::Skip`: the `.sav` is written and `auto.state` with its thumbnail and record stay exactly
-  as they were (the last periodic auto quick save or the previous close), `saves.autoexit` on included. «Annulla»
-  (and B) keeps the game. With nothing to ask the close follows `saves.autoexit`, as the search's other game does
-  after its question. Interface: `components/game/closeAsk.ts` (the answers and `exitSaveOf`, `resumePoint`,
-  `writesAutoSave`: pure), `useGameEnding.ts` (`requestClose`), `CloseUnsavedDialog.vue`.
+  The question is asked only with `saves.autoexit` off (on, the close saves an automatic save and asks nothing),
+  and its text names the save the next open resumes from: the newest of every slot, automatic or the user's (its
+  time, with the date when it is not today), or that there is none (the game's own save is all there is), or, when
+  the slots list cannot be read, that the latest progress will not be saved; the times are `list_slots`' (count
+  `LAST_SLOT`), the records' times. «Salva e chiudi» runs the close flow with `ExitSave::QuickSlot` (`close_game`'s
+  `exitSave`: the `.sav` and the game's quick slot as the session holds it, with its thumbnail and record; no
+  automatic save). «Chiudi senza salvare» runs it with `ExitSave::Skip`: the `.sav` is written and no state.
+  «Annulla» (and B) keeps the game. With nothing to ask the close follows `saves.autoexit`, as the search's other
+  game does after its question. Interface: `components/game/closeAsk.ts` (the answers and `exitSaveOf`,
+  `resumePoint`, `savedOnClose`: pure), `useGameEnding.ts` (`requestClose`), `CloseUnsavedDialog.vue`. Which slots
+  are automatic the interface reads from `generated/save-slots.json` (`isAutoSlot`, `LAST_SLOT` in `emu.ts`).
   The window's X, a quit, Android going to the background, the Drive «in use» answer and abandoning a hung game
   close without asking and follow `saves.autoexit`; so does `open_game` closing a game still open (the interface
   closes it through `requestClose` first).

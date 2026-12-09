@@ -2,7 +2,7 @@
 // «Salvato nello slot N · Annulla» a save made here leaves until the next choice.
 import { computed, onMounted, ref } from 'vue'
 import { useListeners } from '@/composables/useListeners'
-import { AUTO_SLOT, emu, type EmuEvent, type SlotInfo } from '@/emu'
+import { isAutoSlot, emu, type EmuEvent, type SlotInfo } from '@/emu'
 import type { ErrorSink } from '@/i18n/labels'
 import { isEmptySlot } from './slots'
 
@@ -39,7 +39,7 @@ export function useQuickSlots(o: QuickSlotsOptions) {
   }
 
   const chosenEmpty = computed(() => isEmptySlot(slots.value.find(s => s.slot === chosen.value)))
-  const autoChosen = computed(() => chosen.value === AUTO_SLOT)
+  const autoChosen = computed(() => isAutoSlot(chosen.value))
 
   function pick(slot: number) {
     chosen.value = slot
@@ -73,7 +73,7 @@ export function useQuickSlots(o: QuickSlotsOptions) {
   function onEvent(ev: EmuEvent) {
     if (ev.type === 'stateSaved') {
       if (ev.slot === savingSlot.value) savedSlot.value = ev.slot
-      if (ev.slot !== AUTO_SLOT) lastSaved.value = ev.slot
+      if (!isAutoSlot(ev.slot)) lastSaved.value = ev.slot
       savingSlot.value = null
       void load()
     }

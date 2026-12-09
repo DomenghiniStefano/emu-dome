@@ -14,6 +14,7 @@ const bridge = vi.hoisted(() => ({
 }))
 vi.mock('@/emu', () => ({
   AUTO_SLOT: 0,
+  isAutoSlot: (s: number) => [0, 102, 103, 104, 105].includes(s),
   emu: {
     loadState: bridge.loadState,
     undoLoad: bridge.undoLoad,

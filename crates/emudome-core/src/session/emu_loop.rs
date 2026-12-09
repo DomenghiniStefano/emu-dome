@@ -97,7 +97,11 @@ pub(super) struct EmuLoop<C: Core> {
     io: io::Io,
     slot_meta: SlotMeta,
     autosave_every: Option<Duration>,
+    /// How many automatic saves are kept in turn (`saves.autokeep`).
+    autosave_keep: u8,
     autosave_on_exit: bool,
+    /// The game's quick slot: what «Salva e chiudi» writes ([`ExitSave::QuickSlot`]).
+    quick_slot: u8,
     /// What the `Stop` that ended the loop asked about the auto quick save; [`ExitSave::Setting`]
     /// until one comes (a loop that ends otherwise follows `saves.autoexit`).
     exit_save: ExitSave,
@@ -145,6 +149,7 @@ impl<C: Core> EmuLoop<C> {
             core: info.name.clone(),
             core_version: info.version.clone(),
             app_version: opts.app_version.clone(),
+            saved_at_ms: None,
         };
         if let Err(e) = crate::saves::note_core_version(
             &opts.save_dir,
@@ -193,7 +198,9 @@ impl<C: Core> EmuLoop<C> {
             io,
             slot_meta,
             autosave_every: opts.autosave_every,
+            autosave_keep: opts.autosave_keep,
             autosave_on_exit: opts.autosave_on_exit,
+            quick_slot: crate::quick_slot::clamp(opts.quick_slot),
             exit_save: ExitSave::Setting,
             screenshots: crate::screenshot::game_dir(&opts.save_dir, &opts.game),
             base_fps,
@@ -217,9 +224,12 @@ impl<C: Core> EmuLoop<C> {
             undo: None,
             load_block: opts.state_load_block,
         };
-        if opts.resume_auto && lp.files.slot(AUTO_SLOT).is_file() && !lp.load_refused() {
-            let event = match lp.load_undoable(AUTO_SLOT) {
-                Ok(()) => Event::StateLoaded { slot: AUTO_SLOT },
+        // The newest save of all, automatic or the user's: read before the first frame, like
+        // the load it leads to.
+        let newest = crate::saves::newest_slot(&lp.files).filter(|_| opts.resume_newest);
+        if let Some(slot) = newest.filter(|_| !lp.load_refused()) {
+            let event = match lp.load_undoable(slot) {
+                Ok(()) => Event::StateLoaded { slot },
                 Err(error) => Event::Error { error },
             };
             let _ = lp.events.send(event);
@@ -285,9 +295,10 @@ impl<C: Core> EmuLoop<C> {
                 self.undo_load();
             }
             Command::UndoSave => self.undo_save(),
-            Command::SetQuickSlot(slot) => self
-                .io
-                .send(io::Job::QuickSlot(crate::quick_slot::clamp(slot))),
+            Command::SetQuickSlot(slot) => {
+                self.quick_slot = crate::quick_slot::clamp(slot);
+                self.io.send(io::Job::QuickSlot(self.quick_slot));
+            }
             Command::SetCoreOption { key, value } => self.core.set_core_option(key, value),
             Command::Reset => {
                 self.end_scrub(false);
@@ -377,6 +388,16 @@ impl<C: Core> EmuLoop<C> {
     /// Serializes into `slot` and hands the write to the worker; false (and an error event) when
     /// the core cannot serialize.
     fn save_async(&mut self, slot: u8) -> bool {
+        let Some((state, frame)) = self.serialize_now(slot) else {
+            return false;
+        };
+        self.io.send(io::Job::Slot { slot, state, frame });
+        true
+    }
+
+    /// The state and the frame on screen, for a save into `slot` (named in the log and in the
+    /// error a failure sends).
+    fn serialize_now(&mut self, slot: u8) -> Option<(Vec<u8>, crate::frame::Frame)> {
         let started = Instant::now();
         match self.core.serialize() {
             Ok(state) => {
@@ -386,9 +407,7 @@ impl<C: Core> EmuLoop<C> {
                     state.len() / 1024,
                     started.elapsed().as_secs_f64() * 1000.0
                 );
-                let frame = self.shared.frame.lock().clone();
-                self.io.send(io::Job::Slot { slot, state, frame });
-                true
+                Some((state, self.shared.frame.lock().clone()))
             }
             Err(e) => {
                 log::warn!("quick save: slot {slot} not serialized: {e:#}");
@@ -398,7 +417,7 @@ impl<C: Core> EmuLoop<C> {
                         cause: crate::IoCause::of_any(&e),
                     },
                 });
-                false
+                None
             }
         }
     }
@@ -659,11 +678,18 @@ impl<C: Core> EmuLoop<C> {
             }
         }
 
-        // Auto quick save every `saves.autoq`, only while the game runs.
+        // An automatic save every `saves.autoq`, only while the game runs, into the rotation
+        // (the worker picks the member: no file read on this thread).
         if let Some(every) = self.autosave_every {
             if now.saturating_duration_since(self.last_autosave) >= every {
                 // A failure is sent as an event; the next one tries again.
-                self.save_async(AUTO_SLOT);
+                if let Some((state, frame)) = self.serialize_now(AUTO_SLOT) {
+                    self.io.send(io::Job::Auto {
+                        keep: self.autosave_keep,
+                        state,
+                        frame,
+                    });
+                }
                 self.last_autosave = now;
             }
         }
@@ -736,36 +762,51 @@ impl<C: Core> EmuLoop<C> {
 
     // ---- The end ----
 
-    /// The in-game save, and the auto quick save when `exit` and `saves.autoexit` say so
-    /// ([`ExitSave::writes_auto`]), written here and waited for: closing and [`Command::Flush`]
-    /// only.
+    /// The in-game save, and the state `exit` asks for ([`ExitSave`]): one automatic save when
+    /// `saves.autoexit` says so, the quick slot for «Salva e chiudi». Written here and waited
+    /// for: closing and [`Command::Flush`] only.
     fn exit_writes(&self, exit: ExitSave) -> ExitWrites {
-        write_on_exit(
-            &self.core,
-            &self.writer(),
-            exit.writes_auto(self.autosave_on_exit),
-            |core| self.save_auto_now(core),
-        )
+        let slot = match exit {
+            ExitSave::QuickSlot => Some(self.quick_slot),
+            ExitSave::Setting | ExitSave::Skip => {
+                exit.writes_auto(self.autosave_on_exit).then(|| {
+                    crate::saves::exit_auto_slot(
+                        &self.files,
+                        self.autosave_keep,
+                        self.autosave_every,
+                        SystemTime::now(),
+                    )
+                })
+            }
+        };
+        write_on_exit(&self.core, &self.writer(), slot, |core, slot| {
+            self.save_state_now(core, slot)
+        })
     }
 
-    fn save_auto_now(&self, core: &C) -> Result<(), ErrorCode> {
+    fn save_state_now(&self, core: &C, slot: u8) -> Result<(), ErrorCode> {
         let writer = self.writer();
-        match writer.state(core, AUTO_SLOT) {
+        match writer.state(core, slot) {
             Ok(true) => {
-                writer.thumb(AUTO_SLOT, &self.shared);
-                if let Err(e) =
-                    crate::saves::write_slot_meta(&self.files, AUTO_SLOT, &self.slot_meta)
-                {
-                    log::warn!("slot {AUTO_SLOT} record not written: {e}");
+                writer.thumb(slot, &self.shared);
+                if let Err(e) = crate::saves::write_slot_meta(
+                    &self.files,
+                    slot,
+                    &self.slot_meta,
+                    SystemTime::now(),
+                ) {
+                    log::warn!("slot {slot} record not written: {e}");
                 }
-                self.shared.stats.lock().auto_saved_at = Some(SystemTime::now());
+                if crate::is_auto(slot) {
+                    self.shared.stats.lock().auto_saved_at = Some(SystemTime::now());
+                }
                 Ok(())
             }
             Ok(false) => Ok(()),
             Err(e) => {
-                log::warn!("auto quick save not written: {e:#}");
+                log::warn!("state of slot {slot} not written on exit: {e:#}");
                 let error = ErrorCode::StateSaveFailed {
-                    slot: AUTO_SLOT,
+                    slot,
                     cause: crate::IoCause::of_any(&e),
                 };
                 self.send(Event::Error {
@@ -962,7 +1003,9 @@ mod tests {
             game: crate::GameKey::parse("gba:9a3e").unwrap(),
             autosave_every: None,
             autosave_on_exit: true,
-            resume_auto: false,
+            autosave_keep: 3,
+            quick_slot: 1,
+            resume_newest: false,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,
@@ -1043,7 +1086,7 @@ mod tests {
     #[test]
     fn starting_says_started_and_resumes_the_auto_quick_save_when_asked() {
         let mut r = rig_with("loop-resume", |opts, dir| {
-            opts.resume_auto = true;
+            opts.resume_newest = true;
             let auto = GameFiles::new(&opts.save_dir, &opts.game).slot(AUTO_SLOT);
             std::fs::create_dir_all(auto.parent().unwrap()).unwrap();
             std::fs::write(&auto, 9u64.to_le_bytes()).unwrap();
@@ -1216,7 +1259,7 @@ mod tests {
             opts.state_load_block = Some(StateLoadBlock::VulkanNoTitleId);
             opts.rewind_seconds = Some(10);
             // An auto quick save to resume from at the start: refused too.
-            opts.resume_auto = true;
+            opts.resume_newest = true;
             let auto = GameFiles::new(&opts.save_dir, &opts.game).slot(AUTO_SLOT);
             std::fs::create_dir_all(auto.parent().unwrap()).unwrap();
             std::fs::write(&auto, 9u64.to_le_bytes()).unwrap();
@@ -1556,21 +1599,6 @@ mod tests {
     }
 
     #[test]
-    fn closing_with_write_saves_the_auto_quick_save_with_saves_autoexit_off() {
-        let mut r = rig_with("loop-exit-write", |opts, _| opts.autosave_on_exit = false);
-        r.frames(6);
-        let (files, _dir) = stop_as(r, ExitSave::Write);
-        assert_eq!(
-            FakeCore::counter(&std::fs::read(&files.sram).unwrap()),
-            Some(6)
-        );
-        assert_eq!(
-            FakeCore::counter(&std::fs::read(files.slot(AUTO_SLOT)).unwrap()),
-            Some(6)
-        );
-    }
-
-    #[test]
     fn a_plain_stop_follows_saves_autoexit() {
         let mut r = rig_with("loop-exit-setting-off", |opts, _| {
             opts.autosave_on_exit = false;
@@ -1582,9 +1610,8 @@ mod tests {
     }
 
     #[test]
-    fn no_way_of_closing_writes_a_numbered_slot() {
+    fn only_save_and_close_writes_a_numbered_slot() {
         for (name, exit) in [
-            ("loop-exit-slots-write", ExitSave::Write),
             ("loop-exit-slots-skip", ExitSave::Skip),
             ("loop-exit-slots-setting", ExitSave::Setting),
         ] {
@@ -1602,8 +1629,8 @@ mod tests {
     fn exit_save_decides_the_auto_quick_save_over_the_setting() {
         assert!(ExitSave::Setting.writes_auto(true));
         assert!(!ExitSave::Setting.writes_auto(false));
-        assert!(ExitSave::Write.writes_auto(true));
-        assert!(ExitSave::Write.writes_auto(false));
+        assert!(!ExitSave::QuickSlot.writes_auto(true));
+        assert!(!ExitSave::QuickSlot.writes_auto(false));
         assert!(!ExitSave::Skip.writes_auto(true));
         assert!(!ExitSave::Skip.writes_auto(false));
         assert_eq!(ExitSave::default(), ExitSave::Setting);
@@ -1613,7 +1640,7 @@ mod tests {
     fn exit_save_is_sent_as_camel_case_words() {
         for (exit, word) in [
             (ExitSave::Setting, "setting"),
-            (ExitSave::Write, "write"),
+            (ExitSave::QuickSlot, "quickSlot"),
             (ExitSave::Skip, "skip"),
         ] {
             assert_eq!(serde_json::to_value(exit).unwrap(), word);
@@ -1769,5 +1796,109 @@ mod tests {
         r.cmd(Command::SetQuickSlot(6));
         r.events();
         assert!(!r.files.quick_slot().exists());
+    }
+
+    // ---- The saves model (#197): automatic saves in turn, none on a close unless asked ----
+
+    /// The automatic saves on disk, by slot, with the counter each holds.
+    fn autos(files: &GameFiles) -> Vec<(u8, Option<u64>)> {
+        crate::AUTO_SLOTS
+            .into_iter()
+            .filter_map(|slot| {
+                let bytes = std::fs::read(files.slot(slot)).ok()?;
+                Some((slot, FakeCore::counter(&bytes)))
+            })
+            .collect()
+    }
+
+    #[test]
+    fn periodic_saves_rotate_over_keep_members() {
+        let mut r = rig_with("loop-rotate", |opts, _| {
+            opts.autosave_every = Some(Duration::from_secs(60));
+            opts.autosave_keep = 2;
+        });
+        r.lp.step(r.at(61));
+        r.lp.io.sync();
+        assert_eq!(autos(&r.files), vec![(0, Some(1))]);
+        r.lp.step(r.at(122));
+        r.lp.io.sync();
+        assert_eq!(autos(&r.files), vec![(0, Some(1)), (102, Some(2))]);
+        // Two kept: the third goes over the oldest.
+        r.lp.step(r.at(183));
+        r.lp.io.sync();
+        assert_eq!(autos(&r.files), vec![(0, Some(3)), (102, Some(2))]);
+    }
+
+    #[test]
+    fn a_close_writes_no_automatic_save_with_autoexit_off() {
+        let mut r = rig_with("loop-close-off", |opts, _| opts.autosave_on_exit = false);
+        r.frames(3);
+        let (files, _dir) = stop_as(r, ExitSave::Setting);
+        assert_eq!(autos(&files), vec![]);
+        assert_eq!(
+            FakeCore::counter(&std::fs::read(&files.sram).unwrap()),
+            Some(3)
+        );
+    }
+
+    #[test]
+    fn a_flush_writes_no_automatic_save_with_autoexit_off() {
+        let mut r = rig_with("loop-flush-off", |opts, _| opts.autosave_on_exit = false);
+        r.frames(2);
+        r.cmd(Command::Flush(None));
+        assert_eq!(autos(&r.files), vec![]);
+        assert_eq!(r.on_disk(&r.files.sram), Some(2));
+    }
+
+    #[test]
+    fn a_close_with_autoexit_on_writes_one_member() {
+        let mut r = rig("loop-close-on");
+        r.frames(3);
+        r.cmd(Command::Flush(None));
+        assert_eq!(autos(&r.files), vec![(0, Some(3))]);
+        r.frames(4);
+        let (files, _dir) = stop_as(r, ExitSave::Setting);
+        // The earlier one stays as the backup.
+        assert_eq!(autos(&files), vec![(0, Some(3)), (102, Some(7))]);
+    }
+
+    #[test]
+    fn save_and_close_writes_the_quick_slot() {
+        let mut r = rig_with("loop-close-quick", |opts, _| opts.quick_slot = 2);
+        r.cmd(Command::SetQuickSlot(4));
+        r.frames(3);
+        let (files, _dir) = stop_as(r, ExitSave::QuickSlot);
+        assert_eq!(
+            FakeCore::counter(&std::fs::read(files.slot(4)).unwrap()),
+            Some(3)
+        );
+        // The fake core draws no frame, so no thumbnail: its record says the save is the user's.
+        assert!(files.meta(4).exists());
+        assert!(!files.slot(2).exists());
+        assert_eq!(autos(&files), vec![]);
+    }
+
+    #[test]
+    fn resume_loads_the_newest_of_all() {
+        let mut r = rig_with("loop-resume-newest", |opts, _| {
+            opts.resume_newest = true;
+            let files = GameFiles::new(&opts.save_dir, &opts.game);
+            std::fs::create_dir_all(files.dir()).unwrap();
+            let save = |slot: u8, counter: u64, at_ms: u64| {
+                std::fs::write(files.slot(slot), counter.to_le_bytes()).unwrap();
+                let meta = format!(
+                    r#"{{"core":"Fake","coreVersion":"1","appVersion":"t","savedAtMs":{at_ms}}}"#
+                );
+                std::fs::write(files.meta(slot), meta).unwrap();
+            };
+            save(AUTO_SLOT, 9, 100);
+            save(2, 5, 300);
+            save(103, 7, 200);
+        });
+        assert_eq!(r.counter(), 5);
+        assert!(r
+            .events()
+            .iter()
+            .any(|e| matches!(e, Event::StateLoaded { slot: 2 })));
     }
 }

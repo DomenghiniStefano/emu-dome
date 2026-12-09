@@ -7,7 +7,7 @@
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ArchiveRestore, RotateCcw, Save, Undo2, Zap } from '@lucide/vue'
-import { AUTO_SLOT, type SlotInfo, type StateLoadBlock } from '@/emu'
+import { isAutoSlot, type SlotInfo, type StateLoadBlock } from '@/emu'
 import { stateLoadBlockText } from '@/i18n/labels'
 import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
 import { CardVariant } from '@/design-system/components/card'
@@ -51,7 +51,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 function tagOf(slot: number): string | undefined {
-  if (slot === AUTO_SLOT) return t('qm.autoBadge')
+  if (isAutoSlot(slot)) return t('qm.autoBadge')
   return slot === props.quickSlot ? t('qm.quickBadge') : undefined
 }
 const savedThumb = computed(
@@ -60,7 +60,7 @@ const savedThumb = computed(
 const undoLoadValue = computed(() =>
   props.undoLoadSlot === null
     ? undefined
-    : props.undoLoadSlot === AUTO_SLOT
+    : isAutoSlot(props.undoLoadSlot)
       ? t('qm.auto')
       : t('qm.slot', { slot: props.undoLoadSlot }),
 )

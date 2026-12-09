@@ -1439,7 +1439,7 @@ fn the_catalogue_has_the_entries_of_the_design_and_the_bios_rows() {
     // `pad.idplace`, #242), plus the toolbar's three rows (`pad.toolbar`, `pad.tbedge`,
     // `pad.tblock`, #245), plus its pinned tools (`pad.tbtools`), plus the touchpad's
     // `touch.tfree` and `touch.tbpad` (#244).
-    assert_eq!(ENTRIES.len(), 187);
+    assert_eq!(ENTRIES.len(), 188);
 }
 
 #[test]

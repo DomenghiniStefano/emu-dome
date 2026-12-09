@@ -361,7 +361,9 @@ mod tests {
             game: game.clone(),
             autosave_every: None,
             autosave_on_exit,
-            resume_auto: false,
+            autosave_keep: 3,
+            quick_slot: 1,
+            resume_newest: false,
             app_version: "test".into(),
             core_options: Vec::new(),
             rewind_seconds: None,
@@ -629,7 +631,7 @@ mod tests {
     }
 
     #[test]
-    fn save_and_close_writes_the_auto_quick_save_even_with_saves_autoexit_off() {
+    fn save_and_close_writes_the_quick_slot_and_no_automatic_save() {
         let dir = Dir::new("gs-write");
         let games = games(&Log::default());
         let game = key("0f");
@@ -640,11 +642,12 @@ mod tests {
             true,
         );
         let mut leaving = games.take().unwrap();
-        assert_eq!(stop_and_wait_as(&mut leaving, ExitSave::Write), Ok(()));
+        assert_eq!(stop_and_wait_as(&mut leaving, ExitSave::QuickSlot), Ok(()));
         let files = GameFiles::new(&dir.0.join("saves"), &game);
-        assert_exit_writes(&files);
-        // The quick slot «Salva e chiudi» used to write stays the user's.
-        assert_no_numbered_slot(&files);
+        let sram = counter(&files.sram).expect("the in-game save");
+        assert_eq!(counter(&files.slot(1)), Some(sram), "the quick slot");
+        // The automatic saves stay EmuDome's backup.
+        assert!(!files.slot(AUTO_SLOT).exists());
     }
 
     #[test]

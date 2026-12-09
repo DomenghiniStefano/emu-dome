@@ -83,6 +83,7 @@ describe('crashReport', () => {
     consoleId: 'gba',
     core: 'mgba',
     resumable: false,
+    newestSave: null,
     autosaveOnExit: true,
     quickSlot: 1,
     stateLoadBlock: null,
