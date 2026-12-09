@@ -138,6 +138,8 @@ pub struct GameFlow {
     pub username: Option<String>,
     /// What the system files in place allow (`emudome_core::bios`).
     pub bios: emudome_core::bios::Plan,
+    /// The sensors the core may turn on: `pad.gyro`'s source feeds them, `off` offers none.
+    pub sensors: emudome_core::input::SensorSet,
 }
 
 const REWIND_KEYS: [&str; 2] = [
@@ -217,6 +219,10 @@ pub fn game_flow(
         fast_audio: fast_audio(app, &scope),
         start_speed: emudome_core::bindings::speed_setting(&settings, keys::SPEED_START),
         bios: crate::bios::plan(app, core, console, &read),
+        sensors: emudome_core::tilt::sensors_for(emudome_core::tilt::choose_source(
+            &settings.text(keys::PAD_GYRO),
+            crate::pads::motion_offers(),
+        )),
         core_options: emudome_core::settings::core_values::mapped(core, console, read),
     }
 }

@@ -3039,7 +3039,6 @@ fn the_entries_not_wired_yet_are_these() {
             "screens.stereo",
             "audio.mic",
             "speed.runahead",
-            "pad.gyro",
             "pad.pointer",
             "library.group",
             "library.covers",

@@ -913,9 +913,16 @@ before changing it, and keep it current in the same commit.
   `set_sensor_state` / `get_sensor_input` per callback slot (`callbacks.rs`), port 0 only. The seven readings
   (accelerometer x/y/z in m/s², gyroscope x/y/z in rad/s, light in lux) are `f32` bits in atomics in `InputState`
   (`set_reading`), frozen into `Snapshot::sensors`, which `get_sensor_input` reads. The core turning a sensor on is
-  accepted only when the shell said it can feed it (`set_sensors_available`, none today: the cores keep their own
-  fallback, as before); the sensors turned on are `InputState::sensors_enabled`, for the shell to start and stop
-  their sources. No source yet (`docs/feasibility-hw-render.md` «Sensors»).
+  accepted only when the shell said it can feed it (`set_sensors_available`, from `SessionOptions::sensors` before the
+  core runs: `tilt::sensors_for` of `pad.gyro`'s source, none for `off`, then the cores keep their own fallback); the
+  sensors turned on are `InputState::sensors_enabled`, for the shell to start and stop their sources.
+  `pad.gyro` (#275) picks the one source that feeds them, a pure function (`tilt::choose_source`: the choice and what the
+  device offers, `Offers`; a choice the device cannot feed is `off`): `controller` is the first pad with sensors (SDL3 on
+  the desktop, `PadSource::MOTION`; its sensors run only while the core has them on), `right_stick` the right stick as a tilt
+  (`tilt::stick_motion`), written by `MotionOut` on the controller thread (`gamepad.rs`) through `tilt::push_motion`, the
+  acceleration in g for Azahar (`InputState::accel_in_g`). `phone` (#274, Android's SensorManager) and `mouse` (a feed of
+  the mouse's movement over the game, `tilt::MouseTilt`) have no source yet and read as `off`: the device lies flat.
+  See also `docs/feasibility-hw-render.md` «Sensors».
 - **Controller routing lives in Rust**, as a pure function: `emudome_core::hotkeys::Router::step`
   (previous state, buttons, time → game mask + actions), unit-tested without SDL. Three modes:
   - in game: buttons go to the core, except the modifier L3, which never does;

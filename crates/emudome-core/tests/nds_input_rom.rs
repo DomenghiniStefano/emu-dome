@@ -180,6 +180,7 @@ fn the_ds_test_rom_shows_every_key_and_the_stylus_trail() {
             fast_audio: Default::default(),
             video: Default::default(),
             vfs: false,
+            sensors: emudome_core::input::SensorSet::NONE,
         },
         events,
     )

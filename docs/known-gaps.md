@@ -6,7 +6,7 @@ before working on any area listed here, and update it in the same commit as a ch
 - Core options: every `consoles.*` / `cores.*` entry with a real mGBA option is mapped (`settings/core_values/mgba.rs`);
   melonDS DS has a table (`core_values/melondsds.rs`); Azahar has one (`core_values/azahar.rs`: 3DS model, region,
   internal resolution, texture filter, CPU clock, audio engine, JIT, disk shader cache, all applied when the game
-  opens again; not mapped: `screens.stereo`, `pad.gyro`, `bios.b3ds`, reasons in that file). `perf.jit` drives
+  opens again; not mapped: `screens.stereo`, `bios.b3ds`, reasons in that file). `perf.jit` drives
   melonDS DS and Azahar (Trello #99); `perf.shcache` Azahar only, forced on where turning it off crashes (Vulkan,
   title ID 0, #93: `StateLoadBlock::forced_options`, the row still shows the user's value). `perf.frameskip`
   drives mGBA only, `video.res3d` / `video.texf` / `perf.cpuclock` Azahar only; elsewhere their rows are disabled
@@ -320,9 +320,11 @@ before working on any area listed here, and update it in the same commit as a ch
   and `GameInfo.stateLoadBlock` has the quick menu's Carica and the resume question's «Riprendi» disabled with the
   reason; saving works. The issue text for Azahar: `docs/upstream/azahar-vulkan-state-load-title-id-0.md`. A core's log lines (`GET_LOG_INTERFACE`) longer than 1023 bytes
   are cut (` [...]`); `GET_LANGUAGE` always answers English; `SET_MESSAGE` is
-  logged, not shown; the sensor interface is answered but nothing feeds it yet (the desktop sources exist,
-  #273, but are not wired to a session: no sensor is declared available, so the
-  cores' requests are refused and they keep their fallback; wiring #275; sources: `docs/feasibility-hw-render.md` «Sensors»).
+  logged, not shown; the sensor interface is fed by the one source `pad.gyro` chooses (#275: a pad's
+  gyroscope on the desktop, the right stick as a tilt; `off` declares no sensor, so the core keeps its fallback). Still
+  missing: the phone's sensors (`phone`, #274) and a feed of the mouse's movement for `mouse`; both read as `off`, and the
+  row does not yet show itself disabled where its source is missing. The gyroscope unit Azahar expects and the pad axes
+  are not checked on a real pad or game (sources: `docs/feasibility-hw-render.md` «Sensors»).
   Azahar's path limit (#94) is guarded for the NAND tail only: what it creates at load (`n3ds::SAVE_DEPTH`, measured
   on homebrew). The SD-card tail, the saves a retail game writes on the emulated SD card while it runs
   (`Azahar/sdmc/Nintendo 3DS/<32>/<32>/title/...`, names chosen by the game, deeper), is not covered: it cannot be

@@ -134,6 +134,16 @@ pub fn current_config(app: &AppHandle) -> Option<PadConfig> {
     }))
 }
 
+/// What this device can feed the motion sensors with (`pad.gyro`): the controllers' where the
+/// backend reads them. `phone` waits for the phone's sensor source (Trello #274), so it is not
+/// offered.
+pub fn motion_offers() -> emudome_core::tilt::Offers {
+    emudome_core::tilt::Offers {
+        controller: emudome_platform::pads::PadSource::MOTION,
+        phone: false,
+    }
+}
+
 /// The connected controllers, in connection order.
 #[tauri::command]
 pub fn gamepad_list(pads: State<'_, PadsState>) -> Vec<PadInfo> {

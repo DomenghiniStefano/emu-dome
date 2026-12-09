@@ -384,6 +384,7 @@ mod tests {
             fast_audio: emudome_core::speed_audio::FastAudio::Mute,
             video: Default::default(),
             vfs: false,
+            sensors: emudome_core::input::SensorSet::NONE,
         }
     }
 

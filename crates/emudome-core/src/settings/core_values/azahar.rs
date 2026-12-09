@@ -11,8 +11,9 @@
 //! Not here: the options that hold the screens where the shell cuts them and keep the saves in
 //! the game's folder (`crate::n3ds::FORCED_OPTIONS`), and the renderer (`citra_graphics_api`,
 //! `CoreProfile::hw_render`). Not mapped, each shown disabled until it is: `screens.stereo`
-//! (stereo modes change the frame the shell cuts, #28), `pad.gyro` (no sensor interface yet),
-//! `bios.b3ds` (3DS system files are a NAND tree, not a file the BIOS rows check).
+//! (stereo modes change the frame the shell cuts, #28), `bios.b3ds` (3DS system files are a NAND
+//! tree, not a file the BIOS rows check). `pad.gyro` is no core option: the shell feeds the sensor
+//! the row chooses (`crate::tilt::choose_source`, #275).
 //!
 //! `perf.shcache` is mapped, but Azahar 2126.2 on Vulkan crashes at boot with its disk shader
 //! cache off on content without a title ID (Trello #93): for those games the session forces the

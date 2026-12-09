@@ -325,6 +325,9 @@ pub struct SessionOptions {
     /// [`crate::core_profile::CoreProfile::vfs`]). A core that takes it reads a
     /// [`SessionOptions::game_file`] through it, never by opening `game_path`.
     pub vfs: bool,
+    /// The sensors the shell can feed ([`crate::tilt::sensors_for`] of `pad.gyro`), set before the
+    /// core runs: it asks once while loading, and keeps its own fallback after a refusal.
+    pub sensors: crate::input::SensorSet,
 }
 
 /// The game as an open file ([`SessionOptions::game_file`]).
@@ -604,6 +607,7 @@ impl Session {
         let shared = Arc::new(Shared::default());
         // Before anything reads the input: the console decides which buttons and sticks count.
         shared.input.set_console(opts.game.console());
+        shared.input.set_sensors_available(opts.sensors);
         let dead = Arc::new(AtomicBool::new(false));
         let core_path = opts.core_path.clone();
         let (tx, rx) = mpsc::channel();
@@ -1280,6 +1284,7 @@ mod tests {
                 fast_audio: crate::speed_audio::FastAudio::Mute,
                 video: Default::default(),
                 vfs: false,
+                sensors: crate::input::SensorSet::NONE,
             },
             events,
         );
@@ -1313,6 +1318,7 @@ mod tests {
             fast_audio: crate::speed_audio::FastAudio::Mute,
             video: Default::default(),
             vfs: false,
+            sensors: crate::input::SensorSet::NONE,
         };
         let session = Session::start_with(opts, events, FakeCore::new()).unwrap();
         let started = Instant::now();
@@ -1359,6 +1365,7 @@ mod tests {
             fast_audio: crate::speed_audio::FastAudio::Mute,
             video: Default::default(),
             vfs: false,
+            sensors: crate::input::SensorSet::NONE,
         };
         let Err(e) = Session::start_with(opts, events, core) else {
             panic!("the session started without its save folder");

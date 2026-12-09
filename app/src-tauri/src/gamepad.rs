@@ -27,10 +27,15 @@ use std::time::{Duration, Instant};
 
 use emudome_core::bindings::{left_stick_is_dpad, Family, PadConfig, PadMap, Pos};
 use emudome_core::hotkeys::{PadInput, Router};
-use emudome_core::input::{Source, Sticks};
+use emudome_core::input::{Sensor, SensorSet, Source, Sticks};
 use emudome_core::rumble::{pick_pad, wanted, Candidate, Driver, Gates, Levels};
-use emudome_core::ErrorCode;
-use emudome_platform::pads::{PadButton, PadDevice, PadEvent, PadKind, PadReading, PadSource};
+use emudome_core::tilt::{
+    choose_source, in_core_units, push_motion, stick_motion, Motion, MotionSource,
+};
+use emudome_core::{ErrorCode, Shared};
+use emudome_platform::pads::{
+    PadButton, PadDevice, PadEvent, PadKind, PadReading, PadSensors, PadSource,
+};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
@@ -72,6 +77,9 @@ struct Pad {
     sticks: StickDirs,
     /// It has a motor the game's vibration can use.
     rumble: bool,
+    /// The motion sensors it has, and the ones running now.
+    sensors: PadSensors,
+    sensors_on: PadSensors,
 }
 
 /// The directions of a pad's sticks at one poll, as d-pad bits.
@@ -148,6 +156,97 @@ impl RumbleOut {
     fn pad_gone(&mut self, id: u32) {
         self.driver.pad_gone(id);
         self.logged.retain(|p| *p != id);
+    }
+}
+
+/// Which of a pad's motion sensors run: only for the `controller` source, and only the ones the
+/// core turned on (a running sensor costs the pad's battery) that the pad has.
+fn wanted_sensors(source: MotionSource, enabled: SensorSet, has: PadSensors) -> PadSensors {
+    if source != MotionSource::Controller {
+        return PadSensors::NONE;
+    }
+    PadSensors {
+        accel: has.accel && enabled.contains(Sensor::Accelerometer),
+        gyro: has.gyro && enabled.contains(Sensor::Gyroscope),
+    }
+}
+
+/// The motion sensors' source (`pad.gyro`, #275): the one source `emudome_core::tilt::choose_source`
+/// picked writes the readings the core asks for, the others are not read.
+struct MotionOut {
+    /// The source at the previous poll: a change to one that does not feed levels the device once.
+    last: Option<MotionSource>,
+    /// Pads whose sensors, or whose refusal, are in the log.
+    logged: Vec<u32>,
+}
+
+impl MotionOut {
+    fn new() -> Self {
+        Self {
+            last: None,
+            logged: Vec::new(),
+        }
+    }
+
+    /// One poll. `shared`: the open game, `None` with no game (every pad's sensors go off).
+    /// `stick`: the right stick a tilt follows, centred while the interface has the input.
+    fn update(
+        &mut self,
+        source: &mut PadSource,
+        pads: &mut [Pad],
+        choice: MotionSource,
+        shared: Option<&Shared>,
+        stick: (i16, i16),
+    ) {
+        let enabled = shared.map_or(SensorSet::NONE, |s| s.input.sensors_enabled());
+        let active = if shared.is_some() {
+            choice
+        } else {
+            MotionSource::Off
+        };
+        let target = pads.iter().position(|p| p.sensors.any());
+        for (i, pad) in pads.iter_mut().enumerate() {
+            let has = if Some(i) == target {
+                pad.sensors
+            } else {
+                PadSensors::NONE
+            };
+            let want = wanted_sensors(active, enabled, has);
+            if want != pad.sensors_on {
+                pad.sensors_on = source.set_sensors(pad.info.id, want);
+                if want.any() && !self.logged.contains(&pad.info.id) {
+                    self.logged.push(pad.info.id);
+                    log::info!(
+                        "motion: {} sensors on (wanted {want:?}, on {:?})",
+                        pad.log_name(),
+                        pad.sensors_on
+                    );
+                }
+            }
+        }
+        let Some(shared) = shared else {
+            self.last = None;
+            return;
+        };
+        let input = &shared.input;
+        let motion = match active {
+            MotionSource::Controller => target
+                .and_then(|i| source.read_motion(pads[i].info.id))
+                .map(|m| Motion {
+                    accel: m.accel,
+                    gyro: m.gyro,
+                }),
+            MotionSource::RightStick => Some(stick_motion(stick.0, stick.1)),
+            // The phone's sensors wait for Trello #274 and the mouse for a feed of its movement
+            // over the game: both level the device, as `off` does.
+            MotionSource::Phone | MotionSource::Mouse | MotionSource::Off => {
+                (self.last != Some(active)).then_some(Motion::REST)
+            }
+        };
+        self.last = Some(active);
+        if let Some(motion) = motion {
+            push_motion(input, &in_core_units(input.accel_in_g(), &motion));
+        }
     }
 }
 
@@ -307,6 +406,7 @@ fn run(
     let mut last_state_at = Instant::now();
     let mut events_in = Vec::new();
     let mut rumble = RumbleOut::new();
+    let mut motion = MotionOut::new();
     loop {
         let generation = pads::config_generation();
         if config_at != Some(generation) {
@@ -329,6 +429,8 @@ fn run(
                         map: config.pad_map(family(device.kind)),
                         sticks: StickDirs::default(),
                         rumble: device.rumble,
+                        sensors: source.sensors(device.id),
+                        sensors_on: PadSensors::NONE,
                     };
                     log::info!(
                         "controller connected: {} (type {}, family {}, vid {:04x}, pid {:04x}, battery {:?}, rumble {})",
@@ -442,6 +544,19 @@ fn run(
             },
         );
         rumble.update(&mut source, &pads, &readings, want, Instant::now());
+        // The right stick as a tilt is the game's only while it has the controller.
+        let tilt_stick = if routed.game_has_input {
+            game_sticks(&readings).right
+        } else {
+            (0, 0)
+        };
+        motion.update(
+            &mut source,
+            &mut pads,
+            choose_source(&config.gyro, pads::motion_offers()),
+            shared.as_deref(),
+            tilt_stick,
+        );
         if let Some(shared) = shared {
             // The router lets positions through; each pad turns its own into game buttons.
             // The console's own buttons only are kept later, by the input itself (`mask`).
@@ -496,6 +611,49 @@ mod tests {
                 "{button:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_pads_sensors_run_only_for_the_controller_source_and_what_the_core_turned_on() {
+        use emudome_core::input::{Sensor, SensorSet};
+        use emudome_core::tilt::MotionSource;
+        use emudome_platform::pads::PadSensors;
+
+        use super::wanted_sensors;
+
+        let both = PadSensors {
+            accel: true,
+            gyro: true,
+        };
+        let on = SensorSet::NONE.with(Sensor::Gyroscope);
+        assert_eq!(
+            wanted_sensors(MotionSource::Controller, on, both),
+            PadSensors {
+                accel: false,
+                gyro: true
+            }
+        );
+        for other in [
+            MotionSource::Phone,
+            MotionSource::Mouse,
+            MotionSource::RightStick,
+            MotionSource::Off,
+        ] {
+            assert_eq!(wanted_sensors(other, on, both), PadSensors::NONE);
+        }
+        // A pad without a gyroscope is not asked for one; nothing on, nothing asked.
+        let accel_only = PadSensors {
+            accel: true,
+            gyro: false,
+        };
+        assert_eq!(
+            wanted_sensors(MotionSource::Controller, on, accel_only),
+            PadSensors::NONE
+        );
+        assert_eq!(
+            wanted_sensors(MotionSource::Controller, SensorSet::NONE, both),
+            PadSensors::NONE
+        );
     }
 
     #[test]

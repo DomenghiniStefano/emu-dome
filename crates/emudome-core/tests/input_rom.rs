@@ -99,6 +99,7 @@ fn each_key_lights_only_its_own_box() {
             fast_audio: Default::default(),
             video: Default::default(),
             vfs: false,
+            sensors: emudome_core::input::SensorSet::NONE,
         },
         events,
     )

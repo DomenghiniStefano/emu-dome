@@ -444,6 +444,9 @@ pub struct PadConfig {
     pub trigger: u8,
     /// `pad.rumble`, percent of the strength the game asks for that the controller gets (0: none).
     pub rumble: u8,
+    /// `pad.gyro`: the option id, which source feeds the motion sensors
+    /// ([`crate::tilt::choose_source`]).
+    pub gyro: String,
     pub layout: AbLayout,
     /// `pad.confirm` is `bottom`.
     pub confirm_bottom: bool,
@@ -506,6 +509,7 @@ impl PadConfig {
             stick_dpad: percent(keys::PAD_STICK_DPAD),
             trigger: percent(keys::PAD_TRIGGER),
             rumble: percent(keys::PAD_RUMBLE),
+            gyro: settings.text(keys::PAD_GYRO),
             layout: if settings.text(keys::PAD_LAYOUT) == "printed" {
                 AbLayout::Printed
             } else {
