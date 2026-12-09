@@ -140,6 +140,33 @@ describe('useGameEvents', () => {
     expect(state.undoLoadSlot.value).toBeNull()
   })
 
+  it('the start resume from a numbered slot (the newest save) also shows its line only once', async () => {
+    const { state, toasts, events } = setup()
+    events.onEmuEvent({ type: 'started', width: 240, height: 160 } as never)
+    events.onEmuEvent({ type: 'stateLoaded', slot: 1 } as never)
+    expect(toasts.notify).toHaveBeenCalledOnce()
+    // The DS lid the state records comes back after the load; then the menu opens and closes.
+    events.onEmuEvent({ type: 'stateLid', closed: true } as never)
+    state.menuOpen.value = true
+    await nextTick()
+    expect(state.undoLoadSlot.value).toBe(1)
+    state.menuOpen.value = false
+    await nextTick()
+    expect(state.undoLoadSlot.value).toBeNull()
+  })
+
+  it('a numbered slot loaded later (not right after the start) is not taken for the resume', async () => {
+    const { state, events } = setup()
+    events.onEmuEvent({ type: 'started', width: 240, height: 160 } as never)
+    events.onEmuEvent({ type: 'stateSaved', slot: 2 } as never)
+    events.onEmuEvent({ type: 'stateLoaded', slot: 2 } as never)
+    state.menuOpen.value = true
+    await nextTick()
+    state.menuOpen.value = false
+    await nextTick()
+    expect(state.undoLoadSlot.value).toBe(2)
+  })
+
   it('a load from the menu keeps its line across closing the menu', async () => {
     const { state, events } = setup()
     state.menuOpen.value = true
