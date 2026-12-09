@@ -84,7 +84,7 @@ before launch, heartbeat, push after exit, «Sincronizza ora», games on Drive, 
 and the notification centre in the top bar (#32, X01–X03; #386: like a messaging app, «Da fare» / Oggi / Ieri /
 Prima with each notice's action, arriving banners, and on Windows a toast while EmuDome is not in front; Android's
 system notifications not yet, #390), the saves model (#197: automatic saves EmuDome's own, periodic and in turn,
-none on a close unless `saves.autoexit`; a game resumes from its newest save), and the release plumbing (#44: per-user installer, Linux
+none on a close unless `saves.autoexit`; a game resumes from its newest save), cheats for mGBA and melonDS DS (#287: a tab in the game details and the quick menu's «Cheat» page), the libretro sensor interface fed by `pad.gyro` on the desktop (#272, #273, #275, #396: a controller's motion, the right stick or the mouse as a tilt; the phone's sensors not yet), the ROM patch backend (#289: IPS, UPS and BPS in memory; no command or screen calls it yet), the DS lid recorded beside each state (#291), Drive downloads refused when the disk has no room (#331), and the release plumbing (#44: per-user installer, Linux
 package targets, the Android App Bundle, EmuDome updating itself with X06 (on Android through Google Play's
 In-App Updates, #209), «Novità» from `release-notes.json` (#209), the licences page, the log file and its export; no release built yet, see
 `docs/known-gaps.md`). The audit put its findings on Trello (#69–#83, P0 first): the P0 cards come

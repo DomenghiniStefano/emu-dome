@@ -20,15 +20,15 @@ before working on any area listed here, and update it in the same commit as a ch
   (`CoreProfile::declared_options`, measured with `headless --list-options`, held to `cores.lock`'s version by a
   test): 17 for mGBA, 84 for melonDS DS, 32 for Azahar. A core whose count is unknown shows the row's
   text without a number (`settings.<key>.desc`; the count's own text is `settings.<key>.value.count`).
-- 18 catalogue entries have no reader yet (`wired: false`, shown disabled with «arrives in a future update»; the
-  list is `the_entries_not_wired_yet_are_these` in settings/tests.rs). The action rows carried out are `cloud.acct`,
-  `cloud.space`, `about.ver`, `about.upd`, `about.lic` and `about.log`, and the rows that lead to where their
+- 15 catalogue entries with a value have no reader yet (`wired: false`, shown disabled with «arrives in a future
+  update»; the list is `the_entries_not_wired_yet_are_these` in settings/tests.rs). The action rows carried out are
+  `cloud.acct`, `cloud.space`, `saves.space`, `about.ver`, `about.news`, `about.upd`, `about.lic` and `about.log`, and the rows that lead to where their
   feature lives (`settings/rowJumps.ts`, through the shell's `Jump` / `jumpTo` in `shell/route.ts`, provided by
   AppShell with `shell/useShellJump.ts`): `cloud.sgames` the Cloud section (its first tab is the games),
   `library.hidden` the library with L03's «Nascosti» on (in TV the desk's grid: the shelves leave hidden games out),
   `saves.import` the Saves import with no game chosen, `pad.dev1` / `pad.dev2` C02 at «Tutti i giochi» on the
-  first controller / the keyboard (the same test); every other action row is disabled with that reason, and no
-  preset card is carried out. C01's «Controlli touch» on a phone opens Settings › Controlli touch with the C06
+  first controller / the keyboard (the same test); the preset cards (`presets.preset`) apply their bundle at «Tutti i giochi» after a
+  confirmation (`settings_preset_apply`); every other action row is disabled with that reason. C01's «Controlli touch» on a phone opens Settings › Controlli touch with the C06
   editor (its console chosen first, the `touch.tedit` row's own path); elsewhere it is a plain row with no chevron.
 - Touch controls (Trello #29): layouts per console and orientation (defaults for GB / GBC, GBA, DS and 3DS, the
   user's own from C06 kept per device), tap / hold / turbo (the repeat is the interface's, about 12 a second: the
@@ -46,8 +46,9 @@ before working on any area listed here, and update it in the same commit as a ch
   no default layout places them, C06 adds them, drawn meanwhile with the shoulders' and the Circle Pad's looks; a
   layout saved before them loads as it was, without them). The `touch.*` rows are phase 4 except the style
   (`touch.tskin`), the vibration (`touch.tvib`, `touch.thapt`) and the editor (`touch.tedit`, #111), phase 1, so
-  Settings › Controlli touch shows those rows while `CURRENT_PHASE` is 1 (on the phone; on the desktop disabled
-  with «Solo su questo telefono.»), and the other rows keep their defaults (E14 «Pausa e domanda», 100 %). C06
+  Settings › Controlli touch shows those rows (on the phone; on the desktop disabled with «Solo su questo
+  telefono.») and the phase 4 ones (`touch.tport`, `touch.tland`, `touch.topac`, `touch.thide`, `touch.tlost`) stay
+  hidden while `CURRENT_PHASE` is 3, keeping their defaults (E14 «Pausa e domanda», 100 %). C06
   opens from the quick menu's «Controlli» and, on the phone, «Altro › Modifica la disposizione» (the open game's
   console), and from the `touch.tedit` row (at «Tutti i giochi» a dialog asks for the console first: GB, GBC,
   GBA, DS, 3DS). The game screens are elements of C06 like the controls (#134): editable frames (C09's
@@ -72,9 +73,9 @@ before working on any area listed here, and update it in the same commit as a ch
   yet: guides only to the window's centre lines (not to other elements' edges); the safe edge (camera, bars) is a
   dashed line, a screen may still go past it; the placement ignores `video.aspect` / `video.scale`; the reset of
   the `touch.tedit` row leaves `touch.tscreens` stored (used only with saved controls) until the editor's
-  «Torna alla disposizione predefinita» + «Salva» writes it empty. Under `screens.rot` (phase 2, its row hidden
-  today) a phone placement is turned as a custom layout is, each rectangle turned inside the window, while the
-  editor draws it unturned: the editor and the game then differ. To be decided before phase 2 shows the row.
+  «Torna alla disposizione predefinita» + «Salva» writes it empty. Under `screens.rot` (phase 2, its row shown) a
+  phone placement is turned as a custom layout is, each rectangle turned inside the window, while the editor
+  draws it unturned: the editor and the game then differ. To be decided.
 - The keyboard cannot move the 3DS Circle Pad or the C-stick: its keys are digital buttons only (`KEYBOARD_DEFAULTS`,
   the `pad.remap` keyboard table); the sticks come from a controller or the touch controls. The in-game key table
   lists both on a 3DS game (#391): with the keyboard in use as «None», with a controller as its own group (left
@@ -144,14 +145,15 @@ before working on any area listed here, and update it in the same commit as a ch
   the layout, both video paths, and their interface: the quick menu's swap and lid tiles, G09's layout card
   (stepping shows the layout at once and keeps it «in prova» as `screens.cycle` turned to start with it, the
   layout the game opens with), the C09 editor (`components/screen-editor`) and the «Coperchio chiuso» chip. The `screens.*`
-  rows are phase 2 except `screens.custom` (phase 1, #111), so Settings › Schermi di DS e 3DS shows that one row
-  while `CURRENT_PHASE` is 1, on every device: its button opens C09 at the page's scope for DS / 3DS (a console
+  rows are phase 2 (`screens.custom` phase 1, #111; `screens.stereo` phase 3, not wired; `screens.second` phase 5,
+  hidden), so Settings › Schermi di DS e 3DS shows them while `CURRENT_PHASE` is 3, on every device. The
+  `screens.custom` button opens C09 at the page's scope for DS / 3DS (a console
   or a game), and at «Tutti i giochi» or a one-screen console's scope a dialog asks for DS or 3DS first and saves
   for that console. With no game the screens are named placeholders over the dark ground (no screenshot behind
   them); nothing is «in prova». The editor's «Salva» stores the layout at its scope and
   drops only its own preview; the other G09 changes «in prova» stay to be saved or undone. It draws the
   rectangles unturned: with `screens.rot` set, the game shows them turned as a whole. The «Coperchio chiuso» chip (top left, never
-  takes a touch) only shows the lid; it opens again from the quick menu, L3 + Select or the keyboard. The lid exists on melonDS DS only (its L2 + Y
+  takes a touch) only shows the lid; it opens again from the quick menu or L3 + Select. The lid exists on melonDS DS only (its L2 + Y
   chord, pressed by the shell for 6 frames the core runs, then let go for 6, one press at a time, so a press
   asked while paused reaches the core when the game runs again (#166, `emudome_core::lid`): the game sees Y in
   those frames, and the shell's «closed» is its own count, not read back from the core. melonDS keeps the lid
@@ -275,14 +277,14 @@ before working on any area listed here, and update it in the same commit as a ch
   per-user NSIS installer, data kept on uninstall unless the uninstaller's box is ticked, unsigned (SmartScreen).
   Linux: AppImage and deb targets, never built (no Linux here; mGBA for Linux unpinned, #92). Android: `-Bundle`
   builds the AAB, run only as `-DryRun`. Updates: Tauri's updater from GitHub Releases' `latest.json`, signed with
-  the owner's key (made outside the repo); a build without `EMUDOME_UPDATER_PUBKEY` cannot update itself. Android
+  the update key (made outside the repo); a build without `EMUDOME_UPDATER_PUBKEY` cannot update itself. Android
   updates through Google Play's In-App Updates (#209): `UpdateBridge.kt` was written on a PC that cannot compile
   Kotlin, its first compile is the stage build. On a Galaxy S23 an update installed while EmuDome is in front
   ends the app (#215), so «Aggiorna l'app» opens EmuDome's page in the Play Store instead; that path has not been
   run on a phone yet. `general.updates` = automatic cannot download without Play's sheet, so it offers like
   «ask first» there. Its TLS
-  is the system's (`native-tls`), not rustls, until the owner decides on `webpki-root-certs`
-  (CDLA-Permissive-2.0). The licences page and X06 are functional placeholders for the owner's design; the
+  is the system's (`native-tls`), not rustls, until `webpki-root-certs` is decided on
+  (CDLA-Permissive-2.0). The licences page and X06 are functional placeholders until they are designed; the
   licence texts are read from the package (a development build reads the repo's files; Android has none yet).
   `about.log` is desktop only (no save dialog on Android). «Novità» (#209): the page (`about.news`) is a
   functional placeholder in the licences page's form, and the notice of a new version has not been seen on a
@@ -330,7 +332,7 @@ before working on any area listed here, and update it in the same commit as a ch
   on homebrew). The SD-card tail, the saves a retail game writes on the emulated SD card while it runs
   (`Azahar/sdmc/Nintendo 3DS/<32>/<32>/title/...`, names chosen by the game, deeper), is not covered: it cannot be
   measured without a retail game, and EmuDome never uses Nintendo material (#97). It matters only on Windows with the
-  long-path policy off. To measure it in the owner's UAT, with the owner's own decrypted game in the installed app:
+  long-path policy off. To measure it in a manual test, with one's own decrypted game in the installed app:
   play until the game has saved, close it, then in PowerShell, with `$g` the game's folder
   (`<data>\saves\3ds\<hex>`), `Get-ChildItem -LiteralPath $g -Recurse -Force | Sort-Object { $_.FullName.Length }
   -Descending | Select-Object -First 2 @{ n = 'tail'; e = { $_.FullName.Length - $g.Length } }, FullName`; the
@@ -349,7 +351,7 @@ before working on any area listed here, and update it in the same commit as a ch
   no patch, there are no commands and no tab (#120), and no real hack has been run. The 3DS has none. Screen effects run on the native video path only.
 - Google Drive sync (Trello #20 backend, #31 wiring; `crates/emudome-sync`, `app/src-tauri/src/cloud.rs`): tested on
   `FakeDrive` and a local mock server, never against Google by the checks (`drive_probe` and the app's real sign-in
-  are the owner's UAT; the short request limits and the retry on a new connection are not measured on a phone yet).
+  are manual tests; the short request limits and the retry on a new connection are not measured on a phone yet).
   Wired: pull before launch (in the open, before anything reads the saves; «Gioca senza aspettare» ends it at once,
   a Drive request under way abandoned, a file being written locally finished first), the «in use» marker and its heartbeat
   while the game runs, then «closing» with the push's progress and «not uploaded» when the push fails or the settings
@@ -410,7 +412,7 @@ before working on any area listed here, and update it in the same commit as a ch
   newest of its files in the sync index (saves that only came down, or synced before the push times were kept).
   No row with `cloud.ssaves` off.
 - Cloud interface (Trello #31, #190, `components/cloud`): the games only on Drive are in the Cloud section only
-  («Su cloud», «Scarica»), not in the library (the owner's choice: the library shows what can be played now);
+  («Su cloud», «Scarica»), not in the library (by design: the library shows what can be played now);
   a downloaded game joins the library and is not opened by itself. The games list is one read of Drive shared by
   the Cloud section, «Gestisci lo spazio» and the game's details, read again only with «Aggiorna», when older than
   5 minutes, or after another account or folder; a sync does not read it again (its saves-on-Drive flags wait
@@ -437,9 +439,9 @@ before working on any area listed here, and update it in the same commit as a ch
   `cloudSignInUnsupported` where it cannot; the first run finishes without it. The folder question after a sign-in
   (`CloudFolderDialog`, App.vue, over the first run too; the same dialog for «Cambia cartella»), the Cloud
   section's folder row (`CloudFolderRow`, `CloudFolderRename`, in «Gestisci») and its single-column layout (head,
-  saves' status, the games' two views, the sync rows; no tabs, no devices or activity list) follow the owner's
+  saves' status, the games' two views, the sync rows; no tabs, no devices or activity list) follow the
   picture of #190 (C1 / C2); not run on a phone or with a real Google account by the checks.
-- Android folders and files (Trello #47): not run on a device by the checks (the owner's UAT on the S23). A 3DS game
+- Android folders and files (Trello #47): not run on a device by the checks (a manual test on the S23). A 3DS game
   (Azahar, `need_fullpath`) is served to the core through libretro's VFS interface from the document's descriptor
   (#321), whether its path would open again or not; this is checked by tests on a fake provider and on the A71, not
   yet on a phone whose provider refuses the reopen (the S23). Through the VFS, all of Azahar's file I/O (its NAND /
