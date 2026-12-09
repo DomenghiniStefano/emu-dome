@@ -353,7 +353,8 @@ fn check_touch(session: &Session) -> anyhow::Result<()> {
         (960.0, 300.0), // the top screen: not a touch
     ] {
         let want = screens::touch_at(&placements, wx, wy);
-        let pointer = screens::pointer_at(&layout, split, frame, area, wx, wy);
+        let pointer =
+            screens::pointer_at(&layout, split, frame, area, wx, wy, screens::Reach::Screen);
         session.shared().input.set_pointer(pointer);
         std::thread::sleep(Duration::from_millis(150));
         let got = screen_rgb5(session, ScreenId::Bottom, 5, 5);

@@ -1039,6 +1039,9 @@ app/src                  Vue interface, placed as «Interface structure» says: 
     a custom layout excepted): the native renderer one
     draw per screen (`Renderer::set_layout`), the webview canvas from `screens_placements` (it decides no
     geometry: `GameCanvas.vue`, `screenDraw.ts`). Touch maps back through the same layout (`pointer`).
+    A press (mouse, finger, pen) that starts on the touch screen is the stylus until let go: dragged off
+    the screen it stays pressed at the nearest edge, as the console's frame holds the stylus; one that
+    starts elsewhere is never the stylus (`screens::Press`, `Reach`, `InputState::report_pointer`).
     On a phone a two-screen game opens on `auto` (`screens.cycle`'s phone default:
     `auto`, `big_small`, `top_only`) and, like a one-screen game (#105), fills its room: `video.scale`'s
     phone default is «fit» (a `default_rules` entry; «integer» on a computer), so a GBA upright is 360 px wide on

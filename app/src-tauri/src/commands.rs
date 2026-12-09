@@ -275,8 +275,9 @@ impl PointerArea {
 
 /// Touch screen (NDS, 3DS): the mouse or a finger at (`x`, `y`) in `area`, pressed or not. Rust
 /// maps it through the bottom screen as the open game's layout composes it (`screens.*`, swapped
-/// or not: `crate::screens::layout`, `screens::pointer_at`); off the touch screen it is a
-/// release, as on the console. One-screen consoles ignore it.
+/// or not: `crate::screens::layout`, `screens::pointer_at`). A press that starts on the touch
+/// screen is the stylus until let go, held at the screen's edge when it leaves it (the console's
+/// frame); one that starts elsewhere never is (`screens::Press`). One-screen consoles ignore it.
 #[tauri::command]
 pub(crate) fn pointer(
     app: tauri::AppHandle,
@@ -289,17 +290,14 @@ pub(crate) fn pointer(
     let Some(shared) = state.games.current().load_full() else {
         return;
     };
-    let at = if pressed {
+    shared.input.report_pointer(pressed, |reach| {
         let (frame, split) = {
             let f = shared.frame.lock();
             ((f.width, f.height), f.split)
         };
         let layout = crate::screens::layout(&app);
-        emudome_core::screens::pointer_at(&layout, split, frame, area.area(), x, y)
-    } else {
-        None
-    };
-    shared.input.set_pointer(at);
+        emudome_core::screens::pointer_at(&layout, split, frame, area.area(), x, y, reach)
+    });
 }
 
 #[tauri::command]
