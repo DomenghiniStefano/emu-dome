@@ -40,6 +40,7 @@ const emit = defineEmits<{
   brokenUse: []
   brokenPlay: []
   brokenClose: []
+  brokenFolder: []
   closeAnswer: [CloseAnswer]
 }>()
 
@@ -101,8 +102,10 @@ const share = computed(() =>
     :title="flow.saveBroken.title"
     :backup-at="flow.saveBroken.backupAt"
     :busy="flow.saveBroken.busy"
+    :opening="flow.saveBroken.opening"
     @use="emit('brokenUse')"
     @play="emit('brokenPlay')"
+    @folder="emit('brokenFolder')"
     @close="emit('brokenClose')"
   />
 

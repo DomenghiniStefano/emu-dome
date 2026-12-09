@@ -550,6 +550,8 @@ export const emu = {
     restore: (game: GameId, name: string) => invoke<void>('saves_restore', { game, name }),
     /** E04: puts the newest backup back. */
     restoreLatest: (game: GameId) => invoke<void>('saves_restore_latest', { game }),
+    /** E04: shows the folder that holds the game's saves in the file manager (desktop only). */
+    openFolder: (game: GameId) => invoke<void>('saves_open_folder', { game }),
     deleteQuick: (game: GameId, slot: number) => invoke<void>('saves_delete_quick', { game, slot }),
     /** Opens a save dialog; resolves false if it was cancelled. */
     export: (game: GameId, what: SaveExport) => invoke<boolean>('saves_export', { game, what }),

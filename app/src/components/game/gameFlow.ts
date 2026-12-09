@@ -18,8 +18,14 @@ export const flow = reactive({
   /** G02: the game could not start: why, and the file or folder it is about. */
   startError: null as null | ({ title: string } & StartProblem),
   /** E04: the in-game save could not be read and was set aside; `backupAt` = newest backup.
-   * `busy`: «Usa il backup» is copying the backup in (its button turns, the others wait). */
-  saveBroken: null as null | { title: string; backupAt: number | null; busy?: boolean },
+   * `busy`: «Usa il backup» is copying the backup in (its button turns, the others wait).
+   * `opening`: «Apri la cartella» is asking the file manager (its button turns). */
+  saveBroken: null as null | {
+    title: string
+    backupAt: number | null
+    busy?: boolean
+    opening?: boolean
+  },
   /** A quick menu action sent to the core and not answered yet: «Carica» and «Annulla il
    * caricamento» (the menu's button turns), «Riavvia» (the core restarts). Null when none. */
   menuAction: null as null | 'load' | 'undoLoad' | 'restart',

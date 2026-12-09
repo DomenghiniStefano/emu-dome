@@ -650,6 +650,7 @@ pub fn run() {
             saves::saves_game,
             saves::saves_restore,
             saves::saves_restore_latest,
+            saves::saves_open_folder,
             saves::saves_delete_quick,
             saves::saves_export,
             saves::saves_import_pick,

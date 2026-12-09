@@ -283,6 +283,7 @@ onMounted(async () => {
     @broken-use="launch.useLatestBackup"
     @broken-play="launch.playWithoutSave"
     @broken-close="launch.closeBroken"
+    @broken-folder="launch.openBrokenFolder"
     @close-answer="session.answerClose"
   />
 
