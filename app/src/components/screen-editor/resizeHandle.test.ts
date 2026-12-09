@@ -35,6 +35,33 @@ describe('handleAt', () => {
   })
 })
 
+describe('handleAt under a panel', () => {
+  const panel = { x: 500, y: 0, w: 300, h: 400 }
+
+  it('stays outside when the panel is clear of it', () => {
+    expect(handleAt({ x: 100, y: 100, w: 200, h: 150 }, AREA, HANDLE_HIT, panel)).toEqual({
+      x: 300,
+      y: 250,
+    })
+  })
+
+  it('slides clear of the panel along the bottom edge when its corner is under it', () => {
+    const at = handleAt({ x: 100, y: 100, w: 700, h: 200 }, AREA, HANDLE_HIT, panel)
+    expect(at).toEqual({ x: panel.x - HANDLE_HIT, y: 300 })
+  })
+
+  it('slides down the right edge when the panel reaches too far left', () => {
+    const wide = { x: 50, y: 0, w: 750, h: 320 }
+    const at = handleAt({ x: 100, y: 100, w: 700, h: 200 }, AREA, HANDLE_HIT, wide)
+    expect(at).toEqual({ x: 800 - HANDLE_HIT, y: 320 })
+  })
+
+  it('goes inside against the panel-free side when the screen reaches the window edge', () => {
+    const at = handleAt({ x: 0, y: 0, w: 800, h: 600 }, AREA, HANDLE_HIT, panel)
+    expect(at).toEqual({ x: 800 - HANDLE_HIT, y: 600 - HANDLE_HIT })
+  })
+})
+
 describe('dragSize', () => {
   const start = { w: 200, h: 100 }
   const limits = { min: { w: 40, h: 20 }, max: { w: 600, h: 300 }, keepAspect: true }

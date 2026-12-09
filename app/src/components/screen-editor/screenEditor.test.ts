@@ -5,6 +5,7 @@ import {
   MIN_SIZE,
   aspect,
   contain,
+  dragCorner,
   fromPercent,
   front,
   grow,
@@ -126,5 +127,29 @@ describe('the screens editor', () => {
     expect(keepPanelSide('left', screen({ x: 0.3, y: 0.1, w: 0.4, h: 0.2 }), panel)).toBe('left')
     // Below the panel: it stays.
     expect(keepPanelSide('left', screen({ x: 0, y: 0.6, w: 0.3, h: 0.3 }), panel)).toBe('left')
+  })
+})
+
+describe('dragging the corner', () => {
+  // Stored upright (84.4 % x 28.5 % of a tall window), the phone is turned: the same fractions are
+  // now a rectangle of another shape, which is what the screen shows.
+  const turned = { width: 2400, height: 1080 }
+  const p: Proportion = { keep: true, ratio: 4 / 3, area: turned }
+  const stored = screen({ x: 0.02, y: 0.1, w: 0.4, h: 0.45 })
+
+  it('starts from the rectangle as drawn: a tiny move changes the size by that much', () => {
+    const s = dragCorner(stored, 2, 0, p, false)
+    close(s.w, stored.w + 2 / turned.width)
+    close(s.h / s.w, stored.h / stored.w)
+    close(s.x, stored.x)
+    close(s.y, stored.y)
+  })
+
+  it('stays inside the area, the top-left fixed', () => {
+    const s = dragCorner(stored, 5000, 5000, p, true)
+    expect(s.x + s.w).toBeLessThanOrEqual(1 + 1e-9)
+    expect(s.y + s.h).toBeLessThanOrEqual(1 + 1e-9)
+    expect(s.x).toBe(stored.x)
+    expect(s.y).toBe(stored.y)
   })
 })

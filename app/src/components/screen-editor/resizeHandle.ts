@@ -22,14 +22,51 @@ export const HANDLE_HIT = 44
  * Where the handle's hit area stands: its top-left corner, in the area's pixels. Outside the
  * element's bottom-right corner; on a side with no room left for it (the element's edge at the
  * area's edge, or past it) it moves to the nearest inner place on that side, against the area's
- * edge or the element's own corner.
+ * edge or the element's own corner. `keepOut` is a rectangle the handle must not stand under (the
+ * editor's open panel): then the first of the other places at that corner that is clear of it.
  */
-export function handleAt(rect: Rect, area: Size, hit: number = HANDLE_HIT): Point {
-  const place = (start: number, size: number, whole: number) => {
+export function handleAt(
+  rect: Rect,
+  area: Size,
+  hit: number = HANDLE_HIT,
+  keepOut: Rect | null = null,
+): Point {
+  const outside = (start: number, size: number, whole: number) => {
     const end = start + size
     return end + hit <= whole ? end : Math.min(end, whole) - hit
   }
-  return { x: place(rect.x, rect.w, area.w), y: place(rect.y, rect.h, area.h) }
+  const inner = (start: number, size: number, whole: number) => Math.min(start + size, whole) - hit
+  const preferred = {
+    x: outside(rect.x, rect.w, area.w),
+    y: outside(rect.y, rect.h, area.h),
+  }
+  if (!keepOut || !meets(preferred, hit, keepOut)) return preferred
+  // Under something (the editor's panel): the other places at the corner, the inner one last.
+  const xs = [preferred.x, inner(rect.x, rect.w, area.w)]
+  const ys = [preferred.y, inner(rect.y, rect.h, area.h)]
+  for (const x of xs) {
+    for (const y of ys) {
+      if (!meets({ x, y }, hit, keepOut)) return { x, y }
+    }
+  }
+  // The corner itself is under the panel: slide along the bottom edge clear of it, or down the
+  // right edge, as long as the handle stays on the element.
+  const clearX = Math.min(...xs, keepOut.x - hit)
+  const clearY = keepOut.y + keepOut.h
+  const slides = [
+    { x: clearX, y: preferred.y },
+    { x: preferred.x, y: clearY },
+  ]
+  for (const at of slides) {
+    const on = at.x >= rect.x && at.y >= rect.y && at.x + hit <= area.w && at.y + hit <= area.h
+    if (on && !meets(at, hit, keepOut)) return at
+  }
+  return preferred
+}
+
+/** A `hit` square at `at` overlaps `r`. */
+function meets(at: Point, hit: number, r: Rect): boolean {
+  return at.x < r.x + r.w && at.x + hit > r.x && at.y < r.y + r.h && at.y + hit > r.y
 }
 
 export interface DragLimits {

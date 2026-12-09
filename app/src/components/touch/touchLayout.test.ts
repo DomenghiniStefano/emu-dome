@@ -226,6 +226,25 @@ describe('geometry', () => {
     expect(small.size).toBe(minSize(BOX.a, LIMITS))
   })
 
+  it('does not grow its resize handle past the window edge, the top-left staying put', () => {
+    const near = { ...a, x: 0.9, y: 0.5 }
+    const box = BOX.a
+    const left = near.x * area.width - box.w / 2
+    const top = near.y * area.height - box.h / 2
+    const grown = resizeFromHandle(near, 500, 500, area, box, LIMITS)
+    expect(grown.size).toBeGreaterThan(near.size)
+    const r = rectOf(grown, area, box)
+    expect(r.left).toBeCloseTo(left, 0)
+    expect(r.top).toBeCloseTo(top, 0)
+    expect(r.left + (box.w * grown.size) / 100).toBeLessThanOrEqual(area.width + 0.001)
+    expect(r.top + (box.h * grown.size) / 100).toBeLessThanOrEqual(area.height + 0.001)
+  })
+
+  it('stops growing when the top-left leaves no room', () => {
+    const edge = { ...a, x: 1 - 24 / 800, y: 0.5 }
+    expect(resizeFromHandle(edge, 100, 100, area, BOX.a, LIMITS).size).toBe(edge.size)
+  })
+
   it('keeps the opacity within the limits', () => {
     expect(withOpacity(a, 5, LIMITS).opacity).toBe(20)
     expect(withOpacity(a, 64.4, LIMITS).opacity).toBe(64)
