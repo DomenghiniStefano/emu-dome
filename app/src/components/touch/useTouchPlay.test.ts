@@ -4,7 +4,7 @@ import { useTouchPlay } from './useTouchPlay'
 const bridge = vi.hoisted(() => ({
   input: vi.fn<(button: string, pressed: boolean) => Promise<void>>(() => Promise.resolve()),
   haptic: vi.fn<(strength: number) => Promise<void>>(() => Promise.resolve()),
-  stick: vi.fn<(x: number, y: number) => Promise<void>>(() => Promise.resolve()),
+  stick: vi.fn<(control: string, x: number, y: number) => Promise<void>>(() => Promise.resolve()),
 }))
 vi.mock('@/emu', () => ({
   emu: { input: bridge.input, touch: { haptic: bridge.haptic, stick: bridge.stick } },
@@ -69,9 +69,19 @@ describe('the touchpad beside the drawn d-pad', () => {
 
   it('moves the stick and centres it when everything goes', () => {
     const play = useTouchPlay(() => 0)
-    play.stick(0.5, -1)
-    expect(bridge.stick).toHaveBeenLastCalledWith(0.5, -1)
+    play.stick('circlePad', 0.5, -1)
+    expect(bridge.stick).toHaveBeenLastCalledWith('circlePad', 0.5, -1)
     play.releaseAll()
-    expect(bridge.stick).toHaveBeenLastCalledWith(0, 0)
+    expect(bridge.stick).toHaveBeenLastCalledWith('circlePad', 0, 0)
+  })
+
+  it('centres each stick still moved when everything goes, and only those', () => {
+    const play = useTouchPlay(() => 0)
+    play.stick('circlePad', 0.5, 0)
+    play.stick('cStick', 0, 1)
+    play.stick('circlePad', 0, 0)
+    bridge.stick.mockClear()
+    play.releaseAll()
+    expect(bridge.stick.mock.calls).toEqual([['cStick', 0, 0]])
   })
 })

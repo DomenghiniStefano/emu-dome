@@ -174,7 +174,7 @@ onBeforeUnmount(() => {
       :skin="prefs.skin"
       :opacity="prefs.opacity"
       @dirs="play.setPadDirs"
-      @stick="play.stick"
+      @stick="(x, y) => play.stick('circlePad', x, y)"
     />
     <div
       v-if="shown"

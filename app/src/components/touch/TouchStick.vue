@@ -1,17 +1,15 @@
 <script setup lang="ts">
-// The 3DS Circle Pad drawn on screen (Trello #29): a ring with a knob that follows the finger;
-// the knob's offset from the centre, -1..1 each way (y downwards), is the left stick. Let go, it
+// A 3DS stick drawn on screen (Trello #29), the Circle Pad or the C-stick: a ring with a knob that
+// follows the finger; the knob's offset from the centre, -1..1 each way (y downwards), is the stick. Let go, it
 // springs back to the centre. Drawn by StickRing in the style's colours (skins.ts), the knob lit
 // while moved. Not `interactive` (the C06 editor), it only draws.
 import { ref } from 'vue'
-import { useI18n } from '@/i18n/typed'
 import StickRing from './StickRing.vue'
 import type { TouchSkin } from './skins'
 import { stickAt } from './stick'
 
-const props = defineProps<{ skin: TouchSkin; interactive: boolean }>()
+const props = defineProps<{ skin: TouchSkin; interactive: boolean; label: string }>()
 const emit = defineEmits<{ move: [number, number] }>()
-const { t } = useI18n()
 
 const root = ref<HTMLElement | null>(null)
 const at = ref<[number, number]>([0, 0])
@@ -44,7 +42,7 @@ function up() {
     ref="root"
     class="relative size-pad-stick touch-none rounded-full"
     role="group"
-    :aria-label="t('touch.circlePad')"
+    :aria-label="label"
     @pointerdown="down"
     @pointermove="move"
     @pointerup="up"
