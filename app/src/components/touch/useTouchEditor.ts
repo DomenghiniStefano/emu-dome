@@ -1,7 +1,7 @@
 // The C06 touch controls editor's state and what it does (Trello #29, option A of the owner's
 // mockup): the layout of this console for the way the phone is held now, edited over the game.
 // Nothing is picked at first, and a tap on the ground picks nothing again (#140: the tools act on
-// an element only once one is picked). Tap a control to pick it, drag it to move it (its centre on the 8 px grid), pinch to resize the
+// an element only once one is picked). Tap a control to pick it, drag it to move it (its centre on the 8 px grid), pinch or drag the round handle outside its bottom-right corner (ResizeHandle) to resize the
 // picked one; the toolbar's tools act on it; every change is a step of undo / redo, a gesture one
 // step. Turning the phone switches to that orientation's draft and back again keeps everything
 // (orientationDrafts.ts: one draft, history and pick per orientation). «Salva» stores every
@@ -29,6 +29,7 @@ import {
 } from '@/emu'
 import type { ErrorSink } from '@/i18n/labels'
 import { NO_INSET } from '@/components/game/inset'
+import { handleAt } from '@/components/screen-editor/resizeHandle'
 import { SCREEN_ATTR } from '@/components/screen-editor/screenEditor'
 import { latest } from '@/lib/latest'
 import { canRedo, canUndo, commit, historyOf, redo, undo, type History } from './editorHistory'
@@ -61,6 +62,7 @@ import {
   remove,
   replace,
   reservedInset,
+  resizeFromHandle,
   resizeTo,
   SIZE_STEP,
   withOpacity,
@@ -348,6 +350,15 @@ export function useTouchEditor(o: TouchEditorOptions) {
     y: number
     spread: number | null
   } | null = null
+  /** The picked control's resize handle under one finger: the control as it was, where the finger
+   * went down, and the control's top-left corner (which stays put). */
+  let handleDrag: {
+    pointer: number
+    layout: TouchLayout
+    control: TouchControl
+    x: number
+    y: number
+  } | null = null
   /** A screen's frame under one finger (useScreenGesture). */
   const screenGesture = useScreenGesture({
     loaded,
@@ -358,7 +369,7 @@ export function useTouchEditor(o: TouchEditorOptions) {
     startScreens,
     shownScreens,
     gesturing,
-    fingersDown: () => pointers.size > 0,
+    fingersDown: () => pointers.size > 0 || handleDrag !== null,
     pick: id => {
       selected.value = id
       panel.value = panel.value === 'add' ? null : panel.value
@@ -369,6 +380,7 @@ export function useTouchEditor(o: TouchEditorOptions) {
   /** Every finger let go of without a step: the layout shown goes back to the history's present. */
   function endGestures() {
     screenGesture.cancel()
+    handleDrag = null
     pointers.clear()
     gesture = null
     gesturing.value = false
@@ -384,7 +396,12 @@ export function useTouchEditor(o: TouchEditorOptions) {
     if (!loaded.value || (e.pointerType === 'mouse' && e.button !== 0)) return
     // A screen's frame takes its own presses (`pressScreen`); a screen being dragged takes no
     // second finger.
-    if (screenGesture.active() || (e.target as HTMLElement).closest(`[${SCREEN_ATTR}]`)) return
+    if (
+      screenGesture.active() ||
+      handleDrag ||
+      (e.target as HTMLElement).closest(`[${SCREEN_ATTR}]`)
+    )
+      return
     const target = (e.target as HTMLElement).closest<HTMLElement>('[data-touch-control]')
     const id = target?.dataset.touchControl as TouchControlId | undefined
     if (pointers.size === 0 && !id) {
@@ -412,6 +429,7 @@ export function useTouchEditor(o: TouchEditorOptions) {
 
   function pointerMove(e: PointerEvent) {
     if (screenGesture.active()) return screenGesture.move(e)
+    if (handleDrag) return moveHandle(e)
     const p = pointers.get(e.pointerId)
     if (!p || !gesture) return
     p.x = e.clientX
@@ -443,6 +461,31 @@ export function useTouchEditor(o: TouchEditorOptions) {
   }
   const turnedSincePress = () =>
     !!pressedIn && (pressedIn.width !== area.value.width || pressedIn.height !== area.value.height)
+  /** A press on the picked control's resize handle (ResizeHandle's `press`). */
+  function pressHandle(e: PointerEvent) {
+    const c = current.value
+    if (!loaded.value || !c || pointers.size > 0 || screenGesture.active() || handleDrag) return
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    e.preventDefault()
+    handleDrag = {
+      pointer: e.pointerId,
+      layout: draft.value,
+      control: c,
+      x: e.clientX,
+      y: e.clientY,
+    }
+    pressed()
+  }
+  function moveHandle(e: PointerEvent) {
+    const g = handleDrag
+    if (!g || g.pointer !== e.pointerId) return
+    const dx = e.clientX - g.x
+    const dy = e.clientY - g.y
+    if (!gesturing.value && Math.hypot(dx, dy) < DRAG_START) return
+    gesturing.value = true
+    const next = resizeFromHandle(g.control, dx, dy, area.value, boxOf(g.control.id), limits.value)
+    draft.value = replace(g.layout, next)
+  }
   function pressScreen(id: ScreenId, e: PointerEvent, corner: boolean) {
     screenGesture.press(id, e, corner)
     if (screenGesture.active()) pressed()
@@ -451,10 +494,18 @@ export function useTouchEditor(o: TouchEditorOptions) {
   /** The system took the fingers away (Android sends it as the phone turns under a drag, before
    * the window turns, #140): the gesture is dropped, no step. */
   function pointerCancel(e: PointerEvent) {
-    if (screenGesture.active() || pointers.has(e.pointerId)) endGestures()
+    if (screenGesture.active() || handleDrag || pointers.has(e.pointerId)) endGestures()
   }
 
   function pointerUp(e: PointerEvent) {
+    if (handleDrag) {
+      if (handleDrag.pointer !== e.pointerId) return
+      if (turnedSincePress()) return endGestures()
+      handleDrag = null
+      if (gesturing.value) apply(draft.value)
+      gesturing.value = false
+      return
+    }
     if ((screenGesture.active() || pointers.has(e.pointerId)) && turnedSincePress())
       return endGestures()
     if (screenGesture.active()) return screenGesture.end(e)
@@ -471,6 +522,22 @@ export function useTouchEditor(o: TouchEditorOptions) {
     if (gesturing.value) apply(draft.value)
     gesturing.value = false
   }
+
+  /** Where the picked control's resize handle stands (its hit area's top-left, px): outside the
+   * control's bottom-right corner, inside the window. Null with no control picked (a picked
+   * screen has its own, in its frame). */
+  const handle = computed(() => {
+    const c = current.value
+    if (!c) return null
+    const { width, height } = area.value
+    const box = boxOf(c.id)
+    const w = (box.w * c.size) / 100
+    const h = (box.h * c.size) / 100
+    return handleAt(
+      { x: c.x * width - w / 2, y: c.y * height - h / 2, w, h },
+      { w: width, h: height },
+    )
+  })
 
   // ---- The controller and the keyboard (every menu works with them) ----
   const ATTR = 'data-touch-control'
@@ -649,6 +716,8 @@ export function useTouchEditor(o: TouchEditorOptions) {
     discard,
     pointerDown,
     pressScreen,
+    pressHandle,
+    handle,
     pickNext,
     toggleCollapsed,
     own,

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 // One screen in the C09 editor: a frame where the game draws that screen (or, with no game open,
 // a placeholder with its name). Drag it to move it; the selected one is ringed in the accent and
-// has the accent corner that resizes it. Focused (L1 / R1, a click, Tab), the d-pad and the arrows
+// has the round handle outside its bottom-right corner that resizes it (ResizeHandle). Focused (L1 / R1, a click, Tab), the d-pad and the arrows
 // move it (the editor's own steps, useScreenEditor).
 import { computed } from 'vue'
 import type { CustomScreen } from '@/emu'
+import ResizeHandle from './ResizeHandle.vue'
+import { handleAt } from './resizeHandle'
 import { SCREEN_ATTR } from './screenEditor'
 
 const props = defineProps<{
@@ -14,6 +16,8 @@ const props = defineProps<{
   selected: boolean
   /** No game open: drawn as a placeholder with its name. */
   placeholder: boolean
+  /** The window the frame's fractions are of, CSS px (where the handle has room). */
+  area: { width: number; height: number }
 }>()
 const emit = defineEmits<{
   /** A press on the frame (`corner`: on its resize corner). */
@@ -29,12 +33,15 @@ const box = computed(() => ({
   height: pct(props.screen.h),
 }))
 const mark = computed(() => ({ [SCREEN_ATTR]: props.screen.id }))
-/** The resize corner kept inside the window (#140): a frame past the window's right or bottom
- * edge (the editors' frames are fractions of the window) moves it in by what is past. */
-const corner = computed(() => {
+/** The resize handle's place relative to the frame: outside its bottom-right corner, moved in
+ * where the window has no room (a frame past the window's edge, #140: the frames are fractions
+ * of the window). */
+const handle = computed(() => {
   const { x, y, w, h } = props.screen
-  const past = (end: number, size: number) => (size > 0 ? pct(Math.max(0, end - 1) / size) : '0%')
-  return { right: past(x + w, w), bottom: past(y + h, h) }
+  const { width, height } = props.area
+  const rect = { x: x * width, y: y * height, w: w * width, h: h * height }
+  const at = handleAt(rect, { w: width, h: height })
+  return { x: at.x - rect.x, y: at.y - rect.y }
 })
 </script>
 
@@ -67,12 +74,11 @@ const corner = computed(() => {
     >
       {{ label }}
     </span>
-    <span
+    <ResizeHandle
       v-if="selected"
-      class="absolute size-24 cursor-nwse-resize rounded-tl-control bg-accent"
-      :style="corner"
-      aria-hidden="true"
-      @pointerdown.stop="e => emit('press', e, true)"
-    ></span>
+      :x="handle.x"
+      :y="handle.y"
+      @press="e => emit('press', e, true)"
+    />
   </div>
 </template>

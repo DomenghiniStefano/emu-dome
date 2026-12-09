@@ -656,7 +656,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          or not (`asShown`); nothing picked at first, «Altro» the layout's tools in
                          fixed places and then the picked element's; editorScreens.ts their geometry, useStartScreens
                          where they start (`screens_phone_start`); useTouchEditor the state (a finger on a screen useScreenGesture),
-                         editorHistory.ts undo / redo, orientationDrafts.ts one draft per orientation
+                         editorHistory.ts undo / redo (a pinch or a handle drag is one step), orientationDrafts.ts one draft per orientation
                          (kept across a turn, both saved by one «Salva», the hint to turn the phone),
                          editorToolbar.ts what fits and what goes into «Altro» and which tools a screen
                          has); the touchpad (#244: TouchpadLayer draws it under the controls, a part of the
@@ -680,7 +680,12 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          not drawn; the panel keeps the side it opened on unless the selected screen
                          would be wholly under it, never moved by «Parti da»; useScreenEditor the state,
                          the live preview at the Session level and the steps; screenEditor.ts the
-                         geometry, pure, tested),
+                         geometry, pure, tested; the resize handle of both editors, a squared glass grip with the
+                         accent edge and the resize mark outside the picked element's bottom-right corner
+                         (ResizeHandle, one finger or the mouse; resizeHandle.ts the pure placement `handleAt`,
+                         moved to the nearest inner corner at the window's edge, and the size `dragSize`, aspect
+                         kept, limits clamped, top-left anchored; shared by C09 and C06, which clamp to their own
+                         minimum and maximum: `dragCorner` for screens, `resizeFromHandle` for controls)),
                          first-run (FirstRun, 4 steps, once per device: marker `<app local data>/first-run/done`,
                          src-tauri/src/first_run.rs), cover (GameCover; L12 CoverPicker: CoverChoices,
                          ScreenshotGrid and «Adatta la copertina» CoverCrop, its geometry coverCrop.ts,

@@ -18,6 +18,7 @@ import { readSetting } from '@/lib/settingsModel'
 import type { ErrorSink } from '@/i18n/labels'
 import {
   aspect,
+  dragCorner,
   SCREEN_ATTR,
   grow,
   moveTo,
@@ -251,12 +252,10 @@ export function useScreenEditor(o: ScreenEditorOptions) {
     const py = e.clientY - drag.y
     if (!dragging.value && Math.hypot(px, py) < DRAG_START) return
     dragging.value = true
-    const dx = px / area.value.width
-    const dy = py / area.value.height
     const s = drag.start
     const next = drag.corner
-      ? resizeTo(s, s.w + dx, s.h + dy, proportion(drag.id), snap.value)
-      : moveTo(s, s.x + dx, s.y + dy, snap.value)
+      ? dragCorner(s, px, py, proportion(drag.id), snap.value)
+      : moveTo(s, s.x + px / area.value.width, s.y + py / area.value.height, snap.value)
     layout.value = replace(layout.value, next)
   }
   function pointerUp(e: PointerEvent) {
@@ -373,6 +372,7 @@ export function useScreenEditor(o: ScreenEditorOptions) {
     layout,
     selected,
     current,
+    area,
     keep,
     snap,
     collapsed,

@@ -4,7 +4,8 @@
 // The geometry is editorScreens.ts's; the editor (useTouchEditor) owns the state it changes.
 import type { Ref } from 'vue'
 import type { CustomScreen, ScreenId, TouchLayout } from '@/emu'
-import { moveScreen, resizeScreen, withScreen } from './editorScreens'
+import { dragCorner } from '@/components/screen-editor/screenEditor'
+import { moveScreen, withScreen } from './editorScreens'
 import type { Area } from './touchLayout'
 
 /** How far a finger travels before a press on an element becomes a drag (CSS px). */
@@ -72,13 +73,12 @@ export function useScreenGesture(o: ScreenGestureOptions) {
     const { width, height } = o.area.value
     const s = g.screen
     const next = g.corner
-      ? resizeScreen(
+      ? dragCorner(
           s,
-          s.w * width + dx,
-          s.h * height + dy,
-          o.keep.value,
-          o.ratio(s.id),
-          o.area.value,
+          dx,
+          dy,
+          { keep: o.keep.value, ratio: o.ratio(s.id), area: o.area.value },
+          false,
         )
       : moveScreen(s, s.x * width + dx, s.y * height + dy, o.area.value, true)
     o.draft.value = withScreen(g.layout, o.startScreens.value, next)

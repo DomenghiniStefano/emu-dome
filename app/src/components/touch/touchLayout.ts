@@ -29,6 +29,7 @@ import type {
   TouchSetup,
 } from '@/emu'
 import { NO_INSET, type InsetPx } from '@/components/game/inset'
+import { dragSize } from '@/components/screen-editor/resizeHandle'
 
 /** The window's edges the system keeps (the camera's notch), CSS pixels. */
 export interface SafeEdges {
@@ -406,6 +407,45 @@ export function resizeTo(
   const stepped = Math.round(size / SIZE_STEP) * SIZE_STEP
   const next = { ...c, size: clamp(stepped, minSize(box, limits), limits.sizeMax) }
   return moveTo(next, c.x * area.width, c.y * area.height, area, box, false)
+}
+
+/**
+ * `c` after its resize handle was dragged by (`dx`, `dy`) px: the size `dragSize` gives (the
+ * handle's one rule, shared with the screens' editor; controls scale uniformly) inside the same
+ * limits the pinch and the slider use, on the size steps; the control's top-left corner stays
+ * where it was, so the handle's corner follows the finger.
+ */
+export function resizeFromHandle(
+  c: TouchControl,
+  dx: number,
+  dy: number,
+  area: Area,
+  box: Box,
+  limits: Pick<TouchSetup, 'sizeMin' | 'sizeMax'>,
+): TouchControl {
+  const start = { w: (box.w * c.size) / 100, h: (box.h * c.size) / 100 }
+  if (start.w <= 0 || start.h <= 0) return c
+  const least = minSize(box, limits)
+  const size = dragSize(
+    start,
+    { x: dx, y: dy },
+    {
+      min: { w: (box.w * least) / 100, h: (box.h * least) / 100 },
+      max: { w: (box.w * limits.sizeMax) / 100, h: (box.h * limits.sizeMax) / 100 },
+      keepAspect: true,
+    },
+  )
+  const grown = resizeTo(c, (c.size * size.w) / start.w, area, box, limits)
+  const left = c.x * area.width - start.w / 2
+  const top = c.y * area.height - start.h / 2
+  return moveTo(
+    grown,
+    left + (box.w * grown.size) / 200,
+    top + (box.h * grown.size) / 200,
+    area,
+    box,
+    false,
+  )
 }
 
 /** The size a pinch gives: the size it started at times how far the fingers spread. */
