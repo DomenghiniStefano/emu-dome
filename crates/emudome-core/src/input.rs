@@ -133,6 +133,8 @@ pub struct InputState {
     sensors_available: AtomicU8,
     /// The sensors the core turned on and has not turned off ([`SensorSet`] bits).
     sensors_enabled: AtomicU8,
+    /// The game's core reads the acceleration in g ([`crate::tilt::reads_g`]); set with the console.
+    accel_in_g: AtomicBool,
     /// The buttons the game's console has no use for ([`crate::bindings::unused_buttons`]), kept
     /// out of the keyboard's, the controllers' and the touch controls' masks; 0 until
     /// [`Self::set_console`]: nothing blocked.
@@ -270,6 +272,13 @@ impl InputState {
             .store(crate::bindings::unused_buttons(console), Ordering::Relaxed);
         self.left_analog
             .store(crate::bindings::has_left_analog(console), Ordering::Relaxed);
+        self.accel_in_g
+            .store(crate::tilt::reads_g(console), Ordering::Relaxed);
+    }
+
+    /// The core reads the acceleration in g, not m/s² ([`crate::tilt::in_core_units`]).
+    pub fn accel_in_g(&self) -> bool {
+        self.accel_in_g.load(Ordering::Relaxed)
     }
 
     /// The game's console reads a left analog stick: the controller thread then keeps that stick

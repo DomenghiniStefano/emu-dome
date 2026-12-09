@@ -740,8 +740,7 @@ pub static ENTRIES: &[Entry] = &[
         CG,
     )
     .options_on(&[("phone", Platform::Phone)])
-    .phase(3)
-    .not_wired(),
+    .phase(3),
     sel(
         "pad.pointer",
         &["mouse", "right_stick", "touch"],

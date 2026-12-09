@@ -31,6 +31,9 @@ use super::{PadDevice, PadEvent, PadMotion, PadReading, PadSensors};
 
 pub const NAME: &str = "Android input";
 
+/// Android's pads report no motion through the input events.
+pub const MOTION: bool = false;
+
 const GAMEPAD_INPUT_CLASS: &str = "it.domehub.emudome.platform.GamepadInput";
 
 /// The connected pads, written by the JNI calls, read by [`Source`].

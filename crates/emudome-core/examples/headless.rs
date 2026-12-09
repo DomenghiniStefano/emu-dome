@@ -570,6 +570,7 @@ pub fn run(gpu: GpuSetup<'_>) -> anyhow::Result<()> {
             fast_audio: args.fast_audio.unwrap_or_default(),
             video: video.unwrap_or_default(),
             vfs: profile.vfs,
+            sensors: emudome_core::input::SensorSet::NONE,
         },
         tx,
     )?;

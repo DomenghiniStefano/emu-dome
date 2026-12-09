@@ -46,6 +46,9 @@ use super::{from_sdl, PadButton, PadDevice, PadEvent, PadKind, PadMotion, PadRea
 
 pub const NAME: &str = "SDL3";
 
+/// The pads' gyroscope and accelerometer are read (SDL3's gamepad sensors).
+pub const MOTION: bool = true;
+
 /// SDL's buttons by position.
 const MAP: &[(SDL_GamepadButton, PadButton)] = &[
     (SDL_GAMEPAD_BUTTON_EAST, PadButton::East),

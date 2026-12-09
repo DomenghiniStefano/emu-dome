@@ -1070,6 +1070,7 @@ mod tests {
             fast_audio: FastAudio::Mute,
             video: Default::default(),
             vfs: false,
+            sensors: crate::input::SensorSet::NONE,
         }
     }
 

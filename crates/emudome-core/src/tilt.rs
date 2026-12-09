@@ -6,7 +6,8 @@
 //! screen), angular velocity in rad/s. A core that wants another unit (Azahar takes g) is
 //! scaled by the wiring (#275), not here.
 
-use crate::input::{InputState, Reading};
+use crate::input::{InputState, Reading, Sensor, SensorSet};
+use crate::ConsoleId;
 
 /// Standard gravity, m/s².
 pub const GRAVITY: f32 = 9.806_65;
@@ -101,9 +102,148 @@ pub fn push_motion(input: &InputState, motion: &Motion) {
     }
 }
 
+/// The one source that feeds the motion sensors (`pad.gyro`, Trello #275): the others are ignored.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MotionSource {
+    /// The gyroscope and accelerometer of a connected controller.
+    Controller,
+    /// The phone's own sensors. No source exists yet (Trello #274), so it is never chosen today.
+    Phone,
+    /// The mouse over the game as a tilt ([`MouseTilt`]).
+    Mouse,
+    /// The controller's right stick as a tilt ([`stick_motion`]).
+    RightStick,
+    /// No motion: the core is told it has no sensor.
+    Off,
+}
+
+/// What this device can feed, as the shell knows it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Offers {
+    /// The controller backend reads motion sensors (SDL3 on the desktop; not Android's).
+    pub controller: bool,
+    /// The phone's sensors are read (waits for #274).
+    pub phone: bool,
+}
+
+/// The source `pad.gyro` selects on a device that offers `offers`: a choice the device cannot
+/// feed is `off`, and so is a value that is not an option; the default (`controller`) is `off`
+/// where the controllers have no motion. `mouse` and `right_stick` need no hardware.
+pub fn choose_source(setting: &str, offers: Offers) -> MotionSource {
+    match setting {
+        "controller" if offers.controller => MotionSource::Controller,
+        "phone" if offers.phone => MotionSource::Phone,
+        "mouse" => MotionSource::Mouse,
+        "right_stick" => MotionSource::RightStick,
+        _ => MotionSource::Off,
+    }
+}
+
+/// The sensors a core may turn on for `source`: the accelerometer and the gyroscope, none for
+/// `off`.
+pub fn sensors_for(source: MotionSource) -> SensorSet {
+    match source {
+        MotionSource::Off => SensorSet::NONE,
+        MotionSource::Controller
+        | MotionSource::Phone
+        | MotionSource::Mouse
+        | MotionSource::RightStick => SensorSet::NONE
+            .with(Sensor::Accelerometer)
+            .with(Sensor::Gyroscope),
+    }
+}
+
+/// The core of `console` reads the acceleration in g, not libretro's m/s² (Azahar). Its
+/// gyroscope unit is not checked against a real game.
+pub fn reads_g(console: ConsoleId) -> bool {
+    match console {
+        ConsoleId::N3ds => true,
+        ConsoleId::Gb | ConsoleId::Gbc | ConsoleId::Gba | ConsoleId::Nds => false,
+    }
+}
+
+/// `motion` in the unit the core reads ([`reads_g`] of its console, kept by
+/// [`InputState::accel_in_g`]).
+pub fn in_core_units(accel_in_g: bool, motion: &Motion) -> Motion {
+    if accel_in_g {
+        Motion {
+            accel: motion.accel.map(|a| a / GRAVITY),
+            gyro: motion.gyro,
+        }
+    } else {
+        *motion
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const DESKTOP: Offers = Offers {
+        controller: true,
+        phone: false,
+    };
+
+    #[test]
+    fn each_choice_selects_its_source() {
+        assert_eq!(
+            choose_source("controller", DESKTOP),
+            MotionSource::Controller
+        );
+        assert_eq!(choose_source("mouse", DESKTOP), MotionSource::Mouse);
+        assert_eq!(
+            choose_source("right_stick", DESKTOP),
+            MotionSource::RightStick
+        );
+        assert_eq!(choose_source("off", DESKTOP), MotionSource::Off);
+        let all = Offers {
+            controller: true,
+            phone: true,
+        };
+        assert_eq!(choose_source("phone", all), MotionSource::Phone);
+    }
+
+    #[test]
+    fn a_source_the_device_lacks_is_off() {
+        // The default on a device whose controllers have no motion (Android's pads).
+        assert_eq!(
+            choose_source("controller", Offers::default()),
+            MotionSource::Off
+        );
+        // `phone` has no source yet (#274).
+        assert_eq!(choose_source("phone", DESKTOP), MotionSource::Off);
+        // Not an option at all.
+        assert_eq!(choose_source("tilt", DESKTOP), MotionSource::Off);
+        assert_eq!(choose_source("", DESKTOP), MotionSource::Off);
+        // Mouse and stick need no hardware.
+        assert_eq!(
+            choose_source("right_stick", Offers::default()),
+            MotionSource::RightStick
+        );
+    }
+
+    #[test]
+    fn off_offers_the_core_no_sensor() {
+        assert_eq!(sensors_for(MotionSource::Off), SensorSet::NONE);
+        let on = sensors_for(MotionSource::Mouse);
+        assert!(on.contains(Sensor::Accelerometer) && on.contains(Sensor::Gyroscope));
+        assert!(!on.contains(Sensor::Illuminance));
+    }
+
+    #[test]
+    fn azahar_reads_the_acceleration_in_g() {
+        for console in ConsoleId::ALL {
+            assert_eq!(reads_g(console), console == ConsoleId::N3ds, "{console:?}");
+        }
+        let flat = in_core_units(true, &Motion::REST);
+        assert!(close(flat.accel[2], 1.0) && close(flat.accel[0], 0.0));
+        let m = Motion {
+            accel: [1.0, 2.0, 3.0],
+            gyro: [4.0, 5.0, 6.0],
+        };
+        assert_eq!(in_core_units(false, &m), m);
+        assert_eq!(in_core_units(true, &m).gyro, m.gyro);
+    }
 
     fn close(a: f32, b: f32) -> bool {
         (a - b).abs() < 1e-3

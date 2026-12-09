@@ -182,6 +182,7 @@ pub const PAD_DEAD_ZONE: IntKey = IntKey::new("pad.dead");
 pub const PAD_STICK_DPAD: IntKey = IntKey::new("pad.stickdpad");
 pub const PAD_TRIGGER: IntKey = IntKey::new("pad.trig");
 pub const PAD_RUMBLE: IntKey = IntKey::new("pad.rumble");
+pub const PAD_GYRO: TextKey = TextKey::new("pad.gyro");
 pub const PAD_CONFIRM: TextKey = TextKey::new("pad.confirm");
 pub const PAD_REPEAT: TextKey = TextKey::new("pad.repeat");
 pub const GENERAL_THEME: TextKey = TextKey::new("general.theme");

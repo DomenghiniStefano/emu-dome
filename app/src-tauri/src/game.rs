@@ -646,6 +646,7 @@ fn open_path(
             fast_audio: flow.fast_audio,
             video,
             vfs: core.profile().vfs,
+            sensors: flow.sensors,
         },
         tx,
     )

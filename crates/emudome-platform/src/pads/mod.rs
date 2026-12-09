@@ -161,6 +161,9 @@ impl PadSource {
     /// What reads the pads here, for logs: `SDL3` or `Android input`.
     pub const BACKEND: &'static str = backend::NAME;
 
+    /// The backend reads the pads' motion sensors ([`PadSource::sensors`]).
+    pub const MOTION: bool = backend::MOTION;
+
     /// Starts reading the controllers. The pads already connected come as the first
     /// [`PadEvent::Added`]s, with `at_start` set. `Err` with the system's reason when the
     /// controllers cannot be read at all.
