@@ -198,6 +198,10 @@ enum EventShape {
     StateLoaded {
         slot: u8,
     },
+    /// After `stateLoaded`: the lid the state was saved with (NDS); the shell already put it back.
+    StateLid {
+        closed: bool,
+    },
     /// The last load was undone.
     LoadUndone,
     /// «Salvato nello slot N · Annulla»: `slot` holds what it held before the last save.
@@ -596,6 +600,7 @@ mod tests {
             },
             Event::StateSaved { slot } => EventShape::StateSaved { slot },
             Event::StateLoaded { slot } => EventShape::StateLoaded { slot },
+            Event::StateLid { closed } => EventShape::StateLid { closed },
             Event::LoadUndone => EventShape::LoadUndone,
             Event::SaveUndone { slot } => EventShape::SaveUndone { slot },
             Event::ScreenshotSaved { path } => EventShape::ScreenshotSaved { path },
@@ -622,6 +627,7 @@ mod tests {
             },
             Event::StateSaved { slot: 1 },
             Event::StateLoaded { slot: 2 },
+            Event::StateLid { closed: true },
             Event::LoadUndone,
             Event::SaveUndone { slot: 3 },
             Event::ScreenshotSaved { path: "p".into() },

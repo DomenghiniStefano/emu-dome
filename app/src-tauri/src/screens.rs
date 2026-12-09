@@ -83,6 +83,12 @@ pub fn started(app: &AppHandle, core: CoreId, console: ConsoleId) {
     let dual = profile.split != Split::Whole;
     log::debug!("screens: {console:?} on {core}, two screens: {dual}");
     let session = ScreenSession::new(read_settings(app), dual, profile.lid.supported());
+    // The lid is open at the start; the states written from now on record it.
+    if let Some(shared) = shared(app) {
+        shared
+            .lid
+            .set(session.status().lid_supported.then_some(false));
+    }
     if let Some(state) = app.try_state::<ScreensState>() {
         *state.0.lock() = Some(Open {
             core,
@@ -271,11 +277,27 @@ fn toggle_lid(app: &AppHandle) -> Result<ScreenStatus, ErrorCode> {
         if !open.session.toggle_lid() {
             return Err(ErrorCode::LidUnsupported);
         }
+        // Under the lock, so two flips leave the copy the emulation thread reads as the last one.
+        if let Some(shared) = shared(app) {
+            shared.lid.set(Some(open.session.status().lid_closed));
+        }
         open.core.profile().lid
     };
     press_lid(app, lid);
     publish(app);
     Ok(current(app).1)
+}
+
+/// A state loaded whose record holds the lid it was saved with (`Event::StateLid`): the lid goes
+/// back to it through the same path as the shortcut (the core does not keep it in its states).
+pub fn restore_lid(app: &AppHandle, recorded_closed: bool) {
+    let status = current(app).1;
+    if !emudome_core::lid::flip_needed(status.lid_supported, status.lid_closed, recorded_closed) {
+        return;
+    }
+    if let Err(e) = toggle_lid(app) {
+        log::info!("lid not restored: {e:?}");
+    }
 }
 
 // ---- The shortcuts (`hotkeys.rs`): nothing with a one-screen game, as `Hotkey::status` says ----

@@ -155,10 +155,13 @@ before working on any area listed here, and update it in the same commit as a ch
   chord, pressed by the shell for 6 frames the core runs, then let go for 6, one press at a time, so a press
   asked while paused reaches the core when the game runs again (#166, `emudome_core::lid`): the game sees Y in
   those frames, and the shell's «closed» is its own count, not read back from the core. melonDS keeps the lid
-  out of its states (`NDS.cpp`: `TODO: save KeyInput`) while a sleeping console's state stays asleep: a state
-  saved with the lid closed (with `saves.autoexit` on, closing the game with the lid closed writes the automatic save so) opens with the
-  lid open and the game asleep, black, until the lid is closed and opened again (L3 + Select twice); EmuDome
-  does not record the lid beside a state yet); Azahar has none (`pad.lid` unsupported on 3DS). The screen effects run once on the whole
+  out of its states (`NDS.cpp`: `TODO: save KeyInput`) while a sleeping console's state stays asleep, so EmuDome
+  records the lid beside each state (`SlotMeta.lid_closed` in `slotN.json`, from the shell's count) and a load
+  puts it back through the same chord (`Event::StateLid`, `screens::restore_lid`): a state saved with the lid
+  closed (with `saves.autoexit` on, closing the game with the lid closed writes the automatic save so) opens with
+  the lid closed again. A state written before the record was kept leaves the lid as it is (open and asleep,
+  black, until L3 + Select twice), and «Annulla il caricamento» does not put the lid back, nor does rewind);
+  Azahar has none (`pad.lid` unsupported on 3DS). The screen effects run once on the whole
   frame, so a curved CRT bends the frame as the core stacks it, not each screen. `pad.pointer`'s right-stick
   cursor has no backend (the mouse and touch go through `pointer`). No keyboard key for swap, layout or lid.
   The phone: `auto` («Automatica») is the first of the phone's cycle, so a phone's game opens

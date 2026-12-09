@@ -7,6 +7,13 @@
 //! press made while paused reaches the core as the game runs again. The caller runs one press at
 //! a time (two flips are two presses, in order).
 
+//!
+//! The lid is not part of a melonDS DS state (`NDS.cpp` has a `TODO: save KeyInput`), so EmuDome
+//! records it beside each state ([`crate::saves::SlotMeta::lid_closed`], written from
+//! [`LidState`]) and, when a state loads, the shell brings the lid back to the recorded one
+//! through the same chord ([`flip_needed`], `Event::StateLid`).
+
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Duration;
 
 use crate::input::{Button, Source};
@@ -15,6 +22,45 @@ use crate::Shared;
 /// Frames the chord is held, and then let go, for the core to see one press: a few, so a core
 /// that polls once a frame sees it whatever frame it reads.
 pub const LID_FRAMES: u64 = 6;
+
+/// The lid of the open game as the shell has it (its `ScreenSession` is the source of truth; this
+/// is the copy the emulation thread reads when it writes a state, without taking the shell's
+/// lock). Unsupported until the shell says otherwise: a game whose core has no lid never records
+/// one.
+#[derive(Debug, Default)]
+pub struct LidState(AtomicU8);
+
+impl LidState {
+    const UNSUPPORTED: u8 = 0;
+    const OPEN: u8 = 1;
+    const CLOSED: u8 = 2;
+
+    /// The lid is closed (`Some(true)`), open (`Some(false)`), or the core has none (`None`).
+    pub fn set(&self, closed: Option<bool>) {
+        let value = match closed {
+            None => Self::UNSUPPORTED,
+            Some(false) => Self::OPEN,
+            Some(true) => Self::CLOSED,
+        };
+        self.0.store(value, Ordering::SeqCst);
+    }
+
+    /// The lid now: `None` for a core with none.
+    pub fn get(&self) -> Option<bool> {
+        match self.0.load(Ordering::SeqCst) {
+            Self::OPEN => Some(false),
+            Self::CLOSED => Some(true),
+            _ => None,
+        }
+    }
+}
+
+/// Whether the lid must be flipped to match a loaded state's record: the core has a lid and it is
+/// not as `recorded` says. A state with no record of its lid never flips it (the caller does not
+/// ask).
+pub fn flip_needed(supported: bool, now_closed: bool, recorded: bool) -> bool {
+    supported && now_closed != recorded
+}
 
 /// Frames run so far.
 fn frames(shared: &Shared) -> u64 {
@@ -64,11 +110,36 @@ mod tests {
     use std::sync::Arc;
     use std::time::Duration;
 
-    use super::{press_chord, LID_FRAMES};
+    use super::{flip_needed, press_chord, LidState, LID_FRAMES};
     use crate::input::Button;
     use crate::Shared;
 
     const POLL: Duration = Duration::from_millis(1);
+
+    #[test]
+    fn the_lid_state_tells_open_closed_and_none() {
+        let lid = LidState::default();
+        assert_eq!(lid.get(), None, "a core with no lid until said otherwise");
+        for state in [Some(false), Some(true), None] {
+            lid.set(state);
+            assert_eq!(lid.get(), state);
+        }
+    }
+
+    #[test]
+    fn a_loaded_state_flips_the_lid_only_when_it_differs_and_the_core_has_one() {
+        assert!(
+            flip_needed(true, false, true),
+            "closed in the save, open now"
+        );
+        assert!(
+            flip_needed(true, true, false),
+            "open in the save, closed now"
+        );
+        assert!(!flip_needed(true, true, true));
+        assert!(!flip_needed(true, false, false));
+        assert!(!flip_needed(false, false, true), "no lid, nothing to press");
+    }
 
     /// A core that runs `n` frames, reading the input at each (what it holds then).
     fn run_frames(shared: &Shared, n: u64) -> Vec<u16> {

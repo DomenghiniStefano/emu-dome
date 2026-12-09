@@ -34,6 +34,8 @@ pub(super) enum Job {
         slot: u8,
         state: Vec<u8>,
         frame: Frame,
+        /// The console's lid when the state was taken ([`crate::saves::SlotMeta::lid_closed`]).
+        lid_closed: Option<bool>,
     },
     /// An automatic save (`saves.autoq`): written over the rotation's next member, picked here
     /// ([`crate::saves::next_auto_slot`] among `keep`).
@@ -41,6 +43,7 @@ pub(super) enum Job {
         keep: u8,
         state: Vec<u8>,
         frame: Frame,
+        lid_closed: Option<bool>,
     },
     /// The in-game save's bytes (the periodic flush).
     Sram(Vec<u8>),
@@ -113,10 +116,20 @@ impl Worker {
 
     fn run(&mut self, job: Job) {
         match job {
-            Job::Slot { slot, state, frame } => self.slot(slot, &state, &frame),
-            Job::Auto { keep, state, frame } => {
+            Job::Slot {
+                slot,
+                state,
+                frame,
+                lid_closed,
+            } => self.slot(slot, &state, &frame, lid_closed),
+            Job::Auto {
+                keep,
+                state,
+                frame,
+                lid_closed,
+            } => {
                 let slot = crate::saves::next_auto_slot(&self.files, keep);
-                self.slot(slot, &state, &frame);
+                self.slot(slot, &state, &frame, lid_closed);
             }
             Job::Sram(bytes) => {
                 // A failure was logged; the next flush tries again.
@@ -186,7 +199,7 @@ impl Worker {
 
     /// A quick save: what the slot held set aside for «Annulla» (not for the auto quick save),
     /// the state, its thumbnail and its record written, then the event.
-    fn slot(&mut self, slot: u8, state: &[u8], frame: &Frame) {
+    fn slot(&mut self, slot: u8, state: &[u8], frame: &Frame, lid_closed: Option<bool>) {
         let auto = crate::is_auto(slot);
         let before = if auto {
             None
@@ -202,12 +215,13 @@ impl Worker {
             Ok(written) => {
                 if written {
                     writer.thumb_of(slot, frame);
-                    if let Err(e) = crate::saves::write_slot_meta(
-                        &self.files,
-                        slot,
-                        &self.meta,
-                        SystemTime::now(),
-                    ) {
+                    let meta = SlotMeta {
+                        lid_closed,
+                        ..self.meta.clone()
+                    };
+                    if let Err(e) =
+                        crate::saves::write_slot_meta(&self.files, slot, &meta, SystemTime::now())
+                    {
                         log::warn!("slot {slot} record not written: {e}");
                     }
                     if auto {
@@ -336,6 +350,7 @@ mod tests {
             core_version: "0.11".into(),
             app_version: "test".into(),
             saved_at_ms: None,
+            lid_closed: None,
         };
         let io = Io::start(Worker::new(
             files.clone(),
@@ -362,6 +377,7 @@ mod tests {
             slot,
             state: state.to_vec(),
             frame: frame(),
+            lid_closed: None,
         }
     }
 
