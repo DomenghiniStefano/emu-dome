@@ -127,6 +127,8 @@ pub(super) struct EmuLoop<C: Core> {
     scrub: Option<Scrub>,
     next_frame: Instant,
     fps: FpsMeter,
+    /// Whether the game advances: automatic saves are not written over good ones while it does not.
+    advance: Advance,
     last_sram_flush: Instant,
     last_autosave: Instant,
     pace: PaceLog,
@@ -158,6 +160,7 @@ impl<C: Core> EmuLoop<C> {
             app_version: opts.app_version.clone(),
             saved_at_ms: None,
             lid_closed: None,
+            content_id: Some(opts.game.as_str().to_owned()),
         };
         if let Err(e) = crate::saves::note_core_version(
             &opts.save_dir,
@@ -227,6 +230,7 @@ impl<C: Core> EmuLoop<C> {
             scrub: None,
             next_frame: now,
             fps: FpsMeter::new(now),
+            advance: Advance::default(),
             last_sram_flush: now,
             last_autosave: now,
             pace: PaceLog::new(now),
@@ -506,9 +510,16 @@ impl<C: Core> EmuLoop<C> {
     /// [`load_slot`], keeping the state from before it for «Annulla» when it succeeds.
     fn load_undoable(&mut self, slot: u8) -> Result<(), ErrorCode> {
         let before = self.core.serialize().ok();
-        load_slot(&mut self.core, &self.files, slot)?;
+        load_slot(
+            &mut self.core,
+            &self.files,
+            slot,
+            self.slot_meta.content_id.as_deref(),
+        )?;
         self.shared.rumble.clear();
         self.undo = before.map(Undo::Load);
+        // Another state: the speed it ran at before says nothing about this one.
+        self.advance.clear();
         Ok(())
     }
 
@@ -520,6 +531,7 @@ impl<C: Core> EmuLoop<C> {
             Some(Undo::Load(data)) => match self.core.unserialize(&data) {
                 Ok(()) => {
                     self.shared.rumble.clear();
+                    self.advance.clear();
                     // Back to the state from before the load: neither saved nor loaded.
                     self.set_unsaved(true);
                     Event::LoadUndone
@@ -745,8 +757,12 @@ impl<C: Core> EmuLoop<C> {
         // (the worker picks the member: no file read on this thread).
         if let Some(every) = self.autosave_every {
             if now.saturating_duration_since(self.last_autosave) >= every {
-                // A failure is sent as an event; the next one tries again.
-                if let Some((state, frame, lid_closed)) = self.serialize_now(AUTO_SLOT) {
+                // A failure is sent as an event; the next one tries again. A game that is not
+                // advancing is not written over the good saves (#402).
+                let taken = (!self.stalled())
+                    .then(|| self.serialize_now(AUTO_SLOT))
+                    .flatten();
+                if let Some((state, frame, lid_closed)) = taken {
                     self.io.send(io::Job::Auto {
                         keep: self.autosave_keep,
                         state,
@@ -766,6 +782,8 @@ impl<C: Core> EmuLoop<C> {
         }
 
         if let Some(rate) = self.fps.frame(now) {
+            self.advance
+                .window(rate, nominal_fps(self.base_fps, self.speed));
             let mut stats = self.shared.stats.lock();
             stats.emu_fps = rate;
             stats.fps_speed = Some(self.speed);
@@ -833,7 +851,7 @@ impl<C: Core> EmuLoop<C> {
         let slot = match exit {
             ExitSave::QuickSlot => Some(self.quick_slot),
             ExitSave::Setting | ExitSave::Skip => {
-                exit.writes_auto(self.autosave_on_exit).then(|| {
+                (exit.writes_auto(self.autosave_on_exit) && !self.stalled()).then(|| {
                     crate::saves::exit_auto_slot(
                         &self.files,
                         self.autosave_keep,
@@ -846,6 +864,22 @@ impl<C: Core> EmuLoop<C> {
         write_on_exit(&self.core, &self.writer(), slot, |core, slot| {
             self.save_state_now(core, slot)
         })
+    }
+
+    /// True, and said in the log, when the game is not advancing ([`Advance::stalled`]): no
+    /// automatic save then, so a broken state (another ROM's, #402) never rotates over the good
+    /// ones. The user's own saves are not held back.
+    fn stalled(&self) -> bool {
+        let stalled = self.advance.stalled();
+        if stalled {
+            log::warn!(
+                "automatic save skipped: the game ran below {}% of its speed for most of the last \
+                 {} measured seconds",
+                (SLOW_SHARE * 100.0).round(),
+                self.advance.recent.len()
+            );
+        }
+        stalled
     }
 
     fn save_state_now(&self, core: &C, slot: u8) -> Result<(), ErrorCode> {
@@ -988,6 +1022,52 @@ impl FpsMeter {
     }
 }
 
+/// The game runs «slow» below this share of its nominal speed: a broken state (another ROM's,
+/// #402) ran at 3-4 frames/s of 60; a heavy game on a weak phone runs well above it.
+const SLOW_SHARE: f64 = 0.25;
+/// How many one-second windows [`Advance`] keeps: the last half minute of running game.
+const ADVANCE_WINDOWS: usize = 30;
+/// Fewer windows than this say nothing (a game just started or just loaded, a test's few frames).
+const ADVANCE_MIN: usize = 5;
+
+/// Whether the game advances (#402): the last [`ADVANCE_WINDOWS`] measured seconds of running
+/// game ([`FpsMeter`]: paused time is not counted), each slow or not. Cleared when a state is
+/// loaded: the speed before it says nothing about the new one.
+#[derive(Default)]
+struct Advance {
+    /// One per window, oldest first: true when it ran slow.
+    recent: std::collections::VecDeque<bool>,
+}
+
+impl Advance {
+    /// One window measured at `fps` while `nominal` was expected.
+    fn window(&mut self, fps: f64, nominal: f64) {
+        if self.recent.len() == ADVANCE_WINDOWS {
+            self.recent.pop_front();
+        }
+        self.recent.push_back(fps < nominal * SLOW_SHARE);
+    }
+
+    fn clear(&mut self) {
+        self.recent.clear();
+    }
+
+    /// Enough windows measured and most of them slow.
+    fn stalled(&self) -> bool {
+        let slow = self.recent.iter().filter(|slow| **slow).count();
+        self.recent.len() >= ADVANCE_MIN && slow * 2 > self.recent.len()
+    }
+}
+
+/// The frames per second the game should run at `speed`: a slower factor lowers it, a faster one
+/// or Max does not (a weak device that cannot fast-forward is still advancing).
+fn nominal_fps(base: f64, speed: Speed) -> f64 {
+    match speed {
+        Speed::Factor(f) => base * f64::from(f).min(1.0),
+        Speed::Max => base,
+    }
+}
+
 /// The pause's «Torna indietro» under way.
 struct Scrub {
     /// The game's state at the pause: where it goes back to unless the moment shown is kept.
@@ -1004,8 +1084,16 @@ enum Undo {
     Save,
 }
 
-/// Reads a slot and hands it to the core, telling an empty slot from a broken one.
-fn load_slot(core: &mut impl Core, files: &GameFiles, slot: u8) -> Result<(), ErrorCode> {
+/// Reads a slot and hands it to the core, telling an empty slot from a broken one. A slot whose
+/// record names another game than `game` (the running one's content id) is refused before the
+/// core sees it (#402: mGBA takes another ROM's state, says so only in its log, and runs broken);
+/// a record without one (older than the field) loads as before.
+fn load_slot(
+    core: &mut impl Core,
+    files: &GameFiles,
+    slot: u8,
+    game: Option<&str>,
+) -> Result<(), ErrorCode> {
     // An `if` rather than a `match`: io::ErrorKind is non-exhaustive, so a match would need
     // the `_ =>` arm the workspace lints forbid.
     let data = std::fs::read(files.slot(slot)).map_err(|e| {
@@ -1019,6 +1107,13 @@ fn load_slot(core: &mut impl Core, files: &GameFiles, slot: u8) -> Result<(), Er
             }
         }
     })?;
+    let recorded = crate::saves::slot_meta(files, slot).and_then(|m| m.content_id);
+    if let (Some(recorded), Some(game)) = (recorded.as_deref(), game) {
+        if recorded != game {
+            log::warn!("slot {slot} not loaded: its state is of {recorded}, the game is {game}");
+            return Err(ErrorCode::StateOtherGame { slot });
+        }
+    }
     core.unserialize(&data)
         .map_err(|_| ErrorCode::StateInvalid { slot })
 }
@@ -2198,5 +2293,176 @@ mod tests {
         assert!(events
             .iter()
             .any(|e| is_error(e, &ErrorCode::SlotEmpty { slot: 3 })));
+    }
+
+    // ---- #402: a state of another game, and a game that does not advance ----
+
+    /// Writes slot `slot` holding `counter`, its record naming `content_id` (None: a record from
+    /// before the field).
+    fn state_of(files: &GameFiles, slot: u8, counter: u64, content_id: Option<&str>) {
+        std::fs::create_dir_all(files.dir()).unwrap();
+        std::fs::write(files.slot(slot), counter.to_le_bytes()).unwrap();
+        let id = content_id
+            .map(|id| format!(r#","contentId":"{id}""#))
+            .unwrap_or_default();
+        let meta = format!(
+            r#"{{"core":"Fake","coreVersion":"1","appVersion":"t","savedAtMs":{counter}{id}}}"#
+        );
+        std::fs::write(files.meta(slot), meta).unwrap();
+    }
+
+    #[test]
+    fn a_state_of_another_game_is_refused_and_the_game_goes_on_untouched() {
+        let mut r = rig("loop-other-game");
+        // The rig's game is gba:9a3e.
+        state_of(&r.files, 1, 40, Some("gba:9a3e"));
+        state_of(&r.files, 2, 50, Some("gba:ffff"));
+        state_of(&r.files, 3, 60, None);
+        r.frames(3);
+        r.cmd(Command::LoadState(2));
+        assert_eq!(r.counter(), 3);
+        assert_eq!(r.lp.core.calls.lock().unserializes, 0);
+        let events = r.events();
+        assert!(events
+            .iter()
+            .any(|e| is_error(e, &ErrorCode::StateOtherGame { slot: 2 })));
+        assert!(!events
+            .iter()
+            .any(|e| matches!(e, Event::StateLoaded { .. })));
+        // Nothing to undo: no load happened. The game keeps running.
+        r.cmd(Command::UndoLoad);
+        assert!(r
+            .events()
+            .iter()
+            .any(|e| is_error(e, &ErrorCode::NothingToUndo)));
+        r.frames(1);
+        assert_eq!(r.counter(), 4);
+
+        // Its own game's state loads; a record from before the field too.
+        r.cmd(Command::LoadState(1));
+        assert_eq!(r.counter(), 40);
+        r.cmd(Command::LoadState(3));
+        assert_eq!(r.counter(), 60);
+    }
+
+    #[test]
+    fn a_save_records_the_game_and_loads_back_like_one_synced_from_another_device() {
+        let mut r = rig("loop-own-game");
+        r.frames(3);
+        r.cmd(Command::SaveState(1));
+        r.events();
+        let meta = crate::saves::slot_meta(&r.files, 1).unwrap();
+        assert_eq!(meta.content_id.as_deref(), Some("gba:9a3e"));
+        r.frames(2);
+        r.cmd(Command::LoadState(1));
+        assert_eq!(r.counter(), 3);
+        // Another device, another EmuDome version, the same ROM: the same content id.
+        std::fs::write(r.files.slot(2), 8u64.to_le_bytes()).unwrap();
+        std::fs::write(
+            r.files.meta(2),
+            br#"{"core":"Fake","coreVersion":"0.9","appVersion":"0.0.1","savedAtMs":1,"contentId":"gba:9a3e","lidClosed":false}"#,
+        )
+        .unwrap();
+        r.cmd(Command::LoadState(2));
+        assert_eq!(r.counter(), 8);
+    }
+
+    #[test]
+    fn the_start_refuses_a_newest_save_of_another_game() {
+        let mut r = rig_with("loop-resume-other-game", |opts, _| {
+            opts.resume = crate::session::Resume::Newest;
+            let files = GameFiles::new(&opts.save_dir, &opts.game);
+            state_of(&files, AUTO_SLOT, 9, Some("gba:9a3e"));
+            state_of(&files, 6, 70, Some("gba:ffff"));
+        });
+        assert_eq!(r.counter(), 0);
+        let events = r.events();
+        assert!(events
+            .iter()
+            .any(|e| is_error(e, &ErrorCode::StateOtherGame { slot: 6 })));
+        assert!(!events
+            .iter()
+            .any(|e| matches!(e, Event::StateLoaded { .. })));
+    }
+
+    impl Rig {
+        /// Frames at `fps` from second `from` to second `to` of the rig's clock.
+        fn run(&mut self, from: f64, to: f64, fps: f64) {
+            let n = ((to - from) * fps) as u32;
+            for i in 0..n {
+                let at = self.t0 + Duration::from_secs_f64(from + f64::from(i) / fps);
+                self.lp.step(at);
+            }
+            self.lp.io.sync();
+        }
+    }
+
+    #[test]
+    fn a_game_that_does_not_advance_writes_no_automatic_save_over_the_good_ones() {
+        let mut r = rig_with("loop-stalled", |opts, _| {
+            opts.autosave_every = Some(Duration::from_secs(60));
+            opts.autosave_keep = 2;
+        });
+        // A minute at full speed: one automatic save.
+        r.run(0.0, 61.0, 60.0);
+        let good = autos(&r.files);
+        assert_eq!(good.len(), 1);
+        // A broken state: 3 frames/s for three minutes. No periodic save lands.
+        r.run(61.0, 241.0, 3.0);
+        assert_eq!(autos(&r.files), good);
+        // Nor does the close's (`saves.autoexit` on in the rig), nor a flush's.
+        r.cmd(Command::Flush(None));
+        assert_eq!(autos(&r.files), good);
+        let (files, _dir) = stop_as(r, ExitSave::Setting);
+        assert_eq!(autos(&files), good);
+    }
+
+    #[test]
+    fn a_game_at_full_speed_still_rotates_and_a_load_clears_the_slow_record() {
+        let mut r = rig_with("loop-advancing", |opts, _| {
+            opts.autosave_every = Some(Duration::from_secs(60));
+            opts.autosave_keep = 2;
+        });
+        r.run(0.0, 30.0, 3.0);
+        assert!(r.lp.advance.stalled());
+        // A load: the slow seconds before it say nothing about the state now running.
+        r.cmd(Command::SaveState(1));
+        r.cmd(Command::LoadState(1));
+        assert!(!r.lp.advance.stalled());
+        r.run(30.0, 125.0, 60.0);
+        let autos = autos(&r.files);
+        assert_eq!(
+            autos.iter().map(|(slot, _)| *slot).collect::<Vec<_>>(),
+            vec![0, 102]
+        );
+        // The rotation's own rule: none of the members was skipped.
+        assert!(autos.iter().all(|(_, counter)| counter.is_some()));
+    }
+
+    #[test]
+    fn slow_means_below_a_quarter_of_the_speed_asked_for_most_of_the_last_seconds() {
+        let mut a = super::Advance::default();
+        for _ in 0..4 {
+            a.window(3.0, 60.0);
+        }
+        // Too few seconds to tell.
+        assert!(!a.stalled());
+        a.window(3.0, 60.0);
+        assert!(a.stalled());
+        // Half a minute at full speed outweighs them.
+        for _ in 0..super::ADVANCE_WINDOWS {
+            a.window(60.0, 60.0);
+        }
+        assert!(!a.stalled());
+        // Slow motion asks for less; fast forward or Max not more than 1×.
+        assert_eq!(super::nominal_fps(60.0, Speed::Factor(0.25)), 15.0);
+        assert_eq!(super::nominal_fps(60.0, Speed::Factor(4.0)), 60.0);
+        assert_eq!(super::nominal_fps(60.0, Speed::Max), 60.0);
+        // A heavy game at 20 frames/s of 60 is advancing.
+        let mut heavy = super::Advance::default();
+        for _ in 0..super::ADVANCE_WINDOWS {
+            heavy.window(20.0, 60.0);
+        }
+        assert!(!heavy.stalled());
     }
 }

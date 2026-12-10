@@ -803,7 +803,13 @@ before changing it, and keep it current in the same commit.
   `saves.autoq`, `saves::exit_auto_slot`, so closes and Android's trips to the background keep the backups spaced); the slots 1…x are the user's; a game resumes from its
   newest save of all (`saves::newest_slot`, by the time in each save's record `slotN.json` / `auto-k.json`,
   `SlotMeta.saved_at_ms`, else the file's mtime, which a pull sets to Drive's `modifiedTime`: a save pulled from Drive
-  is not newer for its download). The start's load is the session's own (`SessionOptions::resume`: `Resume::Newest` for
+  is not newer for its download). Every record also names the game it was taken from (`SlotMeta.content_id`, the
+  library's content id, #402): every load of a slot (the quick menu's, a hotkey's, the start's) goes through
+  `emu_loop::load_slot`, which refuses a record naming another game with `stateOtherGame` before the core sees it
+  (the game goes on untouched); a record without it (older) loads as before. A game that is not advancing writes no
+  automatic save, periodic or on a close / flush (`emu_loop::Advance`: most of the last 30 measured seconds below a
+  quarter of the speed asked for, at least 5 of them, cleared at every load), so a broken state never rotates over the
+  good ones; the user's own saves are not held back. The start's load is the session's own (`SessionOptions::resume`: `Resume::Newest` for
   `saves.resume` = always, `Resume::Slot` for the slot the library's «Riprendi» / V03 names through `library_open`,
   which then asks nothing, `game::start_load`): one load before the first frame, `StateLoaded { resumed: true }`, so the
   quick menu shows its «Caricato lo slot N · Annulla» line only until the first menu closes (#257). Only

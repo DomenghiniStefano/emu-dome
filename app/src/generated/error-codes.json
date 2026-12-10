@@ -23,6 +23,7 @@
   "stateSaveFailed",
   "stateLoadFailed",
   "stateInvalid",
+  "stateOtherGame",
   "stateLoadUnsupported",
   "settingUnknown",
   "settingLevelRefused",
