@@ -66,6 +66,8 @@ onMounted(() => root.value && focusInitial(root.value))
       <div class="flex flex-col gap-4">
         <Heading>{{ t('about.licences.title') }}</Heading>
         <div class="text-ink-muted">{{ t('about.licences.intro') }}</div>
+        <div class="text-ink-muted">{{ t('about.licences.games') }}</div>
+        <div class="text-ink-muted">{{ t('about.licences.trademarks') }}</div>
       </div>
       <Card :variant="CardVariant.List">
         <LinkRow

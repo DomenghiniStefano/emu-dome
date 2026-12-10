@@ -204,7 +204,9 @@ Kit Terms of Service) still apply to them, the GPL to all of EmuDome's code; thi
 extend to any third-party code, the libretro cores included, which keep their own licences. If you modify
 EmuDome, you may extend this permission to your version, but you are not required to.
 
-EmuDome does not include or download Nintendo games, BIOS, firmware or keys.
+EmuDome does not include or download Nintendo games, BIOS, firmware or keys. The games you play are your
+responsibility: use only copies you have the right to use, such as dumps of cartridges you own. EmuDome does not
+condone piracy. The same notice is shown in the app, on the «Licenze open source» page.
 
 Nintendo, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS and Nintendo 3DS are trademarks of Nintendo.
 EmuDome is not affiliated with or endorsed by Nintendo.

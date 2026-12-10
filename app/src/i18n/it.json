@@ -3454,6 +3454,8 @@
     "licences": {
       "title": "Licenze open source",
       "intro": "EmuDome è software libero con licenza GNU GPL, versione 3 o successiva. I motori di emulazione e gli altri componenti hanno ciascuno la propria licenza.",
+      "games": "I giochi che usi sono una tua responsabilità: usa solo copie che hai il diritto di usare, come i dump delle cartucce che possiedi. EmuDome non approva la pirateria e non include né scarica giochi, BIOS, firmware o chiavi.",
+      "trademarks": "Nintendo, Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS e Nintendo 3DS sono marchi di Nintendo. EmuDome non è affiliato a Nintendo né approvato da Nintendo.",
       "components": "Altri componenti",
       "appLine": "{spdx} · versione {version}",
       "coreLine": "{consoles} · {spdx} · versione {version}",
