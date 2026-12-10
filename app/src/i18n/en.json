@@ -767,6 +767,7 @@
     "stateSaveFailed": "Couldn’t save to slot {slot}. {cause}",
     "stateLoadFailed": "Couldn’t read slot {slot}. {cause}",
     "stateInvalid": "The state in slot {slot} doesn’t fit this game or this core version. Save it again.",
+    "stateOtherGame": "The state in slot {slot} comes from another game, so it wasn’t loaded. Pick a state saved with this game.",
     "stateLoadUnsupported": "{reason}",
     "settingUnknown": "Unknown setting: it is ignored. If it keeps happening, export the log from Settings › About.",
     "settingLevelRefused": "This setting only applies to {levels}: change it there.",

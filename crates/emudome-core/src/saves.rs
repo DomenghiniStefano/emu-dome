@@ -96,6 +96,12 @@ pub struct SlotMeta {
     /// bump: an older EmuDome ignores the field, and this one reads its absence.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lid_closed: Option<bool>,
+    /// The game the state was taken from: the library's content id ([`GameKey`], Trello #402).
+    /// A state recorded for another game is refused at load, before the core sees it (a core may
+    /// take another ROM's state and run it broken). None: a record from before it was kept, or one
+    /// written by an older EmuDome; such a state loads as before (its origin cannot be known).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_id: Option<String>,
 }
 
 /// The last version seen of each core, by `library_name`, written at every game start.
@@ -1213,6 +1219,7 @@ mod tests {
             app_version: "0.1.0".into(),
             saved_at_ms: None,
             lid_closed: None,
+            content_id: None,
         }
     }
 
@@ -1321,6 +1328,33 @@ mod tests {
         )
         .unwrap();
         assert_eq!(slot_meta(&files, 1).unwrap().lid_closed, Some(true));
+    }
+
+    /// #402: the content id round-trips under `contentId`; a record without it (an older EmuDome,
+    /// or one synced from a device that has not updated) still reads, as None.
+    #[test]
+    fn a_record_keeps_the_content_id_and_an_old_one_reads_as_none() {
+        let dir = TestDir::new("saves-slot-content-id");
+        let files = GameFiles::new(&dir.path("saves"), &lanterna());
+        write(&dir, "saves/gba/1a/slot1.state", b"state");
+        let record = SlotMeta {
+            content_id: Some("gba:1a".into()),
+            ..meta("mGBA", "0.10")
+        };
+        write_slot_meta(&files, 1, &record, std::time::UNIX_EPOCH).unwrap();
+        let text = std::fs::read_to_string(files.meta(1)).unwrap();
+        assert!(text.contains(r#""contentId":"gba:1a""#), "{text}");
+        assert_eq!(
+            slot_meta(&files, 1).unwrap().content_id.as_deref(),
+            Some("gba:1a")
+        );
+        std::fs::write(
+            files.meta(1),
+            br#"{"core":"mGBA","coreVersion":"0.10","appVersion":"0.1.0","savedAtMs":5}"#,
+        )
+        .unwrap();
+        let old = slot_meta(&files, 1).unwrap();
+        assert_eq!((old.content_id, old.saved_at_ms), (None, Some(5)));
     }
 
     #[test]

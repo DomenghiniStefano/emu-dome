@@ -767,6 +767,7 @@
     "stateSaveFailed": "Impossibile scrivere lo slot {slot}. {cause}",
     "stateLoadFailed": "Impossibile leggere lo slot {slot}. {cause}",
     "stateInvalid": "Lo stato nello slot {slot} non è valido per questo gioco o questa versione del core. Salvalo di nuovo.",
+    "stateOtherGame": "Lo stato nello slot {slot} viene da un altro gioco e non è stato caricato. Scegli uno stato salvato con questo gioco.",
     "stateLoadUnsupported": "{reason}",
     "settingUnknown": "Impostazione sconosciuta: viene ignorata. Se succede ancora, esporta il registro da Impostazioni › Informazioni.",
     "settingLevelRefused": "Questa impostazione vale solo per {levels}: cambiala da lì.",

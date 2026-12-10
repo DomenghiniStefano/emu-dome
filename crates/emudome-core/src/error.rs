@@ -205,6 +205,9 @@ pub enum ErrorCode {
     StateLoadFailed { slot: u8, cause: IoCause },
     /// The core refused the state (another game or another core version).
     StateInvalid { slot: u8 },
+    /// The slot's record says its state was taken from another game (another content id,
+    /// Trello #402): refused before the core sees it, the game left as it was.
+    StateOtherGame { slot: u8 },
     /// Loading states (a quick load, the auto quick save, «Annulla il caricamento», rewind) is
     /// off for the open game: its core would crash on it (`reason`, Trello #93). Saving works.
     StateLoadUnsupported {

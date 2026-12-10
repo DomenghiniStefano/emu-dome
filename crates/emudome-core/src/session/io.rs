@@ -351,6 +351,7 @@ mod tests {
             app_version: "test".into(),
             saved_at_ms: None,
             lid_closed: None,
+            content_id: None,
         };
         let io = Io::start(Worker::new(
             files.clone(),
