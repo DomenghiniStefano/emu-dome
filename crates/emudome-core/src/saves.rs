@@ -228,12 +228,19 @@ pub fn exit_auto_slot(
 /// The newest save of all, automatic or the user's (every slot that can exist, whatever
 /// `saves.slots` lists now): where a game resumes.
 pub fn newest_slot(files: &GameFiles) -> Option<u8> {
-    AUTO_SLOTS
+    slots_newest_first(files).first().copied()
+}
+
+/// Every save that exists, automatic or the user's, newest first: the order a game's start tries
+/// them in when the newest does not load (another game's, a broken one).
+pub fn slots_newest_first(files: &GameFiles) -> Vec<u8> {
+    let mut saves: Vec<(u64, u8)> = AUTO_SLOTS
         .into_iter()
         .chain(1..=crate::quick_slot::LAST)
         .filter_map(|slot| Some((saved_at(files, slot)?, slot)))
-        .max_by_key(|(at, _)| *at)
-        .map(|(_, slot)| slot)
+        .collect();
+    saves.sort_by_key(|&(at, _)| std::cmp::Reverse(at));
+    saves.into_iter().map(|(_, slot)| slot).collect()
 }
 
 /// One backup of the in-game save.

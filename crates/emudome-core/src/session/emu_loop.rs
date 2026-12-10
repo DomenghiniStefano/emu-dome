@@ -247,23 +247,29 @@ impl<C: Core> EmuLoop<C> {
             load_block: opts.state_load_block,
         };
         // The start's load (the newest save of all, or the slot the user picked): read before the
-        // first frame, like the load it leads to. One load, said `resumed`.
-        let start_slot = match opts.resume {
-            Resume::Off => None,
-            Resume::Newest => crate::saves::newest_slot(&lp.files),
-            Resume::Slot(slot) => Some(slot),
+        // first frame, like the load it leads to. One load, said `resumed`. A newest save that does
+        // not load (another game's, a broken one) is said, and the next newest is tried: the game
+        // resumes from the newest good one. The slot the user picked has no fallback.
+        let start_slots = match opts.resume {
+            Resume::Off => Vec::new(),
+            Resume::Newest => crate::saves::slots_newest_first(&lp.files),
+            Resume::Slot(slot) => vec![slot],
         };
-        if let Some(slot) = start_slot.filter(|_| !lp.load_refused()) {
-            let loaded = lp.load_undoable(slot);
-            let ok = loaded.is_ok();
-            lp.send(match loaded {
-                Ok(()) => Event::StateLoaded {
+        if !start_slots.is_empty() && !lp.load_refused() {
+            let loaded = start_slots
+                .into_iter()
+                .find(|&slot| match lp.load_undoable(slot) {
+                    Ok(()) => true,
+                    Err(error) => {
+                        lp.send(Event::Error { error });
+                        false
+                    }
+                });
+            if let Some(slot) = loaded {
+                lp.send(Event::StateLoaded {
                     slot,
                     resumed: true,
-                },
-                Err(error) => Event::Error { error },
-            });
-            if ok {
+                });
                 lp.say_lid_of(slot);
             }
         }
@@ -883,7 +889,8 @@ impl<C: Core> EmuLoop<C> {
 
     /// True, and said in the log, when the game is not advancing ([`Advance::stalled`]): no
     /// automatic save then, so a broken state (another ROM's, #402) never rotates over the good
-    /// ones. The user's own saves are not held back.
+    /// ones. The user's own saves are not held back. Only the log says it, by the owner's choice: a
+    /// notice would come back at every automatic save while the game stays stalled.
     fn stalled(&self) -> bool {
         let stalled = self.advance.stalled();
         if stalled {
@@ -2508,9 +2515,35 @@ mod tests {
     }
 
     #[test]
-    fn the_start_refuses_a_newest_save_of_another_game() {
+    fn the_start_refuses_a_newest_save_of_another_game_and_resumes_from_the_newest_good_one() {
         let mut r = rig_with("loop-resume-other-game", |opts, _| {
             opts.resume = crate::session::Resume::Newest;
+            let files = GameFiles::new(&opts.save_dir, &opts.game);
+            state_of(&files, AUTO_SLOT, 9, Some("gba:9a3e"));
+            state_of(&files, 6, 70, Some("gba:ffff"));
+        });
+        assert_eq!(r.counter(), 9);
+        let events = r.events();
+        assert!(events
+            .iter()
+            .any(|e| is_error(e, &ErrorCode::StateOtherGame { slot: 6 })));
+        let loaded: Vec<_> = events
+            .iter()
+            .filter_map(|e| {
+                if let Event::StateLoaded { slot, resumed } = e {
+                    Some((*slot, *resumed))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        assert_eq!(loaded, vec![(AUTO_SLOT, true)]);
+    }
+
+    #[test]
+    fn the_slot_the_user_picked_has_no_fallback() {
+        let mut r = rig_with("loop-resume-slot-other-game", |opts, _| {
+            opts.resume = crate::session::Resume::Slot(6);
             let files = GameFiles::new(&opts.save_dir, &opts.game);
             state_of(&files, AUTO_SLOT, 9, Some("gba:9a3e"));
             state_of(&files, 6, 70, Some("gba:ffff"));
