@@ -809,7 +809,10 @@ before changing it, and keep it current in the same commit.
   (the game goes on untouched); a record without it (older) loads as before. A game that is not advancing writes no
   automatic save, periodic or on a close / flush (`emu_loop::Advance`: most of the last 30 measured seconds below a
   quarter of the speed asked for, at least 5 of them, cleared at every load), so a broken state never rotates over the
-  good ones; the user's own saves are not held back. The start's load is the session's own (`SessionOptions::resume`: `Resume::Newest` for
+  good ones; the user's own saves are not held back (a skip goes to the log only: a notice would repeat at every
+  automatic save). At `Resume::Newest` a newest save that does not load (another game's, a broken one) is said and
+  the next newest is tried (`saves::slots_newest_first`), so the game resumes from the newest good one; the slot the
+  user picked (`Resume::Slot`) has no fallback. The start's load is the session's own (`SessionOptions::resume`: `Resume::Newest` for
   `saves.resume` = always, `Resume::Slot` for the slot the library's «Riprendi» / V03 names through `library_open`,
   which then asks nothing, `game::start_load`): one load before the first frame, `StateLoaded { resumed: true }`, so the
   quick menu shows its «Caricato lo slot N · Annulla» line only until the first menu closes (#257). Only
