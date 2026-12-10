@@ -372,7 +372,7 @@ before working on any area listed here, and update it in the same commit as a ch
   answers; «Sincronizza ora» and a game file going up or down stop with their X (`cloud_cancel`). What moves is
   `cloud.ssaves`, `cloud.squick`, `cloud.ssettings`; when, one setting per moment: `cloud.spull` (before a game
   opens), `cloud.spush` (after it closes; off: it stays pending), `cloud.speriod` (off / 5 / 10 / 30 minutes while
-  it runs, with no notification: what the session last wrote, its periodic automatic save and in-game save flush; a background app
+  it runs, with no notification: what the session last wrote, its periodic automatic save and in-game save; a background app
   keeps pushing, unchanged files cost only the listing), `cloud.sbg` (phone: Android going to the background with
   a game open pushes its flushed saves, `push_running`; the marker and the pending entry stay), `cloud.sstart`
   (at start), `cloud.swifi` (phone: every automatic moment waits while Android says the active network is metered,

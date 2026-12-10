@@ -823,7 +823,12 @@ before changing it, and keep it current in the same commit.
   closing the game never waits for it; quitting does, with the window hidden, for at most `close_flow::PUSH_GRACE`
   (60 s, desktop; `closing.rs`), and a game let go, ended by `RunEvent::Exit` or cut off there stays pending for the
   next start.
-- Writes while the game runs (quick saves, the periodic auto quick save and `.sav` flush, «Annulla» of a save,
+- The in-game save (`.sav`) while the game runs (#401, `SramWatch` in `emu_loop.rs`): the emulation thread compares
+  the core's save memory with its last copy every 250 ms and writes it once a change has stayed the same for 1 s (a
+  game writes its save a block at a time over several frames), at the latest 30 s after the first change (a game
+  that never stops writing), and at once when the game pauses (no frame, no check while paused); an unchanged save
+  is never written again. So a save is on the disk about 1.5 s after the game stops writing it.
+- Writes while the game runs (quick saves, the periodic auto quick save, the `.sav`, «Annulla» of a save,
   screenshots, the game's quick slot) go to the session's I/O worker (`session/io.rs`, thread `emudome-io`): the emulation thread only
   serializes and copies the bytes; the worker reads what the slot held, writes atomically, encodes the PNG and sends
   the event. The emulation thread waits for it before reading a slot (load), before `Flush` and at the end of the

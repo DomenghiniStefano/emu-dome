@@ -85,6 +85,8 @@ pub struct FakeCore {
     pub gate: Option<Arc<Gate>>,
     /// `serialize` fails (a core without states).
     pub no_states: bool,
+    /// `run` leaves the in-game save alone: the test writes it, as a game does, when it wants.
+    pub hold_sram: bool,
     pub calls: Arc<Mutex<FakeCalls>>,
 }
 
@@ -97,6 +99,7 @@ impl Default for FakeCore {
             next_fps: None,
             gate: None,
             no_states: false,
+            hold_sram: false,
             calls: Arc::default(),
         }
     }
@@ -139,7 +142,9 @@ impl Core for FakeCore {
             gate.wait();
         }
         self.frames += 1;
-        self.sram = self.frames.to_le_bytes().to_vec();
+        if !self.hold_sram {
+            self.sram = self.frames.to_le_bytes().to_vec();
+        }
     }
 
     fn reset(&mut self) {
