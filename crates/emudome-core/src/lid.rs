@@ -176,7 +176,11 @@ mod tests {
         assert_eq!(shared.input.mask() & chord(), chord(), "held while paused");
         assert!(!pressing.is_finished());
         // The game runs again: the core sees the chord down, then up.
-        let seen = run_frames(&shared, LID_FRAMES * 3);
+        // Until the press is done (a fixed count can end first on a loaded machine: a hang).
+        let mut seen = Vec::new();
+        while !pressing.is_finished() {
+            seen.extend(run_frames(&shared, 1));
+        }
         assert!(pressing.join().unwrap(), "delivered");
         assert_eq!(presses(&seen), 1);
         assert!(seen[..LID_FRAMES as usize - 1]
@@ -203,7 +207,12 @@ mod tests {
         let s = shared.clone();
         let pressing =
             std::thread::spawn(move || press_chord(&s, Button::L2, Button::Y, &|| true, POLL));
-        let seen = run_frames(&shared, LID_FRAMES * 3);
+        // Frames until the press is done: a fixed count could end before the thread starts on a
+        // loaded machine, and the press would then wait for frames forever.
+        let mut seen = Vec::new();
+        while !pressing.is_finished() {
+            seen.extend(run_frames(&shared, 1));
+        }
         assert!(pressing.join().unwrap(), "delivered");
         assert_eq!(presses(&seen), 1, "the core saw L2 + Y once");
         assert_eq!(shared.input.mask(), 0, "let go");

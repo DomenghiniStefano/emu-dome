@@ -85,7 +85,13 @@ pub(super) enum Flow {
     Stop,
 }
 
-/// The game save is flushed this often while the game runs, and on exit.
+/// The in-game save is compared with its last copy this often while the game runs (a GBA's
+/// 128 KB in microseconds; a DS's MBs spread over the frames between two checks).
+const SRAM_CHECK_EVERY: Duration = Duration::from_millis(250);
+/// A change to the in-game save is written once the save has stayed the same this long: the game
+/// is done writing it (a game writes its save over several frames, a block at a time).
+const SRAM_SETTLE: Duration = Duration::from_secs(1);
+/// ...and at the latest this long after it first changed, for a game that never stops writing.
 const SRAM_FLUSH_EVERY: Duration = Duration::from_secs(30);
 /// Pacing diagnostics (Trello #57) are logged once per window this long.
 const PACE_LOG_EVERY: Duration = Duration::from_secs(10);
@@ -127,7 +133,8 @@ pub(super) struct EmuLoop<C: Core> {
     scrub: Option<Scrub>,
     next_frame: Instant,
     fps: FpsMeter,
-    last_sram_flush: Instant,
+    /// The in-game save as last seen, and whether a change of it is not on the disk yet (#401).
+    sram: SramWatch,
     last_autosave: Instant,
     pace: PaceLog,
     /// What the last save or load can go back to («Annulla»): only the newest one, until the
@@ -197,6 +204,8 @@ impl<C: Core> EmuLoop<C> {
         } else {
             60.0
         };
+        // The save as loaded from the `.sav` (`load_sram`): already on the disk.
+        let sram = SramWatch::new(core.sram(), now);
         let mut lp = Self {
             core,
             shared,
@@ -227,7 +236,7 @@ impl<C: Core> EmuLoop<C> {
             scrub: None,
             next_frame: now,
             fps: FpsMeter::new(now),
-            last_sram_flush: now,
+            sram,
             last_autosave: now,
             pace: PaceLog::new(now),
             undo: None,
@@ -405,6 +414,10 @@ impl<C: Core> EmuLoop<C> {
     }
 
     fn set_paused(&mut self, paused: bool, now: Instant) {
+        if paused {
+            // No frame runs while paused, so no check either: a change not written yet goes now.
+            self.write_sram_if_changed(now, true);
+        }
         self.paused = paused;
         self.hold_rumble();
         {
@@ -686,7 +699,7 @@ impl<C: Core> EmuLoop<C> {
         self.io.sync();
         // Failures are logged and sent as events; the next flush tries again.
         let _ = self.exit_writes(ExitSave::Setting);
-        self.last_sram_flush = now;
+        self.sram.written(self.core.sram(), now);
         if let Some(done) = done {
             // Nobody waits any more (timed out): nothing to tell.
             let _ = done.send(());
@@ -771,13 +784,15 @@ impl<C: Core> EmuLoop<C> {
             stats.fps_speed = Some(self.speed);
         }
 
-        // Game save every 30 s: copied here, written by the worker (a failure is logged; the
-        // next flush tries again).
-        if now.saturating_duration_since(self.last_sram_flush) >= SRAM_FLUSH_EVERY {
-            if let Some(ram) = self.core.sram() {
-                self.io.send(io::Job::Sram(ram.to_vec()));
-            }
-            self.last_sram_flush = now;
+        self.write_sram_if_changed(now, false);
+    }
+
+    /// The in-game save, when it changed since the last write and is due ([`SramWatch::check`];
+    /// `now_due`: at once, the game pausing): copied here, written by the worker (a failure is
+    /// logged; the next change or flush tries again).
+    fn write_sram_if_changed(&mut self, now: Instant, now_due: bool) {
+        if let Some(ram) = self.sram.check(self.core.sram(), now, now_due) {
+            self.io.send(io::Job::Sram(ram));
         }
     }
 
@@ -927,6 +942,58 @@ fn audio_speed(speed: Speed) -> Option<f64> {
     match speed {
         Speed::Factor(f) => Some(f64::from(f)),
         Speed::Max => None,
+    }
+}
+
+/// The in-game save as last seen, to write it soon after the game changes it and never when it
+/// did not (#401): a game writes its save over several frames, so a change is written once the
+/// save has stayed the same for [`SRAM_SETTLE`], or [`SRAM_FLUSH_EVERY`] after it first changed.
+struct SramWatch {
+    seen: Vec<u8>,
+    checked: Instant,
+    /// The check that last saw a change.
+    changed: Instant,
+    /// The check before the first change not on the disk yet (the change came after it).
+    pending_since: Option<Instant>,
+}
+
+impl SramWatch {
+    /// `ram` is on the disk as it is.
+    fn new(ram: Option<&[u8]>, now: Instant) -> Self {
+        Self {
+            seen: ram.map(<[u8]>::to_vec).unwrap_or_default(),
+            checked: now,
+            changed: now,
+            pending_since: None,
+        }
+    }
+
+    /// The save `ram` at `now`, compared at most every [`SRAM_CHECK_EVERY`] (`now_due`: compared
+    /// and due at once): its bytes when a change is due to be written.
+    fn check(&mut self, ram: Option<&[u8]>, now: Instant, now_due: bool) -> Option<Vec<u8>> {
+        if !now_due && now.saturating_duration_since(self.checked) < SRAM_CHECK_EVERY {
+            return None;
+        }
+        if let Some(ram) = ram.filter(|ram| *ram != self.seen.as_slice()) {
+            self.seen.clear();
+            self.seen.extend_from_slice(ram);
+            self.pending_since.get_or_insert(self.checked);
+            self.changed = now;
+        }
+        self.checked = now;
+        let since = self.pending_since?;
+        let due = now_due
+            || now.saturating_duration_since(self.changed) >= SRAM_SETTLE
+            || now.saturating_duration_since(since) >= SRAM_FLUSH_EVERY;
+        due.then(|| {
+            self.pending_since = None;
+            self.seen.clone()
+        })
+    }
+
+    /// `ram` was just written by someone else (a flush): nothing pending.
+    fn written(&mut self, ram: Option<&[u8]>, now: Instant) {
+        *self = Self::new(ram, now);
     }
 }
 
@@ -1515,6 +1582,79 @@ mod tests {
         r.lp.step(r.at(31));
         r.lp.io.sync();
         assert_eq!(r.on_disk(&r.files.sram), Some(4));
+    }
+
+    /// Runs frames every 50 ms from `from_ms` to `to_ms` (game time since the rig's start).
+    fn run_ms(r: &mut Rig, from_ms: u64, to_ms: u64) {
+        for ms in (from_ms..=to_ms).step_by(50) {
+            r.lp.step(r.t0 + Duration::from_millis(ms));
+        }
+        r.lp.io.sync();
+    }
+
+    fn sram_on_disk(r: &Rig) -> Option<Vec<u8>> {
+        std::fs::read(&r.files.sram).ok()
+    }
+
+    #[test]
+    fn an_in_game_save_written_in_two_steps_reaches_the_disk_soon_after_each() {
+        // #401: a game writes its save a block at a time, seconds apart (a Pokémon game's two
+        // slots); each block is on the disk within SRAM_SETTLE + 2 checks, without closing.
+        let mut r = rig("loop-sram-steps");
+        r.lp.core.hold_sram = true;
+        run_ms(&mut r, 0, 2000);
+        // Nothing changed: nothing written.
+        assert_eq!(sram_on_disk(&r), None);
+
+        r.lp.core.sram = vec![1, 1, 0, 0, 0, 0, 0, 0];
+        run_ms(&mut r, 2050, 2100);
+        // Still being written (it might go on): not yet.
+        assert_eq!(sram_on_disk(&r), None);
+        run_ms(&mut r, 2150, 3600);
+        assert_eq!(sram_on_disk(&r), Some(vec![1, 1, 0, 0, 0, 0, 0, 0]));
+
+        r.lp.core.sram = vec![1, 1, 0, 0, 2, 2, 0, 0];
+        run_ms(&mut r, 3650, 5200);
+        assert_eq!(sram_on_disk(&r), Some(vec![1, 1, 0, 0, 2, 2, 0, 0]));
+        // The game goes on and its save does not change: no write again.
+        std::fs::remove_file(&r.files.sram).unwrap();
+        run_ms(&mut r, 5250, 40_000);
+        assert_eq!(sram_on_disk(&r), None);
+    }
+
+    #[test]
+    fn pausing_writes_a_change_to_the_in_game_save_at_once() {
+        let mut r = rig("loop-sram-pause");
+        r.lp.core.hold_sram = true;
+        r.lp.core.sram = vec![3; 8];
+        run_ms(&mut r, 0, 100);
+        r.cmd(Command::SetPaused(true));
+        r.lp.io.sync();
+        assert_eq!(sram_on_disk(&r), Some(vec![3; 8]));
+    }
+
+    #[test]
+    fn a_game_that_never_stops_writing_its_save_is_written_every_30_seconds() {
+        let mut r = rig("loop-sram-busy");
+        // The fake core's save changes every frame: it never settles.
+        run_ms(&mut r, 0, 29_900);
+        assert_eq!(sram_on_disk(&r), None);
+        run_ms(&mut r, 29_950, 30_300);
+        assert!(sram_on_disk(&r).is_some());
+    }
+
+    #[test]
+    fn a_flush_leaves_nothing_pending_for_the_save_it_wrote() {
+        let mut r = rig("loop-sram-flush");
+        r.lp.core.hold_sram = true;
+        r.lp.core.sram = vec![4; 8];
+        run_ms(&mut r, 0, 300);
+        // Android going to the background: the save on the disk at once.
+        r.cmd(Command::Flush(None));
+        assert_eq!(sram_on_disk(&r), Some(vec![4; 8]));
+        std::fs::remove_file(&r.files.sram).unwrap();
+        run_ms(&mut r, 350, 5000);
+        assert_eq!(sram_on_disk(&r), None);
     }
 
     fn near(sleep: Option<Duration>, ms: f64) -> bool {
