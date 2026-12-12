@@ -298,7 +298,7 @@ before working on any area listed here, and update it in the same commit as a ch
   «ask first» there. Its TLS
   is the system's (`native-tls`), not rustls, until `webpki-root-certs` is decided on
   (CDLA-Permissive-2.0). The licences page and X06 are functional placeholders until they are designed; the
-  licence texts are read from the package (a development build reads the repo's files; Android has none yet).
+  licence texts are read from the package (a development build reads the repo's files; on Android they are the APK's assets, #322: not seen on a phone yet).
   `about.log` goes through the same save dialog as the saves' «Esporta…» on Android too (#314, not run on a phone yet). «Novità» (#209): the page (`about.news`) is a
   functional placeholder in the licences page's form, and the notice of a new version has not been seen on a
   phone yet; Google Play's «What's new» in Italian (`whatsnew-it-IT`) is uploaded whether or not the store listing

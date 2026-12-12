@@ -6,8 +6,10 @@
 //! components' list is `THIRD_PARTY.md`, generated from the dependency trees. Their texts are the
 //! files the packages carry (`package/<platform>.json`, written by `scripts/cores.mjs`):
 //! `LICENSE.txt` and `THIRD_PARTY.md` at the resources' root, the cores' under `cores/notices/`.
-//! A development build has no resources folder of its own: it reads the same files in the
-//! repository.
+//! The Android package has no resources folder: the same files, under the same paths, are the
+//! APK's assets (the list `licence-assets.json`, copied by Gradle's `emudomeLicences`), read
+//! through the platform crate (`emudome_platform::package_text`). A development build has no
+//! resources folder of its own: it reads the same files in the repository.
 
 use std::path::PathBuf;
 
@@ -57,6 +59,11 @@ const COMPONENTS: &str = "THIRD_PARTY.md";
 
 /// Every row, EmuDome first, then the cores this build ships, then the other components.
 pub fn licences() -> Vec<Licence> {
+    licences_for(emudome_platform::CORES_PLATFORM.unwrap_or_default())
+}
+
+/// [`licences`] for the cores a build for `platform` ships.
+fn licences_for(platform: &str) -> Vec<Licence> {
     let mut rows = vec![Licence {
         id: "emudome".into(),
         kind: LicenceKind::App,
@@ -67,7 +74,6 @@ pub fn licences() -> Vec<Licence> {
         source: env!("CARGO_PKG_REPOSITORY").into(),
         files: vec![APP_LICENCE.into()],
     }];
-    let platform = emudome_platform::CORES_PLATFORM.unwrap_or_default();
     rows.extend(
         emudome_platform::shipped_cores(platform)
             .into_iter()
@@ -139,6 +145,10 @@ pub async fn about_licence_text(
             log::warn!("licence {id}: no file {file}");
             return Err(ErrorCode::LicenceUnreadable);
         };
+        // The APK's assets (Android only: the desktop's answer is none).
+        if let Some(text) = emudome_platform::package_text(&packaged) {
+            return Ok(text);
+        }
         let mut tried = Vec::new();
         if let Ok(dir) = app.path().resource_dir() {
             tried.push(dir.join(&packaged));
@@ -205,7 +215,7 @@ pub fn attach_log(app: &AppHandle) {
 
 #[cfg(test)]
 mod tests {
-    use super::{licences, packaged_path, repo_path, LicenceKind};
+    use super::{licences, licences_for, packaged_path, repo_path, LicenceKind};
 
     #[test]
     fn the_rows_are_the_app_the_shipped_cores_and_the_components() {
@@ -238,6 +248,51 @@ mod tests {
             assert_eq!(
                 packaged_path(&rows, &core.id, file),
                 Some(format!("cores/notices/{file}"))
+            );
+        }
+    }
+
+    /// The Android APK carries every text its licences page asks for, under the path `about.rs` reads
+    /// it at: each file of each row of an Android build is in `licence-assets.json` (the list Gradle's
+    /// `emudomeLicences` copies; `scripts/cores.mjs check` holds it equal to what `cores.lock` gives).
+    #[test]
+    fn the_android_assets_hold_every_text_the_page_reads() {
+        let list = repo_path("crates/emudome-platform/android/licence-assets.json");
+        let list: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&list).expect("the asset list")).unwrap();
+        let assets = list["assets"].as_array().expect("assets");
+        let into: Vec<&str> = assets.iter().filter_map(|a| a["into"].as_str()).collect();
+        // A release APK: the cores it ships, `ship_debug` ones apart (listed, `debug_only`).
+        let rows = licences_for("android-arm64-v8a");
+        let mut read = 0;
+        for row in &rows {
+            for file in &row.files {
+                let packaged = packaged_path(&rows, &row.id, file).expect("a listed file");
+                assert!(
+                    into.contains(&packaged.as_str()),
+                    "{packaged} is not an asset"
+                );
+                read += 1;
+            }
+        }
+        assert!(read >= 3, "the app, the cores and the components: {read}");
+        // And nothing else is packaged: every asset is some row's file, or the cores' source offer
+        // (shipped as a file; no row shows it) or a debug-only core's.
+        let wanted: Vec<String> = rows
+            .iter()
+            .flat_map(|r| {
+                r.files
+                    .iter()
+                    .filter_map(|f| packaged_path(&rows, &r.id, f))
+            })
+            .collect();
+        for asset in assets {
+            let into = asset["into"].as_str().expect("into");
+            assert!(
+                wanted.iter().any(|w| w == into)
+                    || into == "cores/SOURCES.md"
+                    || asset["debug_only"] == true,
+                "{into} is packaged but no row reads it"
             );
         }
     }

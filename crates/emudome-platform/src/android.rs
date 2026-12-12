@@ -971,6 +971,12 @@ pub fn document_name(uri: &str) -> Option<String> {
     query_string("document name", "displayName", uri)
 }
 
+/// A text packaged in the APK's assets (`SystemBridge.assetText`), `path` relative to the
+/// assets' root: the licence texts (`android/build.gradle.kts`, `emudomeLicences`).
+pub fn package_text(path: &str) -> Option<String> {
+    query_string("package text", "assetText", path)
+}
+
 pub fn document_tree_permitted(tree: &str) -> Option<bool> {
     let result = with_java("folder permission", |env, activity, bridge| {
         let jtree = env.new_string(tree)?;

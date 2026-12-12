@@ -228,6 +228,21 @@ object SystemBridge {
     }
 
     /**
+     * The text of a file packaged in the APK's assets ([path] relative to the assets' root: the
+     * licence texts, `emudomeLicences` in build.gradle.kts), decoded as UTF-8 with the bytes the
+     * file holds; null when the APK has no such file. Any thread.
+     */
+    @JvmStatic
+    fun assetText(context: Context, path: String): String? {
+        return try {
+            context.assets.open(path).use { String(it.readBytes(), Charsets.UTF_8) }
+        } catch (e: Exception) {
+            Log.w(TAG, "asset not read: $path: $e")
+            null
+        }
+    }
+
+    /**
      * A one-shot vibration for a touch control's press (Trello #29, `touch.thapt`): [millis] long
      * at [amplitude] (1–255). A device without a vibrator, or a failure, only logs. Any thread.
      */
