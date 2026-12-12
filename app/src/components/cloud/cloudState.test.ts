@@ -15,6 +15,7 @@ import {
   askInUse,
   clearToLaunch,
   cloud,
+  doubtSignedOut,
   dropConflict,
   ensureGames,
   failCloud,
@@ -25,6 +26,7 @@ import {
   PUSHED_VISIBLE_MS,
   pushProgress,
   retryPush,
+  signInState,
   userAction,
 } from './cloudState'
 import { POLL_MS } from './launchWait'
@@ -173,6 +175,86 @@ describe('the status', () => {
     await load
     expect(cloud.status?.syncing).toBe(true)
     expect(cloud.status?.signedIn).toBe(true)
+  })
+})
+
+describe('the sign-in state (#403)', () => {
+  const state = () => signInState(cloud.status, cloud.statusChecked)
+
+  it('is unknown with no status, and a signed-in status is trusted at once', () => {
+    expect(signInState(null, false)).toBe('unknown')
+    expect(signInState(null, true)).toBe('unknown')
+    expect(signInState(status(), false)).toBe('in')
+    expect(signInState(status({ signedIn: false }), false)).toBe('unknown')
+    expect(signInState(status({ signedIn: false }), true)).toBe('out')
+  })
+
+  it('does not take a signed-out event for the truth: unknown, then the command’s answer', async () => {
+    let answer: (s: CloudStatus) => void = () => {}
+    bridge.status.mockReturnValue(new Promise(r => (answer = r)))
+    // Signed in, then an event that says signed out (the app just came back from a game).
+    applyStatus(status({ signedIn: false }))
+    expect(state()).toBe('unknown')
+    // The credential store says it is still signed in.
+    answer(status())
+    await flush()
+    expect(state()).toBe('in')
+  })
+
+  it('settles on signed out once the command confirmed it', async () => {
+    bridge.status.mockResolvedValue(status({ signedIn: false }))
+    applyStatus(status({ signedIn: false }))
+    expect(state()).toBe('unknown')
+    await flush()
+    expect(state()).toBe('out')
+    // Known now: another signed-out event changes nothing and asks nothing.
+    bridge.status.mockClear()
+    applyStatus(status({ signedIn: false, syncing: true }))
+    expect(state()).toBe('out')
+    expect(bridge.status).not.toHaveBeenCalled()
+  })
+
+  it('believes «Esci» at once: its own answer is the confirmation', () => {
+    applyStatus(status({ signedIn: false }), true)
+    expect(state()).toBe('out')
+    expect(bridge.status).not.toHaveBeenCalled()
+  })
+
+  it('reads again when a newer event overtakes the answer that was coming', async () => {
+    let first: (s: CloudStatus) => void = () => {}
+    let second: (s: CloudStatus) => void = () => {}
+    bridge.status
+      .mockReturnValueOnce(new Promise(r => (first = r)))
+      .mockReturnValueOnce(new Promise(r => (second = r)))
+    applyStatus(status({ signedIn: false }))
+    // A second doubtful event: the first read is dropped as older, a new one starts.
+    applyStatus(status({ signedIn: false, syncing: true }))
+    first(status({ signedIn: false }))
+    await flush()
+    expect(state()).toBe('unknown')
+    second(status({ signedIn: false }))
+    await flush()
+    expect(state()).toBe('out')
+  })
+
+  it('opening the section doubts a signed-out look and reads it again; signed in stays', async () => {
+    applyStatus(status({ signedIn: false }), true)
+    expect(state()).toBe('out')
+    doubtSignedOut()
+    expect(state()).toBe('unknown')
+    bridge.status.mockResolvedValue(status())
+    await loadStatus()
+    expect(state()).toBe('in')
+    doubtSignedOut()
+    expect(state()).toBe('in')
+  })
+
+  it('a read that fails does not leave the screen waiting for ever', async () => {
+    applyStatus(status({ signedIn: false }), true)
+    doubtSignedOut()
+    bridge.status.mockRejectedValue(offline)
+    await expect(loadStatus()).rejects.toEqual(offline)
+    expect(state()).toBe('out')
   })
 })
 

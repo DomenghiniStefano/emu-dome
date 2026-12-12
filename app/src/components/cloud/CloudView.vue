@@ -13,24 +13,31 @@
 // - the games, «Questo dispositivo» / «Su cloud» (CloudGames: the one read of Drive, shared),
 //   which close the page.
 // The status is the app's (cloudState.ts, kept up to date by `cloud://status`); it is read again
-// when the section opens.
+// when the section opens. While it is not known whether this device is signed in (no status yet,
+// or a «signed out» the credential store has not confirmed), the section shows the loading line,
+// never the invite to sign in (#403).
 // Controller: the shell's nav scope; «Sincronizza ora» takes the first focus (`data-nav-initial`).
 import { computed, onMounted, ref } from 'vue'
+import { useI18n } from '@/i18n/typed'
 import { useNavSection } from '@/nav'
 import { SectionPage, SectionWidth } from '@/design-system/components/section-page'
 import CloudFolderDialog from './CloudFolderDialog.vue'
 import CloudGames from './CloudGames.vue'
 import CloudHeader from './CloudHeader.vue'
 import CloudHowFold from './CloudHowFold.vue'
+import CloudLoading from './CloudLoading.vue'
 import CloudManage from './CloudManage.vue'
 import CloudSignedOut from './CloudSignedOut.vue'
 import CloudStatusCard from './CloudStatusCard.vue'
 import CloudSyncSummary from './CloudSyncSummary.vue'
-import { cloud, failCloud, gameTitle, loadStatus } from './cloudState'
+import { cloud, doubtSignedOut, failCloud, gameTitle, loadStatus, signInState } from './cloudState'
 import { useCloudAccount } from './useCloudAccount'
 import { useCloudSync } from './useCloudSync'
 
+const { t } = useI18n()
 const status = computed(() => cloud.status)
+/** Whether the sign-in is known: until it is, the section shows the loading (cloudState.ts). */
+const signIn = computed(() => signInState(cloud.status, cloud.statusChecked))
 const account = useCloudAccount()
 const sync = useCloudSync()
 
@@ -53,6 +60,9 @@ const root = ref<HTMLElement | null>(null)
 useNavSection(root, {})
 
 onMounted(async () => {
+  // A status held from before (a signed-out flag the backend had not checked yet) is not shown
+  // as the invite: loading until the credential store answered.
+  doubtSignedOut()
   try {
     await loadStatus()
   } catch (e) {
@@ -64,9 +74,14 @@ onMounted(async () => {
 <template>
   <div ref="root" class="flex min-h-0 flex-1">
     <!-- The cards, the list and the signed-out points grow with the window (no empty band on a large one). -->
-    <SectionPage v-if="status" as="main" class="flex-1" :width="SectionWidth.Full">
+    <SectionPage as="main" class="flex-1" :width="SectionWidth.Full">
+      <!-- Not known yet whether this device is signed in (#403): loading, never the invite. -->
+      <CloudLoading
+        v-if="status === null || signIn === 'unknown'"
+        :text="t('cloud.pull.checking')"
+      />
       <CloudSignedOut
-        v-if="!status.signedIn"
+        v-else-if="!status.signedIn"
         :status="status"
         :signing-in="account.signingIn.value"
         @sign-in="account.signIn"

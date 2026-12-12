@@ -713,10 +713,13 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          «Su cloud» (cloudGames.ts: the ones needing an action first, console chips and
                          search, joined with the library, pure, tested; CloudGameRow;
                          useGameFileActions: Carica / Scarica / Rimuovi, shared with the details, the
-                         games acting and a toast at every end), closing the page; cloudState.ts the app's copy of `CloudStatus`, the transfer running, the
+                         games acting and a toast at every end), closing the page; cloudState.ts the app's copy of `CloudStatus`
+                         (with `statusChecked` and `signInState`: «signed out» is believed only after `cloud_status`
+                         or «Esci» answered, until then the section shows CloudLoading, never the invite), the transfer running, the
                          games list (ONE read of Drive shared by every screen: `ensureGames` reads it when
                          none or older than 5 min, `loadGames` «Aggiorna», a running read joined, an
-                         action's answer applied as its row, `forgetGames` on another account or folder),
+                         action's answer applied as its row, `forgetGames` on another account or folder;
+                         useCloudGames reads again whenever no list, read or failure is left, `needsGamesRead`),
                          the G04 queue and G05's question, started by useCloudEvents in App.vue;
                          CloudFlowOverlays G04 / G05 (G05 with «Aspetta», and the «saves not uploaded»
                          question, #195), CloudSyncSign G14 (the saves going up as a small
