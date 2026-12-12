@@ -8,6 +8,14 @@
 //!   open game (`cloud::push_running`), and whether EmuDome is in front (`background_pause`'s
 //!   `focus_changed`: the desktop page's focus, Android's suspend / resume; the window hidden
 //!   while a quit waits for the pushes, `closing.rs`).
+//! - Holding the process (Android, #319): the ongoing notification is the foreground service's, and
+//!   Android lets one start only while the app is in front or just leaving it. So a push is
+//!   announced before its first byte: a push after exit when it starts (the app is in front, the
+//!   game was just closed), the open game's background push at `Suspended` itself, before the
+//!   flush is waited for (`cloud::push_running`), and a quit that waits for the pushes asks
+//!   again ([`PushNotices::hold_for_pushes`]). A refusal is logged by the platform and the push
+//!   goes on without the service; if the process is ended meanwhile the game is still on the
+//!   pending list (`sync/state.json`) and is pushed at the next start.
 //! - The words: the interface's, handed in at start (`cloud_notice_texts`, `CloudNoticeTexts`),
 //!   so the backend sends no sentence of its own; a failure with no texts yet is only logged.
 //! - What the user presses ([`listen`]): «Riprova» pushes that game again, as the bar's
@@ -197,6 +205,20 @@ impl PushNotices {
     /// The open game's background push ended.
     pub fn background_ended(&self, id: &GameKey, outcome: Result<(), ErrorCode>) {
         self.decide(|n, front| n.ended(id, PushKind::Background, outcome, front));
+    }
+
+    /// The open game's background push, announced by [`PushNotices::background_started`], will
+    /// not run (no flush, the settings leave it out, no service): the ongoing notification, and
+    /// Android's foreground service with it, goes when no other push runs.
+    pub fn background_cancelled(&self, id: &GameKey) {
+        self.decide(|n, _| n.cancelled(id, PushKind::Background));
+    }
+
+    /// The platform is asked once more to hold the process for the pushes running (Android's
+    /// foreground service: an earlier start may have been refused, or the process may have left
+    /// the front since), as the app is about to quit while they run. Nothing when none runs.
+    pub fn hold_for_pushes(&self) {
+        self.decide(|n, _| n.reassert());
     }
 
     /// EmuDome came in front, or left it.

@@ -500,6 +500,78 @@ async fn a_push_cut_off_at_any_call_stays_pending_and_the_next_start_finishes_it
 }
 
 #[tokio::test]
+async fn a_push_whose_process_dies_on_the_wire_stays_pending_and_the_next_start_finishes_it() {
+    // Trello #319: when Android refuses the foreground service the process can be ended while a
+    // push is on the wire. That is not an error the push returns (the cut-off test above): the
+    // push is simply gone, dropped where it waits for Drive (here a request that never answers,
+    // then its task dropped). The game was on the pending list before the push began, so the
+    // local files are as the session left them, Drive holds no half file, and the next start
+    // finds the game still pending and pushes it (engineering rule 1).
+    for (n, hangs) in ["find_tagged", "create_folder", "create"]
+        .into_iter()
+        .enumerate()
+    {
+        let drive = FakeDrive::new();
+        let pc = Peer::new(&format!("died-{n}"));
+        let prefs = Prefs::default();
+        pc.save("game.sav", b"after the session");
+        pc.save("auto.state", &[7u8; 64]);
+        let s = Arc::new(pc.service(&drive, "PC"));
+        s.mark_pending(&key()).unwrap();
+        drive.hang_on(Some(hangs));
+        let pushing = {
+            let s = s.clone();
+            tokio::spawn(async move { s.push_after_exit(&prefs, &game()).await })
+        };
+        tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            while drive.hung() == 0 {
+                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap_or_else(|_| panic!("{hangs}: the push never reached it"));
+        // The process dies: nothing of the run is left, not even an error.
+        pushing.abort();
+        assert!(pushing.await.is_err(), "{hangs}: the push never finished");
+        drop(s);
+        drive.hang_on(None);
+
+        assert_eq!(
+            pc.read("game.sav").unwrap(),
+            b"after the session",
+            "{hangs}"
+        );
+        assert_eq!(pc.read("auto.state").unwrap(), vec![7u8; 64], "{hangs}");
+        for (path, f) in drive.tree() {
+            if !f.folder {
+                let content = drive.content(&f.id).unwrap();
+                assert!(
+                    content == b"after the session" || content == vec![7u8; 64],
+                    "{hangs}: {path}: half a file on Drive"
+                );
+            }
+        }
+        // The app starts again on the same folders.
+        let again = pc.service(&drive, "PC");
+        assert_eq!(again.status(ON).pending, vec![key()], "{hangs}: pending");
+        assert_eq!(
+            again.push_pending(&prefs, &[game()], None).await.unwrap(),
+            1,
+            "{hangs}"
+        );
+        assert!(again.status(ON).pending.is_empty(), "{hangs}");
+        let sav = drive
+            .at(&["EmuDome", "Game Boy Advance", "My Game", "game.sav"])
+            .unwrap();
+        assert_eq!(drive.content(&sav.id).unwrap(), b"after the session");
+        let state = drive
+            .at(&["EmuDome", "Game Boy Advance", "My Game", "auto.state"])
+            .unwrap();
+        assert_eq!(drive.content(&state.id).unwrap(), vec![7u8; 64]);
+    }
+}
+
+#[tokio::test]
 async fn the_open_game_is_not_pushed_at_start_and_a_skipped_pull_moves_nothing() {
     let drive = FakeDrive::new();
     let pc = Peer::new("skip-pc");

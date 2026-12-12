@@ -93,8 +93,12 @@ fn holds_for_pushes(app: &AppHandle, state: &AppState) -> bool {
 
 /// Exits with the code asked for, once the pushes to Drive of the games closed ended or after
 /// `PUSH_GRACE` (#195): the window is hidden meanwhile, so the app looks closed at once.
-// TODO(Trello #195 step 2): on Android a quit while a push runs is not held (the process may be
-// killed in the background anyway); the foreground service with its notification comes there.
+///
+/// On Android the foreground service of the pushes (`emudome_platform::notify`, #195 step 2, #319)
+/// is what keeps the process alive while the quit waits, once the window is gone: it started with
+/// the push, and is asked for again here, while the app is still in front, in case that start was
+/// refused. If the system still refuses, or ends the process anyway, the push stays pending
+/// (`sync/state.json`) and runs at the next start.
 fn exit_after_pushes(app: &AppHandle, state: &AppState) {
     let closer = &state.closer;
     let code = closer.exit_code.load(Ordering::SeqCst);
@@ -110,6 +114,7 @@ fn exit_after_pushes(app: &AppHandle, state: &AppState) {
     // From here a failed push is a system notification (#195): nobody sees the window.
     if let Some(notices) = crate::push_notices::of(app) {
         notices.set_in_front(false);
+        notices.hold_for_pushes();
     }
     if let Some(window) = app.get_window("main") {
         if let Err(e) = window.hide() {

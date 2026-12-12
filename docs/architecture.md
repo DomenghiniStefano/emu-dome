@@ -561,11 +561,14 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          pending), `heartbeat_hooks` (the marker while the game runs), `after_exit`
                          (`cloud.spush`: the push once the exit writes are done, in the background,
                          counted in `pushes_running`: quitting hides the window and waits for it up
-                         to `close_flow::PUSH_GRACE`, 60 s, closing.rs; not on Android yet),
+                         to `close_flow::PUSH_GRACE`, 60 s, closing.rs; on Android the push's
+                         foreground service holds the process meanwhile, #319),
                          `cloud_game_push` (the bar's «Riprova»), `cloud_skip_next_pull`,
                          `push_running` (`cloud.sbg`, Android going to the background: the open
-                         game's saves once its flush is on the disk; and every `cloud.speriod` while
-                         it runs, `start_periodic_push`), `startup` (`cloud.sstart`: pending pushes,
+                         game's saves once its flush is on the disk, its ongoing notification (the
+                         foreground service) started at `Suspended` itself, before the flush is waited
+                         for, and taken back if the push does not run, #319; and every `cloud.speriod`
+                         while it runs, `start_periodic_push`), `startup` (`cloud.sstart`: pending pushes,
                          settings, library list; after a sign-in with no folder remembered it waits for
                          the folder question: `cloud_folders`, `cloud_folder_choose` / `_create` /
                          `_skip`, then the sync at start), `cloud_folder_rename`, `cloud_folder_open`
@@ -578,7 +581,10 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          push_notices.rs (#195: the pushes' starts, progress and ends, and whether
                          EmuDome is in front, into `emudome_sync::notices` (the decision, pure),
                          its actions to `emudome_platform::notify` with the interface's words
-                         (`cloud_notice_texts`, sent by useCloudEvents); «Riprova» pushes again)
+                         (`cloud_notice_texts`, sent by useCloudEvents); «Riprova» pushes again; a push
+                         is announced before its first byte and taken back with `cancelled`, a quit that
+                         waits asks the platform to hold the process again, `hold_for_pushes`; a refused
+                         Android service is logged and the push goes on, pending in `sync/state.json`)
                          updates.rs (#44: `UpdateFlow` carried out on the `emudome-updates` thread,
                          updates_status / _check / _later / _install, `updates://changed`, the
                          `updateReady` notification; installing refused while a game is open; Android
@@ -864,8 +870,9 @@ before changing it, and keep it current in the same commit.
   `retro_deinit`) and its core is refused with `coreNeedsRestart` until the app restarts. With Drive sync on, the
   session's end-of-thread check (`AfterEnd`) also starts the game's push in the background (`cloud::after_exit`);
   closing the game never waits for it; quitting does, with the window hidden, for at most `close_flow::PUSH_GRACE`
-  (60 s, desktop; `closing.rs`), and a game let go, ended by `RunEvent::Exit` or cut off there stays pending for the
-  next start.
+  (60 s; `closing.rs`; on Android the push's foreground service, `SyncService`, holds the process, started while the
+  app is in front or at `onPause`, #319; the system may refuse it, then the push goes on without it), and a game let
+  go, ended by `RunEvent::Exit`, cut off there or whose process the system ended stays pending for the next start.
 - The in-game save (`.sav`) while the game runs (#401, `SramWatch` in `emu_loop.rs`): the emulation thread compares
   the core's save memory with its last copy every 250 ms and writes it once a change has stayed the same for 1 s (a
   game writes its save a block at a time over several frames), at the latest 30 s after the first change (a game
