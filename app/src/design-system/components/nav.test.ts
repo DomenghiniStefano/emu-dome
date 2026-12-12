@@ -162,6 +162,33 @@ const settle = async () => {
   for (let i = 0; i < 6; i++) await nextTick()
 }
 
+describe('a multi-line field (textarea)', () => {
+  const press = (el: HTMLTextAreaElement, code: string) => {
+    const e = new KeyboardEvent('keydown', { code, bubbles: true })
+    Object.defineProperty(e, 'target', { value: el })
+    return keyToNav(e)
+  }
+  const area = (value: string, at: number) => {
+    const el = document.createElement('textarea')
+    el.value = value
+    el.setSelectionRange(at, at)
+    return el
+  }
+
+  it('keeps Enter for a new line', () => {
+    expect(press(area('a', 1), 'Enter')).toBeNull()
+    expect(press(area('a', 1), 'NumpadEnter')).toBeNull()
+  })
+
+  it('keeps up / down while the caret has a line to go to, else the focus moves', () => {
+    expect(press(area('ab\ncd', 4), 'ArrowUp')).toBeNull()
+    expect(press(area('ab\ncd', 1), 'ArrowUp')).toBe('up')
+    expect(press(area('ab\ncd', 1), 'ArrowDown')).toBeNull()
+    expect(press(area('ab\ncd', 4), 'ArrowDown')).toBe('down')
+    expect(press(area('one line', 2), 'ArrowDown')).toBe('down')
+  })
+})
+
 describe('the rule: only Reka elements own keys', () => {
   it('leaves the screens of today alone (their own tabs, switches and options)', () => {
     document.body.innerHTML = [

@@ -56,7 +56,7 @@ describe('CheatsPanel', () => {
     await flushPromises()
     expect(bridge.notify).toHaveBeenLastCalledWith('Cheat removed')
 
-    await w.find('input[aria-label^="Code"]').setValue('0200 0001')
+    await w.find('textarea[aria-label^="Code"]').setValue('0200 0001')
     await w
       .findAll('button')
       .find(b => b.text() === 'Add')!
@@ -81,8 +81,9 @@ describe('CheatsPanel', () => {
   it('draws the name and code fields as wide as the card', async () => {
     const w = show()
     await flushPromises()
-    const fields = w.findAll('input')
-    expect(fields).toHaveLength(2)
-    expect(fields.map(f => f.attributes('data-variant'))).toEqual(['block', 'block'])
+    expect(w.findAll('input')).toHaveLength(1)
+    expect(w.get('input').attributes('data-variant')).toBe('block')
+    // The code takes several lines: Enter is a new line, only «Add» saves.
+    expect(w.get('textarea').attributes('data-variant')).toBe('area')
   })
 })
