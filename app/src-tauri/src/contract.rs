@@ -59,6 +59,7 @@ fn generate() -> Result<Generated, String> {
     g.ts::<emudome_sync::service::Choice>()?;
     g.ts::<emudome_sync::service::GameSaves>()?;
     g.ts::<emudome_sync::service::SavesState>()?;
+    g.ts::<emudome_sync::service::SavesSummary>()?;
     g.ts::<emudome_sync::service::Progress>()?;
     g.ts::<emudome_sync::service::Phase>()?;
     g.ts::<emudome_sync::service::InUseEvent>()?;

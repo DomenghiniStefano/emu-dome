@@ -2682,6 +2682,28 @@ pub struct GameSaves {
     pub device: Option<String>,
 }
 
+/// The saves of every game in one look, from this device's own files only (`sync/state.json`,
+/// the sync index): no Drive call. Counts only: which games are waiting or in conflict is
+/// `CloudStatus` (`pending`, `conflicts`) and, per game, `CloudSaves`. TypeScript:
+/// `CloudSavesSummary`.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export_to = "app/", rename = "CloudSavesSummary")]
+pub struct SavesSummary {
+    /// The end of the last sync that went through (Unix ms); `None`: never.
+    pub last_sync: Option<u64>,
+    /// How many games have saves synced from this device.
+    pub synced_games: u32,
+    /// How many games have changes not on Drive yet.
+    pub pending: u32,
+    /// How many games have two versions of a save (G04) waiting for an answer.
+    pub conflicts: u32,
+}
+
+fn count(n: usize) -> u32 {
+    u32::try_from(n).unwrap_or(u32::MAX)
+}
+
 /// The row for a game, from what is known on this device. Pure.
 pub fn game_saves_row(
     flags: Flags,
@@ -2729,6 +2751,20 @@ impl<D: DriveApi> CloudService<D> {
             d.conflicts.get(game).map(Vec::as_slice),
             d.pushed.get(game).copied().or(indexed),
         )
+    }
+
+    /// The whole section's saves summary, read from `sync/state.json` and the sync index as this
+    /// run holds them (no Drive call, nothing written).
+    pub fn saves_summary(&self) -> SavesSummary {
+        let synced_games = self.index.synced_games();
+        let state = self.state.lock();
+        let d = &state.data;
+        SavesSummary {
+            last_sync: d.last_sync,
+            synced_games,
+            pending: count(d.pending.len()),
+            conflicts: count(d.conflicts.len()),
+        }
     }
 
     /// The newest Drive time of `game`'s files in the sync index (both sides had them then);

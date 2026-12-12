@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use emudome_core::GameKey;
 
-use super::{game_saves_row, CloudService, Flags, GameRef, Paths, Prefs, SavesState};
+use super::{game_saves_row, CloudService, Flags, GameRef, Paths, Prefs, SavesState, SavesSummary};
 use crate::drive::fake::FakeDrive;
 use crate::sync::Conflict;
 use crate::test_http::TestDir;
@@ -206,6 +206,71 @@ async fn saves_that_only_came_down_count_as_sent_from_the_index() {
     let row = d.game_saves(ON, true, &key());
     assert_eq!(row.state, SavesState::Synced);
     assert!(row.at.is_some());
+}
+
+#[tokio::test]
+async fn the_summary_counts_what_waits_from_the_local_files_alone() {
+    let drive = FakeDrive::new();
+    let dir = TestDir::new("game-saves-summary");
+    // Nothing known yet: all zero, never synced.
+    let s = service(&dir, &drive, "PC");
+    assert_eq!(s.saves_summary(), SavesSummary::default());
+
+    // A push that went through: one game synced, nothing waiting.
+    dir.write("saves/gba/1a2b/game.sav", b"one");
+    s.push_game(&Prefs::default(), &game()).await.unwrap();
+    let sent = s.saves_summary();
+    assert_eq!((sent.synced_games, sent.pending, sent.conflicts), (1, 0, 0));
+    assert!(sent.last_sync.is_some());
+
+    // Two games changed, one of them with two versions.
+    let other = GameKey::parse("gba:0c0d").unwrap();
+    s.mark_pending(&key()).unwrap();
+    s.mark_pending(&other).unwrap();
+    let conflicted = GameRef {
+        key: other,
+        title: "Other".into(),
+        play_time: None,
+    };
+    s.record_conflicts(&conflicted, vec![conflict(Some("Deck"))])
+        .unwrap();
+    let waiting = s.saves_summary();
+    assert_eq!(
+        (waiting.synced_games, waiting.pending, waiting.conflicts),
+        (1, 2, 1)
+    );
+    assert_eq!(waiting.last_sync, sent.last_sync);
+    // It agrees with the status the section already has.
+    let status = s.status(ON);
+    assert_eq!(status.pending.len(), 2);
+    assert_eq!(status.conflicts.len(), 1);
+}
+
+#[test]
+fn reading_the_summary_writes_nothing_and_needs_no_network() {
+    let drive = FakeDrive::new();
+    let dir = TestDir::new("game-saves-summary-readonly");
+    let before = serde_json::json!({
+        "$schema": 1,
+        "pending": ["gba:1a2b"],
+        "lastSync": 42,
+        "conflicts": {}
+    });
+    let bytes = serde_json::to_vec_pretty(&before).unwrap();
+    dir.write("sync/state.json", &bytes);
+    let s = service(&dir, &drive, "PC");
+    let summary = s.saves_summary();
+    assert_eq!(
+        summary,
+        SavesSummary {
+            last_sync: Some(42),
+            synced_games: 0,
+            pending: 1,
+            conflicts: 0,
+        }
+    );
+    assert_eq!(fs::read(dir.path("sync/state.json")).unwrap(), bytes);
+    assert!(drive.tree().is_empty(), "no call reached Drive");
 }
 
 #[tokio::test]
