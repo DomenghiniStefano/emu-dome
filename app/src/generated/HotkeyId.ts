@@ -3,4 +3,4 @@
 /**
  * A controller shortcut, by `Hotkey::id`, in `Hotkey::ALL` order.
  */
-export type HotkeyId = "menu" | "save" | "load" | "next_slot" | "prev_slot" | "ff_hold" | "ff_toggle" | "slow" | "rewind" | "pause" | "screenshot" | "fps" | "swap" | "layout" | "lid";
+export type HotkeyId = "menu" | "save" | "load" | "next_slot" | "prev_slot" | "ff_hold" | "ff_toggle" | "slow" | "rewind" | "pause" | "screenshot" | "fps" | "swap" | "layout" | "lid" | "mic";

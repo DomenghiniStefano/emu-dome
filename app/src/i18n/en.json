@@ -1376,6 +1376,9 @@
       "mic": {
         "name": "Microphone (Nintendo DS and 3DS)",
         "desc": "For games that ask you to blow or speak. The real microphone asks for permission.",
+        "keys": {
+          "keyboard": "On the Nintendo DS the game hears it while you hold M."
+        },
         "option": {
           "blow": "Simulated blow",
           "real": "Real microphone",
@@ -2988,7 +2991,8 @@
       "screenshot": "Take screenshot",
       "swap": "Swap the screens",
       "layout": "Next screen layout",
-      "lid": "Close and open the lid (also from the quick menu)"
+      "lid": "Close and open the lid (also from the quick menu)",
+      "mic": "Microphone while you hold it"
     },
     "short": {
       "menu": "Open the quick menu",
@@ -3004,6 +3008,7 @@
       "fps": "Show FPS",
       "swap": "Swap screens (Nintendo DS and 3DS)",
       "lid": "Close the lid (Nintendo DS and 3DS)",
+      "mic": "Microphone (hold, Nintendo DS)",
       "fullscreen": "Full screen",
       "keytable": "All keys",
       "inputdisplay": "Input display"

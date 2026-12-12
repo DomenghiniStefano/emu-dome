@@ -62,6 +62,7 @@ export function actionReason(id: KeyAction, c: SearchContext): Message | null {
       return g.slot.empty ? { key: 'qm.emptySlot', params: { slot: g.slot.chosen } } : null
     case 'ff_hold':
     case 'rewind':
+    case 'mic':
       return HELD
     case 'pause':
       return { key: 'search.pausedInMenu' }

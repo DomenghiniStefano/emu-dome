@@ -258,6 +258,11 @@ pub struct CoreProfile {
     pub unsupported_settings: &'static [&'static str],
     /// How the lid is closed, if it can be.
     pub lid: Lid,
+    /// The RetroPad button the core opens its microphone with (#419): the shell presses it itself
+    /// (`Source::Shell`) while the «Microfono» action is held ([`crate::hotkeys::Hotkey::Microphone`],
+    /// [`crate::input::InputState::set_microphone`]). `None`: the core has no such button, its
+    /// microphone input (`audio.mic`) reaches the game whenever the game listens.
+    pub mic_button: Option<Button>,
     /// The settings row that opens the full list of this core's options (`cores.*all`).
     pub options_row: &'static str,
     /// How many options the pinned build declares, the number that row shows; `None` until
@@ -397,6 +402,8 @@ static MGBA: CoreProfile = CoreProfile {
     ],
     // One screen, no lid (the lid rows show on DS and 3DS games only).
     lid: Lid::Unsupported,
+    // No microphone on the Game Boy consoles.
+    mic_button: None,
     options_row: "cores.mgbaall",
     // Measured 2026-11-21 (Trello #89).
     declared_options: Some(DeclaredOptions {
@@ -442,6 +449,13 @@ static MELONDSDS: CoreProfile = CoreProfile {
         hold: Button::L2,
         press: Button::Y,
     },
+    // melonDS DS 1.4.0 `input/joypad.cpp`: `_micButton` is RetroPad L3 of port 0 (its input
+    // descriptor «Microphone»); with `melonds_mic_input_active` at its default `hold`
+    // (`microphone.cpp` `SetMicButtonState`) the game hears `melonds_mic_input` only while it is
+    // down, silence otherwise. L3 never reaches a core from the keyboard, a controller or the touch
+    // controls (`bindings::unused_buttons`; on a controller it is the shortcut button): the shell
+    // presses it while «Microfono» is held.
+    mic_button: Some(Button::L3),
     options_row: "cores.mdsall",
     // Measured 2026-11-21 on the DS test ROM (Trello #89).
     declared_options: Some(DeclaredOptions {
@@ -492,6 +506,10 @@ static AZAHAR: CoreProfile = CoreProfile {
         "saves.rtcdate",
     ],
     lid: Lid::Unsupported,
+    // Azahar 2126.2 has no microphone button: `citra_input_type` = `static_noise` is a
+    // `StaticInput` (`src/audio_core/static_input.cpp`) the game hears whenever it samples the
+    // microphone. Its L3 is the 3DS Home button / screen swap (`citra_libretro.cpp`): never pressed.
+    mic_button: None,
     options_row: "cores.azall",
     // Measured 2026-12-09 on Windows with the 3DS test ROM, software renderer (Trello #269).
     declared_options: Some(DeclaredOptions {

@@ -298,6 +298,7 @@ the G12 overlay will read it the same way.
 | L3 + R3 | Next screen layout of `screens.cycle` (NDS/3DS); not in C01's list, only in C03. Under the touch layout's placement (#134) the layout stays and a toast says why (`emu://hotkey` `layoutHeld`) | done (Trello #28; `dualScreen`) |
 | L3 + Select | Close/open the lid (NDS/3DS), also from the quick menu; no combo with `pad.lid` = quick menu only | done on NDS (Trello #28: melonDS DS's L2 + Y chord); the 3DS core has none (`pad.lid` unsupported on 3DS) |
 | (none) | Fullscreen on/off: keyboard F11 and the quick menu only, no controller combo | done |
+| (none by default) | Microphone while held (`mic`, a hold like rewind): the shell presses melonDS DS's own microphone button, RetroPad L3, on its `Source::Shell` (`InputState::set_microphone`), so with `melonds_mic_input_active` at its default `hold` the game hears `audio.mic` only meanwhile. No default combo, since all 15 positions beside L3 have one: C03 gives it one (`pad.combos`); `dualScreen`, acting on DS games only (Azahar's `static_noise` needs no button, and its L3 is the 3DS Home button) | done (Trello #419) |
 
 ### Keyboard table
 
@@ -320,6 +321,7 @@ what the controller hotkey with the same id does.
 | F5 (held) | Swap the two screens: toggled, or swapped while held with `screens.swap` = hold; `dualScreen`: DS and 3DS games only, nothing with a one-screen game; G12 lists it for those games only | done (Trello #293) |
 | F6 | Next screen layout of `screens.cycle`; `dualScreen`; under the touch layout's placement the layout stays and a toast says why | done (Trello #293) |
 | F7 | Close / open the lid; `dualScreen`; the 3DS core has none, so nothing there | done (Trello #293) |
+| M (held) | Microphone while held; `dualScreen`, acting on DS games only (the 3DS needs no button); held from M and a controller's combo together it lasts until both let go; the quick menu and the window losing the focus let go of it | done (Trello #419) |
 | F8 | Show / hide the input display (#242); no controller combo | done (Trello #242) |
 | F9 | FPS indicator on/off | done |
 | F10 | Show / hide the key table (G12); the Windows menu bar is not triggered; no controller combo | done (Trello #218) |

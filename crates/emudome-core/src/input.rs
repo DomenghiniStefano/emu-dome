@@ -143,6 +143,9 @@ pub struct InputState {
     /// out of the keyboard's, the controllers' and the touch controls' masks; 0 until
     /// [`Self::set_console`]: nothing blocked.
     unused: AtomicU16,
+    /// The bit of the button the game's core opens its microphone with
+    /// ([`crate::core_profile::CoreProfile::mic_button`]), 0 when it has none; set with the console.
+    mic_button: AtomicU16,
     /// The game's console has a left analog stick ([`crate::bindings::has_left_analog`]).
     left_analog: AtomicBool,
     /// The interface has the input (quick menu open, shortcut button held): the touch sticks read
@@ -280,12 +283,34 @@ impl InputState {
     pub fn set_console(&self, console: ConsoleId) {
         self.unused
             .store(crate::bindings::unused_buttons(console), Ordering::Relaxed);
+        let mic = crate::core_profile::CoreId::for_console(console)
+            .profile()
+            .mic_button
+            .map_or(0, Button::bit);
+        self.mic_button.store(mic, Ordering::Relaxed);
         self.left_analog
             .store(crate::bindings::has_left_analog(console), Ordering::Relaxed);
         self.accel_in_g
             .store(crate::tilt::reads_g(console), Ordering::Relaxed);
         self.stick_pointer
             .store(crate::stick_pointer::available(console), Ordering::Relaxed);
+    }
+
+    /// The «Microfono» action held (`true`) or let go (#419): the core's microphone button
+    /// ([`crate::core_profile::CoreProfile::mic_button`]) pressed or released on the shell's own
+    /// source, which no console filter removes. False, and nothing pressed, when the core has none.
+    pub fn set_microphone(&self, held: bool) -> bool {
+        let bit = self.mic_button.load(Ordering::Relaxed);
+        if bit == 0 {
+            return false;
+        }
+        let slot = &self.sources[Source::Shell as usize];
+        if held {
+            slot.fetch_or(bit, Ordering::Relaxed);
+        } else {
+            slot.fetch_and(!bit, Ordering::Relaxed);
+        }
+        true
     }
 
     /// The right stick can be the stylus in this game (`pad.pointer` = `right_stick`): the DS.
@@ -640,6 +665,39 @@ mod tests {
                 right: (32767, -32768)
             }
         );
+    }
+
+    #[test]
+    fn the_microphone_presses_the_ds_cores_l3_and_nothing_on_the_other_consoles() {
+        use crate::ConsoleId;
+        let ds = InputState::default();
+        ds.set_console(ConsoleId::Nds);
+        // L3 from a user source never reaches melonDS DS...
+        ds.set(Source::Keyboard, Button::L3, true);
+        ds.set(Source::Gamepad, Button::L3, true);
+        assert_eq!(ds.mask(), 0);
+        // ...the «Microfono» action does, and lets go of it again.
+        assert!(ds.set_microphone(true));
+        assert_eq!(ds.mask(), Button::L3.bit());
+        assert!(ds.set_microphone(false));
+        assert_eq!(ds.mask(), 0);
+        // The lid chord on the same source is left alone.
+        ds.set(Source::Shell, Button::L2, true);
+        ds.set_microphone(true);
+        ds.set_microphone(false);
+        assert_eq!(ds.mask(), Button::L2.bit());
+        // Azahar's L3 is the 3DS Home button, and the Game Boy consoles have no microphone.
+        for console in [
+            ConsoleId::N3ds,
+            ConsoleId::Gba,
+            ConsoleId::Gbc,
+            ConsoleId::Gb,
+        ] {
+            let other = InputState::default();
+            other.set_console(console);
+            assert!(!other.set_microphone(true), "{console:?}");
+            assert_eq!(other.mask(), 0, "{console:?}");
+        }
     }
 
     #[test]

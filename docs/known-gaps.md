@@ -75,6 +75,11 @@ before working on any area listed here, and update it in the same commit as a ch
   «Torna alla disposizione predefinita» + «Salva» writes it empty. Under `screens.rot` (phase 2, its row shown) a
   phone placement is turned as a custom layout is, each rectangle turned inside the window, while the editor
   draws it unturned: the editor and the game then differ. To be decided.
+- The DS microphone (#419): melonDS DS hears `audio.mic` only while its microphone button is held (its default
+  `hold` mode). The keyboard holds it with M; a controller has no default combo (every position beside L3 has one),
+  the user gives it one in C03; the touch controls have no microphone button (`touch::ControlId` has no slot for
+  one, and drawing it waits for the design), so on a phone without a controller a DS game never hears the blow.
+  The 3DS needs none (Azahar's static noise is always on).
 - The keyboard cannot move the 3DS Circle Pad or the C-stick: its keys are digital buttons only (`KEYBOARD_DEFAULTS`,
   the `pad.remap` keyboard table); the sticks come from a controller or the touch controls. The in-game key table
   lists both on a 3DS game (#391): with the keyboard in use as «None», with a controller as its own group (left

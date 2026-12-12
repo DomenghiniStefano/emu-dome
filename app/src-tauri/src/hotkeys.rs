@@ -115,6 +115,8 @@ struct Runner {
     /// Who holds fast forward / rewind now.
     turbo_holders: Holders,
     rewind_holders: Holders,
+    /// Who holds the microphone now (M and a pad's combo together are one hold, #419).
+    mic_holders: Holders,
     /// The settings generation the values below were read at.
     config_at: Option<u64>,
     /// `speed.ffval` and `speed.slow` of the open game (or «Tutti i giochi»).
@@ -137,6 +139,7 @@ impl HotkeyRunner {
             turbo_restore: None,
             turbo_holders: Holders::default(),
             rewind_holders: Holders::default(),
+            mic_holders: Holders::default(),
             config_at: None,
             fast_forward: config.fast_forward,
             slow_motion: config.slow_motion,
@@ -299,6 +302,10 @@ impl Runner {
                 }
             }
             Hotkey::Lid => crate::screens::lid_hotkey(&self.app),
+            Hotkey::Microphone => {
+                self.mic_holders.press(from);
+                self.set_microphone(true);
+            }
         }
     }
 
@@ -319,6 +326,11 @@ impl Runner {
             }
             // `screens.swap` = hold: the screens go back (a toggle ignores it).
             Hotkey::SwapScreens => crate::screens::swap_hotkey(&self.app, false),
+            Hotkey::Microphone => {
+                if self.mic_holders.release(from) {
+                    self.set_microphone(false);
+                }
+            }
             // Press-only hotkeys have nothing to undo.
             Hotkey::ToggleMenu
             | Hotkey::SaveState
@@ -332,6 +344,20 @@ impl Runner {
             | Hotkey::Screenshot
             | Hotkey::NextLayout
             | Hotkey::Lid => {}
+        }
+    }
+
+    /// The open game's microphone button pressed or let go (#419); nothing for a game whose core
+    /// has none (`Status::DualScreen`: the Game Boy consoles, and the 3DS, which hears without one)
+    /// or with no game. A game opened later starts with it let go (a new `Shared`).
+    fn set_microphone(&self, held: bool) {
+        let pressed = self
+            .current
+            .load()
+            .as_ref()
+            .is_some_and(|s| s.input.set_microphone(held));
+        if !pressed {
+            log::debug!("microphone ({held}): the open game has no microphone button");
         }
     }
 

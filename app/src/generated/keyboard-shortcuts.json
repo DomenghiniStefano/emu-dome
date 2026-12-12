@@ -50,6 +50,11 @@
     "status": "dualScreen"
   },
   {
+    "action": "mic",
+    "code": "KeyM",
+    "status": "dualScreen"
+  },
+  {
     "action": "inputdisplay",
     "code": "F8",
     "status": "active"

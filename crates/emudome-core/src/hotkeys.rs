@@ -161,6 +161,11 @@ pub enum Hotkey {
     NextLayout,
     /// Close / open the lid, also from the quick menu ([`Status::DualScreen`]).
     Lid,
+    /// The game hears the microphone while it is held (#419): the shell presses the core's own
+    /// microphone button ([`crate::core_profile::CoreProfile::mic_button`], melonDS DS's L3). A
+    /// [`Status::DualScreen`] row that acts on DS games only: the 3DS core hears its microphone
+    /// without a button. No default combo: every position already has one ([`DEFAULT_COMBOS`]).
+    Microphone,
 }
 
 /// Whether a hotkey does something yet. TypeScript: `HotkeyStatus` (generated).
@@ -179,7 +184,7 @@ pub enum Status {
 
 impl Hotkey {
     /// Every hotkey, in the order of the shortcut lists (C01, C03; the G12 overlay later).
-    pub const ALL: [Hotkey; 15] = [
+    pub const ALL: [Hotkey; 16] = [
         Hotkey::ToggleMenu,
         Hotkey::SaveState,
         Hotkey::LoadState,
@@ -195,6 +200,7 @@ impl Hotkey {
         Hotkey::SwapScreens,
         Hotkey::NextLayout,
         Hotkey::Lid,
+        Hotkey::Microphone,
     ];
 
     /// The stable id in `pad.combos` values and in the interface (`controls.hotkey.<id>`).
@@ -215,6 +221,7 @@ impl Hotkey {
             Hotkey::SwapScreens => "swap",
             Hotkey::NextLayout => "layout",
             Hotkey::Lid => "lid",
+            Hotkey::Microphone => "mic",
         }
     }
 
@@ -237,7 +244,9 @@ impl Hotkey {
             | Hotkey::FpsOverlay
             | Hotkey::Rewind
             | Hotkey::Screenshot => Status::Active,
-            Hotkey::SwapScreens | Hotkey::NextLayout | Hotkey::Lid => Status::DualScreen,
+            Hotkey::SwapScreens | Hotkey::NextLayout | Hotkey::Lid | Hotkey::Microphone => {
+                Status::DualScreen
+            }
         }
     }
 
@@ -250,7 +259,9 @@ impl Hotkey {
     /// Whether the action lasts while the button is held (and then gets a release).
     pub fn is_hold(self) -> bool {
         match self {
-            Hotkey::FastForwardHold | Hotkey::Rewind | Hotkey::SwapScreens => true,
+            Hotkey::FastForwardHold | Hotkey::Rewind | Hotkey::SwapScreens | Hotkey::Microphone => {
+                true
+            }
             Hotkey::ToggleMenu
             | Hotkey::SaveState
             | Hotkey::LoadState
@@ -277,7 +288,9 @@ impl Hotkey {
 /// L3 because GBA, NDS and 3DS games never use a stick click (docs/combo-tasti.md).
 pub const DEFAULT_MODIFIER: Button = Button::L3;
 
-/// Default combos, modifier + button → action, in [`Hotkey::ALL`] order. Each fires once per
+/// Default combos, modifier + button → action, in [`Hotkey::ALL`] order, every hotkey but
+/// [`Hotkey::Microphone`], which has none: the 15 other positions all have one (the user gives it
+/// one in C03, `pad.combos`; the keyboard has M). Each fires once per
 /// press of the button; the rows whose [`Hotkey::status`] is [`Status::Later`] are reserved and
 /// do nothing ([`Status::DualScreen`] ones act on DS and 3DS games only). The Guide button alone also toggles the menu (it is not a RetroPad button, see
 /// [`PadInput`]). Fullscreen has no combo: keyboard F11 and the quick menu only.
@@ -1034,7 +1047,14 @@ mod tests {
     #[test]
     fn the_table_lists_every_hotkey_once_in_the_order_of_the_lists() {
         let order: Vec<Hotkey> = DEFAULT_COMBOS.iter().map(|(_, h)| *h).collect();
-        assert_eq!(order, Hotkey::ALL);
+        // Every hotkey but the microphone, which has no default combo (#419).
+        let with_combo: Vec<Hotkey> = Hotkey::ALL
+            .into_iter()
+            .filter(|h| *h != Hotkey::Microphone)
+            .collect();
+        assert_eq!(order, with_combo);
+        // No position is left for it: the modifier and the 15 combos take all 16.
+        assert_eq!(DEFAULT_COMBOS.len() + 1, Button::ALL.len());
         for (i, (button, _)) in DEFAULT_COMBOS.iter().enumerate() {
             assert!(
                 DEFAULT_COMBOS[..i].iter().all(|(b, _)| b != button),
@@ -1054,6 +1074,7 @@ mod tests {
             assert!(DEFAULT_COMBOS.contains(&(button, hotkey)), "{hotkey:?}");
             assert_eq!(hotkey.status(), status, "{hotkey:?}");
         }
+        assert_eq!(Hotkey::Microphone.status(), Status::DualScreen);
         let active = Hotkey::ALL
             .iter()
             .filter(|h| h.status() == Status::Active)
@@ -1088,6 +1109,46 @@ mod tests {
         // Not from the menu: only the menu combo works there.
         let out = r.step(pad(&[Button::L3, Button::B]), true, t);
         assert!(out.actions.is_empty());
+    }
+
+    #[test]
+    fn the_microphone_has_no_combo_by_default_and_lasts_while_its_combo_is_held() {
+        let t = Instant::now();
+        // By default no combo fires it: L3 with any position is another shortcut.
+        let mut r = router();
+        for button in Button::ALL {
+            r.step(pad(&[Button::L3]), false, t);
+            let out = r.step(pad(&[Button::L3, button]), false, t);
+            assert!(
+                !out.actions.contains(&Action::Press(Hotkey::Microphone)),
+                "{button:?}"
+            );
+            r.step(pad(&[]), false, t);
+        }
+        // Given a combo (C03, `pad.combos`), it is a hold like rewind: L3 may be let go first.
+        let combos = DEFAULT_COMBOS
+            .iter()
+            .map(|&(b, h)| {
+                if b == Button::X {
+                    (b, Hotkey::Microphone)
+                } else {
+                    (b, h)
+                }
+            })
+            .collect();
+        let mut r = Router::new(Bindings {
+            combos,
+            ..Bindings::default()
+        });
+        r.step(pad(&[Button::L3]), false, t);
+        let out = r.step(pad(&[Button::L3, Button::X]), false, t);
+        assert_eq!(out.actions, vec![Action::Press(Hotkey::Microphone)]);
+        assert_eq!(out.game_mask, 0);
+        let out = r.step(pad(&[Button::X]), false, t);
+        assert!(out.actions.is_empty());
+        assert_eq!(out.game_mask, 0, "X stays away from the game");
+        let out = r.step(pad(&[]), false, t);
+        assert_eq!(out.actions, vec![Action::Release(Hotkey::Microphone)]);
     }
 
     #[test]
@@ -1132,8 +1193,8 @@ mod tests {
     #[test]
     fn c01_remembers_every_shortcut_but_the_screen_layout() {
         let listed = Hotkey::ALL.iter().filter(|h| h.to_remember()).count();
-        // 14 hotkeys, the slot pair on one line: the board's 13 rows.
-        assert_eq!(listed, 14);
+        // 15 hotkeys, the slot pair on one line: the board's 13 rows and the microphone (#419).
+        assert_eq!(listed, 15);
         assert!(!Hotkey::NextLayout.to_remember());
     }
 

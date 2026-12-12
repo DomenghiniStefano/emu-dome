@@ -58,7 +58,8 @@ pub struct KeyShortcut {
 /// Esc menu · F1 save · F4 load · F2 / F3 previous / next slot · Tab fast forward (held, or
 /// toggled with `speed.ffmode`, [`KeyRouter::set_fast_forward_toggle`]) ·
 /// Backspace rewind (held; toggled with `a11y.toggle`) · F5 swap screens (held, or toggled with
-/// `screens.swap`) · F6 next layout · F7 lid (the last three with DS and 3DS games only) · F8 input
+/// `screens.swap`) · F6 next layout · F7 lid (the last three with DS and 3DS games only) · M the
+/// microphone (held; DS games) · F8 input
 /// display · F9 FPS · F10 key table · F11 full screen · F12 screenshot. F1 and F4 act on the
 /// current slot, the one F2 / F3 and L3 + ← → move.
 pub const KEYBOARD_SHORTCUTS: &[KeyShortcut] = &[
@@ -103,6 +104,12 @@ pub const KEYBOARD_SHORTCUTS: &[KeyShortcut] = &[
     KeyShortcut {
         code: "F7",
         action: KeyAction::Hotkey(Hotkey::Lid),
+    },
+    // The microphone while held (#419): DS games only (`Status::DualScreen`; the 3DS core needs
+    // no button). M for «microphone», a key no game button and no other shortcut has.
+    KeyShortcut {
+        code: "KeyM",
+        action: KeyAction::Hotkey(Hotkey::Microphone),
     },
     KeyShortcut {
         code: "F8",
@@ -324,6 +331,33 @@ mod tests {
         // The menu open: nothing fires.
         assert!(r.key("F7", true, false, None, false).actions.is_empty());
         assert_eq!(shortcut("F6"), Some(KeyAction::Hotkey(Hotkey::NextLayout)));
+    }
+
+    #[test]
+    fn m_holds_the_microphone_until_let_go_and_the_menu_lets_go_of_it() {
+        let mut r = KeyRouter::default();
+        assert_eq!(
+            r.key("KeyM", true, false, None, true).actions,
+            [Action::Press(Hotkey::Microphone)]
+        );
+        // The key's repeats while held do nothing more.
+        assert!(r.key("KeyM", true, true, None, true).actions.is_empty());
+        assert_eq!(
+            r.key("KeyM", false, false, None, true).actions,
+            [Action::Release(Hotkey::Microphone)]
+        );
+        // Held into the quick menu: the menu lets go of it.
+        let _ = r.key("KeyM", true, false, None, true);
+        assert_eq!(r.release_all(), [Action::Release(Hotkey::Microphone)]);
+        // In the menu M does nothing; `speed.ffmode` = toggle latches fast forward only.
+        assert!(r.key("KeyM", true, false, None, false).actions.is_empty());
+        let _ = r.key("KeyM", false, false, None, false);
+        r.set_fast_forward_toggle(true);
+        let _ = r.key("KeyM", true, false, None, true);
+        assert_eq!(
+            r.key("KeyM", false, false, None, true).actions,
+            [Action::Release(Hotkey::Microphone)]
+        );
     }
 
     #[test]
