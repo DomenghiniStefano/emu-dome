@@ -111,6 +111,21 @@ pub(super) static TABLE: CoreTable = CoreTable {
             },
             apply: Apply::Restart,
         },
+        // ---- Audio ----
+        // `citra_input_type` (2126.2: auto, none, static_noise, frontend). Static noise is what
+        // 3DS games read as a blow; `frontend` would ask the shell for captured audio, which is
+        // not there yet, so «real» stays silent like the DS row's (`schema::unavailable_options`).
+        // Restart: the microphone is built when the system boots.
+        Rule {
+            setting: "audio.mic",
+            consoles: N3DS,
+            map: Map::Choice(&[
+                ("blow", &[("citra_input_type", "static_noise")]),
+                ("real", &[("citra_input_type", "none")]),
+                ("silence", &[("citra_input_type", "none")]),
+            ]),
+            apply: Apply::Restart,
+        },
         // ---- Azahar ----
         Rule {
             setting: "cores.azaudio",
