@@ -68,9 +68,6 @@ pub enum HotkeyEvent {
     /// The next screen layout (L3 + R3) did nothing: the phone's placement of the touch layout
     /// holds the screens.
     LayoutHeld,
-    /// Rewind started (true) or ended (false), from a key, a combo, the toolbar or the touch
-    /// controls: the interface shows its chip while it lasts (#296).
-    Rewinding { on: bool },
 }
 
 /// Where a shortcut came from: a hold lasts while any of them holds it.
@@ -336,11 +333,10 @@ impl Runner {
         }
     }
 
-    /// Rewind on or off, and the interface told (the chip) once the session took it.
+    /// Rewind on or off; the loop tells the interface when it really switches
+    /// (`Event::Rewinding`, #296).
     fn set_rewinding(&mut self, on: bool) {
-        if self.send(Command::Rewind(on)) {
-            self.emit(events::HOTKEY, HotkeyEvent::Rewinding { on });
-        }
+        self.send(Command::Rewind(on));
     }
 
     /// `target` if the game is not already at it, otherwise back to 1×.

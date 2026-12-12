@@ -4,4 +4,4 @@ import type { ErrorCode } from "./ErrorCode";
 /**
  * What the emulation thread tells the interface (`session::Event`, `emu://session`).
  */
-export type EmuEvent = { "type": "started", core: string, game: string, fps: number, width: number, height: number, } | { "type": "stateSaved", slot: number, } | { "type": "stateLoaded", slot: number, resumed: boolean, } | { "type": "stateLid", closed: boolean, } | { "type": "loadUndone" } | { "type": "saveUndone", slot: number, } | { "type": "screenshotSaved", path: string, } | { "type": "error", error: ErrorCode, } | { "type": "stopped" };
+export type EmuEvent = { "type": "started", core: string, game: string, fps: number, width: number, height: number, } | { "type": "stateSaved", slot: number, } | { "type": "stateLoaded", slot: number, resumed: boolean, } | { "type": "stateLid", closed: boolean, } | { "type": "loadUndone" } | { "type": "saveUndone", slot: number, } | { "type": "screenshotSaved", path: string, } | { "type": "rewinding", on: boolean, } | { "type": "error", error: ErrorCode, } | { "type": "stopped" };

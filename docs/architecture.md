@@ -848,7 +848,7 @@ before changing it, and keep it current in the same commit.
   serializes and copies the bytes; the worker reads what the slot held, writes atomically, encodes the PNG and sends
   the event. The emulation thread waits for it before reading a slot (load), before `Flush` and at the end of the
   session, whose exit writes stay synchronous. Rewind serializes into reused buffers and encodes its differences on
-  its own thread (`emudome-rewind`); stepping back turns the newest state into the older one in place. In the pause «Torna indietro» (#381, `Command::Scrub`) shows a state N seconds back (`Rewind::peek`, one frame run silent to draw it) and keeps the moment it paused; resuming, a quick save or holding rewind go on from the state shown (`Rewind::go_back` drops the newer ones), any other command (a load, a reset, a flush, the stop) gives the paused moment back first.
+  its own thread (`emudome-rewind`); stepping back turns the newest state into the older one in place. In the pause «Torna indietro» (#381, `Command::Scrub`) shows a state N seconds back (`Rewind::peek`, one frame run silent to draw it) and keeps the moment it paused; resuming, a quick save or holding rewind go on from the state shown (`Rewind::go_back` drops the newer ones), any other command (a load, a reset, a flush, the stop) gives the paused moment back first. The loop sends `Event::Rewinding { on }` (`emu://session`, type `rewinding`) once each time rewind really starts or ends (a repeated or refused request sends nothing); the HUD chip follows it (#296).
 - **Video, two paths:**
   - **Native**: wgpu draws on the window, under a transparent child webview ("ui").
     Needs Tauri's `unstable` feature (`window.add_child`). The device is made with the first surface and
@@ -1093,7 +1093,7 @@ before changing it, and keep it current in the same commit.
 - Events, every name a constant of `app/src-tauri/src/events.rs` (`<domain>://<event>`; `emu://` the emulator,
   `library://`, `settings://`, `saves://` theirs): `emu://session` (the session's `Event`s), `emu://gamepad-connected`,
   `emu://gamepad-disconnected`, `emu://gamepad-changed` (a `PadInfo`), `emu://gamepad-state` (while watched), `emu://menu`
-  (`{ system }`), `emu://nav` (`{ action, system, repeat }`; `system`: Android's back button; `repeat`: a held direction's step again, not a press), `emu://input-display` (an `InputDisplayState`, only while `input_display_watch` is on), `emu://stick-pointer` (a `StickCursor` or `null`: the right stick's ring), `emu://hotkey` (`{ kind, ... }`: fps, slot, speed, turbo, paused, rewinding (the HUD chip), layoutHeld: L3 + R3 under
+  (`{ system }`), `emu://nav` (`{ action, system, repeat }`; `system`: Android's back button; `repeat`: a held direction's step again, not a press), `emu://input-display` (an `InputDisplayState`, only while `input_display_watch` is on), `emu://stick-pointer` (a `StickCursor` or `null`: the right stick's ring), `emu://hotkey` (`{ kind, ... }`: fps, slot, speed, turbo, paused, layoutHeld: L3 + R3 under
   the touch layout's placement),
   `emu://screens` (a `ScreenStatus`: the layout shown, the cycle, swapped, the lid supported / closed),
   `library://changed` (`LibraryChanged`: the rows that changed, the families of regional versions, or the

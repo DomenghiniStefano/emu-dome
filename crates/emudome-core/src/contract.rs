@@ -214,6 +214,10 @@ enum EventShape {
     ScreenshotSaved {
         path: String,
     },
+    /// Rewind started (`on`) or ended, once per change (the HUD's chip).
+    Rewinding {
+        on: bool,
+    },
     Error {
         error: crate::ErrorCode,
     },
@@ -613,6 +617,7 @@ mod tests {
             Event::LoadUndone => EventShape::LoadUndone,
             Event::SaveUndone { slot } => EventShape::SaveUndone { slot },
             Event::ScreenshotSaved { path } => EventShape::ScreenshotSaved { path },
+            Event::Rewinding { on } => EventShape::Rewinding { on },
             Event::Error { error } => EventShape::Error { error },
             Event::Stopped => EventShape::Stopped,
         }
@@ -643,6 +648,7 @@ mod tests {
             Event::LoadUndone,
             Event::SaveUndone { slot: 3 },
             Event::ScreenshotSaved { path: "p".into() },
+            Event::Rewinding { on: true },
             Event::Error {
                 error: ErrorCode::NoGame,
             },

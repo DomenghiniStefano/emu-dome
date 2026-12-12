@@ -150,9 +150,6 @@ export function useGameEvents(
       case 'paused':
         paused.value = h.paused
         return
-      case 'rewinding':
-        rewinding.value = h.on
-        return
       case 'layoutHeld':
         // L3 + R3 did nothing: the touch layout's placement holds the screens (G09's words).
         toasts.notify(t('qm.layoutPhone.why'))
@@ -189,6 +186,8 @@ export function useGameEvents(
       resumeLoad = null
       toasts.failWith(ev.error)
     }
+    // The loop says it when rewind really starts or ends (#296): the HUD shows it meanwhile.
+    if (ev.type === 'rewinding') rewinding.value = ev.on
     if (ev.type === 'started') gameSize.value = { w: ev.width, h: ev.height }
     if (ev.type === 'stopped') game.stopped()
   }
