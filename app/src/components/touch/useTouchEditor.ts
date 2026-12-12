@@ -57,7 +57,7 @@ import {
   minSize,
   missing,
   moveTo,
-  rectOf,
+  visibleRect,
   nudge,
   orientationOf,
   pinchSize,
@@ -459,7 +459,7 @@ export function useTouchEditor(o: TouchEditorOptions) {
     // the other stays on it. The lines are kept for a guide to draw.
     const cx = c.x * width + dx
     const cy = c.y * height + dy
-    const held = rectOf({ ...c, x: cx / width, y: cy / height }, area.value, box)
+    const held = visibleRect({ ...c, x: cx / width, y: cy / height }, area.value, box)
     const snap = snapMove(held, snapTargets(gesture.layout, c.id), area.value)
     snapLines.value = snap.lines
     draft.value = replace(
@@ -477,7 +477,7 @@ export function useTouchEditor(o: TouchEditorOptions) {
     return [
       ...layout.controls
         .filter(o => o.id !== dragged)
-        .map(o => ({ id: o.id, rect: rectOf(o, area.value, boxOf(o.id)) })),
+        .map(o => ({ id: o.id, rect: visibleRect(o, area.value, boxOf(o.id)) })),
       ...shownScreens.value.map(s => ({
         id: s.id,
         rect: {

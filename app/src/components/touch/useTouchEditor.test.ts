@@ -387,7 +387,9 @@ describe('both orientations in one session', () => {
     window.dispatchEvent(pointer('pointermove', 100 + dx, 100))
     const line = editor.snapLines.value.find(l => l.axis === 'x')
     expect(line?.targets).toContain('menu')
-    expect(editor.draft.value.controls.find(o => o.id === c.id)?.x).toBeCloseTo(0.5, 3)
+    // The drawn box (not the touch box) is what meets the line: within the threshold of the finger, pulled off it.
+    const snapped = (editor.draft.value.controls.find(o => o.id === c.id)?.x ?? 0) * WIDTH
+    expect(Math.abs(snapped - (WIDTH / 2 - 3))).toBeLessThanOrEqual(6)
     // 40 px further it is off the middle again: never held, within the threshold of the finger.
     window.dispatchEvent(pointer('pointermove', 100 + dx - 40, 100))
     const freed = (editor.draft.value.controls.find(o => o.id === c.id)?.x ?? 0) * WIDTH
