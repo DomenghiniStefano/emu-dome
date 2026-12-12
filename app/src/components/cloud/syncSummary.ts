@@ -26,7 +26,9 @@ export const WIFI_KEY = 'cloud.swifi'
 /** A choice's value for «never» (`cloud.speriod`'s «No»). */
 const OFF = 'off'
 
-export function syncSummary(rows: WhenRow[]): SyncSummary {
+/** `null` while a row is not read yet: unknown is not «never» (#408). */
+export function syncSummary(rows: WhenRow[]): SyncSummary | null {
+  if (rows.some(r => r.value === undefined)) return null
   const moments: SyncMoment[] = []
   let wifiOnly = false
   for (const r of rows) {
