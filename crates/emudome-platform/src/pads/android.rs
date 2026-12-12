@@ -98,6 +98,11 @@ fn attach_jni(env: &mut JNIEnv, activity: &JObject, loader: &JObject) -> jni::er
                 fn_ptr: native_pad_removed as *mut c_void,
             },
             NativeMethod {
+                name: "nativePadBattery".into(),
+                sig: "(II)V".into(),
+                fn_ptr: native_pad_battery as *mut c_void,
+            },
+            NativeMethod {
                 name: "nativePadKey".into(),
                 sig: "(IIZ)Z".into(),
                 fn_ptr: native_pad_key as *mut c_void,
@@ -305,6 +310,17 @@ extern "system" fn native_pad_removed(_env: JNIEnv, _class: JClass, id: jint) {
     };
     if PADS.lock().remove(id) {
         log::info!("android pad disconnected: id {id}");
+    }
+}
+
+/// `GamepadInput.nativePadBattery`: a pad's charge read again (0-100, -1 when not told). Only a
+/// change becomes a `PadEvent::Battery` (`Pads::set_battery`).
+extern "system" fn native_pad_battery(_env: JNIEnv, _class: JClass, id: jint, battery: jint) {
+    let Some(id) = pad_id(id) else {
+        return;
+    };
+    if PADS.lock().set_battery(id, battery) {
+        pad_trace!("android pad {id}: battery {battery}");
     }
 }
 
