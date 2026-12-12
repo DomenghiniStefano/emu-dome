@@ -1858,15 +1858,15 @@ impl<D: DriveApi> CloudService<D> {
                     .lock_area(key.as_str(), "sync", Some(cancel))
                     .await
                     .ok_or(SyncError::Cancelled)?;
-                let was_pending = self.state.lock().data.pending.contains(&key);
                 let mut syncer = Syncer::new(&self.drive, &self.index, device.clone())
                     .with_titles(&titles)
                     .with_cancel(cancel)
                     .with_progress(&progress);
                 let out = syncer.run(&area, Direction::Both).await?;
-                if was_pending && !stopped() {
-                    // Its saves went up after all: a marker saying they did not goes.
-                    if let Err(e) = syncer.release(&area).await {
+                if !stopped() {
+                    // Its saves went up after all: a marker of this device saying they did not
+                    // goes, pending or not (#407). No call for a folder that held none.
+                    if let Err(e) = syncer.release_found(&area).await {
                         log::info!("cloud: the marker of {key} stays: {e}");
                     }
                 }

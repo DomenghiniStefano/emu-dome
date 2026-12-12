@@ -919,6 +919,41 @@ async fn another_devices_marker_is_never_touched_after_the_close() {
 }
 
 #[tokio::test]
+async fn a_marker_of_an_old_id_with_this_devices_name_stays_until_the_game_is_played() {
+    // #407: the same phone with its data cleared (a new sync index, so a new device id) is
+    // another device for the marker. Its pushes leave the old id's «not uploaded» marker alone
+    // (it may be another device with the same name); playing the game replaces it.
+    let drive = FakeDrive::new();
+    let mut old = Phone::new("a71");
+    let mut new = Phone::new("a71");
+    new.device.id = "id-a71-after-clear".into();
+    let (a, b) = (old.game(), new.game());
+    old.syncer(&drive).claim(&a, 1_000).await.unwrap();
+    old.save("game.sav", b"old");
+    drive.set_limit(Some(1));
+    assert!(old.syncer(&drive).push_after_exit(&a, 2_000).await.is_err());
+    drive.set_limit(None);
+    let told = InUse::NotUploaded {
+        name: "a71".into(),
+        closed: 2_000,
+    };
+    new.save("game.sav", b"new");
+    new.syncer(&drive).push_after_exit(&b, 3_000).await.unwrap();
+    assert_eq!(new.syncer(&drive).in_use(&b, 4_000).await.unwrap(), told);
+    new.syncer(&drive).run(&b, Direction::Both).await.unwrap();
+    assert_eq!(new.syncer(&drive).in_use(&b, 5_000).await.unwrap(), told);
+    // «Gioca comunque»: its claim takes the marker over, its push after exit takes it off.
+    new.syncer(&drive).claim(&b, 6_000).await.unwrap();
+    new.save("game.sav", b"new-2");
+    new.syncer(&drive).push_after_exit(&b, 7_000).await.unwrap();
+    assert_eq!(
+        old.syncer(&drive).in_use(&a, 8_000).await.unwrap(),
+        InUse::Free
+    );
+    assert_eq!(old.read("game.sav").unwrap(), b"old", "nothing lost there");
+}
+
+#[tokio::test]
 async fn a_push_with_nothing_to_send_writes_no_closing_marker() {
     let drive = FakeDrive::new();
     let mut pc = Phone::new("pc");

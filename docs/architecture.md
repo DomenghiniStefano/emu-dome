@@ -384,7 +384,9 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          bytes, refreshed while it runs, at least every 30 s; removed when the push
                          went through; silent for 2 min: not uploaded) and not uploaded (the push
                          failed or the settings left it for later; never stale, cleared by a push
-                         or a sync of that game); the phase in keys of its own tied to the beat, so
+                         or a sync of that game, pending or not; the device is its id, never its
+                         name: data cleared = a new id, the old id's marker another device's,
+                         #407); the phase in keys of its own tied to the beat, so
                          an older build sees the four `inUse*` keys as before; only this device's
                          marker or none is ever turned to a phase after the close; `in_use` pure,
                          tested), sync.rs (`Area` (a game's saves folder ↔

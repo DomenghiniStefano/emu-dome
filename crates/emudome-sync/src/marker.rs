@@ -17,7 +17,9 @@
 //! - [`Phase::NotUploaded`]: the game closed there at `closed` but its push did not run (the
 //!   settings, mobile data with «Solo con Wi-Fi») or failed. It never goes stale: Drive's saves
 //!   stay older until that device pushes them (which takes the marker off), or until another
-//!   device plays the game anyway (its heartbeat replaces the marker).
+//!   device plays the game anyway (its heartbeat replaces the marker). «That device» is its id
+//!   ([`crate::index::SyncIndex::device_id`]), never its name: a device whose data was cleared
+//!   has a new id, and its old id's marker is another device's to it, told by its name (#407).
 //!
 //! Older builds know only the four `inUse*` keys of [`Phase::Open`]. The phase lives in keys of
 //! its own, tied to the heartbeat they were written with (`inUseStateBeat` = `inUseBeat`), so:
