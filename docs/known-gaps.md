@@ -308,9 +308,12 @@ before working on any area listed here, and update it in the same commit as a ch
   The core's save directory is now the game's own folder, so melonDS DS's DLDI / DSi SD card images are per game
   (`saves/nds/<hex>/melonDS DS/`); an existing shared `saves/melonDS DS/` is left untouched and not read any more.
 - Rewind has no sound while it plays back, and shows a «Riavvolgimento» chip in the HUD (`emu://hotkey` `rewinding`,
-  #296); screenshots are the core's frame only (not "as shown": on DS / 3DS
-  both screens as the core stacks them, whatever layout is on screen), and the user frames that in «Adatta la
-  copertina» when one becomes a cover (#85).
+  #296). Screenshots of a DS or 3DS game are saved as shown (#297): both screens in the layout on screen (arrangement,
+  gap, swap, rotation, proportions) at the console's own pixel scale, composed on the CPU by the I/O worker, with no
+  window size, smoothing or screen effect; with the default layout that is the core's frame itself. `auto` and the
+  custom / phone placements take the window's proportions, a computer's 16:9 where they are unknown. The cover
+  «Da uno screenshot» reads the saved file, so it frames the as-shown picture (a core-frame copy for it is not kept);
+  the user frames it in «Adatta la copertina» when one becomes a cover (#85).
 - Covers from a screenshot or an image (#85): the screenshot toast's «Usa come copertina» is a button for the mouse
   and touch; in game the controller has no way to press it (the cover is still reachable from L12 «Da uno
   screenshot»). A pressed one opens «Adatta la copertina» with the quick menu or once the game has closed. Zoom on

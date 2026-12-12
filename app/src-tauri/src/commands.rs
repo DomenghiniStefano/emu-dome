@@ -221,11 +221,16 @@ pub(crate) fn rewind_scrub(
     state.games.send(Command::Scrub(seconds))
 }
 
-/// F12, L3 + B, quick menu › Strumenti: a PNG of the game next to the saves
-/// (`screenshotSaved` event, or `screenshotFailed`).
+/// F12, L3 + B, quick menu › Strumenti: a PNG of the game next to the saves, a two-screen game as
+/// shown (`screenshotSaved` event, or `screenshotFailed`).
 #[tauri::command]
-pub(crate) fn screenshot(state: tauri::State<'_, AppState>) -> Result<(), ErrorCode> {
-    state.games.send(Command::Screenshot)
+pub(crate) fn screenshot(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+) -> Result<(), ErrorCode> {
+    state
+        .games
+        .send(Command::Screenshot(Some(crate::screens::as_shown(&app))))
 }
 
 #[tauri::command]

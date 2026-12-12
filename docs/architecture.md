@@ -88,6 +88,8 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          `compose` places each screen, `touch_at` / `pointer_value` map a touch back;
                          `ScreenSettings` the `screens.*` values, `CustomLayout` the editor's
                          `screens.custom`, `ScreenSession` the layout shown, the swap and the lid,
+                         `compose_native` / `render` (`screens/native.rs`, #297): the same layout at the
+                         console's own scale, blitted on the CPU, for screenshots;
                          `ScreenStatus` what the interface shows (`phone_placement`: the phone's own placement
                          is in use); `ScreenSession::set_phone_placement`, #134: the touch layout's rectangles
                          (fractions of the whole window, every screen of the console, `main` for GB / GBC / GBA,
@@ -191,7 +193,12 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          time at the shot (#158: `local_offset`, the system's zone through jiff; the name
                          from a time and an offset, pure, tested; older files keep their UTC names; the
                          interface dates them by the file's time, never the name), outside the game's
-                         saves folder (not synced, not in a core's path budget); listing, plain-name check)
+                         saves folder (not synced, not in a core's path budget); listing, plain-name check;
+                         #297: a two-screen console's screenshot is AS SHOWN, `picture(frame, AsShown)`: the
+                         layout on screen (+ the window's proportions, from the shell's `screens::as_shown`)
+                         composed by `screens::compose_native` at the console's pixel scale and blitted by
+                         `screens::render` (CPU, nearest, turned as the shader turns, black ground) on the I/O
+                         worker; the default layout is the core's frame byte for byte; the cover reads the file)
                          cheats.rs (each game's cheats, L08 / #287: `cheats.json` in its saves folder,
                          `{ "$schema": 1, "cheats": [{ "name", "code", "enabled" }] }`, synced with the
                          saves (not a quick save for `cloud.squick`); `read` / `write` (atomic) are the

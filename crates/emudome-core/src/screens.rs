@@ -8,6 +8,8 @@
 //!
 //! - [`Split::screens`]: frame size → each screen's source rectangle in the frame;
 //! - [`compose`]: layout + screens + window → each screen's rectangle in the window;
+//! - [`compose_native`] and [`render`] (`native.rs`): the same layout at the console's own scale,
+//!   blitted on the CPU into the picture of a screenshot (Trello #297);
 //! - [`touch_at`]: window point → touch-screen pixel, through the composed rectangle;
 //! - [`pointer_value`]: touch-screen pixel → the `RETRO_DEVICE_POINTER` value the core reads.
 //!
@@ -24,6 +26,10 @@ use ts_rs::TS;
 use crate::core_profile::CoreId;
 use crate::settings::keys::{self, Reader};
 use crate::settings::{ConsoleId, Value};
+
+mod native;
+
+pub use native::{compose_native, render, Composed};
 
 /// Which screen of the console. TypeScript: `ScreenId` (generated).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]

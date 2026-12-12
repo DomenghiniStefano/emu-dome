@@ -232,6 +232,20 @@ pub fn layout(app: &AppHandle) -> Layout {
     current(app).0
 }
 
+/// What a screenshot of the open game is composed from (Trello #297): the layout on screen and
+/// the window's proportions, which `auto` and the custom placements depend on (`None` where the
+/// window's size cannot be read: they take a computer's). Only a two-screen game uses it.
+pub fn as_shown(app: &AppHandle) -> emudome_core::screenshot::AsShown {
+    let window = app
+        .get_window("main")
+        .and_then(|w| w.inner_size().ok())
+        .map(|size| (size.width as f32, size.height as f32));
+    emudome_core::screenshot::AsShown {
+        layout: layout(app),
+        window,
+    }
+}
+
 /// The open game's shared state, for pressing the lid.
 fn shared(app: &AppHandle) -> Option<Arc<Shared>> {
     app.try_state::<AppState>()?.games.current().load_full()
