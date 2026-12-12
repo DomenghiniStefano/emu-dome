@@ -464,7 +464,12 @@ before working on any area listed here, and update it in the same commit as a ch
   have the dataSync foreground service declared (App content › Foreground service permissions) before an upload
   with it; Linux shows none (a D-Bus notification would be the way); a Windows toast is answered only while the app
   runs, and a debug build shows it under PowerShell's name; Android may refuse to start the foreground service from
-  the background (a push as the app goes away then runs without it). Not yet: the push's bar counts
+  the background: it is started as early as possible (#319: the open game's background push at `onPause`, before its
+  flush is waited for; a push after exit when it starts, with the app in front; a quit that waits asks again), and a
+  refusal is logged (`notification: the system refused the foreground service`) and the push goes on without it, the
+  game staying pending in `sync/state.json` for the next start if the system ends the process. Not run on a phone yet
+  (the A71's UAT); the pushes that no notice announces (the sync at start, the periodic push, «Sincronizza ora») have no
+  service and are not held in the background. Not yet: the push's bar counts
   bytes only (no file count: the progress carries none), the library's rows show no push state, and a closing marker
   is written once the sync index is free (a sync at start holding it delays it). The wait in the starting scene
   checks again every 3 s and opens the game after 3 failed checks in a row (as a failed check before the open). The first run's S06 «Accedi con Google» signs in the

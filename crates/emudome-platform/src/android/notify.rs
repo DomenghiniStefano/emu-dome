@@ -3,6 +3,7 @@
 //! permission is the Kotlin side's, asked at the first start), and «Riprova» back from the notification ([`crate::notify::Activation::Retry`]).
 
 use std::ffi::c_void;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use jni::objects::{GlobalRef, JClass, JObject, JString, JValue};
 use jni::{JNIEnv, NativeMethod};
@@ -73,23 +74,47 @@ fn long(value: u64) -> i64 {
     i64::try_from(value).unwrap_or(i64::MAX)
 }
 
+/// Whether the last ask for the foreground service was refused (logged once per run of refusals,
+/// not at every progress step).
+static REFUSED: AtomicBool = AtomicBool::new(false);
+
+/// What `SyncNotifications.ongoing` answered, logged: `held` is whether the system accepted the
+/// foreground service (running, or on its way). A refusal (Android 12+ lets a foreground service
+/// start only while the app is in front) is not an error: the push goes on without it, and when
+/// the process is ended meanwhile its game is still on the pending list (`sync/state.json`), done
+/// at the next start. Asked again at every progress step, so a later one can still succeed.
+fn told_held(held: bool) {
+    if held {
+        REFUSED.store(false, Ordering::SeqCst);
+    } else if !REFUSED.swap(true, Ordering::SeqCst) {
+        log::warn!(
+            "notification: the system refused the foreground service of the push: it goes on \
+             without it, and stays pending if the process is ended"
+        );
+    }
+}
+
 pub fn ongoing(title: Option<&str>, progress: Option<(u64, u64)>) {
     let (done, total) = progress.unwrap_or((0, 0));
-    call("ongoing", |env, activity, class| {
+    let asked = with_notify("ongoing", |env, activity, class| {
         let title = text(env, title)?;
         env.call_static_method(
             class,
             "ongoing",
-            "(Landroid/content/Context;Ljava/lang/String;JJ)V",
+            "(Landroid/content/Context;Ljava/lang/String;JJ)Z",
             &[
                 JValue::Object(activity),
                 JValue::Object(&title),
                 JValue::Long(long(done)),
                 JValue::Long(long(total)),
             ],
-        )
-        .map(|_| ())
+        )?
+        .z()
     });
+    match asked {
+        Ok(held) => told_held(held),
+        Err(e) => log::warn!("notification: {e}"),
+    }
 }
 
 pub fn end_ongoing() {

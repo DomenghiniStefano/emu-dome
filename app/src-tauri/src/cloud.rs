@@ -708,30 +708,45 @@ pub fn after_exit(app: &AppHandle, game: &GameKey) -> Option<AfterEnd> {
 /// once `flushed` says the writes are on the disk (at most [`CLOSE_TIMEOUT`]), its saves are
 /// pushed in the background, leaving its marker and its pending entry (the push after its exit
 /// still runs). Nothing while sync is off or `cloud.sbg` is; never waited for.
+///
+/// The ongoing notification, Android's foreground service that holds the process (#195, #319),
+/// starts here, before the flush is waited for: Android lets a foreground service start only while
+/// the app is in front or just leaving it (this runs at `onPause`), and the flush can take a
+/// while. When the push then does not run (no flush, the settings leave it out) the notification
+/// is taken back; when the system refuses the service the push goes on without it, and a process
+/// ended meanwhile leaves the game on the pending list for the next start.
 pub fn push_running(app: &AppHandle, game: GameKey, flushed: std::sync::mpsc::Receiver<()>) {
     if !app.state::<Cloud>().active() {
         return;
     }
+    // The settings are read here, so a push that will not run starts nothing.
+    let prefs = prefs(app, Some(game.console()));
+    if !(prefs.saves && prefs.allows(Moment::Background)) {
+        return;
+    }
+    let game = game_ref(app, &game);
+    let notices = crate::push_notices::of(app);
+    if let Some(n) = &notices {
+        n.background_started(&game.key, &game.title);
+    }
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
+        let notices = crate::push_notices::of(&app);
+        let cancel = |why: &str| {
+            log::info!("cloud: {} not pushed in the background: {why}", game.key);
+            if let Some(n) = &notices {
+                n.background_cancelled(&game.key);
+            }
+        };
         if let Err(e) = flushed.recv_timeout(CLOSE_TIMEOUT) {
             // Timed out, or the session ended first (its push after exit takes over).
-            log::info!("cloud: {game} not pushed in the background: no flush ({e})");
-            return;
-        }
-        let prefs = prefs(&app, Some(game.console()));
-        if !(prefs.saves && prefs.allows(Moment::Background)) {
+            cancel(&format!("no flush ({e})"));
             return;
         }
         let Ok(service) = app.state::<Cloud>().service(&app) else {
+            cancel("no sync service");
             return;
         };
-        let game = game_ref(&app, &game);
-        // Its notification holds the process while it runs (Android's foreground service, #195).
-        let notices = crate::push_notices::of(&app);
-        if let Some(n) = &notices {
-            n.background_started(&game.key, &game.title);
-        }
         // Failures are in the status (`cloud://status`).
         let pushed = service.push_running(&prefs, &game, Moment::Background);
         let result = tauri::async_runtime::block_on(pushed);

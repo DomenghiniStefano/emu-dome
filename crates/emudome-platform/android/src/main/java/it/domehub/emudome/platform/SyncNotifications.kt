@@ -148,20 +148,28 @@ object SyncNotifications {
     /**
      * Shows the ongoing notification of a push, or updates it: the first one starts [SyncService]
      * (which keeps the process alive meanwhile), the next ones replace its notification.
+     *
+     * Returns whether the service holds the process (running, or asked and on its way); `false`
+     * when the system refused it. Android 12+ refuses a foreground service started from the
+     * background (ForegroundServiceStartNotAllowedException), so Rust asks as early as it can,
+     * while the app is still in front or just leaving it. A refusal is not an error: the push goes
+     * on without the service, and Rust relies on the game's pending entry (`sync/state.json`) if
+     * the process is ended meanwhile. Asked again at the next progress step, which can succeed
+     * once the app is back in front.
      */
     @JvmStatic
-    fun ongoing(context: Context, title: String?, done: Long, total: Long) {
-        try {
+    fun ongoing(context: Context, title: String?, done: Long, total: Long): Boolean {
+        return try {
             if (SyncService.running) {
-                val manager = context.getSystemService(NotificationManager::class.java) ?: return
-                manager.notify(ONGOING_ID, ongoingNotification(context, title, done, total))
+                context.getSystemService(NotificationManager::class.java)
+                    ?.notify(ONGOING_ID, ongoingNotification(context, title, done, total))
             } else {
                 SyncService.start(context, title, done, total)
             }
+            true
         } catch (e: RuntimeException) {
-            // Android 12+ refuses a foreground service started from the background
-            // (ForegroundServiceStartNotAllowedException): the push goes on without it.
-            Log.w(TAG, "notification: the ongoing push not shown: $e")
+            Log.w(TAG, "notification: the ongoing push not shown, no foreground service: $e")
+            false
         }
     }
 

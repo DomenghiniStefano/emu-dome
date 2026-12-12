@@ -6,7 +6,10 @@
 //! - while a push runs (after a game closed, its «Riprova», or Android going to the background
 //!   with the game open), one ongoing notification names the newest one with its progress; on
 //!   Android it is the foreground service's, which keeps the process alive meanwhile. It goes
-//!   when no push runs any more; no «done» notification;
+//!   when no push runs any more; no «done» notification. A push is announced ([`Notices::started`])
+//!   as early as the app can, before its first byte, because Android lets a foreground service
+//!   start only while the app is in front (or just leaving it): one that then does not run is
+//!   taken back ([`Notices::cancelled`]);
 //! - a push after exit (or its «Riprova») that failed while EmuDome was not in front: a
 //!   notification of its own, per game, taken away when a later push of that game went
 //!   through. In front, nothing: the bar at the bottom of the shell says it.
@@ -152,6 +155,38 @@ impl Notices {
             actions.extend(self.ongoing(false));
         }
         actions
+    }
+
+    /// A push of `id` of `kind` that was announced by [`Notices::started`] will not run (its flush
+    /// never came, the service could not be made, the settings leave it out): it goes without an
+    /// outcome, so a failure notification of `id` stays as it is and no «gone» is told. The ongoing
+    /// notification goes when no other push runs. Nothing when it is not running (it ended
+    /// already).
+    pub fn cancelled(&mut self, id: &GameKey, kind: PushKind) -> Vec<Action> {
+        let Some(at) = self
+            .running
+            .iter()
+            .position(|r| &r.id == id && r.kind == kind)
+        else {
+            return Vec::new();
+        };
+        self.running.remove(at);
+        if self.running.is_empty() {
+            return self
+                .shown
+                .take()
+                .map(|_| Action::EndOngoing)
+                .into_iter()
+                .collect();
+        }
+        self.ongoing(false).into_iter().collect()
+    }
+
+    /// The ongoing notification asked for again, whether or not it changed: while a push runs, the
+    /// platform is asked once more to hold the process (Android's service, when an earlier start
+    /// was refused), e.g. as the app is about to leave the front. Nothing while no push runs.
+    pub fn reassert(&mut self) -> Vec<Action> {
+        self.ongoing(true).into_iter().collect()
     }
 
     /// Whether a push runs now (the ongoing notification is wanted).
@@ -328,6 +363,48 @@ mod tests {
             n.ended(&a, PushKind::Background, Ok(()), false),
             vec![Action::ClearFailed { id: a.clone() }, Action::EndOngoing]
         );
+    }
+
+    #[test]
+    fn a_push_that_will_not_run_goes_without_an_outcome() {
+        let mut n = Notices::new();
+        let (a, b) = (key("aa"), key("bb"));
+        // A failure notification of `a` stays: the push that did not run says nothing of it.
+        n.started(&a, "Alpha", PushKind::AfterExit);
+        n.ended(&a, PushKind::AfterExit, Err(ErrorCode::CloudOffline), false);
+        n.started(&a, "Alpha", PushKind::Background);
+        assert_eq!(
+            n.cancelled(&a, PushKind::Background),
+            vec![Action::EndOngoing],
+            "no ClearFailed"
+        );
+        assert!(!n.running());
+        // Once, and only a push that is running.
+        assert_eq!(n.cancelled(&a, PushKind::Background), vec![]);
+        // Another push still runs: its notification comes back.
+        n.started(&a, "Alpha", PushKind::AfterExit);
+        n.started(&b, "Beta", PushKind::Background);
+        assert_eq!(
+            n.cancelled(&b, PushKind::Background),
+            vec![ongoing(&a, "Alpha", None)]
+        );
+        // The same game's push of the other kind is not the one cancelled.
+        assert_eq!(n.cancelled(&a, PushKind::Background), vec![]);
+        assert!(n.running());
+    }
+
+    #[test]
+    fn the_ongoing_notification_can_be_asked_for_again_while_a_push_runs() {
+        let mut n = Notices::new();
+        let a = key("aa");
+        assert_eq!(n.reassert(), vec![], "nothing runs");
+        n.started(&a, "Alpha", PushKind::AfterExit);
+        n.progress(&a, 10, 100);
+        let again = vec![ongoing(&a, "Alpha", Some((10, 100)))];
+        assert_eq!(n.reassert(), again);
+        assert_eq!(n.reassert(), again, "every time, changed or not");
+        n.ended(&a, PushKind::AfterExit, Ok(()), true);
+        assert_eq!(n.reassert(), vec![]);
     }
 
     #[test]
