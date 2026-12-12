@@ -177,6 +177,8 @@ struct Sink {
     /// The last line written, without its time, and how many identical ones followed it unwritten.
     last: Option<String>,
     repeats: u64,
+    /// The newest of those unwritten identical lines (with its time), written as is if only one.
+    latest: Option<String>,
 }
 
 /// A line without its leading time (`utc` is fixed width, so the first space ends it).
@@ -189,6 +191,7 @@ impl Sink {
     fn line(&mut self, line: String) {
         if self.last.as_deref() == Some(body(&line)) {
             self.repeats += 1;
+            self.latest = Some(line);
             return;
         }
         self.flush_repeats();
@@ -196,14 +199,18 @@ impl Sink {
         self.emit(line);
     }
 
-    /// Writes the pending `repeated N times` line, if any.
+    /// Ends a run of repeats: a single one is written as the line itself, two or more as
+    /// `... (repeated N times)`.
     fn flush_repeats(&mut self) {
-        if self.repeats > 0 {
-            let n = std::mem::take(&mut self.repeats);
-            self.emit(format!(
+        let n = std::mem::take(&mut self.repeats);
+        let latest = self.latest.take();
+        match (n, latest) {
+            (0, _) | (_, None) => {}
+            (1, Some(line)) => self.emit(line),
+            (n, Some(_)) => self.emit(format!(
                 "{} INFO  log: ... (repeated {n} times)\n",
                 utc(now_ms())
-            ));
+            )),
         }
     }
 
@@ -419,5 +426,55 @@ mod tests {
         assert!(lines[3].ends_with("ERROR core: other"));
         drop(sink);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn written_lines(name: &str, input: &[&str], flush_at_end: bool) -> (Vec<String>, u64, u64) {
+        let dir = temp_dir(name);
+        let mut sink = Sink::default();
+        let path = sink.attach(&dir).unwrap();
+        for l in input {
+            sink.line(format!("2026-01-01T00:00:00.000Z INFO  log: {l}\n"));
+        }
+        if flush_at_end {
+            sink.flush_repeats();
+        }
+        let text = std::fs::read_to_string(&path).unwrap();
+        let size = std::fs::metadata(&path).unwrap().len();
+        let counted = sink.written;
+        drop(sink);
+        std::fs::remove_dir_all(&dir).unwrap();
+        (text.lines().map(str::to_owned).collect(), size, counted)
+    }
+
+    #[test]
+    fn one_repeat_is_written_as_the_line_again() {
+        let (lines, size, counted) = written_lines("one", &["a", "a", "b"], true);
+        assert_eq!(lines.len(), 3, "{lines:?}");
+        assert!(lines[0].ends_with("log: a") && lines[1].ends_with("log: a"));
+        assert!(lines.iter().all(|l| !l.contains("repeated")));
+        assert_eq!(size, counted);
+        // Also when it is flushed by a quiet second.
+        let (lines, size, counted) = written_lines("one-end", &["a", "a"], true);
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert_eq!(size, counted);
+    }
+
+    #[test]
+    fn two_repeats_are_summarised() {
+        let (lines, size, counted) = written_lines("two", &["a", "a", "a", "b"], true);
+        assert_eq!(lines.len(), 3, "{lines:?}");
+        assert!(lines[1].ends_with("... (repeated 2 times)"));
+        assert_eq!(size, counted);
+    }
+
+    #[test]
+    fn pairs_and_alternating_lines_never_give_a_one_time_summary() {
+        let (lines, size, counted) =
+            written_lines("pairs", &["a", "a", "b", "b", "a", "a", "b", "b"], true);
+        assert_eq!(lines.len(), 8, "{lines:?}");
+        assert!(lines.iter().all(|l| !l.contains("repeated")));
+        assert_eq!(size, counted);
+        let (lines, _, _) = written_lines("alt", &["a", "b", "a", "b"], true);
+        assert_eq!(lines.len(), 4, "{lines:?}");
     }
 }
