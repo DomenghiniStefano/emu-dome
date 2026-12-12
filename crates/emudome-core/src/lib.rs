@@ -33,6 +33,7 @@ pub mod key_table;
 pub mod keyboard;
 pub mod library;
 pub mod lid;
+pub mod memory_map;
 pub mod migration;
 pub mod n3ds;
 pub mod nds;

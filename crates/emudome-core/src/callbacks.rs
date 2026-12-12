@@ -22,13 +22,14 @@ use libretro_sys::{
     retro_core_option_v2_definition, retro_core_option_value, retro_core_options_intl,
     retro_core_options_v2, retro_core_options_v2_intl, retro_environment_t, retro_game_geometry,
     retro_game_info_ext, retro_hw_render_callback, retro_input_poll_t, retro_input_state_t,
-    retro_log_callback, retro_message, retro_rumble_interface, retro_sensor_interface,
-    retro_set_rumble_state_t, retro_system_av_info, retro_variable, retro_vfs_interface_info,
-    retro_video_refresh_t, RETRO_DEVICE_ANALOG, RETRO_DEVICE_ID_ANALOG_X, RETRO_DEVICE_ID_ANALOG_Y,
-    RETRO_DEVICE_ID_JOYPAD_MASK, RETRO_DEVICE_ID_POINTER_COUNT, RETRO_DEVICE_ID_POINTER_PRESSED,
-    RETRO_DEVICE_ID_POINTER_X, RETRO_DEVICE_ID_POINTER_Y, RETRO_DEVICE_INDEX_ANALOG_BUTTON,
-    RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_JOYPAD,
-    RETRO_DEVICE_POINTER, RETRO_ENVIRONMENT_EXPERIMENTAL, RETRO_ENVIRONMENT_GET_CAN_DUPE,
+    retro_log_callback, retro_memory_map, retro_message, retro_rumble_interface,
+    retro_sensor_interface, retro_set_rumble_state_t, retro_system_av_info, retro_variable,
+    retro_vfs_interface_info, retro_video_refresh_t, RETRO_DEVICE_ANALOG, RETRO_DEVICE_ID_ANALOG_X,
+    RETRO_DEVICE_ID_ANALOG_Y, RETRO_DEVICE_ID_JOYPAD_MASK, RETRO_DEVICE_ID_POINTER_COUNT,
+    RETRO_DEVICE_ID_POINTER_PRESSED, RETRO_DEVICE_ID_POINTER_X, RETRO_DEVICE_ID_POINTER_Y,
+    RETRO_DEVICE_INDEX_ANALOG_BUTTON, RETRO_DEVICE_INDEX_ANALOG_LEFT,
+    RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_POINTER,
+    RETRO_ENVIRONMENT_EXPERIMENTAL, RETRO_ENVIRONMENT_GET_CAN_DUPE,
     RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION, RETRO_ENVIRONMENT_GET_GAME_INFO_EXT,
     RETRO_ENVIRONMENT_GET_INPUT_BITMASKS, RETRO_ENVIRONMENT_GET_INPUT_DEVICE_CAPABILITIES,
     RETRO_ENVIRONMENT_GET_LANGUAGE, RETRO_ENVIRONMENT_GET_LOG_INTERFACE,
@@ -40,15 +41,16 @@ use libretro_sys::{
     RETRO_ENVIRONMENT_SET_CORE_OPTIONS_INTL, RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2,
     RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL, RETRO_ENVIRONMENT_SET_GEOMETRY,
     RETRO_ENVIRONMENT_SET_HW_RENDER, RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS,
-    RETRO_ENVIRONMENT_SET_MESSAGE, RETRO_ENVIRONMENT_SET_PIXEL_FORMAT,
-    RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS, RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO,
-    RETRO_ENVIRONMENT_SET_VARIABLES, RETRO_HW_FRAME_BUFFER_VALID, RETRO_LANGUAGE_ENGLISH,
-    RETRO_LOG_DEBUG, RETRO_LOG_ERROR, RETRO_LOG_INFO, RETRO_LOG_WARN,
-    RETRO_NUM_CORE_OPTION_VALUES_MAX, RETRO_PIXEL_FORMAT_0RGB1555, RETRO_PIXEL_FORMAT_RGB565,
-    RETRO_PIXEL_FORMAT_XRGB8888, RETRO_SERIALIZATION_QUIRK_CORE_VARIABLE_SIZE,
-    RETRO_SERIALIZATION_QUIRK_ENDIAN_DEPENDENT, RETRO_SERIALIZATION_QUIRK_FRONT_VARIABLE_SIZE,
-    RETRO_SERIALIZATION_QUIRK_INCOMPLETE, RETRO_SERIALIZATION_QUIRK_MUST_INITIALIZE,
-    RETRO_SERIALIZATION_QUIRK_PLATFORM_DEPENDENT, RETRO_SERIALIZATION_QUIRK_SINGLE_SESSION,
+    RETRO_ENVIRONMENT_SET_MEMORY_MAPS, RETRO_ENVIRONMENT_SET_MESSAGE,
+    RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS,
+    RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO, RETRO_ENVIRONMENT_SET_VARIABLES,
+    RETRO_HW_FRAME_BUFFER_VALID, RETRO_LANGUAGE_ENGLISH, RETRO_LOG_DEBUG, RETRO_LOG_ERROR,
+    RETRO_LOG_INFO, RETRO_LOG_WARN, RETRO_NUM_CORE_OPTION_VALUES_MAX, RETRO_PIXEL_FORMAT_0RGB1555,
+    RETRO_PIXEL_FORMAT_RGB565, RETRO_PIXEL_FORMAT_XRGB8888,
+    RETRO_SERIALIZATION_QUIRK_CORE_VARIABLE_SIZE, RETRO_SERIALIZATION_QUIRK_ENDIAN_DEPENDENT,
+    RETRO_SERIALIZATION_QUIRK_FRONT_VARIABLE_SIZE, RETRO_SERIALIZATION_QUIRK_INCOMPLETE,
+    RETRO_SERIALIZATION_QUIRK_MUST_INITIALIZE, RETRO_SERIALIZATION_QUIRK_PLATFORM_DEPENDENT,
+    RETRO_SERIALIZATION_QUIRK_SINGLE_SESSION,
 };
 use parking_lot::Mutex;
 
@@ -683,6 +685,20 @@ unsafe fn environment_in(
             }
             None => false,
         },
+        // The memory the core emulates (mGBA, melonDS DS, at load): copied, never the core's
+        // array, and kept in `Shared` for the session (`memory_map.rs`); nothing reads it yet.
+        x if x == (RETRO_ENVIRONMENT_SET_MEMORY_MAPS & !RETRO_ENVIRONMENT_EXPERIMENTAL) => {
+            // SAFETY: libretro's contract: `data` is null or the core's `retro_memory_map`, its
+            // descriptors and names valid for this call; `copy` keeps none of them.
+            let Some(regions) = crate::memory_map::copy(data as *const retro_memory_map) else {
+                return false;
+            };
+            log::info!("memory map: the core describes {} regions", regions.len());
+            slot.with("SET_MEMORY_MAPS", |c| {
+                *c.shared.memory_map.lock() = regions;
+            })
+            .is_some()
+        }
         // Accepted and ignored for now: button descriptors, how options are shown.
         RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS | RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY => {
             true
@@ -1099,6 +1115,7 @@ mod tests {
             RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS,
             RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE,
             libretro_sys::RETRO_ENVIRONMENT_GET_SENSOR_INTERFACE,
+            libretro_sys::RETRO_ENVIRONMENT_SET_MEMORY_MAPS,
         ] {
             assert!(!unsafe { env(cmd, std::ptr::null_mut()) }, "cmd {cmd}");
         }
@@ -1277,6 +1294,67 @@ mod tests {
         // A newer version than the host has: refused, as libretro asks.
         let (answered, _, taken) = ask(true, 3);
         assert!(!answered && !taken);
+    }
+
+    /// melonDS DS and mGBA describe their memory at load (with the experimental flag): the map is
+    /// accepted and copied into `Shared`, a newer one replaces it, a null one is refused.
+    #[test]
+    fn the_memory_map_is_accepted_and_copied() {
+        use libretro_sys::{
+            retro_memory_descriptor, retro_memory_map, RETRO_ENVIRONMENT_SET_MEMORY_MAPS,
+        };
+        let _serial = SERIAL.lock();
+        let (shared, ctx) = ctx();
+        let slot = Slot::claim(ctx).unwrap();
+        let env = slot.callbacks().environment;
+        let mut ram = vec![0u8; 64];
+        let name = CString::new("main").unwrap();
+        let send = |descriptors: &[retro_memory_descriptor]| {
+            let map = retro_memory_map {
+                descriptors: descriptors.as_ptr(),
+                num_descriptors: descriptors.len() as u32,
+            };
+            // SAFETY: the map and its array live until the call returned.
+            unsafe {
+                env(
+                    RETRO_ENVIRONMENT_SET_MEMORY_MAPS,
+                    &map as *const _ as *mut c_void,
+                )
+            }
+        };
+        let main = retro_memory_descriptor {
+            flags: 1 << 2,
+            ptr: ram.as_mut_ptr().cast(),
+            offset: 0,
+            start: 0x0200_0000,
+            select: 0,
+            disconnect: 0,
+            len: 64,
+            addrspace: name.as_ptr(),
+        };
+        let unmapped = retro_memory_descriptor {
+            ptr: std::ptr::null_mut(),
+            start: 0x0400_0000,
+            addrspace: std::ptr::null(),
+            ..main
+        };
+        assert!(send(&[main, unmapped]));
+        {
+            let map = shared.memory_map.lock();
+            assert_eq!(map.len(), 2);
+            assert_eq!(map[0].ptr, ram.as_ptr() as usize);
+            assert_eq!(map[0].start, 0x0200_0000);
+            assert_eq!(map[0].addrspace.as_deref(), Some("main"));
+            assert_eq!((map[1].ptr, map[1].addrspace.as_deref()), (0, None));
+        }
+        // A newer map replaces the old one.
+        assert!(send(&[unmapped]));
+        assert_eq!(shared.memory_map.lock().len(), 1);
+        // No map: refused, the kept one stays.
+        // SAFETY: null data is never read.
+        assert!(!unsafe { env(RETRO_ENVIRONMENT_SET_MEMORY_MAPS, std::ptr::null_mut()) });
+        assert_eq!(shared.memory_map.lock().len(), 1);
+        slot.release();
     }
 
     #[test]
