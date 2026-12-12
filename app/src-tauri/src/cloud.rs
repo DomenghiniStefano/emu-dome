@@ -76,7 +76,7 @@ use emudome_sync::oauth::{Endpoints, OAuthClient, Secret};
 use emudome_sync::service::{
     game_saves_row, Choice, CloudGame, CloudService, CloudStatus, Connection, Flags, FoldersDto,
     GameConflict, GameRef, GameSaves as CloudSaves, Moment, Notice, Paths, Prefs, PushEvent,
-    PushState, Reach, RowChange,
+    PushState, Reach, RowChange, SavesSummary as CloudSavesSummary,
 };
 use emudome_sync::sync::QuickSync;
 use emudome_sync::SyncError;
@@ -1182,6 +1182,19 @@ pub fn cloud_game_saves(app: AppHandle, id: GameKey) -> Result<CloudSaves, Error
         return Ok(game_saves_row(flags, saves_on, false, None, None));
     }
     Ok(cloud.service(&app)?.game_saves(flags, saves_on, &id))
+}
+
+/// The Cloud section's saves summary (#190): when the last sync went through and how many games
+/// are waiting or in conflict, from this device's own files (`sync/state.json` and the sync
+/// index) only: no Drive call, nothing written. All zero before the sync has run once. The games
+/// themselves are `CloudStatus` (`pending`, `conflicts`) and, one by one, `cloud_game_saves`.
+#[tauri::command]
+pub fn cloud_saves_summary(app: AppHandle) -> Result<CloudSavesSummary, ErrorCode> {
+    let cloud = app.state::<Cloud>();
+    if !cloud.active() {
+        return Ok(CloudSavesSummary::default());
+    }
+    Ok(cloud.service(&app)?.saves_summary())
 }
 
 /// The game details' «Sincronizza ora» / «Invia ora» (#190): `id`'s saves both ways, whatever the

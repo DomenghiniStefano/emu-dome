@@ -8,6 +8,7 @@ import {
   gamesStale,
   needsAction,
   placeChips,
+  placeCounts,
   placeNote,
   placeRows,
   rowAction,
@@ -165,6 +166,42 @@ describe('withLibrary', () => {
   it('keeps a game gone from the library that Drive has, now only there', () => {
     expect(withLibrary([both], [])).toEqual([{ ...both, here: false, state: 'driveOnly' }])
     expect(withLibrary([conflict], [])).toEqual([{ ...conflict, here: false }])
+  })
+})
+
+describe('placeCounts', () => {
+  it('counts the games only on Drive, only here and on both', () => {
+    // `conflict` has its file in both places (its saves have two versions).
+    expect(placeCounts(ALL)).toEqual({ toDownload: 1, toUpload: 1, everywhere: 2 })
+  })
+
+  it('is zero everywhere with no games, and ignores a game in neither place', () => {
+    const none = { toDownload: 0, toUpload: 0, everywhere: 0 }
+    expect(placeCounts([])).toEqual(none)
+    expect(placeCounts([game({ here: false, onDrive: false })])).toEqual(none)
+  })
+
+  it('agrees with the rows each view shows, whatever the games', () => {
+    const counts = placeCounts(ALL)
+    const device = placeRows(ALL, CloudPlace.Device, ALL_CONSOLES)
+    const drive = placeRows(ALL, CloudPlace.Drive, ALL_CONSOLES)
+    expect(device.length).toBe(counts.toUpload + counts.everywhere)
+    expect(drive.length).toBe(counts.toDownload + counts.everywhere)
+  })
+
+  it('follows the library as it is now (a game added is to upload)', () => {
+    const added = {
+      id: id('c1'),
+      console: 'gba',
+      title: 'Added',
+      size: 1,
+      available: true,
+    } as LibraryGame
+    expect(placeCounts(withLibrary([onlyDrive], [added]))).toEqual({
+      toDownload: 1,
+      toUpload: 1,
+      everywhere: 0,
+    })
   })
 })
 

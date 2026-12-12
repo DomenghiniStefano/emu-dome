@@ -697,6 +697,7 @@ pub fn run() {
             cloud::cloud_game_push,
             push_notices::cloud_notice_texts,
             cloud::cloud_game_saves,
+            cloud::cloud_saves_summary,
             cloud::cloud_game_sync,
             cloud::cloud_cancel,
             cloud::cloud_folders,

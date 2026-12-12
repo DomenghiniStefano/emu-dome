@@ -452,7 +452,9 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          found, else makes «EmuDome»); `rename_folder`), every Cloud DTO;
                          `game_saves` (#190: the game details' Cloud row from `state.json`, its last
                          push per game `pushed`, else the sync index; no Drive call; `game_saves_row`
-                         pure) and `sync_game` (one game's saves both ways, the sync's X); tests on
+                         pure), `saves_summary` (the last sync, and how many games wait or are in
+                         conflict, counted from `state.json`; read only) and `sync_game` (one game's
+                         saves both ways, the sync's X); tests on
                          `FakeDrive`)
 app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, the per-game hooks, setup, the
                          command list, `blocking()` for heavy commands), game_session.rs (`GameSession`: the
@@ -546,7 +548,9 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          `_skip`, then the sync at start), `cloud_folder_rename`, `cloud_folder_open`
                          (the folder on the Drive website in the system browser; on Android an
                          `ACTION_VIEW` intent, Drive's app; `opensLinks`; `cloudLinkNotOpened`),
-                         `cloud_game_saves` (the game details' Cloud row, no Drive call) and
+                         `cloud_game_saves` (the game details' Cloud row, no Drive call),
+                         `cloud_saves_summary` (the last sync and how many games wait or are in conflict,
+                         `CloudSavesSummary`, the local state and index only; no screen calls it yet) and
                          `cloud_game_sync` (that game's saves both ways, refused while it is open))
                          push_notices.rs (#195: the pushes' starts, progress and ends, and whether
                          EmuDome is in front, into `emudome_sync::notices` (the decision, pure),
@@ -713,7 +717,10 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          da solo»: Settings › Cloud «Quando» in one line (syncSummary.ts, pure, tested)
                          and «Modifica» to that page; CloudGames the two views «Questo dispositivo» /
                          «Su cloud» (cloudGames.ts: the ones needing an action first, console chips and
-                         search, joined with the library, pure, tested; CloudGameRow;
+                         search, joined with the library, pure, tested, and `placeCounts`: the games only
+                         on Drive, only here and on both, for the three filters of the redesign, no screen
+                         shows them yet; `sharedGamesRead.test.ts` holds that the three screens that list
+                         games share one read and that only cloudState.ts calls `cloud_games`; CloudGameRow;
                          useGameFileActions: Carica / Scarica / Rimuovi, shared with the details, the
                          games acting and a toast at every end), closing the page; cloudState.ts the app's copy of `CloudStatus`
                          (with `statusChecked` and `signInState`: «signed out» is believed only after `cloud_status`

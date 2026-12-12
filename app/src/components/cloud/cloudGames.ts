@@ -62,6 +62,33 @@ export function rowAction(g: CloudGame): GameAction | null {
   return g.onDrive ? 'remove' : null
 }
 
+/** How many games each Drive-against-device filter holds (#190): the three the Cloud redesign
+ * offers. A game in neither place (a row nothing is left of) is in none of them. */
+export interface PlaceCounts {
+  /** Only on Drive: «Da scaricare». */
+  toDownload: number
+  /** Only on this device: «Da caricare». */
+  toUpload: number
+  /** On both: «Ovunque». */
+  everywhere: number
+}
+
+/**
+ * The comparison of Drive with this device by game (its content id: one row per game), counted
+ * for the three filters. Pure, from the list already read: `games` is `withLibrary(cloud.games,
+ * library.games)` for what is on screen now, never a new call to Drive. A game with a conflict
+ * counts by where its file is, like every other.
+ */
+export function placeCounts(games: readonly CloudGame[]): PlaceCounts {
+  const counts: PlaceCounts = { toDownload: 0, toUpload: 0, everywhere: 0 }
+  for (const g of games) {
+    if (g.here && g.onDrive) counts.everywhere++
+    else if (g.onDrive) counts.toDownload++
+    else if (g.here) counts.toUpload++
+  }
+  return counts
+}
+
 /** Where else the game is, as its row says it. */
 export type PlaceNote = 'onlyHere' | 'alsoDrive' | 'onlyDrive' | 'devices' | 'alsoHere'
 
