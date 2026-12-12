@@ -29,7 +29,10 @@ to end yet: no release exists.
 - **Packages.** The package formats and the files in each are in `app/src-tauri/package/<platform>.json`,
   generated from `cores.lock` by `node scripts/cores.mjs generate` (`targets`, `resources`): only the files of
   `cores.lock` and their licences, `cores/SOURCES.md`, EmuDome's `LICENSE` (as `LICENSE.txt`) and `THIRD_PARTY.md`
-  (the licences page reads both, `about.lic`). Their `beforeBundleCommand` (`scripts/cores.mjs verify --package`)
+  (the licences page reads both, `about.lic`). On Android the same texts, under the same paths, are the APK's assets: the
+  platform library's Gradle task `emudomeLicences` copies the list `crates/emudome-platform/android/licence-assets.json`
+  (generated from `cores.lock` by `generate`, held equal by `check`; the shipped cores' licences only, a `ship_debug` core's
+  in a debug APK only) and `about.rs` reads them through `emudome_platform::package_text`. Their `beforeBundleCommand` (`scripts/cores.mjs verify --package`)
   checks the cores against their sha256 first.
   - Windows: `pnpm package:windows` (from `app/`) builds the NSIS installer, **per user**
     (`bundle.windows.nsis.installMode: "currentUser"` in `tauri.conf.json`: no administrator rights, installed

@@ -42,8 +42,10 @@ has an entry for):
   installer (`bundle.active` is false in `tauri.windows.conf.json` / `tauri.linux.conf.json`).
 - Android: the Gradle library (`crates/emudome-platform/android/build.gradle.kts`) reads
   `cores.lock` and copies only the listed `lib*_libretro_android.so` into `jniLibs/<abi>/`, and the
-  same licence files and `SOURCES.md` into the APK's assets, sha256-checked (wrong hash: the build
-  fails; missing: a release build fails, a debug build warns). An entry that says `ship_debug: true`
+  licence texts into the APK's assets (Gradle's `emudomeLicences`, from `crates/emudome-platform/android/licence-assets.json`,
+  which `cores.mjs generate` writes from `cores.lock` and `cores.mjs check` holds equal to it: EmuDome's `LICENSE` as
+  `LICENSE.txt`, `THIRD_PARTY.md`, `cores/SOURCES.md` and the licence files of the shipped cores; the licences page reads them
+  there), the cores' ones sha256-checked (wrong hash: the build fails; missing: a release build fails, a debug build warns). An entry that says `ship_debug: true`
   (an entry of a shipped core; no Android entry today) goes into a debug APK only, with its licence file, to run
   it on a test device; a release APK leaves it out, and so does `emudome-platform`'s core lookup in a
   release build. Debug APKs are not distributed. The same flag on a desktop entry (Azahar for Windows,

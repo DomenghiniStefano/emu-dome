@@ -711,6 +711,14 @@ pub fn document_name(uri: &str) -> Option<String> {
     imp::document_name(uri)
 }
 
+/// The text of a file packaged in the Android APK's assets (`path` relative to the assets' root:
+/// the licence texts, Trello #322); `None` when the APK has no such file, and on the desktop, whose
+/// packaged files are a resources folder (Tauri's `resource_dir`). Blocks on JNI, so not on a
+/// frame's path.
+pub fn package_text(path: &str) -> Option<String> {
+    imp::package_text(path)
+}
+
 /// Why a `content://` document could not be opened ([`open_content`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ContentError {

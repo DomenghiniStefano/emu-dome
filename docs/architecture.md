@@ -307,7 +307,8 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          by the `emudome-log` thread, never by the thread that logs; a file of 8 MiB rolls over to
                          `emudome.log.1` and a fresh one starts, identical consecutive lines are
                          written once then `... (repeated N times)`; `about.log` exports both, older first),
-                         `pick_save_target` / `write_save_document` (the save dialog; `export.rs`: its types and the pure staging in the cache), `shipped_cores` (cores.lock's shipped cores, for
+                         `pick_save_target` / `write_save_document` (the save dialog; `export.rs`: its types and the pure staging in the cache), `package_text` (a text of the Android APK's assets, `SystemBridge.assetText`:
+                         the licence texts `emudomeLicences` packages from `android/licence-assets.json`; none on the desktop), `shipped_cores` (cores.lock's shipped cores, for
                          the licences page; `core_shipped` for the lookup: in a debug build also a
                          platform entry marked `ship_debug` (an entry of a shipped core), which only debug APKs package and a desktop
                          debug build finds in `cores/`; no installer carries it, `cores.mjs check` holds it),
@@ -581,7 +582,9 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          `updateReady` notification; installing refused while a game is open; Android
                          through Google Play, #209: Play's refusals as `updatePlayFailed`)
                          about.rs (#44: the licences page's rows from Cargo.toml + cores.lock +
-                         THIRD_PARTY.md and their packaged texts, about_export_log through the save dialog)
+                         THIRD_PARTY.md and their packaged texts: the resources folder, the repo's files in a
+                         development build, the APK's assets on Android (`emudome_platform::package_text`, #322);
+                         about_export_log through the save dialog)
                          dirs.rs (the data folders: Tauri's, EMUDOME_DATA_DIR, or the old identifier's for a
                          run whose copy did not finish), data_move.rs (that copy, first thing in setup)
                          library.rs (library commands, background scans, library://scan and library://changed,

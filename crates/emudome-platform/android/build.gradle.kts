@@ -12,20 +12,23 @@ plugins {
 }
 
 // The libretro cores packaged in the APK: exactly the files cores.lock (repo root) lists for an
-// Android ABI of a shipped core, sha256-checked, copied into build/emudome-cores/ (jniLibs/<abi>/
-// for the libraries, assets/cores/ for their licences and the source offer). A core whose Android
-// build says `ship_debug: true` (an entry of a shipped core) goes into a debug APK only, never a
-// release one; emudome-platform's `core_shipped` answers the same way (cores.rs `ships`).
-// Nothing else in cores/android/ is packaged. A file with the wrong hash fails every build; a
-// missing file fails a release build and only warns in a debug one (development without cores
-// keeps working).
+// Android ABI of a shipped core, sha256-checked, copied into build/emudome-cores/jniLibs/<abi>/.
+// A core whose Android build says `ship_debug: true` (an entry of a shipped core) goes into a debug
+// APK only, never a release one; emudome-platform's `core_shipped` answers the same way (cores.rs
+// `ships`). Nothing else in cores/android/ is packaged. A file with the wrong hash fails every
+// build; a missing file fails a release build and only warns in a debug one (development without
+// cores keeps working).
+// Their licence texts, EmuDome's own and the source offer are the APK's assets, from the list
+// licence-assets.json (generated from cores.lock by scripts/cores.mjs, which holds it equal to
+// the lock): see emudomeLicences below.
 // scripts/fetch-cores-android.ps1 puts the files in place (it downloads the cores cores.lock pins
 // as upstream builds and builds the ones it marks `built`, mGBA and melonDS DS, from source: the hashes are checked
 // the same way); scripts/cores.mjs is the desktop side.
 val repoRoot: File = projectDir.resolve("../../..").canonicalFile
 val coresOut: File = layout.buildDirectory.dir("emudome-cores").get().asFile
+val licencesOut: File = layout.buildDirectory.dir("emudome-licences").get().asFile
 
-data class PackagedFile(val from: File, val into: String, val sha256: String?)
+data class PackagedFile(val from: File, val into: String, val sha256: String?, val debugOnly: Boolean = false)
 
 val releaseRequested = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
 
@@ -33,12 +36,7 @@ val releaseRequested = gradle.startParameter.taskNames.any { it.contains("releas
 fun packagedCoreFiles(): List<PackagedFile> {
     val lock = JsonSlurper().parse(repoRoot.resolve("cores.lock")) as Map<String, Any?>
     val cores = lock["cores"] as Map<String, Map<String, Any?>>
-    val fixed = listOf(
-        PackagedFile(repoRoot.resolve("LICENSE"), "assets/LICENSE.txt", null),
-        PackagedFile(repoRoot.resolve("cores/SOURCES.md"), "assets/cores/SOURCES.md", null),
-    )
-    val perCore = cores.values.flatMap { core ->
-        val license = core["license"] as Map<String, String>
+    return cores.values.flatMap { core ->
         val builds = core["builds"] as Map<String, Map<String, Any?>>
         val shipped = { build: Map<String, Any?> ->
             core["ship"] == true && (!releaseRequested || build["ship_debug"] != true)
@@ -46,30 +44,55 @@ fun packagedCoreFiles(): List<PackagedFile> {
         val packaged = builds.filter { (platform, build) -> platform.startsWith("android-") && shipped(build) }
         packaged.flatMap { (platform, build) ->
             val abi = platform.removePrefix("android-")
-            val notices = repoRoot.resolve("cores/notices/$platform")
             val library = build["library"] as Map<String, String>
-            val extra = build["notices"] as List<Map<String, String>>
             listOf(
                 PackagedFile(
                     repoRoot.resolve("cores/android/$abi/${library["file"]}"),
                     "jniLibs/$abi/${library["file"]}",
                     library["sha256"],
                 ),
-                PackagedFile(
-                    notices.resolve(license.getValue("file")),
-                    "assets/cores/notices/${license["file"]}",
-                    license["sha256"],
-                ),
-            ) + extra.map {
-                PackagedFile(notices.resolve(it.getValue("file")), "assets/cores/notices/${it["file"]}", it["sha256"])
-            }
+            )
         }
     }
-    return fixed + perCore
+}
+
+// The licence texts: exactly the files licence-assets.json lists, as the APK's assets, byte for byte.
+// An entry with a sha256 is checked first; `debug_only` ones (a `ship_debug` core's) are left out of a
+// release, as its library is.
+@Suppress("UNCHECKED_CAST")
+fun packagedLicenceFiles(): List<PackagedFile> {
+    val list = JsonSlurper().parse(projectDir.resolve("licence-assets.json")) as Map<String, Any?>
+    val assets = list["assets"] as List<Map<String, Any?>>
+    return assets
+        .map {
+            PackagedFile(
+                repoRoot.resolve(it["from"] as String),
+                "assets/${it["into"] as String}",
+                it["sha256"] as String?,
+                it["debug_only"] == true,
+            )
+        }
+        .filter { !releaseRequested || !it.debugOnly }
 }
 
 fun sha256Of(file: File): String =
     MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+
+/** Copies [files] under [out]: a wrong hash fails the build, a missing file a release one (a debug one warns). */
+fun copyChecked(task: Task, files: List<PackagedFile>, out: File, what: String, fetch: String) {
+    out.deleteRecursively()
+    val missing = files.filter { !it.from.isFile }
+    val wrong = files.filter { it.from.isFile && it.sha256 != null && sha256Of(it.from) != it.sha256 }
+    if (wrong.isNotEmpty()) {
+        throw GradleException("$what not matching cores.lock ($fetch): " + wrong.joinToString { it.from.path })
+    }
+    if (missing.isNotEmpty()) {
+        val message = "$what missing ($fetch): " + missing.joinToString { it.from.path }
+        if (releaseRequested) throw GradleException(message)
+        task.logger.warn("warning: $message; this debug APK goes without them")
+    }
+    files.filter { it.from.isFile }.forEach { it.from.copyTo(out.resolve(it.into), overwrite = true) }
+}
 
 val emudomeCores = tasks.register("emudomeCores") {
     description = "Copies the cores listed in cores.lock into the APK sources, sha256-checked."
@@ -79,22 +102,26 @@ val emudomeCores = tasks.register("emudomeCores") {
     inputs.property("release", releaseRequested)
     outputs.dir(coresOut)
     doLast {
-        coresOut.deleteRecursively()
-        val files = packagedCoreFiles()
-        val missing = files.filter { !it.from.isFile }
-        val wrong = files.filter { it.from.isFile && it.sha256 != null && sha256Of(it.from) != it.sha256 }
-        if (wrong.isNotEmpty()) {
-            throw GradleException(
-                "Cores not matching cores.lock (run scripts/fetch-cores-android.ps1): " +
-                    wrong.joinToString { it.from.path },
-            )
-        }
-        if (missing.isNotEmpty()) {
-            val message = "Cores missing (scripts/fetch-cores-android.ps1): " + missing.joinToString { it.from.path }
-            if (releaseRequested) throw GradleException(message)
-            logger.warn("warning: $message; this debug APK goes without them")
-        }
-        files.filter { it.from.isFile }.forEach { it.from.copyTo(coresOut.resolve(it.into), overwrite = true) }
+        copyChecked(this, packagedCoreFiles(), coresOut, "Cores", "run scripts/fetch-cores-android.ps1")
+    }
+}
+
+// The licence texts of the APK (Trello #322): EmuDome's LICENSE (as LICENSE.txt), THIRD_PARTY.md, the
+// cores' source offer cores/SOURCES.md, and the licences of the shipped cores (cores/notices/), under
+// the paths the desktop packages give them (the licences page reads both the same way, about.rs).
+val emudomeLicences = tasks.register("emudomeLicences") {
+    description = "Copies the licence texts licence-assets.json lists into the APK's assets, byte for byte."
+    inputs.file(projectDir.resolve("licence-assets.json"))
+    inputs.files(
+        repoRoot.resolve("LICENSE"),
+        repoRoot.resolve("THIRD_PARTY.md"),
+        repoRoot.resolve("cores/SOURCES.md"),
+    )
+    inputs.dir(repoRoot.resolve("cores/notices")).optional()
+    inputs.property("release", releaseRequested)
+    outputs.dir(licencesOut)
+    doLast {
+        copyChecked(this, packagedLicenceFiles(), licencesOut, "Licence texts", "run scripts/fetch-cores-android.ps1")
     }
 }
 
@@ -110,7 +137,7 @@ android {
     sourceSets {
         getByName("main") {
             jniLibs.srcDir(coresOut.resolve("jniLibs"))
-            assets.srcDir(coresOut.resolve("assets"))
+            assets.srcDir(licencesOut.resolve("assets"))
         }
     }
 
@@ -120,7 +147,7 @@ android {
     }
 }
 
-tasks.named("preBuild") { dependsOn(emudomeCores) }
+tasks.named("preBuild") { dependsOn(emudomeCores, emudomeLicences) }
 
 dependencies {
     // SystemBridge.kt: the back dispatcher (ComponentActivity, OnBackPressedCallback). compileOnly: the app

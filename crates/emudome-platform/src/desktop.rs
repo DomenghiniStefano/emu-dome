@@ -254,6 +254,11 @@ pub fn document_name(_uri: &str) -> Option<String> {
     None
 }
 
+/// The desktop's packaged files are a resources folder, which Tauri's path resolver gives.
+pub fn package_text(_path: &str) -> Option<String> {
+    None
+}
+
 /// No back button on the desktop, the startup game is the command line's and no game arrives
 /// later (a second instance is not handled): nothing to attach.
 pub fn attach_system<R: tauri::Runtime>(

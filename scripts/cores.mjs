@@ -31,13 +31,16 @@
 //       today only mGBA for Linux, until it is built from source there, Trello #92).
 //   node scripts/cores.mjs generate
 //       Writes the files derived from cores.lock: cores/SOURCES.md (the source offer shipped next
-//       to the cores) and app/src-tauri/package/<platform>.json (the desktop bundle lists).
+//       to the cores), app/src-tauri/package/<platform>.json (the desktop bundle lists) and
+//       crates/emudome-platform/android/licence-assets.json (the licence texts of an APK, #322: what the
+//       Gradle task emudomeLicences copies into the APK's assets, the shipped cores' only).
 //   node scripts/cores.mjs check [--self-test]
 //       Offline, in scripts/check: cores.lock is well formed, the derived files are what
 //       `generate` would write, tauri.conf.json lists no resource of its own, the Gradle build
 //       reads cores.lock, the app's Android project (app/src-tauri/gen/android, versioned) is
 //       there and adds no jniLibs folder of its own (the cores reach the APK only through the
-//       platform library's Gradle build), THIRD_PARTY.md names every core's commit, the build
+//       platform library's Gradle build), that build reads licence-assets.json (equal to what the lock gives,
+//       like the other derived files) and the repository's licence texts are there, THIRD_PARTY.md names every core's commit, the build
 //       scripts a built core names exist, its patches and the notices kept in the repository
 //       (patches/) match their sha256, and no library installed in cores/ holds the bytes
 //       scripts/core-forbidden.mjs lists (licence rule 4; a library not fetched is not scanned).
@@ -64,7 +67,8 @@ const SOURCES = path.join(ROOT, 'cores', 'SOURCES.md')
 const PACKAGE_DIR = path.join(ROOT, 'app', 'src-tauri', 'package')
 const TAURI_CONF = path.join(ROOT, 'app', 'src-tauri', 'tauri.conf.json')
 const GRADLE = path.join(ROOT, 'crates', 'emudome-platform', 'android', 'build.gradle.kts')
-const APP_GRADLE = path.join(ROOT, 'app', 'src-tauri', 'gen', 'android', 'app', 'build.gradle.kts')
+const ANDROID_ASSETS = path.join(ROOT, 'crates', 'emudome-platform', 'android', 'licence-assets.json')
+const APP_GRADLE =path.join(ROOT, 'app', 'src-tauri', 'gen', 'android', 'app', 'build.gradle.kts')
 const THIRD_PARTY = path.join(ROOT, 'THIRD_PARTY.md')
 const EMUDOME_REPO = 'https://github.com/DomenghiniStefano/emu-dome'
 
@@ -678,8 +682,53 @@ const packageConfig = (lock, platform) => {
   }
 }
 
+/**
+ * The licence texts of an Android APK (Trello #322): what the platform library's Gradle build
+ * (`emudomeLicences`) copies byte for byte into the APK's assets, and `about.rs` reads there under the
+ * same paths a desktop package gives them (`LICENSE.txt`, `THIRD_PARTY.md`, `cores/notices/<file>`).
+ * `from` is relative to the repo root; an entry with `sha256` is checked by Gradle first;
+ * `debug_only` (a `ship_debug` entry of a shipped core) goes into a debug APK only, as its library does.
+ * Only the cores `ship` ships: the same rule as the jniLibs the build packages.
+ */
+const androidAssets = lock => {
+  const perCore = shipped(lock).flatMap(([, core]) =>
+    Object.entries(core.builds)
+      .filter(([platform]) => platform.startsWith('android-'))
+      .flatMap(([platform, build]) =>
+        installedFiles(core, platform)
+          .filter(f => f.path.startsWith(`${noticesDir(platform)}/`))
+          .map(f => ({
+            from: f.path,
+            into: `cores/notices/${path.posix.basename(f.path)}`,
+            sha256: f.sha256,
+            ...(build.ship_debug === true ? { debug_only: true } : {}),
+          })),
+      ),
+  )
+  const entries = [
+    { from: 'LICENSE', into: 'LICENSE.txt' },
+    { from: 'THIRD_PARTY.md', into: 'THIRD_PARTY.md' },
+    { from: 'cores/SOURCES.md', into: 'cores/SOURCES.md' },
+    ...perCore,
+  ]
+  return entries.filter((e, i) => entries.findIndex(o => o.into === e.into) === i)
+}
+
+const androidAssetsText = lock =>
+  `${JSON.stringify(
+    {
+      $comment:
+        'Generated from cores.lock by `node scripts/cores.mjs generate`. Do not edit by hand. The licence texts' +
+        " packaged as the Android APK's assets by emudomeLicences (build.gradle.kts).",
+      assets: androidAssets(lock),
+    },
+    null,
+    2,
+  )}\n`
+
 const derivedFiles = lock => [
   { file: SOURCES, text: sourcesMarkdown(lock) },
+  { file: ANDROID_ASSETS, text: androidAssetsText(lock) },
   ...DESKTOP.map(platform => ({
     file: path.join(PACKAGE_DIR, `${platform}.json`),
     text: `${JSON.stringify(packageConfig(lock, platform), null, 2)}\n`,
@@ -712,6 +761,15 @@ const checkProblems = (lock, files, forbidden = forbiddenIn) => {
   const gradle = (files.read(GRADLE) ?? '').includes('cores.lock')
     ? []
     : ['build.gradle.kts does not read cores.lock: the APK would take whatever is in cores/android']
+  // The licence texts of an APK (Trello #322): the Gradle build copies the generated list (the stale-file
+  // rule above holds it equal to what cores.lock gives), and the files it names that live in the
+  // repository (not installed by a fetch) are there.
+  const gradleLicences = (files.read(GRADLE) ?? '').includes('licence-assets.json')
+    ? []
+    : ['build.gradle.kts does not read licence-assets.json: the APK would carry no licence texts, or ones cores.lock does not list']
+  const licenceSources = ['LICENSE', 'THIRD_PARTY.md', 'cores/SOURCES.md']
+    .filter(file => files.read(abs(file)) === null)
+    .map(file => `${file} is missing: it is packaged as a licence text (the Android assets and the desktop bundle lists)`)
   const appGradle = files.read(APP_GRADLE)
   const androidProject =
     appGradle === null
@@ -770,6 +828,8 @@ const checkProblems = (lock, files, forbidden = forbiddenIn) => {
     ...stale,
     ...ownResources,
     ...gradle,
+    ...gradleLicences,
+    ...licenceSources,
     ...androidProject,
     ...undocumented,
     ...inPackage,
@@ -843,6 +903,19 @@ const selfTest = lock => {
     ['resources back in tauri.conf.json', lock, override(TAURI_CONF, '{"bundle":{"resources":["../../cores/"]}}')],
     ['Gradle not reading the lock', lock, override(GRADLE, 'jniLibs.srcDir("../../../cores/android")')],
     ['the Android project missing', lock, override(APP_GRADLE, null)],
+    ['a hand-edited Android licence list', lock, override(ANDROID_ASSETS, '{}\n')],
+    [
+      // A core leaving the shipped ones must leave the APK's licence list too (stale-file rule).
+      'a core no longer shipped, the Android licence list not regenerated',
+      mutated(core => (core.ship = false), build => build.library?.file.startsWith('lib')),
+      disk,
+    ],
+    [
+      'Gradle not packaging the licence list',
+      lock,
+      override(GRADLE, read(GRADLE).replaceAll('licence-assets.json', 'licences.json')),
+    ],
+    ['THIRD_PARTY.md missing (a licence text of every package)', lock, override(THIRD_PARTY, null)],
     [
       'the Android app adding its own jniLibs',
       lock,
