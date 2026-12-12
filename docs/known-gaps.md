@@ -85,8 +85,9 @@ before working on any area listed here, and update it in the same commit as a ch
   not run on a device yet. To verify there: which physical button a Nintendo-layout pad (Switch Pro, an 8BitDo in
   Switch mode) reports as `KEYCODE_BUTTON_A` (the table reads it as the bottom one, as SDL does); whether Guide /
   Home reaches the app (`KEYCODE_BUTTON_MODE`) or the system takes it; the right stick and trigger guess on pads
-  without a key layout file of their own. The battery is read once, at connection (no `emu://gamepad-changed` on
-  Android yet); rumble (#262) goes to the pad's own vibrators (`InputDevice.getVibratorManager()`, Android 12+;
+  without a key layout file of their own. The battery is read again on a device change, on resume and every 60 s
+  while a pad is connected and the app in front (Android 12+; the level only, not charging;
+  `emu://gamepad-changed` on a change); rumble (#262) goes to the pad's own vibrators (`InputDevice.getVibratorManager()`, Android 12+;
   `getVibrator()` before) as one-shot effects, `pad.rumble` on every device: not run on a device yet (whether a
   Bluetooth pad exposes its motors to Android at all depends on the pad and its mode; one that does not stays
   still, and the phone's own vibration is not used for the games' rumble; the effects use the default

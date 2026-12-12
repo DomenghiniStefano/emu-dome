@@ -1,9 +1,11 @@
 package it.domehub.emudome.platform
 
 import android.app.Activity
+import android.app.Application
 import android.content.Context
 import android.hardware.input.InputManager
 import android.os.Build
+import android.os.Bundle
 import android.os.CombinedVibration
 import android.os.Handler
 import android.os.Looper
@@ -56,6 +58,10 @@ object GamepadInput {
     @JvmStatic
     external fun nativePadRemoved(id: Int)
 
+    /** A pad's charge read again, 0-100 or -1 when not told; Rust sends an event only on a change. */
+    @JvmStatic
+    external fun nativePadBattery(id: Int, battery: Int)
+
     /** True when Rust reads the key: the event is consumed. */
     @JvmStatic
     external fun nativePadKey(id: Int, keyCode: Int, down: Boolean): Boolean
@@ -70,6 +76,57 @@ object GamepadInput {
     /** The pads announced to Rust. */
     private val known = HashSet<Int>()
     private var attached = false
+
+    /** Android has no battery callback for input devices: it is read again every this long. */
+    private const val BATTERY_POLL_MS = 60_000L
+    private val handler = Handler(Looper.getMainLooper())
+    private var inFront = true
+    private var batteryScheduled = false
+    private val batteryTick = Runnable {
+        batteryScheduled = false
+        refreshBatteries()
+        scheduleBattery()
+    }
+
+    /** The timer runs only while the app is in front and a pad is connected. */
+    private fun scheduleBattery() {
+        val wanted = inFront && known.isNotEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        if (wanted && !batteryScheduled) {
+            batteryScheduled = true
+            handler.postDelayed(batteryTick, BATTERY_POLL_MS)
+        } else if (!wanted && batteryScheduled) {
+            batteryScheduled = false
+            handler.removeCallbacks(batteryTick)
+        }
+    }
+
+    /** Re-reads every known pad's battery and hands it to Rust, which sends only a change. */
+    private fun refreshBatteries() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        for (id in known.toList()) {
+            val device = InputDevice.getDevice(id) ?: continue
+            nativePadBattery(id, battery(device))
+        }
+    }
+
+    private val lifecycle = object : Application.ActivityLifecycleCallbacks {
+        override fun onActivityResumed(activity: Activity) {
+            inFront = true
+            refreshBatteries()
+            scheduleBattery()
+        }
+
+        override fun onActivityPaused(activity: Activity) {
+            inFront = false
+            scheduleBattery()
+        }
+
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+        override fun onActivityStarted(activity: Activity) {}
+        override fun onActivityStopped(activity: Activity) {}
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+        override fun onActivityDestroyed(activity: Activity) {}
+    }
 
     /** The vibrators of the pads that have any, by device id. */
     private val motors = ConcurrentHashMap<Int, Motors>()
@@ -164,7 +221,9 @@ object GamepadInput {
     /** A pad that went: its vibrators forgotten (it is gone, nothing to stop). */
     private fun forget(id: Int): Boolean {
         motors.remove(id)
-        return known.remove(id)
+        val was = known.remove(id)
+        scheduleBattery()
+        return was
     }
 
     @JvmStatic
@@ -186,6 +245,7 @@ object GamepadInput {
         } else {
             input.registerInputDeviceListener(listener, Handler(Looper.getMainLooper()))
         }
+        activity.application.registerActivityLifecycleCallbacks(lifecycle)
         for (id in InputDevice.getDeviceIds()) {
             val device = InputDevice.getDevice(id) ?: continue
             if (isPad(device)) announce(device, atStart = true)
@@ -242,6 +302,7 @@ object GamepadInput {
             ranges[2 * i + 1] = range.max
         }
         known.add(device.id)
+        scheduleBattery()
         val pad = motorsOf(device)
         if (pad == null) motors.remove(device.id) else motors[device.id] = pad
         nativePadAdded(
@@ -285,6 +346,7 @@ object GamepadInput {
             val device = InputDevice.getDevice(deviceId)
             if (device != null && isPad(device)) {
                 if (deviceId !in known) announce(device, atStart = false)
+                else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) nativePadBattery(deviceId, battery(device))
             } else if (forget(deviceId)) {
                 nativePadRemoved(deviceId)
             }

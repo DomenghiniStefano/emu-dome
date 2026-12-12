@@ -339,6 +339,8 @@ struct Pad {
     logged: Option<PadReading>,
     /// What the pad vibrates with.
     motors: Motors,
+    /// The charge last told ([`Pads::set_battery`]): a report equal to it is no change.
+    battery: Option<u8>,
 }
 
 impl Pad {
@@ -406,6 +408,7 @@ impl Pads {
             axes: [0.0; AXES.len()],
             logged: None,
             motors: Motors::default(),
+            battery: device.battery,
         });
         self.events.push(PadEvent::Added { device, at_start });
     }
@@ -463,6 +466,21 @@ impl Pads {
         if let Some(pad) = self.pads.iter_mut().find(|p| p.id == id) {
             pad.motors = motors;
         }
+    }
+
+    /// The battery of a pad as Kotlin re-read it (0..=100, negative when not told): a
+    /// [`PadEvent::Battery`] only when it differs from the last one told. `true` when sent.
+    pub(crate) fn set_battery(&mut self, id: u32, percent: i32) -> bool {
+        let Some(pad) = self.pads.iter_mut().find(|p| p.id == id) else {
+            return false;
+        };
+        let now = battery(percent);
+        if pad.battery == now {
+            return false;
+        }
+        pad.battery = now;
+        self.events.push(PadEvent::Battery { id, battery: now });
+        true
     }
 
     pub(crate) fn take_events(&mut self, out: &mut Vec<PadEvent>) {
@@ -724,6 +742,37 @@ mod tests {
         assert_eq!(battery(0), Some(0));
         assert_eq!(battery(-1), None);
         assert_eq!(battery(101), None);
+    }
+
+    #[test]
+    fn a_battery_event_is_sent_only_when_the_charge_changes() {
+        let mut pads = Pads::new();
+        pads.add(device(1), xbox_layout(), true);
+        let mut out = Vec::new();
+        pads.take_events(&mut out);
+        out.clear();
+        assert!(!pads.set_battery(1, -1), "still not told");
+        assert!(pads.set_battery(1, 80));
+        assert!(!pads.set_battery(1, 80), "same level");
+        assert!(pads.set_battery(1, 79));
+        assert!(pads.set_battery(1, -1), "the pad stopped telling");
+        assert!(!pads.set_battery(2, 50), "unknown pad");
+        pads.take_events(&mut out);
+        assert_eq!(out.len(), 3);
+        assert!(matches!(
+            out[0],
+            PadEvent::Battery {
+                id: 1,
+                battery: Some(80)
+            }
+        ));
+        assert!(matches!(
+            out[2],
+            PadEvent::Battery {
+                id: 1,
+                battery: None
+            }
+        ));
     }
 
     const TWO: Motors = Motors {
