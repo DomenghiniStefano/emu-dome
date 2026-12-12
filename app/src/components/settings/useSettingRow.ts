@@ -47,6 +47,13 @@ export interface RowOption {
   why?: string
 }
 
+/** The engines rows and the `cores.lock` id of the core each one is about. */
+const CORE_ROWS: Partial<Record<string, string>> = {
+  'about.emgba': 'mgba',
+  'about.emds': 'melondsds',
+  'about.emaz': 'azahar',
+}
+
 export interface SettingRowInput {
   entry: SettingEntry
   row: SettingRow | undefined
@@ -90,6 +97,19 @@ export function useSettingRow(props: SettingRowInput) {
   const version = ref('')
   onMounted(async () => {
     if (key.value === 'about.ver') version.value = await emu.appVersion()
+  })
+
+  /** `about.em*`: the version of the core this build ships (`cores.lock`, through the licences
+   * rows), '' when it ships none (a desktop build has no 3DS core). */
+  const coreVersion = ref('')
+  onMounted(() => {
+    const id = CORE_ROWS[key.value]
+    if (!id) return
+    report(
+      emu.about.licences().then(rows => {
+        coreVersion.value = rows.find(r => r.kind === 'core' && r.id === id)?.version ?? ''
+      }),
+    )
   })
 
   /** The options this device adds at run time (`audio.out`: the outputs it lists now). */
@@ -161,10 +181,18 @@ export function useSettingRow(props: SettingRowInput) {
         const s = updates?.status.value
         if (!s) return ''
         const line = updateLine(s, ms => saveWhenLabel(ms))
+        if (!line) return ''
         return 'error' in line ? errorText(line.error) : t(line.key, line.params ?? {})
       }
       case 'about.ver':
         return t('settings.about.ver.desc', { version: version.value })
+      // The consoles, then the core's version from cores.lock when this build ships it.
+      case 'about.emgba':
+      case 'about.emds':
+      case 'about.emaz':
+        return coreVersion.value
+          ? `${plainDesc(k)} · ${t('settingsUi.coreVersion', { v: coreVersion.value })}`
+          : plainDesc(k)
       default:
         return plainDesc(k)
     }

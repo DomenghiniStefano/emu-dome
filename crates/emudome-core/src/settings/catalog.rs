@@ -1074,9 +1074,9 @@ pub static ENTRIES: &[Entry] = &[
     // «Controlla ora»: one check whatever `general.updates` says (Trello #44; Android through
     // Google Play, #209).
     act("about.upd", G).carried_out(),
-    info("about.emgba", G),
-    info("about.emds", G).phase(2),
-    info("about.emaz", G).phase(3),
+    info("about.emgba", G).carried_out(),
+    info("about.emds", G).phase(2).carried_out(),
+    info("about.emaz", G).phase(3).carried_out(),
     // The licences page (EmuDome, the cores, the other components), built from cores.lock.
     link("about.lic", G).carried_out(),
     // The log file through the system's save dialog (Android: `ACTION_CREATE_DOCUMENT`, #314).

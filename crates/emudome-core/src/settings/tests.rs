@@ -3102,6 +3102,9 @@ fn the_entries_not_wired_yet_are_these() {
             "about.ver",
             "about.news",
             "about.upd",
+            "about.emgba",
+            "about.emds",
+            "about.emaz",
             "about.lic",
             "about.log"
         ]

@@ -36,6 +36,8 @@ describe('updates', () => {
     expect(updateLine(status({ state: 'idle' }), when)).toEqual({
       key: 'settings.about.upd.status.idle',
     })
+    // The lock reason says it already: no second line.
+    expect(updateLine(status({ state: 'unavailable' }), when)).toBeNull()
     const error = { code: 'updateCheckFailed' } as const
     expect(updateLine(status({ state: 'failed', error }), when)).toEqual({ error })
   })

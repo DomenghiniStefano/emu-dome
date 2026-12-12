@@ -36,13 +36,14 @@ export function installing(s: UpdateState): boolean {
 
 /**
  * `about.upd`'s line: where the update stands (`settings.about.upd.status.<state>`). `when` says
- * the last check's time; a failure is the error's own text (`error`, from labels.ts).
+ * the last check's time; a failure is the error's own text (`error`, from labels.ts). A build that
+ * cannot update itself has no line: the row's lock reason already says so, once.
  */
 export function updateLine(
   s: UpdateStatus,
   when: (ms: number) => string,
-): Message | { error: ErrorCode } {
-  const key = (state: Exclude<UpdateState['state'], 'failed'>) =>
+): Message | { error: ErrorCode } | null {
+  const key = (state: Exclude<UpdateState['state'], 'failed' | 'unavailable'>) =>
     `settings.about.upd.status.${state}` as const
   const st = s.state
   switch (st.state) {
@@ -55,9 +56,10 @@ export function updateLine(
     case 'ready':
     case 'installing':
       return { key: key(st.state), params: { version: st.version } }
-    case 'unavailable':
     case 'idle':
     case 'checking':
       return { key: key(st.state) }
+    case 'unavailable':
+      return null
   }
 }
