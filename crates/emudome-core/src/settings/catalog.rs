@@ -1079,8 +1079,8 @@ pub static ENTRIES: &[Entry] = &[
     info("about.emaz", G).phase(3),
     // The licences page (EmuDome, the cores, the other components), built from cores.lock.
     link("about.lic", G).carried_out(),
-    // The log file through the system's save dialog; Android has no save dialog yet (SAF).
-    act("about.log", G).pc().carried_out(),
+    // The log file through the system's save dialog (Android: `ACTION_CREATE_DOCUMENT`, #314).
+    act("about.log", G).carried_out(),
 ];
 
 /// Extra words the settings search matches, in every language, beside the entry's name and

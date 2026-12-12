@@ -300,7 +300,7 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          by the `emudome-log` thread, never by the thread that logs; a file of 8 MiB rolls over to
                          `emudome.log.1` and a fresh one starts, identical consecutive lines are
                          written once then `... (repeated N times)`; `about.log` exports both, older first),
-                         `save_file` (the save dialog), `shipped_cores` (cores.lock's shipped cores, for
+                         `pick_save_target` / `write_save_document` (the save dialog; `export.rs`: its types and the pure staging in the cache), `shipped_cores` (cores.lock's shipped cores, for
                          the licences page; `core_shipped` for the lookup: in a debug build also a
                          platform entry marked `ship_debug` (an entry of a shipped core), which only debug APKs package and a desktop
                          debug build finds in `cores/`; no installer carries it, `cores.mjs check` holds it),

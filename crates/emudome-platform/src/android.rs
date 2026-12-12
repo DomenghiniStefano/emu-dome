@@ -34,10 +34,11 @@ use crate::content::{
     fd_path, link_dir, link_name, open_failure, parse_launch_intent, parse_picked,
     parse_tree_children, read_at_most, LINKS_DIR,
 };
+use crate::export::{clear_leftovers, stage, write_failure};
 use crate::{
     BackListener, ContentError, ContentFile, DataDirs, ExternalSurface, OpenGameListener,
-    PickFileError, PickKind, PickedDocument, PickedFile, PickedFolder, SurfaceEvent,
-    SurfaceListener, TreeEntry, WindowMode, WindowOptions, WindowRoom,
+    PickFileError, PickKind, PickedDocument, PickedFile, PickedFolder, SaveFileError, SaveRequest,
+    SaveTarget, SurfaceEvent, SurfaceListener, TreeEntry, WindowMode, WindowOptions, WindowRoom,
 };
 
 pub(crate) mod notify;
@@ -1129,14 +1130,121 @@ pub fn pick_files(_app: &tauri::AppHandle, _filter: &str, _extensions: &[&str]) 
     Vec::new()
 }
 
-pub fn save_file(
+/// A [`ContentError`] of a picker, as the save's own.
+fn save_error(e: ContentError) -> SaveFileError {
+    match e {
+        ContentError::Unreadable { kind, detail } => SaveFileError { kind, detail },
+        ContentError::Unsupported | ContentError::NotLocal => {
+            SaveFileError::other(format!("{e:?}"))
+        }
+    }
+}
+
+/// `SystemBridge.pickCreate`: `ACTION_CREATE_DOCUMENT`, which creates the file empty where the
+/// user chooses and lets this app write it until the process ends (the permission is not kept).
+pub fn pick_save_target(
     _app: &tauri::AppHandle,
-    _name: &str,
-    _filter: &str,
-    _extensions: &[&str],
-) -> Option<PathBuf> {
-    log::warn!("save dialog not available on this platform yet");
-    None
+    request: &SaveRequest,
+) -> Result<Option<SaveTarget>, SaveFileError> {
+    let picked = pick("save picker", |env, activity, bridge| {
+        let name = env.new_string(request.name)?;
+        let mime = env.new_string(request.mime)?;
+        env.call_static_method(
+            bridge,
+            "pickCreate",
+            "(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;)V",
+            &[
+                JValue::Object(activity),
+                JValue::Object(&name),
+                JValue::Object(&mime),
+            ],
+        )
+        .map(|_| ())
+    })
+    .map_err(save_error)?;
+    match &picked {
+        Some(p) => log::info!("android save target created: {:?} {}", p.name, p.uri),
+        None => log::info!("android save picker cancelled"),
+    }
+    Ok(picked.map(|p| SaveTarget::Document {
+        uri: p.uri,
+        name: p.name,
+    }))
+}
+
+/// The leftovers of a killed process under `<cache>/export/` are removed once, at the first write.
+static EXPORTS_CLEANED: Once = Once::new();
+
+/// `SystemBridge.deleteDocument`: the document the picker created, taken away again.
+fn delete_document(uri: &str) {
+    let result = with_java("document delete", |env, activity, bridge| {
+        let juri = env.new_string(uri)?;
+        env.call_static_method(
+            bridge,
+            "deleteDocument",
+            "(Landroid/content/Context;Ljava/lang/String;)Z",
+            &[JValue::Object(activity), JValue::Object(&juri)],
+        )?
+        .z()
+    });
+    match result {
+        Ok(true) => log::info!("android save target removed: {uri}"),
+        Ok(false) => log::warn!("android save target {uri} could not be removed"),
+        Err(e) => log::warn!("{e}"),
+    }
+}
+
+/// The bytes go to a temporary file in the cache first ([`stage`]), then `SystemBridge.writeDocument`
+/// copies that file into the document's descriptor ("wt"), fsyncs and closes it. Whatever fails,
+/// the document is deleted (the bridge does it; here when the bridge could not even be called),
+/// so the user is not left with an empty file, and the temporary file goes with `staged`.
+pub fn write_save_document(uri: &str, bytes: &[u8], cache_dir: &Path) -> Result<(), SaveFileError> {
+    EXPORTS_CLEANED.call_once(|| clear_leftovers(cache_dir));
+    let staged = match stage(cache_dir, bytes) {
+        Ok(staged) => staged,
+        Err(e) => {
+            delete_document(uri);
+            return Err(SaveFileError::from(e));
+        }
+    };
+    let source = staged.path().to_string_lossy().into_owned();
+    let answer = with_java("document write", |env, activity, bridge| {
+        let juri = env.new_string(uri)?;
+        let jsource = env.new_string(&source)?;
+        env.call_static_method(
+            bridge,
+            "writeDocument",
+            "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)I",
+            &[
+                JValue::Object(activity),
+                JValue::Object(&juri),
+                JValue::Object(&jsource),
+            ],
+        )?
+        .i()
+    });
+    match answer {
+        Err(detail) => {
+            delete_document(uri);
+            Err(SaveFileError::other(detail))
+        }
+        Ok(code) => match write_failure(code) {
+            None => {
+                log::info!(
+                    "android save target written: {} bytes to {uri}",
+                    bytes.len()
+                );
+                Ok(())
+            }
+            Some(kind) => Err(SaveFileError {
+                kind,
+                detail: format!(
+                    "the provider did not take {uri} (code {code}, the document was removed; \
+                     logcat, tag EmuDome)"
+                ),
+            }),
+        },
+    }
 }
 
 /// Tauri's mobile window has no fullscreen call; the app already fills the screen.
