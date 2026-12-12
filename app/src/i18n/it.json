@@ -2473,10 +2473,6 @@
         "name": "Mostra gli Strumenti avanzati",
         "desc": "Aggiunge gli Strumenti avanzati alla riga Strumenti del menu rapido."
       },
-      "inputs": {
-        "name": "Mostra i pulsanti premuti",
-        "desc": "In sovrimpressione, per video e streaming."
-      },
       "framecnt": {
         "name": "Mostra il contatore dei fotogrammi",
         "desc": "Numero del fotogramma corrente e fotogrammi persi."

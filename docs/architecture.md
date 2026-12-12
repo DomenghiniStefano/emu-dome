@@ -47,7 +47,7 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          being played among those with a motor, `Driver` what the device is told: only a change, and
                          again every 500 ms while it lasts (the device's duration is 1 s), a stop at once; pure,
                          unit-tested),
-                         settings/ (settings engine: schema.rs types, catalog.rs the 188 entries,
+                         settings/ (settings engine: schema.rs types, catalog.rs the 187 entries,
                          mod.rs levels / resolve / session, store.rs files,
                          keys.rs the keys the Rust code reads, typed and checked against the catalogue when
                          compiled, and `Reader` (a value or the catalogue's default),
@@ -1107,7 +1107,7 @@ before changing it, and keep it current in the same commit.
   `folder`: «Cartella scelta»; `account`: «Account Google»), never from its own check, and `errorText` hides the
   `path` / `folder` parameters of an error. Over a game `ToastStack` draws no notice (`visibleToasts`: errors stay);
   the notification centre keeps what Rust recorded. Settings pages still show their values.
-- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 188 entries on 18 pages: key
+- **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 187 entries on 18 pages: key
   `<prefix>.<key>`, page (its own field: «Avanzate» keeps the `perf.` / `cores.` / `adv.` keys), kind, default
   (with `default_rules`: another default on one device or for some consoles, first match wins, read by `resolve` at
   the Default level; e.g. `speed.rew` off on phones and for 3DS, Trello #89), accepted levels, per-device flag, platform

@@ -1040,7 +1040,6 @@ pub static ENTRIES: &[Entry] = &[
         .on_page(ADV),
     link("cores.azall", CG).phase(3).on_page(ADV),
     sw("adv.advon", false, G).phase(5).on_page(ADV).not_wired(),
-    sw("adv.inputs", false, G).phase(5).on_page(ADV).not_wired(),
     sw("adv.framecnt", false, G)
         .phase(5)
         .on_page(ADV)
@@ -1504,7 +1503,6 @@ pub static SECTIONS: &[Section] = &[
         id: "tools",
         keys: &[
             "adv.advon",
-            "adv.inputs",
             "adv.framecnt",
             "adv.movies",
             "adv.cheatsearch",
@@ -1546,8 +1544,8 @@ mod tests {
         // sync's five moments in place of `cloud.sauto`, plus `general.uiscale` (#240), plus
         // `general.streamer` (#243), plus `pad.inputdisp` and `pad.idplace` (#242), plus the
         // toolbar's `pad.toolbar`, `pad.tbedge` and `pad.tblock` and `pad.tbtools` (#245), plus
-        // the touchpad's `touch.tfree` and `touch.tbpad` (#244).
-        assert_eq!(ENTRIES.len(), 188);
+        // the touchpad's `touch.tfree` and `touch.tbpad` (#244)., less `adv.inputs` (#353).
+        assert_eq!(ENTRIES.len(), 187);
         for (i, entry) in ENTRIES.iter().enumerate() {
             assert!(
                 ENTRIES[..i].iter().all(|other| other.key != entry.key),
