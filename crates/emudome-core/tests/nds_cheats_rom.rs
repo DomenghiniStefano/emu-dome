@@ -123,12 +123,12 @@ fn an_action_replay_code_moves_the_l_box_of_the_ds_test_rom() {
     let codes = cheats::enabled_codes(&[
         Cheat {
             name: "Sposta L".into(),
-            code: "02000268 00000074".into(),
+            code: "02000004 00000074".into(),
             enabled: true,
         },
         Cheat {
             name: "Sposta L2".into(),
-            code: "0200026C 00000058".into(),
+            code: "02000008 00000058".into(),
             enabled: true,
         },
     ]);

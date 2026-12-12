@@ -171,7 +171,7 @@ empty: it contains no Nintendo material.
 
 `tools/test-rom-nds/emudome-test.nds` is homebrew written for EmuDome from `tools/test-rom-nds/test.s`
 and `build.mjs` (the GNU Arm toolchain assembles it, a script writes the header), under
-GPL-3.0-or-later (`tools/test-rom-nds/LICENSE`). It draws only boxes and a trail, no text. Its
+GPL-3.0-or-later (`tools/test-rom-nds/LICENSE`). It draws only boxes, a trail and a level bar, no text. Its
 header leaves the logo area and the logo checksum empty, and it needs no BIOS or firmware file: it
 contains no Nintendo material.
 
