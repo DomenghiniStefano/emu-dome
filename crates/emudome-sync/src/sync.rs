@@ -446,6 +446,7 @@ async fn send_push<D: DriveApi>(
             path: job.path.clone(),
             size: local.size,
             sent,
+            resume: None,
         }
     };
     let checking = Instant::now();

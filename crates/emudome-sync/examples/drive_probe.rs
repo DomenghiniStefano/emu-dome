@@ -173,6 +173,7 @@ async fn run(command: &str, rest: &[String]) -> Result<(), SyncError> {
                 path: path.to_path_buf(),
                 size,
                 sent: None,
+                resume: None,
             };
             let started = std::time::Instant::now();
             let made = match drive.find(&folder, &name).await? {

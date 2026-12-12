@@ -12,9 +12,10 @@ use parking_lot::Mutex;
 
 use super::rest::{MULTIPART_MAX, PIECE};
 use super::{
-    md5_hex, Account, Change, ChangesPage, Content, Downloaded, DriveApi, Properties, Quota,
-    RemoteFile, ROOT,
+    md5_hex, upload_target, Account, Change, ChangesPage, Content, Downloaded, DriveApi,
+    PendingUpload, Properties, Quota, RemoteFile, ROOT,
 };
+use crate::time::now_ms;
 use crate::SyncError;
 
 /// Drive in memory. A clone is the same Drive (two devices of one account).
@@ -64,6 +65,15 @@ struct State {
     limit: Option<u64>,
     /// What [`DriveApi::trash`] moved to the trash, oldest first.
     trashed: Vec<RemoteFile>,
+    /// The resumable upload sessions Drive holds (a big `create` whose content carries a
+    /// [`super::Resume`]): session id → bytes received.
+    sessions: BTreeMap<String, u64>,
+    /// How many bytes the next such upload gets through before it is cut off
+    /// ([`FakeDrive::interrupt_next_upload_at`]).
+    interrupt_at: Option<u64>,
+    /// The byte each such upload went on from: 0 for a new session, the session's bytes for a
+    /// resumed one ([`FakeDrive::upload_starts`]).
+    upload_starts: Vec<u64>,
 }
 
 struct Entry {
@@ -95,6 +105,19 @@ impl FakeDrive {
     /// The most uploads (`create` / `update`) that were under way at the same moment.
     pub fn peak_uploads(&self) -> usize {
         self.latency.peak.load(Ordering::SeqCst)
+    }
+
+    /// The next big `create` whose content keeps its session ([`super::Resume`]) gets `bytes`
+    /// through and then fails offline, leaving the session on Drive with those bytes: the app
+    /// quitting, or the line dropping, mid-upload.
+    pub fn interrupt_next_upload_at(&self, bytes: u64) {
+        self.state.lock().interrupt_at = Some(bytes);
+    }
+
+    /// Where each big upload with a kept session began: 0 for a new session, the bytes the
+    /// session already held for one that was resumed.
+    pub fn upload_starts(&self) -> Vec<u64> {
+        self.state.lock().upload_starts.clone()
     }
 
     /// The account's space limit in bytes (`None`: unlimited, the default).
@@ -346,6 +369,50 @@ impl State {
 }
 
 impl FakeDrive {
+    /// The session a big upload goes on in: the one the keeper holds for `target` when it is for
+    /// this very content and Drive still has it, else a new one (kept before any byte is sent).
+    /// Records where the upload began, and cuts it off when an interruption is set.
+    async fn session_of(
+        &self,
+        resume: &super::Resume,
+        target: &str,
+        content: &Content,
+    ) -> Result<String, SyncError> {
+        let size = content.len();
+        let md5 = content.md5().await?;
+        let held = resume
+            .keeper()
+            .recall(target)
+            .filter(|p| p.size == size && p.md5 == md5);
+        let mut state = self.state.lock();
+        let session = match held.filter(|p| state.sessions.contains_key(&p.session)) {
+            Some(p) => p.session,
+            None => {
+                state.next_id += 1;
+                let id = format!("fake-session-{}", state.next_id);
+                state.sessions.insert(id.clone(), 0);
+                resume.keeper().keep(
+                    target,
+                    &PendingUpload {
+                        session: id.clone(),
+                        size,
+                        md5,
+                        metadata: String::new(),
+                        opened: now_ms(),
+                    },
+                );
+                id
+            }
+        };
+        let from = state.sessions.get(&session).copied().unwrap_or(0);
+        state.upload_starts.push(from);
+        if let Some(at) = state.interrupt_at.take() {
+            state.sessions.insert(session, at.max(from).min(size));
+            return Err(SyncError::Offline("fake: upload interrupted".into()));
+        }
+        Ok(session)
+    }
+
     /// Counts an upload as under way and waits the configured delay.
     async fn upload_started(&self) -> Busy<'_> {
         let now = self.latency.now.fetch_add(1, Ordering::SeqCst) + 1;
@@ -463,11 +530,20 @@ impl DriveApi for FakeDrive {
         content: Content,
     ) -> Result<RemoteFile, SyncError> {
         let _busy = self.upload_started().await;
+        let resume = content
+            .resume()
+            .filter(|_| content.len() > MULTIPART_MAX)
+            .cloned();
+        let target = upload_target(None, Some((parent, name)));
+        let session = match &resume {
+            Some(resume) => Some(self.session_of(resume, &target, &content).await?),
+            None => None,
+        };
         let bytes = bytes_of(content).await?;
         let mut state = self.enter("create").await?;
         state.parent_exists(parent)?;
         state.check_room(bytes.len() as u64, 0)?;
-        Ok(state.insert(
+        let file = state.insert(
             RemoteFile {
                 name: name.to_owned(),
                 parents: vec![parent.to_owned()],
@@ -475,7 +551,14 @@ impl DriveApi for FakeDrive {
                 ..RemoteFile::default()
             },
             bytes,
-        ))
+        );
+        if let (Some(resume), Some(session)) = (&resume, session) {
+            // Drive made the file: the session is spent.
+            state.sessions.remove(&session);
+            drop(state);
+            resume.keeper().forget(&target);
+        }
+        Ok(file)
     }
 
     async fn update(

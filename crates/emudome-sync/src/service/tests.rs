@@ -11,14 +11,16 @@ use parking_lot::Mutex;
 
 use super::{
     missing_room, reach, Choice, CloudService, Connection, Flags, FreeSpace, GameRef, GameState,
-    Moment, Notice, Paths, Phase, Prefs, PushState, Reach, RowChange, DOWNLOAD_MARGIN,
+    Moment, Notice, Paths, Phase, Prefs, PushState, Reach, RowChange, StateFile, StateKeeper,
+    DOWNLOAD_MARGIN,
 };
 use crate::drive::fake::FakeDrive;
-use crate::drive::GameSource;
+use crate::drive::{GameSource, PendingUpload, UploadKeeper};
 use crate::index::SyncIndex;
 use crate::marker::InUse;
 use crate::sync::{Area, Device, QuickSync, Syncer};
 use crate::test_http::TestDir;
+use crate::time::now_ms;
 use crate::SyncError;
 
 /// One device: its folders, its service on the shared Drive, and what it told the interface.
@@ -2337,4 +2339,157 @@ async fn a_push_that_went_through_moves_the_last_update_and_tells_the_status() {
         .await
         .unwrap();
     assert!(s.status(ON).last_sync > second);
+}
+
+// ---- Uploads that go on after a restart (#332) ----
+
+/// A game file big enough to go up as a resumable upload (over the multipart limit).
+fn big_rom(pc: &Peer) -> (GameRecord, Vec<u8>) {
+    let bytes: Vec<u8> = (0..6 * 1024 * 1024u32).map(|i| (i % 251) as u8).collect();
+    pc.dir.write("roms/My Game.gba", &bytes);
+    (record(&pc.dir.path("roms/My Game.gba")), bytes)
+}
+
+/// How many upload sessions `sync/state.json` keeps.
+fn kept_uploads(pc: &Peer) -> usize {
+    let state: serde_json::Value =
+        serde_json::from_slice(&fs::read(pc.dir.path("sync/state.json")).unwrap()).unwrap();
+    state
+        .get("uploads")
+        .and_then(serde_json::Value::as_object)
+        .map_or(0, serde_json::Map::len)
+}
+
+const MIB: u64 = 1024 * 1024;
+
+#[tokio::test]
+async fn an_upload_cut_off_goes_on_from_what_drive_holds_after_a_restart() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("resume-restart");
+    let (rec, bytes) = big_rom(&pc);
+    drive.interrupt_next_upload_at(2 * MIB);
+
+    let s = pc.service(&drive, "PC");
+    let cut = s.upload_game(&rec, source(&rec)).await;
+    assert!(matches!(cut, Err(SyncError::Offline(_))), "{cut:?}");
+    let path = ["EmuDome", "games", "Game Boy Advance", "My Game.gba"];
+    assert!(drive.at(&path).is_none(), "no half file on Drive");
+    assert_eq!(kept_uploads(&pc), 1, "the session is in state.json");
+    drop(s);
+
+    // The app started again on the same folders: the same Drive session goes on.
+    let s = pc.service(&drive, "PC");
+    s.upload_game(&rec, source(&rec)).await.unwrap();
+    assert_eq!(drive.upload_starts(), vec![0, 2 * MIB]);
+    let up = drive.at(&path).unwrap();
+    assert_eq!(drive.content(&up.id).unwrap(), bytes);
+    assert_eq!(kept_uploads(&pc), 0, "nothing kept once it is done");
+}
+
+#[tokio::test]
+async fn a_game_file_changed_since_the_cut_begins_again() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("resume-changed");
+    let (rec, mut bytes) = big_rom(&pc);
+    drive.interrupt_next_upload_at(2 * MIB);
+    let s = pc.service(&drive, "PC");
+    assert!(s.upload_game(&rec, source(&rec)).await.is_err());
+    assert_eq!(kept_uploads(&pc), 1);
+    drop(s);
+
+    // Same size, one byte different.
+    bytes[3 * MIB as usize] ^= 0xff;
+    pc.dir.write("roms/My Game.gba", &bytes);
+    let s = pc.service(&drive, "PC");
+    s.upload_game(&rec, source(&rec)).await.unwrap();
+    assert_eq!(
+        drive.upload_starts(),
+        vec![0, 0],
+        "a new session from byte 0"
+    );
+    let up = drive
+        .at(&["EmuDome", "games", "Game Boy Advance", "My Game.gba"])
+        .unwrap();
+    assert_eq!(drive.content(&up.id).unwrap(), bytes);
+    assert_eq!(kept_uploads(&pc), 0);
+}
+
+#[tokio::test]
+async fn a_stopped_upload_keeps_no_session() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("resume-stopped");
+    let (rec, bytes) = big_rom(&pc);
+    let s = pc.stopping(&drive, Phase::Uploading, 2);
+    let stopped = s.upload_game(&rec, source(&rec)).await;
+    assert_eq!(stopped, Err(SyncError::Cancelled));
+    assert_eq!(kept_uploads(&pc), 0, "the X gives the session up");
+
+    s.upload_game(&rec, source(&rec)).await.unwrap();
+    assert_eq!(drive.upload_starts(), vec![0, 0]);
+    let up = drive
+        .at(&["EmuDome", "games", "Game Boy Advance", "My Game.gba"])
+        .unwrap();
+    assert_eq!(drive.content(&up.id).unwrap(), bytes);
+}
+
+fn keeper_in(pc: &Peer) -> StateKeeper {
+    StateKeeper(Arc::new(Mutex::new(StateFile::open(&pc.dir.path("sync")))))
+}
+
+#[test]
+fn kept_sessions_are_replaced_per_target_survive_a_restart_and_expire() {
+    let pc = Peer::new("keeper");
+    let young = PendingUpload {
+        session: "https://upload.example/session-young".into(),
+        size: 10,
+        md5: "aa".into(),
+        metadata: "bb".into(),
+        opened: now_ms(),
+    };
+    let old = PendingUpload {
+        session: "https://upload.example/session-old".into(),
+        opened: 1,
+        ..young.clone()
+    };
+    let k = keeper_in(&pc);
+    k.keep("create:p/a", &old);
+    assert_eq!(k.recall("create:p/a"), None, "a week-old session is no use");
+    k.keep("create:p/b", &young);
+    let text = fs::read_to_string(pc.dir.path("sync/state.json")).unwrap();
+    assert!(!text.contains("session-old"), "the expired one is dropped");
+    drop(k);
+
+    let k = keeper_in(&pc);
+    assert_eq!(k.recall("create:p/b"), Some(young.clone()));
+    let newer = PendingUpload {
+        session: "https://upload.example/session-newer".into(),
+        ..young
+    };
+    k.keep("create:p/b", &newer);
+    assert_eq!(keeper_in(&pc).recall("create:p/b"), Some(newer));
+    assert_eq!(kept_uploads(&pc), 1, "one per target");
+
+    k.forget("create:p/b");
+    assert_eq!(keeper_in(&pc).recall("create:p/b"), None);
+    assert_eq!(kept_uploads(&pc), 0);
+    // Forgetting what is not there writes nothing and fails nothing.
+    k.forget("create:p/never");
+}
+
+#[test]
+fn a_state_file_that_cannot_be_read_is_not_written_over_for_a_session() {
+    let pc = Peer::new("keeper-unreadable");
+    fs::create_dir_all(pc.dir.path("sync/state.json/inside")).unwrap();
+    let k = keeper_in(&pc);
+    let pending = PendingUpload {
+        session: "https://upload.example/session".into(),
+        size: 10,
+        md5: "aa".into(),
+        metadata: "bb".into(),
+        opened: now_ms(),
+    };
+    // The upload goes on without a record: no panic, nothing written.
+    k.keep("create:p/a", &pending);
+    assert_eq!(k.recall("create:p/a"), None);
+    assert!(pc.dir.path("sync/state.json/inside").is_dir());
 }

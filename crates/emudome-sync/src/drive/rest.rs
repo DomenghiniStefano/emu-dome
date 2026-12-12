@@ -12,7 +12,12 @@
 //!   requires), and after an interruption (a dropped connection, a 5xx, a chunk that stopped
 //!   moving for [`RestDrive::stall`]) the client asks the session how much it holds
 //!   (`Content-Range: bytes */<size>`) and goes on from there; a session Drive no longer knows
-//!   (404 / 410) is started again from the first byte. A chunk's body is streamed in pieces of
+//!   (404 / 410) is started again from the first byte. The session also survives a restart when
+//!   the content carries a [`Resume`] (#332): its URL, size, MD5 and metadata are handed to the
+//!   app's [`super::UploadKeeper`] before the first chunk and taken back when the upload ends
+//!   (done, session gone, stopped); the next upload of the same target, if the content is the
+//!   same (size and MD5) and the metadata too, asks the session where it stands and goes on from
+//!   there ([`RestDrive::resume_session`]), else begins again. A chunk's body is streamed in pieces of
 //!   [`PIECE`] bytes, read as the connection takes them: a game file's progress and its X, and a
 //!   big save's push progress ([`super::Sent`]), move with each piece, not once a chunk, and no
 //!   chunk is held in memory. Each chunk is logged at info level with its timings (first piece
@@ -53,8 +58,8 @@ use serde_json::{json, Value as Json};
 use tokio::io::AsyncWriteExt;
 
 use super::{
-    hex, Account, Change, ChangesPage, Content, Downloaded, DriveApi, Properties, Quota,
-    RemoteFile, TokenSource, FOLDER_MIME,
+    hex, upload_target, Account, Change, ChangesPage, Content, Downloaded, DriveApi, PendingUpload,
+    Properties, Quota, RemoteFile, Resume, TokenSource, FOLDER_MIME,
 };
 use crate::oauth::Secret;
 use crate::SyncError;
@@ -749,18 +754,69 @@ impl<T: TokenSource> RestDrive<T> {
         }
         let started = tokio::time::Instant::now();
         let mut restarts = 0;
+        // The session of an upload the app interrupted (a restart), if its content is the same.
+        let kept = content.resume().map(|keeper| Kept {
+            keeper,
+            target: upload_target(id, new_in),
+            metadata: super::md5_hex(metadata.to_string().as_bytes()),
+        });
+        let mut resumed = match &kept {
+            Some(kept) => match self.resume_session(kept, &content, size).await? {
+                Resumed::Done(file) => return Ok(file),
+                Resumed::At(session, from) => Some((session, from)),
+                Resumed::Fresh => None,
+            },
+            None => None,
+        };
         loop {
-            let opening = tokio::time::Instant::now();
-            let session = self.open_session(id, &metadata, size).await?;
-            // Info: a release build's log says where the time before the first byte went (#237).
-            log::info!(
-                "drive: upload of {size} bytes: session opened in {} ms",
-                opening.elapsed().as_millis()
-            );
-            match self.send_chunks(&session, &content, size).await {
+            let (session, from) = match resumed.take() {
+                Some(resumed) => resumed,
+                None => {
+                    let md5 = match &kept {
+                        Some(_) => Some(content.md5().await?),
+                        None => None,
+                    };
+                    let opening = tokio::time::Instant::now();
+                    let session = self.open_session(id, &metadata, size).await?;
+                    // Info: a release build's log says where the time before the first byte went
+                    // (#237).
+                    log::info!(
+                        "drive: upload of {size} bytes: session opened in {} ms",
+                        opening.elapsed().as_millis()
+                    );
+                    if let (Some(kept), Some(md5)) = (&kept, md5) {
+                        // Written before the first chunk: a restart from here on finds it.
+                        kept.keeper.keeper().keep(
+                            &kept.target,
+                            &PendingUpload {
+                                session: session.expose().to_owned(),
+                                size,
+                                md5,
+                                metadata: kept.metadata.clone(),
+                                opened: crate::time::now_ms(),
+                            },
+                        );
+                    }
+                    (session, 0)
+                }
+            };
+            let sent = self.send_chunks(&session, &content, size, from).await;
+            if let Some(kept) = &kept {
+                // Done, or the session is no use any more, or the user stopped it: nothing is
+                // kept. A failure that leaves the session alive (offline, a refusal) keeps it:
+                // the next upload of this file asks Drive where it stands.
+                if matches!(
+                    sent,
+                    Ok(_)
+                        | Err(Interrupted::SessionGone | Interrupted::Failed(SyncError::Cancelled))
+                ) {
+                    kept.keeper.keeper().forget(&kept.target);
+                }
+            }
+            match sent {
                 Err(Interrupted::SessionGone) if restarts < 2 => restarts += 1,
                 Err(Interrupted::SessionGone) => {
-                    return Err(SyncError::Request("upload session lost".into()))
+                    return Err(SyncError::Request("upload session lost".into()));
                 }
                 Err(Interrupted::Failed(e)) => return Err(e),
                 Ok(file) => {
@@ -876,14 +932,69 @@ impl<T: TokenSource> RestDrive<T> {
             .ok_or_else(|| SyncError::Request("no upload session URL".into()))
     }
 
-    /// Sends the content from where the session stands, chunk by chunk.
+    /// What the kept session of this upload comes to (a restart interrupted it): the session
+    /// asked where it stands (`PUT` with `Content-Range: bytes */<size>`) when the content is
+    /// the one it was opened for, else forgotten.
+    ///
+    /// - the content changed (size, MD5) or the request's metadata did: forgotten, a new session;
+    /// - 200 / 201: the file is complete already ([`Resumed::Done`]);
+    /// - 308: goes on from the byte after `Range` (none: from 0, on the same session);
+    /// - 404 / 410, or any answer that is not one of these: forgotten, a new session;
+    /// - no answer (offline): the error, the record kept for the next time.
+    ///
+    /// Drive makes the file only when a session completes, so dropping one leaves nothing
+    /// half made. The session URL is never logged, only that it was resumed and where.
+    async fn resume_session(
+        &self,
+        kept: &Kept<'_>,
+        content: &Content,
+        size: u64,
+    ) -> Result<Resumed, SyncError> {
+        let keeper = kept.keeper.keeper();
+        let Some(pending) = keeper.recall(&kept.target) else {
+            return Ok(Resumed::Fresh);
+        };
+        if pending.size != size || pending.metadata != kept.metadata {
+            keeper.forget(&kept.target);
+            return Ok(Resumed::Fresh);
+        }
+        if content.md5().await? != pending.md5 {
+            log::info!("drive: the file changed since its upload began: starting again");
+            keeper.forget(&kept.target);
+            return Ok(Resumed::Fresh);
+        }
+        let session = Secret::new(pending.session);
+        match self.session_status(&session, size).await {
+            Ok(Status::Done(file)) => {
+                log::info!("drive: the interrupted upload of {size} bytes had completed");
+                keeper.forget(&kept.target);
+                Ok(Resumed::Done(*file))
+            }
+            Ok(Status::At(at)) if at < size => {
+                log::info!("drive: upload of {size} bytes resumed at {at}");
+                Ok(Resumed::At(session, at))
+            }
+            Ok(Status::At(_) | Status::Gone) => {
+                keeper.forget(&kept.target);
+                Ok(Resumed::Fresh)
+            }
+            Err(e @ (SyncError::Offline(_) | SyncError::Cancelled)) => Err(e),
+            Err(_) => {
+                keeper.forget(&kept.target);
+                Ok(Resumed::Fresh)
+            }
+        }
+    }
+
+    /// Sends the content from `from` (what the session holds), chunk by chunk.
     async fn send_chunks(
         &self,
         session: &Secret,
         content: &Content,
         size: u64,
+        from: u64,
     ) -> Result<RemoteFile, Interrupted> {
-        let mut offset = 0u64;
+        let mut offset = from;
         let mut failures = 0;
         let mut pause = self.retry_pause;
         loop {
@@ -1046,6 +1157,25 @@ impl<T: TokenSource> RestDrive<T> {
             _ => Err(read_error(r).await.into_sync(size)),
         }
     }
+}
+
+/// The upload's place in the app's keeper of sessions.
+struct Kept<'a> {
+    keeper: &'a Resume,
+    /// `create:<parent>/<name>` or `update:<id>` ([`upload_target`]).
+    target: String,
+    /// MD5 of the metadata sent to open the session.
+    metadata: String,
+}
+
+/// What a kept session comes to ([`RestDrive::resume_session`]).
+enum Resumed {
+    /// Drive had the whole file already.
+    Done(RemoteFile),
+    /// The session holds the first bytes; go on from the second number.
+    At(Secret, u64),
+    /// Nothing to go on from: open a new session.
+    Fresh,
 }
 
 enum Interrupted {
