@@ -80,7 +80,7 @@ on a branch, `./scripts/check.ps1 --fast` skips the Android clippy steps and tes
 since `develop`.
 
 Then "Open a game". The executable also accepts a game path as an argument and opens it right away. To try it
-without games there is `tools/test-rom/emudome-test.gba`: a box per key that lights while the key is held, and a bar that grows one column per frame.
+without games there is `tools/test-rom/emudome-test.gba`: a box per key that lights while the key is held, a bar that grows one column per frame, and a tone with a click at every key change.
 
 Your data (saves, settings, library, covers, system files) lives in the folders named after the app identifier,
 `it.domehub.emudome`: `%APPDATA%` and `%LOCALAPPDATA%` on Windows, `~/.local/share` on Linux.
@@ -144,7 +144,7 @@ The full log, entry by entry, is `docs/fase0-esito.md`. In short:
   mode works. Native mode does not (the GTK surface covers the webview): that is why the webview is the Linux
   default.
 - **Android** (Galaxy A71): native video under the WebView, ≈ 59.8 FPS (Vulkan), touch controls, the
-  surface survives background and resume. Not tested yet: audio quality and delay (the test ROM is silent),
+  surface survives background and resume. Not tested yet: audio quality and delay (the test ROM has a tone and a click for it),
   controllers (read through Android's input events, not run on a device yet).
 - **NDS** (melonDS DS, windowless, Windows): two screens, touch, 60 FPS at 1× on the test ROM, states.
 - **3DS** (Azahar, windowless, Windows, homebrew, upstream's libretro build, no longer used): through the
