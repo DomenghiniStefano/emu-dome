@@ -15,9 +15,11 @@
 //! Sizes are walked without following symbolic links or junctions, so a link never makes a
 //! folder count (or get deleted) twice.
 
+use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::core::GameFiles;
 use crate::{saves, screenshot, ConsoleId, GameKey, AUTO_SLOT};
@@ -74,6 +76,92 @@ pub fn tree_size_except(path: &Path, skip: &[&Path]) -> u64 {
     entries
         .filter_map(Result::ok)
         .map(|e| tree_size_except(&e.path(), skip))
+        .sum()
+}
+
+/// How long a walked size is trusted. Short: files change under it (saves written while a game
+/// runs, a download); what EmuDome itself deletes is forgotten at once ([`SizeCache::forget`]).
+pub const SIZE_CACHE_TTL: Duration = Duration::from_secs(30);
+
+/// What one cached walk was: the root and the subtrees left out of it.
+type SizeKey = (PathBuf, Vec<PathBuf>);
+
+/// Sizes of folders already walked, so opening «Gestisci lo spazio» again does not walk every
+/// file again. An entry lives [`SIZE_CACHE_TTL`]; [`SizeCache::forget`] drops the entries a
+/// deletion touches, and is called before the deletion's answer goes back, so a size read after
+/// a delete is never an old one. The clock is passed in (`now`), never read here.
+#[derive(Debug, Default)]
+pub struct SizeCache {
+    entries: Mutex<HashMap<SizeKey, (Instant, u64)>>,
+}
+
+impl SizeCache {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    fn get_or_walk(&self, key: SizeKey, now: Instant, walk: impl FnOnce() -> u64) -> u64 {
+        {
+            let entries = self.entries.lock().unwrap_or_else(PoisonError::into_inner);
+            if let Some((at, size)) = entries.get(&key) {
+                if now.saturating_duration_since(*at) < SIZE_CACHE_TTL {
+                    return *size;
+                }
+            }
+        }
+        // Walked with the lock released: a walk is disk work.
+        let size = walk();
+        self.entries
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(key, (now, size));
+        size
+    }
+
+    /// [`tree_size`], from the cache while it is fresh.
+    pub fn tree_size(&self, path: &Path, now: Instant) -> u64 {
+        self.get_or_walk((path.to_path_buf(), Vec::new()), now, || tree_size(path))
+    }
+
+    /// [`tree_size_except`], from the cache while it is fresh.
+    pub fn tree_size_except(&self, path: &Path, skip: &[&Path], now: Instant) -> u64 {
+        let key = (
+            path.to_path_buf(),
+            skip.iter().map(|p| p.to_path_buf()).collect(),
+        );
+        self.get_or_walk(key, now, || tree_size_except(path, skip))
+    }
+
+    /// Drops every entry whose root contains `path` or lies inside it: a deletion there changed
+    /// those sizes. Call it after the deletion, whether it worked or stopped halfway.
+    pub fn forget(&self, path: &Path) {
+        self.entries
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .retain(|(root, _), _| !(path.starts_with(root) || root.starts_with(path)));
+    }
+
+    /// Drops everything.
+    pub fn clear(&self) {
+        self.entries
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clear();
+    }
+}
+
+/// The bytes of the games that sit on the same volume as the data folder: the part of the
+/// disk's use that is ours. A game on another volume is not counted against this disk (its room
+/// is another disk's); `same_volume` says it for a game's path, `None` when the system cannot
+/// tell, and then the game counts here (as before). `games` is each game's path and size.
+pub fn games_on_volume<'a>(
+    games: impl IntoIterator<Item = (&'a str, u64)>,
+    same_volume: impl Fn(&str) -> Option<bool>,
+) -> u64 {
+    games
+        .into_iter()
+        .filter(|(path, _)| same_volume(path).unwrap_or(true))
+        .map(|(_, size)| size)
         .sum()
 }
 
@@ -380,13 +468,16 @@ pub fn remove_game_file(games: &Path, file: &Path) -> Result<u64, RemoveError> {
 mod tests {
     use std::time::{Duration, SystemTime};
 
+    use super::games_on_volume;
     use super::{
         all_quick_saves, clear_temp, delete_quick_saves, delete_screenshots, game_quick_saves,
         is_in_folder, parse_slot, remove_game_file, screenshots, temp_paths, tree_size,
-        tree_size_except, RemoveError, TempPlaces, AZAHAR_SHADERS, TEMP_MIN_AGE,
+        tree_size_except, RemoveError, SizeCache, TempPlaces, AZAHAR_SHADERS, SIZE_CACHE_TTL,
+        TEMP_MIN_AGE,
     };
     use crate::settings::test_dir::TestDir;
     use crate::{ConsoleId, GameKey, AUTO_SLOT};
+    use std::time::Instant;
 
     fn key(console: ConsoleId, hex: &str) -> GameKey {
         GameKey::new(console, hex).unwrap()
@@ -615,5 +706,78 @@ mod tests {
         let games = dir.path("local/games");
         assert_eq!(tree_size_except(&dir.path("local"), &[&games]), 5);
         assert_eq!(tree_size(&dir.path("missing")), 0);
+    }
+
+    #[test]
+    fn a_cached_size_holds_for_the_interval_then_is_walked_again() {
+        let dir = TestDir::new("storage-cache-ttl");
+        dir.write("d/a.bin", "12345");
+        let cache = SizeCache::new();
+        let t0 = Instant::now();
+        let d = dir.path("d");
+        assert_eq!(cache.tree_size(&d, t0), 5);
+        // A file written meanwhile is not seen inside the interval...
+        dir.write("d/b.bin", "123");
+        let inside = t0 + SIZE_CACHE_TTL - Duration::from_secs(1);
+        assert_eq!(cache.tree_size(&d, inside), 5);
+        // ...and is once the interval is over.
+        assert_eq!(cache.tree_size(&d, t0 + SIZE_CACHE_TTL), 8);
+    }
+
+    #[test]
+    fn a_deletion_is_never_followed_by_an_old_size() {
+        let dir = TestDir::new("storage-cache-forget");
+        dir.write("local/games/gba/Game.gba", "1234567890");
+        dir.write("local/other/x.bin", "12");
+        let cache = SizeCache::new();
+        let t0 = Instant::now();
+        let local = dir.path("local");
+        let games = dir.path("local/games");
+        let other = dir.path("local/other");
+        assert_eq!(cache.tree_size(&local, t0), 12);
+        assert_eq!(cache.tree_size(&other, t0), 2);
+        assert_eq!(cache.tree_size_except(&local, &[&games], t0), 2);
+
+        let file = dir.path("local/games/gba/Game.gba");
+        assert_eq!(remove_game_file(&games, &file).unwrap(), 10);
+        cache.forget(&file);
+        // The roots that held the file are walked again at the same instant; the others stay.
+        assert_eq!(cache.tree_size(&local, t0), 2);
+        dir.write("local/other/y.bin", "1");
+        assert_eq!(cache.tree_size(&other, t0), 2, "an unrelated entry is kept");
+        cache.clear();
+        assert_eq!(cache.tree_size(&other, t0), 3);
+    }
+
+    #[test]
+    fn different_skips_are_different_entries() {
+        let dir = TestDir::new("storage-cache-skip");
+        dir.write("local/a/x", "1234");
+        dir.write("local/b/y", "12");
+        let cache = SizeCache::new();
+        let t0 = Instant::now();
+        let local = dir.path("local");
+        let a = dir.path("local/a");
+        let b = dir.path("local/b");
+        assert_eq!(cache.tree_size_except(&local, &[&a], t0), 2);
+        assert_eq!(cache.tree_size_except(&local, &[&b], t0), 4);
+        assert_eq!(cache.tree_size(&local, t0), 6);
+    }
+
+    #[test]
+    fn games_on_another_volume_are_not_ours_on_this_disk() {
+        let games = [
+            ("/a/one.gba", 10),
+            ("/mnt/sd/two.gba", 20),
+            ("content://x", 5),
+        ];
+        let on = |p: &str| match p {
+            "/a/one.gba" => Some(true),
+            "/mnt/sd/two.gba" => Some(false),
+            _ => None,
+        };
+        // The document the system cannot place counts, as before.
+        assert_eq!(games_on_volume(games, on), 15);
+        assert_eq!(games_on_volume(games, |_| Some(false)), 0);
     }
 }

@@ -225,8 +225,10 @@ before working on any area listed here, and update it in the same commit as a ch
   own files. Temporary files are the document links (`<cache>/content`, Android), a Drive download's leftover
   temporary file older than an hour, and Azahar's shader cache (`<game>/Azahar/shaders`, with `vulkan/` and `pipeline/` inside, seen on a
   device) of a 3DS game not open. Not yet: the screenshots gallery is per game
-  with its own selection, not the details' look; sizes are walked on every open (no cache); the
-  other apps' share counts games on another disk as ours.
+  with its own selection, not the details' look. Sizes are kept for 30 s (`SizeCache`; every deletion forgets the
+  entries it touches before it answers); the bar counts only the games on the data folder's volume (`same_volume`:
+  `st_dev` on Unix, the drive prefix on Windows, so a folder mounted inside a drive is not told apart; a game whose
+  volume is unknown, a picked document, counts here), the others stay in the list.
 - Audio off 1× follows `audio.ff` for fast forward and slow motion alike (no separate slow-motion setting).
 - Search and notifications (#32): one palette opens from the shell and from the quick menu (Y, Ctrl + K; the
   hint in the menu's foot). In the shell the controller's shortcuts are disabled with «Apri un gioco per usarla»
