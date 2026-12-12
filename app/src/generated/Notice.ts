@@ -5,4 +5,4 @@ import type { ProblemPart } from "./ProblemPart";
 /**
  * What a notification says. TypeScript: `Notice` (generated).
  */
-export type Notice = { "kind": "controllerConnected", name: string, } | { "kind": "updateReady", version: string, } | { "kind": "news", version: string, } | { "kind": "savesNotUploaded", game: GameId, title: string, } | { "kind": "savesConflict", game: GameId, title: string, } | { "kind": "playedElsewhere", game: GameId, title: string, device: string, minutes: number, } | { "kind": "gamesFound", count: number, } | { "kind": "problem", part: ProblemPart, };
+export type Notice = { "kind": "controllerConnected", name: string, } | { "kind": "updateReady", version: string, } | { "kind": "news", version: string, } | { "kind": "savesNotUploaded", game: GameId, title: string, } | { "kind": "savesConflict", game: GameId, title: string, } | { "kind": "playedElsewhere", game: GameId, title: string, device: string, minutes: number, } | { "kind": "gamesFound", count: number, } | { "kind": "syncDone", uploaded: number, downloaded: number, } | { "kind": "problem", part: ProblemPart, };
