@@ -75,7 +75,7 @@ use emudome_sync::marker::InUse;
 use emudome_sync::oauth::{Endpoints, OAuthClient, Secret};
 use emudome_sync::service::{
     game_saves_row, Choice, CloudGame, CloudService, CloudStatus, Connection, Flags, FoldersDto,
-    GameConflict, GameRef, GameSaves as CloudSaves, Moment, Notice, Paths, Prefs, PushEvent,
+    GameConflict, GameRef, GameSaves as CloudSaves, Moment, Moved, Notice, Paths, Prefs, PushEvent,
     PushState, Reach, RowChange, SavesSummary as CloudSavesSummary,
 };
 use emudome_sync::sync::QuickSync;
@@ -639,8 +639,9 @@ async fn run_sync_at_start(app: &AppHandle, service: &Service, full: bool) {
     } else {
         service.sync_start(&prefs, &records, open.as_ref()).await
     };
-    if let Err(e) = result {
-        log::info!("cloud: the sync at start did not finish: {e}");
+    match result {
+        Ok(moved) => record_sync_done(app, moved),
+        Err(e) => log::info!("cloud: the sync at start did not finish: {e}"),
     }
     // The other devices' play time, so the library shows every device's total (#185).
     if let Err(e) = service.read_other_devices().await {
@@ -923,8 +924,24 @@ pub async fn cloud_sync_now(app: AppHandle) -> Result<CloudStatus, ErrorCode> {
     let synced = service
         .sync_all(&prefs(&app, None), &records, open_game(&app).as_ref())
         .await;
-    unless_stopped(synced)?;
+    record_sync_done(&app, unless_stopped(synced)?);
     Ok(cloud.status_now())
+}
+
+/// The notification centre's «sync done» (#329), for a sync that moved files; a sync that
+/// moved none (or was stopped by its X) says nothing. The pushes after a game's exit have
+/// their own bars and notices, never this one.
+fn record_sync_done(app: &AppHandle, moved: Moved) {
+    if moved.is_empty() {
+        return;
+    }
+    crate::notifications::record(
+        app,
+        emudome_core::notifications::Notice::SyncDone {
+            uploaded: moved.uploaded,
+            downloaded: moved.downloaded,
+        },
+    );
 }
 
 /// A transfer's result as the command answers it: stopped by its X is done, not a failure.

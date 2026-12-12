@@ -166,7 +166,7 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          from an earlier run, a no on Play's sheet or Play's page taking over as «Più tardi», not installed from Play = unavailable, no error;
                          pure, unit-tested)
                          notifications.rs (X03, #32, #386: `Notice` codes + values (saves not uploaded, two
-                         versions of a game's saves, played on another device, games found, update ready,
+                         versions of a game's saves, played on another device, games found, sync done, update ready,
                          news, a part not working `ProblemPart`), an open matter (`Matter`: one per
                          matter kept, settled by `resolve` / `settle` once it is over), `remove` /
                          `clear_read`; `Notifications` newest

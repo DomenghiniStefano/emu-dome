@@ -51,6 +51,7 @@ const ICON: Record<NoticeIcon, Component> = {
   versions: GitCompareArrows,
   devices: Smartphone,
   library: Library,
+  sync: RefreshCw,
   update: Download,
   news: Sparkles,
   audio: AudioLines,

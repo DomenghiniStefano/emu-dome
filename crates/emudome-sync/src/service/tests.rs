@@ -1890,6 +1890,35 @@ async fn a_sync_that_sends_a_game_takes_off_this_devices_marker_even_when_not_pe
 }
 
 #[tokio::test]
+async fn a_sync_says_how_many_files_went_each_way_and_nothing_when_it_moved_none() {
+    let drive = FakeDrive::new();
+    let pc = Peer::new("moved-pc");
+    let deck = Peer::new("moved-deck");
+    let library = [record(&pc.dir.path("roms/My Game.gba"))];
+    pc.save("game.sav", b"played");
+    let moved = pc
+        .service(&drive, "PC")
+        .sync_all(&Prefs::default(), &library, None)
+        .await
+        .unwrap();
+    assert!(moved.uploaded >= 1, "the save went up: {moved:?}");
+    assert_eq!(moved.downloaded, 0);
+    let again = pc
+        .service(&drive, "PC")
+        .sync_all(&Prefs::default(), &library, None)
+        .await
+        .unwrap();
+    assert!(again.is_empty(), "nothing changed: {again:?}");
+    let deck_library = [record(&deck.dir.path("roms/My Game.gba"))];
+    let pulled = deck
+        .service(&drive, "Deck")
+        .sync_all(&Prefs::default(), &deck_library, None)
+        .await
+        .unwrap();
+    assert!(pulled.downloaded >= 1, "the save came down: {pulled:?}");
+}
+
+#[tokio::test]
 async fn gioca_senza_aspettare_skips_the_next_pull_only() {
     let drive = FakeDrive::new();
     let pc = Peer::new("skipnext-pc");

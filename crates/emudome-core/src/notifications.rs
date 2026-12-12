@@ -57,6 +57,9 @@ pub enum Notice {
     },
     /// A scan added `count` games to the library (#386).
     GamesFound { count: u32 },
+    /// A sync the user asked for, or the one at start, moved files (#329): `uploaded` went up to
+    /// Drive, `downloaded` came down. Never recorded when nothing moved.
+    SyncDone { uploaded: u32, downloaded: u32 },
     /// A part of EmuDome is not working (#386; the health list's code is the toast's): an open
     /// matter, settled once it works again.
     Problem { part: ProblemPart },
@@ -91,6 +94,7 @@ impl Notice {
             | Notice::UpdateReady { .. }
             | Notice::News { .. }
             | Notice::GamesFound { .. }
+            | Notice::SyncDone { .. }
             | Notice::Problem { .. } => None,
         }
     }
@@ -105,7 +109,8 @@ impl Notice {
             | Notice::UpdateReady { .. }
             | Notice::News { .. }
             | Notice::PlayedElsewhere { .. }
-            | Notice::GamesFound { .. } => None,
+            | Notice::GamesFound { .. }
+            | Notice::SyncDone { .. } => None,
         }
     }
 }
@@ -225,6 +230,12 @@ impl Notifications {
             if let Some(id) = self.add_to_unread_found(count, at) {
                 return id;
             }
+        }
+        if matches!(notice, Notice::SyncDone { .. }) {
+            // A newer «sync done» takes the place of an unread older one (read ones stay).
+            self.items.retain(|i| {
+                !matches!(i, Item::Known(n) if !n.read && matches!(n.notice, Notice::SyncDone { .. }))
+            });
         }
         if let Some(matter) = notice.matter() {
             self.resolve(&matter);
@@ -596,6 +607,22 @@ mod tests {
         n.mark_all_read();
         assert_ne!(n.put(found(1), 4), first);
         assert_eq!(notices(&n), vec![found(1), found(5), pad("Xbox")]);
+    }
+
+    #[test]
+    fn a_newer_sync_done_replaces_the_unread_one_and_leaves_read_ones() {
+        let done = |uploaded, downloaded| Notice::SyncDone {
+            uploaded,
+            downloaded,
+        };
+        let mut n = Notifications::default();
+        n.put(done(1, 0), 1);
+        n.put(pad("Xbox"), 2);
+        n.put(done(0, 2), 3);
+        assert_eq!(notices(&n), vec![done(0, 2), pad("Xbox")]);
+        n.mark_all_read();
+        n.put(done(3, 1), 4);
+        assert_eq!(notices(&n), vec![done(3, 1), done(0, 2), pad("Xbox")]);
     }
 
     #[test]

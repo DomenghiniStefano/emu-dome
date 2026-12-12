@@ -237,7 +237,10 @@ before working on any area listed here, and update it in the same commit as a ch
   Impostazioni della libreria»; another game closes this one as «Chiudi il gioco» does (G14, close flow) and
   then opens, with no question before (none designed). The page opened shows its first control, the row is not
   lit. The notifications (#386 part 1): saves not uploaded, two versions of a game's saves, played on another device,
-  games found, an update ready, news, a part not working; «sincronizzazione completata» has no producer yet (#329).
+  games found, an update ready, news, a part not working, and «sincronizzazione completata» (#329: files up and
+  down, from «Sincronizza ora» and the full sync after a sign-in, only when files moved, a newer one replacing
+  an unread older one; the light sync at start counts only its settings file, never the pending pushes). A
+  «cover not found» notice does not exist: EmuDome does not look covers up (`docs/decisions.md`).
   Part 2, the system notifications: Windows' toasts are done (a notice arriving while EmuDome is not in front, with
   the game's cover, latest screenshot and the action's button; only while EmuDome runs); Android's (a notification
   with the cover and the buttons) is not built (`notify::NOTICES` false there), nor Linux'.

@@ -1732,7 +1732,7 @@ impl<D: DriveApi> CloudService<D> {
         prefs: &Prefs,
         library: &[GameRecord],
         open: Option<&GameKey>,
-    ) -> Result<(), SyncError> {
+    ) -> Result<Moved, SyncError> {
         self.sync_run(prefs, library, open, true).await
     }
 
@@ -1744,9 +1744,9 @@ impl<D: DriveApi> CloudService<D> {
         prefs: &Prefs,
         library: &[GameRecord],
         open: Option<&GameKey>,
-    ) -> Result<(), SyncError> {
+    ) -> Result<Moved, SyncError> {
         if !prefs.allows(Moment::AtStart) {
-            return Ok(());
+            return Ok(Moved::default());
         }
         let games: Vec<GameRef> = library
             .iter()
@@ -1767,10 +1767,10 @@ impl<D: DriveApi> CloudService<D> {
         library: &[GameRecord],
         open: Option<&GameKey>,
         all_games: bool,
-    ) -> Result<(), SyncError> {
+    ) -> Result<Moved, SyncError> {
         self.learn_titles(library);
         if self.folder_pending() {
-            return Ok(());
+            return Ok(Moved::default());
         }
         let _busy = self.begin();
         let cancel = self.cancel_flag(None);
@@ -1801,8 +1801,9 @@ impl<D: DriveApi> CloudService<D> {
         open: Option<&GameKey>,
         all_games: bool,
         cancel: &AtomicBool,
-    ) -> Result<(), SyncError> {
+    ) -> Result<Moved, SyncError> {
         let stopped = || cancel.load(Ordering::SeqCst);
+        let mut moved = Moved::default();
         let device = self.device(&self.index)?;
         let now = now_ms();
         let titles = self.titles();
@@ -1813,11 +1814,12 @@ impl<D: DriveApi> CloudService<D> {
                 .lock_area(SETTINGS_AREA, "sync", Some(cancel))
                 .await
                 .ok_or(SyncError::Cancelled)?;
-            Syncer::new(&self.drive, &self.index, device.clone())
+            let out = Syncer::new(&self.drive, &self.index, device.clone())
                 .with_titles(&titles)
                 .with_cancel(cancel)
                 .run(&Area::settings(&self.paths.settings), Direction::Both)
                 .await?;
+            moved.add(&out);
             drop(held);
         }
         if stopped() {
@@ -1863,6 +1865,7 @@ impl<D: DriveApi> CloudService<D> {
                     .with_cancel(cancel)
                     .with_progress(&progress);
                 let out = syncer.run(&area, Direction::Both).await?;
+                moved.add(&out);
                 if !stopped() {
                     // Its saves went up after all: a marker of this device saying they did not
                     // goes, pending or not (#407). No call for a folder that held none.
@@ -1903,7 +1906,7 @@ impl<D: DriveApi> CloudService<D> {
         let tree = DriveTree::read(&self.drive, root.as_ref().map(|f| f.id.as_str())).await?;
         self.live.lock().emudome_bytes = Some(tree.bytes());
         self.state.lock().change(|d| d.last_sync = Some(now_ms()))?;
-        Ok(())
+        Ok(moved)
     }
 
     // ---- Games on Drive ----
@@ -2702,6 +2705,26 @@ pub struct SavesSummary {
 
 fn count(n: usize) -> u32 {
     u32::try_from(n).unwrap_or(u32::MAX)
+}
+
+/// What a sync run moved (#329): files that went up to Drive and came down. The pushes of a
+/// game's own exit and the pending ones pushed at start are not in it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Moved {
+    pub uploaded: u32,
+    pub downloaded: u32,
+}
+
+impl Moved {
+    /// Nothing went either way.
+    pub fn is_empty(&self) -> bool {
+        self.uploaded == 0 && self.downloaded == 0
+    }
+
+    fn add(&mut self, out: &Outcome) {
+        self.uploaded = self.uploaded.saturating_add(count(out.pushed.len()));
+        self.downloaded = self.downloaded.saturating_add(count(out.pulled.len()));
+    }
 }
 
 /// The row for a game, from what is known on this device. Pure.
