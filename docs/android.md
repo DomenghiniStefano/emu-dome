@@ -80,3 +80,8 @@ current in the same commit.
   open, the quick menu and its editors included (a hook of `game_hooks`), and while C06 / C09 are open from Settings
   (`set_immersive` command, `composables/useImmersive.ts`), so the editors place things as a game is placed. Applied
   again each time the window gets the focus back.
+- The screen's orientation (#313, `video.orient`, phone only: `emudome_platform::set_orientation` →
+  `SystemBridge.setRequestedOrientation`): while a game is open it is locked to the game's setting (portrait or
+  landscape, each following the sensor both ways up; `auto` leaves the system's choice), a hook of `game_hooks` reading
+  the settings session, followed when the setting changes mid-game (`window::settings_changed`), and given back to the
+  system (`UNSPECIFIED`) when the game closes. The shell outside a game is never locked.

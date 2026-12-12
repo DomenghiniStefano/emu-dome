@@ -215,6 +215,14 @@ fn game_hooks(app: &tauri::AppHandle) -> Vec<Hooks> {
         |_| emudome_platform::set_immersive(true),
         || emudome_platform::set_immersive(false),
     );
+    // Android: the screen locked to `video.orient` while the game is open (#313), after the
+    // session it reads; the system's choice again when it closes. Follows the setting while the
+    // game runs (`window::settings_changed`). The desktop: nothing.
+    let a = app.clone();
+    let orientation = Hooks::new(
+        move |_| window::apply_orientation(&a),
+        || emudome_platform::set_orientation(emudome_platform::Orientation::Auto),
+    );
     let (a, b) = (app.clone(), app.clone());
     let play_time = Hooks::new(
         move |g| {
@@ -231,6 +239,7 @@ fn game_hooks(app: &tauri::AppHandle) -> Vec<Hooks> {
         screens,
         window_size,
         immersive,
+        orientation,
         play_time,
         // The Drive «in use» marker and its heartbeat (#31), while sync is on.
         cloud::heartbeat_hooks(app),

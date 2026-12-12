@@ -504,6 +504,29 @@ pub fn set_immersive(on: bool) {
     }
 }
 
+/// `SystemBridge.setRequestedOrientation`: the screen locked to the game's `video.orient`
+/// while it is open, the system's choice (`Auto`) otherwise (Trello #313).
+pub fn set_orientation(orientation: crate::Orientation) {
+    let code: i32 = match orientation {
+        crate::Orientation::Auto => 0,
+        crate::Orientation::Portrait => 1,
+        crate::Orientation::Landscape => 2,
+    };
+    let result = with_java("orientation", |env, activity, bridge| {
+        env.call_static_method(
+            bridge,
+            "setRequestedOrientation",
+            "(Landroid/app/Activity;I)V",
+            &[JValue::Object(activity), JValue::Int(code)],
+        )
+        .map(|_| ())
+    });
+    match result {
+        Ok(()) => log::info!("android orientation {orientation:?}"),
+        Err(e) => log::warn!("{e}"),
+    }
+}
+
 /// Runs `call` with a JNI environment on this thread (attached for the call when it is not a
 /// Java thread), the activity and the bridge class. A Java exception is cleared and returned as
 /// the error, prefixed with `what`.

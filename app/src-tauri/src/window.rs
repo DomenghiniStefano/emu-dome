@@ -135,10 +135,25 @@ pub fn is_window_key(key: &str) -> bool {
 }
 
 /// A setting changed: the window follows when it is one of its own.
-pub fn settings_changed(app: &AppHandle, keys: &[&str]) {
-    if keys.iter().any(|k| is_window_key(k)) {
+pub fn settings_changed(app: &AppHandle, changed: &[&str]) {
+    if changed.iter().any(|k| is_window_key(k)) {
         apply(app, Why::Setting);
     }
+    if changed.contains(&keys::VIDEO_ORIENT.as_str()) {
+        apply_orientation(app);
+    }
+}
+
+/// Android: locks the screen to the open game's `video.orient` (the game's session settings;
+/// nothing without a game, the shell keeps the system's choice). The desktop: nothing.
+pub fn apply_orientation(app: &AppHandle) {
+    if scope_now(app).0.is_none() {
+        return;
+    }
+    let settings = keys::Reader::new(crate::settings::resolver(app, &Scope::Session));
+    emudome_platform::set_orientation(emudome_platform::Orientation::from_id(
+        &settings.text(keys::VIDEO_ORIENT),
+    ));
 }
 
 /// The open game's console and the scope its settings are read from (`video.winsize` can be

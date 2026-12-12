@@ -282,7 +282,9 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          xdg-open; none on Android), `CONTENT_LINKS_DIR`,
                          `move_to_background` (Android's back at the shell's root: `SystemBridge.moveToBack`;
                          false on the desktop), `set_immersive` (Android's system bars hidden while
-                         a game is open, `SystemBridge.setImmersive`; nothing on the desktop);
+                         a game is open, `SystemBridge.setImmersive`; nothing on the desktop),
+                         `set_orientation` (`video.orient`: the screen locked while a game is open,
+                         `SystemBridge.setRequestedOrientation`; nothing on the desktop);
                          android/ is the Gradle library (Kotlin NativeSurface: SurfaceView under the WebView;
                          SystemBridge: the back button, the launch intent's game and the games of later intents
                          (`onNewIntent`, `emu://open-game`), `content://` documents,

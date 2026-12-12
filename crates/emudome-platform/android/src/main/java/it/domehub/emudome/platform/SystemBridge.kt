@@ -3,6 +3,7 @@ package it.domehub.emudome.platform
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -116,6 +117,21 @@ object SystemBridge {
             }
             applyBars(activity)
         }
+    }
+
+    /**
+     * The screen's orientation while a game is open (Trello #313, Rust's `set_orientation`):
+     * 1 upright and 2 on its side, each following the sensor for both ways up, anything else gives
+     * the choice back to the system (the shell's). Called from any thread.
+     */
+    @JvmStatic
+    fun setRequestedOrientation(activity: Activity, mode: Int) {
+        val orientation = when (mode) {
+            1 -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            2 -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+        activity.runOnUiThread { activity.requestedOrientation = orientation }
     }
 
     /** Whether the bars are wanted hidden ([setImmersive]); read on the UI thread. */

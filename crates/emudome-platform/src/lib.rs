@@ -167,6 +167,36 @@ pub fn set_immersive(on: bool) {
     imp::set_immersive(on);
 }
 
+/// The screen orientation a game asks for (`video.orient`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Orientation {
+    /// The shell's own: the system decides.
+    Auto,
+    /// Upright, either way up, following the sensor.
+    Portrait,
+    /// On its side, either way, following the sensor.
+    Landscape,
+}
+
+impl Orientation {
+    /// `video.orient`'s option; an unknown id is `Auto`.
+    pub fn from_id(id: &str) -> Self {
+        match id {
+            "portrait" => Self::Portrait,
+            "landscape" => Self::Landscape,
+            _ => Self::Auto,
+        }
+    }
+}
+
+/// Android: locks the screen to `orientation` while a game is open and gives it back to the
+/// system with [`Orientation::Auto`] when the game closes (Trello #313; never called for the
+/// shell outside a game). Returns at once (the system applies it on its UI thread); a failure
+/// only logs. The desktop: nothing.
+pub fn set_orientation(orientation: Orientation) {
+    imp::set_orientation(orientation);
+}
+
 /// The app identifier before 2026-11-21 (Trello #90; now `it.domehub.emudome`, in
 /// `tauri.conf.json`). The system named the data folders after it.
 pub const OLD_IDENTIFIER: &str = "com.domenghini.emudome";
