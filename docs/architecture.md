@@ -69,7 +69,9 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          game's folder (`save_depth`), the folders under it that are device caches and never sync
                          (`device_caches`, `is_device_cache`: Azahar's `Azahar/shaders`), settings it cannot honour, how it closes the lid
                          (`Lid`: melonDS DS its L2 + Y chord, Azahar none; the controller's L3 + Select
-                         is EmuDome's own combo, `docs/combo-tasti.md`), how long its frame counter may
+                         is EmuDome's own combo, `docs/combo-tasti.md`), the button that opens its
+                         microphone (`mic_button`: melonDS DS's L3, pressed by the shell while «Microfono»
+                         is held, #419; none for Azahar, whose static noise needs none), how long its frame counter may
                          stand still before the interface shows E11 (`stall_ms`: 5 s for mGBA and melonDS DS,
                          30 s for Azahar, which compiles shaders on its emulation thread; sent as
                          `GameInfo.stallMs`, held by `gameFlow.ts`'s watchdog), whether it is offered
@@ -978,7 +980,8 @@ before changing it, and keep it current in the same commit.
   own buttons only reach the core: `Session::start` gives the `InputState` its console (`set_console`,
   `bindings::unused_buttons`), and `mask()` drops the others (L2 / R2 on a GB, GBC, GBA or DS, L3 / R3 on all)
   from the keyboard's, the controllers' and the touch controls' sources, never from the shell's own (the DS lid's
-  L2 + Y chord); the combos are decided by the router before that. The core reads a frozen `input::Snapshot`, taken before each frame
+  L2 + Y chord, and melonDS DS's microphone button L3 while «Microfono» is held: `set_microphone`, its button
+  from the console's `CoreProfile::mic_button`, #419); the combos are decided by the router before that. The core reads a frozen `input::Snapshot`, taken before each frame
   (`frame_snapshot`, which also holds a pointer tap shorter than a frame) and at its `input_poll`, never the live
   state mid-frame.
   Sensors (`GET_SENSOR_INTERFACE`, mGBA's tilt / gyro / solar cartridges, Azahar's accelerometer and gyroscope): one

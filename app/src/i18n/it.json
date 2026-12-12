@@ -1376,6 +1376,9 @@
       "mic": {
         "name": "Microfono (Nintendo DS e 3DS)",
         "desc": "Per i giochi che chiedono di soffiare o parlare. Il microfono vero chiede il permesso.",
+        "keys": {
+          "keyboard": "Sul Nintendo DS il gioco lo sente finché tieni premuto M."
+        },
         "option": {
           "blow": "Soffio simulato",
           "real": "Microfono vero",
@@ -2988,7 +2991,8 @@
       "screenshot": "Cattura schermata",
       "swap": "Scambia gli schermi",
       "layout": "Disposizione degli schermi successiva",
-      "lid": "Chiudi e apri il coperchio (anche dal menu rapido)"
+      "lid": "Chiudi e apri il coperchio (anche dal menu rapido)",
+      "mic": "Microfono finché tieni premuto"
     },
     "short": {
       "menu": "Apri il menu rapido",
@@ -3004,6 +3008,7 @@
       "fps": "Mostra gli FPS",
       "swap": "Scambia gli schermi (Nintendo DS e 3DS)",
       "lid": "Chiudi il coperchio (Nintendo DS e 3DS)",
+      "mic": "Microfono (tieni premuto, Nintendo DS)",
       "fullscreen": "A schermo intero",
       "keytable": "Tutti i tasti",
       "inputdisplay": "Tasti a schermo"

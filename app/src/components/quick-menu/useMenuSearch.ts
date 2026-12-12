@@ -89,6 +89,7 @@ export function useMenuSearch(o: MenuSearchOptions) {
       // search (the key table's and the input display's own keys).
       case 'ff_hold':
       case 'rewind':
+      case 'mic':
       case 'pause':
       case 'keytable':
       case 'inputdisplay':
