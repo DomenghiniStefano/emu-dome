@@ -5,6 +5,7 @@ import {
   add,
   defaultBand,
   defaultLayout,
+  GRID_PX,
   isDualScreen,
   minSize,
   missing,
@@ -541,7 +542,68 @@ describe('two screens on a phone', () => {
         expect(r.bottom, id).toBeLessThanOrEqual(area.height)
       }
     })
+
+    // #409: the added controls do not land on each other, nor above the band.
+    if (o === 'portrait')
+      it(`${name}: added controls overlap neither each other nor, when there is room, the others`, () => {
+        const layout = defaultLayout('3ds', o, area, AVAILABLE['3ds'])
+        const top = Math.min(
+          ...layout.controls.filter(c => c.y >= 0.5).map(c => rectOf(c, area, boxOf(c.id)).top),
+        )
+        let next = layout
+        for (const id of NO_DEFAULT_PLACE) next = add(next, id, '3ds', o, area, boxOf)
+        const rects = next.controls.map(c => ({ id: c.id, r: rectOf(c, area, boxOf(c.id)) }))
+        const added = rects.filter(x => NO_DEFAULT_PLACE.includes(x.id))
+        for (const a of added) {
+          expect(a.r.top, `${a.id} above the band`).toBeGreaterThanOrEqual(top)
+          for (const b of rects)
+            if (a.id !== b.id && NO_DEFAULT_PLACE.includes(b.id))
+              expect(overlaps(a.r, b.r), `${a.id} on ${b.id}`).toBe(false)
+        }
+      })
   }
+
+  // The band is full (no 104 px hole in it), so the C-stick covers something: the least.
+  it('3ds upright: an added control covers no more than it did in the middle of the band', () => {
+    const covered = (r: Rect, others: Rect[]) =>
+      others.reduce(
+        (sum, o) =>
+          sum +
+          Math.max(0, Math.min(r.right, o.right) - Math.max(r.left, o.left)) *
+            Math.max(0, Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top)),
+        0,
+      )
+    for (const area of PHONES.filter(a => orientationOf(a) === 'portrait')) {
+      let next = defaultLayout('3ds', 'portrait', area, AVAILABLE['3ds'])
+      const top = reservedBottom(next, area, boxOf, 0.5)
+      for (const id of NO_DEFAULT_PLACE) {
+        const others = next.controls.map(c => rectOf(c, area, boxOf(c.id)))
+        next = add(next, id, '3ds', 'portrait', area, boxOf)
+        const c = next.controls.find(x => x.id === id)!
+        const middle = { ...c, x: 0.5, y: (area.height - (top - GRID_PX) / 2) / area.height }
+        expect(
+          covered(rectOf(c, area, boxOf(id)), others),
+          `${id} ${area.width}`,
+        ).toBeLessThanOrEqual(covered(rectOf(middle, area, boxOf(id)), others))
+      }
+    }
+  })
+
+  it('3ds upright: ZL and ZR stay off Select and Start', () => {
+    for (const area of PHONES.filter(a => orientationOf(a) === 'portrait')) {
+      let next = defaultLayout('3ds', 'portrait', area, AVAILABLE['3ds'])
+      for (const id of NO_DEFAULT_PLACE) next = add(next, id, '3ds', 'portrait', area, boxOf)
+      const rect = (id: TouchControlId) =>
+        rectOf(
+          next.controls.find(c => c.id === id)!,
+          area,
+          boxOf(id),
+        )
+      for (const z of ['zl', 'zr'] as const)
+        for (const s of ['select', 'start'] as const)
+          expect(overlaps(rect(z), rect(s)), `${z} on ${s} at ${area.width}`).toBe(false)
+    }
+  })
 })
 
 describe('the placement in use', () => {
