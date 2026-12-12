@@ -239,7 +239,7 @@ cargo run -p emudome-sync --example drive_probe -- status|sign-in [--print-url]|
     resource folder, each checked against `cores.lock`'s sha256, `crates/emudome-platform/src/cores.rs`).
   - `EMUDOME_THEME=dark|black|light` forces the theme (otherwise the `general.theme` setting, then the system).
   - `RUST_LOG=debug` for the logs (stderr / logcat, and the log file `<app local data>/logs/emudome.log`, the
-    previous run's beside it as `emudome-previous.log`; `about.log` exports it).
+    previous run's beside it as `emudome-previous.log`; at 8 MiB it rolls over to `emudome.log.1`; `about.log` exports both).
   - `EMUDOME_UPDATER_PUBKEY` (build time): the public update key; without it the build cannot update itself.
     `EMUDOME_UPDATER_ENDPOINT` (build time, optional): another update manifest (docs/release.md).
   - `EMUDOME_DATA_DIR=<folder>` puts every data file there (saves, settings, library, covers, webview profile) and
