@@ -22,14 +22,23 @@
 @   0x02300000  word: bit 31 pen down, bits 0-7 x, bits 8-15 y
 @   0x02300004  halfword: EXTKEYIN as read (bit 0 X, bit 1 Y, bit 6 pen: 0 = down;
 @               bit 7 hinge: 1 = lid closed)
+@   0x02300008  word: the highest microphone sample since the ARM9 last cleared it (12 bits)
+@   0x0230000C  word: the lowest one (0xFFFF = none); the ARM9 clears both after every frame
+@ The microphone is the touch controller's AUX input (SPI, control byte 0xE4); the ARM7 reads it
+@ in its loop. Top screen: its bar (BAR_*), the highest minus the lowest sample of the frame.
 @ The ARM7 also takes the VBlank interrupt, as games do, so an Action Replay code runs (the cheat
 @ engine runs on that interrupt). The ARM9 reads the `boxes` table every frame: a code that
-@ writes it (L's x, y at 0x02000268 / 0x0200026C) moves a box.
+@ writes it (L's x, y at 0x02000004 / 0x02000008) moves a box. The table is the first thing in
+@ the program, right after the jump over it, so those addresses stay put when the code grows.
 
 .equ TOUCH,     0x02300000
 .equ VRAM_TOP,  0x06000000      @ engine A background: bank A
 .equ VRAM_BOT,  0x06200000      @ engine B background: bank C
 .equ GREY,      0xC210          @ released box: 0x4210 + opaque bit
+.equ BAR_X,     8               @ the microphone's level bar on the top screen: its track
+.equ BAR_Y,     178
+.equ BAR_W,     240
+.equ BAR_H,     10
 
 .arm
 .text
@@ -40,6 +49,26 @@
 @ ARM9
 @ ------------------------------------------------------------------------------------------
 _start:
+    b main9
+
+@ x, y of the box's top left corner, the colour held (15-bit BGR with bit 15 set), the bit of the
+@ key mask it follows.
+boxes:
+    .word 8,   8,   0xFE80, 9       @ L
+    .word 224, 8,   0xD014, 8       @ R
+    .word 36,  60,  0xFC00, 6       @ Up
+    .word 36,  116, 0xFC1F, 7       @ Down
+    .word 8,   88,  0x81FF, 5       @ Left
+    .word 64,  88,  0xFFFF, 4       @ Right
+    .word 92,  150, 0xFFE0, 2       @ Select
+    .word 140, 150, 0x83E0, 3       @ Start
+    .word 200, 116, 0x83FF, 1       @ B
+    .word 228, 88,  0x801F, 0       @ A
+    .word 200, 60,  0xC31F, 10      @ X
+    .word 172, 88,  0xD3EC, 11      @ Y
+    .word 116, 8,   0x83F0, 12      @ lid closed
+
+main9:
     ldr r0, =0x04000304     @ POWCNT1
     ldr r1, =0x8203         @ LCDs on, 2D engines A and B on, engine A on the top screen
     strh r1, [r0]
@@ -118,7 +147,38 @@ box:
     subs r10, r10, #1
     bne box
 
+    @ ---- top screen: the microphone's level bar. The ARM7 keeps the highest and the lowest
+    @ sample it read since the last frame; the bar is their difference, so a constant level
+    @ (silence, whatever its offset) is an empty bar and blowing or noise fills it.
+    ldr r0, =(TOUCH + 8)
+    ldr r1, [r0]            @ highest sample
+    ldr r2, [r0, #4]        @ lowest sample
+    mov r3, #0              @ start a new window
+    str r3, [r0]
+    ldr r3, =0xFFFF
+    str r3, [r0, #4]
+    subs r9, r1, r2         @ level, 12 bits
+    movmi r9, #0            @ no sample in the window
+    mov r2, #15             @ 4095 -> 240 pixels
+    mul r9, r2, r9
+    mov r9, r9, lsr #8
+    cmp r9, #BAR_W
+    movhi r9, #BAR_W        @ the bar's width in pixels
+    ldr r0, =(VRAM_TOP + (BAR_Y << 9) + (BAR_X << 1))
+    mov r1, #BAR_W
+    mov r2, #BAR_H
+    ldr r3, =GREY           @ the track
+    bl rect
+    cmp r9, #0
+    beq bottom
+    ldr r0, =(VRAM_TOP + (BAR_Y << 9) + (BAR_X << 1))
+    mov r1, r9
+    mov r2, #BAR_H
+    ldr r3, =0xFE00         @ the level: azure
+    bl rect
+
     @ ---- bottom screen: the stylus
+bottom:
     ldr r0, =TOUCH
     ldr r2, [r0]            @ bit 31 pen down, bits 0-7 x, bits 8-15 y
     tst r2, #0x80000000
@@ -219,23 +279,6 @@ dot:
 
 .ltorg
 
-@ x, y of the box's top left corner, the colour held (15-bit BGR with bit 15 set), the bit of the
-@ key mask it follows.
-boxes:
-    .word 8,   8,   0xFE80, 9       @ L
-    .word 224, 8,   0xD014, 8       @ R
-    .word 36,  60,  0xFC00, 6       @ Up
-    .word 36,  116, 0xFC1F, 7       @ Down
-    .word 8,   88,  0x81FF, 5       @ Left
-    .word 64,  88,  0xFFFF, 4       @ Right
-    .word 92,  150, 0xFFE0, 2       @ Select
-    .word 140, 150, 0x83E0, 3       @ Start
-    .word 200, 116, 0x83FF, 1       @ B
-    .word 228, 88,  0x801F, 0       @ A
-    .word 200, 60,  0xC31F, 10      @ X
-    .word 172, 88,  0xD3EC, 11      @ Y
-    .word 116, 8,   0x83F0, 12      @ lid closed
-
 .else
 @ ------------------------------------------------------------------------------------------
 @ ARM7
@@ -263,9 +306,22 @@ _start:
     ldr r0, =0x040001C0     @ SPICNT (SPIDATA at +2)
     ldr r5, =TOUCH          @ words for the ARM9
     ldr r10, =0x04000136    @ EXTKEYIN, bit 6 at 0 = pen down
+    mov r2, #0              @ the microphone's window: highest and lowest sample so far
+    str r2, [r5, #8]
+    ldr r2, =0xFFFF
+    str r2, [r5, #12]
 loop7:
     ldrh r2, [r10]
     strh r2, [r5, #4]       @ the keys X, Y and the lid, as they are
+    mov r4, #0xE4           @ touch controller: the AUX input, where the microphone is wired
+    bl adc7                 @ (channel 6, single-ended), 12 bits
+    ldr r1, [r5, #8]        @ highest
+    cmp r6, r1
+    strhi r6, [r5, #8]
+    ldr r1, [r5, #12]       @ lowest
+    cmp r6, r1
+    strlo r6, [r5, #12]
+    ldrh r2, [r10]
     tst r2, #0x40
     movne r3, #0
     strne r3, [r5]

@@ -1,7 +1,7 @@
 # NDS test ROM
 
 `emudome-test.nds` is a minimal Nintendo DS program written for EmuDome (see `test.s`): it checks
-the core, both screens, every key, the lid and the touch screen without using commercial games.
+the core, both screens, every key, the lid, the touch screen and the microphone without using commercial games.
 No text, only shapes and colours (both screens are 256 x 192 direct-colour bitmaps).
 
 - **Top screen**: black, one 24 x 24 box per key, dark grey while the key is released and its own
@@ -27,6 +27,14 @@ No text, only shapes and colours (both screens are 256 x 192 direct-colour bitma
   L2 + Y, EmuDome's lid chord). The ARM7 reads X, Y and the lid (`EXTKEYIN`) and leaves them in main
   RAM for the ARM9.
 
+  The microphone's level bar sits under the boxes, a 240 x 10 track at (8, 178), dark grey with an
+  azure bar growing from its left edge: its length is the
+  highest minus the lowest microphone sample of the frame (12 bits, 4095 = the whole track), so
+  silence, whatever its offset, leaves it empty and blowing or noise fills it. The ARM7 reads the
+  microphone the way a DS game does, as the touch controller's AUX input over SPI (control byte
+  `0xE4`: channel 6, single-ended), and leaves the highest and the lowest sample in main RAM for
+  the ARM9, which clears them after each frame.
+
 - **Bottom screen**: the trail of the stylus. A 5 x 5 white dot is drawn at the touch point every
   frame the pen is down, so a stroke stays on the screen; a drag that is cut short stops where the
   pen stopped, and a pen lifted and put down again further on leaves a gap. A short touch (about
@@ -38,8 +46,9 @@ No text, only shapes and colours (both screens are 256 x 192 direct-colour bitma
 
 - **Cheats**: the ARM7 takes the VBlank interrupt, as every DS game does, since an Action Replay
   (and melonDS's cheat engine) runs its codes on it; the ARM9 reads the boxes' table every frame.
-  Two type-0 codes move the L box to (116, 88): `02000268 00000074` (its x) and
-  `0200026C 00000058` (its y).
+  Two type-0 codes move the L box to (116, 88) (the boxes' table is the first thing in the ARM9
+  program, at 0x02000004, so these addresses stay put when the code grows): `02000004 00000074` (its x) and
+  `02000008 00000058` (its y).
 
 It is a homebrew game (ARM9 offset under 0x4000): melonDS boots it directly with its built-in
 BIOS and firmware and checks nothing taken from a commercial card. No logo in the header.
@@ -55,6 +64,11 @@ the screen and leaves a dot; needs `scripts/fetch-cores.ps1`, or
 `EMUDOME_MELONDS=<path of melondsds_libretro>`):
 
     cargo test -p emudome-core --test nds_input_rom -- --ignored --nocapture
+
+And the microphone bar (`melonds_mic_input` `silence` leaves it empty, `blow` and `noise` fill it;
+the button mode is `always`, so no key is held; `EMUDOME_SHOT_OUT=<folder>` keeps the screens):
+
+    cargo test -p emudome-core --test nds_mic_rom -- --ignored --nocapture
 
 And the two codes above, sent as the shell sends a game's cheats, move the L box:
 
