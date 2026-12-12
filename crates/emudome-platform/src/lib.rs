@@ -734,14 +734,18 @@ pub fn open_content(uri: &str, cache_dir: &Path) -> Result<ContentFile, ContentE
 
 /// Connects the app to what the system asks outside the page, whatever the video path. Android:
 /// `on_back` is called for every press of the back button or gesture (on the UI thread: it must
-/// return quickly; the system's own back no longer runs), and [`startup_game`] learns the launch
-/// intent's game. The desktop has no back button (its back is the keyboard's Esc and the
-/// controller's B): nothing is kept there.
+/// return quickly; the system's own back no longer runs), [`startup_game`] learns the launch
+/// intent's game, and `on_open_game` gets the game (a `content://` document or a path, as
+/// [`startup_game`] gives it) of every later intent that reaches the running app («Open with»,
+/// `adb shell am start` with the `game` extra; on the UI thread, it must return quickly). The
+/// desktop has no back button (its back is the keyboard's Esc and the controller's B) and no
+/// second intent (a second instance is not handled): nothing is kept there.
 pub fn attach_system<R: tauri::Runtime>(
     webview: &tauri::Webview<R>,
     on_back: impl Fn() + Send + Sync + 'static,
+    on_open_game: impl Fn(String) + Send + Sync + 'static,
 ) {
-    imp::attach_system(webview, Box::new(on_back));
+    imp::attach_system(webview, Box::new(on_back), Box::new(on_open_game));
 }
 
 /// A short vibration for a touch control's press (Trello #29, `touch.thapt`), `strength` 1–100.
@@ -757,3 +761,6 @@ pub(crate) type SurfaceListener = Box<dyn Fn(SurfaceEvent) + Send + Sync>;
 
 /// Listener of the back button, boxed for the per-OS modules.
 pub(crate) type BackListener = Box<dyn Fn() + Send + Sync>;
+
+/// Listener of the games that reach the running app, boxed for the per-OS modules.
+pub(crate) type OpenGameListener = Box<dyn Fn(String) + Send + Sync>;

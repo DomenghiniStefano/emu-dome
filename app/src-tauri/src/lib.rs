@@ -406,10 +406,16 @@ pub fn run() {
                 .map_or_else(emudome_platform::native_video_default, |p| {
                     p == VideoPath::Native
                 });
-            // Android: the back button (as the controller's menu button / B) and the launch
-            // intent's game; nothing on the desktop.
+            // Android: the back button (as the controller's menu button / B), the launch
+            // intent's game and the games of the intents that arrive while the app runs
+            // (`emu://open-game`); nothing on the desktop.
             let back_app = app.handle().clone();
-            emudome_platform::attach_system(&ui, move || hotkeys::back_button(&back_app));
+            let game_app = app.handle().clone();
+            emudome_platform::attach_system(
+                &ui,
+                move || hotkeys::back_button(&back_app),
+                move |game| startup::game_arrived(&game_app, game),
+            );
             let global = emudome_core::settings::keys::Reader::new(settings::resolver(
                 app.handle(),
                 &Scope::Global,

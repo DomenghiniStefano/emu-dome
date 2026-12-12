@@ -15,6 +15,7 @@ const bridge = vi.hoisted(() => ({
   libraryOpen: vi.fn(),
   startupGame: vi.fn(),
   startupLastGame: vi.fn(),
+  onOpenGame: vi.fn(),
   setPaused: vi.fn(),
   loadState: vi.fn(),
   abandonGame: vi.fn(),
@@ -34,6 +35,7 @@ vi.mock('@/emu', () => ({
     library: { open: bridge.libraryOpen },
     startupGame: bridge.startupGame,
     startupLastGame: bridge.startupLastGame,
+    onOpenGame: bridge.onOpenGame,
     pickGameFile: bridge.pick,
     gameFileTitle: bridge.title,
     setPaused: bridge.setPaused,
@@ -252,6 +254,70 @@ describe('useGameLaunch', () => {
     await launch.openStartupGame()
     expect(bridge.openGame).toHaveBeenCalledWith('C:/roms/kirby.gba')
     expect(bridge.pick).not.toHaveBeenCalled()
+  })
+
+  it('a game that reaches the running app opens like the startup game (Android «Open with»)', async () => {
+    const { launch, session } = setup()
+    const uri = 'content://downloads/document/42'
+    bridge.title.mockResolvedValueOnce('Kirby')
+    await launch.openArrivedGame(uri)
+    // No game open: no question, the document opens, titled by its name and never its URI.
+    expect(session.requestClose).not.toHaveBeenCalled()
+    expect(bridge.openGame).toHaveBeenCalledWith(uri)
+    expect(bridge.title).toHaveBeenCalledWith(uri)
+    expect(session.begin).toHaveBeenCalledWith(info('MINISH'), null, false)
+  })
+
+  it('an arriving game closes the open one first, and opens nothing if it stays open', async () => {
+    const { launch, session } = setup()
+    session.game.value = info('OPEN')
+    const order: string[] = []
+    session.requestClose.mockImplementationOnce(async () => {
+      order.push('close')
+      return true
+    })
+    bridge.openGame.mockImplementationOnce(async () => {
+      order.push('open')
+      return info('MINISH')
+    })
+    await launch.openArrivedGame('content://downloads/document/1')
+    expect(order).toEqual(['close', 'open'])
+
+    // «Annulla» on «Chiudere senza salvare?»: the request is dropped.
+    bridge.openGame.mockClear()
+    session.requestClose.mockResolvedValueOnce(false)
+    await launch.openArrivedGame('content://downloads/document/2')
+    expect(bridge.openGame).not.toHaveBeenCalled()
+  })
+
+  it('of two games arriving while the close question is up, only the newer opens (rule 7)', async () => {
+    const { launch, session } = setup()
+    session.game.value = info('OPEN')
+    let answer!: (closed: boolean) => void
+    session.requestClose.mockImplementationOnce(() => new Promise<boolean>(r => (answer = r)))
+    const first = launch.openArrivedGame('content://downloads/document/1')
+    const second = launch.openArrivedGame('content://downloads/document/2')
+    await second
+    // The question is asked once, for the newest.
+    expect(session.requestClose).toHaveBeenCalledOnce()
+    answer(true)
+    await first
+    expect(bridge.openGame).toHaveBeenCalledOnce()
+    expect(bridge.openGame).toHaveBeenCalledWith('content://downloads/document/2')
+  })
+
+  it('listens to emu://open-game and opens what arrives', async () => {
+    const { launch } = setup()
+    let deliver!: (game: string) => void
+    bridge.onOpenGame.mockImplementationOnce(async (cb: (game: string) => void) => {
+      deliver = cb
+      return () => {}
+    })
+    await launch.listenArrivedGames()
+    deliver('content://downloads/document/3')
+    await vi.waitFor(() =>
+      expect(bridge.openGame).toHaveBeenCalledWith('content://downloads/document/3'),
+    )
   })
 
   it('opens the last game when Rust names one and no game was given', async () => {

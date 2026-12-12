@@ -7,7 +7,8 @@
 //!   Rust through JNI and becomes an `ANativeWindow` for wgpu.
 //! - Logs: logcat, tag `EmuDome`.
 //! - The system's requests (Kotlin class `it.domehub.emudome.platform.SystemBridge`): the back
-//!   button reaches the listener of [`crate::listen_back`]; the game of «Open with» and the
+//!   button reaches the listener of [`crate::listen_back`]; the game of «Open with» (at start, and
+//!   while the app runs: `onNewIntent`, [`native_new_intent`]) and the
 //!   `content://` games ([`crate::open_content`], `content.rs`), the system's folder and file
 //!   pickers and the listing of a picked folder (Storage Access Framework, Trello #47).
 //! - Controllers (Kotlin class `it.domehub.emudome.platform.GamepadInput`, attached with the
@@ -30,13 +31,13 @@ use parking_lot::{Condvar, Mutex};
 use raw_window_handle::{DisplayHandle, HandleError};
 
 use crate::content::{
-    fd_path, link_dir, link_name, open_failure, parse_picked, parse_tree_children, read_at_most,
-    LINKS_DIR,
+    fd_path, link_dir, link_name, open_failure, parse_launch_intent, parse_picked,
+    parse_tree_children, read_at_most, LINKS_DIR,
 };
 use crate::{
-    BackListener, ContentError, ContentFile, DataDirs, ExternalSurface, PickFileError, PickKind,
-    PickedDocument, PickedFile, PickedFolder, SurfaceEvent, SurfaceListener, TreeEntry, WindowMode,
-    WindowOptions, WindowRoom,
+    BackListener, ContentError, ContentFile, DataDirs, ExternalSurface, OpenGameListener,
+    PickFileError, PickKind, PickedDocument, PickedFile, PickedFolder, SurfaceEvent,
+    SurfaceListener, TreeEntry, WindowMode, WindowOptions, WindowRoom,
 };
 
 pub(crate) mod notify;
@@ -116,8 +117,8 @@ pub fn init_logging() {
     }
 }
 
-/// The launch intent's game (`SystemBridge.startupGame`: the `game` extra, else the document of
-/// «Open with»), read when the system bridge is attached ([`attach_system`]).
+/// The launch intent's game (`SystemBridge.launchIntent`, read by `parse_launch_intent`: the `game`
+/// extra, else the document of «Open with»), read when the system bridge is attached ([`attach_system`]).
 /// `None` inside means "not read yet".
 static STARTUP_GAME: Mutex<Option<Option<String>>> = Mutex::new(None);
 static STARTUP_READ: Condvar = Condvar::new();
@@ -188,10 +189,16 @@ pub fn attach_external_surface<R: tauri::Runtime>(
 }
 
 /// Attaches `SystemBridge` on the UI thread (the back button to `on_back`, the launch intent's
-/// game for [`startup_game`], the documents). Whatever the video path: the webview mode has no
-/// native surface but has the back button.
-pub fn attach_system<R: tauri::Runtime>(webview: &tauri::Webview<R>, on_back: BackListener) {
+/// game for [`startup_game`], the games of the intents that arrive later to `on_open_game`, the
+/// documents). Whatever the video path: the webview mode has no native surface but has the back
+/// button.
+pub fn attach_system<R: tauri::Runtime>(
+    webview: &tauri::Webview<R>,
+    on_back: BackListener,
+    on_open_game: OpenGameListener,
+) {
     *BACK.lock() = Some(Arc::from(on_back));
+    *OPEN_GAME.lock() = Some(Arc::from(on_open_game));
     let result = webview.with_webview(|platform| {
         platform.jni_handle().exec(|env, activity, _webview| {
             let loader = env
@@ -311,6 +318,12 @@ static JAVA: Mutex<Option<Arc<Java>>> = Mutex::new(None);
 /// Who receives the back button; called after the lock is let go (a clone of the `Arc`).
 static BACK: Mutex<Option<Arc<dyn Fn() + Send + Sync>>> = Mutex::new(None);
 
+/// Who receives the game of an intent that reaches the running app (`onNewIntent`: «Open with»,
+/// `adb shell am start`); called after the lock is let go.
+static OPEN_GAME: Mutex<Option<SharedOpenGame>> = Mutex::new(None);
+
+type SharedOpenGame = Arc<dyn Fn(String) + Send + Sync>;
+
 /// Registers the bridge's native method, keeps what [`with_java`] needs, adds the back callback,
 /// and returns the launch intent's game.
 fn attach_bridge(
@@ -326,6 +339,11 @@ fn attach_bridge(
                 name: "nativeBackPressed".into(),
                 sig: "()V".into(),
                 fn_ptr: native_back_pressed as *mut c_void,
+            },
+            NativeMethod {
+                name: "nativeNewIntent".into(),
+                sig: "([Ljava/lang/String;)V".into(),
+                fn_ptr: native_new_intent as *mut c_void,
             },
             NativeMethod {
                 name: "nativeDocumentPicked".into(),
@@ -385,15 +403,17 @@ fn attach_bridge(
         "(Landroid/app/Activity;)V",
         &[JValue::Object(activity)],
     )?;
-    let game = env
+    let fields = env
         .call_static_method(
             &class,
-            "startupGame",
-            "(Landroid/app/Activity;)Ljava/lang/String;",
+            "launchIntent",
+            "(Landroid/app/Activity;)[Ljava/lang/String;",
             &[JValue::Object(activity)],
         )?
         .l()?;
-    optional_string(env, game)
+    Ok(parse_launch_intent(
+        &read_string_array(env, fields)?.unwrap_or_default(),
+    ))
 }
 
 /// A Java `String` that may be null.
@@ -413,6 +433,31 @@ extern "system" fn native_back_pressed(_env: JNIEnv, _class: JClass) {
     match listener {
         Some(on_back) => on_back(),
         None => log::info!("back pressed with no listener: ignored"),
+    }
+}
+
+/// `SystemBridge.nativeNewIntent`, on the UI thread: an intent reached the running activity
+/// (`onNewIntent`, the app is `singleTask`), as its three fields (`SystemBridge.intentFields`).
+/// A game in it goes to the listener of [`crate::attach_system`]; an intent with none (the
+/// launcher's tap on the icon) only brings the app to the front, which the system already did.
+extern "system" fn native_new_intent(mut env: JNIEnv, _class: JClass, fields: JObject) {
+    let fields = match read_string_array(&mut env, fields) {
+        Ok(fields) => fields.unwrap_or_default(),
+        Err(e) => {
+            log::warn!("new intent not read: {e}");
+            clear_exception(&mut env);
+            return;
+        }
+    };
+    let Some(game) = parse_launch_intent(&fields) else {
+        log::info!("new intent with no game: ignored");
+        return;
+    };
+    log::info!("new intent: a game to open");
+    let listener = OPEN_GAME.lock().clone();
+    match listener {
+        Some(on_open_game) => on_open_game(game),
+        None => log::warn!("a game arrived with no listener: ignored"),
     }
 }
 

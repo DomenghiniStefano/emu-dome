@@ -7,9 +7,9 @@ use raw_window_handle::{DisplayHandle, HandleError, HasWindowHandle, WindowHandl
 
 use crate::content::read_at_most;
 use crate::{
-    BackListener, ContentError, ContentFile, DataDirs, PickFileError, PickKind, PickedDocument,
-    PickedFile, PickedFolder, SurfaceListener, TreeEntry, WindowMode, WindowOptions, WindowRoom,
-    OLD_IDENTIFIER, WINDOW_MIN_SIZE, WINDOW_SIZE,
+    BackListener, ContentError, ContentFile, DataDirs, OpenGameListener, PickFileError, PickKind,
+    PickedDocument, PickedFile, PickedFolder, SurfaceListener, TreeEntry, WindowMode,
+    WindowOptions, WindowRoom, OLD_IDENTIFIER, WINDOW_MIN_SIZE, WINDOW_SIZE,
 };
 
 /// The system's data folders are `<base>/<identifier>` (`%APPDATA%` and `%LOCALAPPDATA%` on
@@ -242,8 +242,14 @@ pub fn document_name(_uri: &str) -> Option<String> {
     None
 }
 
-/// No back button on the desktop, and the startup game is the command line's: nothing to attach.
-pub fn attach_system<R: tauri::Runtime>(_webview: &tauri::Webview<R>, _on_back: BackListener) {}
+/// No back button on the desktop, the startup game is the command line's and no game arrives
+/// later (a second instance is not handled): nothing to attach.
+pub fn attach_system<R: tauri::Runtime>(
+    _webview: &tauri::Webview<R>,
+    _on_back: BackListener,
+    _on_open_game: OpenGameListener,
+) {
+}
 
 /// No vibrator on the desktop.
 pub fn haptic(_strength: u8) {}

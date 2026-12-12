@@ -307,6 +307,10 @@ export const emu = {
   startupGame: () => invoke<string | null>('startup_game'),
   /** `general.start` = «last game»: the library game to open at startup (none: the library). */
   startupLastGame: () => invoke<LibraryGame | null>('startup_last_game'),
+  /** A game reached the running app from outside (Android's «Open with», `emu://open-game`): its
+   * document or path, as `startupGame` gives it. */
+  onOpenGame: (cb: (game: string) => void): Promise<UnlistenFn> =>
+    listen<string>('emu://open-game', e => cb(e.payload)),
   /** The file extensions «Apri un file» offers (every console whose games open today). */
   openExtensions: () => invoke<string[]>('open_extensions'),
   /** «Apri un file»: the game file picked (a path, or a `content://` document on Android, its

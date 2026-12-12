@@ -151,6 +151,8 @@ onMounted(async () => {
     settle(closing.listen()),
     settle(cloudEvents.listen()),
     settle(screens.listen()),
+    // Android's «Open with» while the app runs.
+    settle(launch.listenArrivedGames()),
     settle(decideFirstRun()),
     settle(loadVideoMode()),
     settle(session.loadDeviceState()),
