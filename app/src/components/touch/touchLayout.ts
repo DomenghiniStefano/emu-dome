@@ -518,9 +518,49 @@ function freePlace(
 ): TouchControl {
   const from = isDualScreen(console) ? DUAL_BAND_FROM : BAND_FROM
   const top = orientation === 'portrait' ? bandTop(layout, area, boxOf, from) : null
-  const cy = top === null ? area.height / 2 : (top + area.height) / 2
-  return placed(id, area.width / 2, cy, area)
+  if (top === null) return placed(id, area.width / 2, area.height / 2, area)
+  const midY = (top + area.height) / 2
+  const box = FREE_BOX[id] ?? boxOf(id)
+  const probe = placed(id, area.width / 2, midY, area)
+  const others = layout.controls.map(c => rectOf(c, area, boxOf(c.id)))
+  const halfW = box.w / 2
+  const halfH = box.h / 2
+  let best = { cx: area.width / 2, cy: midY, overlap: Infinity, dist: Infinity }
+  // Spots on the grid whose box stays inside the band: not above its top (the band would grow and
+  // the game above it shrink) and not past the area. The least covered one wins, the one nearest
+  // the band's middle on a tie.
+  for (
+    let cy = Math.ceil((top + halfH) / GRID_PX) * GRID_PX;
+    cy + halfH <= area.height - 1;
+    cy += GRID_PX
+  )
+    for (
+      let cx = Math.ceil(halfW / GRID_PX) * GRID_PX;
+      cx + halfW <= area.width - 1;
+      cx += GRID_PX
+    ) {
+      const r = rectOf({ ...probe, x: cx / area.width, y: cy / area.height }, area, box)
+      const overlap = others.reduce((sum, o) => sum + overlapArea(r, o), 0)
+      const dist = Math.hypot(cx - area.width / 2, cy - midY)
+      if (overlap < best.overlap || (overlap === best.overlap && dist < best.dist))
+        best = { cx, cy, overlap, dist }
+    }
+  return placed(id, best.cx, best.cy, area)
 }
+
+/** The boxes of the controls that have no default place (the 3DS's ZL, ZR and C-stick), at 100%:
+ * the design system's (`w-pad-shoulder` x `h-pad-strip`, `size-pad-stick`), since a control not
+ * drawn yet is measured as a placeholder. */
+const FREE_BOX: Partial<Record<TouchControlId, Box>> = {
+  zl: { w: 84, h: 36 },
+  zr: { w: 84, h: 36 },
+  cStick: { w: 104, h: 104 },
+}
+
+/** The area two rectangles share, CSS px squared. */
+const overlapArea = (a: Rect, b: Rect) =>
+  Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
+  Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
 
 /** Upright, the controls whose centre is below this share of the height are the bottom band's;
  * those above it (one the user put at the top) are not counted. Under a half so a band's highest
