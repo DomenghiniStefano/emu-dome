@@ -2473,10 +2473,6 @@
         "name": "Show advanced tools",
         "desc": "Adds the advanced tools to the Tools row of the quick menu."
       },
-      "inputs": {
-        "name": "Show pressed buttons",
-        "desc": "As an overlay, for videos and streaming."
-      },
       "framecnt": {
         "name": "Show the frame counter",
         "desc": "Current frame number and dropped frames."

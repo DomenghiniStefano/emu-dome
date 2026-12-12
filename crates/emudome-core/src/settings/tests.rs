@@ -1438,8 +1438,8 @@ fn the_catalogue_has_the_entries_of_the_design_and_the_bios_rows() {
     // (`general.streamer`, #243), plus the input display's switch and place (`pad.inputdisp`,
     // `pad.idplace`, #242), plus the toolbar's three rows (`pad.toolbar`, `pad.tbedge`,
     // `pad.tblock`, #245), plus its pinned tools (`pad.tbtools`), plus the touchpad's
-    // `touch.tfree` and `touch.tbpad` (#244).
-    assert_eq!(ENTRIES.len(), 188);
+    // `touch.tfree` and `touch.tbpad` (#244), less `adv.inputs` (#353: `pad.inputdisp` is the input display).
+    assert_eq!(ENTRIES.len(), 187);
 }
 
 #[test]
@@ -1813,8 +1813,8 @@ fn avanzate_holds_performance_engines_and_tools_with_their_keys() {
         .map(|e| e.key)
         .collect();
     let count = |prefix: &str| keys.iter().filter(|k| k.starts_with(prefix)).count();
-    assert_eq!(keys.len(), 20);
-    assert_eq!((count("perf."), count("cores."), count("adv.")), (4, 10, 6));
+    assert_eq!(keys.len(), 19);
+    assert_eq!((count("perf."), count("cores."), count("adv.")), (4, 10, 5));
     let sections: Vec<&str> = SECTIONS
         .iter()
         .filter(|s| s.page == "advanced")
@@ -3097,7 +3097,6 @@ fn the_entries_not_wired_yet_are_these() {
             "library.covers",
             "bios.b3ds",
             "adv.advon",
-            "adv.inputs",
             "adv.framecnt",
             "online.wfc",
             "online.discord",

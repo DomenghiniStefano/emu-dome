@@ -3270,22 +3270,6 @@
         "nds",
         "3ds"
       ],
-      "key": "adv.inputs",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "advanced"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
       "key": "adv.framecnt",
       "kind": "toggle",
       "levels": [
