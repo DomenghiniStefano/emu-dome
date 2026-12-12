@@ -4,18 +4,28 @@
 //! (SDL3 on the desktop, Android's input events on Android: `emudome_platform::pads`).
 //!
 //! Commands (called through `app/src/emu.ts` only): `gamepad_list`, `gamepad_watch`,
-//! `gamepad_capture`, `controls_bindings`.
+//! `gamepad_capture`, `controls_bindings`, and the guided setup of a controller the system does
+//! not know (#304): `pad_mapping_list`, `pad_mapping_start`, `pad_mapping_step`,
+//! `pad_mapping_cancel`, `pad_mapping_save`, `pad_mapping_delete` (`emudome_core::pad_mapping`;
+//! `padMappingUnsupported` where the backend has no raw inputs, i.e. Android).
 //! Events: `emu://gamepad-connected` / `emu://gamepad-disconnected` (a [`PadInfo`]),
 //! `emu://gamepad-changed` (a [`PadInfo`] whose battery changed),
-//! `emu://gamepad-state` (a [`PadStates`], only while the interface watches).
+//! `emu://gamepad-state` (a [`PadStates`], only while the interface watches),
+//! `pads://mapping-progress` / `-ended` / `-unmapped` / `-saved` (the setup's).
 
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
+use std::sync::mpsc;
 use std::sync::Arc;
+use std::time::Duration;
 
 use emudome_core::bindings::{default_combo, Family, PadConfig, Pos};
 use emudome_core::hotkeys::{self, Hotkey, Status};
+use emudome_core::pad_mapping::{
+    Mapper, MappingProgress, MappingStep, MappingsOverview, RawPads, SavedMapping,
+};
 use emudome_core::settings::{keys, Scope, Value};
 use emudome_core::{Command, ErrorCode};
+use emudome_platform::pads::PadSource;
 use parking_lot::Mutex;
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
@@ -73,6 +83,49 @@ pub struct Pads {
     /// The area the screens are composed in, as the interface last reported it
     /// (`stick_pointer_area`): where the right stick's cursor is placed.
     pub stick_area: Mutex<Option<emudome_core::screens::Area>>,
+    /// Where the controller thread takes the guided setup's jobs from (`mapping`); `None` until it
+    /// runs, and for good where the backend has no setup.
+    jobs: Mutex<Option<mpsc::Sender<MappingJob>>>,
+}
+
+/// A call of the guided setup, run on the controller thread (SDL is used from the thread that
+/// started it) with the setup's state and the pads.
+pub type MappingJob = Box<dyn FnOnce(&mut Mapper, &mut dyn RawPads) + Send>;
+
+/// How long a command waits for the controller thread (it polls every few milliseconds).
+const JOB_WAIT: Duration = Duration::from_secs(5);
+
+impl Pads {
+    /// The controller thread's job queue: called by it once, as it starts.
+    pub fn serve_jobs(&self) -> mpsc::Receiver<MappingJob> {
+        let (tx, rx) = mpsc::channel();
+        *self.jobs.lock() = Some(tx);
+        rx
+    }
+
+    /// Runs `job` on the controller thread and waits for its answer. `padMappingUnsupported`
+    /// where the backend has no setup; `controllersUnavailable` when the thread does not run (SDL
+    /// did not start) or does not answer.
+    fn mapping<T: Send + 'static>(
+        &self,
+        job: impl FnOnce(&mut Mapper, &mut dyn RawPads) -> Result<T, ErrorCode> + Send + 'static,
+    ) -> Result<T, ErrorCode> {
+        if !PadSource::MAPPING {
+            return Err(ErrorCode::PadMappingUnsupported);
+        }
+        let (answer, reply) = mpsc::sync_channel(1);
+        let queued: MappingJob = Box::new(move |mapper, pads| {
+            // The command may have given up waiting: nobody to tell then.
+            let _ = answer.send(job(mapper, pads));
+        });
+        let sent = self.jobs.lock().as_ref().map(|jobs| jobs.send(queued));
+        if !matches!(sent, Some(Ok(()))) {
+            return Err(ErrorCode::ControllersUnavailable);
+        }
+        reply
+            .recv_timeout(JOB_WAIT)
+            .map_err(|_| ErrorCode::ControllersUnavailable)?
+    }
 }
 
 impl Pads {
@@ -276,4 +329,88 @@ pub fn controls_bindings(
         combos,
         modifier: config.modifier,
     })
+}
+
+/// The saved controller mappings, the pads with none, and whether this system runs the guided
+/// setup (not Android: the system's key codes carry the layout). `padMappingsReadFailed` when the
+/// saved file is there but unreadable.
+#[tauri::command]
+pub async fn pad_mapping_list(app: AppHandle) -> Result<MappingsOverview, ErrorCode> {
+    crate::blocking(app, |app| {
+        if !PadSource::MAPPING {
+            return Ok(MappingsOverview {
+                supported: false,
+                saved: Vec::new(),
+                unmapped: Vec::new(),
+            });
+        }
+        let pads = app.state::<PadsState>();
+        pads.mapping(|mapper, _| mapper.overview(true))
+    })
+    .await?
+}
+
+/// Starts the setup of the controller `id` (one of the connected pads, mapped or not): the buttons
+/// are pressed on the controller and arrive as `pads://mapping-progress`; nothing plays or
+/// navigates meanwhile. Ends the setup that was running. `padMappingNoDevice` when `id` is gone.
+#[tauri::command]
+pub async fn pad_mapping_start(app: AppHandle, id: u32) -> Result<MappingProgress, ErrorCode> {
+    crate::blocking(app, move |app| {
+        let pads = app.state::<PadsState>();
+        pads.mapping(move |mapper, raw| mapper.start(raw, id))
+    })
+    .await?
+}
+
+/// Skips the target asked, or asks the previous one again. `padMappingNotRunning` without a setup.
+#[tauri::command]
+pub async fn pad_mapping_step(
+    app: AppHandle,
+    step: MappingStep,
+) -> Result<MappingProgress, ErrorCode> {
+    crate::blocking(app, move |app| {
+        let pads = app.state::<PadsState>();
+        pads.mapping(move |mapper, _| mapper.step(step))
+    })
+    .await?
+}
+
+/// Stops the setup; nothing is saved. Fine with no setup running.
+#[tauri::command]
+pub async fn pad_mapping_cancel(app: AppHandle) -> Result<(), ErrorCode> {
+    crate::blocking(app, |app| {
+        let pads = app.state::<PadsState>();
+        pads.mapping(|mapper, raw| {
+            mapper.cancel(raw);
+            Ok(())
+        })
+    })
+    .await?
+}
+
+/// Saves what was pressed for the controller's model (per device, never synced) and gives it to
+/// the system: the controller plays from now on, and at every start. The saved mappings after it.
+/// `padMappingNothingCaptured`, `padMappingRefused`, `padMappingsReadFailed`,
+/// `padMappingsWriteFailed`; the setup is left running after any of them.
+#[tauri::command]
+pub async fn pad_mapping_save(app: AppHandle) -> Result<Vec<SavedMapping>, ErrorCode> {
+    crate::blocking(app, |app| {
+        let pads = app.state::<PadsState>();
+        pads.mapping(|mapper, raw| mapper.save(raw))
+    })
+    .await?
+}
+
+/// Forgets the saved mapping of the model `guid`: a controller that had only that one is unmapped
+/// again. The saved mappings after it.
+#[tauri::command]
+pub async fn pad_mapping_delete(
+    app: AppHandle,
+    guid: String,
+) -> Result<Vec<SavedMapping>, ErrorCode> {
+    crate::blocking(app, move |app| {
+        let pads = app.state::<PadsState>();
+        pads.mapping(move |mapper, raw| mapper.delete(raw, &guid))
+    })
+    .await?
 }

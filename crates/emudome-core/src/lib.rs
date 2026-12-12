@@ -39,6 +39,7 @@ pub mod n3ds;
 pub mod nds;
 pub mod news;
 pub mod notifications;
+pub mod pad_mapping;
 pub mod patch;
 pub mod quick_slot;
 pub mod rewind;

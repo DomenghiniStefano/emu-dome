@@ -17,6 +17,10 @@ import type { FolderImport } from '@/generated/FolderImport'
 import type { GameId } from '@/generated/GameId'
 import type { GameOverride } from '@/generated/GameOverride'
 import type { InputDisplayState } from '@/generated/InputDisplayState'
+import type { MappingEnded } from '@/generated/MappingEnded'
+import type { MappingProgress } from '@/generated/MappingProgress'
+import type { MappingsOverview } from '@/generated/MappingsOverview'
+import type { MappingStep } from '@/generated/MappingStep'
 import type { NavAction } from '@/generated/NavAction'
 import type { Notification } from '@/generated/Notification'
 import type { Preset } from '@/generated/Preset'
@@ -24,6 +28,8 @@ import type { PresetChange } from '@/generated/PresetChange'
 import type { ReleaseNotes } from '@/generated/ReleaseNotes'
 import type { UpdateStatus } from '@/generated/UpdateStatus'
 import type { PadFamily } from '@/generated/PadFamily'
+import type { SavedMapping } from '@/generated/SavedMapping'
+import type { UnmappedPad } from '@/generated/UnmappedPad'
 import type { SettingKey } from '@/generated/SettingKey'
 import type { SettingRecent } from '@/generated/SettingRecent'
 import type { SettingRow } from '@/generated/SettingRow'
@@ -828,5 +834,33 @@ export const emu = {
       invoke<ControlsBindings>('controls_bindings', { family, scope }),
     onPadState: (cb: (pads: PadState[]) => void): Promise<UnlistenFn> =>
       listen<{ pads: PadState[] }>('emu://gamepad-state', e => cb(e.payload.pads)),
+    /** The guided setup of a controller the system does not know (#304; `padMappingUnsupported`
+     * on Android, which needs none). The buttons are pressed on the controller itself: each press
+     * comes as `onProgress`. */
+    mapping: {
+      /** The saved mappings, the controllers with none, and whether this system runs the setup. */
+      list: () => invoke<MappingsOverview>('pad_mapping_list'),
+      /** Starts the setup of the controller `id` (a `PadInfo` or an `UnmappedPad` id). */
+      start: (id: number) => invoke<MappingProgress>('pad_mapping_start', { id }),
+      /** Skips the target asked, or asks the previous one again. */
+      step: (step: MappingStep) => invoke<MappingProgress>('pad_mapping_step', { step }),
+      cancel: () => invoke<void>('pad_mapping_cancel'),
+      /** Saves what was pressed and applies it: the controller plays from now on. */
+      save: () => invoke<SavedMapping[]>('pad_mapping_save'),
+      /** Forgets the saved mapping of a controller model (its GUID). */
+      remove: (guid: string) => invoke<SavedMapping[]>('pad_mapping_delete', { guid }),
+      /** Every press, skip and back of the setup, and its start. */
+      onProgress: (cb: (p: MappingProgress) => void): Promise<UnlistenFn> =>
+        listen<MappingProgress>('pads://mapping-progress', e => cb(e.payload)),
+      /** The setup ended: saved, cancelled, or the controller was unplugged. */
+      onEnded: (cb: (e: MappingEnded) => void): Promise<UnlistenFn> =>
+        listen<MappingEnded>('pads://mapping-ended', e => cb(e.payload)),
+      /** The controllers with no mapping changed (the unknown-controller banner): the whole list. */
+      onUnmapped: (cb: (pads: UnmappedPad[]) => void): Promise<UnlistenFn> =>
+        listen<UnmappedPad[]>('pads://mapping-unmapped', e => cb(e.payload)),
+      /** The saved mappings changed (saved or deleted): the whole list. */
+      onSaved: (cb: (saved: SavedMapping[]) => void): Promise<UnlistenFn> =>
+        listen<SavedMapping[]>('pads://mapping-saved', e => cb(e.payload)),
+    },
   },
 }

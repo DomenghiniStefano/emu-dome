@@ -41,6 +41,15 @@ pub const GAMEPAD_CHANGED: &str = "emu://gamepad-changed";
 /// `emu://pad-state` before #81.
 #[allow(dead_code, reason = "sent by gamepad.rs, desktop only (SDL3)")]
 pub const GAMEPAD_STATE: &str = "emu://gamepad-state";
+/// The guided setup of a controller moved (#304): a press, a skip, a back, its start
+/// (`emudome_core::pad_mapping::MappingProgress`).
+pub const PADS_MAPPING_PROGRESS: &str = "pads://mapping-progress";
+/// The setup ended (`pad_mapping::MappingEnded`: saved, cancelled or the controller unplugged).
+pub const PADS_MAPPING_ENDED: &str = "pads://mapping-ended";
+/// The controllers with no mapping, the whole list, whenever it changes (`Vec<UnmappedPad>`).
+pub const PADS_MAPPING_UNMAPPED: &str = "pads://mapping-unmapped";
+/// The saved mappings, the whole list, after a save or a delete (`Vec<SavedMapping>`).
+pub const PADS_MAPPING_SAVED: &str = "pads://mapping-saved";
 /// The input of the open game while the interface shows the input display (#242): an
 /// `emudome_core::input_display::InputDisplayState`, only when it changed.
 pub const INPUT_DISPLAY: &str = "emu://input-display";

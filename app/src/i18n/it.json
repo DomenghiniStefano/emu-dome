@@ -853,7 +853,14 @@
     "licenceUnreadable": "Impossibile leggere questa licenza. Reinstalla EmuDome per riaverla.",
     "storageGameNotRemovable": "EmuDome toglie solo i giochi che ha scaricato lui e che sono anche su Google Drive. Questo gestiscilo con l’app dei file.",
     "storageDeleteFailed": "Impossibile eliminare tutto. Quello che è già andato non torna: riprova per il resto. {cause}",
-    "storageFolderUnavailable": "Impossibile aprire la cartella. Aprila con l’app dei file."
+    "storageFolderUnavailable": "Impossibile aprire la cartella. Aprila con l’app dei file.",
+    "padMappingUnsupported": "Questo dispositivo non ha bisogno della configurazione del controller: i controller funzionano già così.",
+    "padMappingNoDevice": "Quel controller non è più collegato. Ricollegalo e ricomincia.",
+    "padMappingNotRunning": "La configurazione del controller non è più in corso. Riavviala.",
+    "padMappingNothingCaptured": "Non hai ancora premuto nessun pulsante. Premine uno sul controller, oppure annulla.",
+    "padMappingRefused": "Il sistema non ha accettato questa configurazione del controller, quindi non è stato salvato niente. Ricomincia, oppure riavvia EmuDome e riprova.",
+    "padMappingsWriteFailed": "Impossibile salvare la configurazione del controller: funziona solo finché EmuDome resta aperto. {cause}",
+    "padMappingsReadFailed": "Impossibile leggere le configurazioni dei controller salvate: nessuna viene usata e il file è rimasto com’era. {cause}"
   },
   "errorCauses": {
     "data": {

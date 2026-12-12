@@ -19,22 +19,30 @@
 //! - `emu://gamepad-changed`: a [`PadInfo`] whose battery charge changed;
 //! - `emu://gamepad-state`: a [`PadStates`], while the interface watches (`gamepad_watch`);
 //! - the router's actions (`emu://menu`, `emu://nav`, `emu://hotkey`) through the shortcuts'
-//!   runner shared with the keyboard (`hotkeys.rs`).
+//!   runner shared with the keyboard (`hotkeys.rs`);
+//! - the guided setup of a controller the system does not know (#304, SDL3 only): the saved
+//!   mappings are given to SDL before the pads are read, and the thread runs the setup's jobs
+//!   (`pads::Pads::mapping`) and its capture (`emudome_core::pad_mapping::Mapper`), telling
+//!   `pads://mapping-progress`, `-ended`, `-unmapped` and `-saved`. While a setup runs nothing
+//!   plays or navigates, as while the Controls section captures a button.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 
 use emudome_core::bindings::{left_stick_is_dpad, Family, PadConfig, PadMap, Pos};
 use emudome_core::hotkeys::{PadInput, Router};
 use emudome_core::input::{InputState, Sensor, SensorSet, Source, Sticks};
+use emudome_core::pad_mapping::{
+    Mapper, Notice, RawDevice, RawPads, RawSample, Store, UnmappedPad, FILE as MAPPINGS_FILE,
+};
 use emudome_core::rumble::{pick_pad, wanted, Candidate, Driver, Gates, Levels};
 use emudome_core::tilt::{
     choose_source, in_core_units, push_motion, stick_motion, Motion, MotionSource, MouseTilt,
 };
 use emudome_core::{ErrorCode, Shared};
 use emudome_platform::pads::{
-    PadButton, PadDevice, PadEvent, PadKind, PadReading, PadSensors, PadSource,
+    PadButton, PadDevice, PadEvent, PadKind, PadReading, PadSensors, PadSource, RawPad,
 };
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
@@ -420,6 +428,7 @@ fn run(
         }
     };
     log::info!("controllers: {} ready", PadSource::BACKEND);
+    let (mut mapper, jobs) = start_mapper(&app, &mut source, &shared_pads);
 
     let mut pads: Vec<Pad> = Vec::new();
     let mut config = PadConfig::default();
@@ -494,8 +503,29 @@ fn run(
                         emit(&app, events::GAMEPAD_DISCONNECTED, pad.info.clone());
                     }
                 }
+                PadEvent::Unmapped(raw) => {
+                    log::info!(
+                        "controller without a mapping: {} (guid {}, vid {:04x}, pid {:04x})",
+                        raw.name.as_deref().unwrap_or("unnamed"),
+                        raw.guid,
+                        raw.vendor,
+                        raw.product,
+                    );
+                    if let Some(mapper) = &mut mapper {
+                        mapper.unmapped_added(unmapped(raw));
+                    }
+                }
+                PadEvent::UnmappedGone(id) => {
+                    if let Some(mapper) = &mut mapper {
+                        mapper.unmapped_gone(id);
+                    }
+                }
             }
         }
+        if let Some(mapper) = &mut mapper {
+            drive_mapper(&app, mapper, jobs.as_ref(), &mut source);
+        }
+        let mapping_running = mapper.as_ref().is_some_and(Mapper::is_capturing);
 
         let readings: Vec<Reading> = pads
             .iter_mut()
@@ -533,8 +563,9 @@ fn run(
         }
 
         let shared = current.load_full();
-        if shared_pads.capture.load(Ordering::Relaxed) {
-            // The Controls section is waiting for a button: nothing plays, nothing navigates.
+        if shared_pads.capture.load(Ordering::Relaxed) || mapping_running {
+            // The Controls section is waiting for a button, or a controller is being set up:
+            // nothing plays, nothing navigates.
             router.absorb(merged_input(&readings, true));
             if let Some(shared) = shared {
                 shared.input.set_mask(Source::Gamepad, 0);
@@ -630,6 +661,102 @@ fn run(
         }
         hotkeys.run(routed.actions, Origin::Pads);
         std::thread::sleep(POLL);
+    }
+}
+
+/// The guided setup's state and its job queue, with the saved mappings already given to SDL
+/// (before the pads are read, so a known pad is a gamepad from its first poll). `(None, None)`
+/// where the backend has no setup (Android) or the data folder is unknown.
+fn start_mapper(
+    app: &AppHandle,
+    source: &mut PadSource,
+    shared: &PadsState,
+) -> (Option<Mapper>, Option<mpsc::Receiver<pads::MappingJob>>) {
+    if !PadSource::MAPPING {
+        return (None, None);
+    }
+    let Some(dir) = crate::dirs::local_or_log(app, "controller mappings") else {
+        return (None, None);
+    };
+    let mut mapper = Mapper::new(Store::new(dir.join("local-settings").join(MAPPINGS_FILE)));
+    match mapper.apply_saved(&mut SourceRaw(source)) {
+        Ok(0) => {}
+        Ok(given) => log::info!("controller mappings: {given} saved ones given to the system"),
+        // Left as it is (never written over); the interface reads the same code from the list.
+        Err(code) => log::warn!("saved controller mappings not applied: {code:?}"),
+    }
+    (Some(mapper), Some(shared.serve_jobs()))
+}
+
+/// One round of the setup on the controller thread: the jobs the commands queued, the capture of
+/// the pad being set up, and the events that came of both.
+fn drive_mapper(
+    app: &AppHandle,
+    mapper: &mut Mapper,
+    jobs: Option<&mpsc::Receiver<pads::MappingJob>>,
+    source: &mut PadSource,
+) {
+    let mut raw = SourceRaw(source);
+    if let Some(jobs) = jobs {
+        while let Ok(job) = jobs.try_recv() {
+            job(mapper, &mut raw);
+        }
+    }
+    mapper.tick(&mut raw);
+    for notice in mapper.take_notices() {
+        match notice {
+            Notice::Progress(p) => emit(app, events::PADS_MAPPING_PROGRESS, p),
+            Notice::Ended(e) => emit(app, events::PADS_MAPPING_ENDED, e),
+            Notice::Unmapped(list) => emit(app, events::PADS_MAPPING_UNMAPPED, list),
+            Notice::Saved(list) => emit(app, events::PADS_MAPPING_SAVED, list),
+        }
+    }
+}
+
+fn unmapped(raw: RawPad) -> UnmappedPad {
+    UnmappedPad {
+        id: raw.id,
+        guid: raw.guid,
+        name: raw.name,
+        vendor: raw.vendor,
+        product: raw.product,
+    }
+}
+
+/// The platform's [`PadSource`] as the setup's [`RawPads`].
+struct SourceRaw<'a>(&'a mut PadSource);
+
+impl RawPads for SourceRaw<'_> {
+    fn open(&mut self, id: u32) -> Option<RawDevice> {
+        self.0.raw_open(id).map(|pad| RawDevice {
+            id: pad.id,
+            guid: pad.guid,
+            name: pad.name,
+        })
+    }
+
+    fn read(&mut self, id: u32) -> Option<RawSample> {
+        self.0.raw_read(id).map(|s| RawSample {
+            buttons: s.buttons,
+            hats: s.hats,
+            axes: s.axes,
+        })
+    }
+
+    fn close(&mut self, id: u32) {
+        self.0.raw_close(id);
+    }
+
+    fn platform(&self) -> String {
+        self.0.mapping_platform()
+    }
+
+    fn add_mapping(&mut self, line: &str) -> Result<(), String> {
+        self.0.add_mapping(line)
+    }
+
+    fn reset_mappings(&mut self, lines: &[String]) -> Result<(), String> {
+        self.0.reset_mappings(lines)
     }
 }
 

@@ -16,9 +16,11 @@
 // (the rail).
 // The tester and the capture field read `emu://gamepad-state`, watched while this section is open.
 //
-// TODO(E06, Trello): unknown controller banner and guided setup (14 buttons, saved as an SDL
-// mapping). SDL opens as gamepads only the controllers it has a mapping for, so an unknown one
-// never reaches this list: detecting it needs the joystick events, not done yet.
+// TODO(E06, Trello): unknown controller banner and guided setup screens (14 buttons, saved as an
+// SDL mapping). SDL opens as gamepads only the controllers it has a mapping for, so an unknown one
+// never reaches this list. The backend is done (#304): `emu.controls.mapping` (`list`, `start`,
+// `step`, `cancel`, `save`, `remove`, `onUnmapped` for the banner, `onProgress`, `onEnded`,
+// `onSaved`); `supported` false (Android) means no banner and no setup.
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import type { GameFocus } from '@/lib/gameDetails'

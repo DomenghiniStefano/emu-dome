@@ -448,6 +448,24 @@ pub enum ErrorCode {
     StorageDeleteFailed { cause: IoCause },
     /// «Apri la cartella»: the game's folder could not be shown (why, in the log).
     StorageFolderUnavailable,
+    /// The guided controller setup (`pad_mapping_*`, Trello #304) does not exist on this system:
+    /// Android reads the system's key codes, which carry the layout already.
+    PadMappingUnsupported,
+    /// The controller to set up is not connected (any more).
+    PadMappingNoDevice,
+    /// A step, a save or a cancel of the setup arrived with no setup running (it ended: the
+    /// controller was unplugged, or another call stopped it).
+    PadMappingNotRunning,
+    /// «Salva» with no button captured: there is nothing to save.
+    PadMappingNothingCaptured,
+    /// The system refused the mapping the setup made (its reason in the log); nothing was saved.
+    PadMappingRefused,
+    /// The saved controller mappings (`<app local data>/local-settings/pad-mappings.json`) could
+    /// not be written: the system uses the mapping until EmuDome closes.
+    PadMappingsWriteFailed { cause: IoCause },
+    /// The saved controller mappings are there but could not be read: none is applied and the
+    /// file is not written over, so no change is saved. Changes work again once it reads.
+    PadMappingsReadFailed { cause: IoCause },
 }
 
 impl crate::StartError {

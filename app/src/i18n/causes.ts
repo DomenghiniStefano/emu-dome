@@ -39,6 +39,8 @@ export const CAUSE_CODES: Record<CauseCode, CauseSet> = {
   storageDeleteFailed: 'data',
   cheatsReadFailed: 'data',
   cheatsWriteFailed: 'data',
+  padMappingsWriteFailed: 'data',
+  padMappingsReadFailed: 'data',
   cheatsFileUnreadable: 'cheatsFileUnreadable',
 }
 

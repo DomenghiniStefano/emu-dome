@@ -240,6 +240,23 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          move (`Command::SetQuickSlot`); clamped to 1–10 (`LAST`, the largest
                          `saves.slots`: «Rendi rapido» reaches slot 10, the shortcuts cycle 1–9);
                          unit-tested)
+                         pad_mapping.rs (the guided setup of a controller SDL has no mapping for, #304; SDL3 only:
+                         `Capture`, the pure state machine over `RawSample`s (buttons, hats, axes as the joystick
+                         layer numbers them): the 14 `TARGETS` (`bindings::Pos`: face buttons by position, L1, R1,
+                         L2, R2, Back, Start, the d-pad) asked one at a time, the first input that was not held
+                         before taken, one held across samples one press, an input already another target's
+                         refused (`rejected`), `skip` / `back`, an axis read against where it rested (`a2` from a
+                         minimum, `a2~` from a maximum, `+a2` / `-a2` from the middle), `line` the SDL mapping
+                         `guid,name,a:b0,...,platform:Windows`; store.rs the saved mappings, one entry per model
+                         (GUID) in `<app local data>/local-settings/pad-mappings.json`
+                         `{ "$schema": 1, "mappings": [{ guid, name, line }] }`, never synced, atomic writes, a
+                         file that does not read is never written over (`padMappingsReadFailed`, nothing applied);
+                         mapper.rs `Mapper`, what the controller thread drives over the `RawPads` trait (the
+                         platform's `PadSource` in the app, a fake in the tests): `apply_saved` at start,
+                         `start` / `tick` / `step` / `cancel` / `save` (the system first, then the file: a line SDL
+                         refuses is never kept) / `delete` (the system gets the remaining lines only), the pads
+                         with no mapping, and the `Notice`s sent as `pads://mapping-*` events; unit-tested with a
+                         fake pad source)
                          cover.rs (#85: a cover from the user's image or a screenshot: PNG / JPEG / WebP at
                          most 16 MiB and 8192 px a side, EXIF orientation applied, the 2:3 `CoverView` the
                          interface chose, the spare space the image blurred and dimmed, 600 × 900, JPEG 90,
@@ -290,7 +307,13 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          0..=65535 to amplitudes 1..=255 for the two vibrators, the stronger of the two for a pad with
                          one, on / off from a quarter of full without amplitude control; `rumble_duration`): pure,
                          tested on every system); motion.rs (#273: `PadSensors`, `PadMotion` in libretro's axes,
-                         `from_sdl`; the SDL3 gamepad sensors read in sdl.rs, none on Android),
+                         `from_sdl`; the SDL3 gamepad sensors read in sdl.rs, none on Android); the guided setup's
+                         part (#304, `PadSource::MAPPING`: sdl.rs only, android.rs says false and answers nothing):
+                         `PadEvent::Unmapped(RawPad)` / `UnmappedGone` from SDL's joystick events for a controller
+                         with no gamepad mapping, `raw_open` / `raw_read` (`RawSample`: `SDL_GetJoystickButton` /
+                         `Hat` / `Axis`) / `raw_close`, `add_mapping` (`SDL_AddGamepadMapping`: SDL itself then
+                         sends the gamepad-added event of a pad the line matches) and `reset_mappings`
+                         (`SDL_ReloadGamepadMappings` and the given lines again: SDL has no call to remove one),
                          content.rs (games as `content://` documents, opened without a copy: the
                          provider's file descriptor kept open for the session and read through
                          duplicates of it; a link `<cache>/content/<fd>/<name>` → `/proc/self/fd/<fd>`
@@ -520,7 +543,11 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          audio.rs (cpal), gamepad.rs (the controller thread on emudome_platform::pads,
                          the same on every system; it also carries the game's vibration to the pad last played
                          that has a motor, `pad.rumble` read with the other `pad.*` values, logged as
-                         `rumble: first vibration sent to <pad>`), commands,
+                         `rumble: first vibration sent to <pad>`; also the guided setup's side (#304): the saved
+                         mappings given to SDL right after it opens, the `Mapper` driven each round, the jobs the
+                         `pad_mapping_*` commands queue (`pads::Pads::mapping`, run on this thread, 5 s wait,
+                         `padMappingUnsupported` on Android, `controllersUnavailable` without the thread), nothing
+                         playing or navigating while a setup runs), commands,
                          settings.rs (settings commands, file locations, settings://changed; `settings_preset_plan` /
                          `settings_preset_apply`: the preset's changes for the confirmation, then written in one go),
                          effects.rs (screen effects: built-in .slangp presets from effects/, fx.* → renderer,
@@ -981,6 +1008,14 @@ before changing it, and keep it current in the same commit.
   in a debug build, a line per key and per coarse change. RetroArch-style positional mapping; triggers past half travel
   count as L2/R2, and the left stick as the d-pad in the interface and in a game with no left analog
   (`bindings::left_stick_is_dpad`, `has_left_analog`: only the 3DS has one, so its Circle Pad is an analog only).
+  SDL opens as gamepads only the controllers its database (or a mapping given to it) knows; any other is a plain
+  joystick that never reaches `PadSource::poll` as a pad. On the desktop the guided setup (#304,
+  `emudome_core::pad_mapping`, `docs/architecture.md` module map) covers them: SDL's joystick events list the pads with
+  no mapping (`PadEvent::Unmapped`, `pads://mapping-unmapped`), `pad_mapping_start` opens one for its raw inputs, the
+  user presses the 14 buttons on the controller (`pads://mapping-progress` at each), `pad_mapping_save` gives SDL the
+  line and keeps it per model in `local-settings/pad-mappings.json`, and every start gives the saved lines to SDL before
+  the pads are read. SDL itself then sends the gamepad-added event, so the pad joins the list like any other. Android
+  has no such step (the system's key codes carry the layout): the commands answer `padMappingUnsupported`.
   Both sticks also reach the core as `RETRO_DEVICE_ANALOG` while the game has the
   input (`Routed::game_has_input`); the touch controls' sticks too read centred while the interface has it
   (`InputState::set_interface_has_input`, from the controller thread's poll and `set_menu_open`). The console's
@@ -1128,7 +1163,9 @@ before changing it, and keep it current in the same commit.
   left out of ESLint and Prettier (compared byte for byte).
 - Events, every name a constant of `app/src-tauri/src/events.rs` (`<domain>://<event>`; `emu://` the emulator,
   `library://`, `settings://`, `saves://` theirs): `emu://session` (the session's `Event`s), `emu://gamepad-connected`,
-  `emu://gamepad-disconnected`, `emu://gamepad-changed` (a `PadInfo`), `emu://gamepad-state` (while watched), `emu://menu`
+  `emu://gamepad-disconnected`, `emu://gamepad-changed` (a `PadInfo`), `emu://gamepad-state` (while watched),
+  `pads://mapping-progress` (a `MappingProgress`), `pads://mapping-ended` (a `MappingEnded`), `pads://mapping-unmapped`
+  (the `UnmappedPad`s) and `pads://mapping-saved` (the `SavedMapping`s) of the controller setup (#304), `emu://menu`
   (`{ system }`), `emu://nav` (`{ action, system, repeat }`; `system`: Android's back button; `repeat`: a held direction's step again, not a press), `emu://input-display` (an `InputDisplayState`, only while `input_display_watch` is on), `emu://stick-pointer` (a `StickCursor` or `null`: the right stick's ring), `emu://hotkey` (`{ kind, ... }`: fps, slot, speed, turbo, paused, layoutHeld: L3 + R3 under
   the touch layout's placement),
   `emu://screens` (a `ScreenStatus`: the layout shown, the cycle, swapped, the lid supported / closed),
