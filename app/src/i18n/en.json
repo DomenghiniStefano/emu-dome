@@ -1380,6 +1380,9 @@
           "blow": "Simulated blow",
           "real": "Real microphone",
           "silence": "Silence"
+        },
+        "optionWhy": {
+          "real": "The real microphone is not available yet."
         }
       },
       "out": {

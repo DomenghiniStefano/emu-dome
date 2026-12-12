@@ -685,8 +685,15 @@ pub struct OptionConsoles {
 }
 
 /// The options of `key` that some console's games cannot use: `pad.pointer`'s `right_stick` where the
-/// right stick is not free to be the stylus (the 3DS's C-stick, [`crate::stick_pointer::available`]).
+/// right stick is not free to be the stylus (the 3DS's C-stick, [`crate::stick_pointer::available`]),
+/// and `audio.mic`'s `real` everywhere until the host microphone is captured.
 pub fn unavailable_options(key: &str) -> Vec<OptionConsoles> {
+    if key == "audio.mic" {
+        return vec![OptionConsoles {
+            option: "real",
+            consoles: super::ConsoleId::ALL.to_vec(),
+        }];
+    }
     if key != super::keys::PAD_POINTER.as_str() {
         return Vec::new();
     }

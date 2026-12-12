@@ -148,6 +148,19 @@ pub(super) static TABLE: CoreTable = CoreTable {
             }),
             apply: Apply::Restart,
         },
+        // `melonds_mic_input` (1.4.0: silence, blow, noise, microphone); `CoreState::ApplyConfig`
+        // re-applies it while the game runs. «real» (the host microphone) is not offered yet
+        // (`schema::unavailable_options`); a stored «real» stays silent until it is.
+        Rule {
+            setting: "audio.mic",
+            consoles: NDS,
+            map: Map::Choice(&[
+                ("blow", &[("melonds_mic_input", "blow")]),
+                ("real", &[("melonds_mic_input", "silence")]),
+                ("silence", &[("melonds_mic_input", "silence")]),
+            ]),
+            apply: Apply::Live,
+        },
         // ---- Advanced › Performance ----
         // Declared by the Windows and the Android arm64 builds alike (1.4.0); its label says
         // «Takes effect at next restart».

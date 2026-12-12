@@ -3020,7 +3020,10 @@ fn the_right_stick_pointer_is_unavailable_on_the_3ds_only() {
     assert_eq!(listed.len(), 1);
     assert_eq!(listed[0].option, "right_stick");
     assert_eq!(listed[0].consoles, [ConsoleId::N3ds]);
-    for e in ENTRIES.iter().filter(|e| e.key != "pad.pointer") {
+    for e in ENTRIES
+        .iter()
+        .filter(|e| e.key != "pad.pointer" && e.key != "audio.mic")
+    {
         assert!(
             super::schema::unavailable_options(e.key).is_empty(),
             "{}",
@@ -3067,7 +3070,6 @@ fn the_entries_not_wired_yet_are_these() {
             "video.orient",
             "screens.second",
             "screens.stereo",
-            "audio.mic",
             "speed.runahead",
             "library.group",
             "library.covers",

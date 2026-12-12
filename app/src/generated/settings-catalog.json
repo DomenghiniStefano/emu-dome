@@ -673,7 +673,19 @@
         "real",
         "silence"
       ],
-      "page": "audio"
+      "page": "audio",
+      "unavailableOptions": [
+        {
+          "consoles": [
+            "gb",
+            "gbc",
+            "gba",
+            "nds",
+            "3ds"
+          ],
+          "option": "real"
+        }
+      ]
     },
     {
       "consoles": [
