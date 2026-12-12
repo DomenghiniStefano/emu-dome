@@ -12,9 +12,22 @@ export function removed(list: readonly Cheat[], index: number): Cheat[] {
   return list.filter((_, i) => i !== index)
 }
 
+/**
+ * A typed code with one line per row: each line trimmed, blank lines dropped, CRLF and a pasted
+ * `+` kept as the user wrote them (the backend's `core_code` joins the lines with `+`, RetroArch's
+ * form, and splits the words of a line itself).
+ */
+export function normalizedCode(code: string): string {
+  return code
+    .split(/\r\n|\r|\n/)
+    .map(line => line.trim())
+    .filter(Boolean)
+    .join('\n')
+}
+
 /** `list` with a new cheat at the end, on: what the user typed is the cheat they want now. */
 export function added(list: readonly Cheat[], name: string, code: string): Cheat[] {
-  return [...list, { name: name.trim(), code: code.trim(), enabled: true }]
+  return [...list, { name: name.trim(), code: normalizedCode(code), enabled: true }]
 }
 
 /** Whether a typed code has anything in it (the backend refuses one without). */

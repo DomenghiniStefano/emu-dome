@@ -13,7 +13,14 @@ import { cn } from '@/design-system/lib/cn'
 import type { InputVariant } from './variants'
 import { inputVariants } from './variants'
 
-const props = defineProps<{ variant?: InputVariant; class?: HTMLAttributes['class'] }>()
+// `multiline` draws a <textarea> instead (use it with `InputVariant.Area`): the same text handling,
+// for a code of several lines. nav.ts leaves its Enter, and its up / down arrows while the caret
+// has a line to move to, to the field (`keyToNav`).
+const props = defineProps<{
+  variant?: InputVariant
+  multiline?: boolean
+  class?: HTMLAttributes['class']
+}>()
 const model = defineModel<string>()
 
 /** A step the keyboard takes inside a composition: its text comes with `compositionend`. */
@@ -21,12 +28,23 @@ const composing = (e: Event) => e instanceof InputEvent && e.isComposing
 
 function follow(e: Event) {
   if (composing(e)) return
-  model.value = (e.target as HTMLInputElement).value
+  model.value = (e.target as HTMLInputElement | HTMLTextAreaElement).value
 }
 </script>
 
 <template>
+  <textarea
+    v-if="multiline"
+    :value="model"
+    rows="2"
+    data-slot="input"
+    :data-variant="variant"
+    :class="cn(inputVariants({ variant }), props.class)"
+    @input="follow"
+    @compositionend="follow"
+  />
   <input
+    v-else
     :value="model"
     data-slot="input"
     :data-variant="variant"

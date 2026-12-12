@@ -18,6 +18,7 @@ const server = ref('')
 const query = ref('')
 const empty = ref('')
 const filled = ref('Pocket Quest')
+const lines = ref('82000130 0000\n82000132 0001')
 </script>
 
 <template>
@@ -46,6 +47,24 @@ const filled = ref('Pocket Quest')
     </KitState>
     <KitState label="Block · disabled">
       <Input v-model="filled" :variant="InputVariant.Block" class="w-field" disabled />
+    </KitState>
+    <KitState label="Area · several lines, grows with its text">
+      <Input
+        v-model="lines"
+        multiline
+        :variant="InputVariant.Area"
+        class="w-field font-mono"
+        aria-label="Code"
+      />
+    </KitState>
+    <KitState label="Area · empty, with a placeholder">
+      <Input
+        v-model="empty"
+        multiline
+        :variant="InputVariant.Area"
+        class="w-field"
+        placeholder="Code"
+      />
     </KitState>
     <KitState label="Bare, inside a box its container draws (a search)">
       <label

@@ -167,11 +167,11 @@ async function importFile() {
         />
         <Input
           v-model="code"
-          :variant="InputVariant.Block"
+          multiline
+          :variant="InputVariant.Area"
           class="font-mono"
           :placeholder="t('details.cheats.code')"
           :aria-label="t('details.cheats.code')"
-          @keydown.enter="add"
         />
         <div class="flex flex-wrap gap-8">
           <DetailsAction :icon="Plus" :disabled="!canAdd" :loading="busy === 'add'" @click="add">

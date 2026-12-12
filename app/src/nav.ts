@@ -509,6 +509,14 @@ export function keyToNav(e: KeyboardEvent): NavAction | null {
     t instanceof HTMLTextAreaElement ||
     (t instanceof HTMLInputElement && !['range', 'checkbox', 'radio', 'button'].includes(t.type))
   if (typing && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) return null
+  // A multi-line field keeps Enter (a new line) and up / down while the caret has a line to move
+  // to; on its first / last line they move the focus, so the keyboard is never stuck in it. A
+  // controller's d-pad is not a key: it always steps out spatially.
+  if (t instanceof HTMLTextAreaElement) {
+    if (e.code === 'Enter' || e.code === 'NumpadEnter') return null
+    if (e.code === 'ArrowUp' && t.value.slice(0, t.selectionStart).includes('\n')) return null
+    if (e.code === 'ArrowDown' && t.value.slice(t.selectionEnd).includes('\n')) return null
+  }
   // A key the focused element handles itself (the rule above).
   if (t instanceof Element) {
     const dir = KEY_DIRECTION[e.code]
