@@ -42,7 +42,7 @@
 //! for a save) another device can still write the same file; the next sync then sees both
 //! sides changed and asks.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -516,6 +516,9 @@ pub struct Syncer<'a, D> {
     root: Option<FoundRoot>,
     /// The games' folders found or made by this syncer, by key.
     games: BTreeMap<GameKey, String>,
+    /// The games whose folder, as this syncer found it, held a marker of this device
+    /// ([`Syncer::release_found`]).
+    marked: BTreeSet<GameKey>,
     /// The games' titles the caller knows (the library's): a folder made or adopted is named
     /// by them.
     titles: Option<&'a BTreeMap<GameKey, String>>,
@@ -548,6 +551,7 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
             progress: None,
             root: None,
             games: BTreeMap::new(),
+            marked: BTreeSet::new(),
             titles: None,
             moved: Arc::new(Mutex::new((0, 0))),
         }
@@ -979,6 +983,16 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         Ok(())
     }
 
+    /// After a sync of `area` that went through: [`Syncer::release`], only when its folder, as
+    /// this syncer found it, held a marker of this device (a close whose saves did not go up, or
+    /// a session that never closed): its saves are on Drive now. No Drive call otherwise.
+    pub async fn release_found(&mut self, area: &Area) -> Result<(), SyncError> {
+        match &area.remote {
+            Remote::Game { key, .. } if self.marked.contains(key) => self.release(area).await,
+            Remote::Game { .. } | Remote::Path(_) => Ok(()),
+        }
+    }
+
     /// Writes this device's own file `name` in `EmuDome/<folder>/` (its library list): only
     /// this device writes it, so it is replaced without a decision.
     pub async fn publish(
@@ -1395,6 +1409,10 @@ impl<'a, D: DriveApi> Syncer<'a, D> {
         let ours = self.root.as_ref().is_some_and(|r| r.remembered);
         let id = match layout::find_game(self.drive, &root, game).await? {
             Some(folder) => {
+                if Marker::read(&folder.app_properties).is_some_and(|m| m.device == self.device.id)
+                {
+                    self.marked.insert(game.clone());
+                }
                 // Only in a folder this device uses: a lookup in one never chosen writes nothing.
                 if let (true, Some(title)) = (ours, &title) {
                     layout::name_game(self.drive, &folder, game, title).await?;

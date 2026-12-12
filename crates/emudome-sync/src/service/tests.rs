@@ -1845,6 +1845,51 @@ async fn a_push_left_for_later_by_the_settings_marks_not_uploaded_until_a_sync()
 }
 
 #[tokio::test]
+async fn a_sync_that_sends_a_game_takes_off_this_devices_marker_even_when_not_pending() {
+    // #407: this device's «not uploaded» marker outlived later syncs that sent the game,
+    // because «Sincronizza ora» took it off only for a game still on the pending list.
+    let drive = FakeDrive::new();
+    let pc = Peer::new("notpending-pc");
+    let phone = Peer::new("notpending-phone");
+    pc.dir.write("roms/My Game.gba", &[3u8; 64]);
+    let library = [record(&pc.dir.path("roms/My Game.gba"))];
+    let s = pc.service(&drive, "PC");
+    pc.save("game.sav", b"first");
+    s.push_game(&Prefs::default(), &game()).await.unwrap();
+    let off = Prefs {
+        push: false,
+        ..Prefs::default()
+    };
+    s.claim(&off, &key(), true).await.unwrap();
+    pc.save("game.sav", b"played");
+    s.mark_pending(&key()).unwrap();
+    s.push_after_exit(&off, &game()).await.unwrap();
+    // The pending entry gone while the marker stays (the saves' sync turned off for a while).
+    let no_saves = Prefs {
+        saves: false,
+        ..Prefs::default()
+    };
+    s.push_game(&no_saves, &game()).await.unwrap();
+    assert!(s.status(ON).pending.is_empty());
+    let p = phone.service(&drive, "Phone");
+    assert!(matches!(
+        p.launch_check(&key()).await.unwrap(),
+        InUse::NotUploaded { ref name, .. } if name == "PC"
+    ));
+    // «Sincronizza ora» sends the saves: the marker saying they did not go up goes too.
+    s.sync_all(&Prefs::default(), &library, None).await.unwrap();
+    assert_eq!(p.launch_check(&key()).await.unwrap(), InUse::Free);
+    // A sync of a game whose folder holds no marker of this device asks Drive nothing more.
+    let gets = drive.calls_of("get");
+    s.sync_all(&Prefs::default(), &library, None).await.unwrap();
+    assert_eq!(
+        drive.calls_of("get"),
+        gets,
+        "no marker read for the release"
+    );
+}
+
+#[tokio::test]
 async fn gioca_senza_aspettare_skips_the_next_pull_only() {
     let drive = FakeDrive::new();
     let pc = Peer::new("skipnext-pc");
