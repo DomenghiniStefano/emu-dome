@@ -168,6 +168,11 @@ pub enum Event {
     ScreenshotSaved {
         path: String,
     },
+    /// Rewind started (`on`) or ended: sent once per change, when the loop's rewind really
+    /// switches (a repeated or refused request sends nothing). The interface's HUD shows it.
+    Rewinding {
+        on: bool,
+    },
     Error {
         error: ErrorCode,
     },

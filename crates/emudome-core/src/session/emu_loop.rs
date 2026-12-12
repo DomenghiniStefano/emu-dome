@@ -604,6 +604,8 @@ impl<C: Core> EmuLoop<C> {
             self.core.set_audio_enabled(!on);
             self.shared.audio.clear();
             self.shared.stats.lock().rewinding = on;
+            // Once per real change; the channel send never blocks.
+            self.send(Event::Rewinding { on });
         }
     }
 
@@ -1541,6 +1543,35 @@ mod tests {
         let now = r.counter();
         r.frames(1);
         assert_eq!(r.counter(), now + 1);
+    }
+
+    /// #296: one start and one stop reach the interface, in order, whatever the requests
+    /// repeat (a key and a pad both holding, a toggle asked twice).
+    #[test]
+    fn rewind_tells_the_interface_once_when_it_starts_and_once_when_it_stops() {
+        let mut r = rig_with("loop-rewind-event", |opts, _| {
+            opts.rewind_seconds = Some(10)
+        });
+        r.frames(3);
+        let _ = r.events();
+        r.cmd(Command::Rewind(false));
+        r.cmd(Command::Rewind(true));
+        r.cmd(Command::Rewind(true));
+        r.frames(1);
+        r.cmd(Command::Rewind(false));
+        r.cmd(Command::Rewind(false));
+        let seen: Vec<bool> = r
+            .events()
+            .iter()
+            .filter_map(|e| {
+                if let Event::Rewinding { on } = e {
+                    Some(*on)
+                } else {
+                    None
+                }
+            })
+            .collect();
+        assert_eq!(seen, [true, false]);
     }
 
     /// #381: the pause's «Torna indietro» shows any moment back and forth, keeps the one shown
