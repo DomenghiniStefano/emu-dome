@@ -776,15 +776,14 @@ pub static ENTRIES: &[Entry] = &[
     .device()
     .phone(),
     // Per orientation: the default layout or the user's own (`touch.tedit`, the default while
-    // none is saved). C06's «Salva» picks `custom` for the console.
+    // none is saved). C06's «Salva» picks `custom` for the console. Phase 1 (Trello #311): read
+    // by `touchControls.ts` and applied by `activeLayout` (`touchLayout.ts`).
     sel("touch.tport", &["default", "custom"], "default", ALL)
         .device()
-        .phone()
-        .phase(4),
+        .phone(),
     sel("touch.tland", &["default", "custom"], "default", ALL)
         .device()
-        .phone()
-        .phase(4),
+        .phone(),
     // The built-in styles (C08, owner 2026-11-22): «Fumé», dark see-through glass, and
     // «Contorno», the outline alone, both drawn from the design system's tokens and faded as a
     // whole; the old `glass` / `outlines` / `contrast` are read as these (store.rs, layout 2).
@@ -795,11 +794,10 @@ pub static ENTRIES: &[Entry] = &[
         .device()
         .phone(),
     // Multiplies the style's own fade (each style draws the controls at about 60 %): at 100 they
-    // show as the style draws them.
+    // show as the style draws them. Phase 1 (#311): `TouchControl.vue` fades by it.
     slider("touch.topac", 100, (10, 100, 5), Unit::Percent, ALL)
         .device()
-        .phone()
-        .phase(4),
+        .phone(),
     // «Vibrazione» (Trello #114): the touch controls' vibration on a press, on or off; the only
     // thing in the app that vibrates. Shown now (phase 1) with its strength, also in the quick menu
     // › Controlli, where it is set for this device at once (not «in prova»).
@@ -808,10 +806,10 @@ pub static ENTRIES: &[Entry] = &[
         .device()
         .phone()
         .show_if("touch.tvib", &["true"]),
+    // Phase 1 (#311): `useIdleFade` in `TouchLayer.vue` reads it (`touchVisibility.ts`).
     seg("touch.thide", &["never", "5s", "10s"], "never", G)
         .device()
-        .phone()
-        .phase(4),
+        .phone(),
     // Shown now: it is read (touchVisibility.ts), and a phone that takes a part of its own for a
     // controller needs the way out (Xiaomi's fingerprint sensor, before it was told apart).
     sw("touch.tpad", true, G).phone(),
@@ -832,11 +830,10 @@ pub static ENTRIES: &[Entry] = &[
         .phone()
         .for_consoles(TWO_SCREENS),
     // E14 (owner, 2026-11-22): the last controller gone while playing pauses and asks, or
-    // brings the touch controls back without a pause.
+    // brings the touch controls back without a pause. Phase 1 (#311): `controllerLoss.ts`.
     seg("touch.tlost", &["pause", "touch"], "pause", G)
         .device()
-        .phone()
-        .phase(4),
+        .phone(),
     // ---- Generale (general) ----
     sel("general.lang", &["system", "it", "en"], "system", G),
     seg(

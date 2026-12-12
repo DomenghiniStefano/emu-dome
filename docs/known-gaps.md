@@ -44,11 +44,10 @@ before working on any area listed here, and update it in the same commit as a ch
   touch layout and the screens' placement are per console), the 3DS ZL / ZR and C-stick's own look and default places
   (the model has them, 3DS only: ZL / ZR the RetroPad's L2 / R2, the C-stick the right stick through `touch_stick`;
   no default layout places them, C06 adds them, drawn meanwhile with the shoulders' and the Circle Pad's looks; a
-  layout saved before them loads as it was, without them). The `touch.*` rows are phase 4 except the style
-  (`touch.tskin`), the vibration (`touch.tvib`, `touch.thapt`) and the editor (`touch.tedit`, #111), phase 1, so
-  Settings › Controlli touch shows those rows (on the phone; on the desktop disabled with «Solo su questo
-  telefono.») and the phase 4 ones (`touch.tport`, `touch.tland`, `touch.topac`, `touch.thide`, `touch.tlost`) stay
-  hidden while `CURRENT_PHASE` is 3, keeping their defaults (E14 «Pausa e domanda», 100 %). C06
+  layout saved before them loads as it was, without them). Every `touch.*` row is phase 1 (#311: each
+  reader checked: `touch.tport` / `touch.tland` by `activeLayout`, `touch.topac` by `TouchControl.vue`,
+  `touch.thide` and `touch.tpad` by `touchVisibility.ts`, `touch.tlost` by `controllerLoss.ts`), so Settings ›
+  Controlli touch shows them all (on the phone; on the desktop disabled with «Solo su questo telefono.»). C06
   opens from the quick menu's «Controlli» and, on the phone, «Altro › Modifica la disposizione» (the open game's
   console), and from the `touch.tedit` row (at «Tutti i giochi» a dialog asks for the console first: GB, GBC,
   GBA, DS, 3DS). The game screens are elements of C06 like the controls (#134): editable frames (C09's

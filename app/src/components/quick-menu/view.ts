@@ -78,7 +78,7 @@ export const SESSION_PAGES = ['video', 'fx', 'screens', 'audio', 'speed', 'saves
 
 /**
  * The setting rows each page shows at the Session level (those the schema shows: `touch.topac`
- * is phone only and arrives in Phase 4).
+ * is phone only).
  */
 export const SESSION_ROWS: Partial<Record<QuickMenuView, SettingKey[]>> = {
   [QuickMenuView.Screens]: ['video.scale', 'video.filter', 'fx.fxpick'],

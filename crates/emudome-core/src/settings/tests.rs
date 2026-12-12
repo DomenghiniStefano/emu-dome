@@ -1927,8 +1927,22 @@ fn the_layout_editors_show_now_ahead_of_their_pages() {
     ] {
         assert_eq!(phase(key), Some(2), "{key}");
     }
-    for key in ["touch.tport", "touch.tland", "touch.topac", "touch.thide"] {
-        assert_eq!(phase(key), Some(4), "{key}");
+    // Trello #311: every touch row is read, so every one is shown (phase 1), on the phone only.
+    for key in [
+        "touch.tport",
+        "touch.tland",
+        "touch.topac",
+        "touch.thide",
+        "touch.tpad",
+        "touch.tlost",
+    ] {
+        let e = entry(key).expect(key);
+        assert!(e.wired && e.phase <= CURRENT_PHASE, "{key}");
+        assert_eq!(e.phase, 1, "{key}");
+        assert!(
+            matches!(e.platform, super::schema::Platform::Phone),
+            "{key}"
+        );
     }
 }
 
