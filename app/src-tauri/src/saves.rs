@@ -557,7 +557,9 @@ fn rom_file_name(app: &AppHandle, game: &GameKey) -> Option<String> {
     let path = crate::library::path_of(app, game)?;
     let text = path.to_string_lossy();
     if emudome_platform::is_content_uri(&text) {
+        // The provider's name; the URI's own spelling when it cannot answer.
         emudome_platform::document_name(&text)
+            .or_else(|| emudome_platform::document_name_from_uri(&text))
     } else {
         path.file_name().map(|n| n.to_string_lossy().into_owned())
     }

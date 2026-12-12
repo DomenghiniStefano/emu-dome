@@ -475,8 +475,9 @@ before working on any area listed here, and update it in the same commit as a ch
   `sysdata/aes_keys.txt` are answered as missing, since its `IOFile::GetFd()` cannot use a frontend's handle; a
   proper fix belongs in the next Azahar patch. `save_file` (exports) and the path pickers of screen effect presets, BIOS files and the saves import
   folder have no Android picker yet (`ACTION_CREATE_DOCUMENT` would write through a descriptor, not
-  `write_atomic`'s rename); an image for a cover or the background has one (`emudome_platform::pick_image`). A tree game's details (L10) show its document URI as the path, and the saves import pairs
-  saves with ROMs by file stem, which a URI does not have. Single files picked with «Apri un file» or added with
+  `write_atomic`'s rename); an image for a cover or the background has one (`emudome_platform::pick_image`). A tree game's details (L10) show its document's display name and its folder's name, never the URI,
+  and the saves import pairs saves with ROMs by the document's name (the provider's, else the one
+  its URI spells, `document_name_from_uri`). Single files picked with «Apri un file» or added with
   «Scegli dei file» keep their persisted permission for good (Android caps an app's persisted grants, 512 since
   Android 11): a library of hundreds of single files can reach the cap, and no screen yet removes a game added on
   its own (or gives its permission back). A folder Android refuses to the picker (`Download`, a volume's root) cannot

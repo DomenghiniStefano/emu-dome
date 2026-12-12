@@ -85,6 +85,26 @@ pub fn document_tree_label(tree: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// The file name of a document as its URI spells it, for when the provider cannot be asked: the
+/// last part of the document id (`content://…/document/primary%3AGames%2FPokemon%20Ruby.gba` is
+/// `Pokemon Ruby.gba`). The URI's last `/document/` wins, so a tree URI names its document, not
+/// its tree. `None` for an id that is not `<volume>:<path>` (opaque ids such as `msf:1234`
+/// have no path) or that ends in a separator: no name is better than a made-up one.
+pub fn document_name_from_uri(uri: &str) -> Option<String> {
+    let (_, after) = uri.rsplit_once("/document/")?;
+    let id = percent_decode(after.split('/').next().unwrap_or_default());
+    let (volume, path) = id.split_once(':')?;
+    let plain_volume = !volume.is_empty()
+        && volume
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if !plain_volume || !(path.contains('/') || path.contains('.')) {
+        return None;
+    }
+    let name = path.rsplit('/').next()?.trim();
+    (!name.is_empty()).then(|| name.to_owned())
+}
+
 /// The provider of the device's own storage and SD cards: its tree ids are `<volume>:<path>`.
 const EXTERNAL_STORAGE: &str = "com.android.externalstorage.documents";
 /// The Downloads provider: its root's tree id is `downloads`.
@@ -263,9 +283,9 @@ pub(crate) fn parse_launch_intent(fields: &[String]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        document_tree_blocked, document_tree_label, fd_path, is_content_uri, link_dir, link_name,
-        open_failure, parse_launch_intent, parse_picked, parse_tree_children, percent_decode,
-        read_at_most,
+        document_name_from_uri, document_tree_blocked, document_tree_label, fd_path,
+        is_content_uri, link_dir, link_name, open_failure, parse_launch_intent, parse_picked,
+        parse_tree_children, percent_decode, read_at_most,
     };
     use crate::PickFileError;
     use std::io::ErrorKind;
@@ -285,6 +305,45 @@ mod tests {
             read_at_most(std::io::repeat(1), 16),
             Err(PickFileError::TooLarge { size: 17 })
         );
+    }
+
+    #[test]
+    fn a_document_is_named_by_the_last_part_of_its_id() {
+        let ext = "content://com.android.externalstorage.documents";
+        assert_eq!(
+            document_name_from_uri(&format!(
+                "{ext}/document/primary%3AGames%2FPokemon%20Ruby.gba"
+            ))
+            .as_deref(),
+            Some("Pokemon Ruby.gba")
+        );
+        // A tree URI names its document, not its tree.
+        assert_eq!(
+            document_name_from_uri(&format!(
+                "{ext}/tree/primary%3AGames/document/primary%3AGames%2FGBA%2FZelda%20%C3%A0.gba"
+            ))
+            .as_deref(),
+            Some("Zelda à.gba")
+        );
+        // A file at a volume's root.
+        assert_eq!(
+            document_name_from_uri(&format!("{ext}/document/1234-5678%3Agame.nds")).as_deref(),
+            Some("game.nds")
+        );
+        // Opaque ids, a tree alone, a trailing separator, a plain path: no name.
+        assert_eq!(
+            document_name_from_uri("content://media/external/document/msf%3A1234"),
+            None
+        );
+        assert_eq!(
+            document_name_from_uri(&format!("{ext}/tree/primary%3AGames")),
+            None
+        );
+        assert_eq!(
+            document_name_from_uri(&format!("{ext}/document/primary%3AGames%2F")),
+            None
+        );
+        assert_eq!(document_name_from_uri("C:\\Games\\a.gba"), None);
     }
 
     #[test]
