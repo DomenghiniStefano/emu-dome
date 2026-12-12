@@ -2548,6 +2548,7 @@ fn azahar_takes_the_3ds_settings_as_its_options_when_the_game_opens() {
         "video.texf" => Some(Value::Text("anime4k".into())),
         "perf.cpuclock" => Some(Value::Int(150)),
         "cores.azaudio" => Some(Value::Text("lle".into())),
+        "audio.mic" => Some(Value::Text("blow".into())),
         _ => None,
     });
     let pairs: Vec<(&str, &str)> = out.iter().map(|o| (o.key, o.value.as_str())).collect();
@@ -2559,10 +2560,18 @@ fn azahar_takes_the_3ds_settings_as_its_options_when_the_game_opens() {
             ("citra_resolution_factor", "3"),
             ("citra_texture_filter", "Anime4K Ultrafast"),
             ("citra_cpu_clock_percentage", "150"),
+            ("citra_input_type", "static_noise"),
             ("citra_audio_emulation", "lle"),
         ]
     );
     assert!(out.iter().all(|o| o.apply == Apply::Restart));
+    for mic in ["real", "silence"] {
+        let out = mapped(CoreId::Azahar, ConsoleId::N3ds, |k| {
+            (k == "audio.mic").then(|| Value::Text(mic.into()))
+        });
+        let pairs: Vec<_> = out.iter().map(|o| (o.key, o.value.as_str())).collect();
+        assert_eq!(pairs, [("citra_input_type", "none")], "{mic}");
+    }
     // The 3DS rules reach no other console, and the other cores never see them.
     assert!(mapped(CoreId::Azahar, ConsoleId::Nds, |_| Some(Value::Text(
         "3x".into()
