@@ -29,6 +29,7 @@ import {
 } from '@/emu'
 import type { ErrorSink } from '@/i18n/labels'
 import { NO_INSET } from '@/components/game/inset'
+import { snapMove, type SnapLine, type SnapTarget } from './snapAlign'
 import { handleAt } from '@/components/screen-editor/resizeHandle'
 import { SCREEN_ATTR } from '@/components/screen-editor/screenEditor'
 import { latest } from '@/lib/latest'
@@ -56,6 +57,7 @@ import {
   minSize,
   missing,
   moveTo,
+  rectOf,
   nudge,
   orientationOf,
   pinchSize,
@@ -104,6 +106,9 @@ export function useTouchEditor(o: TouchEditorOptions) {
   const panel = ref<ToolPanel | null>(null)
   /** A control is being dragged or pinched: the toolbar fades out. */
   const gesturing = ref(false)
+  /** The alignment lines the dragged control is on now (#415), for a guide to draw; empty when no
+   * drag is on. */
+  const snapLines = ref<SnapLine[]>([])
   const busy = ref(false)
   const loaded = ref(false)
   const { boxOf } = useControlBoxes(o.root, () => draft.value)
@@ -384,6 +389,7 @@ export function useTouchEditor(o: TouchEditorOptions) {
     pointers.clear()
     gesture = null
     gesturing.value = false
+    snapLines.value = []
     draft.value = history.value.present
   }
 
@@ -438,6 +444,7 @@ export function useTouchEditor(o: TouchEditorOptions) {
     const box = boxOf(c.id)
     if (gesture.spread !== null) {
       gesturing.value = true
+      snapLines.value = []
       const size = pinchSize(c.size, gesture.spread, spread())
       draft.value = replace(gesture.layout, resizeTo(c, size, area.value, box, limits.value))
       return
@@ -447,10 +454,40 @@ export function useTouchEditor(o: TouchEditorOptions) {
     if (!gesturing.value && Math.hypot(dx, dy) < DRAG_START) return
     gesturing.value = true
     const { width, height } = area.value
+    // Alignment help (#415): the box as the finger holds it is pulled onto a near line of another
+    // control, a screen or the area's middle; an axis with a line leaves the grid (snap wins),
+    // the other stays on it. The lines are kept for a guide to draw.
+    const cx = c.x * width + dx
+    const cy = c.y * height + dy
+    const held = rectOf({ ...c, x: cx / width, y: cy / height }, area.value, box)
+    const snap = snapMove(held, snapTargets(gesture.layout, c.id), area.value)
+    snapLines.value = snap.lines
     draft.value = replace(
       gesture.layout,
-      moveTo(c, c.x * width + dx, c.y * height + dy, area.value, box, true),
+      moveTo(c, cx + snap.dx, cy + snap.dy, area.value, box, {
+        x: !snap.lines.some(l => l.axis === 'x'),
+        y: !snap.lines.some(l => l.axis === 'y'),
+      }),
     )
+  }
+
+  /** What a dragged control aligns with: the other controls and the screens drawn, as boxes. */
+  function snapTargets(layout: TouchLayout, dragged: TouchControlId): SnapTarget[] {
+    const { width, height } = area.value
+    return [
+      ...layout.controls
+        .filter(o => o.id !== dragged)
+        .map(o => ({ id: o.id, rect: rectOf(o, area.value, boxOf(o.id)) })),
+      ...shownScreens.value.map(s => ({
+        id: s.id,
+        rect: {
+          left: s.x * width,
+          top: s.y * height,
+          right: (s.x + s.w) * width,
+          bottom: (s.y + s.h) * height,
+        },
+      })),
+    ]
   }
 
   /** The window the fingers went down in: a gesture let go of in another one (the phone turned
@@ -521,6 +558,7 @@ export function useTouchEditor(o: TouchEditorOptions) {
     gesture = null
     if (gesturing.value) apply(draft.value)
     gesturing.value = false
+    snapLines.value = []
   }
 
   /** Where the picked control's resize handle stands (its hit area's top-left, px): outside the
@@ -687,6 +725,7 @@ export function useTouchEditor(o: TouchEditorOptions) {
     collapsed,
     panel,
     gesturing,
+    snapLines,
     busy,
     loaded,
     addable,

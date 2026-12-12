@@ -351,7 +351,11 @@ export function minSize(box: Box, limits: Pick<TouchSetup, 'sizeMin' | 'sizeMax'
   return clamp(Math.max(limits.sizeMin, touch), limits.sizeMin, limits.sizeMax)
 }
 
-/** `c` with its centre at (`cx`, `cy`) px, snapped to the grid when `snap`, its box kept inside
+/** Which axes `moveTo` puts on the grid. */
+export type GridAxes = boolean | { x: boolean; y: boolean }
+
+/** `c` with its centre at (`cx`, `cy`) px, snapped to the grid when `snap` (per axis with
+ * `{ x, y }`: an axis the alignment help already placed stays where it is), its box kept inside
  * the area. */
 export function moveTo(
   c: TouchControl,
@@ -359,18 +363,20 @@ export function moveTo(
   cy: number,
   area: Area,
   box: Box,
-  snap: boolean,
+  snap: GridAxes,
 ): TouchControl {
   const w = (box.w * c.size) / 100
   const h = (box.h * c.size) / 100
-  const grid = (v: number) => (snap ? Math.round(v / GRID_PX) * GRID_PX : v)
+  const on = (v: number, yes: boolean) => (yes ? Math.round(v / GRID_PX) * GRID_PX : v)
+  const gx = typeof snap === 'boolean' ? snap : snap.x
+  const gy = typeof snap === 'boolean' ? snap : snap.y
   const x = clamp(
-    grid(cx),
+    on(cx, gx),
     Math.min(w / 2, area.width / 2),
     Math.max(area.width - w / 2, area.width / 2),
   )
   const y = clamp(
-    grid(cy),
+    on(cy, gy),
     Math.min(h / 2, area.height / 2),
     Math.max(area.height - h / 2, area.height / 2),
   )
