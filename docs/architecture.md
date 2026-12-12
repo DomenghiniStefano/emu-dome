@@ -258,7 +258,8 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          false on the desktop), `set_immersive` (Android's system bars hidden while
                          a game is open, `SystemBridge.setImmersive`; nothing on the desktop);
                          android/ is the Gradle library (Kotlin NativeSurface: SurfaceView under the WebView;
-                         SystemBridge: the back button, the launch intent's game, `content://` documents,
+                         SystemBridge: the back button, the launch intent's game and the games of later intents
+                         (`onNewIntent`, `emu://open-game`), `content://` documents,
                          the folder / file / image pickers and the tree listing (#47);
                          GamepadInput: the controllers' key / motion events and device list, and their vibration
                          (`rumble`, #262: `InputDevice.getVibratorManager()` from Android 12, `getVibrator()` before);
@@ -487,7 +488,8 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          the size only for an open game, `size_target` / `inner_size` pure and tested),
                          background_pause.rs (`general.bgpause`: the page's blur / focus through
                          `window_focus`, Android's suspend / resume; pauses and resumes only its own pause),
-                         startup.rs (`startup_game`, and `startup_last_game` for `general.start`),
+                         startup.rs (`startup_game`, and `startup_last_game` for `general.start`; `game_arrived`:
+                         a game that reaches the running app, `emu://open-game`),
                          video.rs (wgpu; `GpuService`, one per app, opened on `video.api`'s backend at
                          startup (`GraphicsApi`; none there: wgpu's choice and `graphicsApiUnavailable`),
                          owns instance / adapter / device for
