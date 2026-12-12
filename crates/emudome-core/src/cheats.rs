@@ -18,6 +18,10 @@
 //! a line separated by one space, the lines joined by `+` (RetroArch's form). mGBA splits on
 //! whitespace and `+`; melonDS DS accepts 8-digit words separated by `+`, `-` and whitespace but
 //! refuses a code that ends in a separator, hence nothing trailing.
+//!
+//! melonDS keeps the codes and runs them each time the emulated ARM7 takes the VBlank interrupt,
+//! as a real Action Replay does: a program that never takes it gets no cheat at all, whatever the
+//! host sends (the DS test ROM before #413; `tests/nds_cheats_rom.rs` checks it now).
 
 use std::io;
 

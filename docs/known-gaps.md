@@ -366,7 +366,8 @@ before working on any area listed here, and update it in the same commit as a ch
   Cheats (L08, #287) have a backend (mGBA and melonDS DS; none on the 3DS, Azahar has no libretro cheats) and a
   functional placeholder tab in the game details (a switch per code, add, import a `.cht`) that the quick menu
   shows too, as its «Cheat» page (the same panel, a switch applies to the running game); the designed L08 (editing a
-  code, code types, sharing between games) is not built, and no real game has been run with a code yet. Patches (L09)
+  code, code types, sharing between games) is not built, and no real game has been run with a code yet (an Action
+  Replay type-0 code moves a box of the DS test ROM on Windows, `tests/nds_cheats_rom.rs`, #413). Patches (L09)
   have a backend (`emudome_core::patch`, #289: IPS, UPS and BPS applied in memory, the patch files and their order
   kept per game, the patched game's identity from the patched content) that nothing calls yet: opening a game applies
   no patch, there are no commands and no tab (#120), and no real hack has been run. The 3DS has none. Screen effects run on the native video path only.

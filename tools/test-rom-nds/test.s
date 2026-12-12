@@ -22,6 +22,9 @@
 @   0x02300000  word: bit 31 pen down, bits 0-7 x, bits 8-15 y
 @   0x02300004  halfword: EXTKEYIN as read (bit 0 X, bit 1 Y, bit 6 pen: 0 = down;
 @               bit 7 hinge: 1 = lid closed)
+@ The ARM7 also takes the VBlank interrupt, as games do, so an Action Replay code runs (the cheat
+@ engine runs on that interrupt). The ARM9 reads the `boxes` table every frame: a code that
+@ writes it (L's x, y at 0x02000268 / 0x0200026C) moves a box.
 
 .equ TOUCH,     0x02300000
 .equ VRAM_TOP,  0x06000000      @ engine A background: bank A
@@ -238,6 +241,25 @@ boxes:
 @ ARM7
 @ ------------------------------------------------------------------------------------------
 _start:
+    @ Take the VBlank interrupt, as every DS game does: an Action Replay (and melonDS's cheat
+    @ engine with it) runs its codes when the ARM7 takes it, so without it no cheat would ever
+    @ run. The handler only acknowledges it; the BIOS calls it through 0x0380FFFC.
+    ldr r0, =0x0380FFFC
+    ldr r1, =irq7
+    str r1, [r0]
+    ldr r0, =0x04000004     @ DISPSTAT: VBlank IRQ on
+    mov r1, #0x08
+    strh r1, [r0]
+    ldr r0, =0x04000208     @ IME (IE at +8, IF at +0xC)
+    mov r1, #1
+    str r1, [r0, #8]        @ IE: VBlank only
+    mvn r2, #0
+    str r2, [r0, #0xC]      @ IF: nothing pending
+    str r1, [r0]            @ IME on
+    mrs r1, cpsr
+    bic r1, r1, #0x80       @ IRQs on in the CPU
+    msr cpsr_c, r1
+
     ldr r0, =0x040001C0     @ SPICNT (SPIDATA at +2)
     ldr r5, =TOUCH          @ words for the ARM9
     ldr r10, =0x04000136    @ EXTKEYIN, bit 6 at 0 = pen down
@@ -288,6 +310,14 @@ adc7:
     and r7, r7, #0xFF
     orr r6, r7, r6, lsl #8
     mov r6, r6, lsr #3
+    bx lr
+
+@ The IRQ handler, called by the BIOS (which saves r0-r3, r12 and lr): every pending interrupt
+@ acknowledged, nothing else.
+irq7:
+    ldr r0, =0x04000214     @ IF
+    ldr r1, [r0]
+    str r1, [r0]
     bx lr
 
 .ltorg
