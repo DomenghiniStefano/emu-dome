@@ -87,6 +87,33 @@ pub const RETRO_ENVIRONMENT_GET_GAME_INFO_EXT: c_uint = 66;
 /// `struct retro_vfs_interface_info *`: the core asks for the frontend's file functions, giving
 /// the lowest version it needs; the frontend writes its own version and its table.
 pub const RETRO_ENVIRONMENT_GET_VFS_INTERFACE: c_uint = 45 | RETRO_ENVIRONMENT_EXPERIMENTAL;
+/// `const struct retro_memory_map *`: the core describes the memory it emulates (for cheats and
+/// achievements that read it); the frontend copies the descriptors.
+pub const RETRO_ENVIRONMENT_SET_MEMORY_MAPS: c_uint = 36 | RETRO_ENVIRONMENT_EXPERIMENTAL;
+
+/// `struct retro_memory_descriptor`: one range of the emulated address space. `ptr` is the core's
+/// memory, valid while the core is loaded; `addrspace` an optional name (may be null).
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct retro_memory_descriptor {
+    /// `RETRO_MEMDESC_*` bits (constant, big-endian, system / save / video RAM, alignment).
+    pub flags: u64,
+    pub ptr: *mut c_void,
+    pub offset: usize,
+    pub start: usize,
+    pub select: usize,
+    pub disconnect: usize,
+    pub len: usize,
+    pub addrspace: *const c_char,
+}
+
+/// `struct retro_memory_map`: the core's array of descriptors, valid only during the call.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct retro_memory_map {
+    pub descriptors: *const retro_memory_descriptor,
+    pub num_descriptors: c_uint,
+}
 
 // VFS (`retro_vfs_*`): open modes, seek origins.
 pub const RETRO_VFS_FILE_ACCESS_READ: c_uint = 1 << 0;

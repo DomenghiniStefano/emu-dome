@@ -257,6 +257,9 @@ pub struct Shared {
     /// What the core said its states cannot do (`SET_SERIALIZATION_QUIRKS`,
     /// `RETRO_SERIALIZATION_QUIRK_*` bits); 0 until it says.
     pub serialization_quirks: std::sync::atomic::AtomicU64,
+    /// The core's memory map (`SET_MEMORY_MAPS`, [`crate::memory_map`]), empty until it sends
+    /// one; its addresses are the core's, valid only while this session's core is loaded.
+    pub memory_map: Mutex<Vec<crate::memory_map::MemoryRegion>>,
     /// The emulation thread's work per frame in µs (commands, `retro_run`, rewind, saves; not
     /// the pacing sleep), recorded only while `Some`: the headless example's `--timing`.
     pub frame_times: Mutex<Option<Vec<u32>>>,

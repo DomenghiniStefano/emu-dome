@@ -25,6 +25,9 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          `Shared`: the shell's lid for the emulation thread to record beside a state
                          (`SlotMeta.lid_closed`, NDS only; a load sends `Event::StateLid` and the shell
                          flips the lid when `flip_needed`); tested),
+                         memory_map.rs (#412: `SET_MEMORY_MAPS` copied, each descriptor and its name, never
+                         the core's array, into `Shared::memory_map` as `MemoryRegion`s, the core's
+                         addresses valid while it is loaded; nothing reads them yet; tested),
                          keyboard.rs (the keyboard's fixed keys `KEYBOARD_SHORTCUTS` and `KeyRouter`: keys in
                          game → game buttons and the same hotkey actions as the controllers; Esc, F8 (the input
                          display, `KeyAction::InputDisplay`), F10 (the key
@@ -797,7 +800,8 @@ before changing it, and keep it current in the same commit.
   a core let go keeps its slot, empty, forever. The core's logger (`GET_LOG_INTERFACE`) is variadic C, so it is
   C: `crates/emudome-core/csrc/core_log.c` (built by its `build.rs` with `cc`) formats the line with `vsnprintf`
   into a 1 KiB stack buffer (cut with ` [...]`, the trailing newline stripped) and hands it to Rust
-  (`emudome_core_log_line`), logged under the target `core` at the core's level (#159). A `need_fullpath` core (Azahar) gets the game's path only: the
+  (`emudome_core_log_line`), logged under the target `core` at the core's level (#159). The core's memory map
+  (`SET_MEMORY_MAPS`) is accepted and copied into `Shared::memory_map` (`memory_map.rs`, #412). A `need_fullpath` core (Azahar) gets the game's path only: the
   host never reads its file (`GameContent`, `core.rs`); when the core took the VFS interface (`vfs.rs`) and the game
   is an Android document, the core's opens of that path are served from the document's descriptor.
 - The open game is one `GameSession` (`app/src-tauri/src/game_session.rs`): the `Session`, `CurrentShared`, the

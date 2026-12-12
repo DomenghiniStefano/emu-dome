@@ -330,7 +330,20 @@ before working on any area listed here, and update it in the same commit as a ch
   and `GameInfo.stateLoadBlock` has the quick menu's Carica and the resume question's «Riprendi» disabled with the
   reason; saving works. The issue text for Azahar: `docs/upstream/azahar-vulkan-state-load-title-id-0.md`. A core's log lines (`GET_LOG_INTERFACE`) longer than 1023 bytes
   are cut (` [...]`); `GET_LANGUAGE` always answers English; `SET_MESSAGE` is
-  logged, not shown; the sensor interface is fed by the one source `pad.gyro` chooses (#275: a pad's
+  logged, not shown; the memory map (`SET_MEMORY_MAPS`, #412: mGBA and melonDS DS send it at load) is accepted and
+  copied into `Shared::memory_map`, but nothing reads it yet (achievements and memory tools would; the cheats do not
+  need it, the cores apply their codes themselves through `retro_cheat_set`). Before #412 it was refused on every
+  platform, and melonDS DS logged «Frontend refused the memory map; cheats and achievements may not work». Two kinds
+  of ERROR line from melonDS DS are expected and harmless. «PCap: …» («PCap: init failed», «Failed to load libpcap.
+  Falling back to indirect mode.»): its Wi-Fi looks for libpcap to bridge the emulated Wi-Fi to the host's network;
+  Android has none and a Windows without Npcap neither, so it falls back to its indirect mode, and local play is
+  unaffected. «Failed to allocate memory using ftruncate! (Invalid argument)» (Android only: the Windows build maps
+  its JIT memory with `CreateFileMapping`): melonDS's JIT memory (`ARMJIT_Memory`, built with every emulated DS,
+  whether `perf.jit` is on or off) is an Android shared-memory region that `ASharedMemory_create` already makes at
+  its full size; melonDS then calls `ftruncate` on it as it does on Linux, which an ashmem descriptor refuses with
+  EINVAL, and it only logs that and goes on mapping the region, which works (a failed mapping would stop the game
+  from running). JIT and fast memory are therefore unaffected (melonDS's `ARMJIT_Memory.cpp` and the strings of the
+  shipped core; not measured on a device). The sensor interface is fed by the one source `pad.gyro` chooses (#275: a pad's
   gyroscope on the desktop, the right stick as a tilt; `off` declares no sensor, so the core keeps its fallback). Still
   missing: the phone's sensors (`phone`, #274), which reads as `off`. The row offers `mouse` only on the desktop and `phone` only
   on Android; `controller` stays everywhere, and without a pad with a gyroscope it is `off`. The mouse tilt (#396) uses the
