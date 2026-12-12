@@ -23,13 +23,22 @@ describe('syncSummary', () => {
     })
   })
 
-  it('leaves out a choice set to «No» and a row not read yet', () => {
+  it('leaves out a choice set to «No»', () => {
+    expect(
+      syncSummary([
+        { key: 'cloud.speriod', value: 'off' },
+        { key: 'cloud.swifi', value: false },
+      ]),
+    ).toEqual({ moments: [], wifiOnly: false })
+  })
+
+  it('is unknown, not «never», while a row is not read yet (#408)', () => {
+    expect(syncSummary([{ key: 'cloud.sstart', value: undefined }])).toBeNull()
     expect(
       syncSummary([
         { key: 'cloud.speriod', value: 'off' },
         { key: 'cloud.sstart', value: undefined },
-        { key: 'cloud.swifi', value: false },
       ]),
-    ).toEqual({ moments: [], wifiOnly: false })
+    ).toBeNull()
   })
 })

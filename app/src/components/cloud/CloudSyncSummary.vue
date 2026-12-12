@@ -82,6 +82,7 @@ function momentText(key: SettingKey, option?: string): string {
 const line = computed<string | null>(() => {
   if (!schema.value || keys.value.length === 0) return null
   const s = syncSummary(keys.value.map(key => ({ key, value: rows.value[key]?.value })))
+  if (!s) return null
   if (s.moments.length === 0) return t('cloud.sync.never')
   const words = s.moments.map(m => momentText(m.key, m.option)).join(', ')
   const sentence = words.charAt(0).toUpperCase() + words.slice(1)
