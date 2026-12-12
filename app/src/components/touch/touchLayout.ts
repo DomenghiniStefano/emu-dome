@@ -483,19 +483,43 @@ export function remove(layout: TouchLayout, id: TouchControlId): TouchLayout {
 export const missing = (layout: TouchLayout, available: readonly TouchControlId[]) =>
   available.filter(id => !layout.controls.some(c => c.id === id))
 
-/** `layout` with `id` back: at its default place, else in the middle of the area. */
+/** `layout` with `id` back: at its default place, else where it keeps the game's room
+ * (`freePlace`). `boxOf` gives the boxes of the controls already there. */
 export function add(
   layout: TouchLayout,
   id: TouchControlId,
   console: ConsoleId,
   orientation: TouchOrientation,
   area: Area,
+  boxOf: (id: TouchControlId) => Box,
 ): TouchLayout {
   if (layout.controls.some(c => c.id === id)) return layout
   const c =
     defaultPlace(console, orientation, id, area) ??
-    placed(id, area.width / 2, area.height / 2, area)
+    freePlace(layout, id, console, orientation, area, boxOf)
   return { ...layout, controls: [...layout.controls, c] }
+}
+
+/**
+ * Where a control with no default place (the 3DS's ZL, ZR and C-stick) is added: in the middle
+ * across, and upright in the middle of the band the layout keeps, so the band, and the game or
+ * the two screens above it, stay as they are (#399: in the middle of the window it grew the band
+ * up to it). Its own box is not measured before it is drawn, so it goes by the band's middle, not
+ * its top. With no band, or on the side (where the middle is no column's), in the middle of the
+ * area.
+ */
+function freePlace(
+  layout: TouchLayout,
+  id: TouchControlId,
+  console: ConsoleId,
+  orientation: TouchOrientation,
+  area: Area,
+  boxOf: (id: TouchControlId) => Box,
+): TouchControl {
+  const from = isDualScreen(console) ? DUAL_BAND_FROM : BAND_FROM
+  const top = orientation === 'portrait' ? bandTop(layout, area, boxOf, from) : null
+  const cy = top === null ? area.height / 2 : (top + area.height) / 2
+  return placed(id, area.width / 2, cy, area)
 }
 
 /** Upright, the controls whose centre is below this share of the height are the bottom band's;
@@ -518,9 +542,21 @@ export function reservedBottom(
   from = BAND_FROM,
 ): number {
   if (orientationOf(area) !== 'portrait') return 0
+  const top = bandTop(layout, area, boxOf, from)
+  if (top === null) return 0
+  return Math.max(0, Math.round(area.height - top + GRID_PX))
+}
+
+/** The top of the highest control of the band (its centre at `from` of the height or below),
+ * CSS px; null with none. */
+function bandTop(
+  layout: TouchLayout,
+  area: Area,
+  boxOf: (id: TouchControlId) => Box,
+  from: number,
+): number | null {
   const tops = layout.controls.filter(c => c.y >= from).map(c => rectOf(c, area, boxOf(c.id)).top)
-  if (tops.length === 0) return 0
-  return Math.max(0, Math.round(area.height - Math.min(...tops) + GRID_PX))
+  return tops.length === 0 ? null : Math.min(...tops)
 }
 
 /**

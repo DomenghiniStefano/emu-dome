@@ -259,9 +259,9 @@ describe('editing', () => {
     const without = remove(layout, 'l')
     expect(missing(without, AVAILABLE.gba)).toEqual(['l'])
     expect(remove(without, 'menu')).toBe(without)
-    const back = add(without, 'l', 'gba', 'landscape', area)
+    const back = add(without, 'l', 'gba', 'landscape', area, boxOf)
     expect(back.controls.find(c => c.id === 'l')).toEqual(layout.controls.find(c => c.id === 'l'))
-    expect(add(back, 'l', 'gba', 'landscape', area)).toBe(back)
+    expect(add(back, 'l', 'gba', 'landscape', area, boxOf)).toBe(back)
   })
 })
 
@@ -517,9 +517,31 @@ describe('two screens on a phone', () => {
 
   it('adds a control back at its place in the strip', () => {
     const layout = defaultLayout('nds', 'portrait', S23_UP, AVAILABLE.nds)
-    const back = add(remove(layout, 'l'), 'l', 'nds', 'portrait', S23_UP)
+    const back = add(remove(layout, 'l'), 'l', 'nds', 'portrait', S23_UP, boxOf)
     expect(back.controls.find(c => c.id === 'l')).toEqual(layout.controls.find(c => c.id === 'l'))
   })
+
+  // #399: adding the C-stick (no default place) re-laid out both 3DS screens upright.
+  for (const area of PHONES) {
+    const o = orientationOf(area)
+    const name = `3ds ${o} ${area.width}×${area.height}${area.safe ? ' (camera)' : ''}`
+    it(`${name}: adding a control with no default place keeps the screens where they are`, () => {
+      const layout = defaultLayout('3ds', o, area, AVAILABLE['3ds'])
+      const before = reservedInset(layout, area, boxOf, true)
+      let next = layout
+      for (const id of NO_DEFAULT_PLACE) {
+        next = add(next, id, '3ds', o, area, boxOf)
+        expect(reservedInset(next, area, boxOf, true), id).toEqual(before)
+        const r = rectOf(
+          next.controls.find(x => x.id === id)!,
+          area,
+          boxOf(id),
+        )
+        expect(r.top, id).toBeGreaterThanOrEqual(0)
+        expect(r.bottom, id).toBeLessThanOrEqual(area.height)
+      }
+    })
+  }
 })
 
 describe('the placement in use', () => {
@@ -562,5 +584,17 @@ describe('the placement in use', () => {
     expect(playInset({ controls: [menu], screens: [main] }, true, () => band)).toEqual(NO_INSET)
     expect(playInset({ controls: [menu], screens: [] }, true, () => band)).toEqual(band)
     expect(playInset({ controls: [menu], screens: [] }, false, () => band)).toEqual(NO_INSET)
+  })
+
+  // #399: the quick menu's sheet takes the band in game when it is 320 px or more (#381); the
+  // C-stick added in the middle of the window grew the 3DS band (272) past it, so the menu opened
+  // lower than with the default layout.
+  it('a 3DS layout saved with the C-stick added keeps the default band in game', () => {
+    const area = S23_UP
+    const layout = defaultLayout('3ds', 'portrait', area, AVAILABLE['3ds'])
+    const saved = add(layout, 'cStick', '3ds', 'portrait', area, boxOf)
+    const inGame = playInset(saved, true, () => reservedInset(saved, area, boxOf, true))
+    expect(inGame.bottom).toBe(defaultBand('3ds', 'portrait'))
+    expect(inGame.bottom).toBeLessThan(320)
   })
 })
