@@ -372,6 +372,32 @@ describe('both orientations in one session', () => {
     expect(editor.canUndo.value).toBe(false)
   })
 
+  it('a control dragged near another snaps to its line, off the grid, and lets go after (#415)', async () => {
+    const { editor, wrapper } = await setup()
+    const c = editor.draft.value.controls[0]
+    if (!c) throw new Error('no control')
+    const target = document.createElement('div')
+    target.dataset.touchControl = c.id
+    wrapper.element.appendChild(target)
+    const down = pointer('pointerdown', 100, 100)
+    Object.defineProperty(down, 'target', { value: target })
+    editor.pointerDown(down)
+    // The finger puts the centre 3 px short of the window's middle, where the menu's box meets it too.
+    const dx = WIDTH / 2 - 3 - c.x * WIDTH
+    window.dispatchEvent(pointer('pointermove', 100 + dx, 100))
+    const line = editor.snapLines.value.find(l => l.axis === 'x')
+    expect(line?.targets).toContain('menu')
+    expect(editor.draft.value.controls.find(o => o.id === c.id)?.x).toBeCloseTo(0.5, 3)
+    // 40 px further it is off the middle again: never held, within the threshold of the finger.
+    window.dispatchEvent(pointer('pointermove', 100 + dx - 40, 100))
+    const freed = (editor.draft.value.controls.find(o => o.id === c.id)?.x ?? 0) * WIDTH
+    expect(freed).not.toBeCloseTo(WIDTH / 2, 0)
+    expect(Math.abs(freed - (WIDTH / 2 - 3 - 40))).toBeLessThanOrEqual(12)
+    window.dispatchEvent(pointer('pointerup', 100 + dx - 40, 100))
+    await flush()
+    expect(editor.snapLines.value).toEqual([])
+  })
+
   it('Android cancelling the finger as the phone turns drops the drag (#140)', async () => {
     const { editor } = await setup()
     editor.pressScreen('top', pointer('pointerdown', 200, 100), false)
