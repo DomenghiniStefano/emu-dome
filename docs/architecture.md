@@ -200,7 +200,9 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          joined by `+`), `enabled_codes` what `Command::SetCheats` carries, `parse_cht`
                          RetroArch's `.cht` (user import only, no database ships), `supported` (mGBA and
                          melonDS DS through `retro_cheat_reset` / `retro_cheat_set`, `LoadedCore::set_cheats`;
-                         the 3DS has none: Azahar does not implement them); unit-tested)
+                         the 3DS has none: Azahar does not implement them); unit-tested; melonDS runs the
+                         codes only when the ARM7 takes the VBlank interrupt, as an Action Replay does:
+                         `tests/nds_cheats_rom.rs` moves a box of the DS test ROM with two type-0 codes, #413)
                          patch/ (ROM patches, L09 / #289; the backend only, nothing calls it yet: opening a
                          game applies no patch and the patch screen is not built. mod.rs `apply` /
                          `apply_all` (IPS, UPS, BPS on byte slices, in-house, no crate; hand-checked reads,
