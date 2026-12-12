@@ -36,6 +36,11 @@ No text, only shapes and colours (both screens are 256 x 192 direct-colour bitma
   read anywhere the trail is not. The ARM7 reads the touch screen over SPI and leaves the point in
   main RAM, as a real DS game does.
 
+- **Cheats**: the ARM7 takes the VBlank interrupt, as every DS game does, since an Action Replay
+  (and melonDS's cheat engine) runs its codes on it; the ARM9 reads the boxes' table every frame.
+  Two type-0 codes move the L box to (116, 88): `02000268 00000074` (its x) and
+  `0200026C 00000058` (its y).
+
 It is a homebrew game (ARM9 offset under 0x4000): melonDS boots it directly with its built-in
 BIOS and firmware and checks nothing taken from a commercial card. No logo in the header.
 
@@ -50,6 +55,10 @@ the screen and leaves a dot; needs `scripts/fetch-cores.ps1`, or
 `EMUDOME_MELONDS=<path of melondsds_libretro>`):
 
     cargo test -p emudome-core --test nds_input_rom -- --ignored --nocapture
+
+And the two codes above, sent as the shell sends a game's cheats, move the L box:
+
+    cargo test -p emudome-core --test nds_cheats_rom -- --ignored --nocapture
 
 It covers the input, the pointer, the mapping onto the bottom screen and the core, not the webview
 and not a phone. Windowless run with both screens written as PNGs:
