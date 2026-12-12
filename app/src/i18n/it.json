@@ -3268,7 +3268,7 @@
         "title": "Sincronizzazione completata",
         "uploaded": "1 file caricato. | {n} file caricati.",
         "downloaded": "1 file scaricato. | {n} file scaricati.",
-        "both": "{uploaded} caricati, {downloaded} scaricati."
+        "both": "File caricati: {uploaded}, scaricati: {downloaded}."
       },
       "updateReady": {
         "title": "EmuDome {version} è pronto",

@@ -3268,7 +3268,7 @@
         "title": "Sync done",
         "uploaded": "1 file uploaded. | {n} files uploaded.",
         "downloaded": "1 file downloaded. | {n} files downloaded.",
-        "both": "{uploaded} uploaded, {downloaded} downloaded."
+        "both": "Files uploaded: {uploaded}, downloaded: {downloaded}."
       },
       "updateReady": {
         "title": "EmuDome {version} is ready",
