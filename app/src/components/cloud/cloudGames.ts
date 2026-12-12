@@ -32,6 +32,21 @@ export function gamesStale(at: number | null, now: number): boolean {
   return at === null || now < at || now - at >= GAMES_MAX_AGE_MS
 }
 
+/**
+ * Whether the list is to be read now, with the section open: signed in, no list, no read running
+ * and no failure waiting for «Riprova». This state is what the loading line shows, so it must
+ * always have a read behind it: a read dropped (the list forgotten, a row answered meanwhile)
+ * leaves exactly this state, and the screen reads again (#404).
+ */
+export function needsGamesRead(s: {
+  signedIn: boolean
+  loaded: boolean
+  loading: boolean
+  failed: boolean
+}): boolean {
+  return s.signedIn && !s.loaded && !s.loading && !s.failed
+}
+
 const isIn = (g: CloudGame, place: CloudPlace) => (place === CloudPlace.Device ? g.here : g.onDrive)
 const otherPlace = (place: CloudPlace): CloudPlace =>
   place === CloudPlace.Device ? CloudPlace.Drive : CloudPlace.Device
