@@ -287,7 +287,9 @@ impl Runner {
                 }
             }
             Hotkey::Screenshot => {
-                self.send(Command::Screenshot);
+                self.send(Command::Screenshot(Some(crate::screens::as_shown(
+                    &self.app,
+                ))));
             }
             // Two-screen games only (`Hotkey::status`): nothing with a one-screen game.
             Hotkey::SwapScreens => crate::screens::swap_hotkey(&self.app, true),

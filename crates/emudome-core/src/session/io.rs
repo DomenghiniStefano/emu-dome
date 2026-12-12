@@ -53,9 +53,11 @@ pub(super) enum Job {
     ForgetUndo,
     /// The game's quick slot, already clamped ([`crate::quick_slot::write`]).
     QuickSlot(u8),
-    /// G13: the frame as a PNG in the game's screenshots folder, named after `at`.
+    /// G13: the frame as a PNG in the game's screenshots folder, named after `at`: composed as
+    /// `view` shows it for a two-screen console ([`crate::screenshot::picture`]).
     Screenshot {
         frame: Frame,
+        view: Option<crate::screenshot::AsShown>,
         dir: PathBuf,
         at: SystemTime,
     },
@@ -166,9 +168,13 @@ impl Worker {
                     }
                 }
             }
-            Job::Screenshot { frame, dir, at } => {
-                let res = frame
-                    .to_png()
+            Job::Screenshot {
+                frame,
+                view,
+                dir,
+                at,
+            } => {
+                let res = crate::screenshot::picture(&frame, view.as_ref())
                     .map_err(|e| (crate::IoCause::Other, e.to_string()))
                     .and_then(|png| {
                         crate::screenshot::write(
@@ -442,5 +448,73 @@ mod tests {
         assert!(!files.slot(3).exists());
         assert!(!files.sram.exists());
         assert!(rx.try_recv().is_err());
+    }
+
+    #[test]
+    fn a_two_screen_screenshot_is_composed_as_shown_on_the_worker() {
+        use crate::screens::{Arrangement, Layout, Split};
+        use crate::screenshot::AsShown;
+        let dir = TestDir::new("io-shot");
+        let (mut io, rx, _, _) = worker(&dir);
+        let shots = dir.path("shots");
+        // Two 4 x 3 screens: a red top one over a blue bottom one.
+        let rgba: Vec<u8> = (0..24)
+            .flat_map(|i| {
+                if i < 12 {
+                    [255, 0, 0, 255]
+                } else {
+                    [0, 0, 255, 255]
+                }
+            })
+            .collect();
+        let ds = Frame {
+            width: 4,
+            height: 6,
+            rgba: Arc::new(rgba),
+            seq: 1,
+            split: Split::DsStacked { gap: 0 },
+        };
+        let side = AsShown {
+            layout: Layout {
+                arrangement: Arrangement::SideBySide,
+                ..Layout::default()
+            },
+            window: None,
+        };
+        for view in [Some(side), None] {
+            io.send(Job::Screenshot {
+                frame: ds.clone(),
+                view,
+                dir: shots.clone(),
+                at: std::time::UNIX_EPOCH,
+            });
+        }
+        io.sync();
+        let saved: Vec<String> = rx
+            .try_iter()
+            .filter_map(|e| match e {
+                Event::ScreenshotSaved { path } => Some(path),
+                Event::Started { .. }
+                | Event::StateSaved { .. }
+                | Event::StateLoaded { .. }
+                | Event::StateLid { .. }
+                | Event::LoadUndone
+                | Event::SaveUndone { .. }
+                | Event::Rewinding { .. }
+                | Event::Error { .. }
+                | Event::Stopped => None,
+            })
+            .collect();
+        assert_eq!(saved.len(), 2);
+        let size = |path: &str| {
+            crate::screenshot::list(&shots)
+                .unwrap()
+                .into_iter()
+                .find(|s| path.ends_with(&s.name))
+                .map(|s| (s.width, s.height))
+        };
+        // Across: 8 x 3, as shown; none: the core's 4 x 6.
+        assert_eq!(size(&saved[0]), Some((Some(8), Some(3))));
+        assert_eq!(size(&saved[1]), Some((Some(4), Some(6))));
     }
 }

@@ -121,8 +121,10 @@ pub enum Command {
     Scrub(f64),
     /// `audio.ff` changed: what the audio does at speeds other than 1×.
     SetFastAudio(FastAudio),
-    /// Saves the frame on screen as a PNG next to the saves ([`crate::screenshot`]).
-    Screenshot,
+    /// Saves the frame on screen as a PNG next to the saves ([`crate::screenshot`]). Given the
+    /// layout on screen, a two-screen console's is saved as shown ([`crate::screenshot::picture`]);
+    /// `None`: the core's frame as it is.
+    Screenshot(Option<crate::screenshot::AsShown>),
     /// Writes what closing would, without closing: the in-game save, and the auto quick save
     /// when `saves.autoexit` is on (Android going to the background, where the process may be
     /// killed without another word). The sender, when given, is told once those writes are

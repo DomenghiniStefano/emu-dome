@@ -369,7 +369,7 @@ impl<C: Core> EmuLoop<C> {
             Command::SetRewindLength(seconds) => self.set_rewind_length(seconds),
             Command::Scrub(seconds) => self.scrub(seconds),
             Command::SetFastAudio(policy) => self.set_fast_audio(policy),
-            Command::Screenshot => self.screenshot(SystemTime::now()),
+            Command::Screenshot(view) => self.screenshot(SystemTime::now(), view),
             Command::Flush(done) => {
                 self.end_scrub(false);
                 self.flush(now, done);
@@ -704,10 +704,13 @@ impl<C: Core> EmuLoop<C> {
         self.core.set_fast_audio(policy);
     }
 
-    fn screenshot(&mut self, at: SystemTime) {
+    /// The frame on screen is cloned here (an `Arc`); composing it as shown and encoding the PNG
+    /// are the I/O worker's.
+    fn screenshot(&mut self, at: SystemTime, view: Option<crate::screenshot::AsShown>) {
         let frame = self.shared.frame.lock().clone();
         self.io.send(io::Job::Screenshot {
             frame,
+            view,
             dir: self.screenshots.clone(),
             at,
         });

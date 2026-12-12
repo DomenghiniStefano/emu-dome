@@ -12,15 +12,51 @@
 //! Before #85 they were `<saves root>/screenshots/<ROM file stem> <YYYY-MM-DD HH-MM-SS>.png`;
 //! [`legacy_name`] reads those names for the one-time move (`crate::migration::run_screenshots`).
 //!
-//! The quick menu and the HUD are not in the picture: they are drawn by the webview, the frame
-//! is the core's alone (on DS / 3DS both screens as the core stacks them, whatever layout is on
-//! screen).
+//! The quick menu and the HUD are not in the picture: they are drawn by the webview. A one-screen
+//! console's picture is the core's frame; a two-screen console's (DS, 3DS) is **as shown**
+//! (Trello #297): both screens in the layout on screen (arrangement, gap, swap, rotation,
+//! proportions) at the console's own pixel scale, composed on the CPU by [`picture`] off the
+//! emulation thread, with no smoothing and no screen effect. With the default layout that is
+//! the core's frame itself. The cover «Da uno screenshot» reads the saved file, so it frames
+//! that picture.
 
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::frame::Frame;
+use crate::screens::{self, Layout};
 use crate::GameKey;
+
+/// What a two-screen console's screenshot is composed from: the layout on screen and the window's
+/// proportions, as they were when it was asked for.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AsShown {
+    pub layout: Layout,
+    /// The window's width and height (only their proportions count: `auto` and the custom and
+    /// phone placements depend on them); `None` where it is not known.
+    pub window: Option<(f32, f32)>,
+}
+
+/// The PNG of a screenshot of `frame`: as shown when `view` is given and the frame holds two
+/// screens ([`screens::compose_native`], [`screens::render`]), otherwise the core's frame as it
+/// is (one screen, no layout, or a layout that cannot be composed: the screenshot is still
+/// taken). Runs on the I/O worker: it copies and encodes the whole picture.
+pub fn picture(frame: &Frame, view: Option<&AsShown>) -> Result<Vec<u8>, png::EncodingError> {
+    let shown = view.and_then(|view| {
+        let screens = frame.screens();
+        if screens.len() < 2 {
+            return None;
+        }
+        let composed = screens::compose_native(&view.layout, &screens, view.window)?;
+        let rgba = screens::render(&frame.rgba, frame.width, frame.height, &composed)?;
+        Some((composed.width, composed.height, rgba))
+    });
+    match shown {
+        Some((width, height, rgba)) => crate::frame::rgba_png(width, height, &rgba),
+        None => frame.to_png(),
+    }
+}
 
 /// The screenshots' root, inside the saves root.
 pub fn screenshots_dir(saves_root: &Path) -> PathBuf {
@@ -226,7 +262,8 @@ mod tests {
     use std::time::{Duration, UNIX_EPOCH};
 
     use super::{
-        file, game_dir, is_name, legacy_name, list, offset_in, screenshots_dir, timestamp, write,
+        file, game_dir, is_name, legacy_name, list, offset_in, picture, screenshots_dir, timestamp,
+        write, AsShown,
     };
     use crate::settings::test_dir::TestDir;
     use crate::GameKey;
@@ -349,6 +386,87 @@ mod tests {
         ] {
             assert!(!is_name(bad), "{bad:?}");
         }
+    }
+
+    /// A frame of `width` × `height` whose pixel (x, y) is `[x, y, 0, 255]`, laid out as `split`.
+    fn frame(width: u32, height: u32, split: crate::screens::Split) -> crate::frame::Frame {
+        let rgba = (0..height)
+            .flat_map(|y| (0..width).flat_map(move |x| [x as u8, y as u8, 0, 255]))
+            .collect();
+        crate::frame::Frame {
+            width,
+            height,
+            rgba: std::sync::Arc::new(rgba),
+            seq: 1,
+            split,
+        }
+    }
+
+    /// A PNG's size and RGBA pixels.
+    fn decode(png: &[u8]) -> (u32, u32, Vec<u8>) {
+        let mut reader = png::Decoder::new(std::io::Cursor::new(png))
+            .read_info()
+            .unwrap();
+        let mut buf = vec![0; reader.output_buffer_size().unwrap()];
+        let info = reader.next_frame(&mut buf).unwrap();
+        buf.truncate(info.buffer_size());
+        (info.width, info.height, buf)
+    }
+
+    fn view(layout: crate::screens::Layout) -> AsShown {
+        AsShown {
+            layout,
+            window: None,
+        }
+    }
+
+    #[test]
+    fn two_screens_are_saved_as_shown_and_the_default_layout_is_the_core_frame() {
+        use crate::screens::{Arrangement, Layout, Split};
+        let ds = frame(256, 384, Split::DsStacked { gap: 0 });
+        // The default layout: byte for byte the core's own picture.
+        assert_eq!(
+            picture(&ds, Some(&view(Layout::default()))).unwrap(),
+            ds.to_png().unwrap()
+        );
+        // Side by side: the two screens across, the top one first.
+        let side = Layout {
+            arrangement: Arrangement::SideBySide,
+            ..Layout::default()
+        };
+        let (w, h, px) = decode(&picture(&ds, Some(&view(side))).unwrap());
+        assert_eq!((w, h), (512, 192));
+        let at = |x: usize, y: usize| px[(y * 512 + x) * 4..(y * 512 + x) * 4 + 3].to_vec();
+        assert_eq!(at(0, 0), vec![0, 0, 0], "the top screen's first pixel");
+        assert_eq!(at(255, 191), vec![255, 191, 0]);
+        assert_eq!(at(256, 0), vec![0, 192, 0], "the bottom screen's first");
+        assert_eq!(at(511, 191), vec![255, 127, 0]);
+    }
+
+    #[test]
+    fn one_screen_and_no_layout_are_the_core_frame() {
+        use crate::screens::{Arrangement, Layout, Split};
+        let gba = frame(240, 160, Split::Whole);
+        let rotated = Layout {
+            arrangement: Arrangement::SideBySide,
+            rotation: crate::screens::Rotation::Left,
+            ..Layout::default()
+        };
+        assert_eq!(
+            picture(&gba, Some(&view(rotated.clone()))).unwrap(),
+            gba.to_png().unwrap()
+        );
+        let ds = frame(256, 384, Split::DsStacked { gap: 0 });
+        assert_eq!(picture(&ds, None).unwrap(), ds.to_png().unwrap());
+        // A layout with nothing to show: the frame is saved as it is, not nothing.
+        let nothing = Layout {
+            arrangement: Arrangement::Custom(Vec::new()),
+            ..Layout::default()
+        };
+        assert_eq!(
+            picture(&ds, Some(&view(nothing))).unwrap(),
+            ds.to_png().unwrap()
+        );
     }
 
     #[test]

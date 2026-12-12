@@ -443,7 +443,7 @@ fn measure_rewind(
         states - s.rewind_states
     );
 
-    session.send(Command::Screenshot);
+    session.send(Command::Screenshot(None));
     println!("event: {:?}", rx.recv_timeout(Duration::from_secs(2))?);
     session.send(Command::SetPaused(true));
     Ok(())
