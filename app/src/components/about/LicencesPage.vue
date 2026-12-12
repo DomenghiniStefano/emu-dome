@@ -15,7 +15,7 @@ import { Heading, HeadingVariant } from '@/design-system/components/heading'
 import { LinkRow } from '@/design-system/components/link-row'
 import { useSay } from '@/i18n/message'
 import { focusInitial, useNavSection } from '@/nav'
-import { licenceLine, licenceName, paragraphs } from './licences'
+import { licenceLine, licenceName, paragraphs, reflowParagraph } from './licences'
 import { useLicences } from './useLicences'
 
 const emit = defineEmits<{ close: [] }>()
@@ -99,7 +99,7 @@ onMounted(() => root.value && focusInitial(root.value))
           tabindex="0"
           class="m-0 font-mono text-caption break-words whitespace-pre-wrap"
         >
-          {{ para }}
+          {{ reflowParagraph(para) }}
         </p>
       </Card>
     </template>
