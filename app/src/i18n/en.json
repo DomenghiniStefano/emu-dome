@@ -2502,7 +2502,6 @@
         "desc": "Last checked: {when}",
         "button": "Check now",
         "status": {
-          "unavailable": "This version can’t update itself.",
           "idle": "Not checked yet.",
           "checking": "Checking…",
           "upToDate": "Up to date. Last checked: {when}",
@@ -2514,15 +2513,15 @@
       },
       "emgba": {
         "name": "mGBA",
-        "desc": "Game Boy, Game Boy Color, Game Boy Advance · version {v}"
+        "desc": "Game Boy, Game Boy Color, Game Boy Advance"
       },
       "emds": {
         "name": "melonDS DS",
-        "desc": "Nintendo DS and DSi · version {v}"
+        "desc": "Nintendo DS and DSi"
       },
       "emaz": {
         "name": "Azahar",
-        "desc": "Nintendo 3DS · version {v}"
+        "desc": "Nintendo 3DS"
       },
       "lic": {
         "name": "Open source licences",
@@ -2602,6 +2601,7 @@
       "cancel": "Cancel"
     },
     "notYet": "This arrives in a future update.",
+    "coreVersion": "version {v}",
     "emptyOnly": "No settings changed here. Every value is inherited.",
     "noResults": "No settings for “{query}”",
     "resultsTitle": "Results for “{query}”",
