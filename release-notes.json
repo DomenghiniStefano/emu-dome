@@ -1,4 +1,22 @@
 {
+  "0.0.34": {
+    "en": [
+      "DS games hear you blow while you hold Microphone (M on the keyboard).",
+      "Phone: the screen keeps the orientation you chose while you play.",
+      "Phone: export a save to a file; «Open with» works with EmuDome open.",
+      "Drive: uploads resume after a break, a sync finishes after you close the app, and a notice says what synced.",
+      "Touch controls snap to guides as you move them.",
+      "DS cheats always apply; screenshots look as on screen."
+    ],
+    "it": [
+      "I giochi DS sentono il soffio se tieni premuto Microfono (M sulla tastiera).",
+      "Telefono: lo schermo resta nell’orientamento scelto mentre giochi.",
+      "Telefono: esporta un salvataggio in un file; «Apri con» funziona con EmuDome aperto.",
+      "Drive: i caricamenti riprendono dopo un’interruzione, la sincronizzazione finisce ad app chiusa, un avviso dice cosa è cambiato.",
+      "I controlli touch si agganciano alle guide mentre li sposti.",
+      "I cheat DS si applicano sempre; gli screenshot sono come a schermo."
+    ]
+  },
   "0.0.33": {
     "en": [
       "Automatic saves come in turn, and a game resumes from your newest save.",
