@@ -23,8 +23,14 @@ export function loadLabel(slot: number, empty: boolean): Message {
   return { key: 'qm.loadSlot', params: { slot } }
 }
 
-/** The line of a load that can be undone (G17): from the auto slot or from slot N. */
-export function loadedLine(slot: number): Message {
+/** The line of a load that can be undone (G17): from the auto slot or from slot N. `resumed`:
+ * the load was the game's start from its newest save (#411), not one the user asked for. */
+export function loadedLine(slot: number, resumed = false): Message {
+  if (resumed) {
+    return isAutoSlot(slot)
+      ? { key: 'toast.autoResumed' }
+      : { key: 'toast.resumed', params: { slot } }
+  }
   return isAutoSlot(slot)
     ? { key: 'toast.autoLoaded' }
     : { key: 'toast.stateLoaded', params: { slot } }

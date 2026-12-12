@@ -829,7 +829,9 @@ before changing it, and keep it current in the same commit.
   user picked (`Resume::Slot`) has no fallback. The start's load is the session's own (`SessionOptions::resume`: `Resume::Newest` for
   `saves.resume` = always, `Resume::Slot` for the slot the library's «Riprendi» / V03 names through `library_open`,
   which then asks nothing, `game::start_load`): one load before the first frame, `StateLoaded { resumed: true }`, so the
-  quick menu shows its «Caricato lo slot N · Annulla» line only until the first menu closes (#257). Only
+  quick menu shows its «Ripreso dallo slot N · Annulla» line (a load the user asked for says «Caricato») only until
+  the first menu closes (#257, #411); a game whose loads are refused (`state_load_block`) never gets either line
+  (`useGameEvents.ts` drops `stateLoaded` for it). Only
   «Salva e chiudi» writes a numbered slot on a close. Android going to the background
   (`onPause`) sends `Command::Flush` (the same writes; the game keeps running, or pauses with `general.bgpause`
   until `onResume`, `background_pause.rs`); its sender is told once the writes are done, and with Drive sync on the

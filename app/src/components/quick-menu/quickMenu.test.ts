@@ -79,6 +79,9 @@ describe('quick saves', () => {
     expect(loadLabel(2, false)).toEqual({ key: 'qm.loadSlot', params: { slot: 2 } })
     expect(loadedLine(0)).toEqual({ key: 'toast.autoLoaded' })
     expect(loadedLine(4)).toEqual({ key: 'toast.stateLoaded', params: { slot: 4 } })
+    // The start's resume (#411) says it resumed.
+    expect(loadedLine(0, true)).toEqual({ key: 'toast.autoResumed' })
+    expect(loadedLine(4, true)).toEqual({ key: 'toast.resumed', params: { slot: 4 } })
   })
   it('tells an empty slot from a saved one', () => {
     const empty = { slot: 1, savedAt: null, thumbUrl: null }

@@ -734,6 +734,8 @@
     "slot": "Slot {slot}",
     "loadUndone": "Caricamento annullato: sei tornato a dove eri",
     "autoLoaded": "Caricato lo slot automatico",
+    "resumed": "Ripreso dallo slot {slot}",
+    "autoResumed": "Ripreso dallo slot automatico",
     "undo": "Annulla",
     "undoFromMenu": "Annulla dal menu rapido",
     "screenshotSaved": "Schermata salvata",
