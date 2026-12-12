@@ -27,12 +27,15 @@ use jni::{JNIEnv, JavaVM, NativeMethod};
 use parking_lot::{Condvar, Mutex};
 
 use super::android_map::{self, AxisLayout, Motors, Pads, AXES};
-use super::{PadDevice, PadEvent, PadMotion, PadReading, PadSensors};
+use super::{PadDevice, PadEvent, PadMotion, PadReading, PadSensors, RawPad, RawSample};
 
 pub const NAME: &str = "Android input";
 
 /// Android's pads report no motion through the input events.
 pub const MOTION: bool = false;
+
+/// No raw inputs and no gamepad mappings: the system's key codes already carry the layout.
+pub const MAPPING: bool = false;
 
 const GAMEPAD_INPUT_CLASS: &str = "it.domehub.emudome.platform.GamepadInput";
 
@@ -173,6 +176,30 @@ impl Source {
 
     pub fn read_motion(&mut self, _id: u32) -> Option<PadMotion> {
         None
+    }
+
+    /// The raw inputs and mappings are not offered (`MAPPING` is false; the shell does not call
+    /// these).
+    pub fn raw_open(&mut self, _id: u32) -> Option<RawPad> {
+        None
+    }
+
+    pub fn raw_read(&mut self, _id: u32) -> Option<RawSample> {
+        None
+    }
+
+    pub fn raw_close(&mut self, _id: u32) {}
+
+    pub fn mapping_platform(&self) -> String {
+        "Android".to_owned()
+    }
+
+    pub fn add_mapping(&mut self, _line: &str) -> Result<(), String> {
+        Err("gamepad mappings are not used on Android".to_owned())
+    }
+
+    pub fn reset_mappings(&mut self, _lines: &[String]) -> Result<(), String> {
+        Err("gamepad mappings are not used on Android".to_owned())
     }
 
     /// Vibrates the pad through its own vibrators (`GamepadInput.rumble`, never the phone's):

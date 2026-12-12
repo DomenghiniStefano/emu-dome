@@ -149,6 +149,37 @@ pub enum PadEvent {
     Removed(u32),
     /// The pad's battery charge as the system tells it now (it may be unchanged).
     Battery { id: u32, battery: Option<u8> },
+    /// A controller the system sees but has no gamepad mapping for (SDL's database does not know
+    /// it): it plays nothing until the guided setup gives it one (Trello #304). Only where
+    /// [`PadSource::MAPPING`].
+    Unmapped(RawPad),
+    /// The unmapped controller with this id is gone, or has a mapping now (it comes as
+    /// [`PadEvent::Added`]).
+    UnmappedGone(u32),
+}
+
+/// A controller as the system's joystick layer sees it, before any gamepad mapping.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RawPad {
+    /// The backend's id while it stays connected (SDL's joystick instance id).
+    pub id: u32,
+    /// SDL's GUID string of the model (32 hex digits): what a mapping is keyed by.
+    pub guid: String,
+    /// `None` when the system knows none.
+    pub name: Option<String>,
+    pub vendor: u16,
+    pub product: u16,
+}
+
+/// One read of a controller's raw inputs, as the joystick layer numbers them (the numbers an SDL
+/// mapping string uses: `b0`, `h0.1`, `a2`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RawSample {
+    pub buttons: Vec<bool>,
+    /// Each hat's directions held: 1 up, 2 right, 4 down, 8 left (a diagonal is two bits).
+    pub hats: Vec<u8>,
+    /// -32768..=32767.
+    pub axes: Vec<i16>,
 }
 
 /// The controllers of this system. Open it on the thread that polls it, and keep it there (SDL
@@ -163,6 +194,11 @@ impl PadSource {
 
     /// The backend reads the pads' motion sensors ([`PadSource::sensors`]).
     pub const MOTION: bool = backend::MOTION;
+
+    /// The backend can read a controller's raw inputs and take a gamepad mapping for it (the
+    /// guided setup, Trello #304): SDL3 only. Android reads the system's own key codes, which
+    /// carry the layout already.
+    pub const MAPPING: bool = backend::MAPPING;
 
     /// Starts reading the controllers. The pads already connected come as the first
     /// [`PadEvent::Added`]s, with `at_start` set. `Err` with the system's reason when the
@@ -205,5 +241,42 @@ impl PadSource {
     /// samples there.
     pub fn read_motion(&mut self, id: u32) -> Option<PadMotion> {
         self.inner.read_motion(id)
+    }
+
+    /// Starts reading the raw inputs of the controller `id` (mapped or not): what it is, or `None`
+    /// when it is not connected or the backend has no raw inputs ([`PadSource::MAPPING`]). Close it
+    /// with [`PadSource::raw_close`].
+    pub fn raw_open(&mut self, id: u32) -> Option<RawPad> {
+        self.inner.raw_open(id)
+    }
+
+    /// The raw inputs of a controller opened with [`PadSource::raw_open`], as of the last
+    /// [`PadSource::poll`]; `None` when it was not opened or is gone.
+    pub fn raw_read(&mut self, id: u32) -> Option<RawSample> {
+        self.inner.raw_read(id)
+    }
+
+    /// Stops reading the raw inputs of `id`.
+    pub fn raw_close(&mut self, id: u32) {
+        self.inner.raw_close(id);
+    }
+
+    /// The platform word a mapping string ends with (`platform:Windows`).
+    pub fn mapping_platform(&self) -> String {
+        self.inner.mapping_platform()
+    }
+
+    /// Gives the system a gamepad mapping line (`guid,name,a:b0,...`). A connected controller it
+    /// matches becomes a gamepad: it comes as the next [`PadEvent::Added`] (a mapped one is
+    /// remapped in place). `Err` with the system's reason when the line is refused.
+    pub fn add_mapping(&mut self, line: &str) -> Result<(), String> {
+        self.inner.add_mapping(line)
+    }
+
+    /// Drops every mapping given with [`PadSource::add_mapping`] and gives `lines` instead: how a
+    /// mapping is deleted (the system has no call to remove one). Controllers that lose their
+    /// mapping go back to unmapped.
+    pub fn reset_mappings(&mut self, lines: &[String]) -> Result<(), String> {
+        self.inner.reset_mappings(lines)
     }
 }

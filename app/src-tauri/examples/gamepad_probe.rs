@@ -60,6 +60,15 @@ fn main() {
                     pads.remove(&id);
                 }
                 PadEvent::Battery { id, battery } => println!("[{id}] battery {battery:?}"),
+                PadEvent::Unmapped(raw) => println!(
+                    "[{}] no gamepad mapping: {} | guid {} | vid {:04x} pid {:04x}",
+                    raw.id,
+                    raw.name.as_deref().unwrap_or("(unnamed)"),
+                    raw.guid,
+                    raw.vendor,
+                    raw.product,
+                ),
+                PadEvent::UnmappedGone(id) => println!("[{id}] no longer unmapped"),
             }
         }
         for (id, last) in &mut pads {

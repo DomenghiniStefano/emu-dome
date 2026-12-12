@@ -85,6 +85,15 @@ before working on any area listed here, and update it in the same commit as a ch
   lists both on a 3DS game (#391): with the keyboard in use as «None», with a controller as its own group (left
   stick: Circle Pad, right stick: C-stick, fixed bindings); its touch column does not exist. A controller's
   left stick is the d-pad (`pad.stickdpad`) in the interface and on the consoles without a left analog, never on the 3DS.
+- Controllers SDL does not know (Trello #304, desktop): the backend of the guided setup is in
+  (`emudome_core::pad_mapping`, `pad_mapping_*` commands, `pads://mapping-*` events, mappings saved per model in
+  `local-settings/pad-mappings.json`) but no screen calls it yet (the unknown-controller banner and the setup's
+  screens are the next card; `ControlsView.vue` keeps the TODO). The setup asks for the 14 buttons only (face
+  buttons by position, L1, R1, L2, R2, Select, Start, the d-pad): a controller set up this way has no sticks and no
+  stick clicks until a later version asks for them (a 3DS game needs the Circle Pad). No gamepad-database file of
+  third parties is shipped (its licence would have to be checked first). Not run on a real unknown controller yet:
+  the tests use a fake pad source, and SDL's joystick calls were only compiled. Android needs no setup (the
+  commands answer `padMappingUnsupported`).
 - Android controllers (Trello #47): built from Android's input events (`pads/android.rs`, `GamepadInput.kt`) but
   not run on a device yet. To verify there: which physical button a Nintendo-layout pad (Switch Pro, an 8BitDo in
   Switch mode) reports as `KEYCODE_BUTTON_A` (the table reads it as the bottom one, as SDL does); whether Guide /
