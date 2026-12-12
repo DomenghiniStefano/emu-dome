@@ -295,7 +295,7 @@ export function useTouchEditor(o: TouchEditorOptions) {
     if (current.value && isButton(current.value.id)) change(c => ({ ...c, behaviour }))
   }
   function addControl(id: TouchControlId) {
-    apply(add(draft.value, id, o.console, orientation.value, area.value))
+    apply(add(draft.value, id, o.console, orientation.value, area.value, boxOf))
     selected.value = id
     panel.value = null
     focusSelected()
