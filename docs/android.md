@@ -43,6 +43,21 @@ current in the same commit.
   (`openOnce`, its permission not persisted) and read through its descriptor, at most 16 MiB
   (`emudome_platform::pick_image`, the desktop's file dialog behind the same call). Logcat: `android folder picked:`,
   `android file picked:`, `android image picked:`, `library scan: tree …`, `document … opened: … reopenable by path …`.
+- Saving a file where the user chooses (Trello #314: `about.log`, the saves' «Esporta…»): `emudome_platform::pick_save_target`
+  is `ACTION_CREATE_DOCUMENT` (`SystemBridge.pickCreate`, the suggested name and MIME type from the caller; the
+  desktop's save dialog behind the same call, giving a path). The provider creates the document empty; the app may
+  write it for the session only (the grant is not persisted). The bytes are read first by the caller (`app/src-tauri/src/export.rs`), then on Android
+  `write_save_document` prepares them in a temporary file under `<cache>/export/` (`export::stage`, fsynced, always
+  removed; a killed process's leftovers are cleared at the first write), `SystemBridge.writeDocument` copies that file
+  into the document's descriptor opened `"wt"`, fsyncs it (a descriptor that cannot be synced, a pipe or proxy, logs
+  `SyncFailedException` and is closed anyway: the close reports the provider's failure) and closes it. Any failure deletes the document
+  (`DocumentsContract.deleteDocument`, also from Rust when the bridge could not be called), so no empty or half file stays
+  where the user chose; the failure is `saveFileFailed` / `logExportFailed` with an `IoCause` from `writeDocument`'s
+  codes (the `openDocument` ones: not found, permission denied, other), the path only in the log. A cancel is the
+  desktop's: `Ok(None)`, no toast. The provider may rename the file (`application/octet-stream` keeps the suggested name; `about.log` asks `text/plain`, so
+  it may be saved as `emudome.log.txt`); the toast names the file as the provider calls it. A process killed
+  between the pick and the end of the copy leaves the empty or half document (nothing can run then). Logcat:
+  `android save target created:`, `android save target written:`, `android save target removed:`.
 - Android's back button (Trello #14, `SystemBridge.kt` → `hotkeys::back_button`): in game with the quick menu
   closed it is the controller's menu button (`emu://menu`), anywhere else its B (`emu://nav` back). At the shell's
   root on the phone (#29) B goes to the section left last (the route's `trail`), then the Library, then leaves to the

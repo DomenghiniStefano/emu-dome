@@ -306,10 +306,10 @@ forbid 'conflict markers' 'Finish resolving the merge.' \
 # or a string with `desktop` / `mobile` in it on one line is flagged too: rename it.
 #
 # The exceptions are temporary, each with its reason; the lists only shrink.
-# - app/src-tauri/src/{lib,library,saves}.rs: moved in #72 phase 2, after #70 (that card is
-#   rewriting these files): the mobile entry point, the folder / image / save-file pickers (they go
-#   next to emudome_platform::pick_file).
-OS_CFG_EXCEPTIONS='app/src-tauri/src/lib.rs app/src-tauri/src/library.rs app/src-tauri/src/saves.rs'
+# - app/src-tauri/src/{lib,library}.rs: moved in #72 phase 2, after #70 (that card is rewriting
+#   these files): the mobile entry point, the folder / image pickers (they go next to
+#   emudome_platform::pick_file). saves.rs left the list with the save dialog (#314).
+OS_CFG_EXCEPTIONS='app/src-tauri/src/lib.rs app/src-tauri/src/library.rs'
 # - none left: SDL3 moved behind emudome_platform::pads with the Android controllers (#47).
 OS_TARGET_TABLE_EXCEPTIONS=''
 

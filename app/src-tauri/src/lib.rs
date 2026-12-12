@@ -30,6 +30,7 @@ mod data_move;
 mod dirs;
 mod effects;
 mod events;
+mod export;
 mod first_run;
 mod game;
 mod game_session;

@@ -299,7 +299,7 @@ before working on any area listed here, and update it in the same commit as a ch
   is the system's (`native-tls`), not rustls, until `webpki-root-certs` is decided on
   (CDLA-Permissive-2.0). The licences page and X06 are functional placeholders until they are designed; the
   licence texts are read from the package (a development build reads the repo's files; Android has none yet).
-  `about.log` is desktop only (no save dialog on Android). «Novità» (#209): the page (`about.news`) is a
+  `about.log` goes through the same save dialog as the saves' «Esporta…» on Android too (#314, not run on a phone yet). «Novità» (#209): the page (`about.news`) is a
   functional placeholder in the licences page's form, and the notice of a new version has not been seen on a
   phone yet; Google Play's «What's new» in Italian (`whatsnew-it-IT`) is uploaded whether or not the store listing
   has Italian, which only an upload can tell; the desktop's `latest.json` notes are still written by hand.
@@ -479,9 +479,7 @@ before working on any area listed here, and update it in the same commit as a ch
   SD saves, system data, shader cache) goes through EmuDome's `vfs.rs`. Reads are unbuffered: one call per read,
   which costs only on Azahar's byte-by-byte reading of small text files. Azahar's cheats files and
   `sysdata/aes_keys.txt` are answered as missing, since its `IOFile::GetFd()` cannot use a frontend's handle; a
-  proper fix belongs in the next Azahar patch. `save_file` (exports) and the path pickers of screen effect presets, BIOS files and the saves import
-  folder have no Android picker yet (`ACTION_CREATE_DOCUMENT` would write through a descriptor, not
-  `write_atomic`'s rename); an image for a cover or the background has one (`emudome_platform::pick_image`). A tree game's details (L10) show its document's display name and its folder's name, never the URI,
+  proper fix belongs in the next Azahar patch. The path pickers of screen effect presets and BIOS files have no Android picker yet (exports have one since #314: `ACTION_CREATE_DOCUMENT`, written through a descriptor, not `write_atomic`'s rename); an image for a cover or the background has one (`emudome_platform::pick_image`). A tree game's details (L10) show its document's display name and its folder's name, never the URI,
   and the saves import pairs saves with ROMs by the document's name (the provider's, else the one
   its URI spells, `document_name_from_uri`). Single files picked with «Apri un file» or added with
   «Scegli dei file» keep their persisted permission for good (Android caps an app's persisted grants, 512 since

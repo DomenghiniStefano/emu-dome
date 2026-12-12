@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -18,7 +19,10 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
+import java.io.FileInputStream
 import java.io.FileNotFoundException
+import java.io.FileOutputStream
+import java.io.SyncFailedException
 
 /**
  * What the system asks of EmuDome outside the page, and the games it hands over as documents.
@@ -37,6 +41,9 @@ import java.io.FileNotFoundException
  *   [nativeDocumentPicked]; several game files to add to the library ([pickDocuments]), answered
  *   through [nativeDocumentsPicked]; a picked folder's documents listed one folder per call
  *   ([listTree]), a document picked on its own read by [documentEntry].
+ * - Saving a file where the user chooses (Trello #314): [pickCreate] (`ACTION_CREATE_DOCUMENT`) creates
+ *   the document, [writeDocument] copies the bytes Rust prepared into it, [deleteDocument] takes it
+ *   away when that fails.
  */
 object SystemBridge {
     private const val TAG = "EmuDome"
@@ -301,6 +308,90 @@ object SystemBridge {
     fun pickSave(activity: Activity) {
         showPicker(activity, ActivityResultContracts.OpenDocument(), arrayOf("*/*")) { uri ->
             uri.toString() to displayName(activity, uri.toString())
+        }
+    }
+
+    /**
+     * Shows the system's «save as» picker (`ACTION_CREATE_DOCUMENT`, Trello #314) proposing [name]
+     * and [mime] as the file's type (`application/octet-stream` keeps the name as it is: for a type
+     * the provider does not know from the name's extension it appends its own). The provider
+     * creates the document, empty, where the user chooses; this app may write it until its process
+     * ends (the temporary permission of the result, never persisted). Answered through
+     * [nativeDocumentPicked] with its URI and display name, nulls when cancelled. Written by
+     * [writeDocument], which deletes it when that fails. Any thread.
+     */
+    @JvmStatic
+    fun pickCreate(activity: Activity, name: String, mime: String) {
+        showPicker(activity, ActivityResultContracts.CreateDocument(mime), name) { uri ->
+            uri.toString() to displayName(activity, uri.toString())
+        }
+    }
+
+    /** Copy buffer of [writeDocument]. */
+    private const val COPY_BUFFER = 64 * 1024
+
+    /** [writeDocument]'s answer when the document was written. */
+    private const val WRITE_OK = 0
+
+    /**
+     * Writes the file at [source] (the bytes Rust prepared in the cache, already fsynced) into the
+     * document [uri] that [pickCreate] created: opened with `"wt"` (truncated), copied through its
+     * descriptor, fsynced where the provider's descriptor allows it (a pipe or a proxy answers
+     * `SyncFailedException`: logged, the close then reports the provider's status) and closed, which
+     * throws when the provider reports a failure. Any failure deletes the document, so the user is
+     * left with no empty or half-written file, and answers a negative code as [openDocument]
+     * does ([OPEN_NOT_FOUND], [OPEN_PERMISSION_DENIED], [OPEN_FAILED]); [WRITE_OK] when written.
+     * Not on the UI thread.
+     */
+    @JvmStatic
+    fun writeDocument(context: Context, uri: String, source: String): Int {
+        val parsed = Uri.parse(uri)
+        var pfd: ParcelFileDescriptor? = null
+        return try {
+            pfd = context.contentResolver.openFileDescriptor(parsed, "wt")
+                ?: throw FileNotFoundException("the provider gave no descriptor")
+            val out = FileOutputStream(pfd.fileDescriptor)
+            FileInputStream(source).use { input ->
+                val buffer = ByteArray(COPY_BUFFER)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    out.write(buffer, 0, read)
+                }
+            }
+            out.flush()
+            try {
+                out.fd.sync()
+            } catch (e: SyncFailedException) {
+                Log.i(TAG, "document $uri cannot be synced, its provider's close decides: $e")
+            }
+            // The close, not a stream's: it reports a provider that failed to store the bytes.
+            pfd.close()
+            pfd = null
+            WRITE_OK
+        } catch (e: Exception) {
+            Log.w(TAG, "document not written: $uri: $e")
+            try {
+                pfd?.close()
+            } catch (closing: Exception) {
+                Log.i(TAG, "descriptor of $uri closed with $closing")
+            }
+            deleteDocument(context, uri)
+            openFailure(e)
+        }
+    }
+
+    /**
+     * Deletes the document [uri] a picker created (a save that failed). True when it is gone;
+     * false (logged) when the provider could not.
+     */
+    @JvmStatic
+    fun deleteDocument(context: Context, uri: String): Boolean {
+        return try {
+            DocumentsContract.deleteDocument(context.contentResolver, Uri.parse(uri))
+        } catch (e: Exception) {
+            Log.w(TAG, "document not deleted: $uri: $e")
+            false
         }
     }
 

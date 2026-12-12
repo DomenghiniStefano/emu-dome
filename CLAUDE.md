@@ -469,7 +469,7 @@ it one, the component's root, or `<!-- no-action: why -->`, #112); the rows and 
 `docs/frontend-conventions.md`), and the gates: no merge conflict marker,
 no OS or form-factor code outside `crates/emudome-platform` (`cfg` naming `target_os` / `target_family` / `windows` /
 `unix` anywhere; `desktop` / `mobile` and `[target.…]` tables in `Cargo.toml` too, except the temporary list in the gate:
-`lib.rs`, `library.rs` and `saves.rs` of `app/src-tauri`, moved in #72 phase 2; no target table left there), tauri / wgpu /
+`lib.rs` and `library.rs` of `app/src-tauri`, moved in #72 phase 2; no target table left there), tauri / wgpu /
 librashader pinned with `=`, `invoke` only in `app/src/emu.ts`, no emoji,
 no Nintendo files by name, no signing keystore (`*.jks`, `*.keystore`, `*.p12`, `*.pfx`) in the repo, no hardcoded
 visible text in `.vue` templates (`scripts/visible-text.mjs`), the Kotlin classes Rust loads by name kept from R8 by

@@ -15,6 +15,7 @@ pub mod cloud;
 mod content;
 mod cores;
 mod cpu;
+mod export;
 pub mod log_file;
 pub mod notify;
 pub mod pads;
@@ -28,6 +29,7 @@ pub use content::{
     percent_decode,
 };
 pub use cores::{shipped_cores, CoreLookupError, ShippedCore};
+pub use export::{SaveFileError, SaveRequest, SaveTarget};
 pub use paths::{long_paths_enabled, long_paths_policy, path_limits, PathLimits};
 pub use storage::{disk_space, same_volume, DiskSpace};
 
@@ -347,16 +349,27 @@ pub fn pick_files(app: &tauri::AppHandle, filter: &str, extensions: &[&str]) -> 
     imp::pick_files(app, filter, extensions)
 }
 
-/// Asks the user where to save a file, proposing `name` and offering the extensions
-/// `extensions` (listed as `filter`). `None` when the user cancels, or where no save dialog exists
-/// yet (Android: logged; the system's document picker comes later).
-pub fn save_file(
+/// Asks the user where to save a file (`request`: the suggested name, the type, what the desktop
+/// dialog offers). `Ok(None)` when the user cancels. The desktop: the save dialog, a
+/// [`SaveTarget::Path`] the caller writes atomically. Android: the system's document picker
+/// (`ACTION_CREATE_DOCUMENT`), which creates the file empty and grants this app write access to
+/// it for the session only (not persisted): a [`SaveTarget::Document`] to give to
+/// [`write_save_document`]. Blocks until the user answers: never call it on the main thread.
+pub fn pick_save_target(
     app: &tauri::AppHandle,
-    name: &str,
-    filter: &str,
-    extensions: &[&str],
-) -> Option<PathBuf> {
-    imp::save_file(app, name, filter, extensions)
+    request: &SaveRequest,
+) -> Result<Option<SaveTarget>, SaveFileError> {
+    imp::pick_save_target(app, request)
+}
+
+/// Writes `bytes` into the document `uri` that [`pick_save_target`] created (Android): prepared
+/// in a temporary file under `cache_dir` (the app's cache), copied into the document through its
+/// descriptor, fsynced and closed. Any failure deletes the document, so nothing empty or
+/// half-written is left; the temporary file always goes.
+/// Blocks on the provider: never call it on the main thread. Fails on the desktop, which writes
+/// the path it picked itself.
+pub fn write_save_document(uri: &str, bytes: &[u8], cache_dir: &Path) -> Result<(), SaveFileError> {
+    imp::write_save_document(uri, bytes, cache_dir)
 }
 
 /// The platform key of `cores.lock` this build ships cores for (`windows-x86_64`,

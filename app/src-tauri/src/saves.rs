@@ -5,7 +5,7 @@
 //! Games are named by their key (`GameId` in app/src/emu.ts), never by a path or a file name.
 //! Every command waits for the one-time move of the old save names first (`crate::migration`).
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -398,27 +398,42 @@ pub async fn saves_delete_quick(app: AppHandle, game: GameKey, slot: u8) -> Resu
     .await?
 }
 
-/// V03 / V02: copies the in-game save or a quick save where the user chooses. `false` = the
-/// save dialog was cancelled.
+/// V03 / V02: copies the in-game save or a quick save where the user chooses (the desktop's save
+/// dialog, Android's `ACTION_CREATE_DOCUMENT`, Trello #314). `false` = the save dialog was
+/// cancelled. The file is read first (a save that cannot be read asks the user nothing) and
+/// written whole or not at all (`export.rs`).
 #[tauri::command]
 pub async fn saves_export(
     app: AppHandle,
     game: GameKey,
     what: ExportWhat,
 ) -> Result<bool, ErrorCode> {
-    crate::migration::wait(&app);
-    let save_dir = app.state::<AppState>().save_dir();
-    let files = emudome_core::GameFiles::new(&save_dir, &game);
-    let source = match what {
-        ExportWhat::InGame => files.sram.clone(),
-        ExportWhat::Quick { slot } => files.slot(slot),
-    };
-    let name = export_name(&app, &game, &what);
-    let Some(dest) = pick_save_target(&app, &name) else {
-        return Ok(false);
-    };
-    std::fs::copy(&source, &dest).map_err(file_failed)?;
-    Ok(true)
+    crate::blocking(app, move |app| {
+        crate::migration::wait(app);
+        let save_dir = app.state::<AppState>().save_dir();
+        let files = emudome_core::GameFiles::new(&save_dir, &game);
+        let source = match what {
+            ExportWhat::InGame => files.sram.clone(),
+            ExportWhat::Quick { slot } => files.slot(slot),
+        };
+        let bytes = std::fs::read(&source).map_err(file_failed)?;
+        let name = export_name(app, &game, &what);
+        let request = emudome_platform::SaveRequest {
+            name: &name,
+            mime: "application/octet-stream",
+            filter: "",
+            extensions: &[],
+        };
+        crate::export::export_bytes(app, &request, &bytes)
+            .map(|written| written.is_some())
+            .map_err(|e| {
+                log::warn!("saveFileFailed: export not written: {e}");
+                ErrorCode::SaveFileFailed {
+                    cause: emudome_core::IoCause::from(e.kind),
+                }
+            })
+    })
+    .await?
 }
 
 /// The name the export dialog suggests: the ROM's file name, as other emulators name their
@@ -710,26 +725,4 @@ pub async fn saves_import_many(
         done
     })
     .await?
-}
-
-// ---- Native save dialog (export; the pickers of imports are in emudome_platform) ----
-
-#[cfg(desktop)]
-fn pick_save_target(app: &AppHandle, name: &str) -> Option<PathBuf> {
-    use tauri_plugin_dialog::DialogExt;
-    let picked = app
-        .dialog()
-        .file()
-        .set_file_name(name)
-        .blocking_save_file()?;
-    picked
-        .into_path()
-        .inspect_err(|e| log::warn!("export target: {e}"))
-        .ok()
-}
-
-#[cfg(mobile)]
-fn pick_save_target(_app: &AppHandle, _name: &str) -> Option<PathBuf> {
-    log::warn!("save dialog not available on this platform yet");
-    None
 }

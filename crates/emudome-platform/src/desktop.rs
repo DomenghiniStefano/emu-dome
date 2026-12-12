@@ -8,8 +8,9 @@ use raw_window_handle::{DisplayHandle, HandleError, HasWindowHandle, WindowHandl
 use crate::content::read_at_most;
 use crate::{
     BackListener, ContentError, ContentFile, DataDirs, OpenGameListener, PickFileError, PickKind,
-    PickedDocument, PickedFile, PickedFolder, SurfaceListener, TreeEntry, WindowMode,
-    WindowOptions, WindowRoom, OLD_IDENTIFIER, WINDOW_MIN_SIZE, WINDOW_SIZE,
+    PickedDocument, PickedFile, PickedFolder, SaveFileError, SaveRequest, SaveTarget,
+    SurfaceListener, TreeEntry, WindowMode, WindowOptions, WindowRoom, OLD_IDENTIFIER,
+    WINDOW_MIN_SIZE, WINDOW_SIZE,
 };
 
 /// The system's data folders are `<base>/<identifier>` (`%APPDATA%` and `%LOCALAPPDATA%` on
@@ -181,23 +182,34 @@ pub fn pick_save_folder(app: &tauri::AppHandle) -> Result<Option<PickedFolder>, 
     }))
 }
 
-pub fn save_file(
+pub fn pick_save_target(
     app: &tauri::AppHandle,
-    name: &str,
-    filter: &str,
-    extensions: &[&str],
-) -> Option<PathBuf> {
+    request: &SaveRequest,
+) -> Result<Option<SaveTarget>, SaveFileError> {
     use tauri_plugin_dialog::DialogExt;
-    let picked = app
-        .dialog()
-        .file()
-        .set_file_name(name)
-        .add_filter(filter, extensions)
-        .blocking_save_file()?;
+    let mut dialog = app.dialog().file().set_file_name(request.name);
+    if !request.extensions.is_empty() {
+        dialog = dialog.add_filter(request.filter, request.extensions);
+    }
+    let Some(picked) = dialog.blocking_save_file() else {
+        return Ok(None);
+    };
     picked
         .into_path()
-        .inspect_err(|e| log::warn!("save target: {e}"))
-        .ok()
+        .map(|path| Some(SaveTarget::Path(path)))
+        .map_err(|e| SaveFileError::other(format!("save target: {e}")))
+}
+
+/// The desktop writes the path the dialog gave; it never gets a document.
+pub fn write_save_document(
+    _uri: &str,
+    _bytes: &[u8],
+    _cache_dir: &Path,
+) -> Result<(), SaveFileError> {
+    Err(SaveFileError {
+        kind: std::io::ErrorKind::Unsupported,
+        detail: "no content documents on the desktop".to_owned(),
+    })
 }
 
 /// The desktop opens games by path only.

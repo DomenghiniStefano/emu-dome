@@ -159,32 +159,35 @@ pub async fn about_licence_text(
     .await?
 }
 
-/// `about.log`: this run's log file, saved where the user chooses. `None` when the dialog was
-/// cancelled, else the name of the file written.
+/// `about.log`: this run's log file, saved where the user chooses (the desktop's save dialog,
+/// Android's `ACTION_CREATE_DOCUMENT`, Trello #314). `None` when the dialog was cancelled, else
+/// the name of the file written.
 #[tauri::command]
 pub async fn about_export_log(app: AppHandle) -> Result<Option<String>, ErrorCode> {
     crate::blocking(app, |app| {
         if emudome_platform::log_file::current().is_none() {
             return Err(ErrorCode::LogUnavailable);
         }
-        let Some(dest) = emudome_platform::save_file(
-            app,
-            emudome_platform::log_file::FILE_NAME,
-            "Log",
-            &["log"],
-        ) else {
-            return Ok(None);
-        };
-        let failed = |e: std::io::Error| {
-            log::warn!("log not exported to {}: {e}", dest.display());
+        let failed = |kind: std::io::ErrorKind, detail: &dyn std::fmt::Display| {
+            log::warn!("log not exported: {detail}");
             ErrorCode::LogExportFailed {
-                cause: emudome_core::IoCause::of(&e),
+                cause: emudome_core::IoCause::from(kind),
             }
         };
-        let bytes = emudome_platform::log_file::read_current().map_err(failed)?;
-        emudome_core::write_atomic(&dest, &bytes).map_err(failed)?;
-        log::info!("log exported to {}", dest.display());
-        Ok(dest.file_name().map(|n| n.to_string_lossy().into_owned()))
+        // Read before the dialog: a log that cannot be read asks the user nothing.
+        let bytes = emudome_platform::log_file::read_current().map_err(|e| failed(e.kind(), &e))?;
+        let request = emudome_platform::SaveRequest {
+            name: emudome_platform::log_file::FILE_NAME,
+            mime: "text/plain",
+            filter: "Log",
+            extensions: &["log"],
+        };
+        let name =
+            crate::export::export_bytes(app, &request, &bytes).map_err(|e| failed(e.kind, &e))?;
+        if let Some(name) = &name {
+            log::info!("log exported as {name}");
+        }
+        Ok(name)
     })
     .await?
 }
