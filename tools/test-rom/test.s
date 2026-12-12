@@ -2,7 +2,9 @@
 @ Mode 3 (240x160, 15-bit BGR). One 24x24 box per key: dark grey when released,
 @ the key's own colour while pressed. A bar along the bottom grows one pixel
 @ column per frame (240 frames per lap) to show pauses, speed and rewind.
-@ Only meant to check core, video and input without using commercial games.
+@ Sound (PSG): a steady 440 Hz square tone on channel 2, and a short noise click on channel 4
+@ each time the key state changes, to judge underruns and latency by ear or by recording.
+@ Only meant to check core, video, audio and input without using commercial games.
 @ The layout is also written down in README.md and in the core's test (input_rom).
 .arm
 .section .text
@@ -22,6 +24,17 @@ start:
     mov r0, #0x04000000
     ldr r1, =0x0403         @ mode 3, BG2 on
     strh r1, [r0]
+    @ sound: master on, channels 2 and 4 to both sides at volume 7, PSG at 100 %
+    ldr r1, =0x80
+    strh r1, [r0, #0x84]    @ SOUNDCNT_X
+    ldr r1, =0xAA77
+    strh r1, [r0, #0x80]    @ SOUNDCNT_L
+    mov r1, #2
+    strh r1, [r0, #0x82]    @ SOUNDCNT_H
+    ldr r1, =0x8080         @ 50 % duty, volume 8, no envelope
+    strh r1, [r0, #0x68]    @ SOUND2CNT_L
+    ldr r1, =0x86D6         @ restart, rate 1750: 131072 / (2048 - 1750) = 439.8 Hz
+    strh r1, [r0, #0x6C]    @ SOUND2CNT_H
     mov r11, #0             @ frame counter, 0..239
     ldr r12, =0x4210        @ released grey
     ldr r10, =0xFFFF        @ last KEYINPUT drawn (none yet)
@@ -41,6 +54,12 @@ wait_in:
     cmp r7, r10             @ boxes are drawn again only when a key changed,
     beq bar                 @ so a frame's work stays well inside the blank
     mov r10, r7
+    @ click: noise, volume 15 falling, cut after about 31 ms
+    mov r0, #0x04000000
+    ldr r1, =0xF138         @ SOUND4CNT_L: length 56, envelope step 1 down, volume 15
+    strh r1, [r0, #0x78]
+    ldr r1, =0xC023         @ SOUND4CNT_H: restart, length on, shift 2, divider 3
+    strh r1, [r0, #0x7C]
     ldr r8, =boxes
     mov r9, #10
 box:
