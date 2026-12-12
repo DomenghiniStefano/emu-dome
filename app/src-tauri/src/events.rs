@@ -10,6 +10,10 @@
 pub const SESSION: &str = "emu://session";
 /// Closing a game, the window or the app: `close_flow::Progress`.
 pub const CLOSING: &str = "emu://closing";
+/// A game reached the running app from outside («Open with», `adb shell am start`; Android's
+/// `onNewIntent`): the payload is the game as `startup_game` gives it, a `content://` document or
+/// a path (`startup::game_arrived`). The interface opens it as the startup game.
+pub const OPEN_GAME: &str = "emu://open-game";
 /// Open / close the quick menu (Guide, L3 + Start, Android's back in game: `hotkeys::MenuEvent`).
 pub const MENU: &str = "emu://menu";
 /// One focus step in the interface from a controller, or Android's back (`hotkeys::NavEvent`).

@@ -28,8 +28,9 @@ import java.io.FileNotFoundException
  * - Back: the back button / gesture goes to Rust, which routes it as the controller's menu
  *   button (in game) or its B (anywhere else). At the shell's root the interface asks for
  *   [moveToBack] (Rust's `move_to_background`).
- * - Games as `content://` documents: «Open with» at start ([startupGame]) and [openDocument],
- *   which gives Rust a file descriptor (no copy: a 3DS game is GBs).
+ * - Games as `content://` documents: «Open with» at start ([launchIntent]) and while the app runs
+ *   (the activity's new intents, [nativeNewIntent]; both read by Rust's `parse_launch_intent`), and
+ *   [openDocument], which gives Rust a file descriptor (no copy: a 3DS game is GBs).
  * - The system's pickers (Trello #47): a folder of games ([pickTree], `ACTION_OPEN_DOCUMENT_TREE`)
  *   or one game file ([pickDocument], `ACTION_OPEN_DOCUMENT`), or one image ([pickImage]: a
  *   cover or a background), or one save file to import ([pickSave], every file offered), answered through
@@ -55,12 +56,20 @@ object SystemBridge {
     @JvmStatic
     external fun nativeDocumentsPicked(fields: Array<String>?)
 
+    /** An intent reached the running activity ([intentFields]'s three strings), on the UI thread. */
+    @JvmStatic
+    external fun nativeNewIntent(fields: Array<String>)
+
     @JvmStatic
     fun attach(activity: Activity) {
         val owner = activity as? ComponentActivity ?: run {
             Log.e(TAG, "not a ComponentActivity: the back button keeps the system's default")
             return
         }
+        // «Open with» / `am start` while the app runs (the activity is singleTask): the activity's
+        // `onNewIntent` reaches this listener (ComponentActivity dispatches it), so the generated
+        // MainActivity needs no code of its own. Rust decides whether the intent holds a game.
+        owner.addOnNewIntentListener { intent -> nativeNewIntent(intentFields(intent)) }
         // The dispatcher asks the newest enabled callback first. Tauri's app plugin adds its own
         // (WebView history, else the activity's default) when it loads, which is expected before
         // the WebView reaches Rust and this call: to be confirmed on a device (Trello #14).
@@ -120,14 +129,20 @@ object SystemBridge {
         }
     }
 
-    /** The game the app was started with: the `game` extra (adb), else the document of «Open with». */
+    /**
+     * What an intent says, for Rust's `parse_launch_intent` (which decides what game it hands
+     * over, the same rule for the launch intent and a new one): its action, its `game` extra (adb)
+     * and its data URI (the document of «Open with»), each "" when it has none.
+     */
+    private fun intentFields(intent: Intent?): Array<String> = arrayOf(
+        intent?.action ?: "",
+        intent?.getStringExtra("game") ?: "",
+        intent?.data?.toString() ?: "",
+    )
+
+    /** The intent the app was started with, as [intentFields] gives it. */
     @JvmStatic
-    fun startupGame(activity: Activity): String? {
-        val intent = activity.intent ?: return null
-        val extra = intent.getStringExtra("game")
-        if (extra != null) return extra
-        return if (intent.action == Intent.ACTION_VIEW) intent.data?.toString() else null
-    }
+    fun launchIntent(activity: Activity): Array<String> = intentFields(activity.intent)
 
     /** [openDocument]'s answers when it fails (Rust's `content::open_failure` reads them). */
     private const val OPEN_FAILED = -1

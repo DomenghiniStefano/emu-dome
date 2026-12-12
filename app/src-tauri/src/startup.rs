@@ -1,11 +1,13 @@
 //! What opens when EmuDome starts: the game given on the command line or by Android's intent
 //! (`startup_game`), else, with `general.start` = «last game», the library game played last if
 //! its file is still there (`startup_last_game`), else the library. The interface asks for both
-//! after its first screen is decided (`useGameLaunch.openStartupGame`).
+//! after its first screen is decided (`useGameLaunch.openStartupGame`). A game that reaches the
+//! app while it runs (Android's «Open with», `onNewIntent`) is sent as `emu://open-game`
+//! (`game_arrived`), which the interface opens the same way (`useGameLaunch.openArrivedGame`).
 
 use emudome_core::library::GameRecord;
 use emudome_core::settings::{keys, Scope};
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 
 use crate::library::GameDto;
 
@@ -25,6 +27,15 @@ pub fn last_played<'a>(games: impl Iterator<Item = &'a GameRecord>) -> Option<&'
 #[tauri::command]
 pub(crate) fn startup_game() -> Option<String> {
     emudome_platform::startup_game()
+}
+
+/// A game reached the running app from outside (`emudome_platform::attach_system`'s listener, on
+/// Android's UI thread): sent to the interface as `emu://open-game`, the document or path as
+/// `startup_game` gives it. It never reaches a text: the interface titles it by its display name.
+pub(crate) fn game_arrived(app: &AppHandle, game: String) {
+    if let Err(e) = app.emit(crate::events::OPEN_GAME, game) {
+        log::warn!("a game arrived but the interface did not get it: {e}");
+    }
 }
 
 /// `general.start` = «last game»: the library game to open at startup (its row, as the library

@@ -241,11 +241,31 @@ pub(crate) fn parse_picked(fields: &[String]) -> Vec<crate::PickedDocument> {
         .collect()
 }
 
+/// The intent action of «Open with» (`Intent.ACTION_VIEW`).
+const ACTION_VIEW: &str = "android.intent.action.VIEW";
+
+/// The game an intent hands over, from `SystemBridge.intentFields`' three strings (the action,
+/// the `game` extra, the data URI; empty when the intent has none): the `game` extra when there
+/// is one (`adb shell am start ... --es game`), else the document of an `ACTION_VIEW`. Any other
+/// intent (the launcher's `MAIN`, a notification's) hands over no game. One rule for the intent
+/// the app starts with ([`crate::startup_game`]) and the one a running app receives
+/// (`emu://open-game`).
+pub(crate) fn parse_launch_intent(fields: &[String]) -> Option<String> {
+    let [action, game, data] = fields else {
+        return None;
+    };
+    if !game.is_empty() {
+        return Some(game.clone());
+    }
+    (action == ACTION_VIEW && !data.is_empty()).then(|| data.clone())
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
         document_tree_blocked, document_tree_label, fd_path, is_content_uri, link_dir, link_name,
-        open_failure, parse_picked, parse_tree_children, percent_decode, read_at_most,
+        open_failure, parse_launch_intent, parse_picked, parse_tree_children, percent_decode,
+        read_at_most,
     };
     use crate::PickFileError;
     use std::io::ErrorKind;
@@ -467,5 +487,41 @@ mod tests {
         assert_eq!(picked[1].uri, "content://a/2");
         assert_eq!(picked[1].name, None);
         assert!(parse_picked(&[]).is_empty());
+    }
+
+    #[test]
+    fn an_intent_hands_over_its_game_extra_else_the_document_it_views() {
+        let fields =
+            |action: &str, game: &str, data: &str| [action, game, data].map(str::to_owned).to_vec();
+        let view = "android.intent.action.VIEW";
+        let main = "android.intent.action.MAIN";
+        let doc = "content://media/external/file/42";
+        // «Open with»: the document.
+        assert_eq!(
+            parse_launch_intent(&fields(view, "", doc)),
+            Some(doc.to_owned())
+        );
+        // adb's `--es game`: the extra, which wins over a document.
+        assert_eq!(
+            parse_launch_intent(&fields(main, "/sdcard/a.gba", "")),
+            Some("/sdcard/a.gba".to_owned())
+        );
+        assert_eq!(
+            parse_launch_intent(&fields(view, "/sdcard/a.gba", doc)),
+            Some("/sdcard/a.gba".to_owned())
+        );
+        // No game: the launcher's tap, a view with no data, an action that is not a view.
+        assert_eq!(parse_launch_intent(&fields(main, "", "")), None);
+        assert_eq!(parse_launch_intent(&fields(view, "", "")), None);
+        assert_eq!(
+            parse_launch_intent(&fields("android.intent.action.SEND", "", doc)),
+            None
+        );
+        // A malformed answer (not the three fields) hands over nothing.
+        assert_eq!(parse_launch_intent(&[]), None);
+        assert_eq!(
+            parse_launch_intent(&[view.to_owned(), doc.to_owned()]),
+            None
+        );
     }
 }

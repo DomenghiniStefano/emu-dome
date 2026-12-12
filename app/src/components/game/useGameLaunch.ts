@@ -1,8 +1,10 @@
 // Opening a game (a file, a library game, the one given at startup) through the game flow:
 // G01 from the press until the core loaded (G05 asked over it), G02 if it cannot start, E04 if its in-game save is unreadable, the
 // resume question, and starting again after E11.
+import { onUnmounted } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { emu, type GameId, type GameInfo, type LibraryGame } from '@/emu'
+import { report } from '@/lib/errors'
 import { clearToLaunch } from '@/components/cloud/cloudState'
 import { flow } from './gameFlow'
 import { launchFailure, startProblem, type Launch, type Opened } from './launch'
@@ -146,6 +148,41 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
     if (last) await openLibraryGame(last)
   }
 
+  // The newest game that reached the running app and is waiting for the open game to close.
+  let arrived: string | null = null
+  // The close question is in hand for an earlier arrival: a newer one only replaces `arrived`.
+  let asking = false
+
+  /**
+   * A game that reached the running app from outside (Android's «Open with», `emu://open-game`):
+   * opened as the startup game is. With a game open its close question comes first (the same as
+   * another game from the search); «Annulla» drops the request. A newer arrival while the
+   * question is up replaces the older one (rule 7): the question is asked once, for the latest.
+   */
+  async function openArrivedGame(path: string) {
+    arrived = path
+    if (asking) return
+    asking = true
+    try {
+      if (session.game.value && !(await session.requestClose())) {
+        arrived = null
+        return
+      }
+      const game = arrived
+      arrived = null
+      if (game) await openFile(game)
+    } finally {
+      asking = false
+    }
+  }
+
+  let stopArrived: (() => void) | null = null
+  /** Listens to `emu://open-game` for the life of the app. */
+  async function listenArrivedGames() {
+    stopArrived = await emu.onOpenGame(path => report(openArrivedGame(path)))
+  }
+  onUnmounted(() => stopArrived?.())
+
   async function answerResume(resume: boolean) {
     flow.resumeAsk = false
     try {
@@ -246,6 +283,8 @@ export function useGameLaunch(session: GameSession, toasts: Toasts) {
     openLibraryGame,
     switchToLibraryGame,
     openStartupGame,
+    openArrivedGame,
+    listenArrivedGames,
     answerResume,
     useLatestBackup,
     playWithoutSave,

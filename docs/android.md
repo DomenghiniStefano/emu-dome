@@ -47,8 +47,18 @@ current in the same commit.
   closed it is the controller's menu button (`emu://menu`), anywhere else its B (`emu://nav` back). At the shell's
   root on the phone (#29) B goes to the section left last (the route's `trail`), then the Library, then leaves to the
   background (`leave_to_background` → `SystemBridge.moveToBack`, the app keeps running). Both events carry `system:
-  true`, so the interface shows no focus ring for it and keeps the input in use as it was (#131). Not yet: «Open
-  with» while the app already runs (needs the interface).
+  true`, so the interface shows no focus ring for it and keeps the input in use as it was (#131).
+- «Open with» and `adb shell am start` while the app already runs (Trello #318; the activity is `singleTask`, so the
+  system calls `onNewIntent`): `SystemBridge.attach` adds a listener with `ComponentActivity.addOnNewIntentListener`
+  (the generated `MainActivity` is not touched), which hands the intent's three strings (action, `game` extra, data URI)
+  to Rust (`nativeNewIntent`). Rust reads them with the rule that reads the launch intent (`content::parse_launch_intent`:
+  the `game` extra, else the document of an `ACTION_VIEW`; an intent with no game, the launcher's, is ignored), and
+  sends the game as `emu://open-game` (`startup::game_arrived`; the payload is the document URI, never shown). The
+  interface opens it as the startup game (`useGameLaunch.openArrivedGame`): with a game open the close question first
+  (`requestClose`, «Annulla» drops the request), the newest of two arrivals wins; a failure is G02 as any open. The
+  document's read permission is the one the intent granted the app; `SystemBridge.openDocument` keeps it across
+  restarts when it is persistable. The desktop has no such event (a second instance is not handled). Logcat: `new
+  intent: a game to open`, `new intent with no game: ignored`.
 - Android's system bars (#131, `emudome_platform::set_immersive` → `SystemBridge.setImmersive`): shown in the shell,
   which is edge-to-edge (`enableEdgeToEdge`) and keeps inside the bars through the `safe-*` spacing tokens
   (`env(safe-area-inset-*)`, which the WebView reports); hidden (a swipe shows them for a moment) while a game is

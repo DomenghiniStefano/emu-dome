@@ -249,7 +249,9 @@ cargo run -p emudome-sync --example drive_probe -- status|sign-in [--print-url]|
   verified, and leaves them in place (`emudome_core::data_move`); a copy that did not finish makes that run use the
   old folders and is tried again. Android data does not carry over (another package's storage).
 - The executable accepts a game path as an argument and opens it at startup. On Android: the `game` extra of the
-  launch intent, else the `content://` document of «Open with» (`ACTION_VIEW`, octet-stream).
+  launch intent, else the `content://` document of «Open with» (`ACTION_VIEW`, octet-stream); the same intent
+  arriving while the app runs (`onNewIntent`) opens it through `emu://open-game`, after the close question if a game is
+  open. The desktop has no second-instance handling.
 - Android: documents and folders through the Storage Access Framework, the back button, the system bars:
   **`docs/android.md`**, read before touching Android storage, input or the system bars.
 - Homebrew test ROM: `tools/test-rom/emudome-test.gba`. One box per GBA key (A, B, L, R, Start, Select, the d-pad) that takes its colour while the key is held, and a bar along the bottom that grows one column per frame (layout: `tools/test-rom/README.md`; checked on mGBA by `crates/emudome-core/tests/input_rom.rs`, `--ignored`).
