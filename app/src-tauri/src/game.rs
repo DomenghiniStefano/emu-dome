@@ -227,7 +227,8 @@ pub(crate) async fn game_file_title(
 ) -> Result<Option<String>, ErrorCode> {
     crate::blocking(app, move |_| {
         let name = if emudome_platform::is_content_uri(&path) {
-            let name = emudome_platform::document_name(&path);
+            let name = emudome_platform::document_name(&path)
+                .or_else(|| emudome_platform::document_name_from_uri(&path));
             log::info!("document {path}: display name {name:?}");
             name?
         } else {
