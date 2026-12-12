@@ -7,15 +7,17 @@
 //! ever touches the disk (engineering rule 4: the emulation thread and the audio callback log);
 //! when the queue is full, lines are dropped and counted. Until the shell knows the data folder
 //! ([`attach`]), the lines wait in memory (at most [`EARLY_LINES`]). The previous run's file is
-//! kept beside it as `emudome-previous.log`; a run writes at most [`MAX_BYTES`].
+//! kept beside it as `emudome-previous.log`. A file that reaches [`MAX_BYTES`] rolls over to
+//! `emudome.log.1` and a fresh one starts, so the newest lines are kept; identical consecutive
+//! lines are written once, then `... (repeated N times)`.
 
 use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TrySendError};
+use std::sync::mpsc::{sync_channel, Receiver, RecvTimeoutError, SyncSender, TrySendError};
 use std::sync::{Mutex, OnceLock};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// The file's name in the logs folder.
 pub const FILE_NAME: &str = "emudome.log";
@@ -23,8 +25,10 @@ pub const FILE_NAME: &str = "emudome.log";
 pub const PREVIOUS_NAME: &str = "emudome-previous.log";
 /// Lines kept in memory before the folder is known.
 pub const EARLY_LINES: usize = 2000;
-/// The most one run writes; past it one line says so and the rest is dropped.
-pub const MAX_BYTES: u64 = 16 * 1024 * 1024;
+/// The size one file reaches before it rolls over to [`SEGMENT_NAME`].
+pub const MAX_BYTES: u64 = 8 * 1024 * 1024;
+/// The older part of this run's log, once [`FILE_NAME`] has rolled over.
+pub const SEGMENT_NAME: &str = "emudome.log.1";
 /// Lines waiting for the writer.
 const QUEUE: usize = 4096;
 
@@ -115,16 +119,36 @@ pub fn current() -> Option<PathBuf> {
     SHARED.get()?.path.lock().ok()?.clone()
 }
 
-/// The bytes written so far to this run's file (everything the writer has received is flushed
-/// after each line).
+/// The bytes written so far in this run (everything the writer has received is flushed after
+/// each line): the rolled-over segment, if any, then the current file.
 pub fn read_current() -> std::io::Result<Vec<u8>> {
     let path = current().ok_or_else(|| std::io::Error::other("no log file in this run"))?;
-    std::fs::read(path)
+    read_with_segment(&path)
+}
+
+fn read_with_segment(path: &Path) -> std::io::Result<Vec<u8>> {
+    let mut bytes = path
+        .with_file_name(SEGMENT_NAME)
+        .exists()
+        .then(|| std::fs::read(path.with_file_name(SEGMENT_NAME)))
+        .transpose()?
+        .unwrap_or_default();
+    bytes.extend(std::fs::read(path)?);
+    Ok(bytes)
 }
 
 fn write_loop(rx: Receiver<Msg>) {
     let mut sink = Sink::default();
-    while let Ok(msg) = rx.recv() {
+    loop {
+        let msg = match rx.recv_timeout(Duration::from_secs(1)) {
+            Ok(msg) => msg,
+            Err(RecvTimeoutError::Timeout) => {
+                // A quiet second: a run of repeats has ended, say so.
+                sink.flush_repeats();
+                continue;
+            }
+            Err(RecvTimeoutError::Disconnected) => break,
+        };
         match msg {
             Msg::Line(line) => sink.line(line),
             Msg::Attach(dir, reply) => {
@@ -148,37 +172,78 @@ fn write_loop(rx: Receiver<Msg>) {
 struct Sink {
     early: Vec<String>,
     file: Option<File>,
+    dir: PathBuf,
     written: u64,
-    full: bool,
+    /// The last line written, without its time, and how many identical ones followed it unwritten.
+    last: Option<String>,
+    repeats: u64,
+}
+
+/// A line without its leading time (`utc` is fixed width, so the first space ends it).
+fn body(line: &str) -> &str {
+    line.split_once(' ').map_or(line, |(_, rest)| rest)
 }
 
 impl Sink {
+    /// A line from the loggers: an identical one right after the last is only counted.
     fn line(&mut self, line: String) {
-        match &mut self.file {
-            None => {
-                if self.early.len() < EARLY_LINES {
-                    self.early.push(line);
-                }
+        if self.last.as_deref() == Some(body(&line)) {
+            self.repeats += 1;
+            return;
+        }
+        self.flush_repeats();
+        self.last = Some(body(&line).to_owned());
+        self.emit(line);
+    }
+
+    /// Writes the pending `repeated N times` line, if any.
+    fn flush_repeats(&mut self) {
+        if self.repeats > 0 {
+            let n = std::mem::take(&mut self.repeats);
+            self.emit(format!(
+                "{} INFO  log: ... (repeated {n} times)\n",
+                utc(now_ms())
+            ));
+        }
+    }
+
+    fn emit(&mut self, line: String) {
+        if self.file.is_none() {
+            if self.early.len() < EARLY_LINES {
+                self.early.push(line);
             }
-            Some(file) => {
-                if self.full {
-                    return;
-                }
-                let (bytes, last) = if self.written + line.len() as u64 > MAX_BYTES {
-                    self.full = true;
-                    (
-                        format!("[log] stopped: this run reached {MAX_BYTES} bytes\n"),
-                        true,
-                    )
-                } else {
-                    (line, false)
-                };
-                // A log line that cannot be written has nowhere else to go but stderr.
-                if let Err(e) = file.write_all(bytes.as_bytes()).and_then(|()| file.flush()) {
+            return;
+        }
+        if self.written + line.len() as u64 > MAX_BYTES {
+            self.rotate();
+        }
+        if let Some(file) = &mut self.file {
+            // A log line that cannot be written has nowhere else to go but stderr.
+            if let Err(e) = file.write_all(line.as_bytes()).and_then(|()| file.flush()) {
+                eprintln!("log file not written: {e}");
+            }
+            self.written += line.len() as u64;
+        }
+    }
+
+    /// The full file becomes [`SEGMENT_NAME`] (the one before it is lost) and a fresh one starts,
+    /// so the most recent lines are always kept and the disk use stays under twice [`MAX_BYTES`].
+    fn rotate(&mut self) {
+        self.file = None;
+        let path = self.dir.join(FILE_NAME);
+        // Losing the older segment is the point; a rename that fails leaves the file to truncate.
+        let _ = std::fs::rename(&path, self.dir.join(SEGMENT_NAME));
+        match File::create(&path) {
+            Ok(file) => self.file = Some(file),
+            Err(e) => eprintln!("log file not rotated: {e}"),
+        }
+        self.written = 0;
+        if self.file.is_some() {
+            let note = format!("[log] continued from {SEGMENT_NAME}\n");
+            self.written = note.len() as u64;
+            if let Some(file) = &mut self.file {
+                if let Err(e) = file.write_all(note.as_bytes()) {
                     eprintln!("log file not written: {e}");
-                }
-                if !last {
-                    self.written += bytes.len() as u64;
                 }
             }
         }
@@ -191,9 +256,13 @@ impl Sink {
             // The previous run's file is only for the user to look at: losing it is fine.
             let _ = std::fs::rename(&path, dir.join(PREVIOUS_NAME));
         }
+        // The run before's segment is not this run's: it must not be exported with it.
+        let _ = std::fs::remove_file(dir.join(SEGMENT_NAME));
         self.file = Some(File::create(&path)?);
+        self.dir = dir.to_path_buf();
+        self.written = 0;
         for line in std::mem::take(&mut self.early) {
-            self.line(line);
+            self.emit(line);
         }
         Ok(path)
     }
@@ -236,7 +305,10 @@ fn utc(ms: u64) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{format_line, utc, Sink, EARLY_LINES, FILE_NAME, MAX_BYTES, PREVIOUS_NAME};
+    use super::{
+        format_line, read_with_segment, utc, Sink, EARLY_LINES, FILE_NAME, MAX_BYTES,
+        PREVIOUS_NAME, SEGMENT_NAME,
+    };
 
     #[test]
     fn times_are_utc_iso_8601() {
@@ -281,22 +353,70 @@ mod tests {
     #[test]
     fn memory_and_the_file_are_bounded() {
         let mut sink = Sink::default();
-        for _ in 0..EARLY_LINES + 10 {
-            sink.line("x\n".into());
+        for i in 0..EARLY_LINES + 10 {
+            sink.line(format!("t x{i}\n"));
         }
         assert_eq!(sink.early.len(), EARLY_LINES);
+    }
 
+    #[test]
+    fn a_full_file_rolls_over_and_keeps_the_newest_lines() {
         let dir = temp_dir("full");
         let mut sink = Sink::default();
         let path = sink.attach(&dir).unwrap();
-        let big = "y".repeat(1024 * 1024) + "\n";
-        for _ in 0..(MAX_BYTES / big.len() as u64) + 3 {
-            sink.line(big.clone());
+        let chunk = "y".repeat(1024 * 1024 - 20);
+        let total = MAX_BYTES / (1024 * 1024) * 2 + 3;
+        for i in 0..total {
+            sink.line(format!("t {i:04} {chunk}\n"));
         }
         let len = std::fs::metadata(&path).unwrap().len();
-        assert!(len <= MAX_BYTES + 100, "{len}");
+        assert!(len <= MAX_BYTES, "{len}");
+        let segment = dir.join(SEGMENT_NAME);
+        assert!(std::fs::metadata(&segment).unwrap().len() <= MAX_BYTES);
+        let all = String::from_utf8(read_with_segment(&path).unwrap()).unwrap();
+        assert!(all.contains(&format!("t {:04} ", total - 1)), "newest kept");
+        assert!(!all.contains("t 0000 "), "oldest dropped");
+        let first = std::fs::read_to_string(&path).unwrap();
+        assert!(first.starts_with("[log] continued from"));
+        drop(sink);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_new_run_writes_even_when_the_last_one_filled_the_log() {
+        let dir = temp_dir("rerun");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(FILE_NAME), vec![b'z'; MAX_BYTES as usize]).unwrap();
+        std::fs::write(dir.join(PREVIOUS_NAME), "older\n").unwrap();
+        std::fs::write(dir.join(SEGMENT_NAME), "segment\n").unwrap();
+        let mut sink = Sink::default();
+        let path = sink.attach(&dir).unwrap();
+        sink.line("t hello\n".into());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "t hello\n");
+        assert!(!dir.join(SEGMENT_NAME).exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn identical_consecutive_lines_are_counted() {
+        let dir = temp_dir("repeat");
+        let mut sink = Sink::default();
+        let path = sink.attach(&dir).unwrap();
+        for _ in 0..5 {
+            sink.line("2026-01-01T00:00:00.000Z WARN  core: Illegal opcode\n".into());
+        }
+        // Same text, later time: still a repeat.
+        sink.line("2026-01-01T00:00:01.000Z WARN  core: Illegal opcode\n".into());
+        sink.line("2026-01-01T00:00:02.000Z WARN  core: other\n".into());
+        sink.line("2026-01-01T00:00:03.000Z ERROR core: other\n".into());
+        sink.flush_repeats();
         let text = std::fs::read_to_string(&path).unwrap();
-        assert!(text.ends_with("bytes\n"), "the last line says it stopped");
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(lines.len(), 4, "{text}");
+        assert!(lines[0].ends_with("Illegal opcode"));
+        assert!(lines[1].ends_with("... (repeated 5 times)"));
+        assert!(lines[2].ends_with("WARN  core: other"));
+        assert!(lines[3].ends_with("ERROR core: other"));
         drop(sink);
         std::fs::remove_dir_all(&dir).unwrap();
     }

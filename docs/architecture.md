@@ -291,7 +291,9 @@ crates/emudome-platform  EVERYTHING that depends on the operating system or the 
                          Play's answers read in play_update.rs (pure, tested on every system; the versionCode read back as
                          `x.y.z`); `STORE_ASKS_FIRST`),
                          log_file.rs (every log line also into `<app local data>/logs/emudome.log`, written
-                         by the `emudome-log` thread, never by the thread that logs; bounded),
+                         by the `emudome-log` thread, never by the thread that logs; a file of 8 MiB rolls over to
+                         `emudome.log.1` and a fresh one starts, identical consecutive lines are
+                         written once then `... (repeated N times)`; `about.log` exports both, older first),
                          `save_file` (the save dialog), `shipped_cores` (cores.lock's shipped cores, for
                          the licences page; `core_shipped` for the lookup: in a debug build also a
                          platform entry marked `ship_debug` (an entry of a shipped core), which only debug APKs package and a desktop
