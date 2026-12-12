@@ -254,6 +254,63 @@ describe('useGameEvents', () => {
     expect(state.loadLineSeen.value).toBe(false)
   })
 
+  // ---- #411: the start's resume says it is a resume, and never claims a load that did not happen ----
+
+  it('the start resume from a numbered slot says «resumed», not «loaded»', () => {
+    const { state, toasts, events } = setup()
+    events.onEmuEvent({ type: 'stateLoaded', slot: 1, resumed: true } as never)
+    expect(toasts.notify).toHaveBeenCalledWith('Resumed from slot 1')
+    expect(state.undoLoadResumed.value).toBe(true)
+  })
+
+  it('the resume the shell asked (the answer to the question) says «resumed» too', async () => {
+    const { state, toasts, events } = setup()
+    await events.resumeFromSave(2)
+    events.onEmuEvent({ type: 'stateLoaded', slot: 2, resumed: false } as never)
+    expect(toasts.notify).toHaveBeenCalledWith('Resumed from slot 2')
+    expect(state.undoLoadResumed.value).toBe(true)
+  })
+
+  it('a load from the menu is a load, not a resume', async () => {
+    const { state, toasts, events } = setup()
+    state.undoLoadResumed.value = true
+    await events.loadFromMenu(2)
+    events.onEmuEvent({ type: 'stateLoaded', slot: 2, resumed: false } as never)
+    expect(toasts.notify.mock.calls[0]?.[0]).toBe('Loaded slot 2')
+    expect(state.undoLoadResumed.value).toBe(false)
+  })
+
+  it('a later numbered load is not taken for the resume', () => {
+    const { state, toasts, events } = setup()
+    events.onEmuEvent({ type: 'stateLoaded', slot: 1, resumed: true } as never)
+    events.onEmuEvent({ type: 'stateLoaded', slot: 3, resumed: false } as never)
+    expect(toasts.notify).toHaveBeenLastCalledWith('Loaded slot 3')
+    expect(state.undoLoadResumed.value).toBe(false)
+  })
+
+  it('the start resume from the automatic save is silent as a toast and keeps its line resumed', () => {
+    const { state, toasts, events } = setup()
+    events.onEmuEvent({ type: 'stateLoaded', slot: 0, resumed: true } as never)
+    expect(toasts.notify).not.toHaveBeenCalled()
+    expect(state.undoLoadSlot.value).toBe(0)
+    expect(state.undoLoadResumed.value).toBe(true)
+  })
+
+  it('a game whose loads are blocked (3DS homebrew on Vulkan) never says a load happened', async () => {
+    const { state, toasts, events } = setup()
+    state.game.value = { stateLoadBlock: 'vulkanNoTitleId' } as never
+    events.onEmuEvent({ type: 'stateLoaded', slot: 1, resumed: true } as never)
+    await events.loadFromMenu(1)
+    events.onEmuEvent({ type: 'stateLoaded', slot: 1, resumed: false } as never)
+    expect(toasts.notify).not.toHaveBeenCalled()
+    expect(state.undoLoadSlot.value).toBeNull()
+    expect(state.undoLoadResumed.value).toBe(false)
+    // A later game without the block is as before.
+    state.game.value = { stateLoadBlock: null } as never
+    events.onEmuEvent({ type: 'stateLoaded', slot: 1, resumed: true } as never)
+    expect(toasts.notify).toHaveBeenCalledWith('Resumed from slot 1')
+  })
+
   it('an error is reported and forgets the pending menu load', async () => {
     const { toasts, events } = setup()
     await events.loadFromMenu(2)

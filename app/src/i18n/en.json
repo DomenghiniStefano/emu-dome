@@ -734,6 +734,8 @@
     "slot": "Slot {slot}",
     "loadUndone": "Load undone: you’re back where you were",
     "autoLoaded": "Loaded the automatic slot",
+    "resumed": "Resumed from slot {slot}",
+    "autoResumed": "Resumed from the automatic slot",
     "undo": "Undo",
     "undoFromMenu": "Undo from the quick menu",
     "screenshotSaved": "Screenshot saved",

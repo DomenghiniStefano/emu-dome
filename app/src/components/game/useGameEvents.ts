@@ -34,6 +34,7 @@ export function useGameEvents(
     paused,
     comboSlot,
     undoLoadSlot,
+    undoLoadResumed,
     loadLineSeen,
     rewinding,
     gameSize,
@@ -65,6 +66,7 @@ export function useGameEvents(
     menuLoad = null
     resumeLoad = null
     startNotice = false
+    undoLoadResumed.value = false
     loadLineSeen.value = false
     rewinding.value = false
   }
@@ -165,16 +167,23 @@ export function useGameEvents(
       if (!menuOpen.value) toasts.notify(t('toast.stateSaved', { slot: ev.slot }))
     }
     if (ev.type === 'stateLoaded') {
-      undoLoadSlot.value = ev.slot
-      loadLineSeen.value = false
+      const fromMenu = menuLoad === ev.slot
       // The start's resume (the newest save of all: an automatic one or a numbered slot): its
       // line is shown once. Rust says it (`resumed`) for the core's own; the shell's asked load
       // is the one `resumeFromSave` made.
-      startNotice = menuLoad !== ev.slot && (ev.resumed || resumeLoad === ev.slot)
-      if (menuLoad === ev.slot) loadedToast(ev.slot)
-      else if (!isAutoSlot(ev.slot)) toasts.notify(t('toast.stateLoaded', { slot: ev.slot }))
+      const resumed = !fromMenu && (ev.resumed || resumeLoad === ev.slot)
       menuLoad = null
       resumeLoad = null
+      // A game whose loads are refused (#93, 3DS homebrew on Vulkan) loaded nothing: Rust never
+      // says so for it, and the shell would not say it either (#411).
+      if (state.game.value?.stateLoadBlock) return
+      startNotice = resumed
+      undoLoadSlot.value = ev.slot
+      undoLoadResumed.value = resumed
+      loadLineSeen.value = false
+      if (fromMenu) loadedToast(ev.slot)
+      else if (!isAutoSlot(ev.slot))
+        toasts.notify(t(resumed ? 'toast.resumed' : 'toast.stateLoaded', { slot: ev.slot }))
     }
     if (ev.type === 'screenshotSaved') screenshotToast(ev.path)
     if (ev.type === 'loadUndone') {

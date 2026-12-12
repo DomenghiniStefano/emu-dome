@@ -118,6 +118,8 @@ const props = defineProps<{
   currentSlot: number
   /** A quick save was loaded in this game and can be undone (`saves.undo`): the slot, else null. */
   undoLoadSlot: number | null
+  /** That load was the game's start from its newest save (#411): its line says «Ripreso». */
+  undoLoadResumed?: boolean
   /** That load was the start's and its line has been seen (#257): the line is not shown again,
    * the saves page keeps «Annulla il caricamento». */
   loadLineSeen?: boolean
@@ -299,7 +301,7 @@ const showUndoLoad = computed(
     !props.loadLineSeen &&
     (phone.value || inputMode.value === 'controller'),
 )
-const loadedText = computed(() => say(loadedLine(props.undoLoadSlot ?? 0)))
+const loadedText = computed(() => say(loadedLine(props.undoLoadSlot ?? 0, props.undoLoadResumed)))
 
 // ---- The phone's first level and «Altro» (owner, 2026-11-22) ----
 /** The quick slot: Rust's current slot, the controller shortcuts' («Salva / Carica rapido»). */

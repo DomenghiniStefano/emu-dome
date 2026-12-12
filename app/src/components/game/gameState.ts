@@ -35,6 +35,9 @@ export function createGameState() {
     /** The slot of the last load, until the next save or load: «Annulla il caricamento»
      * (`saves.undo`). */
     undoLoadSlot: ref<number | null>(null),
+    /** That load was the game's start from its newest save (#411): its line says «Ripreso», not
+     * «Caricato». */
+    undoLoadResumed: ref(false),
     /** The start's load was seen (#257): its line «Caricato lo slot N · Annulla» showed in a quick
      * menu that has closed since, so it is not shown again; «Annulla il caricamento» stays in the
      * saves page until the next save or load. False again at the next load. */
