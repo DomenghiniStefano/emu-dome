@@ -73,6 +73,17 @@ describe('noticeView', () => {
     expect(v.action).toBe('showLibrary')
   })
 
+  it('sync done: one plural per side, both counts when both moved, no action', () => {
+    const view = (uploaded: number, downloaded: number) =>
+      noticeView(note({ kind: 'syncDone', uploaded, downloaded }), i18n)
+    expect(view(3, 0).text).toBe('<notifications.kind.syncDone.uploaded#3{"n":3}>')
+    expect(view(0, 1).text).toBe('<notifications.kind.syncDone.downloaded#1{"n":1}>')
+    const both = view(2, 5)
+    expect(both.text).toBe('<notifications.kind.syncDone.both{"uploaded":2,"downloaded":5}>')
+    expect(both.icon).toBe('sync')
+    expect(both.action).toBeNull()
+  })
+
   it('an update ready: its version, «Aggiorna», in the accent', () => {
     const v = noticeView(note({ kind: 'updateReady', version: '0.0.33' }), i18n)
     expect(v.title).toBe('<notifications.kind.updateReady.title{"version":"0.0.33"}>')

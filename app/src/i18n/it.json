@@ -3261,6 +3261,12 @@
         "title": "1 gioco nuovo nella libreria | {n} giochi nuovi nella libreria",
         "text": "Li trovi nella libreria."
       },
+      "syncDone": {
+        "title": "Sincronizzazione completata",
+        "uploaded": "1 file caricato. | {n} file caricati.",
+        "downloaded": "1 file scaricato. | {n} file scaricati.",
+        "both": "{uploaded} caricati, {downloaded} scaricati."
+      },
       "updateReady": {
         "title": "EmuDome {version} è pronto",
         "text": "Si installa in pochi secondi. Salvataggi e impostazioni restano."

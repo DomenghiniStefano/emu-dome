@@ -33,6 +33,7 @@ export type NoticeIcon =
   | 'versions'
   | 'devices'
   | 'library'
+  | 'sync'
   | 'update'
   | 'news'
   | 'audio'
@@ -67,6 +68,15 @@ const PROBLEM_ACTION: Record<Part, NoticeAction | null> = {
   video: 'videoSettings',
   controllers: null,
   data: null,
+}
+
+/** What a sync moved, in words: each side alone says its count with a plural, both say both. */
+function syncDoneText(uploaded: number, downloaded: number, t: Words['t']): string {
+  if (uploaded > 0 && downloaded > 0) {
+    return t('notifications.kind.syncDone.both', { uploaded, downloaded })
+  }
+  if (uploaded > 0) return t('notifications.kind.syncDone.uploaded', { n: uploaded }, uploaded)
+  return t('notifications.kind.syncDone.downloaded', { n: downloaded }, downloaded)
 }
 
 export function noticeView(n: Notification, { t }: Words): NoticeView {
@@ -113,6 +123,15 @@ export function noticeView(n: Notification, { t }: Words): NoticeView {
         icon: 'library',
         tone: NoticeTone.Faint,
         action: 'showLibrary',
+      }
+    case 'syncDone':
+      return {
+        ...none,
+        title: t('notifications.kind.syncDone.title'),
+        text: syncDoneText(notice.uploaded, notice.downloaded, t),
+        icon: 'sync',
+        tone: NoticeTone.Faint,
+        action: null,
       }
     case 'updateReady':
       return {
@@ -162,6 +181,7 @@ export function isToDo(n: Notification): boolean {
       return true
     case 'playedElsewhere':
     case 'gamesFound':
+    case 'syncDone':
     case 'news':
     case 'controllerConnected':
       return false

@@ -3261,6 +3261,12 @@
         "title": "1 new game in the library | {n} new games in the library",
         "text": "You will find them in the library."
       },
+      "syncDone": {
+        "title": "Sync done",
+        "uploaded": "1 file uploaded. | {n} files uploaded.",
+        "downloaded": "1 file downloaded. | {n} files downloaded.",
+        "both": "{uploaded} uploaded, {downloaded} downloaded."
+      },
       "updateReady": {
         "title": "EmuDome {version} is ready",
         "text": "It installs in a few seconds. Saves and settings stay."
