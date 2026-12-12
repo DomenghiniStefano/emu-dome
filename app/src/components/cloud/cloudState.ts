@@ -63,6 +63,9 @@ export interface LaunchWait {
 export const cloud = reactive({
   /** Null until the first `status` answered. */
   status: null as CloudStatus | null,
+  /** `cloud_status` (the credential store asked) or «Esci» answered for the status held: only
+   * then is a «signed out» in it the truth (`signInState`, #403). */
+  statusChecked: false,
   /** The transfer running; null when none is (after its `done`). */
   progress: null as CloudProgress | null,
   /** The game files going up or down (Carica / Scarica), by game, from their first progress to
@@ -102,19 +105,59 @@ export const cloud = reactive({
 // Rule 7: an event is newer than any `status` still answering; only the newest answer counts.
 const statusLoads = latest()
 
-/** A status from an event or a command's answer: it replaces ours, and a failure in it is told. */
-export function applyStatus(s: CloudStatus) {
-  statusLoads.next()
-  cloud.status = s
-  tellStatusError(s)
+/** Whether this device is signed in to Google, as far as the interface knows (#403). */
+export type SignInState = 'unknown' | 'in' | 'out'
+
+/**
+ * The sign-in state the Cloud section decides on. «Signed in» is trusted wherever it comes from.
+ * «Signed out» only once `checked`: the backend's flag starts false until the credential store was
+ * asked, so a status that says signed out before `cloud_status` answered (an event, a status held
+ * from before) may only mean it is not known yet. Unknown shows the loading, never the invite.
+ */
+export function signInState(status: CloudStatus | null, checked: boolean): SignInState {
+  if (status === null) return 'unknown'
+  if (status.signedIn) return 'in'
+  return checked ? 'out' : 'unknown'
 }
 
+/**
+ * A status from an event or a command's answer: it replaces ours, and a failure in it is told.
+ * `confirmed`: the answer of «Esci», which is the truth about the sign-in; any other «signed out»
+ * is doubted (`cloud.statusChecked`) and asked again of the credential store.
+ */
+export function applyStatus(s: CloudStatus, confirmed = false) {
+  statusLoads.next()
+  const wasIn = cloud.status?.signedIn === true
+  cloud.status = s
+  if (s.signedIn || confirmed) cloud.statusChecked = true
+  else if (wasIn) cloud.statusChecked = false
+  tellStatusError(s)
+  // The read that was coming was just made stale: a doubt needs its own answer.
+  if (!cloud.statusChecked) {
+    loadStatus().catch(failCloud)
+  }
+}
+
+/** The Cloud section opens: a signed-out look is held back (loading) until `cloud_status`
+ * answers; a signed-in one stays on screen meanwhile. */
+export function doubtSignedOut() {
+  if (!cloud.status?.signedIn) cloud.statusChecked = false
+}
+
+/** Reads the status from the backend, which asks the credential store again: its answer is the
+ * one that tells signed in from signed out. A failure is thrown (and the screen stops waiting). */
 export async function loadStatus() {
   const fresh = statusLoads.next()
-  const s = await emu.cloud.status()
-  if (fresh()) {
-    cloud.status = s
-    tellStatusError(s)
+  try {
+    const s = await emu.cloud.status()
+    if (fresh()) {
+      cloud.status = s
+      cloud.statusChecked = true
+      tellStatusError(s)
+    }
+  } catch (e) {
+    if (fresh()) cloud.statusChecked = true
+    throw e
   }
 }
 

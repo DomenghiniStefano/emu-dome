@@ -30,7 +30,8 @@ export function useCloudAccount() {
     if (signingOut.value) return
     signingOut.value = true
     try {
-      await userAction(async () => applyStatus(await emu.cloud.signOut()))
+      // «Esci» is the one signed-out answer that is the truth, not a flag yet to be read.
+      await userAction(async () => applyStatus(await emu.cloud.signOut(), true))
     } finally {
       signingOut.value = false
     }

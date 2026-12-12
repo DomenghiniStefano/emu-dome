@@ -11,7 +11,7 @@
 // while it is read again «Aggiorna» turns and the rows stay.
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { LoaderCircle, RefreshCw, Search } from '@lucide/vue'
+import { RefreshCw, Search } from '@lucide/vue'
 import type { ConsoleId } from '@/emu'
 import { Button, ButtonSize } from '@/design-system/components/button'
 import { Card, CardVariant } from '@/design-system/components/card'
@@ -25,6 +25,7 @@ import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { errorText } from '@/i18n/labels'
 import { library } from '@/lib/library'
 import CloudGameRow from './CloudGameRow.vue'
+import CloudLoading from './CloudLoading.vue'
 import { CloudPlace, placeChips, placeRows, withLibrary } from './cloudGames'
 import { cloud } from './cloudState'
 import { useCloudGames } from './useCloudGames'
@@ -133,9 +134,6 @@ const placeEmpty = computed(() => (chips.value[0]?.count ?? 0) === 0)
         {{ t('cloud.list.retry') }}
       </Button>
     </EmptyState>
-    <Card v-else class="flex-row items-center gap-8 text-ink-muted" role="status">
-      <LoaderCircle class="animate-busy-spin" :size="18" :stroke-width="1.75" aria-hidden="true" />
-      <span>{{ t('cloud.games.loading') }}</span>
-    </Card>
+    <CloudLoading v-else :text="t('cloud.games.loading')" />
   </section>
 </template>
