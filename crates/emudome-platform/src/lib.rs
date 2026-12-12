@@ -29,7 +29,7 @@ pub use content::{
 };
 pub use cores::{shipped_cores, CoreLookupError, ShippedCore};
 pub use paths::{long_paths_enabled, long_paths_policy, path_limits, PathLimits};
-pub use storage::{disk_space, DiskSpace};
+pub use storage::{disk_space, same_volume, DiskSpace};
 
 #[cfg(target_os = "android")]
 mod android;

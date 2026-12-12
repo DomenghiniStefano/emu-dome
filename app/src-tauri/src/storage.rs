@@ -19,6 +19,8 @@
 //! touches the game open now.
 
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
+use std::time::Instant;
 
 use emudome_core::library::GameRecord;
 use emudome_core::settings::ConsoleId;
@@ -30,6 +32,10 @@ use tauri::{AppHandle, Manager};
 use ts_rs::TS;
 
 use crate::{cloud, library, AppState};
+
+/// The sizes «Gestisci lo spazio» walked, kept for `files::SIZE_CACHE_TTL`; every deletion below
+/// forgets the entries it touched before it answers.
+static SIZES: LazyLock<files::SizeCache> = LazyLock::new(files::SizeCache::new);
 
 /// Below this much free room the warning shows, whatever the disk's size (the owner's mockup:
 /// 500 MB; a share of the disk would nag on a large phone): a save that cannot be written is
@@ -296,9 +302,14 @@ fn breakdown(app: &AppHandle) -> Result<Breakdown, ErrorCode> {
     crate::migration::wait(app);
     let places = places(app)?;
     let open = open_game(app);
-    let mut games: Vec<StorageGame> = library::records(app)
+    let shown: Vec<GameRecord> = library::records(app)
         .into_iter()
         .filter(|g| g.listed && g.available)
+        .collect();
+    let library_paths: Vec<(String, u64)> =
+        shown.iter().map(|g| (g.path.clone(), g.size)).collect();
+    let mut games: Vec<StorageGame> = shown
+        .into_iter()
         .map(|g| {
             let mine = !emudome_platform::is_content_uri(&g.path)
                 && files::is_in_folder(&places.games, Path::new(&g.path));
@@ -312,22 +323,33 @@ fn breakdown(app: &AppHandle) -> Result<Breakdown, ErrorCode> {
         })
         .collect();
     sort_games(&mut games);
-    let games_bytes = games.iter().map(|g| g.size).sum();
+    // The bar is this disk's: a game on another volume stays in the list but is not in it, so it
+    // is not taken off «other apps» either. A game whose volume is unknown counts here.
+    let games_bytes = files::games_on_volume(
+        library_paths.iter().map(|(p, size)| (p.as_str(), *size)),
+        |p| {
+            if emudome_platform::is_content_uri(p) {
+                return None;
+            }
+            emudome_platform::same_volume(Path::new(p), &places.data).ok()
+        },
+    );
 
     let quick = files::all_quick_saves(&places.saves);
     let quick_bytes = quick.iter().flat_map(|(_, q)| q).map(|q| q.bytes).sum();
     let quick_slots = quick.iter().map(|(_, q)| q.len()).sum::<usize>();
     let shots = files::screenshots(&places.saves);
+    let now = Instant::now();
     let temp_bytes = temp_paths(&places, open.as_ref())
         .iter()
-        .map(|p| files::tree_size(p))
+        .map(|p| SIZES.tree_size(p, now))
         .sum();
 
     // EmuDome's files, the games folder left out (its games are counted above).
     let skip = [places.games.as_path()];
-    let mut ours = files::tree_size_except(&places.data, &skip);
+    let mut ours = SIZES.tree_size_except(&places.data, &skip, now);
     if !places.local.starts_with(&places.data) {
-        ours += files::tree_size_except(&places.local, &skip);
+        ours += SIZES.tree_size_except(&places.local, &skip, now);
     }
     let other_bytes = ours.saturating_sub(quick_bytes);
     let space = emudome_platform::disk_space(&places.data)
@@ -409,7 +431,10 @@ pub async fn storage_delete_quick(
         refuse_open(app, picked.iter().map(|p| &p.game))?;
         let saves = app.state::<AppState>().save_dir();
         let picked: Vec<(GameKey, u8)> = picked.into_iter().map(|p| (p.game, p.slot)).collect();
-        files::delete_quick_saves(&saves, &picked).map_err(delete_failed)
+        let result = files::delete_quick_saves(&saves, &picked).map_err(delete_failed);
+        // Whether it finished or stopped halfway, some files are gone: no old size after this.
+        SIZES.forget(&saves);
+        result
     })
     .await?
 }
@@ -423,7 +448,9 @@ pub async fn storage_delete_screenshots(
 ) -> Result<usize, ErrorCode> {
     crate::blocking(app, move |app| {
         let saves = app.state::<AppState>().save_dir();
-        files::delete_screenshots(&saves, &game, &names).map_err(delete_failed)
+        let result = files::delete_screenshots(&saves, &game, &names).map_err(delete_failed);
+        SIZES.forget(&saves);
+        result
     })
     .await?
 }
@@ -435,7 +462,12 @@ pub async fn storage_clear_temp(app: AppHandle) -> Result<u64, ErrorCode> {
     crate::blocking(app, |app| {
         let places = places(app)?;
         let open = open_game(app);
-        Ok(files::clear_temp(&temp_paths(&places, open.as_ref())))
+        let paths = temp_paths(&places, open.as_ref());
+        let freed = files::clear_temp(&paths);
+        for path in &paths {
+            SIZES.forget(path);
+        }
+        Ok(freed)
     })
     .await?
 }
@@ -467,7 +499,9 @@ pub async fn storage_remove_game(app: AppHandle, id: GameKey) -> Result<u64, Err
     crate::blocking(app, move |app| {
         // The game may have opened while Drive answered.
         refuse_open(app, std::iter::once(&id))?;
-        let freed = files::remove_game_file(&games, &file).map_err(|e| match e {
+        let removed = files::remove_game_file(&games, &file);
+        SIZES.forget(&games);
+        let freed = removed.map_err(|e| match e {
             RemoveError::NotOurs => ErrorCode::StorageGameNotRemovable,
             RemoveError::Io(e) => {
                 log::warn!("storage: {} not removed: {e}", file.display());
