@@ -3090,7 +3090,6 @@ fn the_entries_not_wired_yet_are_these() {
         unwired,
         [
             "video.portrait",
-            "video.orient",
             "screens.second",
             "screens.stereo",
             "speed.runahead",

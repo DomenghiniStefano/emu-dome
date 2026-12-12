@@ -451,9 +451,7 @@ pub static ENTRIES: &[Entry] = &[
         "auto",
         CG,
     )
-    .phone()
-    .phase(4)
-    .not_wired(),
+    .phone(),
     seg(
         "video.path",
         &["accelerated", "compatible"],
