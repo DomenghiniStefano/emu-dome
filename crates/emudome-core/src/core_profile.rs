@@ -485,6 +485,8 @@ static AZAHAR: CoreProfile = CoreProfile {
     unsupported_settings: &[
         "perf.frameskip",
         "pad.lid",
+        // Azahar's microphone option (`citra_input_type`) is not mapped yet.
+        "audio.mic",
         "saves.rtc",
         "saves.rtcdays",
         "saves.rtchours",

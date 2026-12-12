@@ -581,9 +581,9 @@ pub static ENTRIES: &[Entry] = &[
     // ---- Audio (audio) ----
     pct("audio.vol", 80, GG).most_used(),
     seg("audio.ff", &["mute", "pitch_up", "same_pitch"], "mute", GG),
-    sel("audio.mic", &["blow", "real", "silence"], "blow", CG)
-        .phase(2)
-        .not_wired(),
+    // melonDS DS reads it (`melonds_mic_input`); «real» waits for the host microphone capture and
+    // is shown disabled with the reason (`schema::unavailable_options`).
+    sel("audio.mic", &["blow", "real", "silence"], "blow", CG).phase(2),
     sel_more("audio.out", &["system"], "system", G)
         .device()
         .pc(),

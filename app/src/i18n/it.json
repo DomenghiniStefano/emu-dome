@@ -1380,6 +1380,9 @@
           "blow": "Soffio simulato",
           "real": "Microfono vero",
           "silence": "Silenzio"
+        },
+        "optionWhy": {
+          "real": "Il microfono vero non è ancora disponibile."
         }
       },
       "out": {
