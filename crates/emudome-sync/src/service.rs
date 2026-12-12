@@ -64,7 +64,10 @@ use serde_json::{Map, Value as Json};
 use ts_rs::TS;
 
 use crate::drive::stoppable::Stoppable;
-use crate::drive::{DriveApi, GameSource, Properties, Quota, RemoteFile};
+use crate::drive::{
+    upload_target, DriveApi, GameSource, PendingUpload, Properties, Quota, RemoteFile, Resume,
+    UploadKeeper,
+};
 use crate::index::{RootFolder, SyncIndex};
 use crate::layout;
 use crate::marker::{self, InUse, Marker, HEARTBEAT};
@@ -587,6 +590,12 @@ struct StateData {
     /// went through (Unix ms): the game details' «Inviati …» (#190). Older files have none.
     #[serde(default)]
     pushed: BTreeMap<GameKey, u64>,
+    /// The resumable uploads (a game file going up) an exit or a failure interrupted, by target
+    /// (`crate::drive::upload_target`): the session Drive holds, to go on from after a restart
+    /// (#332). One per target, replaced; the ones older than [`UPLOAD_LIFE`] dropped. Older
+    /// files have none; none is not written.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    uploads: BTreeMap<String, PendingUpload>,
     #[serde(flatten)]
     other: Map<String, Json>,
 }
@@ -667,6 +676,60 @@ impl StateFile {
     }
 }
 
+/// How long a kept upload session is worth asking Drive about: Drive forgets a session after a
+/// week, so a day's margin.
+const UPLOAD_LIFE: Duration = Duration::from_secs(6 * 24 * 60 * 60);
+
+/// The resumable uploads' keeper: `sync/state.json`, written through [`StateFile::change`] (the
+/// atomic write, never over a file that cannot be read). A failed write is logged, never fatal:
+/// the upload then begins from its first byte next time.
+struct StateKeeper(Arc<Mutex<StateFile>>);
+
+impl StateKeeper {
+    fn young(pending: &PendingUpload, now: u64) -> bool {
+        u128::from(now.saturating_sub(pending.opened)) < UPLOAD_LIFE.as_millis()
+    }
+
+    fn log_failure(what: &str, result: Result<(), SyncError>) {
+        if let Err(e) = result {
+            log::warn!("cloud: the upload session could not be {what}: {e:?}");
+        }
+    }
+}
+
+impl UploadKeeper for StateKeeper {
+    fn recall(&self, target: &str) -> Option<PendingUpload> {
+        let now = now_ms();
+        let state = self.0.lock();
+        state
+            .data
+            .uploads
+            .get(target)
+            .filter(|p| Self::young(p, now))
+            .cloned()
+    }
+
+    fn keep(&self, target: &str, pending: &PendingUpload) {
+        let now = now_ms();
+        let result = self.0.lock().change(|d| {
+            d.uploads.retain(|_, p| Self::young(p, now));
+            d.uploads.insert(target.to_owned(), pending.clone());
+        });
+        Self::log_failure("kept", result);
+    }
+
+    fn forget(&self, target: &str) {
+        let mut state = self.0.lock();
+        if !state.data.uploads.contains_key(target) {
+            return;
+        }
+        let result = state.change(|d| {
+            d.uploads.remove(target);
+        });
+        Self::log_failure("forgotten", result);
+    }
+}
+
 /// What lives only for the run.
 #[derive(Default)]
 struct Live {
@@ -739,7 +802,7 @@ pub struct CloudService<D> {
     /// Shared by every run on a part of the sync, exclusive for a change of EmuDome's folder
     /// (the entries describe the old one).
     folder_gate: tokio::sync::RwLock<()>,
-    state: Mutex<StateFile>,
+    state: Arc<Mutex<StateFile>>,
     live: Mutex<Live>,
     /// The pulls before launch that «Gioca senza aspettare» can stop, by game.
     skips: Mutex<HashMap<GameKey, Arc<AtomicBool>>>,
@@ -781,7 +844,7 @@ impl<D: DriveApi> CloudService<D> {
             index,
             areas: Mutex::new(HashMap::new()),
             folder_gate: tokio::sync::RwLock::new(()),
-            state: Mutex::new(StateFile::open(&paths.sync)),
+            state: Arc::new(Mutex::new(StateFile::open(&paths.sync))),
             drive,
             paths,
             device_name,
@@ -2102,18 +2165,24 @@ impl<D: DriveApi> CloudService<D> {
         }
         let notify = self.notify.clone();
         let (key, title) = (game.id.clone(), game.shown_title().to_owned());
-        let source = source.watched(
-            cancel.clone(),
-            Arc::new(move |done| {
-                notify(Notice::Progress(progress_notice(
-                    Phase::Uploading,
-                    Some(&key),
-                    Some(title.clone()),
-                    done,
-                    size,
-                )));
-            }),
-        );
+        // The session Drive opens is kept in `sync/state.json` (#332): an exit or a failure
+        // leaves it there, and the next «Carica» of this file goes on from what Drive holds.
+        let keeper = Arc::new(StateKeeper(self.state.clone()));
+        let target = upload_target(None, Some((&folder, &name)));
+        let source = source
+            .watched(
+                cancel.clone(),
+                Arc::new(move |done| {
+                    notify(Notice::Progress(progress_notice(
+                        Phase::Uploading,
+                        Some(&key),
+                        Some(title.clone()),
+                        done,
+                        size,
+                    )));
+                }),
+            )
+            .resumable(Resume::new(keeper.clone()));
         // The X drops the request where it stands (#187: a large chunk going up kept the row's
         // button turning until it arrived): a file Drive has not received whole is no file. One
         // that arrived just as the X was pressed is found by its key at the next «Carica».
@@ -2123,9 +2192,14 @@ impl<D: DriveApi> CloudService<D> {
             &props,
             crate::drive::Content::Source(Arc::new(source)),
         );
-        or_cancelled(upload, cancel)
+        let uploaded = or_cancelled(upload, cancel)
             .await
-            .unwrap_or(Err(SyncError::Cancelled))?;
+            .unwrap_or(Err(SyncError::Cancelled));
+        if matches!(uploaded, Err(SyncError::Cancelled)) {
+            // Stopped by the user (the request was dropped where it stood): no session kept.
+            keeper.forget(&target);
+        }
+        uploaded?;
         self.progress(Phase::Uploading, Some(&game.id), size, size);
         let mut live = self.live.lock();
         live.emudome_bytes = live.emudome_bytes.map(|b| b + size);

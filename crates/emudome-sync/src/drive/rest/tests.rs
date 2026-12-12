@@ -1,7 +1,7 @@
 //! The request shapes of [`super::RestDrive`] against a local scripted server.
 
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -9,7 +9,10 @@ use parking_lot::Mutex;
 use serde_json::json;
 
 use super::{RestDrive, StaticToken, CHUNK_UNIT, PIECE};
-use crate::drive::{Content, DriveApi, GameSource, Properties, TokenSource};
+use crate::drive::{
+    md5_hex, Content, DriveApi, GameSource, PendingUpload, Properties, Resume, TokenSource,
+    UploadKeeper,
+};
 use crate::oauth::Secret;
 use crate::test_http::{MockServer, Pace, Recorded, Reply, TestDir};
 use crate::SyncError;
@@ -212,6 +215,7 @@ async fn a_big_file_goes_up_in_chunks_and_resumes_after_an_interruption() {
                 path: dir.path("auto.state"),
                 size: total as u64,
                 sent: None,
+                resume: None,
             },
         )
         .await
@@ -381,6 +385,7 @@ async fn a_saved_file_tells_its_pieces_as_they_go_and_again_after_a_lost_chunk()
             path: dir.path("auto.state"),
             size: total as u64,
             sent: Some(crate::drive::Sent::new(move |n| told.lock().push(n))),
+            resume: None,
         },
     )
     .await
@@ -1116,4 +1121,317 @@ async fn tagged_folders_are_asked_by_their_app_property_and_a_rename_patches_the
     assert_eq!(reqs[1].method, "PATCH");
     assert_eq!(reqs[1].path(), "/drive/v3/files/r");
     assert_eq!(reqs[1].json(), json!({ "name": "Nuovo" }));
+}
+
+// ---- A resumable upload that goes on after a restart (#332) ----
+
+/// The keeper of upload sessions an app would hold in `sync/state.json`, in memory.
+#[derive(Default)]
+struct MemKeeper(Mutex<BTreeMap<String, PendingUpload>>);
+
+impl UploadKeeper for MemKeeper {
+    fn recall(&self, target: &str) -> Option<PendingUpload> {
+        self.0.lock().get(target).cloned()
+    }
+
+    fn keep(&self, target: &str, pending: &PendingUpload) {
+        self.0.lock().insert(target.to_owned(), pending.clone());
+    }
+
+    fn forget(&self, target: &str) {
+        self.0.lock().remove(target);
+    }
+}
+
+const TARGET: &str = "create:folder-1/auto.state";
+
+fn is_status(r: &Recorded) -> bool {
+    r.header("content-range")
+        .is_some_and(|c| c.starts_with("bytes */"))
+}
+
+fn opens(server: &MockServer) -> usize {
+    server
+        .requests()
+        .iter()
+        .filter(|r| r.query_value("uploadType").as_deref() == Some("resumable"))
+        .count()
+}
+
+/// A resumable upload that one run cuts off and a second one ("the app started again") picks up.
+struct Rig {
+    up: Arc<Upload>,
+    /// While set, every chunk past the first `chunks_through` is refused with a 503.
+    broken: Arc<AtomicBool>,
+    /// The answer to the next question about where the session stands, instead of the server's.
+    answer: Arc<Mutex<Option<Reply>>>,
+    server: MockServer,
+    dir: TestDir,
+    keeper: Arc<MemKeeper>,
+    content: Vec<u8>,
+}
+
+impl Rig {
+    async fn new(name: &str, chunks_through: usize) -> Self {
+        let total = (3 * CHUNK_UNIT + 1000) as usize;
+        let content: Vec<u8> = (0..total).map(|i| (i % 251) as u8).collect();
+        let up = Arc::new(Upload {
+            received: Mutex::new(Vec::new()),
+            puts: AtomicUsize::new(0),
+        });
+        let broken = Arc::new(AtomicBool::new(true));
+        let answer: Arc<Mutex<Option<Reply>>> = Arc::default();
+        let (down, once) = (broken.clone(), answer.clone());
+        let normal = resumable_server(up.clone(), total, move |n| {
+            n >= chunks_through && down.load(Ordering::SeqCst)
+        });
+        let server = MockServer::start(move |r: &Recorded| {
+            if is_status(r) {
+                if let Some(reply) = once.lock().take() {
+                    return reply;
+                }
+            }
+            normal(r)
+        })
+        .await;
+        let dir = TestDir::new(name);
+        dir.write("auto.state", &content);
+        Self {
+            up,
+            broken,
+            answer,
+            server,
+            dir,
+            keeper: Arc::default(),
+            content,
+        }
+    }
+
+    /// One run: a client of its own (the app started again), the content from the disk.
+    async fn run(&self) -> Result<crate::drive::RemoteFile, SyncError> {
+        drive(&self.server)
+            .create(
+                "folder-1",
+                "auto.state",
+                &Properties::new(),
+                Content::File {
+                    path: self.dir.path("auto.state"),
+                    size: std::fs::metadata(self.dir.path("auto.state"))
+                        .unwrap()
+                        .len(),
+                    sent: None,
+                    resume: Some(Resume::new(self.keeper.clone())),
+                },
+            )
+            .await
+    }
+
+    /// The first run, cut off: offline, with its session kept.
+    async fn cut(&self) {
+        let e = self.run().await.unwrap_err();
+        assert!(matches!(e, SyncError::Offline(_)), "{e:?}");
+        let held = self.keeper.recall(TARGET).expect("the session is kept");
+        assert_eq!(held.size, self.content.len() as u64);
+        assert_eq!(held.md5, md5_hex(&self.content));
+        assert!(
+            !format!("{held:?}").contains("/session/1"),
+            "the session URL stays out of any log"
+        );
+        self.broken.store(false, Ordering::SeqCst);
+    }
+}
+
+#[tokio::test]
+async fn a_kept_session_goes_on_from_what_drive_holds_after_a_restart() {
+    let rig = Rig::new("resume-restart", 1).await;
+    rig.cut().await;
+    assert_eq!(rig.up.received.lock().len(), CHUNK_UNIT as usize);
+    let before = server_len(&rig);
+
+    let made = rig.run().await.unwrap();
+    assert_eq!(made.id, "big");
+    assert_eq!(*rig.up.received.lock(), rig.content);
+    assert_eq!(opens(&rig.server), 1, "the same session, not a new one");
+    assert!(
+        rig.keeper.0.lock().is_empty(),
+        "nothing kept once it is done"
+    );
+    let reqs = rig.server.requests();
+    let total = rig.content.len();
+    assert_eq!(
+        reqs[before].header("content-range"),
+        Some(format!("bytes */{total}").as_str()),
+        "asked where it stands first"
+    );
+    assert!(
+        reqs[before + 1]
+            .header("content-range")
+            .is_some_and(|c| c.starts_with(&format!("bytes {CHUNK_UNIT}-"))),
+        "then the next chunk, not the first"
+    );
+    assert!(reqs[before..]
+        .iter()
+        .all(|r| r.header("authorization").is_none()));
+}
+
+fn server_len(rig: &Rig) -> usize {
+    rig.server.requests().len()
+}
+
+#[tokio::test]
+async fn a_file_changed_since_the_cut_begins_again_with_a_new_session() {
+    let rig = Rig::new("resume-changed", 1).await;
+    rig.cut().await;
+    // Same size, other bytes: the session holds a different file.
+    let mut changed = rig.content.clone();
+    changed[10] ^= 0xff;
+    rig.dir.write("auto.state", &changed);
+    rig.up.received.lock().clear();
+
+    rig.run().await.unwrap();
+    assert_eq!(opens(&rig.server), 2);
+    assert_eq!(*rig.up.received.lock(), changed);
+    assert!(rig.keeper.0.lock().is_empty());
+}
+
+#[tokio::test]
+async fn a_session_drive_no_longer_knows_begins_again() {
+    let rig = Rig::new("resume-gone", 1).await;
+    rig.cut().await;
+    *rig.answer.lock() = Some(Reply::bytes(404, b""));
+    rig.up.received.lock().clear();
+
+    rig.run().await.unwrap();
+    assert_eq!(opens(&rig.server), 2);
+    assert_eq!(*rig.up.received.lock(), rig.content);
+    assert!(rig.keeper.0.lock().is_empty());
+}
+
+#[tokio::test]
+async fn an_answer_that_is_none_of_the_expected_begins_again() {
+    let rig = Rig::new("resume-odd", 1).await;
+    rig.cut().await;
+    *rig.answer.lock() = Some(Reply::bytes(500, b""));
+    rig.up.received.lock().clear();
+
+    rig.run().await.unwrap();
+    assert_eq!(opens(&rig.server), 2);
+    assert_eq!(*rig.up.received.lock(), rig.content);
+}
+
+#[tokio::test]
+async fn an_upload_that_had_finished_is_not_sent_again() {
+    let rig = Rig::new("resume-done", 1).await;
+    rig.cut().await;
+    let total = rig.content.len() as u64;
+    *rig.answer.lock() = Some(Reply::json(
+        200,
+        file_json("big", "auto.state", "ff", total),
+    ));
+    let (before, puts) = (server_len(&rig), rig.up.puts.load(Ordering::SeqCst));
+
+    let made = rig.run().await.unwrap();
+    assert_eq!(made.id, "big");
+    assert_eq!(
+        server_len(&rig),
+        before + 1,
+        "only the question about the session"
+    );
+    assert_eq!(rig.up.puts.load(Ordering::SeqCst), puts, "no chunk sent");
+    assert_eq!(opens(&rig.server), 1);
+    assert!(rig.keeper.0.lock().is_empty());
+}
+
+#[tokio::test]
+async fn a_session_that_holds_nothing_goes_on_from_the_first_byte() {
+    // 308 without a `Range`: nothing received yet, the same session from byte 0.
+    let rig = Rig::new("resume-empty", 0).await;
+    rig.cut().await;
+    assert!(rig.up.received.lock().is_empty());
+    *rig.answer.lock() = Some(Reply::bytes(308, b""));
+    let before = server_len(&rig);
+
+    rig.run().await.unwrap();
+    assert_eq!(opens(&rig.server), 1);
+    assert_eq!(*rig.up.received.lock(), rig.content);
+    let reqs = rig.server.requests();
+    assert!(reqs[before + 1]
+        .header("content-range")
+        .is_some_and(|c| c.starts_with("bytes 0-")));
+}
+
+#[tokio::test]
+async fn a_session_opened_for_other_metadata_is_not_used() {
+    let rig = Rig::new("resume-other", 1).await;
+    rig.cut().await;
+    // The same file name and bytes, but a different request: another set of properties.
+    let mut props = Properties::new();
+    props.insert("device".into(), "other".into());
+    rig.up.received.lock().clear();
+    drive(&rig.server)
+        .create(
+            "folder-1",
+            "auto.state",
+            &props,
+            Content::File {
+                path: rig.dir.path("auto.state"),
+                size: rig.content.len() as u64,
+                sent: None,
+                resume: Some(Resume::new(rig.keeper.clone())),
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        opens(&rig.server),
+        2,
+        "the kept session would name the file otherwise"
+    );
+    assert_eq!(*rig.up.received.lock(), rig.content);
+}
+
+#[tokio::test]
+async fn a_stopped_upload_gives_its_session_up() {
+    // The session is kept before the first chunk, and the X takes it back.
+    let total = (2 * CHUNK_UNIT + 1000) as usize;
+    let content: Vec<u8> = (0..total).map(|i| (i % 239) as u8).collect();
+    let up = Arc::new(Upload {
+        received: Mutex::new(Vec::new()),
+        puts: AtomicUsize::new(0),
+    });
+    let server = MockServer::start(resumable_server(up.clone(), total, |_| false)).await;
+    let dir = TestDir::new("resume-stopped");
+    dir.write("auto.state", &content);
+    let keeper = Arc::new(MemKeeper::default());
+    let cancel = Arc::new(AtomicBool::new(false));
+    let kept_first = Arc::new(AtomicBool::new(false));
+    let (stop, seen, held) = (cancel.clone(), kept_first.clone(), keeper.clone());
+    let source = GameSource::open(&dir.path("auto.state"))
+        .unwrap()
+        .watched(
+            cancel,
+            Arc::new(move |done| {
+                if done == 0 {
+                    seen.store(held.recall(TARGET).is_some(), Ordering::SeqCst);
+                } else {
+                    stop.store(true, Ordering::SeqCst);
+                }
+            }),
+        )
+        .resumable(Resume::new(keeper.clone()));
+    let e = drive(&server)
+        .create(
+            "folder-1",
+            "auto.state",
+            &Properties::new(),
+            Content::Source(Arc::new(source)),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(e, SyncError::Cancelled);
+    assert!(
+        kept_first.load(Ordering::SeqCst),
+        "kept before the first chunk"
+    );
+    assert!(keeper.0.lock().is_empty(), "given up with the X");
 }

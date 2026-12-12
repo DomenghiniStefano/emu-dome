@@ -432,7 +432,11 @@ crates/emudome-sync      Google Drive sync (Trello #20), no OS code: oauth.rs (P
                          `PushEvent`) and `push_again` (the bar's «Riprova»), `skip_next_pull`
                          (the launch wait's «Gioca senza aspettare»),
                          `mark_pending` + `push_game` / `push_pending` (a game stays pending in
-                         `<app data>/sync/state.json` until a push goes through; a push that sent
+                         `<app data>/sync/state.json` until a push goes through, beside the `uploads` (#332: the resumable
+                         upload sessions of game files going up, by target `create:<parent>/<name>`: `StateKeeper`, an
+                         `UploadKeeper` the content carries as `Resume`; kept before the first chunk, taken back when the upload
+                         ends or is stopped, asked on the next one with `bytes */<size>`; `RestDrive::resume_session`; `FakeDrive`
+                         keeps sessions too: `interrupt_next_upload_at`, `upload_starts`); a push that sent
                          something (after exit, running, «Riprova», pending, one game's «Sincronizza»)
                          also moves `CloudStatus.last_sync` before the status is told, one that failed
                          or sent nothing does not), `sync_all` / `sync_start`,

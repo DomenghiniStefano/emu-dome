@@ -403,8 +403,8 @@ before working on any area listed here, and update it in the same commit as a ch
   (Azahar's `Azahar/shaders/`: specific to the GPU and driver; files an older build already put on Drive are put in Drive's trash by the game's next sync, only
   those paths; a game with nothing local and nothing but a cache on Drive keeps it until it is synced). Not yet:
   pulled settings reach the open screens only when the settings store reads the file again (no `settings://changed`
-  for them); a game file going up reports its progress at each 8 MiB chunk (none inside a small multipart one), and a
-  resumable upload resumes within its call, not after a restart; the
+  for them); a game file going up reports its progress at each 8 MiB chunk (none inside a small multipart one); a game file's
+  resumable upload goes on after a restart (#332: its session is kept in `sync/state.json` as `uploads`, asked where it stands, resumed if the file is the same size and MD5 and the request the same; a session older than 6 days, a file changed, a 404 / 410 or any odd answer begins again; the X gives it up), but a big save or state file (a `Content::File` pushed by the `Syncer`) does not keep its session yet, only resumes within its call; the
   download compares the file's size plus 64 MiB with the room on the games folder's disk before it starts (`cloudDownloadNoRoom`, #331;
   a disk the system cannot read goes on unchecked, logged; the room is only measured once, not held while the file arrives); G04's `thumb` is always null; `games()` lists every app file
   in one `list_all` and downloads each device's library list (one request per device, 4 at a time; a test holds

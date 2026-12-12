@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::oauth::Secret;
@@ -61,6 +61,8 @@ pub enum Content {
         /// Told the bytes that went to the connection as the upload reads its pieces (a save's
         /// push follows it, #237); `None`: nobody follows it.
         sent: Option<Sent>,
+        /// Where the upload's session is kept across a restart ([`Resume`]); `None`: not kept.
+        resume: Option<Resume>,
     },
     /// A game file the app opened ([`GameSource`]): read through its descriptor, in chunks.
     Source(Arc<GameSource>),
@@ -85,6 +87,78 @@ impl std::fmt::Debug for Sent {
     }
 }
 
+/// An open resumable upload session, kept by the app so that a restart goes on from what Drive
+/// holds ([`UploadKeeper`]). The session URL is a credential of its own: never logged.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PendingUpload {
+    /// The session URL Drive gave (`Location` of the opening request).
+    pub session: String,
+    /// Bytes of the content the session was opened for.
+    pub size: u64,
+    /// Lowercase hex MD5 of that content: the file the session represents.
+    pub md5: String,
+    /// MD5 of the metadata the session was opened with (name, parents, properties): what the
+    /// file will be named and tagged when the session completes.
+    pub metadata: String,
+    /// When the session was opened, Unix ms (Drive forgets a session after a week).
+    pub opened: u64,
+}
+
+impl std::fmt::Debug for PendingUpload {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PendingUpload")
+            .field("size", &self.size)
+            .field("md5", &self.md5)
+            .field("opened", &self.opened)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Where the open session of a resumable upload is kept, one per target (`create:<parent>/<name>`
+/// or `update:<id>`, as the REST client names it): the service keeps them in `sync/state.json`,
+/// so an upload interrupted by a restart goes on from the bytes Drive holds. Calls are short and
+/// never fail: a record that could not be written is logged by the keeper and the upload simply
+/// starts from the first byte next time.
+pub trait UploadKeeper: Send + Sync {
+    /// The session kept for `target`, if any and still young enough to be worth asking about.
+    fn recall(&self, target: &str) -> Option<PendingUpload>;
+    /// Keeps `pending` as the session of `target`, replacing the one there.
+    fn keep(&self, target: &str, pending: &PendingUpload);
+    /// The upload of `target` is done, given up or stopped: nothing is kept for it.
+    fn forget(&self, target: &str);
+}
+
+/// What a resumable upload is about, as the [`UploadKeeper`] names it: one per file. An update
+/// is its file id; a new file its parent and name.
+pub fn upload_target(id: Option<&str>, new_in: Option<(&str, &str)>) -> String {
+    match (id, new_in) {
+        (Some(id), _) => format!("update:{id}"),
+        (None, Some((parent, name))) => format!("create:{parent}/{name}"),
+        (None, None) => "create:".to_owned(),
+    }
+}
+
+/// A shared [`UploadKeeper`], carried by the content that goes up.
+#[derive(Clone)]
+pub struct Resume(Arc<dyn UploadKeeper>);
+
+impl Resume {
+    pub fn new(keeper: Arc<dyn UploadKeeper>) -> Self {
+        Self(keeper)
+    }
+
+    pub(crate) fn keeper(&self) -> &dyn UploadKeeper {
+        self.0.as_ref()
+    }
+}
+
+impl std::fmt::Debug for Resume {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Resume")
+    }
+}
+
 impl Content {
     pub fn len(&self) -> u64 {
         match self {
@@ -96,6 +170,39 @@ impl Content {
 
     pub fn is_empty(&self) -> bool {
         self.len() == 0
+    }
+
+    /// Where this content's upload session is kept, if the content has one.
+    pub(crate) fn resume(&self) -> Option<&Resume> {
+        match self {
+            Content::Bytes(_) => None,
+            Content::File { resume, .. } => resume.as_ref(),
+            Content::Source(s) => s.resume.as_ref(),
+        }
+    }
+
+    /// The lowercase hex MD5 of the whole content, read in pieces. Tells nobody how far it
+    /// went ([`Sent`], the progress); a game file's X ends it ([`SyncError::Cancelled`]).
+    pub(crate) async fn md5(&self) -> Result<String, SyncError> {
+        use md5::{Digest, Md5};
+        use tokio::io::AsyncReadExt;
+        match self {
+            Content::Bytes(b) => Ok(md5_hex(b)),
+            Content::File { path, .. } => {
+                let local = |e: std::io::Error| SyncError::local(path, &e);
+                let mut file = tokio::fs::File::open(path).await.map_err(local)?;
+                let mut hasher = Md5::new();
+                let mut buf = vec![0u8; 1024 * 1024];
+                loop {
+                    let n = file.read(&mut buf).await.map_err(local)?;
+                    if n == 0 {
+                        return Ok(hex(&hasher.finalize()));
+                    }
+                    hasher.update(&buf[..n]);
+                }
+            }
+            Content::Source(s) => s.md5().await,
+        }
     }
 
     /// The whole content (a small one, sent in one request).
@@ -157,6 +264,8 @@ pub struct GameSource {
     pub place: String,
     /// The upload's X and its progress, when the user can stop it ([`GameSource::watched`]).
     watch: Option<Watch>,
+    /// Where the upload's session is kept ([`GameSource::resumable`]).
+    resume: Option<Resume>,
 }
 
 /// Who watches a [`GameSource`] while it goes up: the flag of its X, and the bytes Drive holds.
@@ -187,7 +296,14 @@ impl GameSource {
             name,
             place,
             watch: None,
+            resume: None,
         }
+    }
+
+    /// This file, its upload session kept by `resume` across a restart.
+    pub fn resumable(mut self, resume: Resume) -> Self {
+        self.resume = Some(resume);
+        self
     }
 
     /// This file, read for an upload the user can stop: every read first tells `progress` the
@@ -253,6 +369,27 @@ impl GameSource {
             .await
             .map_err(|e| self.failed(&e))?;
         Ok(buf)
+    }
+
+    /// The lowercase hex MD5 of the whole file, read in pieces; its X (if any) ends it.
+    pub async fn md5(&self) -> Result<String, SyncError> {
+        use md5::{Digest, Md5};
+        use tokio::io::AsyncReadExt;
+        let mut file = self.at(0).await?;
+        let mut hasher = Md5::new();
+        let mut buf = vec![0u8; 1024 * 1024];
+        loop {
+            if let Some(w) = &self.watch {
+                if w.cancel.load(Ordering::SeqCst) {
+                    return Err(SyncError::Cancelled);
+                }
+            }
+            let n = file.read(&mut buf).await.map_err(|e| self.failed(&e))?;
+            if n == 0 {
+                return Ok(hex(&hasher.finalize()));
+            }
+            hasher.update(&buf[..n]);
+        }
     }
 
     /// `len` bytes from `offset` (a chunk of a resumable upload).
