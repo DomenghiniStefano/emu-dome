@@ -29,6 +29,7 @@ import { useErrorSink } from '@/composables/useToasts'
 import { useNavScope } from '@/nav'
 import { centreGuides } from './editorScreens'
 import TouchControl from './TouchControl.vue'
+import TouchSnapGuides from './TouchSnapGuides.vue'
 import TouchEditorCaption from './TouchEditorCaption.vue'
 import TouchEditorPill from './TouchEditorPill.vue'
 import TouchToolPanel from './TouchToolPanel.vue'
@@ -70,6 +71,7 @@ const {
   collapsed,
   panel,
   gesturing,
+  snapLines,
   busy,
   prefs,
   limits,
@@ -202,6 +204,9 @@ const fade = computed(() => (gesturing.value ? 'pointer-events-none opacity-0' :
       class="pointer-events-none absolute inset-x-0 top-1/2 border-t border-accent"
       aria-hidden="true"
     ></div>
+
+    <!-- Alignment help: a thin line along what the dragged control is snapped to. -->
+    <TouchSnapGuides :lines="snapLines" />
 
     <div
       class="absolute inset-x-16 top-16 flex flex-col items-center gap-8 transition-opacity duration-fast"

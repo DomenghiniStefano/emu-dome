@@ -21,7 +21,7 @@ describe('snapMove', () => {
     const s = snapMove(box(103, 500, 48, 48), [t], UPRIGHT)
     expect(s.dx).toBe(-3)
     expect(s.dy).toBe(0)
-    expect(s.lines).toEqual([{ axis: 'x', at: 100, targets: ['a'] }])
+    expect(s.lines).toEqual([{ axis: 'x', at: 100, targets: ['a'], from: 500, to: 648 }])
   })
 
   it('snaps an edge to the other side of a neighbour (right to left)', () => {
@@ -35,7 +35,7 @@ describe('snapMove', () => {
     const s = snapMove(box(80, 500, 48, 48), [t], UPRIGHT) // centres: 104 vs 98, far off in y
     expect(s.dx).toBe(-6)
     expect(s.dy).toBe(0)
-    expect(s.lines[0]).toEqual({ axis: 'x', at: 98, targets: ['dpad'] })
+    expect(s.lines[0]).toEqual({ axis: 'x', at: 98, targets: ['dpad'], from: 500, to: 716 })
   })
 
   it('stays free past the threshold', () => {
@@ -50,11 +50,12 @@ describe('snapMove', () => {
     const s = snapMove(box(159, 274, 48, 48), [screen], UPRIGHT)
     expect(s.dx).toBe(-3)
     expect(s.dy).toBe(-4)
-    expect(s.lines).toContainEqual({ axis: 'y', at: 270, targets: ['top'] })
+    expect(s.lines).toContainEqual({ axis: 'y', at: 270, targets: ['top'], from: 0, to: 360 })
     const x = s.lines.find(l => l.axis === 'x')
     // The screen's own centre line is the area's middle too: both are named.
     expect(x?.at).toBe(180)
     expect(x?.targets).toEqual(['top', AREA_TARGET])
+    expect([x?.from, x?.to]).toEqual([0, 780]) // the area's middle spans the whole area
   })
 
   it('snaps to the area middle on its side (no targets: any console)', () => {
@@ -62,9 +63,19 @@ describe('snapMove', () => {
     expect(s.dx).toBe(0)
     expect(s.dy).toBe(6)
     expect(s.lines).toEqual([
-      { axis: 'x', at: 390, targets: [AREA_TARGET] },
-      { axis: 'y', at: 180, targets: [AREA_TARGET] },
+      { axis: 'x', at: 390, targets: [AREA_TARGET], from: 0, to: 360 },
+      { axis: 'y', at: 180, targets: [AREA_TARGET], from: 0, to: 780 },
     ])
+  })
+
+  it('spans from the box to the outermost target on the line', () => {
+    const a = target('a', box(100, 100, 48, 40))
+    const b = target('b', box(100, 400, 48, 60))
+    const s = snapMove(box(102, 250, 48, 48), [a, b], UPRIGHT)
+    expect(s.lines).toEqual([{ axis: 'x', at: 100, targets: ['a', 'b'], from: 100, to: 460 }])
+    // A box beyond the targets: the line runs out to it.
+    const o = snapMove(box(102, 600, 48, 48), [a, b], UPRIGHT)
+    expect(o.lines[0]).toMatchObject({ from: 100, to: 648 })
   })
 
   it('picks the nearest candidate', () => {
