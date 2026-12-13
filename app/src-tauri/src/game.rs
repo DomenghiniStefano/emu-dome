@@ -325,6 +325,17 @@ pub(crate) struct GameFile {
 impl GameFile {
     /// `given` as the interface or the library has it: a path, or a `content://` URI.
     pub(crate) fn open(app: &tauri::AppHandle, given: &str) -> Result<Self, ErrorCode> {
+        Self::open_within(app, given, None)
+    }
+
+    /// [`GameFile::open`] that stops waiting for a document's provider after `deadline` (`None`:
+    /// as long as it takes, as starting a game does); for reads the user is not waiting on, the
+    /// library's icons (`emudome_platform::open_content_within`).
+    pub(crate) fn open_within(
+        app: &tauri::AppHandle,
+        given: &str,
+        deadline: Option<std::time::Duration>,
+    ) -> Result<Self, ErrorCode> {
         if !emudome_platform::is_content_uri(given) {
             return Ok(Self {
                 given: given.to_owned(),
@@ -336,8 +347,8 @@ impl GameFile {
             log::warn!("{given}: no cache folder: {e}");
             document_unreadable(given, None, IoCause::Other)
         })?;
-        let document =
-            emudome_platform::open_content(given, &cache).map_err(|e| content_error(given, e))?;
+        let document = emudome_platform::open_content_within(given, &cache, deadline)
+            .map_err(|e| content_error(given, e))?;
         log::info!("{given}: document {:?}", document.name());
         Ok(Self {
             given: given.to_owned(),

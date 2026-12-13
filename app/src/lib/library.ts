@@ -24,17 +24,22 @@ import { latest } from '@/lib/latest'
 
 /**
  * What L11 «N giochi aggiunti» shows after a scan that added games, or that skipped files of a
- * folder the user just picked (#127: an encrypted 3DS game, a file not recognised).
+ * folder the user just picked (#127: an encrypted 3DS game, a file not recognised, #420: a cloud
+ * provider's file not on this device yet).
  */
 export interface ScanSummary {
   added: number
   /** New games per console, counted from the ids that were not there before the scan. */
   perConsole: Partial<Record<ConsoleId, number>>
   /** Files with a game's extension the scan did not take, by reason. */
-  skipped: { encrypted: number; unrecognised: number }
+  skipped: { encrypted: number; unrecognised: number; unavailable: number }
 }
 
-const NONE_SKIPPED: ScanSummary['skipped'] = { encrypted: 0, unrecognised: 0 }
+const NONE_SKIPPED: ScanSummary['skipped'] = { encrypted: 0, unrecognised: 0, unavailable: 0 }
+
+function skippedCount(s: ScanSummary['skipped']): number {
+  return s.encrypted + s.unrecognised + s.unavailable
+}
 
 /**
  * A folder the user picked is being scanned: its skipped files are said once it ends. The scans
@@ -131,21 +136,27 @@ let before: Set<GameId> | null = null
 // Rule 7: only the newest answer counts; a change event is newer than any `get` still on its way.
 const reloads = latest()
 
-function apply(l: Library) {
+/**
+ * Whether a scan is running comes from the scan events (`started`, `done`) and from a plain `get`
+ * (what the library is at that moment), never from a `library://changed` or from the `get` that
+ * follows a `done` (`readScanning` off): those are built while the scan thread has not yet cleared
+ * its flag, and are handled after `done`, so their `scanning: true` would stay for good (#420).
+ */
+function apply(l: Library, readScanning: boolean) {
   library.games = markRaw(l.games)
   library.families = markRaw(l.families)
   library.folders = l.folders
-  library.scanning = l.scanning
+  if (readScanning) library.scanning = l.scanning
   library.error = null
   library.loaded = true
 }
 
-export async function reloadLibrary() {
+export async function reloadLibrary(readScanning = true) {
   const fresh = reloads.next()
   try {
     const l = await emu.library.get()
     if (!fresh()) return
-    apply(l)
+    apply(l, readScanning)
   } catch (e) {
     if (!fresh()) return
     library.error = errorText(e)
@@ -161,7 +172,7 @@ export async function reloadLibrary() {
 export function applyLibraryChange(change: LibraryChanged) {
   // Any `get` still answering is older than this.
   reloads.next()
-  if (change.kind === 'all') return apply(change.library)
+  if (change.kind === 'all') return apply(change.library, false)
   if (change.kind === 'families') {
     library.families = markRaw(change.families)
     return
@@ -170,13 +181,19 @@ export function applyLibraryChange(change: LibraryChanged) {
   library.games = markRaw(library.games.map(g => rows.get(g.id) ?? g))
 }
 
+/** How many scans have started: a `done` that finds a newer one running leaves `scanning` alone. */
+let scanRun = 0
+
 async function scanDone(added: number, skippedNow: ScanSummary['skipped']) {
-  await reloadLibrary()
-  library.scanning = false
-  library.progress = null
+  const run = scanRun
+  await reloadLibrary(false)
+  if (run === scanRun) {
+    library.scanning = false
+    library.progress = null
+  }
   const skipped = picked ? skippedNow : NONE_SKIPPED
   picked = false
-  if (added <= 0 && skipped.encrypted + skipped.unrecognised === 0) {
+  if (added <= 0 && skippedCount(skipped) === 0) {
     before = null
     return
   }
@@ -201,8 +218,7 @@ export function mergeSummary(shown: ScanSummary | null, next: ScanSummary): Scan
   const perConsole: ScanSummary['perConsole'] = { ...shown.perConsole }
   for (const [c, n] of Object.entries(next.perConsole) as [ConsoleId, number][])
     perConsole[c] = (perConsole[c] ?? 0) + n
-  const skipped =
-    next.skipped.encrypted + next.skipped.unrecognised > 0 ? next.skipped : shown.skipped
+  const skipped = skippedCount(next.skipped) > 0 ? next.skipped : shown.skipped
   return { added: shown.added + next.added, perConsole, skipped }
 }
 
@@ -217,6 +233,7 @@ export async function startLibrary(): Promise<() => void> {
       switch (e.phase) {
         case 'started':
           before = new Set(library.games.map(g => g.id))
+          scanRun++
           library.scanning = true
           library.progress = null
           return
@@ -228,6 +245,7 @@ export async function startLibrary(): Promise<() => void> {
           void scanDone(e.added, {
             encrypted: e.skippedEncrypted,
             unrecognised: e.skippedUnrecognised,
+            unavailable: e.skippedUnavailable,
           })
       }
     }),

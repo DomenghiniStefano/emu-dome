@@ -590,17 +590,42 @@ fn with_class<T>(
 static LINKS_CLEANED: Once = Once::new();
 
 pub fn open_content(uri: &str, cache_dir: &Path) -> Result<ContentFile, ContentError> {
+    open_content_within(uri, cache_dir, None)
+}
+
+/// [`open_content`] that gives up when the provider has not opened the document after `deadline`
+/// (`SystemBridge.openDocumentWithin`): [`ContentError::Unreadable`] of kind `TimedOut`.
+pub fn open_content_within(
+    uri: &str,
+    cache_dir: &Path,
+    deadline: Option<Duration>,
+) -> Result<ContentFile, ContentError> {
     let (fd, name) = with_java("document", |env, activity, bridge| {
         let juri = env.new_string(uri)?;
         let args = [JValue::Object(activity), JValue::Object(&juri)];
-        let fd = env
-            .call_static_method(
+        let fd = match deadline {
+            None => env.call_static_method(
                 bridge,
                 "openDocument",
                 "(Landroid/content/Context;Ljava/lang/String;)I",
                 &args,
-            )?
-            .i()?;
+            ),
+            Some(limit) => env.call_static_method(
+                bridge,
+                "openDocumentWithin",
+                "(Landroid/content/Context;Ljava/lang/String;J)I",
+                &[
+                    JValue::Object(activity),
+                    JValue::Object(&juri),
+                    JValue::Long(i64::try_from(limit.as_millis()).unwrap_or(i64::MAX)),
+                ],
+            ),
+        }?
+        .i()?;
+        // A document that did not open has no name worth asking the provider for.
+        if fd < 0 {
+            return Ok((fd, None));
+        }
         let name = env
             .call_static_method(
                 bridge,

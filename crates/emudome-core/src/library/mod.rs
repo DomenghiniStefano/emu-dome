@@ -28,8 +28,9 @@ pub use identity::{
     Identity, NotAGame, ReadSeek, EXTENSIONS,
 };
 pub use scan::{
-    identify_cached, identify_open_file, scan, scan_with_documents, DocEntry, DocumentError,
-    Documents, Found, OpenedDocument, ScanInput, ScanOutcome, Skipped,
+    identify_cached, identify_open_file, location_rank, scan, scan_with_documents, DocEntry,
+    DocumentError, Documents, Found, OpenedDocument, ScanInput, ScanOutcome, Skipped,
+    OPEN_DEADLINE,
 };
 pub use store::{
     cover_colour, CacheEntry, CoverKind, GameRecord, HashCache, Library, ScanReport, NAME_MAX,

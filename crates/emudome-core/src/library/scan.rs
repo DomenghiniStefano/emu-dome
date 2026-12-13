@@ -9,9 +9,10 @@
 //! descriptor ([`OpenedDocument`]). Same rules as a folder: unknown extensions skipped, the
 //! cache by key + size + mtime, an unreadable tree reported unreachable with its games kept.
 
+use std::collections::HashMap;
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
-use std::time::UNIX_EPOCH;
+use std::time::{Duration, UNIX_EPOCH};
 
 use super::identity::{self, Identity};
 use super::store::{CacheEntry, HashCache};
@@ -55,6 +56,10 @@ pub struct ScanOutcome {
     pub cache: HashCache,
     /// The files with a game's extension that were not taken (#127: said to the user).
     pub skipped: Skipped,
+    /// The documents the provider did not open within [`OPEN_DEADLINE`] ([`Skipped::unavailable`]):
+    /// not read, so not known to be gone. A game that lives at one of them keeps its availability
+    /// ([`super::Library::apply_scan`]), and its cache entry is kept as it was.
+    pub unavailable: Vec<String>,
 }
 
 /// Files with a game's extension a scan did not take, by reason. Not cached: every scan counts
@@ -66,6 +71,10 @@ pub struct Skipped {
     /// Not recognised as a game of their console (a header that does not match, a file that
     /// could not be read).
     pub unrecognised: usize,
+    /// Documents a cloud provider (Google Drive's) did not hand over in time: its file is not on
+    /// this device yet. Opened once from the app that keeps it, the provider has it ready for the
+    /// next scan.
+    pub unavailable: usize,
 }
 
 impl Skipped {
@@ -163,6 +172,39 @@ impl Documents for NoDocuments {
 /// How deep a tree is walked (a provider that lists a link to a parent folder never loops).
 const MAX_TREE_DEPTH: usize = 32;
 
+/// How long a scan (and an icon read) waits for a provider to open one document. A local folder
+/// opens in milliseconds; a cloud provider (Google Drive's document provider) downloads the whole
+/// file before it answers, so a big ROM, a slow link or no network would block the one scan
+/// thread for good (#420). Generous enough for a small ROM over a mobile link; a game that is
+/// not there by then is counted as not on this device yet ([`Skipped::unavailable`]) and tried
+/// again by the next scan. Starting a game has no deadline: the user is waiting for that one.
+/// A [`Documents::open`] that cannot answer in time fails with kind `TimedOut`.
+pub const OPEN_DEADLINE: Duration = Duration::from_secs(20);
+
+/// After this many documents of one tree timed out in a scan, the rest of its documents that
+/// need opening are not tried: a provider that is offline would otherwise cost [`OPEN_DEADLINE`]
+/// for each one.
+const TIMEOUTS_PER_TREE: usize = 3;
+
+/// Where a game's file lives, as a rank (lower is preferred) for the same game found in several
+/// places: a path, or a document of the device's own storage providers, is 0; a document of any
+/// other provider (a cloud one: Google Drive's) is 1, as opening it may wait for a download.
+pub fn location_rank(path: &str) -> u8 {
+    /// Document providers that read the device's own storage.
+    const LOCAL_AUTHORITIES: [&str; 3] = [
+        "com.android.externalstorage.documents",
+        "com.android.providers.downloads.documents",
+        "com.android.providers.media.documents",
+    ];
+    let Some(rest) = path.strip_prefix("content://") else {
+        return 0;
+    };
+    // `content://[user@]authority/...`: the user id Android puts before the authority is not it.
+    let authority = rest.split('/').next().unwrap_or_default();
+    let authority = authority.rsplit('@').next().unwrap_or_default();
+    u8::from(!LOCAL_AUTHORITIES.contains(&authority))
+}
+
 /// Walks the folders and files (no document trees: those are unreachable here).
 pub fn scan(input: ScanInput, progress: &mut dyn FnMut(usize, usize)) -> ScanOutcome {
     scan_with_documents(input, &NoDocuments, progress)
@@ -170,7 +212,8 @@ pub fn scan(input: ScanInput, progress: &mut dyn FnMut(usize, usize)) -> ScanOut
 
 /// Walks the folders, the document trees through `documents`, the files and the single
 /// documents.
-/// `progress(checked, found)` is called after every ROM file.
+/// `progress(checked, found)` is called after every ROM file, and before a document is opened
+/// (which may take long: the count already includes it).
 pub fn scan_with_documents(
     input: ScanInput,
     documents: &dyn Documents,
@@ -181,6 +224,8 @@ pub fn scan_with_documents(
         cache: HashCache::new(),
         found: Vec::new(),
         skipped: Skipped::default(),
+        unavailable: Vec::new(),
+        timeouts: HashMap::new(),
         checked: 0,
         progress,
         documents,
@@ -238,6 +283,7 @@ pub fn scan_with_documents(
         mut cache,
         found,
         skipped,
+        unavailable,
         ..
     } = walker;
     for (path, entry) in old {
@@ -261,6 +307,7 @@ pub fn scan_with_documents(
         unreachable,
         cache,
         skipped,
+        unavailable,
     }
 }
 
@@ -338,6 +385,10 @@ struct Walker<'a> {
     cache: HashCache,
     found: Vec<Found>,
     skipped: Skipped,
+    /// [`ScanOutcome::unavailable`].
+    unavailable: Vec<String>,
+    /// Per tree, the documents that timed out so far ([`TIMEOUTS_PER_TREE`]).
+    timeouts: HashMap<String, usize>,
     checked: usize,
     progress: &'a mut dyn FnMut(usize, usize),
     documents: &'a dyn Documents,
@@ -400,11 +451,16 @@ impl Walker<'_> {
             .flatten();
         let identity = match cached {
             Some(identity) => Ok(identity),
-            None => self
-                .documents
-                .open(&entry.uri)
-                .map_err(|e| identity::NotAGame::Io(std::io::Error::new(e.kind, e.detail)))
-                .and_then(|mut doc| identity::identify_file(name, &mut doc.file)),
+            None => match self.open_document(tree, &entry) {
+                Ok(mut doc) => identity::identify_file(name, &mut doc.file),
+                Err(e) if e.kind == std::io::ErrorKind::TimedOut => {
+                    self.not_on_this_device(entry);
+                    return;
+                }
+                Err(e) => Err(identity::NotAGame::Io(std::io::Error::new(
+                    e.kind, e.detail,
+                ))),
+            },
         };
         let DocEntry {
             uri,
@@ -414,6 +470,51 @@ impl Walker<'_> {
             ..
         } = entry;
         self.record(uri, tree, size, mtime, identity, &name);
+    }
+
+    /// Opens one document of the scan. Progress is sent first: an open that takes long (a cloud
+    /// provider fetching the file) shows as the document being checked, not a frozen counter. A
+    /// tree whose documents timed out [`TIMEOUTS_PER_TREE`] times is not asked again.
+    fn open_document(
+        &mut self,
+        tree: Option<&str>,
+        entry: &DocEntry,
+    ) -> Result<OpenedDocument, DocumentError> {
+        let given_up = tree
+            .and_then(|t| self.timeouts.get(t))
+            .is_some_and(|&n| n >= TIMEOUTS_PER_TREE);
+        if given_up {
+            return Err(DocumentError {
+                kind: std::io::ErrorKind::TimedOut,
+                detail: format!(
+                    "{}: not tried, its provider did not answer in time",
+                    entry.uri
+                ),
+            });
+        }
+        (self.progress)(self.checked, self.found.len());
+        let opened = self.documents.open(&entry.uri);
+        if let (Some(tree), Err(e)) = (tree, &opened) {
+            if e.kind == std::io::ErrorKind::TimedOut {
+                *self.timeouts.entry(tree.to_owned()).or_default() += 1;
+            }
+        }
+        opened
+    }
+
+    /// A document its provider did not open in time: not read, so neither a game nor known to be
+    /// gone. Counted for the interface, kept as it was in the cache and the library.
+    fn not_on_this_device(&mut self, entry: DocEntry) {
+        log::warn!(
+            "library scan: {} is not on this device yet: its provider did not open it in time",
+            entry.uri
+        );
+        if let Some(old) = self.old.get(&entry.uri) {
+            self.cache.insert(entry.uri.clone(), old.clone());
+        }
+        self.skipped.unavailable += 1;
+        self.unavailable.push(entry.uri);
+        (self.progress)(self.checked, self.found.len());
     }
 
     fn file(&mut self, path: &Path, folder: Option<&str>) {

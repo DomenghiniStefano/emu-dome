@@ -190,15 +190,19 @@ pub(crate) fn fd_path(fd: i32) -> PathBuf {
 /// the interface says a file is gone rather than unreadable (Trello #146).
 const OPEN_NOT_FOUND: i32 = -2;
 const OPEN_PERMISSION_DENIED: i32 = -3;
+const OPEN_TIMED_OUT: i32 = -4;
 
 /// The kind of failure `SystemBridge.openDocument` answered with a negative `code`: -2 the
 /// document is not there (`FileNotFoundException`), -3 the system refused it
-/// (`SecurityException`: the permission was taken back), anything else (-1) another failure.
+/// (`SecurityException`: the permission was taken back), -4 the provider did not answer within
+/// the deadline of `SystemBridge.openDocumentWithin` (a cloud provider still fetching the file:
+/// `TimedOut`), anything else (-1) another failure.
 /// The exception may be wrapped: the bridge looks through its causes (`SystemBridge.openFailure`).
 pub(crate) fn open_failure(code: i32) -> std::io::ErrorKind {
     match code {
         OPEN_NOT_FOUND => std::io::ErrorKind::NotFound,
         OPEN_PERMISSION_DENIED => std::io::ErrorKind::PermissionDenied,
+        OPEN_TIMED_OUT => std::io::ErrorKind::TimedOut,
         _ => std::io::ErrorKind::Other,
     }
 }
@@ -407,6 +411,7 @@ mod tests {
     fn an_open_failure_code_gives_its_kind() {
         assert_eq!(open_failure(-2), ErrorKind::NotFound);
         assert_eq!(open_failure(-3), ErrorKind::PermissionDenied);
+        assert_eq!(open_failure(-4), ErrorKind::TimedOut);
         assert_eq!(open_failure(-1), ErrorKind::Other);
         // A code this build does not know (a newer bridge) is another failure.
         assert_eq!(open_failure(-9), ErrorKind::Other);

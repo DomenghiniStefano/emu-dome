@@ -8,4 +8,8 @@ export type LibraryScanEvent = { "phase": "started" } | { "phase": "progress", c
  * Files with a game's extension not taken (#127): encrypted 3DS games (E10), and files
  * not recognised as a game.
  */
-skippedEncrypted: number, skippedUnrecognised: number, };
+skippedEncrypted: number, skippedUnrecognised: number, 
+/**
+ * Documents a cloud provider did not hand over in time (#420): not on this device yet.
+ */
+skippedUnavailable: number, };

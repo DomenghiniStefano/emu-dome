@@ -537,7 +537,8 @@ fn an_encrypted_3ds_game_is_not_a_game_and_never_added() {
         report.skipped,
         super::Skipped {
             encrypted: 3,
-            unrecognised: 0
+            unrecognised: 0,
+            unavailable: 0
         }
     );
 }
@@ -600,7 +601,8 @@ fn scan_finds_games_and_skips_the_rest() {
         report.skipped,
         super::Skipped {
             encrypted: 0,
-            unrecognised: 1
+            unrecognised: 1,
+            unavailable: 0
         }
     );
     // Progress after every ROM file (the broken one counts as checked, not found).
@@ -1835,4 +1837,259 @@ fn without_documents_a_document_on_its_own_is_not_found() {
     );
     assert!(outcome.found.is_empty());
     assert!(outcome.unreachable.is_empty());
+}
+
+// ---- A cloud provider that does not answer (#420) ----
+
+const LOCAL_TREE: &str = "content://com.android.externalstorage.documents/tree/primary%3AROMs";
+const CLOUD_TREE: &str = "content://com.google.android.apps.docs.storage/tree/drive";
+
+/// Two picked trees: the device's own storage, and a cloud provider's. While `stuck`, the cloud's
+/// `open` waits for a download that never comes and gives up after `WAIT`, as the platform does at
+/// its deadline (`DocumentError` of kind `TimedOut`).
+struct TwoProviders {
+    local: PathBuf,
+    cloud: PathBuf,
+    stuck: std::cell::Cell<bool>,
+    /// The modification time every document shows: bumped, a file counts as changed.
+    mtime: std::cell::Cell<u64>,
+    cloud_opens: std::cell::Cell<usize>,
+    local_opens: std::cell::Cell<usize>,
+}
+
+/// The stand-in for the deadline: long enough to be a wait, short enough for a test.
+const WAIT: std::time::Duration = std::time::Duration::from_millis(30);
+
+impl TwoProviders {
+    fn new(dir: &TestDir) -> Self {
+        Self {
+            local: dir.path("local"),
+            cloud: dir.path("cloud"),
+            stuck: std::cell::Cell::new(false),
+            mtime: std::cell::Cell::new(1000),
+            cloud_opens: std::cell::Cell::new(0),
+            local_opens: std::cell::Cell::new(0),
+        }
+    }
+
+    fn root_of(&self, tree: &str) -> &Path {
+        if tree == CLOUD_TREE {
+            &self.cloud
+        } else {
+            &self.local
+        }
+    }
+
+    fn file_of(&self, uri: &str) -> PathBuf {
+        let (tree, rel) = uri.split_once("/document/").unwrap();
+        self.root_of(tree).join(rel)
+    }
+}
+
+impl super::Documents for TwoProviders {
+    fn children(
+        &self,
+        tree: &str,
+        dir: Option<&str>,
+    ) -> Result<Vec<super::DocEntry>, super::DocumentError> {
+        let root = self.root_of(tree);
+        let folder = dir.map_or_else(|| root.to_path_buf(), |d| self.file_of(d));
+        let mut entries = Vec::new();
+        for e in fs::read_dir(&folder).map_err(doc_error)? {
+            let e = e.unwrap();
+            let meta = e.metadata().unwrap();
+            let rel = e.path().strip_prefix(root).unwrap().to_owned();
+            entries.push(super::DocEntry {
+                uri: format!(
+                    "{tree}/document/{}",
+                    rel.to_string_lossy().replace('\\', "/")
+                ),
+                name: e.file_name().to_string_lossy().into_owned(),
+                size: if meta.is_dir() { 0 } else { meta.len() },
+                mtime: self.mtime.get(),
+                dir: meta.is_dir(),
+            });
+        }
+        Ok(entries)
+    }
+
+    fn entry(&self, uri: &str) -> Result<super::DocEntry, super::DocumentError> {
+        Err(super::DocumentError::other(format!("{uri}: not used here")))
+    }
+
+    fn open(&self, uri: &str) -> Result<super::OpenedDocument, super::DocumentError> {
+        if uri.starts_with(CLOUD_TREE) {
+            self.cloud_opens.set(self.cloud_opens.get() + 1);
+            if self.stuck.get() {
+                // Nobody ever sends: the wait ends at the deadline.
+                let (_never, wait) = std::sync::mpsc::channel::<()>();
+                let _ = wait.recv_timeout(WAIT);
+                return Err(super::DocumentError {
+                    kind: std::io::ErrorKind::TimedOut,
+                    detail: format!("{uri}: the provider did not open it in time"),
+                });
+            }
+        } else {
+            self.local_opens.set(self.local_opens.get() + 1);
+        }
+        let file = fs::File::open(self.file_of(uri)).map_err(doc_error)?;
+        Ok(super::OpenedDocument {
+            file,
+            hold: Box::new(()),
+        })
+    }
+}
+
+/// Scans the cloud tree then the local one (the order a user who picked Drive first has).
+fn scan_providers(lib: &mut Library, docs: &TwoProviders) -> super::ScanReport {
+    let outcome = super::scan_with_documents(
+        ScanInput {
+            folders: Vec::new(),
+            trees: vec![CLOUD_TREE.to_owned(), LOCAL_TREE.to_owned()],
+            files: Vec::new(),
+            documents: Vec::new(),
+            cache: lib.cache().clone(),
+        },
+        docs,
+        &mut |_, _| {},
+    );
+    lib.apply_scan(outcome, 0).unwrap()
+}
+
+#[test]
+fn a_document_the_provider_does_not_open_in_time_is_counted_and_the_scan_ends() {
+    let dir = TestDir::new("lib-cloud-stuck");
+    write(&dir, "cloud/a.gba", &gba_rom("ONE", 0));
+    write(&dir, "local/a.gba", &gba_rom("ONE", 0));
+    write(&dir, "local/b.gba", &gba_rom("TWO", 1));
+    let docs = TwoProviders::new(&dir);
+    docs.stuck.set(true);
+    let mut lib = Library::open(&dir.path("db"));
+    let report = scan_providers(&mut lib, &docs);
+    assert_eq!(report.skipped.unavailable, 1);
+    assert_eq!(report.skipped.unrecognised, 0, "not a broken file");
+    assert!(report.unreachable.is_empty(), "the tree itself listed fine");
+    // The local copies are found: the same game, kept at the local path.
+    assert_eq!((report.found, report.added), (2, 2));
+    let one = identify(&dir.path("local/a.gba")).unwrap().id;
+    let game = lib.game(&one).unwrap();
+    assert_eq!(game.path, format!("{LOCAL_TREE}/document/a.gba"));
+    assert!(game.available);
+    assert_eq!(docs.cloud_opens.get(), 1);
+}
+
+#[test]
+fn a_document_that_timed_out_keeps_its_game_and_its_cache_entry() {
+    let dir = TestDir::new("lib-cloud-kept");
+    write(&dir, "cloud/a.gba", &gba_rom("ONE", 0));
+    write(&dir, "local/b.gba", &gba_rom("TWO", 1));
+    let docs = TwoProviders::new(&dir);
+    let mut lib = Library::open(&dir.path("db"));
+    scan_providers(&mut lib, &docs);
+    let cloud_uri = format!("{CLOUD_TREE}/document/a.gba");
+    let id = lib.game_at(&cloud_uri).unwrap().id.clone();
+    lib.add_play_time(&id, 60).unwrap();
+    assert!(lib.cache().contains_key(&cloud_uri));
+
+    // The file changed on Drive (another time: read again) and Drive does not answer.
+    docs.mtime.set(2000);
+    docs.stuck.set(true);
+    let report = scan_providers(&mut lib, &docs);
+    assert_eq!(report.skipped.unavailable, 1);
+    let game = lib.game(&id).unwrap();
+    assert!(game.available, "not known to be gone: left as it was");
+    assert_eq!(game.path, cloud_uri);
+    assert_eq!(game.play_time_secs, 60);
+    assert!(lib.cache().contains_key(&cloud_uri), "kept as it was");
+
+    // Drive answers again: read, found, unchanged identity.
+    docs.stuck.set(false);
+    let report = scan_providers(&mut lib, &docs);
+    assert_eq!((report.skipped.unavailable, report.added), (0, 0));
+    assert!(lib.game(&id).unwrap().available);
+}
+
+#[test]
+fn a_provider_that_keeps_timing_out_is_not_asked_for_every_document() {
+    let dir = TestDir::new("lib-cloud-giveup");
+    for n in 0..6u8 {
+        write(&dir, &format!("cloud/{n}.gba"), &gba_rom("GAME", n));
+    }
+    fs::create_dir_all(dir.path("local")).unwrap();
+    let docs = TwoProviders::new(&dir);
+    docs.stuck.set(true);
+    let mut lib = Library::open(&dir.path("db"));
+    let report = scan_providers(&mut lib, &docs);
+    assert_eq!(report.skipped.unavailable, 6);
+    assert_eq!(docs.cloud_opens.get(), 3, "the rest are not tried");
+    assert_eq!(report.found, 0);
+}
+
+#[test]
+fn the_local_copy_is_kept_over_a_cloud_one_whatever_the_scan_order() {
+    let dir = TestDir::new("lib-cloud-rank");
+    write(&dir, "cloud/a.gba", &gba_rom("ONE", 0));
+    write(&dir, "local/a.gba", &gba_rom("ONE", 0));
+    let docs = TwoProviders::new(&dir);
+    let mut lib = Library::open(&dir.path("db"));
+    // The cloud copy is found first (its tree comes first) and the game is recorded there.
+    let outcome = super::scan_with_documents(
+        ScanInput {
+            folders: Vec::new(),
+            trees: vec![CLOUD_TREE.to_owned()],
+            files: Vec::new(),
+            documents: Vec::new(),
+            cache: lib.cache().clone(),
+        },
+        &docs,
+        &mut |_, _| {},
+    );
+    lib.apply_scan(outcome, 0).unwrap();
+    let id = identify(&dir.path("local/a.gba")).unwrap().id;
+    assert_eq!(
+        lib.game(&id).unwrap().path,
+        format!("{CLOUD_TREE}/document/a.gba")
+    );
+    // Both trees now: the game moves to the local copy, though it was recorded on the cloud one,
+    // and stays there on every scan after.
+    for trees in [
+        [CLOUD_TREE, LOCAL_TREE],
+        [LOCAL_TREE, CLOUD_TREE],
+        [CLOUD_TREE, LOCAL_TREE],
+    ] {
+        let outcome = super::scan_with_documents(
+            ScanInput {
+                folders: Vec::new(),
+                trees: trees.iter().map(|t| (*t).to_owned()).collect(),
+                files: Vec::new(),
+                documents: Vec::new(),
+                cache: lib.cache().clone(),
+            },
+            &docs,
+            &mut |_, _| {},
+        );
+        lib.apply_scan(outcome, 0).unwrap();
+        assert_eq!(
+            lib.game(&id).unwrap().path,
+            format!("{LOCAL_TREE}/document/a.gba")
+        );
+    }
+}
+
+#[test]
+fn a_location_ranks_by_the_provider_that_serves_it() {
+    use super::scan::location_rank;
+    assert_eq!(location_rank("/home/me/roms/a.gba"), 0);
+    assert_eq!(location_rank(r"C:\roms\a.gba"), 0);
+    assert_eq!(location_rank(&format!("{LOCAL_TREE}/document/a.gba")), 0);
+    assert_eq!(
+        location_rank("content://com.android.providers.downloads.documents/document/msf%3A12"),
+        0
+    );
+    assert_eq!(
+        location_rank("content://0@com.android.externalstorage.documents/document/primary%3Aa"),
+        0
+    );
+    assert_eq!(location_rank(&format!("{CLOUD_TREE}/document/a.gba")), 1);
+    assert_eq!(location_rank("content://some.other.provider/document/1"), 1);
 }

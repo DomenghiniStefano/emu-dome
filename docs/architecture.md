@@ -137,8 +137,13 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          (of a file, an open document or a buffer in memory: `identify_bytes`, the patched
                          ROM's, `patch::patched`), title and NDS/3DS icon; scan.rs folder walk with a path+size+mtime hash cache,
                          the ROM files it skipped counted by reason (`Skipped`: encrypted 3DS,
-                         unrecognised; on `library://scan` done, said by L11 only after a folder the user
-                         picked, `lib/library.ts`);
+                         unrecognised, unavailable; on `library://scan` done, said by L11 only after a folder the user
+                         picked, `lib/library.ts`); a document the provider does not open within
+                         `OPEN_DEADLINE` (a cloud provider still fetching it, #420) is `unavailable`: not read,
+                         its game and cache entry kept as they were, and after `TIMEOUTS_PER_TREE` of them the
+                         rest of that tree's documents that need opening are not tried; progress is sent
+                         before each document is opened; `location_rank` makes the same game found in
+                         several places keep the device's own storage over a cloud provider's;
                          store.rs library.json, games never deleted, the user's version pins, the
                          games the user separated from their group (`separatedGames`, by content
                          id, #192), the picked Android folders' names (`folderNames`), the user's

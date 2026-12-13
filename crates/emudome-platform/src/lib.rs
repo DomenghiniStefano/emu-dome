@@ -786,6 +786,21 @@ pub fn open_content(uri: &str, cache_dir: &Path) -> Result<ContentFile, ContentE
     imp::open_content(uri, cache_dir)
 }
 
+/// [`open_content`] that stops waiting for the provider after `deadline` (`None`: as long as it
+/// takes, which is what starting a game does). A cloud provider (Google Drive's document provider)
+/// downloads the whole file before it answers, so a big file, a slow link or no network blocks the
+/// open; the library scan and the icon reads give up instead: [`ContentError::Unreadable`] with
+/// kind `TimedOut`. The provider's own work is cancelled where it honours that, and the descriptor
+/// it answers with later is closed. [`ContentError::Unsupported`] on the desktop, whose local files
+/// need no deadline.
+pub fn open_content_within(
+    uri: &str,
+    cache_dir: &Path,
+    deadline: Option<std::time::Duration>,
+) -> Result<ContentFile, ContentError> {
+    imp::open_content_within(uri, cache_dir, deadline)
+}
+
 /// Connects the app to what the system asks outside the page, whatever the video path. Android:
 /// `on_back` is called for every press of the back button or gesture (on the UI thread: it must
 /// return quickly; the system's own back no longer runs), [`startup_game`] learns the launch

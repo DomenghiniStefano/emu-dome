@@ -24,7 +24,7 @@ use ts_rs::TS;
 
 use super::group::{families, family_key, Family, Member, Pins, Separated};
 use super::identity::Identity;
-use super::scan::{ScanOutcome, Skipped};
+use super::scan::{location_rank, ScanOutcome, Skipped};
 use crate::settings::ConsoleId;
 use crate::{ErrorCode, GameKey, ImageProblem, IoCause};
 
@@ -269,18 +269,28 @@ impl Library {
 
     /// Merges a scan: games found become listed and available (new ones are added), listed
     /// games not found become unavailable, games of folders no longer in `library.folders`
-    /// leave the library (kept on disk, unlisted). Writes the file.
+    /// leave the library (kept on disk, unlisted). A game whose document the provider did not
+    /// open in time ([`ScanOutcome::unavailable`]) keeps its availability. The same game in several
+    /// places is kept at one path: the device's own storage over a cloud provider's
+    /// ([`location_rank`]), then the path it has, else the first found. Writes the file.
     pub fn apply_scan(&mut self, scan: ScanOutcome, now_ms: u64) -> Result<ScanReport, ErrorCode> {
         self.ensure_readable()?;
         let mut seen: BTreeMap<&str, &super::scan::Found> = BTreeMap::new();
         for found in &scan.found {
-            let current = self
-                .db
-                .games
-                .get(found.identity.id.as_str())
-                .is_some_and(|g| g.path == found.path);
-            // Duplicates: keep the path the game already has, else the first one found.
-            if current || !seen.contains_key(found.identity.id.as_str()) {
+            let is_current = |f: &super::scan::Found| {
+                self.db
+                    .games
+                    .get(f.identity.id.as_str())
+                    .is_some_and(|g| g.path == f.path)
+            };
+            // Duplicates: the copy on the device's own storage over one a cloud provider serves
+            // (opening it may wait for a download, #420); then the path the game already has,
+            // else the first one found.
+            let better = seen.get(found.identity.id.as_str()).is_none_or(|kept| {
+                let (rank, kept_rank) = (location_rank(&found.path), location_rank(&kept.path));
+                rank < kept_rank || (rank == kept_rank && is_current(found))
+            });
+            if better {
                 seen.insert(found.identity.id.as_str(), found);
             }
         }
@@ -304,9 +314,10 @@ impl Library {
                 }
             } else if game.folder.as_deref().is_some_and(|f| !folders.contains(f)) {
                 game.listed = false;
-            } else {
+            } else if !scan.unavailable.contains(&game.path) {
                 game.available = false;
             }
+            // Else its document was not opened in time: not known to be gone, left as it was.
         }
         for (id, found) in &seen {
             if !self.db.games.contains_key(*id) {
