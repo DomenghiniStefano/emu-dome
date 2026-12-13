@@ -111,6 +111,7 @@
       "gbAndColor": "Game Boy and Game Boy Color",
       "encrypted": "No encrypted 3DS games | 1 file skipped: it is an encrypted 3DS game, and EmuDome plays decrypted games only. Decrypt it with your own console. | {n} files skipped: they are encrypted 3DS games, and EmuDome plays decrypted games only. Decrypt them with your own console.",
       "unrecognised": "No unrecognised files | 1 file skipped: it is not recognised as a game. Check that it is a complete copy. | {n} files skipped: they are not recognised as games. Check that they are complete copies.",
+      "unavailable": "No files waiting | 1 file is not on this device yet: open it once from the app that keeps it (for example Google Drive), then search again. | {n} files are not on this device yet: open them once from the app that keeps them (for example Google Drive), then search again.",
       "close": "Close the notice"
     },
     "unreachable": {

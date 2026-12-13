@@ -307,6 +307,9 @@ pub(crate) enum ScanEvent {
         skipped_encrypted: usize,
         #[serde(rename = "skippedUnrecognised")]
         skipped_unrecognised: usize,
+        /// Documents a cloud provider did not hand over in time (#420): not on this device yet.
+        #[serde(rename = "skippedUnavailable")]
+        skipped_unavailable: usize,
     },
 }
 
@@ -503,6 +506,7 @@ pub fn start_scan(app: &AppHandle) {
                             unreachable: Vec::new(),
                             skipped_encrypted: 0,
                             skipped_unrecognised: 0,
+                            skipped_unavailable: 0,
                         },
                     );
                 }
@@ -608,16 +612,16 @@ fn run_scan(app: &AppHandle, state: &LibraryState) {
         }
     });
     log::info!(
-        "library scan: {} games, {} added, {} folders unreachable, {} encrypted and {} \
-         unrecognised files skipped, {:?}",
+        "library scan: {} games, {} added, {} folders unreachable, {} encrypted, {} \
+         unrecognised and {} not yet on this device files skipped, {:?}",
         report.found,
         report.added,
         report.unreachable.len(),
         report.skipped.encrypted,
         report.skipped.unrecognised,
+        report.skipped.unavailable,
         started.elapsed()
     );
-    cache_icons(app, state);
     // Only for the scans EmuDome starts by itself (at start, the folder watcher): the user's own
     // see their games come in (#386).
     if report.added > 0 && !by_user {
@@ -636,9 +640,13 @@ fn run_scan(app: &AppHandle, state: &LibraryState) {
             unreachable: report.unreachable,
             skipped_encrypted: report.skipped.encrypted,
             skipped_unrecognised: report.skipped.unrecognised,
+            skipped_unavailable: report.skipped.unavailable,
         },
     );
     emit_all(app, state);
+    // After the scan is said to be done: an icon is read from its game, which a cloud provider
+    // may keep waiting up to the deadline each; the covers load it on demand anyway (#420).
+    cache_icons(app, state);
 }
 
 /// The picked document trees as the scan reads them: listed and opened through the platform
@@ -705,7 +713,9 @@ impl Documents for PlatformDocuments {
             .cache
             .as_deref()
             .ok_or_else(|| DocumentError::other(format!("{uri}: no cache folder")))?;
-        let doc = emudome_platform::open_content(uri, cache).map_err(|e| document_error(uri, e))?;
+        // A deadline: a cloud provider that does not answer must not hold the scan for good.
+        let doc = emudome_platform::open_content_within(uri, cache, Some(library::OPEN_DEADLINE))
+            .map_err(|e| document_error(uri, e))?;
         let file = doc.reader().map_err(|e| DocumentError {
             kind: e.kind(),
             detail: format!("{uri}: {e}"),
@@ -728,7 +738,9 @@ fn read_game_icon(app: &AppHandle, game: &GameRecord) -> Result<Option<library::
     if !emudome_platform::is_content_uri(&game.path) {
         return library::read_icon(Path::new(&game.path)).map_err(|e| e.to_string());
     }
-    let file = crate::game::GameFile::open(app, &game.path).map_err(|e| format!("{e:?}"))?;
+    // The scan's deadline: a cover asks for this while the user scrolls, the scan after it.
+    let file = crate::game::GameFile::open_within(app, &game.path, Some(library::OPEN_DEADLINE))
+        .map_err(|e| format!("{e:?}"))?;
     let document = file
         .document()
         .ok_or_else(|| format!("{}: not a document", game.path))?;

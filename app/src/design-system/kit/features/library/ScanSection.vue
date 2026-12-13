@@ -10,7 +10,7 @@ import { KitGroup } from '@/design-system/kit/review'
 
 const noop = () => {}
 const EVERY = { gb: 211, gbc: 187, gba: 612, nds: 251, '3ds': 23 }
-const NONE = { encrypted: 0, unrecognised: 0 }
+const NONE = { encrypted: 0, unrecognised: 0, unavailable: 0 }
 </script>
 
 <template>
@@ -40,7 +40,7 @@ const NONE = { encrypted: 0, unrecognised: 0 }
           :summary="{
             added: 2,
             perConsole: { gba: 1, nds: 1 },
-            skipped: { encrypted: 1, unrecognised: 2 },
+            skipped: { encrypted: 1, unrecognised: 2, unavailable: 0 },
           }"
           @close="noop"
         />
@@ -49,7 +49,11 @@ const NONE = { encrypted: 0, unrecognised: 0 }
     <KitState label="Summary · a picked folder: only an encrypted 3DS game (#127)">
       <div class="w-page-md max-w-full">
         <ScanSummary
-          :summary="{ added: 0, perConsole: {}, skipped: { encrypted: 1, unrecognised: 0 } }"
+          :summary="{
+            added: 0,
+            perConsole: {},
+            skipped: { encrypted: 1, unrecognised: 0, unavailable: 0 },
+          }"
           @close="noop"
         />
       </div>

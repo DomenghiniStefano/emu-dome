@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.os.Build
+import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -24,6 +25,12 @@ import java.io.FileInputStream
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.SyncFailedException
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * What the system asks of EmuDome outside the page, and the games it hands over as documents.
@@ -194,6 +201,70 @@ object SystemBridge {
             val parsed = Uri.parse(uri)
             if (keep) keepPermission(context, parsed)
             context.contentResolver.openFileDescriptor(parsed, "r")?.detachFd() ?: OPEN_FAILED
+        } catch (e: Exception) {
+            Log.w(TAG, "document not opened: $uri: $e")
+            openFailure(e)
+        }
+    }
+
+    /** [openDocumentWithin]'s answer when the provider did not open the document in time. */
+    private const val OPEN_TIMED_OUT = -4
+
+    /** The state of one [openDocumentWithin]: waiting, answered in time, or given up on. */
+    private const val OPEN_PENDING = 0
+    private const val OPEN_ANSWERED = 1
+    private const val OPEN_ABANDONED = 2
+
+    /** The threads [openDocumentWithin] opens on: daemons, as a provider may never answer. */
+    private val openers: ExecutorService = Executors.newCachedThreadPool { task ->
+        Thread(task, "emudome-open").apply { isDaemon = true }
+    }
+
+    /**
+     * [openDocument] with a deadline: a cloud provider (Google Drive's) downloads the whole file
+     * before it answers, so a big ROM, a slow link or no network blocks the open for as long as it
+     * takes. After [timeoutMs] the open is cancelled (the [CancellationSignal] the provider may
+     * honour) and given up on, answering [OPEN_TIMED_OUT]: a provider that ignores the signal
+     * keeps its own thread, and the descriptor it answers with later is closed, never leaked.
+     * The library scan uses it; starting a game waits as long as the provider takes
+     * ([openDocument]).
+     */
+    @JvmStatic
+    fun openDocumentWithin(context: Context, uri: String, timeoutMs: Long): Int {
+        val signal = CancellationSignal()
+        val state = AtomicInteger(OPEN_PENDING)
+        val parsed = Uri.parse(uri)
+        val opening = openers.submit<ParcelFileDescriptor?> {
+            keepPermission(context, parsed)
+            val opened = context.contentResolver.openFileDescriptor(parsed, "r", signal)
+            if (!state.compareAndSet(OPEN_PENDING, OPEN_ANSWERED)) {
+                // Answered after the caller gave up: nobody will read it.
+                opened?.close()
+                null
+            } else {
+                opened
+            }
+        }
+        return try {
+            opening.get(timeoutMs, TimeUnit.MILLISECONDS)?.detachFd() ?: OPEN_FAILED
+        } catch (e: TimeoutException) {
+            if (state.compareAndSet(OPEN_PENDING, OPEN_ABANDONED)) {
+                signal.cancel()
+                Log.w(TAG, "document not opened in $timeoutMs ms: $uri")
+                OPEN_TIMED_OUT
+            } else {
+                // It answered between the wait ending and now.
+                try {
+                    opening.get()?.detachFd() ?: OPEN_FAILED
+                } catch (late: Exception) {
+                    Log.w(TAG, "document not opened: $uri: $late")
+                    openFailure(late)
+                }
+            }
+        } catch (e: ExecutionException) {
+            val cause = e.cause ?: e
+            Log.w(TAG, "document not opened: $uri: $cause")
+            openFailure(cause)
         } catch (e: Exception) {
             Log.w(TAG, "document not opened: $uri: $e")
             openFailure(e)

@@ -111,6 +111,7 @@
       "gbAndColor": "Game Boy e Color",
       "encrypted": "Nessun gioco 3DS criptato | 1 file saltato: è un gioco 3DS criptato ed EmuDome avvia solo giochi decriptati. Decriptalo con la tua console. | {n} file saltati: sono giochi 3DS criptati ed EmuDome avvia solo giochi decriptati. Decriptali con la tua console.",
       "unrecognised": "Nessun file non riconosciuto | 1 file saltato: non è riconosciuto come gioco. Controlla che sia una copia completa. | {n} file saltati: non sono riconosciuti come giochi. Controlla che siano copie complete.",
+      "unavailable": "Nessun file in attesa | 1 file non è ancora su questo dispositivo: aprilo una volta dall’app che lo tiene (per esempio Google Drive), poi cerca di nuovo. | {n} file non sono ancora su questo dispositivo: aprili una volta dall’app che li tiene (per esempio Google Drive), poi cerca di nuovo.",
       "close": "Chiudi l’avviso"
     },
     "unreachable": {

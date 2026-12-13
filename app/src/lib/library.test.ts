@@ -215,7 +215,7 @@ describe('a scan (L11)', () => {
     expect(library.summary).toEqual({
       added: 0,
       perConsole: {},
-      skipped: { encrypted: 1, unrecognised: 0 },
+      skipped: { encrypted: 1, unrecognised: 0, unavailable: 0 },
     })
     // A picker closed without a folder: the next scan says nothing more.
     library.summary = null
@@ -225,6 +225,52 @@ describe('a scan (L11)', () => {
     scan(done(0, 1, 0))
     await flush()
     expect(library.summary).toBeNull()
+  })
+
+  it('says the files a cloud provider did not hand over in time, for a folder picked (#420)', async () => {
+    bridge.get.mockResolvedValue(answer([]))
+    await startLibrary()
+    bridge.choose.mockResolvedValue('content://docs/tree/drive')
+    expect(await chooseFolder()).toBeNull()
+    scan({ phase: 'started' } as LibraryScanEvent)
+    scan(done(0, 0, 0, 2))
+    await flush()
+    expect(library.summary).toEqual({
+      added: 0,
+      perConsole: {},
+      skipped: { encrypted: 0, unrecognised: 0, unavailable: 2 },
+    })
+  })
+
+  it('a change built while the scan was still running does not leave it running (#420)', async () => {
+    bridge.get.mockResolvedValue(answer([game('a')]))
+    await startLibrary()
+    scan({ phase: 'started' } as LibraryScanEvent)
+    expect(library.scanning).toBe(true)
+    // Rust built the whole library before it cleared its flag: `scanning: true`, after `done`.
+    bridge.get.mockResolvedValue({ ...answer([game('a'), game('b')]), scanning: true })
+    scan(done(1))
+    change({ kind: 'all', library: { ...answer([game('a'), game('b')]), scanning: true } })
+    await flush()
+    expect(library.scanning).toBe(false)
+    expect(library.games).toHaveLength(2)
+    // Late again, after the flush: still not a scan.
+    change({ kind: 'all', library: { ...answer([game('a'), game('b')]), scanning: true } })
+    expect(library.scanning).toBe(false)
+  })
+
+  it('the end of a scan does not stop the next one that already started', async () => {
+    bridge.get.mockResolvedValue(answer([game('a')]))
+    await startLibrary()
+    scan({ phase: 'started' } as LibraryScanEvent)
+    scan(done(0))
+    // The rescan starts while the first one's `done` is still reloading the library.
+    scan({ phase: 'started' } as LibraryScanEvent)
+    await flush()
+    expect(library.scanning).toBe(true)
+    scan(done(0))
+    await flush()
+    expect(library.scanning).toBe(false)
   })
 })
 
@@ -237,7 +283,7 @@ describe('addFiles («Scegli dei file»)', () => {
     scan({ phase: 'started' } as LibraryScanEvent)
     scan(done(0, 0, 1))
     await flush()
-    expect(library.summary?.skipped).toEqual({ encrypted: 0, unrecognised: 1 })
+    expect(library.summary?.skipped).toEqual({ encrypted: 0, unrecognised: 1, unavailable: 0 })
   })
 
   it('says nothing of the next scan when the picker was closed', async () => {
@@ -256,8 +302,8 @@ describe('addFiles («Scegli dei file»)', () => {
   })
 })
 
-const NONE = { encrypted: 0, unrecognised: 0 }
-const done = (added: number, encrypted = 0, unrecognised = 0) =>
+const NONE = { encrypted: 0, unrecognised: 0, unavailable: 0 }
+const done = (added: number, encrypted = 0, unrecognised = 0, unavailable = 0) =>
   ({
     phase: 'done',
     found: added,
@@ -265,6 +311,7 @@ const done = (added: number, encrypted = 0, unrecognised = 0) =>
     unreachable: [],
     skippedEncrypted: encrypted,
     skippedUnrecognised: unrecognised,
+    skippedUnavailable: unavailable,
   }) as LibraryScanEvent
 
 describe('folderLabel', () => {

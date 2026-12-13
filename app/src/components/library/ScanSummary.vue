@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // L11: what the last scan added, the count per console in one row, until closed. Under it, the
 // files of a folder just picked that were skipped, by reason (#127: an encrypted 3DS game, a file
-// not recognised), each with what to do; a warning when nothing was added.
+// not recognised, a cloud provider's file not on this device yet, #420), each with what to do; a
+// warning when nothing was added.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { X } from '@lucide/vue'
@@ -20,10 +21,11 @@ const title = computed(() =>
 )
 const counts = computed(() => consoleCounts(props.summary.perConsole, { hideEmpty: true }))
 const skipped = computed(() => {
-  const { encrypted, unrecognised } = props.summary.skipped
+  const { encrypted, unrecognised, unavailable } = props.summary.skipped
   return [
     encrypted > 0 && t('library.added.encrypted', { n: encrypted }, encrypted),
     unrecognised > 0 && t('library.added.unrecognised', { n: unrecognised }, unrecognised),
+    unavailable > 0 && t('library.added.unavailable', { n: unavailable }, unavailable),
   ].filter((line): line is string => typeof line === 'string')
 })
 </script>

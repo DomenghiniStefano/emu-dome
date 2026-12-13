@@ -29,7 +29,14 @@ current in the same commit.
   negative codes: not found, permission denied, other, read from the exception's cause chain and from the
   `FileNotFoundException` a provider names only in an `IllegalArgumentException`'s message;
   `ContentError::Unreadable`'s `kind`, the `IoCause` of
-  `romUnreadable`). Every document is read through its descriptor (`ContentFile::reader`):
+  `romUnreadable`).
+  A folder or file picked from a cloud provider's document provider (Google Drive's,
+  `com.google.android.apps.docs.storage`) downloads the whole file before it opens it (#420): the library scan and
+  the icon reads open with a deadline (`emudome_platform::open_content_within`, `SystemBridge.openDocumentWithin`:
+  a `CancellationSignal` and a worker thread, `library::OPEN_DEADLINE`; a late descriptor is closed), a document that
+  does not open in time counts as «not on this device yet» (`Skipped::unavailable`, L11's line of skipped files, its
+  game and cache entry kept) and is tried again by the next scan; starting a game has no deadline. The same game in
+  a cloud folder and a local one is kept at the local copy (`library::location_rank`). Every document is read through its descriptor (`ContentFile::reader`):
   Android 17 refuses `/proc/self/fd/<fd>` for some providers (Downloads, «Permission denied»), so identification,
   hashing, icons and the bytes a core gets come from the descriptor; a `need_fullpath` core (Azahar) gets the link's
   path, and its opens of that path come back to EmuDome through libretro's VFS interface (#321,

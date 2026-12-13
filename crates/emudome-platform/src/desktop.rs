@@ -220,6 +220,15 @@ pub fn open_content(_uri: &str, _cache_dir: &Path) -> Result<ContentFile, Conten
     Err(ContentError::Unsupported)
 }
 
+/// The desktop opens games by path only: a local file needs no deadline.
+pub fn open_content_within(
+    _uri: &str,
+    _cache_dir: &Path,
+    _deadline: Option<std::time::Duration>,
+) -> Result<ContentFile, ContentError> {
+    Err(ContentError::Unsupported)
+}
+
 /// Folders and game files come from the file dialog as paths.
 pub const DOCUMENT_PICKERS: bool = false;
 
