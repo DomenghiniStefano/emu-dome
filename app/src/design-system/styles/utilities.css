@@ -64,3 +64,50 @@
     radial-gradient(45% 60% at 85% 10%, var(--cover-2), transparent 70%),
     radial-gradient(50% 60% at 50% 100%, var(--cover-3), transparent 70%);
 }
+
+/* A Lucide icon inside a component: the Kit's stroke in every density, never squeezed by a flex row. */
+@utility icon {
+  flex: none;
+  stroke-width: var(--size-icon-stroke);
+}
+
+/* On the phone every control a finger presses takes at least `size-target-touch` (48 × 48), without
+   changing its drawing: an invisible box around it (bundle.css «Area di tocco»). */
+@utility touch-target {
+  position: relative;
+  &:where([data-density='touch'] *, [data-density='touch'])::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, var(--size-target-touch));
+    height: max(100%, var(--size-target-touch));
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* A Danger button under the pointer: the danger container over the hover veil. */
+@utility bg-danger-hover {
+  background: linear-gradient(var(--danger-container), var(--danger-container)), var(--tonal-hover);
+}
+
+/* A Medium button over the game (the quick menu, a dialog over it): the ink veil, 10 % and 16 %
+   under the pointer, so the game's tint comes through. */
+@utility bg-tonal-game {
+  background-color: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+@utility bg-tonal-game-hover {
+  background-color: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+/* A Kbd's edge on the accent (inside a High button): `on-accent` at 45 %. */
+@utility border-on-accent-edge {
+  border-color: color-mix(in srgb, var(--on-accent) 45%, transparent);
+}
+
+/* A Link's underline: the edge's width, 3 px below the text. */
+@utility link-underline {
+  text-decoration-line: underline;
+  text-decoration-thickness: var(--border-width);
+  text-underline-offset: 3px;
+}

@@ -28,6 +28,9 @@
 @custom-variant short (@media (height < theme(--breakpoint-short-window)));
 @custom-variant touch (&:where([data-density='touch'], [data-density='touch'] *));
 @custom-variant tv (&:where([data-layout='tv'], [data-layout='tv'] *));
+/* `nav-focus:` the element has the focus ring (styles/focus.css): moving with the keyboard or the
+   controller. For a look that goes with the ring (a Low button's fill in TV). */
+@custom-variant nav-focus (:root[data-nav] &:is(:focus, [data-nav-focus]));
 
 /* The tokens first: each family resets its Tailwind namespace (`--…-*: initial`), so a value that
    is not a token generates no class; the old design system's `legacy-…` tokens come after and add
@@ -42,4 +45,5 @@
 @import './tokens/motion.css';
 @import './tokens/layers.css';
 @import './styles/utilities.css';
+@import './styles/focus.css';
 @import '../design-system-legacy/index.css';
