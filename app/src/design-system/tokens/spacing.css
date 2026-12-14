@@ -119,6 +119,146 @@
   --container-6xl: 1152px;
 }
 
+/* Ridisegno 03: the fields' and the choices' sizes. Not in tokens.json: the Kit's components draw
+   them (bundle.css `--d-*`), one per density. */
+:root {
+  /* A field note's icon (help, error, warning): the caption's line, 16 · 18 · 30 (`--d-caption-lh`). */
+  --size-note-icon: 16px;
+  --size-note-icon-touch: 18px;
+  --size-note-icon-tv: calc(30px * var(--tv-scale));
+  /* An action inside a field (InputAction), a round target: 24 · 40 · 56 (`--d-ia`). */
+  --size-ia: 24px;
+  --size-ia-touch: 40px;
+  --size-ia-tv: calc(56px * var(--tv-scale));
+  /* A choice row's padding above and below its first line: the row as tall as a control (`--d-row`), 6 · 14 · 19. */
+  --size-choice-y: 6px;
+  --size-choice-y-touch: 14px;
+  --size-choice-y-tv: calc(19px * var(--tv-scale));
+  /* A choice row reaches past its column by its padding on each side (`-mx`, 6 · 8 · 12), so its
+     widest is the column and both bleeds (bundle.css `.ed-choice`, `max-width: 100%` of its box). */
+  --size-choice-max: calc(100% + 2 * var(--spacing-1\.5));
+  --size-choice-max-touch: calc(100% + 2 * var(--spacing-2));
+  --size-choice-max-tv: calc(100% + 2 * var(--spacing-3));
+  /* A Checkbox's box and a RadioGroup's circle (`--d-box`), 16 · 20 · 28. */
+  --size-choice-box: 16px;
+  --size-choice-box-touch: 20px;
+  --size-choice-box-tv: calc(28px * var(--tv-scale));
+  /* The tick and the dash in a Checkbox's box (`--d-glyph`), 12 · 16 · 20. */
+  --size-choice-glyph: 12px;
+  --size-choice-glyph-touch: 16px;
+  --size-choice-glyph-tv: calc(20px * var(--tv-scale));
+  /* The dot in a chosen RadioGroup's circle (`--d-dot`), 6 · 8 · 12. */
+  --size-choice-dot: 6px;
+  --size-choice-dot-touch: 8px;
+  --size-choice-dot-tv: calc(12px * var(--tv-scale));
+  /* A Switch's track (`--d-sw-w` × `--d-sw-h`), 32 × 18 · 44 × 24 · 60 × 32. */
+  --size-switch-w: 32px;
+  --size-switch-w-touch: 44px;
+  --size-switch-w-tv: calc(60px * var(--tv-scale));
+  --size-switch-h: 18px;
+  --size-switch-h-touch: 24px;
+  --size-switch-h-tv: calc(32px * var(--tv-scale));
+  /* Its knob, the track's height less 6, and how far it travels when on (2 in from each end). */
+  --size-switch-knob: 12px;
+  --size-switch-knob-touch: 18px;
+  --size-switch-knob-tv: calc(26px * var(--tv-scale));
+  --size-switch-travel: 14px;
+  --size-switch-travel-touch: 20px;
+  --size-switch-travel-tv: calc(26px * var(--tv-scale));
+  /* A Slider: its track (`--d-track`) 4 · 6 · 8, its thumb (`--d-thumb`) 14 · 24 · 32, the track's inset at each end (half the thumb: the thumb stays in its area at 0 and 100 %), a step's mark (the track and 4). */
+  --size-slider-track: 4px;
+  --size-slider-track-touch: 6px;
+  --size-slider-track-tv: calc(8px * var(--tv-scale));
+  --size-slider-thumb: 14px;
+  --size-slider-thumb-touch: 24px;
+  --size-slider-thumb-tv: calc(32px * var(--tv-scale));
+  --size-slider-inset: 7px;
+  --size-slider-inset-touch: 12px;
+  --size-slider-inset-tv: calc(16px * var(--tv-scale));
+  --size-slider-tick: 8px;
+  --size-slider-tick-touch: 10px;
+  --size-slider-tick-tv: calc(12px * var(--tv-scale));
+  /* A Chip (`--d-chip-h`), 28 · 36 · 56. */
+  --size-chip: 28px;
+  --size-chip-touch: 36px;
+  --size-chip-tv: calc(56px * var(--tv-scale));
+  /* A Segmented icon option: the control less the group's 2 · 2 · 4 each side, 28 · 44 · 64. */
+  --size-seg-icon: 28px;
+  --size-seg-icon-touch: 44px;
+  --size-seg-icon-tv: calc(64px * var(--tv-scale));
+  /* The least a Slider's track is wide (`.ed-slider__track`). */
+  --size-slider-min: 120px;
+  /* A Slider's value is at least five figures wide (`.ed-slider__value`), so it does not jump. */
+  --size-slider-value: 5ch;
+  /* An open Select list is at least this wide (`.ed-listbox`), and as wide as its field. */
+  --size-list-min: 200px;
+  /* A Select in a sentence: its chevron grows with the text (`.ed-select--inline > svg`). */
+  --size-inline-chevron: 0.8em;
+  /* A CaptureField is at least four controls wide (`.ed-capture`), so «Premi un tasto» does not move the row. */
+  --size-capture-min: 128px;
+  --size-capture-min-touch: 192px;
+  --size-capture-min-tv: calc(288px * var(--tv-scale));
+}
+@theme inline reference {
+  --spacing-note-icon: var(--size-note-icon);
+  --spacing-note-icon-touch: var(--size-note-icon-touch);
+  --spacing-note-icon-tv: var(--size-note-icon-tv);
+  --spacing-ia: var(--size-ia);
+  --spacing-ia-touch: var(--size-ia-touch);
+  --spacing-ia-tv: var(--size-ia-tv);
+  --spacing-choice-max: var(--size-choice-max);
+  --spacing-choice-max-touch: var(--size-choice-max-touch);
+  --spacing-choice-max-tv: var(--size-choice-max-tv);
+  --spacing-choice-y: var(--size-choice-y);
+  --spacing-choice-y-touch: var(--size-choice-y-touch);
+  --spacing-choice-y-tv: var(--size-choice-y-tv);
+  --spacing-choice-box: var(--size-choice-box);
+  --spacing-choice-box-touch: var(--size-choice-box-touch);
+  --spacing-choice-box-tv: var(--size-choice-box-tv);
+  --spacing-choice-glyph: var(--size-choice-glyph);
+  --spacing-choice-glyph-touch: var(--size-choice-glyph-touch);
+  --spacing-choice-glyph-tv: var(--size-choice-glyph-tv);
+  --spacing-choice-dot: var(--size-choice-dot);
+  --spacing-choice-dot-touch: var(--size-choice-dot-touch);
+  --spacing-choice-dot-tv: var(--size-choice-dot-tv);
+  --spacing-switch-w: var(--size-switch-w);
+  --spacing-switch-w-touch: var(--size-switch-w-touch);
+  --spacing-switch-w-tv: var(--size-switch-w-tv);
+  --spacing-switch-h: var(--size-switch-h);
+  --spacing-switch-h-touch: var(--size-switch-h-touch);
+  --spacing-switch-h-tv: var(--size-switch-h-tv);
+  --spacing-switch-knob: var(--size-switch-knob);
+  --spacing-switch-knob-touch: var(--size-switch-knob-touch);
+  --spacing-switch-knob-tv: var(--size-switch-knob-tv);
+  --spacing-switch-travel: var(--size-switch-travel);
+  --spacing-switch-travel-touch: var(--size-switch-travel-touch);
+  --spacing-switch-travel-tv: var(--size-switch-travel-tv);
+  --spacing-slider-track: var(--size-slider-track);
+  --spacing-slider-track-touch: var(--size-slider-track-touch);
+  --spacing-slider-track-tv: var(--size-slider-track-tv);
+  --spacing-slider-thumb: var(--size-slider-thumb);
+  --spacing-slider-thumb-touch: var(--size-slider-thumb-touch);
+  --spacing-slider-thumb-tv: var(--size-slider-thumb-tv);
+  --spacing-slider-inset: var(--size-slider-inset);
+  --spacing-slider-inset-touch: var(--size-slider-inset-touch);
+  --spacing-slider-inset-tv: var(--size-slider-inset-tv);
+  --spacing-slider-tick: var(--size-slider-tick);
+  --spacing-slider-tick-touch: var(--size-slider-tick-touch);
+  --spacing-slider-tick-tv: var(--size-slider-tick-tv);
+  --spacing-chip: var(--size-chip);
+  --spacing-chip-touch: var(--size-chip-touch);
+  --spacing-chip-tv: var(--size-chip-tv);
+  --spacing-seg-icon: var(--size-seg-icon);
+  --spacing-seg-icon-touch: var(--size-seg-icon-touch);
+  --spacing-seg-icon-tv: var(--size-seg-icon-tv);
+  --spacing-slider-min: var(--size-slider-min);
+  --spacing-slider-value: var(--size-slider-value);
+  --spacing-list-min: var(--size-list-min);
+  --spacing-inline-chevron: var(--size-inline-chevron);
+  --spacing-capture-min: var(--size-capture-min);
+  --spacing-capture-min-touch: var(--size-capture-min-touch);
+  --spacing-capture-min-tv: var(--size-capture-min-tv);
+}
 /* Ridisegno 06: Navigation and SideNav. */
 :root {
   /* Pending (bundle.css literals with no name): the Navigation's side bar, 96 wide (`.ed-nav`), and

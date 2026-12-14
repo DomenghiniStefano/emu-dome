@@ -3,10 +3,11 @@
 // doing what App.vue's does). Layout is stubbed: happy-dom computes none and nav.ts moves by
 // bounding rects, so each test places the elements it moves between. A test file calls
 // `useNavHarness()` once at its top.
-import { mount, type VueWrapper } from '@vue/test-utils'
+import { config, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeAll, beforeEach } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { dispatchNav, keyToNav, useNavScope } from '@/nav'
+import { DS_TEXTS, type DsTexts } from '@/design-system/lib/texts'
 
 const rects = new WeakMap<Element, DOMRect>()
 
@@ -28,9 +29,22 @@ export function track<W extends VueWrapper>(w: W): W {
   return w
 }
 
-/** The stubbed layout, the app's keyboard listener, and the cleanup after each test. */
+/** The design system's own texts in the tests (main.ts provides the app's, from i18n). */
+export const TEST_TEXTS: DsTexts = {
+  inputClear: 'Clear',
+  inputPrevious: 'Previous value',
+  inputNext: 'Next value',
+  captureEmpty: 'No key',
+  captureListening: 'Press a key',
+  captureChange: 'Change',
+  captureCancelKeyboard: 'Esc to cancel',
+  captureCancelController: 'Home to cancel',
+}
+
+/** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */
 export function useNavHarness() {
   beforeAll(() => {
+    config.global.provide = { ...config.global.provide, [DS_TEXTS]: () => TEST_TEXTS }
     HTMLElement.prototype.getBoundingClientRect = function () {
       return rects.get(this) ?? new DOMRect(0, 0, 10, 10)
     }

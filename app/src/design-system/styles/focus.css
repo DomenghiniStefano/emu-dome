@@ -25,3 +25,44 @@
 :root[data-nav][data-layout='tv'] [data-ring='inset']:is(:focus, [data-nav-focus]) {
   outline-offset: calc(var(--ring-width-tv) * -1);
 }
+/* Ridisegno 03: two more places for the same ring.
+   `data-ring="field"`: a field (Input) draws it while its input has the focus, however it got there,
+   since a text field shows where the typing goes (bundle.css `.ed-input:has(input:focus)`).
+   `data-ring="within"`: a choice row (Checkbox, RadioGroup, Switch) draws it on the whole row while
+   its hidden native input has the focus, moving with the keyboard or the controller
+   (`.ed-choice:has(input:focus-visible)`). */
+[data-ring='field']:is(:has(input:is(:focus, [data-nav-focus])), [data-nav-focus]),
+:root[data-nav] [data-ring='within']:is(:has(:focus), [data-nav-focus]) {
+  outline: var(--ring-width) solid var(--focus-ring);
+  outline-offset: var(--ring-offset);
+}
+[data-layout='tv']
+  [data-ring='field']:is(:has(input:is(:focus, [data-nav-focus])), [data-nav-focus]),
+:root[data-nav] [data-layout='tv'] [data-ring='within']:is(:has(:focus), [data-nav-focus]),
+:root[data-nav][data-layout='tv'] [data-ring='within']:is(:has(:focus), [data-nav-focus]) {
+  outline-width: var(--ring-width-tv);
+  outline-offset: var(--ring-offset-tv);
+}
+/* `data-ring="inner"`: the input inside such a field or row, whose container draws the ring; it
+   carries `data-ring` only so the old design system's ring in styles.css skips it. */
+:root[data-nav] [data-ring='inner']:is(:focus, [data-nav-focus]) {
+  outline: none;
+}
+/* A Segmented (bundle.css `.ed-seg__opt:focus-visible`): `data-ring="inset"` on an option draws the
+   ring inside it (Ridisegno 06's rule below), so it does not reach into its neighbours; on the chosen option the light ring
+   would vanish into its light fill, so `data-ring="group"` draws it around the whole group. */
+:root[data-nav] [data-ring='inset'][aria-checked='true']:is(:focus, [data-nav-focus]) {
+  outline: none;
+}
+:root[data-nav] [data-ring='group']:has(> [aria-checked='true']:is(:focus, [data-nav-focus])) {
+  outline: var(--ring-width) solid var(--focus-ring);
+  outline-offset: var(--ring-offset);
+}
+:root[data-nav]
+  [data-layout='tv']
+  [data-ring='group']:has(> [aria-checked='true']:is(:focus, [data-nav-focus])),
+:root[data-nav][data-layout='tv']
+  [data-ring='group']:has(> [aria-checked='true']:is(:focus, [data-nav-focus])) {
+  outline-width: var(--ring-width-tv);
+  outline-offset: var(--ring-offset-tv);
+}

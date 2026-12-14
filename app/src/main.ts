@@ -1,6 +1,8 @@
 import { createApp, type Component } from 'vue'
 import App from './App.vue'
 import { i18n, startLanguage } from '@/i18n'
+import { dsTexts } from '@/i18n/dsTexts'
+import { DS_TEXTS } from '@/design-system/lib/texts'
 import { startAppearance } from '@/lib/appearance'
 import { startTheme } from '@/lib/theme'
 import { DevRoute } from '@/lib/devRoutes'
@@ -27,11 +29,11 @@ const kitPages: Record<string, () => Promise<{ default: Component }>> = import.m
 const kitPage = kitPages[window.location.hash]
 if (kitPage) {
   void kitPage().then(({ default: KitPage }) => {
-    createApp(KitPage).use(i18n).mount('#app')
+    createApp(KitPage).use(i18n).provide(DS_TEXTS, dsTexts).mount('#app')
     hideSplash()
   })
 } else {
-  const app = createApp(App).use(i18n)
+  const app = createApp(App).use(i18n).provide(DS_TEXTS, dsTexts)
   catchEverything(app)
   app.mount('#app')
 }

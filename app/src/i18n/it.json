@@ -3489,6 +3489,18 @@
     }
   },
   "ds": {
+    "input": {
+      "clear": "Cancella",
+      "previous": "Valore precedente",
+      "next": "Valore successivo"
+    },
+    "capture": {
+      "empty": "Nessun tasto",
+      "listening": "Premi un tasto",
+      "change": "Cambia",
+      "cancelKeyboard": "Esc per annullare",
+      "cancelController": "Home per annullare"
+    },
     "banner": {
       "close": "Chiudi"
     },

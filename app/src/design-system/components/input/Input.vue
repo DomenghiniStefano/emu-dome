@@ -1,0 +1,88 @@
+<script setup lang="ts">
+// A one-line text field (Kit «Input», `ed-input`): a name, a path, a number. One field for every
+// use (the old Field, Block, Bare and Palette, and the SearchField). Inside a Field for its label
+// and note; the caller's attributes (`id`, `placeholder`, `aria-describedby`, `aria-label`) go to
+// the native <input>, so nav.ts lands on it and the arrows stay its caret's.
+//
+// - `type`: InputType.Text, or InputType.Search (the lens first, a pill; named by its placeholder,
+//   which says where it searches: pass the same text as `aria-label`). A search holding text shows
+//   «Cancella» (the design system's own text, `useDsTexts`) at its end, and Esc empties it before going anywhere else.
+// - `icon`: a Lucide icon at the start (a search's lens by default).
+// - `invalid`: an error is shown under it (`aria-invalid`; Field gives it).
+// - `disabled`: a form's field that cannot be changed now, native `disabled`; the reason in the
+//   help line (a value one can read but not change is text, not a field).
+// - slots: `before` (an action before the input: the ‹ of a step) and the default one (actions after
+//   it: InputAction).
+import type { Component, HTMLAttributes } from 'vue'
+import { computed, ref } from 'vue'
+import { Search, X } from '@lucide/vue'
+import { cn } from '@/design-system/lib/cn'
+import { useDsTexts } from '@/design-system/lib/texts'
+import { FIELD_ICON, FieldBoxKind, fieldBoxVariants } from '@/design-system/components/fieldBox'
+import InputAction from './InputAction.vue'
+import { INPUT_DISABLED, INPUT_EL, InputType } from './variants'
+
+defineOptions({ inheritAttrs: false })
+
+const props = withDefaults(
+  defineProps<{
+    type?: InputType
+    icon?: Component
+    invalid?: boolean
+    disabled?: boolean
+    class?: HTMLAttributes['class']
+  }>(),
+  { type: InputType.Text },
+)
+const model = defineModel<string>({ default: '' })
+
+const search = computed(() => props.type === InputType.Search)
+const lead = computed(() => props.icon ?? (search.value ? Search : undefined))
+const clearable = computed(() => search.value && !props.disabled && model.value !== '')
+const input = ref<HTMLInputElement | null>(null)
+const texts = useDsTexts()
+
+function clear() {
+  model.value = ''
+  input.value?.focus()
+}
+
+// Esc in a search with text empties it, and goes no further (not a page's «back»).
+function escape(e: KeyboardEvent) {
+  if (!clearable.value) return
+  e.preventDefault()
+  e.stopPropagation()
+  model.value = ''
+}
+</script>
+
+<template>
+  <div
+    data-slot="input"
+    data-ring="field"
+    :class="
+      cn(
+        fieldBoxVariants({ kind: search ? FieldBoxKind.Search : FieldBoxKind.Text }),
+        INPUT_DISABLED,
+        props.class,
+      )
+    "
+  >
+    <component :is="lead" v-if="lead" :class="FIELD_ICON" aria-hidden="true" />
+    <slot name="before" />
+    <input
+      ref="input"
+      v-model="model"
+      v-bind="$attrs"
+      data-slot="input__el"
+      data-ring="inner"
+      :type="type"
+      :disabled="disabled"
+      :aria-invalid="invalid ? 'true' : undefined"
+      :class="INPUT_EL"
+      @keydown.esc="escape"
+    />
+    <InputAction v-if="clearable" :icon="X" :label="texts.inputClear" @click="clear" />
+    <slot />
+  </div>
+</template>
