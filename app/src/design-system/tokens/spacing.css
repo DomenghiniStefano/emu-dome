@@ -185,6 +185,10 @@
   --size-slider-min: 120px;
   /* A Slider's value is at least five figures wide (`.ed-slider__value`), so it does not jump. */
   --size-slider-value: 5ch;
+  /* An open Select list is at least this wide (`.ed-listbox`), and as wide as its field. */
+  --size-list-min: 200px;
+  /* A Select in a sentence: its chevron grows with the text (`.ed-select--inline > svg`). */
+  --size-inline-chevron: 0.8em;
 }
 @theme inline reference {
   --spacing-note-icon: var(--size-note-icon);
@@ -237,4 +241,6 @@
   --spacing-seg-icon-tv: var(--size-seg-icon-tv);
   --spacing-slider-min: var(--size-slider-min);
   --spacing-slider-value: var(--size-slider-value);
+  --spacing-list-min: var(--size-list-min);
+  --spacing-inline-chevron: var(--size-inline-chevron);
 }
