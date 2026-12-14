@@ -112,3 +112,9 @@
 :root {
   --tv-scale: 1;
 }
+
+/* Ridisegno 03: a choice row's words (Checkbox, RadioGroup, Switch: bundle.css `.ed-choice`) take
+   the label's size and line at the reading weight, 400. */
+@theme static {
+  --font-weight-normal: 400;
+}

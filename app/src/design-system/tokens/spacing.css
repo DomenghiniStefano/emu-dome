@@ -130,6 +130,36 @@
   --size-field-action: 24px;
   --size-field-action-touch: 40px;
   --size-field-action-tv: calc(56px * var(--tv-scale));
+  /* A choice row's padding above and below its first line: the row as tall as a control (`--d-row`), 6 · 14 · 19. */
+  --size-choice-y: 6px;
+  --size-choice-y-touch: 14px;
+  --size-choice-y-tv: calc(19px * var(--tv-scale));
+  /* A Checkbox's box and a RadioGroup's circle (`--d-box`), 16 · 20 · 28. */
+  --size-choice-box: 16px;
+  --size-choice-box-touch: 20px;
+  --size-choice-box-tv: calc(28px * var(--tv-scale));
+  /* The tick and the dash in a Checkbox's box (`--d-glyph`), 12 · 16 · 20. */
+  --size-choice-glyph: 12px;
+  --size-choice-glyph-touch: 16px;
+  --size-choice-glyph-tv: calc(20px * var(--tv-scale));
+  /* The dot in a chosen RadioGroup's circle (`--d-dot`), 6 · 8 · 12. */
+  --size-choice-dot: 6px;
+  --size-choice-dot-touch: 8px;
+  --size-choice-dot-tv: calc(12px * var(--tv-scale));
+  /* A Switch's track (`--d-sw-w` × `--d-sw-h`), 32 × 18 · 44 × 24 · 60 × 32. */
+  --size-switch-w: 32px;
+  --size-switch-w-touch: 44px;
+  --size-switch-w-tv: calc(60px * var(--tv-scale));
+  --size-switch-h: 18px;
+  --size-switch-h-touch: 24px;
+  --size-switch-h-tv: calc(32px * var(--tv-scale));
+  /* Its knob, the track's height less 6, and how far it travels when on (2 in from each end). */
+  --size-switch-knob: 12px;
+  --size-switch-knob-touch: 18px;
+  --size-switch-knob-tv: calc(26px * var(--tv-scale));
+  --size-switch-travel: 14px;
+  --size-switch-travel-touch: 20px;
+  --size-switch-travel-tv: calc(26px * var(--tv-scale));
 }
 @theme inline reference {
   --spacing-note-icon: var(--size-note-icon);
@@ -138,4 +168,28 @@
   --spacing-field-action: var(--size-field-action);
   --spacing-field-action-touch: var(--size-field-action-touch);
   --spacing-field-action-tv: var(--size-field-action-tv);
+  --spacing-choice-y: var(--size-choice-y);
+  --spacing-choice-y-touch: var(--size-choice-y-touch);
+  --spacing-choice-y-tv: var(--size-choice-y-tv);
+  --spacing-choice-box: var(--size-choice-box);
+  --spacing-choice-box-touch: var(--size-choice-box-touch);
+  --spacing-choice-box-tv: var(--size-choice-box-tv);
+  --spacing-choice-glyph: var(--size-choice-glyph);
+  --spacing-choice-glyph-touch: var(--size-choice-glyph-touch);
+  --spacing-choice-glyph-tv: var(--size-choice-glyph-tv);
+  --spacing-choice-dot: var(--size-choice-dot);
+  --spacing-choice-dot-touch: var(--size-choice-dot-touch);
+  --spacing-choice-dot-tv: var(--size-choice-dot-tv);
+  --spacing-switch-w: var(--size-switch-w);
+  --spacing-switch-w-touch: var(--size-switch-w-touch);
+  --spacing-switch-w-tv: var(--size-switch-w-tv);
+  --spacing-switch-h: var(--size-switch-h);
+  --spacing-switch-h-touch: var(--size-switch-h-touch);
+  --spacing-switch-h-tv: var(--size-switch-h-tv);
+  --spacing-switch-knob: var(--size-switch-knob);
+  --spacing-switch-knob-touch: var(--size-switch-knob-touch);
+  --spacing-switch-knob-tv: var(--size-switch-knob-tv);
+  --spacing-switch-travel: var(--size-switch-travel);
+  --spacing-switch-travel-touch: var(--size-switch-travel-touch);
+  --spacing-switch-travel-tv: var(--size-switch-travel-tv);
 }

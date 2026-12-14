@@ -122,3 +122,8 @@
   background: var(--tonal-hover);
   box-shadow: inset 0 0 0 var(--border-width-strong) var(--focus-ring);
 }
+/* A chosen RadioGroup's dot grows in from nothing (bundle.css `.ed-radio::after`, `scale(0)`);
+   chosen it takes `scale-none`. */
+@utility dot-hidden {
+  scale: 0;
+}
