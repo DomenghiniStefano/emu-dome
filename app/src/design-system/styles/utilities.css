@@ -15,6 +15,15 @@
   background-color: var(--glass-bar);
   backdrop-filter: blur(var(--blur-glass));
 }
+/* What floats over everything small (the Tooltip): the thick glass, its colours boosted behind it,
+   a line of light along the top edge, and the raised shadow. */
+@utility glass-thick {
+  background-color: var(--glass-thick);
+  backdrop-filter: blur(var(--blur-glass)) saturate(var(--saturate-glass));
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    var(--shadow-md);
+}
 
 /* The game's colour (`--game`: the dominant colour of its cover or of its last moment's picture,
    set by the element that shows the game; `--cover-bg` on a generated cover) is never used raw: it
@@ -86,28 +95,22 @@
   }
 }
 
-/* A Danger button under the pointer: the danger container over the hover veil. */
+/* A Medium or Low Danger button under the pointer: the danger container over the hover veil. */
 @utility bg-danger-hover {
   background: linear-gradient(var(--danger-container), var(--danger-container)), var(--tonal-hover);
 }
 
-/* A Medium button over the game (the quick menu, a dialog over it): the ink veil, 10 % and 16 %
-   under the pointer, so the game's tint comes through. */
-@utility bg-tonal-game {
-  background-color: color-mix(in srgb, var(--ink) 10%, transparent);
-}
-@utility bg-tonal-game-hover {
-  background-color: color-mix(in srgb, var(--ink) 16%, transparent);
-}
-
-/* A Kbd's edge on the accent (inside a High button): `on-accent` at 45 %. */
-@utility border-on-accent-edge {
-  border-color: color-mix(in srgb, var(--on-accent) 45%, transparent);
+/* A Button's movement (bundle.css): its fill and text 150 ms, its press 120 ms. */
+@utility transition-button {
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
 }
 
-/* A Link's underline: the edge's width, 3 px below the text. */
+/* A Link's underline: the edge's width, `underline-offset` below the text. */
 @utility link-underline {
   text-decoration-line: underline;
   text-decoration-thickness: var(--border-width);
-  text-underline-offset: 3px;
+  text-underline-offset: var(--underline-offset);
 }

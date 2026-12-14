@@ -1,0 +1,12 @@
+/* «Riduci le animazioni»: a busy button's spinner (`data-spinner`) keeps turning, three times
+   slower (bundle.css), under the system's preference and under the app's switch. The switch stops
+   every animation at its first frame with `!important` (styles.css), hence this one's; unlayered
+   for the same reason. */
+@media (prefers-reduced-motion: reduce) {
+  [data-spinner] {
+    animation: var(--animate-spin-slow);
+  }
+}
+:root[data-motion='reduce'] [data-spinner] {
+  animation: var(--animate-spin-slow) !important;
+}

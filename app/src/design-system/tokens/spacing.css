@@ -68,6 +68,10 @@
   --size-tag: 20px;
   --size-tag-touch: 24px;
   --size-tag-tv: calc(36px * var(--tv-scale));
+  /* A Kbd's shoulder key: one and a half times the tag's side padding (bundle.css), 9 · 12 · 18. */
+  --size-tag-shoulder-x: 9px;
+  --size-tag-shoulder-x-touch: 12px;
+  --size-tag-shoulder-x-tv: 18px;
 }
 
 @theme inline reference {
@@ -96,6 +100,11 @@
   --spacing-tag: var(--size-tag);
   --spacing-tag-touch: var(--size-tag-touch);
   --spacing-tag-tv: var(--size-tag-tv);
+  /* The size of the text around it: a Link's arrow (bundle.css `.ed-link svg`, 1em). */
+  --spacing-em: 1em;
+  --spacing-tag-shoulder-x: var(--size-tag-shoulder-x);
+  --spacing-tag-shoulder-x-touch: var(--size-tag-shoulder-x-touch);
+  --spacing-tag-shoulder-x-tv: var(--size-tag-shoulder-x-tv);
 }
 
 /* Widths, Tailwind's names (`max-w-sm`). No breakpoint of its own: the density is the device's,

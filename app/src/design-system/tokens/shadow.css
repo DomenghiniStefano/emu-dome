@@ -9,6 +9,8 @@
   --shadow-md: 0 2px 8px #00000059;
   --shadow-lg: 0 24px 64px #0000008c, 0 2px 8px #00000059;
   --shadow-xl: 0 32px 96px #000000a6;
+  /* Pending (a literal in bundle.css with no name yet): the thick glass's colour boost behind it. */
+  --saturate-glass: 140%;
 }
 [data-theme='light'] {
   --shadow-md: 0 2px 8px #1a1b2014;

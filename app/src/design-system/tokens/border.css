@@ -10,6 +10,8 @@
   --ring-width-tv: 4px;
   --ring-offset-tv: 4px;
   --ring-offset-inset: -2px;
+  /* Pending (a literal in bundle.css with no name yet): a Link's underline below the text. */
+  --underline-offset: 3px;
 }
 @theme static {
   --border-width-strong: 2px;

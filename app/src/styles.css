@@ -74,17 +74,18 @@ html[data-stylus] #app {
   }
 }
 /* Focus ring for controller and keyboard navigation (src/nav.ts sets data-nav on <html>
-   while the user moves without the mouse): accent outline with a soft glow. */
-:root[data-nav] :focus,
-:root[data-nav] [data-nav-focus] {
+   while the user moves without the mouse): accent outline with a soft glow. An element of the new
+   design system (`data-ring`) draws its own ring (design-system/styles/focus.css), without the glow. */
+:root[data-nav] :focus:not([data-ring]),
+:root[data-nav] [data-nav-focus]:not([data-ring]) {
   outline: 2px solid var(--legacy-focus-ring);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px var(--legacy-accent-soft);
 }
 /* TV mode (#30, data-layout on <html>): the ring seen from the sofa, 4px at a 4px gap
    (tokens/border.css, «TV»). */
-:root[data-layout='tv'][data-nav] :focus,
-:root[data-layout='tv'][data-nav] [data-nav-focus] {
+:root[data-layout='tv'][data-nav] :focus:not([data-ring]),
+:root[data-layout='tv'][data-nav] [data-nav-focus]:not([data-ring]) {
   outline-width: var(--outline-width-legacy-tv-ring);
   outline-offset: var(--outline-offset-legacy-tv-ring);
   box-shadow: none;

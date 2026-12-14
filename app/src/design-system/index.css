@@ -31,6 +31,25 @@
 /* `nav-focus:` the element has the focus ring (styles/focus.css): moving with the keyboard or the
    controller. For a look that goes with the ring (a Low button's fill in TV). */
 @custom-variant nav-focus (:root[data-nav] &:is(:focus, [data-nav-focus]));
+/* `pointer-hover:` under a pointer, outside the touch density: a finger leaves no hover behind, the
+   resting fill stays (bundle.css «touch»). Zero specificity added, as `hover:`. */
+@custom-variant pointer-hover {
+  @media (hover: hover) {
+    &:hover:not(:where([data-density='touch'], [data-density='touch'] *)) {
+      @slot;
+    }
+  }
+}
+/* `motion-ok:` movement is allowed: neither the system's «reduce motion» nor the app's
+   «Riduci le animazioni» (`data-motion="reduce"` on <html>, styles.css). A transition or a press
+   scale is given only here, so neither switch has to take it back. */
+@custom-variant motion-ok {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion='reduce']) & {
+      @slot;
+    }
+  }
+}
 
 /* The tokens first: each family resets its Tailwind namespace (`--…-*: initial`), so a value that
    is not a token generates no class; the old design system's `legacy-…` tokens come after and add
@@ -46,4 +65,5 @@
 @import './tokens/layers.css';
 @import './styles/utilities.css';
 @import './styles/focus.css';
+@import './styles/motion.css';
 @import '../design-system-legacy/index.css';

@@ -192,6 +192,14 @@
   --success-soft: var(--success-container);
   --warning-soft: var(--warning-container);
   --danger-soft: var(--danger-container);
+  /* Pending (bundle.css writes them as mixes with no name yet): a Medium button's veil inside an
+     overlay over the game (Dialog, Popover, Snackbar, the quick menu, Banner) and under the
+     pointer there, and inside the continue card. A High·Danger button under the pointer: its fill
+     darkened as the accent's hover is (bundle.css gives it the pale Medium hover, unreadable). */
+  --danger-fill-hover: color-mix(in oklab, var(--danger-fill), black 8%);
+  --veil: color-mix(in srgb, var(--ink) 10%, transparent);
+  --veil-hover: color-mix(in srgb, var(--ink) 16%, transparent);
+  --veil-continue: color-mix(in srgb, var(--ink) 12%, transparent);
   --pad-smoke: var(--graphite-950);
   --pad-smoke-held: var(--graphite-600);
   --pad-smoke-edge: var(--graphite-500);
@@ -290,6 +298,8 @@
   --accent-crown: var(--acc-crown, var(--dome-300));
   --accent-deep: var(--acc-deep, var(--dome-700));
   --on-accent: var(--acc-on, var(--graphite-950));
+  /* Pending (a mix in bundle.css with no name yet): a Kbd's edge on the accent. */
+  --on-accent-edge: color-mix(in srgb, var(--on-accent) 45%, transparent);
   --accent-glow: light-dark(var(--acc-glow-l, #faa40f59), var(--acc-glow-d, #faa40f59));
   --accent-text: light-dark(var(--acc-ink-l, var(--dome-900)), var(--acc-ink-d, var(--dome-500)));
   --accent-container: light-dark(var(--acc-cont-l, #fedeaa), var(--acc-cont-d, #694500));
@@ -336,6 +346,9 @@
   --color-tonal: var(--tonal);
   --color-tonal-hover: var(--tonal-hover);
   --color-tonal-press: var(--tonal-press);
+  --color-veil: var(--veil);
+  --color-veil-hover: var(--veil-hover);
+  --color-veil-continue: var(--veil-continue);
   --color-state-hover: var(--state-hover);
   --color-state-press: var(--state-press);
   /* Chosen and «where you are», always with its mark. */
@@ -364,6 +377,7 @@
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-on-accent: var(--on-accent);
+  --color-on-accent-edge: var(--on-accent-edge);
   --color-accent-text: var(--accent-text);
   --color-accent-container: var(--accent-container);
   --color-on-accent-container: var(--on-accent-container);
@@ -377,6 +391,7 @@
   --color-on-warning-container: var(--on-warning-container);
   --color-danger: var(--danger);
   --color-danger-fill: var(--danger-fill);
+  --color-danger-fill-hover: var(--danger-fill-hover);
   --color-on-danger-fill: var(--on-danger-fill);
   --color-danger-container: var(--danger-container);
   --color-on-danger-container: var(--on-danger-container);

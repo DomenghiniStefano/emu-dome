@@ -1,13 +1,12 @@
 /* The Kit's focus ring (FOUNDATIONS «Bordi, opacità»): `focus-ring` at `ring-width`, set apart by
    `ring-offset`; in TV 4 and 4. It shows while the user moves with the keyboard or the controller
    (`data-nav` on <html>, nav.ts), on every element of this design system that carries `data-ring`.
-   Unlayered and one step more specific than the old design system's ring in styles.css (accent
-   outline with a glow), which would otherwise win over any utility: it goes with the old design
-   system (Trello «Ridisegno 29»), and this rule can then become a variant. */
+   The old design system's ring in styles.css (accent outline with a glow) skips `data-ring`, so no
+   shadow of a component is reset here. Unlayered like that one: it goes with the old design system
+   (Trello «Ridisegno 29»), and this rule can then become a variant. */
 :root[data-nav] [data-ring]:is(:focus, [data-nav-focus]) {
   outline: var(--ring-width) solid var(--focus-ring);
   outline-offset: var(--ring-offset);
-  box-shadow: none;
 }
 :root[data-nav] [data-layout='tv'] [data-ring]:is(:focus, [data-nav-focus]),
 :root[data-nav][data-layout='tv'] [data-ring]:is(:focus, [data-nav-focus]) {
