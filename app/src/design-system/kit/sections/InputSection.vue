@@ -8,9 +8,11 @@ import { Field } from '@/design-system/components/field'
 import { Input, InputAction, InputTrigger, InputType } from '@/design-system/components/input'
 import { Kbd, KbdRow } from '@/design-system/components/kbd'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
+import { useDsTexts } from '@/design-system/lib/texts'
 
 const kit = useKit()
 const is = (density: KitDensity) => kit.density === density
+const texts = useDsTexts()
 
 const block = 'flex flex-col gap-4'
 const head = 'm-0 text-subhead text-ink'
@@ -89,7 +91,7 @@ const fit = ref('Adatta')
       <div :class="ex">
         <Field v-slot="f" label="Nome del gioco" :style="w(326)">
           <Input :id="f.id" v-model="name">
-            <InputAction :icon="X" label="Cancella" />
+            <InputAction :icon="X" :label="texts.inputClear" />
           </Input>
         </Field>
         <span :class="cap">Altezza 48, testo 16; il bottone per cancellare</span>
@@ -116,7 +118,6 @@ const fit = ref('Adatta')
           :type="InputType.Search"
           aria-label="Cerca nella libreria"
           placeholder="Cerca nella libreria"
-          clear-label="Cancella"
           :style="w(280)"
         />
         <span :class="cap">Vuoto</span>
@@ -126,7 +127,6 @@ const fit = ref('Adatta')
           v-model="searchFocus"
           :type="InputType.Search"
           aria-label="Cerca nella libreria"
-          clear-label="Cancella"
           data-nav-focus
           :style="w(280)"
         />
@@ -149,7 +149,6 @@ const fit = ref('Adatta')
           :type="InputType.Search"
           aria-label="Cerca nella libreria"
           placeholder="Cerca nella libreria"
-          clear-label="Cancella"
           :style="w(326)"
         />
         <span :class="cap">A tutta larghezza in cima alla lista</span>
@@ -160,12 +159,7 @@ const fit = ref('Adatta')
     <h3 :class="head">InputAction</h3>
     <div :class="row">
       <div :class="frame" :style="w(360)">
-        <Input
-          v-model="settings"
-          :type="InputType.Search"
-          aria-label="Cerca nelle impostazioni"
-          clear-label="Cancella"
-        />
+        <Input v-model="settings" :type="InputType.Search" aria-label="Cerca nelle impostazioni" />
         <Input v-model="speed" aria-label="Velocità" class="text-center" :style="w(200)">
           <template #before><InputAction :icon="ChevronLeft" label="Meno" /></template>
           <InputAction :icon="ChevronRight" label="Più" />
@@ -180,9 +174,9 @@ const fit = ref('Adatta')
           :style="w(280)"
         >
           <template #before
-            ><InputAction :icon="ChevronLeft" label="Valore precedente" disabled
+            ><InputAction :icon="ChevronLeft" :label="texts.inputPrevious" disabled
           /></template>
-          <InputAction :icon="ChevronRight" label="Valore successivo" />
+          <InputAction :icon="ChevronRight" :label="texts.inputNext" />
         </Input>
         <span :class="cap">‹ non disponibile al primo valore</span>
       </div>

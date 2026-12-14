@@ -35,5 +35,7 @@ export const noteVariants = cva('m-0 text-caption touch:text-caption-touch tv:te
   defaultVariants: { tone: NoteTone.Help },
 })
 
-// The note's icon: as tall as the caption's line, 1 px in from its edge.
+// The note's icon: as tall as the caption's line, 1 px in from its edge; an error's `circle-x` in
+// `danger`, a warning's `triangle-alert` in `warning`.
 export const NOTE_ICON = 'icon size-note-icon p-px touch:size-note-icon-touch tv:size-note-icon-tv'
+export const NOTE_ICON_TONE = { error: 'text-danger', warning: 'text-warning' } as const

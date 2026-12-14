@@ -20,7 +20,7 @@ import {
 import { CHECK_BOX, CHECK_GLYPH } from './variants'
 
 const props = defineProps<{
-  /** Some of the group's items are chosen: the dash, `aria-checked="mixed"`. */
+  /** Some of the group's items are chosen: the dash; the native `indeterminate` says it (no `aria-checked` on a native checkbox). */
   mixed?: boolean
   hint?: string
   disabled?: boolean
@@ -41,7 +41,6 @@ const state = computed(() => (props.mixed ? 'mixed' : checked.value ? 'on' : 'of
       v-model="checked"
       type="checkbox"
       data-ring="inner"
-      :aria-checked="mixed ? 'mixed' : undefined"
       :disabled="disabled"
       :class="CHOICE_INPUT"
     />

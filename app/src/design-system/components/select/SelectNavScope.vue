@@ -6,6 +6,7 @@
 import { ref, watchEffect } from 'vue'
 import { injectSelectRootContext } from 'reka-ui'
 import { useNavScope } from '@/nav'
+import { SELECT_SCOPE } from './variants'
 
 const select = injectSelectRootContext()
 const el = ref<HTMLElement | null>(null)
@@ -15,7 +16,7 @@ useNavScope(root, { back: () => select.onOpenChange(false) })
 </script>
 
 <template>
-  <div ref="el" class="contents">
+  <div ref="el" :class="SELECT_SCOPE">
     <slot />
   </div>
 </template>

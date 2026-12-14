@@ -20,7 +20,7 @@ export const selectVariants = cva('cursor-pointer data-disabled:cursor-not-allow
         'w-full aria-expanded:border-ink-muted data-disabled:opacity-disabled',
       ],
       [SelectForm.Inline]:
-        'relative -mx-1 inline-flex items-center gap-1 rounded-md border-0 bg-transparent px-1 text-inherit touch-target pointer-hover:bg-tonal-hover',
+        'relative -mx-1 inline-flex items-center gap-1 rounded-md border-0 touch:rounded-lg tv:rounded-xl bg-transparent px-1 text-inherit touch-target not-data-disabled:pointer-hover:bg-tonal-hover',
     },
   },
   defaultVariants: { form: SelectForm.Field },
@@ -43,9 +43,12 @@ export const SELECT_VIEWPORT = 'flex min-w-list-min flex-col gap-0.5 p-1'
 // cursor the ring drawn inside (`data-ring="inset"`); the chosen one at weight 500 with the mark (a `surface-inverse`
 // circle, the tick in `ink-inverse`); unavailable at `opacity-disabled`.
 export const SELECT_OPTION =
-  'group/opt flex min-h-control cursor-pointer items-center gap-1.5 rounded-sm px-3 text-body text-ink select-none data-disabled:cursor-not-allowed data-disabled:opacity-disabled data-[state=checked]:font-medium not-data-disabled:pointer-hover:bg-tonal-hover touch:min-h-control-touch touch:gap-2 touch:px-4 touch:text-body-touch tv:min-h-control-tv tv:gap-3 tv:px-6 tv:text-body-tv'
+  'flex min-h-control cursor-pointer items-center gap-1.5 rounded-sm px-3 text-body text-ink select-none data-disabled:cursor-not-allowed data-disabled:opacity-disabled option-chosen:font-medium not-data-disabled:pointer-hover:bg-tonal-hover touch:min-h-control-touch touch:gap-2 touch:px-4 touch:text-body-touch tv:min-h-control-tv tv:gap-3 tv:px-6 tv:text-body-tv'
 export const SELECT_OPTION_TEXT = 'flex-1'
 export const SELECT_MARK =
-  'invisible grid size-icon-sm flex-none place-items-center rounded-full bg-surface-inverse text-ink-inverse group-data-[state=checked]/opt:visible touch:size-icon tv:size-icon-lg'
+  'invisible grid size-icon-sm flex-none place-items-center rounded-full bg-surface-inverse text-ink-inverse option-chosen:visible touch:size-icon tv:size-icon-lg'
 export const SELECT_MARK_GLYPH =
   'size-choice-glyph stroke-3 touch:size-choice-glyph-touch tv:size-choice-glyph-tv'
+
+// The open list's nav scope (SelectNavScope) draws nothing: its options sit in the list.
+export const SELECT_SCOPE = 'contents'

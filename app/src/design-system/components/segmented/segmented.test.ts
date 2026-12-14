@@ -67,11 +67,23 @@ describe('Segmented', () => {
     expect(document.activeElement).toBe(root.querySelector('#below'))
   })
 
-  it('an unavailable option: aria-disabled, a press does nothing', async () => {
+  it('an unavailable option: disabled, a press does nothing', async () => {
     const { value, items } = await speed('4')
-    expect(items[3]!.getAttribute('aria-disabled')).toBe('true')
+    expect(items[3]!.hasAttribute('disabled')).toBe(true)
     items[3]!.click()
     await nextTick()
+    expect(value.value).toBe('1')
+  })
+
+  it('the controller and the arrows pass over an unavailable option', async () => {
+    const { value, items } = await speed('2')
+    items[1]!.focus()
+    dispatchNav('right')
+    await nextTick()
+    expect(document.activeElement).toBe(items[3])
+    dispatchNav('left')
+    await nextTick()
+    expect(document.activeElement).toBe(items[1])
     expect(value.value).toBe('1')
   })
 

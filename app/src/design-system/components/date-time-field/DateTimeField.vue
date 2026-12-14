@@ -24,7 +24,7 @@ import { useNavSection } from '@/nav'
 import { cn } from '@/design-system/lib/cn'
 import { dateTimeText, parseDateTimeText } from '@/design-system/lib/dateTimeText'
 import { FIELD_ICON, FieldBoxKind, fieldBoxVariants } from '@/design-system/components/fieldBox'
-import { DATE_FIELD, DATE_GAP, DATE_PART, DATE_SEP } from './variants'
+import { DATE_FIELD, DATE_GAP, DATE_ICON, DATE_PART, DATE_ROOT, DATE_SEP } from './variants'
 
 const props = defineProps<{
   /** The id of the label that names it (Field's `labelId`). */
@@ -117,12 +117,13 @@ const isGap = (value: string) => value.trim() === '' || value.trim() === ','
     :aria-labelledby="labelledby"
     :aria-describedby="describedby"
     :aria-disabled="disabled ? 'true' : undefined"
+    :data-editing="editing || undefined"
     :class="cn(fieldBoxVariants({ kind: FieldBoxKind.Control }), DATE_FIELD, props.class)"
     @pointerdown="press"
     @click="enter()"
     @focusout="focusOut"
   >
-    <CalendarClock :class="cn(FIELD_ICON, 'mr-1')" aria-hidden="true" />
+    <CalendarClock :class="cn(FIELD_ICON, DATE_ICON)" aria-hidden="true" />
     <DateFieldRoot
       v-slot="{ segments }"
       v-model="draft"
@@ -133,7 +134,7 @@ const isGap = (value: string) => value.trim() === '' || value.trim() === ','
       :disabled="disabled"
       :aria-labelledby="labelledby"
       :inert="!editing || undefined"
-      class="contents"
+      :class="DATE_ROOT"
     >
       <template v-for="(item, i) in segments" :key="`${item.part}-${i}`">
         <span v-if="item.part === 'literal' && isGap(item.value)" :class="DATE_GAP" />

@@ -127,13 +127,18 @@
   --size-note-icon-touch: 18px;
   --size-note-icon-tv: calc(30px * var(--tv-scale));
   /* An action inside a field (InputAction), a round target: 24 · 40 · 56 (`--d-ia`). */
-  --size-field-action: 24px;
-  --size-field-action-touch: 40px;
-  --size-field-action-tv: calc(56px * var(--tv-scale));
+  --size-ia: 24px;
+  --size-ia-touch: 40px;
+  --size-ia-tv: calc(56px * var(--tv-scale));
   /* A choice row's padding above and below its first line: the row as tall as a control (`--d-row`), 6 · 14 · 19. */
   --size-choice-y: 6px;
   --size-choice-y-touch: 14px;
   --size-choice-y-tv: calc(19px * var(--tv-scale));
+  /* A choice row reaches past its column by its padding on each side (`-mx`, 6 · 8 · 12), so its
+     widest is the column and both bleeds (bundle.css `.ed-choice`, `max-width: 100%` of its box). */
+  --size-choice-max: calc(100% + 2 * var(--spacing-1\.5));
+  --size-choice-max-touch: calc(100% + 2 * var(--spacing-2));
+  --size-choice-max-tv: calc(100% + 2 * var(--spacing-3));
   /* A Checkbox's box and a RadioGroup's circle (`--d-box`), 16 · 20 · 28. */
   --size-choice-box: 16px;
   --size-choice-box-touch: 20px;
@@ -198,9 +203,12 @@
   --spacing-note-icon: var(--size-note-icon);
   --spacing-note-icon-touch: var(--size-note-icon-touch);
   --spacing-note-icon-tv: var(--size-note-icon-tv);
-  --spacing-field-action: var(--size-field-action);
-  --spacing-field-action-touch: var(--size-field-action-touch);
-  --spacing-field-action-tv: var(--size-field-action-tv);
+  --spacing-ia: var(--size-ia);
+  --spacing-ia-touch: var(--size-ia-touch);
+  --spacing-ia-tv: var(--size-ia-tv);
+  --spacing-choice-max: var(--size-choice-max);
+  --spacing-choice-max-touch: var(--size-choice-max-touch);
+  --spacing-choice-max-tv: var(--size-choice-max-tv);
   --spacing-choice-y: var(--size-choice-y);
   --spacing-choice-y-touch: var(--size-choice-y-touch);
   --spacing-choice-y-tv: var(--size-choice-y-tv);

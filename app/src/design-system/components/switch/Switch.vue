@@ -13,7 +13,7 @@ import {
   CHOICE_SLOT,
   CHOICE_TEXT,
 } from '@/design-system/components/choice'
-import { SWITCH_KNOB, SWITCH_ROW, SWITCH_TRACK } from './variants'
+import { SWITCH_KNOB, SWITCH_ROW, SWITCH_TEXT, SWITCH_TRACK } from './variants'
 
 defineProps<{ hint?: string; disabled?: boolean }>()
 const on = defineModel<boolean>({ default: false })
@@ -26,7 +26,7 @@ const on = defineModel<boolean>({ default: false })
     :data-state="on ? 'on' : 'off'"
     :class="cn(CHOICE_ROW, SWITCH_ROW)"
   >
-    <span :class="cn(CHOICE_TEXT, 'flex-1')">
+    <span :class="cn(CHOICE_TEXT, SWITCH_TEXT)">
       <span><slot /></span>
       <span v-if="hint" :class="CHOICE_HINT">{{ hint }}</span>
     </span>

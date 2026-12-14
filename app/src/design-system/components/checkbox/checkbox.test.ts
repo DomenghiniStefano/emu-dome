@@ -41,8 +41,8 @@ describe('Checkbox', () => {
     const root = await scope(() => [h(Checkbox, { mixed: true }, () => 'All consoles')])
     const input = root.querySelector('input')!
     expect(input.closest('label')!.textContent).toContain('All consoles')
-    expect(input.getAttribute('aria-checked')).toBe('mixed')
     expect(input.indeterminate).toBe(true)
+    expect(input.hasAttribute('aria-checked')).toBe(false)
     expect(input.closest('label')!.dataset.state).toBe('mixed')
   })
 

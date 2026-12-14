@@ -1,0 +1,34 @@
+// The words the design system's components say on their own («Cancella» in a search, a
+// CaptureField's «Premi un tasto»). The design system imports no i18n (its boundary, README «The
+// boundary»), so the app hands them in once, at its mount (main.ts, from i18n's `ds.*` texts):
+// `app.provide(DS_TEXTS, () => texts)`, a getter so a change of language reaches every component.
+// A component reads them with `useDsTexts()`; one mounted without them is a wiring mistake, and
+// says so.
+import type { ComputedRef, InjectionKey } from 'vue'
+import { computed, inject } from 'vue'
+
+export interface DsTexts {
+  /** A search's «Cancella» (Input, InputType.Search). */
+  inputClear: string
+  /** A step field's ‹ and › (InputAction): the previous and the next value. */
+  inputPrevious: string
+  inputNext: string
+  /** A CaptureField with no key: «Nessun tasto». */
+  captureEmpty: string
+  /** A CaptureField listening: «Premi un tasto». */
+  captureListening: string
+  /** The Button beside a CaptureField that holds a key: «Cambia». */
+  captureChange: string
+  /** The help under a CaptureField listening: Esc on the keyboard, Home on the controller. */
+  captureCancelKeyboard: string
+  captureCancelController: string
+}
+
+export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')
+
+/** The texts the app provided, kept current with its language. */
+export function useDsTexts(): ComputedRef<DsTexts> {
+  const texts = inject(DS_TEXTS, null)
+  if (!texts) throw new Error('The design system texts are not provided (DS_TEXTS, main.ts).')
+  return computed(texts)
+}

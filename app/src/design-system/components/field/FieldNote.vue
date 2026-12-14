@@ -5,15 +5,15 @@
 import { computed } from 'vue'
 import { CircleX, TriangleAlert } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
-import { NOTE_ICON, NoteTone, noteVariants } from './variants'
+import { NOTE_ICON, NOTE_ICON_TONE, NoteTone, noteVariants } from './variants'
 
 const props = withDefaults(defineProps<{ tone?: NoteTone }>(), { tone: NoteTone.Help })
 
 const icon = computed(() =>
   props.tone === NoteTone.Error
-    ? { is: CircleX, class: 'text-danger' }
+    ? { is: CircleX, class: NOTE_ICON_TONE.error }
     : props.tone === NoteTone.Warning
-      ? { is: TriangleAlert, class: 'text-warning' }
+      ? { is: TriangleAlert, class: NOTE_ICON_TONE.warning }
       : undefined,
 )
 </script>

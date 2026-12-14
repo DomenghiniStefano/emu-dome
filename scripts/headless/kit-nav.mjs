@@ -245,7 +245,7 @@ check('ds search: Esc empties it', await js(`document.querySelector('${search}')
 // CaptureField: A starts listening, Esc stops it.
 await focusText('[data-slot="capture"]', 'F1')
 await pad('confirm')
-check('ds capture: A starts listening', await js('document.activeElement.textContent.includes("Premi un tasto")'), true)
+check('ds capture: A starts listening', await js('document.activeElement.dataset.state === "listening"'), true)
 await press('Escape')
 check('ds capture: Esc stops it', await active(), 'F1')
 

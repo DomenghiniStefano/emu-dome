@@ -7,8 +7,6 @@ import CaptureField from './CaptureField.vue'
 
 useNavHarness()
 
-const texts = { listeningText: 'Press a key', emptyText: 'No key' }
-
 describe('CaptureField', () => {
   it('A starts listening; listening it shows the prompt and the seconds; Esc cancels', async () => {
     const listening = ref(false)
@@ -16,7 +14,6 @@ describe('CaptureField', () => {
       h(
         CaptureField,
         {
-          ...texts,
           listening: listening.value,
           countdown: 5,
           onStart: () => (listening.value = true),
@@ -40,9 +37,46 @@ describe('CaptureField', () => {
 
   it('no key: the empty text; Esc while not listening does nothing here', async () => {
     let cancelled = 0
-    const root = await scope(() => [h(CaptureField, { ...texts, onCancel: () => cancelled++ })])
+    const root = await scope(() => [h(CaptureField, { onCancel: () => cancelled++ })])
     expect(root.textContent).toBe('No key')
     key('Escape')
     expect(cancelled).toBe(0)
+  })
+
+  // A state's own edge holds over the hover and the focus: the Control field's `pointer-hover:` and
+  // `nav-focus:` edges are not drawn at all while listening or in conflict.
+  const LIVE_EDGE = [
+    'nav-focus:border-ink-muted',
+    'not-aria-disabled:not-disabled:pointer-hover:border-ink-muted',
+  ]
+
+  it('listening with the focus: the ink edge, no focus or hover edge over it', async () => {
+    const root = await scope(() => [h(CaptureField, { listening: true })])
+    const field = root.querySelector<HTMLElement>('[data-slot="capture"]')!
+    field.focus()
+    expect(document.activeElement).toBe(field)
+    expect(field.dataset.state).toBe('listening')
+    const classes = [...field.classList]
+    expect(classes).toContain('border-ink')
+    expect(classes).not.toContain('border-transparent')
+    for (const c of LIVE_EDGE) expect(classes).not.toContain(c)
+  })
+
+  it('in conflict with the focus: the warning edge, no focus or hover edge over it', async () => {
+    const root = await scope(() => [h(CaptureField, { conflict: true })])
+    const field = root.querySelector<HTMLElement>('[data-slot="capture"]')!
+    field.focus()
+    expect(document.activeElement).toBe(field)
+    expect(field.dataset.state).toBe('conflict')
+    const classes = [...field.classList]
+    expect(classes).toContain('border-warning')
+    expect(classes).not.toContain('border-transparent')
+    for (const c of LIVE_EDGE) expect(classes).not.toContain(c)
+  })
+
+  it('at rest: the edge answers the pointer and the focus', async () => {
+    const root = await scope(() => [h(CaptureField)])
+    const classes = [...root.querySelector<HTMLElement>('[data-slot="capture"]')!.classList]
+    for (const c of LIVE_EDGE) expect(classes).toContain(c)
   })
 })

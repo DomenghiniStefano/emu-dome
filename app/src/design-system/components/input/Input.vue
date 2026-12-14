@@ -6,7 +6,7 @@
 //
 // - `type`: InputType.Text, or InputType.Search (the lens first, a pill; named by its placeholder,
 //   which says where it searches: pass the same text as `aria-label`). A search holding text shows
-//   «Cancella» (`clearLabel`) at its end, and Esc empties it before going anywhere else.
+//   «Cancella» (the design system's own text, `useDsTexts`) at its end, and Esc empties it before going anywhere else.
 // - `icon`: a Lucide icon at the start (a search's lens by default).
 // - `invalid`: an error is shown under it (`aria-invalid`; Field gives it).
 // - `disabled`: a form's field that cannot be changed now, native `disabled`; the reason in the
@@ -17,6 +17,7 @@ import type { Component, HTMLAttributes } from 'vue'
 import { computed, ref } from 'vue'
 import { Search, X } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
+import { useDsTexts } from '@/design-system/lib/texts'
 import { FIELD_ICON, FieldBoxKind, fieldBoxVariants } from '@/design-system/components/fieldBox'
 import InputAction from './InputAction.vue'
 import { INPUT_DISABLED, INPUT_EL, InputType } from './variants'
@@ -29,8 +30,6 @@ const props = withDefaults(
     icon?: Component
     invalid?: boolean
     disabled?: boolean
-    /** A search's «Cancella» (its accessible name and title). */
-    clearLabel?: string
     class?: HTMLAttributes['class']
   }>(),
   { type: InputType.Text },
@@ -41,6 +40,7 @@ const search = computed(() => props.type === InputType.Search)
 const lead = computed(() => props.icon ?? (search.value ? Search : undefined))
 const clearable = computed(() => search.value && !props.disabled && model.value !== '')
 const input = ref<HTMLInputElement | null>(null)
+const texts = useDsTexts()
 
 function clear() {
   model.value = ''
@@ -82,7 +82,7 @@ function escape(e: KeyboardEvent) {
       :class="INPUT_EL"
       @keydown.esc="escape"
     />
-    <InputAction v-if="clearable && clearLabel" :icon="X" :label="clearLabel" @click="clear" />
+    <InputAction v-if="clearable" :icon="X" :label="texts.inputClear" @click="clear" />
     <slot />
   </div>
 </template>

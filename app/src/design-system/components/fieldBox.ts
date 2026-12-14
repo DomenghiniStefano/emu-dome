@@ -9,24 +9,42 @@ export const FieldBoxKind = {
   // A search: a pill with no edge, 16 before the lens, 4 after the last action.
   Search: 'search',
   // A field one does not type in (a select, a date, a key): no edge at rest; `ink-muted` under
-  // the pointer and while its contents have the focus.
+  // the pointer (not while unavailable) and on the keyboard's or the controller's focus (`nav-focus:`:
+  // a mouse press leaves no edge behind, the Select after a choice).
   Control: 'control',
 } as const
 export type FieldBoxKind = (typeof FieldBoxKind)[keyof typeof FieldBoxKind]
 
+// Whether a Control's edge answers the pointer and the focus.
+export const FieldEdge = {
+  Live: 'live',
+  // A state's own edge holds over the hover and the focus (a CaptureField listening, in `ink`, or
+  // in conflict, in `warning`): the caller draws it.
+  Held: 'held',
+} as const
+export type FieldEdge = (typeof FieldEdge)[keyof typeof FieldEdge]
+
 export const fieldBoxVariants = cva(
-  'box-border flex h-control min-w-0 items-center gap-1.5 rounded-md border border-solid bg-tonal px-3 text-left font-sans text-body text-ink motion-ok:transition-[border-color] motion-ok:duration-fast motion-ok:ease-out touch:h-control-touch touch:gap-2 touch:rounded-lg touch:px-4 touch:text-body-touch tv:h-control-tv tv:gap-3 tv:rounded-xl tv:px-6 tv:text-body-tv',
+  'box-border flex h-control min-w-0 items-center gap-1.5 rounded-md border border-solid bg-tonal px-3 text-left font-sans text-body text-ink motion-ok:transition-edge touch:h-control-touch touch:gap-2 touch:rounded-lg touch:px-4 touch:text-body-touch tv:h-control-tv tv:gap-3 tv:rounded-xl tv:px-6 tv:text-body-tv',
   {
     variants: {
       kind: {
         [FieldBoxKind.Text]: 'border-outline',
         [FieldBoxKind.Search]:
           'rounded-full border-transparent pr-1 pl-4 touch:rounded-full touch:pr-1 touch:pl-4 tv:rounded-full tv:pr-1 tv:pl-4',
-        [FieldBoxKind.Control]:
-          'border-transparent pointer-hover:border-ink-muted focus:border-ink-muted has-[:focus]:border-ink-muted',
+        [FieldBoxKind.Control]: 'border-transparent',
       },
+      edge: { [FieldEdge.Live]: '', [FieldEdge.Held]: '' },
     },
-    defaultVariants: { kind: FieldBoxKind.Text },
+    compoundVariants: [
+      {
+        kind: FieldBoxKind.Control,
+        edge: FieldEdge.Live,
+        class:
+          'nav-focus:border-ink-muted not-aria-disabled:not-disabled:pointer-hover:border-ink-muted',
+      },
+    ],
+    defaultVariants: { kind: FieldBoxKind.Text, edge: FieldEdge.Live },
   },
 )
 

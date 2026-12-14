@@ -39,7 +39,6 @@ describe('Input', () => {
     const root = await scope(() => [
       h(Input, {
         type: InputType.Search,
-        clearLabel: 'Clear',
         modelValue: text.value,
         'onUpdate:modelValue': (v: string) => (text.value = v),
       }),
@@ -59,7 +58,6 @@ describe('Input', () => {
     const root = await scope(() => [
       h(Input, {
         type: InputType.Search,
-        clearLabel: 'Clear',
         modelValue: text.value,
         'onUpdate:modelValue': (v: string) => (text.value = v),
       }),

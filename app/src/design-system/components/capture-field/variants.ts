@@ -1,16 +1,39 @@
-import { FieldBoxKind, fieldBoxVariants } from '@/design-system/components/fieldBox'
+import { cva } from 'class-variance-authority'
+import { FieldBoxKind, FieldEdge, fieldBoxVariants } from '@/design-system/components/fieldBox'
 
-// A CaptureField (bundle.css `.ed-capture`): the field's box with no edge at rest, as wide as what
-// it holds and at least four controls wide, so «Premi un tasto» does not move the row.
-export const CAPTURE = [
-  fieldBoxVariants({ kind: FieldBoxKind.Control }),
+// What a CaptureField is doing.
+export const CaptureState = {
+  // At rest: the Control field's edge (none, `ink-muted` under the pointer and on the focus).
+  Idle: 'idle',
+  // Listening: the `ink` edge and the focus ring, one outline, however the focus got there.
+  Listening: 'listening',
+  // In conflict: the `warning` edge (the warning itself under the field, Field's `warning`).
+  Conflict: 'conflict',
+} as const
+export type CaptureState = (typeof CaptureState)[keyof typeof CaptureState]
+
+// A CaptureField (bundle.css `.ed-capture`): the field's box, as wide as what it holds and at least
+// four controls wide, so «Premi un tasto» does not move the row. Listening and in conflict its edge
+// is the state's own and holds over the hover and the focus (`FieldEdge.Held`).
+export const captureVariants = cva(
   'w-max min-w-capture-min cursor-pointer touch:min-w-capture-min-touch tv:min-w-capture-min-tv',
-]
-// Listening: the `ink` edge and the focus ring, one outline, however the focus got there.
-export const CAPTURE_LISTENING =
-  'border-ink pointer-hover:border-ink outline-ring outline-offset-ring outline-focus-ring outline-solid tv:outline-ring-tv tv:outline-offset-ring-tv'
-// In conflict: the `warning` edge (the warning itself under the field, Field's `warning`).
-export const CAPTURE_CONFLICT = 'border-warning pointer-hover:border-warning'
+  {
+    variants: {
+      state: {
+        [CaptureState.Idle]: fieldBoxVariants({ kind: FieldBoxKind.Control }),
+        [CaptureState.Listening]: [
+          fieldBoxVariants({ kind: FieldBoxKind.Control, edge: FieldEdge.Held }),
+          'border-ink outline-ring outline-offset-ring outline-focus-ring outline-solid tv:outline-ring-tv tv:outline-offset-ring-tv',
+        ],
+        [CaptureState.Conflict]: [
+          fieldBoxVariants({ kind: FieldBoxKind.Control, edge: FieldEdge.Held }),
+          'border-warning',
+        ],
+      },
+    },
+    defaultVariants: { state: CaptureState.Idle },
+  },
+)
 
 // No key yet: «Nessun tasto», caption in `ink-muted`.
 export const CAPTURE_HINT =
