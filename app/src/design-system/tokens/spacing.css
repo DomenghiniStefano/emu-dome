@@ -189,6 +189,10 @@
   --size-list-min: 200px;
   /* A Select in a sentence: its chevron grows with the text (`.ed-select--inline > svg`). */
   --size-inline-chevron: 0.8em;
+  /* A CaptureField is at least four controls wide (`.ed-capture`), so «Premi un tasto» does not move the row. */
+  --size-capture-min: 128px;
+  --size-capture-min-touch: 192px;
+  --size-capture-min-tv: calc(288px * var(--tv-scale));
 }
 @theme inline reference {
   --spacing-note-icon: var(--size-note-icon);
@@ -243,4 +247,7 @@
   --spacing-slider-value: var(--size-slider-value);
   --spacing-list-min: var(--size-list-min);
   --spacing-inline-chevron: var(--size-inline-chevron);
+  --spacing-capture-min: var(--size-capture-min);
+  --spacing-capture-min-touch: var(--size-capture-min-touch);
+  --spacing-capture-min-tv: var(--size-capture-min-tv);
 }
