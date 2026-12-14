@@ -5,7 +5,7 @@ import { place, scope, useNavHarness } from '@/design-system/components/navHarne
 import Tabs from './Tabs.vue'
 import TabsList from './TabsList.vue'
 import TabsTrigger from './TabsTrigger.vue'
-import { scrollEdges } from './variants'
+import { scrollEdges } from './tabs'
 
 useNavHarness()
 

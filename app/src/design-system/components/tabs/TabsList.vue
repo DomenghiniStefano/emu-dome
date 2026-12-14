@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // The row of tabs (Kit `ed-tabs`). `loop` is off: past the last tab the step leaves the row
 // (nav.ts moves on) instead of Reka wrapping to the first. With `TabsOverflow.Scroll` it keeps
-// `data-scrolled` / `data-end` (the Kit's `is-scrolled` / `is-end`) as it scrolls, for its fades.
+// `data-scrolled` / `data-end` (the Kit's `is-scrolled` / `is-end`) as it scrolls and as its size
+// changes (the phone turning, the window resizing), for its fades.
 import type { HTMLAttributes } from 'vue'
-import { onMounted, reactive, ref } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { TabsList } from 'reka-ui'
 import { cn } from '@/design-system/lib/cn'
-import { TabsOverflow, scrollEdges, tabsListVariants } from './variants'
+import { scrollEdges } from './tabs'
+import { TabsOverflow, tabsListVariants } from './variants'
 
 const props = withDefaults(
   defineProps<{ overflow?: TabsOverflow; class?: HTMLAttributes['class'] }>(),
@@ -20,7 +22,16 @@ function measure() {
   if (!el || props.overflow !== TabsOverflow.Scroll) return
   Object.assign(edges, scrollEdges(el.scrollLeft, el.clientWidth, el.scrollWidth))
 }
-onMounted(measure)
+let resized: ResizeObserver | undefined
+onMounted(() => {
+  measure()
+  const el = row.value?.$el as HTMLElement | undefined
+  if (el && typeof ResizeObserver !== 'undefined') {
+    resized = new ResizeObserver(measure)
+    resized.observe(el)
+  }
+})
+onBeforeUnmount(() => resized?.disconnect())
 </script>
 
 <template>

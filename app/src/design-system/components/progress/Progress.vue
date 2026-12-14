@@ -19,10 +19,10 @@ import {
   PROGRESS_TRACK,
   PROGRESS_VALUE,
   ProgressOutcome,
-  fillWidth,
   progressFillVariants,
   progressIconVariants,
 } from './variants'
+import { fillWidth } from './progress'
 
 const props = withDefaults(
   defineProps<{

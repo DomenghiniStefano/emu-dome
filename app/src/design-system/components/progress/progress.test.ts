@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { track, useNavHarness } from '@/design-system/components/navHarness'
 import Progress from './Progress.vue'
-import { ProgressOutcome, fillWidth } from './variants'
+import { fillWidth } from './progress'
+import { ProgressOutcome } from './variants'
 
 useNavHarness()
 

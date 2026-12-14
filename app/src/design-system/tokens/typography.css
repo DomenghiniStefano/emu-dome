@@ -117,4 +117,6 @@
    name, a choice card's title) or take no role's weight (bundle.css sets only size and line). */
 @theme static {
   --font-weight-normal: 400;
+  /* A list row's name in TV (bundle.css 450, between the regular and the medium). */
+  --font-weight-book: 450;
 }

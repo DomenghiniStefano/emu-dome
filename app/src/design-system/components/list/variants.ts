@@ -46,12 +46,15 @@ export const ListItemTone = {
 } as const
 export type ListItemTone = (typeof ListItemTone)[keyof typeof ListItemTone]
 
-// The separator, between the rows of a list only, from the row's padding (from the text when the
-// row has an icon) to its right edge.
+// The separator, between two rows that are a list's own children only, from the row's padding to
+// its right edge; from the text when both rows have an icon (bundle.css `.ed-item:has(>
+// .ed-item__lead) + .ed-item:has(> .ed-item__lead)`). A cover's inset comes with the game row.
 const SEPARATOR = [
   'before:absolute before:top-0 before:right-0 before:left-4 before:border-t before:border-outline-variant tv:before:left-8',
-  'has-[>[data-slot=item\\_\\_lead]]:before:left-item-rule touch:has-[>[data-slot=item\\_\\_lead]]:before:left-item-rule-touch tv:has-[>[data-slot=item\\_\\_lead]]:before:left-item-rule-tv',
-  'not-in-data-[slot=list]:before:hidden not-[[data-slot=item]+&]:before:hidden',
+  '[[data-slot=item]:has(>[data-slot=item\\_\\_lead])+&]:has-[>[data-slot=item\\_\\_lead]]:before:left-item-rule',
+  'touch:[[data-slot=item]:has(>[data-slot=item\\_\\_lead])+&]:has-[>[data-slot=item\\_\\_lead]]:before:left-item-rule-touch',
+  'tv:[[data-slot=item]:has(>[data-slot=item\\_\\_lead])+&]:has-[>[data-slot=item\\_\\_lead]]:before:left-item-rule-tv',
+  'not-[[data-slot=list]>[data-slot=item]+&]:before:hidden',
 ].join(' ')
 
 // The row: at least 44 · 56 · 96 tall, padding 10 × 16 · 12 × 16 · 20 × 32. A row that does
@@ -60,7 +63,7 @@ const SEPARATOR = [
 // Unavailable: `aria-disabled`, icon and tail at `opacity-muted`, the title in `ink-muted`, the
 // reason (the subtitle) full.
 export const listItemVariants = cva(
-  'group/item relative flex min-h-row w-full items-center gap-3 border-0 bg-transparent px-4 py-2.5 text-left font-sans text-ink no-underline touch:min-h-row-touch touch:py-3 tv:min-h-row-tv tv:px-8 tv:py-5 tv:has-focus-visible:bg-surface-bright ' +
+  'group/item relative flex min-h-row w-full items-center gap-3 border-0 bg-transparent px-4 py-2.5 text-left font-sans text-ink no-underline touch:min-h-row-touch touch:py-3 tv:min-h-row-tv tv:px-8 tv:py-5 tv:has-nav-focus:bg-surface-bright ' +
     SEPARATOR,
   {
     variants: {
@@ -86,9 +89,9 @@ export const ITEM_LEAD_ICON = 'icon size-icon touch:size-icon-lg tv:size-icon-xl
 // The text column.
 export const ITEM_TEXT = 'flex min-w-0 flex-1 flex-col'
 export const ITEM_TITLE =
-  'truncate text-label font-normal touch:text-label-touch tv:text-label-tv group-aria-disabled/item:text-ink-muted group-data-[tone=danger]/item:text-danger'
+  'truncate text-label font-normal touch:text-label-touch tv:text-label-tv tv:font-book group-aria-disabled/item:text-ink-muted group-data-[tone=danger]/item:text-danger'
 export const ITEM_SUB =
-  'truncate text-caption font-normal text-ink-muted touch:text-caption-touch tv:text-caption-tv'
+  'truncate text-caption text-ink-muted touch:text-caption-touch tv:text-caption-tv'
 export const itemTrailVariants = cva(
   `flex flex-none items-center gap-2 font-normal text-ink-muted ${DIMS}`,
   {

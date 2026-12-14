@@ -1,27 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { h, ref } from 'vue'
-import { RadioGroupItem, RadioGroupRoot } from 'reka-ui'
+import { h, nextTick, ref } from 'vue'
+import { RadioGroupItem } from 'reka-ui'
 import { dispatchNav } from '@/nav'
 import { key, place, scope, useNavHarness } from '@/design-system/components/navHarness'
 import ChoiceCard from './ChoiceCard.vue'
+import ChoiceGroup from './ChoiceGroup.vue'
 import { ChoiceCardLayout } from './variants'
 
 useNavHarness()
 
-// Three choice cards in Reka's radio group, as a screen writes them (`as-child`), side by side.
+// Four choice cards in a ChoiceGroup, as a screen writes them (`as-child`), on a 2 × 2 grid:
+// a b / c d.
 async function group(disabled?: string) {
   const value = ref('b')
   const root = await scope(() => [
     h(
-      RadioGroupRoot,
+      ChoiceGroup,
       {
         modelValue: value.value,
         'onUpdate:modelValue': (v: unknown) => (value.value = String(v)),
-        orientation: 'horizontal',
-        loop: false,
       },
       () =>
-        ['a', 'b', 'c'].map(v =>
+        ['a', 'b', 'c', 'd'].map(v =>
           h(RadioGroupItem, { key: v, value: v, asChild: true, disabled: v === disabled }, () =>
             h(ChoiceCard, { title: v, layout: ChoiceCardLayout.Row }),
           ),
@@ -29,7 +29,7 @@ async function group(disabled?: string) {
     ),
   ])
   const cards = [...root.querySelectorAll<HTMLElement>('[data-slot="card--choice"]')]
-  cards.forEach((c, i) => place(c, i * 100, 0))
+  cards.forEach((c, i) => place(c, (i % 2) * 100, Math.floor(i / 2) * 100))
   return { value, cards }
 }
 
@@ -41,6 +41,29 @@ describe('ChoiceCard', () => {
     cards[2]?.focus()
     dispatchNav('confirm')
     expect(value.value).toBe('c')
+  })
+
+  it('the d-pad moves the focus over the grid and keeps the choice; A chooses', async () => {
+    const { value, cards } = await group()
+    cards[0]?.focus()
+    dispatchNav('right')
+    expect(document.activeElement).toBe(cards[1])
+    dispatchNav('down')
+    expect(document.activeElement).toBe(cards[3])
+    expect(value.value).toBe('b')
+    dispatchNav('confirm')
+    await nextTick()
+    expect(value.value).toBe('d')
+  })
+
+  it('the arrow keys move like the d-pad, without choosing', async () => {
+    const { value, cards } = await group()
+    cards[1]?.focus()
+    key('ArrowDown')
+    expect(document.activeElement).toBe(cards[3])
+    key('ArrowLeft')
+    expect(document.activeElement).toBe(cards[2])
+    expect(value.value).toBe('b')
   })
 
   it('entering the group from outside lands on the chosen card, not the nearest', async () => {

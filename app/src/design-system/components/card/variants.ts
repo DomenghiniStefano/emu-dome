@@ -45,7 +45,7 @@ export const cardTextVariants = cva('m-0', {
   variants: {
     kind: {
       [CardTextKind.Text]:
-        'text-caption font-normal text-ink-muted touch:text-caption-touch tv:text-caption-tv tv:font-normal',
+        'text-caption text-ink-muted touch:text-caption-touch tv:text-caption-tv',
       [CardTextKind.Value]: 'text-label text-ink touch:text-label-touch tv:text-label-tv',
       [CardTextKind.Path]:
         'text-caption font-normal text-ink-muted wrap-anywhere touch:text-caption-touch tv:text-caption-tv tv:font-normal',
@@ -78,7 +78,7 @@ export type ChoiceCardLayout = (typeof ChoiceCardLayout)[keyof typeof ChoiceCard
 // `selected` with its check. Under a pointer (never chosen, never unavailable): the hover veil.
 // Unavailable (the native `disabled` of a form field): all but the reason fades.
 export const choiceCardVariants = cva(
-  'group/choice relative flex cursor-pointer gap-2 rounded-md border-0 bg-tonal px-2 pt-2 pb-3 text-left font-sans text-ink disabled:cursor-not-allowed data-[state=checked]:bg-selected data-[state=checked]:text-on-selected not-disabled:not-data-[state=checked]:pointer-hover:bg-tonal-hover motion-ok:transition-[background-color] motion-ok:duration-fast motion-ok:ease-out touch:rounded-lg tv:rounded-xl',
+  'group/choice relative flex cursor-pointer gap-2 rounded-md border-0 bg-tonal px-2 pt-2 pb-3 text-left font-sans text-ink disabled:cursor-not-allowed data-[state=checked]:bg-selected data-[state=checked]:text-on-selected not-disabled:not-data-[state=checked]:pointer-hover:bg-tonal-hover motion-ok:transition-button motion-ok:not-disabled:active:scale-(--scale-press) touch:rounded-lg tv:rounded-xl',
   {
     variants: {
       layout: {
@@ -102,7 +102,7 @@ export const CHOICE_TITLE = `block px-1 text-body font-normal touch:text-body-to
 export const CHOICE_ROW_TITLE =
   'truncate touch:line-clamp-2 touch:whitespace-normal tv:line-clamp-2 tv:whitespace-normal'
 export const CHOICE_TEXT =
-  'block px-1 text-caption font-normal text-ink-muted touch:text-caption-touch tv:text-caption-tv tv:font-normal'
+  'block px-1 text-caption text-ink-muted touch:text-caption-touch tv:text-caption-tv'
 export const CHOICE_ROW_TEXTS = 'flex min-w-0 flex-1 flex-col gap-0.5'
 export const CHOICE_ICON = `icon flex-none size-icon text-ink-muted touch:size-icon-lg tv:size-icon-xl ${FADES}`
 

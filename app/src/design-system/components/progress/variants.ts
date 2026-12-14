@@ -44,7 +44,3 @@ export const progressFillVariants = cva('absolute inset-y-0 left-0 rounded-full 
   },
   defaultVariants: { known: true },
 })
-
-/** The fill's width for `value` of `max`, kept inside the track. */
-export const fillWidth = (value: number, max: number): string =>
-  `${Math.min(100, Math.max(0, max > 0 ? (value / max) * 100 : 0))}%`

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // Kit «Card» (project/components/Card/preview.html), block by block: the card, the choice card
 // with a preview and in rows, the data card, per density. The choice cards are Reka radios
-// (`as-child`), as a screen writes them. Hover cannot be drawn at rest; the focus is drawn with
-// `data-nav-focus` and `?nav` on the page's URL.
+// (`as-child`) in a ChoiceGroup, as a screen writes them: the d-pad moves, A chooses. Hover cannot
+// be drawn at rest; the focus is drawn with `data-nav-focus` and `?nav` on the page's URL.
 import { Archive, Download, Gamepad2, Keyboard, Upload } from '@lucide/vue'
-import { RadioGroupItem, RadioGroupRoot } from 'reka-ui'
+import { RadioGroupItem } from 'reka-ui'
 import { Badge } from '@/design-system/components/badge'
 import { Button, ButtonSize } from '@/design-system/components/button'
 import {
@@ -16,6 +16,7 @@ import {
   CardTitleKind,
   ChoiceCard,
   ChoiceCardLayout,
+  ChoiceGroup,
   ChoiceRows,
 } from '@/design-system/components/card'
 
@@ -96,11 +97,9 @@ const n3ds = [
   <section :class="block">
     <h3 :class="head">Scelta con anteprima · Scrivania</h3>
     <div :class="ex">
-      <RadioGroupRoot
+      <ChoiceGroup
         default-value="cover"
         aria-label="Sfondo ai lati del gioco"
-        orientation="horizontal"
-        :loop="false"
         class="grid w-4xl grid-cols-4 items-stretch gap-3"
       >
         <RadioGroupItem v-for="(b, i) in backgrounds" :key="b.value" :value="b.value" as-child>
@@ -114,7 +113,7 @@ const n3ds = [
             <Badge>Prossimamente</Badge>
           </ChoiceCard>
         </RadioGroupItem>
-      </RadioGroupRoot>
+      </ChoiceGroup>
       <span :class="cap">Con anteprima: scelta (spunta), focus, non disponibile</span>
     </div>
   </section>
@@ -122,11 +121,9 @@ const n3ds = [
   <section :class="block">
     <h3 :class="head">Scelta con anteprima · Telefono · data-density="touch"</h3>
     <div :class="ex" data-density="touch">
-      <RadioGroupRoot
+      <ChoiceGroup
         default-value="cover"
         aria-label="Sfondo ai lati del gioco"
-        orientation="horizontal"
-        :loop="false"
         :class="[phone, 'grid grid-cols-2 gap-3']"
       >
         <RadioGroupItem value="black" as-child>
@@ -139,7 +136,7 @@ const n3ds = [
             <template #media><span class="block size-full bg-cover-generated" /></template>
           </ChoiceCard>
         </RadioGroupItem>
-      </RadioGroupRoot>
+      </ChoiceGroup>
       <span :class="cap">Due colonne</span>
     </div>
   </section>
@@ -147,11 +144,9 @@ const n3ds = [
   <section :class="block">
     <h3 :class="head">Scelta · TV · data-layout="tv"</h3>
     <div :class="ex" data-layout="tv">
-      <RadioGroupRoot
+      <ChoiceGroup
         default-value="faithful"
         aria-label="Preimpostazione"
-        orientation="horizontal"
-        :loop="false"
         class="grid w-4xl grid-cols-2 items-stretch gap-6"
       >
         <RadioGroupItem value="faithful" as-child>
@@ -164,7 +159,7 @@ const n3ds = [
             data-nav-focus
           />
         </RadioGroupItem>
-      </RadioGroupRoot>
+      </ChoiceGroup>
       <span :class="cap">Raggio del campo TV, il focus staccato</span>
     </div>
   </section>
@@ -172,13 +167,7 @@ const n3ds = [
   <section :class="block">
     <h3 :class="head">Scelta in riga · Scrivania</h3>
     <div :class="ex">
-      <RadioGroupRoot
-        default-value="pad"
-        aria-label="Controller da usare"
-        orientation="horizontal"
-        :loop="false"
-        as-child
-      >
+      <ChoiceGroup default-value="pad" aria-label="Controller da usare" as-child>
         <ChoiceRows class="w-4xl">
           <RadioGroupItem v-for="(d, i) in devices" :key="d.value" :value="d.value" as-child>
             <ChoiceCard
@@ -190,7 +179,7 @@ const n3ds = [
             />
           </RadioGroupItem>
         </ChoiceRows>
-      </RadioGroupRoot>
+      </ChoiceGroup>
       <span :class="cap"
         >Il controller scelto ha la spunta; il nome lungo si tronca, intero nel title; focus da
         tastiera sull’ultima</span
@@ -201,19 +190,13 @@ const n3ds = [
   <section :class="block">
     <h3 :class="head">Scelta in riga · Telefono · data-density="touch"</h3>
     <div :class="ex" data-density="touch">
-      <RadioGroupRoot
-        default-value="pad"
-        aria-label="Controller da usare"
-        orientation="vertical"
-        :loop="false"
-        as-child
-      >
+      <ChoiceGroup default-value="pad" aria-label="Controller da usare" as-child>
         <ChoiceRows class="w-xs p-4">
           <RadioGroupItem v-for="d in devices" :key="d.value" :value="d.value" as-child>
             <ChoiceCard :layout="Row" :icon="d.icon" :title="d.title" :text="d.text" />
           </RadioGroupItem>
         </ChoiceRows>
-      </RadioGroupRoot>
+      </ChoiceGroup>
       <span :class="cap">Uno sotto l’altro; il nome va su due righe prima dei puntini</span>
     </div>
   </section>
@@ -221,13 +204,7 @@ const n3ds = [
   <section :class="block">
     <h3 :class="head">Scelta in riga · TV · data-layout="tv"</h3>
     <div :class="ex" data-layout="tv">
-      <RadioGroupRoot
-        default-value="pad"
-        aria-label="Controller da usare"
-        orientation="horizontal"
-        :loop="false"
-        as-child
-      >
+      <ChoiceGroup default-value="pad" aria-label="Controller da usare" as-child>
         <ChoiceRows class="w-6xl">
           <RadioGroupItem v-for="(d, i) in devices" :key="d.value" :value="d.value" as-child>
             <ChoiceCard
@@ -239,7 +216,7 @@ const n3ds = [
             />
           </RadioGroupItem>
         </ChoiceRows>
-      </RadioGroupRoot>
+      </ChoiceGroup>
       <span :class="cap"
         >Colonne da 480 e distanze TV; il nome su due righe; l’anello sulla card</span
       >

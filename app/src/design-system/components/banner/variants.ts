@@ -80,11 +80,10 @@ export const bannerBodyVariants = cva('min-w-0 flex-1', {
 })
 
 export const BANNER_TITLE = 'm-0 text-heading touch:text-heading-touch tv:text-heading-tv'
-export const BANNER_TEXT =
-  'm-0 text-body font-normal text-ink touch:text-body-touch tv:text-body-tv'
+export const BANNER_TEXT = 'm-0 text-body text-ink touch:text-body-touch tv:text-body-tv'
 /** A status card's line under its title, as a card's description. */
 export const BANNER_META =
-  'm-0 text-caption font-normal text-ink-muted touch:text-caption-touch tv:text-caption-tv'
+  'm-0 text-caption text-ink-muted touch:text-caption-touch tv:text-caption-tv'
 export const BANNER_TITLES = 'flex min-w-0 flex-col gap-1'
 export const BANNER_MAIN = 'flex min-w-0 flex-col gap-4'
 export const BANNER_METER = 'max-w-meter touch:max-w-none'
@@ -112,27 +111,3 @@ export const BANNER_CLOSE = '-mt-1 -mr-1'
 // newest; from the third a Low row «N altri avvisi».
 export const BANNER_STACK = 'flex flex-col gap-2'
 export const BANNER_STACK_MORE = 'self-start -mt-1'
-export const BANNER_STACK_MAX = 2
-
-/** One notice of a stack: its key, its tone (how serious) and when it arrived (larger is newer). */
-export interface BannerStackItem {
-  key: string | number
-  tone: BannerTone
-  at: number
-}
-
-const SEVERITY: Record<BannerTone, number> = {
-  [BannerTone.Danger]: 2,
-  [BannerTone.Warning]: 1,
-  [BannerTone.Neutral]: 0,
-}
-
-/** The notices in the stack's order (most serious, then newest), and how many stay hidden. */
-export function stackBanners<T extends BannerStackItem>(
-  items: readonly T[],
-  all: boolean,
-): { shown: T[]; hidden: number } {
-  const sorted = [...items].sort((a, b) => SEVERITY[b.tone] - SEVERITY[a.tone] || b.at - a.at)
-  const shown = all ? sorted : sorted.slice(0, BANNER_STACK_MAX)
-  return { shown, hidden: sorted.length - shown.length }
-}

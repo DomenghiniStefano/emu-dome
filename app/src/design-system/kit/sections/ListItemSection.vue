@@ -3,7 +3,8 @@
 // at rest; the focus is drawn with `data-nav-focus` and `?nav` on the page's URL. The game rows
 // with a cover (the preview's second list) wait for the library's card.
 import { Cloud, Gamepad2, Info, Joystick, Keyboard, Monitor, RefreshCw } from '@lucide/vue'
-import { Smartphone, Trash2, UserRound } from '@lucide/vue'
+import { Ellipsis, Smartphone, Trash2, UserRound } from '@lucide/vue'
+import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { List, ListItem, ListItemTone, ListItemTrail } from '@/design-system/components/list'
 import { Text } from '@/design-system/components/text'
 
@@ -115,8 +116,22 @@ const go = () => {}
           :trail="Page"
           @click="go"
         />
+        <ListItem as="div" :icon="Gamepad2" title="Pocket Quest Advance" sub="14 h · oggi">
+          <template #trail>
+            <Button
+              :emphasis="ButtonEmphasis.Low"
+              :icon="Ellipsis"
+              label="Altre azioni"
+              data-nav-focus
+              @click="go"
+            />
+          </template>
+        </ListItem>
       </List>
-      <span :class="cap">Alta 96, focus dentro la riga</span>
+      <span :class="cap"
+        >Alta 96, focus dentro la riga; una riga ferma si accende quando il suo comando ha il
+        focus</span
+      >
     </div>
   </section>
 

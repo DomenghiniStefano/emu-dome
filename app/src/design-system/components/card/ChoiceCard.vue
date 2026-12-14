@@ -2,9 +2,10 @@
 // A choice card (Kit «Card», `ed-card--choice`): one of a few options understood better with a
 // picture or a long description, or a device laid as a row (`ChoiceCardLayout.Row`). It is a
 // <button> with no behaviour of its own: the caller puts it `as-child` under Reka's
-// RadioGroupItem (or a Checkbox), which gives it the role, `aria-checked`, `data-state`, the
-// arrows' roving focus and the native `disabled`; nav.ts reaches it and confirms it like any
-// radio. Chosen (`data-state="checked"`): `selected` and the check in the corner. Unavailable:
+// RadioGroupItem inside a `ChoiceGroup`, which gives it the role, `aria-checked`, `data-state`
+// and the native `disabled`. The d-pad moves the focus over the grid and A chooses (Kit
+// ChoiceRow «La croce sposta il focus, A sceglie»): ChoiceGroup sets no orientation, so nav.ts
+// steps spatially and confirms with a click. Chosen (`data-state="checked"`): `selected` and the check in the corner. Unavailable:
 // everything fades but the description, which says why (a Badge «Prossimamente» for what will
 // come, in the default slot).
 //
@@ -12,6 +13,7 @@
 // - `icon`: a Row's Lucide icon (`gamepad-2`, `keyboard`).
 // - default slot: the description, in place of `text`.
 import type { Component, HTMLAttributes } from 'vue'
+import { computed } from 'vue'
 import { Check } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
 import {
@@ -39,7 +41,7 @@ const props = withDefaults(
   }>(),
   { layout: ChoiceCardLayout.Stack },
 )
-const row = props.layout === ChoiceCardLayout.Row
+const row = computed(() => props.layout === ChoiceCardLayout.Row)
 </script>
 
 <template>

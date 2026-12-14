@@ -5,7 +5,8 @@ import { place, scope, useNavHarness } from '@/design-system/components/navHarne
 import { Button } from '@/design-system/components/button'
 import Banner from './Banner.vue'
 import BannerStack from './BannerStack.vue'
-import { BannerTone, stackBanners } from './variants'
+import { stackBanners } from './banner'
+import { BannerTone } from './variants'
 
 useNavHarness()
 
@@ -87,5 +88,49 @@ describe('BannerStack', () => {
     await nextTick()
     expect(titles()).toEqual(['b2', 'b1', 'b3'])
     expect(root.querySelector('button')).toBeNull()
+  })
+
+  // Three warnings and a notice; `withAction` lists the banners that carry a button.
+  async function stackOf(withAction: number[]) {
+    const items = [
+      { key: 1, tone: W, at: 1 },
+      { key: 2, tone: W, at: 2 },
+      { key: 3, tone: W, at: 0 },
+      { key: 4, tone: N, at: 3 },
+    ]
+    const root = await scope(() => [
+      h(
+        BannerStack,
+        { items, more: (n: number) => `${n} altri avvisi` },
+        {
+          default: ({ item }: { item: (typeof items)[number] }) =>
+            h(
+              Banner,
+              { title: `b${item.key}` },
+              withAction.includes(item.key)
+                ? { actions: () => h(Button, { 'data-of': item.key }, () => `a${item.key}`) }
+                : {},
+            ),
+        },
+      ),
+    ])
+    const more = [...root.querySelectorAll<HTMLElement>('button')].find(b =>
+      b.textContent?.includes('altri avvisi'),
+    )
+    more?.focus()
+    dispatchNav('confirm')
+    await nextTick()
+    await nextTick()
+    return root
+  }
+
+  it('after «N altri avvisi» the focus goes to the first banner it showed', async () => {
+    await stackOf([1, 2, 3, 4])
+    expect(document.activeElement?.getAttribute('data-of')).toBe('3')
+  })
+
+  it('with nothing to focus in the banners it showed, to the stack’s first control', async () => {
+    await stackOf([1, 2])
+    expect(document.activeElement?.getAttribute('data-of')).toBe('2')
   })
 })

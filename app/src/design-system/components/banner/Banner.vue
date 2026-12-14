@@ -39,9 +39,11 @@ const props = withDefaults(
     /** Another icon than the tone's: a status card that is fine (`circle-check`, Kit «Tutto è
      * sincronizzato»). */
     icon?: Component
+    /** A status card's title element, for the page's heading levels. */
+    titleAs?: string
     class?: HTMLAttributes['class']
   }>(),
-  { tone: BannerTone.Neutral, layout: BannerLayout.Block },
+  { tone: BannerTone.Neutral, layout: BannerLayout.Block, titleAs: 'h4' },
 )
 defineEmits<{ close: [] }>()
 
@@ -67,7 +69,9 @@ const status = computed(() => props.layout === BannerLayout.Status)
     <div data-slot="banner__body" :class="bannerBodyVariants({ layout })">
       <div v-if="status" data-slot="banner__main" :class="BANNER_MAIN">
         <div data-slot="banner__titles" :class="BANNER_TITLES">
-          <h4 data-slot="banner__title" :class="BANNER_TITLE">{{ title }}</h4>
+          <component :is="titleAs" data-slot="banner__title" :class="BANNER_TITLE">{{
+            title
+          }}</component>
           <p v-if="$slots.meta" :class="BANNER_META"><slot name="meta" /></p>
         </div>
         <div v-if="$slots.meter" data-slot="banner__meter" :class="BANNER_METER">
