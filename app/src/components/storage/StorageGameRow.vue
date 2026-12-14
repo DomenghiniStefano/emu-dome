@@ -36,7 +36,7 @@ const cover = computed<CoverGame>(
     library.games.find(g => g.id === props.game.id) ?? {
       console: props.game.console,
       title: props.game.title,
-      colour: 'var(--surface-raised)',
+      colour: 'var(--legacy-surface-raised)',
       cover: 'generated',
       coverUrl: null,
     },
@@ -51,7 +51,9 @@ const where = computed(() => {
 </script>
 
 <template>
-  <li class="flex items-center gap-8 px-10 py-6 not-first:border-t not-first:border-line">
+  <li
+    class="flex items-center gap-legacy-8 px-legacy-10 py-legacy-6 not-first:border-t not-first:border-legacy-line"
+  >
     <GameCover
       class="flex-none"
       :game="cover"
@@ -59,9 +61,11 @@ const where = computed(() => {
       :badge="false"
       :title="false"
     />
-    <div class="flex min-w-0 flex-1 flex-col gap-2">
-      <span class="truncate font-medium">{{ game.title }}</span>
-      <span class="flex min-w-0 items-center gap-6 text-caption text-ink-muted tabular-nums">
+    <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
+      <span class="truncate font-legacy-medium">{{ game.title }}</span>
+      <span
+        class="flex min-w-legacy-0 items-center gap-legacy-6 text-legacy-caption text-legacy-ink-muted tabular-nums"
+      >
         <Badge>{{ t(`consoleShort.${game.console}`) }}</Badge>
         <span class="flex-none">{{ sizeLabel(game.size) }}</span>
         <Badge v-if="action === 'remove'" :variant="BadgeVariant.Success">

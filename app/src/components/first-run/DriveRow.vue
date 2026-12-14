@@ -52,12 +52,17 @@ onMounted(async () => {
 
 <template>
   <ReadyRow :name="t('firstRun.ready.drive')">
-    <div class="text-caption text-ink-muted wrap-anywhere">
+    <div class="text-legacy-caption text-legacy-ink-muted wrap-anywhere">
       {{ t('firstRun.ready.driveDesc') }}
     </div>
-    <div v-if="line" class="text-caption text-ink-muted wrap-anywhere">{{ line }}</div>
+    <div v-if="line" class="text-legacy-caption text-legacy-ink-muted wrap-anywhere">
+      {{ line }}
+    </div>
     <template #action>
-      <span v-if="row.kind === 'signedIn'" class="flex items-center gap-6 text-success">
+      <span
+        v-if="row.kind === 'signedIn'"
+        class="flex items-center gap-legacy-6 text-legacy-success"
+      >
         <Check :size="16" :stroke-width="2" aria-hidden="true" />
         {{ t('firstRun.ready.driveDone') }}
       </span>

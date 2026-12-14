@@ -34,14 +34,14 @@ const props = withDefaults(defineProps<Props>(), { as: 'section', titleAs: 'h2' 
   >
     <span
       v-if="icon"
-      class="grid size-48 flex-none place-items-center rounded-card border border-line bg-surface-raised text-ink-muted"
+      class="grid size-legacy-48 flex-none place-items-center rounded-legacy-card border border-legacy-line bg-legacy-surface-raised text-legacy-ink-muted"
       aria-hidden="true"
     >
       <component :is="icon" :size="24" :stroke-width="1.75" />
     </span>
     <Heading v-if="title" :as="titleAs">{{ title }}</Heading>
-    <p v-if="text" class="m-0 max-w-empty text-ink-muted">{{ text }}</p>
-    <div v-if="$slots.default" class="mt-4 flex flex-wrap justify-center gap-6">
+    <p v-if="text" class="m-legacy-0 max-w-legacy-empty text-legacy-ink-muted">{{ text }}</p>
+    <div v-if="$slots.default" class="mt-legacy-4 flex flex-wrap justify-center gap-legacy-6">
       <slot />
     </div>
     <slot name="footer" />

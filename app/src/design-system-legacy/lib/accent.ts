@@ -33,7 +33,7 @@ const VIOLET_RAMP = { fill: '#7152f7', hover: '#6544ee', deep: '#5a3fdc', crown:
 /** Text contrast the design system asks for (README «Colore»). */
 export const MIN_TEXT = 4.5
 const WHITE = '#ffffff'
-/** Text on a light accent (amber): the Scuro ground (`--bg`). */
+/** Text on a light accent (amber): the Scuro ground (`--legacy-bg`). */
 export const DARK_ON_ACCENT = '#0e0f13'
 
 /** The surfaces accent text sits on, per theme (colors.css), and the alpha of `accent-soft`. */
@@ -89,12 +89,12 @@ export function accentText(swatch: string, theme: Theme): string {
 export function computeAccentTokens(hex: string): Record<Theme, AccentTokens> {
   const { fill, on } = accentFill(hex)
   const fills: AccentTokens = {
-    '--violet': hex,
-    '--accent': fill,
-    '--accent-hover': accentHover(fill),
-    '--accent-deep': shade(fill, VIOLET_RAMP.deep),
-    '--accent-crown': shade(fill, VIOLET_RAMP.crown),
-    '--on-accent': on,
+    '--legacy-violet': hex,
+    '--legacy-accent': fill,
+    '--legacy-accent-hover': accentHover(fill),
+    '--legacy-accent-deep': shade(fill, VIOLET_RAMP.deep),
+    '--legacy-accent-crown': shade(fill, VIOLET_RAMP.crown),
+    '--legacy-on-accent': on,
   }
   const per = (theme: Theme): AccentTokens => {
     const text = accentText(hex, theme)
@@ -103,9 +103,9 @@ export function computeAccentTokens(hex: string): Record<Theme, AccentTokens> {
       .padStart(2, '0')
     return {
       ...fills,
-      '--accent-text': text,
-      '--focus-ring': text,
-      '--accent-soft': `${hex}${alpha}`,
+      '--legacy-accent-text': text,
+      '--legacy-focus-ring': text,
+      '--legacy-accent-soft': `${hex}${alpha}`,
     }
   }
   return { dark: per('dark'), black: per('black'), light: per('light') }

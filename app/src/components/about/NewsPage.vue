@@ -31,7 +31,7 @@ onMounted(() => root.value && focusInitial(root.value))
 </script>
 
 <template>
-  <div ref="root" class="flex flex-col gap-8">
+  <div ref="root" class="flex flex-col gap-legacy-8">
     <Button
       :variant="ButtonVariant.Text"
       :size="ButtonSize.Bare"
@@ -44,8 +44,8 @@ onMounted(() => root.value && focusInitial(root.value))
     </Button>
 
     <Heading>{{ t('about.news.title') }}</Heading>
-    <Card v-for="n in notes" :key="n.version" class="gap-8">
-      <div class="flex items-center gap-8">
+    <Card v-for="n in notes" :key="n.version" class="gap-legacy-8">
+      <div class="flex items-center gap-legacy-8">
         <Heading :variant="HeadingVariant.Overline" as="h3">
           {{ t('about.news.version', { version: n.version }) }}
         </Heading>
@@ -54,8 +54,8 @@ onMounted(() => root.value && focusInitial(root.value))
         </Badge>
       </div>
       <!-- Not a flex column: a flex item loses its bullet. -->
-      <ul class="m-0 list-disc pl-16">
-        <li v-for="(line, i) in newsLines(n, locale)" :key="i" tabindex="0" class="py-2">
+      <ul class="m-legacy-0 list-disc pl-legacy-16">
+        <li v-for="(line, i) in newsLines(n, locale)" :key="i" tabindex="0" class="py-legacy-2">
           {{ line }}
         </li>
       </ul>

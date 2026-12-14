@@ -9,15 +9,16 @@ export const TabsSize = {
 } as const
 export type TabsSize = (typeof TabsSize)[keyof typeof TabsSize]
 
-// The active tab is ink with an accent-text underline drawn inside (`shadow-tab`), the others
+// The active tab is ink with an accent-text underline drawn inside (`shadow-legacy-tab`), the others
 // ink-muted until hovered (GameDetails, ControlsView `.tab`).
 export const tabsTriggerVariants = cva(
-  'shrink-0 cursor-pointer border-0 bg-transparent px-10 font-sans text-label whitespace-nowrap text-ink-muted hover:text-ink data-[state=active]:text-ink data-[state=active]:shadow-tab disabled:cursor-not-allowed',
+  'shrink-0 cursor-pointer border-0 bg-transparent px-legacy-10 font-legacy-sans text-legacy-label whitespace-nowrap text-legacy-ink-muted hover:text-legacy-ink data-[state=active]:text-legacy-ink data-[state=active]:shadow-legacy-tab disabled:cursor-not-allowed',
   {
     variants: {
       size: {
-        [TabsSize.Default]: 'h-tab',
-        [TabsSize.Large]: 'h-tab-lg touch:h-touch touch:min-w-0 touch:flex-1 touch:px-4',
+        [TabsSize.Default]: 'h-legacy-tab',
+        [TabsSize.Large]:
+          'h-legacy-tab-lg touch:h-legacy-touch touch:min-w-legacy-0 touch:flex-1 touch:px-legacy-4',
       },
     },
     defaultVariants: { size: TabsSize.Default },

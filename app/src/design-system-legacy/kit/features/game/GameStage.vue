@@ -12,15 +12,19 @@ withDefaults(defineProps<{ panel?: boolean; scrim?: boolean }>(), {
 
 <template>
   <div
-    class="relative isolate flex w-full max-w-full overflow-hidden rounded-card bg-letterbox p-12 transform-gpu"
+    class="relative isolate flex w-full max-w-full overflow-hidden rounded-legacy-card bg-legacy-letterbox p-legacy-12 transform-gpu"
   >
-    <div class="absolute inset-0 bg-linear-to-br from-cover-1 via-cover-3 to-cover-2"></div>
-    <div class="absolute top-16 right-24 size-48 bg-accent"></div>
-    <div class="absolute bottom-24 left-32 h-16 w-panel bg-success"></div>
-    <div v-if="scrim" class="absolute inset-0 bg-game-scrim"></div>
+    <div
+      class="absolute inset-legacy-0 bg-linear-to-br from-legacy-cover-1 via-legacy-cover-3 to-legacy-cover-2"
+    ></div>
+    <div class="absolute top-legacy-16 right-legacy-24 size-legacy-48 bg-legacy-accent"></div>
+    <div
+      class="absolute bottom-legacy-24 left-legacy-32 h-legacy-16 w-legacy-panel bg-legacy-success"
+    ></div>
+    <div v-if="scrim" class="absolute inset-legacy-0 bg-legacy-game-scrim"></div>
     <div
       v-if="panel"
-      class="relative mx-auto flex w-panel max-w-full flex-col gap-12 rounded-panel border border-line p-16 shadow-panel glass-thick-flat"
+      class="relative mx-auto flex w-legacy-panel max-w-full flex-col gap-legacy-12 rounded-legacy-panel border border-legacy-line p-legacy-16 shadow-legacy-panel legacy-glass-thick-flat"
     >
       <slot />
     </div>

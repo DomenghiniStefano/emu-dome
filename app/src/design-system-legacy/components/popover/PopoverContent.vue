@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The open popover: under its button (`anchor`), its right edge on the button's, the `--spacing-8`
+// The open popover: under its button (`anchor`), its right edge on the button's, the `--spacing-legacy-8`
 // token away, in the page's CSS px at any interface scale (zoomedReference.ts); pushed back in
 // from a window edge it would cross, never closer to it than that same gap.
 //

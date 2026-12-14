@@ -29,7 +29,7 @@ import KitState from '@/design-system-legacy/kit/KitState.vue'
       </Button>
     </KitState>
     <KitState label="icon + text · Medium (a dialog's pair)">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :size="ButtonSize.Medium" :icon="X">Annulla</Button>
         <Button :variant="ButtonVariant.Primary" :size="ButtonSize.Medium" :icon="Check">
           Usa questa copertina
@@ -37,7 +37,7 @@ import KitState from '@/design-system-legacy/kit/KitState.vue'
       </div>
     </KitState>
     <KitState label="icon + text · Default, Tall, Small">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :icon="FolderPlus">Aggiungi una cartella…</Button>
         <Button :size="ButtonSize.Tall" :icon="Share">Esporta…</Button>
         <Button :variant="ButtonVariant.GhostRegular" :size="ButtonSize.Small" :icon="Undo2">
@@ -46,7 +46,7 @@ import KitState from '@/design-system-legacy/kit/KitState.vue'
       </div>
     </KitState>
     <KitState label="icon + text · Danger, and disabled (the whole button fades)">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :variant="ButtonVariant.Danger" :size="ButtonSize.Medium" :icon="Trash2">
           Elimina lo slot 2
         </Button>
@@ -54,7 +54,7 @@ import KitState from '@/design-system-legacy/kit/KitState.vue'
       </div>
     </KitState>
     <KitState label="icon only (label = aria-label + tooltip) · IconRow, IconSmall, Icon, ToolIcon">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :size="ButtonSize.IconRow" :icon="Play" icon-filled label="Gioca questa" />
         <Button
           :variant="ButtonVariant.GhostRegular"
@@ -78,7 +78,7 @@ import KitState from '@/design-system-legacy/kit/KitState.vue'
     <KitState
       label="On the phone (touch density): icons one step larger; IconRow 44, icon + text Default and Large"
     >
-      <div data-density="touch" class="flex flex-wrap items-center gap-8">
+      <div data-density="touch" class="flex flex-wrap items-center gap-legacy-8">
         <Button :size="ButtonSize.IconRow" :icon="Play" icon-filled label="Gioca questa" />
         <Button :icon="FolderPlus">Aggiungi una cartella…</Button>
         <Button :variant="ButtonVariant.Primary" :size="ButtonSize.Large" :icon="Play" icon-filled>
@@ -91,11 +91,11 @@ import KitState from '@/design-system-legacy/kit/KitState.vue'
     >
       <div
         data-density="touch"
-        class="flex w-page max-w-full items-center gap-12 rounded-card border border-line bg-surface-raised py-8 pr-8 pl-control-pad"
+        class="flex w-legacy-page max-w-full items-center gap-legacy-12 rounded-legacy-card border border-legacy-line bg-legacy-surface-raised py-legacy-8 pr-legacy-8 pl-legacy-control-pad"
       >
-        <div class="flex min-w-0 flex-1 flex-col gap-2">
-          <span class="truncate font-semibold">Pokémon Smeraldo</span>
-          <span class="truncate text-caption text-ink-muted">GBA · ieri</span>
+        <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
+          <span class="truncate font-legacy-semibold">Pokémon Smeraldo</span>
+          <span class="truncate text-legacy-caption text-legacy-ink-muted">GBA · ieri</span>
         </div>
         <Button
           :variant="ButtonVariant.Primary"
@@ -103,7 +103,7 @@ import KitState from '@/design-system-legacy/kit/KitState.vue'
           :icon="Play"
           icon-filled
           label="Riprendi"
-          class="before:outline-ring before:outline-ink-faint before:outline-dashed"
+          class="before:outline-legacy-ring before:outline-legacy-ink-faint before:outline-dashed"
         />
         <Button :size="ButtonSize.RowAction" :icon="Play" icon-filled label="Gioca" />
       </div>
@@ -111,14 +111,14 @@ import KitState from '@/design-system-legacy/kit/KitState.vue'
     <KitState
       label="Glyph: the library's play button on the phone (2026-12-02), the triangle alone in accent, the same on every game; 44 to the touch (the dashed box), a shadow keeps it readable over a cover"
     >
-      <div class="flex flex-wrap items-center gap-12">
+      <div class="flex flex-wrap items-center gap-legacy-12">
         <div
           data-density="touch"
-          class="flex w-page max-w-full items-center gap-12 rounded-card border border-line bg-surface-raised py-8 pr-8 pl-control-pad"
+          class="flex w-legacy-page max-w-full items-center gap-legacy-12 rounded-legacy-card border border-legacy-line bg-legacy-surface-raised py-legacy-8 pr-legacy-8 pl-legacy-control-pad"
         >
-          <div class="flex min-w-0 flex-1 flex-col gap-2">
-            <span class="truncate font-semibold">Pokémon Smeraldo</span>
-            <span class="truncate text-caption text-ink-muted">GBA · ieri</span>
+          <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
+            <span class="truncate font-legacy-semibold">Pokémon Smeraldo</span>
+            <span class="truncate text-legacy-caption text-legacy-ink-muted">GBA · ieri</span>
           </div>
           <Button
             :variant="ButtonVariant.Glyph"
@@ -126,17 +126,20 @@ import KitState from '@/design-system-legacy/kit/KitState.vue'
             :icon="Play"
             icon-filled
             label="Riprendi"
-            class="before:outline-ring before:outline-ink-faint before:outline-dashed"
+            class="before:outline-legacy-ring before:outline-legacy-ink-faint before:outline-dashed"
           />
         </div>
-        <div data-density="touch" class="relative size-capsule-touch rounded-card bg-ink">
+        <div
+          data-density="touch"
+          class="relative size-legacy-capsule-touch rounded-legacy-card bg-legacy-ink"
+        >
           <Button
             :variant="ButtonVariant.Glyph"
             :size="ButtonSize.Glyph"
             :icon="Play"
             icon-filled
             label="Gioca"
-            class="absolute right-6 bottom-6"
+            class="absolute right-legacy-6 bottom-legacy-6"
           />
         </div>
       </div>
@@ -144,33 +147,39 @@ import KitState from '@/design-system-legacy/kit/KitState.vue'
     <KitState
       label="RowTool: a row's action with its words (Cloud «Carica», «Rimuovi dal cloud», «Aggiorna»): 24 on the desktop; on the phone 28 drawn, 44 to the touch (the dashed box)"
     >
-      <div class="flex w-page max-w-full flex-col gap-8">
+      <div class="flex w-legacy-page max-w-full flex-col gap-legacy-8">
         <div
           v-for="density in ['desktop', 'touch']"
           :key="density"
           :data-density="density === 'touch' ? 'touch' : undefined"
-          class="flex flex-col rounded-card border border-line bg-surface-raised"
+          class="flex flex-col rounded-legacy-card border border-legacy-line bg-legacy-surface-raised"
         >
-          <div class="flex items-center justify-between gap-8 px-12 py-6">
-            <span class="text-caption text-ink-muted">Giochi</span>
+          <div class="flex items-center justify-between gap-legacy-8 px-legacy-12 py-legacy-6">
+            <span class="text-legacy-caption text-legacy-ink-muted">Giochi</span>
             <Button :size="ButtonSize.RowTool" :icon="RefreshCw">Aggiorna</Button>
           </div>
-          <div class="flex items-center gap-8 border-t border-line px-12 py-6">
-            <div class="flex min-w-0 flex-1 flex-col gap-2">
-              <span class="font-medium">Pokémon Smeraldo</span>
-              <span class="text-caption text-ink-muted">GBA · 16 MB · solo qui</span>
+          <div
+            class="flex items-center gap-legacy-8 border-t border-legacy-line px-legacy-12 py-legacy-6"
+          >
+            <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
+              <span class="font-legacy-medium">Pokémon Smeraldo</span>
+              <span class="text-legacy-caption text-legacy-ink-muted">GBA · 16 MB · solo qui</span>
             </div>
             <Button
               :size="ButtonSize.RowTool"
               :icon="CloudUpload"
-              class="touch:before:outline-ring touch:before:outline-ink-faint touch:before:outline-dashed"
+              class="touch:before:outline-legacy-ring touch:before:outline-legacy-ink-faint touch:before:outline-dashed"
               >Carica</Button
             >
           </div>
-          <div class="flex items-center gap-8 border-t border-line px-12 py-6">
-            <div class="flex min-w-0 flex-1 flex-col gap-2">
-              <span class="font-medium">Golden Sun</span>
-              <span class="text-caption text-ink-muted">GBA · 8 MB · anche sul cloud</span>
+          <div
+            class="flex items-center gap-legacy-8 border-t border-legacy-line px-legacy-12 py-legacy-6"
+          >
+            <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
+              <span class="font-legacy-medium">Golden Sun</span>
+              <span class="text-legacy-caption text-legacy-ink-muted"
+                >GBA · 8 MB · anche sul cloud</span
+              >
             </div>
             <Button :size="ButtonSize.RowTool" :icon="Trash2">Rimuovi dal cloud</Button>
           </div>

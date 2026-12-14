@@ -9,10 +9,10 @@ defineProps<{ title: string; note?: string }>()
 </script>
 
 <template>
-  <section class="flex flex-col gap-block-gap">
-    <div class="flex min-h-18 flex-wrap items-baseline justify-between gap-8">
+  <section class="flex flex-col gap-legacy-block-gap">
+    <div class="flex min-h-legacy-18 flex-wrap items-baseline justify-between gap-legacy-8">
       <Heading as="h3" :variant="HeadingVariant.Overline">{{ title }}</Heading>
-      <span v-if="note" class="text-caption-tall text-ink-muted">{{ note }}</span>
+      <span v-if="note" class="text-legacy-caption-tall text-legacy-ink-muted">{{ note }}</span>
       <slot name="aside" />
     </div>
     <slot />

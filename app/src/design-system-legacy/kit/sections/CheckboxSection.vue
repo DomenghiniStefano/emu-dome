@@ -36,12 +36,12 @@ const remember = ref(false)
 <template>
   <KitSection title="Checkbox">
     <KitState label="Checked / not (L03 «Show», a popover's rows)">
-      <div class="flex w-field flex-col gap-2 px-6">
+      <div class="flex w-legacy-field flex-col gap-legacy-2 px-legacy-6">
         <Checkbox v-for="k in KEYS" :key="k" v-model="show[k]">
-          <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-6">
+          <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-legacy-6">
             <span
-              class="size-14 shrink-0 rounded-badge"
-              :class="show[k] ? 'bg-accent-text' : 'border border-line-strong'"
+              class="size-legacy-14 shrink-0 rounded-legacy-badge"
+              :class="show[k] ? 'bg-legacy-accent-text' : 'border border-legacy-line-strong'"
               aria-hidden="true"
             ></span>
             {{ LABELS[k] }}
@@ -50,17 +50,20 @@ const remember = ref(false)
       </div>
     </KitState>
     <KitState label="Disabled, checked and not">
-      <div class="flex w-field flex-col gap-2 px-6">
+      <div class="flex w-legacy-field flex-col gap-legacy-2 px-legacy-6">
         <Checkbox :model-value="true" disabled>
-          <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-6">
-            <span class="size-14 shrink-0 rounded-badge bg-accent-text" aria-hidden="true"></span>
+          <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-legacy-6">
+            <span
+              class="size-legacy-14 shrink-0 rounded-legacy-badge bg-legacy-accent-text"
+              aria-hidden="true"
+            ></span>
             On this device only
           </Button>
         </Checkbox>
         <Checkbox :model-value="false" disabled>
-          <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-6">
+          <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-legacy-6">
             <span
-              class="size-14 shrink-0 rounded-badge border border-line-strong"
+              class="size-legacy-14 shrink-0 rounded-legacy-badge border border-legacy-line-strong"
               aria-hidden="true"
             ></span>
             Hidden games too
@@ -69,12 +72,16 @@ const remember = ref(false)
       </div>
     </KitState>
     <KitState label="Alone in a dialog, self-start (TV ask «Don't ask again»)">
-      <div class="flex w-field flex-col gap-8 px-6">
+      <div class="flex w-legacy-field flex-col gap-legacy-8 px-legacy-6">
         <Checkbox v-model="remember">
-          <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-6 self-start">
+          <Button
+            :variant="ButtonVariant.Menu"
+            :size="ButtonSize.MenuRow"
+            class="-mx-legacy-6 self-start"
+          >
             <span
-              class="size-14 shrink-0 rounded-badge"
-              :class="remember ? 'bg-accent-text' : 'border border-line-strong'"
+              class="size-legacy-14 shrink-0 rounded-legacy-badge"
+              :class="remember ? 'bg-legacy-accent-text' : 'border border-legacy-line-strong'"
               aria-hidden="true"
             ></span>
             Don't ask again
@@ -83,11 +90,13 @@ const remember = ref(false)
       </div>
     </KitState>
     <KitState label="Long label in a narrow popover (the row does not wrap)">
-      <div class="flex w-field flex-col gap-2 overflow-hidden border border-line px-6">
+      <div
+        class="flex w-legacy-field flex-col gap-legacy-2 overflow-hidden border border-legacy-line px-legacy-6"
+      >
         <Checkbox :model-value="false">
-          <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-6">
+          <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-legacy-6">
             <span
-              class="size-14 shrink-0 rounded-badge border border-line-strong"
+              class="size-legacy-14 shrink-0 rounded-legacy-badge border border-legacy-line-strong"
               aria-hidden="true"
             ></span>
             Solo quelli su questo dispositivo
@@ -96,12 +105,12 @@ const remember = ref(false)
       </div>
     </KitState>
     <KitState label="On the phone (touch density)">
-      <div data-density="touch" class="flex w-field flex-col gap-2 px-6">
+      <div data-density="touch" class="flex w-legacy-field flex-col gap-legacy-2 px-legacy-6">
         <Checkbox v-for="k in KEYS" :key="k" v-model="show[k]">
-          <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-6">
+          <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-legacy-6">
             <span
-              class="size-14 shrink-0 rounded-badge"
-              :class="show[k] ? 'bg-accent-text' : 'border border-line-strong'"
+              class="size-legacy-14 shrink-0 rounded-legacy-badge"
+              :class="show[k] ? 'bg-legacy-accent-text' : 'border border-legacy-line-strong'"
               aria-hidden="true"
             ></span>
             {{ LABELS[k] }}
@@ -117,12 +126,12 @@ const remember = ref(false)
         pallini dell'ordinamento, non si capisce subito che è una scelta multipla. E il colore è
         l'unico segno: chi distingue male l'ambra vede solo «pieno» e «vuoto».
         <template #current>
-          <div class="flex w-field flex-col gap-2 px-6">
+          <div class="flex w-legacy-field flex-col gap-legacy-2 px-legacy-6">
             <Checkbox v-for="k in TWO" :key="k" v-model="show[k]">
-              <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-6">
+              <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-legacy-6">
                 <span
-                  class="size-14 shrink-0 rounded-badge"
-                  :class="show[k] ? 'bg-accent-text' : 'border border-line-strong'"
+                  class="size-legacy-14 shrink-0 rounded-legacy-badge"
+                  :class="show[k] ? 'bg-legacy-accent-text' : 'border border-legacy-line-strong'"
                   aria-hidden="true"
                 ></span>
                 {{ LABELS[k] }}
@@ -131,9 +140,9 @@ const remember = ref(false)
           </div>
         </template>
         <template #proposed>
-          <div class="flex w-field flex-col gap-2 px-6">
+          <div class="flex w-legacy-field flex-col gap-legacy-2 px-legacy-6">
             <Checkbox v-for="k in TWO" :key="k" v-model="proposed[k]">
-              <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-6">
+              <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-legacy-6">
                 <CheckboxBoxProposal :checked="proposed[k]" />
                 {{ LABELS[k] }}
               </Button>
@@ -142,9 +151,9 @@ const remember = ref(false)
         </template>
         <template #solution>
           una spunta Lucide «Check» opaca dentro il quadrato accento, nel colore dello sfondo pagina
-          (`stroke-bg`): si legge in Scuro, Nero e Chiaro (in Chiaro l'accento testo è ambra scura,
-          quindi `on-accent`, scuro, non basterebbe). Il colore va sul tratto dell'icona: il Button
-          Menu tinge di grigio ogni svg che contiene. Dove metterla: la proposta qui sotto.
+          (`stroke-legacy-bg`): si legge in Scuro, Nero e Chiaro (in Chiaro l'accento testo è ambra
+          scura, quindi `on-accent`, scuro, non basterebbe). Il colore va sul tratto dell'icona: il
+          Button Menu tinge di grigio ogni svg che contiene. Dove metterla: la proposta qui sotto.
         </template>
       </KitIssue>
 
@@ -157,12 +166,12 @@ const remember = ref(false)
         variabile della schermata, non da Reka. Una terza schermata la copierebbe di nuovo, e ogni
         cambio di aspetto (la spunta qui sopra) va fatto in ogni copia.
         <template #current>
-          <div class="flex w-field flex-col gap-2 px-6">
+          <div class="flex w-legacy-field flex-col gap-legacy-2 px-legacy-6">
             <Checkbox v-model="remember">
-              <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-6">
+              <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-legacy-6">
                 <span
-                  class="size-14 shrink-0 rounded-badge"
-                  :class="remember ? 'bg-accent-text' : 'border border-line-strong'"
+                  class="size-legacy-14 shrink-0 rounded-legacy-badge"
+                  :class="remember ? 'bg-legacy-accent-text' : 'border border-legacy-line-strong'"
                   aria-hidden="true"
                 ></span>
                 Don't ask again
@@ -171,9 +180,9 @@ const remember = ref(false)
           </div>
         </template>
         <template #proposed>
-          <div class="flex w-field flex-col gap-2 px-6">
+          <div class="flex w-legacy-field flex-col gap-legacy-2 px-legacy-6">
             <Checkbox v-model="remember">
-              <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-6">
+              <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-legacy-6">
                 <CheckboxBoxProposal :checked="remember" />
                 Don't ask again
               </Button>

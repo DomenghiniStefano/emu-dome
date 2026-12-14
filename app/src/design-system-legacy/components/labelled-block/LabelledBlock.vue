@@ -30,11 +30,11 @@ const props = withDefaults(defineProps<Props>(), {
     data-slot="labelled-block"
     :as="as"
     :as-child="asChild"
-    :class="cn('flex flex-col gap-block-gap', props.class)"
+    :class="cn('flex flex-col gap-legacy-block-gap', props.class)"
   >
     <div
       v-if="title || $slots.aside"
-      class="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2"
+      class="flex flex-wrap items-baseline justify-between gap-x-legacy-8 gap-y-legacy-2"
     >
       <Heading v-if="title" :as="titleAs" :variant="HeadingVariant.Overline">{{ title }}</Heading>
       <slot name="aside" />

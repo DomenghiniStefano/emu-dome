@@ -9,13 +9,13 @@ defineProps<{ sign: SyncSign }>()
 <template>
   <Check
     v-if="sign === 'pushed'"
-    class="text-success"
+    class="text-legacy-success"
     :size="20"
     :stroke-width="1.75"
     aria-hidden="true"
   />
   <!-- The pulse is on the container: the strokes fade together, never overlapping. -->
-  <span v-else class="flex animate-save-pulse text-ink-muted" aria-hidden="true">
+  <span v-else class="flex animate-legacy-save-pulse text-legacy-ink-muted" aria-hidden="true">
     <CloudUpload :size="20" :stroke-width="1.75" />
   </span>
 </template>

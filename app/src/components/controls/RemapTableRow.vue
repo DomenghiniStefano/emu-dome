@@ -36,10 +36,10 @@ const statusText = computed(() => {
 
 <template>
   <div
-    class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_var(--spacing-shortcut-key)] items-center gap-8 border-t border-line px-12 py-6 data-listening:bg-violet-tint"
+    class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_var(--spacing-legacy-shortcut-key)] items-center gap-legacy-8 border-t border-legacy-line px-legacy-12 py-legacy-6 data-listening:bg-legacy-violet-tint"
     :data-listening="listening ? '' : undefined"
   >
-    <span class="font-semibold">{{ button }}</span>
+    <span class="font-legacy-semibold">{{ button }}</span>
     <CaptureField
       :variant="CaptureFieldVariant.Field"
       :listening="listening"
@@ -51,7 +51,7 @@ const statusText = computed(() => {
       {{ fieldText }}
     </CaptureField>
     <span
-      class="text-caption-tall text-ink-muted data-warn:text-warning"
+      class="text-legacy-caption-tall text-legacy-ink-muted data-warn:text-legacy-warning"
       :data-warn="status === RemapRowStatus.UsedTwice ? '' : undefined"
     >
       {{ statusText }}

@@ -18,9 +18,9 @@ const { t } = useI18n()
 
 <template>
   <div
-    class="flex max-w-full items-center gap-8 rounded-full border border-line py-6 pr-6 pl-16 shadow-glass glass-thick-flat"
+    class="flex max-w-full items-center gap-legacy-8 rounded-full border border-legacy-line py-legacy-6 pr-legacy-6 pl-legacy-16 shadow-legacy-glass legacy-glass-thick-flat"
   >
-    <span class="min-w-0 truncate font-semibold">{{ name }}</span>
+    <span class="min-w-legacy-0 truncate font-legacy-semibold">{{ name }}</span>
     <Button
       :variant="ButtonVariant.Soft"
       :size="ButtonSize.Tool"

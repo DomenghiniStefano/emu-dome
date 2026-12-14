@@ -40,11 +40,11 @@ const onEscape = (e: Event) => (props.escapeCloses ? undefined : keepOpen(e))
 <template>
   <Dialog :open="true" @update:open="open => open || emit('back')">
     <DialogContent alert @escape-key-down="onEscape" @interact-outside="keepOpen">
-      <DialogTitle :tone="tone" :class="icon ? 'flex items-center gap-8' : undefined">
+      <DialogTitle :tone="tone" :class="icon ? 'flex items-center gap-legacy-8' : undefined">
         <component :is="icon" v-if="icon" class="flex-none" :size="20" aria-hidden="true" />
         {{ title }}
       </DialogTitle>
-      <DialogDescription as="div" class="flex flex-col gap-6">
+      <DialogDescription as="div" class="flex flex-col gap-legacy-6">
         <slot />
       </DialogDescription>
       <DialogFooter :layout="footer"><slot name="actions" /></DialogFooter>

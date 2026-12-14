@@ -30,21 +30,23 @@ export type KbdSize = (typeof KbdSize)[keyof typeof KbdSize]
 
 // The corners are the size's: a round TV key would lose to a shared radius.
 export const kbdVariants = cva(
-  'inline-flex items-center justify-center border font-sans font-semibold whitespace-nowrap',
+  'inline-flex items-center justify-center border font-legacy-sans font-legacy-semibold whitespace-nowrap',
   {
     variants: {
       variant: {
-        [KbdVariant.Default]: 'border-line-strong text-ink',
-        [KbdVariant.OnAccent]: 'border-on-accent-edge text-on-accent',
-        [KbdVariant.Hint]: 'border-line text-ink-muted',
+        [KbdVariant.Default]: 'border-legacy-line-strong text-legacy-ink',
+        [KbdVariant.OnAccent]: 'border-legacy-on-accent-edge text-legacy-on-accent',
+        [KbdVariant.Hint]: 'border-legacy-line text-legacy-ink-muted',
       },
       size: {
-        [KbdSize.Default]: 'h-20 min-w-20 rounded-badge px-6 text-caption-tall',
-        [KbdSize.Small]: 'h-18 min-w-18 rounded-badge px-5 text-badge',
+        [KbdSize.Default]:
+          'h-legacy-20 min-w-legacy-20 rounded-legacy-badge px-legacy-6 text-legacy-caption-tall',
+        [KbdSize.Small]:
+          'h-legacy-18 min-w-legacy-18 rounded-legacy-badge px-legacy-5 text-legacy-badge',
         [KbdSize.TvFace]:
-          'h-tv-glyph min-w-tv-glyph justify-center rounded-full px-8 text-tv-hint font-semibold',
+          'h-legacy-tv-glyph min-w-legacy-tv-glyph justify-center rounded-full px-legacy-8 text-legacy-tv-hint font-legacy-semibold',
         [KbdSize.TvShoulder]:
-          'h-tv-glyph min-w-tv-glyph justify-center rounded-control px-8 text-tv-hint font-semibold',
+          'h-legacy-tv-glyph min-w-legacy-tv-glyph justify-center rounded-legacy-control px-legacy-8 text-legacy-tv-hint font-legacy-semibold',
       },
     },
     defaultVariants: { variant: KbdVariant.Default, size: KbdSize.Default },

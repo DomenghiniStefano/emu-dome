@@ -163,7 +163,7 @@ onBeforeUnmount(() => {
 <template>
   <div
     ref="root"
-    class="pointer-events-none fixed inset-0 touch-none select-none"
+    class="pointer-events-none fixed inset-legacy-0 touch-none select-none"
     :aria-label="t('touch.label')"
   >
     <TouchpadLayer
@@ -178,7 +178,7 @@ onBeforeUnmount(() => {
     />
     <div
       v-if="shown"
-      class="absolute inset-0 transition-opacity duration-scene"
+      class="absolute inset-legacy-0 transition-opacity duration-legacy-scene"
       :class="faded ? 'opacity-0' : ''"
     >
       <TouchControl

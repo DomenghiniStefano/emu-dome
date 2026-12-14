@@ -32,27 +32,27 @@ const when = (at: number) => noticeWhen(at, Date.now(), { ago: timeAgoLabel, tim
 const view = computed(() => (saves.value ? cloudSavesView(saves.value, when) : null))
 
 const TONE: Record<CloudRowTone, { icon: Component; tile: string }> = {
-  ok: { icon: CloudCheck, tile: 'bg-success-soft text-success' },
-  warn: { icon: CloudAlert, tile: 'bg-warning-soft text-warning' },
-  quiet: { icon: Cloud, tile: 'bg-surface-raised text-ink-muted' },
+  ok: { icon: CloudCheck, tile: 'bg-legacy-success-soft text-legacy-success' },
+  warn: { icon: CloudAlert, tile: 'bg-legacy-warning-soft text-legacy-warning' },
+  quiet: { icon: Cloud, tile: 'bg-legacy-surface-raised text-legacy-ink-muted' },
 }
 const tone = computed(() => (view.value ? TONE[view.value.tone] : null))
 </script>
 
 <template>
-  <Card v-if="view && tone" class="flex-row items-center gap-10">
+  <Card v-if="view && tone" class="flex-row items-center gap-legacy-10">
     <span
       :class="[
-        'flex size-control flex-none items-center justify-center rounded-control',
+        'flex size-legacy-control flex-none items-center justify-center rounded-legacy-control',
         tone.tile,
       ]"
       aria-hidden="true"
     >
       <component :is="tone.icon" :size="16" :stroke-width="1.75" />
     </span>
-    <div class="flex min-w-0 flex-1 flex-col">
-      <span class="font-medium">{{ say(view.title) }}</span>
-      <span class="text-caption text-ink-muted">{{ say(view.line) }}</span>
+    <div class="flex min-w-legacy-0 flex-1 flex-col">
+      <span class="font-legacy-medium">{{ say(view.title) }}</span>
+      <span class="text-legacy-caption text-legacy-ink-muted">{{ say(view.line) }}</span>
     </div>
     <Button
       v-if="view.action === 'sync'"

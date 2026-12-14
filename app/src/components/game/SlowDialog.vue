@@ -30,7 +30,7 @@ const confirming = ref(false)
     :footer="DialogFooterLayout.Stack"
     @back="emit('close')"
   >
-    <p class="m-0">{{ t('flow.slowText', { preset }) }}</p>
+    <p class="m-legacy-0">{{ t('flow.slowText', { preset }) }}</p>
     <template #actions>
       <Button :variant="ButtonVariant.Soft" :size="ButtonSize.Medium" @click="emit('close')">
         {{ t('flow.notNow') }}

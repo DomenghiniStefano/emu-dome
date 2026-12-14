@@ -24,30 +24,30 @@ const LONG_PLAYED = { ...GB_LONG, lastPlayed: Date.now() - 3_600_000, playTimeSe
 <template>
   <KitSection title="Continue card" :group="KitGroup.Library">
     <KitState label="First card: main action, from the auto save">
-      <div class="w-tile-min"><ContinueCard :game="GBA" :point="RESUME_AUTO" main /></div>
+      <div class="w-legacy-tile-min"><ContinueCard :game="GBA" :point="RESUME_AUTO" main /></div>
     </KitState>
     <KitState label="Another card, from slot 3">
-      <div class="w-tile-min">
+      <div class="w-legacy-tile-min">
         <ContinueCard :game="NDS_ICON" :point="RESUME_SLOT" :main="false" />
       </div>
     </KitState>
     <KitState label="In-game save only: no picture">
-      <div class="w-tile-min">
+      <div class="w-legacy-tile-min">
         <ContinueCard :game="GBA" :point="RESUME_IN_GAME" :main="false" />
       </div>
     </KitState>
     <KitState label="Nothing saved: «Gioca», long title">
-      <div class="w-tile-min">
+      <div class="w-legacy-tile-min">
         <ContinueCard :game="LONG_PLAYED" :point="RESUME_NONE" :main="false" />
       </div>
     </KitState>
     <KitState label="File not reachable">
-      <div class="w-tile-min">
+      <div class="w-legacy-tile-min">
         <ContinueCard :game="GBC_MISSING" :point="RESUME_AUTO" :main="false" />
       </div>
     </KitState>
     <KitState label="Wide cell (dialog width)">
-      <div class="w-dialog max-w-full">
+      <div class="w-legacy-dialog max-w-full">
         <ContinueCard :game="GBA" :point="RESUME_AUTO" :main="false" />
       </div>
     </KitState>

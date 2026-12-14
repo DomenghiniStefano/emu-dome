@@ -13,7 +13,7 @@ import { GB_LONG, GBA, GBC_MISSING, N3DS_USER, NDS_ICON } from './mock'
 <template>
   <KitSection title="Phone library: list row and compact tile" :group="KitGroup.Library">
     <KitState label="List (touch): «Riprendi», ROM icon with versions, long title, not reachable">
-      <div data-density="touch" class="flex w-game-list max-w-full flex-col">
+      <div data-density="touch" class="flex w-legacy-game-list max-w-full flex-col">
         <GameRow :game="GBA" resume />
         <GameRow :game="NDS_ICON" :versions="3" />
         <GameRow :game="N3DS_USER" />
@@ -22,7 +22,10 @@ import { GB_LONG, GBA, GBC_MISSING, N3DS_USER, NDS_ICON } from './mock'
       </div>
     </KitState>
     <KitState label="Compact grid (touch): «Riprendi» in the corner, ROM icon, versions">
-      <div data-density="touch" class="grid w-game-list max-w-full grid-cols-3 gap-x-8 gap-y-12">
+      <div
+        data-density="touch"
+        class="grid w-legacy-game-list max-w-full grid-cols-3 gap-x-legacy-8 gap-y-legacy-12"
+      >
         <CompactTile :game="GBA" resume />
         <CompactTile :game="NDS_ICON" :versions="3" />
         <CompactTile :game="N3DS_USER" />

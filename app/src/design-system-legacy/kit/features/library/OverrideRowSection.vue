@@ -16,15 +16,15 @@ const noop = () => {}
 <template>
   <KitSection title="Override row" :group="KitGroup.Library">
     <KitState label="Desktop: from the console, the default, every game, a long name and value">
-      <div class="w-page-md max-w-full">
-        <DetailsCard class="divide-y divide-line overflow-hidden p-0">
+      <div class="w-legacy-page-md max-w-full">
+        <DetailsCard class="divide-y divide-legacy-line overflow-hidden p-legacy-0">
           <OverrideRow v-for="r in OVERRIDES" :key="r.key" :row="r" :phone="false" @reset="noop" />
         </DetailsCard>
       </div>
     </KitState>
     <KitState label="Phone structure (desktop density): the value under the name">
-      <div class="w-tile-min">
-        <DetailsCard class="divide-y divide-line overflow-hidden p-0">
+      <div class="w-legacy-tile-min">
+        <DetailsCard class="divide-y divide-legacy-line overflow-hidden p-legacy-0">
           <OverrideRow v-for="r in OVERRIDES" :key="r.key" :row="r" phone @reset="noop" />
         </DetailsCard>
       </div>
@@ -36,8 +36,8 @@ const noop = () => {}
         design system vuole l’ambra solo sull’azione principale. Il pallino a sinistra dice già che
         la riga è modificata.
         <template #current>
-          <div class="w-dialog max-w-full">
-            <DetailsCard class="divide-y divide-line overflow-hidden p-0">
+          <div class="w-legacy-dialog max-w-full">
+            <DetailsCard class="divide-y divide-legacy-line overflow-hidden p-legacy-0">
               <OverrideRow
                 v-for="r in OVERRIDES.slice(0, 2)"
                 :key="r.key"
@@ -49,8 +49,8 @@ const noop = () => {}
           </div>
         </template>
         <template #proposed>
-          <div class="w-dialog max-w-full">
-            <DetailsCard class="divide-y divide-line overflow-hidden p-0">
+          <div class="w-legacy-dialog max-w-full">
+            <DetailsCard class="divide-y divide-legacy-line overflow-hidden p-legacy-0">
               <LibraryOverrideRowProposal
                 v-for="r in OVERRIDES.slice(0, 2)"
                 :key="r.key"

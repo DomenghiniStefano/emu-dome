@@ -12,13 +12,13 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div class="flex items-center gap-10 px-12 py-8">
-    <span class="size-6 flex-none rounded-full bg-accent-text" aria-hidden="true" />
-    <div class="flex min-w-0 flex-1 flex-col gap-2">
-      <span class="font-medium">{{ row.name }}</span>
-      <span class="text-caption text-ink-muted">{{ row.without }}</span>
+  <div class="flex items-center gap-legacy-10 px-legacy-12 py-legacy-8">
+    <span class="size-legacy-6 flex-none rounded-full bg-legacy-accent-text" aria-hidden="true" />
+    <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
+      <span class="font-legacy-medium">{{ row.name }}</span>
+      <span class="text-legacy-caption text-legacy-ink-muted">{{ row.without }}</span>
     </div>
-    <span class="font-semibold text-ink">{{ row.value }}</span>
+    <span class="font-legacy-semibold text-legacy-ink">{{ row.value }}</span>
     <Button :variant="ButtonVariant.GhostRegular" :size="ButtonSize.Small" class="flex-none">
       {{ t('settingsUi.reset') }}
     </Button>

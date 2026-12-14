@@ -22,12 +22,12 @@ const { t } = useI18n()
 
 <template>
   <footer
-    class="flex items-center justify-between gap-8 pt-4 touch:grid touch:grid-cols-[auto_minmax(0,1fr)] touch:gap-8"
+    class="flex items-center justify-between gap-legacy-8 pt-legacy-4 touch:grid touch:grid-cols-[auto_minmax(0,1fr)] touch:gap-legacy-8"
   >
     <Button
       :variant="ButtonVariant.Danger"
       :size="ButtonSize.Menu"
-      class="min-w-0"
+      class="min-w-legacy-0"
       @click="$emit('close')"
     >
       <Power v-if="!touch" :size="18" :stroke-width="1.75" aria-hidden="true" />
@@ -35,7 +35,7 @@ const { t } = useI18n()
     </Button>
     <span
       v-if="!touch && searchKeys?.length"
-      class="inline-flex items-center gap-6 text-caption text-ink-muted"
+      class="inline-flex items-center gap-legacy-6 text-legacy-caption text-legacy-ink-muted"
     >
       <Kbd v-for="key in searchKeys" :key="key">{{ key }}</Kbd>
       {{ t('search.title') }}
@@ -60,7 +60,7 @@ const { t } = useI18n()
       @click="$emit('resume')"
     >
       {{ t('qm.resume') }}
-      <Kbd v-if="hint" :variant="KbdVariant.OnAccent" :size="KbdSize.Small" class="ml-4">
+      <Kbd v-if="hint" :variant="KbdVariant.OnAccent" :size="KbdSize.Small" class="ml-legacy-4">
         {{ hint }}
       </Kbd>
     </Button>

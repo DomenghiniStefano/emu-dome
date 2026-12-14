@@ -65,14 +65,16 @@ function pick(o: SheetOption) {
 <template>
   <Dialog :open="true" @update:open="open => !open && emit('close')">
     <DialogContent :size="DialogSize.TvSheet">
-      <div class="flex min-h-0 flex-1 flex-col items-center">
-        <header class="flex w-tv-sheet max-w-full flex-col gap-12 px-tv-row-x pt-tv-edge pb-24">
+      <div class="flex min-h-legacy-0 flex-1 flex-col items-center">
+        <header
+          class="flex w-legacy-tv-sheet max-w-full flex-col gap-legacy-12 px-legacy-tv-row-x pt-legacy-tv-edge pb-legacy-24"
+        >
           <DialogTitle :size="DialogTitleSize.Tv">{{ title }}</DialogTitle>
           <DialogDescription :size="DialogDescriptionSize.Tv">{{ desc }}</DialogDescription>
         </header>
         <!-- Room around the rows for the focus ring (4 + 4), which the scrolling list would cut. -->
         <div
-          class="flex min-h-0 w-tv-sheet max-w-full flex-1 flex-col gap-tv-row-gap overflow-y-auto p-8 [scrollbar-width:none]"
+          class="flex min-h-legacy-0 w-legacy-tv-sheet max-w-full flex-1 flex-col gap-legacy-tv-row-gap overflow-y-auto p-legacy-8 [scrollbar-width:none]"
         >
           <Button
             v-for="o in options"
@@ -88,38 +90,42 @@ function pick(o: SheetOption) {
             @click="pick(o)"
           >
             <span
-              class="flex min-w-0 flex-1 items-center gap-16"
-              :class="{ 'opacity-locked': o.disabled }"
+              class="flex min-w-legacy-0 flex-1 items-center gap-legacy-16"
+              :class="{ 'opacity-legacy-locked': o.disabled }"
             >
               <span
                 v-if="o.swatch"
-                class="size-tv-glyph flex-none rounded-full border border-line"
+                class="size-legacy-tv-glyph flex-none rounded-full border border-legacy-line"
                 aria-hidden="true"
                 :style="{ background: o.swatch }"
               ></span>
-              <span class="flex min-w-0 flex-col gap-4">
-                <span :class="isChosen(o.id) ? 'font-semibold' : undefined">{{ o.text }}</span>
-                <span v-if="o.desc" class="text-tv-hint text-ink-muted">{{ o.desc }}</span>
+              <span class="flex min-w-legacy-0 flex-col gap-legacy-4">
+                <span :class="isChosen(o.id) ? 'font-legacy-semibold' : undefined">{{
+                  o.text
+                }}</span>
+                <span v-if="o.desc" class="text-legacy-tv-hint text-legacy-ink-muted">{{
+                  o.desc
+                }}</span>
               </span>
             </span>
             <!-- The icons as large as a controller glyph, so they grow with the TV sizes. -->
             <template v-if="multi">
               <SquareCheck
                 v-if="isChosen(o.id)"
-                class="size-tv-glyph flex-none"
+                class="size-legacy-tv-glyph flex-none"
                 :stroke-width="2"
                 aria-hidden="true"
               />
               <Square
                 v-else
-                class="size-tv-glyph flex-none text-ink-muted"
+                class="size-legacy-tv-glyph flex-none text-legacy-ink-muted"
                 :stroke-width="2"
                 aria-hidden="true"
               />
             </template>
             <Check
               v-else-if="isChosen(o.id)"
-              class="size-tv-glyph flex-none"
+              class="size-legacy-tv-glyph flex-none"
               :stroke-width="2.25"
               aria-hidden="true"
             />

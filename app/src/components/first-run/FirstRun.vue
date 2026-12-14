@@ -95,7 +95,7 @@ onBeforeUnmount(() => {
 <template>
   <div
     ref="root"
-    class="fixed inset-0 flex flex-col overflow-hidden bg-welcome-glow pt-safe-top pr-safe-right pb-safe-bottom pl-safe-left text-ink touch:bg-welcome-glow-phone touch:text-lead"
+    class="fixed inset-legacy-0 flex flex-col overflow-hidden bg-legacy-welcome-glow pt-legacy-safe-top pr-legacy-safe-right pb-legacy-safe-bottom pl-legacy-safe-left text-legacy-ink touch:bg-legacy-welcome-glow-phone touch:text-legacy-lead"
   >
     <StepDots :steps="steps" :index="index" :known="stepsKnown" />
 
@@ -103,11 +103,11 @@ onBeforeUnmount(() => {
          content (the window's corner is far from it on a large screen, #231); on the phone the
          footer keeps the bottom of the screen and the step scrolls above it. -->
     <main
-      class="grid min-h-0 flex-1 place-items-center px-16 touch:px-20"
+      class="grid min-h-legacy-0 flex-1 place-items-center px-legacy-16 touch:px-legacy-20"
       :class="phone ? 'overflow-y-auto' : 'grid-rows-[minmax(0,1fr)]'"
     >
-      <div :class="phone ? 'contents' : 'flex max-h-full min-h-0 max-w-full flex-col'">
-        <div :class="phone ? 'contents' : 'min-h-0 overflow-y-auto'">
+      <div :class="phone ? 'contents' : 'flex max-h-full min-h-legacy-0 max-w-full flex-col'">
+        <div :class="phone ? 'contents' : 'min-h-legacy-0 overflow-y-auto'">
           <WelcomeStep
             v-if="step === 'welcome'"
             :lang="language.lang.value"

@@ -23,21 +23,27 @@ const { t } = useI18n()
 
 <template>
   <div
-    class="flex min-w-0 flex-1 basis-setting-text flex-col"
-    :class="{ 'opacity-locked': locked }"
+    class="flex min-w-legacy-0 flex-1 basis-legacy-setting-text flex-col"
+    :class="{ 'opacity-legacy-locked': locked }"
   >
-    <div class="flex flex-wrap items-center gap-8">
-      <span v-if="changedHere" class="size-6 rounded-full bg-accent-text" aria-hidden="true"></span>
-      <span class="font-medium" :class="{ 'text-ink-muted': locked }">{{ name }}</span>
-      <span v-if="changedHere" class="text-caption text-accent-text">
+    <div class="flex flex-wrap items-center gap-legacy-8">
+      <span
+        v-if="changedHere"
+        class="size-legacy-6 rounded-full bg-legacy-accent-text"
+        aria-hidden="true"
+      ></span>
+      <span class="font-legacy-medium" :class="{ 'text-legacy-ink-muted': locked }">{{
+        name
+      }}</span>
+      <span v-if="changedHere" class="text-legacy-caption text-legacy-accent-text">
         {{ t('settingsUi.changed') }}
         <span class="sr-only">{{ t('settingsUi.changedSr') }}</span>
       </span>
       <Badge v-if="tag">{{ t(tag) }}</Badge>
       <Badge v-if="onlyOn">{{ t(`settingsUi.onlyHere.${onlyOn}`) }}</Badge>
     </div>
-    <div class="text-caption text-ink-muted">{{ desc }}</div>
-    <div v-if="$slots.default" class="flex flex-wrap items-center gap-8 text-caption">
+    <div class="text-legacy-caption text-legacy-ink-muted">{{ desc }}</div>
+    <div v-if="$slots.default" class="flex flex-wrap items-center gap-legacy-8 text-legacy-caption">
       <slot />
     </div>
   </div>

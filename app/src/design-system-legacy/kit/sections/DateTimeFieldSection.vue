@@ -16,7 +16,7 @@ const value = ref('2004-01-01T00:00')
 <template>
   <KitSection title="DateTimeField">
     <KitState label="Field (settings rows): A opens the segments, written on closing">
-      <div class="flex items-center gap-12">
+      <div class="flex items-center gap-legacy-12">
         <DateTimeField
           v-model="value"
           :variant="DateTimeFieldVariant.Field"
@@ -26,7 +26,7 @@ const value = ref('2004-01-01T00:00')
           :max-year="2099"
           :locale="locale"
         />
-        <span class="text-caption text-ink-faint">value {{ value }}</span>
+        <span class="text-legacy-caption text-legacy-ink-faint">value {{ value }}</span>
       </div>
     </KitState>
     <KitState label="Disabled">

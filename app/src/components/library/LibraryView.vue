@@ -161,7 +161,7 @@ const shelves = computed(
   />
   <!-- In TV mode the shell leaves the library flush (its shelves reach the edge): the desk's
        view keeps its own room. -->
-  <div v-else ref="root" class="flex flex-1 flex-col gap-16 tv:p-32">
+  <div v-else ref="root" class="flex flex-1 flex-col gap-legacy-16 tv:p-legacy-32">
     <UnreachableBanner
       v-for="f in unreachable"
       :key="f.path"
@@ -258,15 +258,15 @@ const shelves = computed(
         @separated="setSeparated"
         @foreground="foreground"
       />
-      <div v-if="games.length === 0" class="flex flex-wrap items-center gap-8">
-        <p class="m-0 text-ink-muted">{{ t('library.noneShown') }}</p>
+      <div v-if="games.length === 0" class="flex flex-wrap items-center gap-legacy-8">
+        <p class="m-legacy-0 text-legacy-ink-muted">{{ t('library.noneShown') }}</p>
         <Button v-if="filtering" :icon="FunnelX" @click="clearFilters">
           {{ t('library.clearFilters') }}
         </Button>
       </div>
-      <p v-if="showReconnectHint(unreachable)" class="m-0 text-ink-muted">
+      <p v-if="showReconnectHint(unreachable)" class="m-legacy-0 text-legacy-ink-muted">
         <TriangleAlert
-          class="flex-none align-icon text-warning"
+          class="flex-none legacy-align-icon text-legacy-warning"
           :size="14"
           :stroke-width="1.75"
           aria-hidden="true"

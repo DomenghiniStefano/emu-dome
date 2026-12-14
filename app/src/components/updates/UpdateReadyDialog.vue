@@ -41,7 +41,7 @@ async function quiet() {
     escape-closes
     @back="quiet"
   >
-    <p class="m-0">{{ store ? t('updates.noteStore') : t('updates.note') }}</p>
+    <p class="m-legacy-0">{{ store ? t('updates.noteStore') : t('updates.note') }}</p>
     <template #actions>
       <Button
         :variant="ButtonVariant.Primary"

@@ -79,8 +79,8 @@ function cancelAsk() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-8">
-    <p class="m-0 text-ink-muted">{{ t('storage.quick.intro') }}</p>
+  <div class="flex flex-col gap-legacy-8">
+    <p class="m-legacy-0 text-legacy-ink-muted">{{ t('storage.quick.intro') }}</p>
     <EmptyState v-if="games && games.length === 0" :title="t('storage.quick.none')" />
     <Card
       v-for="(g, gi) in games ?? []"
@@ -97,35 +97,43 @@ function cancelAsk() {
           <Button
             :variant="ButtonVariant.Menu"
             :size="ButtonSize.MenuRow"
-            class="w-full px-10 font-medium"
+            class="w-full px-legacy-10 font-legacy-medium"
             :data-nav-initial="gi === 0 ? '' : undefined"
           >
             <span
-              class="size-14 shrink-0 rounded-badge"
+              class="size-legacy-14 shrink-0 rounded-legacy-badge"
               :class="
-                gamePicked(g, picked) === true ? 'bg-accent-text' : 'border border-line-strong'
+                gamePicked(g, picked) === true
+                  ? 'bg-legacy-accent-text'
+                  : 'border border-legacy-line-strong'
               "
               aria-hidden="true"
             ></span>
-            <span class="min-w-0 flex-1 truncate">{{ titleOf(g) }}</span>
+            <span class="min-w-legacy-0 flex-1 truncate">{{ titleOf(g) }}</span>
           </Button>
         </Checkbox>
       </li>
-      <li v-for="s in g.slots" :key="s.slot" class="border-t border-line">
+      <li v-for="s in g.slots" :key="s.slot" class="border-t border-legacy-line">
         <Checkbox
           :model-value="picked.has(pickKey(g.id, s.slot))"
           @update:model-value="toggle(pickKey(g.id, s.slot))"
         >
-          <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="w-full px-10">
+          <Button
+            :variant="ButtonVariant.Menu"
+            :size="ButtonSize.MenuRow"
+            class="w-full px-legacy-10"
+          >
             <span
-              class="size-14 shrink-0 rounded-badge"
+              class="size-legacy-14 shrink-0 rounded-legacy-badge"
               :class="
-                picked.has(pickKey(g.id, s.slot)) ? 'bg-accent-text' : 'border border-line-strong'
+                picked.has(pickKey(g.id, s.slot))
+                  ? 'bg-legacy-accent-text'
+                  : 'border border-legacy-line-strong'
               "
               aria-hidden="true"
             ></span>
-            <span class="min-w-0 flex-1 truncate">{{ slotName(s.slot) }}</span>
-            <span class="flex-none text-caption text-ink-muted tabular-nums">
+            <span class="min-w-legacy-0 flex-1 truncate">{{ slotName(s.slot) }}</span>
+            <span class="flex-none text-legacy-caption text-legacy-ink-muted tabular-nums">
               {{
                 s.savedAt !== null
                   ? t('storage.quick.slotLine', {

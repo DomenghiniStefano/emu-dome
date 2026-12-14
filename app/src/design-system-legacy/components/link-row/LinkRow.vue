@@ -33,9 +33,9 @@ withDefaults(
     :size="ButtonSize.LinkRow"
     :fade="ButtonFade.Dim"
   >
-    <span class="flex min-w-0 flex-1 flex-col">
-      <span class="font-medium text-ink">{{ name }}</span>
-      <span class="text-caption">{{ sub }}</span>
+    <span class="flex min-w-legacy-0 flex-1 flex-col">
+      <span class="font-legacy-medium text-legacy-ink">{{ name }}</span>
+      <span class="text-legacy-caption">{{ sub }}</span>
     </span>
     <span v-if="value !== undefined" class="max-w-1/3 truncate" :title="value">{{ value }}</span>
     <ChevronRight v-if="as === 'button'" :size="16" :stroke-width="1.75" aria-hidden="true" />

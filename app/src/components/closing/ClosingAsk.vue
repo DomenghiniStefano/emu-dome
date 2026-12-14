@@ -40,32 +40,38 @@ else useNavSection(root, { back })
     ref="root"
     role="alertdialog"
     :aria-labelledby="titleId"
-    class="glass-thick-flat flex w-full max-w-closing-card flex-col gap-12 rounded-panel border border-line p-card-pad shadow-panel"
+    class="legacy-glass-thick-flat flex w-full max-w-legacy-closing-card flex-col gap-legacy-12 rounded-legacy-panel border border-legacy-line p-legacy-card-pad shadow-legacy-panel"
   >
-    <div class="flex items-start gap-8">
+    <div class="flex items-start gap-legacy-8">
       <span
-        class="grid size-control flex-none place-items-center rounded-control"
+        class="grid size-legacy-control flex-none place-items-center rounded-legacy-control"
         :class="
-          ask.kind === 'timeout' ? 'bg-warning-soft text-warning' : 'bg-surface-raised text-danger'
+          ask.kind === 'timeout'
+            ? 'bg-legacy-warning-soft text-legacy-warning'
+            : 'bg-legacy-surface-raised text-legacy-danger'
         "
         aria-hidden="true"
       >
         <TriangleAlert :size="18" :stroke-width="2" />
       </span>
-      <div class="flex flex-col gap-4">
-        <h2 :id="titleId" class="m-0 text-heading text-ink">
+      <div class="flex flex-col gap-legacy-4">
+        <h2 :id="titleId" class="m-legacy-0 text-legacy-heading text-legacy-ink">
           {{ ask.kind === 'timeout' ? t('closing.timeoutTitle') : t('closing.failedTitle') }}
         </h2>
-        <p v-if="ask.kind === 'timeout'" class="m-0 text-body text-ink-muted">
+        <p v-if="ask.kind === 'timeout'" class="m-legacy-0 text-legacy-body text-legacy-ink-muted">
           {{ t('closing.timeoutText') }}
         </p>
         <template v-else>
-          <p v-if="ask.error" class="m-0 text-body text-ink-muted">{{ errorText(ask.error) }}</p>
-          <p class="m-0 text-body text-ink-muted">{{ t('closing.failedText') }}</p>
+          <p v-if="ask.error" class="m-legacy-0 text-legacy-body text-legacy-ink-muted">
+            {{ errorText(ask.error) }}
+          </p>
+          <p class="m-legacy-0 text-legacy-body text-legacy-ink-muted">
+            {{ t('closing.failedText') }}
+          </p>
         </template>
       </div>
     </div>
-    <div class="flex flex-wrap justify-end gap-8">
+    <div class="flex flex-wrap justify-end gap-legacy-8">
       <Button
         :variant="ButtonVariant.Danger"
         :size="ButtonSize.Medium"

@@ -25,9 +25,9 @@ const ROWS = [
 <template>
   <KitSection title="Remap table row" :group="KitGroup.Game">
     <KitState label="Plain · changed · used twice · plain, and a row listening (keyboard, 4 s)">
-      <Card :variant="CardVariant.List" class="w-page max-w-full">
+      <Card :variant="CardVariant.List" class="w-legacy-page max-w-full">
         <div
-          class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_var(--spacing-shortcut-key)] items-center gap-8 bg-surface-raised px-12 py-6 text-overline text-ink-muted"
+          class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_var(--spacing-legacy-shortcut-key)] items-center gap-legacy-8 bg-legacy-surface-raised px-legacy-12 py-legacy-6 text-legacy-overline text-legacy-ink-muted"
         >
           <span>NEL GIOCO</span>
           <span>SUL CONTROLLER</span>
@@ -52,7 +52,7 @@ const ROWS = [
       </Card>
     </KitState>
     <KitState label="The conflict banner under the row (it takes the focus when shown)">
-      <div class="flex w-page max-w-full flex-col gap-8">
+      <div class="flex w-legacy-page max-w-full flex-col gap-legacy-8">
         <Button class="self-start" @click="conflict = !conflict">
           {{ conflict ? 'Hide the banner' : 'Show the banner' }}
         </Button>
@@ -80,7 +80,7 @@ const ROWS = [
         focus parte su «Scambia») non si distingue da quella che lascia tutto com’era.
         <template #current>
           <div
-            class="flex w-dialog max-w-full items-center gap-8 border-t border-warning-edge bg-warning-tint px-16 py-8"
+            class="flex w-legacy-dialog max-w-full items-center gap-legacy-8 border-t border-legacy-warning-edge bg-legacy-warning-tint px-legacy-16 py-legacy-8"
           >
             <span class="flex-1">LB è già usato per «R». Vuoi scambiarli?</span>
             <Button>Scambia</Button>
@@ -89,7 +89,7 @@ const ROWS = [
         </template>
         <template #proposed>
           <div
-            class="flex w-dialog max-w-full items-center gap-8 border-t border-warning-edge bg-warning-tint px-16 py-8"
+            class="flex w-legacy-dialog max-w-full items-center gap-legacy-8 border-t border-legacy-warning-edge bg-legacy-warning-tint px-legacy-16 py-legacy-8"
           >
             <span class="flex-1">LB è già usato per «R». Vuoi scambiarli?</span>
             <Button :variant="ButtonVariant.Strong">Scambia</Button>

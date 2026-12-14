@@ -41,7 +41,7 @@ const email = computed(() =>
 <template>
   <Dialog :open="true" @update:open="open => open || emit('close')">
     <DialogContent :size="DialogSize.Sheet">
-      <div class="flex items-center justify-between gap-8">
+      <div class="flex items-center justify-between gap-legacy-8">
         <DialogTitle>{{ t('cloud.account.title') }}</DialogTitle>
         <DialogClose as-child>
           <Button
@@ -53,18 +53,20 @@ const email = computed(() =>
           />
         </DialogClose>
       </div>
-      <DialogDescription as="div" class="flex flex-col gap-12 text-label">
-        <div class="flex items-center gap-8">
+      <DialogDescription as="div" class="flex flex-col gap-legacy-12 text-legacy-label">
+        <div class="flex items-center gap-legacy-8">
           <span
-            class="flex size-control-sm flex-none items-center justify-center rounded-full bg-surface-raised text-caption font-semibold text-ink"
+            class="flex size-legacy-control-sm flex-none items-center justify-center rounded-full bg-legacy-surface-raised text-legacy-caption font-legacy-semibold text-legacy-ink"
             aria-hidden="true"
           >
             <template v-if="initial">{{ initial }}</template>
             <User v-else :size="14" :stroke-width="1.75" />
           </span>
-          <span class="flex min-w-0 flex-1 flex-col">
-            <span class="truncate text-body text-ink">{{ name }}</span>
-            <span v-if="email" class="truncate text-caption text-ink-muted">{{ email }}</span>
+          <span class="flex min-w-legacy-0 flex-1 flex-col">
+            <span class="truncate text-legacy-body text-legacy-ink">{{ name }}</span>
+            <span v-if="email" class="truncate text-legacy-caption text-legacy-ink-muted">{{
+              email
+            }}</span>
           </span>
           <Button
             :variant="ButtonVariant.Danger"

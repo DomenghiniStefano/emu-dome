@@ -45,7 +45,7 @@ const off = ref(false)
         restano pieni e sembrano usabili. Nella stessa pagina invece DateTimeField sbiadisce da sé
         (0,4) e Chip, card di scelta e campioni di colore sbiadiscono col loro contenitore (0,55).
         <template #current>
-          <div class="flex flex-col items-start gap-8">
+          <div class="flex flex-col items-start gap-legacy-8">
             <Switch :model-value="true" disabled aria-label="Example, disabled" />
             <Segmented model-value="a" disabled aria-label="Example segments">
               <SegmentedItem value="a">Normal</SegmentedItem>
@@ -62,18 +62,18 @@ const off = ref(false)
           </div>
         </template>
         <template #proposed>
-          <div class="flex flex-col items-start gap-8">
+          <div class="flex flex-col items-start gap-legacy-8">
             <Switch
               :model-value="true"
               disabled
               aria-label="Example, disabled"
-              class="disabled:opacity-disabled"
+              class="disabled:opacity-legacy-disabled"
             />
             <Segmented
               model-value="a"
               disabled
               aria-label="Example segments"
-              class="opacity-disabled"
+              class="opacity-legacy-disabled"
             >
               <SegmentedItem value="a">Normal</SegmentedItem>
               <SegmentedItem value="b">Fast</SegmentedItem>
@@ -82,10 +82,10 @@ const off = ref(false)
               :model-value="40"
               disabled
               label="Example slider"
-              class="data-[disabled]:opacity-disabled"
+              class="data-[disabled]:opacity-legacy-disabled"
             />
             <Select model-value="en" disabled>
-              <SelectTrigger aria-label="Example list" class="disabled:opacity-disabled">
+              <SelectTrigger aria-label="Example list" class="disabled:opacity-legacy-disabled">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -96,7 +96,7 @@ const off = ref(false)
               model-value="wfc.example"
               aria-label="Example field"
               disabled
-              class="disabled:opacity-disabled"
+              class="disabled:opacity-legacy-disabled"
             />
           </div>
         </template>

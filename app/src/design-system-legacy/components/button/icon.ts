@@ -53,14 +53,14 @@ export function buttonIconPx(size: ButtonSize | undefined): number {
 // 14 → 16, 16 → 18, 18 → 20. The TV's 24 has no touch look. The class sizes the drawn icon (CSS
 // wins over the `width` / `height` the icon also carries), so the Kit's phone rows show it too.
 const ICON_CLASS: Record<number, string> = {
-  14: 'size-14 touch:size-16',
-  16: 'size-16 touch:size-18',
-  18: 'size-18 touch:size-20',
-  24: 'size-24',
+  14: 'size-legacy-14 touch:size-legacy-16',
+  16: 'size-legacy-16 touch:size-legacy-18',
+  18: 'size-legacy-18 touch:size-legacy-20',
+  24: 'size-legacy-24',
 }
 
 /** The classes that size the icon of a button of this size, desktop and phone. */
 export function buttonIconClass(size: ButtonSize | undefined): string {
-  if (size !== undefined && TV.includes(size)) return 'size-tv-icon'
+  if (size !== undefined && TV.includes(size)) return 'size-legacy-tv-icon'
   return ICON_CLASS[buttonIconPx(size)] ?? ''
 }

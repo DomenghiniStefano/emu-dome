@@ -34,9 +34,9 @@ const off = computed(() => !props.game.available)
 </script>
 
 <template>
-  <div class="col-span-2 grid min-w-0 grid-cols-2 gap-12" :data-game="game.id">
+  <div class="col-span-2 grid min-w-legacy-0 grid-cols-2 gap-legacy-12" :data-game="game.id">
     <div
-      class="group/frame relative self-start rounded-card shadow-card outline-ring outline-offset-ring outline-transparent transition-[outline-color] hover:outline-focus-ring focus-within:outline-focus-ring"
+      class="group/frame relative self-start rounded-legacy-card shadow-legacy-card outline-legacy-ring outline-offset-legacy-ring outline-transparent transition-[outline-color] hover:outline-legacy-focus-ring focus-within:outline-legacy-focus-ring"
       @contextmenu.prevent="emit('details')"
     >
       <template v-if="versions > 1">
@@ -47,34 +47,38 @@ const off = computed(() => !props.game.available)
       <Button
         :variant="ButtonVariant.Bare"
         :size="ButtonSize.Area"
-        class="focus-ring-none absolute inset-0 rounded-card"
+        class="legacy-focus-ring-none absolute inset-legacy-0 rounded-legacy-card"
         data-cover-part="cover"
         :aria-label="t('library.openDetails', { title: game.title })"
         @click="emit('details')"
       ></Button>
     </div>
     <Card
-      class="min-w-0 flex-col gap-8 self-start overflow-hidden"
-      :class="{ 'opacity-missing-label': off }"
+      class="min-w-legacy-0 flex-col gap-legacy-8 self-start overflow-hidden"
+      :class="{ 'opacity-legacy-missing-label': off }"
     >
-      <div class="text-overline text-ink-muted uppercase">
+      <div class="text-legacy-overline text-legacy-ink-muted uppercase">
         {{ t('library.sort.last_played') }}
       </div>
-      <div class="flex min-w-0 flex-col gap-2">
-        <div class="line-clamp-3 text-heading font-semibold wrap-anywhere">{{ game.title }}</div>
-        <div class="text-caption text-ink-muted">{{ t(`console.${game.console}`) }}</div>
-      </div>
-      <dl class="m-0 flex flex-col gap-2 text-caption">
-        <div class="flex justify-between gap-8">
-          <dt class="text-ink-muted">{{ t('library.sort.play_time') }}</dt>
-          <dd class="m-0 tabular-nums">{{ playTimeLabel(game.playTimeSecs) }}</dd>
+      <div class="flex min-w-legacy-0 flex-col gap-legacy-2">
+        <div class="line-clamp-3 text-legacy-heading font-legacy-semibold wrap-anywhere">
+          {{ game.title }}
         </div>
-        <div class="flex justify-between gap-8">
-          <dt class="text-ink-muted">{{ t('library.lastGame.when') }}</dt>
-          <dd class="m-0 tabular-nums">{{ lastPlayedLabel(game.lastPlayed ?? 0) }}</dd>
+        <div class="text-legacy-caption text-legacy-ink-muted">
+          {{ t(`console.${game.console}`) }}
+        </div>
+      </div>
+      <dl class="m-legacy-0 flex flex-col gap-legacy-2 text-legacy-caption">
+        <div class="flex justify-between gap-legacy-8">
+          <dt class="text-legacy-ink-muted">{{ t('library.sort.play_time') }}</dt>
+          <dd class="m-legacy-0 tabular-nums">{{ playTimeLabel(game.playTimeSecs) }}</dd>
+        </div>
+        <div class="flex justify-between gap-legacy-8">
+          <dt class="text-legacy-ink-muted">{{ t('library.lastGame.when') }}</dt>
+          <dd class="m-legacy-0 tabular-nums">{{ lastPlayedLabel(game.lastPlayed ?? 0) }}</dd>
         </div>
       </dl>
-      <div class="flex flex-col gap-6">
+      <div class="flex flex-col gap-legacy-6">
         <Button
           :variant="ButtonVariant.Primary"
           :size="ButtonSize.Compact"

@@ -16,7 +16,7 @@ const toggle = (id: string) => (listening.value = listening.value === id ? null 
 <template>
   <KitSection title="Shortcut row" :group="KitGroup.Game">
     <KitState label="Active (click Cambia: listening) · reserved with badge · keyboard only">
-      <Card :variant="CardVariant.List" class="w-page max-w-full">
+      <Card :variant="CardVariant.List" class="w-legacy-page max-w-full">
         <ShortcutRow action="Salvataggio rapido">
           L3 + R1
           <template #change>

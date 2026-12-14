@@ -22,11 +22,11 @@ const mark = { [FocusMark.Back]: '' }
     v-bind="mark"
     :variant="ButtonVariant.Ghost"
     :size="ButtonSize.Back"
-    class="-ml-8 self-start"
+    class="-ml-legacy-8 self-start"
     @click="$emit('click')"
   >
     <ChevronLeft :size="18" :stroke-width="1.75" aria-hidden="true" />
     {{ label }}
-    <Kbd v-if="hint" :size="KbdSize.Small" class="ml-4">{{ hint }}</Kbd>
+    <Kbd v-if="hint" :size="KbdSize.Small" class="ml-legacy-4">{{ hint }}</Kbd>
   </Button>
 </template>

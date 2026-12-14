@@ -16,7 +16,7 @@ import GameStage from './GameStage.vue'
   <KitSection title="Page row" :group="KitGroup.Game">
     <KitState label="Two side by side (G07), and disabled (G08 backups)">
       <GameStage panel>
-        <div class="grid grid-cols-[1fr_1fr] gap-8">
+        <div class="grid grid-cols-[1fr_1fr] gap-legacy-8">
           <PageRow :icon="Rows2" label="Schermi e immagine" />
           <PageRow :icon="Gamepad2" label="Controlli" />
         </div>
@@ -25,7 +25,7 @@ import GameStage from './GameStage.vue'
     </KitState>
     <KitState label="A long name in a half-width column">
       <GameStage panel>
-        <div class="grid grid-cols-[1fr_1fr] gap-8">
+        <div class="grid grid-cols-[1fr_1fr] gap-legacy-8">
           <PageRow :icon="Rows2" label="Schermi, immagine ed effetti dello schermo" />
           <PageRow :icon="Gamepad2" label="Controlli" />
         </div>
@@ -43,10 +43,10 @@ import GameStage from './GameStage.vue'
         ui/link-row: its own edge and fill»). Sotto, a sinistra la riga del menu, a destra quella di
         LinkRow.
         <template #current>
-          <div class="w-tile-min max-w-full">
+          <div class="w-legacy-tile-min max-w-full">
             <PageRow :icon="Gamepad2" label="Controlli" />
           </div>
-          <Card :variant="CardVariant.List" class="w-tile-min max-w-full">
+          <Card :variant="CardVariant.List" class="w-legacy-tile-min max-w-full">
             <LinkRow name="Controlli" sub="Pulsanti e scorciatoie" />
           </Card>
         </template>

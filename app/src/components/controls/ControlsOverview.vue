@@ -158,7 +158,7 @@ const sticksSub = computed(() =>
     <Heading as="h1" :variant="HeadingVariant.Title">{{ t('shell.controls') }}</Heading>
 
     <div
-      class="grid grid-cols-[repeat(auto-fit,minmax(var(--spacing-tile-min),1fr))] gap-8"
+      class="grid grid-cols-[repeat(auto-fit,minmax(var(--spacing-legacy-tile-min),1fr))] gap-legacy-8"
       role="radiogroup"
       :aria-label="t('controls.devices')"
     >
@@ -185,7 +185,7 @@ const sticksSub = computed(() =>
     </div>
 
     <div
-      class="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-start gap-12 max-controls-stack:grid-cols-[minmax(0,1fr)]"
+      class="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-start gap-legacy-12 max-controls-stack:grid-cols-[minmax(0,1fr)]"
     >
       <ShortcutsTable
         v-if="fullTable"
@@ -200,7 +200,7 @@ const sticksSub = computed(() =>
         @edit="emit('open', ControlsTab.Shortcuts)"
       />
 
-      <section class="flex flex-col gap-8">
+      <section class="flex flex-col gap-legacy-8">
         <TesterCard
           :cells="cells"
           :held="tester.held.value"
@@ -228,7 +228,10 @@ const sticksSub = computed(() =>
           />
         </Card>
         <!-- Not a row: nothing here leads anywhere, the touch layout is edited on the phone. -->
-        <p v-if="!(touchEditable && jump)" class="m-0 px-12 text-caption text-ink-muted">
+        <p
+          v-if="!(touchEditable && jump)"
+          class="m-legacy-0 px-legacy-12 text-legacy-caption text-legacy-ink-muted"
+        >
           {{ t('controls.overview.touch') }} · {{ t('controls.overview.touchSub') }}
         </p>
       </section>

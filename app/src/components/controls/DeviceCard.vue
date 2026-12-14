@@ -22,17 +22,17 @@ defineProps<{
     :selected="chosen"
     role="radio"
     :aria-checked="chosen"
-    class="flex-row items-center gap-8"
+    class="flex-row items-center gap-legacy-8"
   >
     <span
-      class="grid size-control-lg flex-none place-items-center rounded-control bg-surface-raised text-success"
+      class="grid size-legacy-control-lg flex-none place-items-center rounded-legacy-control bg-legacy-surface-raised text-legacy-success"
       aria-hidden="true"
     >
       <component :is="icon" :size="22" :stroke-width="1.75" />
     </span>
-    <span class="flex min-w-0 flex-1 flex-col">
-      <span class="truncate font-semibold">{{ name }}</span>
-      <span class="text-caption text-ink-muted">{{ detail }}</span>
+    <span class="flex min-w-legacy-0 flex-1 flex-col">
+      <span class="truncate font-legacy-semibold">{{ name }}</span>
+      <span class="text-legacy-caption text-legacy-ink-muted">{{ detail }}</span>
     </span>
     <Badge v-if="badge" :variant="BadgeVariant.Success" :size="BadgeSize.Pill">{{ badge }}</Badge>
   </Card>

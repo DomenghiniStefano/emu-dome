@@ -11,7 +11,7 @@ export function pageZoom(): number {
 }
 
 /**
- * A length token (`--spacing-8`) in CSS px, for the offsets Floating UI takes as numbers (a
+ * A length token (`--spacing-legacy-8`) in CSS px, for the offsets Floating UI takes as numbers (a
  * popover's or a menu's distance from its button), so they stay design tokens.
  */
 export function tokenPx(name: string): number {

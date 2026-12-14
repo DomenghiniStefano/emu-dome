@@ -52,7 +52,7 @@ const back = () => busy.value || emit('close')
     escape-closes
     @back="back"
   >
-    <p class="m-0 wrap-anywhere">{{ text }}</p>
+    <p class="m-legacy-0 wrap-anywhere">{{ text }}</p>
     <template #actions>
       <Button
         :variant="ButtonVariant.Soft"

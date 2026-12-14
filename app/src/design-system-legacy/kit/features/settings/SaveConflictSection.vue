@@ -17,7 +17,7 @@ const open = ref(false)
 <template>
   <KitSection title="Save conflict" :group="KitGroup.Settings">
     <KitState label="Two sides (dialog width): older with picture, newer without">
-      <div class="grid w-dialog max-w-full grid-cols-2 gap-16">
+      <div class="grid w-legacy-dialog max-w-full grid-cols-2 gap-legacy-16">
         <ConflictSide :version="CONFLICT[0]" :newest="false" />
         <ConflictSide :version="CONFLICT[1]" newest />
       </div>

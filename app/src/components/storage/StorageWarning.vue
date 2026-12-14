@@ -25,12 +25,17 @@ const free = computed(() => (status.value?.low ? sizeLabel(status.value.free) : 
 <template>
   <div
     v-if="free"
-    class="flex flex-none items-center gap-8 rounded-card border border-warning-edge bg-warning-tint px-10 py-6"
-    :class="props.freeUp ? '' : 'mx-12 mt-8'"
+    class="flex flex-none items-center gap-legacy-8 rounded-legacy-card border border-legacy-warning-edge bg-legacy-warning-tint px-legacy-10 py-legacy-6"
+    :class="props.freeUp ? '' : 'mx-legacy-12 mt-legacy-8'"
     role="status"
   >
-    <HardDrive class="flex-none text-warning" :size="18" :stroke-width="1.75" aria-hidden="true" />
-    <span class="min-w-0 flex-1">{{ t('storage.low', { free }) }}</span>
+    <HardDrive
+      class="flex-none text-legacy-warning"
+      :size="18"
+      :stroke-width="1.75"
+      aria-hidden="true"
+    />
+    <span class="min-w-legacy-0 flex-1">{{ t('storage.low', { free }) }}</span>
     <Button v-if="props.freeUp" :icon="ArrowDown" @click="props.freeUp()">
       {{ t('storage.freeUp') }}
     </Button>

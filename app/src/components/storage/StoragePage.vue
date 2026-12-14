@@ -86,12 +86,12 @@ function cancel() {
 </script>
 
 <template>
-  <div ref="root" class="flex flex-col gap-8">
+  <div ref="root" class="flex flex-col gap-legacy-8">
     <div class="flex">
       <Button
         :variant="ButtonVariant.Ghost"
         :size="ButtonSize.TextLine"
-        class="-ml-6"
+        class="-ml-legacy-6"
         :icon="ChevronLeft"
         :data-nav-initial="view === 'page' ? '' : undefined"
         @click="back"
@@ -107,7 +107,7 @@ function cancel() {
       <template v-if="store.breakdown.value">
         <SpaceCard :breakdown="store.breakdown.value" />
 
-        <Heading as="h2" :variant="HeadingVariant.Overline" class="mt-4" data-storage-games>
+        <Heading as="h2" :variant="HeadingVariant.Overline" class="mt-legacy-4" data-storage-games>
           {{ t('storage.page.games') }}
         </Heading>
         <Card v-if="store.games.value.length > 0" :variant="CardVariant.List" as="ul">
@@ -123,17 +123,19 @@ function cancel() {
             @open-folder="store.openFolder(g)"
           />
         </Card>
-        <p v-else class="m-0 text-ink-muted">{{ t('storage.page.noGames') }}</p>
-        <p class="m-0 text-caption text-ink-muted">{{ t('storage.page.yourFiles') }}</p>
+        <p v-else class="m-legacy-0 text-legacy-ink-muted">{{ t('storage.page.noGames') }}</p>
+        <p class="m-legacy-0 text-legacy-caption text-legacy-ink-muted">
+          {{ t('storage.page.yourFiles') }}
+        </p>
 
-        <Heading as="h2" :variant="HeadingVariant.Overline" class="mt-4">
+        <Heading as="h2" :variant="HeadingVariant.Overline" class="mt-legacy-4">
           {{ t('storage.page.otherData') }}
         </Heading>
         <Card :variant="CardVariant.List" as="ul">
-          <li class="flex items-center gap-8 px-10 py-6">
-            <div class="flex min-w-0 flex-1 flex-col">
-              <span class="font-medium">{{ t('storage.page.quick') }}</span>
-              <span class="text-caption text-ink-muted tabular-nums">
+          <li class="flex items-center gap-legacy-8 px-legacy-10 py-legacy-6">
+            <div class="flex min-w-legacy-0 flex-1 flex-col">
+              <span class="font-legacy-medium">{{ t('storage.page.quick') }}</span>
+              <span class="text-legacy-caption text-legacy-ink-muted tabular-nums">
                 {{
                   t(
                     'storage.page.quickLine',
@@ -156,10 +158,12 @@ function cancel() {
               {{ t('storage.page.choose') }}
             </Button>
           </li>
-          <li class="flex items-center gap-8 border-t border-line px-10 py-6">
-            <div class="flex min-w-0 flex-1 flex-col">
-              <span class="font-medium">{{ t('storage.page.shots') }}</span>
-              <span class="text-caption text-ink-muted tabular-nums">
+          <li
+            class="flex items-center gap-legacy-8 border-t border-legacy-line px-legacy-10 py-legacy-6"
+          >
+            <div class="flex min-w-legacy-0 flex-1 flex-col">
+              <span class="font-legacy-medium">{{ t('storage.page.shots') }}</span>
+              <span class="text-legacy-caption text-legacy-ink-muted tabular-nums">
                 {{
                   t(
                     'storage.page.shotsLine',
@@ -181,10 +185,12 @@ function cancel() {
               {{ t('storage.page.open') }}
             </Button>
           </li>
-          <li class="flex items-center gap-8 border-t border-line px-10 py-6">
-            <div class="flex min-w-0 flex-1 flex-col">
-              <span class="font-medium">{{ t('storage.page.temp') }}</span>
-              <span class="text-caption text-ink-muted tabular-nums">
+          <li
+            class="flex items-center gap-legacy-8 border-t border-legacy-line px-legacy-10 py-legacy-6"
+          >
+            <div class="flex min-w-legacy-0 flex-1 flex-col">
+              <span class="font-legacy-medium">{{ t('storage.page.temp') }}</span>
+              <span class="text-legacy-caption text-legacy-ink-muted tabular-nums">
                 {{
                   t('storage.page.tempLine', { size: sizeLabel(store.breakdown.value.tempBytes) })
                 }}
@@ -201,7 +207,7 @@ function cancel() {
           </li>
         </Card>
       </template>
-      <p v-else class="m-0 text-ink-muted">{{ t('storage.page.measuring') }}</p>
+      <p v-else class="m-legacy-0 text-legacy-ink-muted">{{ t('storage.page.measuring') }}</p>
     </template>
 
     <template v-else-if="view === 'quick'">

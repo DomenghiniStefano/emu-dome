@@ -151,8 +151,8 @@ const fade = computed(() => (dragging.value ? 'pointer-events-none opacity-0' : 
 <template>
   <section
     ref="root"
-    class="fixed inset-0 z-dialog overflow-hidden"
-    :class="live ? '' : 'bg-bg'"
+    class="fixed inset-legacy-0 z-legacy-dialog overflow-hidden"
+    :class="live ? '' : 'bg-legacy-bg'"
     :aria-label="t('screenEditor.title')"
   >
     <ScreenFrame
@@ -171,8 +171,8 @@ const fade = computed(() => (dragging.value ? 'pointer-events-none opacity-0' : 
     <div
       v-if="!collapsed"
       ref="panelBox"
-      class="absolute top-12 transition-opacity duration-fast"
-      :class="[side === 'left' ? 'left-12' : 'right-12', fade]"
+      class="absolute top-legacy-12 transition-opacity duration-legacy-fast"
+      :class="[side === 'left' ? 'left-legacy-12' : 'right-legacy-12', fade]"
     >
       <EditorPanel
         v-model:keep="keep"
@@ -198,7 +198,7 @@ const fade = computed(() => (dragging.value ? 'pointer-events-none opacity-0' : 
     </div>
     <div
       v-else
-      class="absolute top-12 left-1/2 -translate-x-1/2 transition-opacity duration-fast"
+      class="absolute top-legacy-12 left-1/2 -translate-x-1/2 transition-opacity duration-legacy-fast"
       :class="fade"
     >
       <EditorPill
@@ -213,7 +213,7 @@ const fade = computed(() => (dragging.value ? 'pointer-events-none opacity-0' : 
 
     <!-- Only words: a screen's corner under it stays reachable. -->
     <div
-      class="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 transition-opacity duration-fast"
+      class="pointer-events-none absolute bottom-legacy-12 left-1/2 -translate-x-1/2 transition-opacity duration-legacy-fast"
       :class="fade"
     >
       <EditorHints />

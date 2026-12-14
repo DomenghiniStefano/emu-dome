@@ -92,9 +92,9 @@ async function deleteIt() {
     escape-closes
     @back="emit('close')"
   >
-    <SaveThumb :src="quick.thumbUrl" class="aspect-4/3 rounded-card" />
-    <p class="m-0 tabular-nums">{{ savedLine }}</p>
-    <p class="m-0 text-caption">{{ t('saves.quick.overwriteHint') }}</p>
+    <SaveThumb :src="quick.thumbUrl" class="aspect-4/3 rounded-legacy-card" />
+    <p class="m-legacy-0 tabular-nums">{{ savedLine }}</p>
+    <p class="m-legacy-0 text-legacy-caption">{{ t('saves.quick.overwriteHint') }}</p>
     <template #actions>
       <!-- The Automatico slot cannot be deleted (#59 item 3): EmuDome fills it by itself. -->
       <Button
@@ -133,7 +133,7 @@ async function deleteIt() {
     escape-closes
     @back="confirmDelete = false"
   >
-    <p class="m-0">{{ t('saves.quick.deleteText') }}</p>
+    <p class="m-legacy-0">{{ t('saves.quick.deleteText') }}</p>
     <template #actions>
       <Button :size="ButtonSize.Medium" data-nav-initial @click="confirmDelete = false">
         {{ t('saves.quick.cancel') }}

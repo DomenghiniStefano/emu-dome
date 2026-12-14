@@ -53,11 +53,11 @@ const handle = computed(() => {
     tabindex="0"
     :aria-label="label"
     :aria-current="selected ? 'true' : undefined"
-    class="absolute cursor-grab touch-none focus-ring-none select-none"
+    class="absolute cursor-grab touch-none legacy-focus-ring-none select-none"
     :class="
       selected
-        ? 'outline-solid outline-ring outline-offset-ring outline-accent'
-        : 'outline outline-line-strong'
+        ? 'outline-solid outline-legacy-ring outline-offset-legacy-ring outline-legacy-accent'
+        : 'outline outline-legacy-line-strong'
     "
     :style="box"
     @pointerdown="e => emit('press', e, false)"
@@ -65,14 +65,14 @@ const handle = computed(() => {
   >
     <span
       v-if="placeholder"
-      class="flex size-full items-center justify-center bg-surface-raised font-semibold text-ink-muted"
+      class="flex size-full items-center justify-center bg-legacy-surface-raised font-legacy-semibold text-legacy-ink-muted"
     >
       {{ label }}
     </span>
     <!-- At the bottom: the editors' captions and panels stand at the top of the window (#140). -->
     <span
       v-else
-      class="absolute bottom-6 left-8 rounded-badge border border-line bg-glass-thick px-6 text-caption font-semibold"
+      class="absolute bottom-legacy-6 left-legacy-8 rounded-legacy-badge border border-legacy-line bg-legacy-glass-thick px-legacy-6 text-legacy-caption font-legacy-semibold"
     >
       {{ label }}
     </span>

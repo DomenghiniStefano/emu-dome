@@ -50,7 +50,9 @@ const turning = computed(() => props.busy && transfer.value === null)
 </script>
 
 <template>
-  <div class="flex items-center gap-8 px-12 py-6 not-first:border-t not-first:border-line">
+  <div
+    class="flex items-center gap-legacy-8 px-legacy-12 py-legacy-6 not-first:border-t not-first:border-legacy-line"
+  >
     <GameCover
       class="flex-none"
       :game="cover"
@@ -59,9 +61,9 @@ const turning = computed(() => props.busy && transfer.value === null)
       :title="false"
       :missing="!game.here"
     />
-    <div class="flex min-w-0 flex-1 flex-col gap-2">
-      <span class="font-medium wrap-anywhere">{{ game.title }}</span>
-      <span class="text-caption text-ink-muted tabular-nums wrap-anywhere">{{
+    <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
+      <span class="font-legacy-medium wrap-anywhere">{{ game.title }}</span>
+      <span class="text-legacy-caption text-legacy-ink-muted tabular-nums wrap-anywhere">{{
         t('cloud.games.meta', {
           console: t(`consoleShort.${game.console}`),
           size: sizeLabel(game.size),
@@ -78,7 +80,7 @@ const turning = computed(() => props.busy && transfer.value === null)
       </Badge>
       <Progress
         v-if="share !== null"
-        class="w-progress max-w-full"
+        class="w-legacy-progress max-w-full"
         :value="share"
         :label="game.title"
       />

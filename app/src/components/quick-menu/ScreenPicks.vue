@@ -20,7 +20,7 @@ const { t } = useI18n()
 
 <template>
   <div
-    class="grid grid-cols-4 gap-8 touch:grid-cols-[1fr_1fr]"
+    class="grid grid-cols-4 gap-legacy-8 touch:grid-cols-[1fr_1fr]"
     role="group"
     :aria-label="t('qm.picks.label')"
   >
@@ -30,7 +30,7 @@ const { t } = useI18n()
       :variant="ButtonVariant.Pick"
       :size="ButtonSize.MenuCompact"
       :fade="ButtonFade.Dim"
-      class="min-w-0"
+      class="min-w-legacy-0"
       :aria-pressed="p.on"
       :disabled="!p.available"
       @click="emit('pick', p.id)"

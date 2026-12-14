@@ -28,8 +28,12 @@ const proposed = ref('overview')
           <TabsTrigger value="remap">Remap</TabsTrigger>
           <TabsTrigger value="sticks" disabled>Sticks</TabsTrigger>
         </TabsList>
-        <TabsContent value="overview" class="pt-12 text-ink-muted">Overview panel</TabsContent>
-        <TabsContent value="remap" class="pt-12 text-ink-muted">Remap panel</TabsContent>
+        <TabsContent value="overview" class="pt-legacy-12 text-legacy-ink-muted"
+          >Overview panel</TabsContent
+        >
+        <TabsContent value="remap" class="pt-legacy-12 text-legacy-ink-muted"
+          >Remap panel</TabsContent
+        >
       </Tabs>
     </KitState>
     <KitState label="Large (tab-lg, 36)">
@@ -42,7 +46,7 @@ const proposed = ref('overview')
       </Tabs>
     </KitState>
     <KitState label="Large on the phone: underlined, touch height (44), sharing the width">
-      <Tabs v-model="pill" :size="TabsSize.Large" data-density="touch" class="w-menu">
+      <Tabs v-model="pill" :size="TabsSize.Large" data-density="touch" class="w-legacy-menu">
         <TabsList>
           <TabsTrigger value="saves">Saves</TabsTrigger>
           <TabsTrigger value="settings">Settings · 3</TabsTrigger>
@@ -72,7 +76,7 @@ const proposed = ref('overview')
             <TabsList>
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="remap">Remap</TabsTrigger>
-              <TabsTrigger value="sticks" disabled class="disabled:opacity-disabled">
+              <TabsTrigger value="sticks" disabled class="disabled:opacity-legacy-disabled">
                 Sticks
               </TabsTrigger>
             </TabsList>

@@ -75,7 +75,7 @@ const moreMark = { [FocusMark.MoreSlots]: '', ...openerMark(QuickMenuView.Slots)
       </Button>
     </template>
     <div
-      class="grid gap-8 touch:grid-cols-3"
+      class="grid gap-legacy-8 touch:grid-cols-3"
       :class="columns"
       role="radiogroup"
       :aria-label="t('qm.slotsLabel')"
@@ -88,12 +88,12 @@ const moreMark = { [FocusMark.MoreSlots]: '', ...openerMark(QuickMenuView.Slots)
         @pick="emit('pick', s.slot)"
       />
     </div>
-    <div class="grid grid-cols-[1fr_1fr] gap-8">
+    <div class="grid grid-cols-[1fr_1fr] gap-legacy-8">
       <Button
         :variant="ButtonVariant.Soft"
         :size="ButtonSize.Menu"
         :fade="ButtonFade.Dim"
-        class="min-w-0"
+        class="min-w-legacy-0"
         :disabled="chosenEmpty || loadBlock !== null"
         :icon="RotateCcw"
         :loading="loading"
@@ -106,7 +106,7 @@ const moreMark = { [FocusMark.MoreSlots]: '', ...openerMark(QuickMenuView.Slots)
       </Button>
       <span
         v-if="autoChosen"
-        class="flex items-center justify-center self-stretch rounded-control border border-dashed border-line-strong px-8 text-center text-caption-inline text-ink-muted"
+        class="flex items-center justify-center self-stretch rounded-legacy-control border border-dashed border-legacy-line-strong px-legacy-8 text-center text-legacy-caption-inline text-legacy-ink-muted"
       >
         {{ t('qm.autoUpdates') }}
       </span>
@@ -114,7 +114,7 @@ const moreMark = { [FocusMark.MoreSlots]: '', ...openerMark(QuickMenuView.Slots)
         v-else
         :variant="ButtonVariant.Soft"
         :size="ButtonSize.Menu"
-        class="min-w-0"
+        class="min-w-legacy-0"
         :icon="Save"
         :loading="saving"
         @click="emit('save')"
@@ -125,19 +125,19 @@ const moreMark = { [FocusMark.MoreSlots]: '', ...openerMark(QuickMenuView.Slots)
         </Kbd>
       </Button>
     </div>
-    <span v-if="loadBlock !== null" class="text-caption text-ink-muted">
+    <span v-if="loadBlock !== null" class="text-legacy-caption text-legacy-ink-muted">
       {{ stateLoadBlockText(loadBlock) }}
     </span>
     <div
       v-if="savedSlot !== null"
-      class="flex min-h-20 items-center gap-8 font-medium text-success"
+      class="flex min-h-legacy-20 items-center gap-legacy-8 font-legacy-medium text-legacy-success"
       role="status"
     >
       {{ t('qm.saved', { slot: savedSlot }) }}
       <Button
         :variant="ButtonVariant.Link"
         :size="ButtonSize.Text"
-        class="mx-4"
+        class="mx-legacy-4"
         :icon="Undo2"
         :loading="undoing"
         @click="emit('undoSave')"
@@ -148,7 +148,7 @@ const moreMark = { [FocusMark.MoreSlots]: '', ...openerMark(QuickMenuView.Slots)
     <!-- G08: the in-game save's backups live in Saves (V04), with the game closed. -->
     <template v-if="all">
       <PageRow :icon="ArchiveRestore" :label="t('qm.backup')" disabled />
-      <span class="text-caption text-ink-muted">{{ t('qm.backupNotHere') }}</span>
+      <span class="text-legacy-caption text-legacy-ink-muted">{{ t('qm.backupNotHere') }}</span>
     </template>
   </LabelledBlock>
 </template>

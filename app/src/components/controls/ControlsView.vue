@@ -125,7 +125,7 @@ useNavSection(root, { tab: stepTabs, back })
 </script>
 
 <template>
-  <div ref="root" class="flex min-h-0 flex-1">
+  <div ref="root" class="flex min-h-legacy-0 flex-1">
     <NoController v-if="empty" :touch-editable="touchEditable" @keyboard="chosen = 'keyboard'" />
 
     <ControlsOverview

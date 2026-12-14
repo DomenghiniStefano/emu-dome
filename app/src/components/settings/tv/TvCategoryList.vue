@@ -21,11 +21,13 @@ const { t } = useI18n()
 <template>
   <!-- Room around the entries for the focus ring (4 + 4), which the scrolling column would cut. -->
   <nav
-    class="flex w-tv-sidebar flex-none flex-col gap-tv-shelf-gap overflow-y-auto p-8 pb-tv-shelf-gap [scrollbar-width:none]"
+    class="flex w-legacy-tv-sidebar flex-none flex-col gap-legacy-tv-shelf-gap overflow-y-auto p-legacy-8 pb-legacy-tv-shelf-gap [scrollbar-width:none]"
     :aria-label="t('settingsUi.categories')"
   >
-    <div v-for="g in schema.groups" :key="g.id" class="flex flex-col gap-tv-row-gap">
-      <h2 class="m-0 px-tv-row-y text-tv-overline text-ink-muted uppercase">
+    <div v-for="g in schema.groups" :key="g.id" class="flex flex-col gap-legacy-tv-row-gap">
+      <h2
+        class="m-legacy-0 px-legacy-tv-row-y text-legacy-tv-overline text-legacy-ink-muted uppercase"
+      >
         {{ t(msg.group(g.id)) }}
       </h2>
       <Button
@@ -37,8 +39,8 @@ const { t } = useI18n()
         :data-nav-initial="p === page ? '' : undefined"
         @click="emit('pick', p)"
       >
-        <span class="min-w-0 flex-1 truncate text-left">{{ t(msg.page(p)) }}</span>
-        <span v-if="changedOn(p)" class="font-semibold text-accent-text tabular-nums">
+        <span class="min-w-legacy-0 flex-1 truncate text-left">{{ t(msg.page(p)) }}</span>
+        <span v-if="changedOn(p)" class="font-legacy-semibold text-legacy-accent-text tabular-nums">
           {{ changedOn(p) }}
         </span>
       </Button>

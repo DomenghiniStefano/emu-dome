@@ -6,8 +6,11 @@ defineProps<{ centred?: boolean; wide?: boolean }>()
 
 <template>
   <section
-    class="my-12 flex flex-col gap-12"
-    :class="[centred && 'items-center text-center', wide && 'w-step max-w-full touch:w-full']"
+    class="my-legacy-12 flex flex-col gap-legacy-12"
+    :class="[
+      centred && 'items-center text-center',
+      wide && 'w-legacy-step max-w-full touch:w-full',
+    ]"
   >
     <slot />
   </section>

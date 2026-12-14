@@ -51,7 +51,7 @@ const openSheet = ref(false)
       </Dialog>
     </KitState>
     <KitState label="Footer buttons, as in FlowDialog (Medium, control-md)">
-      <div class="flex gap-8">
+      <div class="flex gap-legacy-8">
         <Button :size="ButtonSize.Medium">Back to the library</Button>
         <Button :variant="ButtonVariant.Primary" :size="ButtonSize.Medium">Try again</Button>
       </div>
@@ -128,8 +128,8 @@ const openSheet = ref(false)
         <DialogContent :size="DialogSize.Wide">
           <DialogTitle :size="DialogTitleSize.Heading">Choose the cover</DialogTitle>
           <DialogDescription>Pick one, or add your own image.</DialogDescription>
-          <div class="grid grid-cols-3 gap-10">
-            <Card v-for="n in 3" :key="n" class="gap-4">
+          <div class="grid grid-cols-3 gap-legacy-10">
+            <Card v-for="n in 3" :key="n" class="gap-legacy-4">
               <CardTitle>Choice {{ n }}</CardTitle>
               <CardDescription>A picture</CardDescription>
             </Card>
@@ -150,7 +150,7 @@ const openSheet = ref(false)
           <Button>Google Drive account</Button>
         </DialogTrigger>
         <DialogContent :size="DialogSize.Sheet">
-          <div class="flex items-center justify-between gap-8">
+          <div class="flex items-center justify-between gap-legacy-8">
             <DialogTitle>Google Drive account</DialogTitle>
             <DialogClose as-child>
               <Button
@@ -162,8 +162,8 @@ const openSheet = ref(false)
               />
             </DialogClose>
           </div>
-          <DialogDescription as="div" class="flex items-center justify-between gap-8">
-            <span class="truncate text-ink">player@example.com</span>
+          <DialogDescription as="div" class="flex items-center justify-between gap-legacy-8">
+            <span class="truncate text-legacy-ink">player@example.com</span>
             <Button :variant="ButtonVariant.Danger" :size="ButtonSize.RowTool" :icon="LogOut">
               Sign out
             </Button>
@@ -177,7 +177,7 @@ const openSheet = ref(false)
           <Button>Theme</Button>
         </DialogTrigger>
         <DialogContent :size="DialogSize.TvSheet">
-          <div class="flex flex-col gap-12 p-32">
+          <div class="flex flex-col gap-legacy-12 p-legacy-32">
             <DialogTitle :size="DialogTitleSize.Tv">Theme</DialogTitle>
             <DialogDescription :size="DialogDescriptionSize.Tv">
               How dark the interface is.

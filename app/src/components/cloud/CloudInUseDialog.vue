@@ -43,10 +43,10 @@ const title = computed(() =>
     :escape-closes="!ask.opened"
     @back="emit('answer', 'cancel')"
   >
-    <p v-if="notUploaded" class="m-0">
+    <p v-if="notUploaded" class="m-legacy-0">
       {{ t('cloud.inUse.olderText', { device: ask.device, when: saveWhenLabel(ask.at) }) }}
     </p>
-    <p v-else class="m-0">{{ t('cloud.inUse.text', { n: minutes }, minutes) }}</p>
+    <p v-else class="m-legacy-0">{{ t('cloud.inUse.text', { n: minutes }, minutes) }}</p>
     <template #actions>
       <Button
         :variant="canWait ? ButtonVariant.Ghost : ButtonVariant.Soft"

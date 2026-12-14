@@ -88,9 +88,9 @@ function heading(b: PushBar): string {
 
 const ICON = { pushing: CloudUpload, done: CloudCheck, failed: CloudOff } as const
 const ICON_CLASS = {
-  pushing: 'text-ink-muted',
-  done: 'text-success',
-  failed: 'text-danger',
+  pushing: 'text-legacy-ink-muted',
+  done: 'text-legacy-success',
+  failed: 'text-legacy-danger',
 } as const
 </script>
 
@@ -98,15 +98,17 @@ const ICON_CLASS = {
   <div
     v-if="shown.length"
     :class="[
-      'pointer-events-none fixed z-toast flex flex-col items-center gap-8',
-      area ? 'px-section-x' : 'bottom-12 left-1/2 -translate-x-1/2 tv:bottom-tv-over-bar',
+      'pointer-events-none fixed z-legacy-toast flex flex-col items-center gap-legacy-8',
+      area
+        ? 'px-legacy-section-x'
+        : 'bottom-legacy-12 left-1/2 -translate-x-1/2 tv:bottom-legacy-tv-over-bar',
     ]"
     :style="placeStyle"
   >
     <section
       v-for="b in shown"
       :key="b.id"
-      class="pointer-events-auto flex w-full max-w-toast items-center gap-8 rounded-card p-card-pad glass-thick"
+      class="pointer-events-auto flex w-full max-w-legacy-toast items-center gap-legacy-8 rounded-legacy-card p-legacy-card-pad legacy-glass-thick"
       role="status"
       aria-live="polite"
     >
@@ -116,9 +118,9 @@ const ICON_CLASS = {
         :size="20"
         aria-hidden="true"
       />
-      <div class="flex min-w-0 flex-1 flex-col gap-4">
-        <span class="font-medium">{{ heading(b) }}</span>
-        <span class="text-caption text-ink-muted">{{ line(b) }}</span>
+      <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-4">
+        <span class="font-legacy-medium">{{ heading(b) }}</span>
+        <span class="text-legacy-caption text-legacy-ink-muted">{{ line(b) }}</span>
         <Progress
           v-if="b.state === 'pushing'"
           :value="transferShare(amount(b))"

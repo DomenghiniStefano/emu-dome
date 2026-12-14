@@ -81,7 +81,7 @@ watch(visible, shown => {
 <template>
   <div
     ref="grid"
-    class="focus-ring-off grid grid-cols-[repeat(auto-fill,minmax(var(--spacing-library-tile),1fr))] gap-12 library-wide:grid-cols-[repeat(auto-fill,minmax(var(--spacing-library-tile-wide),1fr))] touch:grid-cols-[repeat(auto-fill,minmax(var(--spacing-capsule-touch),1fr))] touch:gap-x-8 touch:landscape:grid-cols-[repeat(auto-fill,minmax(var(--spacing-capsule-touch-side),1fr))]"
+    class="legacy-focus-ring-off grid grid-cols-[repeat(auto-fill,minmax(var(--spacing-legacy-library-tile),1fr))] gap-legacy-12 library-wide:grid-cols-[repeat(auto-fill,minmax(var(--spacing-legacy-library-tile-wide),1fr))] touch:grid-cols-[repeat(auto-fill,minmax(var(--spacing-legacy-capsule-touch),1fr))] touch:gap-x-legacy-8 touch:landscape:grid-cols-[repeat(auto-fill,minmax(var(--spacing-legacy-capsule-touch-side),1fr))]"
     :style="style"
   >
     <template v-if="compact">

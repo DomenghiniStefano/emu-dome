@@ -17,13 +17,13 @@ const initial = { [FocusMark.SubInitial]: '' }
 
 <template>
   <Heading as="h2" :variant="HeadingVariant.PageTitle">{{ t('qm.restartTitle') }}</Heading>
-  <p class="m-0 text-ink-muted">{{ t('qm.restartText') }}</p>
-  <div class="flex justify-end gap-8 pt-4">
+  <p class="m-legacy-0 text-legacy-ink-muted">{{ t('qm.restartText') }}</p>
+  <div class="flex justify-end gap-legacy-8 pt-legacy-4">
     <Button
       v-bind="initial"
       :variant="ButtonVariant.Soft"
       :size="ButtonSize.Menu"
-      class="min-w-0"
+      class="min-w-legacy-0"
       @click="emit('cancel')"
     >
       {{ t('qm.cancel') }}
@@ -31,7 +31,7 @@ const initial = { [FocusMark.SubInitial]: '' }
     <Button
       :variant="ButtonVariant.DangerOutline"
       :size="ButtonSize.Menu"
-      class="min-w-0"
+      class="min-w-legacy-0"
       :icon="RefreshCw"
       :loading="restarting"
       @click="emit('confirm')"

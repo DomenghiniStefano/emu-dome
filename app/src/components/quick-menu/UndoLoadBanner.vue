@@ -18,12 +18,16 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <Card :pad="CardPad.Tight" class="flex-row items-center gap-8 font-semibold" role="status">
-    <span class="min-w-0 flex-1">{{ text }}</span>
+  <Card
+    :pad="CardPad.Tight"
+    class="flex-row items-center gap-legacy-8 font-legacy-semibold"
+    role="status"
+  >
+    <span class="min-w-legacy-0 flex-1">{{ text }}</span>
     <Button
       :variant="ButtonVariant.Soft"
       :size="ButtonSize.MenuCompact"
-      class="min-w-0"
+      class="min-w-legacy-0"
       :icon="RotateCcw"
       :loading="undoing"
       @click="$emit('undo')"

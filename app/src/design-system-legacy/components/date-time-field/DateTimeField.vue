@@ -78,7 +78,7 @@ function close() {
       :class="cn(dateTimeFieldVariants({ variant }), props.class)"
       @click="open ? close() : show()"
     >
-      <span class="min-w-0 flex-1 truncate">{{ text }}</span>
+      <span class="min-w-legacy-0 flex-1 truncate">{{ text }}</span>
       <CalendarClock :size="14" :stroke-width="1.75" aria-hidden="true" />
     </button>
     <PopoverContent :anchor="field" :variant="PopoverVariant.Fit" :aria-label="label">
@@ -90,7 +90,7 @@ function close() {
         :min-value="minValue"
         :max-value="maxValue"
         :aria-label="label"
-        class="flex flex-wrap items-center gap-2"
+        class="flex flex-wrap items-center gap-legacy-2"
       >
         <template v-for="(item, i) in segments" :key="`${item.part}-${i}`">
           <DateFieldInput

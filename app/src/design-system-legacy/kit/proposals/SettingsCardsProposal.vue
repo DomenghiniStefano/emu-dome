@@ -15,22 +15,24 @@ defineProps<{
 </script>
 
 <template>
-  <div class="grid grid-cols-[repeat(auto-fit,minmax(var(--spacing-stat-min),1fr))] gap-8">
+  <div
+    class="grid grid-cols-[repeat(auto-fit,minmax(var(--spacing-legacy-stat-min),1fr))] gap-legacy-8"
+  >
     <Card
       v-for="(o, i) in options"
       :key="o.id"
       as="div"
       :variant="CardVariant.Raised"
       :selected="o.id === value"
-      class="gap-6"
-      :class="{ 'opacity-locked': o.notYet }"
+      class="gap-legacy-6"
+      :class="{ 'opacity-legacy-locked': o.notYet }"
     >
       <span
-        class="block h-thumb rounded-control border border-line"
+        class="block h-legacy-thumb rounded-legacy-control border border-legacy-line"
         aria-hidden="true"
         :style="{ background: cardPreview(settingKey, o.id, i) }"
       ></span>
-      <span class="font-semibold">{{ o.text }}</span>
+      <span class="font-legacy-semibold">{{ o.text }}</span>
       <CardDescription v-if="o.desc">{{ o.desc }}</CardDescription>
     </Card>
   </div>

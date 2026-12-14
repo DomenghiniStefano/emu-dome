@@ -18,27 +18,27 @@ const FAVOURITE = { ...N3DS_USER, favourite: true }
 <template>
   <KitSection title="Details hero" :group="KitGroup.Library">
     <KitState label="Played, a quick save to resume">
-      <div class="w-page-md max-w-full">
+      <div class="w-legacy-page-md max-w-full">
         <DetailsHero :game="GBA" :phone="false" :resume="RESUME_AUTO" />
       </div>
     </KitState>
     <KitState label="Favourite, user cover (3DS)">
-      <div class="w-page-md max-w-full">
+      <div class="w-legacy-page-md max-w-full">
         <DetailsHero :game="FAVOURITE" :phone="false" :resume="RESUME_AUTO" />
       </div>
     </KitState>
     <KitState label="Never played, long title: «Gioca»">
-      <div class="w-page-md max-w-full">
+      <div class="w-legacy-page-md max-w-full">
         <DetailsHero :game="GB_LONG" :phone="false" :resume="RESUME_NONE" />
       </div>
     </KitState>
     <KitState label="File missing: faded «Riprendi», the reason under it">
-      <div class="w-page-md max-w-full">
+      <div class="w-legacy-page-md max-w-full">
         <DetailsHero :game="GBC_MISSING" :phone="false" :resume="RESUME_AUTO" />
       </div>
     </KitState>
     <KitState label="Resume button · Riprendi / Gioca / file missing">
-      <div class="flex gap-8">
+      <div class="flex gap-legacy-8">
         <ResumeButton available :fresh="false" />
         <ResumeButton available fresh />
         <ResumeButton :available="false" :fresh="false" />

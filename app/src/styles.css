@@ -5,7 +5,7 @@
   font-family: 'Geist', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   font-size: 13px;
   line-height: 18px;
-  color: var(--ink);
+  color: var(--legacy-ink);
   color-scheme: dark;
 }
 :root[data-theme='light'] {
@@ -77,16 +77,16 @@ html[data-stylus] #app {
    while the user moves without the mouse): accent outline with a soft glow. */
 :root[data-nav] :focus,
 :root[data-nav] [data-nav-focus] {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--legacy-focus-ring);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px var(--accent-soft);
+  box-shadow: 0 0 0 4px var(--legacy-accent-soft);
 }
 /* TV mode (#30, data-layout on <html>): the ring seen from the sofa, 4px at a 4px gap
    (tokens/border.css, «TV»). */
 :root[data-layout='tv'][data-nav] :focus,
 :root[data-layout='tv'][data-nav] [data-nav-focus] {
-  outline-width: var(--outline-width-tv-ring);
-  outline-offset: var(--outline-offset-tv-ring);
+  outline-width: var(--outline-width-legacy-tv-ring);
+  outline-offset: var(--outline-offset-legacy-tv-ring);
   box-shadow: none;
 }
 /* Without data-nav the user is on the mouse: no browser outline on the element a screen

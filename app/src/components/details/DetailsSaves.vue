@@ -75,7 +75,7 @@ async function onChanged() {
 
 <template>
   <div
-    class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] items-start gap-16 touch:grid-cols-1 touch:gap-10"
+    class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] items-start gap-legacy-16 touch:grid-cols-1 touch:gap-legacy-10"
   >
     <GameCloudRow class="col-span-full" :game="game" @cloud="emit('cloud')" />
 
@@ -87,16 +87,16 @@ async function onChanged() {
       @import="emit('import')"
     />
 
-    <section class="flex flex-col gap-8">
-      <div class="flex items-center justify-between gap-8">
+    <section class="flex flex-col gap-legacy-8">
+      <div class="flex items-center justify-between gap-legacy-8">
         <Heading as="h2" :variant="HeadingVariant.Overline">{{ t('saves.quickTitle') }}</Heading>
-        <span v-if="!phone" class="text-caption text-ink-muted">
+        <span v-if="!phone" class="text-legacy-caption text-legacy-ink-muted">
           {{ t('details.saves.quickHint') }}
         </span>
       </div>
       <div
         v-if="saves && saves.quick.length"
-        class="grid grid-cols-[repeat(auto-fill,minmax(var(--spacing-card-min),1fr))] gap-8 touch:grid-cols-2"
+        class="grid grid-cols-[repeat(auto-fill,minmax(var(--spacing-legacy-card-min),1fr))] gap-legacy-8 touch:grid-cols-2"
       >
         <SlotTile
           v-for="q in saves.quick"
@@ -110,7 +110,7 @@ async function onChanged() {
           @more="e => openQuick(q, e)"
         />
       </div>
-      <p v-else-if="saves" class="m-0 text-ink-muted">{{ t('saves.noQuick') }}</p>
+      <p v-else-if="saves" class="m-legacy-0 text-legacy-ink-muted">{{ t('saves.noQuick') }}</p>
     </section>
 
     <QuickSaveDialog

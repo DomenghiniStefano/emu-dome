@@ -27,11 +27,15 @@ const firstMark = computed(() => (props.first ? { [FocusMark.SubInitial]: '' } :
 
 <template>
   <div
-    class="flex min-w-0 flex-col gap-4 rounded-card border px-8 py-6 touch:justify-between"
-    :class="card.trial ? 'border-accent-text bg-violet-tint' : 'border-line bg-surface'"
+    class="flex min-w-legacy-0 flex-col gap-legacy-4 rounded-legacy-card border px-legacy-8 py-legacy-6 touch:justify-between"
+    :class="
+      card.trial
+        ? 'border-legacy-accent-text bg-legacy-violet-tint'
+        : 'border-legacy-line bg-legacy-surface'
+    "
   >
-    <span class="truncate text-caption-inline text-ink-muted">{{ name }}</span>
-    <div class="flex items-center gap-4">
+    <span class="truncate text-legacy-caption-inline text-legacy-ink-muted">{{ name }}</span>
+    <div class="flex items-center gap-legacy-4">
       <Button
         v-bind="firstMark"
         :variant="ButtonVariant.Ghost"
@@ -43,7 +47,7 @@ const firstMark = computed(() => (props.first ? { [FocusMark.SubInitial]: '' } :
       />
       <!-- On the phone a long value wraps, two lines at most (#167). -->
       <span
-        class="min-w-0 flex-1 truncate text-center font-semibold touch:line-clamp-2 touch:whitespace-normal"
+        class="min-w-legacy-0 flex-1 truncate text-center font-legacy-semibold touch:line-clamp-2 touch:whitespace-normal"
       >
         {{ card.value ? say(card.value) : '' }}
       </span>
@@ -56,6 +60,6 @@ const firstMark = computed(() => (props.first ? { [FocusMark.SubInitial]: '' } :
         @click="card.next?.()"
       />
     </div>
-    <span class="line-clamp-2 text-overline-inline text-ink-muted">{{ sub }}</span>
+    <span class="line-clamp-2 text-legacy-overline-inline text-legacy-ink-muted">{{ sub }}</span>
   </div>
 </template>

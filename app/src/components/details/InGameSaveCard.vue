@@ -57,7 +57,7 @@ async function exportInGame() {
 
 <template>
   <!-- The phone's card text is 14px (spec Decision 5, design); its buttons take it. -->
-  <DetailsCard as="aside" class="gap-8 touch:gap-6 touch:text-cta-inline">
+  <DetailsCard as="aside" class="gap-legacy-8 touch:gap-legacy-6 touch:text-legacy-cta-inline">
     <Heading as="h2" :variant="HeadingVariant.Overline">{{ t('saves.inGameTitle') }}</Heading>
     <div v-if="phone" class="tabular-nums">
       {{
@@ -65,22 +65,27 @@ async function exportInGame() {
       }}
     </div>
     <template v-else>
-      <div class="text-ink-muted">{{ t('details.saves.inGameLead') }}</div>
-      <div class="flex justify-between gap-12 tabular-nums">
+      <div class="text-legacy-ink-muted">{{ t('details.saves.inGameLead') }}</div>
+      <div class="flex justify-between gap-legacy-12 tabular-nums">
         <span class="flex-none">{{ t('details.saves.lastChange') }}</span>
-        <span class="text-right text-ink-muted">{{ lastChange ?? t('saves.noInGame') }}</span>
+        <span class="text-right text-legacy-ink-muted">{{
+          lastChange ?? t('saves.noInGame')
+        }}</span>
       </div>
-      <div class="flex justify-between gap-12">
+      <div class="flex justify-between gap-legacy-12">
         <span class="flex-none">{{ t('details.saves.backups') }}</span>
-        <span class="text-right text-ink-muted tabular-nums">{{ backupsLine }}</span>
+        <span class="text-right text-legacy-ink-muted tabular-nums">{{ backupsLine }}</span>
       </div>
     </template>
     <!-- E04: the unreadable in-game save was set aside. -->
-    <div v-if="saves?.broken.length" class="flex gap-8 text-caption text-warning">
+    <div
+      v-if="saves?.broken.length"
+      class="flex gap-legacy-8 text-legacy-caption text-legacy-warning"
+    >
       <TriangleAlert :size="16" :stroke-width="1.75" aria-hidden="true" />
       <span>{{ t('saves.brokenNote', { file: saves.broken[0] }) }}</span>
     </div>
-    <div class="mt-4 flex flex-wrap gap-8 touch:mt-0">
+    <div class="mt-legacy-4 flex flex-wrap gap-legacy-8 touch:mt-legacy-0">
       <DetailsAction :icon="HistoryIcon" @click="emit('backups')">
         {{ t('details.saves.showBackups') }}
       </DetailsAction>

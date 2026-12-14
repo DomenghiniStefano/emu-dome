@@ -13,20 +13,20 @@ import { KitGroup } from '@/design-system-legacy/kit/review'
 
 /** Each control and the box it is drawn in (its own size at 100 %). */
 const CONTROLS: [TouchControlId, string][] = [
-  ['l', 'h-pad-strip w-pad-shoulder'],
-  ['menu', 'size-pad-strip'],
-  ['r', 'h-pad-strip w-pad-shoulder'],
-  ['dpad', 'size-dpad'],
-  ['circlePad', 'size-pad-stick'],
-  ['y', 'size-pad-face'],
-  ['x', 'size-pad-face'],
-  ['b', 'size-pad-face'],
-  ['a', 'size-pad-face'],
-  ['select', 'h-pad-system-h w-pad-system'],
-  ['start', 'h-pad-system-h w-pad-system'],
-  ['zl', 'h-pad-strip w-pad-shoulder'],
-  ['zr', 'h-pad-strip w-pad-shoulder'],
-  ['cStick', 'size-pad-stick'],
+  ['l', 'h-legacy-pad-strip w-legacy-pad-shoulder'],
+  ['menu', 'size-legacy-pad-strip'],
+  ['r', 'h-legacy-pad-strip w-legacy-pad-shoulder'],
+  ['dpad', 'size-legacy-dpad'],
+  ['circlePad', 'size-legacy-pad-stick'],
+  ['y', 'size-legacy-pad-face'],
+  ['x', 'size-legacy-pad-face'],
+  ['b', 'size-legacy-pad-face'],
+  ['a', 'size-legacy-pad-face'],
+  ['select', 'h-legacy-pad-system-h w-legacy-pad-system'],
+  ['start', 'h-legacy-pad-system-h w-legacy-pad-system'],
+  ['zl', 'h-legacy-pad-strip w-legacy-pad-shoulder'],
+  ['zr', 'h-legacy-pad-strip w-legacy-pad-shoulder'],
+  ['cStick', 'size-legacy-pad-stick'],
 ]
 const control = (id: TouchControlId): Control => ({
   id,
@@ -46,7 +46,7 @@ const control = (id: TouchControlId): Control => ({
       :label="`${skin}: L, menu, R, d-pad, Circle Pad, Y X B A, Select, Start, ZL, ZR, C-stick (press them)`"
     >
       <GameStage :scrim="false">
-        <div class="flex flex-wrap items-center gap-12">
+        <div class="flex flex-wrap items-center gap-legacy-12">
           <div v-for="[id, box] in CONTROLS" :key="id" class="relative" :class="box">
             <TouchControl :control="control(id)" :skin="skin" :opacity="100" interactive />
           </div>

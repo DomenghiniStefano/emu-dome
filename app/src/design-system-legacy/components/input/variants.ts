@@ -19,20 +19,23 @@ export const InputVariant = {
 } as const
 export type InputVariant = (typeof InputVariant)[keyof typeof InputVariant]
 
-export const inputVariants = cva('m-0 font-sans text-body text-ink disabled:cursor-not-allowed', {
-  variants: {
-    variant: {
-      [InputVariant.Field]:
-        'h-control w-field rounded-control border border-line-strong bg-surface-raised px-field-pad py-0',
-      [InputVariant.Block]:
-        'h-control rounded-control border border-line-strong bg-surface-raised px-field-pad py-0 placeholder:text-ink-muted disabled:opacity-disabled',
-      [InputVariant.Area]:
-        'min-h-control max-h-[calc(var(--spacing-control)*5)] resize-none rounded-control border border-line-strong bg-surface-raised px-field-pad py-4 [field-sizing:content] placeholder:text-ink-muted disabled:opacity-disabled',
-      [InputVariant.Bare]: 'min-w-0 flex-1 border-0 bg-transparent outline-none',
-      [InputVariant.Palette]:
-        'min-w-0 flex-1 border-0 bg-transparent text-lead outline-none placeholder:text-ink-muted',
+export const inputVariants = cva(
+  'm-legacy-0 font-legacy-sans text-legacy-body text-legacy-ink disabled:cursor-not-allowed',
+  {
+    variants: {
+      variant: {
+        [InputVariant.Field]:
+          'h-legacy-control w-legacy-field rounded-legacy-control border border-legacy-line-strong bg-legacy-surface-raised px-legacy-field-pad py-legacy-0',
+        [InputVariant.Block]:
+          'h-legacy-control rounded-legacy-control border border-legacy-line-strong bg-legacy-surface-raised px-legacy-field-pad py-legacy-0 placeholder:text-legacy-ink-muted disabled:opacity-legacy-disabled',
+        [InputVariant.Area]:
+          'min-h-legacy-control max-h-[calc(var(--spacing-legacy-control)*5)] resize-none rounded-legacy-control border border-legacy-line-strong bg-legacy-surface-raised px-legacy-field-pad py-legacy-4 [field-sizing:content] placeholder:text-legacy-ink-muted disabled:opacity-legacy-disabled',
+        [InputVariant.Bare]: 'min-w-legacy-0 flex-1 border-0 bg-transparent outline-none',
+        [InputVariant.Palette]:
+          'min-w-legacy-0 flex-1 border-0 bg-transparent text-legacy-lead outline-none placeholder:text-legacy-ink-muted',
+      },
     },
+    defaultVariants: { variant: InputVariant.Field },
   },
-  defaultVariants: { variant: InputVariant.Field },
-})
+)
 export type InputVariants = VariantProps<typeof inputVariants>

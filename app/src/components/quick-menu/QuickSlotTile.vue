@@ -50,7 +50,7 @@ const marks = computed(() =>
     v-bind="marks"
     :variant="variant ?? CardVariant.Tile"
     :selected="chosen"
-    class="min-w-0 gap-4 touch:gap-3"
+    class="min-w-legacy-0 gap-legacy-4 touch:gap-legacy-3"
     role="radio"
     :aria-checked="chosen"
     @click="$emit('pick')"
@@ -61,17 +61,21 @@ const marks = computed(() =>
         crop
         :class="
           cn(
-            'aspect-3/2 w-full rounded-badge bg-surface-raised touch:aspect-2/1',
-            empty && 'border border-dashed border-line-strong',
+            'aspect-3/2 w-full rounded-legacy-badge bg-legacy-surface-raised touch:aspect-2/1',
+            empty && 'border border-dashed border-legacy-line-strong',
           )
         "
       />
-      <Badge v-if="tag" :size="BadgeSize.Tag" class="absolute top-2 left-2">{{ tag }}</Badge>
+      <Badge v-if="tag" :size="BadgeSize.Tag" class="absolute top-legacy-2 left-legacy-2">{{
+        tag
+      }}</Badge>
     </span>
-    <span class="truncate text-caption font-semibold touch:text-label-tight">
+    <span class="truncate text-legacy-caption font-legacy-semibold touch:text-legacy-label-tight">
       {{ say(slotName(info.slot)) }}
     </span>
-    <span class="truncate text-fine text-ink-muted tabular-nums touch:text-caption-tight">
+    <span
+      class="truncate text-legacy-fine text-legacy-ink-muted tabular-nums touch:text-legacy-caption-tight"
+    >
       {{ when }}
     </span>
   </Card>

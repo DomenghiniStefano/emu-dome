@@ -15,14 +15,14 @@ export type CaptureFieldVariant = (typeof CaptureFieldVariant)[keyof typeof Capt
 // outline, so the global focus rules (styles.css) replace it while the field has the focus, as
 // they did over ControlsShortcuts' own `.ghost.listening`.
 export const captureFieldVariants = cva(
-  'cursor-pointer rounded-control py-0 font-sans whitespace-nowrap select-none',
+  'cursor-pointer rounded-legacy-control py-legacy-0 font-legacy-sans whitespace-nowrap select-none',
   {
     variants: {
       variant: {
         [CaptureFieldVariant.Field]:
-          'h-control border border-line bg-surface-raised px-8 text-label text-ink hover:not-data-listening:bg-surface-hover data-listening:border-dashed data-listening:border-accent-text data-listening:bg-transparent data-listening:text-accent-text',
+          'h-legacy-control border border-legacy-line bg-legacy-surface-raised px-legacy-8 text-legacy-label text-legacy-ink hover:not-data-listening:bg-legacy-surface-hover data-listening:border-dashed data-listening:border-legacy-accent-text data-listening:bg-transparent data-listening:text-legacy-accent-text',
         [CaptureFieldVariant.Quiet]:
-          'h-control-sm border-0 bg-transparent px-6 text-body text-ink-muted hover:bg-surface-hover data-listening:text-accent-text data-listening:outline data-listening:outline-accent-text data-listening:outline-dashed',
+          'h-legacy-control-sm border-0 bg-transparent px-legacy-6 text-legacy-body text-legacy-ink-muted hover:bg-legacy-surface-hover data-listening:text-legacy-accent-text data-listening:outline data-listening:outline-legacy-accent-text data-listening:outline-dashed',
       },
     },
     defaultVariants: { variant: CaptureFieldVariant.Field },

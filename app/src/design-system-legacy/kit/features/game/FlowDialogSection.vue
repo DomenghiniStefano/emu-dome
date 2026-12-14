@@ -36,7 +36,7 @@ const close = () => (shown.value = null)
       <Button @click="shown = 'slow'">Slow</Button>
     </KitState>
     <KitState label="E04 save unreadable, with a backup / without">
-      <div class="flex gap-8">
+      <div class="flex gap-legacy-8">
         <Button @click="shown = 'broken'">With backup</Button>
         <Button @click="shown = 'brokenNoBackup'">No backup</Button>
       </div>

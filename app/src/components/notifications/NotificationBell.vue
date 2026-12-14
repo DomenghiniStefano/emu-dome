@@ -62,7 +62,7 @@ function toggle() {
         v-if="unread > 0"
         :variant="BadgeVariant.Count"
         :size="BadgeSize.Count"
-        class="absolute top-3 right-3"
+        class="absolute top-legacy-3 right-legacy-3"
         aria-hidden="true"
       >
         {{ badgeText(unread) }}
@@ -73,8 +73,8 @@ function toggle() {
       :variant="PopoverVariant.Notifications"
       :aria-label="t('notifications.title')"
     >
-      <div class="flex flex-none items-center gap-8 px-8 pt-4 pb-8">
-        <span class="flex-1 text-heading">{{ t('notifications.title') }}</span>
+      <div class="flex flex-none items-center gap-legacy-8 px-legacy-8 pt-legacy-4 pb-legacy-8">
+        <span class="flex-1 text-legacy-heading">{{ t('notifications.title') }}</span>
         <Button
           :variant="ButtonVariant.Ghost"
           :size="ButtonSize.IconSmall"
@@ -85,7 +85,7 @@ function toggle() {
           @click="rows.markAllRead"
         />
       </div>
-      <NoticeList :rows="rows" initial class="px-4 pb-4" @away="open = false" />
+      <NoticeList :rows="rows" initial class="px-legacy-4 pb-legacy-4" @away="open = false" />
     </PopoverContent>
   </Popover>
 </template>

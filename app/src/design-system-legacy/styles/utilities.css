@@ -4,102 +4,102 @@
 
 /* Thick glass (README «Vetro»): menus, dialogs, panels. «Riduci la trasparenza» turns the fill
    solid (colors.css) and the blur off (styles.css). */
-@utility glass-thick {
-  background: var(--glass-thick);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
+@utility legacy-glass-thick {
+  background: var(--legacy-glass-thick);
+  border: 1px solid var(--legacy-line);
+  border-radius: var(--radius-legacy-panel);
   box-shadow:
-    inset 0 1px 0 var(--glass-edge),
-    var(--shadow-float);
-  backdrop-filter: blur(var(--blur-glass)) saturate(140%);
+    inset 0 1px 0 var(--legacy-glass-edge),
+    var(--shadow-legacy-float);
+  backdrop-filter: blur(var(--blur-legacy-glass)) saturate(140%);
 }
 
 /* Thick glass's material alone, its fill and blur: for a panel that draws its own edge, corners
    and shadow (the quick menu's panel, bar and sheet, quick-menu/panel.ts). */
-@utility glass-thick-flat {
-  background: var(--glass-thick);
-  backdrop-filter: blur(var(--blur-glass)) saturate(140%);
+@utility legacy-glass-thick-flat {
+  background: var(--legacy-glass-thick);
+  backdrop-filter: blur(var(--blur-legacy-glass)) saturate(140%);
 }
 
 /* The main action's dome (ButtonVariant.Primary): the crown's light on the top edge only, then the
    accent, darkening to accent-deep at the bottom. */
-@utility bg-accent-dome {
+@utility bg-legacy-accent-dome {
   background: linear-gradient(
-    var(--accent-crown) 0,
-    var(--accent) 6px,
-    var(--accent) 60%,
-    var(--accent-deep) 100%
+    var(--legacy-accent-crown) 0,
+    var(--legacy-accent) 6px,
+    var(--legacy-accent) 60%,
+    var(--legacy-accent-deep) 100%
   );
 }
 
 /* A switch that is on (Switch). */
-@utility bg-accent-track {
-  background: linear-gradient(var(--accent-crown), var(--accent-deep));
+@utility bg-legacy-accent-track {
+  background: linear-gradient(var(--legacy-accent-crown), var(--legacy-accent-deep));
 }
 
 /* Glass (README «Vetro»: the medium one), a panel over the ambient haze: fill, edge, the lit top
    edge, no float shadow (the library's panels, L11). */
-@utility glass {
-  background: var(--glass);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  box-shadow: inset 0 1px 0 var(--glass-edge);
-  backdrop-filter: blur(var(--blur-glass)) saturate(140%);
+@utility legacy-glass {
+  background: var(--legacy-glass);
+  border: 1px solid var(--legacy-line);
+  border-radius: var(--radius-legacy-panel);
+  box-shadow: inset 0 1px 0 var(--legacy-glass-edge);
+  backdrop-filter: blur(var(--blur-legacy-glass)) saturate(140%);
 }
 
 /* The glass's blur alone, for a bar whose fill and edge are its own (the shell's top bar). */
-@utility backdrop-glass {
-  backdrop-filter: blur(var(--blur-glass)) saturate(140%);
+@utility legacy-backdrop-glass {
+  backdrop-filter: blur(var(--blur-legacy-glass)) saturate(140%);
 }
 
 /* The ambient haze behind the shell (design L01): the cover colours (--cover-1/2/3, ambient.ts)
    as three spots, fading over duration-ambient when they change. Decoration only, under
-   everything; off in Nero and with «Riduci la trasparenza» (--haze-opacity 0, opacity.css). */
-@utility ambient-haze {
+   everything; off in Nero and with «Riduci la trasparenza» (--legacy-haze-opacity 0, opacity.css). */
+@utility legacy-ambient-haze {
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  opacity: var(--haze-opacity);
+  opacity: var(--legacy-haze-opacity);
   background:
     radial-gradient(60% 50% at 18% 0%, var(--cover-1) 0%, transparent 70%),
     radial-gradient(40% 40% at 80% 10%, var(--cover-2) 0%, transparent 70%),
     radial-gradient(50% 50% at 60% 100%, var(--cover-3) 0%, transparent 70%);
   transition:
-    --cover-1 var(--duration-ambient) var(--ease-out),
-    --cover-2 var(--duration-ambient) var(--ease-out),
-    --cover-3 var(--duration-ambient) var(--ease-out);
+    --cover-1 var(--legacy-duration-ambient) var(--ease-legacy-out),
+    --cover-2 var(--legacy-duration-ambient) var(--ease-legacy-out),
+    --cover-3 var(--legacy-duration-ambient) var(--ease-legacy-out);
 }
 
 /* A notification row's smear (X03, #386): its game's cover colours (--smear-1/2, set by
    NoticeRow from ambient.ts) faint behind the words, from the cover's side. Decoration only; as
    faint as the haze, and off where the haze is (Nero, «Riduci la trasparenza»). */
-@utility notice-smear {
+@utility legacy-notice-smear {
   background-image:
     radial-gradient(
       70% 140% at 0% 50%,
-      color-mix(in oklab, var(--smear-1) calc(var(--haze-opacity) * 40%), transparent) 0%,
+      color-mix(in oklab, var(--smear-1) calc(var(--legacy-haze-opacity) * 40%), transparent) 0%,
       transparent 70%
     ),
     radial-gradient(
       50% 120% at 30% 100%,
-      color-mix(in oklab, var(--smear-2) calc(var(--haze-opacity) * 30%), transparent) 0%,
+      color-mix(in oklab, var(--smear-2) calc(var(--legacy-haze-opacity) * 30%), transparent) 0%,
       transparent 70%
     );
 }
 
 /* A glyph alone over a picture (ButtonVariant.Glyph, the library's play triangle). */
-@utility glyph-shadow {
-  filter: drop-shadow(var(--glyph-shadow));
+@utility legacy-glyph-shadow {
+  filter: drop-shadow(var(--legacy-glyph-shadow));
 }
 
 /* The accent's glow around an icon (the current section on the rail): 60% of the accent. */
-@utility glow-icon {
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--violet) 60%, transparent));
+@utility legacy-glow-icon {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--legacy-violet) 60%, transparent));
 }
 
 /* Pixel art scaled up crisp: ROM icons, quick save thumbnails. */
-@utility pixelated {
+@utility legacy-pixelated {
   image-rendering: pixelated;
 }
 
@@ -107,7 +107,7 @@
    drops the global outline (focus-ring-none), or draws a tight 2px ring of its own
    (focus-ring-tight). !important because the global ring (styles.css, `data-nav`) is unlayered,
    and an unlayered rule beats every utility whatever its specificity. */
-@utility focus-ring-none {
+@utility legacy-focus-ring-none {
   :root[data-nav] &:focus,
   :root[data-nav] &[data-nav-focus] {
     outline: none !important;
@@ -115,25 +115,26 @@
 }
 /* An element that holds the focus only for something off screen (the cover grid while its focused
    tile is scrolled out of the DOM, Trello #91): no ring at all, it is not what the user sees. */
-@utility focus-ring-off {
+@utility legacy-focus-ring-off {
   :root[data-nav] &:focus,
   :root[data-nav] &[data-nav-focus] {
     outline: none !important;
     box-shadow: none !important;
   }
 }
-@utility focus-ring-tight {
+@utility legacy-focus-ring-tight {
   :root[data-nav] &:focus,
   :root[data-nav] &[data-nav-focus] {
     outline: none !important;
-    box-shadow: 0 0 0 2px var(--focus-ring) !important;
+    box-shadow: 0 0 0 2px var(--legacy-focus-ring) !important;
   }
 }
 
 /* The scene behind a game starting or closing (G01, G14): the game's colour, which the element
    sets as `--cover-tint`, glowing from the top third over the ground. */
-@utility bg-cover-glow {
-  background: radial-gradient(60% 50% at 50% 30%, var(--cover-tint) 0%, transparent 75%), var(--bg);
+@utility bg-legacy-cover-glow {
+  background:
+    radial-gradient(60% 50% at 50% 30%, var(--cover-tint) 0%, transparent 75%), var(--legacy-bg);
 }
 
 /* «Sfondo animato» (GameSurround): the side background drifts slowly. Only a transform moves,
@@ -147,37 +148,37 @@
     transform: translate(6%, 4%) rotate(8deg);
   }
 }
-@utility animate-surround-drift {
+@utility animate-legacy-surround-drift {
   animation: surround-drift 40s ease-in-out infinite alternate;
 }
 
 /* The first run's ground (FirstRun): the accent's light from the top centre over the ground; on
    the phone a taller, wider glow (Tel-PrimoAvvio). */
-@utility bg-welcome-glow {
+@utility bg-legacy-welcome-glow {
   background:
     radial-gradient(
       60% 50% at 50% 0%,
-      color-mix(in srgb, var(--violet) 25%, transparent) 0%,
+      color-mix(in srgb, var(--legacy-violet) 25%, transparent) 0%,
       transparent 70%
     ),
-    var(--bg);
+    var(--legacy-bg);
 }
-@utility bg-welcome-glow-phone {
+@utility bg-legacy-welcome-glow-phone {
   background:
     radial-gradient(
       90% 40% at 50% 0%,
-      color-mix(in srgb, var(--violet) 25%, transparent) 0%,
+      color-mix(in srgb, var(--legacy-violet) 25%, transparent) 0%,
       transparent 70%
     ),
-    var(--bg);
+    var(--legacy-bg);
 }
 
 /* A non-interactive picture of a screen shown behind its pitch (the signed-out Cloud page's
    preview): blurred like the dimmed scene, faded to nothing toward the bottom. The element
    carrying it is also `inert` and `aria-hidden`. */
-@utility preview-veil {
-  filter: blur(var(--blur-veil));
-  opacity: var(--opacity-dim);
+@utility legacy-preview-veil {
+  filter: blur(var(--blur-legacy-veil));
+  opacity: var(--opacity-legacy-dim);
   pointer-events: none;
   user-select: none;
   mask-image: linear-gradient(to bottom, black 0%, color-mix(in srgb, black 20%, transparent) 100%);
@@ -195,12 +196,12 @@
     transform: translateX(340%);
   }
 }
-@utility animate-progress-sweep {
-  animation: progress-sweep 1.4s var(--ease-out) infinite;
+@utility animate-legacy-progress-sweep {
+  animation: progress-sweep 1.4s var(--ease-legacy-out) infinite;
   :root[data-motion='reduce'] & {
     animation: none;
     width: 100%;
-    opacity: var(--opacity-dim);
+    opacity: var(--opacity-legacy-dim);
   }
 }
 
@@ -209,10 +210,10 @@
    icon's container: the strokes are flattened first, so they never overlap translucent. */
 @keyframes save-pulse {
   50% {
-    opacity: var(--opacity-pulse);
+    opacity: var(--opacity-legacy-pulse);
   }
 }
-@utility animate-save-pulse {
+@utility animate-legacy-save-pulse {
   animation: save-pulse 1.1s ease-in-out infinite;
   :root[data-motion='reduce'] & {
     animation: none;
@@ -228,7 +229,7 @@
     transform: rotate(360deg);
   }
 }
-@utility animate-busy-spin {
+@utility animate-legacy-busy-spin {
   animation: busy-spin 1s linear infinite;
   :root[data-motion='reduce'] & {
     animation: none;
@@ -237,19 +238,19 @@
 
 /* A setting row opened from the search (X01, #32): lit in accent-soft, then back to nothing by
    the end of `duration-highlight`. «Riduci le animazioni» keeps the light without the fade. The
-   colour is the theme's own variable (`--accent-soft`): the `--color-*` names are inlined by
+   colour is the theme's own variable (`--legacy-accent-soft`): the `--color-*` names are inlined by
    Tailwind and do not exist at run time. */
 @keyframes row-highlight {
   0%,
   70% {
-    background-color: var(--accent-soft);
+    background-color: var(--legacy-accent-soft);
   }
   100% {
     background-color: transparent;
   }
 }
-@utility animate-row-highlight {
-  animation: row-highlight var(--transition-duration-highlight) var(--ease-out);
+@utility animate-legacy-row-highlight {
+  animation: row-highlight var(--transition-duration-legacy-highlight) var(--ease-legacy-out);
   :root[data-motion='reduce'] & {
     animation-timing-function: steps(1, end);
   }
@@ -259,7 +260,7 @@
    game's colour, set on the page. The header fades from a third of it to nothing, and the cover
    glows in two thirds of it. The glow's names and the fixed drop shadow under it are spec
    Decision 5's `glow-cover`, still a design decision: the values are the screen's own. */
-@utility bg-cover-fade {
+@utility bg-legacy-cover-fade {
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--cover-tint) 33%, transparent) 0%,
@@ -267,22 +268,22 @@
   );
 }
 /* The big cover (desktop): the glow, then the drop shadow of the dark theme in every theme. */
-@utility shadow-cover-hero {
+@utility shadow-legacy-cover-hero {
   box-shadow:
     0 0 60px color-mix(in srgb, var(--cover-tint) 66%, transparent),
     0 24px 64px #0000008c;
 }
 /* The small cover (phone): the glow alone. */
-@utility shadow-cover-glow {
+@utility shadow-legacy-cover-glow {
   box-shadow: 0 0 40px color-mix(in srgb, var(--cover-tint) 66%, transparent);
 }
 
 /* TV (Trello #30): the focused cover of a shelf lifted off the others (the mockup's own value). */
-@utility shadow-tv-lift {
+@utility shadow-legacy-tv-lift {
   box-shadow: 0 16px 40px #00000099;
 }
-/* TV: a screen drawn for the desk shown larger as it is (the quick menu), by `--zoom-tv`
+/* TV: a screen drawn for the desk shown larger as it is (the quick menu), by `--legacy-zoom-tv`
    (typography.css). */
-@utility zoom-tv {
-  zoom: calc(var(--zoom-tv) * var(--tv-scale));
+@utility legacy-zoom-tv {
+  zoom: calc(var(--legacy-zoom-tv) * var(--tv-scale));
 }

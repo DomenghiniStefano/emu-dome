@@ -6,16 +6,20 @@ defineProps<{ n: number; title: string; detail: string; done: boolean }>()
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-8">
+  <div class="flex flex-wrap items-center gap-legacy-8">
     <span
-      class="grid size-24 flex-none place-items-center rounded-full text-caption font-semibold"
-      :class="done ? 'bg-success-soft text-success' : 'bg-surface-raised text-ink-muted'"
+      class="grid size-legacy-24 flex-none place-items-center rounded-full text-legacy-caption font-legacy-semibold"
+      :class="
+        done
+          ? 'bg-legacy-success-soft text-legacy-success'
+          : 'bg-legacy-surface-raised text-legacy-ink-muted'
+      "
     >
       {{ n }}
     </span>
-    <div class="min-w-0 flex-1 wrap-anywhere touch:basis-tile-min">
-      <div class="font-medium">{{ title }}</div>
-      <div class="text-caption text-ink-muted">{{ detail }}</div>
+    <div class="min-w-legacy-0 flex-1 wrap-anywhere touch:basis-legacy-tile-min">
+      <div class="font-legacy-medium">{{ title }}</div>
+      <div class="text-legacy-caption text-legacy-ink-muted">{{ detail }}</div>
     </div>
     <slot />
   </div>

@@ -136,37 +136,39 @@ async function act(n: Notification, action: NoticeAction) {
 
 const stackClass = computed(() =>
   props.inGame
-    ? 'top-12 left-1/2 -translate-x-1/2 items-center'
-    : 'top-titlebar right-12 items-end touch:top-safe-top touch:right-0 touch:left-0 touch:px-8',
+    ? 'top-legacy-12 left-1/2 -translate-x-1/2 items-center'
+    : 'top-legacy-titlebar right-legacy-12 items-end touch:top-legacy-safe-top touch:right-legacy-0 touch:left-legacy-0 touch:px-legacy-8',
 )
 </script>
 
 <template>
   <div
     v-if="!quiet && banners.length"
-    :class="cn('pointer-events-none fixed z-toast flex flex-col gap-8', stackClass)"
+    :class="cn('pointer-events-none fixed z-legacy-toast flex flex-col gap-legacy-8', stackClass)"
     aria-live="polite"
   >
     <template v-if="inGame">
       <div
         v-for="b in banners"
         :key="b.n.id"
-        class="glass-thick flex max-w-toast min-h-control-lg items-center gap-8 rounded-card px-10 text-caption"
+        class="legacy-glass-thick flex max-w-legacy-toast min-h-legacy-control-lg items-center gap-legacy-8 rounded-legacy-card px-legacy-10 text-legacy-caption"
       >
-        <span class="font-semibold">{{ b.view.gameTitle ?? b.view.title }}</span>
-        <span class="text-ink-muted">{{ b.view.gameTitle ? b.view.title : b.view.text }}</span>
+        <span class="font-legacy-semibold">{{ b.view.gameTitle ?? b.view.title }}</span>
+        <span class="text-legacy-ink-muted">{{
+          b.view.gameTitle ? b.view.title : b.view.text
+        }}</span>
       </div>
     </template>
     <template v-else>
       <div
         v-for="b in banners"
         :key="b.n.id"
-        class="glass-thick pointer-events-auto flex w-notifications max-w-full flex-col gap-8 rounded-panel px-12 pt-10 pb-6 touch:w-full"
+        class="legacy-glass-thick pointer-events-auto flex w-legacy-notifications max-w-full flex-col gap-legacy-8 rounded-legacy-panel px-legacy-12 pt-legacy-10 pb-legacy-6 touch:w-full"
         role="status"
         @pointerenter="hold(b.n.id)"
         @pointerleave="release(b.n.id)"
       >
-        <div class="flex gap-12">
+        <div class="flex gap-legacy-12">
           <GameCover
             v-if="b.cover"
             :game="b.cover"
@@ -174,17 +176,20 @@ const stackClass = computed(() =>
             :title="false"
             class="flex-none"
           />
-          <div class="flex min-w-0 flex-1 flex-col gap-2">
-            <span class="flex items-baseline gap-8">
-              <span class="min-w-0 flex-1 font-semibold">{{ b.view.title }}</span>
-              <span class="flex-none text-caption text-ink-faint">{{
+          <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
+            <span class="flex items-baseline gap-legacy-8">
+              <span class="min-w-legacy-0 flex-1 font-legacy-semibold">{{ b.view.title }}</span>
+              <span class="flex-none text-legacy-caption text-legacy-ink-faint">{{
                 t('notifications.now')
               }}</span>
             </span>
-            <span v-if="b.view.gameTitle" class="text-caption font-semibold text-ink-muted">
+            <span
+              v-if="b.view.gameTitle"
+              class="text-legacy-caption font-legacy-semibold text-legacy-ink-muted"
+            >
               {{ b.view.gameTitle }}
             </span>
-            <span class="text-caption text-ink-muted">{{ b.view.text }}</span>
+            <span class="text-legacy-caption text-legacy-ink-muted">{{ b.view.text }}</span>
           </div>
           <Button
             :variant="ButtonVariant.Ghost"
@@ -195,7 +200,7 @@ const stackClass = computed(() =>
             @click="put(b.n.id)"
           />
         </div>
-        <div v-if="b.action" class="flex gap-8">
+        <div v-if="b.action" class="flex gap-legacy-8">
           <Button
             :variant="ButtonVariant.Soft"
             :size="ButtonSize.Small"
@@ -209,7 +214,10 @@ const stackClass = computed(() =>
         </div>
         <Progress :value="left(b.n.id)" :label="t('notifications.timeLeft')" />
       </div>
-      <span v-if="shown.more" class="glass-thick rounded-card px-10 py-4 text-caption">
+      <span
+        v-if="shown.more"
+        class="legacy-glass-thick rounded-legacy-card px-legacy-10 py-legacy-4 text-legacy-caption"
+      >
         {{ t('notifications.more', { n: shown.more }) }}
       </span>
     </template>

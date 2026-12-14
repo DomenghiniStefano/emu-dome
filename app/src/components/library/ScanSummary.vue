@@ -32,11 +32,14 @@ const skipped = computed(() => {
 
 <template>
   <LibraryBanner :aria-label="title" :warning="summary.added === 0">
-    <span class="font-semibold">{{ title }}</span>
-    <span v-if="counts.length" class="min-w-0 grow basis-menu-min text-ink-muted tabular-nums">
+    <span class="font-legacy-semibold">{{ title }}</span>
+    <span
+      v-if="counts.length"
+      class="min-w-legacy-0 grow basis-legacy-menu-min text-legacy-ink-muted tabular-nums"
+    >
       <template v-for="(c, i) in counts" :key="c.id">
         <template v-if="i > 0"> · </template>
-        <span class="font-semibold text-ink">{{ c.count }}</span> {{ t(c.label) }}
+        <span class="font-legacy-semibold text-legacy-ink">{{ c.count }}</span> {{ t(c.label) }}
       </template>
     </span>
     <Button
@@ -48,7 +51,11 @@ const skipped = computed(() => {
     >
       <X :size="16" :stroke-width="1.75" aria-hidden="true" />
     </Button>
-    <p v-for="line in skipped" :key="line" class="m-0 basis-full text-caption text-ink-muted">
+    <p
+      v-for="line in skipped"
+      :key="line"
+      class="m-legacy-0 basis-full text-legacy-caption text-legacy-ink-muted"
+    >
       {{ line }}
     </p>
   </LibraryBanner>

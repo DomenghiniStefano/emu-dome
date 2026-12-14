@@ -34,7 +34,7 @@ async function act(n: Notification, action: NoticeAction) {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-col gap-8">
+  <div class="flex min-h-legacy-0 flex-col gap-legacy-8">
     <Segmented
       :model-value="rows.filter.value"
       :variant="SegmentedVariant.Stacked"
@@ -47,16 +47,21 @@ async function act(n: Notification, action: NoticeAction) {
       </SegmentedItem>
     </Segmented>
 
-    <div v-if="rows.sections.value.length" class="flex min-h-0 flex-col gap-2 overflow-auto">
+    <div
+      v-if="rows.sections.value.length"
+      class="flex min-h-legacy-0 flex-col gap-legacy-2 overflow-auto"
+    >
       <section
         v-for="(s, si) in rows.sections.value"
         :key="s.key"
-        class="flex flex-col gap-2"
+        class="flex flex-col gap-legacy-2"
         :aria-label="t(`notifications.section.${s.key}`)"
       >
-        <h3 class="flex items-center justify-between px-12 pt-10 pb-4 text-overline text-ink-faint">
+        <h3
+          class="flex items-center justify-between px-legacy-12 pt-legacy-10 pb-legacy-4 text-legacy-overline text-legacy-ink-faint"
+        >
           <span>{{ t(`notifications.section.${s.key}`) }}</span>
-          <span v-if="s.key === 'todo'" class="text-caption text-ink-muted">{{
+          <span v-if="s.key === 'todo'" class="text-legacy-caption text-legacy-ink-muted">{{
             s.rows.length
           }}</span>
         </h3>

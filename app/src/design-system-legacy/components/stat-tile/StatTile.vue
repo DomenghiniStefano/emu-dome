@@ -14,7 +14,7 @@ const props = defineProps<{
 
 <template>
   <Card data-slot="stat-tile" :pad="CardPad.Snug" :class="props.class">
-    <span class="text-stat-md tabular-nums">{{ value }}</span>
-    <span class="text-caption text-ink-muted">{{ label }}</span>
+    <span class="text-legacy-stat-md tabular-nums">{{ value }}</span>
+    <span class="text-legacy-caption text-legacy-ink-muted">{{ label }}</span>
   </Card>
 </template>

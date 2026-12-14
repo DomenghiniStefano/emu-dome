@@ -49,14 +49,14 @@ async function add() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="flex flex-col gap-legacy-4">
     <div
       v-for="path in folders"
       :key="path"
-      class="flex min-h-control items-center gap-8 rounded-control bg-surface-raised pr-2 pl-8"
+      class="flex min-h-legacy-control items-center gap-legacy-8 rounded-legacy-control bg-legacy-surface-raised pr-legacy-2 pl-legacy-8"
     >
       <Folder :size="16" :stroke-width="1.75" aria-hidden="true" />
-      <span class="min-w-0 flex-1 truncate">{{
+      <span class="min-w-legacy-0 flex-1 truncate">{{
         streamer.folder(folderLabel(library.folders, path, t('library.folderUnnamed')))
       }}</span>
       <!-- Repeated on every folder: the icon alone (#104), the touch minimum on the phone. -->

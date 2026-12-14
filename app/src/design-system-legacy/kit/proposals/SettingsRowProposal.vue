@@ -30,19 +30,27 @@ withDefaults(
 </script>
 
 <template>
-  <div class="flex flex-col gap-8 border-t border-line px-12 py-6 first:border-t-0">
-    <div class="flex items-center gap-x-12">
-      <div class="flex min-w-0 flex-1 flex-col">
-        <div class="flex flex-wrap items-center gap-8">
-          <span v-if="changed" class="size-6 rounded-full bg-accent-text" aria-hidden="true"></span>
-          <span class="font-medium" :class="{ 'text-ink-muted': locked }">{{ name }}</span>
-          <span v-if="changed" class="text-caption text-accent-text">Modificato</span>
+  <div
+    class="flex flex-col gap-legacy-8 border-t border-legacy-line px-legacy-12 py-legacy-6 first:border-t-0"
+  >
+    <div class="flex items-center gap-x-legacy-12">
+      <div class="flex min-w-legacy-0 flex-1 flex-col">
+        <div class="flex flex-wrap items-center gap-legacy-8">
+          <span
+            v-if="changed"
+            class="size-legacy-6 rounded-full bg-legacy-accent-text"
+            aria-hidden="true"
+          ></span>
+          <span class="font-legacy-medium" :class="{ 'text-legacy-ink-muted': locked }">{{
+            name
+          }}</span>
+          <span v-if="changed" class="text-legacy-caption text-legacy-accent-text">Modificato</span>
           <Badge v-if="onlyOn">{{ onlyOn }}</Badge>
         </div>
-        <div class="text-caption text-ink-muted">{{ desc }}</div>
+        <div class="text-legacy-caption text-legacy-ink-muted">{{ desc }}</div>
         <div
           v-if="(changed && resetText) || inherited"
-          class="flex items-center gap-8 text-caption"
+          class="flex items-center gap-legacy-8 text-legacy-caption"
         >
           <Button
             v-if="changed && resetText"
@@ -53,10 +61,13 @@ withDefaults(
             <Undo2 :size="14" :stroke-width="1.75" aria-hidden="true" />
             {{ resetText }}
           </Button>
-          <span v-if="inherited" class="text-ink-muted">{{ inherited }}</span>
+          <span v-if="inherited" class="text-legacy-ink-muted">{{ inherited }}</span>
         </div>
       </div>
-      <div class="flex flex-none items-center gap-8" :class="{ 'opacity-locked': locked }">
+      <div
+        class="flex flex-none items-center gap-legacy-8"
+        :class="{ 'opacity-legacy-locked': locked }"
+      >
         <slot />
       </div>
     </div>

@@ -48,8 +48,8 @@ const axes = computed(() => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-12">
-    <section v-for="g in groups" :key="g.id" class="flex flex-col gap-8">
+  <div class="flex flex-col gap-legacy-12">
+    <section v-for="g in groups" :key="g.id" class="flex flex-col gap-legacy-8">
       <Heading as="h2" :variant="HeadingVariant.Overline">{{
         t(`settings.sections.pad.${g.id}`)
       }}</Heading>

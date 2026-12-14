@@ -39,13 +39,15 @@ const meta = computed(() => {
 <template>
   <!-- As tall as the mockup's band, less on a short screen (40% of it), so a shelf shows under it. -->
   <section
-    class="flex h-[min(var(--spacing-tv-hero),40vh)] shrink-0 items-center gap-tv-hero-gap px-tv-gutter py-20"
+    class="flex h-[min(var(--spacing-legacy-tv-hero),40vh)] shrink-0 items-center gap-legacy-tv-hero-gap px-legacy-tv-gutter py-legacy-20"
     :aria-label="game.title"
   >
-    <div class="flex min-w-0 flex-1 flex-col gap-16">
-      <h1 class="m-0 truncate text-tv-display">{{ game.title }}</h1>
-      <span class="truncate text-tv-lead text-ink-muted tabular-nums">{{ meta }}</span>
-      <div class="mt-16 flex gap-16">
+    <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-16">
+      <h1 class="m-legacy-0 truncate text-legacy-tv-display">{{ game.title }}</h1>
+      <span class="truncate text-legacy-tv-lead text-legacy-ink-muted tabular-nums">{{
+        meta
+      }}</span>
+      <div class="mt-legacy-16 flex gap-legacy-16">
         <Button
           :variant="ButtonVariant.Primary"
           :size="ButtonSize.Tv"
@@ -67,7 +69,7 @@ const meta = computed(() => {
       :size="CoverSize.TvHero"
       :badge="false"
       :title="false"
-      class="shrink-0 shadow-cover-hero"
+      class="shrink-0 shadow-legacy-cover-hero"
     />
   </section>
 </template>

@@ -35,13 +35,13 @@ const takenAt = (s: GameScreenshot) =>
 </script>
 
 <template>
-  <div ref="root" class="flex flex-col gap-12">
+  <div ref="root" class="flex flex-col gap-legacy-12">
     <DialogTitle as="div" :size="DialogTitleSize.Heading">
       {{ t('library.cover.shots.title') }}
     </DialogTitle>
     <RadioGroup
       :model-value="choice ?? undefined"
-      class="grid grid-cols-3 gap-8"
+      class="grid grid-cols-3 gap-legacy-8"
       :aria-label="t('library.cover.shots.title')"
       @update:model-value="choose"
     >
@@ -54,7 +54,7 @@ const takenAt = (s: GameScreenshot) =>
           :data-nav-initial="choice === s.name ? '' : undefined"
         >
           <img
-            class="aspect-3/2 w-full rounded-badge bg-letterbox object-contain"
+            class="aspect-3/2 w-full rounded-legacy-badge bg-legacy-letterbox object-contain"
             :src="s.url"
             alt=""
             loading="lazy"
@@ -62,7 +62,7 @@ const takenAt = (s: GameScreenshot) =>
         </Card>
       </RadioGroupItem>
     </RadioGroup>
-    <div class="flex justify-between gap-8">
+    <div class="flex justify-between gap-legacy-8">
       <Button :size="ButtonSize.Medium" :icon="ChevronLeft" @click="emit('back')">
         {{ t('library.cover.back') }}
       </Button>

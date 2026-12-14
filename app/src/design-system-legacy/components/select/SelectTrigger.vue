@@ -20,7 +20,7 @@ const delegated = computed(() => {
 })
 // A choice inside a title grows with its words; only the field cuts a long value.
 const valueClass = computed(() =>
-  props.variant === SelectTriggerVariant.InTitle ? 'flex-1' : 'min-w-0 flex-1 truncate',
+  props.variant === SelectTriggerVariant.InTitle ? 'flex-1' : 'min-w-legacy-0 flex-1 truncate',
 )
 </script>
 

@@ -27,11 +27,14 @@ const forwarded = useForwardPropsEmits(delegated, emits)
     v-bind="forwarded"
     :class="
       cn(
-        'flex h-20 w-switch shrink-0 cursor-pointer justify-start rounded-full border border-line-strong bg-surface-raised p-2 data-[state=checked]:justify-end data-[state=checked]:border-0 data-[state=checked]:bg-accent-track data-[state=checked]:shadow-glow-sm disabled:cursor-not-allowed disabled:opacity-disabled',
+        'flex h-legacy-20 w-legacy-switch shrink-0 cursor-pointer justify-start rounded-full border border-legacy-line-strong bg-legacy-surface-raised p-legacy-2 data-[state=checked]:justify-end data-[state=checked]:border-0 data-[state=checked]:bg-legacy-accent-track data-[state=checked]:shadow-legacy-glow-sm disabled:cursor-not-allowed disabled:opacity-legacy-disabled',
         props.class,
       )
     "
   >
-    <SwitchThumb data-slot="switch-thumb" class="block size-16 rounded-full bg-knob" />
+    <SwitchThumb
+      data-slot="switch-thumb"
+      class="block size-legacy-16 rounded-full bg-legacy-knob"
+    />
   </SwitchRoot>
 </template>

@@ -1,7 +1,7 @@
 // The touch controls' two styles (C08, `touch.tskin`, owner 2026-11-22), drawn from the design
 // system's tokens: «Fumé» (`smoke`, dark see-through glass, the default) and «Contorno»
 // (`outline`, the outline alone). Both are opaque colours; each whole control is faded by one
-// opacity (`opacity-pad`, TouchControl), so the game shows through and an edge never darkens at
+// opacity (`opacity-legacy-pad`, TouchControl), so the game shows through and an edge never darkens at
 // a joint. Settings files of an older layout are moved to these ids by the settings engine
 // (store.rs, layout 2). Imported skins (our pack format, `.deltaskin`, RetroArch overlays) are
 // Phase 5 (docs/decisions.md).
@@ -25,11 +25,11 @@ export const SKIN_BUTTON: Record<TouchSkin, ButtonVariant> = {
  * lit arm or the moved knob. */
 export const SKIN_PART: Record<TouchSkin, { base: string; held: string }> = {
   smoke: {
-    base: 'fill-pad-smoke stroke-pad-smoke-edge text-pad-ink',
-    held: 'fill-pad-smoke-held',
+    base: 'fill-legacy-pad-smoke stroke-legacy-pad-smoke-edge text-legacy-pad-ink',
+    held: 'fill-legacy-pad-smoke-held',
   },
   outline: {
-    base: 'fill-none stroke-pad-outline-edge text-pad-ink',
-    held: 'fill-pad-outline-held',
+    base: 'fill-none stroke-legacy-pad-outline-edge text-legacy-pad-ink',
+    held: 'fill-legacy-pad-outline-held',
   },
 }

@@ -44,11 +44,16 @@ const replaceLabel = computed(() =>
 
 <template>
   <LibraryBanner warning>
-    <span class="flex min-w-0 grow basis-menu-min items-start gap-8">
-      <FolderX class="flex-none text-warning" :size="18" :stroke-width="1.75" aria-hidden="true" />
-      <span class="min-w-0 wrap-anywhere">{{ text }}</span>
+    <span class="flex min-w-legacy-0 grow basis-legacy-menu-min items-start gap-legacy-8">
+      <FolderX
+        class="flex-none text-legacy-warning"
+        :size="18"
+        :stroke-width="1.75"
+        aria-hidden="true"
+      />
+      <span class="min-w-legacy-0 wrap-anywhere">{{ text }}</span>
     </span>
-    <span class="ml-auto flex flex-wrap justify-end gap-8">
+    <span class="ml-auto flex flex-wrap justify-end gap-legacy-8">
       <Button
         v-if="folder.access === 'blocked'"
         :icon="FilePlus"

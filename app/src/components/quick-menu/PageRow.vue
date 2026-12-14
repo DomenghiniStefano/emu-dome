@@ -34,27 +34,29 @@ defineEmits<{ click: [Event] }>()
     :selected="pressed"
     :aria-pressed="pressed"
     :aria-busy="busy ? 'true' : undefined"
-    class="min-w-0 gap-8"
+    class="min-w-legacy-0 gap-legacy-8"
     @click="$emit('click', $event)"
   >
     <span
-      class="grid size-control-sm shrink-0 place-items-center rounded-control bg-surface-raised text-ink-muted"
+      class="grid size-legacy-control-sm shrink-0 place-items-center rounded-legacy-control bg-legacy-surface-raised text-legacy-ink-muted"
       aria-hidden="true"
     >
       <component
         :is="busy ? LoaderCircle : icon"
         :size="18"
         :stroke-width="1.75"
-        :class="busy && 'animate-busy-spin'"
+        :class="busy && 'animate-legacy-busy-spin'"
       />
     </span>
-    <span class="min-w-0 flex-1 truncate font-semibold">{{ label }}</span>
-    <span v-if="value" class="shrink-0 text-caption text-ink-muted tabular-nums">{{ value }}</span>
+    <span class="min-w-legacy-0 flex-1 truncate font-legacy-semibold">{{ label }}</span>
+    <span v-if="value" class="shrink-0 text-legacy-caption text-legacy-ink-muted tabular-nums">{{
+      value
+    }}</span>
     <ChevronRight
       v-if="leads"
       :size="16"
       :stroke-width="1.75"
-      class="shrink-0 text-ink-muted"
+      class="shrink-0 text-legacy-ink-muted"
       aria-hidden="true"
     />
   </Card>

@@ -173,9 +173,10 @@ const THEME = options(
           </RowCard>
         </template>
         <template #solution>
-          in SettingRow.vue `opacity-locked` passa dalla colonna del testo (SettingRowText.vue) a
-          quella del controllo, per ogni tipo (anche i blocchi sotto il testo); il nome resta
-          `text-ink-muted`, la descrizione a piena leggibilità. Da controllare nei tre temi.
+          in SettingRow.vue `opacity-legacy-locked` passa dalla colonna del testo
+          (SettingRowText.vue) a quella del controllo, per ogni tipo (anche i blocchi sotto il
+          testo); il nome resta `text-legacy-ink-muted`, la descrizione a piena leggibilità. Da
+          controllare nei tre temi.
         </template>
       </KitIssue>
     </template>

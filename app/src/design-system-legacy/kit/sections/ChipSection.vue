@@ -17,7 +17,7 @@ const toggle = (id: string) =>
 <template>
   <KitSection title="Chip">
     <KitState label="Filter · selected / not (aria-pressed)">
-      <div class="flex gap-8">
+      <div class="flex gap-legacy-8">
         <Chip
           v-for="id in ['all', 'gba', 'nds']"
           :key="id"
@@ -30,7 +30,7 @@ const toggle = (id: string) =>
       </div>
     </KitState>
     <KitState label="Option · selected / not (checkbox)">
-      <div class="flex gap-8">
+      <div class="flex gap-legacy-8">
         <Chip
           v-for="id in ['png', 'bmp']"
           :key="id"
@@ -62,7 +62,9 @@ const toggle = (id: string) =>
           </Chip>
         </template>
         <template #proposed>
-          <Chip selected :aria-pressed="true" class="data-selected:border-accent-text">gba</Chip>
+          <Chip selected :aria-pressed="true" class="data-selected:border-legacy-accent-text"
+            >gba</Chip
+          >
           <Chip :variant="ChipVariant.Option" selected role="checkbox" :aria-checked="true">
             png
           </Chip>

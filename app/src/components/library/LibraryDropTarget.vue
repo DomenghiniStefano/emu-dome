@@ -11,14 +11,14 @@ const { t } = useI18n()
 
 <template>
   <div
-    class="pointer-events-none fixed inset-0 z-overlay flex bg-scrim p-12 backdrop-blur-dim"
+    class="pointer-events-none fixed inset-legacy-0 z-legacy-overlay flex bg-legacy-scrim p-legacy-12 backdrop-blur-legacy-dim"
     aria-hidden="true"
   >
     <div
-      class="flex flex-1 flex-col items-center justify-center gap-12 rounded-panel border-strong border-dashed border-accent-text text-accent-text"
+      class="flex flex-1 flex-col items-center justify-center gap-legacy-12 rounded-legacy-panel border-legacy-strong border-dashed border-legacy-accent-text text-legacy-accent-text"
     >
       <Library :size="44" :stroke-width="1.5" />
-      <Heading as="div" class="text-ink">{{ t('library.drop') }}</Heading>
+      <Heading as="div" class="text-legacy-ink">{{ t('library.drop') }}</Heading>
     </div>
   </div>
 </template>

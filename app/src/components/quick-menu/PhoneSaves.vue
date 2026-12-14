@@ -78,7 +78,7 @@ const undoLoadValue = computed(() =>
   <LabelledBlock :title="t('qm.slotsTitle')" :aria-label="t('qm.slotsLabel')">
     <RadioGroup
       :model-value="chosen"
-      class="grid grid-cols-3 gap-6"
+      class="grid grid-cols-3 gap-legacy-6"
       :aria-label="t('qm.slotsLabel')"
       @update:model-value="v => emit('pick', Number(v))"
     >
@@ -92,12 +92,12 @@ const undoLoadValue = computed(() =>
         />
       </RadioGroupItem>
     </RadioGroup>
-    <div class="grid grid-cols-[1fr_1fr_auto] gap-6">
+    <div class="grid grid-cols-[1fr_1fr_auto] gap-legacy-6">
       <Button
         :variant="ButtonVariant.Soft"
         :size="ButtonSize.Tool"
         :fade="ButtonFade.Dim"
-        class="min-w-0"
+        class="min-w-legacy-0"
         :disabled="chosenEmpty || loadBlock !== null"
         :icon="RotateCcw"
         :loading="loading"
@@ -109,7 +109,7 @@ const undoLoadValue = computed(() =>
         :variant="ButtonVariant.Soft"
         :size="ButtonSize.Tool"
         :fade="ButtonFade.Dim"
-        class="min-w-0"
+        class="min-w-legacy-0"
         :disabled="autoChosen"
         :icon="Save"
         :loading="saving"
@@ -129,8 +129,10 @@ const undoLoadValue = computed(() =>
         {{ t('qm.makeQuick') }}
       </Button>
     </div>
-    <span v-if="autoChosen" class="text-caption text-ink-muted">{{ t('qm.autoUpdates') }}</span>
-    <span v-if="loadBlock !== null" class="text-caption text-ink-muted">
+    <span v-if="autoChosen" class="text-legacy-caption text-legacy-ink-muted">{{
+      t('qm.autoUpdates')
+    }}</span>
+    <span v-if="loadBlock !== null" class="text-legacy-caption text-legacy-ink-muted">
       {{ stateLoadBlockText(loadBlock) }}
     </span>
   </LabelledBlock>
@@ -140,7 +142,7 @@ const undoLoadValue = computed(() =>
   </PhoneNotice>
 
   <LabelledBlock :title="t('qm.undoTitle')" :aria-label="t('qm.undoTitle')">
-    <div class="flex flex-col gap-2">
+    <div class="flex flex-col gap-legacy-2">
       <PageRow
         :icon="Undo2"
         :label="t('qm.undoLoad')"
@@ -164,5 +166,5 @@ const undoLoadValue = computed(() =>
 
   <!-- The in-game save's backups live in Saves (V04), with the game closed. -->
   <PageRow :icon="ArchiveRestore" :label="t('qm.backup')" :leads="false" disabled />
-  <span class="text-caption text-ink-muted">{{ t('qm.backupNotHere') }}</span>
+  <span class="text-legacy-caption text-legacy-ink-muted">{{ t('qm.backupNotHere') }}</span>
 </template>

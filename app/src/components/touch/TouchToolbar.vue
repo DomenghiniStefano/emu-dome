@@ -166,7 +166,7 @@ const label = (tool: Tool) => t(`touch.editor.${tool}`)
   <div ref="place" class="flex justify-center">
     <div
       ref="bar"
-      class="relative flex items-center gap-4 rounded-card border border-line p-6 shadow-glass glass-thick-flat"
+      class="relative flex items-center gap-legacy-4 rounded-legacy-card border border-legacy-line p-legacy-6 shadow-legacy-glass legacy-glass-thick-flat"
     >
       <template v-for="tool in fit.shown" :key="tool">
         <Button
@@ -209,8 +209,10 @@ const label = (tool: Tool) => t(`touch.editor.${tool}`)
 
       <!-- The copy every button is measured on: never seen, never reached, and in a box of no
            size, so it never widens what scrolls around it. -->
-      <div class="invisible pointer-events-none absolute top-0 left-0 size-0 overflow-hidden">
-        <div ref="measure" class="flex gap-4" aria-hidden="true" inert>
+      <div
+        class="invisible pointer-events-none absolute top-legacy-0 left-legacy-0 size-legacy-0 overflow-hidden"
+      >
+        <div ref="measure" class="flex gap-legacy-4" aria-hidden="true" inert>
           <!-- no-action: measured copies (dead-button) -->
           <Button
             v-for="tool in TOOLS"

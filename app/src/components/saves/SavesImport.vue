@@ -45,12 +45,12 @@ const replaced = computed(() => (props.target ? (props.targetSaves?.inGame ?? nu
 </script>
 
 <template>
-  <section class="flex flex-col gap-12">
-    <div class="flex flex-col gap-4">
+  <section class="flex flex-col gap-legacy-12">
+    <div class="flex flex-col gap-legacy-4">
       <Heading>{{ t('saves.importer.title') }}</Heading>
-      <p class="m-0 text-ink-muted">{{ t('saves.importer.intro') }}</p>
+      <p class="m-legacy-0 text-legacy-ink-muted">{{ t('saves.importer.intro') }}</p>
     </div>
-    <Card class="gap-10">
+    <Card class="gap-legacy-10">
       <ImportStep :n="1" :title="t('saves.importer.file')" :detail="fileLine" :done="!!candidate">
         <Button :icon="FileIcon" data-nav-initial :loading="picking" @click="emit('pickFile')">
           {{ candidate ? t('saves.importer.change') : t('saves.importer.pick') }}
@@ -66,7 +66,7 @@ const replaced = computed(() => (props.target ? (props.targetSaves?.inGame ?? nu
           t('saves.importer.replaceWarn', { when: saveWhenLabel(replaced.modified ?? Date.now()) })
         }}
       </SaveWarning>
-      <div class="flex justify-end gap-8">
+      <div class="flex justify-end gap-legacy-8">
         <Button @click="emit('cancel')">{{ t('saves.importer.cancel') }}</Button>
         <Button
           :variant="ButtonVariant.Primary"
@@ -80,6 +80,8 @@ const replaced = computed(() => (props.target ? (props.targetSaves?.inGame ?? nu
         </Button>
       </div>
     </Card>
-    <p class="m-0 text-caption text-ink-muted">{{ t('saves.importer.formats') }}</p>
+    <p class="m-legacy-0 text-legacy-caption text-legacy-ink-muted">
+      {{ t('saves.importer.formats') }}
+    </p>
   </section>
 </template>

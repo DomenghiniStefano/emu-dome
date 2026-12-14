@@ -14,14 +14,18 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div class="flex items-center gap-10 px-12 py-8 touch:px-14">
-    <span v-if="!phone" class="size-6 flex-none rounded-full bg-accent-text" aria-hidden="true" />
-    <div class="flex min-w-0 flex-1 flex-col gap-2">
-      <span class="font-medium">{{ row.name }}</span>
-      <span v-if="phone" class="text-body text-accent-text">{{ row.value }}</span>
-      <span class="text-caption text-ink-muted">{{ row.without }}</span>
+  <div class="flex items-center gap-legacy-10 px-legacy-12 py-legacy-8 touch:px-legacy-14">
+    <span
+      v-if="!phone"
+      class="size-legacy-6 flex-none rounded-full bg-legacy-accent-text"
+      aria-hidden="true"
+    />
+    <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
+      <span class="font-legacy-medium">{{ row.name }}</span>
+      <span v-if="phone" class="text-legacy-body text-legacy-accent-text">{{ row.value }}</span>
+      <span class="text-legacy-caption text-legacy-ink-muted">{{ row.without }}</span>
     </div>
-    <span v-if="!phone" class="font-semibold text-accent-text">{{ row.value }}</span>
+    <span v-if="!phone" class="font-legacy-semibold text-legacy-accent-text">{{ row.value }}</span>
     <!-- Repeated on every row: the icon alone (#104), the touch minimum on the phone. -->
     <Button
       :variant="ButtonVariant.GhostRegular"

@@ -14,12 +14,12 @@ const props = defineProps<{
 </script>
 
 <template>
-  <span :class="cn('block overflow-hidden bg-letterbox', props.class)" aria-hidden="true">
+  <span :class="cn('block overflow-hidden bg-legacy-letterbox', props.class)" aria-hidden="true">
     <img
       v-if="src"
       :src="src"
       alt=""
-      class="pixelated block size-full"
+      class="legacy-pixelated block size-full"
       :class="crop ? 'object-cover' : 'object-contain'"
     />
   </span>

@@ -8,83 +8,83 @@
    inherit; no preflight is loaded (main.css). */
 @theme {
   --font-*: initial;
-  --font-sans: 'Geist', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-legacy-sans: 'Geist', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   /* An identity in the system's monospace (a SHA-1, a title ID). */
-  --font-mono: ui-monospace, monospace;
+  --font-legacy-mono: ui-monospace, monospace;
 
   --font-weight-*: initial;
-  --font-weight-regular: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
+  --font-weight-legacy-regular: 400;
+  --font-weight-legacy-medium: 500;
+  --font-weight-legacy-semibold: 600;
 
   --tracking-*: initial;
   --leading-*: initial;
   /* Pending design: lines off the scale, each one place's: a cover's title (19), the quick menu's
      speed segments (17). */
-  --leading-cover: 19px;
-  --leading-stacked: 17px;
+  --leading-legacy-cover: 19px;
+  --leading-legacy-stacked: 17px;
 
   --text-*: initial;
   /* Scena: the focus moments (first run, game card, quick search). */
-  --text-stat: 48px;
-  --text-stat--line-height: 52px;
-  --text-stat--font-weight: 600;
-  --text-stat--letter-spacing: -0.03em;
-  --text-display: 32px;
-  --text-display--line-height: 38px;
-  --text-display--font-weight: 600;
-  --text-display--letter-spacing: -0.02em;
-  --text-lead: 15px;
-  --text-lead--line-height: 22px;
-  --text-lead--font-weight: 400;
+  --text-legacy-stat: 48px;
+  --text-legacy-stat--line-height: 52px;
+  --text-legacy-stat--font-weight: 600;
+  --text-legacy-stat--letter-spacing: -0.03em;
+  --text-legacy-display: 32px;
+  --text-legacy-display--line-height: 38px;
+  --text-legacy-display--font-weight: 600;
+  --text-legacy-display--letter-spacing: -0.02em;
+  --text-legacy-lead: 15px;
+  --text-legacy-lead--line-height: 22px;
+  --text-legacy-lead--font-weight: 400;
 
   /* Banco: library, settings, saves. */
-  --text-title: 20px;
-  --text-title--line-height: 26px;
-  --text-title--font-weight: 600;
-  --text-title--letter-spacing: -0.01em;
-  --text-heading: 15px;
-  --text-heading--line-height: 20px;
-  --text-heading--font-weight: 600;
-  --text-body: 13px;
-  --text-body--line-height: 18px;
-  --text-body--font-weight: 400;
+  --text-legacy-title: 20px;
+  --text-legacy-title--line-height: 26px;
+  --text-legacy-title--font-weight: 600;
+  --text-legacy-title--letter-spacing: -0.01em;
+  --text-legacy-heading: 15px;
+  --text-legacy-heading--line-height: 20px;
+  --text-legacy-heading--font-weight: 600;
+  --text-legacy-body: 13px;
+  --text-legacy-body--line-height: 18px;
+  --text-legacy-body--font-weight: 400;
   /* Buttons, chips, menu items, game names in lists. */
-  --text-label: 13px;
-  --text-label--line-height: 18px;
-  --text-label--font-weight: 500;
-  --text-caption: 12px;
-  --text-caption--line-height: 16px;
-  --text-caption--font-weight: 400;
+  --text-legacy-label: 13px;
+  --text-legacy-label--line-height: 18px;
+  --text-legacy-label--font-weight: 500;
+  --text-legacy-caption: 12px;
+  --text-legacy-caption--line-height: 16px;
+  --text-legacy-caption--font-weight: 400;
   /* Uppercase section labels, two words at most. */
-  --text-overline: 11px;
-  --text-overline--line-height: 14px;
-  --text-overline--font-weight: 600;
-  --text-overline--letter-spacing: 0.08em;
+  --text-legacy-overline: 11px;
+  --text-legacy-overline--line-height: 14px;
+  --text-legacy-overline--font-weight: 600;
+  --text-legacy-overline--letter-spacing: 0.08em;
 
   /* Off the design system's scale, in use today and needed by a primitive. Named by role
      until a design decision places them (spec, «Handed back to design»):
      - cta: the main action's label (`.btn-primary`, 14px on the inherited 18px line);
      - dialog: a dialog's title (FlowDialog, 18 / 24). */
-  --text-cta: 14px;
-  --text-cta--line-height: 18px;
-  --text-cta--font-weight: 600;
-  --text-dialog: 18px;
-  --text-dialog--line-height: 24px;
-  --text-dialog--font-weight: 600;
+  --text-legacy-cta: 14px;
+  --text-legacy-cta--line-height: 18px;
+  --text-legacy-cta--font-weight: 600;
+  --text-legacy-dialog: 18px;
+  --text-legacy-dialog--line-height: 24px;
+  --text-legacy-dialog--font-weight: 600;
 
   /* Pending (owner, 2026-11-22): the touch controls' letters (components/touch), large on the
      face buttons, smaller on L / R and smallest in Select / Start's pills. */
-  --text-pad-face: 20px;
-  --text-pad-face--line-height: 24px;
-  --text-pad-face--font-weight: 700;
-  --text-pad-shoulder: 13px;
-  --text-pad-shoulder--line-height: 16px;
-  --text-pad-shoulder--font-weight: 700;
-  --text-pad-system: 9px;
-  --text-pad-system--line-height: 12px;
-  --text-pad-system--font-weight: 600;
-  --text-pad-system--letter-spacing: 0.06em;
+  --text-legacy-pad-face: 20px;
+  --text-legacy-pad-face--line-height: 24px;
+  --text-legacy-pad-face--font-weight: 700;
+  --text-legacy-pad-shoulder: 13px;
+  --text-legacy-pad-shoulder--line-height: 16px;
+  --text-legacy-pad-shoulder--font-weight: 700;
+  --text-legacy-pad-system: 9px;
+  --text-legacy-pad-system--line-height: 12px;
+  --text-legacy-pad-system--font-weight: 600;
+  --text-legacy-pad-system--letter-spacing: 0.06em;
 
   /* Pending design (spec Decision 5, «Handed back to design»): steps in use today, off the
      scale, named once here until a design decision places them. No weight where the screens inherit it.
@@ -101,35 +101,35 @@
      - hero: the phone's main action, 16 / 22 (Riprendi, the first run's Continua);
      - display-md, display-sm: the display type on the phone (the first run's step titles 26 /
        32, a game's name in its details 22 / 28). */
-  --text-caption-tall: 12px;
-  --text-caption-tall--line-height: 18px;
-  --text-caption-tall--font-weight: 400;
-  --text-caption-tight: 12px;
-  --text-caption-tight--line-height: 14px;
-  --text-label-tight: 13px;
-  --text-label-tight--line-height: 16px;
-  --text-fine: 11px;
-  --text-fine--line-height: 14px;
-  --text-badge: 11px;
-  --text-badge--line-height: 16px;
-  --text-overline-lg: 12px;
-  --text-overline-lg--line-height: 16px;
-  --text-overline-lg--font-weight: 600;
-  --text-overline-lg--letter-spacing: 0.08em;
-  --text-label-lead: 15px;
-  --text-label-lead--line-height: 22px;
-  --text-label-lead--font-weight: 500;
-  --text-hero: 16px;
-  --text-hero--line-height: 22px;
-  --text-hero--font-weight: 600;
-  --text-display-md: 26px;
-  --text-display-md--line-height: 32px;
-  --text-display-md--font-weight: 600;
-  --text-display-md--letter-spacing: -0.02em;
-  --text-display-sm: 22px;
-  --text-display-sm--line-height: 28px;
-  --text-display-sm--font-weight: 600;
-  --text-display-sm--letter-spacing: -0.02em;
+  --text-legacy-caption-tall: 12px;
+  --text-legacy-caption-tall--line-height: 18px;
+  --text-legacy-caption-tall--font-weight: 400;
+  --text-legacy-caption-tight: 12px;
+  --text-legacy-caption-tight--line-height: 14px;
+  --text-legacy-label-tight: 13px;
+  --text-legacy-label-tight--line-height: 16px;
+  --text-legacy-fine: 11px;
+  --text-legacy-fine--line-height: 14px;
+  --text-legacy-badge: 11px;
+  --text-legacy-badge--line-height: 16px;
+  --text-legacy-overline-lg: 12px;
+  --text-legacy-overline-lg--line-height: 16px;
+  --text-legacy-overline-lg--font-weight: 600;
+  --text-legacy-overline-lg--letter-spacing: 0.08em;
+  --text-legacy-label-lead: 15px;
+  --text-legacy-label-lead--line-height: 22px;
+  --text-legacy-label-lead--font-weight: 500;
+  --text-legacy-hero: 16px;
+  --text-legacy-hero--line-height: 22px;
+  --text-legacy-hero--font-weight: 600;
+  --text-legacy-display-md: 26px;
+  --text-legacy-display-md--line-height: 32px;
+  --text-legacy-display-md--font-weight: 600;
+  --text-legacy-display-md--letter-spacing: -0.02em;
+  --text-legacy-display-sm: 22px;
+  --text-legacy-display-sm--line-height: 28px;
+  --text-legacy-display-sm--font-weight: 600;
+  --text-legacy-display-sm--letter-spacing: -0.02em;
   /* More pending steps, each one place's:
      - page-title: a quick menu page's title, 17 / 22 semibold;
      - stat-md: a console's count (ui/stat-tile: the first run, after a scan), 32 / 38, display
@@ -138,32 +138,32 @@
      - wordmark: the top bar's «EmuDome», 14 semibold at -0.025em;
      - console-badge: a cover's console badge, 11 / 16 semibold at 0.04em;
      - count: a count over an icon (the top bar's unread notifications, #32), 10 / 16 semibold. */
-  --text-page-title: 17px;
-  --text-page-title--line-height: 22px;
-  --text-page-title--font-weight: 600;
-  --text-stat-md: 32px;
-  --text-stat-md--line-height: 38px;
-  --text-stat-md--font-weight: 600;
-  --text-rail: 10px;
-  --text-rail--line-height: 12px;
-  --text-wordmark: 14px;
-  --text-wordmark--font-weight: 600;
-  --text-wordmark--letter-spacing: -0.025em;
-  --text-console-badge: 11px;
-  --text-console-badge--line-height: 16px;
-  --text-console-badge--font-weight: 600;
-  --text-console-badge--letter-spacing: 0.04em;
-  --text-count: 10px;
-  --text-count--line-height: 16px;
-  --text-count--font-weight: 600;
+  --text-legacy-page-title: 17px;
+  --text-legacy-page-title--line-height: 22px;
+  --text-legacy-page-title--font-weight: 600;
+  --text-legacy-stat-md: 32px;
+  --text-legacy-stat-md--line-height: 38px;
+  --text-legacy-stat-md--font-weight: 600;
+  --text-legacy-rail: 10px;
+  --text-legacy-rail--line-height: 12px;
+  --text-legacy-wordmark: 14px;
+  --text-legacy-wordmark--font-weight: 600;
+  --text-legacy-wordmark--letter-spacing: -0.025em;
+  --text-legacy-console-badge: 11px;
+  --text-legacy-console-badge--line-height: 16px;
+  --text-legacy-console-badge--font-weight: 600;
+  --text-legacy-console-badge--letter-spacing: 0.04em;
+  --text-legacy-count: 10px;
+  --text-legacy-count--line-height: 16px;
+  --text-legacy-count--font-weight: 600;
 
   /* A step's size alone, on the line of the text around it: for the boxes whose line their
      container sets (the quick menu's cards sit on the panel's line, which the phone's sheet
      raises to lead's 22px). The size is the step's own, read from it. */
-  --text-overline-inline: var(--text-overline);
-  --text-caption-inline: var(--text-caption);
-  --text-label-inline: var(--text-label);
-  --text-cta-inline: var(--text-cta);
+  --text-legacy-overline-inline: var(--text-legacy-overline);
+  --text-legacy-caption-inline: var(--text-legacy-caption);
+  --text-legacy-label-inline: var(--text-legacy-label);
+  --text-legacy-cta-inline: var(--text-legacy-cta);
 }
 
 /* TV (Trello #30, the owner's mockup of 2026-11-21, drawn at 1920 × 1080): the type seen from the
@@ -179,35 +179,35 @@
    - tv-overline: the label over the title, «CONTINUA A GIOCARE» (18, the overline's tracking);
    - tv-badge: a cover's console badge (18 / 22, the badge's tracking). */
 @theme {
-  --text-tv-display: calc(64px * var(--tv-scale));
-  --text-tv-display--line-height: calc(70px * var(--tv-scale));
-  --text-tv-display--font-weight: 600;
-  --text-tv-display--letter-spacing: -0.03em;
-  --text-tv-lead: calc(24px * var(--tv-scale));
-  --text-tv-lead--line-height: calc(32px * var(--tv-scale));
-  --text-tv-lead--font-weight: 400;
-  --text-tv-heading: calc(24px * var(--tv-scale));
-  --text-tv-heading--line-height: calc(30px * var(--tv-scale));
-  --text-tv-heading--font-weight: 600;
-  --text-tv-action: calc(24px * var(--tv-scale));
-  --text-tv-action--line-height: calc(30px * var(--tv-scale));
-  --text-tv-action--font-weight: 600;
-  --text-tv-label: calc(22px * var(--tv-scale));
-  --text-tv-label--line-height: calc(28px * var(--tv-scale));
-  --text-tv-label--font-weight: 500;
-  --text-tv-cover: calc(20px * var(--tv-scale));
-  --text-tv-cover--line-height: calc(24px * var(--tv-scale));
-  --text-tv-cover--font-weight: 600;
-  --text-tv-hint: calc(18px * var(--tv-scale));
-  --text-tv-hint--line-height: calc(24px * var(--tv-scale));
-  --text-tv-overline: calc(18px * var(--tv-scale));
-  --text-tv-overline--line-height: calc(24px * var(--tv-scale));
-  --text-tv-overline--font-weight: 600;
-  --text-tv-overline--letter-spacing: 0.08em;
-  --text-tv-badge: calc(18px * var(--tv-scale));
-  --text-tv-badge--line-height: calc(22px * var(--tv-scale));
-  --text-tv-badge--font-weight: 600;
-  --text-tv-badge--letter-spacing: 0.04em;
+  --text-legacy-tv-display: calc(64px * var(--tv-scale));
+  --text-legacy-tv-display--line-height: calc(70px * var(--tv-scale));
+  --text-legacy-tv-display--font-weight: 600;
+  --text-legacy-tv-display--letter-spacing: -0.03em;
+  --text-legacy-tv-lead: calc(24px * var(--tv-scale));
+  --text-legacy-tv-lead--line-height: calc(32px * var(--tv-scale));
+  --text-legacy-tv-lead--font-weight: 400;
+  --text-legacy-tv-heading: calc(24px * var(--tv-scale));
+  --text-legacy-tv-heading--line-height: calc(30px * var(--tv-scale));
+  --text-legacy-tv-heading--font-weight: 600;
+  --text-legacy-tv-action: calc(24px * var(--tv-scale));
+  --text-legacy-tv-action--line-height: calc(30px * var(--tv-scale));
+  --text-legacy-tv-action--font-weight: 600;
+  --text-legacy-tv-label: calc(22px * var(--tv-scale));
+  --text-legacy-tv-label--line-height: calc(28px * var(--tv-scale));
+  --text-legacy-tv-label--font-weight: 500;
+  --text-legacy-tv-cover: calc(20px * var(--tv-scale));
+  --text-legacy-tv-cover--line-height: calc(24px * var(--tv-scale));
+  --text-legacy-tv-cover--font-weight: 600;
+  --text-legacy-tv-hint: calc(18px * var(--tv-scale));
+  --text-legacy-tv-hint--line-height: calc(24px * var(--tv-scale));
+  --text-legacy-tv-overline: calc(18px * var(--tv-scale));
+  --text-legacy-tv-overline--line-height: calc(24px * var(--tv-scale));
+  --text-legacy-tv-overline--font-weight: 600;
+  --text-legacy-tv-overline--letter-spacing: 0.08em;
+  --text-legacy-tv-badge: calc(18px * var(--tv-scale));
+  --text-legacy-tv-badge--line-height: calc(22px * var(--tv-scale));
+  --text-legacy-tv-badge--font-weight: 600;
+  --text-legacy-tv-badge--letter-spacing: 0.04em;
 }
 
 /* TV: how much a screen drawn for the desk grows when it is shown as it is (the quick menu, #58
@@ -218,13 +218,13 @@
    same way (never under half, `TV_SCALE_MIN`). Set by composables/useUiMode.ts on <html> while in
    TV mode. */
 :root {
-  --zoom-tv: 1.5;
+  --legacy-zoom-tv: 1.5;
   --tv-scale: 1;
 }
 
 /* Pending design: an inline icon on a line of text, nudged down onto the letters' middle (the
    library's «unreachable folders» hint). vertical-align has no theme namespace in Tailwind, so
    the value is a named utility, as the stacking layers are (layers.css). */
-@utility align-icon {
+@utility legacy-align-icon {
   vertical-align: -2px;
 }

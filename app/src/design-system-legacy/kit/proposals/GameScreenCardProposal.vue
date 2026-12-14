@@ -23,11 +23,11 @@ const sub = computed(() => {
 
 <template>
   <div
-    class="flex min-w-0 flex-col gap-4 rounded-card border bg-surface px-8 py-6"
-    :class="card.trial ? 'border-accent-text' : 'border-line'"
+    class="flex min-w-legacy-0 flex-col gap-legacy-4 rounded-legacy-card border bg-legacy-surface px-legacy-8 py-legacy-6"
+    :class="card.trial ? 'border-legacy-accent-text' : 'border-legacy-line'"
   >
-    <span class="truncate text-caption-inline text-ink-muted">{{ name }}</span>
-    <div class="flex items-center gap-4">
+    <span class="truncate text-legacy-caption-inline text-legacy-ink-muted">{{ name }}</span>
+    <div class="flex items-center gap-legacy-4">
       <Button
         :variant="ButtonVariant.Ghost"
         :size="ButtonSize.Step"
@@ -36,7 +36,7 @@ const sub = computed(() => {
       >
         <ChevronLeft :size="16" :stroke-width="1.75" aria-hidden="true" />
       </Button>
-      <span class="min-w-0 flex-1 truncate text-center font-semibold">
+      <span class="min-w-legacy-0 flex-1 truncate text-center font-legacy-semibold">
         {{ card.value ? say(card.value) : '' }}
       </span>
       <Button
@@ -49,8 +49,8 @@ const sub = computed(() => {
       </Button>
     </div>
     <span
-      class="line-clamp-2 text-overline-inline"
-      :class="card.trial ? 'font-semibold text-accent-text' : 'text-ink-muted'"
+      class="line-clamp-2 text-legacy-overline-inline"
+      :class="card.trial ? 'font-legacy-semibold text-legacy-accent-text' : 'text-legacy-ink-muted'"
     >
       {{ sub }}
     </span>

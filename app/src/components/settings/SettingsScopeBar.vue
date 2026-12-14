@@ -70,22 +70,24 @@ const line = computed(() => {
 </script>
 
 <template>
-  <!-- Thick glass with a panel's corners: the glass's material, edge and shadow, its
+  <!-- Thick glass with a panel's corners: the legacy-glass's material, edge and shadow, its
        own corners. Sticks over the rows that scroll under it, except on a phone (#127): there
        it would cover most of a short window (on its side, half of it), so it scrolls away with
        the page. -->
   <div
-    class="glass-thick-flat sticky top-0 z-sticky flex flex-col gap-8 rounded-panel border border-line px-12 py-8 shadow-glass touch:static scope-short:flex-row scope-short:flex-wrap scope-short:items-center scope-short:gap-x-12 scope-short:gap-y-0 scope-short:py-4"
+    class="legacy-glass-thick-flat sticky top-legacy-0 z-legacy-sticky flex flex-col gap-legacy-8 rounded-legacy-panel border border-legacy-line px-legacy-12 py-legacy-8 shadow-legacy-glass touch:static scope-short:flex-row scope-short:flex-wrap scope-short:items-center scope-short:gap-x-legacy-12 scope-short:gap-y-legacy-0 scope-short:py-legacy-4"
     role="region"
     :aria-label="t('settingsUi.scopeRegion')"
   >
-    <div class="flex flex-wrap items-center justify-between gap-12 scope-short:contents">
-      <div class="text-heading scope-short:order-1 scope-short:text-body scope-short:font-semibold">
+    <div class="flex flex-wrap items-center justify-between gap-legacy-12 scope-short:contents">
+      <div
+        class="text-legacy-heading scope-short:order-1 scope-short:text-legacy-body scope-short:font-legacy-semibold"
+      >
         {{ t('settingsUi.scopeTitle') }}
       </div>
       <!-- 6 / 1 padding: what the browser gave the button this used to be -->
       <label
-        class="flex cursor-pointer items-center gap-8 px-6 py-px font-medium text-ink-muted scope-short:order-3"
+        class="flex cursor-pointer items-center gap-legacy-8 px-legacy-6 py-px font-legacy-medium text-legacy-ink-muted scope-short:order-3"
       >
         {{ t('settingsUi.onlyChanged') }}
         <!-- no glow when on, unlike a setting's switch (as the bar's own switch was) -->
@@ -94,7 +96,7 @@ const line = computed(() => {
     </div>
     <RadioGroup
       :model-value="effective"
-      class="grid gap-8 max-scope-stack:grid-cols-1 scope-short:order-2 scope-short:flex scope-short:flex-1 scope-short:flex-wrap scope-short:gap-4"
+      class="grid gap-legacy-8 max-scope-stack:grid-cols-1 scope-short:order-2 scope-short:flex scope-short:flex-1 scope-short:flex-wrap scope-short:gap-legacy-4"
       :class="columns"
       :aria-label="t('settingsUi.scopeTitle')"
       @update:model-value="choose"
@@ -106,7 +108,7 @@ const line = computed(() => {
           :as="l === 'console' ? 'div' : 'button'"
           :variant="CardVariant.RaisedAccent"
           :selected="effective === l"
-          class="flex-row items-start gap-8 scope-short:items-center scope-short:whitespace-nowrap"
+          class="flex-row items-start gap-legacy-8 scope-short:items-center scope-short:whitespace-nowrap"
         >
           <component
             :is="ICONS[l]"
@@ -115,7 +117,7 @@ const line = computed(() => {
             :stroke-width="1.75"
             aria-hidden="true"
           />
-          <span class="flex flex-col gap-2">
+          <span class="flex flex-col gap-legacy-2">
             <!-- the menu's taller trigger holds the title's one line, so both cards' words
                  sit on the same lines; on a phone the trigger is the touch target's height
                  and keeps it, so the line under it is not overlapped (#127) -->
@@ -129,12 +131,14 @@ const line = computed(() => {
                 @click.stop
               />
             </span>
-            <span v-else class="font-semibold">{{ levelName(l) }}</span>
-            <span class="text-caption text-ink-muted scope-short:hidden">{{ sub(l) }}</span>
+            <span v-else class="font-legacy-semibold">{{ levelName(l) }}</span>
+            <span class="text-legacy-caption text-legacy-ink-muted scope-short:hidden">{{
+              sub(l)
+            }}</span>
           </span>
         </Card>
       </RadioGroupItem>
     </RadioGroup>
-    <div class="text-ink-muted scope-short:sr-only">{{ line }} {{ lockedNote }}</div>
+    <div class="text-legacy-ink-muted scope-short:sr-only">{{ line }} {{ lockedNote }}</div>
   </div>
 </template>

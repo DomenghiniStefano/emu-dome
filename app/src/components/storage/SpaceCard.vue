@@ -18,10 +18,10 @@ const { t } = useI18n()
  * apps darker, the free room the track itself.
  */
 const TONE: Record<BarPart, string> = {
-  games: 'bg-accent',
-  quick: 'bg-accent-deep',
-  other: 'bg-ink-muted',
-  apps: 'bg-line-strong',
+  games: 'bg-legacy-accent',
+  quick: 'bg-legacy-accent-deep',
+  other: 'bg-legacy-ink-muted',
+  apps: 'bg-legacy-line-strong',
 }
 
 const slices = computed(() =>
@@ -30,17 +30,23 @@ const slices = computed(() =>
 </script>
 
 <template>
-  <Card class="gap-8">
-    <div class="flex items-baseline justify-between gap-8">
-      <span v-if="breakdown.free !== null" class="font-semibold tabular-nums">
+  <Card class="gap-legacy-8">
+    <div class="flex items-baseline justify-between gap-legacy-8">
+      <span v-if="breakdown.free !== null" class="font-legacy-semibold tabular-nums">
         {{ t('storage.page.free', { size: sizeLabel(breakdown.free) }) }}
       </span>
-      <span v-if="breakdown.total !== null" class="text-caption text-ink-muted tabular-nums">
+      <span
+        v-if="breakdown.total !== null"
+        class="text-legacy-caption text-legacy-ink-muted tabular-nums"
+      >
         {{ t('storage.page.of', { size: sizeLabel(breakdown.total) }) }}
       </span>
     </div>
     <!-- The widths are the parts' shares of the disk: a measured value, not a design one. -->
-    <div class="flex h-8 overflow-hidden rounded-badge bg-surface-raised" aria-hidden="true">
+    <div
+      class="flex h-legacy-8 overflow-hidden rounded-legacy-badge bg-legacy-surface-raised"
+      aria-hidden="true"
+    >
       <span
         v-for="s in slices"
         :key="s.part"
@@ -48,9 +54,14 @@ const slices = computed(() =>
         :style="{ width: `${s.percent}%` }"
       ></span>
     </div>
-    <ul class="m-0 flex list-none flex-wrap gap-x-12 gap-y-2 p-0 text-caption text-ink-muted">
-      <li v-for="s in slices" :key="s.part" class="flex items-center gap-4 tabular-nums">
-        <span :class="['size-8 flex-none rounded-badge', TONE[s.part]]" aria-hidden="true"></span>
+    <ul
+      class="m-legacy-0 flex list-none flex-wrap gap-x-legacy-12 gap-y-legacy-2 p-legacy-0 text-legacy-caption text-legacy-ink-muted"
+    >
+      <li v-for="s in slices" :key="s.part" class="flex items-center gap-legacy-4 tabular-nums">
+        <span
+          :class="['size-legacy-8 flex-none rounded-legacy-badge', TONE[s.part]]"
+          aria-hidden="true"
+        ></span>
         {{
           s.part === 'apps'
             ? t('storage.page.parts.apps')

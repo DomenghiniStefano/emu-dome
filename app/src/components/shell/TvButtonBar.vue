@@ -12,10 +12,10 @@ const { t } = useI18n()
 
 <template>
   <footer
-    class="flex shrink-0 basis-tv-bar flex-wrap items-center justify-end gap-x-tv-hint-gap overflow-hidden px-tv-edge text-tv-hint text-ink-muted"
+    class="flex shrink-0 basis-legacy-tv-bar flex-wrap items-center justify-end gap-x-legacy-tv-hint-gap overflow-hidden px-legacy-tv-edge text-legacy-tv-hint text-legacy-ink-muted"
   >
-    <span v-for="h in hints" :key="h.label" class="inline-flex items-center gap-10">
-      <span class="inline-flex gap-6">
+    <span v-for="h in hints" :key="h.label" class="inline-flex items-center gap-legacy-10">
+      <span class="inline-flex gap-legacy-6">
         <TvGlyph v-for="a in h.actions" :key="a" :action="a" />
       </span>
       {{ t(h.label) }}

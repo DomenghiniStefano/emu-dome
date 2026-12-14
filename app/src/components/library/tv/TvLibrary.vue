@@ -102,7 +102,7 @@ useNavGrid(shelvesEl, (from, dir) => {
 </script>
 
 <template>
-  <div ref="root" class="flex min-h-0 flex-1 flex-col">
+  <div ref="root" class="flex min-h-legacy-0 flex-1 flex-col">
     <TvHero
       v-if="hero"
       :game="hero"
@@ -112,7 +112,7 @@ useNavGrid(shelvesEl, (from, dir) => {
     />
     <div
       ref="shelvesEl"
-      class="flex min-h-0 flex-1 flex-col gap-tv-shelf-gap overflow-y-auto pt-24 pb-tv-shelf-gap pl-tv-gutter [scrollbar-width:none]"
+      class="flex min-h-legacy-0 flex-1 flex-col gap-legacy-tv-shelf-gap overflow-y-auto pt-legacy-24 pb-legacy-tv-shelf-gap pl-legacy-tv-gutter [scrollbar-width:none]"
       :aria-label="t('tv.shelf.shelves')"
     >
       <TvShelf

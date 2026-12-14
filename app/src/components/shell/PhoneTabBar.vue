@@ -33,7 +33,7 @@ defineExpose({ focusCurrent })
 <template>
   <nav
     ref="nav"
-    class="flex shrink-0 items-stretch border-t border-line px-4 pt-4 pb-tabbar-bottom glass-thick-flat"
+    class="flex shrink-0 items-stretch border-t border-legacy-line px-legacy-4 pt-legacy-4 pb-legacy-tabbar-bottom legacy-glass-thick-flat"
     :aria-label="t('shell.sections')"
     data-nav-once
   >
@@ -47,7 +47,9 @@ defineExpose({ focusCurrent })
       @click="emit('pick', s)"
     >
       <component :is="SECTION_ICONS[s]" :size="24" :stroke-width="1.75" aria-hidden="true" />
-      <span class="max-w-full truncate text-fine font-medium">{{ t(`shell.${s}`) }}</span>
+      <span class="max-w-full truncate text-legacy-fine font-legacy-medium">{{
+        t(`shell.${s}`)
+      }}</span>
     </Button>
   </nav>
 </template>

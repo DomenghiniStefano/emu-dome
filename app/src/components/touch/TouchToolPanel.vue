@@ -57,11 +57,11 @@ function onBehaviour(v: string) {
 
 <template>
   <div
-    class="flex w-editor-panel max-w-full flex-col gap-10 rounded-card border border-line p-12 shadow-glass glass-thick-flat"
+    class="flex w-legacy-editor-panel max-w-full flex-col gap-legacy-10 rounded-legacy-card border border-legacy-line p-legacy-12 shadow-legacy-glass legacy-glass-thick-flat"
   >
     <template v-if="panel === 'add'">
-      <span class="text-caption text-ink-muted">{{ t('touch.editor.add') }}</span>
-      <div class="flex flex-wrap gap-6">
+      <span class="text-legacy-caption text-legacy-ink-muted">{{ t('touch.editor.add') }}</span>
+      <div class="flex flex-wrap gap-legacy-6">
         <Button
           v-for="(id, i) in addable"
           :key="id"
@@ -76,14 +76,16 @@ function onBehaviour(v: string) {
     </template>
 
     <template v-else-if="screen">
-      <div class="flex items-baseline justify-between gap-8">
-        <span class="font-semibold">{{ screenName }}</span>
-        <span class="text-caption text-ink-muted">{{ t(`touch.editor.${panel}`) }}</span>
+      <div class="flex items-baseline justify-between gap-legacy-8">
+        <span class="font-legacy-semibold">{{ screenName }}</span>
+        <span class="text-legacy-caption text-legacy-ink-muted">{{
+          t(`touch.editor.${panel}`)
+        }}</span>
       </div>
       <template v-if="panel === 'size'">
-        <div class="flex items-center gap-12">
+        <div class="flex items-center gap-legacy-12">
           <Slider
-            class="min-w-0 flex-1"
+            class="min-w-legacy-0 flex-1"
             :model-value="screenPct"
             :min="SCREEN_MIN"
             :max="100"
@@ -96,22 +98,26 @@ function onBehaviour(v: string) {
           />
           <span class="tabular-nums">{{ t('touch.editor.percent', { n: screenPct }) }}</span>
         </div>
-        <label class="flex items-center justify-between gap-12">
+        <label class="flex items-center justify-between gap-legacy-12">
           <span>{{ t('screenEditor.keep') }}</span>
           <Switch :model-value="keep" @update:model-value="v => emit('keep', v)" />
         </label>
       </template>
-      <span v-else class="text-caption text-ink-muted">{{ t('touch.editor.screenOnly') }}</span>
+      <span v-else class="text-legacy-caption text-legacy-ink-muted">{{
+        t('touch.editor.screenOnly')
+      }}</span>
     </template>
 
     <template v-else-if="control">
-      <div class="flex items-baseline justify-between gap-8">
-        <span class="font-semibold">{{ name }}</span>
-        <span class="text-caption text-ink-muted">{{ t(`touch.editor.${panel}`) }}</span>
+      <div class="flex items-baseline justify-between gap-legacy-8">
+        <span class="font-legacy-semibold">{{ name }}</span>
+        <span class="text-legacy-caption text-legacy-ink-muted">{{
+          t(`touch.editor.${panel}`)
+        }}</span>
       </div>
-      <div v-if="panel === 'size'" class="flex items-center gap-12">
+      <div v-if="panel === 'size'" class="flex items-center gap-legacy-12">
         <Slider
-          class="min-w-0 flex-1"
+          class="min-w-legacy-0 flex-1"
           :model-value="control.size"
           :min="sizeMin"
           :max="sizeMax"
@@ -124,9 +130,9 @@ function onBehaviour(v: string) {
         />
         <span class="tabular-nums">{{ t('touch.editor.percent', { n: control.size }) }}</span>
       </div>
-      <div v-else-if="panel === 'opacity'" class="flex items-center gap-12">
+      <div v-else-if="panel === 'opacity'" class="flex items-center gap-legacy-12">
         <Slider
-          class="min-w-0 flex-1"
+          class="min-w-legacy-0 flex-1"
           :model-value="control.opacity"
           :min="opacityMin"
           :max="opacityMax"
@@ -150,7 +156,7 @@ function onBehaviour(v: string) {
             {{ t(`touch.editor.behaviours.${b}`) }}
           </SegmentedItem>
         </Segmented>
-        <span v-if="!button" class="text-caption text-ink-muted">
+        <span v-if="!button" class="text-legacy-caption text-legacy-ink-muted">
           {{ t('touch.editor.onlyButtons') }}
         </span>
       </template>

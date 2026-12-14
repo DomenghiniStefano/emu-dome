@@ -40,7 +40,7 @@ const lastSpan = computed(() => LAST_SPAN[props.tools.length % 3])
 
 <template>
   <LabelledBlock :title="t('qm.toolsTitle')" :aria-label="t('qm.toolsTitle')">
-    <div class="grid grid-cols-3 gap-8">
+    <div class="grid grid-cols-3 gap-legacy-8">
       <Card
         v-for="(x, i) in tools"
         :key="x.id"
@@ -48,7 +48,7 @@ const lastSpan = computed(() => LAST_SPAN[props.tools.length % 3])
         as="button"
         :variant="CardVariant.Tool"
         :selected="x.pressed"
-        class="min-w-0 gap-6"
+        class="min-w-legacy-0 gap-legacy-6"
         :class="i === tools.length - 1 && lastSpan"
         :disabled="!x.available"
         :aria-pressed="x.pressed"
@@ -65,6 +65,6 @@ const lastSpan = computed(() => LAST_SPAN[props.tools.length % 3])
         <Kbd v-if="hintOf(x)" :variant="KbdVariant.Hint" :size="KbdSize.Small">{{ hintOf(x) }}</Kbd>
       </Card>
     </div>
-    <span v-if="note" class="text-caption text-ink-muted">{{ note }}</span>
+    <span v-if="note" class="text-legacy-caption text-legacy-ink-muted">{{ note }}</span>
   </LabelledBlock>
 </template>

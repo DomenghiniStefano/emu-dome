@@ -22,10 +22,12 @@ const { t } = useI18n()
       <div
         v-for="b in backups"
         :key="b.name"
-        class="flex items-center gap-8 px-12 py-6 not-first:border-t not-first:border-line"
+        class="flex items-center gap-legacy-8 px-legacy-12 py-legacy-6 not-first:border-t not-first:border-legacy-line"
       >
-        <span class="min-w-0 flex-1 tabular-nums">{{ saveWhenLabel(b.at) }}</span>
-        <span class="text-caption text-ink-muted">{{ t(`saves.reason.${b.reason}`) }}</span>
+        <span class="min-w-legacy-0 flex-1 tabular-nums">{{ saveWhenLabel(b.at) }}</span>
+        <span class="text-legacy-caption text-legacy-ink-muted">{{
+          t(`saves.reason.${b.reason}`)
+        }}</span>
         <Button
           :size="ButtonSize.RowTool"
           :icon="ArchiveRestore"

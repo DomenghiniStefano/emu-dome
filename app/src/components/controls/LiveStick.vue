@@ -30,19 +30,22 @@ const deadStyle = computed(() => {
 </script>
 
 <template>
-  <Card class="flex-row items-center gap-16">
+  <Card class="flex-row items-center gap-legacy-16">
     <div
-      class="relative flex-none rounded-full border border-line bg-surface-raised"
+      class="relative flex-none rounded-full border border-legacy-line bg-legacy-surface-raised"
       role="img"
       :aria-label="t('controls.stickLabel')"
       :style="padStyle"
     >
       <span
-        class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-line-strong"
+        class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-legacy-line-strong"
         :style="deadStyle"
       ></span>
-      <span class="absolute size-12 rounded-full bg-accent-text" :style="dotStyle"></span>
+      <span
+        class="absolute size-legacy-12 rounded-full bg-legacy-accent-text"
+        :style="dotStyle"
+      ></span>
     </div>
-    <div class="text-ink-muted">{{ t('controls.stickHint') }}</div>
+    <div class="text-legacy-ink-muted">{{ t('controls.stickHint') }}</div>
   </Card>
 </template>

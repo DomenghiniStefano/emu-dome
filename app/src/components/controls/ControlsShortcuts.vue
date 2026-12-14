@@ -121,9 +121,9 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void load())
 </script>
 
 <template>
-  <div class="flex flex-col gap-8">
+  <div class="flex flex-col gap-legacy-8">
     <template v-if="family !== 'keyboard'">
-      <Card v-if="modEntry" :variant="CardVariant.List" class="pb-8">
+      <Card v-if="modEntry" :variant="CardVariant.List" class="pb-legacy-8">
         <SettingRowView
           :entry="modEntry"
           :row="globalRows['pad.mod']"
@@ -134,7 +134,7 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void load())
           @set="v => settings.set('pad.mod', v)"
           @reset="settings.reset('pad.mod')"
         />
-        <p class="m-0 px-12 text-caption-tall text-ink-muted">
+        <p class="m-legacy-0 px-legacy-12 text-legacy-caption-tall text-legacy-ink-muted">
           {{ t('controls.modNote') }}
         </p>
       </Card>

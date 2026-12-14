@@ -31,19 +31,19 @@ function close() {
 <template>
   <!-- As wide as the caller makes it (the phone's toolbar: the row's room), the words cut short
        before the chevron when they do not fit. -->
-  <div class="relative flex min-w-0">
+  <div class="relative flex min-w-legacy-0">
     <Popover :open="open" @update:open="o => o || close()">
       <Button
         ref="button"
         :variant="ButtonVariant.Quiet"
         :size="ButtonSize.Tool"
-        class="min-w-0 flex-1 justify-between"
+        class="min-w-legacy-0 flex-1 justify-between"
         :aria-label="short ? t(`library.sortButton.${sort}`) : undefined"
         :aria-expanded="open"
         aria-haspopup="dialog"
         @click="open ? close() : (open = true)"
       >
-        <span class="min-w-0 truncate">{{
+        <span class="min-w-legacy-0 truncate">{{
           t(short ? `library.sort.${sort}` : `library.sortButton.${sort}`)
         }}</span>
         <ChevronDown :size="14" :stroke-width="1.75" aria-hidden="true" />

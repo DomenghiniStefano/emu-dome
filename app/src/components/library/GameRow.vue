@@ -42,14 +42,14 @@ const meta = computed(() => gamePlayedLabel(props.game))
 
 <template>
   <div
-    class="relative flex min-w-0 items-center gap-12 border-b border-line py-8"
+    class="relative flex min-w-legacy-0 items-center gap-legacy-12 border-b border-legacy-line py-legacy-8"
     :data-game="game.id"
     @contextmenu.prevent="emit('details')"
   >
     <Button
       :variant="ButtonVariant.Bare"
       :size="ButtonSize.Area"
-      class="absolute inset-0 rounded-none"
+      class="absolute inset-legacy-0 rounded-none"
       v-bind="{ [COVER_OF]: game.id }"
       data-cover-part="cover"
       :aria-label="t('library.openDetails', { title: game.title })"
@@ -64,16 +64,18 @@ const meta = computed(() => gamePlayedLabel(props.game))
       :missing="off"
     />
     <div
-      class="pointer-events-none relative flex min-w-0 flex-1 flex-col gap-2"
-      :class="{ 'opacity-missing-label': off }"
+      class="pointer-events-none relative flex min-w-legacy-0 flex-1 flex-col gap-legacy-2"
+      :class="{ 'opacity-legacy-missing-label': off }"
     >
-      <div class="truncate font-semibold">{{ game.title }}</div>
-      <div class="flex min-w-0 items-center gap-6 text-caption text-ink-muted tabular-nums">
+      <div class="truncate font-legacy-semibold">{{ game.title }}</div>
+      <div
+        class="flex min-w-legacy-0 items-center gap-legacy-6 text-legacy-caption text-legacy-ink-muted tabular-nums"
+      >
         <Badge>{{ t(`consoleShort.${game.console}`) }}</Badge>
         <Badge v-if="versions > 1">{{
           t('library.versions.tag', { n: versions }, versions)
         }}</Badge>
-        <span class="min-w-0 truncate">{{ meta }}</span>
+        <span class="min-w-legacy-0 truncate">{{ meta }}</span>
       </div>
     </div>
     <Button

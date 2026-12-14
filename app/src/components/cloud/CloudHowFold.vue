@@ -26,7 +26,7 @@ const panel = useId()
     >
       {{ t('cloud.links.how') }}
     </Button>
-    <div v-if="open" :id="panel" class="border-t border-line px-12 py-8">
+    <div v-if="open" :id="panel" class="border-t border-legacy-line px-legacy-12 py-legacy-8">
       <CloudHowPoints />
     </div>
   </Card>

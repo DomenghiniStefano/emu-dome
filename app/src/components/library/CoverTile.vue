@@ -53,9 +53,9 @@ const meta = computed(() => gamePlayedLabel(props.game))
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-6" :data-game="game.id">
+  <div class="flex min-w-legacy-0 flex-col gap-legacy-6" :data-game="game.id">
     <div
-      class="group/frame relative rounded-card shadow-card outline-ring outline-offset-ring outline-transparent transition-[outline-color] hover:outline-focus-ring focus-within:outline-focus-ring data-open:outline-focus-ring"
+      class="group/frame relative rounded-legacy-card shadow-legacy-card outline-legacy-ring outline-offset-legacy-ring outline-transparent transition-[outline-color] hover:outline-legacy-focus-ring focus-within:outline-legacy-focus-ring data-open:outline-legacy-focus-ring"
       :data-open="menuOpen ? '' : undefined"
       @contextmenu.prevent="emit('details')"
     >
@@ -70,20 +70,20 @@ const meta = computed(() => gamePlayedLabel(props.game))
       <Button
         :variant="ButtonVariant.Bare"
         :size="ButtonSize.Area"
-        class="focus-ring-none absolute inset-x-0 top-0 bottom-48 rounded-t-card rounded-b-none"
+        class="legacy-focus-ring-none absolute inset-x-legacy-0 top-legacy-0 bottom-legacy-48 rounded-t-legacy-card rounded-b-none"
         v-bind="{ [COVER_OF]: game.id }"
         data-cover-part="cover"
         :aria-label="t('library.openDetails', { title: game.title })"
         @click="emit('details')"
       ></Button>
       <div
-        class="absolute right-8 bottom-8 left-8 flex gap-6 opacity-0 transition-opacity group-hover/frame:opacity-100 group-focus-within/frame:opacity-100 group-data-open/frame:opacity-100"
+        class="absolute right-legacy-8 bottom-legacy-8 left-legacy-8 flex gap-legacy-6 opacity-0 transition-opacity group-hover/frame:opacity-100 group-focus-within/frame:opacity-100 group-data-open/frame:opacity-100"
       >
         <Button
           :variant="ButtonVariant.Inverse"
           :size="ButtonSize.CoverAction"
           :fade="ButtonFade.None"
-          class="focus-ring-tight min-w-0 flex-1"
+          class="legacy-focus-ring-tight min-w-legacy-0 flex-1"
           data-cover-part="play"
           :aria-disabled="off || undefined"
           @click="emit('play')"
@@ -96,7 +96,7 @@ const meta = computed(() => gamePlayedLabel(props.game))
             ref="more"
             :variant="ButtonVariant.Veil"
             :size="ButtonSize.CoverActionIcon"
-            class="focus-ring-tight"
+            class="legacy-focus-ring-tight"
             data-cover-part="more"
             :icon="Ellipsis"
             :label="t('library.moreFor', { title: game.title })"
@@ -118,9 +118,9 @@ const meta = computed(() => gamePlayedLabel(props.game))
         </div>
       </div>
     </div>
-    <div class="flex flex-col gap-2" :class="{ 'opacity-missing-label': off }">
-      <div class="min-w-0 font-medium wrap-anywhere">{{ game.title }}</div>
-      <div class="text-caption text-ink-muted tabular-nums">{{ meta }}</div>
+    <div class="flex flex-col gap-legacy-2" :class="{ 'opacity-legacy-missing-label': off }">
+      <div class="min-w-legacy-0 font-legacy-medium wrap-anywhere">{{ game.title }}</div>
+      <div class="text-legacy-caption text-legacy-ink-muted tabular-nums">{{ meta }}</div>
     </div>
   </div>
 </template>

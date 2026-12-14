@@ -65,22 +65,22 @@ async function copyPath() {
 </script>
 
 <template>
-  <DetailsCard class="gap-10">
+  <DetailsCard class="gap-legacy-10">
     <Heading as="h2" :variant="HeadingVariant.Overline">{{ t('details.files.fileTitle') }}</Heading>
-    <div class="flex flex-col gap-2">
-      <span class="font-medium">{{ onDevice }}</span>
-      <span class="text-caption break-all text-ink-muted">
+    <div class="flex flex-col gap-legacy-2">
+      <span class="font-legacy-medium">{{ onDevice }}</span>
+      <span class="text-legacy-caption break-all text-legacy-ink-muted">
         {{ isDoc ? documentName : streamer.path(game.path) }} · {{ sizeLabel(game.size) }}
       </span>
       <span
         v-if="isDoc && folder !== null && !streamer.on.value"
-        class="text-caption break-all text-ink-muted"
+        class="text-legacy-caption break-all text-legacy-ink-muted"
       >
         {{ t('details.files.folder', { name: folder }) }}
       </span>
       <DetailsAction
         v-if="isDoc && !streamer.on.value"
-        class="mt-4 self-start"
+        class="mt-legacy-4 self-start"
         :icon="Copy"
         @click="copyPath"
       >
@@ -88,12 +88,12 @@ async function copyPath() {
       </DetailsAction>
     </div>
     <dl
-      class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-12 gap-y-2 text-caption text-ink-muted"
+      class="m-legacy-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-legacy-12 gap-y-legacy-2 text-legacy-caption text-legacy-ink-muted"
     >
       <template v-for="f in facts" :key="f.label">
         <dt>{{ f.label }}</dt>
         <!-- The identity in the system's monospace. -->
-        <dd class="m-0" :class="f.mono && 'font-mono break-all'">
+        <dd class="m-legacy-0" :class="f.mono && 'font-legacy-mono break-all'">
           {{ f.value }}
         </dd>
       </template>

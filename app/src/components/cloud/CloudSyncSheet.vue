@@ -37,7 +37,7 @@ function manage() {
 <template>
   <Dialog :open="true" @update:open="open => open || emit('close')">
     <DialogContent :size="DialogSize.Sheet">
-      <div class="flex items-center justify-between gap-8">
+      <div class="flex items-center justify-between gap-legacy-8">
         <DialogTitle>{{ t('cloud.sheet.title') }}</DialogTitle>
         <DialogClose as-child>
           <Button

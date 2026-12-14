@@ -19,23 +19,29 @@ provideToasts(createToasts())
 <template>
   <KitSection title="Game file card" :group="KitGroup.Library">
     <KitState label="GBA on the computer: SHA-1">
-      <div class="w-dialog max-w-full"><GameFileCard :game="GBA" device="desktop" /></div>
+      <div class="w-legacy-dialog max-w-full"><GameFileCard :game="GBA" device="desktop" /></div>
     </KitState>
     <KitState label="3DS on the phone: title ID, 2 GB">
-      <div class="w-dialog max-w-full"><GameFileCard :game="N3DS_USER" device="phone" /></div>
+      <div class="w-legacy-dialog max-w-full">
+        <GameFileCard :game="N3DS_USER" device="phone" />
+      </div>
     </KitState>
     <KitState label="GB with no header facts">
-      <div class="w-dialog max-w-full"><GameFileCard :game="GB_LONG" device="desktop" /></div>
+      <div class="w-legacy-dialog max-w-full">
+        <GameFileCard :game="GB_LONG" device="desktop" />
+      </div>
     </KitState>
     <KitState label="File not reachable: nothing says so">
-      <div class="w-dialog max-w-full"><GameFileCard :game="GBC_MISSING" device="desktop" /></div>
+      <div class="w-legacy-dialog max-w-full">
+        <GameFileCard :game="GBC_MISSING" device="desktop" />
+      </div>
     </KitState>
     <KitState label="Details card with an action (DetailsAction)">
-      <div class="w-dialog max-w-full">
-        <DetailsCard class="gap-10">
+      <div class="w-legacy-dialog max-w-full">
+        <DetailsCard class="gap-legacy-10">
           <Heading as="h2" :variant="HeadingVariant.Overline">Salvataggio del gioco</Heading>
           <span class="tabular-nums">Ultima modifica: oggi, 21:14</span>
-          <div class="flex flex-wrap gap-8">
+          <div class="flex flex-wrap gap-legacy-8">
             <DetailsAction>Mostra i backup</DetailsAction>
             <DetailsAction>Importa…</DetailsAction>
             <DetailsAction>Esporta…</DetailsAction>
@@ -52,12 +58,12 @@ provideToasts(createToasts())
         computer» e il percorso, come se il file ci fosse. È proprio la scheda dove l’utente va a
         cercare dov’è finito il file.
         <template #current>
-          <div class="w-dialog max-w-full">
+          <div class="w-legacy-dialog max-w-full">
             <GameFileCard :game="GBC_MISSING" device="desktop" />
           </div>
         </template>
         <template #proposed>
-          <div class="w-dialog max-w-full">
+          <div class="w-legacy-dialog max-w-full">
             <LibraryGameFileCardProposal :game="GBC_MISSING" device="desktop" />
           </div>
         </template>
@@ -72,12 +78,12 @@ provideToasts(createToasts())
         parola che potrebbe scendere intera («For / gotten Cartridges»). Il resto della libreria usa
         <code>wrap-anywhere</code>, che prova prima spazi e separatori.
         <template #current>
-          <div class="w-dialog max-w-full">
+          <div class="w-legacy-dialog max-w-full">
             <GameFileCard :game="GB_LONG" device="desktop" />
           </div>
         </template>
         <template #proposed>
-          <div class="w-dialog max-w-full">
+          <div class="w-legacy-dialog max-w-full">
             <LibraryGameFileCardProposal :game="GB_LONG" device="desktop" />
           </div>
         </template>

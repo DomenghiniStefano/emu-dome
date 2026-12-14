@@ -18,7 +18,7 @@ import { SCREEN_CARDS } from './mock'
       label="As from Tutti i giochi · in prova (› at its end) · locked (no ‹ ›, the reason)"
     >
       <GameStage panel :scrim="false">
-        <div class="grid grid-cols-3 gap-8">
+        <div class="grid grid-cols-3 gap-legacy-8">
           <ScreenCard :card="SCREEN_CARDS.plain" first />
           <ScreenCard :card="SCREEN_CARDS.trial" />
           <ScreenCard :card="SCREEN_CARDS.locked" />
@@ -34,12 +34,12 @@ import { SCREEN_CARDS } from './mock'
         superficie piena, e uno slot scelto ha bordo accento su <code>accent-soft</code> (18%). Così
         la card in prova sembra «scelta», non «da salvare».
         <template #current>
-          <div class="w-card-min">
+          <div class="w-legacy-card-min">
             <ScreenCard :card="SCREEN_CARDS.trial" />
           </div>
         </template>
         <template #proposed>
-          <div class="w-card-min">
+          <div class="w-legacy-card-min">
             <GameScreenCardProposal :card="SCREEN_CARDS.trial" />
           </div>
         </template>

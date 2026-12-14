@@ -30,8 +30,8 @@ function swatchName(hex: string): string {
 
 <template>
   <div
-    class="flex gap-8"
-    :class="{ 'opacity-locked': disabled }"
+    class="flex gap-legacy-8"
+    :class="{ 'opacity-legacy-locked': disabled }"
     role="radiogroup"
     :aria-label="label"
   >

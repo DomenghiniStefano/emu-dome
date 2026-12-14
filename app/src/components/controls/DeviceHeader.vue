@@ -15,7 +15,7 @@ const { t } = useI18n()
     <Button
       :variant="ButtonVariant.Ghost"
       :size="ButtonSize.TextLine"
-      class="mb-4 -ml-6 self-start"
+      class="mb-legacy-4 -ml-legacy-6 self-start"
       :icon="ChevronLeft"
       data-nav-initial
       @click="emit('back')"
@@ -23,6 +23,6 @@ const { t } = useI18n()
       {{ t('shell.controls') }}
     </Button>
     <Heading as="h2" :variant="HeadingVariant.Title">{{ name }}</Heading>
-    <div class="text-ink-muted">{{ detail }}</div>
+    <div class="text-legacy-ink-muted">{{ detail }}</div>
   </div>
 </template>

@@ -52,10 +52,10 @@ const touchEditMarks = computed(() => ({
 
 <template>
   <MenuList>
-    <Card :variant="CardVariant.ListRow" class="gap-8">
-      <span class="min-w-0 flex-1">
-        <span class="block font-medium">{{ t('qm.controller') }}</span>
-        <span class="block text-caption text-ink-muted">
+    <Card :variant="CardVariant.ListRow" class="gap-legacy-8">
+      <span class="min-w-legacy-0 flex-1">
+        <span class="block font-legacy-medium">{{ t('qm.controller') }}</span>
+        <span class="block text-legacy-caption text-legacy-ink-muted">
           {{ controller ?? t(input.noController) }}
         </span>
       </span>
@@ -88,19 +88,27 @@ const touchEditMarks = computed(() => ({
       as="button"
       v-bind="touchEditMarks"
       :variant="CardVariant.ListRow"
-      class="gap-8"
+      class="gap-legacy-8"
       @click="emit('touchEdit', $event)"
     >
-      <span class="min-w-0 flex-1">
-        <span class="block font-medium">{{ t('settings.touch.tedit.name') }}</span>
-        <span class="block text-caption text-ink-muted">{{ t('settings.touch.tedit.desc') }}</span>
+      <span class="min-w-legacy-0 flex-1">
+        <span class="block font-legacy-medium">{{ t('settings.touch.tedit.name') }}</span>
+        <span class="block text-legacy-caption text-legacy-ink-muted">{{
+          t('settings.touch.tedit.desc')
+        }}</span>
       </span>
       <ChevronRight :size="16" :stroke-width="1.75" class="shrink-0" aria-hidden="true" />
     </Card>
-    <Card as="button" :variant="CardVariant.ListRow" class="gap-8" disabled :title="t('qm.notYet')">
-      <span class="min-w-0 flex-1">
-        <span class="block font-medium">{{ t('qm.remap') }}</span>
-        <span class="block text-caption text-ink-muted">{{ t('qm.notYet') }}</span>
+    <Card
+      as="button"
+      :variant="CardVariant.ListRow"
+      class="gap-legacy-8"
+      disabled
+      :title="t('qm.notYet')"
+    >
+      <span class="min-w-legacy-0 flex-1">
+        <span class="block font-legacy-medium">{{ t('qm.remap') }}</span>
+        <span class="block text-legacy-caption text-legacy-ink-muted">{{ t('qm.notYet') }}</span>
       </span>
       <ChevronRight :size="16" :stroke-width="1.75" class="shrink-0" aria-hidden="true" />
     </Card>
@@ -109,16 +117,16 @@ const touchEditMarks = computed(() => ({
       as="button"
       v-bind="shortcutsMarks"
       :variant="CardVariant.ListRow"
-      class="gap-8"
+      class="gap-legacy-8"
       @click="emit('shortcuts', $event)"
     >
-      <span class="min-w-0 flex-1">
-        <span class="block font-medium">{{ t('qm.shortcuts') }}</span>
-        <span class="block text-caption text-ink-muted">
+      <span class="min-w-legacy-0 flex-1">
+        <span class="block font-legacy-medium">{{ t('qm.shortcuts') }}</span>
+        <span class="block text-legacy-caption text-legacy-ink-muted">
           {{ t('qm.shortcutsHint', { modifier: posName('generic', modifier, false) }) }}
         </span>
       </span>
-      <span class="text-ink-muted tabular-nums">{{ shortcutCount }}</span>
+      <span class="text-legacy-ink-muted tabular-nums">{{ shortcutCount }}</span>
       <ChevronRight :size="16" :stroke-width="1.75" class="shrink-0" aria-hidden="true" />
     </Card>
   </MenuList>

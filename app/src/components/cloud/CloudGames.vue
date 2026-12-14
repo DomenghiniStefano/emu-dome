@@ -63,8 +63,8 @@ const placeEmpty = computed(() => (chips.value[0]?.count ?? 0) === 0)
 </script>
 
 <template>
-  <section class="flex flex-col gap-8" :aria-busy="cloud.gamesLoading ? 'true' : undefined">
-    <div class="flex items-center justify-between gap-8">
+  <section class="flex flex-col gap-legacy-8" :aria-busy="cloud.gamesLoading ? 'true' : undefined">
+    <div class="flex items-center justify-between gap-legacy-8">
       <Heading as="h2" :variant="HeadingVariant.Overline">{{ t('cloud.games.title') }}</Heading>
       <Button
         v-if="cloud.gamesLoaded"
@@ -87,7 +87,7 @@ const placeEmpty = computed(() => (chips.value[0]?.count ?? 0) === 0)
       </SegmentedItem>
     </Segmented>
     <template v-if="cloud.gamesLoaded">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <ConsoleChips
           v-model="consoleFilter"
           class="touch:w-full"
@@ -96,7 +96,7 @@ const placeEmpty = computed(() => (chips.value[0]?.count ?? 0) === 0)
           :short="phone"
         />
         <label
-          class="flex h-control min-w-0 flex-1 basis-card-min items-center gap-8 rounded-control border border-line-strong bg-surface-raised px-8 text-ink-muted"
+          class="flex h-legacy-control min-w-legacy-0 flex-1 basis-legacy-card-min items-center gap-legacy-8 rounded-legacy-control border border-legacy-line-strong bg-legacy-surface-raised px-legacy-8 text-legacy-ink-muted"
         >
           <Search :size="16" :stroke-width="1.75" aria-hidden="true" />
           <span class="sr-only">{{ t('cloud.games.search') }}</span>

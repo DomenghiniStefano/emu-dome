@@ -56,9 +56,9 @@ describe('EditorPanel on a short window (#175)', () => {
     const body = wrapper.find('[data-slot="editor-body"]').element as HTMLElement
     expect(root.className).not.toContain('overflow-y-auto')
     expect(body.className).toContain('overflow-y-auto')
-    expect(body.className).toContain('min-h-0')
+    expect(body.className).toContain('min-h-legacy-0')
     expect(root.className).toContain(
-      'max-h-[calc(100vh-var(--spacing-12)-var(--spacing-window-margin))]',
+      'max-h-[calc(100vh-var(--spacing-legacy-12)-var(--spacing-legacy-window-margin))]',
     )
   })
 })

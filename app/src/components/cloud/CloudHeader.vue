@@ -18,7 +18,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <header class="flex flex-wrap items-center justify-between gap-x-12 gap-y-4">
+  <header class="flex flex-wrap items-center justify-between gap-x-legacy-12 gap-y-legacy-4">
     <Heading as="h1">{{ t('shell.cloud') }}</Heading>
     <Button
       :disabled="busy && !syncingNow"

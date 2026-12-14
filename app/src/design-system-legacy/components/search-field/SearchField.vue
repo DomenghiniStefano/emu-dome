@@ -26,7 +26,7 @@ const query = defineModel<string>({ required: true })
       v-model="query"
       type="search"
       :placeholder="placeholder"
-      class="min-w-0 flex-1 border-0 bg-transparent text-ink outline-none [font:inherit]"
+      class="min-w-legacy-0 flex-1 border-0 bg-transparent text-legacy-ink outline-none [font:inherit]"
     />
   </label>
 </template>

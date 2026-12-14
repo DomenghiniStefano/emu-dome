@@ -14,28 +14,32 @@ export const PopoverVariant = {
 } as const
 export type PopoverVariant = (typeof PopoverVariant)[keyof typeof PopoverVariant]
 
-// `tv:zoom-tv`: in TV mode the panel is shown larger, as the dialogs are (#233).
-export const popoverVariants = cva('glass-thick z-raised flex flex-col tv:zoom-tv', {
-  variants: {
-    variant: {
-      [PopoverVariant.Panel]: 'max-h-(--reka-popover-content-available-height) w-menu gap-8 p-10',
-      [PopoverVariant.Notifications]:
-        'max-h-[calc(100dvh-var(--spacing-titlebar)-var(--spacing-32))] w-notifications max-w-[calc(100vw-var(--spacing-32))] gap-2 p-6',
-      [PopoverVariant.Fit]: 'w-fit gap-6 p-8',
+// `tv:legacy-zoom-tv`: in TV mode the panel is shown larger, as the dialogs are (#233).
+export const popoverVariants = cva(
+  'legacy-glass-thick z-legacy-raised flex flex-col tv:legacy-zoom-tv',
+  {
+    variants: {
+      variant: {
+        [PopoverVariant.Panel]:
+          'max-h-(--reka-popover-content-available-height) w-legacy-menu gap-legacy-8 p-legacy-10',
+        [PopoverVariant.Notifications]:
+          'max-h-[calc(100dvh-var(--spacing-legacy-titlebar)-var(--spacing-legacy-32))] w-legacy-notifications max-w-[calc(100vw-var(--spacing-legacy-32))] gap-legacy-2 p-legacy-6',
+        [PopoverVariant.Fit]: 'w-fit gap-legacy-6 p-legacy-8',
+      },
     },
+    defaultVariants: { variant: PopoverVariant.Panel },
   },
-  defaultVariants: { variant: PopoverVariant.Panel },
-})
+)
 export type PopoverVariants = VariantProps<typeof popoverVariants>
 
 /**
  * A Panel's parts (#106). The body scrolls when the window is short: it reaches the panel's sides
- * (the rows' `-mx-6` and the focus ring stay inside it, not cut by its scrolling) and gives the
+ * (the rows' `-mx-legacy-6` and the focus ring stay inside it, not cut by its scrolling) and gives the
  * ring its room above and below. The footer never scrolls away.
  */
 export const POPOVER_PANEL_BODY =
-  '-mx-10 -my-4 flex min-h-0 flex-col gap-8 overflow-y-auto overscroll-contain px-10 py-4'
-export const POPOVER_PANEL_FOOTER = 'flex flex-none flex-col gap-8'
+  '-mx-legacy-10 -my-legacy-4 flex min-h-legacy-0 flex-col gap-legacy-8 overflow-y-auto overscroll-contain px-legacy-10 py-legacy-4'
+export const POPOVER_PANEL_FOOTER = 'flex flex-none flex-col gap-legacy-8'
 
-/** How far a popover sits from its button: the `--spacing-8` token, in CSS px. */
-export const POPOVER_GAP = '--spacing-8'
+/** How far a popover sits from its button: the `--spacing-legacy-8` token, in CSS px. */
+export const POPOVER_GAP = '--spacing-legacy-8'

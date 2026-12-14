@@ -22,10 +22,10 @@ const { t } = useI18n()
 
 <template>
   <div
-    class="flex items-center gap-8 rounded-panel border border-line py-4 pr-4 pl-12 shadow-glass glass-thick-flat"
+    class="flex items-center gap-legacy-8 rounded-legacy-panel border border-legacy-line py-legacy-4 pr-legacy-4 pl-legacy-12 shadow-legacy-glass legacy-glass-thick-flat"
   >
-    <span class="font-semibold">{{ screenName }}</span>
-    <span class="text-caption text-ink-muted tabular-nums">
+    <span class="font-legacy-semibold">{{ screenName }}</span>
+    <span class="text-legacy-caption text-legacy-ink-muted tabular-nums">
       {{ t('screenEditor.width', { n: width }) }}
     </span>
     <Button

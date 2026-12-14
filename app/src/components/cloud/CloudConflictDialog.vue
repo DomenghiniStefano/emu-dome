@@ -70,7 +70,7 @@ async function resolve(choice: CloudChoice) {
     escape-closes
     @back="dropConflict(conflict.id)"
   >
-    <p class="m-0">
+    <p class="m-legacy-0">
       {{
         t('cloud.conflict.text', {
           device: conflict.remote.device ?? t('cloud.conflict.otherDevice'),
@@ -79,7 +79,7 @@ async function resolve(choice: CloudChoice) {
     </p>
     <RadioGroup
       :model-value="chosen"
-      class="grid grid-cols-2 gap-12"
+      class="grid grid-cols-2 gap-legacy-12"
       :aria-label="t('cloud.conflict.versions')"
       @update:model-value="choose"
     >
@@ -88,17 +88,21 @@ async function resolve(choice: CloudChoice) {
           as="button"
           :variant="CardVariant.PictureChoice"
           :selected="chosen === side"
-          class="gap-8"
+          class="gap-legacy-8"
           :data-nav-initial="chosen === side ? '' : undefined"
         >
           <span
-            class="grid aspect-3/2 w-full place-items-center rounded-control bg-surface-raised text-ink-muted"
+            class="grid aspect-3/2 w-full place-items-center rounded-legacy-control bg-legacy-surface-raised text-legacy-ink-muted"
             aria-hidden="true"
           >
             <Save :size="24" :stroke-width="1.75" />
           </span>
-          <span class="font-semibold text-ink wrap-anywhere">{{ deviceName(side) }}</span>
-          <span class="text-caption text-ink-muted tabular-nums">{{ meta(version(side)) }}</span>
+          <span class="font-legacy-semibold text-legacy-ink wrap-anywhere">{{
+            deviceName(side)
+          }}</span>
+          <span class="text-legacy-caption text-legacy-ink-muted tabular-nums">{{
+            meta(version(side))
+          }}</span>
         </Card>
       </RadioGroupItem>
     </RadioGroup>

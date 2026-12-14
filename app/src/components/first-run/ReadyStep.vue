@@ -37,16 +37,16 @@ const count = computed(() => library.games.length)
 <template>
   <StepLayout centred wide>
     <Heading as="h1" :variant="HeadingVariant.Display">{{ t('firstRun.ready.title') }}</Heading>
-    <p class="m-0 text-lead text-ink-muted tabular-nums">
+    <p class="m-legacy-0 text-legacy-lead text-legacy-ink-muted tabular-nums">
       {{ t('firstRun.ready.count', { n: count }, count) }}
     </p>
-    <div v-if="covers.length" class="flex gap-12" aria-hidden="true">
+    <div v-if="covers.length" class="flex gap-legacy-12" aria-hidden="true">
       <GameCover v-for="g in covers" :key="g.id" :size="CoverSize.Small" :game="g" :badge="false" />
     </div>
-    <Heading as="h2" :variant="HeadingVariant.Overline" class="mt-8 self-stretch text-left">
+    <Heading as="h2" :variant="HeadingVariant.Overline" class="mt-legacy-8 self-stretch text-left">
       {{ t('firstRun.ready.optional') }}
     </Heading>
-    <Card :variant="CardVariant.List" class="divide-y divide-line self-stretch">
+    <Card :variant="CardVariant.List" class="divide-y divide-legacy-line self-stretch">
       <ImportRow
         :name="t('firstRun.ready.desmume')"
         :hint="t('firstRun.ready.desmumeHint')"
@@ -67,7 +67,7 @@ const count = computed(() => library.games.length)
         @import="emit('import', 'any')"
       />
     </Card>
-    <p class="m-0 text-ink-muted">
+    <p class="m-legacy-0 text-legacy-ink-muted">
       {{ phone ? t('firstRun.ready.hintPhone') : t('firstRun.ready.hintDesktop') }}
     </p>
   </StepLayout>

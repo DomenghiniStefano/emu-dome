@@ -9,11 +9,11 @@ defineProps<{ checked: boolean }>()
 
 <template>
   <span
-    class="inline-flex size-14 shrink-0 items-center justify-center rounded-badge"
-    :class="checked ? 'bg-accent-text' : 'border border-line-strong'"
+    class="inline-flex size-legacy-14 shrink-0 items-center justify-center rounded-legacy-badge"
+    :class="checked ? 'bg-legacy-accent-text' : 'border border-legacy-line-strong'"
     aria-hidden="true"
   >
     <!-- The stroke set on the icon itself: the Menu Button paints every svg inside it ink-muted. -->
-    <Check v-if="checked" class="stroke-bg" :size="12" :stroke-width="3" />
+    <Check v-if="checked" class="stroke-legacy-bg" :size="12" :stroke-width="3" />
   </span>
 </template>

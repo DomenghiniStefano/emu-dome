@@ -41,7 +41,7 @@ const WORDS: Record<SyncSign, MessageKey> = {
     >
       <CloudSyncGlyph :sign="sign" />
     </Button>
-    <span v-else class="grid size-control flex-none place-items-center" role="status">
+    <span v-else class="grid size-legacy-control flex-none place-items-center" role="status">
       <CloudSyncGlyph :sign="sign" />
       <span class="sr-only">{{ t(WORDS[sign]) }}</span>
     </span>

@@ -10,7 +10,7 @@
 // only those near the screen.
 //
 // `missing`: the game file is not on this device (a game only on Google Drive, #31): faded to
-// `opacity-missing` and edged in dashes, the look of a game whose folder is not reachable.
+// `opacity-legacy-missing` and edged in dashes, the look of a game whose folder is not reachable.
 import { computed, ref, watch, type HTMLAttributes } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { cn } from '@/design-system-legacy/lib/cn'
@@ -62,9 +62,9 @@ const userImage = computed(() => image.value !== null && props.game.cover === 'u
     :class="
       cn(
         coverVariants({ size }),
-        'bg-cover-tint',
+        'bg-legacy-cover-tint',
         missing &&
-          'opacity-missing outline outline-offset-inset outline-line-strong outline-dashed',
+          'opacity-legacy-missing outline outline-offset-legacy-inset outline-legacy-line-strong outline-dashed',
         props.class,
       )
     "
@@ -72,7 +72,7 @@ const userImage = computed(() => image.value !== null && props.game.cover === 'u
   >
     <img
       v-if="userImage"
-      class="absolute inset-0 size-full object-cover"
+      class="absolute inset-legacy-0 size-full object-cover"
       :src="image ?? ''"
       alt=""
       loading="lazy"

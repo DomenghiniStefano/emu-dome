@@ -6,7 +6,7 @@ import { crashReport, gameSettingsFrom, hudSpeed, pageBackground, speedShown } f
 describe('pageBackground', () => {
   it('is transparent over the native video, the ground in the webview', () => {
     expect(pageBackground('native')).toBe('transparent')
-    expect(pageBackground('webview')).toBe('var(--bg)')
+    expect(pageBackground('webview')).toBe('var(--legacy-bg)')
   })
 })
 

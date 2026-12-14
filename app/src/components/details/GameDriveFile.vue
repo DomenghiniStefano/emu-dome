@@ -65,32 +65,34 @@ const act = (a: GameAction) => files.act(props.game.id, props.game.title, a)
 
 <template>
   <LabelledBlock v-if="signedIn" :title="t('details.drive.title')">
-    <Card class="flex-row items-center gap-10">
+    <Card class="flex-row items-center gap-legacy-10">
       <span
         :class="[
-          'flex size-control flex-none items-center justify-center rounded-control',
-          onDrive ? 'bg-success-soft text-success' : 'bg-surface-raised text-ink-muted',
+          'flex size-legacy-control flex-none items-center justify-center rounded-legacy-control',
+          onDrive
+            ? 'bg-legacy-success-soft text-legacy-success'
+            : 'bg-legacy-surface-raised text-legacy-ink-muted',
         ]"
         aria-hidden="true"
       >
         <component :is="onDrive ? CloudCheck : Cloud" :size="16" :stroke-width="1.75" />
       </span>
-      <div class="flex min-w-0 flex-1 flex-col">
+      <div class="flex min-w-legacy-0 flex-1 flex-col">
         <template v-if="cloud.gamesLoaded">
-          <span class="font-medium">
+          <span class="font-legacy-medium">
             {{ t(onDrive ? 'details.drive.onDrive' : 'details.drive.notOnDrive') }}
           </span>
-          <span v-if="devices.length" class="text-caption text-ink-muted">
+          <span v-if="devices.length" class="text-legacy-caption text-legacy-ink-muted">
             {{ t('details.drive.devices', { devices: devices.join(', ') }) }}
           </span>
         </template>
-        <span v-else-if="cloud.gamesLoading" class="text-ink-muted">
+        <span v-else-if="cloud.gamesLoading" class="text-legacy-ink-muted">
           {{ t('cloud.games.loading') }}
         </span>
-        <span v-else class="text-ink-muted">{{ t('details.drive.unknown') }}</span>
+        <span v-else class="text-legacy-ink-muted">{{ t('details.drive.unknown') }}</span>
         <Progress
           v-if="transfer && transfer.share !== null"
-          class="mt-4 w-progress max-w-full"
+          class="mt-legacy-4 w-legacy-progress max-w-full"
           :value="transfer.share"
           :label="game.title"
         />

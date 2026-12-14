@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // A tooltip on Reka's Tooltip (Trello #104): mounted while it shows, over its element (`anchor`),
-// the `--spacing-4` token away, in the page's CSS px at any interface scale (zoomedReference.ts);
+// the `--spacing-legacy-4` token away, in the page's CSS px at any interface scale (zoomedReference.ts);
 // pushed back in from a window edge. It hangs from the element, it does not wrap it: the element
 // keeps being its component's root (a Button's `$el` stays the <button>), and useTooltip says
 // when it shows. Reka's trigger is a hidden stand-in placed by `reference`, portaled with the

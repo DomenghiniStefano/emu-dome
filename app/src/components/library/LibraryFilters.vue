@@ -28,7 +28,7 @@ function choose(value: unknown) {
   <RadioGroup
     :model-value="sort"
     orientation="vertical"
-    class="flex flex-col gap-2"
+    class="flex flex-col gap-legacy-2"
     :aria-label="t('library.filters.sortBy')"
     @update:model-value="choose"
   >
@@ -36,12 +36,12 @@ function choose(value: unknown) {
       <Button
         :variant="ButtonVariant.Menu"
         :size="ButtonSize.MenuRow"
-        class="group -mx-6"
+        class="group -mx-legacy-6"
         :data-selected="s === sort ? '' : undefined"
         :data-nav-initial="s === sort ? '' : undefined"
       >
         <span
-          class="size-14 shrink-0 rounded-full border border-line-strong group-data-selected:border-check group-data-selected:border-accent-text"
+          class="size-legacy-14 shrink-0 rounded-full border border-legacy-line-strong group-data-selected:border-legacy-check group-data-selected:border-legacy-accent-text"
           aria-hidden="true"
         ></span>
         {{ t(`library.sort.${s}`) }}
@@ -49,17 +49,17 @@ function choose(value: unknown) {
     </RadioGroupItem>
   </RadioGroup>
   <Heading as="h2" :variant="HeadingVariant.Overline">{{ t('library.filters.show') }}</Heading>
-  <div class="flex flex-col gap-2">
+  <div class="flex flex-col gap-legacy-2">
     <Checkbox
       v-for="k in SHOW_KEYS"
       :key="k"
       :model-value="show[k]"
       @update:model-value="emit('toggle', k)"
     >
-      <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-6">
+      <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-legacy-6">
         <span
-          class="size-14 shrink-0 rounded-badge"
-          :class="show[k] ? 'bg-accent-text' : 'border border-line-strong'"
+          class="size-legacy-14 shrink-0 rounded-legacy-badge"
+          :class="show[k] ? 'bg-legacy-accent-text' : 'border border-legacy-line-strong'"
           aria-hidden="true"
         ></span>
         {{ t(`library.show.${k}`) }}

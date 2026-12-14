@@ -19,16 +19,16 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <Card class="gap-8">
+  <Card class="gap-legacy-8">
     <Heading :variant="HeadingVariant.Overline">{{ t('controls.tester') }}</Heading>
-    <div v-if="hint" class="text-ink-muted">{{ hint }}</div>
+    <div v-if="hint" class="text-legacy-ink-muted">{{ hint }}</div>
     <ButtonTester
       class="self-center"
       :cells="cells"
       :held="held"
       :label="t('controls.overview.outline')"
     />
-    <div class="text-caption-tall text-ink-muted" aria-live="polite">
+    <div class="text-legacy-caption-tall text-legacy-ink-muted" aria-live="polite">
       {{ last || idle }}
     </div>
   </Card>

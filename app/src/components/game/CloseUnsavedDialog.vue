@@ -33,7 +33,7 @@ const text = computed(() => {
     :footer="DialogFooterLayout.Stack"
     @back="emit('answer', CloseAnswer.Cancel)"
   >
-    <p class="m-0">{{ text }}</p>
+    <p class="m-legacy-0">{{ text }}</p>
     <template #actions>
       <Button
         :variant="ButtonVariant.Soft"

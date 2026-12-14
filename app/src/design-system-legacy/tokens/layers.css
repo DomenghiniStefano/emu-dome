@@ -14,27 +14,27 @@
      shows over it): 50;
    - tooltip: the name of an icon alone (ui/tooltip, #104), over whatever holds its button,
      a toast included: 60. */
-@utility z-sticky {
+@utility z-legacy-sticky {
   z-index: 5;
 }
-@utility z-raised {
+@utility z-legacy-raised {
   z-index: 10;
 }
-@utility z-menu {
+@utility z-legacy-menu {
   z-index: 20;
 }
-@utility z-overlay {
+@utility z-legacy-overlay {
   z-index: 30;
 }
-@utility z-scene {
+@utility z-legacy-scene {
   z-index: 35;
 }
-@utility z-dialog {
+@utility z-legacy-dialog {
   z-index: 40;
 }
-@utility z-toast {
+@utility z-legacy-toast {
   z-index: 50;
 }
-@utility z-tooltip {
+@utility z-legacy-tooltip {
   z-index: 60;
 }

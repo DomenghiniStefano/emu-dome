@@ -32,12 +32,12 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-8">
-    <Heading class="mr-8">{{ t('library.yourGames') }}</Heading>
+  <div class="flex flex-wrap items-center gap-legacy-8">
+    <Heading class="mr-legacy-8">{{ t('library.yourGames') }}</Heading>
     <ConsoleChips v-model="consoleFilter" :chips="chips" :initial="initialChip" />
     <!-- The sort and «Aggiungi giochi» stay together at the row's end: in a narrow window they
          go under the chips as one group (on a phone, one under the other). -->
-    <div class="ml-auto flex min-w-0 flex-wrap items-center gap-8">
+    <div class="ml-auto flex min-w-legacy-0 flex-wrap items-center gap-legacy-8">
       <SortFilterButton
         :sort="sort"
         :show="show"

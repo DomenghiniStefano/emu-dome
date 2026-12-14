@@ -6,9 +6,11 @@ defineProps<{ name: string }>()
 </script>
 
 <template>
-  <div class="flex items-center gap-10 px-12 py-8 touch:flex-col touch:items-start touch:gap-8">
-    <div class="min-w-0 flex-1 touch:self-stretch">
-      <div class="font-medium">{{ name }}</div>
+  <div
+    class="flex items-center gap-legacy-10 px-legacy-12 py-legacy-8 touch:flex-col touch:items-start touch:gap-legacy-8"
+  >
+    <div class="min-w-legacy-0 flex-1 touch:self-stretch">
+      <div class="font-legacy-medium">{{ name }}</div>
       <slot />
     </div>
     <slot name="action" />

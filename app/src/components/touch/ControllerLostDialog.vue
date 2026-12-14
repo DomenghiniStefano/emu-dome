@@ -15,7 +15,7 @@ const { t } = useI18n()
 
 <template>
   <FlowDialog :title="t('touch.lost.title')" @back="emit('wait')">
-    <p class="m-0">{{ t('touch.lost.text') }}</p>
+    <p class="m-legacy-0">{{ t('touch.lost.text') }}</p>
     <template #actions>
       <Button :size="ButtonSize.Medium" :icon="Gamepad2" @click="emit('wait')">
         {{ t('touch.lost.wait') }}

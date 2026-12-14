@@ -25,11 +25,13 @@ defineProps<{
       :badge="false"
       :title="false"
     />
-    <span class="flex min-w-0 flex-1 flex-col gap-2">
-      <span class="font-medium wrap-anywhere">{{ game.title }}</span>
-      <span class="text-caption text-ink-muted" :class="{ 'tabular-nums': numeric }">{{
-        detail
-      }}</span>
+    <span class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
+      <span class="font-legacy-medium wrap-anywhere">{{ game.title }}</span>
+      <span
+        class="text-legacy-caption text-legacy-ink-muted"
+        :class="{ 'tabular-nums': numeric }"
+        >{{ detail }}</span
+      >
     </span>
     <slot />
   </Card>

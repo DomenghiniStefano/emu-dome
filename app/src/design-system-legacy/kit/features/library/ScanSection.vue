@@ -16,26 +16,26 @@ const NONE = { encrypted: 0, unrecognised: 0, unavailable: 0 }
 <template>
   <KitSection title="Scan progress and summary" :group="KitGroup.Library">
     <KitState label="Progress · starting (no count yet)">
-      <div class="w-page-md max-w-full"><ScanProgress :progress="null" /></div>
+      <div class="w-legacy-page-md max-w-full"><ScanProgress :progress="null" /></div>
     </KitState>
     <KitState label="Progress · none found yet">
-      <div class="w-page-md max-w-full"><ScanProgress :progress="{ found: 0 }" /></div>
+      <div class="w-legacy-page-md max-w-full"><ScanProgress :progress="{ found: 0 }" /></div>
     </KitState>
     <KitState label="Progress · 1284 found">
-      <div class="w-page-md max-w-full"><ScanProgress :progress="{ found: 1284 }" /></div>
+      <div class="w-legacy-page-md max-w-full"><ScanProgress :progress="{ found: 1284 }" /></div>
     </KitState>
     <KitState label="Summary · one console">
-      <div class="w-page-md max-w-full">
+      <div class="w-legacy-page-md max-w-full">
         <ScanSummary :summary="{ added: 1, perConsole: { gba: 1 }, skipped: NONE }" @close="noop" />
       </div>
     </KitState>
     <KitState label="Summary · every console">
-      <div class="w-page-md max-w-full">
+      <div class="w-legacy-page-md max-w-full">
         <ScanSummary :summary="{ added: 1284, perConsole: EVERY, skipped: NONE }" @close="noop" />
       </div>
     </KitState>
     <KitState label="Summary · a picked folder: added and skipped (#127)">
-      <div class="w-page-md max-w-full">
+      <div class="w-legacy-page-md max-w-full">
         <ScanSummary
           :summary="{
             added: 2,
@@ -47,7 +47,7 @@ const NONE = { encrypted: 0, unrecognised: 0, unavailable: 0 }
       </div>
     </KitState>
     <KitState label="Summary · a picked folder: only an encrypted 3DS game (#127)">
-      <div class="w-page-md max-w-full">
+      <div class="w-legacy-page-md max-w-full">
         <ScanSummary
           :summary="{
             added: 0,
@@ -59,7 +59,7 @@ const NONE = { encrypted: 0, unrecognised: 0, unavailable: 0 }
       </div>
     </KitState>
     <KitState label="All three over the grid, narrow (tile-min)">
-      <div class="flex w-tile-min flex-col gap-8">
+      <div class="flex w-legacy-tile-min flex-col gap-legacy-8">
         <ScanProgress :progress="{ found: 1284 }" />
         <ScanSummary :summary="{ added: 1284, perConsole: EVERY, skipped: NONE }" @close="noop" />
         <UnreachableBanner

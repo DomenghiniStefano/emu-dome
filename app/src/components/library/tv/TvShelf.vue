@@ -34,11 +34,11 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <section class="flex flex-col gap-12" :aria-label="t(shelfTitle(shelf.id))">
-    <h2 class="m-0 text-tv-heading">{{ t(shelfTitle(shelf.id)) }}</h2>
+  <section class="flex flex-col gap-legacy-12" :aria-label="t(shelfTitle(shelf.id))">
+    <h2 class="m-legacy-0 text-legacy-tv-heading">{{ t(shelfTitle(shelf.id)) }}</h2>
     <!-- Room around the covers for the focus ring (4 + 4), which the scrolling row would cut. -->
     <div
-      class="-m-8 flex h-[calc(var(--spacing-tv-cover-focus)*3/2+var(--spacing-16))] items-center gap-tv-cover-gap overflow-x-auto p-8 [scrollbar-width:none]"
+      class="-m-legacy-8 flex h-[calc(var(--spacing-legacy-tv-cover-focus)*3/2+var(--spacing-legacy-16))] items-center gap-legacy-tv-cover-gap overflow-x-auto p-legacy-8 [scrollbar-width:none]"
       data-shelf-row
     >
       <Button
@@ -48,8 +48,8 @@ const { t } = useI18n()
         :size="ButtonSize.Area"
         :class="
           cn(
-            'relative w-tv-cover flex-none scroll-mt-48 scroll-mb-16 rounded-card whitespace-normal transition-[width] duration-fast ease-out focus:w-tv-cover-focus focus:shadow-tv-lift',
-            !g.available && 'opacity-missing',
+            'relative w-legacy-tv-cover flex-none scroll-mt-legacy-48 scroll-mb-legacy-16 rounded-legacy-card whitespace-normal transition-[width] duration-legacy-fast ease-legacy-out focus:w-legacy-tv-cover-focus focus:shadow-legacy-tv-lift',
+            !g.available && 'opacity-legacy-missing',
           )
         "
         :data-shelf-index="i"

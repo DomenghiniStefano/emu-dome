@@ -15,26 +15,29 @@ withDefaults(
 </script>
 
 <template>
-  <Card :pad="CardPad.Tight" class="min-w-0 gap-6">
-    <SaveThumb v-if="thumbUrl" :src="thumbUrl" class="aspect-4/3 rounded-control" />
+  <Card :pad="CardPad.Tight" class="min-w-legacy-0 gap-legacy-6">
+    <SaveThumb v-if="thumbUrl" :src="thumbUrl" class="aspect-4/3 rounded-legacy-control" />
     <span
       v-else
-      class="flex aspect-4/3 items-center justify-center rounded-control bg-surface-raised text-ink-faint"
+      class="flex aspect-4/3 items-center justify-center rounded-legacy-control bg-legacy-surface-raised text-legacy-ink-faint"
       aria-hidden="true"
     >
       <ImageOff :size="20" :stroke-width="1.75" />
     </span>
-    <span class="font-semibold">{{ name }}</span>
-    <span class="text-caption text-ink-muted tabular-nums">{{ when }}</span>
-    <span v-if="outdated" class="inline-flex items-center gap-4 text-caption text-warning">
+    <span class="font-legacy-semibold">{{ name }}</span>
+    <span class="text-legacy-caption text-legacy-ink-muted tabular-nums">{{ when }}</span>
+    <span
+      v-if="outdated"
+      class="inline-flex items-center gap-legacy-4 text-legacy-caption text-legacy-warning"
+    >
       <TriangleAlert :size="12" :stroke-width="1.75" aria-hidden="true" />
       Potrebbe non caricarsi
     </span>
-    <span class="mt-auto flex gap-6 pt-2">
+    <span class="mt-auto flex gap-legacy-6 pt-legacy-2">
       <Button
         :variant="ButtonVariant.SoftAccent"
         :size="ButtonSize.TileAction"
-        class="min-w-0 flex-1"
+        class="min-w-legacy-0 flex-1"
       >
         Gioca da qui
       </Button>

@@ -50,7 +50,7 @@ onMounted(() => root.value && focusInitial(root.value))
 </script>
 
 <template>
-  <div ref="root" class="flex flex-col gap-8">
+  <div ref="root" class="flex flex-col gap-legacy-8">
     <Button
       :variant="ButtonVariant.Text"
       :size="ButtonSize.Bare"
@@ -63,11 +63,11 @@ onMounted(() => root.value && focusInitial(root.value))
     </Button>
 
     <template v-if="!opened">
-      <div class="flex flex-col gap-4">
+      <div class="flex flex-col gap-legacy-4">
         <Heading>{{ t('about.licences.title') }}</Heading>
-        <div class="text-ink-muted">{{ t('about.licences.intro') }}</div>
-        <div class="text-ink-muted">{{ t('about.licences.games') }}</div>
-        <div class="text-ink-muted">{{ t('about.licences.trademarks') }}</div>
+        <div class="text-legacy-ink-muted">{{ t('about.licences.intro') }}</div>
+        <div class="text-legacy-ink-muted">{{ t('about.licences.games') }}</div>
+        <div class="text-legacy-ink-muted">{{ t('about.licences.trademarks') }}</div>
       </div>
       <Card :variant="CardVariant.List">
         <LinkRow
@@ -82,14 +82,14 @@ onMounted(() => root.value && focusInitial(root.value))
     </template>
 
     <template v-else>
-      <div class="flex flex-col gap-4">
+      <div class="flex flex-col gap-legacy-4">
         <Heading>{{ name(opened) }}</Heading>
-        <div class="text-ink-muted">{{ say(licenceLine(opened)) }}</div>
-        <div class="text-caption break-all text-ink-muted">
+        <div class="text-legacy-ink-muted">{{ say(licenceLine(opened)) }}</div>
+        <div class="text-legacy-caption break-all text-legacy-ink-muted">
           {{ t('about.licences.source', { url: opened.source }) }}
         </div>
       </div>
-      <Card v-for="x in texts" :key="x.file" class="gap-8">
+      <Card v-for="x in texts" :key="x.file" class="gap-legacy-8">
         <Heading :variant="HeadingVariant.Overline" as="h3">{{ x.file }}</Heading>
         <!-- One focusable block per paragraph: the d-pad steps through a long text, which
              scrolls with the focus. -->
@@ -97,7 +97,7 @@ onMounted(() => root.value && focusInitial(root.value))
           v-for="(para, i) in paragraphs(x.text)"
           :key="i"
           tabindex="0"
-          class="m-0 font-mono text-caption break-words whitespace-pre-wrap"
+          class="m-legacy-0 font-legacy-mono text-legacy-caption break-words whitespace-pre-wrap"
         >
           {{ reflowParagraph(para) }}
         </p>

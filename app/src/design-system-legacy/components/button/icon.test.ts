@@ -66,13 +66,15 @@ describe('Button icon', () => {
   })
 
   it('sizes the icon one step larger on the phone', () => {
-    expect(buttonIconClass(ButtonSize.IconRow)).toBe('size-14 touch:size-16')
-    expect(buttonIconClass(undefined)).toBe('size-16 touch:size-18')
-    expect(buttonIconClass(ButtonSize.Large)).toBe('size-18 touch:size-20')
-    expect(buttonIconClass(ButtonSize.Tv)).toBe('size-tv-icon')
-    expect(buttonIconClass(ButtonSize.Glyph)).toBe('size-24')
+    expect(buttonIconClass(ButtonSize.IconRow)).toBe('size-legacy-14 touch:size-legacy-16')
+    expect(buttonIconClass(undefined)).toBe('size-legacy-16 touch:size-legacy-18')
+    expect(buttonIconClass(ButtonSize.Large)).toBe('size-legacy-18 touch:size-legacy-20')
+    expect(buttonIconClass(ButtonSize.Tv)).toBe('size-legacy-tv-icon')
+    expect(buttonIconClass(ButtonSize.Glyph)).toBe('size-legacy-24')
     const w = mount(Button, { props: { icon: Play }, slots: { default: () => 'Riprendi' } })
-    expect(w.find('svg').classes()).toEqual(expect.arrayContaining(['size-16', 'touch:size-18']))
+    expect(w.find('svg').classes()).toEqual(
+      expect.arrayContaining(['size-legacy-16', 'touch:size-legacy-18']),
+    )
   })
 })
 

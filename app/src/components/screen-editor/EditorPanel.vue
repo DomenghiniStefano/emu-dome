@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The C09 editor's side panel (thick glass, the owner's mockup, option A): where to start from,
+// The C09 editor's side panel (thick legacy-glass, the owner's mockup, option A): where to start from,
 // the selected screen's place and size in per cent, keeping the proportions, the grid, which
 // screen is in front, where the layout is saved, Annulla / Salva («Annulla», the quiet way out,
 // stays words, #104). «Riduci» (Select) folds it into
@@ -85,12 +85,12 @@ function onTarget(to: string) {
 <template>
   <div
     v-bind="panelMark"
-    class="flex max-h-[calc(100vh-var(--spacing-12)-var(--spacing-window-margin))] w-editor-panel flex-col gap-12 p-card-pad glass-thick"
+    class="flex max-h-[calc(100vh-var(--spacing-legacy-12)-var(--spacing-legacy-window-margin))] w-legacy-editor-panel flex-col gap-legacy-12 p-legacy-card-pad legacy-glass-thick"
   >
-    <div class="flex flex-none items-start gap-8">
-      <div class="flex min-w-0 flex-1 flex-col gap-4">
+    <div class="flex flex-none items-start gap-legacy-8">
+      <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-4">
         <Heading as="h2" :variant="HeadingVariant.PageTitle">{{ t('screenEditor.title') }}</Heading>
-        <span class="text-caption text-ink-muted">{{ t('screenEditor.lead') }}</span>
+        <span class="text-legacy-caption text-legacy-ink-muted">{{ t('screenEditor.lead') }}</span>
       </div>
       <Button
         :variant="ButtonVariant.Ghost"
@@ -105,14 +105,14 @@ function onTarget(to: string) {
       </Button>
     </div>
 
-    <div data-slot="editor-body" :class="cn(POPOVER_PANEL_BODY, 'gap-12')">
+    <div data-slot="editor-body" :class="cn(POPOVER_PANEL_BODY, 'gap-legacy-12')">
       <LabelledBlock :title="t('screenEditor.startFrom')" title-as="h3">
-        <div class="grid grid-cols-2 gap-8">
+        <div class="grid grid-cols-2 gap-legacy-8">
           <Button
             v-for="id in STARTS"
             :key="id"
             :variant="ButtonVariant.Soft"
-            class="min-w-0"
+            class="min-w-legacy-0"
             @click="emit('start', id)"
           >
             <span class="truncate">{{ t(`screenEditor.start.${id}`) }}</span>
@@ -121,27 +121,29 @@ function onTarget(to: string) {
       </LabelledBlock>
 
       <LabelledBlock v-if="screen" :title="screenName" title-as="h3">
-        <div class="grid grid-cols-2 gap-8">
-          <label v-for="f in FIELDS" :key="f" class="flex min-w-0 flex-col gap-4">
-            <span class="text-caption text-ink-muted">{{ t(`screenEditor.field.${f}`) }}</span>
+        <div class="grid grid-cols-2 gap-legacy-8">
+          <label v-for="f in FIELDS" :key="f" class="flex min-w-legacy-0 flex-col gap-legacy-4">
+            <span class="text-legacy-caption text-legacy-ink-muted">{{
+              t(`screenEditor.field.${f}`)
+            }}</span>
             <Input
               :variant="InputVariant.Block"
-              class="min-w-0"
+              class="min-w-legacy-0"
               inputmode="decimal"
               :model-value="shown(screen[f])"
               @change="(e: Event) => onField(f, e, screen!)"
             />
           </label>
         </div>
-        <label class="flex items-center justify-between gap-12">
+        <label class="flex items-center justify-between gap-legacy-12">
           <span>{{ t('screenEditor.keep') }}</span>
           <Switch v-model="keep" />
         </label>
-        <label class="flex items-center justify-between gap-12">
+        <label class="flex items-center justify-between gap-legacy-12">
           <span>{{ t('screenEditor.snap') }}</span>
           <Switch v-model="snap" />
         </label>
-        <div v-if="twoScreens && front" class="flex items-center justify-between gap-12">
+        <div v-if="twoScreens && front" class="flex items-center justify-between gap-legacy-12">
           <span>{{ t('screenEditor.front') }}</span>
           <Segmented :model-value="front" @update:model-value="onFront">
             <SegmentedItem value="top">{{ names.top }}</SegmentedItem>
@@ -159,7 +161,10 @@ function onTarget(to: string) {
       </LabelledBlock>
     </div>
 
-    <div data-slot="editor-footer" :class="cn(POPOVER_PANEL_FOOTER, 'flex-row justify-end gap-8')">
+    <div
+      data-slot="editor-footer"
+      :class="cn(POPOVER_PANEL_FOOTER, 'flex-row justify-end gap-legacy-8')"
+    >
       <Button :variant="ButtonVariant.Ghost" :disabled="busy" @click="emit('cancel')">
         {{ t('screenEditor.cancel') }}
       </Button>

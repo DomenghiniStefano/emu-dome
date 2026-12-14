@@ -105,7 +105,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="root" class="flex min-h-0 flex-1 gap-tv-row-x px-tv-edge">
+  <div ref="root" class="flex min-h-legacy-0 flex-1 gap-legacy-tv-row-x px-legacy-tv-edge">
     <TvCategoryList
       ref="pages"
       :schema="schema"
@@ -118,17 +118,19 @@ onMounted(() => {
          cut. -->
     <div
       ref="list"
-      class="flex min-h-0 min-w-0 flex-1 flex-col gap-tv-shelf-gap overflow-y-auto pb-tv-shelf-gap [scrollbar-width:none]"
+      class="flex min-h-legacy-0 min-w-legacy-0 flex-1 flex-col gap-legacy-tv-shelf-gap overflow-y-auto pb-legacy-tv-shelf-gap [scrollbar-width:none]"
     >
-      <div class="flex flex-col gap-8 px-tv-row-x pt-8">
-        <h1 class="m-0 text-tv-heading">{{ t(msg.page(page)) }}</h1>
-        <p class="m-0 text-tv-lead text-ink-muted">{{ t(msg.summary(page)) }}</p>
-        <p v-if="intro" class="m-0 text-tv-hint text-ink-muted">
+      <div class="flex flex-col gap-legacy-8 px-legacy-tv-row-x pt-legacy-8">
+        <h1 class="m-legacy-0 text-legacy-tv-heading">{{ t(msg.page(page)) }}</h1>
+        <p class="m-legacy-0 text-legacy-tv-lead text-legacy-ink-muted">
+          {{ t(msg.summary(page)) }}
+        </p>
+        <p v-if="intro" class="m-legacy-0 text-legacy-tv-hint text-legacy-ink-muted">
           {{ t(intro) }}
         </p>
       </div>
 
-      <div class="flex flex-col gap-tv-row-gap p-8">
+      <div class="flex flex-col gap-legacy-tv-row-gap p-legacy-8">
         <TvScopeRow
           v-if="scoped"
           :levels="scopeBar.levels.value"
@@ -142,7 +144,7 @@ onMounted(() => {
           @pick-console="scopeBar.pickConsole"
           @step="scopeBar.tab"
         />
-        <p v-else class="m-0 px-tv-row-x text-tv-hint text-ink-muted">
+        <p v-else class="m-legacy-0 px-legacy-tv-row-x text-legacy-tv-hint text-legacy-ink-muted">
           {{ t('settingsUi.appWide') }}
         </p>
       </div>
@@ -150,19 +152,21 @@ onMounted(() => {
       <section
         v-for="sec in sections"
         :key="`${sec.page}.${sec.id}`"
-        class="flex flex-col gap-12"
+        class="flex flex-col gap-legacy-12"
         :aria-label="sec.id === RESULTS ? t(msg.page(sec.page)) : t(msg.section(sec.page, sec.id))"
       >
-        <h2 class="m-0 px-tv-row-x text-tv-overline text-ink-muted uppercase">
+        <h2
+          class="m-legacy-0 px-legacy-tv-row-x text-legacy-tv-overline text-legacy-ink-muted uppercase"
+        >
           {{ sec.id === RESULTS ? t(msg.page(sec.page)) : t(msg.section(sec.page, sec.id)) }}
         </h2>
-        <div class="flex flex-col gap-tv-row-gap p-8">
+        <div class="flex flex-col gap-legacy-tv-row-gap p-legacy-8">
           <div
             v-for="e in sec.entries"
             :key="e.key"
-            class="flex flex-col rounded-card"
+            class="flex flex-col rounded-legacy-card"
             :data-setting-key="e.key"
-            :class="lit === e.key ? 'animate-row-highlight' : undefined"
+            :class="lit === e.key ? 'animate-legacy-row-highlight' : undefined"
             @animationend="emit('unlit')"
           >
             <TvSettingRow
@@ -184,7 +188,7 @@ onMounted(() => {
             <!-- A kind the TV layout does not draw: the desk's row, scaled up. -->
             <SettingRowView
               v-else
-              class="tv:zoom-tv"
+              class="tv:legacy-zoom-tv"
               :entry="e"
               :row="values[sec.page]?.[e.key]"
               :schema="schema"

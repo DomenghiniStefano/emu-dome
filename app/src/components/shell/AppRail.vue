@@ -30,9 +30,10 @@ const isCurrent = (s: Section) => s === props.current
 /** Where the rail sits: the desktop's left, or the camera's edge with room for the notch, its
  * glass under the status bar and its items below it. */
 const placement = {
-  desktop: 'basis-rail border-r py-8',
-  left: 'border-r pt-[calc(var(--spacing-8)+var(--spacing-safe-top))] pr-6 pb-8 pl-camera-left',
-  right: 'border-l pt-[calc(var(--spacing-8)+var(--spacing-safe-top))] pr-camera-right pb-8 pl-6',
+  desktop: 'basis-legacy-rail border-r py-legacy-8',
+  left: 'border-r pt-[calc(var(--spacing-legacy-8)+var(--spacing-legacy-safe-top))] pr-legacy-6 pb-legacy-8 pl-legacy-camera-left',
+  right:
+    'border-l pt-[calc(var(--spacing-legacy-8)+var(--spacing-legacy-safe-top))] pr-legacy-camera-right pb-legacy-8 pl-legacy-6',
 } as const
 
 const nav = ref<HTMLElement | null>(null)
@@ -49,7 +50,7 @@ defineExpose({ focusCurrent })
     ref="nav"
     :class="
       cn(
-        'flex shrink-0 flex-col items-center gap-4 border-line bg-glass-thin',
+        'flex shrink-0 flex-col items-center gap-legacy-4 border-legacy-line bg-legacy-glass-thin',
         placement[edge ?? 'desktop'],
       )
     "
@@ -67,7 +68,9 @@ defineExpose({ focusCurrent })
       >
         <component :is="SECTION_ICONS[s]" :size="20" :stroke-width="1.75" aria-hidden="true" />
         <!-- 10/12 is off the type scale (the smallest step is 11/14: design). -->
-        <span class="text-rail font-medium whitespace-nowrap">{{ t(`shell.${s}`) }}</span>
+        <span class="text-legacy-rail font-legacy-medium whitespace-nowrap">{{
+          t(`shell.${s}`)
+        }}</span>
       </Button>
     </template>
   </nav>

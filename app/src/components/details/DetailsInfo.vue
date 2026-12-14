@@ -26,8 +26,8 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="flex flex-col gap-12">
-    <div class="grid grid-cols-2 items-start gap-12 touch:grid-cols-1">
+  <div class="flex flex-col gap-legacy-12">
+    <div class="grid grid-cols-2 items-start gap-legacy-12 touch:grid-cols-1">
       <GameFileCard :game="game" :device="device" />
       <GameLooksCard :game="game" @cover="emit('cover')" />
     </div>

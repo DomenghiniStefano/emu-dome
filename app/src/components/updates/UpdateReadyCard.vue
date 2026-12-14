@@ -19,24 +19,24 @@ const { version, busy, pressed, shown, store, later, restart } = useUpdateOffer(
 </script>
 
 <template>
-  <!-- The wrapper places the card (its edges are not zoomed); the card inside is shown `zoom-tv`
+  <!-- The wrapper places the card (its edges are not zoomed); the card inside is shown `legacy-zoom-tv`
        larger in TV mode (#233). -->
   <div
     v-if="shown && !layout.touchDensity.value"
-    class="pointer-events-none fixed right-12 bottom-12 z-toast tv:right-tv-edge tv:bottom-tv-over-bar"
+    class="pointer-events-none fixed right-legacy-12 bottom-legacy-12 z-legacy-toast tv:right-legacy-tv-edge tv:bottom-legacy-tv-over-bar"
   >
     <section
-      class="pointer-events-auto flex max-w-toast flex-col gap-8 rounded-card p-card-pad glass-thick tv:zoom-tv"
+      class="pointer-events-auto flex max-w-legacy-toast flex-col gap-legacy-8 rounded-legacy-card p-legacy-card-pad legacy-glass-thick tv:legacy-zoom-tv"
       :aria-label="t('updates.title')"
       aria-live="polite"
     >
-      <div class="flex flex-col gap-4">
-        <span class="font-semibold">{{ t('updates.ready', { version }) }}</span>
-        <span class="text-caption text-ink-muted">{{
+      <div class="flex flex-col gap-legacy-4">
+        <span class="font-legacy-semibold">{{ t('updates.ready', { version }) }}</span>
+        <span class="text-legacy-caption text-legacy-ink-muted">{{
           store ? t('updates.noteStore') : t('updates.note')
         }}</span>
       </div>
-      <div class="flex items-center justify-end gap-8">
+      <div class="flex items-center justify-end gap-legacy-8">
         <Button
           :variant="ButtonVariant.GhostRegular"
           :size="ButtonSize.Small"

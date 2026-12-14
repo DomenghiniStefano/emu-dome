@@ -3,7 +3,7 @@
 // the real components (CloudStatusCard, CloudGameRow) from a fixed sample state (cloudPreview.ts):
 // the saves are safe, and the user's own games, the last played first. It pretends nothing: the
 // whole picture is `inert` and `aria-hidden` (no focus, no press, skipped by nav.ts), blurred and
-// faded toward the bottom (`preview-veil`), and fills the room the page has left; what does not
+// faded toward the bottom (`legacy-preview-veil`), and fills the room the page has left; what does not
 // fit is cut by the fade.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
@@ -23,8 +23,10 @@ const status = computed(() => previewStatus(Date.now(), games.value.length))
 
 <template>
   <!-- The picture is laid over the room (absolute): its own height never pushes the page. -->
-  <div class="relative min-h-preview-min flex-1" inert aria-hidden="true">
-    <div class="preview-veil absolute inset-0 flex flex-col gap-8 overflow-hidden">
+  <div class="relative min-h-legacy-preview-min flex-1" inert aria-hidden="true">
+    <div
+      class="legacy-preview-veil absolute inset-legacy-0 flex flex-col gap-legacy-8 overflow-hidden"
+    >
       <CloudStatusCard
         :status="status"
         :progress="null"

@@ -6,7 +6,7 @@
 // pixels so the clusters keep their shape on every phone, and turned into fractions for the area
 // they are drawn in. Moving, resizing, snapping to the 8 px grid and the band a portrait layout
 // keeps for itself are here too, pure. A control's own box (its size at 100%) is the design
-// system's (`size-dpad`, `size-pad-face`…): the screens measure it and pass it in.
+// system's (`size-legacy-dpad`, `size-legacy-pad-face`…): the screens measure it and pass it in.
 //
 // DS and 3DS on a phone (owner, 2026-11-22): the two screens large and apart, composed by Rust
 // (`screens.cycle` `auto`, emudome_core::screens). Upright the top screen under the camera, the
@@ -576,7 +576,7 @@ function freePlace(
 }
 
 /** The boxes of the controls that have no default place (the 3DS's ZL, ZR and C-stick), at 100%:
- * the design system's (`w-pad-shoulder` x `h-pad-strip`, `size-pad-stick`), since a control not
+ * the design system's (`w-legacy-pad-shoulder` x `h-legacy-pad-strip`, `size-legacy-pad-stick`), since a control not
  * drawn yet is measured as a placeholder. */
 const FREE_BOX: Partial<Record<TouchControlId, Box>> = {
   zl: { w: 84, h: 36 },

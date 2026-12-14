@@ -15,12 +15,12 @@ const text = (autoq: string) => t(emptyTextKey(autoq), { combo: 'L3 + R1 o F5' }
 <template>
   <KitSection title="Saves empty" :group="KitGroup.Settings">
     <KitState class="w-full" label="Auto quick save every 5 minutes (default)">
-      <div class="w-full rounded-card border border-line">
+      <div class="w-full rounded-legacy-card border border-legacy-line">
         <SavesEmpty :text="text('5min')" />
       </div>
     </KitState>
     <KitState class="w-full" label="Auto quick save off">
-      <div class="w-full rounded-card border border-line">
+      <div class="w-full rounded-legacy-card border border-legacy-line">
         <SavesEmpty :text="text('never')" />
       </div>
     </KitState>

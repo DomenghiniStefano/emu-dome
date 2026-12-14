@@ -35,10 +35,12 @@ const amount = computed(() =>
 </script>
 
 <template>
-  <div ref="root" class="flex flex-col items-center gap-8">
-    <p class="m-0 text-center text-ink-muted">{{ text }}</p>
-    <p v-if="amount" class="m-0 text-center text-caption text-ink-muted">{{ amount }}</p>
-    <div class="flex flex-wrap justify-center gap-8">
+  <div ref="root" class="flex flex-col items-center gap-legacy-8">
+    <p class="m-legacy-0 text-center text-legacy-ink-muted">{{ text }}</p>
+    <p v-if="amount" class="m-legacy-0 text-center text-legacy-caption text-legacy-ink-muted">
+      {{ amount }}
+    </p>
+    <div class="flex flex-wrap justify-center gap-legacy-8">
       <Button
         :variant="ButtonVariant.Ghost"
         :size="ButtonSize.Medium"

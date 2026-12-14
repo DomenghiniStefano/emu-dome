@@ -22,11 +22,22 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <Card :pad="CardPad.Tight" class="flex-row items-center gap-8" role="status">
-    <SaveThumb :src="thumb" crop class="aspect-4/3 w-thumb-sm shrink-0 rounded-badge" />
-    <span class="flex min-w-0 flex-1 items-center gap-4 text-label font-semibold">
-      <Check :size="16" :stroke-width="1.75" class="shrink-0 text-success" aria-hidden="true" />
-      <span class="min-w-0">{{ t('qm.saved', { slot: saved }) }}</span>
+  <Card :pad="CardPad.Tight" class="flex-row items-center gap-legacy-8" role="status">
+    <SaveThumb
+      :src="thumb"
+      crop
+      class="aspect-4/3 w-legacy-thumb-sm shrink-0 rounded-legacy-badge"
+    />
+    <span
+      class="flex min-w-legacy-0 flex-1 items-center gap-legacy-4 text-legacy-label font-legacy-semibold"
+    >
+      <Check
+        :size="16"
+        :stroke-width="1.75"
+        class="shrink-0 text-legacy-success"
+        aria-hidden="true"
+      />
+      <span class="min-w-legacy-0">{{ t('qm.saved', { slot: saved }) }}</span>
     </span>
     <Button
       :variant="ButtonVariant.Soft"

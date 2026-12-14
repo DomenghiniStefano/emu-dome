@@ -21,12 +21,14 @@ const streamer = useStreamerMode()
     :tone="DialogTone.Danger"
     @back="emit('close')"
   >
-    <p v-if="file" class="m-0 font-semibold wrap-anywhere text-ink">{{ streamer.path(file) }}</p>
-    <p class="m-0">{{ reason }}</p>
+    <p v-if="file" class="m-legacy-0 font-legacy-semibold wrap-anywhere text-legacy-ink">
+      {{ streamer.path(file) }}
+    </p>
+    <p class="m-legacy-0">{{ reason }}</p>
     <!-- Streamer mode: the file's name above is all that shows of where it is. -->
     <p
       v-if="path && !streamer.on.value"
-      class="m-0 line-clamp-2 text-caption break-all text-ink-muted"
+      class="m-legacy-0 line-clamp-2 text-legacy-caption break-all text-legacy-ink-muted"
       :title="path"
     >
       {{ path }}

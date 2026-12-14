@@ -31,17 +31,19 @@ const POINTS = ['saves', 'settings', 'games'] as const
 </script>
 
 <template>
-  <div class="flex flex-1 flex-col gap-24">
-    <section class="flex w-full flex-col gap-12">
+  <div class="flex flex-1 flex-col gap-legacy-24">
+    <section class="flex w-full flex-col gap-legacy-12">
       <Heading as="h1" :variant="HeadingVariant.Display">{{ t('cloud.signedOut.title') }}</Heading>
-      <p class="m-0 max-w-page text-lead text-ink-muted">{{ t('cloud.signedOut.lead') }}</p>
+      <p class="m-legacy-0 max-w-legacy-page text-legacy-lead text-legacy-ink-muted">
+        {{ t('cloud.signedOut.lead') }}
+      </p>
       <ul
-        class="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(var(--spacing-tile-min),1fr))] gap-x-24 gap-y-8 p-0 text-lead"
+        class="m-legacy-0 grid list-none grid-cols-[repeat(auto-fit,minmax(var(--spacing-legacy-tile-min),1fr))] gap-x-legacy-24 gap-y-legacy-8 p-legacy-0 text-legacy-lead"
       >
-        <li v-for="p in POINTS" :key="p" class="flex gap-8">
+        <li v-for="p in POINTS" :key="p" class="flex gap-legacy-8">
           <!-- Down to sit on the text's first line. -->
           <Check
-            class="mt-4 flex-none text-success"
+            class="mt-legacy-4 flex-none text-legacy-success"
             :size="16"
             :stroke-width="2"
             aria-hidden="true"
@@ -49,7 +51,7 @@ const POINTS = ['saves', 'settings', 'games'] as const
           <span>{{ t(`cloud.signedOut.${p}`) }}</span>
         </li>
       </ul>
-      <div class="mt-4 flex flex-wrap items-center gap-8">
+      <div class="mt-legacy-4 flex flex-wrap items-center gap-legacy-8">
         <Button
           :variant="ButtonVariant.Primary"
           :size="ButtonSize.Large"
@@ -61,12 +63,14 @@ const POINTS = ['saves', 'settings', 'games'] as const
         >
           {{ t('cloud.signedOut.signIn') }}
         </Button>
-        <span class="text-caption text-ink-muted">{{
+        <span class="text-legacy-caption text-legacy-ink-muted">{{
           signingIn ? t('cloud.signedOut.signingIn') : t('cloud.signedOut.privacy')
         }}</span>
       </div>
-      <p v-if="blocked" class="m-0 text-ink-muted">{{ errorText(blocked) }}</p>
-      <p v-else-if="failure" class="m-0 text-danger" role="alert">{{ errorText(failure) }}</p>
+      <p v-if="blocked" class="m-legacy-0 text-legacy-ink-muted">{{ errorText(blocked) }}</p>
+      <p v-else-if="failure" class="m-legacy-0 text-legacy-danger" role="alert">
+        {{ errorText(failure) }}
+      </p>
     </section>
     <CloudHowFold />
     <CloudPreview />

@@ -39,7 +39,7 @@ const audio: Notification = { id: 3, at, read: false, notice: { kind: 'problem',
 <template>
   <KitSection title="Notification rows (X03)" :group="KitGroup.Game">
     <KitState label="Unread, with its game and «Riprova»">
-      <div class="w-notifications max-w-full">
+      <div class="w-legacy-notifications max-w-full">
         <NoticeRow
           :n="notSent"
           :view="noticeView(notSent, i18n)"
@@ -51,7 +51,7 @@ const audio: Notification = { id: 3, at, read: false, notice: { kind: 'problem',
       </div>
     </KitState>
     <KitState label="Read, no action">
-      <div class="w-notifications max-w-full">
+      <div class="w-legacy-notifications max-w-full">
         <NoticeRow
           :n="played"
           :view="noticeView(played, i18n)"
@@ -63,7 +63,7 @@ const audio: Notification = { id: 3, at, read: false, notice: { kind: 'problem',
       </div>
     </KitState>
     <KitState label="About no game: the type's tile; its action running">
-      <div class="w-notifications max-w-full">
+      <div class="w-legacy-notifications max-w-full">
         <NoticeRow
           :n="audio"
           :view="noticeView(audio, i18n)"

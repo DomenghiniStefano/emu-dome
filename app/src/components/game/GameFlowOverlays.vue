@@ -64,7 +64,7 @@ const share = computed(() =>
     <CloudLaunchWait v-if="wait" :wait="wait" />
     <!-- G03 (#31): the newest saves coming down from Google Drive first. -->
     <CloudPull v-else-if="pull" :progress="pull" />
-    <div v-else class="text-ink-muted">{{ t('flow.starting') }}</div>
+    <div v-else class="text-legacy-ink-muted">{{ t('flow.starting') }}</div>
   </GameScene>
 
   <!-- Over the quick menu; gone when the game closes some other way or stops (E11). -->
@@ -79,7 +79,7 @@ const share = computed(() =>
     :title="t('flow.closing', { title: flow.closing.title })"
     :held="closingAsks"
   >
-    <ul class="m-0 list-none p-0 text-center text-ink-muted">
+    <ul class="m-legacy-0 list-none p-legacy-0 text-center text-legacy-ink-muted">
       <li v-if="flow.closing.saved === 'auto'">{{ t('flow.stepAuto') }}</li>
       <li v-else-if="flow.closing.saved === 'quick'">{{ t('flow.stepQuick') }}</li>
       <li>{{ t('flow.stepInGame') }}</li>

@@ -117,7 +117,9 @@ function typeInField(e: KeyboardEvent) {
   <Dialog v-model:open="open">
     <DialogContent :size="DialogSize.Palette" :aria-describedby="undefined" @keydown="typeInField">
       <DialogTitle class="sr-only">{{ t('search.title') }}</DialogTitle>
-      <div class="flex h-control-lg flex-none items-center gap-8 border-b border-line px-12">
+      <div
+        class="flex h-legacy-control-lg flex-none items-center gap-legacy-8 border-b border-legacy-line px-legacy-12"
+      >
         <DialogClose v-if="layout.touchDensity.value" as-child>
           <Button
             :variant="ButtonVariant.Ghost"
@@ -128,7 +130,7 @@ function typeInField(e: KeyboardEvent) {
         </DialogClose>
         <Search
           v-else
-          class="flex-none text-ink-muted"
+          class="flex-none text-legacy-ink-muted"
           :size="20"
           :stroke-width="1.75"
           aria-hidden="true"
@@ -147,9 +149,14 @@ function typeInField(e: KeyboardEvent) {
         <Kbd class="touch:hidden">{{ t('search.key.esc') }}</Kbd>
       </div>
 
-      <div v-if="groups.length || nothing" class="min-h-0 flex-1 overflow-auto px-4 pt-4 pb-4">
+      <div
+        v-if="groups.length || nothing"
+        class="min-h-legacy-0 flex-1 overflow-auto px-legacy-4 pt-legacy-4 pb-legacy-4"
+      >
         <template v-for="g in groups" :key="g.id">
-          <div class="px-8 pt-8 pb-2 text-overline text-ink-muted uppercase">
+          <div
+            class="px-legacy-8 pt-legacy-8 pb-legacy-2 text-legacy-overline text-legacy-ink-muted uppercase"
+          >
             {{ t(`search.groups.${g.id}`) }}
           </div>
           <SearchResult
@@ -161,10 +168,12 @@ function typeInField(e: KeyboardEvent) {
         </template>
 
         <!-- X02 -->
-        <div v-if="nothing" class="flex flex-col gap-8 px-8 py-8">
-          <span class="text-heading">{{ t('search.noResults', { query: query.trim() }) }}</span>
+        <div v-if="nothing" class="flex flex-col gap-legacy-8 px-legacy-8 py-legacy-8">
+          <span class="text-legacy-heading">{{
+            t('search.noResults', { query: query.trim() })
+          }}</span>
           <template v-if="suggestions.length">
-            <span class="text-ink-muted">{{ t('search.didYouMean') }}</span>
+            <span class="text-legacy-ink-muted">{{ t('search.didYouMean') }}</span>
             <div class="flex flex-col">
               <SearchResult
                 v-for="item in suggestions"
@@ -178,18 +187,18 @@ function typeInField(e: KeyboardEvent) {
       </div>
 
       <footer
-        class="flex flex-none flex-wrap items-center gap-12 border-t border-line px-12 py-6 text-caption text-ink-muted touch:hidden"
+        class="flex flex-none flex-wrap items-center gap-legacy-12 border-t border-legacy-line px-legacy-12 py-legacy-6 text-legacy-caption text-legacy-ink-muted touch:hidden"
       >
-        <span class="inline-flex items-center gap-6">
+        <span class="inline-flex items-center gap-legacy-6">
           <Kbd>{{ t('search.key.up') }}</Kbd>
           <Kbd>{{ t('search.key.down') }}</Kbd>
           {{ t('search.hint.choose') }}
         </span>
-        <span class="inline-flex items-center gap-6">
+        <span class="inline-flex items-center gap-legacy-6">
           <Kbd>{{ t('search.key.enter') }}</Kbd>
           {{ t('search.hint.open') }}
         </span>
-        <span class="inline-flex items-center gap-6">
+        <span class="inline-flex items-center gap-legacy-6">
           <Kbd>{{ t('search.key.esc') }}</Kbd>
           {{ t('search.hint.close') }}
         </span>

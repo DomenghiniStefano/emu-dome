@@ -10,12 +10,12 @@ export const DateTimeFieldVariant = {
 export type DateTimeFieldVariant = (typeof DateTimeFieldVariant)[keyof typeof DateTimeFieldVariant]
 
 export const dateTimeFieldVariants = cva(
-  'flex max-w-full cursor-pointer items-center gap-6 rounded-control border px-field-pad text-left font-sans text-label enabled:hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-disabled',
+  'flex max-w-full cursor-pointer items-center gap-legacy-6 rounded-legacy-control border px-legacy-field-pad text-left font-legacy-sans text-legacy-label enabled:hover:bg-legacy-surface-hover disabled:cursor-not-allowed disabled:opacity-legacy-disabled',
   {
     variants: {
       variant: {
         [DateTimeFieldVariant.Field]:
-          'h-control min-w-field border-line bg-surface-raised text-inherit tabular-nums',
+          'h-legacy-control min-w-legacy-field border-legacy-line bg-legacy-surface-raised text-inherit tabular-nums',
       },
     },
     defaultVariants: { variant: DateTimeFieldVariant.Field },
@@ -24,11 +24,12 @@ export const dateTimeFieldVariants = cva(
 export type DateTimeFieldVariants = VariantProps<typeof dateTimeFieldVariants>
 
 /** One segment of the open field (day, month, year, hour, minute; a literal between them). */
-export const dateSegmentVariants = cva('font-sans text-lead tabular-nums', {
+export const dateSegmentVariants = cva('font-legacy-sans text-legacy-lead tabular-nums', {
   variants: {
     literal: {
-      true: 'text-ink-muted',
-      false: 'rounded-control px-4 py-2 text-ink outline-none focus:bg-accent-soft',
+      true: 'text-legacy-ink-muted',
+      false:
+        'rounded-legacy-control px-legacy-4 py-legacy-2 text-legacy-ink outline-none focus:bg-legacy-accent-soft',
     },
   },
   defaultVariants: { literal: false },

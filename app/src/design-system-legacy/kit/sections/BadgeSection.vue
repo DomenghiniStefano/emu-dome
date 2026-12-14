@@ -10,20 +10,20 @@ import { IssueStatus } from '@/design-system-legacy/kit/review'
 <template>
   <KitSection title="Badge">
     <KitState label="Tag: Neutral, Warning, Reserved">
-      <div class="flex items-center gap-8">
+      <div class="flex items-center gap-legacy-8">
         <Badge>Newest</Badge>
         <Badge :variant="BadgeVariant.Warning">Save unreadable</Badge>
         <Badge :variant="BadgeVariant.Reserved">Coming soon</Badge>
       </div>
     </KitState>
     <KitState label="Pill: Success, Quiet">
-      <div class="flex items-center gap-8">
+      <div class="flex items-center gap-legacy-8">
         <Badge :variant="BadgeVariant.Success" :size="BadgeSize.Pill">In use</Badge>
         <Badge :variant="BadgeVariant.Quiet" :size="BadgeSize.Pill">crt.slangp</Badge>
       </div>
     </KitState>
     <KitState label="Count: one digit, two digits">
-      <div class="flex items-center gap-8">
+      <div class="flex items-center gap-legacy-8">
         <Badge :variant="BadgeVariant.Count" :size="BadgeSize.Count">2</Badge>
         <Badge :variant="BadgeVariant.Count" :size="BadgeSize.Count">99</Badge>
       </div>
@@ -37,14 +37,14 @@ import { IssueStatus } from '@/design-system-legacy/kit/review'
         differenza c'è.
         <template #current>
           <Badge :variant="BadgeVariant.Warning">Save unreadable</Badge>
-          <span class="text-label text-accent-text">Testo in accento</span>
+          <span class="text-legacy-label text-legacy-accent-text">Testo in accento</span>
         </template>
         <template #proposed>
-          <Badge :variant="BadgeVariant.Warning" class="inline-flex items-center gap-4">
+          <Badge :variant="BadgeVariant.Warning" class="inline-flex items-center gap-legacy-4">
             <TriangleAlert :size="12" :stroke-width="2" aria-hidden="true" />
             Save unreadable
           </Badge>
-          <span class="text-label text-accent-text">Testo in accento</span>
+          <span class="text-legacy-label text-legacy-accent-text">Testo in accento</span>
         </template>
         <template #solution>
           Come nella proposta, BadgeVariant.Warning porta sempre l'icona TriangleAlert (Badge.vue),

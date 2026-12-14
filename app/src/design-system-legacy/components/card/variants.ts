@@ -68,37 +68,38 @@ export type CardPad = (typeof CardPad)[keyof typeof CardPad]
 export const cardVariants = cva('flex flex-col text-left', {
   variants: {
     variant: {
-      [CardVariant.Surface]: 'rounded-card border border-line bg-surface p-card-pad',
+      [CardVariant.Surface]:
+        'rounded-legacy-card border border-legacy-line bg-legacy-surface p-legacy-card-pad',
       [CardVariant.Detail]:
-        'rounded-card border border-line bg-surface p-card-pad touch:rounded-panel touch:p-card-pad-touch',
+        'rounded-legacy-card border border-legacy-line bg-legacy-surface p-legacy-card-pad touch:rounded-legacy-panel touch:p-legacy-card-pad-touch',
       [CardVariant.Raised]:
-        'rounded-card border border-line bg-surface-raised p-card-pad-sm data-selected:border-accent-text data-selected:bg-accent-soft',
+        'rounded-legacy-card border border-legacy-line bg-legacy-surface-raised p-legacy-card-pad-sm data-selected:border-legacy-accent-text data-selected:bg-legacy-accent-soft',
       [CardVariant.RaisedAccent]:
-        'rounded-card border border-line bg-surface-raised p-card-pad-sm data-selected:border-accent-text data-selected:bg-accent-soft data-selected:text-accent-text',
+        'rounded-legacy-card border border-legacy-line bg-legacy-surface-raised p-legacy-card-pad-sm data-selected:border-legacy-accent-text data-selected:bg-legacy-accent-soft data-selected:text-legacy-accent-text',
       [CardVariant.PictureChoice]:
-        'rounded-card border border-line bg-surface p-card-pad-sm disabled:cursor-not-allowed disabled:opacity-dim data-empty:not-data-selected:border-dashed data-empty:not-data-selected:border-line-strong data-selected:border-accent-text data-selected:bg-accent-soft',
+        'rounded-legacy-card border border-legacy-line bg-legacy-surface p-legacy-card-pad-sm disabled:cursor-not-allowed disabled:opacity-legacy-dim data-empty:not-data-selected:border-dashed data-empty:not-data-selected:border-legacy-line-strong data-selected:border-legacy-accent-text data-selected:bg-legacy-accent-soft',
       [CardVariant.Choice]:
-        'rounded-card border border-line bg-surface px-10 py-8 enabled:hover:not-data-selected:bg-surface-hover data-selected:border-accent-text data-selected:bg-accent-soft',
+        'rounded-legacy-card border border-legacy-line bg-legacy-surface px-legacy-10 py-legacy-8 enabled:hover:not-data-selected:bg-legacy-surface-hover data-selected:border-legacy-accent-text data-selected:bg-legacy-accent-soft',
       [CardVariant.ChoiceQuiet]:
-        'rounded-card border border-line bg-surface px-10 py-8 enabled:hover:not-data-selected:bg-surface-hover data-selected:border-ink data-selected:bg-surface-hover',
+        'rounded-legacy-card border border-legacy-line bg-legacy-surface px-legacy-10 py-legacy-8 enabled:hover:not-data-selected:bg-legacy-surface-hover data-selected:border-legacy-ink data-selected:bg-legacy-surface-hover',
       [CardVariant.ListItem]:
-        'flex-row items-center gap-8 rounded-card border-0 bg-transparent p-6 hover:not-data-selected:bg-surface-hover data-selected:bg-accent-soft',
+        'flex-row items-center gap-legacy-8 rounded-legacy-card border-0 bg-transparent p-legacy-6 hover:not-data-selected:bg-legacy-surface-hover data-selected:bg-legacy-accent-soft',
       [CardVariant.List]:
-        'm-0 list-none overflow-hidden rounded-card border border-line bg-surface p-0',
+        'm-legacy-0 list-none overflow-hidden rounded-legacy-card border border-legacy-line bg-legacy-surface p-legacy-0',
       [CardVariant.Tile]:
-        'rounded-card border border-line bg-surface p-4 data-selected:border-accent-text data-selected:bg-accent-soft touch:data-selected:border-strong',
+        'rounded-legacy-card border border-legacy-line bg-legacy-surface p-legacy-4 data-selected:border-legacy-accent-text data-selected:bg-legacy-accent-soft touch:data-selected:border-legacy-strong',
       [CardVariant.TileQuiet]:
-        'rounded-card border border-line bg-surface p-4 data-selected:border-ink data-selected:bg-surface-hover touch:data-selected:border-strong',
+        'rounded-legacy-card border border-legacy-line bg-legacy-surface p-legacy-4 data-selected:border-legacy-ink data-selected:bg-legacy-surface-hover touch:data-selected:border-legacy-strong',
       [CardVariant.Tool]:
-        'min-h-tool items-center justify-center rounded-card border border-line bg-surface-raised px-8 py-6 text-center text-caption-inline font-semibold whitespace-nowrap enabled:hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-dim data-selected:border-accent-text data-selected:bg-accent-soft data-selected:text-accent-text touch:h-touch touch:flex-row touch:justify-start touch:bg-surface touch:px-10 touch:text-left touch:text-cta-inline touch:enabled:hover:bg-surface-hover touch:data-selected:bg-accent-soft',
+        'min-h-legacy-tool items-center justify-center rounded-legacy-card border border-legacy-line bg-legacy-surface-raised px-legacy-8 py-legacy-6 text-center text-legacy-caption-inline font-legacy-semibold whitespace-nowrap enabled:hover:bg-legacy-surface-hover disabled:cursor-not-allowed disabled:opacity-legacy-dim data-selected:border-legacy-accent-text data-selected:bg-legacy-accent-soft data-selected:text-legacy-accent-text touch:h-legacy-touch touch:flex-row touch:justify-start touch:bg-legacy-surface touch:px-legacy-10 touch:text-left touch:text-legacy-cta-inline touch:enabled:hover:bg-legacy-surface-hover touch:data-selected:bg-legacy-accent-soft',
       [CardVariant.NavRow]:
-        'relative h-control-lg flex-row items-center rounded-card border border-line bg-surface px-10 text-ink focus:z-raised enabled:hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-locked data-selected:border-line-strong data-selected:bg-surface-hover touch:h-touch',
+        'relative h-legacy-control-lg flex-row items-center rounded-legacy-card border border-legacy-line bg-legacy-surface px-legacy-10 text-legacy-ink focus:z-legacy-raised enabled:hover:bg-legacy-surface-hover disabled:cursor-not-allowed disabled:opacity-legacy-locked data-selected:border-legacy-line-strong data-selected:bg-legacy-surface-hover touch:h-legacy-touch',
       [CardVariant.ListRow]:
-        'min-h-control-lg flex-row items-center border-0 bg-transparent px-10 py-4 text-ink enabled:hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-locked',
+        'min-h-legacy-control-lg flex-row items-center border-0 bg-transparent px-legacy-10 py-legacy-4 text-legacy-ink enabled:hover:bg-legacy-surface-hover disabled:cursor-not-allowed disabled:opacity-legacy-locked',
     },
     pad: {
-      [CardPad.Snug]: 'p-card-pad-md',
-      [CardPad.Tight]: 'p-card-pad-sm',
+      [CardPad.Snug]: 'p-legacy-card-pad-md',
+      [CardPad.Tight]: 'p-legacy-card-pad-sm',
     },
   },
   defaultVariants: { variant: CardVariant.Surface },

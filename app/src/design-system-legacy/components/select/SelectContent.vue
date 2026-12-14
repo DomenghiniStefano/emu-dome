@@ -60,14 +60,14 @@ const ink = computed(() => {
       :style="{ color: ink }"
       :class="
         cn(
-          'glass-thick z-menu max-h-menu overflow-hidden',
+          'legacy-glass-thick z-legacy-menu max-h-legacy-menu overflow-hidden',
           anchor ? 'min-w-(--reka-popper-anchor-width)' : 'min-w-(--reka-select-trigger-width)',
           props.class,
         )
       "
     >
       <SelectNavScope>
-        <SelectViewport class="flex flex-col gap-px p-2">
+        <SelectViewport class="flex flex-col gap-px p-legacy-2">
           <slot />
         </SelectViewport>
       </SelectNavScope>

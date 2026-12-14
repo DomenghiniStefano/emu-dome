@@ -9,9 +9,12 @@ defineProps<{ value: number; label: string }>()
 
 <template>
   <Card :pad="CardPad.Snug">
-    <span class="text-stat-md tabular-nums" :class="{ 'text-ink-faint': value === 0 }">
+    <span
+      class="text-legacy-stat-md tabular-nums"
+      :class="{ 'text-legacy-ink-faint': value === 0 }"
+    >
       {{ value }}
     </span>
-    <span class="text-caption text-ink-muted">{{ label }}</span>
+    <span class="text-legacy-caption text-legacy-ink-muted">{{ label }}</span>
   </Card>
 </template>

@@ -22,15 +22,16 @@ export const HeadingVariant = {
 } as const
 export type HeadingVariant = (typeof HeadingVariant)[keyof typeof HeadingVariant]
 
-export const headingVariants = cva('m-0', {
+export const headingVariants = cva('m-legacy-0', {
   variants: {
     variant: {
-      [HeadingVariant.Overline]: 'text-overline text-ink-muted uppercase touch:text-overline-lg',
-      [HeadingVariant.Heading]: 'text-heading',
-      [HeadingVariant.Title]: 'text-title',
-      [HeadingVariant.PageTitle]: 'text-page-title',
-      [HeadingVariant.Display]: 'text-display touch:text-display-md',
-      [HeadingVariant.Hero]: 'text-display wrap-anywhere touch:text-display-sm',
+      [HeadingVariant.Overline]:
+        'text-legacy-overline text-legacy-ink-muted uppercase touch:text-legacy-overline-lg',
+      [HeadingVariant.Heading]: 'text-legacy-heading',
+      [HeadingVariant.Title]: 'text-legacy-title',
+      [HeadingVariant.PageTitle]: 'text-legacy-page-title',
+      [HeadingVariant.Display]: 'text-legacy-display touch:text-legacy-display-md',
+      [HeadingVariant.Hero]: 'text-legacy-display wrap-anywhere touch:text-legacy-display-sm',
     },
   },
   defaultVariants: { variant: HeadingVariant.Title },

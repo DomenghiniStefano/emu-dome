@@ -91,11 +91,16 @@ const line = computed<string | null>(() => {
 </script>
 
 <template>
-  <Card v-if="line" class="flex-row items-center gap-8">
-    <Clock class="flex-none text-ink-muted" :size="18" :stroke-width="1.75" aria-hidden="true" />
-    <div class="flex min-w-0 flex-1 flex-col gap-2">
-      <span class="font-medium">{{ t('cloud.sync.auto') }}</span>
-      <span class="text-caption text-ink-muted">{{ line }}</span>
+  <Card v-if="line" class="flex-row items-center gap-legacy-8">
+    <Clock
+      class="flex-none text-legacy-ink-muted"
+      :size="18"
+      :stroke-width="1.75"
+      aria-hidden="true"
+    />
+    <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
+      <span class="font-legacy-medium">{{ t('cloud.sync.auto') }}</span>
+      <span class="text-legacy-caption text-legacy-ink-muted">{{ line }}</span>
     </div>
     <Button
       v-if="jump"

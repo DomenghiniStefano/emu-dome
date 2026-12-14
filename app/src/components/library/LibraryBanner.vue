@@ -7,8 +7,12 @@ defineProps<{ warning?: boolean }>()
 
 <template>
   <div
-    class="flex flex-wrap items-center gap-x-12 gap-y-6 rounded-card border px-10 py-6"
-    :class="warning ? 'border-warning-edge bg-warning-tint' : 'border-line bg-surface'"
+    class="flex flex-wrap items-center gap-x-legacy-12 gap-y-legacy-6 rounded-legacy-card border px-legacy-10 py-legacy-6"
+    :class="
+      warning
+        ? 'border-legacy-warning-edge bg-legacy-warning-tint'
+        : 'border-legacy-line bg-legacy-surface'
+    "
     role="status"
   >
     <slot />

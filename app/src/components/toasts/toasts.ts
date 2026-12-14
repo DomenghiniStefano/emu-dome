@@ -42,7 +42,7 @@ export function toastAreaStyle(area: ToastArea): Record<string, string> {
   return {
     left: `${area.left}px`,
     right: `${area.right}px`,
-    bottom: `calc(${area.bottom}px + var(--spacing-12))`,
+    bottom: `calc(${area.bottom}px + var(--spacing-legacy-12))`,
   }
 }
 

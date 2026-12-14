@@ -16,7 +16,7 @@ const ACTIONS: PadAction[] = ['confirm', 'back', 'more', 'search', 'prev', 'next
 <template>
   <KitSection title="TV glyph" :group="KitGroup.Game">
     <KitState label="Every action: face buttons round, shoulders and d-pad squared">
-      <div class="flex items-center gap-12">
+      <div class="flex items-center gap-legacy-12">
         <TvGlyph v-for="a in ACTIONS" :key="a" :action="a" />
       </div>
     </KitState>

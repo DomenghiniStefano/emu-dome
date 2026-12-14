@@ -5,9 +5,11 @@ import { TriangleAlert } from '@lucide/vue'
 </script>
 
 <template>
-  <div class="flex gap-8 rounded-card bg-warning-soft px-12 py-8 text-caption">
+  <div
+    class="flex gap-legacy-8 rounded-legacy-card bg-legacy-warning-soft px-legacy-12 py-legacy-8 text-legacy-caption"
+  >
     <TriangleAlert
-      class="flex-none text-warning"
+      class="flex-none text-legacy-warning"
       :size="16"
       :stroke-width="1.75"
       aria-hidden="true"

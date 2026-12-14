@@ -37,8 +37,8 @@ async function skip() {
 </script>
 
 <template>
-  <div ref="root" class="flex flex-col items-center gap-8">
-    <p class="m-0 text-center text-ink-muted">
+  <div ref="root" class="flex flex-col items-center gap-legacy-8">
+    <p class="m-legacy-0 text-center text-legacy-ink-muted">
       {{ skipped ? t('cloud.pull.skipped') : text }}
     </p>
     <Button

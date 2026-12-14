@@ -35,11 +35,11 @@ const coverLine = computed(() => coverDescription(props.game, t))
 </script>
 
 <template>
-  <DetailsCard class="gap-10">
+  <DetailsCard class="gap-legacy-10">
     <Heading as="h2" :variant="HeadingVariant.Overline">{{
       t('details.files.looksTitle')
     }}</Heading>
-    <div class="flex items-center gap-10">
+    <div class="flex items-center gap-legacy-10">
       <GameCover
         :size="CoverSize.Row"
         class="flex-none"
@@ -47,16 +47,16 @@ const coverLine = computed(() => coverDescription(props.game, t))
         :badge="false"
         :title="false"
       />
-      <div class="min-w-0 flex-1">
-        <div class="font-medium">{{ t('details.files.cover') }}</div>
-        <div class="text-caption text-ink-muted">{{ coverLine }}</div>
+      <div class="min-w-legacy-0 flex-1">
+        <div class="font-legacy-medium">{{ t('details.files.cover') }}</div>
+        <div class="text-legacy-caption text-legacy-ink-muted">{{ coverLine }}</div>
       </div>
       <DetailsAction :icon="ImageIcon" @click="emit('cover')">
         {{ t('details.files.coverChange') }}
       </DetailsAction>
     </div>
-    <div class="flex items-center gap-10">
-      <span class="min-w-0 flex-1 font-medium">{{ t('library.menu.hide') }}</span>
+    <div class="flex items-center gap-legacy-10">
+      <span class="min-w-legacy-0 flex-1 font-legacy-medium">{{ t('library.menu.hide') }}</span>
       <Switch
         :model-value="game.hidden"
         :aria-label="t('library.menu.hide')"

@@ -59,11 +59,11 @@ const imageStyle = computed(() =>
 </script>
 
 <template>
-  <div ref="root" class="flex flex-col gap-12">
+  <div ref="root" class="flex flex-col gap-legacy-12">
     <DialogTitle as="div" :size="DialogTitleSize.Heading">
       {{ t('library.cover.crop.title') }}
     </DialogTitle>
-    <div class="flex flex-wrap items-stretch gap-16">
+    <div class="flex flex-wrap items-stretch gap-legacy-16">
       <!-- The cover as it will be: the backdrop (the image filling the frame, blurred, under the
            game scrim), then the image where the view puts it. -->
       <div
@@ -72,7 +72,7 @@ const imageStyle = computed(() =>
         role="img"
         :aria-label="t('library.cover.crop.frame')"
         data-nav-initial
-        class="relative aspect-2/3 w-cover-hero shrink-0 cursor-grab touch-none overflow-hidden rounded-card bg-letterbox select-none active:cursor-grabbing"
+        class="relative aspect-2/3 w-legacy-cover-hero shrink-0 cursor-grab touch-none overflow-hidden rounded-legacy-card bg-legacy-letterbox select-none active:cursor-grabbing"
         @pointerdown="crop.pointerDown"
         @pointermove="crop.pointerMove"
         @pointerup="crop.pointerUp"
@@ -80,12 +80,15 @@ const imageStyle = computed(() =>
         @wheel="crop.wheel"
       >
         <img
-          class="pointer-events-none absolute inset-0 size-full object-cover blur-dim"
+          class="pointer-events-none absolute inset-legacy-0 size-full object-cover blur-legacy-dim"
           :src="source.url"
           alt=""
           draggable="false"
         />
-        <span class="pointer-events-none absolute inset-0 bg-game-scrim" aria-hidden="true"></span>
+        <span
+          class="pointer-events-none absolute inset-legacy-0 bg-legacy-game-scrim"
+          aria-hidden="true"
+        ></span>
         <img
           v-show="place"
           class="pointer-events-none absolute max-w-none"
@@ -96,7 +99,7 @@ const imageStyle = computed(() =>
           @load="crop.loaded"
         />
       </div>
-      <div class="flex min-w-0 flex-1 flex-col gap-12">
+      <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-12">
         <Segmented
           v-model="modeModel"
           class="self-start"
@@ -105,8 +108,10 @@ const imageStyle = computed(() =>
           <SegmentedItem :value="CropMode.Whole">{{ t('library.cover.crop.whole') }}</SegmentedItem>
           <SegmentedItem :value="CropMode.Fill">{{ t('library.cover.crop.fill') }}</SegmentedItem>
         </Segmented>
-        <div class="flex items-center gap-8">
-          <span class="text-caption text-ink-muted">{{ t('library.cover.crop.zoom') }}</span>
+        <div class="flex items-center gap-legacy-8">
+          <span class="text-legacy-caption text-legacy-ink-muted">{{
+            t('library.cover.crop.zoom')
+          }}</span>
           <Slider
             v-model="zoomModel"
             :min="ZOOM_MIN"
@@ -116,15 +121,17 @@ const imageStyle = computed(() =>
             :value-text="zoomText"
             class="w-auto flex-1"
           />
-          <span class="text-caption text-ink-muted tabular-nums">{{ zoomText }}</span>
+          <span class="text-legacy-caption text-legacy-ink-muted tabular-nums">{{ zoomText }}</span>
         </div>
-        <p class="m-0 text-caption text-ink-muted">{{ t('library.cover.crop.drag') }}</p>
+        <p class="m-legacy-0 text-legacy-caption text-legacy-ink-muted">
+          {{ t('library.cover.crop.drag') }}
+        </p>
         <!-- The keys sit at the column's foot, level with the cover's bottom edge. -->
         <CropHints class="mt-auto" />
       </div>
     </div>
-    <p v-if="error" class="m-0 text-danger" role="alert">{{ error }}</p>
-    <div class="flex justify-between gap-8">
+    <p v-if="error" class="m-legacy-0 text-legacy-danger" role="alert">{{ error }}</p>
+    <div class="flex justify-between gap-legacy-8">
       <Button :size="ButtonSize.Medium" :icon="ChevronLeft" @click="emit('back')">
         {{ t('library.cover.back') }}
       </Button>

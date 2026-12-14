@@ -35,7 +35,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="root" class="flex flex-col gap-8">
+  <div ref="root" class="flex flex-col gap-legacy-8">
     <Button
       :variant="ButtonVariant.Text"
       :size="ButtonSize.Bare"
@@ -47,7 +47,7 @@ onMounted(() => {
       {{ t('notifications.back') }}
     </Button>
 
-    <div class="flex items-center gap-8">
+    <div class="flex items-center gap-legacy-8">
       <Heading class="flex-1">{{ t('notifications.title') }}</Heading>
       <Button
         :variant="ButtonVariant.Ghost"

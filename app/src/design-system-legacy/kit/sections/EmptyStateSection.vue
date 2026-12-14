@@ -11,7 +11,7 @@ import { IssueStatus } from '@/design-system-legacy/kit/review'
 <template>
   <KitSection title="EmptyState">
     <KitState label="Page: icon, title, text, actions, footer">
-      <div class="flex w-menu max-w-full border border-dashed border-line">
+      <div class="flex w-legacy-menu max-w-full border border-dashed border-legacy-line">
         <EmptyState
           :icon="Save"
           title="Nothing saved yet"
@@ -20,7 +20,7 @@ import { IssueStatus } from '@/design-system-legacy/kit/review'
           <Button :size="ButtonSize.Medium">Open the library</Button>
           <Button :size="ButtonSize.Medium">Import saves…</Button>
           <template #footer>
-            <p class="m-0 text-caption text-ink-faint">.sav, .srm, .dsv</p>
+            <p class="m-legacy-0 text-legacy-caption text-legacy-ink-faint">.sav, .srm, .dsv</p>
           </template>
         </EmptyState>
       </div>
@@ -39,7 +39,7 @@ import { IssueStatus } from '@/design-system-legacy/kit/review'
       <EmptyState
         as="div"
         :variant="EmptyStateVariant.Card"
-        class="w-menu max-w-full"
+        class="w-legacy-menu max-w-full"
         text="No setting matches “crt”."
       />
     </KitState>
@@ -52,10 +52,10 @@ import { IssueStatus } from '@/design-system-legacy/kit/review'
         4,5:1 per il testo. In app lo usa testo che si deve leggere: il piede di SavesEmpty («.sav,
         .srm, .dsv», stato Page qui sopra) e la riga «da …» di ContinueCard.
         <template #current>
-          <p class="m-0 text-caption text-ink-faint">.sav, .srm, .dsv</p>
+          <p class="m-legacy-0 text-legacy-caption text-legacy-ink-faint">.sav, .srm, .dsv</p>
         </template>
         <template #proposed>
-          <p class="m-0 text-caption text-ink-muted">.sav, .srm, .dsv</p>
+          <p class="m-legacy-0 text-legacy-caption text-legacy-ink-muted">.sav, .srm, .dsv</p>
         </template>
         <template #solution>
           Il testo da leggere usa ink-muted (SavesEmpty.vue, ContinueCard.vue); ink-faint resta per

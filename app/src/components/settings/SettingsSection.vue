@@ -10,7 +10,7 @@ defineProps<{ title: string; note?: string }>()
 <template>
   <LabelledBlock :title="title" title-as="h3">
     <template v-if="note" #aside>
-      <span class="text-caption text-ink-muted">{{ note }}</span>
+      <span class="text-legacy-caption text-legacy-ink-muted">{{ note }}</span>
     </template>
     <Card :variant="CardVariant.List">
       <RowColumns><slot /></RowColumns>

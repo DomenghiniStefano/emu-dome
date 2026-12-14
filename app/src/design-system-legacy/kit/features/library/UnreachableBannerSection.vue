@@ -14,7 +14,7 @@ const TREE = 'content://com.android.externalstorage.documents/tree/primary%3AROM
 <template>
   <KitSection title="Unreachable folder banner" :group="KitGroup.Library">
     <KitState label="Short path, one game">
-      <div class="w-page-md max-w-full">
+      <div class="w-legacy-page-md max-w-full">
         <UnreachableBanner
           :folder="{ path: 'E:/Giochi', name: 'E:/Giochi', count: 1, access: 'unreachable' }"
           @replace="noop"
@@ -22,7 +22,7 @@ const TREE = 'content://com.android.externalstorage.documents/tree/primary%3AROM
       </div>
     </KitState>
     <KitState label="Long network path, 312 games">
-      <div class="w-page-md max-w-full">
+      <div class="w-legacy-page-md max-w-full">
         <UnreachableBanner
           :folder="{ path: NAS, name: NAS, count: 312, access: 'unreachable' }"
           @replace="noop"
@@ -30,7 +30,7 @@ const TREE = 'content://com.android.externalstorage.documents/tree/primary%3AROM
       </div>
     </KitState>
     <KitState label="Narrow (tile-min)">
-      <div class="w-tile-min">
+      <div class="w-legacy-tile-min">
         <UnreachableBanner
           :folder="{
             path: 'E:/Giochi/GBA',
@@ -43,7 +43,7 @@ const TREE = 'content://com.android.externalstorage.documents/tree/primary%3AROM
       </div>
     </KitState>
     <KitState label="Android: permission taken back (#138)">
-      <div class="w-tile-min">
+      <div class="w-legacy-tile-min">
         <UnreachableBanner
           :folder="{ path: TREE, name: 'ROMs', count: 24, access: 'permissionLost' }"
           @replace="noop"

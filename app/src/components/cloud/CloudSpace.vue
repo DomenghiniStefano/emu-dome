@@ -32,18 +32,26 @@ const line = computed(() =>
 </script>
 
 <template>
-  <div v-if="limited" class="flex flex-col gap-4">
-    <div class="flex h-4 overflow-hidden rounded-badge bg-surface-raised" aria-hidden="true">
-      <span class="block h-full bg-accent" :style="{ width: limited.emudome }" />
-      <span class="block h-full bg-ink-faint" :style="{ width: limited.other }" />
+  <div v-if="limited" class="flex flex-col gap-legacy-4">
+    <div
+      class="flex h-legacy-4 overflow-hidden rounded-legacy-badge bg-legacy-surface-raised"
+      aria-hidden="true"
+    >
+      <span class="block h-full bg-legacy-accent" :style="{ width: limited.emudome }" />
+      <span class="block h-full bg-legacy-ink-faint" :style="{ width: limited.other }" />
     </div>
-    <div class="flex items-center justify-between gap-8 text-caption text-ink-muted tabular-nums">
-      <span class="flex min-w-0 items-center gap-4">
-        <span class="size-8 flex-none rounded-badge bg-accent" aria-hidden="true" />
+    <div
+      class="flex items-center justify-between gap-legacy-8 text-legacy-caption text-legacy-ink-muted tabular-nums"
+    >
+      <span class="flex min-w-legacy-0 items-center gap-legacy-4">
+        <span
+          class="size-legacy-8 flex-none rounded-legacy-badge bg-legacy-accent"
+          aria-hidden="true"
+        />
         <span class="truncate">{{ limited.emudomeText }}</span>
       </span>
       <span class="truncate">{{ limited.freeText }}</span>
     </div>
   </div>
-  <span v-else class="text-caption text-ink-muted tabular-nums">{{ line }}</span>
+  <span v-else class="text-legacy-caption text-legacy-ink-muted tabular-nums">{{ line }}</span>
 </template>

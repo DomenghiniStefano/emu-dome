@@ -33,14 +33,14 @@ const speedText = computed(() =>
 </script>
 
 <template>
-  <div class="pointer-events-none fixed top-12 left-12 flex gap-6">
+  <div class="pointer-events-none fixed top-legacy-12 left-legacy-12 flex gap-legacy-6">
     <HudChip v-if="speedShown(turboHeld, speed)" class="tabular-nums">{{ speedText }}</HudChip>
     <HudChip v-if="paused">{{ t('hud.paused') }}</HudChip>
-    <HudChip v-if="rewinding" class="gap-4">
+    <HudChip v-if="rewinding" class="gap-legacy-4">
       <Rewind :size="16" :stroke-width="1.75" aria-hidden="true" />
       {{ t('hud.rewinding') }}
     </HudChip>
-    <HudChip v-if="lidClosed" class="gap-4">
+    <HudChip v-if="lidClosed" class="gap-legacy-4">
       <Laptop :size="16" :stroke-width="1.75" aria-hidden="true" />
       {{ t('flow.lid.title') }}
     </HudChip>

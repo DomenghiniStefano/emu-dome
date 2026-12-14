@@ -42,7 +42,7 @@ describe('Button loading', () => {
   it('draws the turning circle in place of its icon, its name unchanged', () => {
     const { el } = button({ loading: true })
     expect(el.querySelectorAll('svg')).toHaveLength(1)
-    expect(el.querySelector('svg')?.getAttribute('class')).toContain('animate-busy-spin')
+    expect(el.querySelector('svg')?.getAttribute('class')).toContain('animate-legacy-busy-spin')
     expect(el.getAttribute('aria-label')).toBe('Upload')
   })
 
@@ -58,6 +58,8 @@ describe('Button loading', () => {
   it('without loading it has no busy mark', () => {
     const { el } = button({})
     expect(el.getAttribute('aria-busy')).toBeNull()
-    expect(el.querySelector('svg')?.getAttribute('class') ?? '').not.toContain('animate-busy-spin')
+    expect(el.querySelector('svg')?.getAttribute('class') ?? '').not.toContain(
+      'animate-legacy-busy-spin',
+    )
   })
 })

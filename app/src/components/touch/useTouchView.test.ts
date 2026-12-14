@@ -26,7 +26,7 @@ describe("the touch controls' area", () => {
       { attachTo: document.body },
     )
     await nextTick()
-    const probe = document.body.querySelector<HTMLElement>('.pt-safe-top')
+    const probe = document.body.querySelector<HTMLElement>('.pt-legacy-safe-top')
     expect(probe).not.toBeNull()
     if (!probe) return
     // The navigation bar on the right, measured.

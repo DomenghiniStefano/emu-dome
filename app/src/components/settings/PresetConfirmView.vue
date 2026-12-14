@@ -37,11 +37,13 @@ const nothing = computed(() => props.rows !== null && props.rows.length === 0)
     :escape-closes="escapeCloses"
     @back="emit('close')"
   >
-    <p v-if="nothing" class="m-0">{{ t('presets.none') }}</p>
+    <p v-if="nothing" class="m-legacy-0">{{ t('presets.none') }}</p>
     <template v-else-if="rows">
-      <p class="m-0">{{ t('presets.intro') }}</p>
-      <ul class="m-0 flex list-none flex-col gap-4 p-0">
-        <li v-for="row in rows" :key="row.key" class="font-medium text-ink">{{ row.text }}</li>
+      <p class="m-legacy-0">{{ t('presets.intro') }}</p>
+      <ul class="m-legacy-0 flex list-none flex-col gap-legacy-4 p-legacy-0">
+        <li v-for="row in rows" :key="row.key" class="font-legacy-medium text-legacy-ink">
+          {{ row.text }}
+        </li>
       </ul>
     </template>
     <template #actions>

@@ -72,7 +72,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div ref="root" class="flex min-h-0 flex-1">
+  <div ref="root" class="flex min-h-legacy-0 flex-1">
     <!-- The cards, the list and the signed-out points grow with the window (no empty band on a large one). -->
     <SectionPage as="main" class="flex-1" :width="SectionWidth.Full">
       <!-- Not known yet whether this device is signed in (#403): loading, never the invite. -->

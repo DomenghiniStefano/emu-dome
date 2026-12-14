@@ -30,9 +30,11 @@ const go = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 
 </script>
 
 <template>
-  <nav class="flex flex-col gap-8 rounded-card border border-line bg-surface p-card-pad">
-    <div class="flex flex-wrap items-center gap-12">
-      <h2 class="m-0 text-heading text-ink">Review</h2>
+  <nav
+    class="flex flex-col gap-legacy-8 rounded-legacy-card border border-legacy-line bg-legacy-surface p-legacy-card-pad"
+  >
+    <div class="flex flex-wrap items-center gap-legacy-12">
+      <h2 class="m-legacy-0 text-legacy-heading text-legacy-ink">Review</h2>
       <Badge :variant="totalOpen > 0 ? BadgeVariant.Warning : BadgeVariant.Success">
         {{ totalOpen }} da decidere
       </Badge>
@@ -41,9 +43,11 @@ const go = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 
         <SegmentedItem value="open">Con problemi</SegmentedItem>
       </Segmented>
     </div>
-    <div class="grid grid-cols-[repeat(auto-fill,minmax(var(--spacing-field),1fr))] gap-16">
-      <div v-for="g in groups" :key="g.group" class="flex flex-col gap-4">
-        <h3 class="m-0 text-caption text-ink-faint">{{ g.title }}</h3>
+    <div
+      class="grid grid-cols-[repeat(auto-fill,minmax(var(--spacing-legacy-field),1fr))] gap-legacy-16"
+    >
+      <div v-for="g in groups" :key="g.group" class="flex flex-col gap-legacy-4">
+        <h3 class="m-legacy-0 text-legacy-caption text-legacy-ink-faint">{{ g.title }}</h3>
         <Button
           v-for="s in g.sections"
           :key="s.id"

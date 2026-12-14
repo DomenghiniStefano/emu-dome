@@ -35,18 +35,19 @@ export type BadgeSize = (typeof BadgeSize)[keyof typeof BadgeSize]
 export const badgeVariants = cva('flex-none whitespace-nowrap', {
   variants: {
     variant: {
-      [BadgeVariant.Neutral]: 'bg-surface-raised font-medium text-ink-muted',
-      [BadgeVariant.Warning]: 'bg-warning-soft text-warning',
+      [BadgeVariant.Neutral]: 'bg-legacy-surface-raised font-legacy-medium text-legacy-ink-muted',
+      [BadgeVariant.Warning]: 'bg-legacy-warning-soft text-legacy-warning',
       [BadgeVariant.Reserved]:
-        'outline outline-offset-inset outline-line-strong outline-dashed font-medium text-ink-muted',
-      [BadgeVariant.Success]: 'bg-success-soft font-semibold text-success',
-      [BadgeVariant.Quiet]: 'bg-surface-hover text-ink-muted',
-      [BadgeVariant.Count]: 'bg-accent text-on-accent',
+        'outline outline-offset-legacy-inset outline-legacy-line-strong outline-dashed font-legacy-medium text-legacy-ink-muted',
+      [BadgeVariant.Success]: 'bg-legacy-success-soft font-legacy-semibold text-legacy-success',
+      [BadgeVariant.Quiet]: 'bg-legacy-surface-hover text-legacy-ink-muted',
+      [BadgeVariant.Count]: 'bg-legacy-accent text-legacy-on-accent',
     },
     size: {
-      [BadgeSize.Tag]: 'rounded-badge px-6 text-badge',
-      [BadgeSize.Pill]: 'rounded-badge px-6 text-badge',
-      [BadgeSize.Count]: 'grid h-16 min-w-16 place-items-center rounded-full px-4 text-count',
+      [BadgeSize.Tag]: 'rounded-legacy-badge px-legacy-6 text-legacy-badge',
+      [BadgeSize.Pill]: 'rounded-legacy-badge px-legacy-6 text-legacy-badge',
+      [BadgeSize.Count]:
+        'grid h-legacy-16 min-w-legacy-16 place-items-center rounded-full px-legacy-4 text-legacy-count',
     },
   },
   defaultVariants: { variant: BadgeVariant.Neutral, size: BadgeSize.Tag },

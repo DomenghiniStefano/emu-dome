@@ -20,16 +20,16 @@ const LEVELS = [
 <template>
   <KitSection title="RadioGroup">
     <KitState label="Cards in a row (the settings scope bar): arrows along the row choose">
-      <RadioGroup v-model="level" class="flex gap-6" aria-label="Level">
+      <RadioGroup v-model="level" class="flex gap-legacy-6" aria-label="Level">
         <RadioGroupItem v-for="l in LEVELS" :key="l.id" :value="l.id">
           <Card
             as="button"
             :variant="CardVariant.RaisedAccent"
             :selected="level === l.id"
-            class="flex-row items-center gap-6"
+            class="flex-row items-center gap-legacy-6"
           >
             <component :is="l.icon" :size="16" :stroke-width="1.75" aria-hidden="true" />
-            <span class="font-semibold">{{ l.name }}</span>
+            <span class="font-legacy-semibold">{{ l.name }}</span>
           </Card>
         </RadioGroupItem>
       </RadioGroup>
@@ -38,7 +38,7 @@ const LEVELS = [
       <RadioGroup
         v-model="order"
         orientation="vertical"
-        class="flex w-field flex-col gap-px"
+        class="flex w-legacy-field flex-col gap-px"
         aria-label="Order"
       >
         <RadioGroupItem v-for="o in ['recent', 'title', 'console']" :key="o" :value="o">
@@ -49,7 +49,7 @@ const LEVELS = [
             :data-selected="order === o ? '' : undefined"
           >
             <span
-              class="size-14 shrink-0 rounded-full border border-line-strong group-data-selected:border-check group-data-selected:border-accent-text"
+              class="size-legacy-14 shrink-0 rounded-full border border-legacy-line-strong group-data-selected:border-legacy-check group-data-selected:border-legacy-accent-text"
               aria-hidden="true"
             ></span>
             {{ o }}

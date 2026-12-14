@@ -97,7 +97,7 @@ const CYCLE = ['Verticale', 'Affiancati', 'Grande e piccolo', 'Solo lo schermo s
         aggiornamento.»: la descrizione dell’opzione non finisce con il punto e la frase che
         SettingCards aggiunge le si attacca.
         <template #current>
-          <span class="w-card-min text-caption text-ink-muted">
+          <span class="w-legacy-card-min text-legacy-caption text-legacy-ink-muted">
             Il gioco ingrandito e sfocato. Solo sul computer Arriva con un prossimo aggiornamento.
           </span>
         </template>
@@ -133,14 +133,14 @@ const CYCLE = ['Verticale', 'Affiancati', 'Grande e piccolo', 'Solo lo schermo s
               desc="Quelle che scorri con il pulsante dedicato o dal menu rapido, in quest’ordine."
             >
               <template #below>
-                <div class="flex flex-wrap items-center gap-8">
+                <div class="flex flex-wrap items-center gap-legacy-8">
                   <Chip
                     v-for="(name, i) in CYCLE"
                     :key="name"
                     as="span"
                     :variant="ChipVariant.Option"
                   >
-                    <span class="text-ink-muted tabular-nums">{{ i + 1 }}</span>
+                    <span class="text-legacy-ink-muted tabular-nums">{{ i + 1 }}</span>
                     {{ name }}
                   </Chip>
                   <Button

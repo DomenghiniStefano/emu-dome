@@ -15,14 +15,14 @@ export type SelectTriggerVariant = (typeof SelectTriggerVariant)[keyof typeof Se
 
 // Disabled (a locked setting's list, #132): faded like Input and DateTimeField.
 export const selectTriggerVariants = cva(
-  'flex cursor-pointer items-center gap-6 rounded-control border px-field-pad text-left font-sans text-label enabled:hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-disabled',
+  'flex cursor-pointer items-center gap-legacy-6 rounded-legacy-control border px-legacy-field-pad text-left font-legacy-sans text-legacy-label enabled:hover:bg-legacy-surface-hover disabled:cursor-not-allowed disabled:opacity-legacy-disabled',
   {
     variants: {
       variant: {
         [SelectTriggerVariant.Field]:
-          'h-control max-w-full min-w-field border-line bg-surface-raised text-inherit',
+          'h-legacy-control max-w-full min-w-legacy-field border-legacy-line bg-legacy-surface-raised text-inherit',
         [SelectTriggerVariant.InTitle]:
-          '-mt-3 -ml-10 min-h-in-title min-w-0 border-transparent bg-transparent font-semibold text-inherit',
+          '-mt-legacy-3 -ml-legacy-10 min-h-legacy-in-title min-w-legacy-0 border-transparent bg-transparent font-legacy-semibold text-inherit',
       },
     },
     defaultVariants: { variant: SelectTriggerVariant.Field },

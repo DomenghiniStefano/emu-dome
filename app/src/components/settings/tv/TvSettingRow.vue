@@ -265,61 +265,71 @@ const note = computed(() =>
     @tv-step="step"
   >
     <span
-      class="flex min-w-0 flex-1 flex-col gap-4"
-      :class="{ 'opacity-locked': disabled }"
+      class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-4"
+      :class="{ 'opacity-legacy-locked': disabled }"
       aria-hidden="true"
     >
-      <span class="flex flex-wrap items-center gap-12">
+      <span class="flex flex-wrap items-center gap-legacy-12">
         <span
           v-if="state.changedHere"
-          class="size-8 flex-none rounded-full bg-accent-text"
+          class="size-legacy-8 flex-none rounded-full bg-legacy-accent-text"
           aria-hidden="true"
         ></span>
-        <span class="font-medium" :class="{ 'text-ink-muted': disabled }">{{ name }}</span>
-        <span v-if="state.changedHere" class="text-tv-hint text-accent-text">
+        <span class="font-legacy-medium" :class="{ 'text-legacy-ink-muted': disabled }">{{
+          name
+        }}</span>
+        <span v-if="state.changedHere" class="text-legacy-tv-hint text-legacy-accent-text">
           {{ t('settingsUi.changed') }}
         </span>
         <!-- The desk's badge words, in the TV hint's type (the badge's own is under 18 px). -->
-        <span v-if="lockTag" class="text-tv-hint text-ink-muted">{{ t(lockTag) }}</span>
-        <span v-if="entry.perDevice" class="text-tv-hint text-ink-muted">
+        <span v-if="lockTag" class="text-legacy-tv-hint text-legacy-ink-muted">{{
+          t(lockTag)
+        }}</span>
+        <span v-if="entry.perDevice" class="text-legacy-tv-hint text-legacy-ink-muted">
           {{ t(`settingsUi.onlyHere.${schema.device}`) }}
         </span>
       </span>
-      <span class="hidden text-tv-hint text-ink-muted group-focus:block">{{ note }}</span>
+      <span class="hidden text-legacy-tv-hint text-legacy-ink-muted group-focus:block">{{
+        note
+      }}</span>
     </span>
 
     <span
-      class="flex max-w-[50%] flex-none items-center gap-12 text-ink-muted"
-      :class="{ 'opacity-locked': disabled }"
+      class="flex max-w-[50%] flex-none items-center gap-legacy-12 text-legacy-ink-muted"
+      :class="{ 'opacity-legacy-locked': disabled }"
       aria-hidden="true"
     >
       <!-- ◀ ▶ around the value while focused, where they change it (kept in place, hidden, on a
            locked row, so its value does not move). -->
       <ChevronLeft
         v-if="inPlace"
-        :class="cn('invisible size-tv-glyph flex-none', !disabled && 'group-focus:visible')"
+        :class="cn('invisible size-legacy-tv-glyph flex-none', !disabled && 'group-focus:visible')"
         :stroke-width="2.25"
       />
       <span
         v-if="kind.type === 'colour'"
-        class="size-tv-glyph flex-none rounded-full border border-line"
+        class="size-legacy-tv-glyph flex-none rounded-full border border-legacy-line"
         :style="{ background: chosenSwatch }"
       ></span>
-      <span class="truncate text-ink group-focus:font-semibold">{{ valueText }}</span>
+      <span class="truncate text-legacy-ink group-focus:font-legacy-semibold">{{ valueText }}</span>
       <span v-if="actionText" class="truncate">{{ actionText }}</span>
       <!-- The row's action or picker is running (useRowChoose): a turning circle, as Button's. -->
       <LoaderCircle
         v-if="choosing"
-        class="size-tv-glyph flex-none animate-busy-spin"
+        class="size-legacy-tv-glyph flex-none animate-legacy-busy-spin"
         :stroke-width="2.25"
         aria-hidden="true"
       />
       <ChevronRight
         v-if="inPlace"
-        :class="cn('invisible size-tv-glyph flex-none', !disabled && 'group-focus:visible')"
+        :class="cn('invisible size-legacy-tv-glyph flex-none', !disabled && 'group-focus:visible')"
         :stroke-width="2.25"
       />
-      <ChevronRight v-else-if="leadsOn" class="size-tv-glyph flex-none" :stroke-width="2.25" />
+      <ChevronRight
+        v-else-if="leadsOn"
+        class="size-legacy-tv-glyph flex-none"
+        :stroke-width="2.25"
+      />
     </span>
   </Button>
 

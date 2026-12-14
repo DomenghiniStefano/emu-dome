@@ -45,7 +45,7 @@ const { coarse } = useDeviceLayout()
         {{ t('library.chooseFiles') }}
       </Button>
       <template #footer>
-        <p v-if="error" class="m-0 text-danger" role="alert">{{ error }}</p>
+        <p v-if="error" class="m-legacy-0 text-legacy-danger" role="alert">{{ error }}</p>
       </template>
     </EmptyState>
   </div>

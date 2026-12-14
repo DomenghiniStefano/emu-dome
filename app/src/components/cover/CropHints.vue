@@ -43,12 +43,12 @@ const hints = computed<Hint[]>(() =>
 <template>
   <ul
     v-if="inputMode !== 'touch'"
-    class="m-0 grid list-none grid-cols-[auto_minmax(0,1fr)] items-center gap-x-8 gap-y-4 p-0 text-caption text-ink-muted"
+    class="m-legacy-0 grid list-none grid-cols-[auto_minmax(0,1fr)] items-center gap-x-legacy-8 gap-y-legacy-4 p-legacy-0 text-legacy-caption text-legacy-ink-muted"
     :aria-label="t('library.cover.crop.hintsLabel')"
   >
     <!-- A legend: the keys in one column, what they do beside them. -->
     <li v-for="h in hints" :key="h.does" class="col-span-2 grid grid-cols-subgrid items-center">
-      <span class="flex items-center gap-4">
+      <span class="flex items-center gap-legacy-4">
         <Kbd v-for="k in h.keys" :key="k">{{ k }}</Kbd>
       </span>
       <span>{{ t(`library.cover.crop.hint.${h.does}`) }}</span>

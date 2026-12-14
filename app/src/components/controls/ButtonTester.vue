@@ -14,12 +14,16 @@ defineProps<{
 </script>
 
 <template>
-  <div class="grid w-full max-w-tester grid-cols-4 gap-8" role="img" :aria-label="label">
+  <div
+    class="grid w-full max-w-legacy-tester grid-cols-4 gap-legacy-8"
+    role="img"
+    :aria-label="label"
+  >
     <span
       v-for="c in cells"
       :key="c.id"
       :data-lit="held.has(c.id) ? '' : undefined"
-      class="grid h-control place-items-center truncate rounded-control border border-line bg-surface-raised px-4 text-caption-tall font-semibold data-lit:border-accent-text data-lit:bg-accent-soft data-lit:text-accent-text"
+      class="grid h-legacy-control place-items-center truncate rounded-legacy-control border border-legacy-line bg-legacy-surface-raised px-legacy-4 text-legacy-caption-tall font-legacy-semibold data-lit:border-legacy-accent-text data-lit:bg-legacy-accent-soft data-lit:text-legacy-accent-text"
     >
       {{ c.label }}
     </span>

@@ -34,24 +34,27 @@ const current = (p: string) => (p === props.page && !query.value ? 'page' : unde
 
 /** Beside the page on the desk; full width upright; the field alone over a search's results. */
 const placement: Record<SettingsPane, string> = {
-  [SettingsPane.Both]: 'basis-sidebar overflow-y-auto border-r py-12',
-  [SettingsPane.Page]: 'basis-sidebar overflow-y-auto border-r py-12',
-  [SettingsPane.List]: 'min-h-0 flex-1 overflow-y-auto py-12',
-  [SettingsPane.Search]: 'pt-12 pb-0',
+  [SettingsPane.Both]: 'basis-legacy-sidebar overflow-y-auto border-r py-legacy-12',
+  [SettingsPane.Page]: 'basis-legacy-sidebar overflow-y-auto border-r py-legacy-12',
+  [SettingsPane.List]: 'min-h-legacy-0 flex-1 overflow-y-auto py-legacy-12',
+  [SettingsPane.Search]: 'pt-legacy-12 pb-legacy-0',
 }
 </script>
 
 <template>
   <nav
     :class="
-      cn('flex flex-none flex-col gap-12 border-line px-8', placement[pane ?? SettingsPane.Both])
+      cn(
+        'flex flex-none flex-col gap-legacy-12 border-legacy-line px-legacy-8',
+        placement[pane ?? SettingsPane.Both],
+      )
     "
     :aria-label="t('settingsUi.categories')"
   >
-    <div class="flex flex-col gap-8">
-      <Heading as="h1" class="px-8">{{ t('settingsUi.title') }}</Heading>
+    <div class="flex flex-col gap-legacy-8">
+      <Heading as="h1" class="px-legacy-8">{{ t('settingsUi.title') }}</Heading>
       <label
-        class="flex h-control items-center gap-8 rounded-control border border-line-strong bg-surface-raised px-8 text-ink-muted"
+        class="flex h-legacy-control items-center gap-legacy-8 rounded-legacy-control border border-legacy-line-strong bg-legacy-surface-raised px-legacy-8 text-legacy-ink-muted"
       >
         <Search :size="16" :stroke-width="1.75" aria-hidden="true" />
         <span class="sr-only">{{ t('settingsUi.search') }}</span>
@@ -74,8 +77,8 @@ const placement: Record<SettingsPane, string> = {
       >
         <span class="flex-1 text-left">{{ t('settingsUi.overview.name') }}</span>
       </Button>
-      <div v-for="g in schema.groups" :key="g.id" class="flex flex-col gap-2">
-        <Heading as="h2" :variant="HeadingVariant.Overline" class="px-8 pb-4">{{
+      <div v-for="g in schema.groups" :key="g.id" class="flex flex-col gap-legacy-2">
+        <Heading as="h2" :variant="HeadingVariant.Overline" class="px-legacy-8 pb-legacy-4">{{
           t(msg.group(g.id))
         }}</Heading>
         <Button
@@ -89,7 +92,10 @@ const placement: Record<SettingsPane, string> = {
           @click="emit('pick', p)"
         >
           <span class="flex-1 text-left">{{ t(msg.page(p)) }}</span>
-          <span v-if="changedOn(p)" class="text-caption font-medium text-accent-text tabular-nums">
+          <span
+            v-if="changedOn(p)"
+            class="text-legacy-caption font-legacy-medium text-legacy-accent-text tabular-nums"
+          >
             {{ changedOn(p) }}
           </span>
         </Button>

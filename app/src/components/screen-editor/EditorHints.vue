@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The C09 editor's keys, in a glass pill at the bottom: the controller's with a controller in
+// The C09 editor's keys, in a legacy-glass pill at the bottom: the controller's with a controller in
 // use, the keyboard's otherwise, none on touch (as the quick menu's hints). The C06 touch
 // controls editor shows the same keys, with its own words for what picking does (`pick`).
 import { computed } from 'vue'
@@ -46,10 +46,10 @@ const hints = computed<Hint[]>(() =>
 <template>
   <ul
     v-if="inputMode !== 'touch'"
-    class="m-0 flex list-none flex-wrap items-center gap-12 rounded-panel border border-line px-12 py-6 text-caption text-ink-muted shadow-glass glass-thick-flat"
+    class="m-legacy-0 flex list-none flex-wrap items-center gap-legacy-12 rounded-legacy-panel border border-legacy-line px-legacy-12 py-legacy-6 text-legacy-caption text-legacy-ink-muted shadow-legacy-glass legacy-glass-thick-flat"
     :aria-label="t('screenEditor.hintsLabel')"
   >
-    <li v-for="h in hints" :key="h.does" class="flex items-center gap-6">
+    <li v-for="h in hints" :key="h.does" class="flex items-center gap-legacy-6">
       <Kbd v-for="k in h.keys" :key="k">{{ k }}</Kbd>
       {{ said(h.does) }}
     </li>

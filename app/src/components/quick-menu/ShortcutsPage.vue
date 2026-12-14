@@ -18,11 +18,11 @@ const initial = { [FocusMark.SubInitial]: '' }
       :key="r.hotkey"
       v-bind="i === 0 ? initial : {}"
       :variant="CardVariant.ListRow"
-      class="gap-8"
+      class="gap-legacy-8"
       tabindex="0"
     >
-      <span class="block min-w-0 flex-1 font-medium">{{ hotkeyName(r.hotkey) }}</span>
-      <span class="text-ink-muted">{{ comboText('generic', modifier, r.pos) }}</span>
+      <span class="block min-w-legacy-0 flex-1 font-legacy-medium">{{ hotkeyName(r.hotkey) }}</span>
+      <span class="text-legacy-ink-muted">{{ comboText('generic', modifier, r.pos) }}</span>
     </Card>
   </MenuList>
 </template>

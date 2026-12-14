@@ -13,7 +13,7 @@ const { t } = useI18n()
   <Button
     :variant="ButtonVariant.Soft"
     :size="ButtonSize.MenuPair"
-    class="min-w-0"
+    class="min-w-legacy-0"
     :icon="Undo2"
     @click="$emit('discard')"
   >
@@ -22,7 +22,7 @@ const { t } = useI18n()
   <Button
     :variant="ButtonVariant.Strong"
     :size="ButtonSize.MenuPair"
-    class="min-w-0"
+    class="min-w-legacy-0"
     :icon="Save"
     @click="$emit('commitGame')"
   >

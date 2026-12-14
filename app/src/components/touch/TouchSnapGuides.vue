@@ -17,7 +17,7 @@ function place(l: SnapLine) {
   <div
     v-for="l in lines"
     :key="l.axis"
-    class="pointer-events-none absolute border-accent"
+    class="pointer-events-none absolute border-legacy-accent"
     :class="l.axis === 'x' ? 'border-l' : 'border-t'"
     :style="place(l)"
     aria-hidden="true"

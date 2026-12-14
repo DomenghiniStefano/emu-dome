@@ -15,7 +15,7 @@ defineEmits<{ back: [] }>()
 </script>
 
 <template>
-  <div class="flex flex-col gap-8 touch:flex-row touch:items-center touch:justify-between">
+  <div class="flex flex-col gap-legacy-8 touch:flex-row touch:items-center touch:justify-between">
     <BackButton :label="backLabel" :hint="touch ? null : hint" @click="$emit('back')" />
     <Heading as="h2" :variant="HeadingVariant.PageTitle">{{ title }}</Heading>
   </div>

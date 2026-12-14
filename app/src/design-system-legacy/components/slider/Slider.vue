@@ -49,7 +49,7 @@ const fill = computed(() => `${fillPercent(model.value, props.min, props.max)}%`
     :disabled="disabled"
     :class="
       cn(
-        'relative flex h-20 w-field touch-none items-center select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-disabled',
+        'relative flex h-legacy-20 w-legacy-field touch-none items-center select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-legacy-disabled',
         props.class,
       )
     "
@@ -66,7 +66,7 @@ const fill = computed(() => `${fillPercent(model.value, props.min, props.max)}%`
       data-slot="slider-thumb"
       :aria-label="label"
       :aria-valuetext="valueText"
-      class="block size-16 cursor-pointer rounded-full bg-knob shadow-thumb data-[disabled]:cursor-not-allowed"
+      class="block size-legacy-16 cursor-pointer rounded-full bg-legacy-knob shadow-legacy-thumb data-[disabled]:cursor-not-allowed"
     />
   </SliderRoot>
 </template>

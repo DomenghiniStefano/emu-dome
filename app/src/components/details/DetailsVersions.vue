@@ -80,25 +80,27 @@ async function separate(g: LibraryGame) {
       <div
         v-for="r in rows"
         :key="r.game.id"
-        class="flex flex-wrap items-center gap-8 border-t border-line px-12 py-6 first:border-t-0"
-        :class="{ 'bg-accent-soft': r.inLibrary }"
+        class="flex flex-wrap items-center gap-legacy-8 border-t border-legacy-line px-legacy-12 py-legacy-6 first:border-t-0"
+        :class="{ 'bg-legacy-accent-soft': r.inLibrary }"
       >
         <!-- The tag and the text, at least a menu's width: in a narrow window the buttons go
              under them, not beside a title squeezed over three lines. On the phone upright the
              text takes what the two icons leave and «In libreria» / «Mostra questa in libreria»
              goes under it, so the row stays one compact block (#239). -->
-        <div class="flex min-w-0 flex-1 basis-menu-min items-center gap-8 touch:basis-0">
+        <div
+          class="flex min-w-legacy-0 flex-1 basis-legacy-menu-min items-center gap-legacy-8 touch:basis-legacy-0"
+        >
           <!-- One column for the tags (US, JP… are not as wide): the titles line up. -->
-          <span class="flex w-28 flex-none justify-center">
+          <span class="flex w-legacy-28 flex-none justify-center">
             <Badge :variant="BadgeVariant.Neutral" :size="BadgeSize.Tag">
               {{ t(regionTagKey(r.game.region)) }}
             </Badge>
           </span>
-          <div class="flex min-w-0 flex-1 flex-col items-start gap-2">
-            <span class="font-semibold wrap-anywhere">{{ r.game.title }}</span>
-            <span class="text-caption text-ink-muted">{{ meta(r.game) }}</span>
+          <div class="flex min-w-legacy-0 flex-1 flex-col items-start gap-legacy-2">
+            <span class="font-legacy-semibold wrap-anywhere">{{ r.game.title }}</span>
+            <span class="text-legacy-caption text-legacy-ink-muted">{{ meta(r.game) }}</span>
             <VersionShown
-              class="mt-4 hidden touch:not-short:flex"
+              class="mt-legacy-4 hidden touch:not-short:flex"
               :in-library="r.inLibrary"
               @pin="show(r.game)"
             />

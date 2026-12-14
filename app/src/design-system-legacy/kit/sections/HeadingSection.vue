@@ -12,7 +12,7 @@ import { IssueStatus } from '@/design-system-legacy/kit/review'
 <template>
   <KitSection title="Heading">
     <KitState label="Overline: desktop, and on the phone (one step larger)">
-      <div class="flex gap-12">
+      <div class="flex gap-legacy-12">
         <Heading :variant="HeadingVariant.Overline">Quick saves</Heading>
         <div data-density="touch">
           <Heading :variant="HeadingVariant.Overline">Quick saves</Heading>
@@ -29,7 +29,7 @@ import { IssueStatus } from '@/design-system-legacy/kit/review'
       <Heading :variant="HeadingVariant.PageTitle">Restart the game?</Heading>
     </KitState>
     <KitState label="Display: desktop, and on the phone">
-      <div class="flex items-end gap-12">
+      <div class="flex items-end gap-legacy-12">
         <Heading :variant="HeadingVariant.Display">Welcome</Heading>
         <div data-density="touch">
           <Heading :variant="HeadingVariant.Display">Welcome</Heading>
@@ -37,7 +37,7 @@ import { IssueStatus } from '@/design-system-legacy/kit/review'
       </div>
     </KitState>
     <KitState label="Hero: a game's name beside its cover, desktop and phone">
-      <div class="flex items-end gap-12">
+      <div class="flex items-end gap-legacy-12">
         <Heading :variant="HeadingVariant.Hero">Pocket Quest</Heading>
         <div data-density="touch">
           <Heading :variant="HeadingVariant.Hero">Pocket Quest</Heading>
@@ -45,7 +45,7 @@ import { IssueStatus } from '@/design-system-legacy/kit/review'
       </div>
     </KitState>
     <KitState label="LabelledBlock: its label, an aside at the far end, the block">
-      <LabelledBlock title="Quick saves" class="w-menu max-w-full">
+      <LabelledBlock title="Quick saves" class="w-legacy-menu max-w-full">
         <template #aside>
           <Button :variant="ButtonVariant.Link" :size="ButtonSize.LabelLink">More slots</Button>
         </template>
@@ -59,17 +59,17 @@ import { IssueStatus } from '@/design-system-legacy/kit/review'
         (una pagina del menu rapido, poi la sua domanda) e differiscono di 1 px: non si leggono come
         due livelli, solo come una svista.
         <template #current>
-          <div class="flex flex-col gap-8">
+          <div class="flex flex-col gap-legacy-8">
             <Heading :variant="HeadingVariant.PageTitle">Riavvia? (PageTitle, 17)</Heading>
-            <span class="text-dialog text-ink">Riavvia? (dialogo, 18)</span>
+            <span class="text-legacy-dialog text-legacy-ink">Riavvia? (dialogo, 18)</span>
           </div>
         </template>
         <template #proposed>
-          <div class="flex flex-col gap-8">
-            <Heading :variant="HeadingVariant.PageTitle" class="text-dialog">
+          <div class="flex flex-col gap-legacy-8">
+            <Heading :variant="HeadingVariant.PageTitle" class="text-legacy-dialog">
               Riavvia? (PageTitle, 18)
             </Heading>
-            <span class="text-dialog text-ink">Riavvia? (dialogo, 18)</span>
+            <span class="text-legacy-dialog text-legacy-ink">Riavvia? (dialogo, 18)</span>
           </div>
         </template>
         <template #solution>

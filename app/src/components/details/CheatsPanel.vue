@@ -119,25 +119,31 @@ async function importFile() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-8">
-    <p class="m-0 text-ink-muted">
+  <div class="flex flex-col gap-legacy-8">
+    <p class="m-legacy-0 text-legacy-ink-muted">
       {{ supported ? t('details.cheats.lead') : t('details.cheats.unsupported') }}
     </p>
     <template v-if="supported && list">
-      <DetailsCard v-if="list.length" class="divide-y divide-line overflow-hidden p-0 touch:p-0">
+      <DetailsCard
+        v-if="list.length"
+        class="divide-y divide-legacy-line overflow-hidden p-legacy-0 touch:p-legacy-0"
+      >
         <div
           v-for="(c, i) in list"
           :key="i"
-          class="flex items-center gap-10 px-12 py-8 touch:px-14"
+          class="flex items-center gap-legacy-10 px-legacy-12 py-legacy-8 touch:px-legacy-14"
         >
           <Switch
             :model-value="c.enabled"
             :aria-label="cheatTitle(c)"
             @update:model-value="(on: boolean) => toggle(i, on)"
           />
-          <div class="flex min-w-0 flex-1 flex-col gap-2">
-            <span class="truncate font-medium">{{ cheatTitle(c) }}</span>
-            <span v-if="c.name" class="truncate font-mono text-caption text-ink-muted">
+          <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
+            <span class="truncate font-legacy-medium">{{ cheatTitle(c) }}</span>
+            <span
+              v-if="c.name"
+              class="truncate font-legacy-mono text-legacy-caption text-legacy-ink-muted"
+            >
               {{ c.code }}
             </span>
           </div>
@@ -153,9 +159,9 @@ async function importFile() {
           </Button>
         </div>
       </DetailsCard>
-      <p v-else class="m-0 text-ink-muted">{{ t('details.cheats.empty') }}</p>
+      <p v-else class="m-legacy-0 text-legacy-ink-muted">{{ t('details.cheats.empty') }}</p>
 
-      <DetailsCard class="flex flex-col gap-8">
+      <DetailsCard class="flex flex-col gap-legacy-8">
         <Heading as="h2" :variant="HeadingVariant.Overline">{{
           t('details.cheats.addTitle')
         }}</Heading>
@@ -169,11 +175,11 @@ async function importFile() {
           v-model="code"
           multiline
           :variant="InputVariant.Area"
-          class="font-mono"
+          class="font-legacy-mono"
           :placeholder="t('details.cheats.code')"
           :aria-label="t('details.cheats.code')"
         />
-        <div class="flex flex-wrap gap-8">
+        <div class="flex flex-wrap gap-legacy-8">
           <DetailsAction :icon="Plus" :disabled="!canAdd" :loading="busy === 'add'" @click="add">
             {{ t('details.cheats.add') }}
           </DetailsAction>

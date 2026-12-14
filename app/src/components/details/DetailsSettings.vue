@@ -45,9 +45,11 @@ function confirmResetAll() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-8">
-    <p class="m-0 text-ink-muted">{{ t('details.settings.lead', { title: game.title }) }}</p>
-    <DetailsCard class="divide-y divide-line overflow-hidden p-0 touch:p-0">
+  <div class="flex flex-col gap-legacy-8">
+    <p class="m-legacy-0 text-legacy-ink-muted">
+      {{ t('details.settings.lead', { title: game.title }) }}
+    </p>
+    <DetailsCard class="divide-y divide-legacy-line overflow-hidden p-legacy-0 touch:p-legacy-0">
       <OverrideRow
         v-for="r in rows"
         :key="r.key"
@@ -56,7 +58,7 @@ function confirmResetAll() {
         @reset="emit('reset', r.key)"
       />
     </DetailsCard>
-    <div class="flex flex-wrap gap-8">
+    <div class="flex flex-wrap gap-legacy-8">
       <DetailsAction :icon="SlidersHorizontal" @click="emit('open')">
         {{ t('details.settings.more') }}
       </DetailsAction>
@@ -72,7 +74,7 @@ function confirmResetAll() {
       escape-closes
       @back="closeAsk"
     >
-      <p class="m-0">{{ t('details.settings.resetAllText', { title: game.title }) }}</p>
+      <p class="m-legacy-0">{{ t('details.settings.resetAllText', { title: game.title }) }}</p>
       <template #actions>
         <Button :size="ButtonSize.Medium" data-nav-initial @click="closeAsk">
           {{ t('details.settings.cancel') }}

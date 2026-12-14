@@ -24,7 +24,7 @@ import UndoLoadBannerSection from './UndoLoadBannerSection.vue'
 </script>
 
 <template>
-  <div class="flex flex-col gap-16">
+  <div class="flex flex-col gap-legacy-16">
     <QuickSavesSection />
     <SpeedPickerSection />
     <ToolTilesSection />

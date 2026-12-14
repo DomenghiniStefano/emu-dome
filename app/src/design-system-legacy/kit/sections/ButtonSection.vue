@@ -57,7 +57,7 @@ const PAD_STYLES = [
       <Button :variant="ButtonVariant.Primary" :size="ButtonSize.Large" disabled>Play</Button>
     </KitState>
     <KitState label="Medium (dialog actions)">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :size="ButtonSize.Medium">Not now</Button>
         <Button :variant="ButtonVariant.Primary" :size="ButtonSize.Medium">Resume</Button>
       </div>
@@ -74,7 +74,7 @@ const PAD_STYLES = [
     <KitState
       label="Loading (a Google Drive action running): a turning circle for its icon, a press ignored, still focusable"
     >
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :icon="RefreshCw" loading>Sync now</Button>
         <Button :variant="ButtonVariant.Primary" :icon="Save" loading>Save</Button>
         <Button :size="ButtonSize.ToolIcon" :icon="CloudUpload" label="Upload" loading />
@@ -109,11 +109,11 @@ const PAD_STYLES = [
       <Button :variant="ButtonVariant.Danger" :size="ButtonSize.Medium">Delete slot 1</Button>
     </KitState>
     <KitState label="SoftAccent · TileAction, Soft · TileAction (a tile's actions)">
-      <div class="flex w-field gap-6">
+      <div class="flex w-legacy-field gap-legacy-6">
         <Button
           :variant="ButtonVariant.SoftAccent"
           :size="ButtonSize.TileAction"
-          class="min-w-0 flex-1"
+          class="min-w-legacy-0 flex-1"
         >
           Play from here
         </Button>
@@ -124,10 +124,10 @@ const PAD_STYLES = [
     </KitState>
     <KitState label="Primary · Large on the phone (touch density, full width)">
       <div data-density="touch" class="flex">
-        <Button :variant="ButtonVariant.Primary" :size="ButtonSize.Large" class="w-field">
+        <Button :variant="ButtonVariant.Primary" :size="ButtonSize.Large" class="w-legacy-field">
           <Play
             :size="16"
-            class="touch:size-18"
+            class="touch:size-legacy-18"
             fill="currentColor"
             :stroke-width="0"
             aria-hidden="true"
@@ -142,7 +142,7 @@ const PAD_STYLES = [
       </Button>
     </KitState>
     <KitState label="Soft · Tall">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :size="ButtonSize.Tall">
           <Heart :size="16" :stroke-width="1.75" aria-hidden="true" />
           Add to favourites
@@ -167,7 +167,7 @@ const PAD_STYLES = [
       <Button :variant="ButtonVariant.GhostRegular" :size="ButtonSize.Small">Remove</Button>
     </KitState>
     <KitState label="Soft · fade Dim, and disabled (half faded)">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :variant="ButtonVariant.Soft" :fade="ButtonFade.Dim">Choose a folder</Button>
         <Button :variant="ButtonVariant.Soft" :fade="ButtonFade.Dim" disabled>Sign in</Button>
       </div>
@@ -176,7 +176,7 @@ const PAD_STYLES = [
       <Button :size="ButtonSize.Tall">Add a folder</Button>
     </KitState>
     <KitState label="Footer: desktop, and on the phone">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :size="ButtonSize.Footer">Back</Button>
         <div data-density="touch" class="flex">
           <Button :size="ButtonSize.Footer">Back</Button>
@@ -184,7 +184,7 @@ const PAD_STYLES = [
       </div>
     </KitState>
     <KitState label="On the phone (touch density): Small, Default, Tall, Footer, Large">
-      <div data-density="touch" class="flex flex-wrap items-center gap-8">
+      <div data-density="touch" class="flex flex-wrap items-center gap-legacy-8">
         <Button :variant="ButtonVariant.GhostRegular" :size="ButtonSize.Small">Remove</Button>
         <Button :fade="ButtonFade.Dim">Choose</Button>
         <Button :size="ButtonSize.Tall">Add a folder</Button>
@@ -197,8 +197,8 @@ const PAD_STYLES = [
       :key="pad.variant"
       :label="`${pad.name}: shoulder, menu, face, system, a held face (over a game's colours, at the style's fade)`"
     >
-      <div class="flex flex-wrap items-center gap-8 bg-cover-2 p-8">
-        <div class="flex flex-wrap items-center gap-8 opacity-pad">
+      <div class="flex flex-wrap items-center gap-legacy-8 bg-legacy-cover-2 p-legacy-8">
+        <div class="flex flex-wrap items-center gap-legacy-8 opacity-legacy-pad">
           <Button :variant="pad.variant" :size="ButtonSize.PadShoulder">
             <PadShape kind="shoulderL" /><span class="relative">L</span>
           </Button>
@@ -221,13 +221,13 @@ const PAD_STYLES = [
       </div>
     </KitState>
     <KitState label="Tool and ToolIcon (the C06 editor's toolbar): desktop, and on the phone">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :size="ButtonSize.ToolIcon" aria-label="Undo">
           <Settings :size="18" :stroke-width="1.75" aria-hidden="true" />
         </Button>
         <Button :size="ButtonSize.Tool">Size</Button>
         <Button :variant="ButtonVariant.Primary" :size="ButtonSize.Tool">Save</Button>
-        <div data-density="touch" class="flex gap-8 text-lead">
+        <div data-density="touch" class="flex gap-legacy-8 text-legacy-lead">
           <Button :size="ButtonSize.ToolIcon" aria-label="Undo">
             <Settings :size="18" :stroke-width="1.75" aria-hidden="true" />
           </Button>
@@ -237,15 +237,15 @@ const PAD_STYLES = [
       </div>
     </KitState>
     <KitState label="Soft · CardAction: desktop, and on the phone">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :size="ButtonSize.CardAction">Show the backups</Button>
-        <div data-density="touch" class="flex text-lead">
+        <div data-density="touch" class="flex text-legacy-lead">
           <Button :size="ButtonSize.CardAction">Show the backups</Button>
         </div>
       </div>
     </KitState>
     <KitState label="Plain · IconTouch (phone)">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :variant="ButtonVariant.Plain" :size="ButtonSize.IconTouch" aria-label="Back">
           <ChevronLeft :size="24" :stroke-width="1.75" aria-hidden="true" />
         </Button>
@@ -282,7 +282,7 @@ const PAD_STYLES = [
       </Button>
     </KitState>
     <KitState label="Icon · IconSmall">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :size="ButtonSize.Icon" aria-label="Settings">
           <Settings :size="16" :stroke-width="1.75" aria-hidden="true" />
         </Button>
@@ -295,43 +295,45 @@ const PAD_STYLES = [
       <Button :variant="ButtonVariant.Quiet">Sort by: last played</Button>
     </KitState>
     <KitState label="Primary and Soft · Compact">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :variant="ButtonVariant.Primary" :size="ButtonSize.Compact">Resume</Button>
         <Button :size="ButtonSize.Compact">Saves</Button>
       </div>
     </KitState>
     <KitState label="Primary and Soft · Medium">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :variant="ButtonVariant.Primary" :size="ButtonSize.Medium">Choose a folder</Button>
         <Button :size="ButtonSize.Medium">Open a file</Button>
       </div>
     </KitState>
     <KitState label="Rail · current and not">
-      <div class="flex flex-col gap-4 bg-glass-thin p-6">
+      <div class="flex flex-col gap-legacy-4 bg-legacy-glass-thin p-legacy-6">
         <Button :variant="ButtonVariant.Rail" :size="ButtonSize.Rail" aria-current="page">
           <Library :size="20" :stroke-width="1.75" aria-hidden="true" />
-          <span class="text-rail font-medium">Library</span>
+          <span class="text-legacy-rail font-legacy-medium">Library</span>
         </Button>
         <Button :variant="ButtonVariant.Rail" :size="ButtonSize.Rail">
           <Save :size="20" :stroke-width="1.75" aria-hidden="true" />
-          <span class="text-rail font-medium">Saves</span>
+          <span class="text-legacy-rail font-legacy-medium">Saves</span>
         </Button>
       </div>
     </KitState>
     <KitState label="PhoneTab · current and not (the phone's tab bar, #29)">
-      <div class="flex w-full border-t border-line glass-thick px-4 pt-4 pb-4">
+      <div
+        class="flex w-full border-t border-legacy-line legacy-glass-thick px-legacy-4 pt-legacy-4 pb-legacy-4"
+      >
         <Button :variant="ButtonVariant.PhoneTab" :size="ButtonSize.PhoneTab" aria-current="page">
           <Library :size="24" :stroke-width="1.75" aria-hidden="true" />
-          <span class="text-fine font-medium">Library</span>
+          <span class="text-legacy-fine font-legacy-medium">Library</span>
         </Button>
         <Button :variant="ButtonVariant.PhoneTab" :size="ButtonSize.PhoneTab">
           <Save :size="24" :stroke-width="1.75" aria-hidden="true" />
-          <span class="text-fine font-medium">Saves</span>
+          <span class="text-legacy-fine font-legacy-medium">Saves</span>
         </Button>
       </div>
     </KitState>
     <KitState label="TvTab · current and not (TV mode's section tabs)">
-      <div class="flex items-center gap-24">
+      <div class="flex items-center gap-legacy-24">
         <Button :variant="ButtonVariant.TvTab" :size="ButtonSize.TvTab" aria-current="page">
           Library
         </Button>
@@ -339,13 +341,13 @@ const PAD_STYLES = [
       </div>
     </KitState>
     <KitState label="Primary · Tv, Soft · Tv (TV mode's hero actions)">
-      <div class="flex flex-wrap items-center gap-16">
+      <div class="flex flex-wrap items-center gap-legacy-16">
         <Button :variant="ButtonVariant.Primary" :size="ButtonSize.Tv">Resume</Button>
         <Button :size="ButtonSize.Tv">Game details</Button>
       </div>
     </KitState>
     <KitState label="NavItem · TvNavItem, current and not (TV mode's settings pages)">
-      <div class="flex w-panel max-w-full flex-col gap-8">
+      <div class="flex w-legacy-panel max-w-full flex-col gap-legacy-8">
         <Button :variant="ButtonVariant.NavItem" :size="ButtonSize.TvNavItem" aria-current="page">
           Video
         </Button>
@@ -353,19 +355,21 @@ const PAD_STYLES = [
       </div>
     </KitState>
     <KitState label="TvRow · TvRow (TV mode's settings rows and sheet options)">
-      <div class="flex w-panel max-w-full flex-col gap-8">
+      <div class="flex w-legacy-panel max-w-full flex-col gap-legacy-8">
         <Button :variant="ButtonVariant.TvRow" :size="ButtonSize.TvRow">
           <span>Show FPS</span>
-          <span class="text-ink-muted">Off</span>
+          <span class="text-legacy-ink-muted">Off</span>
         </Button>
         <Button :variant="ButtonVariant.TvRow" :size="ButtonSize.TvRow" disabled>
           <span>Theme</span>
-          <span class="font-semibold">Dark</span>
+          <span class="font-legacy-semibold">Dark</span>
         </Button>
       </div>
     </KitState>
     <KitState label="Inverse · CoverAction, Veil · CoverActionIcon">
-      <div class="flex w-field gap-6 rounded-card bg-cover-2 p-8">
+      <div
+        class="flex w-legacy-field gap-legacy-6 rounded-legacy-card bg-legacy-cover-2 p-legacy-8"
+      >
         <Button :variant="ButtonVariant.Inverse" :size="ButtonSize.CoverAction" class="flex-1">
           <Play :size="14" fill="currentColor" :stroke-width="0" aria-hidden="true" />
           Play
@@ -376,7 +380,7 @@ const PAD_STYLES = [
       </div>
     </KitState>
     <KitState label="Menu · MenuItem, Menu · MenuRow (selected and not)">
-      <div class="glass-thick flex w-field flex-col gap-2 p-6">
+      <div class="legacy-glass-thick flex w-legacy-field flex-col gap-legacy-2 p-legacy-6">
         <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuItem">
           <Star :size="16" :stroke-width="1.75" aria-hidden="true" />
           Add to favourites
@@ -388,24 +392,24 @@ const PAD_STYLES = [
       </div>
     </KitState>
     <KitState label="Bare · Area (a click area over a picture)">
-      <div class="relative size-48 rounded-card bg-cover-1">
+      <div class="relative size-legacy-48 rounded-legacy-card bg-legacy-cover-1">
         <Button
           :variant="ButtonVariant.Bare"
           :size="ButtonSize.Area"
-          class="absolute inset-0"
+          class="absolute inset-legacy-0"
           aria-label="Open"
         ></Button>
       </div>
     </KitState>
     <KitState label="Quick menu · Menu, Menu disabled, MenuCompact">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :size="ButtonSize.Menu">Save to slot 1</Button>
         <Button :size="ButtonSize.Menu" :fade="ButtonFade.Dim" disabled>Slot 2 is empty</Button>
         <Button :size="ButtonSize.MenuCompact">Undo changes</Button>
       </div>
     </KitState>
     <KitState label="Strong · MenuCompact · DangerOutline · Menu">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :variant="ButtonVariant.Strong" :size="ButtonSize.MenuCompact">
           Save for this game
         </Button>
@@ -416,7 +420,7 @@ const PAD_STYLES = [
       </div>
     </KitState>
     <KitState label="Pick · MenuCompact: one on, one disabled (fade Dim), one on the phone">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :variant="ButtonVariant.Pick" :size="ButtonSize.MenuCompact" :aria-pressed="true">
           Sharp pixels
         </Button>
@@ -444,7 +448,7 @@ const PAD_STYLES = [
       </div>
     </KitState>
     <KitState label="MenuPair (Soft, Strong): desktop">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :size="ButtonSize.MenuPair">Undo</Button>
         <Button :variant="ButtonVariant.Strong" :size="ButtonSize.MenuPair">
           Save for this game
@@ -452,7 +456,7 @@ const PAD_STYLES = [
       </div>
     </KitState>
     <KitState label="On the phone · Menu, MenuCompact, MenuPair (Strong)">
-      <div data-density="touch" class="flex items-center gap-8 text-lead">
+      <div data-density="touch" class="flex items-center gap-legacy-8 text-legacy-lead">
         <Button :size="ButtonSize.Menu">Load</Button>
         <Button :size="ButtonSize.MenuCompact">Undo load</Button>
         <Button :variant="ButtonVariant.Strong" :size="ButtonSize.MenuPair">
@@ -461,12 +465,12 @@ const PAD_STYLES = [
       </div>
     </KitState>
     <KitState label="Primary · MenuMain: desktop, and on the phone">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :variant="ButtonVariant.Primary" :size="ButtonSize.MenuMain">
           <Play :size="18" fill="currentColor" :stroke-width="0" aria-hidden="true" />
           Resume game
         </Button>
-        <div data-density="touch" class="grid w-field text-lead">
+        <div data-density="touch" class="grid w-legacy-field text-legacy-lead">
           <Button :variant="ButtonVariant.Primary" :size="ButtonSize.MenuMain">Resume</Button>
         </div>
       </div>
@@ -474,18 +478,18 @@ const PAD_STYLES = [
     <KitState
       label="The phone quick menu's first level: QuickTile (Soft, Primary), QuickRow, Strip (on: aria-pressed), StripDanger"
     >
-      <div data-density="touch" class="flex w-panel flex-col gap-8 text-lead">
-        <div class="grid grid-cols-3 gap-8">
+      <div data-density="touch" class="flex w-legacy-panel flex-col gap-legacy-8 text-legacy-lead">
+        <div class="grid grid-cols-3 gap-legacy-8">
           <Button :variant="ButtonVariant.Soft" :size="ButtonSize.QuickTile" :icon="Save">
             <span class="flex flex-col">
-              <span class="font-semibold">Quick save</span>
-              <span class="text-fine text-ink-muted">Slot 1</span>
+              <span class="font-legacy-semibold">Quick save</span>
+              <span class="text-legacy-fine text-legacy-ink-muted">Slot 1</span>
             </span>
           </Button>
           <Button :variant="ButtonVariant.Soft" :size="ButtonSize.QuickTile" :icon="RotateCcw">
             <span class="flex flex-col">
-              <span class="font-semibold">Quick load</span>
-              <span class="text-fine text-ink-muted">Slot 1 · 21:39</span>
+              <span class="font-legacy-semibold">Quick load</span>
+              <span class="text-legacy-fine text-legacy-ink-muted">Slot 1 · 21:39</span>
             </span>
           </Button>
           <Button
@@ -500,7 +504,7 @@ const PAD_STYLES = [
         <Button :variant="ButtonVariant.Soft" :size="ButtonSize.QuickRow" :icon="Save">
           Quick save
         </Button>
-        <div class="flex gap-4">
+        <div class="flex gap-legacy-4">
           <Button :variant="ButtonVariant.Strip" :size="ButtonSize.Strip" :icon="FastForward">
             Speed up
           </Button>
@@ -527,7 +531,7 @@ const PAD_STYLES = [
       </div>
     </KitState>
     <KitState label="Ghost · Back, Step, Step disabled, Step on the phone, IconTouch">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :variant="ButtonVariant.Ghost" :size="ButtonSize.Back">
           <ChevronLeft :size="18" :stroke-width="1.75" aria-hidden="true" />
           Quick menu
@@ -542,7 +546,7 @@ const PAD_STYLES = [
           <Button :variant="ButtonVariant.Ghost" :size="ButtonSize.Step" aria-label="Next">
             <ChevronRight
               :size="16"
-              class="touch:size-18"
+              class="touch:size-legacy-18"
               :stroke-width="1.75"
               aria-hidden="true"
             />
@@ -554,12 +558,12 @@ const PAD_STYLES = [
       </div>
     </KitState>
     <KitState label="Link · Text, Link · LabelLink: desktop, and LabelLink on the phone">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :variant="ButtonVariant.Link" :size="ButtonSize.Text">Undo</Button>
         <Button :variant="ButtonVariant.Link" :size="ButtonSize.LabelLink"
           >More slots and saves</Button
         >
-        <div data-density="touch" class="flex text-lead">
+        <div data-density="touch" class="flex text-legacy-lead">
           <Button :variant="ButtonVariant.Link" :size="ButtonSize.LabelLink">More slots</Button>
         </div>
       </div>
@@ -570,7 +574,7 @@ const PAD_STYLES = [
       </div>
     </KitState>
     <KitState label="fade None (settings rows): not faded when disabled, the row fades instead">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :variant="ButtonVariant.Soft" :fade="ButtonFade.None">Choose an image…</Button>
         <Button :variant="ButtonVariant.Soft" :fade="ButtonFade.None" disabled>Export…</Button>
         <Button
@@ -592,7 +596,7 @@ const PAD_STYLES = [
       </div>
     </KitState>
     <KitState label="NavHead, NavItem · NavItem: a side list, the current page marked">
-      <div class="flex w-sidebar max-w-full flex-col gap-2">
+      <div class="flex w-legacy-sidebar max-w-full flex-col gap-legacy-2">
         <Button :variant="ButtonVariant.NavHead" :size="ButtonSize.NavItem">
           <span class="flex-1 text-left">Overview</span>
         </Button>
@@ -605,18 +609,20 @@ const PAD_STYLES = [
       </div>
     </KitState>
     <KitState label="LinkRow · LinkRow: rows of a card list that open a page">
-      <div class="flex w-page max-w-full flex-col rounded-card border border-line bg-surface">
+      <div
+        class="flex w-legacy-page max-w-full flex-col rounded-legacy-card border border-legacy-line bg-legacy-surface"
+      >
         <Button v-for="n in 2" :key="n" :variant="ButtonVariant.LinkRow" :size="ButtonSize.LinkRow">
-          <span class="flex min-w-0 flex-1 flex-col">
-            <span class="font-medium text-ink">Screen effect {{ n }}</span>
-            <span class="text-caption">Screen effects</span>
+          <span class="flex min-w-legacy-0 flex-1 flex-col">
+            <span class="font-legacy-medium text-legacy-ink">Screen effect {{ n }}</span>
+            <span class="text-legacy-caption">Screen effects</span>
           </span>
           <ChevronRight :size="16" :stroke-width="1.75" aria-hidden="true" />
         </Button>
       </div>
     </KitState>
     <KitState label="Swatch · IconSmall: the chosen one ringed, a disabled one">
-      <div class="flex gap-10" role="radiogroup" aria-label="Accent">
+      <div class="flex gap-legacy-10" role="radiogroup" aria-label="Accent">
         <Button
           v-for="(c, i) in ACCENT_SWATCHES.slice(0, 3)"
           :key="c"
@@ -632,14 +638,18 @@ const PAD_STYLES = [
       </div>
     </KitState>
     <KitState label="Field · Compact: the top bar's search; BarIcon · Icon: closed and open">
-      <div class="flex max-w-full flex-wrap items-center gap-8 bg-glass-thin p-6">
+      <div
+        class="flex max-w-full flex-wrap items-center gap-legacy-8 bg-legacy-glass-thin p-legacy-6"
+      >
         <Button
           :variant="ButtonVariant.Field"
           :size="ButtonSize.Compact"
-          class="w-topbar-search max-w-full min-w-0 shrink"
+          class="w-legacy-topbar-search max-w-full min-w-legacy-0 shrink"
         >
           <Search :size="16" :stroke-width="1.75" aria-hidden="true" />
-          <span class="min-w-0 flex-1 truncate text-left">Search games, actions and settings</span>
+          <span class="min-w-legacy-0 flex-1 truncate text-left"
+            >Search games, actions and settings</span
+          >
         </Button>
         <Button :variant="ButtonVariant.BarIcon" :size="ButtonSize.Icon" aria-label="Notifications">
           <Bell :size="20" :stroke-width="1.75" aria-hidden="true" />
@@ -655,33 +665,42 @@ const PAD_STYLES = [
       </div>
     </KitState>
     <KitState label="Result · Result: a search result, one disabled with its reason">
-      <div class="flex w-panel max-w-full flex-col glass-thick p-8">
+      <div class="flex w-legacy-panel max-w-full flex-col legacy-glass-thick p-legacy-8">
         <Button :variant="ButtonVariant.Result" :size="ButtonSize.Result">
-          <Settings :size="20" :stroke-width="1.75" class="text-ink-muted" aria-hidden="true" />
+          <Settings
+            :size="20"
+            :stroke-width="1.75"
+            class="text-legacy-ink-muted"
+            aria-hidden="true"
+          />
           <span class="flex flex-col">
-            <span class="font-medium">Vertical sync (V-Sync)</span>
-            <span class="text-caption text-ink-muted">Settings · Video</span>
+            <span class="font-legacy-medium">Vertical sync (V-Sync)</span>
+            <span class="text-legacy-caption text-legacy-ink-muted">Settings · Video</span>
           </span>
-          <span class="ml-auto text-caption text-ink-muted">On</span>
+          <span class="ml-auto text-legacy-caption text-legacy-ink-muted">On</span>
         </Button>
         <Button :variant="ButtonVariant.Result" :size="ButtonSize.Result" disabled>
-          <Save :size="20" :stroke-width="1.75" class="text-ink-muted" aria-hidden="true" />
+          <Save :size="20" :stroke-width="1.75" class="text-legacy-ink-muted" aria-hidden="true" />
           <span class="flex flex-col">
-            <span class="font-medium">Quick save to the current slot</span>
-            <span class="text-caption text-ink-muted">Open a game to use it</span>
+            <span class="font-legacy-medium">Quick save to the current slot</span>
+            <span class="text-legacy-caption text-legacy-ink-muted">Open a game to use it</span>
           </span>
         </Button>
       </div>
     </KitState>
     <KitState label="Result · Notice: a notification, unread and read">
-      <div class="flex w-notifications max-w-full flex-col divide-y divide-line glass-thick p-12">
+      <div
+        class="flex w-legacy-notifications max-w-full flex-col divide-y divide-legacy-line legacy-glass-thick p-legacy-12"
+      >
         <Button v-for="n in 2" :key="n" :variant="ButtonVariant.Result" :size="ButtonSize.Notice">
-          <span class="mt-5 size-8 flex-none rounded-full bg-ink-faint"></span>
-          <span class="flex min-w-0 flex-1 flex-col gap-2">
-            <span :class="n === 1 ? 'font-semibold' : 'font-medium'">Controller connected</span>
-            <span class="text-caption text-ink-muted">Xbox Wireless Controller</span>
+          <span class="mt-legacy-5 size-legacy-8 flex-none rounded-full bg-legacy-ink-faint"></span>
+          <span class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
+            <span :class="n === 1 ? 'font-legacy-semibold' : 'font-legacy-medium'"
+              >Controller connected</span
+            >
+            <span class="text-legacy-caption text-legacy-ink-muted">Xbox Wireless Controller</span>
           </span>
-          <span class="flex-none text-caption text-ink-muted">5 minutes ago</span>
+          <span class="flex-none text-legacy-caption text-legacy-ink-muted">5 minutes ago</span>
         </Button>
       </div>
     </KitState>
@@ -692,14 +711,16 @@ const PAD_STYLES = [
         una colonna) il pulsante esce dal riquadro che lo contiene e fa scorrere la pagina di lato.
         Segmented e Select invece accorciano con «…». Qui sotto un riquadro largo 200.
         <template #current>
-          <div class="flex w-field max-w-full border border-dashed border-line">
+          <div class="flex w-legacy-field max-w-full border border-dashed border-legacy-line">
             <Button>Ripristina le impostazioni di tutti i giochi</Button>
           </div>
         </template>
         <template #proposed>
-          <div class="flex w-field max-w-full border border-dashed border-line">
-            <Button class="max-w-full min-w-0 shrink">
-              <span class="min-w-0 truncate">Ripristina le impostazioni di tutti i giochi</span>
+          <div class="flex w-legacy-field max-w-full border border-dashed border-legacy-line">
+            <Button class="max-w-full min-w-legacy-0 shrink">
+              <span class="min-w-legacy-0 truncate"
+                >Ripristina le impostazioni di tutti i giochi</span
+              >
             </Button>
           </div>
         </template>
@@ -719,7 +740,7 @@ const PAD_STYLES = [
         CardAction e Bare lo rispettano già. In più, su desktop Tall e Footer hanno le stesse
         classi: sono due nomi per lo stesso pulsante, che si separano solo sul telefono.
         <template #current>
-          <div data-density="touch" class="flex flex-wrap items-center gap-8">
+          <div data-density="touch" class="flex flex-wrap items-center gap-legacy-8">
             <Button :variant="ButtonVariant.GhostRegular" :size="ButtonSize.Small">Rimuovi</Button>
             <Button>Scegli</Button>
             <Button :size="ButtonSize.Tall">Aggiungi una cartella</Button>
@@ -727,16 +748,16 @@ const PAD_STYLES = [
           </div>
         </template>
         <template #proposed>
-          <div data-density="touch" class="flex flex-wrap items-center gap-8">
+          <div data-density="touch" class="flex flex-wrap items-center gap-legacy-8">
             <Button
               :variant="ButtonVariant.GhostRegular"
               :size="ButtonSize.Small"
-              class="touch:h-touch"
+              class="touch:h-legacy-touch"
             >
               Rimuovi
             </Button>
-            <Button class="touch:h-touch">Scegli</Button>
-            <Button :size="ButtonSize.Tall" class="touch:h-48">Aggiungi una cartella</Button>
+            <Button class="touch:h-legacy-touch">Scegli</Button>
+            <Button :size="ButtonSize.Tall" class="touch:h-legacy-48">Aggiungi una cartella</Button>
             <Button :size="ButtonSize.Footer">Indietro</Button>
           </div>
         </template>
@@ -752,20 +773,20 @@ const PAD_STYLES = [
         (opacity-locked: Card NavRow e ListRow, SelectItem, le righe bloccate delle impostazioni).
         Nel menu rapido un NavRow a 0,55 sta vicino a pulsanti Dim a 0,5: stessa cosa, tre valori.
         <template #current>
-          <div class="flex w-field flex-col gap-8">
+          <div class="flex w-legacy-field flex-col gap-legacy-8">
             <Button disabled>Normal · 0,4</Button>
             <Button :fade="ButtonFade.Dim" disabled>Dim · 0,5</Button>
             <Card as="button" :variant="CardVariant.NavRow" disabled>NavRow · 0,55</Card>
           </div>
         </template>
         <template #proposed>
-          <div class="flex w-field flex-col gap-8">
+          <div class="flex w-legacy-field flex-col gap-legacy-8">
             <Button disabled>Normal · 0,4</Button>
             <Button disabled>Dim → Normal · 0,4</Button>
             <Card
               as="button"
               :variant="CardVariant.NavRow"
-              class="disabled:opacity-disabled"
+              class="disabled:opacity-legacy-disabled"
               disabled
             >
               NavRow · 0,4
@@ -788,8 +809,8 @@ const PAD_STYLES = [
           <Button :variant="ButtonVariant.Danger">Elimina</Button>
         </template>
         <template #proposed>
-          <Button class="border-line-strong">Scegli una cartella</Button>
-          <Button :variant="ButtonVariant.Danger" class="border-line-strong">Elimina</Button>
+          <Button class="border-legacy-line-strong">Scegli una cartella</Button>
+          <Button :variant="ButtonVariant.Danger" class="border-legacy-line-strong">Elimina</Button>
         </template>
         <template #solution>
           O alzare line di Chiaro (colors.css, il blocco data-theme light) a circa il 15% di nero,

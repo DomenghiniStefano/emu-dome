@@ -96,18 +96,23 @@ function closeSheet() {
     @click="sheet = true"
     @tv-step="step"
   >
-    <span class="flex min-w-0 flex-1 flex-col gap-4" aria-hidden="true">
-      <span class="font-medium">{{ t('settingsUi.scopeTitle') }}</span>
-      <span class="hidden text-tv-hint text-ink-muted group-focus:block">{{ note }}</span>
+    <span class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-4" aria-hidden="true">
+      <span class="font-legacy-medium">{{ t('settingsUi.scopeTitle') }}</span>
+      <span class="hidden text-legacy-tv-hint text-legacy-ink-muted group-focus:block">{{
+        note
+      }}</span>
     </span>
-    <span class="flex flex-none items-center gap-12 text-ink-muted" aria-hidden="true">
+    <span
+      class="flex flex-none items-center gap-legacy-12 text-legacy-ink-muted"
+      aria-hidden="true"
+    >
       <ChevronLeft
         v-if="levels.length > 1"
-        class="invisible size-tv-glyph flex-none group-focus:visible"
+        class="invisible size-legacy-tv-glyph flex-none group-focus:visible"
         :stroke-width="2.25"
       />
-      <span class="font-semibold text-ink">{{ levelName(effective) }}</span>
-      <ChevronRight class="size-tv-glyph flex-none" :stroke-width="2.25" />
+      <span class="font-legacy-semibold text-legacy-ink">{{ levelName(effective) }}</span>
+      <ChevronRight class="size-legacy-tv-glyph flex-none" :stroke-width="2.25" />
     </span>
   </Button>
 

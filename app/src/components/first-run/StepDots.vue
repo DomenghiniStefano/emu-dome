@@ -8,19 +8,23 @@ defineProps<{ steps: FirstRunStep[]; index: number; known: boolean }>()
 const { t } = useI18n()
 
 const dotClass = (i: number, index: number) =>
-  i === index ? 'w-24 bg-accent-text' : i < index ? 'w-8 bg-dot-done' : 'w-8 bg-dot'
+  i === index
+    ? 'w-legacy-24 bg-legacy-accent-text'
+    : i < index
+      ? 'w-legacy-8 bg-legacy-dot-done'
+      : 'w-legacy-8 bg-legacy-dot'
 </script>
 
 <template>
   <ol
-    class="m-0 flex h-dots flex-none list-none items-center justify-center gap-8 p-0 touch:h-dots-touch touch:items-end touch:pb-12"
+    class="m-legacy-0 flex h-legacy-dots flex-none list-none items-center justify-center gap-legacy-8 p-legacy-0 touch:h-legacy-dots-touch touch:items-end touch:pb-legacy-12"
     :class="!known && 'invisible'"
     :aria-label="t('firstRun.steps')"
   >
     <li
       v-for="(s, i) in steps"
       :key="s"
-      class="h-8 rounded-full"
+      class="h-legacy-8 rounded-full"
       :class="dotClass(i, index)"
       :aria-label="t(`firstRun.step.${s}`)"
       :aria-current="i === index ? 'step' : undefined"

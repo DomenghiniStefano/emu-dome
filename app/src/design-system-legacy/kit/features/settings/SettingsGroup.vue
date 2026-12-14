@@ -19,7 +19,7 @@ provideToasts(createToasts())
 </script>
 
 <template>
-  <div class="flex flex-col gap-24">
+  <div class="flex flex-col gap-legacy-24">
     <SettingRowStatesSection />
     <SettingRowControlsSection />
     <SettingRowBlocksSection />

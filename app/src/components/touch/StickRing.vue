@@ -23,7 +23,7 @@ const knob = computed(() => ({
 
 <template>
   <svg
-    class="pointer-events-none absolute inset-0 size-full overflow-visible"
+    class="pointer-events-none absolute inset-legacy-0 size-full overflow-visible"
     :class="SKIN_PART[skin].base"
     :viewBox="`0 0 ${BOX} ${BOX}`"
     aria-hidden="true"

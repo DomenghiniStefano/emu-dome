@@ -18,11 +18,11 @@ const POINTS: { key: 'folder' | 'when' | 'conflict' | 'device' | 'games'; icon: 
 </script>
 
 <template>
-  <ul class="m-0 flex list-none flex-col gap-8 p-0">
-    <li v-for="p in POINTS" :key="p.key" class="flex gap-8">
+  <ul class="m-legacy-0 flex list-none flex-col gap-legacy-8 p-legacy-0">
+    <li v-for="p in POINTS" :key="p.key" class="flex gap-legacy-8">
       <component
         :is="p.icon"
-        class="flex-none text-ink-muted"
+        class="flex-none text-legacy-ink-muted"
         :size="18"
         :stroke-width="1.75"
         aria-hidden="true"

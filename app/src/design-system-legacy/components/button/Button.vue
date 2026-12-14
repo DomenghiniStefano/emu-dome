@@ -98,7 +98,7 @@ const listeners = computed(() => (hasTip.value ? tip.on : {}))
       :is="shownIcon"
       v-if="shownIcon"
       :size="iconPx"
-      :class="cn(iconClass, loading && 'animate-busy-spin')"
+      :class="cn(iconClass, loading && 'animate-legacy-busy-spin')"
       :stroke-width="iconFilled && !loading ? 0 : BUTTON_ICON_STROKE"
       :fill="iconFilled && !loading ? 'currentColor' : 'none'"
       aria-hidden="true"

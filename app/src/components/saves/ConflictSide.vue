@@ -18,23 +18,23 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <Card :pad="CardPad.Snug" class="gap-8 text-ink">
-    <SaveThumb :src="version.thumbUrl" class="aspect-3/2 rounded-control" />
-    <div class="flex items-center gap-8 text-heading">
+  <Card :pad="CardPad.Snug" class="gap-legacy-8 text-legacy-ink">
+    <SaveThumb :src="version.thumbUrl" class="aspect-3/2 rounded-legacy-control" />
+    <div class="flex items-center gap-legacy-8 text-legacy-heading">
       <span>{{ version.device }}</span>
       <Badge v-if="newest">{{ t('saves.conflict.newest') }}</Badge>
     </div>
     <dl
-      class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-8 gap-y-2 text-caption text-ink-muted tabular-nums"
+      class="m-legacy-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-legacy-8 gap-y-legacy-2 text-legacy-caption text-legacy-ink-muted tabular-nums"
     >
       <dt>{{ t('saves.conflict.saved') }}</dt>
-      <dd class="m-0 text-ink">{{ saveWhenLabel(version.savedAt) }}</dd>
+      <dd class="m-legacy-0 text-legacy-ink">{{ saveWhenLabel(version.savedAt) }}</dd>
       <template v-if="version.playTimeSecs !== null">
         <dt>{{ t('saves.conflict.playTime') }}</dt>
-        <dd class="m-0 text-ink">{{ playTimeLabel(version.playTimeSecs, true) }}</dd>
+        <dd class="m-legacy-0 text-legacy-ink">{{ playTimeLabel(version.playTimeSecs, true) }}</dd>
       </template>
       <dt>{{ t('saves.conflict.size') }}</dt>
-      <dd class="m-0 text-ink">{{ sizeLabel(version.size) }}</dd>
+      <dd class="m-legacy-0 text-legacy-ink">{{ sizeLabel(version.size) }}</dd>
     </dl>
     <!-- at the bottom: both sides keep it on one line when one has a line less -->
     <Button

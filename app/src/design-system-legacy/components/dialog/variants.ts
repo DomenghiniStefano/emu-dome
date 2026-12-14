@@ -38,35 +38,40 @@ export type DialogSize = (typeof DialogSize)[keyof typeof DialogSize]
 
 // One column as wide as the window less its gutter (`minmax(0,1fr)`): a panel never grows past
 // it, whatever its content (a long path without a break point, #29 on a 412 px phone).
-export const dialogOverlayVariants = cva('fixed inset-0 z-dialog grid bg-scrim p-12', {
-  variants: {
-    size: {
-      [DialogSize.Default]: 'grid-cols-[minmax(0,1fr)] place-items-center',
-      [DialogSize.Wide]: 'grid-cols-[minmax(0,1fr)] place-items-center backdrop-blur-dim',
-      [DialogSize.Palette]:
-        'grid-cols-[minmax(0,1fr)] items-start justify-items-center pt-palette-top touch:p-0',
-      [DialogSize.TvSheet]: 'grid-cols-[minmax(0,1fr)] p-0 backdrop-blur-dim',
-      [DialogSize.Sheet]: 'grid-cols-[minmax(0,1fr)] place-items-center touch:items-end touch:p-0',
+export const dialogOverlayVariants = cva(
+  'fixed inset-legacy-0 z-legacy-dialog grid bg-legacy-scrim p-legacy-12',
+  {
+    variants: {
+      size: {
+        [DialogSize.Default]: 'grid-cols-[minmax(0,1fr)] place-items-center',
+        [DialogSize.Wide]: 'grid-cols-[minmax(0,1fr)] place-items-center backdrop-blur-legacy-dim',
+        [DialogSize.Palette]:
+          'grid-cols-[minmax(0,1fr)] items-start justify-items-center pt-legacy-palette-top touch:p-legacy-0',
+        [DialogSize.TvSheet]: 'grid-cols-[minmax(0,1fr)] p-legacy-0 backdrop-blur-legacy-dim',
+        [DialogSize.Sheet]:
+          'grid-cols-[minmax(0,1fr)] place-items-center touch:items-end touch:p-legacy-0',
+      },
     },
+    defaultVariants: { size: DialogSize.Default },
   },
-  defaultVariants: { size: DialogSize.Default },
-})
+)
 
 // TV mode: every panel (not the full-screen TvSheet, which has its own TV sizes) is drawn at the
-// desk's sizes and shown `zoom-tv` larger, as the quick menu is (#233), so every dialog of every
+// desk's sizes and shown `legacy-zoom-tv` larger, as the quick menu is (#233), so every dialog of every
 // screen gets the TV's reading size here, in one place.
-export const dialogContentVariants = cva('glass-thick flex flex-col', {
+export const dialogContentVariants = cva('legacy-glass-thick flex flex-col', {
   variants: {
     size: {
-      [DialogSize.Default]: 'w-full max-w-dialog gap-8 p-dialog-pad tv:zoom-tv',
+      [DialogSize.Default]:
+        'w-full max-w-legacy-dialog gap-legacy-8 p-legacy-dialog-pad tv:legacy-zoom-tv',
       [DialogSize.Wide]:
-        'max-h-full w-panel max-w-full gap-8 overflow-auto p-dialog-pad tv:zoom-tv',
+        'max-h-full w-legacy-panel max-w-full gap-legacy-8 overflow-auto p-legacy-dialog-pad tv:legacy-zoom-tv',
       [DialogSize.Palette]:
-        'max-h-full w-panel max-w-full gap-0 overflow-hidden p-0 tv:zoom-tv touch:size-full touch:max-h-none touch:rounded-none touch:border-0 touch:pt-safe-top touch:pr-safe-right touch:pb-safe-bottom touch:pl-safe-left',
+        'max-h-full w-legacy-panel max-w-full gap-legacy-0 overflow-hidden p-legacy-0 tv:legacy-zoom-tv touch:size-full touch:max-h-none touch:rounded-none touch:border-0 touch:pt-legacy-safe-top touch:pr-legacy-safe-right touch:pb-legacy-safe-bottom touch:pl-legacy-safe-left',
       [DialogSize.TvSheet]:
-        'size-full min-h-0 gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none',
+        'size-full min-h-legacy-0 gap-legacy-0 overflow-hidden rounded-none border-0 p-legacy-0 shadow-none',
       [DialogSize.Sheet]:
-        'max-h-full w-full max-w-dialog gap-12 overflow-auto p-dialog-pad tv:zoom-tv touch:max-w-none touch:rounded-b-none touch:border-b-0 touch:pb-sheet-bottom',
+        'max-h-full w-full max-w-legacy-dialog gap-legacy-12 overflow-auto p-legacy-dialog-pad tv:legacy-zoom-tv touch:max-w-none touch:rounded-b-none touch:border-b-0 touch:pb-legacy-sheet-bottom',
     },
   },
   defaultVariants: { size: DialogSize.Default },
@@ -93,27 +98,27 @@ export type DialogDescriptionSize =
   (typeof DialogDescriptionSize)[keyof typeof DialogDescriptionSize]
 
 // A word longer than the line (a path, a file name) breaks anywhere rather than overflowing.
-export const dialogDescriptionVariants = cva('m-0 text-ink-muted wrap-anywhere', {
+export const dialogDescriptionVariants = cva('m-legacy-0 text-legacy-ink-muted wrap-anywhere', {
   variants: {
     size: {
-      [DialogDescriptionSize.Default]: 'text-body',
-      [DialogDescriptionSize.Tv]: 'text-tv-lead',
+      [DialogDescriptionSize.Default]: 'text-legacy-body',
+      [DialogDescriptionSize.Tv]: 'text-legacy-tv-lead',
     },
   },
   defaultVariants: { size: DialogDescriptionSize.Default },
 })
 
-export const dialogTitleVariants = cva('m-0 wrap-anywhere', {
+export const dialogTitleVariants = cva('m-legacy-0 wrap-anywhere', {
   variants: {
     tone: {
-      [DialogTone.Default]: 'text-ink',
-      [DialogTone.Danger]: 'text-danger',
-      [DialogTone.Warning]: 'text-warning',
+      [DialogTone.Default]: 'text-legacy-ink',
+      [DialogTone.Danger]: 'text-legacy-danger',
+      [DialogTone.Warning]: 'text-legacy-warning',
     },
     size: {
-      [DialogTitleSize.Dialog]: 'text-dialog',
-      [DialogTitleSize.Heading]: 'text-heading',
-      [DialogTitleSize.Tv]: 'text-tv-display',
+      [DialogTitleSize.Dialog]: 'text-legacy-dialog',
+      [DialogTitleSize.Heading]: 'text-legacy-heading',
+      [DialogTitleSize.Tv]: 'text-legacy-tv-display',
     },
   },
   defaultVariants: { tone: DialogTone.Default, size: DialogTitleSize.Dialog },
@@ -132,12 +137,12 @@ export const DialogFooterLayout = {
 } as const
 export type DialogFooterLayout = (typeof DialogFooterLayout)[keyof typeof DialogFooterLayout]
 
-export const dialogFooterVariants = cva('mt-4 flex flex-wrap justify-end gap-6', {
+export const dialogFooterVariants = cva('mt-legacy-4 flex flex-wrap justify-end gap-legacy-6', {
   variants: {
     layout: {
       [DialogFooterLayout.Row]: '',
       [DialogFooterLayout.Stack]:
-        'touch:flex-col-reverse touch:flex-nowrap touch:items-end touch:gap-16 touch:*:relative touch:*:before:absolute touch:*:before:inset-x-0 touch:*:before:top-1/2 touch:*:before:h-touch touch:*:before:-translate-y-1/2',
+        'touch:flex-col-reverse touch:flex-nowrap touch:items-end touch:gap-legacy-16 touch:*:relative touch:*:before:absolute touch:*:before:inset-x-legacy-0 touch:*:before:top-1/2 touch:*:before:h-legacy-touch touch:*:before:-translate-y-1/2',
     },
   },
   defaultVariants: { layout: DialogFooterLayout.Row },

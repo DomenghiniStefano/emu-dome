@@ -90,22 +90,22 @@ const isEmpty = (slot: number) => !SLOTS.find(s => s.slot === slot)?.savedAt
         quindi si legge come «qui manca qualcosa»; e la coppia Carica / Salva perde la sua forma.
         Altrove (Carica bloccato, terzo stato) la regola è «disabilitato con il motivo sotto».
         <template #current>
-          <div class="grid w-panel max-w-full grid-cols-[1fr_1fr] gap-8">
-            <Button :variant="ButtonVariant.Soft" :size="ButtonSize.Menu" class="min-w-0">
+          <div class="grid w-legacy-panel max-w-full grid-cols-[1fr_1fr] gap-legacy-8">
+            <Button :variant="ButtonVariant.Soft" :size="ButtonSize.Menu" class="min-w-legacy-0">
               <RotateCcw :size="18" :stroke-width="1.75" aria-hidden="true" />
               Carica dallo slot automatico
             </Button>
             <span
-              class="flex items-center justify-center self-stretch rounded-control border border-dashed border-line-strong px-8 text-center text-caption-inline text-ink-muted"
+              class="flex items-center justify-center self-stretch rounded-legacy-control border border-dashed border-legacy-line-strong px-legacy-8 text-center text-legacy-caption-inline text-legacy-ink-muted"
             >
               Lo slot automatico si aggiorna da solo
             </span>
           </div>
         </template>
         <template #proposed>
-          <div class="flex w-panel max-w-full flex-col gap-block-gap">
-            <div class="grid grid-cols-[1fr_1fr] gap-8">
-              <Button :variant="ButtonVariant.Soft" :size="ButtonSize.Menu" class="min-w-0">
+          <div class="flex w-legacy-panel max-w-full flex-col gap-legacy-block-gap">
+            <div class="grid grid-cols-[1fr_1fr] gap-legacy-8">
+              <Button :variant="ButtonVariant.Soft" :size="ButtonSize.Menu" class="min-w-legacy-0">
                 <RotateCcw :size="18" :stroke-width="1.75" aria-hidden="true" />
                 Carica dallo slot automatico
               </Button>
@@ -113,14 +113,16 @@ const isEmpty = (slot: number) => !SLOTS.find(s => s.slot === slot)?.savedAt
                 :variant="ButtonVariant.Soft"
                 :size="ButtonSize.Menu"
                 :fade="ButtonFade.Dim"
-                class="min-w-0"
+                class="min-w-legacy-0"
                 disabled
               >
                 <Save :size="18" :stroke-width="1.75" aria-hidden="true" />
                 Salva
               </Button>
             </div>
-            <span class="text-caption text-ink-muted">Lo slot automatico si aggiorna da solo.</span>
+            <span class="text-legacy-caption text-legacy-ink-muted"
+              >Lo slot automatico si aggiorna da solo.</span
+            >
           </div>
         </template>
         <template #solution>

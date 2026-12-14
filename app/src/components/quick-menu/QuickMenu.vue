@@ -557,11 +557,11 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
 </script>
 
 <template>
-  <div class="pointer-events-none fixed inset-0 z-menu *:pointer-events-auto">
+  <div class="pointer-events-none fixed inset-legacy-0 z-legacy-menu *:pointer-events-auto">
     <!-- The phone: a tap on the game beside or above the menu resumes it (there is no handle). -->
     <div
       v-if="phone && !editorShown && !touchEditorShown"
-      class="absolute inset-0"
+      class="absolute inset-legacy-0"
       aria-hidden="true"
       @click="emit('resume')"
     ></div>
@@ -599,13 +599,15 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
 
       <template v-else>
         <template v-if="tabbed">
-          <header v-if="!phone" class="flex items-baseline gap-8">
-            <span class="min-w-0 truncate text-heading">{{ game.title }}</span>
-            <span class="shrink-0 text-caption text-ink-muted">{{ consoleName }}</span>
+          <header v-if="!phone" class="flex items-baseline gap-legacy-8">
+            <span class="min-w-legacy-0 truncate text-legacy-heading">{{ game.title }}</span>
+            <span class="shrink-0 text-legacy-caption text-legacy-ink-muted">{{
+              consoleName
+            }}</span>
             <!-- The search opens over the whole pause, so its keys sit by the title (X01). -->
             <span
               v-if="searchKeys.length"
-              class="ml-auto inline-flex shrink-0 items-center gap-6 text-caption text-ink-muted"
+              class="ml-auto inline-flex shrink-0 items-center gap-legacy-6 text-legacy-caption text-legacy-ink-muted"
             >
               <Kbd v-for="key in searchKeys" :key="key">{{ key }}</Kbd>
               {{ t('search.title') }}
@@ -645,7 +647,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
              footer stay; a swipe pans it and never reaches the game behind. Room on every side
              for the focus ring (outline and glow), which the scrolling box would clip (#131). -->
         <div
-          class="-mx-8 -my-4 flex min-h-0 flex-1 touch-pan-y flex-col gap-12 overflow-y-auto overscroll-contain px-8 py-4 touch:gap-8"
+          class="-mx-legacy-8 -my-legacy-4 flex min-h-legacy-0 flex-1 touch-pan-y flex-col gap-legacy-12 overflow-y-auto overscroll-contain px-legacy-8 py-legacy-4 touch:gap-legacy-8"
         >
           <!-- The game's volume, at its Game level at once (#379), first on its tab. -->
           <SessionSettingRows
@@ -764,7 +766,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
               {{ t('settings.screens.custom.button') }}
             </Button>
             <ScreenPicks :picks="picks" @pick="applyPick" />
-            <div class="flex flex-1 flex-col gap-8">
+            <div class="flex flex-1 flex-col gap-legacy-8">
               <ScreenCardView v-for="c in cards" :key="c.key" class="flex-1" :card="c" />
             </div>
           </template>

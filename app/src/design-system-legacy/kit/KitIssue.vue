@@ -21,24 +21,32 @@ const STATUS_BADGE: Record<IssueStatus, BadgeVariant> = {
 </script>
 
 <template>
-  <article class="flex flex-col gap-8 rounded-card border border-line bg-surface p-card-pad">
-    <header class="flex flex-wrap items-center gap-8">
+  <article
+    class="flex flex-col gap-legacy-8 rounded-legacy-card border border-legacy-line bg-legacy-surface p-legacy-card-pad"
+  >
+    <header class="flex flex-wrap items-center gap-legacy-8">
       <Badge :variant="STATUS_BADGE[status]">{{ ISSUE_STATUS_LABELS[status] }}</Badge>
-      <h3 class="m-0 text-body font-semibold text-ink">{{ title }}</h3>
+      <h3 class="m-legacy-0 text-legacy-body font-legacy-semibold text-legacy-ink">{{ title }}</h3>
     </header>
-    <div class="text-body text-ink-muted"><slot /></div>
-    <div v-if="$slots.current || $slots.proposed" class="flex flex-wrap gap-12">
-      <figure v-if="$slots.current" class="m-0 flex min-w-0 flex-1 basis-field flex-col gap-4">
-        <figcaption class="text-caption text-ink-faint">Ora</figcaption>
-        <div class="flex flex-wrap items-start gap-8"><slot name="current" /></div>
+    <div class="text-legacy-body text-legacy-ink-muted"><slot /></div>
+    <div v-if="$slots.current || $slots.proposed" class="flex flex-wrap gap-legacy-12">
+      <figure
+        v-if="$slots.current"
+        class="m-legacy-0 flex min-w-legacy-0 flex-1 basis-legacy-field flex-col gap-legacy-4"
+      >
+        <figcaption class="text-legacy-caption text-legacy-ink-faint">Ora</figcaption>
+        <div class="flex flex-wrap items-start gap-legacy-8"><slot name="current" /></div>
       </figure>
-      <figure v-if="$slots.proposed" class="m-0 flex min-w-0 flex-1 basis-field flex-col gap-4">
-        <figcaption class="text-caption text-ink-faint">Proposta</figcaption>
-        <div class="flex flex-wrap items-start gap-8"><slot name="proposed" /></div>
+      <figure
+        v-if="$slots.proposed"
+        class="m-legacy-0 flex min-w-legacy-0 flex-1 basis-legacy-field flex-col gap-legacy-4"
+      >
+        <figcaption class="text-legacy-caption text-legacy-ink-faint">Proposta</figcaption>
+        <div class="flex flex-wrap items-start gap-legacy-8"><slot name="proposed" /></div>
       </figure>
     </div>
-    <div v-if="$slots.solution" class="text-body text-ink">
-      <span class="font-semibold">Soluzione: </span><slot name="solution" />
+    <div v-if="$slots.solution" class="text-legacy-body text-legacy-ink">
+      <span class="font-legacy-semibold">Soluzione: </span><slot name="solution" />
     </div>
   </article>
 </template>

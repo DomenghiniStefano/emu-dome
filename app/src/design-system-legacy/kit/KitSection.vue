@@ -14,12 +14,16 @@ const { entry, hidden } = useKitSection(
 </script>
 
 <template>
-  <section v-show="!hidden" :id="entry.id" class="flex flex-col gap-8 border-t border-line pt-12">
-    <h2 class="m-0 text-heading text-ink">{{ title }}</h2>
-    <div class="flex flex-wrap items-start gap-12">
+  <section
+    v-show="!hidden"
+    :id="entry.id"
+    class="flex flex-col gap-legacy-8 border-t border-legacy-line pt-legacy-12"
+  >
+    <h2 class="m-legacy-0 text-legacy-heading text-legacy-ink">{{ title }}</h2>
+    <div class="flex flex-wrap items-start gap-legacy-12">
       <slot />
     </div>
-    <div v-if="$slots.review" class="flex flex-col gap-8">
+    <div v-if="$slots.review" class="flex flex-col gap-legacy-8">
       <slot name="review" />
     </div>
   </section>

@@ -21,7 +21,7 @@ const delegated = computed(() => {
     v-bind="delegated"
     :class="
       cn(
-        'flex h-control shrink-0 cursor-pointer items-center rounded-control px-8 font-sans text-body whitespace-nowrap text-inherit select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-locked data-[highlighted]:bg-surface-hover data-[state=checked]:bg-accent-soft data-[state=checked]:font-semibold data-[state=checked]:text-accent-text',
+        'flex h-legacy-control shrink-0 cursor-pointer items-center rounded-legacy-control px-legacy-8 font-legacy-sans text-legacy-body whitespace-nowrap text-inherit select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-legacy-locked data-[highlighted]:bg-legacy-surface-hover data-[state=checked]:bg-legacy-accent-soft data-[state=checked]:font-legacy-semibold data-[state=checked]:text-legacy-accent-text',
         props.class,
       )
     "

@@ -117,8 +117,8 @@ const shellClass = computed(() => {
       return 'flex-col'
     case ShellNav.Column:
       return layout.camera.value === 'left'
-        ? 'flex-row pr-safe-right'
-        : 'flex-row-reverse pl-safe-left'
+        ? 'flex-row pr-legacy-safe-right'
+        : 'flex-row-reverse pl-legacy-safe-left'
     default:
       return 'flex-col'
   }
@@ -229,12 +229,15 @@ provideShellJump(j => {
 </script>
 
 <template>
-  <div ref="root" :class="cn('relative isolate flex h-full overflow-hidden bg-bg', shellClass)">
+  <div
+    ref="root"
+    :class="cn('relative isolate flex h-full overflow-hidden bg-legacy-bg', shellClass)"
+  >
     <!-- The cover-coloured haze is the desktop's and TV's: the phone keeps the plain graphite
          (owner, #105: the wash behind the top bar does not belong to the app's look there). -->
     <div
       v-if="!layout.touchDensity.value"
-      class="ambient-haze"
+      class="legacy-ambient-haze"
       aria-hidden="true"
       :style="hazeStyle"
     ></div>
@@ -246,7 +249,7 @@ provideShellJump(j => {
       :content-has-initial="hasOwnInitialFocus(section)"
       @pick="pick"
     />
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div class="flex min-h-legacy-0 min-w-legacy-0 flex-1 flex-col">
       <AppTopBar
         v-if="!uiMode.tv"
         :notices="notices"
@@ -264,7 +267,7 @@ provideShellJump(j => {
         :content-has-initial="hasOwnInitialFocus(section)"
         @pick="pick"
       />
-      <div ref="sectionsArea" class="flex min-h-0 flex-1">
+      <div ref="sectionsArea" class="flex min-h-legacy-0 flex-1">
         <AppRail
           v-if="nav === ShellNav.Rail"
           ref="rail"
@@ -280,15 +283,17 @@ provideShellJump(j => {
           :key="`${notices ? 'notices' : (details ?? section)}:${visits}`"
           :class="
             cn(
-              'flex min-w-0 flex-1 flex-col animate-[enter-rise_var(--transition-duration-fast)_var(--ease-out)]',
+              'flex min-w-legacy-0 flex-1 flex-col animate-[enter-rise_var(--transition-duration-legacy-fast)_var(--ease-legacy-out)]',
               !notices && isFlush(section, details !== null, uiMode.tv)
-                ? 'overflow-hidden p-0'
-                : 'overflow-auto p-16',
+                ? 'overflow-hidden p-legacy-0'
+                : 'overflow-auto p-legacy-16',
               // TV mode: the sections not laid out for it yet (Saves, Controls, Cloud, a game's
               // details) keep the desk's layout, scaled up as it is.
-              !isTvLaidOut(section, details !== null) && 'tv:zoom-tv',
+              !isTvLaidOut(section, details !== null) && 'tv:legacy-zoom-tv',
               // …and keep the TV's edge margin, as the tabs and the settings do (#233 n.40).
-              !isTvLaidOut(section, details !== null) && details === null && 'tv:px-tv-page-x',
+              !isTvLaidOut(section, details !== null) &&
+                details === null &&
+                'tv:px-legacy-tv-page-x',
             )
           "
         >

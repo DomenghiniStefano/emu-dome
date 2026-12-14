@@ -12,9 +12,9 @@ const { t } = useI18n()
 
 <template>
   <LibraryBanner>
-    <span class="font-medium whitespace-nowrap">{{ t('library.scan.title') }}</span>
-    <Progress class="max-w-scan min-w-0 flex-1" :label="t('library.scan.title')" />
-    <span v-if="progress" class="text-ink-muted tabular-nums">
+    <span class="font-legacy-medium whitespace-nowrap">{{ t('library.scan.title') }}</span>
+    <Progress class="max-w-legacy-scan min-w-legacy-0 flex-1" :label="t('library.scan.title')" />
+    <span v-if="progress" class="text-legacy-ink-muted tabular-nums">
       {{ t('library.scan.found', { found: progress.found }, progress.found) }}
     </span>
   </LibraryBanner>

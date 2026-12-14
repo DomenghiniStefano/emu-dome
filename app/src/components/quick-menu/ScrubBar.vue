@@ -29,16 +29,18 @@ const valueText = computed(() =>
 </script>
 
 <template>
-  <div class="flex items-center gap-12">
-    <span class="shrink-0 text-label">{{ t('qm.scrub.name') }}</span>
+  <div class="flex items-center gap-legacy-12">
+    <span class="shrink-0 text-legacy-label">{{ t('qm.scrub.name') }}</span>
     <Slider
       v-model="position"
-      class="min-w-0 flex-1"
+      class="min-w-legacy-0 flex-1"
       :max="max"
       :label="t('qm.scrub.name')"
       :value-text="valueText"
     />
-    <span class="w-48 shrink-0 text-right text-caption text-ink-muted tabular-nums">
+    <span
+      class="w-legacy-48 shrink-0 text-right text-legacy-caption text-legacy-ink-muted tabular-nums"
+    >
       {{ valueText }}
     </span>
   </div>

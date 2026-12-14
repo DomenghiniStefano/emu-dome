@@ -150,7 +150,7 @@ for (const game of ["gb", "gba", "nds"])
 // menu / R in the strip between them, on its side side by side at the top. The S23 with its
 // camera's 32 px (upright at the top, on its side on the left), as the webview reports it.
 const camera = (side, px = 32) =>
-  `(() => { document.documentElement.style.setProperty('--spacing-safe-${side}', '${px}px'); window.dispatchEvent(new Event('resize')); return true })()`;
+  `(() => { document.documentElement.style.setProperty('--spacing-legacy-safe-${side}', '${px}px'); window.dispatchEvent(new Event('resize')); return true })()`;
 for (const game of ["nds", "3ds"]) {
   add(`apart-${game}`, { mock: { game, frame: true } }, ["p360", "l740", "p390", "l844"]);
   add(`apart-${game}`, { mock: { game, frame: true }, steps: [camera("top")] }, ["p412"]);

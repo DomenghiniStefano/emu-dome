@@ -25,7 +25,10 @@ const { t } = useI18n()
 <template>
   <div
     :class="
-      cn('flex gap-8', short ? 'min-w-0 overflow-x-auto [scrollbar-width:none]' : 'flex-wrap')
+      cn(
+        'flex gap-legacy-8',
+        short ? 'min-w-legacy-0 overflow-x-auto [scrollbar-width:none]' : 'flex-wrap',
+      )
     "
     role="group"
     :aria-label="t('library.filterConsole')"
@@ -44,7 +47,7 @@ const { t } = useI18n()
         >{{
           c.id === 'all' ? t('library.all') : t(`${short ? 'consoleShort' : 'console'}.${c.id}`)
         }}
-        <span class="opacity-soft tabular-nums">{{ c.count }}</span></span
+        <span class="opacity-legacy-soft tabular-nums">{{ c.count }}</span></span
       >
     </Chip>
   </div>

@@ -28,5 +28,5 @@ const initial = { [FocusMark.SubInitial]: '' }
       @set="(key, v) => emit('set', key, v)"
     />
   </MenuList>
-  <p class="m-0 text-caption text-ink-muted">{{ t('qm.speedsAlsoIn') }}</p>
+  <p class="m-legacy-0 text-legacy-caption text-legacy-ink-muted">{{ t('qm.speedsAlsoIn') }}</p>
 </template>

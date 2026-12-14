@@ -19,7 +19,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <nav class="flex flex-col gap-2" :aria-label="t('qm.moreLabel')">
+  <nav class="flex flex-col gap-legacy-2" :aria-label="t('qm.moreLabel')">
     <template v-for="(r, i) in rows" :key="r.id">
       <PageRow
         v-bind="{ ...openerMark(r.id), ...(i === 0 ? { 'data-sub-initial': '' } : {}) }"
@@ -32,7 +32,9 @@ const { t } = useI18n()
         @click="emit('run', r, $event)"
       />
       <!-- The phone has no tooltip: the reason a row is disabled is written under it. -->
-      <span v-if="r.disabled && r.why" class="text-caption text-ink-muted">{{ t(r.why) }}</span>
+      <span v-if="r.disabled && r.why" class="text-legacy-caption text-legacy-ink-muted">{{
+        t(r.why)
+      }}</span>
     </template>
   </nav>
 </template>

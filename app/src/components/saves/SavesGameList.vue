@@ -33,17 +33,17 @@ const { t } = useI18n()
 <template>
   <aside
     :class="[
-      'flex min-h-0 flex-col gap-8 overflow-auto px-8 py-12',
-      full ? 'flex-1' : 'flex-none basis-game-list border-r border-line',
+      'flex min-h-legacy-0 flex-col gap-legacy-8 overflow-auto px-legacy-8 py-legacy-12',
+      full ? 'flex-1' : 'flex-none basis-legacy-game-list border-r border-legacy-line',
     ]"
     :aria-label="t('saves.games')"
   >
-    <div class="flex items-center justify-between gap-8">
+    <div class="flex items-center justify-between gap-legacy-8">
       <Heading as="h1">{{ t('shell.saves') }}</Heading>
       <Button :icon="Import" @click="emit('import')">{{ t('saves.import') }}</Button>
     </div>
     <SearchField v-model="query" :label="t('saves.search')" :placeholder="t('saves.search')" />
-    <div class="flex flex-col gap-2">
+    <div class="flex flex-col gap-legacy-2">
       <SavesGameRow
         v-for="({ game, detail, broken }, i) in rows"
         :key="game.id"
@@ -57,7 +57,7 @@ const { t } = useI18n()
       >
         <Badge v-if="broken" :variant="BadgeVariant.Warning">{{ t('saves.brokenBadge') }}</Badge>
       </SavesGameRow>
-      <p v-if="rows.length === 0" class="m-0 text-caption text-ink-muted">
+      <p v-if="rows.length === 0" class="m-legacy-0 text-legacy-caption text-legacy-ink-muted">
         {{ t('saves.noneShown') }}
       </p>
     </div>

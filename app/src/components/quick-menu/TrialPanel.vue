@@ -16,14 +16,14 @@ const { t } = useI18n()
 
 <template>
   <div
-    class="flex flex-col gap-8 rounded-card border border-accent-text bg-surface p-card-pad"
+    class="flex flex-col gap-legacy-8 rounded-legacy-card border border-legacy-accent-text bg-legacy-surface p-legacy-card-pad"
     role="status"
   >
     <div>
-      <div class="font-semibold">{{ title }}</div>
-      <div class="text-caption text-ink-muted">{{ t('qm.trialHint') }}</div>
+      <div class="font-legacy-semibold">{{ title }}</div>
+      <div class="text-legacy-caption text-legacy-ink-muted">{{ t('qm.trialHint') }}</div>
     </div>
-    <div class="grid grid-cols-[1fr_1fr] gap-8">
+    <div class="grid grid-cols-[1fr_1fr] gap-legacy-8">
       <TrialActions @discard="emit('discard')" @commit-game="emit('commit', 'game')" />
     </div>
     <Button

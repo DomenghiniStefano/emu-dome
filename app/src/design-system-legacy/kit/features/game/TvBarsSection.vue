@@ -13,12 +13,16 @@ import { KitGroup } from '@/design-system-legacy/kit/review'
 <template>
   <KitSection title="TV tabs and button bar" :group="KitGroup.Game">
     <KitState label="Tabs: Libreria current">
-      <div class="flex w-page-wide max-w-full flex-col overflow-x-auto rounded-card bg-bg">
+      <div
+        class="flex w-legacy-page-wide max-w-full flex-col overflow-x-auto rounded-legacy-card bg-legacy-bg"
+      >
         <TvTabs current="library" content-has-initial />
       </div>
     </KitState>
     <KitState label="Button bar: the library, the settings, a game's details">
-      <div class="flex w-page-wide max-w-full flex-col overflow-x-auto rounded-card bg-bg">
+      <div
+        class="flex w-legacy-page-wide max-w-full flex-col overflow-x-auto rounded-legacy-card bg-legacy-bg"
+      >
         <TvButtonBar :hints="tvHints('library')" />
         <TvButtonBar :hints="tvHints('settings')" />
         <TvButtonBar :hints="tvHints('library', true)" />

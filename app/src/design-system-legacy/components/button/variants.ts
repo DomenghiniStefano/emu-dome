@@ -69,7 +69,7 @@ export const ButtonVariant = {
   // `fill` and `stroke`): a fill near the darkest ground and an opaque mid-grey edge, the fill
   // lighter while pressed or held down (`aria-pressed`, a «hold» button), light letters, no fade
   // (a press must show at once). The see-through is one opacity on the whole control
-  // (`opacity-pad`, TouchControl). With the Pad sizes.
+  // (`opacity-legacy-pad`, TouchControl). With the Pad sizes.
   PadSmoke: 'padSmoke',
   // The style «Contorno»: no fill, an opaque light edge, a grey fill while pressed.
   PadOutline: 'padOutline',
@@ -108,7 +108,7 @@ export const ButtonVariant = {
   StripDanger: 'stripDanger',
   // A game's play button in the phone's library (owner, 2026-12-02): the glyph alone, in accent,
   // no fill and no edge, on every game of the list and of the compact grid («Riprendi» on the game
-  // played last looks the same). A soft shadow under it (`glyph-shadow`) keeps it readable over a
+  // played last looks the same). A soft shadow under it (`legacy-glyph-shadow`) keeps it readable over a
   // cover. With ButtonSize.Glyph.
   Glyph: 'glyph',
 } as const
@@ -258,8 +258,8 @@ export const ButtonSize = {
 export type ButtonSize = (typeof ButtonSize)[keyof typeof ButtonSize]
 
 // How a disabled button shows it, `disabled` or `aria-disabled` (one that cannot act but still
-// takes a press, to say why: the game details' «Riprendi» when the file is missing). Normal: 40% (`opacity-disabled`). Dim: half faded
-// (`opacity-dim`, pending design: the quick menu's actions, the first run's row actions). None: not
+// takes a press, to say why: the game details' «Riprendi» when the file is missing). Normal: 40% (`opacity-legacy-disabled`). Dim: half faded
+// (`opacity-legacy-dim`, pending design: the quick menu's actions, the first run's row actions). None: not
 // faded, because what holds it already says it cannot be used (a settings row fades its text, a
 // link turns faint) or the look itself must not change (a colour swatch).
 export const ButtonFade = {
@@ -277,162 +277,190 @@ export type ButtonFade = (typeof ButtonFade)[keyof typeof ButtonFade]
 // also fade the ring's outline colour, which the pixel compare of the game details catches
 // (Trello #62).
 export const buttonVariants = cva(
-  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-6 whitespace-nowrap rounded-button border border-transparent font-sans text-label transition-[background,transform] select-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed [&_svg]:shrink-0',
+  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-legacy-6 whitespace-nowrap rounded-legacy-button border border-transparent font-legacy-sans text-legacy-label transition-[background,transform] select-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed [&_svg]:shrink-0',
   {
     variants: {
       variant: {
         [ButtonVariant.Primary]:
-          'border-0 bg-accent-dome font-semibold text-on-accent shadow-glow-sm hover:bg-none hover:bg-accent-hover',
-        [ButtonVariant.Soft]: 'border-line bg-surface-raised text-ink hover:bg-surface-hover',
+          'border-0 bg-legacy-accent-dome font-legacy-semibold text-legacy-on-accent shadow-legacy-glow-sm hover:bg-none hover:bg-legacy-accent-hover',
+        [ButtonVariant.Soft]:
+          'border-legacy-line bg-legacy-surface-raised text-legacy-ink hover:bg-legacy-surface-hover',
         [ButtonVariant.Quiet]:
-          'border-line bg-surface-raised font-regular text-ink-muted hover:bg-surface-hover',
+          'border-legacy-line bg-legacy-surface-raised font-legacy-regular text-legacy-ink-muted hover:bg-legacy-surface-hover',
         [ButtonVariant.Strong]:
-          'border-line-strong bg-surface-raised font-semibold text-ink hover:bg-surface-hover',
+          'border-legacy-line-strong bg-legacy-surface-raised font-legacy-semibold text-legacy-ink hover:bg-legacy-surface-hover',
         [ButtonVariant.Pick]:
-          'border-line bg-surface-raised text-ink hover:bg-surface-hover aria-pressed:border-accent-text aria-pressed:text-accent-text',
-        [ButtonVariant.Danger]: 'border-line bg-surface-raised text-danger hover:bg-surface-hover',
+          'border-legacy-line bg-legacy-surface-raised text-legacy-ink hover:bg-legacy-surface-hover aria-pressed:border-legacy-accent-text aria-pressed:text-legacy-accent-text',
+        [ButtonVariant.Danger]:
+          'border-legacy-line bg-legacy-surface-raised text-legacy-danger hover:bg-legacy-surface-hover',
         [ButtonVariant.DangerOutline]:
-          'border-danger bg-surface-raised text-danger hover:bg-surface-hover',
+          'border-legacy-danger bg-legacy-surface-raised text-legacy-danger hover:bg-legacy-surface-hover',
         [ButtonVariant.SoftAccent]:
-          'border-0 bg-accent-soft text-accent-text hover:bg-surface-hover',
+          'border-0 bg-legacy-accent-soft text-legacy-accent-text hover:bg-legacy-surface-hover',
         [ButtonVariant.RaisedAccent]:
-          'border-0 bg-surface-raised font-semibold text-accent-text hover:bg-surface-hover',
+          'border-0 bg-legacy-surface-raised font-legacy-semibold text-legacy-accent-text hover:bg-legacy-surface-hover',
         [ButtonVariant.Ghost]:
-          'border-0 bg-transparent text-ink-muted hover:bg-surface-hover disabled:hover:bg-transparent',
+          'border-0 bg-transparent text-legacy-ink-muted hover:bg-legacy-surface-hover disabled:hover:bg-transparent',
         [ButtonVariant.GhostRegular]:
-          'border-0 bg-transparent font-regular text-ink-muted hover:bg-surface-hover disabled:hover:bg-transparent',
+          'border-0 bg-transparent font-legacy-regular text-legacy-ink-muted hover:bg-legacy-surface-hover disabled:hover:bg-transparent',
         [ButtonVariant.GhostAccent]:
-          'border-0 bg-transparent text-accent-text hover:bg-surface-hover disabled:hover:bg-transparent',
-        [ButtonVariant.Plain]: 'border-0 bg-transparent text-ink hover:bg-surface-hover',
-        [ButtonVariant.Text]: 'border-0 bg-transparent text-ink-muted hover:text-ink',
+          'border-0 bg-transparent text-legacy-accent-text hover:bg-legacy-surface-hover disabled:hover:bg-transparent',
+        [ButtonVariant.Plain]:
+          'border-0 bg-transparent text-legacy-ink hover:bg-legacy-surface-hover',
+        [ButtonVariant.Text]: 'border-0 bg-transparent text-legacy-ink-muted hover:text-legacy-ink',
         [ButtonVariant.Link]:
-          'border-0 bg-transparent font-medium text-accent-text enabled:hover:underline disabled:text-ink-faint',
+          'border-0 bg-transparent font-legacy-medium text-legacy-accent-text enabled:hover:underline disabled:text-legacy-ink-faint',
         [ButtonVariant.Menu]:
-          'border-0 bg-transparent font-regular text-ink hover:bg-surface-hover data-selected:font-semibold data-selected:text-accent-text [&_svg]:text-ink-muted',
+          'border-0 bg-transparent font-legacy-regular text-legacy-ink hover:bg-legacy-surface-hover data-selected:font-legacy-semibold data-selected:text-legacy-accent-text [&_svg]:text-legacy-ink-muted',
         [ButtonVariant.NavItem]:
-          'justify-start border-0 bg-transparent text-ink hover:bg-surface-hover aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-text',
+          'justify-start border-0 bg-transparent text-legacy-ink hover:bg-legacy-surface-hover aria-[current=page]:bg-legacy-accent-soft aria-[current=page]:text-legacy-accent-text',
         [ButtonVariant.NavHead]:
-          'justify-start border-0 bg-transparent font-semibold text-ink hover:bg-surface-hover aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-text',
+          'justify-start border-0 bg-transparent font-legacy-semibold text-legacy-ink hover:bg-legacy-surface-hover aria-[current=page]:bg-legacy-accent-soft aria-[current=page]:text-legacy-accent-text',
         [ButtonVariant.LinkRow]:
-          'w-full justify-start whitespace-normal rounded-none border-0 border-t border-line bg-transparent text-left font-regular text-ink-muted first:border-t-0 enabled:hover:bg-surface-hover [&:not(button)]:cursor-default',
+          'w-full justify-start whitespace-normal rounded-none border-0 border-t border-legacy-line bg-transparent text-left font-legacy-regular text-legacy-ink-muted first:border-t-0 enabled:hover:bg-legacy-surface-hover [&:not(button)]:cursor-default',
         [ButtonVariant.Rail]:
-          'border-0 bg-transparent text-ink-muted transition-[background,transform] hover:not-aria-[current=page]:bg-surface-hover aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-text aria-[current=page]:shadow-rail aria-[current=page]:[&_svg]:glow-icon',
-        [ButtonVariant.Inverse]: 'border-0 bg-ink font-semibold text-bg',
-        [ButtonVariant.Veil]: 'border-0 bg-cover-action text-ink',
+          'border-0 bg-transparent text-legacy-ink-muted transition-[background,transform] hover:not-aria-[current=page]:bg-legacy-surface-hover aria-[current=page]:bg-legacy-accent-soft aria-[current=page]:text-legacy-accent-text aria-[current=page]:shadow-legacy-rail aria-[current=page]:[&_svg]:legacy-glow-icon',
+        [ButtonVariant.Inverse]: 'border-0 bg-legacy-ink font-legacy-semibold text-legacy-bg',
+        [ButtonVariant.Veil]: 'border-0 bg-legacy-cover-action text-legacy-ink',
         [ButtonVariant.Bare]: 'border-0 bg-transparent',
         [ButtonVariant.Swatch]:
-          'rounded-full border-0 aria-checked:outline-ring aria-checked:outline-offset-swatch aria-checked:outline-ink aria-checked:outline-solid',
+          'rounded-full border-0 aria-checked:outline-legacy-ring aria-checked:outline-offset-legacy-swatch aria-checked:outline-legacy-ink aria-checked:outline-solid',
         [ButtonVariant.PadSmoke]:
-          'border-0 bg-transparent fill-pad-smoke stroke-pad-smoke-edge text-pad-ink transition-none touch-none active:fill-pad-smoke-held aria-pressed:fill-pad-smoke-held',
+          'border-0 bg-transparent fill-legacy-pad-smoke stroke-legacy-pad-smoke-edge text-legacy-pad-ink transition-none touch-none active:fill-legacy-pad-smoke-held aria-pressed:fill-legacy-pad-smoke-held',
         [ButtonVariant.PadOutline]:
-          'border-0 bg-transparent fill-none stroke-pad-outline-edge text-pad-ink transition-none touch-none active:fill-pad-outline-held aria-pressed:fill-pad-outline-held',
+          'border-0 bg-transparent fill-none stroke-legacy-pad-outline-edge text-legacy-pad-ink transition-none touch-none active:fill-legacy-pad-outline-held aria-pressed:fill-legacy-pad-outline-held',
         [ButtonVariant.PhoneTab]:
-          'border-0 bg-transparent text-ink-muted aria-[current=page]:text-accent-text',
+          'border-0 bg-transparent text-legacy-ink-muted aria-[current=page]:text-legacy-accent-text',
         [ButtonVariant.TvTab]:
-          'border-0 bg-transparent text-ink-muted hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:font-semibold aria-[current=page]:text-bg',
+          'border-0 bg-transparent text-legacy-ink-muted hover:text-legacy-ink aria-[current=page]:bg-legacy-ink aria-[current=page]:font-legacy-semibold aria-[current=page]:text-legacy-bg',
         [ButtonVariant.TvRow]:
-          'w-full justify-between border-0 bg-transparent text-left font-regular whitespace-normal text-ink hover:bg-surface-hover focus:bg-surface-raised',
+          'w-full justify-between border-0 bg-transparent text-left font-legacy-regular whitespace-normal text-legacy-ink hover:bg-legacy-surface-hover focus:bg-legacy-surface-raised',
         [ButtonVariant.Field]:
-          'justify-start border-line bg-surface font-regular text-ink-muted hover:bg-surface-hover',
+          'justify-start border-legacy-line bg-legacy-surface font-legacy-regular text-legacy-ink-muted hover:bg-legacy-surface-hover',
         [ButtonVariant.BarIcon]:
-          'relative border-0 bg-transparent text-ink-muted hover:bg-surface-hover aria-expanded:bg-accent-soft aria-expanded:text-accent-text aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-text',
+          'relative border-0 bg-transparent text-legacy-ink-muted hover:bg-legacy-surface-hover aria-expanded:bg-legacy-accent-soft aria-expanded:text-legacy-accent-text aria-[current=page]:bg-legacy-accent-soft aria-[current=page]:text-legacy-accent-text',
         [ButtonVariant.Result]:
-          'w-full justify-start border-0 bg-transparent text-left font-regular whitespace-normal text-ink hover:bg-surface-hover focus:bg-accent-soft disabled:hover:bg-transparent',
+          'w-full justify-start border-0 bg-transparent text-left font-legacy-regular whitespace-normal text-legacy-ink hover:bg-legacy-surface-hover focus:bg-legacy-accent-soft disabled:hover:bg-transparent',
         [ButtonVariant.Strip]:
-          'bg-transparent text-ink-muted hover:bg-surface-hover aria-pressed:border-line-strong aria-pressed:bg-surface-hover aria-pressed:text-ink [&_svg]:text-ink',
+          'bg-transparent text-legacy-ink-muted hover:bg-legacy-surface-hover aria-pressed:border-legacy-line-strong aria-pressed:bg-legacy-surface-hover aria-pressed:text-legacy-ink [&_svg]:text-legacy-ink',
         [ButtonVariant.Toolbar]:
-          'bg-transparent text-ink hover:bg-surface-hover aria-pressed:border-line-strong aria-pressed:bg-surface-hover',
-        [ButtonVariant.StripDanger]: 'bg-transparent text-danger hover:bg-surface-hover',
+          'bg-transparent text-legacy-ink hover:bg-legacy-surface-hover aria-pressed:border-legacy-line-strong aria-pressed:bg-legacy-surface-hover',
+        [ButtonVariant.StripDanger]:
+          'bg-transparent text-legacy-danger hover:bg-legacy-surface-hover',
         [ButtonVariant.Glyph]:
-          'glyph-shadow border-0 bg-transparent text-accent hover:text-accent-hover',
+          'legacy-glyph-shadow border-0 bg-transparent text-legacy-accent hover:text-legacy-accent-hover',
       },
       size: {
-        [ButtonSize.Small]: 'h-control-sm gap-4 px-6 touch:text-label-lead',
-        [ButtonSize.Default]: 'h-control px-control-pad touch:text-label-lead',
-        [ButtonSize.Large]: 'h-control-lg px-14 text-cta touch:h-52 touch:gap-8 touch:text-hero',
-        [ButtonSize.Tall]: 'h-control-lg px-12 touch:text-label-lead',
-        [ButtonSize.Footer]: 'h-control-lg px-12 touch:h-48 touch:text-label-lead',
-        [ButtonSize.Medium]: 'h-control-md px-control-pad py-0',
-        [ButtonSize.Compact]: 'h-control-sm px-control-pad py-0',
-        [ButtonSize.Icon]: 'size-control p-0',
-        [ButtonSize.IconSmall]: 'size-control-sm p-0',
-        [ButtonSize.IconTouch]: 'size-touch p-0',
-        [ButtonSize.IconRow]: 'size-control-sm p-0 touch:size-touch',
+        [ButtonSize.Small]:
+          'h-legacy-control-sm gap-legacy-4 px-legacy-6 touch:text-legacy-label-lead',
+        [ButtonSize.Default]: 'h-legacy-control px-legacy-control-pad touch:text-legacy-label-lead',
+        [ButtonSize.Large]:
+          'h-legacy-control-lg px-legacy-14 text-legacy-cta touch:h-legacy-52 touch:gap-legacy-8 touch:text-legacy-hero',
+        [ButtonSize.Tall]: 'h-legacy-control-lg px-legacy-12 touch:text-legacy-label-lead',
+        [ButtonSize.Footer]:
+          'h-legacy-control-lg px-legacy-12 touch:h-legacy-48 touch:text-legacy-label-lead',
+        [ButtonSize.Medium]: 'h-legacy-control-md px-legacy-control-pad py-legacy-0',
+        [ButtonSize.Compact]: 'h-legacy-control-sm px-legacy-control-pad py-legacy-0',
+        [ButtonSize.Icon]: 'size-legacy-control p-legacy-0',
+        [ButtonSize.IconSmall]: 'size-legacy-control-sm p-legacy-0',
+        [ButtonSize.IconTouch]: 'size-legacy-touch p-legacy-0',
+        [ButtonSize.IconRow]: 'size-legacy-control-sm p-legacy-0 touch:size-legacy-touch',
         [ButtonSize.RowAction]:
-          'relative size-control-lg p-0 touch:before:absolute touch:before:top-1/2 touch:before:left-1/2 touch:before:size-touch touch:before:-translate-1/2',
+          'relative size-legacy-control-lg p-legacy-0 touch:before:absolute touch:before:top-1/2 touch:before:left-1/2 touch:before:size-legacy-touch touch:before:-translate-1/2',
         [ButtonSize.Glyph]:
-          'relative size-control-lg p-0 touch:before:absolute touch:before:top-1/2 touch:before:left-1/2 touch:before:size-touch touch:before:-translate-1/2',
-        [ButtonSize.Rail]: 'h-48 w-rail-item flex-col gap-3 p-0',
-        [ButtonSize.CoverAction]: 'h-control-md px-6 py-px',
-        [ButtonSize.CoverActionIcon]: 'size-control-md px-6 py-px',
+          'relative size-legacy-control-lg p-legacy-0 touch:before:absolute touch:before:top-1/2 touch:before:left-1/2 touch:before:size-legacy-touch touch:before:-translate-1/2',
+        [ButtonSize.Rail]: 'h-legacy-48 w-legacy-rail-item flex-col gap-legacy-3 p-legacy-0',
+        [ButtonSize.CoverAction]: 'h-legacy-control-md px-legacy-6 py-px',
+        [ButtonSize.CoverActionIcon]: 'size-legacy-control-md px-legacy-6 py-px',
         [ButtonSize.MenuItem]:
-          'h-control justify-start gap-8 px-8 text-left touch:h-touch touch:text-label-lead',
+          'h-legacy-control justify-start gap-legacy-8 px-legacy-8 text-left touch:h-legacy-touch touch:text-legacy-label-lead',
         [ButtonSize.MenuRow]:
-          'min-h-control-sm justify-start gap-8 px-6 text-left touch:min-h-touch',
-        [ButtonSize.Area]: 'p-0',
+          'min-h-legacy-control-sm justify-start gap-legacy-8 px-legacy-6 text-left touch:min-h-legacy-touch',
+        [ButtonSize.Area]: 'p-legacy-0',
         [ButtonSize.TileAction]:
-          'h-control-sm px-8 text-caption-tall font-medium whitespace-normal',
-        [ButtonSize.TextLine]: 'gap-2 py-2 pr-8 pl-4 touch:min-h-touch',
-        [ButtonSize.Back]: 'h-control gap-4 pr-8 pl-4 touch:h-touch',
-        [ButtonSize.Step]: 'size-control p-0 touch:size-touch',
-        [ButtonSize.Menu]: 'h-control-lg gap-6 px-12 font-semibold touch:h-48 touch:text-cta',
+          'h-legacy-control-sm px-legacy-8 text-legacy-caption-tall font-legacy-medium whitespace-normal',
+        [ButtonSize.TextLine]:
+          'gap-legacy-2 py-legacy-2 pr-legacy-8 pl-legacy-4 touch:min-h-legacy-touch',
+        [ButtonSize.Back]:
+          'h-legacy-control gap-legacy-4 pr-legacy-8 pl-legacy-4 touch:h-legacy-touch',
+        [ButtonSize.Step]: 'size-legacy-control p-legacy-0 touch:size-legacy-touch',
+        [ButtonSize.Menu]:
+          'h-legacy-control-lg gap-legacy-6 px-legacy-12 font-legacy-semibold touch:h-legacy-48 touch:text-legacy-cta',
         [ButtonSize.MenuCompact]:
-          'h-control-md gap-6 px-12 touch:h-48 touch:text-cta touch:font-medium',
+          'h-legacy-control-md gap-legacy-6 px-legacy-12 touch:h-legacy-48 touch:text-legacy-cta touch:font-legacy-medium',
         [ButtonSize.MenuPair]:
-          'h-control-md gap-6 px-12 touch:h-touch touch:text-cta touch:font-medium',
+          'h-legacy-control-md gap-legacy-6 px-legacy-12 touch:h-legacy-touch touch:text-legacy-cta touch:font-legacy-medium',
         [ButtonSize.MenuMain]:
-          'h-control-lg w-menu-main gap-6 px-14 text-cta touch:h-48 touch:w-auto touch:text-hero',
-        [ButtonSize.Text]: 'h-auto p-0 text-[length:inherit] whitespace-normal',
+          'h-legacy-control-lg w-legacy-menu-main gap-legacy-6 px-legacy-14 text-legacy-cta touch:h-legacy-48 touch:w-auto touch:text-legacy-hero',
+        [ButtonSize.Text]: 'h-auto p-legacy-0 text-[length:inherit] whitespace-normal',
         [ButtonSize.LabelLink]:
-          'h-auto p-0 text-[length:inherit] whitespace-normal touch:min-h-touch touch:text-label',
+          'h-auto p-legacy-0 text-[length:inherit] whitespace-normal touch:min-h-legacy-touch touch:text-legacy-label',
         [ButtonSize.CardAction]:
-          'h-control px-control-pad touch:h-touch touch:px-12 touch:text-[length:inherit] touch:leading-[inherit] touch:font-medium touch:whitespace-normal',
+          'h-legacy-control px-legacy-control-pad touch:h-legacy-touch touch:px-legacy-12 touch:text-[length:inherit] touch:leading-[inherit] touch:font-legacy-medium touch:whitespace-normal',
         [ButtonSize.Bare]:
-          'h-auto gap-4 rounded-none p-0 whitespace-normal touch:min-h-touch touch:text-label-lead',
+          'h-auto gap-legacy-4 rounded-none p-legacy-0 whitespace-normal touch:min-h-legacy-touch touch:text-legacy-label-lead',
         [ButtonSize.NavItem]:
-          'h-control gap-6 px-8 py-0 touch:h-auto touch:min-h-touch touch:text-label-lead',
-        [ButtonSize.LinkRow]: 'min-h-link-row gap-12 px-12 py-6',
-        [ButtonSize.Toast]: 'h-control px-8 touch:h-touch touch:px-16',
-        [ButtonSize.PadShoulder]: 'relative h-pad-strip w-pad-shoulder p-0 text-pad-shoulder',
-        [ButtonSize.PadMenu]: 'relative size-pad-strip p-0',
-        [ButtonSize.PadFace]: 'relative size-pad-face rounded-full p-0 text-pad-face',
-        [ButtonSize.PadSystem]: 'relative h-pad-system-h w-pad-system p-0 text-pad-system',
-        [ButtonSize.Tool]: 'h-control gap-6 px-8 touch:h-touch touch:px-12',
-        [ButtonSize.ToolIcon]: 'size-control p-0 touch:size-touch',
+          'h-legacy-control gap-legacy-6 px-legacy-8 py-legacy-0 touch:h-auto touch:min-h-legacy-touch touch:text-legacy-label-lead',
+        [ButtonSize.LinkRow]: 'min-h-legacy-link-row gap-legacy-12 px-legacy-12 py-legacy-6',
+        [ButtonSize.Toast]: 'h-legacy-control px-legacy-8 touch:h-legacy-touch touch:px-legacy-16',
+        [ButtonSize.PadShoulder]:
+          'relative h-legacy-pad-strip w-legacy-pad-shoulder p-legacy-0 text-legacy-pad-shoulder',
+        [ButtonSize.PadMenu]: 'relative size-legacy-pad-strip p-legacy-0',
+        [ButtonSize.PadFace]:
+          'relative size-legacy-pad-face rounded-full p-legacy-0 text-legacy-pad-face',
+        [ButtonSize.PadSystem]:
+          'relative h-legacy-pad-system-h w-legacy-pad-system p-legacy-0 text-legacy-pad-system',
+        [ButtonSize.Tool]:
+          'h-legacy-control gap-legacy-6 px-legacy-8 touch:h-legacy-touch touch:px-legacy-12',
+        [ButtonSize.ToolIcon]: 'size-legacy-control p-legacy-0 touch:size-legacy-touch',
         [ButtonSize.RowTool]:
-          'relative h-control-sm gap-4 px-6 touch:h-control touch:px-8 touch:before:absolute touch:before:inset-x-0 touch:before:top-1/2 touch:before:h-touch touch:before:-translate-y-1/2',
-        [ButtonSize.PhoneTab]: 'min-h-touch min-w-touch flex-1 basis-0 flex-col gap-2 px-2 py-4',
-        [ButtonSize.TvTab]: 'h-tv-tab gap-12 rounded-full px-24 text-tv-label',
+          'relative h-legacy-control-sm gap-legacy-4 px-legacy-6 touch:h-legacy-control touch:px-legacy-8 touch:before:absolute touch:before:inset-x-legacy-0 touch:before:top-1/2 touch:before:h-legacy-touch touch:before:-translate-y-1/2',
+        [ButtonSize.PhoneTab]:
+          'min-h-legacy-touch min-w-legacy-touch flex-1 basis-legacy-0 flex-col gap-legacy-2 px-legacy-2 py-legacy-4',
+        [ButtonSize.TvTab]:
+          'h-legacy-tv-tab gap-legacy-12 rounded-full px-legacy-24 text-legacy-tv-label',
         [ButtonSize.TvRow]:
-          'min-h-tv-row gap-tv-row-x rounded-card px-tv-row-x py-tv-row-y text-tv-label',
-        [ButtonSize.TvNavItem]: 'h-tv-tab gap-12 rounded-card px-tv-row-y text-tv-label',
-        [ButtonSize.Tv]: 'h-tv-action gap-12 rounded-card px-32 text-tv-action',
-        [ButtonSize.Result]: 'min-h-control-lg gap-8 px-8 py-4',
-        [ButtonSize.Notice]: 'items-start gap-8 rounded-card px-8 py-6',
+          'min-h-legacy-tv-row gap-legacy-tv-row-x rounded-legacy-card px-legacy-tv-row-x py-legacy-tv-row-y text-legacy-tv-label',
+        [ButtonSize.TvNavItem]:
+          'h-legacy-tv-tab gap-legacy-12 rounded-legacy-card px-legacy-tv-row-y text-legacy-tv-label',
+        [ButtonSize.Tv]:
+          'h-legacy-tv-action gap-legacy-12 rounded-legacy-card px-legacy-32 text-legacy-tv-action',
+        [ButtonSize.Result]: 'min-h-legacy-control-lg gap-legacy-8 px-legacy-8 py-legacy-4',
+        [ButtonSize.Notice]: 'items-start gap-legacy-8 rounded-legacy-card px-legacy-8 py-legacy-6',
         [ButtonSize.QuickTile]:
-          'h-quick-tile min-w-0 flex-col items-start justify-between gap-2 p-8 text-left',
-        [ButtonSize.QuickRow]: 'h-touch min-w-0 justify-start gap-8 px-12 text-left',
+          'h-legacy-quick-tile min-w-legacy-0 flex-col items-start justify-between gap-legacy-2 p-legacy-8 text-left',
+        [ButtonSize.QuickRow]:
+          'h-legacy-touch min-w-legacy-0 justify-start gap-legacy-8 px-legacy-12 text-left',
         [ButtonSize.QuickTileGrow]:
-          'h-auto min-h-0 min-w-0 flex-1 items-stretch justify-start gap-8 p-8 text-left',
+          'h-auto min-h-legacy-0 min-w-legacy-0 flex-1 items-stretch justify-start gap-legacy-8 p-legacy-8 text-left',
         [ButtonSize.Strip]:
-          'h-48 min-w-0 flex-1 basis-0 flex-col gap-2 overflow-hidden px-2 text-caption font-medium',
+          'h-legacy-48 min-w-legacy-0 flex-1 basis-legacy-0 flex-col gap-legacy-2 overflow-hidden px-legacy-2 text-legacy-caption font-legacy-medium',
       },
       fade: {
-        [ButtonFade.Normal]: 'disabled:opacity-disabled aria-disabled:opacity-disabled',
-        [ButtonFade.Dim]: 'disabled:opacity-dim aria-disabled:opacity-dim',
+        [ButtonFade.Normal]:
+          'disabled:opacity-legacy-disabled aria-disabled:opacity-legacy-disabled',
+        [ButtonFade.Dim]: 'disabled:opacity-legacy-dim aria-disabled:opacity-legacy-dim',
         [ButtonFade.None]: '',
       },
     },
     // The main action keeps its 14px label and wide padding at the smaller heights. A size that
     // sets the medium weight on the phone would win over Strong's semibold: Strong keeps it.
     compoundVariants: [
-      { variant: ButtonVariant.Primary, size: ButtonSize.Compact, class: 'px-12 text-cta' },
-      { variant: ButtonVariant.Primary, size: ButtonSize.Medium, class: 'px-12' },
-      { variant: ButtonVariant.Soft, size: ButtonSize.Tv, class: 'px-28 text-tv-label' },
+      {
+        variant: ButtonVariant.Primary,
+        size: ButtonSize.Compact,
+        class: 'px-legacy-12 text-legacy-cta',
+      },
+      { variant: ButtonVariant.Primary, size: ButtonSize.Medium, class: 'px-legacy-12' },
+      {
+        variant: ButtonVariant.Soft,
+        size: ButtonSize.Tv,
+        class: 'px-legacy-28 text-legacy-tv-label',
+      },
       {
         variant: ButtonVariant.Strong,
         size: [ButtonSize.MenuCompact, ButtonSize.MenuPair],
-        class: 'touch:font-semibold',
+        class: 'touch:font-legacy-semibold',
       },
     ],
     defaultVariants: {

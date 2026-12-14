@@ -10,7 +10,9 @@ import KitState from '@/design-system-legacy/kit/KitState.vue'
 <template>
   <KitSection title="SectionPage">
     <KitState label="Page width: the blocks stop at 920 (here the box is narrower), scrolls itself">
-      <div class="flex h-field w-dialog max-w-full border border-dashed border-line">
+      <div
+        class="flex h-legacy-field w-legacy-dialog max-w-full border border-dashed border-legacy-line"
+      >
         <SectionPage :width="SectionWidth.Page">
           <Heading>Video</Heading>
           <Card>One block</Card>
@@ -21,7 +23,7 @@ import KitState from '@/design-system-legacy/kit/KitState.vue'
     <KitState label="On the phone: one step all round">
       <div
         data-density="touch"
-        class="flex h-field w-dialog max-w-full border border-dashed border-line"
+        class="flex h-legacy-field w-legacy-dialog max-w-full border border-dashed border-legacy-line"
       >
         <SectionPage>
           <Heading>Saves</Heading>
@@ -31,7 +33,7 @@ import KitState from '@/design-system-legacy/kit/KitState.vue'
     </KitState>
     <KitState label="No scroll of its own: grows inside its parent's scroller (a game's details)">
       <div
-        class="flex h-field w-dialog max-w-full flex-col overflow-y-auto border border-dashed border-line"
+        class="flex h-legacy-field w-legacy-dialog max-w-full flex-col overflow-y-auto border border-dashed border-legacy-line"
       >
         <SectionPage :width="SectionWidth.Medium" :scroll="false">
           <Card>A card of the details</Card>

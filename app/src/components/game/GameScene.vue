@@ -21,14 +21,14 @@ withDefaults(
 
 <template>
   <div
-    class="fixed inset-0 z-scene flex flex-col items-center justify-center gap-10 bg-cover-glow"
-    :style="{ '--cover-tint': colour ?? 'var(--surface)' }"
+    class="fixed inset-legacy-0 z-legacy-scene flex flex-col items-center justify-center gap-legacy-10 bg-legacy-cover-glow"
+    :style="{ '--cover-tint': colour ?? 'var(--legacy-surface)' }"
     role="status"
   >
-    <Heading as="div" :variant="HeadingVariant.Display" class="px-16 text-center">{{
+    <Heading as="div" :variant="HeadingVariant.Display" class="px-legacy-16 text-center">{{
       title
     }}</Heading>
     <slot />
-    <Progress v-if="!held" class="w-progress" :value="value" :label="title" />
+    <Progress v-if="!held" class="w-legacy-progress" :value="value" :label="title" />
   </div>
 </template>

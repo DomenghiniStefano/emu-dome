@@ -8,8 +8,13 @@ defineProps<{ text: string }>()
 </script>
 
 <template>
-  <Card class="flex-row items-center gap-8 text-ink-muted" role="status">
-    <LoaderCircle class="animate-busy-spin" :size="18" :stroke-width="1.75" aria-hidden="true" />
+  <Card class="flex-row items-center gap-legacy-8 text-legacy-ink-muted" role="status">
+    <LoaderCircle
+      class="animate-legacy-busy-spin"
+      :size="18"
+      :stroke-width="1.75"
+      aria-hidden="true"
+    />
     <span>{{ text }}</span>
   </Card>
 </template>

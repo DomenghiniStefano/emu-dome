@@ -49,7 +49,7 @@ useCoverGridNav(list, () => props.games, win, {
 <template>
   <div
     ref="list"
-    class="focus-ring-off grid grid-cols-1 touch:landscape:grid-cols-2 touch:landscape:gap-x-24"
+    class="legacy-focus-ring-off grid grid-cols-1 touch:landscape:grid-cols-2 touch:landscape:gap-x-legacy-24"
     :style="style"
   >
     <GameRow

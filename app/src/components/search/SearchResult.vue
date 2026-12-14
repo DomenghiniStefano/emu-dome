@@ -94,16 +94,19 @@ const disabled = computed(() => props.item.reason !== null)
     <component
       :is="icon"
       v-else
-      class="flex-none text-ink-muted"
+      class="flex-none text-legacy-ink-muted"
       :size="20"
       :stroke-width="1.75"
       aria-hidden="true"
     />
-    <span class="flex min-w-0 flex-col">
-      <span class="font-medium">{{ item.name }}</span>
-      <span v-if="sub" class="text-caption text-ink-muted">{{ sub }}</span>
+    <span class="flex min-w-legacy-0 flex-col">
+      <span class="font-legacy-medium">{{ item.name }}</span>
+      <span v-if="sub" class="text-legacy-caption text-legacy-ink-muted">{{ sub }}</span>
     </span>
-    <span v-if="side" class="ml-auto max-w-field min-w-0 truncate text-caption text-ink-muted">
+    <span
+      v-if="side"
+      class="ml-auto max-w-legacy-field min-w-legacy-0 truncate text-legacy-caption text-legacy-ink-muted"
+    >
       {{ side }}
     </span>
   </Button>

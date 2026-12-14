@@ -3,7 +3,7 @@
 // TypeScript copy that could drift.
 
 // The Tailwind namespaces whose names `cn()` has to know. A namespace is the prefix of a theme
-// variable: `--text-body` belongs to `text`.
+// variable: `--text-legacy-body` belongs to `text`.
 export const ThemeNamespace = {
   Text: 'text',
   Leading: 'leading',
@@ -25,10 +25,10 @@ export const ThemeNamespace = {
 export type ThemeNamespace = (typeof ThemeNamespace)[keyof typeof ThemeNamespace]
 
 // `--<namespace>-<name>:` at a declaration. The name stops before a `--` sub-property, so
-// `--text-body--line-height` still names `body`; the `--text-*: initial` reset has no name and
-// does not match; `var(--text-body)` is not followed by a colon and does not either. The `(?<![\w-])`
+// `--text-legacy-body--line-height` still names `body`; the `--text-*: initial` reset has no name and
+// does not match; `var(--text-legacy-body)` is not followed by a colon and does not either. The `(?<![\w-])`
 // keeps `--default-transition-duration` out of `transition-duration`, and the name must not run
-// into a longer namespace (`--font-weight-medium` is not the font `weight-medium`).
+// into a longer namespace (`--font-weight-legacy-medium` is not the font `weight-medium`).
 const declaration = (namespace: ThemeNamespace) =>
   new RegExp(`(?<![\\w-])--${namespace}-([a-z0-9]+(?:-[a-z0-9]+)*)(?:--[a-z0-9-]+)?\\s*:`, 'g')
 

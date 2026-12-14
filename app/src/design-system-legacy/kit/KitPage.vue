@@ -94,11 +94,14 @@ useNavScope(root, { autofocus: true })
 </script>
 
 <template>
-  <main ref="root" class="h-full overflow-y-auto bg-bg font-sans text-body text-ink">
-    <div class="flex flex-col gap-16 p-16">
-      <header class="flex flex-wrap items-center justify-between gap-16">
-        <h1 class="m-0 text-title text-ink">EmuDome · Kit</h1>
-        <div class="flex flex-wrap items-center gap-12">
+  <main
+    ref="root"
+    class="h-full overflow-y-auto bg-legacy-bg font-legacy-sans text-legacy-body text-legacy-ink"
+  >
+    <div class="flex flex-col gap-legacy-16 p-legacy-16">
+      <header class="flex flex-wrap items-center justify-between gap-legacy-16">
+        <h1 class="m-legacy-0 text-legacy-title text-legacy-ink">EmuDome · Kit</h1>
+        <div class="flex flex-wrap items-center gap-legacy-12">
           <Segmented v-model="accent" aria-label="Accent">
             <SegmentedItem v-for="s in SWATCHES" :key="s" :value="s">{{ s }}</SegmentedItem>
           </Segmented>
@@ -110,7 +113,9 @@ useNavScope(root, { autofocus: true })
         </div>
       </header>
       <KitIndex v-model:only-open="board.onlyOpen.value" :sections="board.sections" />
-      <h2 class="m-0 text-title text-ink">{{ KIT_GROUP_TITLES[KitGroup.Primitives] }}</h2>
+      <h2 class="m-legacy-0 text-legacy-title text-legacy-ink">
+        {{ KIT_GROUP_TITLES[KitGroup.Primitives] }}
+      </h2>
       <HeadingSection />
       <ButtonSection />
       <ButtonIconSection />
@@ -141,7 +146,9 @@ useNavScope(root, { autofocus: true })
       <LinkRowSection />
       <StatTileSection />
       <template v-for="f in FEATURES" :key="f.group">
-        <h2 class="m-0 text-title text-ink">{{ KIT_GROUP_TITLES[f.group] }}</h2>
+        <h2 class="m-legacy-0 text-legacy-title text-legacy-ink">
+          {{ KIT_GROUP_TITLES[f.group] }}
+        </h2>
         <component :is="f.component" />
       </template>
     </div>

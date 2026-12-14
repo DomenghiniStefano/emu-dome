@@ -69,11 +69,11 @@ defineExpose({
 
 <template>
   <section
-    class="relative flex flex-col gap-section-gap bg-cover-fade px-section-x pt-section-top pb-20 short:gap-8 short:pb-12 touch:gap-section-touch touch:px-section-touch touch:pt-8 touch:pb-0"
+    class="relative flex flex-col gap-legacy-section-gap bg-legacy-cover-fade px-legacy-section-x pt-legacy-section-top pb-legacy-20 short:gap-legacy-8 short:pb-legacy-12 touch:gap-legacy-section-touch touch:px-legacy-section-touch touch:pt-legacy-8 touch:pb-legacy-0"
     :style="{ '--cover-tint': game.colour }"
     :aria-label="game.title"
   >
-    <div v-if="phone" class="-mx-8 flex items-center justify-between">
+    <div v-if="phone" class="-mx-legacy-8 flex items-center justify-between">
       <Button
         :variant="ButtonVariant.Plain"
         :size="ButtonSize.IconTouch"
@@ -107,16 +107,16 @@ defineExpose({
     </Button>
 
     <div
-      class="flex flex-wrap items-stretch gap-20 short:flex-nowrap short:items-start short:gap-14 touch:flex-nowrap touch:items-end touch:gap-14"
+      class="flex flex-wrap items-stretch gap-legacy-20 short:flex-nowrap short:items-start short:gap-legacy-14 touch:flex-nowrap touch:items-end touch:gap-legacy-14"
     >
       <GameCover
         :size="CoverSize.Hero"
-        class="flex-none shadow-cover-hero touch:shadow-cover-glow"
+        class="flex-none shadow-legacy-cover-hero touch:shadow-legacy-cover-glow"
         :game="game"
         :title="false"
       />
       <div
-        class="flex min-w-0 grow basis-hero-text flex-col justify-center gap-8 short:justify-start short:gap-4 touch:flex-1 touch:gap-4"
+        class="flex min-w-legacy-0 grow basis-legacy-hero-text flex-col justify-center gap-legacy-8 short:justify-start short:gap-legacy-4 touch:flex-1 touch:gap-legacy-4"
       >
         <Heading as="div" :variant="HeadingVariant.Overline">
           {{ t(`console.${game.console}`) }}
@@ -124,16 +124,16 @@ defineExpose({
         <Heading as="h1" :variant="HeadingVariant.Hero">
           {{ game.title }}
         </Heading>
-        <div class="text-lead text-ink-muted tabular-nums touch:text-body">
+        <div class="text-legacy-lead text-legacy-ink-muted tabular-nums touch:text-legacy-body">
           {{ meta }}
         </div>
-        <div v-if="!phone" class="text-caption text-ink-muted short:hidden">
+        <div v-if="!phone" class="text-legacy-caption text-legacy-ink-muted short:hidden">
           {{ facts }}
         </div>
-        <p v-if="!game.available" class="m-0 text-caption text-warning">
+        <p v-if="!game.available" class="m-legacy-0 text-legacy-caption text-legacy-warning">
           {{ unavailable }}
         </p>
-        <div v-if="!phone" class="mt-4 flex flex-wrap gap-8">
+        <div v-if="!phone" class="mt-legacy-4 flex flex-wrap gap-legacy-8">
           <ResumeButton :available="game.available" :fresh="fresh" @click="emit('play')" />
           <Button :size="ButtonSize.Tall" @click="emit('flags', { favourite: !game.favourite })">
             <Heart

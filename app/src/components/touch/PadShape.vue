@@ -22,7 +22,7 @@ const IN = EDGE / 2
 <template>
   <svg
     v-if="kind === 'face'"
-    class="pointer-events-none absolute inset-0 size-full overflow-visible"
+    class="pointer-events-none absolute inset-legacy-0 size-full overflow-visible"
     viewBox="0 0 48 48"
     aria-hidden="true"
   >
@@ -30,7 +30,7 @@ const IN = EDGE / 2
   </svg>
   <svg
     v-else-if="kind === 'shoulderL' || kind === 'shoulderR'"
-    class="pointer-events-none absolute inset-0 size-full overflow-visible"
+    class="pointer-events-none absolute inset-legacy-0 size-full overflow-visible"
     viewBox="0 0 84 36"
     aria-hidden="true"
   >
@@ -43,7 +43,7 @@ const IN = EDGE / 2
   </svg>
   <svg
     v-else-if="kind === 'pill'"
-    class="pointer-events-none absolute inset-0 size-full overflow-visible"
+    class="pointer-events-none absolute inset-legacy-0 size-full overflow-visible"
     viewBox="0 0 60 32"
     aria-hidden="true"
   >
@@ -51,7 +51,7 @@ const IN = EDGE / 2
   </svg>
   <svg
     v-else
-    class="pointer-events-none absolute inset-0 size-full overflow-visible"
+    class="pointer-events-none absolute inset-legacy-0 size-full overflow-visible"
     viewBox="0 0 36 36"
     aria-hidden="true"
   >

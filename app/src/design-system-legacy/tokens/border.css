@@ -11,24 +11,24 @@
      width, styles.css). */
 @theme {
   --default-border-width: 1px;
-  --border-width-strong: 2px;
-  --border-width-check: 4px;
+  --border-width-legacy-strong: 2px;
+  --border-width-legacy-check: 4px;
 
   --default-outline-width: 1px;
-  --outline-width-ring: 2px;
+  --outline-width-legacy-ring: 2px;
 
   /* How far an outline stands off its element: a cover's frame, at the focus ring's own gap
      (styles.css); the ring around a chosen colour swatch (3, pending design); a hairline drawn
      just inside the edge (a missing game's dashes, -1). */
-  --outline-offset-ring: 2px;
-  --outline-offset-swatch: 3px;
-  --outline-offset-inset: -1px;
+  --outline-offset-legacy-ring: 2px;
+  --outline-offset-legacy-swatch: 3px;
+  --outline-offset-legacy-inset: -1px;
 }
 
 /* TV (Trello #30, the owner's mockup of 2026-11-21): the focus ring seen from the sofa, 4px at a
    4px gap (styles.css draws it while `data-layout="tv"`). `static`: styles.css reads them by
    name, and no class of Tailwind's does. */
 @theme static {
-  --outline-width-tv-ring: 4px;
-  --outline-offset-tv-ring: 4px;
+  --outline-width-legacy-tv-ring: 4px;
+  --outline-offset-legacy-tv-ring: 4px;
 }

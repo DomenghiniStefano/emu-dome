@@ -21,7 +21,9 @@ const { t } = useI18n()
       {{ t('saves.empty.import') }}
     </Button>
     <template #footer>
-      <p class="m-0 text-caption text-ink-faint">{{ t('saves.empty.formats') }}</p>
+      <p class="m-legacy-0 text-legacy-caption text-legacy-ink-faint">
+        {{ t('saves.empty.formats') }}
+      </p>
     </template>
   </EmptyState>
 </template>

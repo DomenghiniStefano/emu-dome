@@ -45,7 +45,7 @@ describe('the touchpad layer', () => {
     const w = layer()
     expect(w.find('svg').exists()).toBe(false)
     await touch(w, 'pointerdown', 1, 100, 150)
-    const ring = w.find('div.size-pad-stick')
+    const ring = w.find('div.size-legacy-pad-stick')
     expect(ring.exists()).toBe(true)
     expect(ring.attributes('style')).toContain('left: 27.7')
     expect(ring.attributes('style')).toContain('top: 19.23')

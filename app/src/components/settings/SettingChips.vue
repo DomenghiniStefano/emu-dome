@@ -40,10 +40,13 @@ function toggle(id: string) {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-8" :class="{ 'opacity-locked': disabled }">
+  <div
+    class="flex flex-wrap items-center gap-legacy-8"
+    :class="{ 'opacity-legacy-locked': disabled }"
+  >
     <template v-if="!editing">
       <Chip v-for="(id, i) in chosen" :key="id" as="span" :variant="ChipVariant.Option">
-        <span class="text-ink-muted tabular-nums">{{ i + 1 }}</span>
+        <span class="text-legacy-ink-muted tabular-nums">{{ i + 1 }}</span>
         {{ optionText(id) }}
       </Chip>
       <Button

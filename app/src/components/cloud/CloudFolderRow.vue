@@ -26,18 +26,23 @@ async function rename(name: string) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <div class="flex min-w-0 items-center gap-6">
-      <Folder class="flex-none text-ink-muted" :size="16" :stroke-width="1.75" aria-hidden="true" />
-      <span class="flex-none text-ink-muted">{{ t('cloud.folder.label') }}</span>
-      <span class="min-w-0 truncate text-ink">{{
+  <div class="flex flex-col gap-legacy-6">
+    <div class="flex min-w-legacy-0 items-center gap-legacy-6">
+      <Folder
+        class="flex-none text-legacy-ink-muted"
+        :size="16"
+        :stroke-width="1.75"
+        aria-hidden="true"
+      />
+      <span class="flex-none text-legacy-ink-muted">{{ t('cloud.folder.label') }}</span>
+      <span class="min-w-legacy-0 truncate text-legacy-ink">{{
         streamer.on.value ? t('cloud.folder.hidden') : folder.name
       }}</span>
     </div>
     <!-- Equal shares of the row; one whose words need more takes them, never cut. -->
-    <div class="flex gap-6">
+    <div class="flex gap-legacy-6">
       <Button
-        class="flex-1 basis-0"
+        class="flex-1 basis-legacy-0"
         :size="ButtonSize.RowTool"
         :icon="Pencil"
         @click="renaming = true"
@@ -45,7 +50,7 @@ async function rename(name: string) {
         {{ t('cloud.folder.rename') }}
       </Button>
       <Button
-        class="flex-1 basis-0"
+        class="flex-1 basis-legacy-0"
         :size="ButtonSize.RowTool"
         :icon="FolderSync"
         @click="emit('change')"
@@ -54,7 +59,7 @@ async function rename(name: string) {
       </Button>
       <Button
         v-if="opensLinks"
-        class="flex-1 basis-0"
+        class="flex-1 basis-legacy-0"
         :size="ButtonSize.RowTool"
         :icon="ExternalLink"
         :loading="row.opening.value"

@@ -4,7 +4,9 @@
 </script>
 
 <template>
-  <span class="rounded-full border border-line px-12 py-4 text-caption glass-thick-flat">
+  <span
+    class="rounded-full border border-legacy-line px-legacy-12 py-legacy-4 text-legacy-caption legacy-glass-thick-flat"
+  >
     <slot />
   </span>
 </template>

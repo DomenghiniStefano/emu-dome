@@ -188,7 +188,7 @@ onMounted(async () => {
   <div
     v-if="game"
     ref="root"
-    class="relative flex min-h-0 flex-1 flex-col overflow-y-auto touch:text-lead"
+    class="relative flex min-h-legacy-0 flex-1 flex-col overflow-y-auto touch:text-legacy-lead"
   >
     <DetailsHero
       ref="hero"
@@ -208,12 +208,15 @@ onMounted(async () => {
     <div ref="tabsAt" aria-hidden="true" />
     <!-- Stuck at the top of the page while it scrolls, on the page's own ground. -->
     <Tabs
-      class="sticky top-0 z-sticky shrink-0 bg-bg"
+      class="sticky top-legacy-0 z-legacy-sticky shrink-0 bg-legacy-bg"
       :model-value="current"
       :size="TabsSize.Large"
       @update:model-value="selectTab"
     >
-      <TabsList class="px-section-x touch:px-section-touch" :aria-label="t('details.tabsLabel')">
+      <TabsList
+        class="px-legacy-section-x touch:px-legacy-section-touch"
+        :aria-label="t('details.tabsLabel')"
+      >
         <TabsTrigger v-for="tab in shown" :key="tab" :value="tab">
           {{ tabLabel(tab) }}
         </TabsTrigger>

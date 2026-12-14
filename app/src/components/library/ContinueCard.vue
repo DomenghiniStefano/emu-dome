@@ -23,7 +23,7 @@ const from = computed(() => resumeSource(props.point))
 </script>
 
 <template>
-  <Card :pad="CardPad.Tight" class="min-w-0 flex-row gap-10">
+  <Card :pad="CardPad.Tight" class="min-w-legacy-0 flex-row gap-legacy-10">
     <!-- 96px is the picture's own width, kept 3:2 at the top of the card (`self-start`: it never
          stretches to the card's height); a game that is not reachable fades it to 45%
          (design: `disabled` is 40%). -->
@@ -32,15 +32,15 @@ const from = computed(() => resumeSource(props.point))
       crop
       :class="
         cn(
-          'aspect-3/2 w-continue-thumb flex-none self-start rounded-control',
-          !game.available && 'opacity-missing',
+          'aspect-3/2 w-legacy-continue-thumb flex-none self-start rounded-legacy-control',
+          !game.available && 'opacity-legacy-missing',
         )
       "
       :style="{ background: game.colour }"
     />
-    <div class="flex min-w-0 flex-1 flex-col gap-4">
-      <div class="line-clamp-2 font-semibold wrap-anywhere">{{ game.title }}</div>
-      <div class="text-caption text-ink-muted tabular-nums">
+    <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-4">
+      <div class="line-clamp-2 font-legacy-semibold wrap-anywhere">{{ game.title }}</div>
+      <div class="text-legacy-caption text-legacy-ink-muted tabular-nums">
         {{
           t('library.continue.meta', {
             console: t(`consoleShort.${game.console}`),
@@ -49,7 +49,7 @@ const from = computed(() => resumeSource(props.point))
           })
         }}
       </div>
-      <div class="mt-auto flex flex-wrap gap-6">
+      <div class="mt-auto flex flex-wrap gap-legacy-6">
         <Button
           :variant="main ? ButtonVariant.Primary : ButtonVariant.Soft"
           :size="ButtonSize.Compact"
@@ -65,7 +65,7 @@ const from = computed(() => resumeSource(props.point))
           {{ t('shell.saves') }}
         </Button>
       </div>
-      <div v-if="from" class="text-fine text-ink-faint">
+      <div v-if="from" class="text-legacy-fine text-legacy-ink-faint">
         {{ t(from.key, from.params ?? {}) }}
       </div>
     </div>

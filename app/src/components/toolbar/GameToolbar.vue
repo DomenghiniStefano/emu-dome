@@ -67,10 +67,10 @@ const words = computed(() =>
   ),
 )
 const PLACE: Record<Edge, string> = {
-  top: 'top-4 left-1/2 -translate-x-1/2 max-w-full flex-row',
-  bottom: 'bottom-4 left-1/2 -translate-x-1/2 max-w-full flex-row',
-  left: 'left-4 top-1/2 -translate-y-1/2 max-h-full flex-col',
-  right: 'right-4 top-1/2 -translate-y-1/2 max-h-full flex-col',
+  top: 'top-legacy-4 left-1/2 -translate-x-1/2 max-w-full flex-row',
+  bottom: 'bottom-legacy-4 left-1/2 -translate-x-1/2 max-w-full flex-row',
+  left: 'left-legacy-4 top-1/2 -translate-y-1/2 max-h-full flex-col',
+  right: 'right-legacy-4 top-1/2 -translate-y-1/2 max-h-full flex-col',
 }
 
 // ---- Dragging to another edge (unlocked) ----
@@ -150,7 +150,7 @@ watch(
   <section
     data-toolbar
     :aria-label="t('toolbar.label')"
-    class="glass-thick fixed z-overlay flex items-center gap-2 overflow-auto p-2 select-none"
+    class="legacy-glass-thick fixed z-legacy-overlay flex items-center gap-legacy-2 overflow-auto p-legacy-2 select-none"
     :class="[PLACE[shownEdge], !locked && 'cursor-grab active:cursor-grabbing']"
     @pointerdown.stop="press"
     @pointermove.stop="move"
@@ -164,7 +164,7 @@ watch(
     <component
       :is="vertical ? GripHorizontal : GripVertical"
       v-if="!locked"
-      class="flex-none text-ink-muted"
+      class="flex-none text-legacy-ink-muted"
       :size="14"
       :stroke-width="1.75"
       aria-hidden="true"
@@ -216,7 +216,7 @@ watch(
               <Kbd v-if="tool.key" class="ml-auto" :variant="KbdVariant.Hint" :size="KbdSize.Small">
                 {{ tool.key }}
               </Kbd>
-              <span v-else-if="tool.why" class="ml-auto text-caption text-ink-muted">
+              <span v-else-if="tool.why" class="ml-auto text-legacy-caption text-legacy-ink-muted">
                 {{ tool.why }}
               </span>
             </Button>

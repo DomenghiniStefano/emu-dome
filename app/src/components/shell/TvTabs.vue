@@ -38,11 +38,16 @@ defineExpose({ focusCurrent, hasFocus })
 <template>
   <!-- Three columns: the tabs stay centred, the controller's name shrinks before reaching them. -->
   <header
-    class="grid shrink-0 basis-tv-tabs grid-cols-[1fr_auto_1fr] items-center gap-24 px-tv-edge"
+    class="grid shrink-0 basis-legacy-tv-tabs grid-cols-[1fr_auto_1fr] items-center gap-legacy-24 px-legacy-tv-edge"
   >
     <span aria-hidden="true"></span>
     <!-- One press, one tab: a held ◀ ▶ does not run along the sections (nav.ts `data-nav-once`). -->
-    <nav ref="nav" class="flex items-center gap-24" :aria-label="t('shell.sections')" data-nav-once>
+    <nav
+      ref="nav"
+      class="flex items-center gap-legacy-24"
+      :aria-label="t('shell.sections')"
+      data-nav-once
+    >
       <TvGlyph action="prev" aria-hidden="true" />
       <Button
         v-for="s in SECTIONS"
@@ -58,7 +63,7 @@ defineExpose({ focusCurrent, hasFocus })
       </Button>
       <TvGlyph action="next" aria-hidden="true" />
     </nav>
-    <span class="min-w-0 truncate text-right text-tv-hint text-ink-muted">
+    <span class="min-w-legacy-0 truncate text-right text-legacy-tv-hint text-legacy-ink-muted">
       {{ uiMode.pad ? gamepadName(uiMode.pad) : '' }}
     </span>
   </header>

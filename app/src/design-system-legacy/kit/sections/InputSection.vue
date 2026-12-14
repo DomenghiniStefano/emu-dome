@@ -38,22 +38,22 @@ const lines = ref('82000130 0000\n82000132 0001')
       <Input
         v-model="empty"
         :variant="InputVariant.Block"
-        class="w-field"
+        class="w-legacy-field"
         placeholder="Pocket Quest Advance"
       />
     </KitState>
     <KitState label="Block · filled">
-      <Input v-model="filled" :variant="InputVariant.Block" class="w-field" />
+      <Input v-model="filled" :variant="InputVariant.Block" class="w-legacy-field" />
     </KitState>
     <KitState label="Block · disabled">
-      <Input v-model="filled" :variant="InputVariant.Block" class="w-field" disabled />
+      <Input v-model="filled" :variant="InputVariant.Block" class="w-legacy-field" disabled />
     </KitState>
     <KitState label="Area · several lines, grows with its text">
       <Input
         v-model="lines"
         multiline
         :variant="InputVariant.Area"
-        class="w-field font-mono"
+        class="w-legacy-field font-legacy-mono"
         aria-label="Code"
       />
     </KitState>
@@ -62,21 +62,23 @@ const lines = ref('82000130 0000\n82000132 0001')
         v-model="empty"
         multiline
         :variant="InputVariant.Area"
-        class="w-field"
+        class="w-legacy-field"
         placeholder="Code"
       />
     </KitState>
     <KitState label="Bare, inside a box its container draws (a search)">
       <label
-        class="flex h-control w-sidebar max-w-full items-center gap-6 rounded-control border border-line-strong bg-surface-raised px-field-pad text-ink-muted"
+        class="flex h-legacy-control w-legacy-sidebar max-w-full items-center gap-legacy-6 rounded-legacy-control border border-legacy-line-strong bg-legacy-surface-raised px-legacy-field-pad text-legacy-ink-muted"
       >
         <Search :size="16" :stroke-width="1.75" aria-hidden="true" />
         <Input v-model="query" :variant="InputVariant.Bare" type="search" placeholder="Search" />
       </label>
     </KitState>
     <KitState label="Palette: the search everywhere's field, in its row">
-      <div class="flex h-52 w-panel max-w-full items-center gap-10 border-b border-line px-16">
-        <Search class="text-ink-muted" :size="20" :stroke-width="1.75" aria-hidden="true" />
+      <div
+        class="flex h-legacy-52 w-legacy-panel max-w-full items-center gap-legacy-10 border-b border-legacy-line px-legacy-16"
+      >
+        <Search class="text-legacy-ink-muted" :size="20" :stroke-width="1.75" aria-hidden="true" />
         <Input
           v-model="query"
           :variant="InputVariant.Palette"
@@ -92,19 +94,27 @@ const lines = ref('82000130 0000\n82000132 0001')
         campo «Server» delle impostazioni (Field) e la ricerca delle impostazioni (Bare) hanno
         quindi un segnaposto di un altro colore rispetto al nome mostrato di un gioco (Block).
         <template #current>
-          <div class="flex flex-col gap-8">
+          <div class="flex flex-col gap-legacy-8">
             <Input aria-label="Placeholder, now" placeholder="None" />
-            <Input :variant="InputVariant.Block" class="w-field" placeholder="None (Block)" />
+            <Input
+              :variant="InputVariant.Block"
+              class="w-legacy-field"
+              placeholder="None (Block)"
+            />
           </div>
         </template>
         <template #proposed>
-          <div class="flex flex-col gap-8">
+          <div class="flex flex-col gap-legacy-8">
             <Input
               aria-label="Placeholder, proposed"
               placeholder="None"
-              class="placeholder:text-ink-muted"
+              class="placeholder:text-legacy-ink-muted"
             />
-            <Input :variant="InputVariant.Block" class="w-field" placeholder="None (Block)" />
+            <Input
+              :variant="InputVariant.Block"
+              class="w-legacy-field"
+              placeholder="None (Block)"
+            />
           </div>
         </template>
         <template #solution>
@@ -119,7 +129,7 @@ const lines = ref('82000130 0000\n82000132 0001')
         Input scrive il valore in body (peso 400), Select e DateTimeField in label (500). In una
         pagina di impostazioni i valori scelti hanno due pesi a seconda del controllo.
         <template #current>
-          <div class="flex flex-col items-start gap-8">
+          <div class="flex flex-col items-start gap-legacy-8">
             <Input model-value="wfc.example" aria-label="Weight, a text field" />
             <Select model-value="en">
               <SelectTrigger aria-label="Weight, now"><SelectValue /></SelectTrigger>
@@ -130,10 +140,10 @@ const lines = ref('82000130 0000\n82000132 0001')
           </div>
         </template>
         <template #proposed>
-          <div class="flex flex-col items-start gap-8">
+          <div class="flex flex-col items-start gap-legacy-8">
             <Input model-value="wfc.example" aria-label="Weight, a text field too" />
             <Select model-value="en">
-              <SelectTrigger aria-label="Weight, proposed" class="font-regular">
+              <SelectTrigger aria-label="Weight, proposed" class="font-legacy-regular">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

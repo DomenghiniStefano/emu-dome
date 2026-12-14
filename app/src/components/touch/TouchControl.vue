@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // One control of the touch layout, placed where the layout puts it: its centre at the layout's
-// fractions of the area, scaled by its size, faded as a whole by the style (`opacity-pad`) times
+// fractions of the area, scaled by its size, faded as a whole by the style (`opacity-legacy-pad`) times
 // `touch.topac` times its own opacity (one fade per control over opaque colours, so an edge never
-// darkens at a joint). The part itself keeps the design system's size (`size-dpad`, the Pad
+// darkens at a joint). The part itself keeps the design system's size (`size-legacy-dpad`, the Pad
 // sizes…), so the screens measure its box from the element (`data-touch-control`, `offsetWidth`
 // ignores the scale); the box is what takes the touch, the shape drawn in it may be smaller
 // (PadShape.vue).
@@ -83,13 +83,15 @@ function release(b: GameButton) {
     class="absolute"
     :class="[
       interactive ? 'pointer-events-none' : 'pointer-events-auto cursor-grab touch-none',
-      selected ? 'rounded-card outline-solid outline-ring outline-offset-ring outline-accent' : '',
+      selected
+        ? 'rounded-legacy-card outline-solid outline-legacy-ring outline-offset-legacy-ring outline-legacy-accent'
+        : '',
     ]"
     :style="place"
   >
     <!-- Playing, only the part itself takes a touch (a round button's corners let it through to
          the game); in the editor the wrapper takes it. The style's fade, then the user's. -->
-    <div class="opacity-pad">
+    <div class="opacity-legacy-pad">
       <div :style="fade" :class="interactive ? '*:pointer-events-auto' : '*:pointer-events-none'">
         <TouchDpad
           v-if="control.id === 'dpad'"

@@ -11,11 +11,11 @@ export type SearchFieldSize = (typeof SearchFieldSize)[keyof typeof SearchFieldS
 // so a click anywhere on the field focuses the input. The input keeps the browser's own small
 // padding, as the screens' search fields always had.
 export const searchFieldVariants = cva(
-  'flex items-center gap-6 border border-line-strong bg-surface-raised text-ink-muted',
+  'flex items-center gap-legacy-6 border border-legacy-line-strong bg-legacy-surface-raised text-legacy-ink-muted',
   {
     variants: {
       size: {
-        [SearchFieldSize.Default]: 'h-control rounded-control px-field-pad',
+        [SearchFieldSize.Default]: 'h-legacy-control rounded-legacy-control px-legacy-field-pad',
       },
     },
     defaultVariants: { size: SearchFieldSize.Default },

@@ -44,8 +44,8 @@ const favourites = ref(true)
           <Checkbox :model-value="favourites" @update:model-value="favourites = !favourites">
             <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" data-nav-initial>
               <span
-                class="size-14 shrink-0 rounded-badge"
-                :class="favourites ? 'bg-accent-text' : 'border border-line-strong'"
+                class="size-legacy-14 shrink-0 rounded-legacy-badge"
+                :class="favourites ? 'bg-legacy-accent-text' : 'border border-legacy-line-strong'"
                 aria-hidden="true"
               ></span>
               Favourites only
@@ -82,11 +82,15 @@ const favourites = ref(true)
             :size="ButtonSize.Notice"
             :data-nav-initial="n === 1 ? '' : undefined"
           >
-            <span class="flex min-w-0 flex-1 flex-col gap-2">
-              <span class="font-medium">Controller connected</span>
-              <span class="text-caption text-ink-muted">Xbox Wireless Controller</span>
+            <span class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
+              <span class="font-legacy-medium">Controller connected</span>
+              <span class="text-legacy-caption text-legacy-ink-muted"
+                >Xbox Wireless Controller</span
+              >
             </span>
-            <span class="flex-none text-caption text-ink-muted">{{ n * 5 }} minutes ago</span>
+            <span class="flex-none text-legacy-caption text-legacy-ink-muted"
+              >{{ n * 5 }} minutes ago</span
+            >
           </Button>
         </PopoverContent>
       </Popover>

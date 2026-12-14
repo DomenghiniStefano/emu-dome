@@ -224,7 +224,7 @@ function leaveOnClose(): boolean {
   return true
 }
 
-// X01: the row the search opened this section for, lit for `duration-highlight` (its animation
+// X01: the row the search opened this section for, lit for `duration-legacy-highlight` (its animation
 // ends it) and focused, on its page.
 const lit = ref<SettingKey | null>(null)
 const litRow = props.row ?? null
@@ -263,11 +263,11 @@ useSettingsChanged(EVERY_SETTING, store.onChanged)
   <div
     v-if="schema"
     ref="root"
-    :class="['flex min-h-0 flex-1', pane !== SettingsPane.Both && 'flex-col']"
+    :class="['flex min-h-legacy-0 flex-1', pane !== SettingsPane.Both && 'flex-col']"
   >
     <!-- `about.lic` and `saves.space` in TV: the desk's page, scaled up as the sections not laid
          out for TV are (AppShell), in the place of the TV rows. -->
-    <div v-if="uiMode.tv && aside" class="flex min-h-0 flex-1 flex-col tv:zoom-tv">
+    <div v-if="uiMode.tv && aside" class="flex min-h-legacy-0 flex-1 flex-col tv:legacy-zoom-tv">
       <SectionPage as="main" :width="SectionWidth.Full">
         <LicencesPage v-if="aside === 'licences'" @close="closeAside" />
         <NewsPage v-else-if="aside === 'news'" @close="closeAside" />
@@ -311,7 +311,7 @@ useSettingsChanged(EVERY_SETTING, store.onChanged)
         <Button
           :variant="ButtonVariant.Ghost"
           :size="ButtonSize.TextLine"
-          class="-ml-6"
+          class="-ml-legacy-6"
           :icon="ChevronLeft"
           data-nav-initial
           @click="showList"
@@ -335,14 +335,14 @@ useSettingsChanged(EVERY_SETTING, store.onChanged)
       />
 
       <template v-else-if="!searching">
-        <div class="flex flex-col gap-4">
+        <div class="flex flex-col gap-legacy-4">
           <Heading>{{ t(msg.page(page)) }}</Heading>
-          <div class="text-ink-muted">{{ t(msg.summary(page)) }}</div>
+          <div class="text-legacy-ink-muted">{{ t(msg.summary(page)) }}</div>
         </div>
-        <Card v-if="intro" :pad="CardPad.Snug" class="flex-row gap-8">
+        <Card v-if="intro" :pad="CardPad.Snug" class="flex-row gap-legacy-8">
           <!-- 1px down to sit on the text's first line -->
           <Info
-            class="mt-px flex-none text-ink-muted"
+            class="mt-px flex-none text-legacy-ink-muted"
             :size="16"
             :stroke-width="1.75"
             aria-hidden="true"
@@ -363,7 +363,7 @@ useSettingsChanged(EVERY_SETTING, store.onChanged)
           @level="l => (scopeBar.level.value = l)"
           @pick-console="scopeBar.pickConsole"
         />
-        <div v-else class="text-ink-muted">{{ t('settingsUi.appWide') }}</div>
+        <div v-else class="text-legacy-ink-muted">{{ t('settingsUi.appWide') }}</div>
       </template>
       <Heading v-else :variant="HeadingVariant.Heading">
         {{ t('settingsUi.resultsTitle', { query: query.trim() }) }}
@@ -379,7 +379,7 @@ useSettingsChanged(EVERY_SETTING, store.onChanged)
             v-for="e in sec.entries"
             :key="e.key"
             :data-setting-key="e.key"
-            :class="lit === e.key ? 'animate-row-highlight' : undefined"
+            :class="lit === e.key ? 'animate-legacy-row-highlight' : undefined"
             :entry="e"
             :row="values[sec.page]?.[e.key]"
             :image-row="
@@ -414,7 +414,10 @@ useSettingsChanged(EVERY_SETTING, store.onChanged)
           :text="t('settingsUi.emptyOnly')"
         />
 
-        <div v-if="navHint && (page !== OVERVIEW || searching)" class="text-caption text-ink-muted">
+        <div
+          v-if="navHint && (page !== OVERVIEW || searching)"
+          class="text-legacy-caption text-legacy-ink-muted"
+        >
           {{ t('settingsUi.hint') }}
         </div>
       </template>

@@ -14,15 +14,17 @@ const committed = ref(70)
 <template>
   <KitSection title="Slider">
     <KitState label="Mid value, with its text beside (the caller's); commit on release">
-      <div class="flex flex-wrap items-center gap-12">
+      <div class="flex flex-wrap items-center gap-legacy-12">
         <Slider
           v-model="volume"
           label="Volume"
           :value-text="`${volume}%`"
           @commit="committed = $event"
         />
-        <span class="min-w-value text-right font-semibold tabular-nums">{{ volume }}%</span>
-        <span class="text-caption text-ink-faint">committed {{ committed }}</span>
+        <span class="min-w-legacy-value text-right font-legacy-semibold tabular-nums"
+          >{{ volume }}%</span
+        >
+        <span class="text-legacy-caption text-legacy-ink-faint">committed {{ committed }}</span>
       </div>
     </KitState>
     <KitState label="Min">
@@ -44,17 +46,21 @@ const committed = ref(70)
         delle impostazioni, ha il bordo line-strong e si legge bene. Passa il Kit a Chiaro e guarda
         «Min»: della corsa non resta quasi niente.
         <template #current>
-          <div class="flex items-center gap-12 rounded-card bg-surface p-12">
+          <div
+            class="flex items-center gap-legacy-12 rounded-legacy-card bg-legacy-surface p-legacy-12"
+          >
             <Slider :model-value="0" label="Track, now" />
             <Switch :model-value="false" aria-label="Beside it" />
           </div>
         </template>
         <template #proposed>
-          <div class="flex items-center gap-12 rounded-card bg-surface p-12">
+          <div
+            class="flex items-center gap-legacy-12 rounded-legacy-card bg-legacy-surface p-legacy-12"
+          >
             <Slider
               :model-value="0"
               label="Track, proposed"
-              class="[&_[data-slot=slider-track]]:border-line-strong"
+              class="[&_[data-slot=slider-track]]:border-legacy-line-strong"
             />
             <Switch :model-value="false" aria-label="Beside it" />
           </div>

@@ -40,7 +40,7 @@ function up() {
 <template>
   <div
     ref="root"
-    class="relative size-pad-stick touch-none rounded-full"
+    class="relative size-legacy-pad-stick touch-none rounded-full"
     role="group"
     :aria-label="label"
     @pointerdown="down"
@@ -52,7 +52,7 @@ function up() {
     <!-- The C-stick's letter, in the buttons' letter style, in the ring's centre. -->
     <span
       v-if="mark"
-      class="pointer-events-none absolute inset-0 flex items-center justify-center text-pad-face text-pad-ink"
+      class="pointer-events-none absolute inset-legacy-0 flex items-center justify-center text-legacy-pad-face text-legacy-pad-ink"
       aria-hidden="true"
       >{{ mark }}</span
     >

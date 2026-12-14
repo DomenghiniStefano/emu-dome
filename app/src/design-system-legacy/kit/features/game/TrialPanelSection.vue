@@ -29,8 +29,10 @@ import GameStage from './GameStage.vue'
     </KitState>
     <KitState label="G09 bar on the desktop: the title and two answers in a row">
       <GameStage panel :scrim="false">
-        <div class="flex items-center gap-8">
-          <span class="min-w-0 flex-1 font-semibold">1 modifica in prova: Morbido</span>
+        <div class="flex items-center gap-legacy-8">
+          <span class="min-w-legacy-0 flex-1 font-legacy-semibold"
+            >1 modifica in prova: Morbido</span
+          >
           <TrialActions />
         </div>
       </GameStage>

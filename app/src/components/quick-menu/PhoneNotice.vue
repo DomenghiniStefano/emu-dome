@@ -13,11 +13,11 @@ defineProps<{
   <div
     :class="
       side
-        ? 'absolute right-full bottom-12 w-side-panel max-w-full pr-8'
-        : 'absolute inset-x-0 bottom-full px-12 pb-8'
+        ? 'absolute right-full bottom-legacy-12 w-legacy-side-panel max-w-full pr-legacy-8'
+        : 'absolute inset-x-legacy-0 bottom-full px-legacy-12 pb-legacy-8'
     "
   >
-    <div class="flex flex-col rounded-card glass-thick">
+    <div class="flex flex-col rounded-legacy-card legacy-glass-thick">
       <slot />
     </div>
   </div>

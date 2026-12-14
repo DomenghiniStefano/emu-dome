@@ -77,10 +77,12 @@ function choose(id: string) {
       @update:model-value="choose"
     >
       <SegmentedItem v-for="c in choices" :key="c.id" :value="c.id">
-        <span class="font-semibold whitespace-nowrap touch:text-label-inline">
+        <span class="font-legacy-semibold whitespace-nowrap touch:text-legacy-label-inline">
           {{ t(LABEL[c.id]) }}
         </span>
-        <span class="text-caption-inline font-medium tabular-nums opacity-soft">
+        <span
+          class="text-legacy-caption-inline font-legacy-medium tabular-nums opacity-legacy-soft"
+        >
           {{ factor(c.id) }}
         </span>
         <Kbd

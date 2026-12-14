@@ -16,10 +16,10 @@ import GameStage from './GameStage.vue'
   <KitSection title="HUD chip and quick menu hint" :group="KitGroup.Game">
     <KitState label="HUD: 4× · In pausa · Riavvolgimento · 59.7 FPS">
       <GameStage :scrim="false">
-        <div class="flex gap-8">
+        <div class="flex gap-legacy-8">
           <HudChip class="tabular-nums">4×</HudChip>
           <HudChip>In pausa</HudChip>
-          <HudChip class="gap-4">
+          <HudChip class="gap-legacy-4">
             <Rewind :size="16" :stroke-width="1.75" aria-hidden="true" />
             Riavvolgimento
           </HudChip>
@@ -29,7 +29,7 @@ import GameStage from './GameStage.vue'
     </KitState>
     <KitState label="The hint, at the top centre of the game">
       <GameStage :scrim="false">
-        <div class="h-cover-row w-panel max-w-full">
+        <div class="h-legacy-cover-row w-legacy-panel max-w-full">
           <QuickMenuHint shown />
         </div>
       </GameStage>
@@ -44,7 +44,7 @@ import GameStage from './GameStage.vue'
         il chip si legge peggio e sembra di un’altra famiglia.
         <template #current>
           <GameStage :scrim="false">
-            <div class="flex gap-8">
+            <div class="flex gap-legacy-8">
               <HudChip class="tabular-nums">4×</HudChip>
               <HudChip>In pausa</HudChip>
             </div>
@@ -52,14 +52,14 @@ import GameStage from './GameStage.vue'
         </template>
         <template #proposed>
           <GameStage :scrim="false">
-            <div class="flex gap-8">
+            <div class="flex gap-legacy-8">
               <div
-                class="flex h-control-sm items-center rounded-card px-8 font-semibold glass-thick"
+                class="flex h-legacy-control-sm items-center rounded-legacy-card px-legacy-8 font-legacy-semibold legacy-glass-thick"
               >
                 4×
               </div>
               <div
-                class="flex h-control-sm items-center rounded-card px-8 font-semibold glass-thick"
+                class="flex h-legacy-control-sm items-center rounded-legacy-card px-legacy-8 font-legacy-semibold legacy-glass-thick"
               >
                 In pausa
               </div>

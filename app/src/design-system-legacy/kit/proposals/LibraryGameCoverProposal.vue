@@ -33,21 +33,22 @@ const userImage = computed(() => image.value !== null && props.game.cover === 'u
     :class="
       cn(
         coverVariants({ size }),
-        'bg-cover-tint',
-        missing && 'outline outline-offset-inset outline-line-strong outline-dashed grayscale',
+        'bg-legacy-cover-tint',
+        missing &&
+          'outline outline-offset-legacy-inset outline-legacy-line-strong outline-dashed grayscale',
       )
     "
     :style="{ '--cover-tint': game.colour }"
   >
     <img
       v-if="userImage"
-      class="absolute inset-0 size-full object-cover"
+      class="absolute inset-legacy-0 size-full object-cover"
       :src="image ?? ''"
       alt=""
     />
     <img
       v-else-if="image"
-      class="pixelated absolute top-[38%] left-1/2 w-2/5 -translate-1/2 rounded-control"
+      class="legacy-pixelated absolute top-[38%] left-1/2 w-legacy-2/5 -translate-1/2 rounded-legacy-control"
       :src="image"
       alt=""
     />

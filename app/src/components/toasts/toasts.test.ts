@@ -7,7 +7,7 @@ describe('toastAreaStyle', () => {
     expect(toastAreaStyle({ left: 0, right: 0, bottom: 60 })).toEqual({
       left: '0px',
       right: '0px',
-      bottom: 'calc(60px + var(--spacing-12))',
+      bottom: 'calc(60px + var(--spacing-legacy-12))',
     })
     // On its side, the column on the camera's left: the stack starts past it.
     expect(toastAreaStyle({ left: 98, right: 24, bottom: 0 }).left).toBe('98px')

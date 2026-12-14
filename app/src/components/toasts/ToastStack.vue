@@ -67,31 +67,34 @@ function act(t: Toast) {
 // the side column.
 const inArea = computed(() => (!props.inGame && props.area ? props.area : null))
 const stackClass = computed(() => {
-  if (props.inGame) return 'top-12 left-1/2 -translate-x-1/2 items-center'
-  if (inArea.value) return 'items-center px-section-x'
-  return 'bottom-[calc(var(--spacing-12)+var(--spacing-safe-bottom))] left-rail ml-12 items-start tv:left-0'
+  if (props.inGame) return 'top-legacy-12 left-1/2 -translate-x-1/2 items-center'
+  if (inArea.value) return 'items-center px-legacy-section-x'
+  return 'bottom-[calc(var(--spacing-legacy-12)+var(--spacing-legacy-safe-bottom))] left-legacy-rail ml-legacy-12 items-start tv:left-legacy-0'
 })
 const stackStyle = computed(() => (inArea.value ? toastAreaStyle(inArea.value) : undefined))
 const toastClass = (t: Toast) =>
   cn(
-    'glass-thick flex max-w-toast min-h-control-lg items-center gap-8 rounded-card py-2 pl-10 font-medium tv:zoom-tv touch:min-h-touch',
+    'legacy-glass-thick flex max-w-legacy-toast min-h-legacy-control-lg items-center gap-legacy-8 rounded-legacy-card py-legacy-2 pl-legacy-10 font-legacy-medium tv:legacy-zoom-tv touch:min-h-legacy-touch',
     // The action's button (28, the touch 44) fills the row but for a hairline: every toast is
     // as tall, with or without one, and a text that wraps keeps 6 from the edges (its own 4).
-    t.action ? 'pointer-events-auto pr-2 touch:py-0' : 'pr-10',
-    t.kind === ToastKind.Error && 'text-danger',
+    t.action ? 'pointer-events-auto pr-legacy-2 touch:py-legacy-0' : 'pr-legacy-10',
+    t.kind === ToastKind.Error && 'text-legacy-danger',
   )
 </script>
 
 <template>
   <div
-    :class="['pointer-events-none fixed z-toast flex flex-col gap-8', stackClass]"
+    :class="['pointer-events-none fixed z-legacy-toast flex flex-col gap-legacy-8', stackClass]"
     :style="stackStyle"
     aria-live="polite"
   >
     <div v-for="t in shown" :key="t.id" :class="toastClass(t)">
-      <span class="min-w-0 flex-1 py-4">
+      <span class="min-w-legacy-0 flex-1 py-legacy-4">
         {{ t.text }}
-        <span v-if="t.note" class="font-regular text-ink-muted before:content-['_·_']">
+        <span
+          v-if="t.note"
+          class="font-legacy-regular text-legacy-ink-muted before:content-['_·_']"
+        >
           {{ t.note }}
         </span>
       </span>

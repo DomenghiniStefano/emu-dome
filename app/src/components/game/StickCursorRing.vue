@@ -9,11 +9,15 @@ defineProps<{ cursor: StickCursor | null }>()
 </script>
 
 <template>
-  <div v-if="cursor" class="pointer-events-none fixed inset-0 z-raised" aria-hidden="true">
+  <div
+    v-if="cursor"
+    class="pointer-events-none fixed inset-legacy-0 z-legacy-raised"
+    aria-hidden="true"
+  >
     <span
       :class="[
-        'absolute size-16 -translate-x-1/2 -translate-y-1/2 rounded-full border-strong border-accent-text',
-        cursor.pressed && 'bg-accent-soft',
+        'absolute size-legacy-16 -translate-x-1/2 -translate-y-1/2 rounded-full border-legacy-strong border-legacy-accent-text',
+        cursor.pressed && 'bg-legacy-accent-soft',
       ]"
       :style="cursorPlace(cursor)"
     ></span>

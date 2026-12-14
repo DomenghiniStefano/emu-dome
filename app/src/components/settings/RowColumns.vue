@@ -7,12 +7,12 @@
 // The rows draw their own line on top (none on the first): the column's top row would draw it
 // under the card's edge, so the columns start 1px up, under the card's clip, and the first row,
 // which has no line, comes 1px down to stay level with the others. The rule between the columns
-// reads the theme's own `--line` (`--color-line` is a build-time name, colors.css).
+// reads the theme's own `--legacy-line` (`--color-legacy-line` is a build-time name, colors.css).
 </script>
 
 <template>
   <div
-    class="-mt-px columns-[var(--spacing-panel)] gap-x-0 [column-rule:var(--default-border-width)_solid_var(--line)] *:break-inside-avoid [&>:first-child]:mt-px"
+    class="-mt-px columns-[var(--spacing-legacy-panel)] gap-x-legacy-0 [column-rule:var(--default-border-width)_solid_var(--legacy-line)] *:break-inside-avoid [&>:first-child]:mt-px"
   >
     <slot />
   </div>

@@ -6,7 +6,10 @@ const props = defineProps<{ class?: HTMLAttributes['class'] }>()
 </script>
 
 <template>
-  <span data-slot="card-description" :class="cn('text-caption text-ink-muted', props.class)">
+  <span
+    data-slot="card-description"
+    :class="cn('text-legacy-caption text-legacy-ink-muted', props.class)"
+  >
     <slot />
   </span>
 </template>

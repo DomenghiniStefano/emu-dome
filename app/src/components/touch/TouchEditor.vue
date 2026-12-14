@@ -148,14 +148,14 @@ const fade = computed(() => (gesturing.value ? 'pointer-events-none opacity-0' :
 <template>
   <section
     ref="root"
-    class="fixed inset-0 z-dialog touch-none overflow-hidden select-none"
-    :class="live ? '' : 'bg-bg'"
+    class="fixed inset-legacy-0 z-legacy-dialog touch-none overflow-hidden select-none"
+    :class="live ? '' : 'bg-legacy-bg'"
     :aria-label="t('touch.editor.title')"
     @pointerdown="editor.pointerDown"
   >
     <!-- The system's safe edges (camera, bars): a screen may go past them, the line says where. -->
     <div
-      class="pointer-events-none absolute top-safe-top right-safe-right bottom-safe-bottom left-safe-left border border-dashed border-line-strong"
+      class="pointer-events-none absolute top-legacy-safe-top right-legacy-safe-right bottom-legacy-safe-bottom left-legacy-safe-left border border-dashed border-legacy-line-strong"
       aria-hidden="true"
     ></div>
 
@@ -182,7 +182,7 @@ const fade = computed(() => (gesturing.value ? 'pointer-events-none opacity-0' :
       tabindex="0"
       :aria-label="t(`touch.editor.control.${c.id}`)"
       :aria-current="c.id === selected ? 'true' : undefined"
-      class="focus-ring-none"
+      class="legacy-focus-ring-none"
       @focus="editor.select(c.id)"
     />
 
@@ -196,12 +196,12 @@ const fade = computed(() => (gesturing.value ? 'pointer-events-none opacity-0' :
 
     <div
       v-if="guides.across"
-      class="pointer-events-none absolute inset-y-0 left-1/2 border-l border-accent"
+      class="pointer-events-none absolute inset-y-legacy-0 left-1/2 border-l border-legacy-accent"
       aria-hidden="true"
     ></div>
     <div
       v-if="guides.down"
-      class="pointer-events-none absolute inset-x-0 top-1/2 border-t border-accent"
+      class="pointer-events-none absolute inset-x-legacy-0 top-1/2 border-t border-legacy-accent"
       aria-hidden="true"
     ></div>
 
@@ -209,7 +209,7 @@ const fade = computed(() => (gesturing.value ? 'pointer-events-none opacity-0' :
     <TouchSnapGuides :lines="snapLines" />
 
     <div
-      class="absolute inset-x-16 top-16 flex flex-col items-center gap-8 transition-opacity duration-fast"
+      class="absolute inset-x-legacy-16 top-legacy-16 flex flex-col items-center gap-legacy-8 transition-opacity duration-legacy-fast"
       :class="fade"
     >
       <template v-if="!collapsed">
@@ -276,7 +276,7 @@ const fade = computed(() => (gesturing.value ? 'pointer-events-none opacity-0' :
 
     <!-- Only words: a control under it stays reachable. -->
     <div
-      class="pointer-events-none absolute bottom-16 left-1/2 -translate-x-1/2 transition-opacity duration-fast"
+      class="pointer-events-none absolute bottom-legacy-16 left-1/2 -translate-x-1/2 transition-opacity duration-legacy-fast"
       :class="fade"
     >
       <EditorHints :pick="t('touch.editor.hint.pick')" />

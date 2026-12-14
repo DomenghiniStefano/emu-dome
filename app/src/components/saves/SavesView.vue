@@ -242,7 +242,7 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void shortcut.load())
 </script>
 
 <template>
-  <div ref="root" class="flex min-h-0 flex-1">
+  <div ref="root" class="flex min-h-legacy-0 flex-1">
     <!-- E03: nothing saved yet. -->
     <SavesEmpty
       v-if="loaded && withSaves.length === 0 && mode === 'game'"
@@ -268,7 +268,7 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void shortcut.load())
           <Button
             :variant="ButtonVariant.Ghost"
             :size="ButtonSize.TextLine"
-            class="-ml-6"
+            class="-ml-legacy-6"
             :icon="ChevronLeft"
             data-nav-initial
             @click="showList"

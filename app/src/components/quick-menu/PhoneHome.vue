@@ -79,7 +79,7 @@ const resumeMark = { 'data-nav-initial': '', [FocusMark.Resume]: '' }
     />
   </PhoneNotice>
 
-  <nav class="flex gap-4" :aria-label="t('qm.toolsTitle')">
+  <nav class="flex gap-legacy-4" :aria-label="t('qm.toolsTitle')">
     <Button
       v-for="b in strip"
       :key="b.id"
@@ -94,7 +94,7 @@ const resumeMark = { 'data-nav-initial': '', [FocusMark.Resume]: '' }
     </Button>
   </nav>
 
-  <div class="grid grid-cols-3 gap-8">
+  <div class="grid grid-cols-3 gap-legacy-8">
     <Button
       v-bind="{ [FocusMark.ChosenSlot]: '' }"
       :variant="ButtonVariant.Soft"
@@ -103,10 +103,10 @@ const resumeMark = { 'data-nav-initial': '', [FocusMark.Resume]: '' }
       :loading="saving"
       @click="emit('quickSave')"
     >
-      <span v-if="side" class="truncate font-semibold">{{ t('qm.save') }}</span>
-      <span v-else class="flex max-w-full min-w-0 flex-col">
-        <span class="truncate font-semibold">{{ t('qm.quickSave') }}</span>
-        <span class="truncate text-fine text-ink-muted">{{
+      <span v-if="side" class="truncate font-legacy-semibold">{{ t('qm.save') }}</span>
+      <span v-else class="flex max-w-full min-w-legacy-0 flex-col">
+        <span class="truncate font-legacy-semibold">{{ t('qm.quickSave') }}</span>
+        <span class="truncate text-legacy-fine text-legacy-ink-muted">{{
           t('qm.slot', { slot: quickSlot })
         }}</span>
       </span>
@@ -119,10 +119,12 @@ const resumeMark = { 'data-nav-initial': '', [FocusMark.Resume]: '' }
       :loading="loading"
       @click="emit('quickLoad')"
     >
-      <span v-if="side" class="truncate font-semibold">{{ t('qm.load') }}</span>
-      <span v-else class="flex max-w-full min-w-0 flex-col">
-        <span class="truncate font-semibold">{{ t('qm.quickLoad') }}</span>
-        <span class="truncate text-fine text-ink-muted tabular-nums">{{ loadLine }}</span>
+      <span v-if="side" class="truncate font-legacy-semibold">{{ t('qm.load') }}</span>
+      <span v-else class="flex max-w-full min-w-legacy-0 flex-col">
+        <span class="truncate font-legacy-semibold">{{ t('qm.quickLoad') }}</span>
+        <span class="truncate text-legacy-fine text-legacy-ink-muted tabular-nums">{{
+          loadLine
+        }}</span>
       </span>
     </Button>
     <Button
@@ -137,7 +139,7 @@ const resumeMark = { 'data-nav-initial': '', [FocusMark.Resume]: '' }
     </Button>
   </div>
 
-  <span v-if="loadBlock !== null" class="text-caption text-ink-muted">
+  <span v-if="loadBlock !== null" class="text-legacy-caption text-legacy-ink-muted">
     {{ stateLoadBlockText(loadBlock) }}
   </span>
 </template>

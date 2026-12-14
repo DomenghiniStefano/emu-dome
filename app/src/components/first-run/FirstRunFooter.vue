@@ -27,7 +27,10 @@ const mainIcon = computed(() => (props.last ? Library : ArrowRight))
 </script>
 
 <template>
-  <footer v-if="phone" class="flex flex-none flex-col items-stretch gap-8 px-20 pt-12 pb-32">
+  <footer
+    v-if="phone"
+    class="flex flex-none flex-col items-stretch gap-legacy-8 px-legacy-20 pt-legacy-12 pb-legacy-32"
+  >
     <Button
       :variant="ButtonVariant.Primary"
       :size="ButtonSize.Large"
@@ -37,7 +40,7 @@ const mainIcon = computed(() => (props.last ? Library : ArrowRight))
     >
       {{ mainLabel }}
     </Button>
-    <div class="flex flex-1 items-center justify-between gap-8">
+    <div class="flex flex-1 items-center justify-between gap-legacy-8">
       <Button
         v-if="canGoBack"
         :size="ButtonSize.Footer"
@@ -58,13 +61,13 @@ const mainIcon = computed(() => (props.last ? Library : ArrowRight))
       </Button>
     </div>
   </footer>
-  <footer v-else class="flex flex-none items-center pt-16">
-    <div class="flex flex-1 items-center justify-between gap-8">
+  <footer v-else class="flex flex-none items-center pt-legacy-16">
+    <div class="flex flex-1 items-center justify-between gap-legacy-8">
       <Button v-if="canGoBack" :size="ButtonSize.Footer" :icon="ChevronLeft" @click="emit('back')">
         {{ t('firstRun.back') }}
       </Button>
       <span v-else></span>
-      <div class="flex gap-8">
+      <div class="flex gap-legacy-8">
         <Button
           v-if="skippable"
           :size="ButtonSize.Footer"

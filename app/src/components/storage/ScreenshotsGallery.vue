@@ -87,12 +87,14 @@ function cancelAsk() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-12">
+  <div class="flex flex-col gap-legacy-12">
     <EmptyState v-if="groups && groups.length === 0" :title="t('storage.shots.none')" />
-    <section v-for="(g, gi) in groups ?? []" :key="g.id" class="flex flex-col gap-6">
+    <section v-for="(g, gi) in groups ?? []" :key="g.id" class="flex flex-col gap-legacy-6">
       <Heading as="h3" :variant="HeadingVariant.Overline">{{ titleOf(g.id) }}</Heading>
       <!-- As many columns as fit a small cover's width: three on a phone held upright. -->
-      <div class="grid grid-cols-[repeat(auto-fill,minmax(var(--spacing-cover-small),1fr))] gap-6">
+      <div
+        class="grid grid-cols-[repeat(auto-fill,minmax(var(--spacing-legacy-cover-small),1fr))] gap-legacy-6"
+      >
         <Checkbox
           v-for="(s, si) in g.shots"
           :key="s.name"
@@ -107,7 +109,7 @@ function cancelAsk() {
             :data-nav-initial="gi === 0 && si === 0 ? '' : undefined"
           >
             <img
-              class="aspect-3/2 w-full rounded-badge bg-letterbox object-contain"
+              class="aspect-3/2 w-full rounded-legacy-badge bg-legacy-letterbox object-contain"
               :src="s.url"
               alt=""
               loading="lazy"

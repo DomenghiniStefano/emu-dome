@@ -17,7 +17,7 @@ const targetEl = computed(() => (target.value?.$el as HTMLElement | undefined) ?
 <template>
   <KitSection title="Tooltip">
     <KitState label="On a Button with label: hover, or move the focus with the arrows / Tab">
-      <div class="flex flex-wrap items-center gap-8">
+      <div class="flex flex-wrap items-center gap-legacy-8">
         <Button :size="ButtonSize.IconRow" :icon="Play" icon-filled label="Gioca questa" />
         <Button
           :variant="ButtonVariant.GhostRegular"
@@ -38,7 +38,7 @@ const targetEl = computed(() => (target.value?.$el as HTMLElement | undefined) ?
       />
     </KitState>
     <KitState label="Pinned open (the look, without hovering)">
-      <div class="flex items-center gap-8 pt-24">
+      <div class="flex items-center gap-legacy-8 pt-legacy-24">
         <Button ref="target" :size="ButtonSize.IconRow" :icon="Play" icon-filled label="Riprendi" />
         <Button :size="ButtonSize.Small" @click="pinned = !pinned">Mostra</Button>
         <Tooltip

@@ -174,7 +174,7 @@ const SHELL = {
   "closing-failed": {
     mock: { game: true },
     steps: [
-      `(() => { const s = document.documentElement.style; s.setProperty('--spacing-safe-bottom', '48px'); s.setProperty('--spacing-safe-left', '24px'); s.setProperty('--spacing-safe-right', '24px'); return true })()`,
+      `(() => { const s = document.documentElement.style; s.setProperty('--spacing-legacy-safe-bottom', '48px'); s.setProperty('--spacing-legacy-safe-left', '24px'); s.setProperty('--spacing-legacy-safe-right', '24px'); return true })()`,
       `import('/src/components/game/gameFlow.ts').then(m => { m.flow.closing = { title: 'Pocket Quest Advance', autosave: true }; return true })`,
       `window.__emit('emu://closing', { phase: 'failed', purpose: 'game', error: null }); true`,
     ],
@@ -197,7 +197,7 @@ const SHELL = {
   "safe-empty": {
     mock: { emptyLibrary: true },
     steps: [
-      `document.documentElement.style.setProperty('--spacing-safe-top', '32px'); true`,
+      `document.documentElement.style.setProperty('--spacing-legacy-safe-top', '32px'); true`,
     ],
   },
   // Android's back at the shell's root: Cloud, back to Saves, back to the Library, then the app
@@ -272,7 +272,7 @@ for (const [screen, s] of Object.entries(GAME))
 // the bar's 48 px on the right, then the bar goes to the left and only the screen's orientation
 // event says so: the stack must be centred in the sections' room again.
 const inset = (left, right) =>
-  `(() => { const s = document.documentElement.style; s.setProperty('--spacing-safe-left', '${left}px'); s.setProperty('--spacing-safe-right', '${right}px'); return true })()`;
+  `(() => { const s = document.documentElement.style; s.setProperty('--spacing-legacy-safe-left', '${left}px'); s.setProperty('--spacing-legacy-safe-right', '${right}px'); return true })()`;
 const flipped = {
   mock: {},
   steps: [

@@ -17,15 +17,15 @@ const { t } = useI18n()
 <template>
   <LabelledBlock :title="t('controls.overview.shortcuts')">
     <template #aside>
-      <span class="text-caption-tall text-ink-muted">{{ hint }}</span>
+      <span class="text-legacy-caption-tall text-legacy-ink-muted">{{ hint }}</span>
     </template>
     <Card :variant="CardVariant.List">
       <div
         v-for="l in lines"
         :key="l.key"
-        class="flex min-h-control items-center gap-8 border-line px-12 py-2 not-first:border-t"
+        class="flex min-h-legacy-control items-center gap-legacy-8 border-legacy-line px-legacy-12 py-legacy-2 not-first:border-t"
       >
-        <span class="min-w-key-chip flex-none">
+        <span class="min-w-legacy-key-chip flex-none">
           <Kbd>{{ l.chip }}</Kbd>
         </span>
         <span>{{ l.name }}</span>

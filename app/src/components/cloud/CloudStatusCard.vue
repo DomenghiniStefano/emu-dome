@@ -65,17 +65,18 @@ interface StateIcon {
 
 /** The icon of each state but a transfer (whose icon is its phase's). */
 const STATE_ICON: Record<Exclude<StatusLine['kind'], 'transfer'>, StateIcon> = {
-  busy: { is: RefreshCw, ink: 'text-ink-muted', moving: true },
-  error: { is: TriangleAlert, ink: 'text-warning', moving: false },
-  conflicts: { is: TriangleAlert, ink: 'text-warning', moving: false },
-  pending: { is: Clock, ink: 'text-ink-muted', moving: false },
-  synced: { is: CircleCheck, ink: 'text-success', moving: false },
-  never: { is: Cloud, ink: 'text-ink-muted', moving: false },
+  busy: { is: RefreshCw, ink: 'text-legacy-ink-muted', moving: true },
+  error: { is: TriangleAlert, ink: 'text-legacy-warning', moving: false },
+  conflicts: { is: TriangleAlert, ink: 'text-legacy-warning', moving: false },
+  pending: { is: Clock, ink: 'text-legacy-ink-muted', moving: false },
+  synced: { is: CircleCheck, ink: 'text-legacy-success', moving: false },
+  never: { is: Cloud, ink: 'text-legacy-ink-muted', moving: false },
 }
 
 const icon = computed<StateIcon>(() => {
   const l = line.value
-  if (l.kind === 'transfer') return { is: PHASE_ICON[l.phase], ink: 'text-ink-muted', moving: true }
+  if (l.kind === 'transfer')
+    return { is: PHASE_ICON[l.phase], ink: 'text-legacy-ink-muted', moving: true }
   return STATE_ICON[l.kind]
 })
 
@@ -137,16 +138,23 @@ const where = computed(() =>
 </script>
 
 <template>
-  <Card class="gap-8">
-    <div class="flex min-w-0 items-start gap-8">
+  <Card class="gap-legacy-8">
+    <div class="flex min-w-legacy-0 items-start gap-legacy-8">
       <!-- The pulse is on the container: the strokes fade together, never overlapping. -->
-      <span class="flex flex-none" :class="[icon.ink, icon.moving && 'animate-save-pulse']">
+      <span class="flex flex-none" :class="[icon.ink, icon.moving && 'animate-legacy-save-pulse']">
         <component :is="icon.is" :size="20" :stroke-width="1.75" aria-hidden="true" />
       </span>
-      <div class="flex min-w-0 flex-1 flex-col gap-2">
-        <span class="min-w-0 text-label-lead wrap-anywhere" role="status">{{ headline }}</span>
-        <span v-if="detail" class="text-caption text-ink-muted tabular-nums">{{ detail }}</span>
-        <div v-if="status.conflicts.length" class="mt-4 flex flex-wrap gap-x-16 gap-y-4">
+      <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
+        <span class="min-w-legacy-0 text-legacy-label-lead wrap-anywhere" role="status">{{
+          headline
+        }}</span>
+        <span v-if="detail" class="text-legacy-caption text-legacy-ink-muted tabular-nums">{{
+          detail
+        }}</span>
+        <div
+          v-if="status.conflicts.length"
+          class="mt-legacy-4 flex flex-wrap gap-x-legacy-16 gap-y-legacy-4"
+        >
           <Button
             v-for="id in status.conflicts"
             :key="id"
@@ -176,10 +184,10 @@ const where = computed(() =>
       :label="headline"
     />
     <div
-      class="flex min-w-0 flex-wrap items-center gap-x-8 gap-y-4 border-t border-line pt-8 text-caption text-ink-muted"
+      class="flex min-w-legacy-0 flex-wrap items-center gap-x-legacy-8 gap-y-legacy-4 border-t border-legacy-line pt-legacy-8 text-legacy-caption text-legacy-ink-muted"
     >
       <Cloud class="flex-none" :size="14" :stroke-width="1.75" aria-hidden="true" />
-      <span class="min-w-0 flex-1 wrap-anywhere">{{ where }}</span>
+      <span class="min-w-legacy-0 flex-1 wrap-anywhere">{{ where }}</span>
       <Button :size="ButtonSize.Small" :icon="Settings2" @click="emit('manage')">
         {{ t('cloud.account.manage') }}
       </Button>

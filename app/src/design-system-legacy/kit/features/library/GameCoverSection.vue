@@ -15,28 +15,28 @@ const BROKEN = { ...N3DS_USER, coverUrl: 'emu://cover/broken.jpg' }
 <template>
   <KitSection title="Game cover" :group="KitGroup.Library">
     <KitState label="Fill · generated (GBA)">
-      <div class="w-capsule-medium"><GameCover :game="GBA" /></div>
+      <div class="w-legacy-capsule-medium"><GameCover :game="GBA" /></div>
     </KitState>
     <KitState label="Fill · ROM icon (DS)">
-      <div class="w-capsule-medium"><GameCover :game="NDS_ICON" /></div>
+      <div class="w-legacy-capsule-medium"><GameCover :game="NDS_ICON" /></div>
     </KitState>
     <KitState label="Fill · the user's image (3DS)">
-      <div class="w-capsule-medium"><GameCover :game="N3DS_USER" /></div>
+      <div class="w-legacy-capsule-medium"><GameCover :game="N3DS_USER" /></div>
     </KitState>
     <KitState label="Fill · user image that fails: generated">
-      <div class="w-capsule-medium"><GameCover :game="BROKEN" /></div>
+      <div class="w-legacy-capsule-medium"><GameCover :game="BROKEN" /></div>
     </KitState>
     <KitState label="Fill · long title (GB)">
-      <div class="w-capsule-medium"><GameCover :game="GB_LONG" /></div>
+      <div class="w-legacy-capsule-medium"><GameCover :game="GB_LONG" /></div>
     </KitState>
     <KitState label="Fill · missing (only on Drive)">
-      <div class="w-capsule-medium"><GameCover :game="GBC_MISSING" missing /></div>
+      <div class="w-legacy-capsule-medium"><GameCover :game="GBC_MISSING" missing /></div>
     </KitState>
     <KitState label="Fill · 3 regional versions">
-      <div class="w-capsule-medium"><GameCover :game="GBA" :versions="3" /></div>
+      <div class="w-legacy-capsule-medium"><GameCover :game="GBA" :versions="3" /></div>
     </KitState>
     <KitState label="Hero · Small · Row · Thumb">
-      <div class="flex items-end gap-12">
+      <div class="flex items-end gap-legacy-12">
         <GameCover :game="NDS_ICON" :size="CoverSize.Hero" :badge="false" />
         <GameCover :game="GB_LONG" :size="CoverSize.Small" />
         <GameCover :game="GBA" :size="CoverSize.Row" :badge="false" :title="false" />
@@ -53,10 +53,10 @@ const BROKEN = { ...N3DS_USER, coverUrl: 'emu://cover/broken.jpg' }
         il selettore Chiaro in alto). Lo stesso aspetto lo usano la griglia (cartella non
         raggiungibile) e lo scaffale «Solo su Google Drive».
         <template #current>
-          <div class="w-capsule-medium"><GameCover :game="GBC_MISSING" missing /></div>
+          <div class="w-legacy-capsule-medium"><GameCover :game="GBC_MISSING" missing /></div>
         </template>
         <template #proposed>
-          <div class="w-capsule-medium">
+          <div class="w-legacy-capsule-medium">
             <LibraryGameCoverProposal :game="GBC_MISSING" missing />
           </div>
         </template>

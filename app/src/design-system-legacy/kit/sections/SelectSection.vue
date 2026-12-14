@@ -52,7 +52,7 @@ const device = ref('realtek')
       </Select>
     </KitState>
     <KitState label="InTitle: inside a title, in its colour and weight">
-      <span class="text-accent-text">
+      <span class="text-legacy-accent-text">
         <Select v-model="language">
           <SelectTrigger :variant="SelectTriggerVariant.InTitle" aria-label="Language">
             <SelectValue />
@@ -66,7 +66,7 @@ const device = ref('realtek')
       </span>
     </KitState>
     <KitState label="A long value (an audio device's name, audio.out) in a settings row's room">
-      <div class="flex w-field">
+      <div class="flex w-legacy-field">
         <Select v-model="device">
           <SelectTrigger aria-label="Audio output"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -84,7 +84,7 @@ const device = ref('realtek')
         tendina e un campo di testo uno sotto l'altro hanno contorni diversi, e il contorno della
         tendina è sotto il 3:1 chiesto per il bordo di un controllo.
         <template #current>
-          <div class="flex flex-col items-start gap-8">
+          <div class="flex flex-col items-start gap-legacy-8">
             <Select model-value="en">
               <SelectTrigger aria-label="Edge, now"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -95,9 +95,9 @@ const device = ref('realtek')
           </div>
         </template>
         <template #proposed>
-          <div class="flex flex-col items-start gap-8">
+          <div class="flex flex-col items-start gap-legacy-8">
             <Select model-value="en">
-              <SelectTrigger aria-label="Edge, proposed" class="border-line-strong">
+              <SelectTrigger aria-label="Edge, proposed" class="border-legacy-line-strong">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

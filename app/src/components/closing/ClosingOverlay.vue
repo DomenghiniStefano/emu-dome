@@ -17,7 +17,7 @@ const emit = defineEmits<{ wait: []; closeAnyway: [] }>()
        navigation bar at the bottom upright, on a side on its side; 0 where there are none. -->
   <div
     v-if="view.status || view.ask"
-    class="fixed inset-0 z-dialog flex items-end justify-center pt-safe-top pr-[calc(var(--spacing-16)+var(--spacing-safe-right))] pb-[calc(var(--spacing-16)+var(--spacing-safe-bottom))] pl-[calc(var(--spacing-16)+var(--spacing-safe-left))]"
+    class="fixed inset-legacy-0 z-legacy-dialog flex items-end justify-center pt-legacy-safe-top pr-[calc(var(--spacing-legacy-16)+var(--spacing-legacy-safe-right))] pb-[calc(var(--spacing-legacy-16)+var(--spacing-legacy-safe-bottom))] pl-[calc(var(--spacing-legacy-16)+var(--spacing-legacy-safe-left))]"
   >
     <!-- Keyed by the question: a new one opens afresh and its main action takes the focus. -->
     <ClosingAsk

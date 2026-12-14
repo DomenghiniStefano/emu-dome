@@ -17,13 +17,14 @@ export type ChipVariant = (typeof ChipVariant)[keyof typeof ChipVariant]
 // `data-selected` is set by Chip from its `selected` prop; aria-pressed / aria-checked stay the
 // caller's, who knows which role the chip has.
 export const chipVariants = cva(
-  'inline-flex shrink-0 items-center gap-4 rounded-control border border-line bg-surface-raised font-sans text-label text-ink whitespace-nowrap enabled:cursor-pointer disabled:cursor-not-allowed data-selected:bg-accent-soft data-selected:text-accent-text',
+  'inline-flex shrink-0 items-center gap-legacy-4 rounded-legacy-control border border-legacy-line bg-legacy-surface-raised font-legacy-sans text-legacy-label text-legacy-ink whitespace-nowrap enabled:cursor-pointer disabled:cursor-not-allowed data-selected:bg-legacy-accent-soft data-selected:text-legacy-accent-text',
   {
     variants: {
       variant: {
         [ChipVariant.Filter]:
-          'relative h-control px-8 enabled:hover:not-data-selected:bg-surface-hover data-selected:border-accent-edge touch:before:absolute touch:before:inset-x-0 touch:before:top-1/2 touch:before:h-touch touch:before:-translate-y-1/2',
-        [ChipVariant.Option]: 'h-control-sm px-8 data-selected:border-accent-text',
+          'relative h-legacy-control px-legacy-8 enabled:hover:not-data-selected:bg-legacy-surface-hover data-selected:border-legacy-accent-edge touch:before:absolute touch:before:inset-x-legacy-0 touch:before:top-1/2 touch:before:h-legacy-touch touch:before:-translate-y-1/2',
+        [ChipVariant.Option]:
+          'h-legacy-control-sm px-legacy-8 data-selected:border-legacy-accent-text',
       },
     },
     defaultVariants: { variant: ChipVariant.Filter },

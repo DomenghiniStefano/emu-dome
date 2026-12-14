@@ -5,8 +5,8 @@ defineProps<{ label: string }>()
 </script>
 
 <template>
-  <figure class="m-0 flex max-w-full min-w-0 flex-col items-start gap-6">
+  <figure class="m-legacy-0 flex max-w-full min-w-legacy-0 flex-col items-start gap-legacy-6">
     <slot />
-    <figcaption class="text-caption text-ink-faint">{{ label }}</figcaption>
+    <figcaption class="text-legacy-caption text-legacy-ink-faint">{{ label }}</figcaption>
   </figure>
 </template>

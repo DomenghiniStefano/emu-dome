@@ -58,16 +58,16 @@ async function turnOff(k: ShowKey) {
 
 <template>
   <!-- On its side the window is short and wide: the chips and the tools share one row. -->
-  <div class="flex flex-col gap-8 landscape:flex-row landscape:items-center">
+  <div class="flex flex-col gap-legacy-8 landscape:flex-row landscape:items-center">
     <!-- One row that scrolls sideways: the switches on, then the consoles. -->
     <div
       ref="chipsRow"
-      class="flex min-w-0 gap-8 overflow-x-auto [scrollbar-width:none] landscape:flex-1"
+      class="flex min-w-legacy-0 gap-legacy-8 overflow-x-auto [scrollbar-width:none] landscape:flex-1"
     >
       <ActiveShowChips :show="show" @toggle="turnOff" />
       <ConsoleChips v-model="consoleFilter" class="shrink-0" :chips="chips" initial short />
     </div>
-    <div class="flex items-center gap-8">
+    <div class="flex items-center gap-legacy-8">
       <SortFilterButton
         class="flex-1"
         short

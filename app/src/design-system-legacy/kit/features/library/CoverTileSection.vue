@@ -13,21 +13,23 @@ import { GB_LONG, GBA, GBC_MISSING, N3DS_USER, NDS_ICON } from './mock'
 <template>
   <KitSection title="Cover tile" :group="KitGroup.Library">
     <KitState label="Played (GBA)">
-      <div class="w-capsule-medium"><CoverTile :game="GBA" :menu-open="false" /></div>
+      <div class="w-legacy-capsule-medium"><CoverTile :game="GBA" :menu-open="false" /></div>
     </KitState>
     <KitState label="ROM icon (DS)">
-      <div class="w-capsule-medium"><CoverTile :game="NDS_ICON" :menu-open="false" /></div>
+      <div class="w-legacy-capsule-medium"><CoverTile :game="NDS_ICON" :menu-open="false" /></div>
     </KitState>
     <KitState label="User image, 3 regional versions">
-      <div class="w-capsule-medium">
+      <div class="w-legacy-capsule-medium">
         <CoverTile :game="N3DS_USER" :menu-open="false" :versions="3" />
       </div>
     </KitState>
     <KitState label="Long title, never played">
-      <div class="w-capsule-medium"><CoverTile :game="GB_LONG" :menu-open="false" /></div>
+      <div class="w-legacy-capsule-medium"><CoverTile :game="GB_LONG" :menu-open="false" /></div>
     </KitState>
     <KitState label="Folder not reachable (E01)">
-      <div class="w-capsule-medium"><CoverTile :game="GBC_MISSING" :menu-open="false" /></div>
+      <div class="w-legacy-capsule-medium">
+        <CoverTile :game="GBC_MISSING" :menu-open="false" />
+      </div>
     </KitState>
     <template #review>
       <KitIssue title="Il titolo compare due volte con la copertina generata">

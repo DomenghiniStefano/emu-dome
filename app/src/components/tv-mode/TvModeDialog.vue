@@ -54,18 +54,22 @@ onBeforeUnmount(() => {
 
 <template>
   <FlowDialog :title="t(`tv.ask.${ask}.title`)" :escape-closes="!inGame" @back="answer(other)">
-    <p class="m-0">{{ t(`tv.ask.${ask}.text`) }}</p>
+    <p class="m-legacy-0">{{ t(`tv.ask.${ask}.text`) }}</p>
     <Checkbox v-model="remember">
-      <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-6 self-start">
+      <Button
+        :variant="ButtonVariant.Menu"
+        :size="ButtonSize.MenuRow"
+        class="-mx-legacy-6 self-start"
+      >
         <span
-          class="size-14 shrink-0 rounded-badge"
-          :class="remember ? 'bg-accent-text' : 'border border-line-strong'"
+          class="size-legacy-14 shrink-0 rounded-legacy-badge"
+          :class="remember ? 'bg-legacy-accent-text' : 'border border-legacy-line-strong'"
           aria-hidden="true"
         ></span>
         {{ t('tv.ask.remember') }}
       </Button>
     </Checkbox>
-    <p v-if="ask === 'connect'" class="m-0 text-caption">{{ t('tv.ask.where') }}</p>
+    <p v-if="ask === 'connect'" class="m-legacy-0 text-legacy-caption">{{ t('tv.ask.where') }}</p>
     <template #actions>
       <Button
         :variant="ButtonVariant.Primary"

@@ -26,7 +26,7 @@ watch(
 <template>
   <!-- On a touch screen the slider takes its whole line (SettingRow gives it the row's width), its
        value at the end: no gap between them (#127). -->
-  <div class="flex items-center gap-8 touch:w-full">
+  <div class="flex items-center gap-legacy-8 touch:w-full">
     <Slider
       v-model="shown"
       class="touch:w-auto touch:flex-1"
@@ -39,6 +39,8 @@ watch(
       :disabled="disabled"
       @commit="(v: number) => emit('set', v)"
     />
-    <span class="min-w-value text-right font-semibold tabular-nums">{{ valueText }}</span>
+    <span class="min-w-legacy-value text-right font-legacy-semibold tabular-nums">{{
+      valueText
+    }}</span>
   </div>
 </template>

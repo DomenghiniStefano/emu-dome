@@ -46,21 +46,21 @@ const found = computed(() => library.progress?.found ?? 0)
 <template>
   <StepLayout wide>
     <Heading as="h1" :variant="HeadingVariant.Display">{{ t('firstRun.games.title') }}</Heading>
-    <p class="m-0 text-lead text-ink-muted">{{ t('firstRun.games.lead') }}</p>
+    <p class="m-legacy-0 text-legacy-lead text-legacy-ink-muted">{{ t('firstRun.games.lead') }}</p>
     <Card
       v-if="library.folders.length"
       as="ul"
       :variant="CardVariant.List"
-      class="divide-y divide-line"
+      class="divide-y divide-legacy-line"
       :aria-label="t('firstRun.games.folders')"
     >
       <li
         v-for="f in library.folders"
         :key="f.path"
-        class="flex items-center gap-8 px-12 py-8 text-ink-muted"
+        class="flex items-center gap-legacy-8 px-legacy-12 py-legacy-8 text-legacy-ink-muted"
       >
         <Folder :size="16" :stroke-width="1.75" aria-hidden="true" />
-        <span class="min-w-0 flex-1 truncate text-ink">{{
+        <span class="min-w-legacy-0 flex-1 truncate text-legacy-ink">{{
           streamer.folder(f.name ?? t('library.folderUnnamed'))
         }}</span>
         <!-- Repeated on every folder: the icon alone (#104), «Rimuovi» its tooltip. -->
@@ -79,7 +79,7 @@ const found = computed(() => library.progress?.found ?? 0)
         />
       </li>
     </Card>
-    <div class="flex flex-wrap gap-8">
+    <div class="flex flex-wrap gap-legacy-8">
       <Button
         :size="ButtonSize.Tall"
         :icon="FolderPlus"
@@ -100,17 +100,17 @@ const found = computed(() => library.progress?.found ?? 0)
     </div>
     <template v-if="showsSearch(library)">
       <!-- What runs, in words, from the moment the picker closed: the bar alone says little. -->
-      <p v-if="library.scanning" class="m-0 font-medium" role="status">
+      <p v-if="library.scanning" class="m-legacy-0 font-legacy-medium" role="status">
         {{ t('library.scan.title') }}
       </p>
       <Progress :value="library.scanning ? null : 100" :label="t('firstRun.games.progress')" />
-      <p v-if="library.scanning" class="m-0 text-ink-muted tabular-nums">
+      <p v-if="library.scanning" class="m-legacy-0 text-legacy-ink-muted tabular-nums">
         {{ t('library.scan.found', { found }, found) }}
       </p>
-      <div class="grid grid-cols-4 gap-8 touch:grid-cols-2">
+      <div class="grid grid-cols-4 gap-legacy-8 touch:grid-cols-2">
         <StatTile v-for="tile in tiles" :key="tile.id" :value="tile.count" :label="t(tile.label)" />
       </div>
-      <p v-if="library.scanning" class="m-0 text-ink-muted">
+      <p v-if="library.scanning" class="m-legacy-0 text-legacy-ink-muted">
         {{ t('firstRun.games.background') }}
       </p>
     </template>

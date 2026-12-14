@@ -22,8 +22,8 @@ const { t } = useI18n()
     escape-closes
     @back="emit('cancel')"
   >
-    <p class="m-0">{{ t(`settingsUi.layoutEditor.${editor}.text`) }}</p>
-    <div class="flex flex-col gap-2">
+    <p class="m-legacy-0">{{ t(`settingsUi.layoutEditor.${editor}.text`) }}</p>
+    <div class="flex flex-col gap-legacy-2">
       <Button
         v-for="(c, i) in EDITOR_CONSOLES[editor]"
         :key="c"

@@ -16,7 +16,7 @@ export function isFlush(section: Section, showingDetails: boolean, tv = false): 
 
 /**
  * TV mode (#30): whether the screen has a TV layout of its own (the library's shelves, the
- * settings' column of large rows); the others keep the desk's, scaled up (`zoom-tv`).
+ * settings' column of large rows); the others keep the desk's, scaled up (`legacy-zoom-tv`).
  */
 export function isTvLaidOut(section: Section, showingDetails: boolean): boolean {
   if (showingDetails) return false

@@ -67,13 +67,13 @@ const nextLabel = computed(() =>
 </script>
 
 <template>
-  <div ref="root" class="flex flex-col gap-12">
+  <div ref="root" class="flex flex-col gap-legacy-12">
     <DialogTitle as="div" :size="DialogTitleSize.Heading">
       {{ t('library.cover.title', { title: game.title }) }}
     </DialogTitle>
     <RadioGroup
       :model-value="choice"
-      class="grid gap-8"
+      class="grid gap-legacy-8"
       :class="choices.length > 3 ? 'grid-cols-4' : 'grid-cols-3'"
       :aria-label="t('library.cover.title', { title: game.title })"
       @update:model-value="choose"
@@ -85,7 +85,7 @@ const nextLabel = computed(() =>
           :selected="choice === c"
           :disabled="disabled(c)"
           :data-empty="isEmpty(c) ? '' : undefined"
-          class="gap-6"
+          class="gap-legacy-6"
           :data-nav-initial="choice === c ? '' : undefined"
         >
           <GameCover
@@ -96,45 +96,45 @@ const nextLabel = computed(() =>
           />
           <span
             v-else
-            class="relative grid aspect-2/3 place-items-center overflow-hidden rounded-control text-ink-muted"
-            :class="{ 'bg-surface-raised': !isEmpty(c) }"
+            class="relative grid aspect-2/3 place-items-center overflow-hidden rounded-legacy-control text-legacy-ink-muted"
+            :class="{ 'bg-legacy-surface-raised': !isEmpty(c) }"
           >
             <template v-if="c === 'icon'">
-              <img v-if="iconUrl" class="pixelated size-48" :src="iconUrl" alt="" />
+              <img v-if="iconUrl" class="legacy-pixelated size-legacy-48" :src="iconUrl" alt="" />
               <span
                 v-else
-                class="size-48 rounded-control"
+                class="size-legacy-48 rounded-legacy-control"
                 :style="{ background: game.colour }"
               ></span>
             </template>
             <template v-else-if="c === 'screenshot'">
               <template v-if="shotUrl">
                 <img
-                  class="absolute inset-0 size-full object-cover blur-dim"
+                  class="absolute inset-legacy-0 size-full object-cover blur-legacy-dim"
                   :src="shotUrl"
                   alt=""
                 />
-                <span class="absolute inset-0 bg-game-scrim"></span>
+                <span class="absolute inset-legacy-0 bg-legacy-game-scrim"></span>
                 <img class="absolute w-full object-contain" :src="shotUrl" alt="" />
               </template>
             </template>
             <template v-else>
               <img
                 v-if="userUrl"
-                class="absolute inset-0 size-full object-cover"
+                class="absolute inset-legacy-0 size-full object-cover"
                 :src="userUrl"
                 alt=""
               />
               <Plus v-else :size="20" :stroke-width="1.75" aria-hidden="true" />
             </template>
           </span>
-          <span class="font-medium">{{ t(`library.cover.${c}`) }}</span>
-          <span class="text-caption text-ink-muted">{{ desc(c) }}</span>
+          <span class="font-legacy-medium">{{ t(`library.cover.${c}`) }}</span>
+          <span class="text-legacy-caption text-legacy-ink-muted">{{ desc(c) }}</span>
         </Card>
       </RadioGroupItem>
     </RadioGroup>
-    <p v-if="error" class="m-0 text-danger" role="alert">{{ error }}</p>
-    <div class="flex justify-end gap-8">
+    <p v-if="error" class="m-legacy-0 text-legacy-danger" role="alert">{{ error }}</p>
+    <div class="flex justify-end gap-legacy-8">
       <Button :size="ButtonSize.Medium" @click="emit('cancel')">{{
         t('library.cover.cancel')
       }}</Button>

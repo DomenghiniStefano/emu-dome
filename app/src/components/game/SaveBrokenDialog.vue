@@ -33,10 +33,10 @@ const folderShown = computed(() => canOpenSaveFolder(device.value))
     :tone="DialogTone.Warning"
     @back="emit('close')"
   >
-    <p v-if="backupAt !== null" class="m-0">
+    <p v-if="backupAt !== null" class="m-legacy-0">
       {{ t('flow.brokenText', { game: title, date: dateTimeLabel(backupAt) }) }}
     </p>
-    <p v-else class="m-0">{{ t('flow.brokenNoBackup', { game: title }) }}</p>
+    <p v-else class="m-legacy-0">{{ t('flow.brokenNoBackup', { game: title }) }}</p>
     <template #actions>
       <template v-if="backupAt !== null">
         <Button

@@ -26,11 +26,11 @@ const LAYOUTS = AB_LAYOUTS
     <Heading as="h1" :variant="HeadingVariant.Display">{{
       t('firstRun.controller.title')
     }}</Heading>
-    <p class="m-0 text-lead text-ink-muted">
+    <p class="m-legacy-0 text-legacy-lead text-legacy-ink-muted">
       {{ t('firstRun.controller.lead', { name: gamepadName(pad) }) }}
     </p>
     <div
-      class="grid grid-cols-2 gap-8 touch:grid-cols-1"
+      class="grid grid-cols-2 gap-legacy-8 touch:grid-cols-1"
       role="radiogroup"
       :aria-label="t('settings.pad.ab.name')"
     >
@@ -40,29 +40,35 @@ const LAYOUTS = AB_LAYOUTS
         as="button"
         :variant="CardVariant.ChoiceQuiet"
         :selected="ab === id"
-        class="gap-6"
+        class="gap-legacy-6"
         role="radio"
         :aria-checked="ab === id"
         :data-nav-initial="id === 'nintendo' ? '' : undefined"
         @click="emit('ab', id)"
       >
-        <span class="font-semibold">{{ t(`settings.pad.ab.option.${id}`) }}</span>
-        <span class="text-caption text-ink-muted">{{ t(`firstRun.controller.${id}`) }}</span>
+        <span class="font-legacy-semibold">{{ t(`settings.pad.ab.option.${id}`) }}</span>
+        <span class="text-legacy-caption text-legacy-ink-muted">{{
+          t(`firstRun.controller.${id}`)
+        }}</span>
       </Card>
     </div>
-    <Card :pad="CardPad.Snug" class="min-h-press flex-row items-center gap-10" aria-live="polite">
+    <Card
+      :pad="CardPad.Snug"
+      class="min-h-legacy-press flex-row items-center gap-legacy-10"
+      aria-live="polite"
+    >
       <span
         v-if="pressed?.button"
-        class="grid size-control-lg flex-none place-items-center rounded-full bg-accent-soft font-semibold text-accent-text"
+        class="grid size-legacy-control-lg flex-none place-items-center rounded-full bg-legacy-accent-soft font-legacy-semibold text-legacy-accent-text"
       >
         {{ pressed.button }}
       </span>
-      <span class="text-ink-muted">
+      <span class="text-legacy-ink-muted">
         <template v-if="!pressed">{{ t('firstRun.controller.press') }}</template>
         <i18n-t v-else-if="pressed.button" keypath="firstRun.controller.pressed" scope="global">
           <template #which>{{ pressed.which }}</template>
           <template #button>
-            <strong class="text-ink">{{ pressed.button }}</strong>
+            <strong class="text-legacy-ink">{{ pressed.button }}</strong>
           </template>
         </i18n-t>
         <template v-else>

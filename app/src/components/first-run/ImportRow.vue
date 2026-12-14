@@ -45,7 +45,7 @@ const matches = computed(() => props.state.found?.matches.length ?? 0)
 
 <template>
   <ReadyRow :name="name">
-    <div class="text-caption text-ink-muted wrap-anywhere">{{ line }}</div>
+    <div class="text-legacy-caption text-legacy-ink-muted wrap-anywhere">{{ line }}</div>
     <template #action>
       <Button
         v-if="canImport(state)"

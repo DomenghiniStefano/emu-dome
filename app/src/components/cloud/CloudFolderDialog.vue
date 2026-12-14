@@ -52,21 +52,21 @@ const devicesLine = (devices: string[]) =>
     escape-closes
     @back="back"
   >
-    <p v-if="changing" class="m-0">{{ t('cloud.folder.changeText') }}</p>
-    <div v-if="q.folders.value === null" class="flex items-center gap-8" role="status">
+    <p v-if="changing" class="m-legacy-0">{{ t('cloud.folder.changeText') }}</p>
+    <div v-if="q.folders.value === null" class="flex items-center gap-legacy-8" role="status">
       <LoaderCircle
-        class="flex-none animate-busy-spin text-ink-muted"
+        class="flex-none animate-legacy-busy-spin text-legacy-ink-muted"
         :size="18"
         :stroke-width="1.75"
         aria-hidden="true"
       />
-      <p class="m-0">{{ t('cloud.folder.looking') }}</p>
+      <p class="m-legacy-0">{{ t('cloud.folder.looking') }}</p>
     </div>
     <template v-else-if="q.folders.value.length">
-      <p v-if="!changing" class="m-0">{{ t('cloud.folder.found') }}</p>
+      <p v-if="!changing" class="m-legacy-0">{{ t('cloud.folder.found') }}</p>
       <RadioGroup
         :model-value="q.chosen.value ?? undefined"
-        class="flex flex-col gap-4"
+        class="flex flex-col gap-legacy-4"
         :aria-label="t('cloud.folder.list')"
         @update:model-value="pick"
       >
@@ -75,11 +75,11 @@ const devicesLine = (devices: string[]) =>
             as="button"
             :variant="CardVariant.ListItem"
             :selected="q.chosen.value === f.id"
-            class="flex-col items-start gap-2"
+            class="flex-col items-start gap-legacy-2"
             :data-nav-initial="q.chosen.value === f.id ? '' : undefined"
           >
-            <span class="flex flex-wrap items-center gap-8">
-              <span class="font-semibold text-ink wrap-anywhere">{{ f.name }}</span>
+            <span class="flex flex-wrap items-center gap-legacy-8">
+              <span class="font-legacy-semibold text-legacy-ink wrap-anywhere">{{ f.name }}</span>
               <Badge
                 v-if="changing && f.current"
                 :variant="BadgeVariant.Neutral"
@@ -88,23 +88,23 @@ const devicesLine = (devices: string[]) =>
                 {{ t('cloud.folder.inUse') }}
               </Badge>
             </span>
-            <span class="text-caption text-ink-muted wrap-anywhere">
+            <span class="text-legacy-caption text-legacy-ink-muted wrap-anywhere">
               {{ devicesLine(f.devices) }}
             </span>
-            <span class="text-caption text-ink-muted tabular-nums">
+            <span class="text-legacy-caption text-legacy-ink-muted tabular-nums">
               {{ t('cloud.folder.changed', { when: saveWhenLabel(f.modified) }) }}
             </span>
           </Card>
         </RadioGroupItem>
       </RadioGroup>
-      <p class="m-0">{{ t('cloud.folder.orNew') }}</p>
+      <p class="m-legacy-0">{{ t('cloud.folder.orNew') }}</p>
     </template>
-    <p v-else class="m-0">{{ t('cloud.folder.none') }}</p>
-    <div v-if="q.folders.value !== null" class="flex flex-wrap items-center gap-8">
+    <p v-else class="m-legacy-0">{{ t('cloud.folder.none') }}</p>
+    <div v-if="q.folders.value !== null" class="flex flex-wrap items-center gap-legacy-8">
       <Input
         v-model="q.name.value"
         :variant="InputVariant.Block"
-        class="min-w-0 flex-1 basis-tile-min"
+        class="min-w-legacy-0 flex-1 basis-legacy-tile-min"
         :aria-label="t('cloud.folder.name')"
         :placeholder="t('cloud.folder.name')"
         :disabled="q.busy.value"

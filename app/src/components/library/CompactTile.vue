@@ -39,8 +39,11 @@ const meta = computed(() => gamePlayedLabel(props.game))
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-4" :data-game="game.id">
-    <div class="relative rounded-card shadow-card" @contextmenu.prevent="emit('details')">
+  <div class="flex min-w-legacy-0 flex-col gap-legacy-4" :data-game="game.id">
+    <div
+      class="relative rounded-legacy-card shadow-legacy-card"
+      @contextmenu.prevent="emit('details')"
+    >
       <template v-if="versions > 1">
         <div :class="coverStackVariants({ layer: CoverStackLayer.Far })" aria-hidden="true"></div>
         <div :class="coverStackVariants({ layer: CoverStackLayer.Near })" aria-hidden="true"></div>
@@ -55,7 +58,7 @@ const meta = computed(() => gamePlayedLabel(props.game))
       <Button
         :variant="ButtonVariant.Bare"
         :size="ButtonSize.Area"
-        class="absolute inset-0 rounded-card"
+        class="absolute inset-legacy-0 rounded-legacy-card"
         v-bind="{ [COVER_OF]: game.id }"
         data-cover-part="cover"
         :aria-label="t('library.openDetails', { title: game.title })"
@@ -67,15 +70,15 @@ const meta = computed(() => gamePlayedLabel(props.game))
         :icon="Play"
         icon-filled
         :label="t(resume ? 'library.hero.resume' : 'library.hero.play')"
-        class="absolute right-6 bottom-6"
+        class="absolute right-legacy-6 bottom-legacy-6"
         data-cover-part="play"
         :aria-disabled="off || undefined"
         @click="resume ? emit('resume') : emit('play')"
       />
     </div>
-    <div class="flex min-w-0 flex-col" :class="{ 'opacity-missing-label': off }">
-      <div class="truncate text-label font-semibold">{{ game.title }}</div>
-      <div class="truncate text-caption text-ink-muted tabular-nums">{{ meta }}</div>
+    <div class="flex min-w-legacy-0 flex-col" :class="{ 'opacity-legacy-missing-label': off }">
+      <div class="truncate text-legacy-label font-legacy-semibold">{{ game.title }}</div>
+      <div class="truncate text-legacy-caption text-legacy-ink-muted tabular-nums">{{ meta }}</div>
     </div>
   </div>
 </template>

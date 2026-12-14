@@ -79,8 +79,8 @@ const focus = {
         quello spazio a ogni schermata di impostazioni.
         <template #solution>
           `settingsUi.scope.gameLine` senza il titolo («Cambi solo questo gioco. …»), che resta
-          nella scheda; la nota delle voci in grigio su una riga sua più piccola (`text-caption`) in
-          SettingsScopeBar.vue. Testi da rivedere con te.
+          nella scheda; la nota delle voci in grigio su una riga sua più piccola
+          (`text-legacy-caption`) in SettingsScopeBar.vue. Testi da rivedere con te.
         </template>
       </KitIssue>
     </template>

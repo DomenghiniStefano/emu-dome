@@ -1,5 +1,5 @@
-// Where the quick menu's glass panel sits and how it is cut, per layout: the desktop's column, the
-// phone's sheet, the phone's side panel. Its shadow (`shadow-sheet`) and widths are pending tokens,
+// Where the quick menu's legacy-glass panel sits and how it is cut, per layout: the desktop's column, the
+// phone's sheet, the phone's side panel. Its shadow (`shadow-legacy-sheet`) and widths are pending tokens,
 // awaiting a design decision (spec Decision 5).
 import { cva } from 'class-variance-authority'
 import { NO_INSET, type InsetPx } from '@/components/game/inset'
@@ -9,7 +9,7 @@ export const PanelLayout = {
   /**
    * Desktop (#381): a column as tall as the window at its right edge, the game fitted beside it
    * (the side where a wide window leaves room, the phone's on its side). In TV mode (#30) the
-   * same column scaled up (`zoom-tv`); a zoomed element's viewport units grow with it, so its
+   * same column scaled up (`legacy-zoom-tv`); a zoomed element's viewport units grow with it, so its
    * height is divided back.
    */
   Menu: 'menu',
@@ -40,19 +40,19 @@ export const SheetTop = {
 export type SheetTop = (typeof SheetTop)[keyof typeof SheetTop]
 
 /** Thick glass's material without its float shadow: the quick menu draws its own. */
-export const panelVariants = cva('glass-thick-flat flex flex-col border-line', {
+export const panelVariants = cva('legacy-glass-thick-flat flex flex-col border-legacy-line', {
   variants: {
     layout: {
       [PanelLayout.Menu]:
-        'absolute inset-y-0 right-0 w-pause-panel max-w-full gap-12 border-l p-16 shadow-sheet tv:zoom-tv tv:h-[calc(100vh/var(--zoom-tv)/var(--tv-scale))]',
+        'absolute inset-y-legacy-0 right-legacy-0 w-legacy-pause-panel max-w-full gap-legacy-12 border-l p-legacy-16 shadow-legacy-sheet tv:legacy-zoom-tv tv:h-[calc(100vh/var(--legacy-zoom-tv)/var(--tv-scale))]',
       [PanelLayout.Sheet]:
-        'absolute inset-x-0 bottom-0 max-h-[calc(100%-var(--spacing-sheet-game-min))] gap-8 rounded-t-panel border-t px-12 pt-12 pb-[calc(var(--spacing-16)+var(--spacing-safe-bottom))] text-lead shadow-sheet',
+        'absolute inset-x-legacy-0 bottom-legacy-0 max-h-[calc(100%-var(--spacing-legacy-sheet-game-min))] gap-legacy-8 rounded-t-legacy-panel border-t px-legacy-12 pt-legacy-12 pb-[calc(var(--spacing-legacy-16)+var(--spacing-legacy-safe-bottom))] text-legacy-lead shadow-legacy-sheet',
       [PanelLayout.Side]:
-        'absolute inset-y-0 right-0 w-side-panel max-w-full gap-8 border-l pt-side-panel-top pr-side-panel-end pb-[calc(var(--spacing-12)+var(--spacing-safe-bottom))] pl-12 text-lead shadow-sheet',
+        'absolute inset-y-legacy-0 right-legacy-0 w-legacy-side-panel max-w-full gap-legacy-8 border-l pt-legacy-side-panel-top pr-legacy-side-panel-end pb-[calc(var(--spacing-legacy-12)+var(--spacing-legacy-safe-bottom))] pl-legacy-12 text-legacy-lead shadow-legacy-sheet',
     },
     top: {
       [SheetTop.Content]: '',
-      [SheetTop.Screens]: 'top-[calc(100vw*2/3+var(--spacing-sheet-screens))]',
+      [SheetTop.Screens]: 'top-[calc(100vw*2/3+var(--spacing-legacy-sheet-screens))]',
     },
   },
 })

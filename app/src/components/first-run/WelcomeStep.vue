@@ -24,25 +24,27 @@ const points = [
 <template>
   <StepLayout centred>
     <!-- The mark draws its own amber glow; the title beside it says the name. -->
-    <img :src="mark" alt="" aria-hidden="true" class="block h-auto w-mark" />
+    <img :src="mark" alt="" aria-hidden="true" class="block h-auto w-legacy-mark" />
     <Heading as="h1" :variant="HeadingVariant.Display">{{ t('firstRun.welcome.title') }}</Heading>
-    <ul class="m-0 flex max-w-lead list-none flex-col gap-8 p-0 text-left">
+    <ul
+      class="m-legacy-0 flex max-w-legacy-lead list-none flex-col gap-legacy-8 p-legacy-0 text-left"
+    >
       <li
         v-for="point in points"
         :key="point.key"
-        class="flex items-start gap-10 text-lead text-ink"
+        class="flex items-start gap-legacy-10 text-legacy-lead text-legacy-ink"
       >
         <component
           :is="point.icon"
           :size="18"
           :stroke-width="1.75"
-          class="mt-2 flex-none text-accent-text"
+          class="mt-legacy-2 flex-none text-legacy-accent-text"
           aria-hidden="true"
         />
         <span class="text-pretty">{{ t(point.key) }}</span>
       </li>
     </ul>
-    <div class="flex items-center gap-8 text-ink-muted">
+    <div class="flex items-center gap-legacy-8 text-legacy-ink-muted">
       <span>{{ t('firstRun.welcome.language') }}</span>
       <SettingSelect
         :label="t('settings.general.lang.name')"

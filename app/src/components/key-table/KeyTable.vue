@@ -47,25 +47,25 @@ const toggleLabel = computed(() =>
   <section
     data-key-table
     :aria-label="title"
-    class="glass-thick fixed z-overlay flex flex-col overflow-hidden"
+    class="legacy-glass-thick fixed z-legacy-overlay flex flex-col overflow-hidden"
     :style="box.style.value"
     @pointerdown.stop
     @mousedown.prevent
   >
     <header
-      class="flex h-titlebar flex-none cursor-grab touch-none items-center gap-6 pr-4 pl-8 select-none active:cursor-grabbing"
+      class="flex h-legacy-titlebar flex-none cursor-grab touch-none items-center gap-legacy-6 pr-legacy-4 pl-legacy-8 select-none active:cursor-grabbing"
       @pointerdown="e => box.press('move', e)"
       @pointermove.stop="box.move"
       @pointerup.stop="box.end"
       @pointercancel.stop="box.end"
     >
       <GripHorizontal
-        class="flex-none text-ink-muted"
+        class="flex-none text-legacy-ink-muted"
         :size="16"
         :stroke-width="1.75"
         aria-hidden="true"
       />
-      <h2 class="m-0 min-w-0 flex-1 truncate text-label">{{ title }}</h2>
+      <h2 class="m-legacy-0 min-w-legacy-0 flex-1 truncate text-legacy-label">{{ title }}</h2>
       <Button
         :variant="ButtonVariant.Ghost"
         :size="ButtonSize.IconSmall"
@@ -87,24 +87,29 @@ const toggleLabel = computed(() =>
     <div
       v-if="!box.collapsed.value"
       ref="room"
-      class="min-h-0 flex-1 overflow-hidden border-t border-line"
+      class="min-h-legacy-0 flex-1 overflow-hidden border-t border-legacy-line"
     >
       <div
         ref="list"
-        class="grid content-start gap-x-16 gap-y-8 px-8 py-6"
+        class="grid content-start gap-x-legacy-16 gap-y-legacy-8 px-legacy-8 py-legacy-6"
         :class="columns === 2 ? 'grid-cols-2' : 'grid-cols-1'"
       >
-        <section v-for="g in groups" :key="g.id" class="flex min-w-0 flex-col">
-          <h3 v-if="headings" class="m-0 py-2 text-caption font-semibold text-ink-muted">
+        <section v-for="g in groups" :key="g.id" class="flex min-w-legacy-0 flex-col">
+          <h3
+            v-if="headings"
+            class="m-legacy-0 py-legacy-2 text-legacy-caption font-legacy-semibold text-legacy-ink-muted"
+          >
             {{ g.title }}
           </h3>
-          <p v-if="g.hint" class="m-0 py-2 text-caption text-ink-muted">{{ g.hint }}</p>
+          <p v-if="g.hint" class="m-legacy-0 py-legacy-2 text-legacy-caption text-legacy-ink-muted">
+            {{ g.hint }}
+          </p>
           <div
             v-for="r in g.rows"
             :key="r.id"
-            class="flex min-h-control-sm items-center justify-between gap-8"
+            class="flex min-h-legacy-control-sm items-center justify-between gap-legacy-8"
           >
-            <span class="min-w-0 truncate text-body">{{ r.name }}</span>
+            <span class="min-w-legacy-0 truncate text-legacy-body">{{ r.name }}</span>
             <Kbd :size="KbdSize.Small" class="flex-none">{{ r.chip }}</Kbd>
           </div>
         </section>

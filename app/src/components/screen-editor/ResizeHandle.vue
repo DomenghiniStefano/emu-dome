@@ -23,15 +23,18 @@ function press(e: PointerEvent) {
   <div
     role="img"
     :aria-label="t('screenEditor.hint.resize')"
-    class="absolute flex size-control cursor-nwse-resize touch-none items-center justify-center select-none touch:size-touch"
+    class="absolute flex size-legacy-control cursor-nwse-resize touch-none items-center justify-center select-none touch:size-legacy-touch"
     :style="{ left: `${x}px`, top: `${y}px` }"
     @pointerdown.stop="press"
   >
     <span
-      class="glass-thick flex size-20 items-center justify-center rounded-control border border-accent touch:size-32"
+      class="legacy-glass-thick flex size-legacy-20 items-center justify-center rounded-legacy-control border border-legacy-accent touch:size-legacy-32"
       aria-hidden="true"
     >
-      <MoveDiagonal2 class="size-12 text-accent touch:size-16" :stroke-width="1.75" />
+      <MoveDiagonal2
+        class="size-legacy-12 text-legacy-accent touch:size-legacy-16"
+        :stroke-width="1.75"
+      />
     </span>
   </div>
 </template>

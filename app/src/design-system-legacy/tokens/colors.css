@@ -3,12 +3,12 @@
    Two layers, because the values change at run time:
    - the VALUES live on :root (Scuro, the default and what the page shows before theme.ts sets
      data-theme) and on :root[data-theme=…] (Nero and Chiaro override only what differs), under
-     their historical names (`--bg`, `--ink`, `--accent`…). The scoped CSS of the screens reads
+     their historical names (`--legacy-bg`, `--legacy-ink`, `--legacy-accent`…). The scoped CSS of the screens reads
      them by these names, and two things write them at run time: appearance.ts puts the user's
      accent (`general.accent`, accent.ts) in a <style> after this file, and «Riduci la
      trasparenza» swaps the glass for solid surfaces below;
    - Tailwind's `--color-*` names map onto them with `@theme inline`: a class like `bg-surface`
-     compiles to `background-color: var(--surface)`, so it follows the theme, the accent and the
+     compiles to `background-color: var(--legacy-surface)`, so it follows the theme, the accent and the
      transparency setting exactly as the scoped CSS does. `reference`: Tailwind emits no
      `--color-*` variable of its own, so there is one place a value lives.
 
@@ -16,44 +16,44 @@
    the old names stay valid until the last screen is migrated (cycle 3). Moved here from
    styles.css with the same values, in the same order. */
 :root {
-  --bg: #0e0f13;
-  --surface: #16181e;
-  --surface-raised: #1e2129;
-  --surface-hover: #262a33;
-  --glass-thin: #0e0f1399;
-  --glass: #16181ea3;
-  --glass-thick: #1a1c23e6;
-  --glass-edge: #ffffff17;
-  --line: #ffffff12;
-  --line-strong: #717684;
-  --scrim: #07080a99;
-  --ink: #eceef3;
-  --ink-muted: #a4a8b5;
-  --ink-faint: #6b6f7b;
-  /* The default accent: amber, the app icon's (Trello #96). `--violet` is the swatch itself (the
+  --legacy-bg: #0e0f13;
+  --legacy-surface: #16181e;
+  --legacy-surface-raised: #1e2129;
+  --legacy-surface-hover: #262a33;
+  --legacy-glass-thin: #0e0f1399;
+  --legacy-glass: #16181ea3;
+  --legacy-glass-thick: #1a1c23e6;
+  --legacy-glass-edge: #ffffff17;
+  --legacy-line: #ffffff12;
+  --legacy-line-strong: #717684;
+  --legacy-scrim: #07080a99;
+  --legacy-ink: #eceef3;
+  --legacy-ink-muted: #a4a8b5;
+  --legacy-ink-faint: #6b6f7b;
+  /* The default accent: amber, the app icon's (Trello #96). `--legacy-violet` is the swatch itself (the
      name is historical: glows, tints and edges mix it). Crown and deep are the icon's (design);
      every other value is what accent.ts computes for this swatch, as for any other, and
      accent.test.ts holds them to it. Text on amber is dark: white would be 2:1. */
-  --violet: #faa40f;
-  --accent: #faa40f;
-  --accent-hover: #eb9903;
-  --accent-deep: #cd860c;
-  --accent-crown: #ffc847;
-  --on-accent: #0e0f13;
-  --accent-text: #faa40f;
-  --accent-soft: #faa40f2e;
-  --focus-ring: #faa40f;
-  --success: #3ed68e;
-  --warning: #f5a524;
-  --danger: #ff7a7a;
+  --legacy-violet: #faa40f;
+  --legacy-accent: #faa40f;
+  --legacy-accent-hover: #eb9903;
+  --legacy-accent-deep: #cd860c;
+  --legacy-accent-crown: #ffc847;
+  --legacy-on-accent: #0e0f13;
+  --legacy-accent-text: #faa40f;
+  --legacy-accent-soft: #faa40f2e;
+  --legacy-focus-ring: #faa40f;
+  --legacy-success: #3ed68e;
+  --legacy-warning: #f5a524;
+  --legacy-danger: #ff7a7a;
   /* New in cycle 1, each the value a screen already writes by hand today, so the primitives can
      name it (the screens keep their literal until cycle 2 migrates them):
      - knob: the white thumb of a switch and of a slider (SettingRow, DetailsFiles), the same in
        every theme;
      - accent-edge: the edge of a selected filter chip (LibraryView), 40% of the accent's colour,
-       recomputed when appearance.ts changes `--violet`. */
-  --knob: #ffffff;
-  --accent-edge: color-mix(in srgb, var(--violet) 40%, transparent);
+       recomputed when appearance.ts changes `--legacy-violet`. */
+  --legacy-knob: #ffffff;
+  --legacy-accent-edge: color-mix(in srgb, var(--legacy-violet) 40%, transparent);
   /* New in cycle 2 (Library and shell, #62), each the value the screen wrote by hand:
      - on-cover: text on a generated cover, the same in every theme (the design system's
        `on-cover`);
@@ -61,34 +61,34 @@
        is #000000b3: design);
      - cover-action: the «…» button over a cover, 90% of surface-raised;
      - warning-tint / warning-edge: the fill and edge of a warning banner (E01; a conflict in
-       ControlsRemap and ControlsShortcuts), 10% and 33% of `--warning` (the design system's
+       ControlsRemap and ControlsShortcuts), 10% and 33% of `--legacy-warning` (the design system's
        `warning-soft` is 14%: design). */
-  --on-cover: #ffffff;
-  --cover-badge: #000000a6;
-  --cover-action: color-mix(in srgb, var(--surface-raised) 90%, transparent);
-  --warning-tint: color-mix(in srgb, var(--warning) 10%, transparent);
-  --warning-edge: color-mix(in srgb, var(--warning) 33%, transparent);
+  --legacy-on-cover: #ffffff;
+  --legacy-cover-badge: #000000a6;
+  --legacy-cover-action: color-mix(in srgb, var(--legacy-surface-raised) 90%, transparent);
+  --legacy-warning-tint: color-mix(in srgb, var(--legacy-warning) 10%, transparent);
+  --legacy-warning-edge: color-mix(in srgb, var(--legacy-warning) 33%, transparent);
   /* New in cycle 2 (Saves and the shell), each again a value the screens wrote by hand:
      - letterbox: the black around a game's picture (save thumbnails) and around the game itself
        (the webview's stage, under the side background and its dimming), the same in every theme;
      - warning-soft, success-soft: the design system's soft state fills, 14% of the state's
        colour, recomputed with the theme's own warning / success (success-soft is also a success
        badge's fill, «In uso» in ControlsOverview). */
-  --letterbox: #000000;
-  --warning-soft: color-mix(in srgb, var(--warning) 14%, transparent);
-  --success-soft: color-mix(in srgb, var(--success) 14%, transparent);
+  --legacy-letterbox: #000000;
+  --legacy-warning-soft: color-mix(in srgb, var(--legacy-warning) 14%, transparent);
+  --legacy-success-soft: color-mix(in srgb, var(--legacy-success) 14%, transparent);
   /* The first run's step dots (FirstRun): one not reached yet, a faint white in every theme; one
      done, the accent's text colour at 53%. */
-  --dot: #ffffff33;
-  --dot-done: color-mix(in srgb, var(--accent-text) 53%, transparent);
+  --legacy-dot: #ffffff33;
+  --legacy-dot-done: color-mix(in srgb, var(--legacy-accent-text) 53%, transparent);
   /* Pending design (spec Decision 5, «Handed back to design»): the quick menu's own values, the
      same in every theme, named once here until a design decision places them.
      - game-scrim: the paused game behind the menu (the design system's `scene-scrim` is not
        decided yet);
      - on-accent-edge: a key hint's edge on the main action's accent fill, half of the text on
-       it (`--on-accent`: white or dark, accent.ts), so it follows the accent. */
-  --game-scrim: #00000099;
-  --on-accent-edge: color-mix(in srgb, var(--on-accent) 50%, transparent);
+       it (`--legacy-on-accent`: white or dark, accent.ts), so it follows the accent. */
+  --legacy-game-scrim: #00000099;
+  --legacy-on-accent-edge: color-mix(in srgb, var(--legacy-on-accent) 50%, transparent);
   /* Pending (owner, 2026-11-22): the touch controls' two styles (`touch.tskin`, components/touch),
      the same in every theme: they lie over the game, not over the interface. Every value is
      opaque (strokes never double at a joint); the game shows through one opacity on each whole
@@ -96,56 +96,56 @@
      - Fumé: the fill near the darkest ground, lighter while pressed, a mid-grey edge;
      - Contorno: no fill, a light edge, a grey fill while pressed;
      - pad-ink: the letters, arrows and the menu's lines of both. */
-  --pad-smoke: #0e0f13;
-  --pad-smoke-held: #3a3e4a;
-  --pad-smoke-edge: #5a5f6c;
-  --pad-outline-edge: #d6d8e0;
-  --pad-outline-held: #5a5f6c;
-  --pad-ink: #f2f3f5;
+  --legacy-pad-smoke: #0e0f13;
+  --legacy-pad-smoke-held: #3a3e4a;
+  --legacy-pad-smoke-edge: #5a5f6c;
+  --legacy-pad-outline-edge: #d6d8e0;
+  --legacy-pad-outline-held: #5a5f6c;
+  --legacy-pad-ink: #f2f3f5;
 }
 
 /* Nero: true black for OLED screens. */
 :root[data-theme='black'] {
-  --bg: #000000;
-  --surface: #0b0c0f;
-  --surface-raised: #15161b;
-  --surface-hover: #1d1f25;
-  --glass-thin: #000000b3;
-  --glass: #0b0c0fb3;
-  --glass-thick: #0b0c0fe6;
-  --line: #ffffff14;
+  --legacy-bg: #000000;
+  --legacy-surface: #0b0c0f;
+  --legacy-surface-raised: #15161b;
+  --legacy-surface-hover: #1d1f25;
+  --legacy-glass-thin: #000000b3;
+  --legacy-glass: #0b0c0fb3;
+  --legacy-glass-thick: #0b0c0fe6;
+  --legacy-line: #ffffff14;
 }
 
 /* Chiaro. */
 :root[data-theme='light'] {
-  --bg: #f4f3f0;
-  --surface: #ffffff;
-  --surface-raised: #f7f6f3;
-  --surface-hover: #efeee9;
-  --glass-thin: #f4f3f0a6;
-  --glass: #ffffff9e;
-  --glass-thick: #ffffffe0;
-  --glass-edge: #ffffffb3;
-  --line: #00000012;
-  --line-strong: #80838c;
-  --scrim: #1a1b2059;
-  --ink: #17181c;
-  --ink-muted: #5d606a;
-  --ink-faint: #9a9ca3;
-  --accent-text: #966002;
-  --accent-soft: #faa40f1f;
-  --focus-ring: #966002;
-  --success: #0f7a54;
-  --warning: #9a5800;
-  --danger: #c42b3a;
+  --legacy-bg: #f4f3f0;
+  --legacy-surface: #ffffff;
+  --legacy-surface-raised: #f7f6f3;
+  --legacy-surface-hover: #efeee9;
+  --legacy-glass-thin: #f4f3f0a6;
+  --legacy-glass: #ffffff9e;
+  --legacy-glass-thick: #ffffffe0;
+  --legacy-glass-edge: #ffffffb3;
+  --legacy-line: #00000012;
+  --legacy-line-strong: #80838c;
+  --legacy-scrim: #1a1b2059;
+  --legacy-ink: #17181c;
+  --legacy-ink-muted: #5d606a;
+  --legacy-ink-faint: #9a9ca3;
+  --legacy-accent-text: #966002;
+  --legacy-accent-soft: #faa40f1f;
+  --legacy-focus-ring: #966002;
+  --legacy-success: #0f7a54;
+  --legacy-warning: #9a5800;
+  --legacy-danger: #c42b3a;
 }
 
 /* «Riduci la trasparenza» (a11y.transp, appearance.ts): glass becomes solid surface. After the
    theme blocks, which have the same specificity. */
 :root[data-transp='reduce'] {
-  --glass-thin: var(--surface);
-  --glass: var(--surface);
-  --glass-thick: var(--surface);
+  --legacy-glass-thin: var(--legacy-surface);
+  --legacy-glass: var(--legacy-surface);
+  --legacy-glass-thick: var(--legacy-surface);
 }
 
 /* A dialog over a running game is solid, the fill «Riduci la trasparenza» gives: over the native
@@ -154,7 +154,7 @@
    on <html> by useInGame while a game is open; the dialog panels are portalled under it. The
    quick menu's own panel is not a dialog and is not changed here. */
 :root[data-in-game] [data-slot='dialog-content'] {
-  --glass-thick: var(--surface);
+  --legacy-glass-thick: var(--legacy-surface);
 }
 
 /* The cover colours of the haze (ambient.ts), defaulting to the L01 board's spots: registered,
@@ -180,79 +180,79 @@
   --color-*: initial;
 
   /* Ground and surfaces */
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-raised: var(--surface-raised);
-  --color-surface-hover: var(--surface-hover);
+  --color-legacy-bg: var(--legacy-bg);
+  --color-legacy-surface: var(--legacy-surface);
+  --color-legacy-surface-raised: var(--legacy-surface-raised);
+  --color-legacy-surface-hover: var(--legacy-surface-hover);
   /* Glass: the panels' fills (blur and edge are in shadow.css and utilities.css) */
-  --color-glass-thin: var(--glass-thin);
-  --color-glass: var(--glass);
-  --color-glass-thick: var(--glass-thick);
-  --color-glass-edge: var(--glass-edge);
+  --color-legacy-glass-thin: var(--legacy-glass-thin);
+  --color-legacy-glass: var(--legacy-glass);
+  --color-legacy-glass-thick: var(--legacy-glass-thick);
+  --color-legacy-glass-edge: var(--legacy-glass-edge);
   /* Lines and veils */
-  --color-line: var(--line);
-  --color-line-strong: var(--line-strong);
-  --color-scrim: var(--scrim);
+  --color-legacy-line: var(--legacy-line);
+  --color-legacy-line-strong: var(--legacy-line-strong);
+  --color-legacy-scrim: var(--legacy-scrim);
   /* Text */
-  --color-ink: var(--ink);
-  --color-ink-muted: var(--ink-muted);
-  --color-ink-faint: var(--ink-faint);
+  --color-legacy-ink: var(--legacy-ink);
+  --color-legacy-ink-muted: var(--legacy-ink-muted);
+  --color-legacy-ink-faint: var(--legacy-ink-faint);
   /* Accent: written at run time by appearance.ts (general.accent) */
-  --color-violet: var(--violet);
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-accent-deep: var(--accent-deep);
-  --color-accent-crown: var(--accent-crown);
-  --color-on-accent: var(--on-accent);
-  --color-accent-text: var(--accent-text);
-  --color-accent-soft: var(--accent-soft);
-  --color-accent-edge: var(--accent-edge);
-  --color-focus-ring: var(--focus-ring);
+  --color-legacy-violet: var(--legacy-violet);
+  --color-legacy-accent: var(--legacy-accent);
+  --color-legacy-accent-hover: var(--legacy-accent-hover);
+  --color-legacy-accent-deep: var(--legacy-accent-deep);
+  --color-legacy-accent-crown: var(--legacy-accent-crown);
+  --color-legacy-on-accent: var(--legacy-on-accent);
+  --color-legacy-accent-text: var(--legacy-accent-text);
+  --color-legacy-accent-soft: var(--legacy-accent-soft);
+  --color-legacy-accent-edge: var(--legacy-accent-edge);
+  --color-legacy-focus-ring: var(--legacy-focus-ring);
   /* States: always with an icon or a word */
-  --color-success: var(--success);
-  --color-warning: var(--warning);
-  --color-warning-tint: var(--warning-tint);
-  --color-warning-edge: var(--warning-edge);
-  --color-danger: var(--danger);
-  --color-warning-soft: var(--warning-soft);
-  --color-success-soft: var(--success-soft);
+  --color-legacy-success: var(--legacy-success);
+  --color-legacy-warning: var(--legacy-warning);
+  --color-legacy-warning-tint: var(--legacy-warning-tint);
+  --color-legacy-warning-edge: var(--legacy-warning-edge);
+  --color-legacy-danger: var(--legacy-danger);
+  --color-legacy-warning-soft: var(--legacy-warning-soft);
+  --color-legacy-success-soft: var(--legacy-success-soft);
   /* Controls */
-  --color-knob: var(--knob);
+  --color-legacy-knob: var(--legacy-knob);
   /* On a cover */
-  --color-on-cover: var(--on-cover);
-  --color-cover-badge: var(--cover-badge);
-  --color-cover-action: var(--cover-action);
+  --color-legacy-on-cover: var(--legacy-on-cover);
+  --color-legacy-cover-badge: var(--legacy-cover-badge);
+  --color-legacy-cover-action: var(--legacy-cover-action);
   /* Pictures of a game, and the game's surroundings */
-  --color-letterbox: var(--letterbox);
+  --color-legacy-letterbox: var(--legacy-letterbox);
   /* Step dots */
-  --color-dot: var(--dot);
-  --color-dot-done: var(--dot-done);
+  --color-legacy-dot: var(--legacy-dot);
+  --color-legacy-dot-done: var(--legacy-dot-done);
   /* The quick menu (pending design) */
-  --color-game-scrim: var(--game-scrim);
-  --color-on-accent-edge: var(--on-accent-edge);
+  --color-legacy-game-scrim: var(--legacy-game-scrim);
+  --color-legacy-on-accent-edge: var(--legacy-on-accent-edge);
   /* The touch controls' styles (pending owner) */
-  --color-pad-smoke: var(--pad-smoke);
-  --color-pad-smoke-held: var(--pad-smoke-held);
-  --color-pad-smoke-edge: var(--pad-smoke-edge);
-  --color-pad-outline-edge: var(--pad-outline-edge);
-  --color-pad-outline-held: var(--pad-outline-held);
-  --color-pad-ink: var(--pad-ink);
+  --color-legacy-pad-smoke: var(--legacy-pad-smoke);
+  --color-legacy-pad-smoke-held: var(--legacy-pad-smoke-held);
+  --color-legacy-pad-smoke-edge: var(--legacy-pad-smoke-edge);
+  --color-legacy-pad-outline-edge: var(--legacy-pad-outline-edge);
+  --color-legacy-pad-outline-held: var(--legacy-pad-outline-held);
+  --color-legacy-pad-ink: var(--legacy-pad-ink);
   /* A game's own colour, set by the element that shows the game (`--cover-tint`): its cover, its
      details' header, the scene of its start and close. */
-  --color-cover-tint: var(--cover-tint);
+  --color-legacy-cover-tint: var(--cover-tint);
   /* The cover colours of the ambient haze (ambient.ts writes them) */
-  --color-cover-1: var(--cover-1);
-  --color-cover-2: var(--cover-2);
-  --color-cover-3: var(--cover-3);
+  --color-legacy-cover-1: var(--cover-1);
+  --color-legacy-cover-2: var(--cover-2);
+  --color-legacy-cover-3: var(--cover-3);
 }
 
 /* New in cycle 2 (Controls, Trello #62): the row waiting for a button (ControlsRemap), and a quick
    menu card changed «in prova» (G09), 10% of the accent, following it. Design: the design system
    has no tint of the accent. */
 :root {
-  --violet-tint: color-mix(in srgb, var(--violet) 10%, transparent);
+  --legacy-violet-tint: color-mix(in srgb, var(--legacy-violet) 10%, transparent);
 }
 
 @theme inline reference {
-  --color-violet-tint: var(--violet-tint);
+  --color-legacy-violet-tint: var(--legacy-violet-tint);
 }

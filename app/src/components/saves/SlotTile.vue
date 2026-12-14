@@ -30,28 +30,30 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <Card :pad="CardPad.Tight" class="min-w-0 gap-4">
+  <Card :pad="CardPad.Tight" class="min-w-legacy-0 gap-legacy-4">
     <SaveThumb
       :src="empty ? null : thumbUrl"
       :class="
         cn(
-          'aspect-4/3 rounded-control',
-          empty && 'border border-dashed border-line-strong bg-surface-raised',
+          'aspect-4/3 rounded-legacy-control',
+          empty && 'border border-dashed border-legacy-line-strong bg-legacy-surface-raised',
         )
       "
     />
-    <span class="font-semibold">{{ name }}</span>
-    <span v-if="empty" class="text-caption text-ink-muted">{{ t('qm.empty') }}</span>
-    <span v-else-if="when" class="text-caption text-ink-muted tabular-nums">{{ when }}</span>
+    <span class="font-legacy-semibold">{{ name }}</span>
+    <span v-if="empty" class="text-legacy-caption text-legacy-ink-muted">{{ t('qm.empty') }}</span>
+    <span v-else-if="when" class="text-legacy-caption text-legacy-ink-muted tabular-nums">{{
+      when
+    }}</span>
     <span
       v-if="outdated && !empty"
-      class="inline-flex items-center gap-4 text-caption text-warning"
+      class="inline-flex items-center gap-legacy-4 text-legacy-caption text-legacy-warning"
     >
       <TriangleAlert :size="12" :stroke-width="1.75" aria-hidden="true" />
       {{ t('saves.quick.mightNotLoad') }}
     </span>
     <!-- at the bottom: a row of tiles keeps its buttons on one line when one has a line more -->
-    <span v-if="!empty" class="mt-auto flex gap-6 pt-2">
+    <span v-if="!empty" class="mt-auto flex gap-legacy-6 pt-legacy-2">
       <Button
         :variant="ButtonVariant.Soft"
         :size="ButtonSize.IconRow"

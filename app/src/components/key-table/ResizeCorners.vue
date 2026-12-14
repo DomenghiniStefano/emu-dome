@@ -13,10 +13,10 @@ const emit = defineEmits<{
 }>()
 
 const PLACE: Record<Corner, string> = {
-  nw: 'top-0 left-0 size-8 cursor-nwse-resize',
-  ne: 'top-0 right-0 size-8 cursor-nesw-resize',
-  sw: 'bottom-0 left-0 size-20 cursor-nesw-resize',
-  se: 'right-0 bottom-0 size-20 cursor-nwse-resize',
+  nw: 'top-legacy-0 left-legacy-0 size-legacy-8 cursor-nwse-resize',
+  ne: 'top-legacy-0 right-legacy-0 size-legacy-8 cursor-nesw-resize',
+  sw: 'bottom-legacy-0 left-legacy-0 size-legacy-20 cursor-nesw-resize',
+  se: 'right-legacy-0 bottom-legacy-0 size-legacy-20 cursor-nwse-resize',
 }
 </script>
 
@@ -33,6 +33,11 @@ const PLACE: Record<Corner, string> = {
     @pointerup.stop="e => emit('end', e)"
     @pointercancel.stop="e => emit('end', e)"
   >
-    <MoveDiagonal2 v-if="corner === 'se'" class="text-ink-muted" :size="14" :stroke-width="1.75" />
+    <MoveDiagonal2
+      v-if="corner === 'se'"
+      class="text-legacy-ink-muted"
+      :size="14"
+      :stroke-width="1.75"
+    />
   </span>
 </template>

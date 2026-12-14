@@ -17,7 +17,7 @@ const chosen = ref('pad')
 <template>
   <KitSection title="Device card" :group="KitGroup.Game">
     <KitState label="Controller in use and chosen · keyboard (click to choose)">
-      <div class="grid w-page max-w-full grid-cols-3 gap-12">
+      <div class="grid w-legacy-page max-w-full grid-cols-3 gap-legacy-12">
         <DeviceCard
           :icon="Gamepad2"
           name="8BitDo Ultimate 2C Wireless Controller"
@@ -50,7 +50,7 @@ const chosen = ref('pad')
         accanto al badge verde «In uso» e al bordo ambra della card scelta fa tre colori in una
         card. Il design system vuole un grafite neutro, il colore solo dove significa qualcosa.
         <template #current>
-          <div class="w-tile-min">
+          <div class="w-legacy-tile-min">
             <DeviceCard
               class="w-full"
               :icon="Gamepad2"
@@ -59,7 +59,7 @@ const chosen = ref('pad')
               :chosen="false"
             />
           </div>
-          <div class="w-tile-min">
+          <div class="w-legacy-tile-min">
             <DeviceCard
               class="w-full"
               :icon="Gamepad2"
@@ -71,34 +71,34 @@ const chosen = ref('pad')
           </div>
         </template>
         <template #proposed>
-          <div class="w-tile-min">
-            <Card as="div" :variant="CardVariant.Choice" class="flex-row items-center gap-8">
+          <div class="w-legacy-tile-min">
+            <Card as="div" :variant="CardVariant.Choice" class="flex-row items-center gap-legacy-8">
               <span
-                class="grid size-control-lg flex-none place-items-center rounded-control bg-surface-raised text-ink-muted"
+                class="grid size-legacy-control-lg flex-none place-items-center rounded-legacy-control bg-legacy-surface-raised text-legacy-ink-muted"
               >
                 <Gamepad2 :size="22" :stroke-width="1.75" aria-hidden="true" />
               </span>
-              <span class="flex min-w-0 flex-1 flex-col">
-                <span class="truncate font-semibold">Steam Controller</span>
-                <span class="text-caption text-ink-muted">Bluetooth</span>
+              <span class="flex min-w-legacy-0 flex-1 flex-col">
+                <span class="truncate font-legacy-semibold">Steam Controller</span>
+                <span class="text-legacy-caption text-legacy-ink-muted">Bluetooth</span>
               </span>
             </Card>
           </div>
-          <div class="w-tile-min">
+          <div class="w-legacy-tile-min">
             <Card
               as="div"
               :variant="CardVariant.Choice"
               selected
-              class="flex-row items-center gap-8"
+              class="flex-row items-center gap-legacy-8"
             >
               <span
-                class="grid size-control-lg flex-none place-items-center rounded-control bg-surface-raised text-accent-text"
+                class="grid size-legacy-control-lg flex-none place-items-center rounded-legacy-control bg-legacy-surface-raised text-legacy-accent-text"
               >
                 <Gamepad2 :size="22" :stroke-width="1.75" aria-hidden="true" />
               </span>
-              <span class="flex min-w-0 flex-1 flex-col">
-                <span class="truncate font-semibold">8BitDo Ultimate 2C</span>
-                <span class="text-caption text-ink-muted">USB</span>
+              <span class="flex min-w-legacy-0 flex-1 flex-col">
+                <span class="truncate font-legacy-semibold">8BitDo Ultimate 2C</span>
+                <span class="text-legacy-caption text-legacy-ink-muted">USB</span>
               </span>
               <Badge :variant="BadgeVariant.Success" :size="BadgeSize.Pill">In uso</Badge>
             </Card>

@@ -14,15 +14,16 @@ export const EmptyStateVariant = {
 export type EmptyStateVariant = (typeof EmptyStateVariant)[keyof typeof EmptyStateVariant]
 
 export const emptyStateVariants = cva(
-  // `tv:zoom-tv`: in TV mode the whole state is shown larger, as the dialogs are (#233).
-  'flex flex-col items-center justify-center gap-8 text-center tv:zoom-tv',
+  // `tv:legacy-zoom-tv`: in TV mode the whole state is shown larger, as the dialogs are (#233).
+  'flex flex-col items-center justify-center gap-legacy-8 text-center tv:legacy-zoom-tv',
   {
     variants: {
       variant: {
-        [EmptyStateVariant.Page]: 'flex-1 p-16',
+        [EmptyStateVariant.Page]: 'flex-1 p-legacy-16',
         [EmptyStateVariant.Framed]:
-          'max-w-empty rounded-panel border border-dashed border-line-strong p-24',
-        [EmptyStateVariant.Card]: 'rounded-card border border-line bg-surface p-card-pad',
+          'max-w-legacy-empty rounded-legacy-panel border border-dashed border-legacy-line-strong p-legacy-24',
+        [EmptyStateVariant.Card]:
+          'rounded-legacy-card border border-legacy-line bg-legacy-surface p-legacy-card-pad',
       },
     },
     defaultVariants: { variant: EmptyStateVariant.Page },

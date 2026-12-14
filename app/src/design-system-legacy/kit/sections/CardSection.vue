@@ -27,25 +27,25 @@ const muted = ref(true)
 <template>
   <KitSection title="Card">
     <KitState label="Surface">
-      <Card class="w-field gap-6">
+      <Card class="w-legacy-field gap-legacy-6">
         <CardTitle>Files</CardTitle>
         <CardDescription>The game file and where its saves are.</CardDescription>
       </Card>
     </KitState>
     <KitState label="Surface · pad Snug (8), Tight (6)">
-      <div class="flex flex-wrap gap-6">
-        <Card :pad="CardPad.Snug" class="w-field gap-6">
+      <div class="flex flex-wrap gap-legacy-6">
+        <Card :pad="CardPad.Snug" class="w-legacy-field gap-legacy-6">
           <CardTitle>Snug</CardTitle>
           <CardDescription>A line with its action.</CardDescription>
         </Card>
-        <Card :pad="CardPad.Tight" class="w-field gap-6">
+        <Card :pad="CardPad.Tight" class="w-legacy-field gap-legacy-6">
           <CardTitle>Tight</CardTitle>
           <CardDescription>A slot tile, a banner.</CardDescription>
         </Card>
       </div>
     </KitState>
     <KitState label="StatTile · a count per console">
-      <div class="grid w-dialog max-w-full grid-cols-4 gap-6">
+      <div class="grid w-legacy-dialog max-w-full grid-cols-4 gap-legacy-6">
         <StatTile :value="12" label="Game Boy Advance" />
         <StatTile :value="3" label="Nintendo DS" />
         <StatTile :value="0" label="Nintendo 3DS" />
@@ -53,13 +53,13 @@ const muted = ref(true)
       </div>
     </KitState>
     <KitState label="Detail: desktop, and on the phone (panel corners, the phone room)">
-      <div class="flex flex-wrap gap-6">
-        <Card :variant="CardVariant.Detail" class="w-field gap-6">
+      <div class="flex flex-wrap gap-legacy-6">
+        <Card :variant="CardVariant.Detail" class="w-legacy-field gap-legacy-6">
           <CardTitle>Files</CardTitle>
           <CardDescription>A card of the game details.</CardDescription>
         </Card>
         <div data-density="touch" class="flex">
-          <Card :variant="CardVariant.Detail" class="w-field gap-6">
+          <Card :variant="CardVariant.Detail" class="w-legacy-field gap-legacy-6">
             <CardTitle>Files</CardTitle>
             <CardDescription>A card of the game details.</CardDescription>
           </Card>
@@ -67,7 +67,7 @@ const muted = ref(true)
       </div>
     </KitState>
     <KitState label="Raised · a choice (as button), selected and not">
-      <div class="flex flex-wrap gap-6">
+      <div class="flex flex-wrap gap-legacy-6">
         <Card
           v-for="id in ['normal', 'wide']"
           :key="id"
@@ -76,7 +76,7 @@ const muted = ref(true)
           :selected="chosen === id"
           role="radio"
           :aria-checked="chosen === id"
-          class="w-field cursor-pointer gap-6"
+          class="w-legacy-field cursor-pointer gap-legacy-6"
           @click="chosen = id"
         >
           <CardTitle>{{ id }}</CardTitle>
@@ -85,7 +85,7 @@ const muted = ref(true)
       </div>
     </KitState>
     <KitState label="Choice · on a page (first run A/B), selected and not">
-      <div class="flex flex-wrap gap-6">
+      <div class="flex flex-wrap gap-legacy-6">
         <Card
           v-for="id in ['nintendo', 'printed']"
           :key="id"
@@ -94,7 +94,7 @@ const muted = ref(true)
           :selected="choice === id"
           role="radio"
           :aria-checked="choice === id"
-          class="w-field gap-6"
+          class="w-legacy-field gap-legacy-6"
           @click="choice = id"
         >
           <CardTitle>{{ id }}</CardTitle>
@@ -105,7 +105,7 @@ const muted = ref(true)
     <KitState
       label="ChoiceQuiet · Choice without the accent (Controls' controllers), selected and not"
     >
-      <div class="flex flex-wrap gap-6">
+      <div class="flex flex-wrap gap-legacy-6">
         <Card
           v-for="id in ['pad', 'keyboard']"
           :key="id"
@@ -114,7 +114,7 @@ const muted = ref(true)
           :selected="choice === id"
           role="radio"
           :aria-checked="choice === id"
-          class="w-field gap-6"
+          class="w-legacy-field gap-legacy-6"
           @click="choice = id"
         >
           <CardTitle>{{ id }}</CardTitle>
@@ -123,7 +123,7 @@ const muted = ref(true)
       </div>
     </KitState>
     <KitState label="RaisedAccent · the chosen one's text in accent too (scope levels)">
-      <div class="flex flex-wrap gap-6">
+      <div class="flex flex-wrap gap-legacy-6">
         <Card
           v-for="id in ['normal', 'wide']"
           :key="id"
@@ -132,16 +132,16 @@ const muted = ref(true)
           :selected="chosen === id"
           role="radio"
           :aria-checked="chosen === id"
-          class="w-field cursor-pointer gap-2"
+          class="w-legacy-field cursor-pointer gap-legacy-2"
           @click="chosen = id"
         >
-          <span class="font-semibold">{{ id }}</span>
+          <span class="font-legacy-semibold">{{ id }}</span>
           <CardDescription>One level among a few.</CardDescription>
         </Card>
       </div>
     </KitState>
     <KitState label="PictureChoice · selected, not, empty (data-empty)">
-      <div class="flex flex-wrap gap-6">
+      <div class="flex flex-wrap gap-legacy-6">
         <Card
           v-for="id in ['generated', 'icon', 'user']"
           :key="id"
@@ -151,7 +151,7 @@ const muted = ref(true)
           :data-empty="id === 'user' ? '' : undefined"
           role="radio"
           :aria-checked="picture === id"
-          class="w-cover-hero-touch cursor-pointer gap-8"
+          class="w-legacy-cover-hero-touch cursor-pointer gap-legacy-8"
           @click="picture = id"
         >
           <CardTitle>{{ id }}</CardTitle>
@@ -160,7 +160,7 @@ const muted = ref(true)
       </div>
     </KitState>
     <KitState label="ListItem · a list's rows (as button), selected and not">
-      <div class="flex w-field flex-col gap-2">
+      <div class="flex w-legacy-field flex-col gap-legacy-2">
         <Card
           v-for="id in ['Pocket Quest', 'Star Pilot']"
           :key="id"
@@ -169,15 +169,15 @@ const muted = ref(true)
           :selected="row === id"
           @click="row = id"
         >
-          <span class="flex min-w-0 flex-1 flex-col gap-2">
-            <span class="font-medium">{{ id }}</span>
-            <span class="text-caption text-ink-muted">1 quick save · 384 kB</span>
+          <span class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
+            <span class="font-legacy-medium">{{ id }}</span>
+            <span class="text-legacy-caption text-legacy-ink-muted">1 quick save · 384 kB</span>
           </span>
         </Card>
       </div>
     </KitState>
     <KitState label="Choice · selected and not">
-      <div class="flex flex-wrap gap-6">
+      <div class="flex flex-wrap gap-legacy-6">
         <Card
           v-for="id in ['pad', 'keyboard']"
           :key="id"
@@ -186,7 +186,7 @@ const muted = ref(true)
           :selected="device === id"
           role="radio"
           :aria-checked="device === id"
-          class="w-field cursor-pointer gap-2"
+          class="w-legacy-field cursor-pointer gap-legacy-2"
           @click="device = id"
         >
           <CardTitle>{{ id }}</CardTitle>
@@ -195,7 +195,7 @@ const muted = ref(true)
       </div>
     </KitState>
     <KitState label="List · with LinkRow (button, value, disabled, div)">
-      <Card :variant="CardVariant.List" class="w-dialog max-w-full">
+      <Card :variant="CardVariant.List" class="w-legacy-dialog max-w-full">
         <LinkRow name="Remap buttons" sub="Change what each button does" />
         <LinkRow name="Screen effect" sub="Video" value="CRT" />
         <LinkRow name="Sticks and triggers" sub="Dead zone 15%" disabled />
@@ -203,21 +203,26 @@ const muted = ref(true)
       </Card>
     </KitState>
     <KitState label="Tile · a slot to choose (as button), chosen and not; chosen on the phone">
-      <div class="flex flex-wrap gap-8">
+      <div class="flex flex-wrap gap-legacy-8">
         <Card
           v-for="n in [1, 2]"
           :key="n"
           as="button"
           :variant="CardVariant.Tile"
           :selected="slot === n"
-          class="w-cover-hero-touch gap-4"
+          class="w-legacy-cover-hero-touch gap-legacy-4"
           @click="slot = n"
         >
           <CardTitle>Slot {{ n }}</CardTitle>
           <CardDescription>18/11/26</CardDescription>
         </Card>
         <div data-density="touch" class="flex">
-          <Card as="button" :variant="CardVariant.Tile" selected class="w-cover-hero-touch gap-3">
+          <Card
+            as="button"
+            :variant="CardVariant.Tile"
+            selected
+            class="w-legacy-cover-hero-touch gap-legacy-3"
+          >
             <CardTitle>Slot 3</CardTitle>
             <CardDescription>Phone</CardDescription>
           </Card>
@@ -225,32 +230,46 @@ const muted = ref(true)
       </div>
     </KitState>
     <KitState label="Tool (on, off, disabled), and on the phone (off, on)">
-      <div class="flex flex-wrap gap-8">
+      <div class="flex flex-wrap gap-legacy-8">
         <Card
           as="button"
           :variant="CardVariant.Tool"
           :selected="muted"
           :aria-pressed="muted"
-          class="w-cover-hero-touch gap-6"
+          class="w-legacy-cover-hero-touch gap-legacy-6"
           @click="muted = !muted"
         >
           <VolumeX :size="20" :stroke-width="1.75" aria-hidden="true" />
           Mute
         </Card>
-        <Card as="button" :variant="CardVariant.Tool" class="w-cover-hero-touch gap-6">
+        <Card
+          as="button"
+          :variant="CardVariant.Tool"
+          class="w-legacy-cover-hero-touch gap-legacy-6"
+        >
           <Camera :size="20" :stroke-width="1.75" aria-hidden="true" />
           Screenshot
         </Card>
-        <Card as="button" :variant="CardVariant.Tool" disabled class="w-cover-hero-touch gap-6">
+        <Card
+          as="button"
+          :variant="CardVariant.Tool"
+          disabled
+          class="w-legacy-cover-hero-touch gap-legacy-6"
+        >
           <Camera :size="20" :stroke-width="1.75" aria-hidden="true" />
           Not yet
         </Card>
-        <div data-density="touch" class="flex flex-wrap gap-8">
-          <Card as="button" :variant="CardVariant.Tool" class="w-stat-min gap-8">
+        <div data-density="touch" class="flex flex-wrap gap-legacy-8">
+          <Card as="button" :variant="CardVariant.Tool" class="w-legacy-stat-min gap-legacy-8">
             <Camera :size="18" :stroke-width="1.75" aria-hidden="true" />
             Screenshot
           </Card>
-          <Card as="button" :variant="CardVariant.Tool" selected class="w-stat-min gap-8">
+          <Card
+            as="button"
+            :variant="CardVariant.Tool"
+            selected
+            class="w-legacy-stat-min gap-legacy-8"
+          >
             <VolumeX :size="18" :stroke-width="1.75" aria-hidden="true" />
             Mute
           </Card>
@@ -258,16 +277,16 @@ const muted = ref(true)
       </div>
     </KitState>
     <KitState label="NavRow (and disabled), ListRow">
-      <div class="flex w-field flex-col gap-8">
-        <Card as="button" :variant="CardVariant.NavRow" class="gap-8">
+      <div class="flex w-legacy-field flex-col gap-legacy-8">
+        <Card as="button" :variant="CardVariant.NavRow" class="gap-legacy-8">
           <Rows2 :size="18" :stroke-width="1.75" aria-hidden="true" />
           <span class="flex-1">Screens and picture</span>
           <ChevronRight :size="16" :stroke-width="1.75" aria-hidden="true" />
         </Card>
-        <Card as="button" :variant="CardVariant.NavRow" disabled class="gap-8">
+        <Card as="button" :variant="CardVariant.NavRow" disabled class="gap-legacy-8">
           <span class="flex-1">Not here</span>
         </Card>
-        <Card as="button" :variant="CardVariant.ListRow" class="gap-8">
+        <Card as="button" :variant="CardVariant.ListRow" class="gap-legacy-8">
           <span class="flex-1">Controller shortcuts</span>
           <ChevronRight :size="16" :stroke-width="1.75" aria-hidden="true" />
         </Card>
@@ -283,22 +302,22 @@ const muted = ref(true)
         SettingCards; RaisedAccent: la barra dei livelli, SettingsScopeBar), due schermate della
         stessa pagina Impostazioni che così mostrano la scelta in due modi.
         <template #current>
-          <Card :variant="CardVariant.Raised" selected class="w-field gap-2">
+          <Card :variant="CardVariant.Raised" selected class="w-legacy-field gap-legacy-2">
             <CardTitle>Raised</CardTitle>
             <CardDescription>Scelta, testo in inchiostro</CardDescription>
           </Card>
-          <Card :variant="CardVariant.RaisedAccent" selected class="w-field gap-2">
-            <span class="font-semibold">RaisedAccent</span>
+          <Card :variant="CardVariant.RaisedAccent" selected class="w-legacy-field gap-legacy-2">
+            <span class="font-legacy-semibold">RaisedAccent</span>
             <CardDescription>Scelta, testo in accento</CardDescription>
           </Card>
         </template>
         <template #proposed>
-          <Card :variant="CardVariant.RaisedAccent" selected class="w-field gap-2">
-            <span class="font-semibold">Raised</span>
+          <Card :variant="CardVariant.RaisedAccent" selected class="w-legacy-field gap-legacy-2">
+            <span class="font-legacy-semibold">Raised</span>
             <CardDescription>Scelta, testo in accento</CardDescription>
           </Card>
-          <Card :variant="CardVariant.RaisedAccent" selected class="w-field gap-2">
-            <span class="font-semibold">RaisedAccent</span>
+          <Card :variant="CardVariant.RaisedAccent" selected class="w-legacy-field gap-legacy-2">
+            <span class="font-legacy-semibold">RaisedAccent</span>
             <CardDescription>Scelta, testo in accento</CardDescription>
           </Card>
         </template>

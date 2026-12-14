@@ -32,7 +32,7 @@ const savedLine = computed(() =>
     :footer="DialogFooterLayout.Stack"
     @back="emit('library')"
   >
-    <p class="m-0">
+    <p class="m-legacy-0">
       {{ t('flow.crashText', { console: t(`console.${consoleId}`) }) }}
       {{ savedLine }}
     </p>

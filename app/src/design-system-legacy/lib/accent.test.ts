@@ -48,11 +48,15 @@ describe('the default accent', () => {
       light: { ...block(':root'), ...block(":root[data-theme='light']") },
     }
     for (const theme of THEMES) {
-      const { ['--accent-crown']: _crown, ['--accent-deep']: _deep, ...ruled } = computed[theme]
+      const {
+        ['--legacy-accent-crown']: _crown,
+        ['--legacy-accent-deep']: _deep,
+        ...ruled
+      } = computed[theme]
       for (const [name, value] of Object.entries(ruled))
         expect(`${theme} ${name} ${css[theme][name]}`).toBe(`${theme} ${name} ${value}`)
-      expect(css[theme]['--accent-crown']).toBe('#ffc847')
-      expect(css[theme]['--accent-deep']).toBe('#cd860c')
+      expect(css[theme]['--legacy-accent-crown']).toBe('#ffc847')
+      expect(css[theme]['--legacy-accent-deep']).toBe('#cd860c')
     }
   })
 })
@@ -86,8 +90,8 @@ describe('text on the accent', () => {
 
   it('reads at 4.5:1 on the default’s fill and hover as colors.css writes them', () => {
     const css = block(':root')
-    for (const ground of [css['--accent']!, css['--accent-hover']!])
-      expect(contrast(css['--on-accent']!, ground)).toBeGreaterThanOrEqual(MIN_TEXT)
+    for (const ground of [css['--legacy-accent']!, css['--legacy-accent-hover']!])
+      expect(contrast(css['--legacy-on-accent']!, ground)).toBeGreaterThanOrEqual(MIN_TEXT)
   })
 })
 
@@ -116,12 +120,12 @@ describe('accentTokens', () => {
     const tokens = accentTokens(VIOLET)
     expect(tokens).not.toBeNull()
     for (const theme of THEMES) {
-      expect(tokens![theme]['--violet']).toBe(VIOLET)
-      expect(tokens![theme]['--on-accent']).toBe('#ffffff')
-      expect(tokens![theme]['--focus-ring']).toBe(tokens![theme]['--accent-text'])
+      expect(tokens![theme]['--legacy-violet']).toBe(VIOLET)
+      expect(tokens![theme]['--legacy-on-accent']).toBe('#ffffff')
+      expect(tokens![theme]['--legacy-focus-ring']).toBe(tokens![theme]['--legacy-accent-text'])
     }
-    expect(tokens!.light['--accent-soft']).toBe(`${VIOLET}1f`)
-    expect(tokens!.dark['--accent-soft']).toBe(`${VIOLET}2e`)
+    expect(tokens!.light['--legacy-accent-soft']).toBe(`${VIOLET}1f`)
+    expect(tokens!.dark['--legacy-accent-soft']).toBe(`${VIOLET}2e`)
   })
 
   it('ignores a value that is not a colour', () => {

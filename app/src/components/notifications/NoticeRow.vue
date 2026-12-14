@@ -60,10 +60,10 @@ const ICON: Record<NoticeIcon, Component> = {
   data: HardDrive,
 }
 const TONE: Record<NoticeTone, string> = {
-  [NoticeTone.Accent]: 'text-accent',
-  [NoticeTone.Warning]: 'text-warning',
-  [NoticeTone.Danger]: 'text-danger',
-  [NoticeTone.Faint]: 'text-ink-muted',
+  [NoticeTone.Accent]: 'text-legacy-accent',
+  [NoticeTone.Warning]: 'text-legacy-warning',
+  [NoticeTone.Danger]: 'text-legacy-danger',
+  [NoticeTone.Faint]: 'text-legacy-ink-muted',
 }
 const ACTION_ICON: Record<NoticeAction, Component> = {
   retryPush: RefreshCw,
@@ -121,9 +121,9 @@ const rowStyle = computed(() => ({
   <div
     :class="
       cn(
-        'relative flex touch-pan-y gap-12 rounded-card px-12 py-10',
-        n.read ? 'bg-surface' : 'bg-surface-raised',
-        smear && 'notice-smear',
+        'relative flex touch-pan-y gap-legacy-12 rounded-legacy-card px-legacy-12 py-legacy-10',
+        n.read ? 'bg-legacy-surface' : 'bg-legacy-surface-raised',
+        smear && 'legacy-notice-smear',
       )
     "
     :style="rowStyle"
@@ -136,7 +136,7 @@ const rowStyle = computed(() => ({
       <GameCover v-if="cover" :game="cover" :size="CoverSize.Row" :title="false" />
       <div
         v-else
-        class="flex size-cover-row items-center justify-center rounded-control bg-surface-hover"
+        class="flex size-legacy-cover-row items-center justify-center rounded-legacy-control bg-legacy-surface-hover"
       >
         <component
           :is="ICON[view.icon]"
@@ -148,7 +148,7 @@ const rowStyle = computed(() => ({
       </div>
       <span
         v-if="cover"
-        class="absolute -right-6 -bottom-6 flex size-20 items-center justify-center rounded-full border-strong border-surface bg-surface-hover"
+        class="absolute -right-legacy-6 -bottom-legacy-6 flex size-legacy-20 items-center justify-center rounded-full border-legacy-strong border-legacy-surface bg-legacy-surface-hover"
       >
         <component
           :is="ICON[view.icon]"
@@ -160,30 +160,39 @@ const rowStyle = computed(() => ({
       </span>
     </div>
 
-    <div class="flex min-w-0 flex-1 flex-col gap-4">
+    <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-4">
       <Button
         :variant="ButtonVariant.Result"
         :size="ButtonSize.Notice"
         :data-nav-initial="first ? '' : undefined"
         @click="emit('open')"
       >
-        <span class="flex min-w-0 flex-1 flex-col gap-2">
-          <span class="flex items-baseline gap-8">
-            <span :class="cn('min-w-0 flex-1', n.read ? 'font-medium' : 'font-semibold')">
+        <span class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
+          <span class="flex items-baseline gap-legacy-8">
+            <span
+              :class="
+                cn('min-w-legacy-0 flex-1', n.read ? 'font-legacy-medium' : 'font-legacy-semibold')
+              "
+            >
               {{ view.title }}
             </span>
-            <span class="flex-none text-caption whitespace-nowrap text-ink-faint">{{ when }}</span>
+            <span class="flex-none text-legacy-caption whitespace-nowrap text-legacy-ink-faint">{{
+              when
+            }}</span>
             <span
               v-if="!n.read"
-              class="size-8 flex-none self-center rounded-full bg-accent"
+              class="size-legacy-8 flex-none self-center rounded-full bg-legacy-accent"
               role="img"
               :aria-label="t('notifications.unread')"
             ></span>
           </span>
-          <span v-if="view.gameTitle" class="text-caption font-semibold text-ink-muted">
+          <span
+            v-if="view.gameTitle"
+            class="text-legacy-caption font-legacy-semibold text-legacy-ink-muted"
+          >
             {{ view.gameTitle }}
           </span>
-          <span class="text-caption text-ink-muted">{{ view.text }}</span>
+          <span class="text-legacy-caption text-legacy-ink-muted">{{ view.text }}</span>
         </span>
       </Button>
       <Button

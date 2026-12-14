@@ -52,11 +52,13 @@ const inGameLine = computed(() =>
 </script>
 
 <template>
-  <section class="flex flex-col gap-12">
+  <section class="flex flex-col gap-legacy-12">
     <!-- On a touch screen the cover and the title keep `hero-text` before «Dettagli del gioco»
          wraps under them (a phone held upright), so the title never breaks a word per line. -->
-    <div class="flex flex-wrap items-center gap-12">
-      <div class="flex min-w-0 flex-1 items-center gap-12 touch:basis-hero-text">
+    <div class="flex flex-wrap items-center gap-legacy-12">
+      <div
+        class="flex min-w-legacy-0 flex-1 items-center gap-legacy-12 touch:basis-legacy-hero-text"
+      >
         <GameCover
           :size="CoverSize.Row"
           class="flex-none"
@@ -64,9 +66,9 @@ const inGameLine = computed(() =>
           :badge="false"
           :title="false"
         />
-        <div class="min-w-0 flex-1">
+        <div class="min-w-legacy-0 flex-1">
           <Heading>{{ game.title }}</Heading>
-          <div class="text-ink-muted tabular-nums">
+          <div class="text-legacy-ink-muted tabular-nums">
             {{ t('saves.gameMeta', { console: t(`console.${game.console}`), meta: detail }) }}
           </div>
         </div>
@@ -75,8 +77,8 @@ const inGameLine = computed(() =>
     </div>
 
     <LabelledBlock title-as="h3" :title="t('saves.inGameTitle')">
-      <Card :pad="CardPad.Snug" class="flex-row items-center gap-8">
-        <span class="min-w-0 flex-1 tabular-nums">{{ inGameLine }}</span>
+      <Card :pad="CardPad.Snug" class="flex-row items-center gap-legacy-8">
+        <span class="min-w-legacy-0 flex-1 tabular-nums">{{ inGameLine }}</span>
         <Button
           v-if="saves.inGame"
           :icon="Share"
@@ -97,7 +99,7 @@ const inGameLine = computed(() =>
            takes the whole width and runs past the screen's height (#147). -->
       <div
         v-if="saves.quick.length"
-        class="grid grid-cols-[repeat(auto-fill,minmax(var(--spacing-stat-min),1fr))] gap-8 touch:grid-cols-[repeat(auto-fit,minmax(var(--spacing-stat-min),1fr))] touch:landscape:grid-cols-[repeat(auto-fill,minmax(var(--spacing-stat-min),1fr))]"
+        class="grid grid-cols-[repeat(auto-fill,minmax(var(--spacing-legacy-stat-min),1fr))] gap-legacy-8 touch:grid-cols-[repeat(auto-fit,minmax(var(--spacing-legacy-stat-min),1fr))] touch:landscape:grid-cols-[repeat(auto-fill,minmax(var(--spacing-legacy-stat-min),1fr))]"
       >
         <SlotTile
           v-for="q in saves.quick"
@@ -111,7 +113,7 @@ const inGameLine = computed(() =>
           @more="e => emit('more', q, e)"
         />
       </div>
-      <p v-else class="m-0 text-ink-muted">{{ t('saves.noQuick') }}</p>
+      <p v-else class="m-legacy-0 text-legacy-ink-muted">{{ t('saves.noQuick') }}</p>
     </LabelledBlock>
 
     <LabelledBlock title-as="h3" :title="t('saves.backupsTitle')">
@@ -125,8 +127,10 @@ const inGameLine = computed(() =>
         :restoring="restoring"
         @restore="name => emit('restore', name)"
       />
-      <p v-else class="m-0 text-ink-muted">{{ t('saves.noBackups') }}</p>
-      <p class="m-0 text-caption text-ink-muted">{{ t('saves.backupNote') }}</p>
+      <p v-else class="m-legacy-0 text-legacy-ink-muted">{{ t('saves.noBackups') }}</p>
+      <p class="m-legacy-0 text-legacy-caption text-legacy-ink-muted">
+        {{ t('saves.backupNote') }}
+      </p>
     </LabelledBlock>
   </section>
 </template>

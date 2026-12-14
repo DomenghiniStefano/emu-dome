@@ -27,21 +27,21 @@ const PAGES: { view: QuickMenuView; icon: Component; label: MessageKey }[] = [
 </script>
 
 <template>
-  <nav class="grid grid-cols-[1fr_1fr] gap-8" :aria-label="t('qm.toolsTitle')">
+  <nav class="grid grid-cols-[1fr_1fr] gap-legacy-8" :aria-label="t('qm.toolsTitle')">
     <Card
       v-for="p in PAGES"
       :key="p.view"
       v-bind="openerMark(p.view)"
       as="button"
       :variant="CardVariant.Tool"
-      class="min-w-0 gap-8"
+      class="min-w-legacy-0 gap-legacy-8"
       @click="emit('open', p.view, $event)"
     >
       <component
         :is="p.icon"
         :size="18"
         :stroke-width="1.75"
-        class="shrink-0 text-ink-muted"
+        class="shrink-0 text-legacy-ink-muted"
         aria-hidden="true"
       />
       <span class="overflow-hidden text-ellipsis">{{ t(p.label) }}</span>
@@ -53,7 +53,7 @@ const PAGES: { view: QuickMenuView; icon: Component; label: MessageKey }[] = [
       as="button"
       :variant="CardVariant.Tool"
       :selected="x.pressed"
-      class="min-w-0 gap-8"
+      class="min-w-legacy-0 gap-legacy-8"
       :disabled="!x.available"
       :aria-pressed="x.pressed"
       @click="emit('run', x, $event)"
@@ -62,11 +62,11 @@ const PAGES: { view: QuickMenuView; icon: Component; label: MessageKey }[] = [
         :is="x.icon"
         :size="18"
         :stroke-width="1.75"
-        class="shrink-0 text-ink-muted"
+        class="shrink-0 text-legacy-ink-muted"
         aria-hidden="true"
       />
       <span class="overflow-hidden text-ellipsis">{{ t(x.label) }}</span>
     </Card>
   </nav>
-  <span v-if="note" class="text-caption text-ink-muted">{{ note }}</span>
+  <span v-if="note" class="text-legacy-caption text-legacy-ink-muted">{{ note }}</span>
 </template>

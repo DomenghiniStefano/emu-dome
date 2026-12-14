@@ -113,7 +113,7 @@ function loadSlot(slot: number, close: () => void) {
     :icon="RefreshCw"
     @back="answerRestart(false)"
   >
-    <p class="m-0">{{ t('qm.restartText') }}</p>
+    <p class="m-legacy-0">{{ t('qm.restartText') }}</p>
     <template #actions>
       <Button :variant="ButtonVariant.Soft" :size="ButtonSize.Medium" @click="answerRestart(false)">
         {{ t('qm.cancel') }}

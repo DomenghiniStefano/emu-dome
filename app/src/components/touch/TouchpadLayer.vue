@@ -109,7 +109,11 @@ const fade = computed(() => ({ opacity: props.opacity / 100 }))
     @pointercancel="up"
   />
   <!-- The ring under the finger, in the style's fade (one fade over opaque colours). -->
-  <div v-if="ring" class="pointer-events-none absolute size-pad-stick opacity-pad" :style="ring">
+  <div
+    v-if="ring"
+    class="pointer-events-none absolute size-legacy-pad-stick opacity-legacy-pad"
+    :style="ring"
+  >
     <div class="relative size-full" :style="fade">
       <StickRing :skin="skin" :at="lean" />
     </div>

@@ -46,7 +46,7 @@ const partProposed = ref('normal')
       </Segmented>
     </KitState>
     <KitState label="Stacked (a name and its value, one line): desktop, and on the phone">
-      <div class="flex w-field flex-col gap-6">
+      <div class="flex w-legacy-field flex-col gap-legacy-6">
         <div
           v-for="density in ['desktop', 'touch']"
           :key="density"
@@ -55,15 +55,15 @@ const partProposed = ref('normal')
         >
           <Segmented v-model="speed" :variant="SegmentedVariant.Stacked" aria-label="Speed">
             <SegmentedItem v-for="id in ['normal', 'fast', 'slow']" :key="id" :value="id">
-              <span class="font-semibold">{{ id }}</span>
-              <span class="text-caption">1x</span>
+              <span class="font-legacy-semibold">{{ id }}</span>
+              <span class="text-legacy-caption">1x</span>
             </SegmentedItem>
           </Segmented>
         </div>
       </div>
     </KitState>
     <KitState label="Bar (a switch on a toolbar, beside its buttons): desktop, and on the phone">
-      <div class="flex flex-col gap-6">
+      <div class="flex flex-col gap-legacy-6">
         <div
           v-for="density in ['desktop', 'touch']"
           :key="density"
@@ -99,7 +99,7 @@ const partProposed = ref('normal')
               v-for="(name, id) in { normal: 'Normal', fast: 'Fast forward', slow: 'Slow motion' }"
               :key="id"
               :value="id"
-              class="data-[state=on]:font-medium"
+              class="data-[state=on]:font-legacy-medium"
             >
               {{ name }}
             </SegmentedItem>
@@ -127,7 +127,7 @@ const partProposed = ref('normal')
         <template #proposed>
           <Segmented v-model="partProposed" aria-label="One disabled, proposed">
             <SegmentedItem value="normal">Normal</SegmentedItem>
-            <SegmentedItem value="fast" disabled class="disabled:opacity-disabled">
+            <SegmentedItem value="fast" disabled class="disabled:opacity-legacy-disabled">
               Fast forward
             </SegmentedItem>
             <SegmentedItem value="slow">Slow motion</SegmentedItem>

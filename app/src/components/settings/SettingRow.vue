@@ -120,10 +120,10 @@ const { choose, busy: choosing } = useRowChoose(
 
 <template>
   <div
-    class="flex flex-col gap-8 border-t border-line px-12 py-6 first:border-t-0"
+    class="flex flex-col gap-legacy-8 border-t border-legacy-line px-legacy-12 py-legacy-6 first:border-t-0"
     :class="{ '[column-span:all]': wide }"
   >
-    <div class="flex flex-wrap items-center gap-x-12 gap-y-8">
+    <div class="flex flex-wrap items-center gap-x-legacy-12 gap-y-legacy-8">
       <SettingRowText
         :name="name"
         :desc="sub ?? desc"
@@ -133,7 +133,10 @@ const { choose, busy: choosing } = useRowChoose(
         :tag="lockNote ? levelTag(state.reason) : null"
       >
         <!-- the level marks under the description, so the control keeps its place at every level -->
-        <span v-if="state.inheritedFrom && !state.changedHere && !compact" class="text-ink-muted">
+        <span
+          v-if="state.inheritedFrom && !state.changedHere && !compact"
+          class="text-legacy-ink-muted"
+        >
           {{ t('settingsUi.sameAs', { level: levelName(state.inheritedFrom) }) }}
         </span>
         <Button
@@ -154,7 +157,7 @@ const { choose, busy: choosing } = useRowChoose(
 
       <div
         :class="[
-          'flex flex-initial flex-wrap items-center justify-end gap-8',
+          'flex flex-initial flex-wrap items-center justify-end gap-legacy-8',
           // A slider takes the row's width on a touch screen (SettingSlider).
           kind.type === 'slider' && 'touch:basis-full',
         ]"

@@ -13,8 +13,8 @@ import typography from '@/design-system-legacy/tokens/typography.css?raw'
 import { ThemeNamespace, themeKeys, utilityKeys } from '@/design-system-legacy/lib/themeKeys'
 
 // shadcn's cn() is twMerge(clsx(...)) with no configuration, and with our tokens that drops
-// classes silently: tailwind-merge only knows t-shirt font sizes, reads `text-label` as a colour,
-// and cn('text-label', 'text-ink') keeps only the second, so a button would lose its type the
+// classes silently: tailwind-merge only knows t-shirt font sizes, reads `text-legacy-label` as a colour,
+// and cn('text-legacy-label', 'text-legacy-ink') keeps only the second, so a button would lose its type the
 // moment a caller passes a colour. The names come from the theme files themselves, so a token is
 // still declared in one place. tailwind-merge has no theme key for durations, opacity,
 // z-index, edge widths or outline offsets: those extend their class groups instead.

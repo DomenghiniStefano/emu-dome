@@ -30,9 +30,9 @@ function chooseLevel(value: string) {
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center justify-between gap-8">
-    <div v-if="levels.length > 1" class="flex items-center gap-8">
-      <span class="font-medium text-ink-muted">{{ t('controls.appliesTo') }}</span>
+  <div class="flex flex-wrap items-center justify-between gap-legacy-8">
+    <div v-if="levels.length > 1" class="flex items-center gap-legacy-8">
+      <span class="font-legacy-medium text-legacy-ink-muted">{{ t('controls.appliesTo') }}</span>
       <Segmented
         :model-value="level"
         :variant="SegmentedVariant.Strong"
@@ -44,8 +44,8 @@ function chooseLevel(value: string) {
         </SegmentedItem>
       </Segmented>
     </div>
-    <div v-if="withAb" class="flex items-center gap-8">
-      <span class="font-medium text-ink-muted">{{ t('settings.pad.ab.name') }}</span>
+    <div v-if="withAb" class="flex items-center gap-legacy-8">
+      <span class="font-legacy-medium text-legacy-ink-muted">{{ t('settings.pad.ab.name') }}</span>
       <Segmented
         v-model="ab"
         :variant="SegmentedVariant.Strong"

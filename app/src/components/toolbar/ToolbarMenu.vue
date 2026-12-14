@@ -68,11 +68,13 @@ const keep = (e: Event) => e.preventDefault()
 </script>
 
 <template>
-  <span ref="anchor" class="pointer-events-none invisible fixed size-4" :style="point" />
+  <span ref="anchor" class="pointer-events-none invisible fixed size-legacy-4" :style="point" />
   <DropdownMenu :open="open" @update:open="o => o || emit('close')">
     <DropdownMenuContent :anchor="anchor" :aria-label="t('toolbar.menu.label')">
       <template v-if="page === 'main'">
-        <p class="m-0 px-8 pt-4 pb-2 text-caption font-semibold text-ink-muted">
+        <p
+          class="m-legacy-0 px-legacy-8 pt-legacy-4 pb-legacy-2 text-legacy-caption font-legacy-semibold text-legacy-ink-muted"
+        >
           {{ t('toolbar.menu.position') }}
         </p>
         <DropdownMenuItem v-for="e in EDGES" :key="e" @select="emit('edge', e)">
@@ -81,7 +83,9 @@ const keep = (e: Event) => e.preventDefault()
             <Check v-if="e === edge" class="ml-auto" :size="14" :stroke-width="1.75" />
           </Button>
         </DropdownMenuItem>
-        <p class="m-0 px-8 pt-6 pb-2 text-caption font-semibold text-ink-muted">
+        <p
+          class="m-legacy-0 px-legacy-8 pt-legacy-6 pb-legacy-2 text-legacy-caption font-legacy-semibold text-legacy-ink-muted"
+        >
           {{ t('toolbar.menu.when') }}
         </p>
         <DropdownMenuItem v-for="m in MODES" :key="m" @select="emit('mode', m)">
@@ -90,7 +94,9 @@ const keep = (e: Event) => e.preventDefault()
             <Check v-if="m === mode" class="ml-auto" :size="14" :stroke-width="1.75" />
           </Button>
         </DropdownMenuItem>
-        <p class="m-0 px-8 pt-6 pb-2 text-caption font-semibold text-ink-muted">
+        <p
+          class="m-legacy-0 px-legacy-8 pt-legacy-6 pb-legacy-2 text-legacy-caption font-legacy-semibold text-legacy-ink-muted"
+        >
           {{ t('toolbar.label') }}
         </p>
         <DropdownMenuItem @select="emit('lock', !locked)">
@@ -141,7 +147,9 @@ const keep = (e: Event) => e.preventDefault()
             <Check v-if="pins.includes(tool.id)" class="ml-auto" :size="14" :stroke-width="1.75" />
           </Button>
         </DropdownMenuItem>
-        <p class="m-0 px-8 pt-6 pb-2 text-caption text-ink-muted">
+        <p
+          class="m-legacy-0 px-legacy-8 pt-legacy-6 pb-legacy-2 text-legacy-caption text-legacy-ink-muted"
+        >
           {{ t('toolbar.menu.toolsHint') }}
         </p>
       </template>

@@ -18,7 +18,7 @@ const { t } = useI18n()
 
 <template>
   <FlowDialog :title="t('flow.resumeTitle')" @back="emit('answer', false)">
-    <p v-if="loadBlock !== null" class="m-0">{{ stateLoadBlockText(loadBlock) }}</p>
+    <p v-if="loadBlock !== null" class="m-legacy-0">{{ stateLoadBlockText(loadBlock) }}</p>
     <template #actions>
       <Button
         :size="ButtonSize.Medium"

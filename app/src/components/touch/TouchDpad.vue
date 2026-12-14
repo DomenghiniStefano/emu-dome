@@ -50,7 +50,7 @@ function up() {
 <template>
   <div
     ref="root"
-    class="relative size-dpad touch-none"
+    class="relative size-legacy-dpad touch-none"
     role="group"
     :aria-label="t('touch.dpad')"
     @pointerdown="down"
@@ -59,7 +59,7 @@ function up() {
     @pointercancel="up"
   >
     <svg
-      class="pointer-events-none absolute inset-0 size-full overflow-visible"
+      class="pointer-events-none absolute inset-legacy-0 size-full overflow-visible"
       :class="SKIN_PART[skin].base"
       :viewBox="`0 0 ${DPAD_BOX} ${DPAD_BOX}`"
       aria-hidden="true"

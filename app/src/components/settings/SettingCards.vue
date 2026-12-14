@@ -31,8 +31,8 @@ function cardDesc(o: RowOption): string {
 
 <template>
   <div
-    class="grid grid-cols-[repeat(auto-fit,minmax(var(--spacing-card-min),1fr))] gap-8"
-    :class="{ 'opacity-locked': disabled }"
+    class="grid grid-cols-[repeat(auto-fit,minmax(var(--spacing-legacy-card-min),1fr))] gap-legacy-8"
+    :class="{ 'opacity-legacy-locked': disabled }"
     :role="apply ? 'group' : 'radiogroup'"
     :aria-label="label"
   >
@@ -42,8 +42,8 @@ function cardDesc(o: RowOption): string {
       as="button"
       :variant="CardVariant.Raised"
       :selected="!apply && o.id === value"
-      class="gap-4 disabled:cursor-not-allowed"
-      :class="{ 'opacity-locked': o.notYet }"
+      class="gap-legacy-4 disabled:cursor-not-allowed"
+      :class="{ 'opacity-legacy-locked': o.notYet }"
       :role="apply ? undefined : 'radio'"
       :aria-checked="apply ? undefined : o.id === value"
       :disabled="disabled || o.notYet"
@@ -52,11 +52,11 @@ function cardDesc(o: RowOption): string {
       @click="apply ? emit('apply', o.id) : emit('set', o.id)"
     >
       <span
-        class="block h-thumb rounded-control border border-line"
+        class="block h-legacy-thumb rounded-legacy-control border border-legacy-line"
         aria-hidden="true"
         :style="{ background: cardPreview(settingKey, o.id, i, imageUrl) }"
       ></span>
-      <span class="font-semibold">{{ o.text }}</span>
+      <span class="font-legacy-semibold">{{ o.text }}</span>
       <CardDescription v-if="o.desc || o.notYet">{{ cardDesc(o) }}</CardDescription>
     </Card>
   </div>

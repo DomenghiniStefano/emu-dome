@@ -20,10 +20,13 @@ const keys = computed(() =>
 </script>
 
 <template>
-  <Transition leave-active-class="transition-opacity duration-hint" leave-to-class="opacity-0">
+  <Transition
+    leave-active-class="transition-opacity duration-legacy-hint"
+    leave-to-class="opacity-0"
+  >
     <div
       v-if="shown && keys"
-      class="glass-thick pointer-events-none fixed top-12 left-1/2 z-overlay flex -translate-x-1/2 items-center gap-6 rounded-card px-10 py-6 text-ink-muted"
+      class="legacy-glass-thick pointer-events-none fixed top-legacy-12 left-1/2 z-legacy-overlay flex -translate-x-1/2 items-center gap-legacy-6 rounded-legacy-card px-legacy-10 py-legacy-6 text-legacy-ink-muted"
       role="status"
     >
       <Kbd v-if="keys.esc">{{ t('flow.hintEsc') }}</Kbd>
