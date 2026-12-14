@@ -13,3 +13,15 @@
   outline-width: var(--ring-width-tv);
   outline-offset: var(--ring-offset-tv);
 }
+
+/* Ridisegno 06: the ring drawn inside the element, where items touch: `data-ring="inset"` always (a
+   SideNav item), `data-ring="inset-touch"` in the touch density only (the phone's section bar). */
+:root[data-nav] [data-ring='inset']:is(:focus, [data-nav-focus]),
+:root[data-nav] [data-density='touch'] [data-ring='inset-touch']:is(:focus, [data-nav-focus]),
+:root[data-nav][data-density='touch'] [data-ring='inset-touch']:is(:focus, [data-nav-focus]) {
+  outline-offset: var(--ring-offset-inset);
+}
+:root[data-nav] [data-layout='tv'] [data-ring='inset']:is(:focus, [data-nav-focus]),
+:root[data-nav][data-layout='tv'] [data-ring='inset']:is(:focus, [data-nav-focus]) {
+  outline-offset: calc(var(--ring-width-tv) * -1);
+}
