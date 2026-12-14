@@ -1,0 +1,126 @@
+# EmuDome Design System
+
+The Kit's design system (EmuDome Design System v2.1, https://claude.ai/artifact/X8dmuhRq3kQuCNE4wuafck)
+in the code: its tokens, its named looks, and, as the redesign's cards add them, its components on Reka UI
+and the Kit page that shows them. The Kit is the source: its `tokens.json` and its `docs/FOUNDATIONS.md`
+(when to use each token) and `docs/PATTERNS.md` (the rules between components, the texts). The code
+follows it 1:1; a doubt about the design does not change the port, it goes to the Trello card «Dubbi UX
+sul nuovo design».
+
+The old design system is in `../design-system-legacy/` (its map in its README): the screens not moved yet
+use it, with every token renamed `legacy-…` so the two never share a name. It goes when the last screen
+has moved (Trello «Ridisegno 29»).
+
+The look in words (Kit README, FOUNDATIONS): a handheld console's **shell** holding a **screen**. The
+interface is the shell: warm graphite, levels told apart by tone, not by lines; the colour and the light
+come from the games (the haze of the covers, cards tinted with the game's colour, generated covers). The
+accent (amber unless the user picks another of the five) fills only the Emphasis High, one per decision
+context. Action, choice, focus and «where you are» never look alike, and what is chosen always has a mark
+that is not only colour. Glass only on the functional layer (bars, the quick menu over the game), never
+on content cards. Lucide icons at 1.75 stroke, no emoji. Geist, with Geist Pixel only as a signature.
+
+## Map
+
+```
+design-system/
+  README.md          this map
+  index.css          the interface's one Tailwind entry: Tailwind (no preflight), the `touch:` and `tv:`
+                     variants, the tokens, the named looks, then the old design system's index.css
+  tokens/            one file per family, the Kit's values under the Kit's names
+    colors.css         primitives; semantics per theme (`[data-theme]`: dark, black, light); the five
+                       accents (`[data-accent]`: dome, iris, cobalt, lagoon, berry) and their roles
+    typography.css     Geist and Geist Pixel; the roles (`text-body`…) per density (`-touch`, `-tv`)
+    spacing.css        the 4 px scale (`p-4` is 16 px); sizes (`size-*`) and the page (`layout-*`)
+    radius.css         4 · 8 · 12 · 16 · 20 · 28 · pill (`rounded-xs` … `rounded-2xl`, `rounded-full`)
+    border.css         edges and the focus ring
+    shadow.css         elevation (per theme) and blurs
+    opacity.css        `opacity-disabled`, `opacity-muted`, the haze's opacity per theme
+    motion.css         durations, curves, the enter / press / TV focus transforms
+    layers.css         stacking order (`z-*` utilities)
+  styles/
+    utilities.css    the looks made of more than one property: glass, the game's colour brought to a
+                     fixed lightness (`bg-game-card`, `bg-game-well`, `bg-cover-generated`,
+                     `text-cover-mark`), the haze
+  lib/
+    cn.ts            merges class lists, knowing the token names (read from tokens/ by themeKeys.ts)
+    themeKeys.ts     the token names each Tailwind namespace declares, read from the CSS itself
+    accent.ts        `general.accent`'s swatch → its `data-accent` (dome, iris, cobalt, lagoon, berry)
+  kit/               the Kit page, `#kit` (development only, never in the build)
+    KitPage.vue        index; theme, accent and density switches
+    sections/          one `<Name>Section.vue` per section, found by file name (import.meta.glob):
+                       a card adds its file and touches no list
+  components/        the primitives, one folder each, on Reka UI (from Trello «Ridisegno 02» on)
+```
+
+## Kit names and Tailwind classes
+
+Every token of the Kit's `tokens.json` is a CSS variable under its Kit name (`--surface`, `--size-control`,
+`--radius-lg`, `--duration-fast`, `--z-menu`). The classes:
+
+| Kit token | Class |
+| --- | --- |
+| colour `<name>` (semantic) | `bg-<name>`, `text-<name>`, `border-<name>`… (`bg-surface`, `text-ink-muted`, `bg-tonal`) |
+| `spacing-<n>` | `p-<n>`, `gap-<n>`, `w-<n>`… (`p-4` = 16 px, `gap-0.5` = 2 px) |
+| `size-<name>` | `h-<name>`, `size-<name>`… (`h-control`, `touch:h-control-touch`, `size-icon`) |
+| `layout-<name>` | `px-layout-margin`, `gap-layout-gutter`… |
+| `container-<name>` | `max-w-<name>` |
+| type role `<role>`, `<role>-touch`, `<role>-tv` | `text-<role>` (size, line, weight, tracking together) |
+| `radius-<name>` | `rounded-<name>` |
+| `border-width-strong` · `ring-width` · `ring-offset` (+ `-tv`, `ring-offset-inset`) | `border-strong` · `outline-ring` · `outline-offset-ring` (+ `-tv`, `outline-offset-ring-inset`) |
+| `shadow-<name>` · `blur-<name>` | `shadow-<name>` · `blur-<name>`, `backdrop-blur-<name>` |
+| `opacity-<name>` | `opacity-<name>` |
+| `duration-<name>` · `ease-<name>` | `duration-<name>` · `ease-<name>` |
+| `z-<name>` | `z-<name>` |
+| `rise-enter`, `scale-enter`, `scale-press`, `scale-focus-tv`, `size-icon-stroke`, `haze-opacity` | variables only (`scale-(--scale-press)`) |
+
+The primitives (`graphite-*`, `dome-*`, the other ramps) and the Kit's v1 names (`surface-raised`,
+`surface-hover`, `glass-thick`, `glass-edge`, `line`, `line-strong`, `*-soft`, `accent-crown`,
+`accent-deep`, `accent-glow`, the `overline` type role) have no class: components use the semantics.
+
+## Seeing it: the Kit page
+
+```
+cd app
+pnpm install
+pnpm dev            then open http://localhost:5173/#kit (the old one: #kit-legacy)
+```
+
+No Rust, no cores, no Tauri: in a plain browser `emu.ts` stands in for the backend. The switches at the
+top set `data-theme`, `data-accent` and the density on the page's root; the Foundations section shows
+every colour in the three themes with the value the browser computes (to compare with FOUNDATIONS'
+tables), the accents' roles in the five accents, and type, spacing, sizes, radii, elevation, movement in
+the chosen density. To put a Kit card or a Screens frame beside the app at one size:
+`scripts/headless/compare-design.mjs` (its header has the usage).
+
+## How a change is made
+
+- **A value** comes from the Kit: its `tokens.json` is the source, never the repository (the Kit says so
+  too). A value that is not a token generates no class: Tailwind's scales are reset, so `p-13`,
+  `bg-red-500` or `rounded-[5px]` do not exist, and `scripts/scan-conventions.mjs` refuses literals.
+- **A compound look**: a named utility in `styles/utilities.css`.
+- **A component**: a folder in `components/` (`index.ts`, `variants.ts` with `as const` variants, the
+  `.vue` parts) on Reka UI, its section in `kit/sections/`, compared with the Kit's card.
+- **The densities**: `touch:` and `tv:` variants; a component never takes a `phone`, `touch` or `tv` prop
+  to change its look.
+
+## Rules that hold everywhere
+
+- Every user-visible text is in `app/src/i18n/` (`en.json`, `it.json`), written by the Kit's rules
+  (PATTERNS «Testi»).
+- Every menu is fully usable with a controller (d-pad, A, B) as well as mouse, keyboard and touch.
+- Fonts, icons and images need a licence compatible with GPL-3.0-or-later, listed in `THIRD_PARTY.md`
+  (Geist and Geist Pixel: SIL OFL 1.1, as separate font files).
+- No Nintendo material, not even as a placeholder.
+
+## The boundary
+
+This folder imports nothing of the app except `@/nav` and `@/generated/…`, and never the old design
+system: ESLint (`app/eslint.config.js`, tested in `src/lib/lintRules.lint.test.ts`). `kit/` may import
+the app's feature components, never `design-system-legacy`. `scripts/scan-conventions.mjs`'s `legacy-free`
+rule refuses, in the folders listed in its `LEGACY_FREE` (this one first; each screen that moves adds
+its own), any import of `design-system-legacy` and any `legacy-` token.
+
+## Checks
+
+From `app/`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format`; from the repo root:
+`node scripts/scan-conventions.mjs`. `./scripts/check.ps1` runs everything.

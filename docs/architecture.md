@@ -833,11 +833,18 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          UpdateReadyDialog the popup on the phone; the bell keeps one update notice,
                          the latest version's, with «Aggiorna l’app» on the phone's page); the shared status in
                          composables/useUpdates.ts, the offer and its press in useUpdateOffer.ts);
-                         design-system-legacy/ (the whole design system, its map in design-system-legacy/README.md:
-                         index.css the entry, tokens/ one file per family, styles/utilities.css the named
-                         looks, components/ the primitives, lib/ cn / themeKeys / colour / accent /
-                         useDensity, brand/ EmuDome's mark, kit/ the Kit page, development only; it
-                         imports nothing of the app but nav.ts and generated/, kit/ excepted),
+                         design-system/ (the Kit's design system v2.1, its map in design-system/README.md:
+                         index.css the interface's one Tailwind entry (it imports the old one's after its
+                         own), tokens/ the Kit's tokens.json per family (themes on [data-theme], accents
+                         on [data-accent]), styles/utilities.css the named looks (glass, the game's colour
+                         with oklch(from …), the haze), lib/ cn / themeKeys / accent (general.accent →
+                         data-accent), kit/ the Kit page #kit (sections found by file name), components/
+                         the primitives as the redesign adds them; imports nothing of the app but nav.ts
+                         and generated/, never design-system-legacy/),
+                         design-system-legacy/ (the old design system the screens not moved yet use, every
+                         token renamed legacy-…; its map in its README: tokens/, styles/, components/ the old
+                         primitives, lib/ cn / themeKeys / colour / accent (the old accent tokens, still
+                         written by lib/appearance.ts) / useDensity, brand/ EmuDome's mark, kit/ #kit-legacy),
                          composables/ and lib/ (shared by 2+ features: lib/theme.ts data-theme on <html>,
                          lib/settingsModel.ts),
                          i18n/ (index.ts vue-i18n setup and locale choice, en.json, it.json, labels.ts codes → text);
@@ -1142,14 +1149,14 @@ before changing it, and keep it current in the same commit.
   with `libraryReadFailed`, the notifications and the sync index and state with theirs). A write reads the settings
   file again in full first, and the library, notifications and sync stores check theirs with `check_readable`: a
   file made unreadable after it was read (a permission taken away, a lock held elsewhere) keeps its mtime and size,
-  and is refused the same way. Every file says its layout (`"$schema": 4`, written on save; none = 0; older ones go
+  and is refused the same way. Every file says its layout (`"$schema": 5`, written on save; none = 0; older ones go
   through `store.rs`'s `MIGRATIONS` in memory: 1 → 2 reads the old touch styles as the new ones, 2 → 3 the old
   `cloud.sauto` as the sync's moments; 3 → 4 is the device file's: once per device, before it is first written as
   layout 4, it takes the values of `DEVICE_KEYS_AT_4` (the keys made per device in #196) from this device's synced
   files at the same level, with their change times, the synced files left as they are for older versions and a
   per-device key never read from them; a synced file that cannot be read moves nothing and keeps device.json below
   4 to try again; a device first started on layout 4 moves nothing, so another device's synced values never become
-  its own) and is read again before use when its mtime or size changed. The
+  its own; 4 → 5 moves `general.accent`'s earlier swatches to the Kit's five accents) and is read again before use when its mtime or size changed. The
   sync rules as they are today are tests (`settings/tests.rs`, «Sync rules»). Session = the quick menu's changes «in prova»:
   in memory, bound to the open game, committed to Game or Console (all or nothing), dropped on close.
   A game is its `GameKey` everywhere (settings, saves, library, the interface's `GameId`); a file opened by its path
@@ -1160,7 +1167,7 @@ before changing it, and keep it current in the same commit.
   `SettingKey` (the catalogue's keys), `HotkeyId` and `Button` from Rust lists, and the fixtures
   `error-codes.json` / `settings-catalog.json` (each entry's levels and consoles, which the settings tests hold
   the scope bar and the lock reasons against; its `colours`: a colour entry's swatches and default, read by
-  `design-system-legacy/lib/accent.ts`) / `keyboard-shortcuts.json` (read by `lib/keyboard.ts`) / `console-buttons.json` (the buttons each console's games use,
+  `design-system/lib/accent.ts` and `design-system-legacy/lib/accent.ts`) / `keyboard-shortcuts.json` (read by `lib/keyboard.ts`) / `console-buttons.json` (the buttons each console's games use,
   `bindings::console_buttons`, read by the key table). `emu.ts` only re-exports them. The files are committed; the contract
   test of each crate (`cargo test -p emudome-core contract`, `cargo test -p emudome contract`) fails when they are
   stale, and `EMUDOME_BLESS=1` writes them again. `app/src/i18n/parity.test.ts` holds the fixtures against the

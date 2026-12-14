@@ -15,6 +15,9 @@ on the card.
    recommended option instead of ruling it out, and its work extends the permission by name, adds the library's
    row to `THIRD_PARTY.md` (licence read from its POM) and keeps it out of the builds that do not need it. The
    permission covers EmuDome's own code only, never the cores or other third-party code, and rules 4–7 still hold.
+   Fonts under the SIL Open Font License 1.1 are allowed as separate font files distributed with the program (an
+   aggregate, never merged into the code nor modified), with their `OFL.txt` beside them and their row in
+   `THIRD_PARTY.md` «Fonts» (owner, 2026-12-14: Geist and Geist Pixel; Azahar's OFL fonts are the same case).
 3. Cores and third-party code keep their own licences. Never remove or alter their LICENSE files or copyright
    notices. Every third-party component is listed with its licence in `THIRD_PARTY.md`. Changes to a core are
    kept recognisable (patches or marked commits).
@@ -27,7 +30,8 @@ on the card.
 7. EmuDome is free. Never add paid early access, ads, or anything that ties it to commercial games.
 8. When unsure whether something is allowed, stop and ask the owner on the card. Do not guess.
 
-Checked by `scripts/check`: rule 2 for crates and npm packages (`deny.toml`, `scripts/npm-licenses.mjs`), and
+Checked by `scripts/check`: rule 2 for crates and npm packages (`deny.toml`, `scripts/npm-licenses.mjs`, which accepts
+OFL-1.1 for font packages only), and
 rule 4 for Nintendo files by name, and for the 3DS key blob and ClCertA in a core build or an installed core
 (`scripts/core-forbidden.mjs`, by sha256 fingerprints). Everything else here (cores, fonts, icons, assets, the Android build's Gradle
 dependencies and the section 7 permission naming them, `THIRD_PARTY.md` kept up to date, no decryption code, no secrets, no paid features) is held by review.
@@ -179,7 +183,9 @@ pnpm lint                                     # ESLint (app/eslint.config.js)
 pnpm format                                   # Prettier writes; format:check only checks
 pnpm typecheck                                # vue-tsc
 pnpm test                                     # Vitest (pure functions, primitives, the nav.ts rule)
-pnpm dev, then http://localhost:<port>/#kit   # Kit page: every primitive in every state (development only)
+pnpm dev, then http://localhost:<port>/#kit   # Kit page of the design system (development only; #kit-legacy: the old one)
+node scripts/headless/compare-design.mjs <cdp> --design <Kit card or Screens frame> --app <url> --out <png>
+                                              # the design beside the app at one size (its header: the options)
 node scripts/scan-conventions.mjs             # design system conventions (--self-test: each rule on its fixture)
 cargo test --workspace
 cargo test -p emudome-core settings::         # one module (settings tests live in settings/tests.rs)
@@ -461,11 +467,13 @@ included), Prettier (`format:check`), Vitest (`pnpm test`), the design system co
 (`scripts/scan-conventions.mjs`, blocking in every file: no literal colour, alpha modifier or `dark:` in classes, no
 px / rem / em length or bracketed opacity, z-index, duration or curve in a class, no bare-number opacity / z-index /
 duration / edge width / outline offset, no `!` override, no string variant, no raw `<button>` / `<input>` outside
-`design-system-legacy/components`, no `<style>`, no `phone` / `touch` prop used only in `:class`, no hand-written widget role (`dialog`,
-`radio`, `menu`…) outside `design-system-legacy/components` except the shrinking list `HAND_ROLES_PENDING`, no `<Button>` named with both
+`design-system/components` / `design-system-legacy/components`, no `<style>`, no `phone` / `touch` prop used only in `:class`, no hand-written widget role (`dialog`,
+`radio`, `menu`…) outside the two `components` folders except the shrinking list `HAND_ROLES_PENDING`, no `<Button>` named with both
 `aria-label` and `title` (an icon alone takes `label`, #104), no `<Button>` / `<LinkRow>` / `<DropdownMenuItem>` /
 `<Card as="button">` with no action (a handler, `to`, submit, `as-child`, a static `disabled`, a wrapper that gives
-it one, the component's root, or `<!-- no-action: why -->`, #112); the rows and what each cannot see are in
+it one, the component's root, or `<!-- no-action: why -->`, #112), and nothing of the old design system (an import of
+`design-system-legacy` or a `legacy-` token) in the folders of `LEGACY_FREE` (the new design system, then each screen
+moved onto it); the rows and what each cannot see are in
 `docs/frontend-conventions.md`), and the gates: no merge conflict marker,
 no OS or form-factor code outside `crates/emudome-platform` (`cfg` naming `target_os` / `target_family` / `windows` /
 `unix` anywhere; `desktop` / `mobile` and `[target.…]` tables in `Cargo.toml` too, except the temporary list in the gate:
@@ -526,8 +534,9 @@ checked; `te()` and `<I18nT keypath>` take any string.
 - Every menu is fully usable with the controller: a new screen registers `useNavScope` (`app/src/nav.ts`)
   and marks its first element; the routing itself is unit-tested (`hotkeys.rs`), the scope tree and the primitives'
   keys too (`nav.test.ts`, `design-system-legacy/components/nav.test.ts`), the screens are not.
-- Texts: address the user directly, verb first on buttons, no exclamation marks; errors say what to do.
-- The design system's tokens and look (graphite, accent only on the main action, glass, Lucide icons).
+- Texts follow the Kit's writing rules (PATTERNS «Testi», summed up in «Interface and tone»).
+- The design system's look as the Kit draws it (tonal levels, one Emphasis High per decision context, the four
+  signals, glass only on the functional layer, Lucide icons), and the 1:1 port of its values (tokens.json is the source).
 - Which form a button takes (#104, docs/frontend-conventions.md «Icons on buttons»): main actions and the actions of
   dialogs, cards, banners and step feet icon + words; repeated row / tile actions and toolbars the icon alone with
   `label`, except an icon that could be misread (refresh, sync, remove): icon + words, a phone shows no tooltip; links, option pickers, tabs' words, page lists, click areas and pad keys words; a dialog's quiet way out
@@ -546,56 +555,88 @@ review-only list above. A rule in neither place is the thing this section exists
 
 ## Interface and tone
 
-- Design system: **EmuDome Design System** (a copy of GameDome's that evolves on its own),
-  https://claude.ai/artifact/TEz4yQgd1w27HRQLt4beAy. Its tokens live in `app/src/design-system-legacy/tokens/` (see below).
-- Modern console style, dark theme:
-  - neutral graphite, the colour comes from the covers;
-  - amber (`accent`, the app icon's #faa40f, dark text on it; `general.accent` offers four other
-    swatches) only on the main action, and as the play glyph of every game in the phone's library
-    (`ButtonVariant.Glyph`). For these colours the repo's tokens (`colors.css`,
-    `design-system-legacy/lib/accent.ts`) are the reference, not the design system artifact;
-  - glass for panels and menus;
-  - Lucide icons, no emoji.
+- Design system: **EmuDome Design System v2.1, the Kit**, https://claude.ai/artifact/X8dmuhRq3kQuCNE4wuafck (its
+  `tokens.json`, `docs/FOUNDATIONS.md`, `docs/PATTERNS.md`, one card per component), and the screens drawn on it,
+  https://claude.ai/artifact/RcgACyy6UrZdebdp3gdS1v. They are the source: the code follows them 1:1 and never
+  «corrects» them; a doubt about the design goes on the Trello card «Dubbi UX sul nuovo design», and the port goes on
+  as drawn. Never modify or regenerate the artifacts from the code.
+- The look (Kit README and FOUNDATIONS): a handheld console's **shell** holding a **screen**.
+  - The shell is warm graphite; its levels are told apart by tone (`surface-lowest` … `surface-bright`, the `tonal`
+    veil under every control), not by lines; lines only as an accessible edge (`outline`), shadows only on what floats.
+  - The colour comes from the games: the haze of the cover in front, cards tinted with the game's colour brought to
+    a fixed lightness, generated covers.
+  - The accent (amber, the app icon's #faa40f, or one of four others the user picks: `data-accent`) fills only the
+    **Emphasis High, one per decision context**. Action, chosen / «where you are» (`selected` with its mark, never
+    colour alone), focus (a light ring set apart, never the accent) and the small mark (`accent-text`) never look
+    alike.
+  - Glass only on the functional layer (bars, the quick menu over the game), never on content cards.
+  - Three densities from the container, never from a prop: desktop, phone (`touch:`), TV (`tv:`); the phone of
+    reference is 360 × 780 (780 × 360 on its side).
+  - Lucide icons at 1.75 stroke, no emoji; Geist for everything, Geist Pixel only as a signature.
 - In game **no interface**: everything goes through the quick menu (Esc / Home button).
 - **Every menu is fully usable with the controller** (d-pad/stick to move, A confirms, B goes back), as well as with mouse and keyboard.
   No screen may require mouse or keyboard.
-- Texts (in every language): address the user directly ("tu" in Italian), short sentences, verb first on buttons,
-  no exclamation marks. Errors say what is happening and what to do.
+- Texts (the Kit's PATTERNS «Testi», in every language): short and direct, for the casual player and the expert
+  alike. The app never says «I» or «we»: the subject is the thing («Il file del gioco non si legge») or EmuDome in
+  the third person when it acts; «tu» only in the imperative, when an action is needed («Scegli una cartella»). A
+  button is a verb that says the result; a confirmation repeats the title's verb, never «OK» / «Sì». Errors say what
+  is wrong and, when known, what to do. No exclamation marks, emoji, slogans or service enthusiasm; the design's
+  words («Normale · Veloce · Lento», «Effetto schermo», «Spazio»); less text: a line nobody misses goes.
 
 ## Interface structure (design system)
 
 Cleanliness, components and tokens, so that changing anything later happens **in one place**,
-written as clean code. The full rules and their reasons: `docs/specs/2026-11-18-design-system-foundations.md`.
-Migration done: Trello #61 (foundations) → #62 (every screen moved) → #65 (one place for every look and rule:
-role tokens, shared components, feature folders) → #63 (rules blocking everywhere). New screens and graphic work
-are written only in this structure; `docs/frontend-conventions.md` is the full reference.
+written as clean code. `docs/frontend-conventions.md` is the full reference.
 
-- **Tokens** in `app/src/design-system-legacy/tokens/`, one file per family: `colors.css`, `typography.css`, `spacing.css`,
-  `radius.css`, `shadow.css`, `opacity.css`, `motion.css`, `layers.css`; imported by `design-system-legacy/index.css`.
-  - Tailwind v4 reads them in `@theme`, with its default scales **reset**: a colour, size, radius, shadow or
-    duration that is not a token generates no class at all. Preflight is off.
-  - Names come from the design system (`title`, `heading`, `body`, `space-*`, `control`, `radius-*`, `glow-*`…).
-    One value per step: a new value is a design-system change (decided with the owner), never a literal in a screen.
-  - Themes (Scuro / Nero / Chiaro) and the runtime accent (`lib/appearance.ts`, `design-system-legacy/lib/accent.ts`) are CSS variables on
-    `:root` / `[data-theme]`; Tailwind points at them (`@theme inline`), so a theme or accent change needs no class.
-  - Glass, glow and other compound looks are named utilities (`design-system-legacy/styles/utilities.css`), not long class strings.
-- **Primitives** in `app/src/design-system-legacy/components/<name>/`, all on **Reka UI** (one standard, no hand-made ones):
-  `index.ts` re-exports, `variants.ts` holds the variants as `as const` constants (`ButtonVariant.Primary`, never
-  `variant="primary"`), the parts are `.vue` files. Today: Button, Card, Chip, Tabs, Segmented, Slider, Select,
-  Switch, Dialog, Popover, DropdownMenu, RadioGroup, Checkbox, Input, Heading, Badge, Kbd, Progress, EmptyState,
-  LinkRow, StatTile, SectionPage, LabelledBlock, Tooltip. RadioGroup and Checkbox have no look of their own: their
-  items are `as-child` on the screen's Card or Button. A screen never restyles a primitive; a missing look is a new variant.
-  Buttons (#104): a Lucide icon through Button's `icon` prop (sized by the button, one step larger on the phone),
-  never drawn in the slot; an icon alone takes `label` (the existing text: accessible name and Tooltip, which opens
-  on the mouse's rest and on the controller's / keyboard's focus).
-- **Every visual value is a token**: colours, borders (width and colour, `tokens/border.css`), margins, paddings, gaps,
-  radius, shadows, opacity. Where a value has a role it has a role name (`radius-control`, `spacing-card-pad`,
-  `spacing-section-x`…), so changing it everywhere is one edit. Values not decided yet are tokens under a
-  «pending» comment (decided with the owner), never literals in a screen. Internal design variables only, not user settings.
-- **Touch look**: one `data-density="touch"` on `<html>` (`design-system-legacy/lib/useDensity.ts`) and the `touch:` variant;
-  components never take a `phone` / `touch` prop just to change their look. It is on for the phone upright and
-  on its side (#29). The phone's shell keeps clear of the system's bars and the notch with the `safe-*` /
-  `camera-*` spacing tokens (`env(safe-area-inset-*)`, `viewport-fit=cover` in `index.html`).
+- **Two design systems for the time of the redesign** (Trello «Ridisegno», epic #422): `app/src/design-system/` is the
+  Kit's, under the Kit's names (tokens, named looks, the Kit page; its components arrive card by card), and
+  `app/src/design-system-legacy/` the one the screens not moved yet use, every token of it renamed `legacy-…`
+  (`p-legacy-12`, `text-legacy-ink`, `--legacy-ink`) so the two never share a name. New work is written only on the
+  new one. `design-system/` never imports the old one (ESLint); a screen moved onto it joins `LEGACY_FREE`
+  (`scripts/scan-conventions.mjs`), which refuses any `design-system-legacy` import and `legacy-` token there. The
+  old folder goes when the last screen has moved («Ridisegno 29»). Its own rules (radius roles, `p-legacy-12` = 12 px)
+  are in `design-system-legacy/README.md` and hold only inside it.
+- **Tokens** in `app/src/design-system/tokens/`, one file per family: `colors.css`, `typography.css`, `spacing.css`,
+  `radius.css`, `border.css`, `shadow.css`, `opacity.css`, `motion.css`, `layers.css`; imported by
+  `design-system/index.css`, the interface's one Tailwind entry (it imports the old design system's after its own).
+  - Every value is the Kit's `tokens.json`'s, under the Kit's name (`--surface`, `--size-control`, `--radius-lg`), never
+    invented and never synced back from the repository. Tailwind v4 reads them with its default scales **reset**: a
+    colour, size, radius, shadow or duration that is not a token generates no class at all (`p-13`, `rounded-[5px]`).
+    Preflight is off.
+  - The class names (design-system/README.md «Kit names and Tailwind classes»): colours `bg-surface`, `text-ink-muted`;
+    spacing on the Kit's 4 px scale (`p-4` = 16 px, `gap-0.5`); sizes and layout (`h-control`, `size-icon`,
+    `px-layout-margin`); type roles as whole styles (`text-body`); radii `rounded-xs` … `rounded-2xl`, `rounded-full`;
+    `shadow-md`, `duration-fast`, `ease-out`, `z-menu`, `outline-ring`.
+  - Themes (Scuro / Nero / Chiaro) on `[data-theme]`, the five accents on `[data-accent]` (`dome`, `iris`, `cobalt`,
+    `lagoon`, `berry`: `general.accent`'s swatches, `design-system/lib/accent.ts`; set on `<html>` by
+    `lib/appearance.ts`), the accent's roles worked out with `light-dark()` as in the Kit; the nearest ancestor wins,
+    so the Kit page nests them. A theme or accent change needs no class.
+  - The game's colour (`--game`, a generated cover's `--cover-bg`) is never used raw: named utilities bring it to a
+    fixed lightness with `oklch(from …)` (`bg-game-card`, `bg-game-well`, `bg-cover-generated`, `text-cover-mark`);
+    glass (`glass`, `glass-thin`, `glass-bar`) and the haze (`haze`, `cover-1/2/3` at `haze-opacity`) are named
+    utilities too (`design-system/styles/utilities.css`). Each `oklch(from …)` has a plain fallback before it, and
+    `light-dark()` a per-theme fallback under `@supports not`, for a WebView that lacks them.
+- **Primitives** in `app/src/design-system/components/<name>/` (the redesign's cards 02–06), all on **Reka UI** (one
+  standard, no hand-made ones): `index.ts` re-exports, `variants.ts` holds the variants as `as const` constants
+  (a constant such as `<Name>Variant.<Look>`, never a string), the parts are `.vue` files. A screen never restyles a primitive;
+  a missing look is a new variant, in the Kit first. Buttons follow the Kit's model (Emphasis High / Medium / Low ×
+  Tone); an action inside a field is an InputAction, not a Button; icon + words for a view's main action and for
+  dialogs, cards and banners, the icon alone (its name in the tooltip) for actions repeated on rows and covers.
+- **Every visual value is a token**: colours, edges, margins, paddings, gaps, radii, shadows, opacity, type,
+  durations, stacking. A value the Kit does not have is a question for the design (the «Dubbi UX» card), never a
+  literal in a screen. Internal design variables only, not user settings.
+- **The look, in numbers** (FOUNDATIONS «Densità», «Raggi»): controls 28 · 32 · 40 on the desktop, 40 · 48 · 56 on the
+  phone (a touch area of at least 48 whatever the control measures), 56 · 72 · 80 in TV; page margin 32 · 16 · 96
+  (TV: 60 above and below); radii 4 · 8 · 12 · 16 · 20 · 28 · pill in three families (actions are pills, values and
+  filters rounded rectangles, containers grow with their size: a card 16 · 20 · 28), nested radius = inner + padding
+  for the element in the container's corner; type roles per density, no uppercase, weights 400 / 500 / 600, nothing
+  under 12 px; appearing things rise 4 px while fading or start from 97 %, a pressed button goes to 97 %, the TV focus
+  grows to 105 %; `ease-out` for everything that moves.
+- **Densities**: one `data-density="touch"` on `<html>` for the phone, upright and on its side (#29;
+  `design-system-legacy/lib/useDensity.ts` until it moves), and the `touch:` variant; components never take a
+  `phone` / `touch` / `tv` prop just to change their look. The phone's shell keeps clear of the system's bars and the
+  notch with `env(safe-area-inset-*)` (`viewport-fit=cover` in `index.html`; the old design system's `safe-*` /
+  `camera-*` tokens).
 - **Interface size on a computer** (Trello #240): the interface is drawn at the page's CSS `zoom` on `<html>`
   (`lib/appearance.ts`: `a11y.textsize` times `layoutScale`, the product kept in `uiZoom`, which the game's layers and the
   popovers divide by). `layoutScale` is `lib/interfaceScale.ts`'s (pure, tested), set by `useUiMode`: `general.uiscale`
@@ -618,36 +659,35 @@ are written only in this structure; `docs/frontend-conventions.md` is the full r
   change a short choice / switch / slider / colour in place, A opens long choices in a full-screen sheet, X resets,
   a kind it does not draw keeps the desk's row; `tvSettingRow.ts` decides, pure); the quick menu and the other
   sections keep the desk's layout scaled up (`zoom-tv`).
-- **`cn()`** (`app/src/design-system-legacy/lib/cn.ts`) merges classes and learns the token names from the theme CSS (`design-system-legacy/lib/themeKeys.ts`).
+- **`cn()`** (`app/src/design-system/lib/cn.ts`) merges classes and learns the token names from the token CSS
+  (`design-system/lib/themeKeys.ts`); the old design system's components use its own `cn()`, reading its `legacy-` tokens.
 - **Controller**: one generic rule in `nav.ts`. An element that owns its keys (by the attributes Reka renders, never
   by component name) takes the arrows along its axis and Enter; a controller step is sent to it as that key; at its
   ends nav.ts moves spatially. Select, Dialog, Popover and DropdownMenu take B while open; a menu item owns Enter
   (its arrows stay nav.ts's, inside the menu's scope); entering a radio group lands on its chosen radio. Tested in Vitest
   (`design-system-legacy/components/nav.test.ts`) and in a real browser (`scripts/headless/kit-nav.mjs`).
-- **Kit page** (`app/src/design-system-legacy/kit/`, `#kit`, development only, not in the build): every primitive and the main feature
-  components (`kit/features/`) in every state, the three themes, the five accents. A new primitive or variant is
-  added there first. It is also the review board: under each section `KitIssue`s (problem, «Ora» /
-  «Proposta» rendered with the real components, solution; status open / proposed / decided) and an index with the
-  open count; a decided issue is deleted once the component carries it. It opens in a plain browser (`pnpm dev`,
-  then `#kit`): `emu.ts` stands in for Tauri there (development and `#kit` only).
-- **The look**: compact and near-square, no empty band, sober motion. Radius roles 2 / 2 / 3 / 4
-  (`badge` / `control` / `card` / `panel`), buttons a little rounder (`radius-button` 4); controls 24 / 28 / 30 / 32;
-  role paddings tight (`card-pad` 10, `dialog-pad` 16, `section-x` 16); appearing things fade with 4 px of rise or a
-  3% pop, a pressed button gives 2% (`tokens/motion.css`, keyed by the primitives' `data-slot`); the shell's sections
-  enter the same way. The phone's touch target (44) and the TV sizes stay. A new component folder must be listed as
-  an `@source` in `design-system-legacy/index.css`, or the classes only it uses are never generated (the closing strip once lost
-  its padding that way).
+- **Kit page** (`app/src/design-system/kit/`, `#kit`, development only, not in the build): the foundations and every
+  component of the new design system in the theme, accent and density chosen at its top, to compare with the Kit's
+  cards (`scripts/headless/compare-design.mjs` puts a card or a Screens frame beside it at one size). Each section is
+  `kit/sections/<Name>Section.vue`, found by its file name (`import.meta.glob`): a card adds its file and touches no
+  list. It opens in a plain browser (`pnpm dev`, then `#kit`): `emu.ts` stands in for Tauri there (development and the
+  Kit pages only). The old design system's page, with its review board (`KitIssue`s), is `#kit-legacy`.
+- A folder with classes must be listed as an `@source` (`design-system/index.css` for the new design system,
+  `design-system-legacy/index.css` for the screens), or the classes only it uses are never generated (the closing strip
+  once lost its padding that way).
 - **Where a file goes** (`app/src/`), by what owns it:
-  - `design-system-legacy/`: the design system, all of it (tokens, named looks, primitives in `components/<name>/`, their
-    helpers, the mark, the Kit); `design-system-legacy/README.md` is its map. It imports nothing of the app but `nav.ts`
-    and `generated/` (ESLint, `app/eslint.config.js`; `kit/` excepted: it shows the feature components too).
+  - `design-system/`: the design system, all of it (tokens, named looks, primitives in `components/<name>/`, their
+    helpers, the Kit); `design-system/README.md` is its map. It imports nothing of the app but `nav.ts` and
+    `generated/`, and never `design-system-legacy/` (ESLint, `app/eslint.config.js`; `kit/` may import the feature
+    components, never the old design system). `design-system-legacy/` is the old one (its README), until the last
+    screen has moved; the app's mark is still there (`brand/`).
   - `components/<feature>/`: everything one feature is: its screen root (`LibraryView.vue`, `QuickMenu.vue`…), its
     parts, its composables (`useX.ts`), its pure modules (`x.ts`) and their tests. A component another feature reuses
     stays with the feature it belongs to and is imported from there (`settings/SettingRow.vue`, `cover/GameCover.vue`).
   - `composables/` (`useX`) and `lib/` (plain modules and helpers) only for what 2+ features, or the root for the
     whole app, use. A module only one feature uses moves into that feature's folder.
   - The root holds the app's wiring only: `main.ts`, `App.vue`, `emu.ts`, `nav.ts`, `styles.css`, `i18n/`,
-    `design-system-legacy/`.
+    `design-system/` (and `design-system-legacy/` for now).
 - **Imports**: `./name` for a file in the same folder, `@/path` for anything else (never `../`, never `./sub/x`),
   so a path reads the same in every file and a move changes only the moved file's importers. `vi.mock` names the
   module as it is imported. Checked by ESLint (`no-restricted-imports` and `no-restricted-syntax`,
@@ -687,14 +727,14 @@ the Cloud interface). Read it before working on one of those areas; a change tha
 
 ## Design and interface work
 
-There is no separate Cowork session any more. The design system (tokens, primitives on Reka, the
-Kit page) and the boards already drawn on the canvas are the reference.
+There is no separate Cowork session any more. The Kit (DS v2.1) and the Screens artifact (both linked in «Interface
+and tone») are the reference: the code ports them 1:1.
 
 **Who does what:**
 - **Interface and design: with the owner, in dedicated sessions.** The UI step cards (screens, layouts, flows) are not
   started autonomously. Claude Code does not invent or restyle UI on its own: a visual problem it notices goes on Trello
   for the owner, not into the code. New user-visible texts follow the existing tone and are listed on the card for the
-  owner to review.
+  owner to review; they follow the Kit's writing rules.
 - **Claude Code: backend structure and feasibility.** Rust crates, cores, platforms, video/audio/input, IPC, settings
   engine, build and checks, prototypes that answer "can it be done", and the interface wiring of what is already
   designed; until a design exists, the UI stays a functional placeholder (correct, i18n, controller-usable,
@@ -703,7 +743,7 @@ Kit page) and the boards already drawn on the canvas are the reference.
 **Design principles** (the user-level skill `emudome-design-taste` has the reasoning; load it before any mockup or
 interface change): content first and large (game screens edge to edge on the phone); few things on a level, the
 frequent ones one tap away; density over empty bands; nothing that pretends (a handle that does not drag); buttons with
-icons and verbs as labels; squared and tight; amber only on the main action. A visual question is asked with a picture
+icons and verbs as labels; the Kit's shapes and sizes per density; the accent only on the Emphasis High, one per decision context. A visual question is asked with a picture
 (an artifact page with phone frames at the real size and the app's tokens), numbered options and one recommendation.
 
 After every Phase 0 test, update **`docs/fase0-esito.md`** (create it if missing) in this format, without deleting the earlier entries:

@@ -1,4 +1,11 @@
-# EmuDome Design System
+# EmuDome Design System (legacy)
+
+The design system the screens used before the redesign on the Kit (DS v2.1, Trello «Ridisegno», epic #422). The new
+one is `../design-system/` (its README); this folder stays, unchanged in look, only until the last screen has moved
+(«Ridisegno 29»), and nothing new is written here. Every token here is named `legacy-…` (`p-legacy-12` is 12 px,
+`text-legacy-label`, `bg-legacy-surface`, `var(--legacy-ink)`, `z-legacy-menu`, `legacy-glass`), so it never shares a
+name with the new design system: below, a token named without the prefix means its `legacy-` form. Its `index.css`
+is imported by the new `design-system/index.css`, the one Tailwind entry; its Kit page is `#kit-legacy`.
 
 Everything that decides how EmuDome looks lives in this folder: the tokens, the named looks, the primitives
 (Button, Card, Dialog…), the few helpers they need, the mark, and the Kit page that shows all of it. The

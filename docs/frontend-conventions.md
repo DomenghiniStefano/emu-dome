@@ -2,12 +2,17 @@
 
 How `app/src` is put together, and which rules a script holds and which only review holds. The reasons
 behind the design system's choices are in `docs/specs/2026-11-18-design-system-foundations.md` (a record of
-cycle 1; where it and this file disagree, this file is current). The look itself is the EmuDome Design
-System artifact linked from `CLAUDE.md`.
+cycle 1; where it and this file disagree, this file is current). The look itself is the Kit (EmuDome Design
+System v2.1) and the Screens artifact linked from `CLAUDE.md` «Interface and tone»: the code ports them 1:1.
 
 ## Layout of `app/src`
 
-- `design-system-legacy/`: the whole design system, mapped in its own `README.md`: `index.css` (the entry),
+- `design-system/`: the Kit's design system, mapped in its own `README.md`: `index.css` (the interface's one
+  Tailwind entry), `tokens/`, `styles/utilities.css`, `lib/` (`cn`, `themeKeys`, `accent`), `kit/` (the Kit page),
+  `components/<name>/` as the redesign's cards add them. It imports nothing of the app but `@/nav` and
+  `@/generated/…`, and never `design-system-legacy/`; `kit/` may import the feature components. Held by ESLint
+  and by `legacy-free` (below).
+- `design-system-legacy/`: the old design system, until the last screen has moved, mapped in its own `README.md`: `index.css` (the entry),
   `tokens/`, `styles/utilities.css` (the named looks), `components/<name>/` (the **primitives**, the only place a
   raw `<button>` / `<input>` is written), `lib/` (`cn`, `themeKeys`, `colour`, `accent`, `useDensity`), `brand/`,
   `kit/` (the Kit page). It imports nothing of the app but `@/nav` and `@/generated/…`; `kit/` is the exception
@@ -67,7 +72,10 @@ reads the same in every file, and a move changes only the moved file's importers
   (`return pair`, `.map`, a helper), a `return` inside an `if` or a loop, and an object literal
   (`() => ({ a, b })`), which has the same problem and is held by review.
 
-## Primitives (`design-system-legacy/components/`)
+## Primitives (`design-system/components/`, `design-system-legacy/components/`)
+
+The rules below hold for both design systems; the examples are the old one's, until the redesign's cards bring
+the new primitives (the Kit's Button model: Emphasis High / Medium / Low × Tone, InputAction).
 
 - All on **Reka UI**; none hand-made. One folder per primitive: `index.ts` re-exports, the parts are
   `.vue` files, `variants.ts` holds the looks.
@@ -94,55 +102,61 @@ reads the same in every file, and a move changes only the moved file's importers
   «Chiudi», «Non ora») stays words, so the main action stands out. The phone list's play button is
   `ButtonSize.RowAction`: 32 drawn, 44 to the touch.
 
-## Kit page (`design-system-legacy/kit/`)
+## Kit pages
 
-`#kit` in `pnpm dev`, development only (`lib/devRoutes.ts`, mounted by `main.ts` only under
-`import.meta.env.DEV`). Every primitive in every state, the three themes, the five accents, the touch
-density. It is where a primitive or variant is tried before a screen uses it, and what
-`scripts/headless/kit-nav.mjs` drives in a real browser.
+- `#kit` (`design-system/kit/`): the new design system's page, development only (`lib/devRoutes.ts`, mounted by
+  `main.ts` only under `import.meta.env.DEV`). Switches for theme, accent and density at its top; the Foundations
+  section (every colour in the three themes with its computed value, the accents' roles in the five accents, type,
+  spacing, sizes, radii, elevation, movement, stacking); one section per component as the redesign's cards add them,
+  each `kit/sections/<Name>Section.vue`, found by file name. A component is compared with the Kit's card there:
+  `scripts/headless/compare-design.mjs` shoots a Kit card (`project/components/<Name>/preview.html`) or a Screens frame
+  (`project/<area>-….dc.html`), copied out of the repository with the Screens artifact's `ds/emudome/` (tokens.css,
+  bundle.css, fonts/), and the same section or screen of the app at one size, side by side in one PNG.
+- `#kit-legacy` (`design-system-legacy/kit/`): the old one. Every old primitive in every state, with its review
+  board; what `scripts/headless/kit-nav.mjs` drives in a real browser.
 
 Input reads its text itself instead of Vue's `v-model` directive (#169): only the keyboard's own
 composing steps (`isComposing`) wait for `compositionend`, so a search field's «×» empties the text
 even while an Android keyboard composes the word. Tested in `components/input/composition.test.ts`
 and, with the browser's own «×» on a phone-sized touch screen, `scripts/headless/search-clear.mjs`.
 
-## Tokens (`design-system-legacy/tokens/`)
+## Tokens (`design-system/tokens/`)
 
-Tailwind v4 reads the token files in `@theme` with its default scales **reset** (`--<namespace>-*:
-initial`): a value that is not a token generates no class. Preflight is off; the document's base is
-`styles.css`. One file per family, imported by `design-system-legacy/index.css`:
+The Kit's `tokens.json` (DS v2.1, v4), value for value, under the Kit's names; the rules of use are the Kit's
+`docs/FOUNDATIONS.md`. Tailwind v4 reads the token files with its default scales **reset** (`--<namespace>-*:
+initial`): a value that is not a token generates no class. Preflight is off; the document's base is `styles.css`.
+One file per family, imported by `design-system/index.css`:
 
 | File | Family | Classes |
 | --- | --- | --- |
-| `colors.css` | colours, per theme on `:root` / `[data-theme]`, mapped with `@theme inline` | `bg-surface`, `text-ink`, `border-line` |
-| `typography.css` | type steps (size + line + weight + tracking), fonts, weights; `align-icon` | `text-label`, `font-semibold` |
-| `spacing.css` | the spacing grid, sizes, role names, breakpoints | `p-12`, `gap-section-gap`, `h-control`, `max-controls-stack:` |
-| `radius.css` | radii | `rounded-6`, `rounded-control` |
-| `border.css` | edge widths, outline widths and offsets | `border`, `border-strong`, `outline-ring`, `outline-offset-ring` |
-| `shadow.css` | shadows, glows, blurs | `shadow-card`, `backdrop-blur-*` |
-| `opacity.css` | named opacities | `opacity-disabled`, `opacity-dim` |
-| `motion.css` | durations, curves | `duration-panel`, `ease-out` |
+| `colors.css` | primitives (no class); semantics per theme on `[data-theme]`; the accents on `[data-accent]`, their roles with `light-dark()`; mapped with `@theme inline` | `bg-surface`, `bg-tonal`, `text-ink-muted`, `bg-selected`, `text-accent-text` |
+| `typography.css` | Geist, Geist Pixel; the type roles per density | `text-body`, `touch:text-body-touch`, `tv:text-body-tv`, `font-pixel` |
+| `spacing.css` | the 4 px scale; sizes (`--size-*`) and the page (`--layout-*`); widths | `p-4`, `gap-0.5`, `h-control`, `size-icon`, `px-layout-margin`, `max-w-sm` |
+| `radius.css` | 4 · 8 · 12 · 16 · 20 · 28 · pill | `rounded-md`, `rounded-full` |
+| `border.css` | edges, the focus ring | `border`, `border-strong`, `outline-ring`, `outline-offset-ring` |
+| `shadow.css` | elevation (per theme), blurs | `shadow-lg`, `backdrop-blur-glass` |
+| `opacity.css` | `disabled`, `muted`; the haze's opacity per theme | `opacity-disabled` |
+| `motion.css` | durations, curves, the enter / press / TV focus transforms (variables) | `duration-fast`, `ease-out`, `scale-(--scale-press)` |
 | `layers.css` | stacking order (named utilities: z-index has no theme namespace) | `z-menu`, `z-dialog` |
 
-- **Every visual value is a token**: colours, borders (width and colour), margins, paddings, gaps,
-  radii, shadows, opacity, type, durations, stacking, breakpoints. Tokens are internal design
-  variables, never user settings.
-- **Role tokens**: where a value has a role it gets a role name pointing at a step
-  (`--spacing-card-pad: var(--spacing-16)`, `radius-control`, `spacing-section-x`), so changing every
-  card's padding is one edit.
-- **«Pending design» tokens**: a value the design system has not decided yet is a token under a
-  `Pending design` comment in its family's file, named by what it is for, never a literal in a screen.
-  The decision is taken with the owner (there is no separate design session), then it is an edit of
-  that one line.
-- Compound looks (glass, glows, gradients, focus rings drawn inside a frame) are named utilities in
-  `design-system-legacy/styles/utilities.css`, written through the tokens.
-- Themes (Scuro / Nero / Chiaro) and the runtime accent are CSS variables (`theme.ts`, `appearance.ts`,
-  `accent.ts`); classes point at them, so a theme change needs no class. The default accent (amber)
-  is written in `colors.css`, every other swatch computed by `accent.ts`'s rules; `accent.test.ts`
-  holds the default's values to the same rules, so a change to one shows in the other. Text on the
-  accent is `on-accent` (white or dark per swatch), never a fixed white.
-- `cn()` (`design-system-legacy/lib/cn.ts`) merges classes; it learns the token names from the theme CSS itself
-  (`design-system-legacy/lib/themeKeys.ts`), so `cn('text-label', 'text-ink')` keeps both.
+- **Every visual value is a token**, the Kit's: colours, edges, margins, paddings, gaps, radii, shadows, opacity,
+  type, durations, stacking. A value the Kit lacks is a design question («Dubbi UX» card), never a literal.
+  Tokens are internal design variables, never user settings.
+- **Densities by token**: a role or a size has one token per density (`text-body` / `-touch` / `-tv`,
+  `h-control` / `h-control-touch` / `h-control-tv`), applied with the `touch:` and `tv:` variants; the TV ones are
+  drawn for 1920 × 1080 and multiplied by `--tv-scale`.
+- Compound looks are named utilities in `design-system/styles/utilities.css`: glass (`glass`, `glass-thin`,
+  `glass-bar`, with their blur), the game's colour at a fixed lightness (`bg-game-card`, `bg-game-well`,
+  `bg-cover-generated`, `text-cover-mark`, from `--game` / `--cover-bg` with `oklch(from …)`), the haze (`haze`).
+- Themes and accents are attributes (`data-theme` from `lib/theme.ts`, `data-accent` from `lib/appearance.ts`
+  through `design-system/lib/accent.ts`); classes point at the variables, so a change needs no class, and the
+  nearest ancestor with the attribute wins.
+- `cn()` (`design-system/lib/cn.ts`) merges classes; it learns the token names from the token CSS itself
+  (`design-system/lib/themeKeys.ts`), so `cn('text-body', 'text-ink')` keeps both.
+- **The old tokens** (`design-system-legacy/tokens/`, its README): the same structure with every name `legacy-…`
+  (`p-legacy-12` is 12 px, `text-legacy-label`, `var(--legacy-ink)`), so the screens not moved yet look exactly as
+  before beside the new names. Runtime variables both read keep their names (`--tv-scale`, `--cover-1/2/3`). The
+  old accent's tokens are still computed by `design-system-legacy/lib/accent.ts` for those screens.
 
 ## Touch density
 
@@ -150,7 +164,7 @@ The phone, upright or on its side, sets `data-density="touch"` on `<html>` once
 (`design-system-legacy/lib/useDensity.ts`, called by `App.vue`, Trello #29). Where the shell's sections sit (the
 rail, the phone's tab bar, the rail on the camera's edge) is `lib/phoneLayout.ts`'s decision, read
 through `composables/useDeviceLayout.ts` (`nav`, `camera`); the system's bars and the notch are kept
-clear with the `safe-*` / `camera-*` spacing tokens. Primitives and screens style their touch look with the `touch:` variant (`touch:h-touch`).
+clear with the `safe-*` / `camera-*` spacing tokens. Primitives and screens style their touch look with the `touch:` variant (`touch:h-control-touch`).
 A component never takes a `phone` / `touch` prop only to change its look; such a prop is fine only
 when it changes structure (what is rendered, `v-if`).
 
@@ -211,7 +225,8 @@ come from `lib/padGlyphs.ts` (by position and `pad.confirm`; the d-pad's ◀ ▶
   `en.json` is the reference and fallback, `it.json` has the same keys.
 - The backend sends codes and values; `i18n/labels.ts` turns them into text (`errorText`,
   `speedLabel`, `gamepadName`).
-- Tone: address the user directly, verb first on buttons, no exclamation marks; errors say what to do.
+- Tone: the Kit's PATTERNS «Testi» (CLAUDE.md «Interface and tone»): an impersonal voice, «tu» only in the
+  imperative, a button is a verb that says the result, no exclamation marks; errors say what is wrong and what to do.
 
 ## What the scripts hold
 
@@ -226,16 +241,17 @@ class fires too.
 | `alpha-modifier` | `bg-ink/50` | — |
 | `dark-variant` | `dark:` | — |
 | `literal-variant` | `variant="primary"` / `size="…"` on a component | a string through a variable; other closed-set props |
-| `raw-control` | `<button>` / `<input>` outside `design-system-legacy/components` | render functions, `<component :is>` |
+| `raw-control` | `<button>` / `<input>` outside the `components` folders of the two design systems | render functions, `<component :is>` |
 | `style-block` | any `<style>` block | — |
 | `arbitrary-length` | px / rem / em in brackets: `w-[13px]`, `top-[calc(100%+4px)]`, `[@media(max-width:900px)]:` | % / vh / vw, `style` bindings, component props (`:size="14"` on an icon), classes built from numbers |
 | `arbitrary-scale` | `opacity-[…]`, `z-[…]`, `duration-[…]`, `delay-[…]`, `ease-[…]` | `style` bindings |
 | `numeric-scale` | bare-number utilities the theme cannot reset: `opacity-40`, `z-5`, `duration-300`, `border-2`, `outline-offset-2`, `ring-2`, `scale-95` | layout counts are allowed on purpose (`grid-cols-3`, `aspect-3/2`, `rotate-90`) |
 | `important` | `w-48!`, `!w-48` | in scripts and `.ts`, a `!` class with no `-` or `:` (`flex!`) |
 | `look-only-prop` | a `phone` / `touch` prop used only in `:class` | a prop read in `<script>`, passed down, or of another name |
-| `button-name` | a `<Button>` with both `aria-label` and `title` (static or bound) outside `design-system-legacy/components`: an icon alone takes `label` (accessible name and Tooltip) | a Button in a render function or `<component :is>`, attributes in a `v-bind="{…}"` object |
+| `button-name` | a `<Button>` with both `aria-label` and `title` (static or bound) outside the `components` folders of the two design systems: an icon alone takes `label` (accessible name and Tooltip) | a Button in a render function or `<component :is>`, attributes in a `v-bind="{…}"` object |
 | `dead-button` | a `<Button>`, `<LinkRow>`, `<DropdownMenuItem>` or `<Card as="button">` outside `design-system-legacy/` with no action: none of `@click` / `@select` / `@pointerdown` / `v-on`, `to`, `type="submit"`, `as-child`, `v-bind="…"`, a static `disabled`; allowed as the only child of RadioGroupItem / Checkbox / DropdownMenuItem / a `…Trigger` / `…Close` / an `as-child` tag, as the component's root (the caller's listeners fall through), as another element (`as="div"`), or after `<!-- no-action: why -->` | a handler that does nothing, an emit no parent listens to, a root whose callers pass no listener, a `v-bind` object without one, render functions, `<component :is>`, the Kit page |
-| `hand-role` | `role="dialog"`, `alertdialog`, `radio`, `radiogroup`, `checkbox`, `menu`, `menuitem`, `listbox`, `option`, `switch`, `tab`, `tablist` (static or `:role`) outside `design-system-legacy/components`; the files not moved yet are in `HAND_ROLES_PENDING` with the reason | a role set from a script, a render function, a `:role` built from a variable |
+| `hand-role` | `role="dialog"`, `alertdialog`, `radio`, `radiogroup`, `checkbox`, `menu`, `menuitem`, `listbox`, `option`, `switch`, `tab`, `tablist` (static or `:role`) outside the `components` folders of the two design systems; the files not moved yet are in `HAND_ROLES_PENDING` with the reason | a role set from a script, a render function, a `:role` built from a variable |
+| `legacy-free` | in a folder of `LEGACY_FREE` (`design-system/` first; each screen moved onto the new design system adds its own): `design-system-legacy` (an import, a path) and any `legacy-` token (`p-legacy-12`, `var(--legacy-ink)`, `legacy-glass`) | a name built at run time; an old primitive reached through a module outside the list |
 
 Allowed by construction: values built only from tokens (`calc(100%+var(--spacing-6))`, grid templates
 of `fr` / `minmax` / `auto` / `var`), keywords (`text-[length:inherit]`), property lists
