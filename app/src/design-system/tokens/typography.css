@@ -112,3 +112,10 @@
 :root {
   --tv-scale: 1;
 }
+
+/* Ridisegno 06: a role set to read rather than to act (a SideNav item's title, the Kit's ListItem
+   v2: `label` at 400, TV 450). */
+@theme static {
+  --font-weight-normal: 400;
+  --font-weight-book: 450;
+}
