@@ -3487,5 +3487,13 @@
       "version": "Version {version}",
       "installed": "Installed"
     }
+  },
+  "ds": {
+    "banner": {
+      "close": "Close"
+    },
+    "banners": {
+      "more": "No other notices | {n} more notice | {n} more notices"
+    }
   }
 }

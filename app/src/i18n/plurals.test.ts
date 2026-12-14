@@ -12,6 +12,8 @@ const COUNTS = [
   'settings.cores.mgbaall.value.count',
   'settings.cores.mdsall.value.count',
   'settings.cores.azall.value.count',
+  // Ridisegno 04: a stack's «N altri avvisi».
+  'ds.banners.more',
 ]
 
 describe('count messages', () => {
