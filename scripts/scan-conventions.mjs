@@ -83,13 +83,14 @@
 //                     `title` (static or bound): an icon alone takes Button's `label` (Trello #104),
 //                     which is its accessible name and the app's tooltip (shown on the controller's
 //                     and the keyboard's focus too, which `title` never is). A `title` beside
-//                     `label` stays allowed (the tooltip then shows it: a short word for a long
-//                     accessible name). Cannot see a Button rendered by a render function or
-//                     `<component :is>`, nor attributes passed in a `v-bind="{…}"` object.
+//                     `label` stays allowed: the old Button's tooltip shows it (a short word for a
+//                     long accessible name), the new one drops it and shows `label`. Cannot see a
+//                     Button rendered by a render function or `<component :is>`, nor attributes
+//                     passed in a `v-bind="{…}"` object.
 //   dead-button       a control with no action (Trello #112): a <Button> (either design system's), a
 //                     <Link> (the new one's), <LinkRow>, <DropdownMenuItem> or a <Card> rendered as a
 //                     button (`as="button"`) outside the `components` folders and the Kit pages with
-//                     none of `@click` / `@select` / `@pointerdown` / `v-on`, `to`, `href` (a Link),
+//                     none of `@click` / `@select` / `@pointerdown` / `v-on`, `to`,
 //                     `type="submit"`, `as-child`, `v-bind="…"` or a static `disabled` (a bound
 //                     `:disabled` is live whenever it is false). Allowed without one: the only child
 //                     of a tag that gives it its action (RadioGroupItem, Checkbox, DropdownMenuItem,
@@ -255,7 +256,6 @@ function deadControls(tpl) {
       if (name === "Card" && !/(?<![\w:-])as="button"|(?<![\w-]):as="[^"]*'button'/.test(t)) continue;
       if ((name === "Button" || name === "LinkRow") && /(?<![\w:-])as="(?!button")[^"]*"/.test(t)) continue;
       if (ACTION_BINDING.test(t)) continue;
-      if (name === "Link" && /(?<![\w-])(?::|v-bind:)?href=/.test(t)) continue;
       if (tag.index === firstTag) continue;
       const before = tpl.slice(0, tag.index);
       if (NO_ACTION.test(before)) continue;

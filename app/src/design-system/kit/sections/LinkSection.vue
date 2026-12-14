@@ -17,7 +17,7 @@ const { Standalone } = LinkPlacement
       <div :class="ex">
         <p class="m-0 max-w-sm text-body text-ink-muted">
           EmuDome cerca i giochi nelle cartelle che scegli.
-          <Link href="#kit/link">Come aggiungere i tuoi giochi</Link>
+          <Link>Come aggiungere i tuoi giochi</Link>
         </p>
         <span :class="cap">Nel testo</span>
       </div>

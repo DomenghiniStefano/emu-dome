@@ -29,8 +29,6 @@ const label = props.touch ? 'a' : 'b'
     <Button :to="route">x</Button>
     <Button v-on:click="go">x</Button>
     <Button @pointerdown="press">x</Button>
-    <Link href="https://example.org/help">x</Link>
-    <Link :href="url">x</Link>
     <Link @click="go">x</Link>
     <Button :emphasis="ButtonEmphasis.Low" :icon="Search" :label="t('search.open')" @click="go" />
     <Card as="div" :variant="v">x</Card>
