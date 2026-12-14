@@ -146,7 +146,6 @@ fn the_rom_plays_a_tone_and_clicks_on_a_key_change() {
         tone.rms
     );
 
-    drop(left_of_next_frames);
     drop(reader);
     session.stop();
     let _ = session.wait(Duration::from_secs(10));
