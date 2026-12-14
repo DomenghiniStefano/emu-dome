@@ -175,3 +175,16 @@ its own), any import of `design-system-legacy` and any `legacy-` token.
 
 From `app/`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format`; from the repo root:
 `node scripts/scan-conventions.mjs`. `./scripts/check.ps1` runs everything.
+
+## Fields and choices (Ridisegno 03)
+
+- `components/fieldBox.ts`: the field's box (`ed-input`) shared by Input, Select, DateTimeField and
+  CaptureField (`FieldBoxKind` Text / Search / Control); `components/choice.ts`: the choice row
+  (`ed-choice`) shared by Checkbox, RadioGroup and Switch, a native input hidden in a `<label>`.
+- `field/`: Field (label, help, error, warning, the ids for the control), Unavailable (a control and
+  its reason); `input/`: Input (text and search), InputAction, InputTrigger (the top bar's search);
+  `date-time-field/`; `checkbox/`; `radio-group/`; `switch/`; `slider/`; `segmented/`; `chip/`;
+  `select/` (`SelectForm` Field / Inline); `capture-field/` (drawn only, the screen listens).
+- Rings beyond the plain `data-ring` (`styles/focus.css`): `field` (the box while its input has the
+  focus), `within` (a choice row), `inner` (the input inside them), `inset` (a Segmented option, a
+  Select option), `group` (a Segmented whose chosen option has the focus).
