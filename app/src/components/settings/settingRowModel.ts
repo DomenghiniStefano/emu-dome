@@ -157,7 +157,7 @@ export function cardPreview(key: string, id: string, index: number, image?: stri
   return CARD_PREVIEWS[`${key}.${id}`] ?? PREVIEW_HUES[index % PREVIEW_HUES.length] ?? ''
 }
 
-/** i18n key of a swatch's name (`settings.general.accent.swatch.7152f7`). */
+/** i18n key of a swatch's name (`settings.general.accent.swatch.705de3`). */
 export function swatchKey(key: string, hex: string): MessageKey {
   return backendKey(`settings.${key}.swatch.${hex.replace('#', '')}`)
 }

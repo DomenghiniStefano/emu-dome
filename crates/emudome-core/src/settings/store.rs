@@ -27,11 +27,11 @@
 //! per-device entries. A reset records its time too (the value went back to the weaker level).
 //! Older versions see `$changed` as an unknown key and keep it.
 //!
-//! Every file says its layout's version under [`SCHEMA_KEY`] (`"$schema": 4`, written on each
+//! Every file says its layout's version under [`SCHEMA_KEY`] (`"$schema": 5`, written on each
 //! save; a file without it is version 0). A file read with an older version goes through
 //! [`migrate`] in memory before use (0 → 1 changes nothing: version 1 only adds the number;
 //! 1 → 2 renames the touch controls' styles; 2 → 3 turns `cloud.sauto` into the sync's moments;
-//! 3 → 4 changes nothing within one file); a file from a newer version is used as it is, its
+//! 3 → 4 changes nothing within one file; 4 → 5 moves `general.accent` to the Kit's swatches); a file from a newer version is used as it is, its
 //! unknown keys kept and its number never lowered.
 //!
 //! Layout 4 is the device file's: the keys of [`DEVICE_KEYS_AT_4`] were synced up to layout 3
@@ -71,7 +71,7 @@ pub const CHANGED_KEY: &str = "$changed";
 pub const SCHEMA_KEY: &str = "$schema";
 
 /// The layout this version writes.
-pub const SCHEMA_VERSION: u64 = 4;
+pub const SCHEMA_VERSION: u64 = 5;
 
 /// The device file's layout from which the keys of [`DEVICE_KEYS_AT_4`] live in it.
 const DEVICE_KEYS_LAYOUT: u64 = 4;
@@ -101,8 +101,13 @@ fn schema_of(top: &Layer) -> u64 {
 
 /// The steps from each layout to the next: `MIGRATIONS[n]` turns layout `n` into `n + 1`. A
 /// layout change adds its step here and raises [`SCHEMA_VERSION`].
-const MIGRATIONS: [fn(&mut Layer); SCHEMA_VERSION as usize] =
-    [layout_0_to_1, layout_1_to_2, layout_2_to_3, layout_3_to_4];
+const MIGRATIONS: [fn(&mut Layer); SCHEMA_VERSION as usize] = [
+    layout_0_to_1,
+    layout_1_to_2,
+    layout_2_to_3,
+    layout_3_to_4,
+    layout_4_to_5,
+];
 
 /// 0 → 1: the same layout; version 1 only adds `$schema`, written on the next save.
 fn layout_0_to_1(_top: &mut Layer) {}
@@ -161,6 +166,27 @@ fn layout_2_to_3(top: &mut Layer) {
 /// 3 → 4: nothing within one file. The keys of [`DEVICE_KEYS_AT_4`] move from the synced files
 /// into the device file, across files, by the store (`Store::move_to_device`).
 fn layout_3_to_4(_top: &mut Layer) {}
+
+/// 4 → 5: `general.accent`'s swatches became the Kit's five accents (DS v2.1, Trello #424): each
+/// earlier swatch is read as the accent that took its place (violet, blue, teal, pink; amber is
+/// the same). Any other value is left as it is (the engine ignores it as invalid, a newer one
+/// included). The change time stays: the user's choice is the same.
+fn layout_4_to_5(top: &mut Layer) {
+    const ACCENT: &str = "general.accent";
+    const MOVED: [(&str, &str); 4] = [
+        ("#7152f7", "#705de3"),
+        ("#2f7ae5", "#2470d9"),
+        ("#1f9d8a", "#007f89"),
+        ("#c2417a", "#bf4387"),
+    ];
+    let now = top
+        .get(ACCENT)
+        .and_then(Json::as_str)
+        .map(str::to_ascii_lowercase);
+    if let Some((_, to)) = MOVED.iter().find(|(from, _)| now.as_deref() == Some(*from)) {
+        top.insert(ACCENT.to_owned(), Json::from(*to));
+    }
+}
 
 /// Brings a file's top-level object read from an older layout to [`SCHEMA_VERSION`], in memory
 /// (the file itself changes on its next save). A newer file is left as it is.
@@ -951,6 +977,39 @@ mod tests {
             s.get(&FileId::Global, false, "touch.tskin"),
             Some(json!("outlines"))
         );
+    }
+
+    #[test]
+    fn layout_4_moves_the_accent_to_the_kit_swatches() {
+        // Each earlier swatch becomes the Kit's accent that took its place (any case), amber and
+        // anything else stay; the change time is kept.
+        let cases = [
+            ("#7152f7", "#705de3"),
+            ("#2F7AE5", "#2470d9"),
+            ("#1f9d8a", "#007f89"),
+            ("#c2417a", "#bf4387"),
+            ("#faa40f", "#faa40f"),
+            ("#123456", "#123456"),
+        ];
+        for (old, new) in cases {
+            let dir = TestDir::new("store-accent");
+            let file = json!({
+                "$schema": 4, "general.accent": old, "$changed": { "general.accent": 1234 }
+            });
+            dir.write("synced/global.json", &file.to_string());
+            let mut s = store(&dir);
+            assert_eq!(
+                s.get(&FileId::Global, false, "general.accent"),
+                Some(json!(new)),
+                "{old}"
+            );
+            s.apply(&FileId::Global, &[set("audio.vol", false, json!(50))])
+                .unwrap();
+            let saved = json_of(&dir, "synced/global.json");
+            assert_eq!(saved["general.accent"], json!(new));
+            assert_eq!(saved["$changed"]["general.accent"], json!(1234));
+            assert_eq!(saved["$schema"], json!(SCHEMA_VERSION));
+        }
     }
 
     #[test]

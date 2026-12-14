@@ -39,7 +39,7 @@ const CYCLE = ['Verticale', 'Affiancati', 'Grande e piccolo', 'Solo lo schermo s
       <RowCard><KitSettingRow :entry="E.cycle" level="console" console-id="nds" /></RowCard>
     </KitState>
     <KitState class="w-full" label="Colour swatches, changed">
-      <RowCard><KitSettingRow :entry="E.accent" value="#2f7ae5" source="global" /></RowCard>
+      <RowCard><KitSettingRow :entry="E.accent" value="#2470d9" source="global" /></RowCard>
     </KitState>
     <KitState class="w-full" label="Choice cards with a preview">
       <RowCard><KitSettingRow :entry="E.surround" value="cover" source="global" /></RowCard>

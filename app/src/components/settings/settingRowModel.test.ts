@@ -167,7 +167,7 @@ describe('card previews and swatches', () => {
   })
 
   it('names a swatch by its hex without the #', () => {
-    expect(swatchKey('general.accent', '#7152f7')).toBe('settings.general.accent.swatch.7152f7')
+    expect(swatchKey('general.accent', '#705de3')).toBe('settings.general.accent.swatch.705de3')
   })
 })
 

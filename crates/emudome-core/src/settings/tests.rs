@@ -567,7 +567,7 @@ fn sync_rule_portable_values_are_in_the_synced_files_at_every_level_and_never_in
             file[PORTABLE]
         );
         // Each synced file says its layout and when its values changed.
-        assert_eq!(file["$schema"], json!(4));
+        assert_eq!(file["$schema"], json!(5));
         assert!(file["$changed"][PORTABLE].is_u64());
     }
     assert!(!dir.read("local/device.json").contains(PORTABLE));
@@ -787,7 +787,7 @@ fn values_saved_before_layout_4_are_read_back_on_this_device_and_the_synced_file
     );
     // Moved into device.json at the same levels, with their change times; its own value kept.
     let device = json_file(&dir, "local/device.json");
-    assert_eq!(device["$schema"], json!(4));
+    assert_eq!(device["$schema"], json!(5));
     assert_eq!(device["global"]["video.vsync"], json!(false));
     assert_eq!(device["global"]["video.scale"], json!("fill"));
     assert_eq!(device["global"]["$changed"]["video.scale"], json!(1111));
@@ -844,7 +844,7 @@ fn the_move_happens_once_and_never_overrides_this_devices_values() {
         value_of(&mut fresh, "video.scale", &Scope::Global).1,
         Level::Default
     );
-    assert_eq!(json_file(&dir, "local/device.json")["$schema"], json!(4));
+    assert_eq!(json_file(&dir, "local/device.json")["$schema"], json!(5));
 }
 
 #[test]
@@ -856,7 +856,7 @@ fn a_new_device_never_takes_the_values_another_device_syncs() {
         value_of(&mut s, "video.scale", &Scope::Global).1,
         Level::Default
     );
-    assert_eq!(json_file(&dir, "local/device.json")["$schema"], json!(4));
+    assert_eq!(json_file(&dir, "local/device.json")["$schema"], json!(5));
     // Drive then brings another device's files, an older version's (layout 3) and this one's.
     write_layout_3_files(&dir);
     for mut s in [settings(&dir), s] {
@@ -918,7 +918,7 @@ fn an_unreadable_synced_file_moves_nothing_and_is_tried_again() {
         (Some(Value::Int(90)), Level::Console)
     );
     let device = json_file(&dir, "local/device.json");
-    assert_eq!(device["$schema"], json!(4));
+    assert_eq!(device["$schema"], json!(5));
     assert_eq!(device["global"]["video.vsync"], json!(false));
 }
 
@@ -1009,7 +1009,7 @@ fn sync_rule_per_device_values_keep_their_change_times_on_this_device() {
         .unwrap();
     let device: serde_json::Value = serde_json::from_str(&dir.read("local/device.json")).unwrap();
     assert!(device["console"]["gba"]["$changed"][PER_DEVICE].is_u64());
-    assert_eq!(device["$schema"], json!(4));
+    assert_eq!(device["$schema"], json!(5));
     assert!(!dir.path("synced/console/gba.json").exists());
 }
 

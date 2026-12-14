@@ -32,7 +32,7 @@ describe('the default accent', () => {
   it('comes from the settings schema', () => {
     expect(DEFAULT_ACCENT).toBe(catalog.colours['general.accent'].default)
     expect(DEFAULT_ACCENT).toBe(AMBER)
-    expect(ACCENT_SWATCHES).toEqual([AMBER, VIOLET, '#2f7ae5', '#1f9d8a', '#c2417a'])
+    expect(ACCENT_SWATCHES).toEqual([AMBER, '#705de3', '#2470d9', '#007f89', '#bf4387'])
   })
 
   it('needs no override: colors.css holds it', () => {

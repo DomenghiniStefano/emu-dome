@@ -127,7 +127,7 @@ export const E = {
     levels: ['default', 'console', 'game', 'session'],
   }),
   accent: entry('general.accent', {
-    kind: { type: 'colour', swatches: ['#faa40f', '#7152f7', '#2f7ae5', '#1f9d8a', '#c2417a'] },
+    kind: { type: 'colour', swatches: ['#faa40f', '#705de3', '#2470d9', '#007f89', '#bf4387'] },
     default: '#faa40f',
     levels: GLOBAL_ONLY,
   }),
@@ -196,7 +196,7 @@ export const THUMB_NDS = svg(
 )
 /** A portrait screen (a 3DS game turned, a phone screenshot): letterboxed in a 4:3 tile. */
 export const THUMB_TALL = svg(
-  '<rect width="120" height="200" fill="#2a1a3a"/><rect x="30" y="140" width="60" height="60" fill="#c2417a"/>',
+  '<rect width="120" height="200" fill="#2a1a3a"/><rect x="30" y="140" width="60" height="60" fill="#bf4387"/>',
   120,
   200,
 )

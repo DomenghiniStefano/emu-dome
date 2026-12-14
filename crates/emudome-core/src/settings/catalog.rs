@@ -844,10 +844,13 @@ pub static ENTRIES: &[Entry] = &[
     e(
         "general.accent",
         Kind::Colour {
-            swatches: &["#faa40f", "#7152f7", "#2f7ae5", "#1f9d8a", "#c2417a"],
+            swatches: &["#faa40f", "#705de3", "#2470d9", "#007f89", "#bf4387"],
         },
         // Amber, the app icon's colour (Trello #96). The interface reads it, and the swatches,
         // from the generated catalogue (`app/src/generated/settings-catalog.json`, `colours`).
+        // The swatches are the Kit's five accents (DS v2.1, `data-accent`: amber, violet, blue,
+        // teal, pink, in that order; `design-system/lib/accent.ts`); the earlier ones are moved
+        // by the settings migration 4 → 5 (store.rs).
         DefaultValue::Text("#faa40f"),
         G,
     ),
