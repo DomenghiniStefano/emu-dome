@@ -1,0 +1,106 @@
+<script setup lang="ts">
+// A row of a list (Kit «ListItem»): a setting that opens a page, a game, a file, an action. A
+// <button> by default, so nav.ts reaches it (the whole row is the focus' unit) and clicks it on
+// `confirm`; `as="div"` for a row that does nothing itself (its tail holds its own control, which
+// has its own area and does not open the row).
+//
+// - `title`, `sub`: one line each, cut with the ellipsis; the default slot instead is running
+//   text (a `Text`), the icon aligned to its first line.
+// - `icon` (or the `lead` slot, a small cover): the head.
+// - `value`, then `trail` (`Page`: chevron-right; `Jump` with `section`: the section's name and
+//   arrow-up-right, part of the row's name), then the `trail` slot (a Badge, a Switch, an icon
+//   button).
+// - `disabled`: `aria-disabled`, never `disabled` (it keeps its place for a screen reader; nav.ts
+//   skips it); a press stops before any of the caller's listeners. The reason goes in `sub`.
+import type { Component, HTMLAttributes } from 'vue'
+import { computed } from 'vue'
+import { ArrowUpRight, ChevronRight } from '@lucide/vue'
+import { cn } from '@/design-system/lib/cn'
+import {
+  ITEM_LEAD,
+  ITEM_LEAD_ICON,
+  ITEM_SUB,
+  ITEM_TEXT,
+  ITEM_TITLE,
+  ITEM_TRAIL_ICON,
+  ListItemTone,
+  ListItemTrail,
+  itemTrailVariants,
+  listItemVariants,
+} from './variants'
+
+const props = withDefaults(
+  defineProps<{
+    title?: string
+    sub?: string
+    icon?: Component
+    value?: string
+    trail?: ListItemTrail
+    /** `Jump`: the name of the section the row leads to. */
+    section?: string
+    tone?: ListItemTone
+    as?: string
+    disabled?: boolean
+    class?: HTMLAttributes['class']
+  }>(),
+  { trail: ListItemTrail.None, tone: ListItemTone.Neutral, as: 'button' },
+)
+const slots = defineSlots<{
+  default?: () => unknown
+  lead?: () => unknown
+  trail?: () => unknown
+}>()
+
+const interactive = computed(() => props.as !== 'div')
+const arrow = computed(() =>
+  props.trail === ListItemTrail.Page
+    ? ChevronRight
+    : props.trail === ListItemTrail.Jump
+      ? ArrowUpRight
+      : undefined,
+)
+const hasTrail = computed(
+  () => props.value !== undefined || arrow.value !== undefined || slots.trail !== undefined,
+)
+
+// A press while unavailable stops here, before any listener of the caller's (Button's guard).
+function guard(e: MouseEvent) {
+  if (!props.disabled) return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+}
+</script>
+
+<template>
+  <component
+    :is="as"
+    :type="as === 'button' ? 'button' : undefined"
+    data-slot="item"
+    :data-ring="interactive ? 'inset' : undefined"
+    :data-tone="tone"
+    :aria-disabled="disabled ? 'true' : undefined"
+    :class="
+      cn(
+        listItemVariants({ interactive, text: title === undefined && !!$slots.default }),
+        props.class,
+      )
+    "
+    @click.capture="guard"
+  >
+    <span v-if="icon || $slots.lead" data-slot="item__lead" :class="ITEM_LEAD">
+      <slot name="lead"><component :is="icon" :class="ITEM_LEAD_ICON" aria-hidden="true" /></slot>
+    </span>
+    <span data-slot="item__text" :class="ITEM_TEXT">
+      <slot>
+        <span data-slot="item__title" :class="ITEM_TITLE">{{ title }}</span>
+        <span v-if="sub" data-slot="item__sub" :class="ITEM_SUB">{{ sub }}</span>
+      </slot>
+    </span>
+    <span v-if="hasTrail" data-slot="item__trail" :class="itemTrailVariants({ trail })">
+      <span v-if="value !== undefined">{{ value }}</span>
+      <span v-if="trail === ListItemTrail.Jump && section">{{ section }}</span>
+      <slot name="trail" />
+      <component :is="arrow" v-if="arrow" :class="ITEM_TRAIL_ICON" aria-hidden="true" />
+    </span>
+  </component>
+</template>

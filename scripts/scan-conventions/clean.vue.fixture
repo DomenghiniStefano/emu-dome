@@ -53,5 +53,8 @@ const label = props.touch ? 'a' : 'b'
     </div>
     <!-- no-action: a copy measured for its width, never shown -->
     <Button :icon="Save">x</Button>
+    <!-- Ridisegno 04: a static row, a row with its action -->
+    <ListItem as="div" :title="a" />
+    <ListItem :title="a" :trail="ListItemTrail.Page" @click="go" />
   </div>
 </template>
