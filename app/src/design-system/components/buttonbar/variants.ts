@@ -18,8 +18,9 @@ export const ButtonBarForm = {
 export type ButtonBarForm = (typeof ButtonBarForm)[keyof typeof ButtonBarForm]
 
 // bundle.css `.ed-hints*` (no edge in TV, v2): hints 20 apart, 8 between lines (TV 32 and 16).
-// Over a veil (`onScrim`: a Dialog in TV, the search) the bar stands above the veil and its words
-// go to `ink`, which the veil would dim in `ink-muted`.
+// Over a veil (`onScrim`: a Dialog in TV, the search) its words go to `ink`, which the veil would dim
+// in `ink-muted` (BUTTON_HINT, by `data-on-scrim`), and the bar stands above the veil; the Overlay
+// keeps its own place and layer, `z-toast` (bundle.css: `.ed-hints--overlay` wins).
 export const buttonBarVariants = cva(
   'flex flex-wrap items-center gap-x-5 gap-y-2 font-sans select-none tv:gap-x-8 tv:gap-y-4',
   {
@@ -34,10 +35,17 @@ export const buttonBarVariants = cva(
         [ButtonBarForm.Stack]: 'flex-col items-start gap-2',
       },
       onScrim: {
-        true: 'relative z-hints-scrim',
+        true: '',
         false: '',
       },
     },
+    compoundVariants: [
+      {
+        form: [ButtonBarForm.Row, ButtonBarForm.Bar, ButtonBarForm.Stack],
+        onScrim: true,
+        class: 'relative z-hints-scrim',
+      },
+    ],
     defaultVariants: { form: ButtonBarForm.Bar, onScrim: false },
   },
 )

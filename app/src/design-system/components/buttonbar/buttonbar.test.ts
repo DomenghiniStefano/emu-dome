@@ -4,7 +4,9 @@ import { MoveHorizontal } from '@lucide/vue'
 import { dispatchNav } from '@/nav'
 import { place, scope, useNavHarness } from '@/design-system/components/navHarness'
 import { Kbd, KbdShape } from '@/design-system/components/kbd'
+import { cn } from '@/design-system/lib/cn'
 import ButtonBar from './ButtonBar.vue'
+import { BUTTON_HINT, ButtonBarForm, buttonBarVariants } from './variants'
 import ButtonHint from './ButtonHint.vue'
 
 useNavHarness()
@@ -49,5 +51,16 @@ describe('ButtonBar', () => {
     const [over, plain] = root.querySelectorAll('[data-slot="hints"]')
     expect(over!.hasAttribute('data-on-scrim')).toBe(true)
     expect(plain!.hasAttribute('data-on-scrim')).toBe(false)
+  })
+
+  it('over a veil the Overlay keeps its place and layer; the other forms rise above the veil', () => {
+    const overlay = cn(buttonBarVariants({ form: ButtonBarForm.Overlay, onScrim: true })).split(' ')
+    expect(overlay).toEqual(expect.arrayContaining(['absolute', 'z-toast']))
+    expect(overlay).not.toContain('relative')
+    expect(overlay).not.toContain('z-hints-scrim')
+    const bar = cn(buttonBarVariants({ form: ButtonBarForm.Bar, onScrim: true })).split(' ')
+    expect(bar).toEqual(expect.arrayContaining(['relative', 'z-hints-scrim']))
+    // The words go to `ink` over the veil.
+    expect(BUTTON_HINT.split(' ')).toContain('in-data-[on-scrim]:text-ink')
   })
 })
