@@ -2,7 +2,7 @@
    transparent page over the native game, and the focus ring. The design tokens and their values
    per theme live in src/design-system-legacy/tokens/ (docs/specs/2026-11-18-design-system-foundations.md). */
 :root {
-  font-family: 'Geist', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-size: 13px;
   line-height: 18px;
   color: var(--legacy-ink);

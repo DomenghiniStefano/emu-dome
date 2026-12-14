@@ -6,6 +6,9 @@ import { startTheme } from '@/lib/theme'
 import { DevRoute } from '@/lib/devRoutes'
 import { catchEverything } from '@/lib/errors'
 import { hideSplash } from '@/lib/splash'
+// The interface's fonts (SIL OFL 1.1, THIRD_PARTY.md «Fonts»), before the design system names them.
+import '@fontsource-variable/geist'
+import '@fontsource/geist-pixel'
 import '@/design-system/index.css'
 import './styles.css'
 

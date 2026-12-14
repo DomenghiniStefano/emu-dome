@@ -22,7 +22,20 @@ export default defineConfig({
   clearScreen: false,
   server: { port: 5173, strictPort: true },
   envPrefix: ['VITE_', 'TAURI_'],
-  build: { target: 'es2022', outDir: 'dist' },
+  build: {
+    target: 'es2022',
+    outDir: 'dist',
+    // The fonts (Geist, Geist Pixel: SIL OFL 1.1, THIRD_PARTY.md «Fonts») go in their own folder, beside
+    // their licence (public/assets/fonts/OFL.txt), as separate files.
+    rollupOptions: {
+      output: {
+        assetFileNames: ({ names }) =>
+          names.some(n => /\.woff2?$/.test(n))
+            ? 'assets/fonts/[name]-[hash][extname]'
+            : 'assets/[name]-[hash][extname]',
+      },
+    },
+  },
   test: {
     include: ['src/**/*.test.ts'],
     environment: 'happy-dom',

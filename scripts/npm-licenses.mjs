@@ -33,6 +33,13 @@ const ALLOWED = new Set([
   '0BSD',
 ])
 
+// SIL Open Font License 1.1: free, but not to be merged with GPL code; a font shipped as its own files beside the
+// program is an aggregate (GPL-3.0 section 5). Accepted only for font packages, which ship .woff2 files and their
+// licence, never code (owner, 2026-12-14; CLAUDE.md licence rule 2). Proved failing: with FONT_PACKAGE matching nothing it
+// printed `@fontsource-variable/geist@5.3.1 (prod): OFL-1.1` and exited 1 (2026-12-14).
+const FONT_ONLY = new Set(['OFL-1.1'])
+const FONT_PACKAGE = /^@fontsource(-variable)?\//
+
 // Permissive, but with no FSF verdict on GPL compatibility: accepted only for dev tools.
 const DEV_ONLY = new Set(['BlueOak-1.0.0'])
 
@@ -45,10 +52,10 @@ const listLicences = (extra) =>
     }),
   )
 
-// { licence: [{ name, versions }] } -> [{ id: 'name@v', licence }]
+// { licence: [{ name, versions }] } -> [{ id: 'name@v', name, licence }]
 const flatten = (byLicence) =>
   Object.entries(byLicence).flatMap(([licence, packages]) =>
-    packages.flatMap((p) => p.versions.map((v) => ({ id: `${p.name}@${v}`, licence }))),
+    packages.flatMap((p) => p.versions.map((v) => ({ id: `${p.name}@${v}`, name: p.name, licence }))),
   )
 
 // SPDX expression -> tokens: '(', ')', 'AND', 'OR', or a licence id (with its WITH clause).
@@ -106,10 +113,13 @@ const readLists = () => {
 const { all, prod } = readLists()
 const prodIds = new Set(prod.map((p) => p.id))
 
+// A font package may also use a font-only licence.
+const allowedFor = (p, base) => (FONT_PACKAGE.test(p.name) ? new Set([...base, ...FONT_ONLY]) : base)
+
 const offenders = [
-  ...prod.filter((p) => !satisfies(p.licence, ALLOWED)).map((p) => ({ ...p, where: 'prod' })),
+  ...prod.filter((p) => !satisfies(p.licence, allowedFor(p, ALLOWED))).map((p) => ({ ...p, where: 'prod' })),
   ...all
-    .filter((p) => !prodIds.has(p.id) && !satisfies(p.licence, everyAllowed))
+    .filter((p) => !prodIds.has(p.id) && !satisfies(p.licence, allowedFor(p, everyAllowed)))
     .map((p) => ({ ...p, where: 'dev' })),
 ]
 
