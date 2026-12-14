@@ -30,24 +30,14 @@ export const ButtonSize = {
 } as const
 export type ButtonSize = (typeof ButtonSize)[keyof typeof ButtonSize]
 
-// What a Medium button stands on, where the veil is not the Kit's (the Scene needs none: its High
-// is the plain one).
-export const ButtonOn = {
-  // A surface of the interface: the ground, a card, a sheet, the Scene.
-  Surface: 'surface',
-  // Over the game (the quick menu, a dialog over it): the ink veil, the game's tint through it.
-  Game: 'game',
-  // Over a cover or a picture (a tile's actions): the glass.
-  Veil: 'veil',
-} as const
-export type ButtonOn = (typeof ButtonOn)[keyof typeof ButtonOn]
-
-// A pill in every density. Hover only under a pointer (Tailwind's `hover:` is `@media (hover:
-// hover)`) and never while unavailable; a press gives `scale-press`; unavailable is `aria-disabled`
-// at `opacity-disabled`; busy keeps width and colour and takes no pointer. The focus ring is the
-// design system's (`data-ring`, styles/focus.css).
+// A pill in every density. Hover only under a pointer and outside the touch density
+// (`pointer-hover:`), never while unavailable or pressed; a press gives `scale-press`, and it and
+// the transitions only where movement is allowed (`motion-ok:`). Unavailable is `aria-disabled` at
+// `opacity-disabled`; busy keeps width and colour and takes no pointer. A Medium takes its veil
+// from its container (`data-surface`, lib/surface.ts). The focus ring is the design system's
+// (`data-ring`, styles/focus.css).
 export const buttonVariants = cva(
-  'group/btn touch-target inline-flex flex-none cursor-pointer items-center justify-center rounded-full border-0 font-sans text-label whitespace-nowrap no-underline transition duration-fast ease-out select-none not-aria-disabled:active:scale-(--scale-press) aria-pressed:bg-surface-inverse aria-pressed:text-ink-inverse aria-disabled:cursor-not-allowed aria-disabled:opacity-disabled aria-busy:pointer-events-none aria-busy:cursor-progress touch:text-label-touch tv:text-label-tv',
+  'group/btn touch-target relative inline-flex flex-none cursor-pointer items-center justify-center gap-1.5 rounded-full border-0 font-sans text-label whitespace-nowrap no-underline select-none motion-ok:transition-button motion-ok:not-aria-disabled:active:scale-(--scale-press) aria-pressed:bg-surface-inverse aria-pressed:text-ink-inverse aria-disabled:cursor-not-allowed aria-disabled:opacity-disabled aria-busy:pointer-events-none aria-busy:cursor-progress touch:gap-2 touch:text-label-touch tv:gap-3 tv:text-label-tv',
   {
     variants: {
       emphasis: {
@@ -58,23 +48,23 @@ export const buttonVariants = cva(
       },
       tone: {
         [ButtonTone.Neutral]: '',
-        [ButtonTone.Danger]: 'not-aria-disabled:hover:bg-danger-hover',
+        [ButtonTone.Danger]: '',
       },
       size: {
         [ButtonSize.Small]:
-          'h-control-sm gap-1.5 px-3 touch:h-control-sm-touch touch:gap-2 touch:px-4 tv:h-control-sm-tv tv:gap-3 tv:px-6',
+          'h-control-sm px-3 touch:h-control-sm-touch touch:px-4 tv:h-control-sm-tv tv:px-6',
         [ButtonSize.Medium]:
-          'h-control gap-1.5 px-4 touch:h-control-touch touch:gap-2 touch:px-5 tv:h-control-tv tv:gap-3 tv:px-8',
+          'h-control px-4 touch:h-control-touch touch:px-5 tv:h-control-tv tv:px-8',
         [ButtonSize.Large]:
-          'h-control-lg gap-1.5 px-5 touch:h-control-lg-touch touch:gap-2 touch:px-6 tv:h-control-lg-tv tv:gap-3 tv:px-10',
-      },
-      on: {
-        [ButtonOn.Surface]: '',
-        [ButtonOn.Game]: '',
-        [ButtonOn.Veil]: '',
+          'h-control-lg px-5 touch:h-control-lg-touch touch:px-6 tv:h-control-lg-tv tv:px-10',
       },
       iconOnly: {
         true: 'aspect-square px-0 touch:px-0 tv:px-0',
+        false: '',
+      },
+      // The whole width of its container: the phone's large High.
+      block: {
+        true: 'flex w-full',
         false: '',
       },
     },
@@ -82,61 +72,57 @@ export const buttonVariants = cva(
       {
         emphasis: ButtonEmphasis.High,
         tone: ButtonTone.Neutral,
-        class: 'bg-accent text-on-accent not-aria-disabled:hover:bg-accent-hover',
+        class:
+          'bg-accent text-on-accent not-aria-disabled:not-aria-pressed:pointer-hover:bg-accent-hover',
       },
+      // The veil by container: an overlay's ink veil, the continue card's, the hero's plain
+      // tonal, a cover tile's glass.
       {
         emphasis: ButtonEmphasis.Medium,
         tone: ButtonTone.Neutral,
-        class: 'text-ink',
-      },
-      {
-        emphasis: ButtonEmphasis.Medium,
-        tone: ButtonTone.Neutral,
-        on: ButtonOn.Surface,
-        class: 'bg-tonal not-aria-disabled:hover:bg-tonal-hover',
+        class:
+          'bg-tonal text-ink not-aria-disabled:not-aria-pressed:pointer-hover:bg-tonal-hover in-data-[surface=overlay]:bg-veil in-data-[surface=overlay]:not-aria-disabled:not-aria-pressed:pointer-hover:bg-veil-hover in-data-[surface=continue]:bg-veil-continue in-data-[surface=hero]:bg-tonal in-data-[surface=cover-tile]:glass',
       },
       {
         emphasis: ButtonEmphasis.Low,
         tone: ButtonTone.Neutral,
-        class: 'text-ink not-aria-disabled:hover:bg-tonal-hover',
+        class: 'text-ink not-aria-disabled:not-aria-pressed:pointer-hover:bg-tonal-hover',
       },
-      // A Low icon alone is muted until hovered.
+      // A Low icon alone is muted until hovered; in TV it is read from the sofa, at full ink.
       {
         emphasis: ButtonEmphasis.Low,
         tone: ButtonTone.Neutral,
         iconOnly: true,
-        class: 'text-ink-muted not-aria-disabled:hover:text-ink',
+        class:
+          'text-ink-muted not-aria-disabled:not-aria-pressed:pointer-hover:text-ink tv:text-ink',
       },
+      // High·Danger darkens its fill under the pointer, as High does.
       {
         emphasis: ButtonEmphasis.High,
         tone: ButtonTone.Danger,
-        class: 'bg-danger-fill text-on-danger-fill',
+        class:
+          'bg-danger-fill text-on-danger-fill not-aria-disabled:not-aria-pressed:pointer-hover:bg-danger-fill-hover',
       },
+      // Medium and Low Danger: the danger container over the hover veil, the text at ink.
       {
         emphasis: ButtonEmphasis.Medium,
         tone: ButtonTone.Danger,
-        class: 'bg-danger-container text-on-danger-container',
-      },
-      { emphasis: ButtonEmphasis.Low, tone: ButtonTone.Danger, class: 'text-danger' },
-      {
-        emphasis: ButtonEmphasis.Medium,
-        tone: ButtonTone.Neutral,
-        on: ButtonOn.Game,
-        class: 'bg-tonal-game not-aria-disabled:hover:bg-tonal-game-hover',
+        class:
+          'bg-danger-container text-on-danger-container not-aria-disabled:not-aria-pressed:pointer-hover:bg-danger-hover not-aria-disabled:not-aria-pressed:pointer-hover:text-ink',
       },
       {
-        emphasis: ButtonEmphasis.Medium,
-        tone: ButtonTone.Neutral,
-        on: ButtonOn.Veil,
-        class: 'glass',
+        emphasis: ButtonEmphasis.Low,
+        tone: ButtonTone.Danger,
+        class:
+          'text-danger not-aria-disabled:not-aria-pressed:pointer-hover:bg-danger-hover not-aria-disabled:not-aria-pressed:pointer-hover:text-ink',
       },
     ],
     defaultVariants: {
       emphasis: ButtonEmphasis.Medium,
       tone: ButtonTone.Neutral,
       size: ButtonSize.Medium,
-      on: ButtonOn.Surface,
       iconOnly: false,
+      block: false,
     },
   },
 )
@@ -145,13 +131,8 @@ export type ButtonVariants = VariantProps<typeof buttonVariants>
 /** The icon a Button draws: 16 · 20 · 24 by density, whatever its size. */
 export const BUTTON_ICON = 'icon size-icon-sm touch:size-icon tv:size-icon-lg'
 
-/** The wheel while it waits, centred over the hidden label, in the colour of the text it hides. */
-export function spinnerClass(emphasis: ButtonEmphasis, tone: ButtonTone): string {
-  const colour =
-    tone === ButtonTone.Danger
-      ? 'text-danger'
-      : emphasis === ButtonEmphasis.High
-        ? 'text-on-accent'
-        : 'text-ink'
-  return `${BUTTON_ICON} absolute inset-0 m-auto animate-spin ${colour}`
-}
+/** The words of the slot (and a Kbd after them), spaced as the button's own children. */
+export const BUTTON_LABEL = 'inline-flex items-center gap-1.5 touch:gap-2 tv:gap-3'
+
+/** The wheel while it waits, centred over the hidden label, in the button's text colour. */
+export const BUTTON_SPINNER = 'absolute inset-0 m-auto animate-spin stroke-2'

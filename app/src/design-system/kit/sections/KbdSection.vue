@@ -24,9 +24,9 @@ const hint = 'flex items-center gap-2.5 text-caption-tv font-medium'
         <div :class="line">
           <Kbd>Esc</Kbd>
           <KbdRow><Kbd>Ctrl</Kbd><Kbd>K</Kbd></KbdRow>
-          <Kbd :icon="ArrowUp" aria-label="Su" />
-          <Kbd :icon="ArrowDown" aria-label="Giù" />
-          <Kbd :icon="CornerDownLeft" aria-label="Invio" />
+          <Kbd :icon="ArrowUp" label="Su" />
+          <Kbd :icon="ArrowDown" label="Giù" />
+          <Kbd :icon="CornerDownLeft" label="Invio" />
         </div>
         <span :class="cap">Tasti della tastiera</span>
       </div>
@@ -39,12 +39,12 @@ const hint = 'flex items-center gap-2.5 text-caption-tv font-medium'
       </div>
       <div :class="ex">
         <div :class="line">
-          <Kbd :shape="Dpad" :icon="MoveHorizontal" aria-label="Croce sinistra e destra" />
-          <Kbd :shape="Dpad" :icon="ChevronLeft" aria-label="Croce sinistra" />
-          <Kbd :shape="Face" :icon="X" aria-label="Croce" />
-          <Kbd :shape="Face" :icon="Circle" aria-label="Cerchio" />
-          <Kbd :shape="Face" :icon="Square" aria-label="Quadrato" />
-          <Kbd :shape="Face" :icon="Triangle" aria-label="Triangolo" />
+          <Kbd :shape="Dpad" :icon="MoveHorizontal" label="Croce sinistra e destra" />
+          <Kbd :shape="Dpad" :icon="ChevronLeft" label="Croce sinistra" />
+          <Kbd :shape="Face" :icon="X" label="Croce" />
+          <Kbd :shape="Face" :icon="Circle" label="Cerchio" />
+          <Kbd :shape="Face" :icon="Square" label="Quadrato" />
+          <Kbd :shape="Face" :icon="Triangle" label="Triangolo" />
         </div>
         <span :class="cap">Croce e forme PlayStation (prima TvGlyph)</span>
       </div>
@@ -87,6 +87,13 @@ const hint = 'flex items-center gap-2.5 text-caption-tv font-medium'
           >
         </div>
         <span :class="cap">La barra dei tasti in basso</span>
+      </div>
+      <div :class="ex">
+        <div :class="line">
+          <Kbd :shape="Dpad" :icon="MoveHorizontal" label="Croce sinistra e destra" />
+          <Kbd>Esc</Kbd>
+        </div>
+        <span :class="cap">La croce resta a raggio 4, il tasto passa a 8</span>
       </div>
     </div>
   </section>

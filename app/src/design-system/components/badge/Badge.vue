@@ -6,7 +6,8 @@ import type { HTMLAttributes } from 'vue'
 import { computed } from 'vue'
 import { CircleCheck, CircleX, TriangleAlert } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
-import { BADGE_ICON, BADGE_ICON_TONE, BadgeTone, badgeCount, badgeVariants } from './variants'
+import { TAG_ICON } from '@/design-system/components/tag'
+import { BADGE_ICON_TONE, BadgeTone, badgeCount, badgeVariants } from './variants'
 
 const props = withDefaults(
   defineProps<{
@@ -39,7 +40,7 @@ const state = computed(() =>
     <component
       :is="ICONS[state]"
       v-if="state"
-      :class="cn(BADGE_ICON, BADGE_ICON_TONE[state])"
+      :class="cn(TAG_ICON, BADGE_ICON_TONE[state])"
       aria-hidden="true"
     />
     <template v-if="count !== undefined">{{ badgeCount(count) }}</template>

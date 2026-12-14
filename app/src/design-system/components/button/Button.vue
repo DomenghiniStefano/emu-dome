@@ -6,12 +6,17 @@
 // - `icon`: a Lucide icon before the words, sized by the density. With `label` as well it is the
 //   icon alone: `label` is its accessible name and its Tooltip (a mouse at rest, the keyboard's or
 //   the controller's focus; desktop only), and the slot is not shown.
+// - `count`: with `icon` and `label`, a Count badge after the icon (how many things are on behind
+//   it: the filters, the unread notifications); `label` then says the number too («Ordina e
+//   filtra: 2 filtri accesi»). Not square: an ordinary button.
+// - `block`: the whole width of its container (the phone's large High).
 // - `busy`: the action it started is running. Width and colour stay, label and icon go transparent
 //   under a turning wheel (the name stays for a screen reader), `aria-busy`; a press is dropped,
 //   never queued, and it stays focused.
-// - `disabled`: `aria-disabled`, never `disabled`, so it stays in the tab order and a screen reader
-//   finds it; a press, Enter and Space do nothing (the caller's click is not bound). The reason
-//   sits outside it, at full opacity, tied with `aria-describedby` (PATTERNS «Non disponibile»).
+// - `disabled`: `aria-disabled`, never `disabled`, so it keeps its place in the Tab order and a
+//   screen reader finds it; nav.ts skips it like a disabled one, so the controller never lands on
+//   it. A press, Enter and Space do nothing. The reason sits outside it, at full opacity, tied with
+//   `aria-describedby` (PATTERNS «Non disponibile»).
 // - `aria-pressed` (the caller's): a switch that is on takes the inverse fill.
 // - A key that does the same goes after the name as a Kbd in the slot, with `aria-keyshortcuts`;
 //   inside a Medium the Kbd loses its fill by itself, inside a High the caller sets KbdTone.OnAccent.
@@ -20,19 +25,20 @@ import type { Component, HTMLAttributes } from 'vue'
 import { computed, useAttrs } from 'vue'
 import { LoaderCircle } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
+import { Badge } from '@/design-system/components/badge'
 import { Tooltip, useTooltip } from '@/design-system/components/tooltip'
 import {
   BUTTON_ICON,
+  BUTTON_LABEL,
+  BUTTON_SPINNER,
   ButtonEmphasis,
-  ButtonOn,
   ButtonSize,
   ButtonTone,
   buttonVariants,
-  spinnerClass,
 } from './variants'
 
-// The caller's attributes go on the <button>, bound by hand so a click can be dropped while it
-// cannot act and a `title` never doubles the tooltip.
+// The caller's attributes go on the <button>, all but a `title` on a labelled icon, which would
+// double the tooltip.
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
@@ -40,12 +46,14 @@ const props = withDefaults(
     emphasis?: ButtonEmphasis
     tone?: ButtonTone
     size?: ButtonSize
-    /** What a Medium stands on, where it is not an ordinary surface. */
-    on?: ButtonOn
     /** A Lucide icon before the words (or alone, with `label`). */
     icon?: Component
-    /** Set: the icon alone, and this its accessible name and tooltip. */
+    /** Set: the icon alone (or with `count`), and this its accessible name and tooltip. */
     label?: string
+    /** With `icon` and `label`: a Count badge after the icon. */
+    count?: number
+    /** The whole width of its container. */
+    block?: boolean
     /** An icon alone: the keys that do the same, in its tooltip (with `aria-keyshortcuts`). */
     shortcut?: string[]
     busy?: boolean
@@ -56,27 +64,30 @@ const props = withDefaults(
     emphasis: ButtonEmphasis.Medium,
     tone: ButtonTone.Neutral,
     size: ButtonSize.Medium,
-    on: ButtonOn.Surface,
   },
 )
 const attrs = useAttrs()
 
-const iconOnly = computed(() => props.label !== undefined && props.icon !== undefined)
+const labelled = computed(() => props.label !== undefined && props.icon !== undefined)
+const iconOnly = computed(() => labelled.value && props.count === undefined)
 const tip = useTooltip()
 const tipOpen = tip.open
 const tipAnchor = tip.anchor
 const bound = computed(() => {
-  const rest: Record<string, unknown> = {}
-  for (const [k, v] of Object.entries(attrs)) {
-    if (iconOnly.value && k === 'title') continue
-    // A press while it cannot act is dropped here, so no caller can run or queue one.
-    if ((props.busy || props.disabled) && k === 'onClick') continue
-    rest[k] = v
-  }
+  if (!labelled.value || !('title' in attrs)) return attrs
+  const { title: _title, ...rest } = attrs
   return rest
 })
-const listeners = computed(() => (iconOnly.value ? tip.on : {}))
+const listeners = computed(() => (labelled.value ? tip.on : {}))
 const hidden = computed(() => (props.busy ? 'opacity-0' : undefined))
+
+// A press while it cannot act stops here, before any listener of the caller's (a capture listener
+// on the target runs first): nothing runs and nothing is queued, whatever the caller bound.
+function guard(e: MouseEvent) {
+  if (!props.busy && !props.disabled) return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+}
 </script>
 
 <template>
@@ -85,20 +96,30 @@ const hidden = computed(() => (props.busy ? 'opacity-0' : undefined))
     data-slot="btn"
     data-ring
     :data-emphasis="emphasis"
-    :aria-label="iconOnly ? label : undefined"
+    :aria-label="labelled ? label : undefined"
     :aria-disabled="disabled ? 'true' : undefined"
     :aria-busy="busy ? 'true' : undefined"
     v-bind="bound"
-    :class="cn(buttonVariants({ emphasis, tone, size, on, iconOnly }), props.class)"
+    :class="cn(buttonVariants({ emphasis, tone, size, iconOnly, block }), props.class)"
+    @click.capture="guard"
     v-on="listeners"
   >
     <component :is="icon" v-if="icon" :class="cn(BUTTON_ICON, hidden)" aria-hidden="true" />
-    <span v-if="!iconOnly" :class="cn('inline-flex items-center gap-[inherit]', hidden)"
-      ><slot
-    /></span>
-    <LoaderCircle v-if="busy" :class="spinnerClass(emphasis, tone)" aria-hidden="true" />
+    <Badge
+      v-if="labelled && count !== undefined"
+      :count="count"
+      :class="hidden"
+      aria-hidden="true"
+    />
+    <span v-if="!labelled" :class="cn(BUTTON_LABEL, hidden)"><slot /></span>
+    <LoaderCircle
+      v-if="busy"
+      data-spinner
+      :class="cn(BUTTON_ICON, BUTTON_SPINNER)"
+      aria-hidden="true"
+    />
     <Tooltip
-      v-if="iconOnly && tipOpen && tipAnchor && label"
+      v-if="labelled && tipOpen && tipAnchor && label"
       :anchor="tipAnchor"
       :text="label"
       :shortcut="shortcut"

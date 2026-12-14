@@ -1,10 +1,11 @@
 import { cva } from 'class-variance-authority'
 
-// The tooltip (Kit «Tooltip»): on the glass, its edge, `shadow-md`, the radius of what floats; the
+// The tooltip (Kit «Tooltip»): on the thick glass (its blur, its line of light, `shadow-md`), its
+// edge, the radius of what floats; the
 // caption at 500 in ink; a shortcut as a Kbd after the name. Over everything (`z-tooltip`), never in
 // the way of a press.
 export const tooltipVariants = cva(
-  'pointer-events-none z-tooltip inline-flex max-w-xs items-center gap-2 rounded-lg border border-outline-variant px-2 py-1 font-sans text-caption font-medium text-ink shadow-md select-none glass',
+  'pointer-events-none z-tooltip inline-flex max-w-xs items-center gap-2 rounded-lg border border-outline-variant px-2 py-1 font-sans text-caption font-medium text-ink select-none glass-thick',
 )
 
 /** A Kbd inside a tooltip: as tall as the caption's line, 4 at the sides. */

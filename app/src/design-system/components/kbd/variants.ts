@@ -34,9 +34,9 @@ export const kbdVariants = cva(
         [KbdShape.Key]: 'rounded-xs px-1.5 touch:px-2 tv:rounded-sm tv:px-3',
         [KbdShape.Face]: 'w-tag rounded-full border-b px-0 touch:w-tag-touch tv:w-tag-tv',
         [KbdShape.Shoulder]:
-          'rounded-full border-b px-[calc(var(--spacing-3)*0.75)] touch:px-3 tv:px-[calc(var(--spacing-3)*1.5)]',
-        [KbdShape.Dpad]:
-          'w-tag rounded-xs border-b px-0 touch:w-tag-touch tv:w-tag-tv tv:rounded-sm',
+          'rounded-full border-b px-tag-shoulder-x touch:px-tag-shoulder-x-touch tv:px-tag-shoulder-x-tv',
+        // Radius 4 in every density, TV included (bundle.css).
+        [KbdShape.Dpad]: 'w-tag rounded-xs border-b px-0 touch:w-tag-touch tv:w-tag-tv',
       },
       tone: {
         [KbdTone.Default]:
@@ -48,6 +48,3 @@ export const kbdVariants = cva(
   },
 )
 export type KbdVariants = VariantProps<typeof kbdVariants>
-
-/** The d-pad's glyph and a shape drawn as an icon: the tag's icon size per density. */
-export const KBD_ICON = 'icon size-icon-sm tv:size-icon'

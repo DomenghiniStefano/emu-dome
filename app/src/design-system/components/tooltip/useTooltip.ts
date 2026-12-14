@@ -1,6 +1,6 @@
-// When a tooltip shows (Kit «Tooltip»): the name of an icon alone, for the mouse after a rest of
-// TOOLTIP_DELAY_MS over it, and for the keyboard and the controller as soon as the focus lands on it
-// (the focus ring is showing, `data-nav` on <html>, or the browser says `:focus-visible`). Only on
+// When a tooltip shows (Kit «Tooltip»): the name of an icon alone, after TOOLTIP_DELAY_MS, for the
+// mouse resting over it and for the keyboard and the controller resting on it (the focus ring is
+// showing, `data-nav` on <html>, or the browser says `:focus-visible`); it hides at once. Only on
 // the desktop: on the phone and in TV the name is elsewhere (its `aria-label`, the button bar). A
 // press hides it and the focus that follows a press does not bring it back; a touch never shows it.
 // Esc hides it first, in the capture phase, so the dialog or the screen behind still gets that Esc.
@@ -58,12 +58,15 @@ export function useTooltip() {
     window.removeEventListener('keydown', onKey, { capture: true })
   })
 
+  function later(el: HTMLElement) {
+    clear()
+    timer = setTimeout(() => show(el), TOOLTIP_DELAY_MS)
+  }
+
   const on = {
     pointerenter(e: PointerEvent) {
       if (e.pointerType === 'touch' || !(e.currentTarget instanceof HTMLElement)) return
-      const el = e.currentTarget
-      clear()
-      timer = setTimeout(() => show(el), TOOLTIP_DELAY_MS)
+      later(e.currentTarget)
     },
     pointerleave: hide,
     pointerdown() {
@@ -75,7 +78,7 @@ export function useTooltip() {
     },
     focus(e: FocusEvent) {
       if (pressed || !(e.currentTarget instanceof HTMLElement)) return
-      if (focusShowsTooltip(e.currentTarget)) show(e.currentTarget)
+      if (focusShowsTooltip(e.currentTarget)) later(e.currentTarget)
     },
     blur: hide,
     click: hide,

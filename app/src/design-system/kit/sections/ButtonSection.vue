@@ -3,17 +3,12 @@
 // accent and density; the phone and TV blocks set their own density as the card does. Hover cannot
 // be drawn at rest: move the pointer over a button. The focus is drawn with the ring nav.ts shows
 // (`data-nav-focus`, `?nav` on the page's URL).
-import { Camera, Ellipsis, Heart, History, Play, Plus, Save, Search } from '@lucide/vue'
-import { Settings, Trash2, Undo2, VolumeX } from '@lucide/vue'
-import {
-  Button,
-  ButtonEmphasis,
-  ButtonOn,
-  ButtonSize,
-  ButtonTone,
-} from '@/design-system/components/button'
+import { Bell, Camera, Ellipsis, Heart, History, Play, Plus, Save, Search } from '@lucide/vue'
+import { Settings, SlidersHorizontal, Trash2, Undo2, VolumeX } from '@lucide/vue'
+import { Button, ButtonEmphasis, ButtonSize, ButtonTone } from '@/design-system/components/button'
 import { Kbd, KbdTone } from '@/design-system/components/kbd'
 import { ACCENT_IDS } from '@/design-system/lib/accent'
+import { Surface } from '@/design-system/lib/surface'
 
 const { High, Low } = ButtonEmphasis
 const block = 'flex flex-col gap-4'
@@ -117,9 +112,7 @@ const cap = 'mt-1 font-mono text-caption text-ink-faint'
         <div
           class="flex w-full max-w-sm flex-col gap-3 rounded-lg border border-outline-variant bg-surface p-4"
         >
-          <Button :emphasis="High" :size="ButtonSize.Large" :icon="Play" class="w-full"
-            >Riprendi</Button
-          >
+          <Button :emphasis="High" :size="ButtonSize.Large" :icon="Play" block>Riprendi</Button>
           <div :class="line">
             <Button :icon="Heart">Preferiti</Button>
             <Button :emphasis="Low">Annulla</Button>
@@ -133,8 +126,29 @@ const cap = 'mt-1 font-mono text-caption text-ink-faint'
           </div>
         </div>
         <span :class="cap"
-          >High lg 56 a tutta larghezza · md 48 · sola icona sm 40 con area 48</span
+          >High lg 56 block (a tutta larghezza) · md 48 · sola icona sm 40 con area 48</span
         >
+      </div>
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">Con un conteggio</h3>
+    <div :class="row">
+      <div :class="ex">
+        <div :class="line">
+          <Button :icon="SlidersHorizontal" label="Ordina e filtra: 2 filtri accesi" :count="2" />
+          <Button :emphasis="Low" :icon="Bell" label="Notifiche: 5 da leggere" :count="5" />
+        </div>
+        <span :class="cap"
+          >Badge Conteggio dopo l’icona · il numero anche nel nome accessibile</span
+        >
+      </div>
+      <div :class="ex" data-density="touch">
+        <div :class="line">
+          <Button :icon="SlidersHorizontal" label="Ordina e filtra: 2 filtri accesi" :count="2" />
+        </div>
+        <span :class="cap">Telefono</span>
       </div>
     </div>
   </section>
@@ -146,8 +160,11 @@ const cap = 'mt-1 font-mono text-caption text-ink-faint'
         <div :class="[line, 'gap-6']">
           <Button :emphasis="High" :size="ButtonSize.Large" :icon="Play">Riprendi</Button>
           <Button :size="ButtonSize.Large" data-nav-focus>Dettagli del gioco</Button>
+          <Button :emphasis="Low" :size="ButtonSize.Large" :icon="Ellipsis" label="Altre azioni" />
         </div>
-        <span :class="cap">lg 80 · focus: anello 4 px staccato 4 px</span>
+        <span :class="cap"
+          >lg 80 · focus: anello 4 px staccato 4 px · Low sola icona in inchiostro</span
+        >
       </div>
     </div>
   </section>
@@ -188,14 +205,32 @@ const cap = 'mt-1 font-mono text-caption text-ink-faint'
   </section>
 
   <section :class="block">
-    <h3 :class="head">Contesti · Medium sopra il gioco e sopra una copertina</h3>
+    <h3 :class="head">Contesti · il Medium prende il velo dal contenitore (data-surface)</h3>
     <div :class="row">
       <div :class="ex">
-        <div class="flex gap-3 rounded-lg p-4 bg-cover-generated">
-          <Button :on="ButtonOn.Game">Carica</Button>
-          <Button :on="ButtonOn.Veil" :icon="Heart">Preferiti</Button>
+        <div :data-surface="Surface.Overlay" class="flex gap-3 rounded-lg p-4 bg-cover-generated">
+          <Button>Carica</Button>
+          <Button :icon="Heart">Preferiti</Button>
         </div>
-        <span :class="cap">on: Game (velo d’inchiostro) · Veil (vetro)</span>
+        <span :class="cap">overlay: velo d’inchiostro 10 %, 16 % sotto il puntatore</span>
+      </div>
+      <div :class="ex">
+        <div :data-surface="Surface.Continue" class="flex gap-3 rounded-lg p-4 bg-game-card">
+          <Button>Dettagli</Button>
+        </div>
+        <span :class="cap">continue: velo 12 %</span>
+      </div>
+      <div :class="ex">
+        <div :data-surface="Surface.Hero" class="flex gap-3 rounded-lg p-4 bg-surface">
+          <Button>Dettagli</Button>
+        </div>
+        <span :class="cap">hero: tonale pieno</span>
+      </div>
+      <div :class="ex">
+        <div :data-surface="Surface.CoverTile" class="flex gap-3 rounded-lg p-4 bg-cover-generated">
+          <Button :icon="Heart">Preferiti</Button>
+        </div>
+        <span :class="cap">cover-tile: vetro</span>
       </div>
     </div>
   </section>
