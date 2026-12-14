@@ -1156,7 +1156,7 @@ before changing it, and keep it current in the same commit.
   files at the same level, with their change times, the synced files left as they are for older versions and a
   per-device key never read from them; a synced file that cannot be read moves nothing and keeps device.json below
   4 to try again; a device first started on layout 4 moves nothing, so another device's synced values never become
-  its own; 4 → 5 moves `general.accent`'s earlier swatches to the Kit's five accents) and is read again before use when its mtime or size changed. The
+  its own; 4 → 5 moves `general.accent`'s earlier swatches to the Kit's five accents, and every read does it again, since an older version may sync one back) and is read again before use when its mtime or size changed. The
   sync rules as they are today are tests (`settings/tests.rs`, «Sync rules»). Session = the quick menu's changes «in prova»:
   in memory, bound to the open game, committed to Game or Console (all or nothing), dropped on close.
   A game is its `GameKey` everywhere (settings, saves, library, the interface's `GameId`); a file opened by its path

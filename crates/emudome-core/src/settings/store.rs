@@ -167,11 +167,19 @@ fn layout_2_to_3(top: &mut Layer) {
 /// into the device file, across files, by the store (`Store::move_to_device`).
 fn layout_3_to_4(_top: &mut Layer) {}
 
-/// 4 → 5: `general.accent`'s swatches became the Kit's five accents (DS v2.1, Trello #424): each
-/// earlier swatch is read as the accent that took its place (violet, blue, teal, pink; amber is
-/// the same). Any other value is left as it is (the engine ignores it as invalid, a newer one
-/// included). The change time stays: the user's choice is the same.
+/// 4 → 5: `general.accent`'s swatches became the Kit's five accents (DS v2.1, Trello #424); see
+/// [`kit_accent`], which every read also applies.
 fn layout_4_to_5(top: &mut Layer) {
+    kit_accent(top);
+}
+
+/// Each earlier `general.accent` swatch read as the Kit's accent that took its place (violet,
+/// blue, teal, pink; amber is the same), with its change time kept: the user's choice is the same.
+/// Applied on every read, whatever the file's layout, because an older version on another device
+/// still writes the earlier swatches into a synced file that already says layout 5. Idempotent.
+/// Any other value is left as it is: the engine takes any `#rrggbb` (`is_colour`), and the
+/// interface shows one that is not a Kit accent as amber (`design-system/lib/accent.ts`).
+fn kit_accent(top: &mut Layer) {
     const ACCENT: &str = "general.accent";
     const MOVED: [(&str, &str); 4] = [
         ("#7152f7", "#705de3"),
@@ -189,12 +197,14 @@ fn layout_4_to_5(top: &mut Layer) {
 }
 
 /// Brings a file's top-level object read from an older layout to [`SCHEMA_VERSION`], in memory
-/// (the file itself changes on its next save). A newer file is left as it is.
+/// (the file itself changes on its next save). A newer file is left as it is, but for
+/// [`kit_accent`], which holds at every layout.
 fn migrate(top: &mut Layer) {
     let from = usize::try_from(schema_of(top)).unwrap_or(usize::MAX);
     for step in MIGRATIONS.iter().skip(from) {
         step(top);
     }
+    kit_accent(top);
 }
 
 /// Before a save: the file says the layout it is in (a newer file keeps its number).
@@ -1010,6 +1020,21 @@ mod tests {
             assert_eq!(saved["$changed"]["general.accent"], json!(1234));
             assert_eq!(saved["$schema"], json!(SCHEMA_VERSION));
         }
+    }
+
+    #[test]
+    fn an_old_swatch_in_a_layout_5_file_is_read_as_the_kit_accent() {
+        // An older version on another device synced its swatch back into a file at layout 5.
+        let dir = TestDir::new("store-accent-5");
+        dir.write(
+            "synced/global.json",
+            r##"{ "$schema": 5, "general.accent": "#2f7ae5" }"##,
+        );
+        let mut s = store(&dir);
+        assert_eq!(
+            s.get(&FileId::Global, false, "general.accent"),
+            Some(json!("#2470d9"))
+        );
     }
 
     #[test]

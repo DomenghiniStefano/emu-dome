@@ -850,7 +850,7 @@ pub static ENTRIES: &[Entry] = &[
         // from the generated catalogue (`app/src/generated/settings-catalog.json`, `colours`).
         // The swatches are the Kit's five accents (DS v2.1, `data-accent`: amber, violet, blue,
         // teal, pink, in that order; `design-system/lib/accent.ts`); the earlier ones are moved
-        // by the settings migration 4 → 5 (store.rs).
+        // on every read of the settings (store.rs `kit_accent`, layout 4 → 5 and after).
         DefaultValue::Text("#faa40f"),
         G,
     ),
