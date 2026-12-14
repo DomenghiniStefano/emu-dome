@@ -7,7 +7,8 @@ to end yet: no release exists.
 
 - **Branches and tags.** `develop` is the integration branch (`CLAUDE.md`, «Current state»); `stage` the test
   builds (below). There is no `main` branch on the remote and no tag yet. Nobody pushes to `main` until the first
-  release, 1.0.0.- **Version.** One number, written in one place: `[workspace.package] version` in the root `Cargo.toml` (today
+  release, 1.0.0.
+- **Version.** One number, written in one place: `[workspace.package] version` in the root `Cargo.toml` (today
   `0.0.1`). Every crate takes it (`version.workspace = true`); `app/package.json` and `tauri.conf.json` have none
   (Tauri falls back to Cargo's for the runtime, the bundles and the Windows file version), and
   `scripts/versions.mjs` (a step of `scripts/check`) fails when one is written anywhere else. The Tauri CLI takes
