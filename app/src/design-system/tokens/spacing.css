@@ -118,3 +118,24 @@
   --container-4xl: 896px;
   --container-6xl: 1152px;
 }
+
+/* Ridisegno 03: the fields' and the choices' sizes. Not in tokens.json: the Kit's components draw
+   them (bundle.css `--d-*`), one per density. */
+:root {
+  /* A field note's icon (help, error, warning): the caption's line, 16 · 18 · 30 (`--d-caption-lh`). */
+  --size-note-icon: 16px;
+  --size-note-icon-touch: 18px;
+  --size-note-icon-tv: calc(30px * var(--tv-scale));
+  /* An action inside a field (InputAction), a round target: 24 · 40 · 56 (`--d-ia`). */
+  --size-field-action: 24px;
+  --size-field-action-touch: 40px;
+  --size-field-action-tv: calc(56px * var(--tv-scale));
+}
+@theme inline reference {
+  --spacing-note-icon: var(--size-note-icon);
+  --spacing-note-icon-touch: var(--size-note-icon-touch);
+  --spacing-note-icon-tv: var(--size-note-icon-tv);
+  --spacing-field-action: var(--size-field-action);
+  --spacing-field-action-touch: var(--size-field-action-touch);
+  --spacing-field-action-tv: var(--size-field-action-tv);
+}

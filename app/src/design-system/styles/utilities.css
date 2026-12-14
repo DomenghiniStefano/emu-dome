@@ -114,3 +114,11 @@
   text-decoration-thickness: var(--border-width);
   text-underline-offset: var(--underline-offset);
 }
+
+/* Ridisegno 03: the fields' and the choices' compound looks. */
+/* The part of a DateTimeField the caret is in (bundle.css `.ed-datetime__part:focus-visible`): the
+   hover veil and a light ring inside it, the strong edge's width. */
+@utility part-cursor {
+  background: var(--tonal-hover);
+  box-shadow: inset 0 0 0 var(--border-width-strong) var(--focus-ring);
+}

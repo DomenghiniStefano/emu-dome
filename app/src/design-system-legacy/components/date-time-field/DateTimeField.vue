@@ -16,7 +16,7 @@ import { DateFieldInput, DateFieldRoot } from 'reka-ui'
 import { CalendarClock } from '@lucide/vue'
 import { Popover, PopoverContent, PopoverVariant } from '@/design-system-legacy/components/popover'
 import { cn } from '@/design-system-legacy/lib/cn'
-import { dateTimeText, parseDateTimeText } from './dateTimeText'
+import { dateTimeText, parseDateTimeText } from '@/design-system/lib/dateTimeText'
 import type { DateTimeFieldVariant } from './variants'
 import { dateSegmentVariants, dateTimeFieldVariants } from './variants'
 

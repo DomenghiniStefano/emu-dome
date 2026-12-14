@@ -3487,5 +3487,19 @@
       "version": "Version {version}",
       "installed": "Installed"
     }
+  },
+  "ds": {
+    "input": {
+      "clear": "Clear",
+      "previous": "Previous value",
+      "next": "Next value"
+    },
+    "capture": {
+      "empty": "No key",
+      "listening": "Press a key",
+      "change": "Change",
+      "cancelKeyboard": "Esc to cancel",
+      "cancelController": "Home to cancel"
+    }
   }
 }
