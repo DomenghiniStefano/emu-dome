@@ -9,5 +9,7 @@
     <DropdownMenuItem>
       <Button :variant="ButtonVariant.Menu">x</Button>
     </DropdownMenuItem>
+    <Link :placement="LinkPlacement.Standalone">{{ t('help.games') }}</Link>
+    <Button :emphasis="ButtonEmphasis.High" :busy="saving">x</Button>
   </section>
 </template>

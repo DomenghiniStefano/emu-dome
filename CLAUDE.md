@@ -469,8 +469,8 @@ px / rem / em length or bracketed opacity, z-index, duration or curve in a class
 duration / edge width / outline offset, no `!` override, no string variant, no raw `<button>` / `<input>` outside
 `design-system/components` / `design-system-legacy/components`, no `<style>`, no `phone` / `touch` prop used only in `:class`, no hand-written widget role (`dialog`,
 `radio`, `menu`…) outside the two `components` folders except the shrinking list `HAND_ROLES_PENDING`, no `<Button>` named with both
-`aria-label` and `title` (an icon alone takes `label`, #104), no `<Button>` / `<LinkRow>` / `<DropdownMenuItem>` /
-`<Card as="button">` with no action (a handler, `to`, submit, `as-child`, a static `disabled`, a wrapper that gives
+`aria-label` and `title` (an icon alone takes `label`, #104), no `<Button>` / `<Link>` / `<LinkRow>` / `<DropdownMenuItem>` /
+`<Card as="button">` with no action (a handler, `to`, a Link's `href`, submit, `as-child`, a static `disabled`, a wrapper that gives
 it one, the component's root, or `<!-- no-action: why -->`, #112), and nothing of the old design system (an import of
 `design-system-legacy` or a `legacy-` token) in the folders of `LEGACY_FREE` (the new design system, then each screen
 moved onto it; their CSS files too); the rows and what each cannot see are in
