@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest'
+import { h, nextTick, ref } from 'vue'
+import { LayoutGrid, List } from '@lucide/vue'
+import { dispatchNav } from '@/nav'
+import { place, scope, useNavHarness } from '@/design-system/components/navHarness'
+import Segmented from './Segmented.vue'
+import SegmentedItem from './SegmentedItem.vue'
+
+useNavHarness()
+
+async function speed(disabled?: string) {
+  const value = ref('1')
+  const root = await scope(() => [
+    h(
+      Segmented,
+      {
+        label: 'Speed',
+        modelValue: value.value,
+        'onUpdate:modelValue': (v: string) => (value.value = v),
+      },
+      () =>
+        ['0.5', '1', '2', '4'].map(v =>
+          h(SegmentedItem, { key: v, value: v, disabled: v === disabled }, () => `${v}x`),
+        ),
+    ),
+    h('button', { id: 'below' }, 'Below'),
+  ])
+  const items = [...root.querySelectorAll<HTMLElement>('[data-slot="seg__opt"]')]
+  items.forEach((el, i) => place(el, i * 20, 0))
+  place(root.querySelector('#below')!, 0, 40)
+  return { value, root, items }
+}
+
+describe('Segmented', () => {
+  it('a named radiogroup of radios; the chosen one is checked with its tick', async () => {
+    const { root, items } = await speed()
+    const group = root.querySelector('[role="radiogroup"]')!
+    expect(group.getAttribute('aria-label')).toBe('Speed')
+    expect(items.map(i => i.getAttribute('role'))).toEqual(['radio', 'radio', 'radio', 'radio'])
+    expect(items.map(i => i.getAttribute('aria-checked'))).toEqual([
+      'false',
+      'true',
+      'false',
+      'false',
+    ])
+    expect(items[1]!.hasAttribute('aria-pressed')).toBe(false)
+    expect(items[1]!.querySelector('svg')).not.toBeNull()
+    expect(items[0]!.querySelector('svg')).toBeNull()
+  })
+
+  it('the arrows go to the group (focus moves, nothing chosen); A chooses; down leaves', async () => {
+    const { value, root, items } = await speed()
+    items[1]!.focus()
+    const seen: string[] = []
+    items[1]!.addEventListener('keydown', e => seen.push(e.key))
+    dispatchNav('right')
+    expect(seen).toEqual(['ArrowRight'])
+    expect(value.value).toBe('1')
+    items[2]!.focus()
+    dispatchNav('confirm')
+    await nextTick()
+    expect(value.value).toBe('2')
+    dispatchNav('confirm')
+    await nextTick()
+    expect(value.value).toBe('2')
+    dispatchNav('down')
+    expect(document.activeElement).toBe(root.querySelector('#below'))
+  })
+
+  it('an unavailable option: aria-disabled, a press does nothing', async () => {
+    const { value, items } = await speed('4')
+    expect(items[3]!.getAttribute('aria-disabled')).toBe('true')
+    items[3]!.click()
+    await nextTick()
+    expect(value.value).toBe('1')
+  })
+
+  it('an icon alone is named by its label', async () => {
+    const root = await scope(() => [
+      h(Segmented, { label: 'View', modelValue: 'list' }, () => [
+        h(SegmentedItem, { value: 'list', icon: List, label: 'List' }),
+        h(SegmentedItem, { value: 'grid', icon: LayoutGrid, label: 'Grid' }),
+      ]),
+    ])
+    const items = root.querySelectorAll('[role="radio"]')
+    expect(items[1]!.getAttribute('aria-label')).toBe('Grid')
+    expect(items[1]!.getAttribute('title')).toBe('Grid')
+  })
+})

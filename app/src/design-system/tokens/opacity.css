@@ -23,3 +23,9 @@
 :root[data-transp='reduce'] [data-theme] {
   --haze-opacity: 0;
 }
+
+/* Ridisegno 03 (pending: a literal in bundle.css with no name yet): a chosen Chip's count, its
+   text's colour a little fainter (`.ed-chip[aria-pressed="true"] .ed-chip__count`). */
+@theme static {
+  --opacity-count: 0.7;
+}

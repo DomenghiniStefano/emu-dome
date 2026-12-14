@@ -160,6 +160,31 @@
   --size-switch-travel: 14px;
   --size-switch-travel-touch: 20px;
   --size-switch-travel-tv: calc(26px * var(--tv-scale));
+  /* A Slider: its track (`--d-track`) 4 · 6 · 8, its thumb (`--d-thumb`) 14 · 24 · 32, the track's inset at each end (half the thumb: the thumb stays in its area at 0 and 100 %), a step's mark (the track and 4). */
+  --size-slider-track: 4px;
+  --size-slider-track-touch: 6px;
+  --size-slider-track-tv: calc(8px * var(--tv-scale));
+  --size-slider-thumb: 14px;
+  --size-slider-thumb-touch: 24px;
+  --size-slider-thumb-tv: calc(32px * var(--tv-scale));
+  --size-slider-inset: 7px;
+  --size-slider-inset-touch: 12px;
+  --size-slider-inset-tv: calc(16px * var(--tv-scale));
+  --size-slider-tick: 8px;
+  --size-slider-tick-touch: 10px;
+  --size-slider-tick-tv: calc(12px * var(--tv-scale));
+  /* A Chip (`--d-chip-h`), 28 · 36 · 56. */
+  --size-chip: 28px;
+  --size-chip-touch: 36px;
+  --size-chip-tv: calc(56px * var(--tv-scale));
+  /* A Segmented icon option: the control less the group's 2 · 2 · 4 each side, 28 · 44 · 64. */
+  --size-seg-icon: 28px;
+  --size-seg-icon-touch: 44px;
+  --size-seg-icon-tv: calc(64px * var(--tv-scale));
+  /* The least a Slider's track is wide (`.ed-slider__track`). */
+  --size-slider-min: 120px;
+  /* A Slider's value is at least five figures wide (`.ed-slider__value`), so it does not jump. */
+  --size-slider-value: 5ch;
 }
 @theme inline reference {
   --spacing-note-icon: var(--size-note-icon);
@@ -192,4 +217,24 @@
   --spacing-switch-travel: var(--size-switch-travel);
   --spacing-switch-travel-touch: var(--size-switch-travel-touch);
   --spacing-switch-travel-tv: var(--size-switch-travel-tv);
+  --spacing-slider-track: var(--size-slider-track);
+  --spacing-slider-track-touch: var(--size-slider-track-touch);
+  --spacing-slider-track-tv: var(--size-slider-track-tv);
+  --spacing-slider-thumb: var(--size-slider-thumb);
+  --spacing-slider-thumb-touch: var(--size-slider-thumb-touch);
+  --spacing-slider-thumb-tv: var(--size-slider-thumb-tv);
+  --spacing-slider-inset: var(--size-slider-inset);
+  --spacing-slider-inset-touch: var(--size-slider-inset-touch);
+  --spacing-slider-inset-tv: var(--size-slider-inset-tv);
+  --spacing-slider-tick: var(--size-slider-tick);
+  --spacing-slider-tick-touch: var(--size-slider-tick-touch);
+  --spacing-slider-tick-tv: var(--size-slider-tick-tv);
+  --spacing-chip: var(--size-chip);
+  --spacing-chip-touch: var(--size-chip-touch);
+  --spacing-chip-tv: var(--size-chip-tv);
+  --spacing-seg-icon: var(--size-seg-icon);
+  --spacing-seg-icon-touch: var(--size-seg-icon-touch);
+  --spacing-seg-icon-tv: var(--size-seg-icon-tv);
+  --spacing-slider-min: var(--size-slider-min);
+  --spacing-slider-value: var(--size-slider-value);
 }

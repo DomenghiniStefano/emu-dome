@@ -127,3 +127,17 @@
 @utility dot-hidden {
   scale: 0;
 }
+/* A Slider's thumb (bundle.css `.ed-slider__thumb`): raised; in Chiaro an `outline` edge too, so the
+   white knob on a white page reaches 3 : 1. */
+@utility shadow-knob {
+  box-shadow: var(--shadow-md);
+  &:where([data-theme='light'] *) {
+    box-shadow:
+      0 0 0 var(--border-width) var(--outline),
+      var(--shadow-md);
+  }
+}
+/* A row that scrolls sideways on the phone fades out on its right edge (bundle.css `.ed-chips`). */
+@utility fade-end {
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--spacing-6)), transparent);
+}
