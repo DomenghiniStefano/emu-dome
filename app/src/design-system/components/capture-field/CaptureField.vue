@@ -7,7 +7,9 @@
 // else «Nessun tasto» (both the design system's own texts, `useDsTexts`). `conflict`: the `warning`
 // edge; the warning under it is Field's `warning`. Listening or in conflict, the state's edge holds
 // over the hover and the focus (`data-state` says which).
-// Named by its Field's label through `labelledby`.
+// Named by its Field's label through `labelledby`. The seconds are hidden from a screen reader: the
+// screen announces the listening once (BindingRow).
+import type { HTMLAttributes } from 'vue'
 import { computed } from 'vue'
 import { cn } from '@/design-system/lib/cn'
 import { useDsTexts } from '@/design-system/lib/texts'
@@ -18,6 +20,8 @@ const props = defineProps<{
   countdown?: number
   conflict?: boolean
   labelledby?: string
+  /** The width its container gives it (a BindingRow's key column). */
+  class?: HTMLAttributes['class']
 }>()
 const emit = defineEmits<{ start: []; cancel: [] }>()
 const texts = useDsTexts()
@@ -44,13 +48,18 @@ function onKey(e: KeyboardEvent, listening: boolean) {
     data-ring
     :aria-labelledby="labelledby"
     :data-state="state"
-    :class="cn(captureVariants({ state }))"
+    :class="cn(captureVariants({ state }), props.class)"
     @click="emit('start')"
     @keydown="onKey($event, listening)"
   >
     <template v-if="listening">
       <span>{{ texts.captureListening }}</span>
-      <span v-if="countdown !== undefined" data-slot="capture__count" :class="CAPTURE_COUNT">
+      <span
+        v-if="countdown !== undefined"
+        data-slot="capture__count"
+        :class="CAPTURE_COUNT"
+        aria-hidden="true"
+      >
         {{ countdown }}
       </span>
     </template>

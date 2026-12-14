@@ -12,4 +12,14 @@ export const dsTexts = (): DsTexts => ({
   captureChange: t('ds.capture.change'),
   captureCancelKeyboard: t('ds.capture.cancelKeyboard'),
   captureCancelController: t('ds.capture.cancelController'),
+  // Ridisegno 08
+  settingModified: t('ds.setting.modified'),
+  settingReset: t('ds.setting.reset'),
+  bindListening: t('ds.bind.listening'),
+  bindMove: t('ds.bind.move'),
+  bindSwap: t('ds.bind.swap'),
+  bindCancel: t('ds.bind.cancel'),
+  bindSoon: t('ds.bind.soon'),
+  bindDsOnly: t('ds.bind.dsOnly'),
+  bindKeyboardOnly: t('ds.bind.keyboardOnly'),
 })

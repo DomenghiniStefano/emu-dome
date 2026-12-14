@@ -3506,6 +3506,19 @@
     },
     "banners": {
       "more": "No other notices | {n} more notice | {n} more notices"
+    },
+    "setting": {
+      "modified": "Changed",
+      "reset": "Reset"
+    },
+    "bind": {
+      "listening": "Listening: press a key",
+      "move": "Move here",
+      "swap": "Swap keys",
+      "cancel": "Cancel",
+      "soon": "Coming soon",
+      "dsOnly": "Nintendo DS only",
+      "keyboardOnly": "keyboard only"
     }
   }
 }

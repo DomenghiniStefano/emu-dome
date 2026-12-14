@@ -39,6 +39,16 @@ export const TEST_TEXTS: DsTexts = {
   captureChange: 'Change',
   captureCancelKeyboard: 'Esc to cancel',
   captureCancelController: 'Home to cancel',
+  // Ridisegno 08
+  settingModified: 'Changed',
+  settingReset: 'Reset',
+  bindListening: 'Listening: press a key',
+  bindMove: 'Move here',
+  bindSwap: 'Swap keys',
+  bindCancel: 'Cancel',
+  bindSoon: 'Coming soon',
+  bindDsOnly: 'Nintendo DS only',
+  bindKeyboardOnly: 'keyboard only',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

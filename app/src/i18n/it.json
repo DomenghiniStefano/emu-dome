@@ -3506,6 +3506,19 @@
     },
     "banners": {
       "more": "Nessun altro avviso | {n} altro avviso | {n} altri avvisi"
+    },
+    "setting": {
+      "modified": "Modificato",
+      "reset": "Ripristina"
+    },
+    "bind": {
+      "listening": "In ascolto: premi un tasto",
+      "move": "Sposta qui",
+      "swap": "Scambia i tasti",
+      "cancel": "Annulla",
+      "soon": "Prossimamente",
+      "dsOnly": "Solo Nintendo DS",
+      "keyboardOnly": "solo da tastiera"
     }
   }
 }

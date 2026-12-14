@@ -344,3 +344,33 @@
   --grid-template-columns-stats: repeat(auto-fill, minmax(160px, 1fr));
   --grid-template-columns-stats-tv: repeat(auto-fill, minmax(calc(280px * var(--tv-scale)), 1fr));
 }
+/* Ridisegno 08: the controls' sizes (BindingRow, TesterCard, TouchControls). Not in tokens.json:
+   the Kit's components draw them (bundle.css `--d-bind-w`, `--d-tester-w`, `.ed-tester__keys`,
+   `.ed-pad`). */
+:root {
+  /* A BindingRow's key column, the same for the whole group (`--d-bind-w`), 200 · 192 · 360. */
+  --size-bind: 200px;
+  --size-bind-touch: 192px;
+  --size-bind-tv: calc(360px * var(--tv-scale));
+  /* A setting row's control is at least as tall as a name and its line under it
+     (`.ed-setting__control`: label line, 2, caption line), 38 · 40 · 66. */
+  --size-setting-control: calc(20px + 2px + 16px);
+  --size-setting-control-touch: calc(20px + 2px + 18px);
+  --size-setting-control-tv: calc((34px + 2px + 30px) * var(--tv-scale));
+  /* A key's position after it in a CaptureField («a destra») moves back by half the field's gap
+     (`.ed-capture .ed-capture__hint:not(:first-child)`), 3 · 4 · 6. */
+  --size-capture-hint-pull: 3px;
+  --size-capture-hint-pull-touch: 4px;
+  --size-capture-hint-pull-tv: calc(6px * var(--tv-scale));
+}
+@theme inline reference {
+  --spacing-bind: var(--size-bind);
+  --spacing-bind-touch: var(--size-bind-touch);
+  --spacing-bind-tv: var(--size-bind-tv);
+  --spacing-setting-control: var(--size-setting-control);
+  --spacing-setting-control-touch: var(--size-setting-control-touch);
+  --spacing-setting-control-tv: var(--size-setting-control-tv);
+  --spacing-capture-hint-pull: var(--size-capture-hint-pull);
+  --spacing-capture-hint-pull-touch: var(--size-capture-hint-pull-touch);
+  --spacing-capture-hint-pull-tv: var(--size-capture-hint-pull-tv);
+}
