@@ -1,6 +1,7 @@
 // A Slider (bundle.css `.ed-slider`), one shape: the track and the value at its right, 12 apart;
 // unavailable at `opacity-disabled`.
 export const SLIDER = 'flex min-w-0 items-center gap-3 font-sans'
+export const SLIDER_DISABLED = 'opacity-disabled'
 
 // The area the thumb moves in: as tall as the thumb, inset by half of it at each end, so at 0 and
 // 100 % the thumb stays in its area and falls on the marks.

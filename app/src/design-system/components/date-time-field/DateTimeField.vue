@@ -15,7 +15,7 @@
 // shortcut: on the phone the Kit opens Android's own date and time picker on a touch; here the
 // parts are edited in place as on the desktop, until the platform's picker is wired.
 import type { HTMLAttributes } from 'vue'
-import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch, watchEffect } from 'vue'
 import { CalendarDateTime } from '@internationalized/date'
 import type { DateValue } from 'reka-ui'
 import { DateFieldInput, DateFieldRoot } from 'reka-ui'
@@ -96,8 +96,12 @@ function done(e: KeyboardEvent) {
   leave()
 }
 
-// B while a part has the focus leaves the field; on the field itself it goes on to the screen.
-useNavSection(box, { back: () => (editing.value ? leave() : false) })
+// B while a part has the focus leaves the field; on the field itself it goes on to the screen. The
+// section has a root only while editing: nav.ts sends B to the last section with a root, so a
+// screen with several fields must see only the one being edited.
+const section = shallowRef<HTMLElement | null>(null)
+watchEffect(() => (section.value = editing.value ? box.value : null))
+useNavSection(section, { back: () => leave() })
 
 // The literal between the date and the time (a comma, a space) is the field's gap, not text.
 const isGap = (value: string) => value.trim() === '' || value.trim() === ','

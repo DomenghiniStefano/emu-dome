@@ -20,12 +20,13 @@
    `data-ring="within"`: a choice row (Checkbox, RadioGroup, Switch) draws it on the whole row while
    its hidden native input has the focus, moving with the keyboard or the controller
    (`.ed-choice:has(input:focus-visible)`). */
-[data-ring='field']:is(:has(input:focus), [data-nav-focus]),
+[data-ring='field']:is(:has(input:is(:focus, [data-nav-focus])), [data-nav-focus]),
 :root[data-nav] [data-ring='within']:is(:has(:focus), [data-nav-focus]) {
   outline: var(--ring-width) solid var(--focus-ring);
   outline-offset: var(--ring-offset);
 }
-[data-layout='tv'] [data-ring='field']:is(:has(input:focus), [data-nav-focus]),
+[data-layout='tv']
+  [data-ring='field']:is(:has(input:is(:focus, [data-nav-focus])), [data-nav-focus]),
 :root[data-nav] [data-layout='tv'] [data-ring='within']:is(:has(:focus), [data-nav-focus]),
 :root[data-nav][data-layout='tv'] [data-ring='within']:is(:has(:focus), [data-nav-focus]) {
   outline-width: var(--ring-width-tv);

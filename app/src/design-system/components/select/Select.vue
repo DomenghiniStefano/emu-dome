@@ -7,7 +7,8 @@
 // `labelledby`) or a choice inside a sentence or a title (`Inline`).
 // shortcut: on the phone the Kit opens a sheet of radios; this is the same popup list on every
 // density until the sheet component exists (Ridisegno «Sheet»).
-// Attributes (`id`, `aria-describedby`) go to the field.
+// A long name is cut in the field and whole in its title. Attributes (`id`, `aria-describedby`)
+// go to the field.
 import type { HTMLAttributes } from 'vue'
 import { computed, useTemplateRef } from 'vue'
 import { Check, ChevronDown } from '@lucide/vue'
@@ -24,7 +25,7 @@ import {
 import { cn } from '@/design-system/lib/cn'
 import { zoomedBoundary, zoomedReference } from '@/design-system/lib/zoomed'
 import SelectNavScope from './SelectNavScope.vue'
-import type { SelectOption } from './variants'
+import type { SelectOption } from './select'
 import {
   SELECT_CHEVRON,
   SELECT_INLINE_CHEVRON,
@@ -73,6 +74,7 @@ const reference = computed(() => (trigger.value ? zoomedReference(trigger.value.
       data-slot="select"
       data-ring
       :aria-labelledby="labelledby"
+      :title="inline ? undefined : chosen"
       :class="cn(selectVariants({ form }), props.class)"
     >
       <span :class="inline ? SELECT_INLINE_VALUE : SELECT_VALUE">{{ chosen }}</span>

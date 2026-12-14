@@ -67,3 +67,23 @@ describe('DateTimeField with the controller', () => {
     expect(document.activeElement).toBe(root.querySelector('button'))
   })
 })
+
+const range = { minYear: 1980, maxYear: 2099, locale: 'it-IT' }
+
+describe('DateTimeField among others', () => {
+  it('B leaves the field being edited, not the last one on the screen', async () => {
+    const root = await scope(() => [
+      h(DateTimeField, { modelValue: '2026-12-10T18:30', ...range }),
+      h(DateTimeField, { modelValue: '2026-12-10T18:30', ...range }),
+    ])
+    const [first] = root.querySelectorAll<HTMLElement>('[data-slot="datetime"]')
+    first!.focus()
+    dispatchNav('confirm')
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement?.getAttribute('role')).toBe('spinbutton')
+    dispatchNav('back')
+    await nextTick()
+    expect(document.activeElement).toBe(first)
+  })
+})

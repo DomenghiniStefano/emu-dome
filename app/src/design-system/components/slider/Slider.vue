@@ -14,6 +14,7 @@ import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from 'reka-ui'
 import { cn } from '@/design-system/lib/cn'
 import {
   SLIDER,
+  SLIDER_DISABLED,
   SLIDER_RANGE,
   SLIDER_ROOT,
   SLIDER_THUMB,
@@ -53,7 +54,7 @@ const ticks = computed(() =>
 </script>
 
 <template>
-  <div data-slot="slider" :class="cn(SLIDER, disabled && 'opacity-disabled', props.class)">
+  <div data-slot="slider" :class="cn(SLIDER, disabled && SLIDER_DISABLED, props.class)">
     <SliderRoot
       v-model="values"
       :min="min"
