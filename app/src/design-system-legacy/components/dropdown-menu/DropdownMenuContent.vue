@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The open menu: under its button (`anchor`), its right edge on the button's, the `--spacing-legacy-6`
-// token away, in the page's CSS px at any interface scale (zoomedReference.ts); pushed back in
+// token away, in the page's CSS px at any interface scale (design-system/lib/zoomed.ts); pushed back in
 // from a window edge it would cross, never closer to it than that same gap.
 //
 // With the app's navigation:
@@ -13,11 +13,7 @@
 import type { DropdownMenuContentEmits } from 'reka-ui'
 import { computed } from 'vue'
 import { DropdownMenuContent, DropdownMenuPortal, useForwardPropsEmits } from 'reka-ui'
-import {
-  tokenPx,
-  zoomedBoundary,
-  zoomedReference,
-} from '@/design-system-legacy/components/select/zoomedReference'
+import { tokenPx, zoomedBoundary, zoomedReference } from '@/design-system/lib/zoomed'
 import DropdownMenuNavScope from './DropdownMenuNavScope.vue'
 import { DROPDOWN_MENU_GAP, DropdownMenuVariant, dropdownMenuVariants } from './variants'
 

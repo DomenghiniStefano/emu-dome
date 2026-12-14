@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The open popover: under its button (`anchor`), its right edge on the button's, the `--spacing-legacy-8`
-// token away, in the page's CSS px at any interface scale (zoomedReference.ts); pushed back in
+// token away, in the page's CSS px at any interface scale (design-system/lib/zoomed.ts); pushed back in
 // from a window edge it would cross, never closer to it than that same gap.
 //
 // With the app's navigation:
@@ -18,11 +18,7 @@
 import type { PopoverContentEmits } from 'reka-ui'
 import { computed } from 'vue'
 import { PopoverContent, PopoverPortal, useForwardPropsEmits } from 'reka-ui'
-import {
-  tokenPx,
-  zoomedBoundary,
-  zoomedReference,
-} from '@/design-system-legacy/components/select/zoomedReference'
+import { tokenPx, zoomedBoundary, zoomedReference } from '@/design-system/lib/zoomed'
 import PopoverNavScope from './PopoverNavScope.vue'
 import {
   POPOVER_GAP,

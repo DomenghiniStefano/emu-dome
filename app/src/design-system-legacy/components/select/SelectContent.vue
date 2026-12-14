@@ -15,8 +15,8 @@ import {
   useForwardPropsEmits,
 } from 'reka-ui'
 import { cn } from '@/design-system-legacy/lib/cn'
+import { zoomedBoundary, zoomedReference } from '@/design-system/lib/zoomed'
 import SelectNavScope from './SelectNavScope.vue'
-import { zoomedBoundary, zoomedReference } from './zoomedReference'
 
 // Attributes (an `aria-label`) go to the list, not to the portal around it.
 defineOptions({ inheritAttrs: false })
@@ -36,7 +36,7 @@ const delegated = computed(() => {
 const forwarded = useForwardPropsEmits(delegated, emits)
 
 // The trigger (or the anchor) in CSS px, so the list lands under it at any interface scale, and
-// the window in CSS px as the edge it is kept inside (zoomedReference.ts, #107).
+// the window in CSS px as the edge it is kept inside (design-system/lib/zoomed.ts, #107).
 const boundary = zoomedBoundary()
 const select = injectSelectRootContext()
 const reference = computed(() => {
