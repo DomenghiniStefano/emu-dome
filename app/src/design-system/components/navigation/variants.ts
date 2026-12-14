@@ -15,10 +15,8 @@ export interface NavigationItem {
 export const NavigationEdge = {
   // Held upright: the tab bar at the bottom, the whole width, in the glass of the bar.
   Bottom: 'bottom',
-  // On its side, the camera on the left: a column 96 wide on that edge, room for the notch.
+  // On its side: a column 96 wide on the left (bundle.css `.ed-shell--rail`).
   Left: 'left',
-  // On its side, the camera on the right.
-  Right: 'right',
 } as const
 export type NavigationEdge = (typeof NavigationEdge)[keyof typeof NavigationEdge]
 
@@ -31,12 +29,10 @@ export const navigationVariants = cva(
       edge: {
         [NavigationEdge.Bottom]:
           'touch:w-full touch:flex-row touch:gap-0 touch:pt-1.5 touch:pr-nav-bar-right-touch touch:pb-nav-bar-bottom-touch touch:pl-nav-bar-left-touch',
-        // The column keeps its 96 for the items (NAVIGATION_RAIL_ITEM), the camera's room added on
-        // its edge.
+        // 4 above, 4 and the system's bar below, the system's left inset; the items keep the 96
+        // (NAVIGATION_RAIL_ITEM).
         [NavigationEdge.Left]:
-          'touch:w-auto touch:pt-1 touch:pr-0 touch:pb-nav-bar-bottom-touch touch:pl-camera-left-touch',
-        [NavigationEdge.Right]:
-          'touch:w-auto touch:pt-1 touch:pr-camera-right-touch touch:pb-nav-bar-bottom-touch touch:pl-0',
+          'touch:w-auto touch:pt-1 touch:pr-0 touch:pb-nav-bar-bottom-touch touch:pl-safe-left-touch',
       },
     },
     defaultVariants: { edge: NavigationEdge.Bottom },
@@ -65,12 +61,5 @@ export const NAVIGATION_ICON = 'icon size-icon touch:size-icon-lg tv:size-icon-l
 export const NAVIGATION_LABEL =
   'text-caption font-medium whitespace-nowrap touch:max-w-full touch:truncate tv:text-label-tv'
 
-/**
- * The section `dir` steps from `current` along `ids`: L / R never wrap around, so null at either
- * end (and with no current section).
- */
-export function sectionStep(ids: string[], current: string | null, dir: -1 | 1): string | null {
-  const at = current === null ? -1 : ids.indexOf(current)
-  if (at < 0) return null
-  return ids[at + dir] ?? null
-}
+/** TV's shoulder keys at the tabs' sides, 16 from them; not drawn elsewhere. */
+export const NAVIGATION_KEY = 'mx-4 hidden tv:inline-flex'

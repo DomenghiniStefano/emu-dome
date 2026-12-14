@@ -13,7 +13,7 @@
 }
 @utility glass-bar {
   background-color: var(--glass-bar);
-  backdrop-filter: blur(var(--blur-glass));
+  backdrop-filter: blur(var(--blur-glass)) saturate(var(--saturate-glass));
 }
 /* What floats over everything small (the Tooltip): the thick glass, its colours boosted behind it,
    a line of light along the top edge, and the raised shadow. */

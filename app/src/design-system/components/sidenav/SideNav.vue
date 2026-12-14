@@ -7,15 +7,20 @@
 //
 // Controller and keyboard: nav.ts moves among the items spatially (in TV ← reaches the column from
 // the panel) and clicks the focused one on A / Enter.
+//
+// The default slot is the header above the groups (the section's title, its search on the
+// desktop), 12 above them.
 import { nextTick, ref, watch } from 'vue'
 import { Badge } from '@/design-system/components/badge'
 import {
+  SIDENAV,
   SIDENAV_GROUP,
   SIDENAV_GROUP_LABEL,
   SIDENAV_GROUPS,
   SIDENAV_ITEM,
   SIDENAV_ITEMS,
   SIDENAV_SUB,
+  SIDENAV_TEXT,
   SIDENAV_TITLE,
   type SideNavGroup,
 } from './variants'
@@ -43,11 +48,9 @@ watch(
 </script>
 
 <template>
-  <nav
-    data-slot="sidenav"
-    :aria-label="label"
-    class="flex min-h-0 min-w-0 flex-col gap-3 overflow-hidden"
-  >
+  <nav data-slot="sidenav" :aria-label="label" :class="SIDENAV">
+    <!-- The header: the section's title and, on the desktop, its search. -->
+    <slot />
     <div ref="list" data-slot="sidenav__groups" :class="SIDENAV_GROUPS">
       <!-- A group with no title is its items alone, among the groups (`contents`). -->
       <component
@@ -57,7 +60,7 @@ watch(
         :data-slot="group.label ? 'sidenav__group' : undefined"
         :class="group.label ? SIDENAV_GROUP : 'contents'"
       >
-        <h2 v-if="group.label" data-slot="sidenav__label" :class="SIDENAV_GROUP_LABEL">
+        <h2 v-if="group.label" data-slot="group-label" :class="SIDENAV_GROUP_LABEL">
           {{ group.label }}
         </h2>
         <div data-slot="sidenav__items" :class="SIDENAV_ITEMS">
@@ -71,7 +74,7 @@ watch(
             :class="SIDENAV_ITEM"
             @click="emit('pick', item.id)"
           >
-            <span class="flex min-w-0 flex-1 flex-col">
+            <span :class="SIDENAV_TEXT">
               <span :class="SIDENAV_TITLE">{{ item.label }}</span>
               <span v-if="item.sub" :class="SIDENAV_SUB">{{ item.sub }}</span>
             </span>

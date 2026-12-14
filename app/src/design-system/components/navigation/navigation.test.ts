@@ -5,7 +5,8 @@ import { Cloud, Library, Save, Settings } from '@lucide/vue'
 import { dispatchNav, useNavScope } from '@/nav'
 import { key, place, scope, track, useNavHarness } from '@/design-system/components/navHarness'
 import Navigation from './Navigation.vue'
-import { sectionStep, type NavigationItem } from './variants'
+import { sectionStep, tabStop } from './navigation'
+import type { NavigationItem } from './variants'
 
 useNavHarness()
 
@@ -75,6 +76,39 @@ describe('Navigation with the controller and the keyboard', () => {
     expect(picked).toEqual(['cloud', 'saves'])
   })
 
+  it('a held direction steps once: its repeats do not move', async () => {
+    const root = await scope(() => [
+      h(Navigation, { items, current: 'library', label: 'Sections' }),
+    ])
+    const tabs = [...root.querySelectorAll<HTMLElement>('[data-slot="nav__item"]')]
+    tabs.forEach((t, i) => place(t, 0, i * 70))
+    tabs[0]!.focus()
+    dispatchNav('down')
+    expect(document.activeElement).toBe(tabs[1])
+    dispatchNav('down', { repeat: true })
+    dispatchNav('down', { repeat: true })
+    expect(document.activeElement).toBe(tabs[1])
+  })
+
+  it('one Tab stop: the current section, then the one last focused; the arrows reach the rest', async () => {
+    const stopsIn = (root: Element) =>
+      [...root.querySelectorAll<HTMLElement>('[data-slot="nav__item"]')]
+        .filter(t => t.tabIndex === 0)
+        .map(t => t.textContent)
+    const bare = track(mount(Navigation, { props: { items, current: 'cloud', label: 'Sections' } }))
+    expect(stopsIn(bare.element)).toEqual(['Cloud'])
+    // In a scope that focuses its first element, the bar's first item is the one focused.
+    const root = await scope(() => [h(Navigation, { items, current: 'cloud', label: 'Sections' })])
+    const tabs = [...root.querySelectorAll<HTMLElement>('[data-slot="nav__item"]')]
+    const stops = () => stopsIn(root)
+    tabs.forEach((t, i) => place(t, 0, i * 70))
+    tabs[2]!.focus()
+    key('ArrowDown')
+    expect(document.activeElement).toBe(tabs[3])
+    await nextTick()
+    expect(stops()).toEqual(['Settings'])
+  })
+
   it('L / R change section from the screen, and stop at the ends', async () => {
     const picked = screen('saves')
     await nextTick()
@@ -126,5 +160,13 @@ describe('Navigation', () => {
     expect(sectionStep(ids, 'library', -1)).toBeNull()
     expect(sectionStep(ids, 'settings', 1)).toBeNull()
     expect(sectionStep(ids, null, 1)).toBeNull()
+  })
+
+  it('tabStop: the item last focused, else the current one, else the first', () => {
+    const ids = items.map(i => i.id)
+    expect(tabStop(ids, 'saves', 'cloud')).toBe('saves')
+    expect(tabStop(ids, null, 'cloud')).toBe('cloud')
+    expect(tabStop(ids, 'gone', null)).toBe('library')
+    expect(tabStop([], null, null)).toBeNull()
   })
 })
