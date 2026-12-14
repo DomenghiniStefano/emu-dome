@@ -95,12 +95,7 @@ Git: `develop` is the integration branch, checked out in the main worktree; work
 `stage` takes `develop` (merged, version raised) for a test build on Google Play's internal track, pushed only when
 the owner asks for one (its CI uploads it, `.github/workflows/stage.yml`, `docs/release.md` «Test builds»).
 No push to `main` (from 1.0.0, the release: `.github/workflows/main.yml` uploads to Play's production after the
-owner's approval). **Redesign** (Trello #422, priority 1): the interface is being rebuilt 1:1 on the designer's Kit and
-screens, components from zero first, then the screens, on the long-lived branch `redesign` (worktree
-`C:\Projects\emu-dome.wt\redesign`, sub-branches per batch merged into it). No graphic change on `develop`, which
-keeps taking fixes and hotfixes for `stage`; `develop` is merged into `redesign` after each hotfix; `redesign` never
-goes to `stage` and enters `develop` once, after the final 1:1 check (`docs/release.md`). UX doubts about the design
-never block the porting: they go to Trello #423. **Merge rule**: `./scripts/check.ps1` green on the merge commit itself
+owner's approval). **Merge rule**: `./scripts/check.ps1` green on the merge commit itself
 (not only on the branch) before `git push` of `develop`; `wip` commits are squashed before merging, never merged as
 they are. **Checks on work branches**: only targeted ones while working (the
 touched crates' tests and clippy, typecheck, lint, the touched Vitest files), `./scripts/check.ps1 --fast` once at the
