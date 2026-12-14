@@ -63,7 +63,7 @@ const SEPARATOR = [
 // Unavailable: `aria-disabled`, icon and tail at `opacity-muted`, the title in `ink-muted`, the
 // reason (the subtitle) full.
 export const listItemVariants = cva(
-  'group/item relative flex min-h-row w-full items-center gap-3 border-0 bg-transparent px-4 py-2.5 text-left font-sans text-ink no-underline touch:min-h-row-touch touch:py-3 tv:min-h-row-tv tv:px-8 tv:py-5 tv:has-nav-focus:bg-surface-bright ' +
+  'group/item relative flex min-h-row-min w-full items-center gap-3 border-0 bg-transparent px-4 py-2.5 text-left font-sans text-ink no-underline touch:min-h-row-min-touch touch:py-3 tv:min-h-row-min-tv tv:px-8 tv:py-5 tv:has-nav-focus:bg-surface-bright ' +
     SEPARATOR,
   {
     variants: {

@@ -119,13 +119,43 @@
   --container-6xl: 1152px;
 }
 
+/* Ridisegno 06: Navigation and SideNav. */
+:root {
+  /* Pending (bundle.css literals with no name): the Navigation's side bar, 96 wide (`.ed-nav`), and
+     its item, 64 tall (`.ed-nav__item`). */
+  --size-nav-rail: 96px;
+  --size-nav-item: 64px;
+  /* The phone's section bar: its 4 at the sides and below, plus the system's insets
+     (`env(safe-area-inset-*)`, `viewport-fit=cover` in index.html). */
+  --size-nav-bar-left-touch: calc(var(--spacing-1) + env(safe-area-inset-left, 0px));
+  --size-nav-bar-right-touch: calc(var(--spacing-1) + env(safe-area-inset-right, 0px));
+  --size-nav-bar-bottom-touch: calc(var(--spacing-1) + var(--size-safe-bottom-touch));
+  /* The phone on its side: the column on the left keeps the system's inset on that side. */
+  --size-safe-left-touch: env(safe-area-inset-left, 0px);
+  /* A list's row, at least (bundle.css `--d-row-min`, the ListItem v2): 44 · TV 96. */
+  --size-row-min: 44px;
+  --size-row-min-tv: calc(96px * var(--tv-scale));
+  /* «Where you are»'s mark (bundle.css `--d-mark`): the strong edge, twice that in TV. */
+  --size-mark: var(--border-width-strong);
+  --size-mark-tv: calc(var(--border-width-strong) * 2);
+}
+@theme inline reference {
+  --spacing-nav-rail: var(--size-nav-rail);
+  --spacing-nav-item: var(--size-nav-item);
+  --spacing-nav-bar-left-touch: var(--size-nav-bar-left-touch);
+  --spacing-nav-bar-right-touch: var(--size-nav-bar-right-touch);
+  --spacing-nav-bar-bottom-touch: var(--size-nav-bar-bottom-touch);
+  --spacing-safe-left-touch: var(--size-safe-left-touch);
+  --spacing-row-min: var(--size-row-min);
+  --spacing-row-min-tv: var(--size-row-min-tv);
+  --spacing-mark: var(--size-mark);
+  --spacing-mark-tv: var(--size-mark-tv);
+}
 /* Ridisegno 04: the containers' sizes. Not in tokens.json: the Kit's components draw them
    (bundle.css `--d-row-min`, `--d-tile`, the Tabs' mark, the choice card's check and grids). */
 :root {
-  /* A list row's least height. */
-  --size-row: 44px;
-  --size-row-touch: 56px;
-  --size-row-tv: calc(96px * var(--tv-scale));
+  /* A list row's least height on the phone (desktop and TV: `--size-row-min`, Ridisegno 06). */
+  --size-row-min-touch: 56px;
   /* The mark under the current tab: 3 in every density. */
   --size-tab-mark: 3px;
   /* A choice card's check, 24 in every density; the room a choice card laid as a row keeps for it
@@ -145,9 +175,7 @@
   --size-item-rule-tv: calc(var(--spacing-8) + var(--size-icon-xl) + var(--spacing-3));
 }
 @theme inline reference {
-  --spacing-row: var(--size-row);
-  --spacing-row-touch: var(--size-row-touch);
-  --spacing-row-tv: var(--size-row-tv);
+  --spacing-row-min-touch: var(--size-row-min-touch);
   --spacing-tab-mark: var(--size-tab-mark);
   --spacing-check: var(--size-check);
   --spacing-check-room: var(--size-check-room);
