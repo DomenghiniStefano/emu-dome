@@ -7,9 +7,13 @@
 import { BellOff, Trash2 } from '@lucide/vue'
 import type { Notification } from '@/emu'
 import { useI18n } from '@/i18n/typed'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { EmptyState } from '@/design-system/components/empty-state'
-import { Segmented, SegmentedItem, SegmentedVariant } from '@/design-system/components/segmented'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import { EmptyState } from '@/design-system-legacy/components/empty-state'
+import {
+  Segmented,
+  SegmentedItem,
+  SegmentedVariant,
+} from '@/design-system-legacy/components/segmented'
 import NoticeRow from './NoticeRow.vue'
 import type { NoticeAction, NoticeFilter } from './notifications'
 import type { useNoticeRows } from './useNoticeRows'

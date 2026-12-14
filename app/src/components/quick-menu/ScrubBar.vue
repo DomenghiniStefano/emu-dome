@@ -4,7 +4,7 @@
 // there, anything else gives the moment back (Rust's `Command::Scrub`).
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Slider } from '@/design-system/components/slider'
+import { Slider } from '@/design-system-legacy/components/slider'
 
 const props = defineProps<{
   /** The seconds the rewind holds: the bar's length. */

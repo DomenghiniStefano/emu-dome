@@ -5,8 +5,8 @@
 import { ref, useId } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ChevronDown, ChevronUp } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Card, CardVariant } from '@/design-system/components/card'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import { Card, CardVariant } from '@/design-system-legacy/components/card'
 import CloudHowPoints from './CloudHowPoints.vue'
 
 const { t } = useI18n()

@@ -10,9 +10,9 @@
 // bar reaches under the status bar: its glass behind it, its content below (`pt-safe-top`).
 import { useI18n } from '@/i18n/typed'
 import { Search } from '@lucide/vue'
-import markSmall from '@/design-system/brand/emudome-mark-small.svg'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Kbd } from '@/design-system/components/kbd'
+import markSmall from '@/design-system-legacy/brand/emudome-mark-small.svg'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import { Kbd } from '@/design-system-legacy/components/kbd'
 import CloudSyncSign from '@/components/cloud/CloudSyncSign.vue'
 import NotificationBell from '@/components/notifications/NotificationBell.vue'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'

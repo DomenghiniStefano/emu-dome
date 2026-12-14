@@ -9,7 +9,7 @@ import { useI18n } from '@/i18n/typed'
 import { useStreamerMode } from '@/composables/useStreamerMode'
 import { ExternalLink, Folder, FolderSync, Pencil } from '@lucide/vue'
 import type { CloudFolderRef } from '@/emu'
-import { Button, ButtonSize } from '@/design-system/components/button'
+import { Button, ButtonSize } from '@/design-system-legacy/components/button'
 import CloudFolderRename from './CloudFolderRename.vue'
 import { useFolderRow } from './useCloudFolder'
 

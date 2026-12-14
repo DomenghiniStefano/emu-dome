@@ -3,8 +3,8 @@
 // save shortcut), «Apri la libreria», «Importa salvataggi…» and the formats an import reads.
 import { useI18n } from '@/i18n/typed'
 import { Import, Library, Save } from '@lucide/vue'
-import { Button, ButtonSize } from '@/design-system/components/button'
-import { EmptyState } from '@/design-system/components/empty-state'
+import { Button, ButtonSize } from '@/design-system-legacy/components/button'
+import { EmptyState } from '@/design-system-legacy/components/empty-state'
 
 defineProps<{ text: string }>()
 const emit = defineEmits<{ openLibrary: []; import: [] }>()

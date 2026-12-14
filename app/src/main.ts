@@ -6,17 +6,17 @@ import { startTheme } from '@/lib/theme'
 import { DevRoute } from '@/lib/devRoutes'
 import { catchEverything } from '@/lib/errors'
 import { hideSplash } from '@/lib/splash'
-import '@/design-system/index.css'
+import '@/design-system-legacy/index.css'
 import './styles.css'
 
 startTheme()
 startAppearance()
 startLanguage()
 
-// The Kit page (every primitive in every state) exists only in development: behind
-// import.meta.env.DEV the production build drops the dynamic import, and src/design-system/kit/ with it.
-if (import.meta.env.DEV && window.location.hash === DevRoute.Kit) {
-  void import('@/design-system/kit/KitPage.vue').then(({ default: KitPage }) => {
+// The Kit page of the old design system (`#kit-legacy`) exists only in development: behind
+// import.meta.env.DEV the production build drops the dynamic import, and src/design-system-legacy/kit/ with it.
+if (import.meta.env.DEV && window.location.hash === DevRoute.KitLegacy) {
+  void import('@/design-system-legacy/kit/KitPage.vue').then(({ default: KitPage }) => {
     createApp(KitPage).use(i18n).mount('#app')
     hideSplash()
   })

@@ -3,11 +3,11 @@
 // and «Modifica le scorciatoie» down to C03.
 import { useI18n } from '@/i18n/typed'
 import { Pencil } from '@lucide/vue'
-import { Button } from '@/design-system/components/button'
-import { Card, CardVariant } from '@/design-system/components/card'
+import { Button } from '@/design-system-legacy/components/button'
+import { Card, CardVariant } from '@/design-system-legacy/components/card'
 import type { RememberLine } from './shortcutLines'
-import { Kbd } from '@/design-system/components/kbd'
-import { LabelledBlock } from '@/design-system/components/labelled-block'
+import { Kbd } from '@/design-system-legacy/components/kbd'
+import { LabelledBlock } from '@/design-system-legacy/components/labelled-block'
 
 defineProps<{ lines: RememberLine[]; hint: string }>()
 const emit = defineEmits<{ edit: [] }>()

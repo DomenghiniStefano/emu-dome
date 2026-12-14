@@ -5,7 +5,7 @@
 // this text and greys the name (the control beside it keeps its colour).
 import { useI18n, type MessageKey } from '@/i18n/typed'
 import type { SettingDevice } from '@/emu'
-import { Badge } from '@/design-system/components/badge'
+import { Badge } from '@/design-system-legacy/components/badge'
 
 defineProps<{
   name: string

@@ -15,7 +15,7 @@ import { library } from '@/lib/library'
 import DetailsAction from './DetailsAction.vue'
 import DetailsCard from './DetailsCard.vue'
 import { deviceLine, documentFolder, gameFacts, isDocument, playFacts } from './gameFiles'
-import { Heading, HeadingVariant } from '@/design-system/components/heading'
+import { Heading, HeadingVariant } from '@/design-system-legacy/components/heading'
 
 const props = defineProps<{ game: LibraryGame; device?: SettingDevice | null }>()
 

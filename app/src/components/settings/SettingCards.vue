@@ -3,7 +3,7 @@
 // apply a bundle and are never selected (`apply`: a card asks to apply its preset, the row opens
 // the confirmation). An option shown but not available yet is faded and says so.
 import { useI18n } from '@/i18n/typed'
-import { Card, CardDescription, CardVariant } from '@/design-system/components/card'
+import { Card, CardDescription, CardVariant } from '@/design-system-legacy/components/card'
 import { cardPreview } from './settingRowModel'
 import type { RowOption } from './useSettingRow'
 

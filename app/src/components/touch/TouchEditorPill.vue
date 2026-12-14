@@ -4,7 +4,7 @@
 // pinch (as the C09 editor's pill).
 import { useI18n } from '@/i18n/typed'
 import { Save, SlidersHorizontal } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 
 defineProps<{
   /** The picked control's name (or «Tocca un comando»). */

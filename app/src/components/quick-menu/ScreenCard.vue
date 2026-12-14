@@ -4,7 +4,7 @@
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import type { ScreenCard } from './screenCards'
 import { useSay } from '@/i18n/message'
 import { FocusMark } from './view'

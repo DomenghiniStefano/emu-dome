@@ -9,7 +9,7 @@
 // covered the tab bar (#212), and the phone has its popup instead (UpdateReadyDialog).
 import { useI18n } from '@/i18n/typed'
 import { Clock, RefreshCw } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useUpdateOffer } from '@/composables/useUpdateOffer'
 

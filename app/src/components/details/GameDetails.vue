@@ -24,7 +24,7 @@ import { useErrorSink } from '@/composables/useToasts'
 import { useSeparateGame } from '@/composables/useSeparateGame'
 import { library } from '@/lib/library'
 import { useGameUnavailable } from '@/composables/useGameUnavailable'
-import { Tabs, TabsList, TabsSize, TabsTrigger } from '@/design-system/components/tabs'
+import { Tabs, TabsList, TabsSize, TabsTrigger } from '@/design-system-legacy/components/tabs'
 import CoverPicker from '@/components/cover/CoverPicker.vue'
 import GameRenameDialog from '@/components/cover/GameRenameDialog.vue'
 import DetailsInfo from './DetailsInfo.vue'
@@ -38,7 +38,7 @@ import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { focusInitial, useEscapeBack, useNavSection } from '@/nav'
 import { useGameOverrides } from './useGameOverrides'
 import { useResumePoint } from './useResumePoint'
-import { SectionPage, SectionWidth } from '@/design-system/components/section-page'
+import { SectionPage, SectionWidth } from '@/design-system-legacy/components/section-page'
 
 const props = defineProps<{ id: GameId }>()
 const emit = defineEmits<{

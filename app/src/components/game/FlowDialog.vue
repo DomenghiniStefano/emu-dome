@@ -19,7 +19,7 @@ import {
   DialogFooterLayout,
   DialogTitle,
   DialogTone,
-} from '@/design-system/components/dialog'
+} from '@/design-system-legacy/components/dialog'
 
 const props = withDefaults(
   defineProps<{

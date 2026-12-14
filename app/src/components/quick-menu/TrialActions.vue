@@ -2,7 +2,7 @@
 // The two answers to the changes «in prova»: undo them, or save them for this game.
 import { useI18n } from '@/i18n/typed'
 import { Save, Undo2 } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 
 defineEmits<{ discard: []; commitGame: [] }>()
 

@@ -27,8 +27,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Rows2 } from '@lucide/vue'
-import { Button, ButtonVariant } from '@/design-system/components/button'
-import { Kbd } from '@/design-system/components/kbd'
+import { Button, ButtonVariant } from '@/design-system-legacy/components/button'
+import { Kbd } from '@/design-system-legacy/components/kbd'
 
 import {
   emu,

@@ -9,10 +9,15 @@ import { useI18n } from '@/i18n/typed'
 import { ArchiveRestore, RotateCcw, Save, Undo2, Zap } from '@lucide/vue'
 import { isAutoSlot, type SlotInfo, type StateLoadBlock } from '@/emu'
 import { stateLoadBlockText } from '@/i18n/labels'
-import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { CardVariant } from '@/design-system/components/card'
-import { LabelledBlock } from '@/design-system/components/labelled-block'
-import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
+import {
+  Button,
+  ButtonFade,
+  ButtonSize,
+  ButtonVariant,
+} from '@/design-system-legacy/components/button'
+import { CardVariant } from '@/design-system-legacy/components/card'
+import { LabelledBlock } from '@/design-system-legacy/components/labelled-block'
+import { RadioGroup, RadioGroupItem } from '@/design-system-legacy/components/radio-group'
 import PageRow from './PageRow.vue'
 import QuickSlotTile from './QuickSlotTile.vue'
 import PhoneNotice from './PhoneNotice.vue'

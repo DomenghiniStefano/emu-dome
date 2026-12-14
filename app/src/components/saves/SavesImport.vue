@@ -7,11 +7,11 @@ import { useI18n } from '@/i18n/typed'
 import { File as FileIcon, Gamepad2, Import } from '@lucide/vue'
 import type { GameSaves, ImportCandidate, LibraryGame } from '@/emu'
 import { saveWhenLabel } from '@/i18n/labels'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Card } from '@/design-system/components/card'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import { Card } from '@/design-system-legacy/components/card'
 import ImportStep from './ImportStep.vue'
 import SaveWarning from './SaveWarning.vue'
-import { Heading } from '@/design-system/components/heading'
+import { Heading } from '@/design-system-legacy/components/heading'
 
 const props = defineProps<{
   candidate: ImportCandidate | null

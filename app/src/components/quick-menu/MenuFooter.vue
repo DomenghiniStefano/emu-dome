@@ -4,8 +4,8 @@
 // in use (none on touch, nor in the phone's sheet).
 import { useI18n } from '@/i18n/typed'
 import { Play, Power } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Kbd, KbdSize, KbdVariant } from '@/design-system/components/kbd'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import { Kbd, KbdSize, KbdVariant } from '@/design-system-legacy/components/kbd'
 import { FocusMark } from './view'
 
 defineProps<{

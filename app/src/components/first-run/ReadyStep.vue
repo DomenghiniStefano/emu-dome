@@ -3,7 +3,7 @@
 // sign-in, another folder or emulator), and how to open the quick menu.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Card, CardVariant } from '@/design-system/components/card'
+import { Card, CardVariant } from '@/design-system-legacy/components/card'
 import type { FolderImport } from '@/emu'
 import type { ImportState } from './imports'
 import type { ImportAction } from './useFirstRunImports'
@@ -14,7 +14,7 @@ import { CoverSize } from '@/components/cover/variants'
 import ImportRow from './ImportRow.vue'
 import DriveRow from './DriveRow.vue'
 import StepLayout from './StepLayout.vue'
-import { Heading, HeadingVariant } from '@/design-system/components/heading'
+import { Heading, HeadingVariant } from '@/design-system-legacy/components/heading'
 
 const props = defineProps<{
   phone: boolean

@@ -4,8 +4,8 @@
 // takes the focus; the deletion is the danger action.
 import type { Component } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { DialogTone } from '@/design-system/components/dialog'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import { DialogTone } from '@/design-system-legacy/components/dialog'
 import FlowDialog from '@/components/game/FlowDialog.vue'
 
 // `busy`: the deletion runs while the dialog stays open; its confirm button turns (Button

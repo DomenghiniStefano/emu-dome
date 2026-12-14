@@ -8,7 +8,7 @@
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { X } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import {
   Dialog,
   DialogClose,
@@ -16,7 +16,7 @@ import {
   DialogDescription,
   DialogSize,
   DialogTitle,
-} from '@/design-system/components/dialog'
+} from '@/design-system-legacy/components/dialog'
 import { useShellJump } from '@/components/shell/useShellJump'
 import CloudStatusCard from './CloudStatusCard.vue'
 import { cloud, gameTitle } from './cloudState'

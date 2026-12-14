@@ -7,7 +7,7 @@
 // press (nav.ts `data-nav-once`).
 import { ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import { SECTION_ICONS, SECTIONS, type Section } from './sections'
 
 const props = defineProps<{

@@ -20,7 +20,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { useNavSection } from '@/nav'
-import { SectionPage, SectionWidth } from '@/design-system/components/section-page'
+import { SectionPage, SectionWidth } from '@/design-system-legacy/components/section-page'
 import CloudFolderDialog from './CloudFolderDialog.vue'
 import CloudGames from './CloudGames.vue'
 import CloudHeader from './CloudHeader.vue'

@@ -6,8 +6,8 @@
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ChevronDown, RotateCcw } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Popover, PopoverContent } from '@/design-system/components/popover'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import { Popover, PopoverContent } from '@/design-system-legacy/components/popover'
 import type { ShowKey, Sort } from './librarySort'
 import LibraryFilters from './LibraryFilters.vue'
 

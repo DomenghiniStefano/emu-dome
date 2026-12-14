@@ -4,7 +4,7 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ArrowLeftRight, Undo2 } from '@lucide/vue'
-import { Button } from '@/design-system/components/button'
+import { Button } from '@/design-system-legacy/components/button'
 
 defineProps<{ text: string }>()
 const emit = defineEmits<{ swap: []; cancel: [] }>()

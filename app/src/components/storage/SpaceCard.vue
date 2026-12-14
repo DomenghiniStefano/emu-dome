@@ -6,7 +6,7 @@
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import type { StorageBreakdown } from '@/emu'
-import { Card } from '@/design-system/components/card'
+import { Card } from '@/design-system-legacy/components/card'
 import { sizeLabel } from '@/i18n/labels'
 import { barSlices, type BarPart } from './storage'
 

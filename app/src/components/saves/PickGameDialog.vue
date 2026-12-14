@@ -3,7 +3,7 @@
 // (and focused first), «Annulla». Controller / keyboard: FlowDialog's own nav scope.
 import { useI18n } from '@/i18n/typed'
 import type { LibraryGame } from '@/emu'
-import { Button, ButtonSize } from '@/design-system/components/button'
+import { Button, ButtonSize } from '@/design-system-legacy/components/button'
 import FlowDialog from '@/components/game/FlowDialog.vue'
 import SavesGameRow from './SavesGameRow.vue'
 

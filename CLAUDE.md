@@ -275,7 +275,7 @@ crates/emudome-sync      Google Drive sync, no OS code: OAuth, Drive REST, index
                          CloudService
 app/src-tauri            Tauri shell: wiring, GameSession, commands, events, video (wgpu), audio (cpal), pads,
                          settings / library / cloud / notifications / updates commands, closing, health
-app/src                  Vue interface: components/<feature>/, design-system/, composables/, lib/, i18n/,
+app/src                  Vue interface: components/<feature>/, design-system-legacy/, composables/, lib/, i18n/,
                          generated/ (from the Rust contract), nav.ts, emu.ts
 ```
 
@@ -461,8 +461,8 @@ included), Prettier (`format:check`), Vitest (`pnpm test`), the design system co
 (`scripts/scan-conventions.mjs`, blocking in every file: no literal colour, alpha modifier or `dark:` in classes, no
 px / rem / em length or bracketed opacity, z-index, duration or curve in a class, no bare-number opacity / z-index /
 duration / edge width / outline offset, no `!` override, no string variant, no raw `<button>` / `<input>` outside
-`design-system/components`, no `<style>`, no `phone` / `touch` prop used only in `:class`, no hand-written widget role (`dialog`,
-`radio`, `menu`…) outside `design-system/components` except the shrinking list `HAND_ROLES_PENDING`, no `<Button>` named with both
+`design-system-legacy/components`, no `<style>`, no `phone` / `touch` prop used only in `:class`, no hand-written widget role (`dialog`,
+`radio`, `menu`…) outside `design-system-legacy/components` except the shrinking list `HAND_ROLES_PENDING`, no `<Button>` named with both
 `aria-label` and `title` (an icon alone takes `label`, #104), no `<Button>` / `<LinkRow>` / `<DropdownMenuItem>` /
 `<Card as="button">` with no action (a handler, `to`, submit, `as-child`, a static `disabled`, a wrapper that gives
 it one, the component's root, or `<!-- no-action: why -->`, #112); the rows and what each cannot see are in
@@ -525,7 +525,7 @@ checked; `te()` and `<I18nT keypath>` take any string.
   strip, a progress line. Never a wait with nothing on screen (#188, audit #194).
 - Every menu is fully usable with the controller: a new screen registers `useNavScope` (`app/src/nav.ts`)
   and marks its first element; the routing itself is unit-tested (`hotkeys.rs`), the scope tree and the primitives'
-  keys too (`nav.test.ts`, `design-system/components/nav.test.ts`), the screens are not.
+  keys too (`nav.test.ts`, `design-system-legacy/components/nav.test.ts`), the screens are not.
 - Texts: address the user directly, verb first on buttons, no exclamation marks; errors say what to do.
 - The design system's tokens and look (graphite, accent only on the main action, glass, Lucide icons).
 - Which form a button takes (#104, docs/frontend-conventions.md «Icons on buttons»): main actions and the actions of
@@ -547,13 +547,13 @@ review-only list above. A rule in neither place is the thing this section exists
 ## Interface and tone
 
 - Design system: **EmuDome Design System** (a copy of GameDome's that evolves on its own),
-  https://claude.ai/artifact/TEz4yQgd1w27HRQLt4beAy. Its tokens live in `app/src/design-system/tokens/` (see below).
+  https://claude.ai/artifact/TEz4yQgd1w27HRQLt4beAy. Its tokens live in `app/src/design-system-legacy/tokens/` (see below).
 - Modern console style, dark theme:
   - neutral graphite, the colour comes from the covers;
   - amber (`accent`, the app icon's #faa40f, dark text on it; `general.accent` offers four other
     swatches) only on the main action, and as the play glyph of every game in the phone's library
     (`ButtonVariant.Glyph`). For these colours the repo's tokens (`colors.css`,
-    `design-system/lib/accent.ts`) are the reference, not the design system artifact;
+    `design-system-legacy/lib/accent.ts`) are the reference, not the design system artifact;
   - glass for panels and menus;
   - Lucide icons, no emoji.
 - In game **no interface**: everything goes through the quick menu (Esc / Home button).
@@ -570,16 +570,16 @@ Migration done: Trello #61 (foundations) → #62 (every screen moved) → #65 (o
 role tokens, shared components, feature folders) → #63 (rules blocking everywhere). New screens and graphic work
 are written only in this structure; `docs/frontend-conventions.md` is the full reference.
 
-- **Tokens** in `app/src/design-system/tokens/`, one file per family: `colors.css`, `typography.css`, `spacing.css`,
-  `radius.css`, `shadow.css`, `opacity.css`, `motion.css`, `layers.css`; imported by `design-system/index.css`.
+- **Tokens** in `app/src/design-system-legacy/tokens/`, one file per family: `colors.css`, `typography.css`, `spacing.css`,
+  `radius.css`, `shadow.css`, `opacity.css`, `motion.css`, `layers.css`; imported by `design-system-legacy/index.css`.
   - Tailwind v4 reads them in `@theme`, with its default scales **reset**: a colour, size, radius, shadow or
     duration that is not a token generates no class at all. Preflight is off.
   - Names come from the design system (`title`, `heading`, `body`, `space-*`, `control`, `radius-*`, `glow-*`…).
     One value per step: a new value is a design-system change (decided with the owner), never a literal in a screen.
-  - Themes (Scuro / Nero / Chiaro) and the runtime accent (`lib/appearance.ts`, `design-system/lib/accent.ts`) are CSS variables on
+  - Themes (Scuro / Nero / Chiaro) and the runtime accent (`lib/appearance.ts`, `design-system-legacy/lib/accent.ts`) are CSS variables on
     `:root` / `[data-theme]`; Tailwind points at them (`@theme inline`), so a theme or accent change needs no class.
-  - Glass, glow and other compound looks are named utilities (`design-system/styles/utilities.css`), not long class strings.
-- **Primitives** in `app/src/design-system/components/<name>/`, all on **Reka UI** (one standard, no hand-made ones):
+  - Glass, glow and other compound looks are named utilities (`design-system-legacy/styles/utilities.css`), not long class strings.
+- **Primitives** in `app/src/design-system-legacy/components/<name>/`, all on **Reka UI** (one standard, no hand-made ones):
   `index.ts` re-exports, `variants.ts` holds the variants as `as const` constants (`ButtonVariant.Primary`, never
   `variant="primary"`), the parts are `.vue` files. Today: Button, Card, Chip, Tabs, Segmented, Slider, Select,
   Switch, Dialog, Popover, DropdownMenu, RadioGroup, Checkbox, Input, Heading, Badge, Kbd, Progress, EmptyState,
@@ -592,7 +592,7 @@ are written only in this structure; `docs/frontend-conventions.md` is the full r
   radius, shadows, opacity. Where a value has a role it has a role name (`radius-control`, `spacing-card-pad`,
   `spacing-section-x`…), so changing it everywhere is one edit. Values not decided yet are tokens under a
   «pending» comment (decided with the owner), never literals in a screen. Internal design variables only, not user settings.
-- **Touch look**: one `data-density="touch"` on `<html>` (`design-system/lib/useDensity.ts`) and the `touch:` variant;
+- **Touch look**: one `data-density="touch"` on `<html>` (`design-system-legacy/lib/useDensity.ts`) and the `touch:` variant;
   components never take a `phone` / `touch` prop just to change their look. It is on for the phone upright and
   on its side (#29). The phone's shell keeps clear of the system's bars and the notch with the `safe-*` /
   `camera-*` spacing tokens (`env(safe-area-inset-*)`, `viewport-fit=cover` in `index.html`).
@@ -618,13 +618,13 @@ are written only in this structure; `docs/frontend-conventions.md` is the full r
   change a short choice / switch / slider / colour in place, A opens long choices in a full-screen sheet, X resets,
   a kind it does not draw keeps the desk's row; `tvSettingRow.ts` decides, pure); the quick menu and the other
   sections keep the desk's layout scaled up (`zoom-tv`).
-- **`cn()`** (`app/src/design-system/lib/cn.ts`) merges classes and learns the token names from the theme CSS (`design-system/lib/themeKeys.ts`).
+- **`cn()`** (`app/src/design-system-legacy/lib/cn.ts`) merges classes and learns the token names from the theme CSS (`design-system-legacy/lib/themeKeys.ts`).
 - **Controller**: one generic rule in `nav.ts`. An element that owns its keys (by the attributes Reka renders, never
   by component name) takes the arrows along its axis and Enter; a controller step is sent to it as that key; at its
   ends nav.ts moves spatially. Select, Dialog, Popover and DropdownMenu take B while open; a menu item owns Enter
   (its arrows stay nav.ts's, inside the menu's scope); entering a radio group lands on its chosen radio. Tested in Vitest
-  (`design-system/components/nav.test.ts`) and in a real browser (`scripts/headless/kit-nav.mjs`).
-- **Kit page** (`app/src/design-system/kit/`, `#kit`, development only, not in the build): every primitive and the main feature
+  (`design-system-legacy/components/nav.test.ts`) and in a real browser (`scripts/headless/kit-nav.mjs`).
+- **Kit page** (`app/src/design-system-legacy/kit/`, `#kit`, development only, not in the build): every primitive and the main feature
   components (`kit/features/`) in every state, the three themes, the five accents. A new primitive or variant is
   added there first. It is also the review board: under each section `KitIssue`s (problem, «Ora» /
   «Proposta» rendered with the real components, solution; status open / proposed / decided) and an index with the
@@ -635,11 +635,11 @@ are written only in this structure; `docs/frontend-conventions.md` is the full r
   role paddings tight (`card-pad` 10, `dialog-pad` 16, `section-x` 16); appearing things fade with 4 px of rise or a
   3% pop, a pressed button gives 2% (`tokens/motion.css`, keyed by the primitives' `data-slot`); the shell's sections
   enter the same way. The phone's touch target (44) and the TV sizes stay. A new component folder must be listed as
-  an `@source` in `design-system/index.css`, or the classes only it uses are never generated (the closing strip once lost
+  an `@source` in `design-system-legacy/index.css`, or the classes only it uses are never generated (the closing strip once lost
   its padding that way).
 - **Where a file goes** (`app/src/`), by what owns it:
-  - `design-system/`: the design system, all of it (tokens, named looks, primitives in `components/<name>/`, their
-    helpers, the mark, the Kit); `design-system/README.md` is its map. It imports nothing of the app but `nav.ts`
+  - `design-system-legacy/`: the design system, all of it (tokens, named looks, primitives in `components/<name>/`, their
+    helpers, the mark, the Kit); `design-system-legacy/README.md` is its map. It imports nothing of the app but `nav.ts`
     and `generated/` (ESLint, `app/eslint.config.js`; `kit/` excepted: it shows the feature components too).
   - `components/<feature>/`: everything one feature is: its screen root (`LibraryView.vue`, `QuickMenu.vue`…), its
     parts, its composables (`useX.ts`), its pure modules (`x.ts`) and their tests. A component another feature reuses
@@ -647,7 +647,7 @@ are written only in this structure; `docs/frontend-conventions.md` is the full r
   - `composables/` (`useX`) and `lib/` (plain modules and helpers) only for what 2+ features, or the root for the
     whole app, use. A module only one feature uses moves into that feature's folder.
   - The root holds the app's wiring only: `main.ts`, `App.vue`, `emu.ts`, `nav.ts`, `styles.css`, `i18n/`,
-    `design-system/`.
+    `design-system-legacy/`.
 - **Imports**: `./name` for a file in the same folder, `@/path` for anything else (never `../`, never `./sub/x`),
   so a path reads the same in every file and a move changes only the moved file's importers. `vi.mock` names the
   module as it is imported. Checked by ESLint (`no-restricted-imports` and `no-restricted-syntax`,

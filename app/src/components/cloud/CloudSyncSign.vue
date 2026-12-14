@@ -10,7 +10,7 @@
 // after the sign goes.
 import { computed, ref } from 'vue'
 import { useI18n, type MessageKey } from '@/i18n/typed'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import CloudSyncGlyph from './CloudSyncGlyph.vue'
 import CloudSyncSheet from './CloudSyncSheet.vue'

@@ -8,8 +8,8 @@
 // the notch free; it moves to the other edge when the phone is turned the other way.
 import { ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { cn } from '@/design-system/lib/cn'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import { cn } from '@/design-system-legacy/lib/cn'
 import type { CameraSide } from '@/lib/phoneLayout'
 import { SECTION_ICONS, SECTIONS, type Section } from './sections'
 

@@ -8,7 +8,12 @@
 import { Check, Square, SquareCheck } from '@lucide/vue'
 import TvButtonBar from '@/components/shell/TvButtonBar.vue'
 import type { TvHint } from '@/components/shell/tvHints'
-import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import {
+  Button,
+  ButtonFade,
+  ButtonSize,
+  ButtonVariant,
+} from '@/design-system-legacy/components/button'
 import {
   Dialog,
   DialogContent,
@@ -17,7 +22,7 @@ import {
   DialogSize,
   DialogTitle,
   DialogTitleSize,
-} from '@/design-system/components/dialog'
+} from '@/design-system-legacy/components/dialog'
 
 /** One option of the sheet. */
 export interface SheetOption {

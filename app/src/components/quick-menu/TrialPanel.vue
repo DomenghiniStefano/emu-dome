@@ -2,7 +2,7 @@
 // The changes «in prova» (G16, G10 and the phone's G09): what they are, that closing the game
 // drops them, and the three answers (undo, save for this game, save for the whole console).
 import { useI18n } from '@/i18n/typed'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import TrialActions from './TrialActions.vue'
 
 defineProps<{

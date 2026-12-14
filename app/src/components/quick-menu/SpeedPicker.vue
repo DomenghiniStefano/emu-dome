@@ -4,12 +4,16 @@
 import { computed } from 'vue'
 import { useI18n, type MessageKey } from '@/i18n/typed'
 import type { SettingKey, SettingValue, Speed } from '@/emu'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Segmented, SegmentedItem, SegmentedVariant } from '@/design-system/components/segmented'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import {
+  Segmented,
+  SegmentedItem,
+  SegmentedVariant,
+} from '@/design-system-legacy/components/segmented'
 import { msg } from '@/lib/settingsModel'
 import { SpeedChoiceId, chosenSpeed, type SpeedChoice } from './speedChoices'
-import { Kbd, KbdSize, KbdVariant } from '@/design-system/components/kbd'
-import { LabelledBlock } from '@/design-system/components/labelled-block'
+import { Kbd, KbdSize, KbdVariant } from '@/design-system-legacy/components/kbd'
+import { LabelledBlock } from '@/design-system-legacy/components/labelled-block'
 import { QuickMenuView, openerMark } from './view'
 
 const props = defineProps<{

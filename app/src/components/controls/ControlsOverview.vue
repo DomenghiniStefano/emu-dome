@@ -32,7 +32,7 @@ import { useShellJump } from '@/components/shell/useShellJump'
 import { gamepadName } from '@/i18n/labels'
 import { buttonName, keyName, posName, testerCells } from '@/lib/controls'
 import { GLOBAL } from '@/lib/settingsModel'
-import { Card, CardVariant } from '@/design-system/components/card'
+import { Card, CardVariant } from '@/design-system-legacy/components/card'
 import DeviceCard from './DeviceCard.vue'
 import TesterCard from './TesterCard.vue'
 import ShortcutsToRemember from './ShortcutsToRemember.vue'
@@ -42,9 +42,9 @@ import { keyboardRememberLines, padRememberLines, shortcutTableRows } from './sh
 import { ControlsTab } from './tabs'
 import { buttonsUsing } from './tester'
 import { useButtonTester } from './useButtonTester'
-import { Heading, HeadingVariant } from '@/design-system/components/heading'
-import { LinkRow } from '@/design-system/components/link-row'
-import { SectionPage, SectionWidth } from '@/design-system/components/section-page'
+import { Heading, HeadingVariant } from '@/design-system-legacy/components/heading'
+import { LinkRow } from '@/design-system-legacy/components/link-row'
+import { SectionPage, SectionWidth } from '@/design-system-legacy/components/section-page'
 
 const props = defineProps<{
   pads: PadInfo[]

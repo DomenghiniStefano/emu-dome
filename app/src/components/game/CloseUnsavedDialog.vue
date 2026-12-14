@@ -7,9 +7,9 @@
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Power, Save } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import { CloseAnswer, type ResumePoint } from './closeAsk'
-import { DialogFooterLayout } from '@/design-system/components/dialog'
+import { DialogFooterLayout } from '@/design-system-legacy/components/dialog'
 import { saveWhenLabel } from '@/i18n/labels'
 import FlowDialog from './FlowDialog.vue'
 

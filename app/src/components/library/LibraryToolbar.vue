@@ -8,7 +8,7 @@ import type { ShowKey, Sort } from './librarySort'
 import ConsoleChips from './ConsoleChips.vue'
 import type { ConsoleChip } from './libraryView'
 import SortFilterButton from './SortFilterButton.vue'
-import { Heading } from '@/design-system/components/heading'
+import { Heading } from '@/design-system-legacy/components/heading'
 
 defineProps<{
   chips: ConsoleChip[]

@@ -3,9 +3,9 @@
 // stays words (#104), so the confirmation is the one with an icon.
 import { useI18n } from '@/i18n/typed'
 import { RefreshCw } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import { FocusMark } from './view'
-import { Heading, HeadingVariant } from '@/design-system/components/heading'
+import { Heading, HeadingVariant } from '@/design-system-legacy/components/heading'
 
 /** The restart is running (the core starts over): its button turns. */
 defineProps<{ restarting?: boolean }>()

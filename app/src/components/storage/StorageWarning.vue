@@ -6,7 +6,7 @@
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ArrowDown, ArrowRight, HardDrive } from '@lucide/vue'
-import { Button } from '@/design-system/components/button'
+import { Button } from '@/design-system-legacy/components/button'
 import { useShellJump } from '@/components/shell/useShellJump'
 import { sizeLabel } from '@/i18n/labels'
 import { useStorageStatus } from './useStorageStatus'

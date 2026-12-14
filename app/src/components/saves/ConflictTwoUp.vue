@@ -11,7 +11,7 @@
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Copy } from '@lucide/vue'
-import { Button, ButtonSize } from '@/design-system/components/button'
+import { Button, ButtonSize } from '@/design-system-legacy/components/button'
 import FlowDialog from '@/components/game/FlowDialog.vue'
 import ConflictSide from './ConflictSide.vue'
 import type { ConflictVersion } from './conflict'

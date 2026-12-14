@@ -8,7 +8,7 @@ import { useI18n } from '@/i18n/typed'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { uiMode } from '@/composables/useUiMode'
 import { keyboardSeen } from '@/lib/inputMode'
-import { Kbd } from '@/design-system/components/kbd'
+import { Kbd } from '@/design-system-legacy/components/kbd'
 import { quickMenuHintKeys } from './quickMenuHint'
 
 defineProps<{ shown: boolean }>()

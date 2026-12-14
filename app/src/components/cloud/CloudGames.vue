@@ -13,12 +13,16 @@ import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { RefreshCw, Search } from '@lucide/vue'
 import type { ConsoleId } from '@/emu'
-import { Button, ButtonSize } from '@/design-system/components/button'
-import { Card, CardVariant } from '@/design-system/components/card'
-import { EmptyState, EmptyStateVariant } from '@/design-system/components/empty-state'
-import { Heading, HeadingVariant } from '@/design-system/components/heading'
-import { Input, InputVariant } from '@/design-system/components/input'
-import { Segmented, SegmentedItem, SegmentedVariant } from '@/design-system/components/segmented'
+import { Button, ButtonSize } from '@/design-system-legacy/components/button'
+import { Card, CardVariant } from '@/design-system-legacy/components/card'
+import { EmptyState, EmptyStateVariant } from '@/design-system-legacy/components/empty-state'
+import { Heading, HeadingVariant } from '@/design-system-legacy/components/heading'
+import { Input, InputVariant } from '@/design-system-legacy/components/input'
+import {
+  Segmented,
+  SegmentedItem,
+  SegmentedVariant,
+} from '@/design-system-legacy/components/segmented'
 import ConsoleChips from '@/components/library/ConsoleChips.vue'
 import RowColumns from '@/components/settings/RowColumns.vue'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'

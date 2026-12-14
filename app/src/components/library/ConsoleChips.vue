@@ -3,9 +3,9 @@
 // `short` (the phone, #29): the consoles' short names (GBA, DS) on one row that scrolls sideways
 // when it does not fit, instead of the long names wrapping.
 import { useI18n } from '@/i18n/typed'
-import { Chip, ChipVariant } from '@/design-system/components/chip'
+import { Chip, ChipVariant } from '@/design-system-legacy/components/chip'
 import type { ConsoleId } from '@/emu'
-import { cn } from '@/design-system/lib/cn'
+import { cn } from '@/design-system-legacy/lib/cn'
 import type { ConsoleChip } from './libraryView'
 
 withDefaults(

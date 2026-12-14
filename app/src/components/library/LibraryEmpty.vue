@@ -5,8 +5,8 @@
 // On a touch screen nothing can be dragged onto the window: the lead does not offer it (#29).
 import { useI18n } from '@/i18n/typed'
 import { FilePlus, FolderOpen, Library } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { EmptyState, EmptyStateVariant } from '@/design-system/components/empty-state'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import { EmptyState, EmptyStateVariant } from '@/design-system-legacy/components/empty-state'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 
 // `choosing` / `addingFiles`: the folder / files picker is open; its button turns.

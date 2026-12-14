@@ -4,7 +4,7 @@
 // a press still says why (GameDetails `play`). The page's first focus.
 import { useI18n } from '@/i18n/typed'
 import { Play } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 
 defineProps<{
   /** The game file is where the library expects it. */

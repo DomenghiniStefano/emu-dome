@@ -5,7 +5,7 @@
 // display:none, so it takes no focus.
 import { useI18n } from '@/i18n/typed'
 import { Pin } from '@lucide/vue'
-import { Badge, BadgeSize, BadgeVariant } from '@/design-system/components/badge'
+import { Badge, BadgeSize, BadgeVariant } from '@/design-system-legacy/components/badge'
 import DetailsAction from './DetailsAction.vue'
 
 defineProps<{ inLibrary: boolean }>()

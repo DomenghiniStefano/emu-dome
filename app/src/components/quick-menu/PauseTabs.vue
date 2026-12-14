@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The pause's tabs on desktop (#381): the pages one press away, in the order they are changed.
 import { useI18n } from '@/i18n/typed'
-import { Tabs, TabsList, TabsSize, TabsTrigger } from '@/design-system/components/tabs'
+import { Tabs, TabsList, TabsSize, TabsTrigger } from '@/design-system-legacy/components/tabs'
 import type { MessageKey } from '@/i18n/typed'
 import type { QuickMenuView } from './view'
 

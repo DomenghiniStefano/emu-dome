@@ -20,16 +20,16 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ArrowLeft, Search } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import {
   Dialog,
   DialogClose,
   DialogContent,
   DialogSize,
   DialogTitle,
-} from '@/design-system/components/dialog'
-import { Input, InputVariant } from '@/design-system/components/input'
-import { Kbd } from '@/design-system/components/kbd'
+} from '@/design-system-legacy/components/dialog'
+import { Input, InputVariant } from '@/design-system-legacy/components/input'
+import { Kbd } from '@/design-system-legacy/components/kbd'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import SearchResult from './SearchResult.vue'
 import { SHELL } from './searchContext'

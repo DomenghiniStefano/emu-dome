@@ -4,7 +4,7 @@ import { useI18n } from '@/i18n/typed'
 import type { LibraryGame } from '@/emu'
 import type { ResumePoint } from '@/lib/gameDetails'
 import ContinueCard from './ContinueCard.vue'
-import { Heading } from '@/design-system/components/heading'
+import { Heading } from '@/design-system-legacy/components/heading'
 
 defineProps<{ games: LibraryGame[]; resume: Record<string, ResumePoint> }>()
 const emit = defineEmits<{

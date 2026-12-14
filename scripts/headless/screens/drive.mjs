@@ -283,13 +283,13 @@ const SCENARIOS = {
     height: 640,
   },
   "first-run": { mock: { firstRun: true }, steps: [] },
-  "kit-dark": { mock: {}, steps: [], hash: "#kit", height: 1500 },
+  "kit-dark": { mock: {}, steps: [], hash: "#kit-legacy", height: 1500 },
   "kit-black": {
     mock: {},
     steps: [
       `document.querySelectorAll('[data-slot=segmented-item]')[6].click()`,
     ],
-    hash: "#kit",
+    hash: "#kit-legacy",
     height: 1500,
   },
   "kit-light": {
@@ -297,7 +297,7 @@ const SCENARIOS = {
     steps: [
       `document.querySelectorAll('[data-slot=segmented-item]')[7].click()`,
     ],
-    hash: "#kit",
+    hash: "#kit-legacy",
     height: 1500,
   },
   "kit-select-open": {
@@ -305,7 +305,7 @@ const SCENARIOS = {
     steps: [
       `(() => { const t = document.querySelector('[data-slot=select-trigger]'); t.focus(); t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) })()`,
     ],
-    hash: "#kit",
+    hash: "#kit-legacy",
     height: 1500,
   },
   "kit-light-accent": {
@@ -314,19 +314,19 @@ const SCENARIOS = {
       `document.querySelectorAll('[data-slot=segmented-item]')[7].click()`,
       `document.querySelectorAll('[data-slot=segmented-item]')[3].click()`,
     ],
-    hash: "#kit",
+    hash: "#kit-legacy",
     height: 1500,
   },
   "kit-datetime-open": {
     mock: {},
     steps: [`document.querySelector('[data-slot=date-time-field]').click()`],
-    hash: "#kit",
+    hash: "#kit-legacy",
     height: 1500,
   },
   "kit-dialog-open": {
     mock: {},
     steps: [`document.querySelector('[data-slot=dialog-trigger]').click()`],
-    hash: "#kit",
+    hash: "#kit-legacy",
     height: 1500,
   },
   ...quickMenuScenarios,

@@ -10,7 +10,7 @@ import { useI18n } from '@/i18n/typed'
 import { useStreamerMode } from '@/composables/useStreamerMode'
 import { LogOut, User, X } from '@lucide/vue'
 import type { CloudStatus } from '@/emu'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import {
   Dialog,
   DialogClose,
@@ -18,7 +18,7 @@ import {
   DialogDescription,
   DialogSize,
   DialogTitle,
-} from '@/design-system/components/dialog'
+} from '@/design-system-legacy/components/dialog'
 import CloudFolderRow from './CloudFolderRow.vue'
 import CloudSpace from './CloudSpace.vue'
 import { accountInitial } from './cloud'

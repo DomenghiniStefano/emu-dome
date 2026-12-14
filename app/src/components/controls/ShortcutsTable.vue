@@ -4,10 +4,10 @@
 // down to C03. A column's input that is not there still shows: this is where the keys are learnt.
 import { useI18n } from '@/i18n/typed'
 import { Pencil } from '@lucide/vue'
-import { Button } from '@/design-system/components/button'
-import { Card, CardVariant } from '@/design-system/components/card'
-import { Kbd } from '@/design-system/components/kbd'
-import { LabelledBlock } from '@/design-system/components/labelled-block'
+import { Button } from '@/design-system-legacy/components/button'
+import { Card, CardVariant } from '@/design-system-legacy/components/card'
+import { Kbd } from '@/design-system-legacy/components/kbd'
+import { LabelledBlock } from '@/design-system-legacy/components/labelled-block'
 import type { ShortcutTableRow } from './shortcutLines'
 
 defineProps<{ rows: ShortcutTableRow[]; hint: string }>()

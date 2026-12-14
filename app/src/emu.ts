@@ -96,14 +96,14 @@ import type { Theme } from '@/generated/app/Theme'
 import type { VideoMode } from '@/generated/app/VideoMode'
 import { DevRoute } from '@/lib/devRoutes'
 
-// The Kit page in a plain browser (`pnpm dev`, then `#kit`): there is no Tauri there, and this
+// The Kit page in a plain browser (`pnpm dev`, then `#kit-legacy`): there is no Tauri there, and this
 // module reads Tauri's internals as it loads (`convertFileSrc` below), so the page would stop before
 // mounting. Development and the Kit page only, it stands in for the bridge, answering every command
 // with nothing, as scripts/headless/kit-nav.mjs does. It lives here, the one module that talks to
 // Tauri, and runs before anything below reads the bridge.
 if (
   import.meta.env.DEV &&
-  window.location.hash === DevRoute.Kit &&
+  window.location.hash === DevRoute.KitLegacy &&
   !('__TAURI_INTERNALS__' in window)
 ) {
   Object.assign(window, {

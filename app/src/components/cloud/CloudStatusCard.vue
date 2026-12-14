@@ -24,9 +24,9 @@ import {
   X,
 } from '@lucide/vue'
 import type { CloudProgress, CloudStatus, GameId } from '@/emu'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Card } from '@/design-system/components/card'
-import { Progress } from '@/design-system/components/progress'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import { Card } from '@/design-system-legacy/components/card'
+import { Progress } from '@/design-system-legacy/components/progress'
 import { errorText, saveWhenLabel } from '@/i18n/labels'
 import { cancelTarget, statusLine, transferKey, type StatusLine, type TransferLine } from './cloud'
 

@@ -4,8 +4,8 @@
 // on hover. Its icon is the row's kind's (rowActionIcon.ts, #104).
 import type { Component } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Button, ButtonFade, ButtonVariant } from '@/design-system/components/button'
-import { Badge, BadgeSize, BadgeVariant } from '@/design-system/components/badge'
+import { Button, ButtonFade, ButtonVariant } from '@/design-system-legacy/components/button'
+import { Badge, BadgeSize, BadgeVariant } from '@/design-system-legacy/components/badge'
 
 defineProps<{
   text: string

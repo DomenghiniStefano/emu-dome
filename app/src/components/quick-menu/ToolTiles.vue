@@ -3,12 +3,12 @@
 // the note under them says why. A tool with a key (G12) shows it under its name.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Card, CardVariant } from '@/design-system/components/card'
-import { Kbd, KbdSize, KbdVariant } from '@/design-system/components/kbd'
+import { Card, CardVariant } from '@/design-system-legacy/components/card'
+import { Kbd, KbdSize, KbdVariant } from '@/design-system-legacy/components/kbd'
 import type { MenuHints } from './hints'
 import { ToolId, type Tool } from './tools'
 import { openerMark } from './view'
-import { LabelledBlock } from '@/design-system/components/labelled-block'
+import { LabelledBlock } from '@/design-system-legacy/components/labelled-block'
 
 const props = defineProps<{
   tools: Tool[]

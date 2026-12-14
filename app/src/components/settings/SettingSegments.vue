@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // A one-of-a-few choice shown as segments (`choice`, style `segments`).
-import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
+import { Segmented, SegmentedItem } from '@/design-system-legacy/components/segmented'
 import type { RowOption } from './useSettingRow'
 
 defineProps<{ label: string; value: string; options: RowOption[]; disabled: boolean }>()

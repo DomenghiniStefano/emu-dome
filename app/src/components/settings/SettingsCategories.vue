@@ -8,14 +8,14 @@
 // search is typed, only the title and the field, the results under them.
 import { useI18n } from '@/i18n/typed'
 import { Search } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Input, InputVariant } from '@/design-system/components/input'
-import { cn } from '@/design-system/lib/cn'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import { Input, InputVariant } from '@/design-system-legacy/components/input'
+import { cn } from '@/design-system-legacy/lib/cn'
 import type { SettingsSchema } from '@/emu'
 import { msg } from '@/lib/settingsModel'
 import { OVERVIEW } from './settingsPage'
 import { SettingsPane } from './settingsPane'
-import { Heading, HeadingVariant } from '@/design-system/components/heading'
+import { Heading, HeadingVariant } from '@/design-system-legacy/components/heading'
 
 const props = defineProps<{
   schema: SettingsSchema

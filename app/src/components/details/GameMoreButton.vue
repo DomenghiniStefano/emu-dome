@@ -6,7 +6,7 @@ import { nextTick, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Ellipsis, EllipsisVertical } from '@lucide/vue'
 import type { LibraryGame } from '@/emu'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import CoverMenu from '@/components/cover/CoverMenu.vue'
 import type { CoverMenuItem } from '@/components/cover/coverMenu'
 

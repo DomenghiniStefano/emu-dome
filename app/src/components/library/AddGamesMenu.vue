@@ -10,12 +10,12 @@
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { FilePlus, FolderPlus, Plus } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-} from '@/design-system/components/dropdown-menu'
+} from '@/design-system-legacy/components/dropdown-menu'
 
 const props = defineProps<{ short?: boolean; adding?: boolean; size?: ButtonSize }>()
 const emit = defineEmits<{ addFolder: []; addFiles: [] }>()

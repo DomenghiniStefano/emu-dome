@@ -46,8 +46,8 @@ describe('no dropped emu call (DROPPED_EMU_CALL)', HANG, () => {
 describe('design system boundary (DESIGN_SYSTEM_BOUNDARY)', HANG, () => {
   const refused = (source: string, filePath: string) =>
     refusedBy('The design system imports only', `${source}\nexport { x }\n`, filePath)
-  const INSIDE = 'src/design-system/lib/lint-fixture.ts'
-  const KIT = 'src/design-system/kit/lint-fixture.ts'
+  const INSIDE = 'src/design-system-legacy/lib/lint-fixture.ts'
+  const KIT = 'src/design-system-legacy/kit/lint-fixture.ts'
   const FEATURE = 'src/components/library/lint-fixture.ts'
 
   it('refuses an import of the app from inside the design system', async () => {
@@ -58,7 +58,7 @@ describe('design system boundary (DESIGN_SYSTEM_BOUNDARY)', HANG, () => {
   })
 
   it('allows its own modules, nav.ts and the generated contract', async () => {
-    expect(await refused("import { x } from '@/design-system/lib/cn'", INSIDE)).toBe(0)
+    expect(await refused("import { x } from '@/design-system-legacy/lib/cn'", INSIDE)).toBe(0)
     expect(await refused("import { x } from '@/nav'", INSIDE)).toBe(0)
     expect(await refused("import { x } from '@/generated/app/Theme'", INSIDE)).toBe(0)
     expect(await refused("import { x } from './colour'", INSIDE)).toBe(0)
@@ -118,7 +118,10 @@ describe('typed message keys (TYPED_I18N)', HANG, () => {
     expect(await refused("import { useI18n } from 'vue-i18n'", FEATURE)).toBe(1)
     expect(await refused("import { useI18n } from 'vue-i18n'", 'src/lib/lint-fixture.ts')).toBe(1)
     expect(
-      await refused("import { useI18n } from 'vue-i18n'", 'src/design-system/lib/lint-fixture.ts'),
+      await refused(
+        "import { useI18n } from 'vue-i18n'",
+        'src/design-system-legacy/lib/lint-fixture.ts',
+      ),
     ).toBe(1)
   })
 

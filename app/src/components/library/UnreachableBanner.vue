@@ -10,7 +10,7 @@ import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { useStreamerMode } from '@/composables/useStreamerMode'
 import { FilePlus, FolderOpen, FolderX } from '@lucide/vue'
-import { Button } from '@/design-system/components/button'
+import { Button } from '@/design-system-legacy/components/button'
 import LibraryBanner from './LibraryBanner.vue'
 import type { UnreachableFolder } from './libraryView'
 

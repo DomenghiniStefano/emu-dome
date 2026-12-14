@@ -7,7 +7,12 @@
 import { computed, nextTick, ref } from 'vue'
 import { backendKey, useI18n } from '@/i18n/typed'
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
-import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import {
+  Button,
+  ButtonFade,
+  ButtonSize,
+  ButtonVariant,
+} from '@/design-system-legacy/components/button'
 import type { ConsoleId, SettingLevel } from '@/emu'
 import type { GameFocus } from '@/lib/gameDetails'
 import type { EditLevel } from '@/components/settings/settingsPage'

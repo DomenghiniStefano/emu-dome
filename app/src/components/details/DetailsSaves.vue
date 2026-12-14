@@ -15,7 +15,7 @@ import GameCloudRow from './GameCloudRow.vue'
 import InGameSaveCard from './InGameSaveCard.vue'
 import QuickSaveDialog from '@/components/saves/QuickSaveDialog.vue'
 import SlotTile from '@/components/saves/SlotTile.vue'
-import { Heading, HeadingVariant } from '@/design-system/components/heading'
+import { Heading, HeadingVariant } from '@/design-system-legacy/components/heading'
 
 const props = defineProps<{ game: LibraryGame; phone: boolean }>()
 const emit = defineEmits<{

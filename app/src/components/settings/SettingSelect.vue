@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectTriggerVariant,
   SelectValue,
-} from '@/design-system/components/select'
+} from '@/design-system-legacy/components/select'
 
 const props = defineProps<{
   label: string

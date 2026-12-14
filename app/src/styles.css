@@ -1,6 +1,6 @@
 /* The document's base: its font and line, the reduced transparency and motion switches, the
    transparent page over the native game, and the focus ring. The design tokens and their values
-   per theme live in src/design-system/tokens/ (docs/specs/2026-11-18-design-system-foundations.md). */
+   per theme live in src/design-system-legacy/tokens/ (docs/specs/2026-11-18-design-system-foundations.md). */
 :root {
   font-family: 'Geist', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   font-size: 13px;
@@ -13,7 +13,7 @@
 }
 
 /* «Riduci la trasparenza» (a11y.transp, appearance.ts): glass becomes solid surface and the haze
-   goes off (src/design-system/tokens/colors.css, opacity.css); nothing is blurred behind a panel. */
+   goes off (src/design-system-legacy/tokens/colors.css, opacity.css); nothing is blurred behind a panel. */
 :root[data-transp='reduce'] *,
 :root[data-transp='reduce'] *::before,
 :root[data-transp='reduce'] *::after {
@@ -62,7 +62,7 @@ html[data-stylus] #app {
 * {
   box-sizing: border-box;
 }
-/* In the base layer (declared in src/design-system/index.css), so a primitive's utilities (`text-label`,
+/* In the base layer (declared in src/design-system-legacy/index.css), so a primitive's utilities (`text-label`,
    `text-on-accent`) win over it: an unlayered rule beats every layered one, whatever its
    specificity. For the screens nothing changes: their scoped rules are unlayered and more specific
    anyway, and the browser's own button style is still overridden. */

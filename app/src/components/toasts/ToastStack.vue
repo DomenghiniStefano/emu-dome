@@ -5,10 +5,10 @@
 // away by itself, its time counted from when the stack shows it (errors stay longer outside the
 // game), so one pushed before the stack was mounted still gets its full time.
 import { computed, onBeforeUnmount, watch } from 'vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import { useToasts } from '@/composables/useToasts'
 import { streamerMode } from '@/lib/streamerMode'
-import { cn } from '@/design-system/lib/cn'
+import { cn } from '@/design-system-legacy/lib/cn'
 import {
   ToastKind,
   toastAreaStyle,

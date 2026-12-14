@@ -7,7 +7,7 @@
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ArrowRight, ChevronLeft, Library, SkipForward } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 
 const props = defineProps<{
   phone: boolean

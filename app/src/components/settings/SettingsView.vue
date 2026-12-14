@@ -59,11 +59,11 @@ import { listShown, pageShown, settingsPane, SettingsPane } from './settingsPane
 import { useSettingsScope } from './useSettingsScope'
 import { useSettingsValues } from './useSettingsValues'
 import TvSettings from '@/components/settings/tv/TvSettings.vue'
-import { Heading, HeadingVariant } from '@/design-system/components/heading'
-import { EmptyState, EmptyStateVariant } from '@/design-system/components/empty-state'
-import { Card, CardPad } from '@/design-system/components/card'
-import { SectionPage, SectionWidth } from '@/design-system/components/section-page'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Heading, HeadingVariant } from '@/design-system-legacy/components/heading'
+import { EmptyState, EmptyStateVariant } from '@/design-system-legacy/components/empty-state'
+import { Card, CardPad } from '@/design-system-legacy/components/card'
+import { SectionPage, SectionWidth } from '@/design-system-legacy/components/section-page'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 
 const props = defineProps<{
   /** L06 «Apri tutte le impostazioni di questo gioco»: the game this section opened for (the

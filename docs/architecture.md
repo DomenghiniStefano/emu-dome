@@ -833,7 +833,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          UpdateReadyDialog the popup on the phone; the bell keeps one update notice,
                          the latest version's, with «Aggiorna l’app» on the phone's page); the shared status in
                          composables/useUpdates.ts, the offer and its press in useUpdateOffer.ts);
-                         design-system/ (the whole design system, its map in design-system/README.md:
+                         design-system-legacy/ (the whole design system, its map in design-system-legacy/README.md:
                          index.css the entry, tokens/ one file per family, styles/utilities.css the named
                          looks, components/ the primitives, lib/ cn / themeKeys / colour / accent /
                          useDensity, brand/ EmuDome's mark, kit/ the Kit page, development only; it
@@ -1160,7 +1160,7 @@ before changing it, and keep it current in the same commit.
   `SettingKey` (the catalogue's keys), `HotkeyId` and `Button` from Rust lists, and the fixtures
   `error-codes.json` / `settings-catalog.json` (each entry's levels and consoles, which the settings tests hold
   the scope bar and the lock reasons against; its `colours`: a colour entry's swatches and default, read by
-  `design-system/lib/accent.ts`) / `keyboard-shortcuts.json` (read by `lib/keyboard.ts`) / `console-buttons.json` (the buttons each console's games use,
+  `design-system-legacy/lib/accent.ts`) / `keyboard-shortcuts.json` (read by `lib/keyboard.ts`) / `console-buttons.json` (the buttons each console's games use,
   `bindings::console_buttons`, read by the key table). `emu.ts` only re-exports them. The files are committed; the contract
   test of each crate (`cargo test -p emudome-core contract`, `cargo test -p emudome contract`) fails when they are
   stale, and `EMUDOME_BLESS=1` writes them again. `app/src/i18n/parity.test.ts` holds the fixtures against the

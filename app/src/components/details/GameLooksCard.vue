@@ -6,13 +6,13 @@ import { useI18n } from '@/i18n/typed'
 import { Image as ImageIcon } from '@lucide/vue'
 import { emu, type LibraryGame } from '@/emu'
 import { useErrorSink } from '@/composables/useToasts'
-import { Switch } from '@/design-system/components/switch'
+import { Switch } from '@/design-system-legacy/components/switch'
 import GameCover from '@/components/cover/GameCover.vue'
 import { CoverSize } from '@/components/cover/variants'
 import DetailsAction from './DetailsAction.vue'
 import DetailsCard from './DetailsCard.vue'
 import { coverDescription } from './gameFiles'
-import { Heading, HeadingVariant } from '@/design-system/components/heading'
+import { Heading, HeadingVariant } from '@/design-system-legacy/components/heading'
 
 const props = defineProps<{ game: LibraryGame }>()
 const emit = defineEmits<{

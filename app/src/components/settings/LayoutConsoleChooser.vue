@@ -6,7 +6,7 @@
 import { useI18n } from '@/i18n/typed'
 import { Gamepad2 } from '@lucide/vue'
 import type { ConsoleId } from '@/emu'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import FlowDialog from '@/components/game/FlowDialog.vue'
 import { EDITOR_CONSOLES, type LayoutEditor } from './layoutEditors'
 

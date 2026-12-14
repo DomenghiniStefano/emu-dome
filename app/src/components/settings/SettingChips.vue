@@ -5,8 +5,13 @@
 import { ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Check, Pencil } from '@lucide/vue'
-import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Chip, ChipVariant } from '@/design-system/components/chip'
+import {
+  Button,
+  ButtonFade,
+  ButtonSize,
+  ButtonVariant,
+} from '@/design-system-legacy/components/button'
+import { Chip, ChipVariant } from '@/design-system-legacy/components/chip'
 import { toggleChosen } from './settingRowModel'
 import type { RowOption } from './useSettingRow'
 

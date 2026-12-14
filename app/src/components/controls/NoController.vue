@@ -10,12 +10,12 @@ import { useI18n } from '@/i18n/typed'
 import { Gamepad2, Keyboard } from '@lucide/vue'
 import { useKeyboardKeys } from '@/composables/useKeyboardKeys'
 import { useShellJump } from '@/components/shell/useShellJump'
-import { Button, ButtonSize } from '@/design-system/components/button'
-import { Card, CardVariant } from '@/design-system/components/card'
-import { EmptyState, EmptyStateVariant } from '@/design-system/components/empty-state'
-import { Heading } from '@/design-system/components/heading'
-import { LinkRow } from '@/design-system/components/link-row'
-import { SectionPage } from '@/design-system/components/section-page'
+import { Button, ButtonSize } from '@/design-system-legacy/components/button'
+import { Card, CardVariant } from '@/design-system-legacy/components/card'
+import { EmptyState, EmptyStateVariant } from '@/design-system-legacy/components/empty-state'
+import { Heading } from '@/design-system-legacy/components/heading'
+import { LinkRow } from '@/design-system-legacy/components/link-row'
+import { SectionPage } from '@/design-system-legacy/components/section-page'
 
 defineProps<{
   /** The touch controls can be edited on this device: E05 becomes a card above their row. */

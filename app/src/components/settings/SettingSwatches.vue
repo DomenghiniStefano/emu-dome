@@ -2,7 +2,12 @@
 // A colour among a few (`colour`, `general.accent`): round swatches, the chosen one ringed.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import {
+  Button,
+  ButtonFade,
+  ButtonSize,
+  ButtonVariant,
+} from '@/design-system-legacy/components/button'
 import { swatchKey } from './settingRowModel'
 
 const props = defineProps<{

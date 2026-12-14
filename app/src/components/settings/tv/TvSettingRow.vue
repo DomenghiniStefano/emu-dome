@@ -13,7 +13,12 @@
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ChevronLeft, ChevronRight, LoaderCircle } from '@lucide/vue'
-import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import {
+  Button,
+  ButtonFade,
+  ButtonSize,
+  ButtonVariant,
+} from '@/design-system-legacy/components/button'
 import type {
   ConsoleId,
   Preset,
@@ -23,7 +28,7 @@ import type {
   SettingsSchema,
   SettingValue,
 } from '@/emu'
-import { cn } from '@/design-system/lib/cn'
+import { cn } from '@/design-system-legacy/lib/cn'
 import { msg } from '@/lib/settingsModel'
 import {
   chosenList,

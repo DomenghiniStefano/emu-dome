@@ -5,8 +5,8 @@
 import { useI18n } from '@/i18n/typed'
 import { Check, Undo2 } from '@lucide/vue'
 import SaveThumb from '@/components/saves/SaveThumb.vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Card, CardPad } from '@/design-system/components/card'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import { Card, CardPad } from '@/design-system-legacy/components/card'
 
 defineProps<{
   /** The slot saved to. */

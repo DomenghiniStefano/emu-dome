@@ -7,7 +7,7 @@
 import { useI18n } from '@/i18n/typed'
 import { Gamepad2, Hand } from '@lucide/vue'
 import FlowDialog from '@/components/game/FlowDialog.vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 
 const emit = defineEmits<{ wait: []; touch: [] }>()
 const { t } = useI18n()

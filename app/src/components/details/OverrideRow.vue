@@ -4,7 +4,7 @@
 // «Ripristina». Phone in portrait: the game's value under the name, «Senza: …» under it.
 import { useI18n } from '@/i18n/typed'
 import { Undo2 } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import type { OverrideRow } from './gameOverrides'
 
 defineProps<{ row: OverrideRow; phone: boolean }>()

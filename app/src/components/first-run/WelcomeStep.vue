@@ -3,10 +3,10 @@
 // «Tutti i giochi»). No «Indietro».
 import { Folder, Gamepad, Save, Smartphone } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
-import mark from '@/design-system/brand/emudome-mark.svg'
+import mark from '@/design-system-legacy/brand/emudome-mark.svg'
 import SettingSelect from '@/components/settings/SettingSelect.vue'
 import StepLayout from './StepLayout.vue'
-import { Heading, HeadingVariant } from '@/design-system/components/heading'
+import { Heading, HeadingVariant } from '@/design-system-legacy/components/heading'
 
 defineProps<{ lang: string; langOptions: { id: string; text: string }[] }>()
 const emit = defineEmits<{ lang: [id: string] }>()

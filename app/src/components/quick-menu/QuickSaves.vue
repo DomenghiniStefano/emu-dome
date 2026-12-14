@@ -8,15 +8,20 @@ import { useI18n } from '@/i18n/typed'
 import { ArchiveRestore, RotateCcw, Save, Undo2 } from '@lucide/vue'
 import type { SlotInfo, StateLoadBlock } from '@/emu'
 import { stateLoadBlockText } from '@/i18n/labels'
-import { Button, ButtonFade, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Kbd, KbdSize, KbdVariant } from '@/design-system/components/kbd'
+import {
+  Button,
+  ButtonFade,
+  ButtonSize,
+  ButtonVariant,
+} from '@/design-system-legacy/components/button'
+import { Kbd, KbdSize, KbdVariant } from '@/design-system-legacy/components/kbd'
 import type { MenuHints } from './hints'
 import PageRow from './PageRow.vue'
 import QuickSlotTile from './QuickSlotTile.vue'
 import { loadLabel } from './slots'
 import { useSay } from '@/i18n/message'
 import { FocusMark, QuickMenuView, openerMark } from './view'
-import { LabelledBlock } from '@/design-system/components/labelled-block'
+import { LabelledBlock } from '@/design-system-legacy/components/labelled-block'
 
 const props = defineProps<{
   slots: SlotInfo[]

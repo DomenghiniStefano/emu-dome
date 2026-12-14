@@ -79,7 +79,7 @@ const check = (what, got, want) => {
 await send('Page.enable')
 await send('Page.addScriptToEvaluateOnNewDocument', { source: BRIDGE })
 await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 1500, deviceScaleFactor: 1, mobile: false })
-await send('Page.navigate', { url: `${baseUrl}#kit` })
+await send('Page.navigate', { url: `${baseUrl}#kit-legacy` })
 await sleep(3500)
 
 // Tabs: one key, one tab; the controller the same; Enter / A opens; past the end nav.ts moves on.

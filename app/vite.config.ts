@@ -29,6 +29,6 @@ export default defineConfig({
     // Vitest does not load CSS by default and hands a `?raw` import an empty string. cn() reads
     // its token names from the theme files, so those load as source. A file missing here fails
     // as a wrong answer, not as an error: the import yields '' and the test reads "no tokens".
-    css: { include: [/src\/design-system\/tokens\/.+\.css/] },
+    css: { include: [/src\/design-system(-legacy)?\/tokens\/.+\.css/] },
   },
 })

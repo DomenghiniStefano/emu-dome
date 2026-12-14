@@ -18,12 +18,12 @@ import {
   Wrench,
 } from '@lucide/vue'
 import { uiZoom } from '@/lib/appearance'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-} from '@/design-system/components/dropdown-menu'
+} from '@/design-system-legacy/components/dropdown-menu'
 import { EDGES, MODES, type Edge, type Mode } from './toolbarGeometry'
 import type { ToolId } from './toolbarTools'
 import type { ToolView } from './useToolbarTools'

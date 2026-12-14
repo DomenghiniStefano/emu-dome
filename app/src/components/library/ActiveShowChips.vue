@@ -6,7 +6,7 @@
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { X } from '@lucide/vue'
-import { Chip, ChipVariant } from '@/design-system/components/chip'
+import { Chip, ChipVariant } from '@/design-system-legacy/components/chip'
 import { SHOW_KEYS, type ShowKey } from './librarySort'
 
 const props = defineProps<{ show: Record<ShowKey, boolean> }>()

@@ -4,7 +4,7 @@
 // Decision 5).
 import { useI18n } from '@/i18n/typed'
 import { Library } from '@lucide/vue'
-import { Heading } from '@/design-system/components/heading'
+import { Heading } from '@/design-system-legacy/components/heading'
 
 const { t } = useI18n()
 </script>

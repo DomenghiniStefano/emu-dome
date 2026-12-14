@@ -4,8 +4,8 @@
 // looks selected, never amber. Out of the tab order: it never takes the focus from the game. A
 // press that holds (rewind) runs while the pointer is down and ends when it is let go, wherever.
 import { computed } from 'vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Kbd, KbdSize, KbdVariant } from '@/design-system/components/kbd'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import { Kbd, KbdSize, KbdVariant } from '@/design-system-legacy/components/kbd'
 import type { ToolView } from './useToolbarTools'
 
 const props = defineProps<{ tool: ToolView; words: boolean }>()

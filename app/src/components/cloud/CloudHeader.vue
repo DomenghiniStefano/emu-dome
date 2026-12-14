@@ -4,8 +4,8 @@
 // section's first focus. The account and the folder are in the status card's line («Gestisci»).
 import { useI18n } from '@/i18n/typed'
 import { RefreshCw } from '@lucide/vue'
-import { Button } from '@/design-system/components/button'
-import { Heading } from '@/design-system/components/heading'
+import { Button } from '@/design-system-legacy/components/button'
+import { Heading } from '@/design-system-legacy/components/heading'
 
 defineProps<{
   /** «Sincronizza ora» pressed here is running: the button turns. */

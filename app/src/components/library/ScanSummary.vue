@@ -6,7 +6,7 @@
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { X } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import type { ScanSummary } from '@/lib/library'
 import { consoleCounts } from '@/lib/consoleCounts'
 import LibraryBanner from './LibraryBanner.vue'

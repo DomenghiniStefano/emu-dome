@@ -6,7 +6,7 @@
 // Controller: the step's own nav scope; B, Esc and «Indietro» close it.
 import { onMounted, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Dialog, DialogContent, DialogSize } from '@/design-system/components/dialog'
+import { Dialog, DialogContent, DialogSize } from '@/design-system-legacy/components/dialog'
 import { emu } from '@/emu'
 import { useErrorSink } from '@/composables/useToasts'
 import CoverCrop from './CoverCrop.vue'

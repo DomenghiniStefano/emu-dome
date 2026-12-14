@@ -10,14 +10,14 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Ellipsis, GripHorizontal, GripVertical } from '@lucide/vue'
 import { uiZoom } from '@/lib/appearance'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-} from '@/design-system/components/dropdown-menu'
-import { Kbd, KbdSize, KbdVariant } from '@/design-system/components/kbd'
-import { Popover, PopoverContent } from '@/design-system/components/popover'
+} from '@/design-system-legacy/components/dropdown-menu'
+import { Kbd, KbdSize, KbdVariant } from '@/design-system-legacy/components/kbd'
+import { Popover, PopoverContent } from '@/design-system-legacy/components/popover'
 import { isVertical, nearestEdge, wordsFit, type Edge, type Mode } from './toolbarGeometry'
 import type { ToolId } from './toolbarTools'
 import type { ToolView } from './useToolbarTools'

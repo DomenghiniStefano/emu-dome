@@ -12,7 +12,7 @@
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import type { Button as GameButton, TouchControl, TouchStickId } from '@/emu'
-import { Button, ButtonSize } from '@/design-system/components/button'
+import { Button, ButtonSize } from '@/design-system-legacy/components/button'
 import PadShape, { type PadShapeKind } from './PadShape.vue'
 import TouchDpad from './TouchDpad.vue'
 import TouchStick from './TouchStick.vue'

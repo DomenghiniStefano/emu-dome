@@ -5,8 +5,8 @@ import { useI18n } from '@/i18n/typed'
 import { ArchiveRestore } from '@lucide/vue'
 import type { SaveBackup } from '@/emu'
 import { saveWhenLabel } from '@/i18n/labels'
-import { Button, ButtonSize } from '@/design-system/components/button'
-import { Card, CardVariant } from '@/design-system/components/card'
+import { Button, ButtonSize } from '@/design-system-legacy/components/button'
+import { Card, CardVariant } from '@/design-system-legacy/components/card'
 import RowColumns from '@/components/settings/RowColumns.vue'
 
 // `restoring`: the backup being restored, its button turns.

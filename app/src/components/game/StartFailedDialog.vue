@@ -5,8 +5,8 @@
 import { useI18n } from '@/i18n/typed'
 import { useStreamerMode } from '@/composables/useStreamerMode'
 import { Check } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { DialogTone } from '@/design-system/components/dialog'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import { DialogTone } from '@/design-system-legacy/components/dialog'
 import FlowDialog from './FlowDialog.vue'
 
 defineProps<{ title: string; reason: string; file: string | null; path: string | null }>()

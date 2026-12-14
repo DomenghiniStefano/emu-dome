@@ -9,8 +9,12 @@
 // and the focus goes back to «Tutti».
 import { nextTick, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { ButtonSize } from '@/design-system/components/button'
-import { Segmented, SegmentedItem, SegmentedVariant } from '@/design-system/components/segmented'
+import { ButtonSize } from '@/design-system-legacy/components/button'
+import {
+  Segmented,
+  SegmentedItem,
+  SegmentedVariant,
+} from '@/design-system-legacy/components/segmented'
 import type { ConsoleId } from '@/emu'
 import { GAMES_VIEWS, isGamesView, type ConsoleChip, type GamesView } from './libraryView'
 import type { ShowKey, Sort } from './librarySort'

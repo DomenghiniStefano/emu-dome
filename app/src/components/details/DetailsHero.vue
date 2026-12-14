@@ -11,12 +11,12 @@ import type { LibraryGame } from '@/emu'
 import { startsFresh, type ResumePoint } from '@/lib/gameDetails'
 import { errorText, playTimeLabel, saveWhenLabel, sizeLabel } from '@/i18n/labels'
 import { library, unavailableError } from '@/lib/library'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import GameCover from '@/components/cover/GameCover.vue'
 import { CoverSize } from '@/components/cover/variants'
 import GameMoreButton from './GameMoreButton.vue'
 import ResumeButton from './ResumeButton.vue'
-import { Heading, HeadingVariant } from '@/design-system/components/heading'
+import { Heading, HeadingVariant } from '@/design-system-legacy/components/heading'
 
 const props = defineProps<{ game: LibraryGame; phone: boolean; resume: ResumePoint | null }>()
 const emit = defineEmits<{

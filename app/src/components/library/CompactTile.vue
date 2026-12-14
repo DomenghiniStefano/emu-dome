@@ -13,7 +13,7 @@
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Play } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import GameCover from '@/components/cover/GameCover.vue'
 import { CoverSize, CoverStackLayer, coverStackVariants } from '@/components/cover/variants'
 import type { LibraryGame } from '@/emu'

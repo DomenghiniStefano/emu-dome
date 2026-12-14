@@ -12,7 +12,7 @@ import { X } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import type { ConsoleId, InputDisplayState } from '@/emu'
 import type { KeyTablePlacement } from '@/generated/KeyTablePlacement'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import ResizeCorners from '@/components/key-table/ResizeCorners.vue'
 import { useKeyTableBox } from '@/components/key-table/useKeyTableBox'
 import {

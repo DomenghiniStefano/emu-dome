@@ -7,7 +7,7 @@
 // section has no first control of its own.
 import { ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import { uiMode } from '@/composables/useUiMode'
 import { gamepadName } from '@/i18n/labels'
 import { SECTION_ICONS, SECTIONS, type Section } from './sections'

@@ -4,7 +4,7 @@
 // over the word), then the search field's own «×» tapped (a touch at its right end). The field
 // and the search's results must both be empty; then «JIT» typed shows its results. It checks what
 // happy-dom cannot run (the browser's own «×» and composition events); the primitive's rule is
-// in `app/src/design-system/components/input/composition.test.ts`. Not part of scripts/check: it
+// in `app/src/design-system-legacy/components/input/composition.test.ts`. Not part of scripts/check: it
 // needs a browser. Exit 0 = every check passed, 1 = a check failed (each is printed).
 //
 // Usage, headless and on ports nobody else uses (never take a busy port):

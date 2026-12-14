@@ -5,7 +5,7 @@
 // (`pressed`: «Scambia gli schermi», the lid).
 import type { Component } from 'vue'
 import { ChevronRight, LoaderCircle } from '@lucide/vue'
-import { Card, CardVariant } from '@/design-system/components/card'
+import { Card, CardVariant } from '@/design-system-legacy/components/card'
 
 withDefaults(
   defineProps<{

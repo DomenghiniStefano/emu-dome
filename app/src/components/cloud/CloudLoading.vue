@@ -2,7 +2,7 @@
 // One line with a turning icon, for what the Cloud section is still reading (the games on Drive,
 // the sign-in state): nothing to measure, so no bar.
 import { LoaderCircle } from '@lucide/vue'
-import { Card } from '@/design-system/components/card'
+import { Card } from '@/design-system-legacy/components/card'
 
 defineProps<{ text: string }>()
 </script>

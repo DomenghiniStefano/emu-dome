@@ -8,9 +8,9 @@
 // The parent decides what «…» offers (V03): the Automatico slot has no Rinomina, Blocca, Elimina.
 import { useI18n } from '@/i18n/typed'
 import { Ellipsis, Play, TriangleAlert } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
-import { Card, CardPad } from '@/design-system/components/card'
-import { cn } from '@/design-system/lib/cn'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import { Card, CardPad } from '@/design-system-legacy/components/card'
+import { cn } from '@/design-system-legacy/lib/cn'
 import SaveThumb from './SaveThumb.vue'
 
 withDefaults(

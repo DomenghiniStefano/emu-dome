@@ -4,7 +4,7 @@
 import { useI18n } from '@/i18n/typed'
 import { Play, RotateCcw } from '@lucide/vue'
 import type { StateLoadBlock } from '@/emu'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import { stateLoadBlockText } from '@/i18n/labels'
 import FlowDialog from './FlowDialog.vue'
 

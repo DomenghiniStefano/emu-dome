@@ -4,7 +4,7 @@
 // L1 / R1 zoom: LT / RT do not reach the interface as steps.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Kbd } from '@/design-system/components/kbd'
+import { Kbd } from '@/design-system-legacy/components/kbd'
 import { posName } from '@/lib/controls'
 import { inputMode } from '@/lib/inputMode'
 

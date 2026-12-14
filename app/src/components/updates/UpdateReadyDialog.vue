@@ -13,7 +13,7 @@ import { ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Clock, RefreshCw, X } from '@lucide/vue'
 import FlowDialog from '@/components/game/FlowDialog.vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useUpdateOffer } from '@/composables/useUpdateOffer'
 

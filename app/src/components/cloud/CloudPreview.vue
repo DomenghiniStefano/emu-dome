@@ -7,7 +7,7 @@
 // fit is cut by the fade.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Card, CardVariant } from '@/design-system/components/card'
+import { Card, CardVariant } from '@/design-system-legacy/components/card'
 import RowColumns from '@/components/settings/RowColumns.vue'
 import { library } from '@/lib/library'
 import CloudGameRow from './CloudGameRow.vue'

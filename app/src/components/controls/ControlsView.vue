@@ -26,7 +26,7 @@ import { useI18n } from '@/i18n/typed'
 import type { GameFocus } from '@/lib/gameDetails'
 import { useErrorSink } from '@/composables/useToasts'
 import { useNavSection } from '@/nav'
-import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/tabs'
+import { Tabs, TabsList, TabsTrigger } from '@/design-system-legacy/components/tabs'
 import ControlsOverview from './ControlsOverview.vue'
 import ControlsRemap from './ControlsRemap.vue'
 import ControlsShortcuts from './ControlsShortcuts.vue'
@@ -46,7 +46,7 @@ import { cycle } from '@/lib/cycle'
 import { isShown, lockReason } from '@/lib/settingsModel'
 import { ControlsTab, tabOrRemap, tabsFor } from './tabs'
 import { useControlsData } from './useControlsData'
-import { SectionPage } from '@/design-system/components/section-page'
+import { SectionPage } from '@/design-system-legacy/components/section-page'
 
 const props = defineProps<{
   /** Opened on C02 (the shell's route, read on mount): L07 «Rimappa i pulsanti per questo gioco»

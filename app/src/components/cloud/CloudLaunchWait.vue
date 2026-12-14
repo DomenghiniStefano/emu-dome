@@ -8,7 +8,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { SkipForward } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system/components/button'
+import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import { sizeLabel } from '@/i18n/labels'
 import { useNavScope } from '@/nav'
 import { answerWait, type LaunchWait } from './cloudState'
