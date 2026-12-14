@@ -118,3 +118,36 @@
   --container-4xl: 896px;
   --container-6xl: 1152px;
 }
+
+/* Ridisegno 06: Navigation and SideNav. */
+:root {
+  /* Pending (bundle.css literals with no name): the Navigation's side bar, 96 wide (`.ed-nav`), and
+     its item, 64 tall (`.ed-nav__item`). */
+  --size-nav-rail: 96px;
+  --size-nav-item: 64px;
+  /* The phone's section bar: its 4 at the sides and below, plus the system's insets
+     (`env(safe-area-inset-*)`, `viewport-fit=cover` in index.html). */
+  --size-nav-bar-left-touch: calc(var(--spacing-1) + env(safe-area-inset-left, 0px));
+  --size-nav-bar-right-touch: calc(var(--spacing-1) + env(safe-area-inset-right, 0px));
+  --size-nav-bar-bottom-touch: calc(var(--spacing-1) + var(--size-safe-bottom-touch));
+  /* The phone on its side: the column on the left keeps the system's inset on that side. */
+  --size-safe-left-touch: env(safe-area-inset-left, 0px);
+  /* A list's row, at least (bundle.css `--d-row-min`, the ListItem v2): 44 · TV 96. */
+  --size-row-min: 44px;
+  --size-row-min-tv: calc(96px * var(--tv-scale));
+  /* «Where you are»'s mark (bundle.css `--d-mark`): the strong edge, twice that in TV. */
+  --size-mark: var(--border-width-strong);
+  --size-mark-tv: calc(var(--border-width-strong) * 2);
+}
+@theme inline reference {
+  --spacing-nav-rail: var(--size-nav-rail);
+  --spacing-nav-item: var(--size-nav-item);
+  --spacing-nav-bar-left-touch: var(--size-nav-bar-left-touch);
+  --spacing-nav-bar-right-touch: var(--size-nav-bar-right-touch);
+  --spacing-nav-bar-bottom-touch: var(--size-nav-bar-bottom-touch);
+  --spacing-safe-left-touch: var(--size-safe-left-touch);
+  --spacing-row-min: var(--size-row-min);
+  --spacing-row-min-tv: var(--size-row-min-tv);
+  --spacing-mark: var(--size-mark);
+  --spacing-mark-tv: var(--size-mark-tv);
+}

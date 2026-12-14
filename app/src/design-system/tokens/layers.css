@@ -35,3 +35,12 @@
 @utility z-tooltip {
   z-index: var(--z-tooltip);
 }
+
+/* Ridisegno 06: pending (bundle.css `calc(var(--z-dialog) + 1)`, no name): the ButtonBar over the
+   veil of a Dialog or of the search, above the veil. */
+:root {
+  --z-hints-scrim: calc(var(--z-dialog) + 1);
+}
+@utility z-hints-scrim {
+  z-index: var(--z-hints-scrim);
+}
