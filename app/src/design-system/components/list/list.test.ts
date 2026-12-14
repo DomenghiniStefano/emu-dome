@@ -70,18 +70,14 @@ describe('ListItem', () => {
         ListItem,
         { as: 'div', title: 'Pocket Quest Advance' },
         {
-          trail: () => h('button', '...'),
+          trail: () => h('button', { onClick: more }, '...'),
         },
       ),
     ])
     const row = root.querySelector('[data-slot="item"]')
     expect(row?.tagName).toBe('DIV')
     expect(row?.hasAttribute('tabindex')).toBe(false)
-    // A native listener: Vue drops an event stamped before its handler was attached, which a
-    // click in the same millisecond as the mount can be in happy-dom.
-    const own = root.querySelector('button')
-    own?.addEventListener('click', more)
-    own?.focus()
+    expect(document.activeElement).toBe(root.querySelector('button'))
     dispatchNav('confirm')
     expect(more).toHaveBeenCalledTimes(1)
   })
