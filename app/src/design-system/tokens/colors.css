@@ -419,7 +419,6 @@
     --selected: #ffffff33;
     --on-selected: var(--ink);
     --selected-mark: var(--accent-text);
-    --glass-bar: var(--bg);
   }
   [data-theme='light'],
   [data-theme='light'] [data-accent] {
@@ -430,6 +429,14 @@
     --selected: var(--accent-container);
     --on-selected: var(--on-accent-container);
     --selected-mark: var(--on-accent-container);
-    --glass-bar: #ffffffdb;
+  }
+  /* «Riduci la trasparenza»: the glass bar's solid colour per theme (the rule above uses light-dark()). */
+  :root[data-transp='reduce'],
+  :root[data-transp='reduce'] [data-theme] {
+    --glass-bar: var(--bg);
+  }
+  :root[data-transp='reduce'][data-theme='light'],
+  :root[data-transp='reduce'] [data-theme='light'] {
+    --glass-bar: var(--surface-high);
   }
 }

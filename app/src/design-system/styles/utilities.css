@@ -19,28 +19,39 @@
 /* The game's colour (`--game`: the dominant colour of its cover or of its last moment's picture,
    set by the element that shows the game; `--cover-bg` on a generated cover) is never used raw: it
    is brought to a fixed lightness with the relative colour syntax, so the contrast holds for any
-   cover. The plain declaration before each is the fallback of a WebView without `oklch(from …)`
-   (Chromium before 119): it drops the line it cannot read. */
+   cover. Each holds a plain colour, and the `oklch(from …)` one only where the browser has the relative
+   colour syntax (Chromium 119+): a declaration with `var()` is accepted when parsed whatever it holds, so
+   on an older WebView it would replace the plain one and end up unset. */
 /* The game's card (ContinueCard in the dark): ink ≥ 11.1, ink-muted ≥ 6.2, ΔE00 ≥ 13.1 from the
    ground. */
 @utility bg-game-card {
   background-color: var(--surface);
-  background-color: oklch(from var(--game, var(--cover-1)) 0.31 clamp(0.03, calc(c* 0.5), 0.055) h);
+  @supports (color: oklch(from red l c h)) {
+    background-color: oklch(
+      from var(--game, var(--cover-1)) 0.31 clamp(0.03, calc(c * 0.5), 0.055) h
+    );
+  }
 }
 /* The well of the game's picture. */
 @utility bg-game-well {
   background-color: var(--surface-lowest);
-  background-color: oklch(from var(--game, var(--cover-1)) 0.22 0.03 h);
+  @supports (color: oklch(from red l c h)) {
+    background-color: oklch(from var(--game, var(--cover-1)) 0.22 0.03 h);
+  }
 }
 /* A generated cover (ΔE00 ≥ 33 from the dark ground) and its mark, tone on tone (decorative: the
    name is always beside it). */
 @utility bg-cover-generated {
   background-color: var(--cover-bg, var(--cover-1));
-  background-color: oklch(from var(--cover-bg, var(--cover-1)) 0.5 clamp(0.06, c, 0.1) h);
+  @supports (color: oklch(from red l c h)) {
+    background-color: oklch(from var(--cover-bg, var(--cover-1)) 0.5 clamp(0.06, c, 0.1) h);
+  }
 }
 @utility text-cover-mark {
   color: var(--on-cover);
-  color: oklch(from var(--cover-bg, var(--cover-1)) 0.74 clamp(0.06, c, 0.12) h);
+  @supports (color: oklch(from red l c h)) {
+    color: oklch(from var(--cover-bg, var(--cover-1)) 0.74 clamp(0.06, c, 0.12) h);
+  }
 }
 
 /* The haze: two or three soft spots of the cover in front (`cover-1/2/3`, written at run time) over
