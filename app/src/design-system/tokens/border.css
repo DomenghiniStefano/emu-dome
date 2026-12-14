@@ -1,0 +1,23 @@
+/* Edges and the focus ring: the Kit's (FOUNDATIONS «Bordi, opacità»). `border` alone is
+   `border-width` (fields, separators), `border-strong` the strong one. The focus ring is a light
+   ring set apart, 2 + 2 (TV 4 + 4); `ring-offset-inset` draws it inside a cursor in a list. Tailwind
+   reads them as `outline-ring`, `outline-offset-ring`, `outline-ring-tv`, `outline-offset-ring-tv`,
+   `outline-offset-ring-inset`. */
+:root {
+  --border-width: 1px;
+  --ring-width: 2px;
+  --ring-offset: 2px;
+  --ring-width-tv: 4px;
+  --ring-offset-tv: 4px;
+  --ring-offset-inset: -2px;
+}
+@theme static {
+  --border-width-strong: 2px;
+}
+@theme inline reference {
+  --outline-width-ring: var(--ring-width);
+  --outline-offset-ring: var(--ring-offset);
+  --outline-width-ring-tv: var(--ring-width-tv);
+  --outline-offset-ring-tv: var(--ring-offset-tv);
+  --outline-offset-ring-inset: var(--ring-offset-inset);
+}

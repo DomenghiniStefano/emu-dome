@@ -1,0 +1,435 @@
+/* Colour tokens: the Kit's (EmuDome Design System v2.1, tokens.json v4; the rules of use in its
+   docs/FOUNDATIONS.md «Colore»). Every value below is the Kit's, under the Kit's name.
+
+   Two layers, as in the Kit:
+   - primitives (`graphite-*`, `dome-*`, the four other accents' ramps, the states' ramps): values
+     only, never used by a component;
+   - semantics, which the components use: per theme on `[data-theme]` (Scuro is the default, on
+     :root too), and the accent's roles on `[data-accent]`.
+   Tailwind's `--color-*` names point at the semantics with `@theme inline reference`, so a class
+   like `bg-surface` compiles to `background-color: var(--surface)` and follows the theme and the
+   accent of its nearest `[data-theme]` / `[data-accent]` ancestor (the Kit page nests them).
+
+   The tokens the Kit keeps only for its v1 names (FOUNDATIONS «Migrazione dalla v1»:
+   `surface-raised`, `surface-hover`, `glass-thick`, `glass-edge`, `line`, `line-strong`,
+   `*-soft`, `accent-crown`, `accent-deep`, `accent-glow`) exist as variables, with no class: new
+   code uses their replacements. */
+:root {
+  --graphite-100: #eceef3;
+  --graphite-200: #d6d8e0;
+  --graphite-300: #a4a8b5;
+  --graphite-400: #717684;
+  --graphite-500: #5a5f6c;
+  --graphite-600: #3a3e4a;
+  --graphite-700: #262a33;
+  --graphite-800: #1e2129;
+  --graphite-900: #16181e;
+  --graphite-950: #0e0f13;
+  --white: #ffffff;
+  --dome-300: #ffc847;
+  --dome-500: #faa40f;
+  --dome-600: #eb9903;
+  --dome-700: #cd860c;
+  --dome-800: #966002;
+  --dome-900: #8a5702;
+  --iris-300: #b8b6ff;
+  --iris-400: #8575fd;
+  --iris-500: #705de3;
+  --iris-600: #6651d6;
+  --iris-700: #543abe;
+  --cobalt-300: #98c1ff;
+  --cobalt-400: #3d87f3;
+  --cobalt-500: #2470d9;
+  --cobalt-600: #1664cd;
+  --cobalt-700: #004faf;
+  --lagoon-300: #50d5e2;
+  --lagoon-400: #0097a4;
+  --lagoon-500: #007f89;
+  --lagoon-600: #00737c;
+  --lagoon-700: #005d64;
+  --berry-300: #fe9ccb;
+  --berry-400: #d95b9e;
+  --berry-500: #bf4387;
+  --berry-600: #b2377c;
+  --berry-700: #9a1e67;
+  --orange-500: #f97316;
+  --orange-700: #c2410c;
+  --emerald-400: #34d399;
+  --emerald-700: #047857;
+  --red-400: #f87171;
+  --red-700: #b91c1c;
+
+  /* The same in every theme: over the game or over a cover (FOUNDATIONS, rule 1). */
+  --scrim-game: #00000099;
+  --on-cover: #ffffff;
+  --danger-fill: #ba2b28;
+  --on-danger-fill: #ffffff;
+  --knob: #ffffff;
+  --letterbox: #000000;
+  --cover-veil: #000000a6;
+}
+
+/* Scuro: the default, and the reference the rules are written on. */
+:root,
+[data-theme='dark'] {
+  --bg: #0f0d0b;
+  --surface-lowest: #070605;
+  --surface-low: #181614;
+  --surface: #252220;
+  --surface-high: #2d2b29;
+  --surface-highest: #383634;
+  --surface-bright: #464341;
+  --tonal: #eeeeee1a;
+  --tonal-hover: #eeeeee2e;
+  --tonal-press: #eeeeee38;
+  --state-hover: #f3efec14;
+  --state-press: #f3efec1f;
+  --surface-raised: #eeeeee1a;
+  --surface-hover: #eeeeee2e;
+  --surface-inverse: #ffffff;
+  --glass-thin: #0f0d0bb8;
+  --glass: #2d2b29e0;
+  --glass-bar: #0f0d0bd1;
+  --glass-edge: #ffffff00;
+  --outline: #817b74;
+  --outline-variant: #f3efec1a;
+  --scrim: #00000080;
+  --ink: #f3efec;
+  --ink-muted: #bbb5ae;
+  --ink-faint: #918b84;
+  --ink-inverse: #1b1814;
+  --inverse-accent: #915c08;
+  --success: #6cd092;
+  --success-container: #193b2a;
+  --on-success-container: #c5e8d0;
+  --warning: #fa934e;
+  --warning-container: #4f2b11;
+  --on-warning-container: #f7dcbe;
+  --danger: #f98f87;
+  --danger-container: #562421;
+  --on-danger-container: #fed2cd;
+}
+
+/* Nero: OLED, true black ground and higher containers; only grounds, surfaces, glass and the
+   faint ink change. */
+[data-theme='black'] {
+  --bg: #000000;
+  --surface-lowest: #000000;
+  --surface-low: #0c0b09;
+  --surface: #1d1b19;
+  --surface-high: #252220;
+  --surface-highest: #302d2b;
+  --surface-bright: #3c3a38;
+  --tonal: #eeeeee1f;
+  --tonal-hover: #eeeeee33;
+  --tonal-press: #eeeeee3d;
+  --surface-raised: #eeeeee1f;
+  --surface-hover: #eeeeee33;
+  --glass-thin: #000000c7;
+  --glass: #252220e0;
+  --glass-bar: #000000d1;
+  --ink-faint: #8b857f;
+}
+
+/* Chiaro: warm paper, white cards above it, controls darker than their container. */
+[data-theme='light'] {
+  --bg: #ede7e1;
+  --surface-lowest: #e2ddd7;
+  --surface-low: #f5f2ee;
+  --surface: #ffffff;
+  --surface-high: #ffffff;
+  --surface-highest: #e4ded8;
+  --surface-bright: #ffffff;
+  --tonal: #1a1a1a21;
+  --tonal-hover: #1a1a1a36;
+  --tonal-press: #1a1a1a40;
+  --state-hover: #1b181414;
+  --state-press: #1b18141f;
+  --surface-raised: #1a1a1a21;
+  --surface-hover: #1a1a1a36;
+  --surface-inverse: #292622;
+  --glass-thin: #ede7e1c2;
+  --glass: #ffffffdb;
+  --glass-bar: #ffffffdb;
+  --outline: #857f79;
+  --outline-variant: #1b18141a;
+  --scrim: #1b181452;
+  --ink: #1b1814;
+  --ink-muted: #5c5751;
+  --ink-faint: #79736d;
+  --ink-inverse: #f3efec;
+  --inverse-accent: #faa40f;
+  --success: #0b7643;
+  --success-container: #d6f2de;
+  --on-success-container: #0e492a;
+  --warning: #b14c00;
+  --warning-container: #fce6c9;
+  --on-warning-container: #663305;
+  --danger: #b32322;
+  --danger-container: #ffdfdc;
+  --on-danger-container: #8d1b19;
+}
+
+/* light-dark() below picks a theme's step by its colour scheme. */
+[data-theme='dark'],
+[data-theme='black'] {
+  color-scheme: dark;
+}
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+/* Tokens made of other tokens: declared on every theme root, so they resolve against that
+   theme's values (a custom property inherits as computed, so one on :root alone would keep
+   Scuro's under a nested theme). */
+:root,
+[data-theme] {
+  --surface-sheet: var(--surface-high);
+  --glass-thick: var(--glass);
+  --line: var(--outline-variant);
+  --line-strong: var(--outline);
+  --focus-ring: var(--ink);
+  --success-soft: var(--success-container);
+  --warning-soft: var(--warning-container);
+  --danger-soft: var(--danger-container);
+  --pad-smoke: var(--graphite-950);
+  --pad-smoke-held: var(--graphite-600);
+  --pad-smoke-edge: var(--graphite-500);
+  --pad-outline-edge: var(--graphite-200);
+  --pad-outline-held: var(--graphite-500);
+  --pad-ink: var(--graphite-100);
+}
+
+/* Accents (FOUNDATIONS «Accenti», the Kit's bundle.css «Accenti»): `data-accent` on the same root
+   as `data-theme` (design-system/lib/accent.ts names the five from `general.accent`). Amber
+   (`dome`) is the default and holds without the attribute. Each accent declares its raw values
+   (`--acc-*`); the roles are worked out again on every theme or accent root, so the nearest
+   ancestor wins, nested themes included. `accent-text` and the containers take the theme's step
+   with light-dark(), which is why each theme declares its colour scheme above. Focus and the
+   states never change with the accent. */
+[data-accent='dome'] {
+  --acc: var(--dome-500);
+  --acc-hover: var(--dome-600);
+  --acc-crown: var(--dome-300);
+  --acc-deep: var(--dome-700);
+  --acc-on: var(--graphite-950);
+  --acc-glow-d: #faa40f59;
+  --acc-glow-l: #faa40f59;
+  --acc-ink-d: var(--dome-500);
+  --acc-ink-l: var(--dome-900);
+  --acc-cont-d: #694500;
+  --acc-cont-l: #fedeaa;
+  --acc-on-cont-d: #feedc9;
+  --acc-on-cont-l: #4e2c07;
+}
+[data-accent='iris'] {
+  --acc: var(--iris-500);
+  --acc-hover: var(--iris-600);
+  --acc-crown: var(--iris-400);
+  --acc-deep: var(--iris-700);
+  --acc-on: var(--white);
+  --acc-glow-d: #8575fd8c;
+  --acc-glow-l: #705de359;
+  --acc-ink-d: var(--iris-300);
+  --acc-ink-l: var(--iris-700);
+  --acc-cont-d: #393665;
+  --acc-cont-l: #dfdfff;
+  --acc-on-cont-d: #e0e1ff;
+  --acc-on-cont-l: #393173;
+}
+[data-accent='cobalt'] {
+  --acc: var(--cobalt-500);
+  --acc-hover: var(--cobalt-600);
+  --acc-crown: var(--cobalt-400);
+  --acc-deep: var(--cobalt-700);
+  --acc-on: var(--white);
+  --acc-glow-d: #3d87f38c;
+  --acc-glow-l: #2470d959;
+  --acc-ink-d: var(--cobalt-300);
+  --acc-ink-l: var(--cobalt-700);
+  --acc-cont-d: #213d66;
+  --acc-cont-l: #d1e5ff;
+  --acc-on-cont-d: #d0e6ff;
+  --acc-on-cont-l: #123b75;
+}
+[data-accent='lagoon'] {
+  --acc: var(--lagoon-500);
+  --acc-hover: var(--lagoon-600);
+  --acc-crown: var(--lagoon-400);
+  --acc-deep: var(--lagoon-700);
+  --acc-on: var(--white);
+  --acc-glow-d: #0097a48c;
+  --acc-glow-l: #007f8959;
+  --acc-ink-d: var(--lagoon-300);
+  --acc-ink-l: #006777;
+  --acc-cont-d: #004851;
+  --acc-cont-l: #c1ecf1;
+  --acc-on-cont-d: #bfeff4;
+  --acc-on-cont-l: #004b58;
+}
+[data-accent='berry'] {
+  --acc: var(--berry-500);
+  --acc-hover: var(--berry-600);
+  --acc-crown: var(--berry-400);
+  --acc-deep: var(--berry-700);
+  --acc-on: var(--white);
+  --acc-glow-d: #d95b9e8c;
+  --acc-glow-l: #bf438759;
+  --acc-ink-d: var(--berry-300);
+  --acc-ink-l: var(--berry-700);
+  --acc-cont-d: #5b2a43;
+  --acc-cont-l: #fcd7e7;
+  --acc-on-cont-d: #ffd8e9;
+  --acc-on-cont-l: #651e45;
+}
+:root,
+[data-theme],
+[data-accent] {
+  --accent: var(--acc, var(--dome-500));
+  --accent-hover: var(--acc-hover, var(--dome-600));
+  --accent-crown: var(--acc-crown, var(--dome-300));
+  --accent-deep: var(--acc-deep, var(--dome-700));
+  --on-accent: var(--acc-on, var(--graphite-950));
+  --accent-glow: light-dark(var(--acc-glow-l, #faa40f59), var(--acc-glow-d, #faa40f59));
+  --accent-text: light-dark(var(--acc-ink-l, var(--dome-900)), var(--acc-ink-d, var(--dome-500)));
+  --accent-container: light-dark(var(--acc-cont-l, #fedeaa), var(--acc-cont-d, #694500));
+  --on-accent-container: light-dark(var(--acc-on-cont-l, #4e2c07), var(--acc-on-cont-d, #feedc9));
+  /* Chosen and «where you are»: a strong neutral veil with the mark in the accent in the dark,
+     the accent's container in Chiaro (FOUNDATIONS «I quattro segnali»). */
+  --selected: light-dark(var(--accent-container), #ffffff33);
+  --on-selected: light-dark(var(--on-accent-container), var(--ink));
+  --selected-mark: light-dark(var(--on-accent-container), var(--accent-text));
+}
+
+/* The cover colours of the haze (`cover-1/2/3`, written at run time from the cover in front),
+   registered so a change fades over `duration-ambient` instead of jumping. */
+@property --cover-1 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #2f5d8a;
+}
+@property --cover-2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1f6f78;
+}
+@property --cover-3 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #2b3a8c;
+}
+
+@theme inline reference {
+  /* Tailwind's palette goes: `bg-red-500` and `text-white` generate nothing. */
+  --color-*: initial;
+
+  /* Tonal levels: the ground, the containers, what floats (always opaque), the TV focus. */
+  --color-bg: var(--bg);
+  --color-surface-lowest: var(--surface-lowest);
+  --color-surface-low: var(--surface-low);
+  --color-surface: var(--surface);
+  --color-surface-high: var(--surface-high);
+  --color-surface-sheet: var(--surface-sheet);
+  --color-surface-highest: var(--surface-highest);
+  --color-surface-bright: var(--surface-bright);
+  /* The veil under every control, and the state layers. */
+  --color-tonal: var(--tonal);
+  --color-tonal-hover: var(--tonal-hover);
+  --color-tonal-press: var(--tonal-press);
+  --color-state-hover: var(--state-hover);
+  --color-state-press: var(--state-press);
+  /* Chosen and «where you are», always with its mark. */
+  --color-selected: var(--selected);
+  --color-on-selected: var(--on-selected);
+  --color-selected-mark: var(--selected-mark);
+  /* Inverse: the Snackbar, a switch that is on. */
+  --color-surface-inverse: var(--surface-inverse);
+  --color-ink-inverse: var(--ink-inverse);
+  --color-inverse-accent: var(--inverse-accent);
+  /* Glass, only on the functional layer; always with `backdrop-blur-glass`. */
+  --color-glass-thin: var(--glass-thin);
+  --color-glass: var(--glass);
+  --color-glass-bar: var(--glass-bar);
+  /* Edges and veils. */
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+  --color-scrim: var(--scrim);
+  --color-scrim-game: var(--scrim-game);
+  /* Text. */
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-on-cover: var(--on-cover);
+  /* The accent: the Emphasis High's fill, and the small mark. */
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-accent-text: var(--accent-text);
+  --color-accent-container: var(--accent-container);
+  --color-on-accent-container: var(--on-accent-container);
+  --color-focus-ring: var(--focus-ring);
+  /* States, each with its Lucide icon. */
+  --color-success: var(--success);
+  --color-success-container: var(--success-container);
+  --color-on-success-container: var(--on-success-container);
+  --color-warning: var(--warning);
+  --color-warning-container: var(--warning-container);
+  --color-on-warning-container: var(--on-warning-container);
+  --color-danger: var(--danger);
+  --color-danger-fill: var(--danger-fill);
+  --color-on-danger-fill: var(--on-danger-fill);
+  --color-danger-container: var(--danger-container);
+  --color-on-danger-container: var(--on-danger-container);
+  /* The same in every theme: over the game, over a cover. */
+  --color-knob: var(--knob);
+  --color-letterbox: var(--letterbox);
+  --color-cover-veil: var(--cover-veil);
+  --color-cover-1: var(--cover-1);
+  --color-cover-2: var(--cover-2);
+  --color-cover-3: var(--cover-3);
+  /* The touch controls' two styles, «Fumé» and «Contorno». */
+  --color-pad-smoke: var(--pad-smoke);
+  --color-pad-smoke-held: var(--pad-smoke-held);
+  --color-pad-smoke-edge: var(--pad-smoke-edge);
+  --color-pad-outline-edge: var(--pad-outline-edge);
+  --color-pad-outline-held: var(--pad-outline-held);
+  --color-pad-ink: var(--pad-ink);
+}
+
+/* «Riduci la trasparenza» (a11y.transp): glass becomes the solid colour it is made of (FOUNDATIONS
+   «Testo, fili, vetro»), on the root and on any theme root under it. */
+:root[data-transp='reduce'],
+:root[data-transp='reduce'] [data-theme] {
+  --glass: var(--surface-high);
+  --glass-thin: var(--bg);
+  --glass-bar: light-dark(var(--surface-high), var(--bg));
+}
+
+/* Fallback for a WebView without light-dark() (Chromium before 123, an Android System WebView not
+   updated since early 2024): a custom property keeps light-dark() as text and the colours using it
+   would go transparent, so the same roles are given here per theme. */
+@supports not (color: light-dark(#000, #fff)) {
+  :root,
+  [data-theme],
+  [data-accent] {
+    --accent-glow: var(--acc-glow-d, #faa40f59);
+    --accent-text: var(--acc-ink-d, var(--dome-500));
+    --accent-container: var(--acc-cont-d, #694500);
+    --on-accent-container: var(--acc-on-cont-d, #feedc9);
+    --selected: #ffffff33;
+    --on-selected: var(--ink);
+    --selected-mark: var(--accent-text);
+    --glass-bar: var(--bg);
+  }
+  [data-theme='light'],
+  [data-theme='light'] [data-accent] {
+    --accent-glow: var(--acc-glow-l, #faa40f59);
+    --accent-text: var(--acc-ink-l, var(--dome-900));
+    --accent-container: var(--acc-cont-l, #fedeaa);
+    --on-accent-container: var(--acc-on-cont-l, #4e2c07);
+    --selected: var(--accent-container);
+    --on-selected: var(--on-accent-container);
+    --selected-mark: var(--on-accent-container);
+    --glass-bar: #ffffffdb;
+  }
+}

@@ -1,0 +1,45 @@
+/* The interface's one Tailwind entry (main.ts): the new design system's tokens and looks, and, until
+   every screen has moved (Trello «Ridisegno 29»), the old one's (design-system-legacy/index.css),
+   whose tokens are all named `legacy-…` so the two never share a name.
+
+   Tailwind v4 without its preflight: only the theme and the utilities layers are imported. The
+   document's own base stays in styles.css, unlayered, loaded after this file (main.ts).
+
+   Layers: every Tailwind class is in `@layer utilities`, and an unlayered rule beats any layered
+   one. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+
+/* Where Tailwind looks for classes: this folder; the old design system and the screens are listed
+   in design-system-legacy/index.css. A screen that moves to the new design system keeps its
+   `@source` line, and its folder joins LEGACY_FREE (scripts/scan-conventions.mjs). */
+@source './components';
+@source './kit';
+
+/* The densities (FOUNDATIONS «Densità»): the container decides, never a prop. `touch:` while the
+   interface is laid out for a finger (`data-density="touch"` on <html>, the phone upright or on its
+   side), `tv:` for the sofa (`data-layout="tv"` on <html>, composables/useUiMode.ts). Any ancestor
+   carrying the attribute counts, so the Kit page shows a density inside its own frame. `:where`
+   keeps the plain utility's specificity: the variant wins by coming later. */
+/* The old design system's `short:` (a window lower than its `--breakpoint-short-window`), declared before
+   `touch:` as it always was, so the touch look wins where both set one property. It goes with the old
+   design system. */
+@custom-variant short (@media (height < theme(--breakpoint-short-window)));
+@custom-variant touch (&:where([data-density='touch'], [data-density='touch'] *));
+@custom-variant tv (&:where([data-layout='tv'], [data-layout='tv'] *));
+
+/* The tokens first: each family resets its Tailwind namespace (`--…-*: initial`), so a value that
+   is not a token generates no class; the old design system's `legacy-…` tokens come after and add
+   to the same namespaces. */
+@import './tokens/colors.css';
+@import './tokens/typography.css';
+@import './tokens/spacing.css';
+@import './tokens/radius.css';
+@import './tokens/border.css';
+@import './tokens/shadow.css';
+@import './tokens/opacity.css';
+@import './tokens/motion.css';
+@import './tokens/layers.css';
+@import './styles/utilities.css';
+@import '../design-system-legacy/index.css';

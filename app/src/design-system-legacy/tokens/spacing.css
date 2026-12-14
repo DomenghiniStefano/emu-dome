@@ -10,9 +10,6 @@
      steps the screens use today (10, 14, 18), marked, until a design decision says whether they stay;
    - words: sizes that mean something (a control's height, a dialog's width). */
 @theme {
-  --legacy-spacing: initial;
-  --spacing-*: initial;
-
   /* The grid */
   --spacing-legacy-0: 0px;
   --spacing-legacy-2: 2px;
@@ -321,8 +318,6 @@
 /* Tailwind's container sizes (max-w-md…) and breakpoints (`md:`, `max-lg:`…) are not ours either:
    a window width where a layout changes is a token here, used as `max-<name>:` (below it). */
 @theme {
-  --container-*: initial;
-  --breakpoint-*: initial;
   /* Pending design: below this window width the Controls overview stacks its two columns. */
   --breakpoint-controls-stack: 900px;
   /* Pending (owner): below this window width (a phone upright, 320-430) the Settings scope bar

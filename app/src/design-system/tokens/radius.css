@@ -1,0 +1,15 @@
+/* Corner radii: the Kit's scale (FOUNDATIONS «Raggi»). Three families: actions are pills
+   (`rounded-full`), values and filters rounded rectangles, containers grow with their size (a card
+   16 · 20 · 28 on desktop, phone, TV). Nested: outer radius = inner radius + padding (at least 4),
+   only for the element whose corner sits in the container's corner; the others take their own
+   size's radius from the scale. */
+@theme static {
+  --radius-*: initial;
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+  --radius-full: 9999px;
+}

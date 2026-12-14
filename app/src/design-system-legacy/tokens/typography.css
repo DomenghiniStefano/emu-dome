@@ -7,24 +7,19 @@
    The document's own font (family, 13px / 18px) stays in styles.css (`:root`), which the screens
    inherit; no preflight is loaded (main.css). */
 @theme {
-  --font-*: initial;
   --font-legacy-sans: 'Geist', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   /* An identity in the system's monospace (a SHA-1, a title ID). */
   --font-legacy-mono: ui-monospace, monospace;
 
-  --font-weight-*: initial;
   --font-weight-legacy-regular: 400;
   --font-weight-legacy-medium: 500;
   --font-weight-legacy-semibold: 600;
 
-  --tracking-*: initial;
-  --leading-*: initial;
   /* Pending design: lines off the scale, each one place's: a cover's title (19), the quick menu's
      speed segments (17). */
   --leading-legacy-cover: 19px;
   --leading-legacy-stacked: 17px;
 
-  --text-*: initial;
   /* Scena: the focus moments (first run, game card, quick search). */
   --text-legacy-stat: 48px;
   --text-legacy-stat--line-height: 52px;

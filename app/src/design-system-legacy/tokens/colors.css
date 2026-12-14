@@ -177,7 +177,6 @@
 
 @theme inline reference {
   /* Tailwind's palette goes: bg-red-500 and text-white generate nothing. */
-  --color-*: initial;
 
   /* Ground and surfaces */
   --color-legacy-bg: var(--legacy-bg);

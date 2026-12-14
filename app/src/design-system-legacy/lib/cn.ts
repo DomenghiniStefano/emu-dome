@@ -10,7 +10,7 @@ import radius from '@/design-system-legacy/tokens/radius.css?raw'
 import shadow from '@/design-system-legacy/tokens/shadow.css?raw'
 import spacing from '@/design-system-legacy/tokens/spacing.css?raw'
 import typography from '@/design-system-legacy/tokens/typography.css?raw'
-import { ThemeNamespace, themeKeys, utilityKeys } from '@/design-system-legacy/lib/themeKeys'
+import { ThemeNamespace, themeKeys, utilityKeys } from '@/design-system/lib/themeKeys'
 
 // shadcn's cn() is twMerge(clsx(...)) with no configuration, and with our tokens that drops
 // classes silently: tailwind-merge only knows t-shirt font sizes, reads `text-legacy-label` as a colour,

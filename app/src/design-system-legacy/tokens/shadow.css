@@ -16,11 +16,6 @@
 }
 
 @theme inline reference {
-  --shadow-*: initial;
-  --inset-shadow-*: initial;
-  --drop-shadow-*: initial;
-  --text-shadow-*: initial;
-
   /* Thick glass: panels, menus, quick search, toasts. */
   --shadow-legacy-float: var(--shadow-legacy-float);
   /* The same, with the glass's lit top edge: what `.glass-thick` draws. */
@@ -48,7 +43,6 @@
 }
 
 @theme {
-  --blur-*: initial;
   /* Glass and thick glass (with saturate 140%). Never on things repeated in a grid. */
   --blur-legacy-glass: 24px;
   /* Behind focus moments and under dialogs. */

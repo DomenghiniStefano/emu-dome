@@ -1,0 +1,55 @@
+/* The looks made of more than one property, by name (FOUNDATIONS «Colore»).
+
+   Glass, only on the functional layer (bars, the quick menu over the game, badges on covers), never
+   on content cards: the colour with its blur. «Riduci la trasparenza» turns it solid (colors.css)
+   and drops the blur (styles.css). */
+@utility glass {
+  background-color: var(--glass);
+  backdrop-filter: blur(var(--blur-glass));
+}
+@utility glass-thin {
+  background-color: var(--glass-thin);
+  backdrop-filter: blur(var(--blur-glass));
+}
+@utility glass-bar {
+  background-color: var(--glass-bar);
+  backdrop-filter: blur(var(--blur-glass));
+}
+
+/* The game's colour (`--game`: the dominant colour of its cover or of its last moment's picture,
+   set by the element that shows the game; `--cover-bg` on a generated cover) is never used raw: it
+   is brought to a fixed lightness with the relative colour syntax, so the contrast holds for any
+   cover. The plain declaration before each is the fallback of a WebView without `oklch(from …)`
+   (Chromium before 119): it drops the line it cannot read. */
+/* The game's card (ContinueCard in the dark): ink ≥ 11.1, ink-muted ≥ 6.2, ΔE00 ≥ 13.1 from the
+   ground. */
+@utility bg-game-card {
+  background-color: var(--surface);
+  background-color: oklch(from var(--game, var(--cover-1)) 0.31 clamp(0.03, calc(c* 0.5), 0.055) h);
+}
+/* The well of the game's picture. */
+@utility bg-game-well {
+  background-color: var(--surface-lowest);
+  background-color: oklch(from var(--game, var(--cover-1)) 0.22 0.03 h);
+}
+/* A generated cover (ΔE00 ≥ 33 from the dark ground) and its mark, tone on tone (decorative: the
+   name is always beside it). */
+@utility bg-cover-generated {
+  background-color: var(--cover-bg, var(--cover-1));
+  background-color: oklch(from var(--cover-bg, var(--cover-1)) 0.5 clamp(0.06, c, 0.1) h);
+}
+@utility text-cover-mark {
+  color: var(--on-cover);
+  color: oklch(from var(--cover-bg, var(--cover-1)) 0.74 clamp(0.06, c, 0.12) h);
+}
+
+/* The haze: two or three soft spots of the cover in front (`cover-1/2/3`, written at run time) over
+   the ground, at `haze-opacity`. Only in the Scene and the desktop's and TV's pages; none in Nero or
+   with «Riduci la trasparenza» (opacity.css). */
+@utility haze {
+  opacity: var(--haze-opacity);
+  background:
+    radial-gradient(60% 70% at 10% 0%, var(--cover-1), transparent 70%),
+    radial-gradient(45% 60% at 85% 10%, var(--cover-2), transparent 70%),
+    radial-gradient(50% 60% at 50% 100%, var(--cover-3), transparent 70%);
+}

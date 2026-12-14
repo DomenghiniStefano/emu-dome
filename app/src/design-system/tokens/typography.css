@@ -1,0 +1,112 @@
+/* Type tokens: the Kit's (FOUNDATIONS «Tipografia»). Geist for the whole interface, with tabular
+   figures where numbers are read (`tabular-nums`); Geist Pixel only as a signature, at a whole cell
+   (generated covers' mark, the wordmark, an empty state's big number), never in labels, rows,
+   titles or body text. The two fonts are the @fontsource packages (SIL OFL 1.1, THIRD_PARTY.md
+   «Fonts»), loaded by main.ts; their family names come first.
+
+   Each role is a whole style (size, line, weight, tracking), one per density: `text-body` on the
+   desktop, `text-body-touch` on the phone (`touch:`), `text-body-tv` in TV mode (`tv:`), the TV
+   ones drawn for 1920 × 1080 and scaled by `--tv-scale` (lib/uiMode.ts). No uppercase; weights 400
+   to read, 500 to act, 600 only for a page's and a block's title (TV body 450, caption 500); no
+   text under 12 px. Values in px: the root's 13 px (styles.css) does not move them, and the
+   interface's zoom (`a11y.textsize`, `general.uiscale`) scales them all alike. The Kit's
+   `overline` (an alias of `subhead` for its v1 classes) has no class here. */
+@theme static {
+  --font-*: initial;
+  --font-sans: 'Geist Variable', 'Geist', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --font-pixel: 'Geist Pixel', 'Geist Variable', 'Geist', system-ui, sans-serif;
+  --font-weight-*: initial;
+  --tracking-*: initial;
+  --leading-*: initial;
+  --text-*: initial;
+  /* Scrivania */
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption--font-weight: 400;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-body--font-weight: 400;
+  --text-label: 14px;
+  --text-label--line-height: 20px;
+  --text-label--font-weight: 500;
+  --text-subhead: 15px;
+  --text-subhead--line-height: 20px;
+  --text-subhead--font-weight: 500;
+  --text-heading: 18px;
+  --text-heading--line-height: 24px;
+  --text-heading--font-weight: 500;
+  --text-title: 24px;
+  --text-title--line-height: 32px;
+  --text-title--font-weight: 600;
+  --text-title--letter-spacing: -0.015em;
+  --text-display: 36px;
+  --text-display--line-height: 44px;
+  --text-display--font-weight: 500;
+  --text-display--letter-spacing: -0.02em;
+  --text-stat: 40px;
+  --text-stat--line-height: 44px;
+  --text-stat--font-weight: 500;
+  --text-stat--letter-spacing: -0.02em;
+  /* Telefono */
+  --text-caption-touch: 13px;
+  --text-caption-touch--line-height: 18px;
+  --text-caption-touch--font-weight: 400;
+  --text-body-touch: 16px;
+  --text-body-touch--line-height: 24px;
+  --text-body-touch--font-weight: 400;
+  --text-label-touch: 16px;
+  --text-label-touch--line-height: 20px;
+  --text-label-touch--font-weight: 500;
+  --text-subhead-touch: 17px;
+  --text-subhead-touch--line-height: 22px;
+  --text-subhead-touch--font-weight: 500;
+  --text-heading-touch: 20px;
+  --text-heading-touch--line-height: 26px;
+  --text-heading-touch--font-weight: 500;
+  --text-title-touch: 28px;
+  --text-title-touch--line-height: 34px;
+  --text-title-touch--font-weight: 600;
+  --text-title-touch--letter-spacing: -0.015em;
+  --text-display-touch: 32px;
+  --text-display-touch--line-height: 38px;
+  --text-display-touch--font-weight: 500;
+  --text-display-touch--letter-spacing: -0.02em;
+  --text-stat-touch: 34px;
+  --text-stat-touch--line-height: 40px;
+  --text-stat-touch--font-weight: 500;
+  --text-stat-touch--letter-spacing: -0.02em;
+  /* TV */
+  --text-caption-tv: calc(24px * var(--tv-scale));
+  --text-caption-tv--line-height: calc(30px * var(--tv-scale));
+  --text-caption-tv--font-weight: 500;
+  --text-body-tv: calc(28px * var(--tv-scale));
+  --text-body-tv--line-height: calc(36px * var(--tv-scale));
+  --text-body-tv--font-weight: 450;
+  --text-label-tv: calc(28px * var(--tv-scale));
+  --text-label-tv--line-height: calc(34px * var(--tv-scale));
+  --text-label-tv--font-weight: 500;
+  --text-subhead-tv: calc(28px * var(--tv-scale));
+  --text-subhead-tv--line-height: calc(34px * var(--tv-scale));
+  --text-subhead-tv--font-weight: 500;
+  --text-heading-tv: calc(32px * var(--tv-scale));
+  --text-heading-tv--line-height: calc(40px * var(--tv-scale));
+  --text-heading-tv--font-weight: 500;
+  --text-title-tv: calc(48px * var(--tv-scale));
+  --text-title-tv--line-height: calc(56px * var(--tv-scale));
+  --text-title-tv--font-weight: 500;
+  --text-title-tv--letter-spacing: -0.015em;
+  --text-display-tv: calc(76px * var(--tv-scale));
+  --text-display-tv--line-height: calc(88px * var(--tv-scale));
+  --text-display-tv--font-weight: 500;
+  --text-display-tv--letter-spacing: -0.025em;
+  --text-stat-tv: calc(72px * var(--tv-scale));
+  --text-stat-tv--line-height: calc(80px * var(--tv-scale));
+  --text-stat-tv--font-weight: 500;
+  --text-stat-tv--letter-spacing: -0.02em;
+}
+
+/* The TV sizes' scale: 1 at 1920 × 1080, set on <html> by composables/useUiMode.ts in TV mode. */
+:root {
+  --tv-scale: 1;
+}

@@ -1,0 +1,25 @@
+/* Opacities: the Kit's (FOUNDATIONS «Bordi, opacità»). `opacity-disabled` for every control that
+   cannot be used now (its reason stays at full opacity); `opacity-muted` for what is there but not
+   in use (its texts go to `ink-muted` instead). Tailwind's numbers stay (`opacity-0`,
+   `opacity-100`: hidden and shown); scripts/scan-conventions.mjs refuses the others. */
+@theme static {
+  --opacity-disabled: 0.4;
+  --opacity-muted: 0.6;
+}
+
+/* The cover haze (styles/utilities.css `haze`): 0.5 in Scuro, fainter in Chiaro, none in Nero, and
+   none with «Riduci la trasparenza». */
+:root,
+[data-theme] {
+  --haze-opacity: 0.5;
+}
+[data-theme='black'] {
+  --haze-opacity: 0;
+}
+[data-theme='light'] {
+  --haze-opacity: 0.12;
+}
+:root[data-transp='reduce'],
+:root[data-transp='reduce'] [data-theme] {
+  --haze-opacity: 0;
+}

@@ -6,7 +6,7 @@ import { startTheme } from '@/lib/theme'
 import { DevRoute } from '@/lib/devRoutes'
 import { catchEverything } from '@/lib/errors'
 import { hideSplash } from '@/lib/splash'
-import '@/design-system-legacy/index.css'
+import '@/design-system/index.css'
 import './styles.css'
 
 startTheme()

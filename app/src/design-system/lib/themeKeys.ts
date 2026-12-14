@@ -3,7 +3,7 @@
 // TypeScript copy that could drift.
 
 // The Tailwind namespaces whose names `cn()` has to know. A namespace is the prefix of a theme
-// variable: `--text-legacy-body` belongs to `text`.
+// variable: `--text-body` belongs to `text`.
 export const ThemeNamespace = {
   Text: 'text',
   Leading: 'leading',
@@ -24,13 +24,17 @@ export const ThemeNamespace = {
 } as const
 export type ThemeNamespace = (typeof ThemeNamespace)[keyof typeof ThemeNamespace]
 
-// `--<namespace>-<name>:` at a declaration. The name stops before a `--` sub-property, so
-// `--text-legacy-body--line-height` still names `body`; the `--text-*: initial` reset has no name and
-// does not match; `var(--text-legacy-body)` is not followed by a colon and does not either. The `(?<![\w-])`
+// `--<namespace>-<name>:` at a declaration; a half step is escaped in CSS (`--spacing-0\.5`) and named
+// `0.5`, as Tailwind's class does (`p-0.5`). The name stops before a `--` sub-property, so
+// `--text-body--line-height` still names `body`; the `--text-*: initial` reset has no name and
+// does not match; `var(--text-body)` is not followed by a colon and does not either. The `(?<![\w-])`
 // keeps `--default-transition-duration` out of `transition-duration`, and the name must not run
-// into a longer namespace (`--font-weight-legacy-medium` is not the font `weight-medium`).
+// into a longer namespace (`--font-weight-medium` is not the font `weight-medium`).
 const declaration = (namespace: ThemeNamespace) =>
-  new RegExp(`(?<![\\w-])--${namespace}-([a-z0-9]+(?:-[a-z0-9]+)*)(?:--[a-z0-9-]+)?\\s*:`, 'g')
+  new RegExp(
+    `(?<![\\w-])--${namespace}-([a-z0-9]+(?:\\\\\\.[0-9]+)?(?:-[a-z0-9]+)*)(?:--[a-z0-9-]+)?\\s*:`,
+    'g',
+  )
 
 const unique = (names: string[]) => [...new Set(names)]
 
@@ -41,7 +45,7 @@ export const themeKeys = (css: string, namespace: ThemeNamespace): string[] => {
   )
   return unique(
     [...css.matchAll(declaration(namespace))]
-      .map(([, name]) => name ?? '')
+      .map(([, name]) => (name ?? '').replace('\\.', '.'))
       .filter(name => !longer.some(other => `${namespace}-${name}`.startsWith(`${other}-`))),
   )
 }

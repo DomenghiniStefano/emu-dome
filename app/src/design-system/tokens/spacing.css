@@ -1,0 +1,103 @@
+/* Spacing, sizes and layout: the Kit's (FOUNDATIONS «Spaziatura», «Densità»).
+
+   Spacing is Tailwind's 4 px scale, as named keys so a step that is not one generates no class
+   (`p-9`, `p-13`: nothing): `p-4` is `spacing-4`, 16 px. Spacing holds only distances; what a
+   component measures is a size.
+
+   Sizes (`size-*`) and the page's layout (`layout-*`) are the Kit's variables, under its names,
+   and Tailwind's spacing keys point at them (`h-control` is `size-control`, `size-icon` is
+   `size-icon`, `px-layout-margin` is `layout-margin`). One per density: `h-control
+   touch:h-control-touch tv:h-control-tv`. The TV ones are drawn for 1920 × 1080 and scaled by
+   `--tv-scale`. */
+@theme static {
+  --spacing: initial;
+  --spacing-*: initial;
+  --spacing-0: 0px;
+  --spacing-0\.5: 2px;
+  --spacing-1: 4px;
+  --spacing-1\.5: 6px;
+  --spacing-2: 8px;
+  --spacing-2\.5: 10px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 20px;
+  --spacing-6: 24px;
+  --spacing-7: 28px;
+  --spacing-8: 32px;
+  --spacing-10: 40px;
+  --spacing-12: 48px;
+  --spacing-14: 56px;
+  --spacing-16: 64px;
+  --spacing-24: 96px;
+}
+
+:root {
+  /* A control's height: small · normal · large, per density. */
+  --size-control-sm: 28px;
+  --size-control: 32px;
+  --size-control-lg: 40px;
+  --size-control-sm-touch: 40px;
+  --size-control-touch: 48px;
+  --size-control-lg-touch: 56px;
+  --size-control-sm-tv: calc(56px * var(--tv-scale));
+  --size-control-tv: calc(72px * var(--tv-scale));
+  --size-control-lg-tv: calc(80px * var(--tv-scale));
+  /* The phone: the least a finger takes, whatever the control measures; and the system's bar
+     below (34 in the 393 × 852 mockups: the safe area the WebView reports, `viewport-fit=cover`
+     in index.html). */
+  --size-target-touch: 48px;
+  --size-safe-bottom-touch: env(safe-area-inset-bottom, 0px);
+  /* Lucide icons: inside desktop controls, alone, one step up on the phone, two in TV; their
+     stroke. */
+  --size-icon-sm: 16px;
+  --size-icon: 20px;
+  --size-icon-lg: 24px;
+  --size-icon-xl: 32px;
+  --size-icon-stroke: 1.75;
+  /* The page: its margin (TV: the safe area, 96 at the sides, 60 above and below) and the room
+     between cards and columns. */
+  --layout-margin: 32px;
+  --layout-margin-touch: 16px;
+  --layout-margin-tv: calc(96px * var(--tv-scale));
+  --layout-margin-y-tv: calc(60px * var(--tv-scale));
+  --layout-gutter: 16px;
+  --layout-gutter-touch: 12px;
+  --layout-gutter-tv: calc(40px * var(--tv-scale));
+}
+
+@theme inline reference {
+  --spacing-control-sm: var(--size-control-sm);
+  --spacing-control: var(--size-control);
+  --spacing-control-lg: var(--size-control-lg);
+  --spacing-control-sm-touch: var(--size-control-sm-touch);
+  --spacing-control-touch: var(--size-control-touch);
+  --spacing-control-lg-touch: var(--size-control-lg-touch);
+  --spacing-control-sm-tv: var(--size-control-sm-tv);
+  --spacing-control-tv: var(--size-control-tv);
+  --spacing-control-lg-tv: var(--size-control-lg-tv);
+  --spacing-target-touch: var(--size-target-touch);
+  --spacing-safe-bottom-touch: var(--size-safe-bottom-touch);
+  --spacing-icon-sm: var(--size-icon-sm);
+  --spacing-icon: var(--size-icon);
+  --spacing-icon-lg: var(--size-icon-lg);
+  --spacing-icon-xl: var(--size-icon-xl);
+  --spacing-layout-margin: var(--layout-margin);
+  --spacing-layout-margin-touch: var(--layout-margin-touch);
+  --spacing-layout-margin-tv: var(--layout-margin-tv);
+  --spacing-layout-margin-y-tv: var(--layout-margin-y-tv);
+  --spacing-layout-gutter: var(--layout-gutter);
+  --spacing-layout-gutter-touch: var(--layout-gutter-touch);
+  --spacing-layout-gutter-tv: var(--layout-gutter-tv);
+}
+
+/* Widths, Tailwind's names (`max-w-sm`). No breakpoint of its own: the density is the device's,
+   never the width's (FOUNDATIONS «Densità»). */
+@theme static {
+  --container-*: initial;
+  --breakpoint-*: initial;
+  --container-xs: 320px;
+  --container-sm: 384px;
+  --container-lg: 512px;
+  --container-4xl: 896px;
+  --container-6xl: 1152px;
+}

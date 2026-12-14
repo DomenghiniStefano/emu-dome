@@ -1,0 +1,30 @@
+/* Movement: the Kit's (FOUNDATIONS «Movimento»). `duration-fast` hover, presses and switches;
+   `duration-panel` panels, menus, dialogs, sheets; `duration-scene` a Scene entering and leaving;
+   `duration-ambient` the haze changing colour. `ease-out` for everything that enters or moves (never
+   an ease-in); `ease-spring` only for the cover flying into a game's details. What appears rises
+   `rise-enter` while it fades, or starts from `scale-enter`; a pressed button goes to `scale-press`;
+   in TV what has the focus grows to `scale-focus-tv`. «Riduci le animazioni» keeps only short fades
+   (styles.css). Tailwind's own default duration and curve are left to the legacy tokens until they
+   go (Trello «Ridisegno 29»). */
+:root {
+  --duration-fast: 150ms;
+  --duration-panel: 250ms;
+  --duration-scene: 500ms;
+  --duration-ambient: 1200ms;
+  --rise-enter: 4px;
+  --scale-enter: 1.03;
+  --scale-press: 0.97;
+  --scale-focus-tv: 1.05;
+}
+@theme inline reference {
+  --transition-duration-fast: var(--duration-fast);
+  --transition-duration-panel: var(--duration-panel);
+  --transition-duration-scene: var(--duration-scene);
+  --transition-duration-ambient: var(--duration-ambient);
+}
+@theme static {
+  --ease-*: initial;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-spring: cubic-bezier(0.34, 1.28, 0.64, 1);
+  --animate-*: initial;
+}

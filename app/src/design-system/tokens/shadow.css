@@ -1,0 +1,33 @@
+/* Elevation and blurs: the Kit's (FOUNDATIONS «Elevazione e materiali»). At rest nothing has a
+   shadow (`shadow-sm` is empty: covers and cards stand out by tone); `shadow-md` what is raised (a
+   knob, a cover with the TV focus), `shadow-lg` what floats (menus, popovers, the Snackbar),
+   `shadow-xl` what is above everything (dialogs, sheets, the quick menu). Chiaro has its own. The
+   blurs: `blur-glass` under every glass, `blur-dim` and `blur-veil` over a picture. */
+:root,
+[data-theme] {
+  --shadow-sm: 0 0 0 0 #00000000;
+  --shadow-md: 0 2px 8px #00000059;
+  --shadow-lg: 0 24px 64px #0000008c, 0 2px 8px #00000059;
+  --shadow-xl: 0 32px 96px #000000a6;
+}
+[data-theme='light'] {
+  --shadow-md: 0 2px 8px #1a1b2014;
+  --shadow-lg: 0 24px 64px #1a1b202e, 0 2px 8px #1a1b2014;
+  --shadow-xl: 0 32px 96px #1a1b2038;
+}
+@theme inline reference {
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+}
+@theme static {
+  --blur-*: initial;
+  --blur-veil: 2px;
+  --blur-dim: 8px;
+  --blur-glass: 24px;
+}

@@ -5,7 +5,6 @@
    `static`: the named utilities (utilities.css) read `var(--radius-legacy-16)` by this very name, and
    Tailwind only emits a theme variable a class of its own uses unless told to keep them all. */
 @theme static {
-  --radius-*: initial;
   /* Owner, 2026-11-22 («più squadrato»): corners almost square, 2 and 3. */
   --radius-legacy-2: 2px;
   --radius-legacy-3: 3px;

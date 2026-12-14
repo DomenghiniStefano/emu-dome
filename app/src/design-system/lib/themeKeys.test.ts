@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import colors from '@/design-system-legacy/tokens/colors.css?raw'
-import motion from '@/design-system-legacy/tokens/motion.css?raw'
-import radius from '@/design-system-legacy/tokens/radius.css?raw'
-import spacing from '@/design-system-legacy/tokens/spacing.css?raw'
-import typography from '@/design-system-legacy/tokens/typography.css?raw'
+import colors from '@/design-system/tokens/colors.css?raw'
+import motion from '@/design-system/tokens/motion.css?raw'
+import radius from '@/design-system/tokens/radius.css?raw'
+import spacing from '@/design-system/tokens/spacing.css?raw'
+import typography from '@/design-system/tokens/typography.css?raw'
 import { ThemeNamespace, themeKeys, utilityKeys } from './themeKeys'
 
 describe('themeKeys', () => {
@@ -51,79 +51,51 @@ describe('themeKeys', () => {
     expect(themeKeys(css, ThemeNamespace.Ease)).toEqual([])
   })
 
-  it('reads the real theme files as source, not as compiled CSS', () => {
+  it('names a half step as its class does', () => {
+    expect(themeKeys('--spacing-0\\.5: 2px;\n--spacing-1: 4px;', ThemeNamespace.Spacing)).toEqual([
+      '0.5',
+      '1',
+    ])
+  })
+
+  it('reads the real token files as source, not as compiled CSS', () => {
     expect(typography).toContain('@theme')
+    const roles = ['caption', 'body', 'label', 'subhead', 'heading', 'title', 'display', 'stat']
     expect(themeKeys(typography, ThemeNamespace.Text)).toEqual([
-      'legacy-stat',
-      'legacy-display',
-      'legacy-lead',
-      'legacy-title',
-      'legacy-heading',
-      'legacy-body',
-      'legacy-label',
-      'legacy-caption',
-      'legacy-overline',
-      'legacy-cta',
-      'legacy-dialog',
-      'legacy-pad-face',
-      'legacy-pad-shoulder',
-      'legacy-pad-system',
-      'legacy-caption-tall',
-      'legacy-caption-tight',
-      'legacy-label-tight',
-      'legacy-fine',
-      'legacy-badge',
-      'legacy-overline-lg',
-      'legacy-label-lead',
-      'legacy-hero',
-      'legacy-display-md',
-      'legacy-display-sm',
-      'legacy-page-title',
-      'legacy-stat-md',
-      'legacy-rail',
-      'legacy-wordmark',
-      'legacy-console-badge',
-      'legacy-count',
-      'legacy-overline-inline',
-      'legacy-caption-inline',
-      'legacy-label-inline',
-      'legacy-cta-inline',
-      'legacy-tv-display',
-      'legacy-tv-lead',
-      'legacy-tv-heading',
-      'legacy-tv-action',
-      'legacy-tv-label',
-      'legacy-tv-cover',
-      'legacy-tv-hint',
-      'legacy-tv-overline',
-      'legacy-tv-badge',
+      ...roles,
+      ...roles.map(r => `${r}-touch`),
+      ...roles.map(r => `${r}-tv`),
     ])
     expect(themeKeys(radius, ThemeNamespace.Radius)).toEqual([
-      'legacy-2',
-      'legacy-3',
-      'legacy-4',
-      'legacy-6',
-      'legacy-10',
-      'legacy-16',
-      'legacy-8',
-      'legacy-12',
-      'legacy-20',
-      'legacy-badge',
-      'legacy-control',
-      'legacy-button',
-      'legacy-card',
-      'legacy-panel',
+      'xs',
+      'sm',
+      'md',
+      'lg',
+      'xl',
+      '2xl',
+      'full',
     ])
     expect(themeKeys(motion, ThemeNamespace.TransitionDuration)).toEqual([
-      'legacy-fast',
-      'legacy-panel',
-      'legacy-scene',
-      'legacy-ambient',
-      'legacy-hint',
-      'legacy-highlight',
+      'fast',
+      'panel',
+      'scene',
+      'ambient',
     ])
-    expect(themeKeys(spacing, ThemeNamespace.Spacing)).toContain('legacy-control')
-    expect(themeKeys(colors, ThemeNamespace.Color)).toContain('legacy-accent-soft')
+    expect(themeKeys(spacing, ThemeNamespace.Spacing)).toEqual(
+      expect.arrayContaining([
+        '0',
+        '0.5',
+        '1.5',
+        '2.5',
+        '24',
+        'control',
+        'control-touch',
+        'icon',
+        'layout-margin',
+      ]),
+    )
+    expect(themeKeys(colors, ThemeNamespace.Color)).toContain('selected-mark')
+    expect(themeKeys(colors, ThemeNamespace.Color)).not.toContain('surface-raised')
   })
 })
 

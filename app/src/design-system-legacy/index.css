@@ -1,21 +1,9 @@
-/* The design system's entry (docs/specs/2026-11-18-design-system-foundations.md).
+/* The old design system's part of the interface's one Tailwind entry: imported by
+   design-system/index.css after the new tokens, which reset Tailwind's namespaces first. Its tokens
+   are all named `legacy-…`, so they only add to those namespaces. Until the last screen has moved
+   (Trello «Ridisegno 29»).
 
-   Tailwind v4 without its preflight: only the theme and the utilities layers are imported. The
-   preflight would restyle every screen (margins, headings, buttons, images), and cycle 1 changes
-   nothing on screen. The document's own base stays in styles.css, unlayered, loaded after this
-   file (main.ts).
-
-   Layers: every Tailwind class is in `@layer utilities`, and an unlayered rule beats any layered
-   one. So the screens' scoped CSS (unlayered) always wins over a utility on the same element,
-   and a utility can never restyle a screen that does not use it. */
-@layer theme, base, components, utilities;
-@import 'tailwindcss/theme.css' layer(theme);
-@import 'tailwindcss/utilities.css' layer(utilities) source(none);
-
-/* Where Tailwind looks for classes: the design system's own code only. The screens not migrated
-   yet are not scanned, so a class name they use for their scoped CSS (`table`, `hidden`, `grid`…)
-   never turns into a utility. Cycle 2 adds each screen here as it migrates; cycle 3 scans all of
-   src/. */
+   Where Tailwind looks for classes: the old design system's own code and the screens. */
 @source './components';
 @source './kit';
 @source '../App.vue';
@@ -48,26 +36,8 @@
 @source '../components/input-display';
 @source '../components/toolbar';
 
-/* The touch density: `touch:` styles an element while the interface is laid out for a finger
-   (`data-density="touch"` on <html>, set once by design-system/lib/useDensity.ts: the phone, upright
-   or on its side, boards «Tel-*» and Trello #29). The primitives grow to their touch sizes with it; a screen never threads a
-   `phone` prop through just to change a look. Any ancestor carrying the attribute counts, so the
-   Kit page can show the touch look beside the desktop one. `:where` keeps the specificity of the
-   plain utility: the touch class wins by coming later, as any variant does. */
-/* `short:` styles a window less than `--breakpoint-short-window` tall (tokens/spacing.css).
-   Declared before `touch:` so the touch look, which has its own sizes, wins where both set one
-   property. */
-@custom-variant short (@media (height < theme(--breakpoint-short-window)));
-
-@custom-variant touch (&:where([data-density='touch'], [data-density='touch'] *));
-
-/* TV mode (Trello #30): `tv:` styles an element while the interface is laid out for the sofa
-   (`data-layout="tv"` on <html>, set once by composables/useUiMode.ts: `general.ui`, or full
-   screen with a controller connected). Same rule as `touch:`: the screens stay the same, their
-   look grows with the TV tokens (the «TV» blocks of tokens/*.css); a component never takes a `tv`
-   prop only to change its look. */
-@custom-variant tv (&:where([data-layout='tv'], [data-layout='tv'] *));
-
+/* `short:` (a window lower than the old `--breakpoint-short-window`) is declared in
+   design-system/index.css, before `touch:`, so the touch look still wins where both set one property. */
 /* Pending (owner, #225): `scope-short:` styles an element in a window lower than 560 px on a computer
    (not the phone, whose own layout is its density). The Settings scope bar becomes one line
    there. A height is not a Tailwind breakpoint (those are widths), so the one value is here. */
