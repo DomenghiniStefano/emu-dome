@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // Kit «Navigation» (project/components/Navigation/preview.html): the side bar on the desktop, the
-// tab bar of the phone (upright, 360 and 320 wide; on its side a column on the camera's edge), the
-// tabs at the top in TV with the keys' bar. Hover cannot be drawn at rest; the focus shows with
-// `?nav` (`data-nav-focus` on the items the card draws focused). Picking a section moves the
-// current one, as the shell will. The stages' sizes are the card's.
+// tab bar of the phone (upright, 360 and 320 wide; on its side a column on the left), the tabs at
+// the top in TV with the keys' bar. Each sample only at its own density, the one chosen at the top
+// of the page. Hover cannot be drawn at rest; the focus shows with `?nav` (`data-nav-focus` on the
+// items the card draws focused). Picking a section moves the current one, as the shell will. The
+// stages' sizes are the card's.
 import { ref } from 'vue'
 import { Cloud, Library, Save, Settings } from '@lucide/vue'
 import {
@@ -13,12 +14,16 @@ import {
 } from '@/design-system/components/navigation'
 import { ButtonBar, ButtonHint } from '@/design-system/components/buttonbar'
 import { Kbd, KbdShape } from '@/design-system/components/kbd'
+import { KitDensity, useKit } from '@/design-system/kit/kitState'
+
+const kit = useKit()
 
 const block = 'flex flex-col gap-4'
 const head = 'm-0 text-subhead text-ink'
 const row = 'flex flex-wrap items-start gap-x-8 gap-y-6'
 const ex = 'flex flex-col items-start gap-2'
 const cap = 'mt-1 max-w-lg font-mono text-caption text-ink-faint'
+const note = 'm-0 text-caption text-ink-muted'
 const stage =
   'relative isolate flex flex-none overflow-hidden rounded-lg border border-outline-variant bg-bg'
 const fake = 'flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-hidden p-6'
@@ -45,7 +50,10 @@ function focusOn(root: unknown, index: number) {
 </script>
 
 <template>
-  <section :class="block">
+  <p :class="note">
+    Ogni esempio solo nella sua densità: scrivania, telefono (touch) o TV, da scegliere in alto.
+  </p>
+  <section v-if="kit.density === KitDensity.Desktop" :class="block">
     <h3 :class="head">Scrivania · barra laterale</h3>
     <div :class="row">
       <div :class="ex">
@@ -71,16 +79,11 @@ function focusOn(root: unknown, index: number) {
       </div>
     </div>
   </section>
-  <section :class="block">
+  <section v-if="kit.density === KitDensity.Touch" :class="block">
     <h3 :class="head">Telefono · data-density="touch"</h3>
     <div :class="row">
       <div :class="ex">
-        <div
-          :ref="el => focusOn(el, 3)"
-          :class="[stage, 'flex-col']"
-          data-density="touch"
-          :style="size(392, 600)"
-        >
+        <div :ref="el => focusOn(el, 3)" :class="[stage, 'flex-col']" :style="size(392, 600)">
           <div :class="fake" aria-hidden="true">
             <b class="block h-5 w-24 rounded-xs bg-surface-high" />
             <div :class="tiles"><i v-for="n in 6" :key="n" :class="tile" /></div>
@@ -93,7 +96,7 @@ function focusOn(root: unknown, index: number) {
         >
       </div>
       <div :class="ex">
-        <div :class="[stage, 'flex-col']" data-density="touch" :style="size(320, 600)">
+        <div :class="[stage, 'flex-col']" :style="size(320, 600)">
           <div :class="fake" aria-hidden="true">
             <b class="block h-5 w-24 rounded-xs bg-surface-high" />
             <div :class="tiles"><i v-for="n in 4" :key="n" :class="tile" /></div>
@@ -102,7 +105,7 @@ function focusOn(root: unknown, index: number) {
         </div>
         <span :class="cap">Schermo largo 320: i quattro nomi entrano interi</span>
       </div>
-      <div :class="ex" data-density="touch">
+      <div :class="ex">
         <div :class="stage" :style="size(300, 220)">
           <Navigation
             :items="items.slice(0, 2)"
@@ -113,33 +116,16 @@ function focusOn(root: unknown, index: number) {
           <div class="flex-1" />
         </div>
         <span :class="cap"
-          >In orizzontale: colonna da 96 sul lato della fotocamera (a sinistra)</span
+          >In orizzontale: colonna da 96 a sinistra, con il margine sicuro di quel lato</span
         >
-      </div>
-      <div :class="ex" data-density="touch">
-        <div :class="stage" :style="size(300, 220)">
-          <div class="flex-1" />
-          <Navigation
-            :items="items.slice(0, 2)"
-            current="library"
-            label="Sezioni"
-            :edge="NavigationEdge.Right"
-          />
-        </div>
-        <span :class="cap">La fotocamera a destra</span>
       </div>
     </div>
   </section>
-  <section :class="block">
+  <section v-if="kit.density === KitDensity.Tv" :class="block">
     <h3 :class="head">TV · data-layout="tv"</h3>
     <div :class="row">
       <div :class="ex">
-        <div
-          :ref="el => focusOn(el, 1)"
-          :class="[stage, 'flex-col']"
-          data-layout="tv"
-          :style="size(1392, 720)"
-        >
+        <div :ref="el => focusOn(el, 1)" :class="[stage, 'flex-col']" :style="size(1392, 720)">
           <div class="flex justify-center pt-layout-margin-y-tv pb-2">
             <Navigation
               :items="items"
@@ -169,7 +155,7 @@ function focusOn(root: unknown, index: number) {
     </div>
     <div :class="row">
       <div :class="ex">
-        <div :ref="el => focusOn(el, 0)" class="flex justify-center py-4" data-layout="tv">
+        <div :ref="el => focusOn(el, 0)" class="flex justify-center py-4">
           <Navigation
             :items="items"
             current="library"

@@ -2,7 +2,8 @@
 // Kit «ButtonBar» (project/components/ButtonBar/preview.html): the TV bars of the card, the quick
 // menu's foot on the desktop, the phone with a controller; then the forms the README and bundle.css
 // add (over the game, over a veil, in a column) and the connected controller's glyphs, which
-// lib/padGlyphs.ts names and Kbd draws. The stages' sizes are the card's.
+// lib/padGlyphs.ts names and Kbd draws. Each sample only at its own density, the one chosen at the
+// top of the page. The stages' sizes are the card's.
 import type { Component } from 'vue'
 import { ChevronLeft, ChevronRight, Circle, MoveHorizontal, Play, Power } from '@lucide/vue'
 import { Square, Triangle, X } from '@lucide/vue'
@@ -12,6 +13,10 @@ import { Kbd, KbdRow, KbdShape, KbdTone } from '@/design-system/components/kbd'
 import { useI18n } from '@/i18n/typed'
 import type { PadFamily } from '@/emu'
 import { actionPos, padGlyph, type PadAction, type PadShape } from '@/lib/padGlyphs'
+import { KitDensity, useKit } from '@/design-system/kit/kitState'
+
+const kit = useKit()
+const tv = () => kit.density === KitDensity.Tv
 
 const block = 'flex flex-col gap-4'
 const head = 'm-0 text-subhead text-ink'
@@ -53,11 +58,11 @@ const rows = FAMILIES.map(family => ({
 </script>
 
 <template>
-  <section :class="block">
+  <section v-if="tv()" :class="block">
     <h3 :class="head">TV · data-layout="tv"</h3>
     <div class="flex flex-col gap-6">
       <div :class="ex">
-        <div :class="tvFrame" data-layout="tv" :style="wide">
+        <div :class="tvFrame" :style="wide">
           <ButtonBar label="Tasti">
             <ButtonHint><Kbd :shape="Face">A</Kbd><span>Gioca</span></ButtonHint>
             <ButtonHint><Kbd :shape="Face">X</Kbd><span>Dettagli del gioco</span></ButtonHint>
@@ -70,7 +75,7 @@ const rows = FAMILIES.map(family => ({
         >
       </div>
       <div :class="ex">
-        <div :class="tvFrame" data-layout="tv" :style="wide">
+        <div :class="tvFrame" :style="wide">
           <ButtonBar label="Tasti">
             <ButtonHint><Kbd :shape="Face">A</Kbd><span>Apri</span></ButtonHint>
             <ButtonHint><Kbd :shape="Face">B</Kbd><span>Torna al contenuto</span></ButtonHint>
@@ -79,7 +84,7 @@ const rows = FAMILIES.map(family => ({
         <span :class="cap">Focus sulle schede in alto</span>
       </div>
       <div :class="ex">
-        <div :class="tvFrame" data-layout="tv" :style="wide">
+        <div :class="tvFrame" :style="wide">
           <ButtonBar label="Tasti">
             <ButtonHint><Kbd :shape="Face">A</Kbd><span>Scegli</span></ButtonHint>
             <ButtonHint><Kbd :shape="Face">X</Kbd><span>Ripristina</span></ButtonHint>
@@ -101,7 +106,7 @@ const rows = FAMILIES.map(family => ({
         >
       </div>
       <div :class="ex">
-        <div :class="tvFrame" data-layout="tv" :style="wide">
+        <div :class="tvFrame" :style="wide">
           <ButtonBar label="Tasti">
             <ButtonHint><Kbd :shape="Face">A</Kbd><span>Scegli</span></ButtonHint>
             <ButtonHint><Kbd :shape="Face">B</Kbd><span>Indietro</span></ButtonHint>
@@ -115,7 +120,7 @@ const rows = FAMILIES.map(family => ({
       </div>
     </div>
   </section>
-  <section :class="block">
+  <section v-if="kit.density === KitDensity.Desktop" :class="block">
     <h3 :class="head">Scrivania · nel piede del menu rapido</h3>
     <div class="flex flex-wrap items-start gap-x-8 gap-y-6">
       <div :class="ex">
@@ -147,10 +152,10 @@ const rows = FAMILIES.map(family => ({
       </div>
     </div>
   </section>
-  <section :class="block">
+  <section v-if="kit.density === KitDensity.Touch" :class="block">
     <h3 :class="head">Telefono · data-density="touch"</h3>
     <div :class="ex">
-      <div data-density="touch">
+      <div>
         <ButtonBar label="Tasti" :form="ButtonBarForm.Row">
           <ButtonHint><Kbd :shape="Face">B</Kbd><span>Indietro</span></ButtonHint>
         </ButtonBar>
@@ -160,13 +165,12 @@ const rows = FAMILIES.map(family => ({
       >
     </div>
   </section>
-  <section :class="block">
+  <section v-if="tv()" :class="block">
     <h3 :class="head">TV · le altre forme (README, bundle.css)</h3>
     <div class="flex flex-wrap items-start gap-x-8 gap-y-6">
       <div :class="ex">
         <div
           class="relative overflow-hidden rounded-lg bg-surface-lowest"
-          data-layout="tv"
           :style="{ width: '960px', height: '320px' }"
         >
           <ButtonBar label="Tasti" :form="ButtonBarForm.Overlay">
@@ -181,7 +185,6 @@ const rows = FAMILIES.map(family => ({
       <div :class="ex">
         <div
           class="relative flex items-end overflow-hidden rounded-lg"
-          data-layout="tv"
           :style="{ width: '960px', height: '320px' }"
         >
           <div class="absolute inset-0 bg-scrim" />
@@ -193,7 +196,7 @@ const rows = FAMILIES.map(family => ({
         <span :class="cap">Sopra il velo (ricerca ovunque, Dialog in TV): le parole in ink</span>
       </div>
       <div :class="ex">
-        <div class="rounded-lg bg-surface p-6" data-layout="tv">
+        <div class="rounded-lg bg-surface p-6">
           <ButtonBar label="Tasti" :form="ButtonBarForm.Stack">
             <ButtonHint><Kbd :shape="Face">A</Kbd><span>Scegli</span></ButtonHint>
             <ButtonHint><Kbd :shape="Face">X</Kbd><span>Rimuovi la copertina</span></ButtonHint>
@@ -204,11 +207,11 @@ const rows = FAMILIES.map(family => ({
       </div>
     </div>
   </section>
-  <section :class="block">
+  <section v-if="tv()" :class="block">
     <h3 :class="head">TV · i glifi del controller collegato (lib/padGlyphs.ts)</h3>
     <div class="flex flex-col gap-4">
       <div v-for="r in rows" :key="r.family" :class="ex">
-        <div :class="tvFrame" data-layout="tv" :style="wide">
+        <div :class="tvFrame" :style="wide">
           <ButtonBar label="Tasti">
             <ButtonHint v-for="h in r.hints" :key="h.action">
               <Kbd :shape="Face" :icon="h.key.icon" :label="h.key.label">{{ h.key.text }}</Kbd>
