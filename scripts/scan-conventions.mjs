@@ -97,6 +97,12 @@
 //                     handler that does nothing, an event emitted that no parent listens to, a
 //                     root element whose callers pass no listener, a `v-bind` object without one,
 //                     controls in a render function or `<component :is>`, nor the Kit page.
+//   legacy-free       in a folder of LEGACY_FREE (the new design system, and each screen moved onto it):
+//                     any `design-system-legacy` (an import, a path) and any `legacy-` token
+//                     (`p-legacy-12`, `text-legacy-ink`, `var(--legacy-ink)`, `legacy-glass`). The old design
+//                     system lives on, with every token renamed `legacy-…`, only until the last screen has
+//                     moved (Trello «Ridisegno 29»). Cannot see a name put together at run time, nor an old
+//                     primitive reached through another module that is not legacy-free.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 
@@ -108,6 +114,14 @@ const FIXTURES = join(ROOT, "scripts", "scan-conventions");
 // has no token form. Empty: the last one (`align-[-2px]`, LibraryView) became the `align-icon`
 // utility (typography.css).
 const ALLOWED_LENGTHS = new Map([]);
+
+// legacy-free: the folders (under app/src, with the trailing slash) that use only the new design system.
+// Each screen moved onto it adds its folder here, with its card. It only grows, until the old design
+// system goes.
+export const LEGACY_FREE = new Map([
+  ["design-system/", "the new design system itself, its Kit page included (Trello «Ridisegno 01»)"],
+]);
+const LEGACY = /design-system-legacy|(?<![\w])legacy-[a-z0-9][\w.-]*/g;
 
 // hand-role: the files (under app/src) that still write a widget role by hand, each with why it
 // has not moved to a primitive yet. A temporary list: it only shrinks.
@@ -184,6 +198,7 @@ export const RULES = [
   "hand-role",
   "button-name",
   "dead-button",
+  "legacy-free",
 ];
 
 /** The open tags `<Name …>` of a template, quotes respected (a `>` inside `@click="() => x"`
@@ -347,7 +362,12 @@ function lookOnlyProps(source, tpl) {
 export function scanSource(
   source,
   kind,
-  { insideUi = false, handRolesAllowed = false, insideKit = false } = {},
+  {
+    insideUi = false,
+    handRolesAllowed = false,
+    insideKit = false,
+    legacyFree = false,
+  } = {},
 ) {
   const found = [];
   const lineOf = (offset) => source.slice(0, offset).split("\n").length;
@@ -379,6 +399,7 @@ export function scanSource(
   );
   each("numeric-scale", NUMERIC_SCALE);
   each("important", IMPORTANT);
+  if (legacyFree) each("legacy-free", LEGACY);
 
   if (kind === "vue") {
     const tpl = template(source);
@@ -444,9 +465,14 @@ function scanRepo() {
     const source = readFileSync(join(SRC, file), "utf8");
     const kind = file.endsWith(".vue") ? "vue" : "ts";
     const found = scanSource(source, kind, {
-      insideUi: file.startsWith("design-system-legacy/components/"),
+      insideUi:
+        file.startsWith("design-system/components/") ||
+        file.startsWith("design-system-legacy/components/"),
       handRolesAllowed: HAND_ROLES_PENDING.has(file),
-      insideKit: file.startsWith("design-system-legacy/kit/"),
+      insideKit:
+        file.startsWith("design-system/kit/") ||
+        file.startsWith("design-system-legacy/kit/"),
+      legacyFree: [...LEGACY_FREE.keys()].some((dir) => file.startsWith(dir)),
     });
     findings.push(
       ...found.map((f) => `app/src/${file}:${f.line}: ${f.rule}: ${f.text}`),
@@ -458,7 +484,7 @@ function scanRepo() {
   }
   console.log(findings.join("\n"));
   console.log(
-    "Write it with the design system: tokens, the primitives of app/src/design-system-legacy/components and their " +
+    "Write it with the design system: tokens, the primitives of app/src/design-system/components and their " +
       "variant constants (docs/frontend-conventions.md).",
   );
   return 1;
@@ -478,6 +504,7 @@ function selfTest() {
       const found = scanSource(
         readFileSync(join(FIXTURES, f), "utf8"),
         kindOf(f),
+        { legacyFree: rule === "legacy-free" },
       );
       if (!found.some((x) => x.rule === rule))
         failures.push(`${rule}: did not fire on ${f}`);

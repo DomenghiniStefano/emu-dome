@@ -1,4 +1,4 @@
-import { createApp } from 'vue'
+import { createApp, type Component } from 'vue'
 import App from './App.vue'
 import { i18n, startLanguage } from '@/i18n'
 import { startAppearance } from '@/lib/appearance'
@@ -16,10 +16,17 @@ startTheme()
 startAppearance()
 startLanguage()
 
-// The Kit page of the old design system (`#kit-legacy`) exists only in development: behind
-// import.meta.env.DEV the production build drops the dynamic import, and src/design-system-legacy/kit/ with it.
-if (import.meta.env.DEV && window.location.hash === DevRoute.KitLegacy) {
-  void import('@/design-system-legacy/kit/KitPage.vue').then(({ default: KitPage }) => {
+// The Kit pages (the design system's `#kit`, the old one's `#kit-legacy`) exist only in development:
+// behind import.meta.env.DEV the production build drops the dynamic imports, and both kit/ folders with them.
+const kitPages: Record<string, () => Promise<{ default: Component }>> = import.meta.env.DEV
+  ? {
+      [DevRoute.Kit]: () => import('@/design-system/kit/KitPage.vue'),
+      [DevRoute.KitLegacy]: () => import('@/design-system-legacy/kit/KitPage.vue'),
+    }
+  : {}
+const kitPage = kitPages[window.location.hash]
+if (kitPage) {
+  void kitPage().then(({ default: KitPage }) => {
     createApp(KitPage).use(i18n).mount('#app')
     hideSplash()
   })

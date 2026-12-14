@@ -1,0 +1,10 @@
+<!-- Fixture of scripts/scan-conventions.mjs: the old design system in a folder of LEGACY_FREE. -->
+<script setup lang="ts">
+import { Button } from '@/design-system-legacy/components/button'
+</script>
+
+<template>
+  <div class="p-legacy-12 text-legacy-ink">
+    <Button>Gioca</Button>
+  </div>
+</template>
