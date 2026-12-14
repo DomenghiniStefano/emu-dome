@@ -7,7 +7,7 @@
 // - `closeLabel`: set, a Low «×» closes it (`close`); it never closes by itself.
 // - Status layout: `meta` slot (the line under the title), `meter` slot (a Progress and its note).
 import { computed } from 'vue'
-import type { HTMLAttributes } from 'vue'
+import type { Component, HTMLAttributes } from 'vue'
 import { CircleX, Info, TriangleAlert, X } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
 import { Surface } from '@/design-system/lib/surface'
@@ -36,6 +36,9 @@ const props = withDefaults(
     layout?: BannerLayout
     /** The close button's name («Chiudi», `ds.banner.close`); none, no close button. */
     closeLabel?: string
+    /** Another icon than the tone's: a status card that is fine (`circle-check`, Kit «Tutto è
+     * sincronizzato»). */
+    icon?: Component
     class?: HTMLAttributes['class']
   }>(),
   { tone: BannerTone.Neutral, layout: BannerLayout.Block },
@@ -59,7 +62,7 @@ const status = computed(() => props.layout === BannerLayout.Status)
     :class="cn(bannerVariants({ tone, layout }), props.class)"
   >
     <span data-slot="banner__icon" :class="bannerIconVariants({ tone })">
-      <component :is="ICONS[tone]" :class="BANNER_ICON" aria-hidden="true" />
+      <component :is="icon ?? ICONS[tone]" :class="BANNER_ICON" aria-hidden="true" />
     </span>
     <div data-slot="banner__body" :class="bannerBodyVariants({ layout })">
       <div v-if="status" data-slot="banner__main" :class="BANNER_MAIN">

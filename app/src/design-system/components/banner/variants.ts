@@ -73,7 +73,7 @@ export const bannerBodyVariants = cva('min-w-0 flex-1', {
       [BannerLayout.Block]: 'flex flex-col gap-0.5',
       [BannerLayout.Inline]: 'flex flex-row flex-wrap items-baseline gap-2',
       [BannerLayout.Status]:
-        'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-8 gap-y-4 touch:flex touch:flex-col touch:gap-4',
+        'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-8 gap-y-4 touch:flex touch:flex-col touch:items-stretch touch:gap-4',
     },
   },
   defaultVariants: { layout: BannerLayout.Block },

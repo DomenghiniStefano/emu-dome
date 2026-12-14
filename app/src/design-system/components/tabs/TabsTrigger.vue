@@ -4,7 +4,7 @@
 // `disabled` (nav.ts skips it, a screen reader finds it); a press, Enter and Space do nothing.
 // The Kit says such a tab is rarely shown at all.
 import type { HTMLAttributes } from 'vue'
-import { ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { TabsTrigger, injectTabsRootContext } from 'reka-ui'
 import { cn } from '@/design-system/lib/cn'
 import { TAB } from './variants'
@@ -17,17 +17,18 @@ const props = defineProps<{
 
 const tabs = injectTabsRootContext()
 const tab = ref<InstanceType<typeof TabsTrigger> | null>(null)
-watch(
-  () => tabs.modelValue.value === props.value,
-  current => {
-    if (current)
-      (tab.value?.$el as HTMLElement | undefined)?.scrollIntoView({
-        block: 'nearest',
-        inline: 'nearest',
-      })
-  },
-  { flush: 'post' },
-)
+// Only the row scrolls (never the page, as scrollIntoView would), on the press and at the start.
+function reveal() {
+  const el = tab.value?.$el as HTMLElement | undefined
+  const row = el?.parentElement
+  if (!el || !row || tabs.modelValue.value !== props.value) return
+  const [t, r] = [el.getBoundingClientRect(), row.getBoundingClientRect()]
+  const pad = parseFloat(getComputedStyle(row).scrollPaddingLeft) || 0
+  if (t.left < r.left + pad) row.scrollLeft -= r.left + pad - t.left
+  else if (t.right > r.right - pad) row.scrollLeft += t.right - (r.right - pad)
+}
+watch(() => tabs.modelValue.value, reveal, { flush: 'post' })
+onMounted(reveal)
 
 // Reka chooses a tab on the mouse's press and on Enter / Space: an unavailable one stops them
 // here, before Reka's own listeners.

@@ -138,6 +138,11 @@
   --size-tile: 48px;
   --size-tile-touch: 56px;
   --size-tile-tv: calc(80px * var(--tv-scale));
+  /* Where a list row's separator starts when the rows have an icon: the row's padding, the icon,
+     the gap (bundle.css `.ed-item:has(> .ed-item__lead) + …::before`). */
+  --size-item-rule: calc(var(--spacing-4) + var(--size-icon) + var(--spacing-3));
+  --size-item-rule-touch: calc(var(--spacing-4) + var(--size-icon-lg) + var(--spacing-3));
+  --size-item-rule-tv: calc(var(--spacing-8) + var(--size-icon-xl) + var(--spacing-3));
 }
 @theme inline reference {
   --spacing-row: var(--size-row);
@@ -151,6 +156,9 @@
   --spacing-tile: var(--size-tile);
   --spacing-tile-touch: var(--size-tile-touch);
   --spacing-tile-tv: var(--size-tile-tv);
+  --spacing-item-rule: var(--size-item-rule);
+  --spacing-item-rule-touch: var(--size-item-rule-touch);
+  --spacing-item-rule-tv: var(--size-item-rule-tv);
 }
 /* Running text's measure (`ed-text`, 60 characters), a status Banner's meter, an EmptyState's
    text, and the grids that

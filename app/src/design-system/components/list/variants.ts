@@ -46,13 +46,22 @@ export const ListItemTone = {
 } as const
 export type ListItemTone = (typeof ListItemTone)[keyof typeof ListItemTone]
 
+// The separator, between the rows of a list only, from the row's padding (from the text when the
+// row has an icon) to its right edge.
+const SEPARATOR = [
+  'before:absolute before:top-0 before:right-0 before:left-4 before:border-t before:border-outline-variant tv:before:left-8',
+  'has-[>[data-slot=item\\_\\_lead]]:before:left-item-rule touch:has-[>[data-slot=item\\_\\_lead]]:before:left-item-rule-touch tv:has-[>[data-slot=item\\_\\_lead]]:before:left-item-rule-tv',
+  'not-in-data-[slot=list]:before:hidden not-[[data-slot=item]+&]:before:hidden',
+].join(' ')
+
 // The row: at least 44 · 56 · 96 tall, padding 10 × 16 · 12 × 16 · 20 × 32. A row that does
 // something (a <button>) takes the hover veil under a pointer and on the press, the ring inside it
 // (rows sit flush), and in TV `surface-bright` with the ring: the whole row is the focus' unit.
 // Unavailable: `aria-disabled`, icon and tail at `opacity-muted`, the title in `ink-muted`, the
 // reason (the subtitle) full.
 export const listItemVariants = cva(
-  'group/item relative flex min-h-row w-full items-center gap-3 border-0 bg-transparent px-4 py-2.5 text-left font-sans text-ink no-underline touch:min-h-row-touch touch:py-3 tv:min-h-row-tv tv:px-8 tv:py-5 tv:has-focus-visible:bg-surface-bright',
+  'group/item relative flex min-h-row w-full items-center gap-3 border-0 bg-transparent px-4 py-2.5 text-left font-sans text-ink no-underline touch:min-h-row-touch touch:py-3 tv:min-h-row-tv tv:px-8 tv:py-5 tv:has-focus-visible:bg-surface-bright ' +
+    SEPARATOR,
   {
     variants: {
       interactive: {
@@ -74,11 +83,8 @@ const DIMS = 'group-aria-disabled/item:opacity-muted'
 
 export const ITEM_LEAD = `grid flex-none place-items-center text-ink-muted group-data-[tone=danger]/item:text-danger ${DIMS}`
 export const ITEM_LEAD_ICON = 'icon size-icon touch:size-icon-lg tv:size-icon-xl'
-// The text column. Its separator, between the rows of a list only, starts where the text starts
-// (after the icon or the cover when there is one): the line is absolute with no `left`, so it
-// keeps the column's own start, and spans to the row's right edge.
-export const ITEM_TEXT =
-  'flex min-w-0 flex-1 flex-col before:absolute before:top-0 before:right-0 before:border-t before:border-outline-variant not-in-data-[slot=list]:before:hidden group-first/item:before:hidden'
+// The text column.
+export const ITEM_TEXT = 'flex min-w-0 flex-1 flex-col'
 export const ITEM_TITLE =
   'truncate text-label font-normal touch:text-label-touch tv:text-label-tv group-aria-disabled/item:text-ink-muted group-data-[tone=danger]/item:text-danger'
 export const ITEM_SUB =
