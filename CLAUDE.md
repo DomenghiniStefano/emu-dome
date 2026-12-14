@@ -473,7 +473,7 @@ duration / edge width / outline offset, no `!` override, no string variant, no r
 `<Card as="button">` with no action (a handler, `to`, submit, `as-child`, a static `disabled`, a wrapper that gives
 it one, the component's root, or `<!-- no-action: why -->`, #112), and nothing of the old design system (an import of
 `design-system-legacy` or a `legacy-` token) in the folders of `LEGACY_FREE` (the new design system, then each screen
-moved onto it); the rows and what each cannot see are in
+moved onto it; their CSS files too); the rows and what each cannot see are in
 `docs/frontend-conventions.md`), and the gates: no merge conflict marker,
 no OS or form-factor code outside `crates/emudome-platform` (`cfg` naming `target_os` / `target_family` / `windows` /
 `unix` anywhere; `desktop` / `mobile` and `[target.…]` tables in `Cargo.toml` too, except the temporary list in the gate:

@@ -97,7 +97,8 @@
 //                     handler that does nothing, an event emitted that no parent listens to, a
 //                     root element whose callers pass no listener, a `v-bind` object without one,
 //                     controls in a render function or `<component :is>`, nor the Kit page.
-//   legacy-free       in a folder of LEGACY_FREE (the new design system, and each screen moved onto it):
+//   legacy-free       in a folder of LEGACY_FREE (the new design system, and each screen moved onto it),
+//                     its .css files included (but design-system/index.css, which imports the old one):
 //                     any `design-system-legacy` (an import, a path) and any `legacy-` token
 //                     (`p-legacy-12`, `text-legacy-ink`, `var(--legacy-ink)`, `legacy-glass`). The old design
 //                     system lives on, with every token renamed `legacy-…`, only until the last screen has
@@ -121,6 +122,9 @@ const ALLOWED_LENGTHS = new Map([]);
 export const LEGACY_FREE = new Map([
   ["design-system/", "the new design system itself, its Kit page included (Trello «Ridisegno 01»)"],
 ]);
+// The one file of a legacy-free folder that names the old design system on purpose: the interface's
+// Tailwind entry imports the old design system's after the new one's tokens.
+const LEGACY_FREE_EXCEPT = new Set(["design-system/index.css"]);
 const LEGACY = /design-system-legacy|(?<![\w])legacy-[a-z0-9][\w.-]*/g;
 
 // hand-role: the files (under app/src) that still write a widget role by hand, each with why it
@@ -358,7 +362,8 @@ function lookOnlyProps(source, tpl) {
   return found;
 }
 
-/** Findings of the text rules in one file: { rule, line, text }. `kind`: 'vue' or 'ts'. */
+/** Findings of the text rules in one file: { rule, line, text }. `kind`: 'vue', 'ts' or 'css' (a CSS
+ * file is read by legacy-free only). */
 export function scanSource(
   source,
   kind,
@@ -377,6 +382,10 @@ export function scanSource(
     for (const m of text.matchAll(re)) add(rule, m.index, m[0]);
   };
 
+  if (kind === "css") {
+    if (legacyFree) each("legacy-free", LEGACY);
+    return found;
+  }
   each(
     "literal-colour",
     /-\[(?:#|rgba?\(|hsla?\(|oklch\(|oklab\(|lab\(|lch\(|color-mix\()[^\]]*\]/g,
@@ -448,12 +457,12 @@ export function scanSource(
   return found;
 }
 
-/** Every .vue and .ts file under app/src, as paths relative to it with forward slashes. */
+/** Every .vue, .ts and .css file under app/src, as paths relative to it with forward slashes. */
 function sources(dir = SRC) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = join(dir, e.name);
     if (e.isDirectory()) return sources(p);
-    return /\.(vue|ts)$/.test(e.name)
+    return /\.(vue|ts|css)$/.test(e.name)
       ? [relative(SRC, p).split(sep).join("/")]
       : [];
   });
@@ -463,7 +472,7 @@ function scanRepo() {
   const findings = [];
   for (const file of sources()) {
     const source = readFileSync(join(SRC, file), "utf8");
-    const kind = file.endsWith(".vue") ? "vue" : "ts";
+    const kind = file.endsWith(".vue") ? "vue" : file.endsWith(".css") ? "css" : "ts";
     const found = scanSource(source, kind, {
       insideUi:
         file.startsWith("design-system/components/") ||
@@ -472,7 +481,9 @@ function scanRepo() {
       insideKit:
         file.startsWith("design-system/kit/") ||
         file.startsWith("design-system-legacy/kit/"),
-      legacyFree: [...LEGACY_FREE.keys()].some((dir) => file.startsWith(dir)),
+      legacyFree:
+        !LEGACY_FREE_EXCEPT.has(file) &&
+        [...LEGACY_FREE.keys()].some((dir) => file.startsWith(dir)),
     });
     findings.push(
       ...found.map((f) => `app/src/${file}:${f.line}: ${f.rule}: ${f.text}`),
@@ -495,7 +506,7 @@ function scanRepo() {
 function selfTest() {
   const failures = [];
   const fixtures = readdirSync(FIXTURES).filter((f) => f.endsWith(".fixture"));
-  const kindOf = (f) => (f.includes(".vue.") ? "vue" : "ts");
+  const kindOf = (f) => (f.includes(".vue.") ? "vue" : f.includes(".css.") ? "css" : "ts");
   for (const rule of RULES) {
     const mine = fixtures.filter((f) => f.startsWith(`${rule}.`));
     if (mine.length === 0)

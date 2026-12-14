@@ -21,6 +21,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { openTab, pixelDiff, pngUrl } from "./cdp.mjs";
 
 const argv = process.argv.slice(2);
 const cdpPort = argv[0];
@@ -40,30 +41,6 @@ if (!cdpPort || !design || !app || !out) {
 const [width, height] = opt("size", "1280x800").split("x").map(Number);
 const here = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1"));
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
-
-async function page() {
-  const res = await fetch(`http://127.0.0.1:${cdpPort}/json/new?about:blank`, { method: "PUT" });
-  const t = await res.json();
-  const ws = new WebSocket(t.webSocketDebuggerUrl);
-  await new Promise((ok) => (ws.onopen = ok));
-  let id = 0;
-  const pending = new Map();
-  ws.onmessage = (m) => {
-    const msg = JSON.parse(m.data);
-    if (msg.id && pending.has(msg.id)) pending.get(msg.id)(msg);
-  };
-  const send = (method, params = {}) =>
-    new Promise((ok) => {
-      const n = ++id;
-      pending.set(n, ok);
-      ws.send(JSON.stringify({ id: n, method, params }));
-    });
-  const close = async () => {
-    ws.close();
-    await fetch(`http://127.0.0.1:${cdpPort}/json/close/${t.id}`);
-  };
-  return { send, close };
-}
 
 // The element `sel[@n]`'s box in page pixels, or the viewport.
 async function clipOf(p, spec) {
@@ -93,7 +70,7 @@ async function clipOf(p, spec) {
 }
 
 async function shoot(url, { clip, before }) {
-  const p = await page();
+  const p = await openTab(cdpPort);
   await p.send("Page.enable");
   await p.send("Runtime.enable");
   await p.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
@@ -110,7 +87,7 @@ async function shoot(url, { clip, before }) {
   return Buffer.from(shot.result.data, "base64");
 }
 
-// A card links no stylesheet: a copy beside it that adds the design system's two.
+// A card links no stylesheet: a copy of it, beside the output, that adds the design system's two.
 function designUrl() {
   const file = path.resolve(design);
   const html = fs.readFileSync(file, "utf8");
@@ -119,7 +96,8 @@ function designUrl() {
   const links = ["tokens.css", "bundle.css"]
     .map((f) => `<link rel="stylesheet" href="${pathToFileURL(path.join(ds, f)).href}">`)
     .join("");
-  const copy = path.join(path.dirname(file), `.compare-${path.basename(file)}`);
+  const copy = path.join(path.dirname(path.resolve(out)), `.compare-${path.basename(file)}`);
+  fs.mkdirSync(path.dirname(copy), { recursive: true });
   fs.writeFileSync(copy, html.replace(/<head>/i, `<head>${links}`));
   return pathToFileURL(copy).href;
 }
@@ -134,7 +112,7 @@ const right = await shoot(app, {
 });
 
 // Side by side, drawn by the browser (no image library in the repo).
-const p = await page();
+const tab = await openTab(cdpPort);
 const join = `async (a, b) => {
   const load = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = src })
   const [x, y] = await Promise.all([load(a), load(b)])
@@ -142,27 +120,19 @@ const join = `async (a, b) => {
   const c = document.createElement('canvas'); c.width = x.width + gap + y.width; c.height = Math.max(x.height, y.height)
   const g = c.getContext('2d'); g.fillStyle = '#ff00ff'; g.fillRect(0, 0, c.width, c.height)
   g.drawImage(x, 0, 0); g.drawImage(y, x.width + gap, 0)
-  let diff = null
-  if (x.width === y.width && x.height === y.height) {
-    const px = img => { const k = document.createElement('canvas'); k.width = img.width; k.height = img.height
-      const h = k.getContext('2d'); h.drawImage(img, 0, 0); return h.getImageData(0, 0, k.width, k.height).data }
-    const p = px(x), q = px(y); diff = 0
-    for (let i = 0; i < p.length; i += 4) if (p[i] !== q[i] || p[i+1] !== q[i+1] || p[i+2] !== q[i+2]) diff++
-  }
-  return { png: c.toDataURL('image/png').split(',')[1], design: [x.width, x.height], app: [y.width, y.height], diff }
+  return { png: c.toDataURL('image/png').split(',')[1], design: [x.width, x.height], app: [y.width, y.height] }
 }`;
-const r = await p.send("Runtime.evaluate", {
-  expression: `(${join})(${JSON.stringify("data:image/png;base64," + left.toString("base64"))}, ${JSON.stringify(
-    "data:image/png;base64," + right.toString("base64"),
-  )})`,
+const r = await tab.send("Runtime.evaluate", {
+  expression: `(${join})(${JSON.stringify(pngUrl(left))}, ${JSON.stringify(pngUrl(right))})`,
   awaitPromise: true,
   returnByValue: true,
 });
-await p.close();
 const v = r.result.result.value;
+const d = await pixelDiff(tab, pngUrl(left), pngUrl(right));
+await tab.close();
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 fs.writeFileSync(out, Buffer.from(v.png, "base64"));
 console.log(
   `${out}: design ${v.design.join("x")}, app ${v.app.join("x")}` +
-    (v.diff === null ? "" : `, ${v.diff} pixels differ`),
+    (d.diff === undefined ? "" : `, ${d.diff} pixels differ`),
 );
