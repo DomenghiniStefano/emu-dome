@@ -1,0 +1,103 @@
+<script setup lang="ts">
+// A banner (Kit «Banner»): a state of the page that stays true until something changes (a games
+// folder out of reach, an unreadable save, a service's status). Its title says what happened, never
+// «Errore»; the default slot says what to do. Not focusable: its actions are.
+//
+// - `actions` slot: small Buttons, a Medium alone or a High and a Low (never two Highs).
+// - `closeLabel`: set, a Low «×» closes it (`close`); it never closes by itself.
+// - Status layout: `meta` slot (the line under the title), `meter` slot (a Progress and its note).
+import { computed } from 'vue'
+import type { Component, HTMLAttributes } from 'vue'
+import { CircleX, Info, TriangleAlert, X } from '@lucide/vue'
+import { cn } from '@/design-system/lib/cn'
+import { Surface } from '@/design-system/lib/surface'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import {
+  BANNER_CLOSE,
+  BANNER_ICON,
+  BANNER_MAIN,
+  BANNER_META,
+  BANNER_METER,
+  BANNER_TEXT,
+  BANNER_TITLE,
+  BANNER_TITLES,
+  BannerLayout,
+  BannerTone,
+  bannerActionsVariants,
+  bannerBodyVariants,
+  bannerIconVariants,
+  bannerVariants,
+} from './variants'
+
+const props = withDefaults(
+  defineProps<{
+    title: string
+    tone?: BannerTone
+    layout?: BannerLayout
+    /** The close button's name («Chiudi», `ds.banner.close`); none, no close button. */
+    closeLabel?: string
+    /** Another icon than the tone's: a status card that is fine (`circle-check`, Kit «Tutto è
+     * sincronizzato»). */
+    icon?: Component
+    /** A status card's title element, for the page's heading levels. */
+    titleAs?: string
+    class?: HTMLAttributes['class']
+  }>(),
+  { tone: BannerTone.Neutral, layout: BannerLayout.Block, titleAs: 'h4' },
+)
+defineEmits<{ close: [] }>()
+
+const ICONS = {
+  [BannerTone.Neutral]: Info,
+  [BannerTone.Warning]: TriangleAlert,
+  [BannerTone.Danger]: CircleX,
+} as const
+const status = computed(() => props.layout === BannerLayout.Status)
+</script>
+
+<template>
+  <component
+    :is="status ? 'section' : 'div'"
+    data-slot="banner"
+    :data-surface="Surface.Overlay"
+    :role="status ? undefined : 'status'"
+    :class="cn(bannerVariants({ tone, layout }), props.class)"
+  >
+    <span data-slot="banner__icon" :class="bannerIconVariants({ tone })">
+      <component :is="icon ?? ICONS[tone]" :class="BANNER_ICON" aria-hidden="true" />
+    </span>
+    <div data-slot="banner__body" :class="bannerBodyVariants({ layout })">
+      <div v-if="status" data-slot="banner__main" :class="BANNER_MAIN">
+        <div data-slot="banner__titles" :class="BANNER_TITLES">
+          <component :is="titleAs" data-slot="banner__title" :class="BANNER_TITLE">{{
+            title
+          }}</component>
+          <p v-if="$slots.meta" :class="BANNER_META"><slot name="meta" /></p>
+        </div>
+        <div v-if="$slots.meter" data-slot="banner__meter" :class="BANNER_METER">
+          <slot name="meter" />
+        </div>
+      </div>
+      <template v-else>
+        <p data-slot="banner__title" :class="BANNER_TITLE">{{ title }}</p>
+        <p v-if="$slots.default" data-slot="banner__text" :class="BANNER_TEXT"><slot /></p>
+      </template>
+      <div
+        v-if="$slots.actions"
+        data-slot="banner__actions"
+        :class="bannerActionsVariants({ layout })"
+      >
+        <slot name="actions" />
+      </div>
+    </div>
+    <Button
+      v-if="closeLabel"
+      :emphasis="ButtonEmphasis.Low"
+      :size="ButtonSize.Small"
+      :icon="X"
+      :label="closeLabel"
+      :class="BANNER_CLOSE"
+      @click="$emit('close')"
+    />
+  </component>
+</template>

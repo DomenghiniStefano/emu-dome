@@ -113,8 +113,8 @@
   --tv-scale: 1;
 }
 
-/* Ridisegno 06: a role set to read rather than to act (a SideNav item's title, the Kit's ListItem
-   v2: `label` at 400, TV 450). */
+/* Ridisegno 04 and 06: the regular weight and the book weight, for the Kit's texts that set them over
+   a role's (a list row's name, a SideNav item's title, a choice card's title: 400, TV 450). */
 @theme static {
   --font-weight-normal: 400;
   --font-weight-book: 450;

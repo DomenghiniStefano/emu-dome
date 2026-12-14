@@ -1,0 +1,8 @@
+<!-- Fixture of scripts/scan-conventions.mjs (Ridisegno 04): a list row that looks live and does nothing. -->
+<template>
+  <section>
+    <List>
+      <ListItem :title="t('controls.overview.touch')" :trail="ListItemTrail.Page" />
+    </List>
+  </section>
+</template>

@@ -114,3 +114,21 @@
   text-decoration-thickness: var(--border-width);
   text-underline-offset: var(--underline-offset);
 }
+
+/* Ridisegno 04: a row that scrolls sideways fades over 24 px on the edge where it goes on (the
+   phone's Tabs, bundle.css `ed-tabs--scroll`): at the start, in the middle, at the end. */
+@utility mask-fade-end {
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+@utility mask-fade-both {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent
+  );
+}
+@utility mask-fade-start {
+  mask-image: linear-gradient(to right, transparent, #000 24px);
+}
