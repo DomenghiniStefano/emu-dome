@@ -175,3 +175,19 @@ its own), any import of `design-system-legacy` and any `legacy-` token.
 
 From `app/`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format`; from the repo root:
 `node scripts/scan-conventions.mjs`. `./scripts/check.ps1` runs everything.
+
+<!-- Ridisegno 06 -->
+## Navigation components (Trello «Ridisegno 06»)
+
+- `components/navigation/`: Navigation, the app's sections in three looks by density (the side bar,
+  the phone's tab bar or, on its side, a column on the camera's edge with `NavigationEdge`, the TV
+  tabs with the shoulder keys). It takes its sections as props and emits `pick`; L / R reach it
+  through the screen's scope, `useNavScope(root, { tab: dir => navigation.step(dir) })`, so a
+  Dialog, Menu or Popover open above it keeps them.
+- `components/sidenav/`: SideNav, the column of a section's categories (groups, items, the current
+  one, the counts), desktop and TV.
+- `components/buttonbar/`: ButtonBar and ButtonHint, the keys' hints (`ButtonBarForm`: Row, Bar,
+  Overlay, Stack; `onScrim` over a veil); the keys are Kbd, their names the caller's
+  (lib/padGlyphs.ts).
+- `data-ring="inset"` / `"inset-touch"` (styles/focus.css): the ring drawn inside, always / in the
+  touch density only.

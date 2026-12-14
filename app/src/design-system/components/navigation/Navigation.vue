@@ -18,6 +18,8 @@ import {
   NAVIGATION_ICON,
   NAVIGATION_ITEM,
   NAVIGATION_LABEL,
+  NAVIGATION_PILL,
+  NAVIGATION_RAIL_ITEM,
   NavigationEdge,
   navigationVariants,
   sectionStep,
@@ -66,10 +68,12 @@ const key = 'mx-4 hidden tv:inline-flex'
       data-slot="nav__item"
       data-ring="inset-touch"
       :aria-current="item.id === current ? 'page' : undefined"
-      :class="NAVIGATION_ITEM"
+      :class="[NAVIGATION_ITEM, edge !== NavigationEdge.Bottom && NAVIGATION_RAIL_ITEM]"
       @click="emit('pick', item.id)"
     >
-      <component :is="item.icon" :class="NAVIGATION_ICON" aria-hidden="true" />
+      <span data-slot="nav__pill" :class="NAVIGATION_PILL">
+        <component :is="item.icon" :class="NAVIGATION_ICON" aria-hidden="true" />
+      </span>
       <span data-slot="nav__label" :class="NAVIGATION_LABEL">{{ item.label }}</span>
     </button>
     <Kbd v-if="keys" :shape="KbdShape.Shoulder" :class="key" aria-hidden="true">{{

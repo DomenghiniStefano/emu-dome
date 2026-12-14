@@ -31,11 +31,12 @@ export const navigationVariants = cva(
       edge: {
         [NavigationEdge.Bottom]:
           'touch:w-full touch:flex-row touch:gap-0 touch:pt-1.5 touch:pr-nav-bar-right-touch touch:pb-nav-bar-bottom-touch touch:pl-nav-bar-left-touch',
-        // The column keeps its 96 for the items, the camera's room added on its edge.
+        // The column keeps its 96 for the items (NAVIGATION_RAIL_ITEM), the camera's room added on
+        // its edge.
         [NavigationEdge.Left]:
-          'touch:box-content touch:pt-1 touch:pr-0 touch:pb-nav-bar-bottom-touch touch:pl-camera-left-touch',
+          'touch:w-auto touch:pt-1 touch:pr-0 touch:pb-nav-bar-bottom-touch touch:pl-camera-left-touch',
         [NavigationEdge.Right]:
-          'touch:box-content touch:pt-1 touch:pr-camera-right-touch touch:pb-nav-bar-bottom-touch touch:pl-0',
+          'touch:w-auto touch:pt-1 touch:pr-camera-right-touch touch:pb-nav-bar-bottom-touch touch:pl-0',
       },
     },
     defaultVariants: { edge: NavigationEdge.Bottom },
@@ -49,9 +50,16 @@ export const navigationVariants = cva(
 export const NAVIGATION_ITEM =
   'group/nav relative flex min-h-nav-item cursor-pointer flex-col items-center justify-center gap-1 rounded-sm border-0 bg-transparent p-1 font-sans text-ink-muted no-underline motion-ok:transition-colors motion-ok:duration-fast motion-ok:ease-out not-aria-[current=page]:nav-focus:text-ink not-aria-[current=page]:pointer-hover:text-ink aria-[current=page]:text-ink active:bg-tonal-hover touch:min-h-control-lg-touch touch:min-w-0 touch:flex-1 touch:rounded-none touch:px-0 touch:py-1 tv:min-h-control-tv tv:flex-row tv:gap-3 tv:rounded-full tv:px-7 tv:py-0 tv:aria-[current=page]:bg-selected tv:aria-[current=page]:text-on-selected'
 
-/** The item's icon: on a pill (4 · 16 around it) that the current one fills; in TV no pill. */
-export const NAVIGATION_ICON =
-  'icon box-content size-icon rounded-full px-4 py-1 motion-ok:transition-colors motion-ok:duration-fast motion-ok:ease-out group-aria-[current=page]/nav:bg-selected group-aria-[current=page]/nav:text-selected-mark touch:size-icon-lg tv:size-icon-lg tv:p-0 tv:group-aria-[current=page]/nav:bg-transparent'
+/** An item of the phone's column (on its side): the column's 96. */
+export const NAVIGATION_RAIL_ITEM = 'touch:w-nav-rail'
+
+/** The pill around the item's icon (4 · 16 around it) that the current one fills; in TV no pill.
+ * A box of its own: the page's `box-sizing: border-box` (styles.css, unlayered) would eat padding
+ * set on the icon itself. */
+export const NAVIGATION_PILL =
+  'flex rounded-full px-4 py-1 motion-ok:transition-colors motion-ok:duration-fast motion-ok:ease-out group-aria-[current=page]/nav:bg-selected group-aria-[current=page]/nav:text-selected-mark tv:p-0 tv:group-aria-[current=page]/nav:bg-transparent'
+
+export const NAVIGATION_ICON = 'icon size-icon touch:size-icon-lg tv:size-icon-lg'
 
 /** The item's name: the component's 12 · 500 (TV the `label`), cut with dots on the phone. */
 export const NAVIGATION_LABEL =
