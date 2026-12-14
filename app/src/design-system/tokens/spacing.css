@@ -118,3 +118,50 @@
   --container-4xl: 896px;
   --container-6xl: 1152px;
 }
+
+/* Ridisegno 04: the containers' sizes. Not in tokens.json: the Kit's components draw them
+   (bundle.css `--d-row-min`, `--d-tile`, the Tabs' mark, the choice card's check and grids). */
+:root {
+  /* A list row's least height. */
+  --size-row: 44px;
+  --size-row-touch: 56px;
+  --size-row-tv: calc(96px * var(--tv-scale));
+  /* The mark under the current tab: 3 in every density. */
+  --size-tab-mark: 3px;
+  /* A choice card's check, 24 in every density; the room a choice card laid as a row keeps for it
+     at its end (the card's padding, the icon, 8). */
+  --size-check: 24px;
+  --size-check-room: 44px;
+  --size-check-room-touch: 48px;
+  --size-check-room-tv: 72px;
+  /* EmptyState's icon tile. */
+  --size-tile: 48px;
+  --size-tile-touch: 56px;
+  --size-tile-tv: calc(80px * var(--tv-scale));
+}
+@theme inline reference {
+  --spacing-row: var(--size-row);
+  --spacing-row-touch: var(--size-row-touch);
+  --spacing-row-tv: var(--size-row-tv);
+  --spacing-tab-mark: var(--size-tab-mark);
+  --spacing-check: var(--size-check);
+  --spacing-check-room: var(--size-check-room);
+  --spacing-check-room-touch: var(--size-check-room-touch);
+  --spacing-check-room-tv: var(--size-check-room-tv);
+  --spacing-tile: var(--size-tile);
+  --spacing-tile-touch: var(--size-tile-touch);
+  --spacing-tile-tv: var(--size-tile-tv);
+}
+/* Running text's measure (`ed-text`, 60 characters), a status Banner's meter, and the grids that
+   fill themselves: choice cards in rows (240, TV 480) and stat tiles (160, TV 280). */
+@theme static {
+  --container-text: 60ch;
+  --container-meter: 400px;
+  --grid-template-columns-choice-rows: repeat(auto-fill, minmax(240px, 1fr));
+  --grid-template-columns-choice-rows-tv: repeat(
+    auto-fill,
+    minmax(calc(480px * var(--tv-scale)), 1fr)
+  );
+  --grid-template-columns-stats: repeat(auto-fill, minmax(160px, 1fr));
+  --grid-template-columns-stats-tv: repeat(auto-fill, minmax(calc(280px * var(--tv-scale)), 1fr));
+}

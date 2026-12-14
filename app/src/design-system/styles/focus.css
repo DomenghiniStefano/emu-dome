@@ -13,3 +13,12 @@
   outline-width: var(--ring-width-tv);
   outline-offset: var(--ring-offset-tv);
 }
+/* Ridisegno 04: `data-ring="inset"` draws the ring inside the element, for what sits flush with its
+   neighbours (a list row, a tab): the offset is the ring's width taken back. */
+:root[data-nav] [data-ring='inset']:is(:focus, [data-nav-focus]) {
+  outline-offset: calc(var(--ring-width) * -1);
+}
+:root[data-nav] [data-layout='tv'] [data-ring='inset']:is(:focus, [data-nav-focus]),
+:root[data-nav][data-layout='tv'] [data-ring='inset']:is(:focus, [data-nav-focus]) {
+  outline-offset: calc(var(--ring-width-tv) * -1);
+}

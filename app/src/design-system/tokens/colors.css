@@ -455,3 +455,16 @@
     --glass-bar: var(--surface-high);
   }
 }
+
+/* Ridisegno 04, pending (bundle.css writes it per theme with no name): the tick on a chosen
+   choice card's `selected-mark` disc, the ground in the dark themes, white in Chiaro. */
+:root,
+[data-theme] {
+  --on-selected-mark: var(--bg);
+}
+[data-theme='light'] {
+  --on-selected-mark: #ffffff;
+}
+@theme inline reference {
+  --color-on-selected-mark: var(--on-selected-mark);
+}

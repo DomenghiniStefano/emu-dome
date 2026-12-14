@@ -112,3 +112,9 @@
 :root {
   --tv-scale: 1;
 }
+
+/* Ridisegno 04: the regular weight, for the Kit's texts that set it over a role's (a list row's
+   name, a choice card's title) or take no role's weight (bundle.css sets only size and line). */
+@theme static {
+  --font-weight-normal: 400;
+}
