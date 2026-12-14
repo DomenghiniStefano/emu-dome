@@ -3500,6 +3500,12 @@
       "change": "Cambia",
       "cancelKeyboard": "Esc per annullare",
       "cancelController": "Home per annullare"
+    },
+    "banner": {
+      "close": "Chiudi"
+    },
+    "banners": {
+      "more": "Nessun altro avviso | {n} altro avviso | {n} altri avvisi"
     }
   }
 }

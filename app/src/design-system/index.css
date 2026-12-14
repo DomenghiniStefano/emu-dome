@@ -74,3 +74,7 @@
 @import './styles/focus.css';
 @import './styles/motion.css';
 @import '../design-system-legacy/index.css';
+
+/* Ridisegno 04: `has-nav-focus:` something inside has the focus ring (the `nav-focus:` rule one
+   level up): a list row in TV whose own control has the focus is lit as the focus' unit. */
+@custom-variant has-nav-focus (:root[data-nav] &:has(:focus, [data-nav-focus]));

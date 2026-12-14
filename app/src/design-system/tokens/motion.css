@@ -38,3 +38,19 @@
     }
   }
 }
+
+/* Ridisegno 04: a Progress with no known length, a stroke a third wide sweeping across over 1.4 s
+   (bundle.css `ed-sweep`). */
+@theme static {
+  --animate-sweep: sweep 1.4s var(--ease-out) infinite;
+  @keyframes sweep {
+    0% {
+      left: -35%;
+      width: 35%;
+    }
+    100% {
+      left: 100%;
+      width: 35%;
+    }
+  }
+}

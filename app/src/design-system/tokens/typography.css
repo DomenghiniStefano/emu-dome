@@ -113,8 +113,9 @@
   --tv-scale: 1;
 }
 
-/* Ridisegno 03: a choice row's words (Checkbox, RadioGroup, Switch: bundle.css `.ed-choice`) take
-   the label's size and line at the reading weight, 400. */
+/* Ridisegno 03, 04 and 06: the regular weight and the book weight, for the Kit's texts that set them over
+   a role's (a list row's name, a SideNav item's title, a choice card's title: 400, TV 450). */
 @theme static {
   --font-weight-normal: 400;
+  --font-weight-book: 450;
 }

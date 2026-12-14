@@ -13,7 +13,7 @@
 }
 @utility glass-bar {
   background-color: var(--glass-bar);
-  backdrop-filter: blur(var(--blur-glass));
+  backdrop-filter: blur(var(--blur-glass)) saturate(var(--saturate-glass));
 }
 /* What floats over everything small (the Tooltip): the thick glass, its colours boosted behind it,
    a line of light along the top edge, and the raised shadow. */
@@ -139,10 +139,6 @@
       var(--shadow-md);
   }
 }
-/* A row that scrolls sideways on the phone fades out on its right edge (bundle.css `.ed-chips`). */
-@utility fade-end {
-  mask-image: linear-gradient(to right, #000 calc(100% - var(--spacing-6)), transparent);
-}
 /* An open list (bundle.css `.ed-listbox`): the thick glass of the Tooltip with the edge in `line`
    and the shadow of what floats highest (`shadow-lg`). */
 @utility glass-list {
@@ -183,4 +179,21 @@
   &::-webkit-search-cancel-button {
     appearance: none;
   }
+}
+/* Ridisegno 04: a row that scrolls sideways fades over 24 px on the edge where it goes on (the
+   phone's Tabs, bundle.css `ed-tabs--scroll`): at the start, in the middle, at the end. */
+@utility mask-fade-end {
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+@utility mask-fade-both {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent
+  );
+}
+@utility mask-fade-start {
+  mask-image: linear-gradient(to right, transparent, #000 24px);
 }

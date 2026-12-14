@@ -1,6 +1,7 @@
 // A row of Chips (bundle.css `.ed-chips`): 8 apart; it wraps on the desktop and in TV, and on the
 // phone scrolls sideways, fading out on its right edge.
-export const CHIPS = 'flex flex-wrap gap-2 touch:flex-nowrap touch:overflow-x-auto touch:fade-end'
+export const CHIPS =
+  'flex flex-wrap gap-2 touch:flex-nowrap touch:overflow-x-auto touch:mask-fade-end'
 
 // A Chip: a rectangle at radius 8 (TV 16), 28 · 36 · 56 tall, `tonal`, the label's text in `ink`;
 // the hover veil under the pointer and while pressed (not when on); a press gives `scale-press`, in

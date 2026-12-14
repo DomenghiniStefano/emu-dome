@@ -14,6 +14,17 @@
   outline-offset: var(--ring-offset-tv);
 }
 
+/* Ridisegno 06: the ring drawn inside the element, where items touch: `data-ring="inset"` always (a
+   SideNav item), `data-ring="inset-touch"` in the touch density only (the phone's section bar). */
+:root[data-nav] [data-ring='inset']:is(:focus, [data-nav-focus]),
+:root[data-nav] [data-density='touch'] [data-ring='inset-touch']:is(:focus, [data-nav-focus]),
+:root[data-nav][data-density='touch'] [data-ring='inset-touch']:is(:focus, [data-nav-focus]) {
+  outline-offset: var(--ring-offset-inset);
+}
+:root[data-nav] [data-layout='tv'] [data-ring='inset']:is(:focus, [data-nav-focus]),
+:root[data-nav][data-layout='tv'] [data-ring='inset']:is(:focus, [data-nav-focus]) {
+  outline-offset: calc(var(--ring-width-tv) * -1);
+}
 /* Ridisegno 03: two more places for the same ring.
    `data-ring="field"`: a field (Input) draws it while its input has the focus, however it got there,
    since a text field shows where the typing goes (bundle.css `.ed-input:has(input:focus)`).
@@ -38,23 +49,14 @@
   outline: none;
 }
 /* A Segmented (bundle.css `.ed-seg__opt:focus-visible`): `data-ring="inset"` on an option draws the
-   ring inside it, so it does not reach into its neighbours; on the chosen option the light ring
+   ring inside it (Ridisegno 06's rule below), so it does not reach into its neighbours; on the chosen option the light ring
    would vanish into its light fill, so `data-ring="group"` draws it around the whole group. */
-:root[data-nav] [data-ring='inset']:is(:focus, [data-nav-focus]) {
-  outline: var(--ring-width) solid var(--focus-ring);
-  outline-offset: calc(var(--ring-width) * -1);
-}
 :root[data-nav] [data-ring='inset'][aria-checked='true']:is(:focus, [data-nav-focus]) {
   outline: none;
 }
 :root[data-nav] [data-ring='group']:has(> [aria-checked='true']:is(:focus, [data-nav-focus])) {
   outline: var(--ring-width) solid var(--focus-ring);
   outline-offset: var(--ring-offset);
-}
-:root[data-nav] [data-layout='tv'] [data-ring='inset']:is(:focus, [data-nav-focus]),
-:root[data-nav][data-layout='tv'] [data-ring='inset']:is(:focus, [data-nav-focus]) {
-  outline-width: var(--ring-width-tv);
-  outline-offset: calc(var(--ring-width-tv) * -1);
 }
 :root[data-nav]
   [data-layout='tv']

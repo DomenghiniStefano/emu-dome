@@ -76,6 +76,13 @@ export async function scope(render: () => ReturnType<typeof h>[]): Promise<HTMLE
     ),
   )
   await nextTick()
+  // Ridisegno 04: Vue skips a handler attached in the same millisecond as the event's first
+  // Vue listener ran (`e._vts <= invoker.attached`), so a click right after the mount could be
+  // dropped. Wait for the clock to tick once (under a millisecond): no click is in the mount's.
+  const mounted = Date.now()
+  while (Date.now() === mounted) {
+    // spin
+  }
   return w.element as HTMLElement
 }
 
