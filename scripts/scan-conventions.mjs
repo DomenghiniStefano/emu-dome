@@ -78,17 +78,20 @@
 //                     are in HAND_ROLES_PENDING with the reason, until they move (Trello #82).
 //                     Cannot see a role set from a script (`setAttribute`), one in a render
 //                     function, or a `:role` built from a variable.
-//   button-name       a <Button> outside src/design-system-legacy/components named twice, with an `aria-label` and a
+//   button-name       a <Button> (the new design system's or the old one's: both are imported as
+//                     `Button`) outside the two `components` folders named twice, with an `aria-label` and a
 //                     `title` (static or bound): an icon alone takes Button's `label` (Trello #104),
 //                     which is its accessible name and the app's tooltip (shown on the controller's
 //                     and the keyboard's focus too, which `title` never is). A `title` beside
-//                     `label` stays allowed (the tooltip then shows it: a short word for a long
-//                     accessible name). Cannot see a Button rendered by a render function or
-//                     `<component :is>`, nor attributes passed in a `v-bind="{…}"` object.
-//   dead-button       a control with no action (Trello #112): a <Button>, <LinkRow>,
-//                     <DropdownMenuItem> or a <Card> rendered as a button (`as="button"`) outside
-//                     src/design-system with none of `@click` / `@select` / `@pointerdown` / `v-on`,
-//                     `to`, `type="submit"`, `as-child`, `v-bind="…"` or a static `disabled` (a bound
+//                     `label` stays allowed: the old Button's tooltip shows it (a short word for a
+//                     long accessible name), the new one drops it and shows `label`. Cannot see a
+//                     Button rendered by a render function or `<component :is>`, nor attributes
+//                     passed in a `v-bind="{…}"` object.
+//   dead-button       a control with no action (Trello #112): a <Button> (either design system's), a
+//                     <Link> (the new one's), <LinkRow>, <DropdownMenuItem> or a <Card> rendered as a
+//                     button (`as="button"`) outside the `components` folders and the Kit pages with
+//                     none of `@click` / `@select` / `@pointerdown` / `v-on`, `to`,
+//                     `type="submit"`, `as-child`, `v-bind="…"` or a static `disabled` (a bound
 //                     `:disabled` is live whenever it is false). Allowed without one: the only child
 //                     of a tag that gives it its action (RadioGroupItem, Checkbox, DropdownMenuItem,
 //                     a `…Trigger` / `…Close`, anything `as-child`), the component's root element
@@ -247,7 +250,7 @@ function deadControls(tpl) {
   const open = tpl.search(/<template[\s>]/);
   const inside = tpl.indexOf(">", open) + 1;
   const firstTag = open < 0 ? -1 : inside + tpl.slice(inside).search(/<[A-Za-z]/);
-  for (const name of ["Button", "LinkRow", "DropdownMenuItem", "Card"]) {
+  for (const name of ["Button", "Link", "LinkRow", "DropdownMenuItem", "Card"]) {
     for (const tag of openTags(tpl, name)) {
       const t = tag.text;
       if (name === "Card" && !/(?<![\w:-])as="button"|(?<![\w-]):as="[^"]*'button'/.test(t)) continue;

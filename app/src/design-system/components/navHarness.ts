@@ -1,0 +1,72 @@
+// The new design system's components with the app's navigation (nav.ts), for their tests: the
+// controller's steps (`dispatchNav`, what `emu://nav` calls) and the keyboard (a window listener
+// doing what App.vue's does). Layout is stubbed: happy-dom computes none and nav.ts moves by
+// bounding rects, so each test places the elements it moves between. A test file calls
+// `useNavHarness()` once at its top.
+import { mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeAll, beforeEach } from 'vitest'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import { dispatchNav, keyToNav, useNavScope } from '@/nav'
+
+const rects = new WeakMap<Element, DOMRect>()
+
+/** Puts `el` at (x, y), 10 × 10, for nav.ts's spatial steps. */
+export const place = (el: Element, x: number, y: number) => rects.set(el, new DOMRect(x, y, 10, 10))
+
+const appKeys = (e: KeyboardEvent) => {
+  const nav = keyToNav(e)
+  if (!nav) return
+  e.preventDefault()
+  dispatchNav(nav)
+}
+
+const mounted: VueWrapper[] = []
+
+/** Registers `w` to be unmounted after the test. */
+export function track<W extends VueWrapper>(w: W): W {
+  mounted.push(w)
+  return w
+}
+
+/** The stubbed layout, the app's keyboard listener, and the cleanup after each test. */
+export function useNavHarness() {
+  beforeAll(() => {
+    HTMLElement.prototype.getBoundingClientRect = function () {
+      return rects.get(this) ?? new DOMRect(0, 0, 10, 10)
+    }
+    HTMLElement.prototype.getClientRects = function () {
+      return [this.getBoundingClientRect()] as unknown as DOMRectList
+    }
+    HTMLElement.prototype.scrollIntoView = () => {}
+  })
+  beforeEach(() => window.addEventListener('keydown', appKeys))
+  afterEach(() => {
+    window.removeEventListener('keydown', appKeys)
+    for (const w of mounted.splice(0)) w.unmount()
+    document.body.innerHTML = ''
+  })
+}
+
+/** A nav scope holding `render()`'s nodes, mounted in the page; its first element focused. */
+export async function scope(render: () => ReturnType<typeof h>[]): Promise<HTMLElement> {
+  const w = track(
+    mount(
+      defineComponent({
+        setup() {
+          const root = ref<HTMLElement | null>(null)
+          useNavScope(root, { autofocus: true })
+          return () => h('div', { ref: root }, render())
+        },
+      }),
+      { attachTo: document.body },
+    ),
+  )
+  await nextTick()
+  return w.element as HTMLElement
+}
+
+/** A key pressed on the focused element, as the keyboard sends it. */
+export const key = (code: string) =>
+  document.activeElement?.dispatchEvent(
+    new KeyboardEvent('keydown', { code, key: code, bubbles: true }),
+  )

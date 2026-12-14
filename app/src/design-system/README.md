@@ -40,17 +40,68 @@ design-system/
   styles/
     utilities.css    the looks made of more than one property: glass, the game's colour brought to a
                      fixed lightness (`bg-game-card`, `bg-game-well`, `bg-cover-generated`,
-                     `text-cover-mark`), the haze
+                     `text-cover-mark`), the haze; `icon` (a Lucide icon's stroke), `touch-target`
+                     (the phone's 48 around a control), `glass-thick`, the Button's and the Link's
+                     compound looks
+    focus.css        the focus ring on `[data-ring]` while `data-nav` is on <html> (the old design
+                     system's ring in styles.css skips `[data-ring]`)
+    motion.css       a busy spinner three times slower under «reduce motion» (unlayered, to beat the
+                     app's own switch in styles.css)
   lib/
     cn.ts            merges class lists, knowing the token names (read from tokens/ by themeKeys.ts)
     themeKeys.ts     the token names each Tailwind namespace declares, read from the CSS itself
     accent.ts        `general.accent`'s swatch → its `data-accent` (dome, iris, cobalt, lagoon, berry)
+    zoomed.ts        Reka's floating content placed right at any interface zoom (both design
+                     systems' poppers)
+    surface.ts       `Surface`: the context a container gives the controls in it (`data-surface`)
   kit/               the Kit page, `#kit` (development only, never in the build)
     KitPage.vue        index; theme, accent and density switches
     sections/          one `<Name>Section.vue` per section, found by file name (import.meta.glob):
                        a card adds its file and touches no list
-  components/        the primitives, one folder each, on Reka UI (from Trello «Ridisegno 02» on)
+  components/        the primitives, one folder each, on Reka UI (from Trello «Ridisegno 02» on):
+                     button, link, kbd, badge, tooltip; `tag.ts` what Badge and Kbd share;
+                     `navHarness.ts` the tests' stubbed layout, keyboard and nav scope
 ```
+
+## A component: the pattern
+
+Every card of the redesign (Trello «Ridisegno 02» on) adds its components the same way:
+
+- **One folder** `components/<name>/`: `index.ts` (the only import path: `@/design-system/components/<name>`;
+  it exports the components, the axis enums and the types, nothing else), `variants.ts`, the `.vue` parts,
+  `<name>.test.ts`. On Reka UI where Reka has the primitive (Tooltip); a native element where
+  the browser has it (`<button>`, `<kbd>`).
+- **`variants.ts`**: each axis of the Kit card as an `as const` object with its type (`ButtonEmphasis.High`,
+  `ButtonTone.Danger`, `KbdShape.Face`), a comment per value saying when to use it (the card's words), and
+  one `cva` built from tokens only. Compounds for the axes that combine (Emphasis × Tone). Class strings a
+  part needs twice (an icon's size) are constants in `variants.ts` (`BUTTON_ICON`), shared ones in
+  `components/tag.ts`; never re-exported.
+- **Densities never by prop**: each size is written `x touch:x-touch tv:x-tv` (`h-control touch:h-control-touch
+  tv:h-control-tv`, `text-label touch:text-label-touch tv:text-label-tv`). A component value the Kit draws
+  but `tokens.json` lacks (the tag's 20 · 24 · 36) becomes a size token with the three densities, never a
+  literal.
+- **Contexts are the container's**: a look the card gives a component inside a container (a Medium in a
+  Dialog, on a cover tile) is read from an ancestor's `data-surface` (`Surface`, `lib/surface.ts`) with
+  `in-data-[surface=…]:` classes, never a prop (surfaces are not nested: with two, the later class wins).
+- **`data-slot`** is the Kit's class without `ed-` (`btn`, `link`, `kbd`, `kbd-row`, `badge`, `tooltip`;
+  a part `dialog__foot`). The old design system's slots are hyphenated words (`button`, `tooltip-content`,
+  `dialog-overlay`) and its motion.css keys page-wide rules on them: the two never meet.
+- **Focus**: a focusable root carries `data-ring` (styles/focus.css draws the Kit's ring, TV 4 + 4); a look
+  that goes with the ring uses the `nav-focus:` variant. Unavailable is `aria-disabled`, never `disabled`:
+  it keeps its place in the Tab order and a screen reader finds it (nav.ts skips both alike), and a
+  capture-phase click listener on the root stops the press before any of the caller's.
+- **Hover and movement**: `pointer-hover:` (a pointer, never in the touch density) instead of `hover:`;
+  transitions and press scales only under `motion-ok:` (neither «reduce motion» is on).
+- **Icons**: a Lucide component prop (`icon`), drawn with the `icon` utility and the density's size class;
+  a stroke icon stays opaque, a faded control fades as a whole (`opacity-disabled` on the root).
+- **Tests**: `<name>/<name>.test.ts`, with `components/navHarness.ts` (`useNavHarness()`, `scope()`,
+  `place()`, `key()`): nav.ts steps and keys reach and confirm it, the states (unavailable, busy), the
+  behaviour (a tooltip's delay with fake timers), the pure helpers (`badgeCount`). They import
+  `./variants`, not the barrel; no test re-reads a class string.
+- **Kit**: `kit/sections/<Name>Section.vue` (found by its file name) mirrors the card's `preview.html` block
+  by block, its labels plain text; a state that cannot be drawn at rest (hover) says so in its comment.
+  Compared with the card in headless Chrome (`scripts/headless/compare-design.mjs`; the page takes
+  `?theme=`, `?accent=`, `?density=` and `?nav` for the focus ring).
 
 ## Kit names and Tailwind classes
 

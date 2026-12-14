@@ -15,6 +15,15 @@
   background-color: var(--glass-bar);
   backdrop-filter: blur(var(--blur-glass));
 }
+/* What floats over everything small (the Tooltip): the thick glass, its colours boosted behind it,
+   a line of light along the top edge, and the raised shadow. */
+@utility glass-thick {
+  background-color: var(--glass-thick);
+  backdrop-filter: blur(var(--blur-glass)) saturate(var(--saturate-glass));
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    var(--shadow-md);
+}
 
 /* The game's colour (`--game`: the dominant colour of its cover or of its last moment's picture,
    set by the element that shows the game; `--cover-bg` on a generated cover) is never used raw: it
@@ -63,4 +72,45 @@
     radial-gradient(60% 70% at 10% 0%, var(--cover-1), transparent 70%),
     radial-gradient(45% 60% at 85% 10%, var(--cover-2), transparent 70%),
     radial-gradient(50% 60% at 50% 100%, var(--cover-3), transparent 70%);
+}
+
+/* A Lucide icon inside a component: the Kit's stroke in every density, never squeezed by a flex row. */
+@utility icon {
+  flex: none;
+  stroke-width: var(--size-icon-stroke);
+}
+
+/* On the phone every control a finger presses takes at least `size-target-touch` (48 × 48), without
+   changing its drawing: an invisible box around it (bundle.css «Area di tocco»). */
+@utility touch-target {
+  position: relative;
+  &:where([data-density='touch'] *, [data-density='touch'])::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, var(--size-target-touch));
+    height: max(100%, var(--size-target-touch));
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* A Medium or Low Danger button under the pointer: the danger container over the hover veil. */
+@utility bg-danger-hover {
+  background: linear-gradient(var(--danger-container), var(--danger-container)), var(--tonal-hover);
+}
+
+/* A Button's movement (bundle.css): its fill and text 150 ms, its press 120 ms. */
+@utility transition-button {
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
+}
+
+/* A Link's underline: the edge's width, `underline-offset` below the text. */
+@utility link-underline {
+  text-decoration-line: underline;
+  text-decoration-thickness: var(--border-width);
+  text-underline-offset: var(--underline-offset);
 }

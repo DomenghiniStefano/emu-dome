@@ -1,9 +1,10 @@
-// The interface's scale is CSS `zoom` on <html> (`a11y.textsize`, appearance.ts). Floating UI,
+// The interface's scale is CSS `zoom` on <html> (`a11y.textsize`, `general.uiscale`). Floating UI,
 // which places Reka's popper content, measures the trigger with getBoundingClientRect (screen px,
 // zoom included) and then writes that position as CSS px inside the zoomed page, where it is
 // zoomed once more: at 110% a list opened 10% too far right and down, and 10% too wide (measured
 // 2026-11-18). The anchor handed to it is the trigger in CSS px instead; at 100% it is the
-// trigger's own rectangle.
+// trigger's own rectangle. Both design systems' poppers use it (the old one's Select, Popover,
+// DropdownMenu and Tooltip; the new one's Tooltip).
 
 /** The page's zoom on <html> (1 when none). */
 export function pageZoom(): number {
@@ -11,7 +12,7 @@ export function pageZoom(): number {
 }
 
 /**
- * A length token (`--spacing-legacy-8`) in CSS px, for the offsets Floating UI takes as numbers (a
+ * A length token (`--spacing-2`) in CSS px, for the offsets Floating UI takes as numbers (a
  * popover's or a menu's distance from its button), so they stay design tokens.
  */
 export function tokenPx(name: string): number {
@@ -53,9 +54,8 @@ export function zoomedViewport() {
 }
 
 /**
- * `zoomedViewport` as the `collision-boundary` of every Reka popper of the design system
- * (Popover, Select, DropdownMenu, Tooltip; #107). Reka types its boundary as elements; Floating
- * UI, which it hands it to, also takes a rectangle.
+ * `zoomedViewport` as the `collision-boundary` of every Reka popper (#107). Reka types its boundary
+ * as elements; Floating UI, which it hands it to, also takes a rectangle.
  */
 export function zoomedBoundary(): Element {
   return zoomedViewport() as unknown as Element

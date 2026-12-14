@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { pageZoom, zoomedBoundary, zoomedReference, zoomedViewport } from './zoomedReference'
+import { pageZoom, zoomedBoundary, zoomedReference, zoomedViewport } from './zoomed'
 
 describe('zoomedReference', () => {
   afterEach(() => {

@@ -6,7 +6,7 @@
 // from the visible-text gate, and from that only).
 import { computed, reactive, ref, type Component } from 'vue'
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui'
-import { dispatchNav, keyToNav, useNavScope } from '@/nav'
+import { dispatchNav, keyToNav, showFocusRing, useNavScope } from '@/nav'
 import { ACCENT_IDS } from '@/design-system/lib/accent'
 import { KitDensity, KitTheme, provideKit, type KitState } from '@/design-system/kit/kitState'
 
@@ -27,12 +27,18 @@ const sections = Object.entries(modules)
       a.name.localeCompare(b.name),
   )
 
+// The page's URL can choose them (`?theme=light&accent=iris&density=tv`), and `?nav` shows the focus
+// ring at once (the states drawn with `data-nav-focus`): a headless comparison has no key to press.
+const query = new URLSearchParams(window.location.search)
+const pick = <T extends string>(values: readonly T[], name: string, fallback: T): T =>
+  values.find(v => v === query.get(name)) ?? fallback
 const state = reactive<KitState>({
-  theme: KitTheme.Dark,
-  accent: 'dome',
-  density: KitDensity.Desktop,
+  theme: pick(Object.values(KitTheme), 'theme', KitTheme.Dark),
+  accent: pick(ACCENT_IDS, 'accent', 'dome'),
+  density: pick(Object.values(KitDensity), 'density', KitDensity.Desktop),
 })
 provideKit(state)
+if (query.has('nav')) showFocusRing()
 
 const themes = Object.values(KitTheme)
 const densities = Object.values(KitDensity)

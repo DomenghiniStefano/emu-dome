@@ -17,6 +17,8 @@
   --font-mono: ui-monospace, monospace;
   --font-pixel: 'Geist Pixel', 'Geist Variable', 'Geist', system-ui, sans-serif;
   --font-weight-*: initial;
+  /* The one weight a role is set to by hand: 500 on a caption that labels (Badge, Kbd, Tooltip). */
+  --font-weight-medium: 500;
   --tracking-*: initial;
   --leading-*: initial;
   --text-*: initial;
