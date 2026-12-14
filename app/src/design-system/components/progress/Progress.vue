@@ -1,0 +1,77 @@
+<script setup lang="ts">
+// A progress bar (Kit «Progress») on Reka's ProgressRoot: `role="progressbar"`, `aria-valuenow`,
+// `-min`, `-max` (none with no known length), named by its head's words.
+//
+// - `label`: what is happening («Cerco i giochi in D:/Giochi»).
+// - `value` of `max`; null or absent: no known length.
+// - `detail`: on the right, how much is left in figures («128 di 412», never the percentage alone),
+//   or why it stopped.
+// - `outcome`: Done or Stopped put their icon before the words.
+import type { HTMLAttributes } from 'vue'
+import { computed, useId } from 'vue'
+import { CircleCheck, CircleX } from '@lucide/vue'
+import { ProgressIndicator, ProgressRoot } from 'reka-ui'
+import { cn } from '@/design-system/lib/cn'
+import {
+  PROGRESS,
+  PROGRESS_HEAD,
+  PROGRESS_LABEL,
+  PROGRESS_TRACK,
+  PROGRESS_VALUE,
+  ProgressOutcome,
+  fillWidth,
+  progressFillVariants,
+  progressIconVariants,
+} from './variants'
+
+const props = withDefaults(
+  defineProps<{
+    label: string
+    value?: number | null
+    max?: number
+    detail?: string
+    outcome?: ProgressOutcome
+    class?: HTMLAttributes['class']
+  }>(),
+  { value: null, max: 100, outcome: ProgressOutcome.Running },
+)
+
+const id = useId()
+const known = computed(() => props.value !== null)
+const icon = computed(() =>
+  props.outcome === ProgressOutcome.Done
+    ? CircleCheck
+    : props.outcome === ProgressOutcome.Stopped
+      ? CircleX
+      : undefined,
+)
+</script>
+
+<template>
+  <ProgressRoot
+    data-slot="progress"
+    :model-value="value"
+    :max="max"
+    :aria-labelledby="id"
+    :class="cn(PROGRESS, props.class)"
+  >
+    <div data-slot="progress__head" :class="PROGRESS_HEAD">
+      <b :id="id" :class="PROGRESS_LABEL"
+        ><component
+          :is="icon"
+          v-if="icon"
+          :class="progressIconVariants({ outcome })"
+          aria-hidden="true"
+        />{{ label }}</b
+      >
+      <span v-if="detail" data-slot="progress__value" :class="PROGRESS_VALUE">{{ detail }}</span>
+    </div>
+    <div data-slot="progress__track" :class="PROGRESS_TRACK">
+      <ProgressIndicator
+        data-slot="progress__fill"
+        :class="progressFillVariants({ known })"
+        :style="known ? { width: fillWidth(value ?? 0, max) } : undefined"
+      />
+    </div>
+  </ProgressRoot>
+</template>

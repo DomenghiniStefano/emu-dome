@@ -152,11 +152,14 @@
   --spacing-tile-touch: var(--size-tile-touch);
   --spacing-tile-tv: var(--size-tile-tv);
 }
-/* Running text's measure (`ed-text`, 60 characters), a status Banner's meter, and the grids that
+/* Running text's measure (`ed-text`, 60 characters), a status Banner's meter, an EmptyState's
+   text, and the grids that
    fill themselves: choice cards in rows (240, TV 480) and stat tiles (160, TV 280). */
 @theme static {
   --container-text: 60ch;
   --container-meter: 400px;
+  /* An EmptyState's text: two short lines. */
+  --container-text-short: 40ch;
   --grid-template-columns-choice-rows: repeat(auto-fill, minmax(240px, 1fr));
   --grid-template-columns-choice-rows-tv: repeat(
     auto-fill,
