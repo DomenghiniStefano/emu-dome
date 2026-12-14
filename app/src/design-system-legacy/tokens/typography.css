@@ -7,7 +7,7 @@
    The document's own font (family, 13px / 18px) stays in styles.css (`:root`), which the screens
    inherit; no preflight is loaded (main.css). */
 @theme {
-  --font-legacy-sans: 'Geist', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-legacy-sans: var(--font-sans);
   /* An identity in the system's monospace (a SHA-1, a title ID). */
   --font-legacy-mono: ui-monospace, monospace;
 

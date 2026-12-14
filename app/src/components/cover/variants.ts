@@ -146,8 +146,8 @@ export const coverTitleVariants = cva('relative wrap-anywhere', {
 // The ROM icon (small pixel art, 32×32 on NDS), scaled up crisp: in the upper middle, above the
 // title; on the sizes that never write a title (the phone's compact grid and list, #29) larger
 // and centred, so the cover is not a big empty colour around a small icon.
-const ICON_OVER_TITLE = 'top-[38%] w-legacy-2/5'
-const ICON_ALONE = 'top-1/2 w-legacy-3/5'
+const ICON_OVER_TITLE = 'top-[38%] w-2/5'
+const ICON_ALONE = 'top-1/2 w-3/5'
 export const coverIconVariants = cva(
   'legacy-pixelated absolute left-1/2 -translate-1/2 rounded-legacy-control',
   {

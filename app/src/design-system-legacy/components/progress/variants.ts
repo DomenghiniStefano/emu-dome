@@ -11,7 +11,7 @@ export const progressVariants = cva(
 export const progressIndicatorVariants = cva('block h-full bg-legacy-accent-text', {
   variants: {
     indeterminate: {
-      true: 'w-legacy-3/10 animate-legacy-progress-sweep',
+      true: 'w-3/10 animate-legacy-progress-sweep',
       false: 'transition-[width] duration-legacy-panel ease-legacy-out',
     },
   },

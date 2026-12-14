@@ -48,7 +48,7 @@ const userImage = computed(() => image.value !== null && props.game.cover === 'u
     />
     <img
       v-else-if="image"
-      class="legacy-pixelated absolute top-[38%] left-1/2 w-legacy-2/5 -translate-1/2 rounded-legacy-control"
+      class="legacy-pixelated absolute top-[38%] left-1/2 w-2/5 -translate-1/2 rounded-legacy-control"
       :src="image"
       alt=""
     />

@@ -157,23 +157,7 @@
   --legacy-glass-thick: var(--legacy-surface);
 }
 
-/* The cover colours of the haze (ambient.ts), defaulting to the L01 board's spots: registered,
-   so a change fades over duration-ambient instead of jumping. */
-@property --cover-1 {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #2f5d8a;
-}
-@property --cover-2 {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #1f6f78;
-}
-@property --cover-3 {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #2b3a8c;
-}
+/* The cover colours of the haze (`--cover-1/2/3`) are registered by design-system/tokens/colors.css. */
 
 @theme inline reference {
   /* Tailwind's palette goes: bg-red-500 and text-white generate nothing. */
