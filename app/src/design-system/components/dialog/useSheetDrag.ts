@@ -20,13 +20,14 @@ export function useSheetDrag(sheet: Readonly<Ref<HTMLElement | null>>, exit: () 
     const target = down.currentTarget instanceof HTMLElement ? down.currentTarget : null
     target?.setPointerCapture?.(down.pointerId)
     const move = (e: PointerEvent) => (offset.value = Math.max(0, e.clientY - from))
-    const end = () => {
+    // A release past a quarter closes it; a cancelled pointer (the system took it) only puts it back.
+    const end = (e: PointerEvent) => {
       target?.removeEventListener('pointermove', move)
       target?.removeEventListener('pointerup', end)
       target?.removeEventListener('pointercancel', end)
       const far = offset.value > el.getBoundingClientRect().height * CLOSE_AT
       offset.value = 0
-      if (far) exit()
+      if (far && e.type === 'pointerup') exit()
     }
     target?.addEventListener('pointermove', move)
     target?.addEventListener('pointerup', end)

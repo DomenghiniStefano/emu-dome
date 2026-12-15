@@ -353,12 +353,9 @@
   --size-snackbar-action: 40px;
   --size-snackbar-action-desk: 32px;
   --size-snackbar-action-x: 14px;
-  /* Where the Snackbar's host stands: on the phone 8 over the section bar (66) and the system's
-     bar; the phone on its side right of the section column (96 + 16), 12 over the system's bar; in
-     TV over the ButtonBar inside the safe area. */
-  --size-snackbar-phone-bottom: calc(66px + var(--size-safe-bottom-touch) + var(--spacing-2));
+  /* Where the Snackbar's host stands (its bottom on the phone: density.css): the phone on its side
+     right of the section column (96 + 16); in TV over the ButtonBar inside the safe area. */
   --size-snackbar-land-left: calc(var(--size-nav-rail) + var(--spacing-4));
-  --size-snackbar-land-bottom: calc(var(--size-safe-bottom-touch) + var(--spacing-3));
   --size-snackbar-tv-bottom: calc(
     var(--layout-margin-y-tv) + var(--size-control-lg-tv) + var(--spacing-4)
   );
@@ -368,9 +365,7 @@
   --spacing-snackbar-action: var(--size-snackbar-action);
   --spacing-snackbar-action-desk: var(--size-snackbar-action-desk);
   --spacing-snackbar-action-x: var(--size-snackbar-action-x);
-  --spacing-snackbar-phone-bottom: var(--size-snackbar-phone-bottom);
   --spacing-snackbar-land-left: var(--size-snackbar-land-left);
-  --spacing-snackbar-land-bottom: var(--size-snackbar-land-bottom);
   --spacing-snackbar-tv-bottom: var(--size-snackbar-tv-bottom);
   /* A Popover's body scrolls past `container-xs` of height. */
   --spacing-popover-body: var(--container-xs);

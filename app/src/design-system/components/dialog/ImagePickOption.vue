@@ -20,10 +20,10 @@ defineProps<{ value: string; caption: string; detail?: string }>()
 <template>
   <RadioGroupItem :value data-slot="ed-imagepick__opt" data-ring="cover" :class="IMAGEPICK_OPTION">
     <span data-ring-target :class="IMAGEPICK_COVER" aria-hidden="true"><slot /></span>
-    <span :class="IMAGEPICK_CHECK" aria-hidden="true"
+    <span data-slot="ed-imagepick__check" :class="IMAGEPICK_CHECK" aria-hidden="true"
       ><Check :class="IMAGEPICK_CHECK_GLYPH"
     /></span>
-    <span :class="IMAGEPICK_CAPTION">
+    <span data-slot="ed-imagepick__cap" :class="IMAGEPICK_CAPTION">
       <span>{{ caption }}</span>
       <span v-if="detail" :class="IMAGEPICK_DETAIL">{{ detail }}</span>
     </span>

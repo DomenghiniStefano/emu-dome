@@ -68,7 +68,11 @@
 }
 /* Ridisegno 05: `data-ring="cover"`: an image choice (Dialog's ImagePickOption) draws the ring on its
    cover (`data-ring-target`), not around the caption, and in TV the cover grows from its foot with
-   the raised shadow (bundle.css `.ed-imagepick__opt:has(input:focus-visible) .ed-cover`). */
+   the raised shadow (bundle.css `.ed-imagepick__opt:has(input:focus-visible) .ed-cover`). The option
+   itself draws none, as `inner`. */
+:root[data-nav] [data-ring='cover']:is(:focus, [data-nav-focus]) {
+  outline: none;
+}
 :root[data-nav] [data-ring='cover']:is(:focus, [data-nav-focus]) [data-ring-target] {
   outline: var(--d-ring) solid var(--focus-ring);
   outline-offset: var(--d-ring-off);

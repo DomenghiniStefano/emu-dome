@@ -6,6 +6,7 @@ import { dispatchNav, useNavScope } from '@/nav'
 import { place, track, useNavHarness } from '@/design-system/components/navHarness'
 import { Button } from '@/design-system/components/button'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
+import { Switch } from '@/design-system/components/switch'
 import GroupLabel from './GroupLabel.vue'
 import Popover from './Popover.vue'
 
@@ -23,7 +24,7 @@ afterEach(() => {
 
 // A screen (its nav scope, `back` spied) with «Ordina» and its Popover: «Ordina per» (Nome chosen)
 // and «Ripristina» in the foot; a button after it on the page.
-async function screen() {
+async function screen(body?: () => unknown) {
   const open = ref(false)
   const sort = ref('name')
   const reset = vi.fn()
@@ -46,21 +47,23 @@ async function screen() {
                 },
                 {
                   trigger: () => h(Button, () => 'Ordina'),
-                  default: () => [
-                    h(GroupLabel, () => 'Ordina per'),
-                    h(
-                      RadioGroup,
-                      {
-                        label: 'Ordina per',
-                        modelValue: sort.value,
-                        'onUpdate:modelValue': (v: string) => (sort.value = v),
-                      },
-                      () => [
-                        h(RadioGroupItem, { value: 'recent' }, () => 'Giocati di recente'),
-                        h(RadioGroupItem, { value: 'name' }, () => 'Nome'),
-                      ],
-                    ),
-                  ],
+                  default:
+                    body ??
+                    (() => [
+                      h(GroupLabel, () => 'Ordina per'),
+                      h(
+                        RadioGroup,
+                        {
+                          label: 'Ordina per',
+                          modelValue: sort.value,
+                          'onUpdate:modelValue': (v: string) => (sort.value = v),
+                        },
+                        () => [
+                          h(RadioGroupItem, { value: 'recent' }, () => 'Giocati di recente'),
+                          h(RadioGroupItem, { value: 'name' }, () => 'Nome'),
+                        ],
+                      ),
+                    ]),
                 },
               ),
               h('button', { 'data-after': '' }, 'Dopo'),
@@ -117,6 +120,34 @@ describe('Popover on the desktop', () => {
     await settle()
     expect(open.value).toBe(false)
     expect(document.activeElement).toBe(trigger)
+  })
+})
+
+describe('Popover, focus', () => {
+  it('a press outside closes it and gives the focus back to its button', async () => {
+    const { open, trigger } = await screen()
+    dispatchNav('confirm')
+    await settle()
+    const after = document.querySelector<HTMLElement>('[data-after]')!
+    // Reka listens for a press outside from the next task after opening.
+    await new Promise(r => setTimeout(r, 20))
+    after.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    await settle()
+    expect(open.value).toBe(false)
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('on the phone a body of switches, none on, gives the first switch the focus, never «Ripristina»', async () => {
+    document.documentElement.dataset.density = 'touch'
+    await screen(() => [
+      h(GroupLabel, () => 'Mostra'),
+      h(Switch, () => 'Anche i giochi nascosti'),
+      h(Switch, () => 'Solo i preferiti'),
+    ])
+    button('Ordina')!.click()
+    await settle()
+    const first = document.querySelector('[data-slot="ed-dialog__body"] input')
+    expect(document.activeElement).toBe(first)
   })
 })
 

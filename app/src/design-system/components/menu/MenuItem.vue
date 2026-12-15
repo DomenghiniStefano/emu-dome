@@ -69,9 +69,9 @@ function enter(e: KeyboardEvent) {
       <span v-if="icon" :class="menuIconVariants({ tone })"
         ><component :is="icon" :class="MENU_ICON" aria-hidden="true"
       /></span>
-      <span :class="MENU_LABEL">
+      <span data-slot="ed-menu__label" :class="MENU_LABEL">
         <span :class="MENU_TEXT"><slot /></span>
-        <span v-if="disabled && hint" :class="MENU_HINT">{{ hint }}</span>
+        <span v-if="disabled && hint" data-slot="ed-menu__hint" :class="MENU_HINT">{{ hint }}</span>
       </span>
     </button>
   </component>

@@ -6,13 +6,13 @@
 //
 // Where it opens, by the density around its button (overlay.ts):
 // - desktop: Reka's non-modal Popover under the button (its right edge on the button's, placed in
-//   the page's CSS px at any interface zoom, lib/zoomed.ts), the action Low; Esc, B or a press
-//   outside close it, and so does Tab past its last control: the focus goes back to the button;
+//   the page's CSS px at any interface zoom, lib/zoomed.ts), the action Low; Esc, B, a press
+//   outside or Tab past its last control close it, and the focus goes back to the button (Kit);
 // - phone, TV: a Dialog (the sheet, the TV panel) with the same body, its action Medium since it
 //   is the only one; B is its safe exit.
-// On opening the focus goes to the chosen value, else to the first control.
-// shortcut: the place is read from the density around the button at mount, as Menu's.
-import { computed, onMounted, ref, useTemplateRef } from 'vue'
+// On opening the focus goes to the chosen value, else to the first control. The place is read
+// each time it opens, as Menu's.
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { PopoverContent, PopoverPortal, PopoverRoot, Primitive } from 'reka-ui'
 import { tokenPx, zoomedBoundary, zoomedReference } from '@/design-system/lib/zoomed'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
@@ -27,7 +27,8 @@ const open = defineModel<boolean>('open', { default: false })
 
 const anchor = useTemplateRef<HTMLElement>('anchor')
 const sheet = ref(false)
-onMounted(() => (sheet.value = inSheet(anchor.value)))
+// `sync`: decided before the open panel is drawn.
+watch(open, now => now && (sheet.value = inSheet(anchor.value)), { flush: 'sync' })
 
 const trigger = () => anchor.value?.firstElementChild
 const reference = computed(() => {
@@ -48,22 +49,21 @@ function onOpen(e: Event) {
   chosen.focus()
 }
 // The button is not Reka's trigger (Reka opens on a press, never on the click nav.ts sends): it
-// toggles the panel on its click, so a press on it is not «outside». Tab past the last control
-// moves the focus out: closed, and the focus goes back to the button, as on Esc and B.
-let refocus = true
+// toggles the panel on its click, so a press on it is not «outside». The focus moving out (Tab
+// past the last control) closes it here: Reka would close it without giving the focus back.
 function outside(e: CustomEvent<{ originalEvent: Event }>) {
   const target = e.detail.originalEvent.target
   if (target instanceof Node && trigger()?.contains(target)) return e.preventDefault()
-  refocus = e.detail.originalEvent.type === 'focusin'
-  if (!refocus) return
+  if (e.detail.originalEvent.type !== 'focusin') return
   e.preventDefault()
   open.value = false
 }
+// Every way out gives the focus back to the button (Kit «Esc o il clic fuori chiudono e riportano
+// il focus al bottone»), as Menu.
 function onClose(e: Event) {
   e.preventDefault()
   const el = trigger()
-  if (refocus && el instanceof HTMLElement && el.isConnected) el.focus()
-  refocus = true
+  if (el instanceof HTMLElement && el.isConnected) el.focus()
 }
 </script>
 

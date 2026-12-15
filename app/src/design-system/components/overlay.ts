@@ -13,3 +13,7 @@ export const onPhone = (el: Element | null | undefined): boolean =>
  * marked `data-nav-initial`, the chosen value of a choice, else a Menu's first available item. */
 export const INITIAL_FOCUS =
   '[data-nav-initial], [role="radio"][aria-checked="true"], input:checked, [role="menuitem"]:not([aria-disabled="true"])'
+
+/** What can take the focus in an overlay's body (the first control when nothing is chosen). */
+export const FOCUSABLE =
+  'button:not([aria-disabled="true"]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'

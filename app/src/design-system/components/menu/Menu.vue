@@ -10,10 +10,9 @@
 // - phone, TV: a Dialog with the thing in its head (`title`, `meta`, the `thumb` slot: its cover),
 //   the panel its body; B is its safe exit. In TV the screen opens it with Start (`open`), which
 //   its ButtonBar shows; with the remote, A held. `label` names the menu («Azioni sul gioco»).
-// The first available item takes the focus on opening.
-// shortcut: the place is read from the density around the «…» at mount; a density changing
-// while the screen is open keeps it until the screen mounts again.
-import { computed, onMounted, provide, ref, useTemplateRef } from 'vue'
+// The first available item takes the focus on opening. The place is read each time it opens, so
+// a screen that stays mounted while TV mode comes on opens the TV form.
+import { computed, provide, ref, useTemplateRef, watch } from 'vue'
 import { DropdownMenuContent, DropdownMenuPortal, DropdownMenuRoot, Primitive } from 'reka-ui'
 import { tokenPx, zoomedBoundary, zoomedReference } from '@/design-system/lib/zoomed'
 import { Dialog } from '@/design-system/components/dialog'
@@ -27,7 +26,8 @@ const open = defineModel<boolean>('open', { default: false })
 
 const anchor = useTemplateRef<HTMLElement>('anchor')
 const sheet = ref(false)
-onMounted(() => (sheet.value = inSheet(anchor.value)))
+// `sync`: decided before the open menu is drawn.
+watch(open, now => now && (sheet.value = inSheet(anchor.value)), { flush: 'sync' })
 provide(MenuSheetKey, { close: () => (open.value = false) })
 
 const trigger = () => anchor.value?.firstElementChild

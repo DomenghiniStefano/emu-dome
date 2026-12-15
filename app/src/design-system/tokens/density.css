@@ -6,7 +6,7 @@
 
 /* Ridisegno 05: the overlays (Dialog, Menu, Popover, Snackbar). Names not in the Kit, in its style:
    `--d-ring-room`, `--d-dialog-max-h`, `--d-sheet-pad-top`, `--d-sheet-pad-bottom`,
-   `--d-menu-item-y`, `--d-snack-h`. */
+   `--d-menu-item-y`, `--d-snack-h`, `--d-snack-bottom`, `--d-snack-land-bottom`. */
 :root,
 [data-density],
 [data-layout] {
@@ -36,6 +36,8 @@
   --d-pick-w: 96px;
   --d-snack-r: var(--radius-md);
   --safe-b: env(safe-area-inset-bottom, 0px);
+  /* The section bar's height under the page (bundle.css `--nav-h`: 0, the phone 66). */
+  --nav-h: 0px;
   /* Room for the focus ring around a scrolling body (bundle.css `.ed-dialog__body`). */
   --d-ring-room: calc(var(--d-ring) + var(--d-ring-off));
   /* A Dialog is never taller than the window less its margins (the phone's sheet 90 %). */
@@ -47,6 +49,10 @@
   --d-menu-item-y: calc((var(--d-ctl) - var(--d-label-lh)) / 2);
   /* A Snackbar's height (bundle.css `.ed-snackbar`, 48; TV 72). */
   --d-snack-h: 48px;
+  /* Where the phone's Snackbar host stands: 8 over the section bar and the system's bar; on its
+     side 12 over the system's bar (bundle.css `.ed-snackbar-host--phone`, `--phone-land`). */
+  --d-snack-bottom: calc(var(--nav-h) + var(--safe-b) + var(--spacing-2));
+  --d-snack-land-bottom: calc(var(--safe-b) + var(--spacing-3));
 }
 [data-density='touch'] {
   --d-ctl: var(--size-control-touch);
@@ -71,6 +77,7 @@
   --d-pick-w: 88px;
   --d-snack-r: var(--radius-lg);
   --d-dialog-max-h: 90dvh;
+  --nav-h: 66px;
 }
 [data-layout='tv'] {
   --d-ctl: var(--size-control-tv);

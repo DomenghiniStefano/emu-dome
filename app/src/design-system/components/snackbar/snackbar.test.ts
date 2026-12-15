@@ -49,6 +49,16 @@ describe('the queue', () => {
     expect(q.waiting).toEqual([pad, plain])
   })
 
+  it('a system event waits behind an outcome in progress or an error, never replacing it', () => {
+    const saving = { text: 'Salvataggio in corso · non spegnere', busy: true }
+    const pad = { text: 'Controller collegato', system: true }
+    const q = enqueue(enqueue(EMPTY_QUEUE, saving), pad)
+    expect(q.current).toBe(saving)
+    expect(q.waiting).toEqual([pad])
+    const failed = { text: 'Sincronizzazione non riuscita', tone: SnackbarTone.Error }
+    expect(enqueue(enqueue(EMPTY_QUEUE, failed), pad).current).toBe(failed)
+  })
+
   it('stays 4 s (over the game 3), 8 s with an action, until closed for an error or one in progress', () => {
     expect(snackbarDuration({ text: 't' })).toBe(4000)
     expect(snackbarDuration({ text: 't' }, { game: true })).toBe(3000)

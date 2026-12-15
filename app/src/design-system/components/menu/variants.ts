@@ -5,7 +5,7 @@ import { cva } from 'class-variance-authority'
 // panel under the «…»: opaque `surface-sheet`, radius 16 (TV 20), no edge, the floating shadow,
 // padding 4, 200 to `container-xs` wide (a long item wraps). On the phone and in TV it is the
 // body of a Dialog (the sheet, the TV panel 512 wide) and loses its own surface: the sheet's list,
-// its items in line with the dialog's text (`data-slot="dialog"` around it).
+// its items in line with the dialog's text (`data-slot="ed-dialog"` around it).
 export const MENU =
   'z-menu flex min-w-menu max-w-xs flex-col gap-0.5 rounded-lg bg-surface-sheet p-1 font-sans text-ink shadow-float tv:rounded-xl in-data-[slot=ed-dialog]:-mx-(--d-ring-room) in-data-[slot=ed-dialog]:max-w-none in-data-[slot=ed-dialog]:bg-transparent in-data-[slot=ed-dialog]:p-0 in-data-[slot=ed-dialog]:shadow-none'
 

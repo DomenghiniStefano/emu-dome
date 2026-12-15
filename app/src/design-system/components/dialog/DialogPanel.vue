@@ -52,6 +52,8 @@ const props = withDefaults(
     text?: string
     meta?: string
     tone?: DialogTone
+    /** The tone's icon (Warning, Danger); false for a confirmation that destroys. */
+    icon?: boolean
     size?: DialogSize
     locked?: boolean
     actions?: readonly DialogAction[]
@@ -63,6 +65,7 @@ const props = withDefaults(
   }>(),
   {
     tone: DialogTone.Neutral,
+    icon: true,
     size: DialogSize.Normal,
     actions: () => [],
     noteTone: NoteTone.Help,
@@ -80,11 +83,9 @@ const ids = {
   note: useId(),
 }
 
-const ICONS = { [DialogTone.Warning]: TriangleAlert, [DialogTone.Error]: CircleX } as const
-const icon = computed(() =>
-  props.tone === DialogTone.Warning || props.tone === DialogTone.Error
-    ? ICONS[props.tone]
-    : undefined,
+const ICONS = { [DialogTone.Warning]: TriangleAlert, [DialogTone.Danger]: CircleX } as const
+const toneIcon = computed(() =>
+  props.icon && props.tone !== DialogTone.Neutral ? ICONS[props.tone] : undefined,
 )
 
 const root = useTemplateRef<HTMLElement>('root')
@@ -107,6 +108,7 @@ if (reka) useNavScope(root, { back: () => void (props.locked || emit('exit')) })
   <div
     ref="root"
     data-slot="ed-dialog"
+    tabindex="-1"
     :data-surface="Surface.Overlay"
     :class="cn(dialogVariants({ size, locked }), props.class)"
     :style="drag.style.value"
@@ -124,8 +126,8 @@ if (reka) useNavScope(root, { back: () => void (props.locked || emit('exit')) })
       <span v-if="$slots.thumb" data-slot="ed-dialog__thumb" :class="DIALOG_THUMB"
         ><slot name="thumb"
       /></span>
-      <span v-if="icon" data-slot="ed-dialog__icon" :class="dialogIconVariants({ tone })">
-        <component :is="icon" :class="DIALOG_ICON" aria-hidden="true" />
+      <span v-if="toneIcon" data-slot="ed-dialog__icon" :class="dialogIconVariants({ tone })">
+        <component :is="toneIcon" :class="DIALOG_ICON" aria-hidden="true" />
       </span>
       <div data-slot="ed-dialog__titles" :class="DIALOG_TITLES">
         <h2 :id="ids.title" data-slot="ed-dialog__title" :class="DIALOG_TITLE">{{ title }}</h2>
@@ -140,11 +142,17 @@ if (reka) useNavScope(root, { back: () => void (props.locked || emit('exit')) })
         :size="ButtonSize.Small"
         :icon="X"
         :label="texts.close"
+        data-slot="ed-dialog__close"
         :class="DIALOG_CLOSE"
         @click="emit('exit')"
       />
     </div>
-    <div v-if="$slots.default" data-slot="ed-dialog__body" :class="DIALOG_BODY">
+    <div
+      v-if="$slots.default"
+      :id="text ? undefined : ids.text"
+      data-slot="ed-dialog__body"
+      :class="DIALOG_BODY"
+    >
       <slot />
     </div>
     <div
@@ -152,7 +160,9 @@ if (reka) useNavScope(root, { back: () => void (props.locked || emit('exit')) })
       data-slot="ed-dialog__foot"
       :class="dialogFootVariants({ stack, landscape })"
     >
-      <div v-if="note" :class="DIALOG_NOTE">
+      <!-- The Kit's `ed-dialog__note` is `ed-field__help`'s look (bundle.css: caption, ink-muted,
+           no margin), and a warning note `ed-field__warning`: FieldNote draws both. -->
+      <div v-if="note" data-slot="ed-dialog__note" :class="DIALOG_NOTE">
         <FieldNote :id="ids.note" :tone="noteTone">{{ note }}</FieldNote>
       </div>
       <Button

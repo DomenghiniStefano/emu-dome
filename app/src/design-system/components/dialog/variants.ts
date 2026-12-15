@@ -12,13 +12,12 @@ import { cva } from 'class-variance-authority'
 export const DialogTone = {
   // A question («Riprendere Pocket Quest Advance?»): no icon.
   Neutral: 'neutral',
-  // A confirmation that throws something away («Eliminare lo slot 3?»): no icon, the bin is in
-  // the High·Danger button.
-  Destructive: 'destructive',
   // Something that loses progress if one goes on («Il salvataggio è lento»): `triangle-alert`.
   Warning: 'warning',
-  // Something failed («Il salvataggio non si può leggere»): `circle-x`.
-  Error: 'error',
+  // Something failed («Il salvataggio non si può leggere»): `circle-x`; and a confirmation that
+  // throws something away («Eliminare lo slot 3?»), drawn without its icon (`icon` false: the bin
+  // is in the High·Danger button).
+  Danger: 'danger',
 } as const
 export type DialogTone = (typeof DialogTone)[keyof typeof DialogTone]
 
@@ -81,9 +80,8 @@ export const dialogIconVariants = cva('grid h-(--d-heading-lh) flex-none place-i
   variants: {
     tone: {
       [DialogTone.Neutral]: '',
-      [DialogTone.Destructive]: '',
       [DialogTone.Warning]: 'text-warning',
-      [DialogTone.Error]: 'text-danger',
+      [DialogTone.Danger]: 'text-danger',
     },
   },
 })

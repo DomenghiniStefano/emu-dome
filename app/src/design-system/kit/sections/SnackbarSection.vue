@@ -26,11 +26,11 @@ const stage =
   'relative isolate flex-none overflow-hidden rounded-lg border border-outline-variant bg-bg'
 const game = 'relative isolate flex-none overflow-hidden rounded-lg bg-surface-highest'
 const themed = 'rounded-lg bg-bg p-4 text-ink'
-const phoneAt = 'absolute inset-x-4 bottom-snackbar-phone-bottom flex justify-center'
+const phoneAt = 'absolute inset-x-4 bottom-(--d-snack-bottom) flex justify-center'
 const deskAt = 'absolute inset-x-0 bottom-6 flex justify-center'
 const gameAt = 'absolute inset-x-4 top-4 flex justify-center'
 const landAt =
-  'absolute right-4 bottom-snackbar-land-bottom left-snackbar-land-left flex justify-center'
+  'absolute right-4 bottom-(--d-snack-land-bottom) left-snackbar-land-left flex justify-center'
 const tvAt = 'absolute inset-x-0 bottom-10 flex justify-center'
 const size = (w: number, h?: number) => ({ width: `${w}px`, height: h ? `${h}px` : undefined })
 const go = () => {}

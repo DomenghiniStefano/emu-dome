@@ -32,19 +32,20 @@ export function orderActions<A extends DialogAction>(actions: readonly A[], shee
 }
 
 /** Why an action takes the first focus: the safe one beside an action that loses something (over
- * any choice in the body), else the High, else the first available. */
-export const InitialFocus = { Safe: 'safe', Action: 'action' } as const
+ * any choice in the body), the High (after a choice in the body), or the first available (after
+ * the body's first control). Never an action that loses something: with no other, the Dialog's
+ * panel itself takes it. */
+export const InitialFocus = { Safe: 'safe', High: 'high', First: 'first' } as const
 export type InitialFocus = (typeof InitialFocus)[keyof typeof InitialFocus]
 
-/** The action that takes the first focus, and why; none when every action is unavailable. */
+/** The action that takes the first focus, and why; none when no available action is safe. */
 export function initialAction<A extends DialogAction>(
   actions: readonly A[],
 ): { action: A; why: InitialFocus } | undefined {
-  const live = actions.filter(a => !a.disabled)
-  if (actions.some(a => a.loses)) {
-    const safe = live.find(a => !a.loses)
-    if (safe) return { action: safe, why: InitialFocus.Safe }
-  }
-  const action = live.find(a => a.emphasis === ButtonEmphasis.High) ?? live[0]
-  return action ? { action, why: InitialFocus.Action } : undefined
+  const live = actions.filter(a => !a.disabled && !a.loses)
+  const safe = actions.some(a => a.loses) ? live[0] : undefined
+  if (safe) return { action: safe, why: InitialFocus.Safe }
+  const high = live.find(a => a.emphasis === ButtonEmphasis.High)
+  if (high) return { action: high, why: InitialFocus.High }
+  return live[0] ? { action: live[0], why: InitialFocus.First } : undefined
 }

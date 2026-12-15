@@ -26,8 +26,9 @@ export const snackbarHostVariants = cva(
   {
     variants: {
       form: {
-        [SnackbarHostForm.Phone]: 'inset-x-4 bottom-snackbar-phone-bottom',
-        [SnackbarHostForm.PhoneLand]: 'right-4 bottom-snackbar-land-bottom left-snackbar-land-left',
+        [SnackbarHostForm.Phone]: 'inset-x-4 bottom-(--d-snack-bottom)',
+        [SnackbarHostForm.PhoneLand]:
+          'right-4 bottom-(--d-snack-land-bottom) left-snackbar-land-left',
         [SnackbarHostForm.Desk]: 'right-0 bottom-6 left-nav-rail',
         [SnackbarHostForm.Game]: 'inset-x-4 top-4',
         [SnackbarHostForm.Tv]: 'inset-x-layout-margin-tv bottom-snackbar-tv-bottom',

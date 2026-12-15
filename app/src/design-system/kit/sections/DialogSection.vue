@@ -127,7 +127,8 @@ function focusOn(root: unknown, selector: string) {
           <DialogPanel
             title="Eliminare lo slot 3?"
             text="Il salvataggio (Ieri, 21:04) si cancella da questo computer e da Google Drive. Non si può annullare."
-            :tone="DialogTone.Destructive"
+            :tone="DialogTone.Danger"
+            :icon="false"
             :actions="remove"
             @exit="go"
           />
@@ -159,7 +160,7 @@ function focusOn(root: unknown, selector: string) {
           <DialogPanel
             title="Il salvataggio non si può leggere"
             text="Il file è danneggiato. C’è un backup (Ieri, 21:04)."
-            :tone="DialogTone.Error"
+            :tone="DialogTone.Danger"
             locked
             :actions="backup"
           />
@@ -169,7 +170,7 @@ function focusOn(root: unknown, selector: string) {
           <DialogPanel
             title="Il salvataggio non si può leggere"
             text="Il file è danneggiato e non ci sono backup. Il file rovinato resta nella cartella dei salvataggi."
-            :tone="DialogTone.Error"
+            :tone="DialogTone.Danger"
             :actions="noBackup"
             @exit="go"
           />
@@ -179,7 +180,7 @@ function focusOn(root: unknown, selector: string) {
           <DialogPanel
             title="L’emulatore si è fermato"
             text="Il core del Game Boy Advance non risponde più. I progressi dall’ultimo salvataggio non ci sono."
-            :tone="DialogTone.Error"
+            :tone="DialogTone.Danger"
             :actions="stopped"
             @exit="go"
           />
@@ -191,7 +192,7 @@ function focusOn(root: unknown, selector: string) {
           <DialogPanel
             title="I progressi non sono stati salvati"
             text="Il disco è pieno: il file del salvataggio non si può scrivere. Se chiudi ora perdi i progressi dall’ultimo salvataggio."
-            :tone="DialogTone.Error"
+            :tone="DialogTone.Danger"
             locked
             :actions="failed"
           />
@@ -210,7 +211,8 @@ function focusOn(root: unknown, selector: string) {
           v-model:open="live"
           title="Eliminare lo slot 3?"
           text="Il salvataggio (Ieri, 21:04) si cancella da questo computer e da Google Drive. Non si può annullare."
-          :tone="DialogTone.Destructive"
+          :tone="DialogTone.Danger"
+          :icon="false"
           :actions="liveActs"
         />
         <span :class="cap"
@@ -313,7 +315,7 @@ function focusOn(root: unknown, selector: string) {
               <DialogPanel
                 title="I progressi non sono stati salvati"
                 text="Il disco è pieno: il file del salvataggio non si può scrivere. Se chiudi ora perdi i progressi."
-                :tone="DialogTone.Error"
+                :tone="DialogTone.Danger"
                 locked
                 :actions="failed"
               />
@@ -327,7 +329,8 @@ function focusOn(root: unknown, selector: string) {
               <DialogPanel
                 title="Eliminare lo slot 3?"
                 text="Il salvataggio (Ieri, 21:04) si cancella da questo telefono e da Google Drive. Non si può annullare."
-                :tone="DialogTone.Destructive"
+                :tone="DialogTone.Danger"
+                :icon="false"
                 :actions="remove"
                 @exit="go"
               />
@@ -387,7 +390,8 @@ function focusOn(root: unknown, selector: string) {
                 title="Eliminare lo slot 3?"
                 text="Il salvataggio si cancella da questo telefono e da Google Drive."
                 :size="DialogSize.Landscape"
-                :tone="DialogTone.Destructive"
+                :tone="DialogTone.Danger"
+                :icon="false"
                 :actions="remove"
                 @exit="go"
               />
@@ -422,7 +426,8 @@ function focusOn(root: unknown, selector: string) {
           <DialogPanel
             title="Eliminare lo slot 3?"
             text="Il salvataggio (Ieri, 21:04) si cancella da questo dispositivo e da Google Drive. Non si può annullare."
-            :tone="DialogTone.Destructive"
+            :tone="DialogTone.Danger"
+            :icon="false"
             :actions="remove"
             @exit="go"
           />

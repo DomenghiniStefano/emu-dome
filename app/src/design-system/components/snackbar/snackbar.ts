@@ -24,8 +24,8 @@ export interface SnackbarItem {
    * until it is replaced or dismissed. */
   busy?: boolean
   action?: SnackbarAction
-  /** A system event («Controller collegato»): it replaces one with no action and waits only behind
-   * the ones with an action. */
+  /** A system event («Controller collegato»): it replaces a plain outcome (no action, not in
+   * progress, not an error) and waits behind any other. */
   system?: boolean
 }
 
@@ -49,14 +49,17 @@ export function snackbarDuration(
   return where.game ? 3000 : 4000
 }
 
+/** An outcome a system event may replace: no action, not in progress, not an error. */
+const plain = (item: SnackbarItem) => !item.action && !item.busy && item.tone !== SnackbarTone.Error
+
 /** The queue with `item` added. */
 export function enqueue(q: SnackbarQueue, item: SnackbarItem): SnackbarQueue {
   const same = (other: SnackbarItem) => item.key !== undefined && other.key === item.key
   if (!q.current || same(q.current)) return { current: item, waiting: q.waiting }
   if (q.waiting.some(same))
     return { current: q.current, waiting: q.waiting.map(w => (same(w) ? item : w)) }
-  if (item.system && !q.current.action) return { current: item, waiting: q.waiting }
-  const at = item.system ? q.waiting.findIndex(w => !w.action) : -1
+  if (item.system && plain(q.current)) return { current: item, waiting: q.waiting }
+  const at = item.system ? q.waiting.findIndex(plain) : -1
   const waiting = [...q.waiting]
   waiting.splice(at < 0 ? waiting.length : at, 0, item)
   return { current: q.current, waiting }

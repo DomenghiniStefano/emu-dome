@@ -129,6 +129,15 @@ describe('Menu on the desktop', () => {
 })
 
 describe('Menu on the phone and in TV', () => {
+  it('TV mode coming on while the screen stays mounted: the next opening is the TV Dialog', async () => {
+    const { open, trigger } = await screen()
+    document.documentElement.dataset.layout = 'tv'
+    trigger.click()
+    await settle()
+    expect(open.value).toBe(true)
+    expect(document.querySelector('[role="dialog"] [role="menu"]')).not.toBeNull()
+  })
+
   it('on the phone it opens as a Dialog with the game in its head; A chooses and closes it', async () => {
     document.documentElement.dataset.density = 'touch'
     const { open, chosen, trigger } = await screen()

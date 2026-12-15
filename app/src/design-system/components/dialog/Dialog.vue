@@ -10,11 +10,13 @@
 //
 // The first focus (Kit «Focus»): beside an action that loses something, the safe one; else the
 // chosen value of a choice in the body (or its `data-nav-initial` element, or a Menu's first
-// item); else the High; if it is unavailable, the first available action.
+// item); else the High; else the body's first control (a Popover's switches, never its
+// «Ripristina» first); else the first available action; never one that loses something: with no
+// other, the panel itself (named by its title).
 import { ref } from 'vue'
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot } from 'reka-ui'
 import type { NoteTone } from '@/design-system/components/field'
-import { INITIAL_FOCUS } from '@/design-system/components/overlay'
+import { FOCUSABLE, INITIAL_FOCUS } from '@/design-system/components/overlay'
 import type { DialogAction } from './dialog'
 import { InitialFocus } from './dialog'
 import DialogPanel from './DialogPanel.vue'
@@ -26,6 +28,8 @@ const props = withDefaults(
     text?: string
     meta?: string
     tone?: DialogTone
+    /** The tone's icon (Warning, Danger); false for a confirmation that destroys. */
+    icon?: boolean
     size?: DialogSize
     locked?: boolean
     actions?: readonly DialogAction[]
@@ -33,7 +37,7 @@ const props = withDefaults(
     note?: string
     noteTone?: NoteTone
   }>(),
-  { tone: DialogTone.Neutral, size: DialogSize.Normal },
+  { tone: DialogTone.Neutral, icon: true, size: DialogSize.Normal },
 )
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ exit: [] }>()
@@ -48,7 +52,8 @@ function outside(e: Event) {
   exit()
 }
 
-// With no text, Reka's `aria-describedby` would name nothing: taken off.
+// With no text the body describes it (DialogPanel gives it the text's id); with neither, Reka's
+// `aria-describedby` would name nothing: taken off.
 const NO_DESCRIPTION = { 'aria-describedby': undefined }
 
 const panel = ref<{ $el: HTMLElement } | null>(null)
@@ -57,13 +62,16 @@ let before: HTMLElement | null = null
 function onOpen(e: Event) {
   before = document.activeElement instanceof HTMLElement ? document.activeElement : null
   const el = panel.value?.$el
+  const at = (sel: string) => el?.querySelector<HTMLElement>(sel)
   const target =
-    el?.querySelector<HTMLElement>(`[data-dialog-initial="${InitialFocus.Safe}"]`) ??
-    el?.querySelector<HTMLElement>(INITIAL_FOCUS) ??
-    el?.querySelector<HTMLElement>('[data-dialog-initial]')
-  if (!target) return
+    at(`[data-dialog-initial="${InitialFocus.Safe}"]`) ??
+    at(INITIAL_FOCUS) ??
+    at(`[data-dialog-initial="${InitialFocus.High}"]`) ??
+    at(`[data-slot="ed-dialog__body"] :is(${FOCUSABLE})`) ??
+    at('[data-dialog-initial]') ??
+    el
   e.preventDefault()
-  target.focus()
+  target?.focus()
 }
 // The element focused at opening gets the focus back (Reka's own return can lose it to <body>
 // when the trigger is a component, measured on the old Dialog).
@@ -82,11 +90,9 @@ function onClose(e: Event) {
       <DialogOverlay data-slot="ed-scrim" :class="dialogOverlayVariants({ size })">
         <DialogContent
           as-child
-          :role="
-            tone === DialogTone.Warning || tone === DialogTone.Error ? 'alertdialog' : 'dialog'
-          "
+          :role="tone === DialogTone.Neutral ? 'dialog' : 'alertdialog'"
           aria-modal="true"
-          v-bind="text ? {} : NO_DESCRIPTION"
+          v-bind="text || $slots.default ? {} : NO_DESCRIPTION"
           @open-auto-focus="onOpen"
           @close-auto-focus="onClose"
           @escape-key-down="outside"
@@ -98,6 +104,7 @@ function onClose(e: Event) {
             :text
             :meta
             :tone
+            :icon
             :size
             :locked
             :actions

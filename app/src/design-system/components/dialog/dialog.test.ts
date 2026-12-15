@@ -60,6 +60,9 @@ describe('initialAction', () => {
     const off = act('Usa questa copertina', { emphasis: ButtonEmphasis.High, disabled: true })
     expect(initialAction([c, off])?.action).toBe(c)
     expect(initialAction([{ ...c, disabled: true }])).toBeUndefined()
+    // Never an action that loses something, even with the safe one unavailable.
+    const lose = act('Chiudi senza salvare', { emphasis: ButtonEmphasis.High, loses: true })
+    expect(initialAction([lose, { ...high, disabled: true }])).toBeUndefined()
   })
 })
 
@@ -107,12 +110,14 @@ describe('Dialog', () => {
   it('a destructive confirmation focuses the safe action; B is the safe exit, the screen gets nothing, the focus goes back', async () => {
     const [c, r] = [cancel(), remove()]
     const { open, exit, screenBack, opener } = await screen({
-      tone: DialogTone.Destructive,
+      tone: DialogTone.Danger,
+      icon: false,
       actions: [c, r],
     })
     expect(open.value).toBe(true)
     expect(document.activeElement).toBe(button('Annulla'))
-    expect(document.querySelector('[role="dialog"]')).not.toBeNull()
+    // The Kit draws a destructive confirmation as an alertdialog (preview «Eliminare lo slot 3?»).
+    expect(document.querySelector('[role="alertdialog"]')).not.toBeNull()
     dispatchNav('back')
     await settle()
     expect(exit).toHaveBeenCalledTimes(1)
@@ -159,7 +164,7 @@ describe('Dialog', () => {
       run: vi.fn(),
     })
     const { open, exit, screenBack } = await screen({
-      tone: DialogTone.Error,
+      tone: DialogTone.Danger,
       locked: true,
       actions: [choose],
     })
@@ -180,7 +185,7 @@ describe('Dialog', () => {
     expect(document.activeElement).toBe(button('Usa il backup'))
   })
 
-  it('an unavailable action is reachable, tied to the note, and does nothing', async () => {
+  it('an unavailable action is aria-disabled, tied to the note, and does nothing', async () => {
     const use = act('Usa questa copertina', { emphasis: ButtonEmphasis.High, disabled: true })
     await screen({ actions: [cancel(), use], note: 'Scegli prima una copertina.' })
     const off = button('Usa questa copertina')!
@@ -290,6 +295,41 @@ describe('ImagePick', () => {
   })
 })
 
+describe('Dialog, first focus and description', () => {
+  it('with the safe action unavailable, the panel itself takes the first focus, never the action that loses', async () => {
+    const lose = act('Chiudi senza salvare', { emphasis: ButtonEmphasis.High, loses: true })
+    const save = act('Salva e chiudi', { emphasis: ButtonEmphasis.High, disabled: true })
+    await screen({ tone: DialogTone.Warning, actions: [lose, save] })
+    const panel = document.querySelector('[data-slot="ed-dialog"]')
+    expect(document.activeElement).toBe(panel)
+    expect(panel?.getAttribute('aria-labelledby')).toBe(
+      document.querySelector('[data-slot="ed-dialog__title"]')!.id,
+    )
+  })
+
+  it('a body with no chosen value gives its first control the focus before a non-High action', async () => {
+    await screen(
+      {
+        title: 'Ordina e filtra',
+        text: undefined,
+        actions: [act('Ripristina', { emphasis: ButtonEmphasis.Medium })],
+      },
+      { default: () => [h('button', { 'data-first': '' }, 'Mostra i nascosti')] },
+    )
+    expect(document.activeElement).toBe(document.querySelector('[data-first]'))
+  })
+
+  it('an alert with no text is described by its body', async () => {
+    await screen(
+      { tone: DialogTone.Danger, text: undefined, actions: [cancel()] },
+      { default: () => [h('p', 'Il file è danneggiato.')] },
+    )
+    const dialog = document.querySelector('[role="alertdialog"]')!
+    const body = document.querySelector('[data-slot="ed-dialog__body"]')!
+    expect(dialog.getAttribute('aria-describedby')).toBe(body.id)
+  })
+})
+
 describe('the phone’s sheet', () => {
   const drag = (handle: Element, dy: number) => {
     handle.dispatchEvent(new PointerEvent('pointerdown', { clientY: 0, bubbles: true }))
@@ -309,6 +349,18 @@ describe('the phone’s sheet', () => {
     await settle()
     expect(exit).toHaveBeenCalledTimes(1)
     expect(open.value).toBe(false)
+  })
+
+  it('a cancelled pointer puts it back and never closes it', async () => {
+    document.documentElement.dataset.density = 'touch'
+    const { open, exit } = await screen({ actions: [cancel()] })
+    const handle = document.querySelector('[data-slot="ed-dialog__handle"]')!
+    handle.dispatchEvent(new PointerEvent('pointerdown', { clientY: 0, bubbles: true }))
+    handle.dispatchEvent(new PointerEvent('pointermove', { clientY: 9, bubbles: true }))
+    handle.dispatchEvent(new PointerEvent('pointercancel', { clientY: 9, bubbles: true }))
+    await settle()
+    expect(exit).not.toHaveBeenCalled()
+    expect(open.value).toBe(true)
   })
 
   it('locked, it has no handle', async () => {
