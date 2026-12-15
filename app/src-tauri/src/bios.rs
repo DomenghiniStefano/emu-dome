@@ -82,7 +82,7 @@ pub fn bios_status(app: AppHandle) -> Vec<BiosRow> {
 /// The picker of a `bios.*` row: resolves the row's new status, or `None` when cancelled.
 #[tauri::command]
 pub async fn bios_choose(app: AppHandle, key: String) -> Result<Option<Status>, ErrorCode> {
-    let Some(file) = crate::library::pick_any_file(&app) else {
+    let Some(file) = emudome_platform::pick_any_file(&app) else {
         return Ok(None);
     };
     choose(&app, &key, &file).map(Some)
