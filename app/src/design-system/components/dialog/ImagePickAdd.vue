@@ -6,7 +6,7 @@ import { IMAGEPICK_ADD, IMAGEPICK_ADD_ICON } from './variants'
 </script>
 
 <template>
-  <button type="button" data-slot="imagepick__add" data-ring :class="IMAGEPICK_ADD">
+  <button type="button" data-slot="ed-imagepick__add" data-ring :class="IMAGEPICK_ADD">
     <ImageIcon :class="IMAGEPICK_ADD_ICON" aria-hidden="true" />
     <span><slot /></span>
   </button>

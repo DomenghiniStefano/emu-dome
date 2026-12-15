@@ -84,7 +84,7 @@ describe('Popover on the desktop', () => {
     await settle()
     expect(open.value).toBe(true)
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
-    const panel = document.querySelector('[data-slot="popover"]')!
+    const panel = document.querySelector('[data-slot="ed-popover"]')!
     expect(document.getElementById(panel.getAttribute('aria-labelledby')!)?.textContent).toBe(
       'Ordina e filtra',
     )
@@ -126,9 +126,11 @@ describe('Popover on the phone', () => {
     const { open, screenBack } = await screen()
     button('Ordina')!.click()
     await settle()
-    const dialog = document.querySelector('[role="dialog"][data-slot="dialog"]')!
+    const dialog = document.querySelector('[role="dialog"][data-slot="ed-dialog"]')!
     expect(dialog.textContent).toContain('Ordina per')
-    expect(dialog.querySelector('[data-slot="dialog__foot"]')?.textContent).toContain('Ripristina')
+    expect(dialog.querySelector('[data-slot="ed-dialog__foot"]')?.textContent).toContain(
+      'Ripristina',
+    )
     expect((document.activeElement as HTMLInputElement).value).toBe('name')
     dispatchNav('back')
     await settle()

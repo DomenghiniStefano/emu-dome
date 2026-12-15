@@ -38,14 +38,14 @@ const error = computed(() => props.tone === SnackbarTone.Error)
 const shownAction = computed(() => (tv.value ? undefined : props.action))
 const closable = computed(() => error.value && !tv.value)
 const actionClass = computed(() => snackbarActionVariants({ form: props.form }))
+// Merged: a form and the bare end override the bar's own height, radius and padding.
+const barClass = computed(() =>
+  cn(snackbarVariants({ form: props.form, action: !!shownAction.value || closable.value })),
+)
 </script>
 
 <template>
-  <div
-    data-slot="ed-snackbar"
-    :role="error ? 'alert' : undefined"
-    :class="snackbarVariants({ form, action: !!shownAction || closable })"
-  >
+  <div data-slot="ed-snackbar" :role="error ? 'alert' : undefined" :class="barClass">
     <span data-slot="ed-snackbar__text" :class="SNACKBAR_TEXT">
       <span
         v-if="busy || error"

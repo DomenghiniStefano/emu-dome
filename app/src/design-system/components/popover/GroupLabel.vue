@@ -5,5 +5,5 @@ import { GROUP_LABEL } from './variants'
 </script>
 
 <template>
-  <p data-slot="group-label" :class="GROUP_LABEL"><slot /></p>
+  <p data-slot="ed-group-label" :class="GROUP_LABEL"><slot /></p>
 </template>

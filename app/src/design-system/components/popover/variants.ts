@@ -20,17 +20,17 @@ export const popoverVariants = cva(
 export type PopoverVariants = VariantProps<typeof popoverVariants>
 
 export const POPOVER_HEAD = 'flex items-center justify-between gap-3 px-4 pt-3 pb-2'
-export const POPOVER_TITLE = 'm-0 text-heading touch:text-heading-touch'
+export const POPOVER_TITLE = 'm-0 text-(length:--d-heading-fs) leading-(--d-heading-lh) font-medium'
 /** The body: one side padding for everything in it, a List's rows included (the List goes edge to
- * edge, list/variants.ts reads `data-slot="popover__body"`). */
+ * edge, list/variants.ts reads `data-slot="ed-popover__body"`). */
 export const POPOVER_BODY = 'flex max-h-popover-body flex-col gap-1 overflow-auto px-4 pt-1 pb-3'
 /** The foot, after a line: one Low action, in line with the text. */
 export const POPOVER_FOOT = 'flex items-center gap-2 border-t border-outline-variant px-4 py-2'
-export const POPOVER_FOOT_ACTION = '-ml-3'
+export const POPOVER_FOOT_ACTION = '-ml-(--d-pad-x-sm)'
 
 /** A group's label in a Popover's or a Dialog's body (`ed-group-label`, `overline` = `subhead`). */
 export const GROUP_LABEL =
-  'm-0 mt-2 text-subhead text-ink-muted first:mt-0 touch:text-subhead-touch tv:text-subhead-tv'
+  'm-0 mt-2 text-(length:--d-overline-fs) leading-(--d-overline-lh) font-medium text-ink-muted first:mt-0'
 
 /** The panel under its button, 4 away, kept 8 from a window edge. */
 export const POPOVER_GAP = '--spacing-1'

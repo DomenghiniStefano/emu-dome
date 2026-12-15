@@ -4,5 +4,5 @@ import { MENU_SEPARATOR } from './variants'
 </script>
 
 <template>
-  <hr data-slot="menu__sep" :class="MENU_SEPARATOR" />
+  <hr data-slot="ed-menu__sep" :class="MENU_SEPARATOR" />
 </template>

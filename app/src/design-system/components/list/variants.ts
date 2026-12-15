@@ -18,9 +18,9 @@ export const listVariants = cva('flex flex-col overflow-hidden font-sans', {
   variants: {
     shape: {
       [ListShape.Grouped]:
-        'rounded-lg bg-surface in-data-[slot=dialog]:bg-surface-highest touch:rounded-xl tv:rounded-2xl ' +
+        'rounded-lg bg-surface in-data-[slot=ed-dialog]:bg-surface-highest touch:rounded-xl tv:rounded-2xl ' +
         // Ridisegno 05: in a Popover's body edge to edge, no ground (bundle.css `.ed-popover__body > .ed-list`).
-        'in-data-[slot=popover__body]:-mx-4 in-data-[slot=popover__body]:rounded-none in-data-[slot=popover__body]:bg-transparent',
+        'in-data-[slot=ed-popover__body]:-mx-4 in-data-[slot=ed-popover__body]:rounded-none in-data-[slot=ed-popover__body]:bg-transparent',
       [ListShape.Flush]: 'touch:-mx-layout-margin-touch',
     },
   },

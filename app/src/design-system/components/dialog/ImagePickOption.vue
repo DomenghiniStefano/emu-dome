@@ -18,7 +18,7 @@ defineProps<{ value: string; caption: string; detail?: string }>()
 </script>
 
 <template>
-  <RadioGroupItem :value data-slot="imagepick__opt" data-ring="cover" :class="IMAGEPICK_OPTION">
+  <RadioGroupItem :value data-slot="ed-imagepick__opt" data-ring="cover" :class="IMAGEPICK_OPTION">
     <span data-ring-target :class="IMAGEPICK_COVER" aria-hidden="true"><slot /></span>
     <span :class="IMAGEPICK_CHECK" aria-hidden="true"
       ><Check :class="IMAGEPICK_CHECK_GLYPH"

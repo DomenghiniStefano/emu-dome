@@ -11,7 +11,7 @@ const model = defineModel<string>({ required: true })
 </script>
 
 <template>
-  <div data-slot="imagepick" :class="IMAGEPICK">
+  <div data-slot="ed-imagepick" :class="IMAGEPICK">
     <ChoiceGroup v-model="model" :aria-label="label" :class="IMAGEPICK_GROUP">
       <slot />
     </ChoiceGroup>

@@ -36,17 +36,17 @@ if (reka) useNavScope(root, { back: () => reka.onOpenChange(false) })
 <template>
   <div
     ref="root"
-    data-slot="popover"
+    data-slot="ed-popover"
     role="dialog"
     :aria-labelledby="title ? titleId : undefined"
     :data-surface="Surface.Overlay"
     :class="cn(popoverVariants({ full }), props.class)"
   >
-    <div v-if="title" data-slot="popover__head" :class="POPOVER_HEAD">
-      <h2 :id="titleId" data-slot="popover__title" :class="POPOVER_TITLE">{{ title }}</h2>
+    <div v-if="title" data-slot="ed-popover__head" :class="POPOVER_HEAD">
+      <h2 :id="titleId" data-slot="ed-popover__title" :class="POPOVER_TITLE">{{ title }}</h2>
     </div>
-    <div data-slot="popover__body" :class="POPOVER_BODY"><slot /></div>
-    <div v-if="$slots.foot" data-slot="popover__foot" :class="POPOVER_FOOT">
+    <div data-slot="ed-popover__body" :class="POPOVER_BODY"><slot /></div>
+    <div v-if="$slots.foot" data-slot="ed-popover__foot" :class="POPOVER_FOOT">
       <slot name="foot" />
     </div>
   </div>

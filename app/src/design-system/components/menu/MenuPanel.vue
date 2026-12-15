@@ -28,7 +28,13 @@ defineExpose({ focusFirst })
 </script>
 
 <template>
-  <div ref="root" data-slot="menu" role="menu" :aria-label="label" :class="cn(MENU, props.class)">
+  <div
+    ref="root"
+    data-slot="ed-menu"
+    role="menu"
+    :aria-label="label"
+    :class="cn(MENU, props.class)"
+  >
     <slot />
   </div>
 </template>

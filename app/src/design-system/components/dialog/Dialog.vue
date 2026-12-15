@@ -79,7 +79,7 @@ function onClose(e: Event) {
 <template>
   <DialogRoot v-model:open="open">
     <DialogPortal>
-      <DialogOverlay data-slot="scrim" :class="dialogOverlayVariants({ size })">
+      <DialogOverlay data-slot="ed-scrim" :class="dialogOverlayVariants({ size })">
         <DialogContent
           as-child
           :role="

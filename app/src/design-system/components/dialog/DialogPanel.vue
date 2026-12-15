@@ -106,31 +106,33 @@ if (reka) useNavScope(root, { back: () => void (props.locked || emit('exit')) })
 <template>
   <div
     ref="root"
-    data-slot="dialog"
+    data-slot="ed-dialog"
     :data-surface="Surface.Overlay"
     :class="cn(dialogVariants({ size, locked }), props.class)"
     :style="drag.style.value"
   >
     <span
       v-if="draggable"
-      data-slot="dialog__handle"
+      data-slot="ed-dialog__handle"
       :class="DIALOG_HANDLE"
       aria-hidden="true"
       @pointerdown="drag.start"
     >
       <span :class="DIALOG_HANDLE_BAR" />
     </span>
-    <div data-slot="dialog__head" :class="DIALOG_HEAD">
-      <span v-if="$slots.thumb" data-slot="dialog__thumb" :class="DIALOG_THUMB"
+    <div data-slot="ed-dialog__head" :class="DIALOG_HEAD">
+      <span v-if="$slots.thumb" data-slot="ed-dialog__thumb" :class="DIALOG_THUMB"
         ><slot name="thumb"
       /></span>
-      <span v-if="icon" data-slot="dialog__icon" :class="dialogIconVariants({ tone })">
+      <span v-if="icon" data-slot="ed-dialog__icon" :class="dialogIconVariants({ tone })">
         <component :is="icon" :class="DIALOG_ICON" aria-hidden="true" />
       </span>
-      <div data-slot="dialog__titles" :class="DIALOG_TITLES">
-        <h2 :id="ids.title" data-slot="dialog__title" :class="DIALOG_TITLE">{{ title }}</h2>
-        <p v-if="meta" data-slot="dialog__meta" :class="DIALOG_META">{{ meta }}</p>
-        <p v-if="text" :id="ids.text" data-slot="dialog__text" :class="DIALOG_TEXT">{{ text }}</p>
+      <div data-slot="ed-dialog__titles" :class="DIALOG_TITLES">
+        <h2 :id="ids.title" data-slot="ed-dialog__title" :class="DIALOG_TITLE">{{ title }}</h2>
+        <p v-if="meta" data-slot="ed-dialog__meta" :class="DIALOG_META">{{ meta }}</p>
+        <p v-if="text" :id="ids.text" data-slot="ed-dialog__text" :class="DIALOG_TEXT">
+          {{ text }}
+        </p>
       </div>
       <Button
         v-if="!locked"
@@ -142,12 +144,12 @@ if (reka) useNavScope(root, { back: () => void (props.locked || emit('exit')) })
         @click="emit('exit')"
       />
     </div>
-    <div v-if="$slots.default" data-slot="dialog__body" :class="DIALOG_BODY">
+    <div v-if="$slots.default" data-slot="ed-dialog__body" :class="DIALOG_BODY">
       <slot />
     </div>
     <div
       v-if="ordered.length || note"
-      data-slot="dialog__foot"
+      data-slot="ed-dialog__foot"
       :class="dialogFootVariants({ stack, landscape })"
     >
       <div v-if="note" :class="DIALOG_NOTE">

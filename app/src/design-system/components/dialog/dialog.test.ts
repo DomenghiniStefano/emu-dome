@@ -140,10 +140,10 @@ describe('Dialog', () => {
   it('the × is a safe exit, and a Warning is an alertdialog described by its text', async () => {
     const { exit, open } = await screen({ tone: DialogTone.Warning, actions: [cancel()] })
     const dialog = document.querySelector('[role="alertdialog"]')!
-    const text = document.querySelector('[data-slot="dialog__text"]')!
+    const text = document.querySelector('[data-slot="ed-dialog__text"]')!
     expect(dialog.getAttribute('aria-describedby')).toBe(text.id)
     expect(dialog.getAttribute('aria-labelledby')).toBe(
-      document.querySelector('[data-slot="dialog__title"]')!.id,
+      document.querySelector('[data-slot="ed-dialog__title"]')!.id,
     )
     all('button')
       .find(b => b.getAttribute('aria-label') === 'Close')!
@@ -196,7 +196,7 @@ describe('Dialog', () => {
   it('on the phone the safe action goes last in the DOM, under the thumb, with the focus on it', async () => {
     document.documentElement.dataset.density = 'touch'
     await screen({ actions: [cancel(), remove()] })
-    const foot = document.querySelector('[data-slot="dialog__foot"]')!
+    const foot = document.querySelector('[data-slot="ed-dialog__foot"]')!
     expect([...foot.querySelectorAll('button')].map(b => b.textContent?.trim())).toEqual([
       'Elimina lo slot',
       'Annulla',
@@ -228,7 +228,7 @@ describe('Dialog', () => {
           ),
       },
     )
-    const chosen = document.querySelector('[data-slot="imagepick__opt"][data-state="checked"]')
+    const chosen = document.querySelector('[data-slot="ed-imagepick__opt"][data-state="checked"]')
     expect(document.activeElement).toBe(chosen)
   })
 })
@@ -258,8 +258,8 @@ describe('ImagePick', () => {
           ),
       },
     )
-    const opts = all('[data-slot="imagepick__opt"]')
-    const addButton = document.querySelector<HTMLElement>('[data-slot="imagepick__add"]')!
+    const opts = all('[data-slot="ed-imagepick__opt"]')
+    const addButton = document.querySelector<HTMLElement>('[data-slot="ed-imagepick__add"]')!
     opts.forEach((o, i) => place(o, i * 100, 100))
     place(addButton, 300, 100)
     return { value, opts, add, addButton }
@@ -301,7 +301,7 @@ describe('the phone’s sheet', () => {
     document.documentElement.dataset.density = 'touch'
     const { open, exit } = await screen({ actions: [cancel()] })
     // The stubbed layout makes the sheet 10 tall: 2 is short of a quarter, 5 past it.
-    const handle = document.querySelector('[data-slot="dialog__handle"]')!
+    const handle = document.querySelector('[data-slot="ed-dialog__handle"]')!
     drag(handle, 2)
     await settle()
     expect(exit).not.toHaveBeenCalled()
@@ -314,6 +314,6 @@ describe('the phone’s sheet', () => {
   it('locked, it has no handle', async () => {
     document.documentElement.dataset.density = 'touch'
     await screen({ locked: true, actions: [cancel()] })
-    expect(document.querySelector('[data-slot="dialog__handle"]')).toBeNull()
+    expect(document.querySelector('[data-slot="ed-dialog__handle"]')).toBeNull()
   })
 })

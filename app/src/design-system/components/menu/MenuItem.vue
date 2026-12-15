@@ -59,7 +59,7 @@ function enter(e: KeyboardEvent) {
     <button
       type="button"
       role="menuitem"
-      data-slot="menu__item"
+      data-slot="ed-menu__item"
       data-ring="inset"
       :aria-disabled="disabled || undefined"
       :class="menuItemVariants({ tone })"
