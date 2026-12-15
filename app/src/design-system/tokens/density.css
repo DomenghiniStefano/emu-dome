@@ -1,0 +1,101 @@
+/* The Kit's density variables (`--d-*`, bundle.css `.ed-root,.ed-root [data-density],.ed-root
+   [data-layout]`): the desktop value on the root and on every element that sets a density, re-set
+   under `[data-density="touch"]` and `[data-layout="tv"]`. Declared again on each density's element,
+   so a value computed from another (`--d-ring-room`) follows the density it sits in. Components use
+   them by name (`w-(--d-dialog-w)`, `text-(length:--d-body-fs)`). */
+
+/* Ridisegno 05: the overlays (Dialog, Menu, Popover, Snackbar). Names not in the Kit, in its style:
+   `--d-ring-room`, `--d-dialog-max-h`, `--d-sheet-pad-top`, `--d-sheet-pad-bottom`,
+   `--d-menu-item-y`, `--d-snack-h`. */
+:root,
+[data-density],
+[data-layout] {
+  --d-ctl: var(--size-control);
+  --d-icon: var(--size-icon-sm);
+  --d-icon-solo: var(--size-icon);
+  --d-glyph: 12px;
+  --d-pad-x-sm: var(--spacing-3);
+  --d-gap: var(--spacing-1\.5);
+  --d-gap-lg: var(--spacing-2);
+  --d-label-fs: var(--text-label);
+  --d-label-lh: var(--text-label--line-height);
+  --d-heading-fs: var(--text-heading);
+  --d-heading-lh: var(--text-heading--line-height);
+  --d-body-fs: var(--text-body);
+  --d-body-lh: var(--text-body--line-height);
+  --d-caption-fs: var(--text-caption);
+  --d-caption-lh: var(--text-caption--line-height);
+  /* `overline` is an alias of `subhead` (typography.css). */
+  --d-overline-fs: var(--text-subhead);
+  --d-overline-lh: var(--text-subhead--line-height);
+  --d-ring: var(--ring-width);
+  --d-ring-off: var(--ring-offset);
+  --d-r-sheet: var(--radius-2xl);
+  --d-dialog-pad: var(--spacing-6);
+  --d-dialog-w: var(--container-lg);
+  --d-pick-w: 96px;
+  --d-snack-r: var(--radius-md);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  /* Room for the focus ring around a scrolling body (bundle.css `.ed-dialog__body`). */
+  --d-ring-room: calc(var(--d-ring) + var(--d-ring-off));
+  /* A Dialog is never taller than the window less its margins (the phone's sheet 90 %). */
+  --d-dialog-max-h: calc(100dvh - var(--layout-margin) * 2);
+  /* The phone's sheet: 12 more on top for the handle, the system's bar below. */
+  --d-sheet-pad-top: calc(var(--d-dialog-pad) + var(--spacing-3));
+  --d-sheet-pad-bottom: calc(var(--d-dialog-pad) + var(--safe-b));
+  /* A Menu item's padding above and below its label (bundle.css `.ed-menu__item`). */
+  --d-menu-item-y: calc((var(--d-ctl) - var(--d-label-lh)) / 2);
+  /* A Snackbar's height (bundle.css `.ed-snackbar`, 48; TV 72). */
+  --d-snack-h: 48px;
+}
+[data-density='touch'] {
+  --d-ctl: var(--size-control-touch);
+  --d-icon: var(--size-icon);
+  --d-icon-solo: var(--size-icon-lg);
+  --d-glyph: 16px;
+  --d-pad-x-sm: var(--spacing-4);
+  --d-gap: var(--spacing-2);
+  --d-gap-lg: var(--spacing-2);
+  --d-label-fs: var(--text-label-touch);
+  --d-label-lh: var(--text-label-touch--line-height);
+  --d-heading-fs: var(--text-heading-touch);
+  --d-heading-lh: var(--text-heading-touch--line-height);
+  --d-body-fs: var(--text-body-touch);
+  --d-body-lh: var(--text-body-touch--line-height);
+  --d-caption-fs: var(--text-caption-touch);
+  --d-caption-lh: var(--text-caption-touch--line-height);
+  --d-overline-fs: var(--text-subhead-touch);
+  --d-overline-lh: var(--text-subhead-touch--line-height);
+  --d-dialog-pad: var(--spacing-6);
+  --d-dialog-w: 100%;
+  --d-pick-w: 88px;
+  --d-snack-r: var(--radius-lg);
+  --d-dialog-max-h: 90dvh;
+}
+[data-layout='tv'] {
+  --d-ctl: var(--size-control-tv);
+  --d-icon: var(--size-icon-lg);
+  --d-icon-solo: var(--size-icon-xl);
+  --d-glyph: calc(20px * var(--tv-scale));
+  --d-pad-x-sm: var(--spacing-6);
+  --d-gap: var(--spacing-3);
+  --d-gap-lg: var(--spacing-4);
+  --d-label-fs: var(--text-label-tv);
+  --d-label-lh: var(--text-label-tv--line-height);
+  --d-heading-fs: var(--text-heading-tv);
+  --d-heading-lh: var(--text-heading-tv--line-height);
+  --d-body-fs: var(--text-body-tv);
+  --d-body-lh: var(--text-body-tv--line-height);
+  --d-caption-fs: var(--text-caption-tv);
+  --d-caption-lh: var(--text-caption-tv--line-height);
+  --d-overline-fs: var(--text-subhead-tv);
+  --d-overline-lh: var(--text-subhead-tv--line-height);
+  --d-ring: var(--ring-width-tv);
+  --d-ring-off: var(--ring-offset-tv);
+  --d-dialog-pad: var(--spacing-8);
+  --d-dialog-w: var(--container-4xl);
+  --d-pick-w: calc(128px * var(--tv-scale));
+  --d-snack-r: var(--radius-full);
+  --d-dialog-max-h: calc(100dvh - var(--layout-margin-y-tv) * 2);
+  --d-snack-h: calc(72px * var(--tv-scale));
+}

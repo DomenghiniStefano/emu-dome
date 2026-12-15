@@ -475,3 +475,12 @@
 [data-theme='black'] {
   --surface-sheet: var(--surface);
 }
+/* A Kbd in a Snackbar: transparent on the inverse ground, its edge `ink-inverse` at 45 % (bundle.css
+   `.ed-snackbar .ed-kbd`). */
+:root,
+[data-theme] {
+  --on-inverse-edge: color-mix(in srgb, var(--ink-inverse) 45%, transparent);
+}
+@theme inline reference {
+  --color-on-inverse-edge: var(--on-inverse-edge);
+}
