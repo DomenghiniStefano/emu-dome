@@ -197,3 +197,17 @@
 @utility mask-fade-start {
   mask-image: linear-gradient(to right, transparent, #000 24px);
 }
+/* Ridisegno 08: a touch control's key smaller than a finger takes the touch on 48 × 48 at every
+   density, not only the phone's (bundle.css 789 `.ed-pad__shoulder::after`). */
+@utility pad-target {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, var(--size-target-touch));
+    height: max(100%, var(--size-target-touch));
+    transform: translate(-50%, -50%);
+  }
+}

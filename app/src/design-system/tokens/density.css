@@ -10,27 +10,36 @@
    - `--d-setting-control-min`: a setting row's control as tall as a name and its line under it,
      `calc(var(--d-label-lh) + var(--spacing-0.5) + var(--d-caption-lh))` (bundle.css 653).
    - `--d-capture-hint-pull`: a key's position after it in a CaptureField moves back by half the
-     field's gap, `calc(var(--d-gap) * -0.5)` (bundle.css 731). */
+     field's gap, `calc(var(--d-gap) * -0.5)` (bundle.css 731).
+   Both written with the type and spacing tokens they come from (the text column's `gap-0.5`, the
+   field's `gap-1.5 · 2 · 3`, components/fieldBox.ts), so a change there follows. */
 :root {
   --d-bind-w: 200px;
   --d-tester-w: 288px;
   --d-icon: var(--size-icon-sm);
-  --d-setting-control-min: calc(20px + 2px + 16px);
-  --d-capture-hint-pull: -3px;
+  --d-setting-control-min: calc(
+    var(--text-label--line-height) + var(--spacing-0\.5) + var(--text-caption--line-height)
+  );
+  --d-capture-hint-pull: calc(var(--spacing-1\.5) * -0.5);
 }
 [data-density='touch'] {
   --d-bind-w: 192px;
   --d-tester-w: 100%;
   --d-icon: var(--size-icon);
-  --d-setting-control-min: calc(20px + 2px + 18px);
-  --d-capture-hint-pull: -4px;
+  --d-setting-control-min: calc(
+    var(--text-label-touch--line-height) + var(--spacing-0\.5) +
+      var(--text-caption-touch--line-height)
+  );
+  --d-capture-hint-pull: calc(var(--spacing-2) * -0.5);
 }
 [data-layout='tv'] {
   --d-bind-w: calc(360px * var(--tv-scale));
   --d-tester-w: calc(560px * var(--tv-scale));
   --d-icon: var(--size-icon-lg);
-  --d-setting-control-min: calc((34px + 2px + 30px) * var(--tv-scale));
-  --d-capture-hint-pull: calc(-6px * var(--tv-scale));
+  --d-setting-control-min: calc(
+    var(--text-label-tv--line-height) + var(--spacing-0\.5) + var(--text-caption-tv--line-height)
+  );
+  --d-capture-hint-pull: calc(var(--spacing-3) * -0.5);
 }
 [data-slot='ed-tester__keys'] {
   --d-tag-h: 28px;

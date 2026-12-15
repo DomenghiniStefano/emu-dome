@@ -64,6 +64,6 @@ function onKey(e: KeyboardEvent, listening: boolean) {
       </span>
     </template>
     <slot v-else-if="$slots.default" />
-    <span v-else data-slot="capture__hint" :class="CAPTURE_HINT">{{ texts.captureEmpty }}</span>
+    <span v-else data-slot="ed-capture__hint" :class="CAPTURE_HINT">{{ texts.captureEmpty }}</span>
   </button>
 </template>

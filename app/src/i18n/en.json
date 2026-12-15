@@ -3509,9 +3509,16 @@
     },
     "setting": {
       "modified": "Changed",
-      "reset": "Reset"
+      "reset": "Reset",
+      "resetName": "Reset: {name}"
     },
     "bind": {
+      "head": {
+        "game": "In the game",
+        "controller": "On the controller",
+        "action": "Action",
+        "key": "Key"
+      },
       "listening": "Listening: press a key",
       "move": "Move here",
       "swap": "Swap keys",

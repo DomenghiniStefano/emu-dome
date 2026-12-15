@@ -107,8 +107,9 @@ function start() {
   if (!props.soon) emit('capture')
 }
 
-// The Banner takes the focus on its first choice when it opens; a choice gives it back to the
-// field, since the Banner goes away.
+// The Banner takes the focus on its first choice when it opens, never at the mount (a row drawn
+// with its Banner open does not steal the page's focus); a choice gives it back to the field,
+// since the Banner goes away.
 watch(
   () => props.resolve,
   async (now, before) => {
@@ -116,7 +117,6 @@ watch(
     await nextTick()
     resolveEl.value?.querySelector<HTMLElement>('button')?.focus()
   },
-  { immediate: true },
 )
 async function choose(choice: 'move' | 'swap' | 'cancel') {
   if (choice === 'move') emit('move')
@@ -158,7 +158,7 @@ async function choose(choice: 'move' | 'swap' | 'cancel') {
             :size="ButtonSize.Small"
             :icon="Undo2"
             :class="BINDING_RESET"
-            :aria-describedby="ids.title"
+            :aria-label="texts.settingResetName.replace('{name}', title)"
             @click="emit('reset')"
             >{{ texts.settingReset }}</Button
           >
@@ -184,7 +184,7 @@ async function choose(choice: 'move' | 'swap' | 'cancel') {
           @cancel="emit('abort')"
         >
           <slot />
-          <span v-if="where" data-slot="capture__hint" :class="BINDING_WHERE">{{ where }}</span>
+          <span v-if="where" data-slot="ed-capture__hint" :class="BINDING_WHERE">{{ where }}</span>
         </CaptureField>
       </div>
       <span :class="BINDING_ANNOUNCE" aria-live="polite">{{
@@ -192,7 +192,7 @@ async function choose(choice: 'move' | 'swap' | 'cancel') {
       }}</span>
     </div>
     <div v-if="resolve" ref="resolveEl" data-slot="ed-bind-resolve" :class="BINDING_RESOLVE">
-      <Banner :tone="BannerTone.Warning" title="" role="none">
+      <Banner :tone="BannerTone.Warning" role="none">
         <span :id="ids.resolve">{{ resolve }}</span>
         <template #actions>
           <Button

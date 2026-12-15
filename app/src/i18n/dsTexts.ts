@@ -15,6 +15,11 @@ export const dsTexts = (): DsTexts => ({
   // Ridisegno 08
   settingModified: t('ds.setting.modified'),
   settingReset: t('ds.setting.reset'),
+  settingResetName: t('ds.setting.resetName', { name: '{name}' }),
+  bindHeadGame: t('ds.bind.head.game'),
+  bindHeadController: t('ds.bind.head.controller'),
+  bindHeadAction: t('ds.bind.head.action'),
+  bindHeadKey: t('ds.bind.head.key'),
   bindListening: t('ds.bind.listening'),
   bindMove: t('ds.bind.move'),
   bindSwap: t('ds.bind.swap'),

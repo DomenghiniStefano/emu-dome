@@ -5,7 +5,12 @@
 // under the name. Each sample only at its own density, the one chosen at the top of the page. The
 // first «Start» listens for real: a press starts it, Esc stops it.
 import { ref } from 'vue'
-import { BindingGroup, BindingHead, BindingRow } from '@/design-system/components/binding-row'
+import {
+  BindingGroup,
+  BindingHead,
+  BindingHeadKind,
+  BindingRow,
+} from '@/design-system/components/binding-row'
 import { Kbd, KbdRow, KbdShape } from '@/design-system/components/kbd'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
 
@@ -32,7 +37,7 @@ const reopen = () => (resolve.value = 'L lo usa già L.')
     <div :class="row">
       <div :class="ex">
         <BindingGroup label="Tasti del gioco" :style="w(720)">
-          <BindingHead action="Nel gioco" binding="Sul controller" />
+          <BindingHead :kind="BindingHeadKind.Game" />
           <BindingRow title="A" where="a destra"><Kbd :shape="Face">B</Kbd></BindingRow>
           <BindingRow title="B" where="in basso" modified><Kbd :shape="Face">A</Kbd></BindingRow>
           <BindingRow title="L" warning="L lo usa anche Select."
@@ -82,7 +87,7 @@ const reopen = () => (resolve.value = 'L lo usa già L.')
     <div :class="row">
       <div :class="ex">
         <BindingGroup label="Scorciatoie" :style="w(720)">
-          <BindingHead action="Azione" binding="Tasto" />
+          <BindingHead :kind="BindingHeadKind.Shortcuts" />
           <BindingRow title="Salva nello slot rapido"
             ><KbdRow
               ><Kbd :shape="Shoulder">L3</Kbd><Kbd :shape="Shoulder">R</Kbd></KbdRow
@@ -117,7 +122,7 @@ const reopen = () => (resolve.value = 'L lo usa già L.')
     <div :class="row">
       <div :class="ex">
         <BindingGroup label="Tasti del gioco" :style="w(360)">
-          <BindingHead action="Nel gioco" binding="Sul controller" />
+          <BindingHead :kind="BindingHeadKind.Game" />
           <BindingRow title="A" where="a destra"><Kbd :shape="Face">B</Kbd></BindingRow>
           <BindingRow title="B" where="in basso" modified><Kbd :shape="Face">A</Kbd></BindingRow>
           <BindingRow title="Start" listening controller :countdown="4" />
@@ -136,7 +141,7 @@ const reopen = () => (resolve.value = 'L lo usa già L.')
     <div :class="row">
       <div :class="ex">
         <BindingGroup label="Scorciatoie" under :style="w(360)">
-          <BindingHead action="Azione" binding="Tasto" />
+          <BindingHead :kind="BindingHeadKind.Shortcuts" />
           <BindingRow title="Salva nello slot rapido"
             ><KbdRow
               ><Kbd :shape="Shoulder">Select</Kbd><Kbd :shape="Shoulder">R</Kbd></KbdRow
@@ -168,7 +173,7 @@ const reopen = () => (resolve.value = 'L lo usa già L.')
     <div :class="row">
       <div :class="ex">
         <BindingGroup label="Tasti del gioco" :style="w(1100)">
-          <BindingHead action="Nel gioco" binding="Sul controller" />
+          <BindingHead :kind="BindingHeadKind.Game" />
           <BindingRow title="A" where="a destra"><Kbd :shape="Face">B</Kbd></BindingRow>
           <BindingRow title="B" where="in basso" modified><Kbd :shape="Face">A</Kbd></BindingRow>
           <BindingRow title="Start" listening controller :countdown="4" />

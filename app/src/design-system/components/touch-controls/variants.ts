@@ -32,16 +32,17 @@ export const PAD = 'font-sans text-pad-ink select-none'
 
 // A key: at rest `--pk-opacity`, held (`:active`, or `held` from the screen) the held fill and
 // `--pk-opacity-held`: it comes forward, readable under the thumb. No animation: the answer is
-// immediate. Shoulders, Select, Start and the menu take the touch on 48 (`touch-target`).
+// immediate. Shoulders, Select, Start and the menu take the touch on 48 at every density
+// (`pad-target`, bundle.css 789).
 export const padKeyVariants = cva(
   'relative m-0 grid cursor-pointer touch-none place-items-center rounded-full border-(length:--pk-line) border-solid border-(--pk-edge) bg-(--pk-fill) p-0 text-inherit opacity-(--pk-opacity) active:bg-(--pk-held) active:opacity-(--pk-opacity-held) data-held:bg-(--pk-held) data-held:opacity-(--pk-opacity-held)',
   {
     variants: {
       kind: {
         [PadKeyKind.Face]: 'size-(--pk-face) text-pad-face',
-        [PadKeyKind.Shoulder]: 'touch-target h-(--pk-sh-h) w-(--pk-sh-w) text-pad-shoulder',
-        [PadKeyKind.System]: 'touch-target h-(--pk-sys-h) w-(--pk-sys-w) text-pad-system',
-        [PadKeyKind.Menu]: 'touch-target size-(--pk-menu)',
+        [PadKeyKind.Shoulder]: 'pad-target h-(--pk-sh-h) w-(--pk-sh-w) text-pad-shoulder',
+        [PadKeyKind.System]: 'pad-target h-(--pk-sys-h) w-(--pk-sys-w) text-pad-system',
+        [PadKeyKind.Menu]: 'pad-target size-(--pk-menu)',
       },
       // The key chosen in the layout editor (`is-focus`): the focus ring.
       chosen: {

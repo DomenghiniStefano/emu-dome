@@ -3509,9 +3509,16 @@
     },
     "setting": {
       "modified": "Modificato",
-      "reset": "Ripristina"
+      "reset": "Ripristina",
+      "resetName": "Ripristina: {name}"
     },
     "bind": {
+      "head": {
+        "game": "Nel gioco",
+        "controller": "Sul controller",
+        "action": "Azione",
+        "key": "Tasto"
+      },
       "listening": "In ascolto: premi un tasto",
       "move": "Sposta qui",
       "swap": "Scambia i tasti",

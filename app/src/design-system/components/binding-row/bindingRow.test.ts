@@ -4,7 +4,9 @@ import { dispatchNav } from '@/nav'
 import { key, place, scope, useNavHarness } from '@/design-system/components/navHarness'
 import { Kbd } from '@/design-system/components/kbd'
 import BindingGroup from './BindingGroup.vue'
+import BindingHead from './BindingHead.vue'
 import BindingRow from './BindingRow.vue'
+import { BindingHeadKind } from './variants'
 
 useNavHarness()
 
@@ -80,13 +82,30 @@ describe('BindingRow', () => {
     expect(f.dataset.state).toBe('conflict')
   })
 
-  it('Reset emits reset', async () => {
+  it('Reset is named for its row and emits reset', async () => {
     let reset = 0
     const root = await scope(() => [
       h(BindingRow, { title: 'B', modified: true, onReset: () => reset++ }),
     ])
-    buttonNamed(root, 'Reset').click()
+    const button = buttonNamed(root, 'Reset')
+    expect(button.getAttribute('aria-label')).toBe('Reset: B')
+    button.click()
     expect(reset).toBe(1)
+  })
+
+  it('a row drawn with its Banner open does not take the focus at the mount', async () => {
+    const root = await scope(() => [
+      h('button', 'Before'),
+      h(BindingRow, { title: 'Select', resolve: 'L is already used by L.' }, () =>
+        h(Kbd, () => 'L'),
+      ),
+    ])
+    await nextTick()
+    await nextTick()
+    expect(root.querySelector('[data-slot="ed-bind-resolve"]')).not.toBeNull()
+    expect(document.activeElement).not.toBe(buttonNamed(root, 'Move here'))
+    // The Banner has no title: no empty heading above its text.
+    expect(root.querySelector('[data-slot="banner__title"]')).toBeNull()
   })
 
   it('a key already used: the Banner takes the focus on «Move here»; a choice gives it back to the field', async () => {
@@ -159,5 +178,22 @@ describe('BindingRow', () => {
     expect(root.querySelectorAll('[data-slot="capture"]')).toHaveLength(1)
     expect(root.querySelector('[data-slot="ed-bind-fixed"]')!.textContent).toBe('F11keyboard only')
     expect(root.querySelector('[data-slot="badge"]')!.textContent).toBe('Nintendo DS only')
+  })
+})
+
+describe('BindingHead', () => {
+  it('says the Kit pair of its kind', async () => {
+    const root = await scope(() => [
+      h(BindingHead, { kind: BindingHeadKind.Game }),
+      h(BindingHead, { kind: BindingHeadKind.Shortcuts }),
+    ])
+    expect(
+      [...root.querySelectorAll('[data-slot="ed-bind-head"]')].map(head =>
+        [...head.children].map(c => c.textContent),
+      ),
+    ).toEqual([
+      ['In the game', 'On the controller'],
+      ['Action', 'Key'],
+    ])
   })
 })

@@ -42,6 +42,11 @@ export const TEST_TEXTS: DsTexts = {
   // Ridisegno 08
   settingModified: 'Changed',
   settingReset: 'Reset',
+  settingResetName: 'Reset: {name}',
+  bindHeadGame: 'In the game',
+  bindHeadController: 'On the controller',
+  bindHeadAction: 'Action',
+  bindHeadKey: 'Key',
   bindListening: 'Listening: press a key',
   bindMove: 'Move here',
   bindSwap: 'Swap keys',

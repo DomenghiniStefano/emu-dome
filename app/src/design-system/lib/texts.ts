@@ -26,6 +26,13 @@ export interface DsTexts {
   /** A setting row changed from its default: «Modificato», and its «Ripristina» (BindingRow). */
   settingModified: string
   settingReset: string
+  /** «Ripristina»'s accessible name, the row's name in `{name}`: «Ripristina: B». */
+  settingResetName: string
+  /** A BindingHead's two pairs: «Nel gioco · Sul controller», «Azione · Tasto». */
+  bindHeadGame: string
+  bindHeadController: string
+  bindHeadAction: string
+  bindHeadKey: string
   /** The one announcement while a BindingRow listens: «In ascolto: premi un tasto». */
   bindListening: string
   /** The choices for a key another row uses: «Sposta qui», «Scambia i tasti», «Annulla». */

@@ -54,7 +54,7 @@ const status = computed(() => {
 })
 const exitParts = computed(() => textParts(texts.value.testerExit))
 
-// The announcement waits for half a second without presses.
+// The announcement waits for half a second without presses; nothing is said at the mount.
 const announced = ref('')
 let timer: ReturnType<typeof setTimeout> | undefined
 watch(
@@ -63,7 +63,6 @@ watch(
     clearTimeout(timer)
     timer = setTimeout(() => (announced.value = text), 500)
   },
-  { immediate: true },
 )
 onBeforeUnmount(() => clearTimeout(timer))
 

@@ -48,10 +48,13 @@ describe('TesterCard', () => {
     expect(status(root)).toBe('Last button pressed: L · in the game: nothing')
   })
 
-  it('tells a screen reader the last press half a second after the presses stop', async () => {
+  it('tells a screen reader the last press half a second after the presses stop, nothing at the mount', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const last = ref<TesterPress | undefined>()
     const root = await scope(() => [h(TesterCard, { keys: KEYS, held: [], last: last.value })])
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    vi.advanceTimersByTime(1000)
+    await nextTick()
+    expect(announced(root)).toBe('')
     last.value = { button: 'A', action: 'B' }
     await nextTick()
     vi.advanceTimersByTime(300)
