@@ -46,6 +46,8 @@ export interface DsTexts {
   testerLast: string
   testerNothing: string
   testerExit: string
+  /** TouchControls: the quick menu's button, the one touch control a screen reader reaches. */
+  padMenu: string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')

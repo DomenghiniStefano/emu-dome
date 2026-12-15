@@ -3526,6 +3526,9 @@
       "last": "Ultimo pulsante premuto: {button} · nel gioco: {action}",
       "nothing": "niente",
       "exit": "Premi {key} per uscire dalla prova"
+    },
+    "pad": {
+      "menu": "Menu rapido"
     }
   }
 }

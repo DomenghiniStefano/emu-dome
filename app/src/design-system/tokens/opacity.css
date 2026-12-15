@@ -29,3 +29,10 @@
 @theme static {
   --opacity-count: 0.7;
 }
+
+/* Ridisegno 08: a touch control at rest lets the game show through (`--pk-opacity`, was
+   `opacity-pad`); held, it comes forward (`--pk-opacity-held`). */
+@theme static {
+  --opacity-pad: 0.6;
+  --opacity-pad-held: 0.9;
+}

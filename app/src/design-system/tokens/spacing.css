@@ -395,3 +395,35 @@
   --size-tester-shoulder-touch: calc(var(--size-tester-key-touch) * 1.75);
   --size-tester-shoulder-tv: calc(var(--size-tester-key-tv) * 1.75);
 }
+:root {
+  /* The touch controls (`.ed-pad`, `--pk-*`): the component's own sizes, the same in every density
+     (the pad is drawn on the phone only). Faces 48; the cross 116; the Circle Pad 104, its knob 56;
+     L / R 84 × 36; Select / Start 60 × 32; the quick menu 36, its glyph 18. */
+  --size-pad-face: 48px;
+  --size-pad-dpad: 116px;
+  --size-pad-stick: 104px;
+  --size-pad-knob: 56px;
+  --size-pad-shoulder-w: 84px;
+  --size-pad-shoulder-h: 36px;
+  --size-pad-system-w: 60px;
+  --size-pad-system-h: 32px;
+  --size-pad-menu: 36px;
+  --size-pad-menu-icon: 18px;
+}
+@theme inline reference {
+  --spacing-pad-face: var(--size-pad-face);
+  --spacing-pad-dpad: var(--size-pad-dpad);
+  --spacing-pad-stick: var(--size-pad-stick);
+  --spacing-pad-knob: var(--size-pad-knob);
+  --spacing-pad-shoulder-w: var(--size-pad-shoulder-w);
+  --spacing-pad-shoulder-h: var(--size-pad-shoulder-h);
+  --spacing-pad-system-w: var(--size-pad-system-w);
+  --spacing-pad-system-h: var(--size-pad-system-h);
+  --spacing-pad-menu: var(--size-pad-menu);
+  --spacing-pad-menu-icon: var(--size-pad-menu-icon);
+  /* The face keys' grid (`.ed-pad__faces`): a rhombus in 3 × 3, two keys on a 2 × 2 diagonal. */
+  --grid-template-columns-pad-faces: repeat(3, var(--size-pad-face));
+  --grid-template-rows-pad-faces: repeat(3, var(--size-pad-face));
+  --grid-template-columns-pad-faces-two: repeat(2, var(--size-pad-face));
+  --grid-template-rows-pad-faces-two: repeat(2, var(--size-pad-face));
+}

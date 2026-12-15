@@ -28,4 +28,5 @@ export const dsTexts = (): DsTexts => ({
   testerLast: t('ds.tester.last', { button: '{button}', action: '{action}' }),
   testerNothing: t('ds.tester.nothing'),
   testerExit: t('ds.tester.exit', { key: '{key}' }),
+  padMenu: t('ds.pad.menu'),
 })

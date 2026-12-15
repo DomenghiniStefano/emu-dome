@@ -3526,6 +3526,9 @@
       "last": "Last button pressed: {button} · in the game: {action}",
       "nothing": "nothing",
       "exit": "Press {key} to stop trying"
+    },
+    "pad": {
+      "menu": "Quick menu"
     }
   }
 }

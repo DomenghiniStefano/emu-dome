@@ -54,6 +54,7 @@ export const TEST_TEXTS: DsTexts = {
   testerLast: 'Last button pressed: {button} · in the game: {action}',
   testerNothing: 'nothing',
   testerExit: 'Press {key} to stop trying',
+  padMenu: 'Quick menu',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

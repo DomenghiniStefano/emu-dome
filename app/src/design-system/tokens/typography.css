@@ -119,3 +119,18 @@
   --font-weight-normal: 400;
   --font-weight-book: 450;
 }
+
+/* Ridisegno 08: the touch controls' letters (`.ed-pad__face`, `__shoulder`, `__system`; DS v2: 500,
+   Select / Start 12, no uppercase), the component's own, the same in every density. */
+@theme static {
+  --text-pad-face: 20px;
+  --text-pad-face--line-height: 24px;
+  --text-pad-face--font-weight: 500;
+  --text-pad-shoulder: 13px;
+  --text-pad-shoulder--line-height: 16px;
+  --text-pad-shoulder--font-weight: 500;
+  --text-pad-system: 12px;
+  --text-pad-system--line-height: 12px;
+  --text-pad-system--font-weight: 500;
+  --text-pad-system--letter-spacing: 0.04em;
+}
