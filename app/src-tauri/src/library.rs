@@ -1009,42 +1009,6 @@ pub fn screenshot_response(app: &AppHandle, rest: &str) -> tauri::http::Response
     response.unwrap_or_else(crate::response_error)
 }
 
-// ---- Native pickers (desktop; Android picks documents, `emudome_platform::pick_document*`) ----
-
-#[cfg(desktop)]
-pub(crate) fn pick_folder(app: &AppHandle) -> Option<PathBuf> {
-    use tauri_plugin_dialog::DialogExt;
-    let picked = app.dialog().file().blocking_pick_folder()?;
-    picked
-        .into_path()
-        .inspect_err(|e| log::warn!("picked folder: {e}"))
-        .ok()
-}
-
-/// Any file (a BIOS dump has no fixed extension).
-#[cfg(desktop)]
-pub(crate) fn pick_any_file(app: &AppHandle) -> Option<PathBuf> {
-    use tauri_plugin_dialog::DialogExt;
-    app.dialog()
-        .file()
-        .blocking_pick_file()?
-        .into_path()
-        .inspect_err(|e| log::warn!("picked file: {e}"))
-        .ok()
-}
-
-#[cfg(mobile)]
-pub(crate) fn pick_any_file(_app: &AppHandle) -> Option<PathBuf> {
-    log::warn!("file picker not available on this platform yet");
-    None
-}
-
-#[cfg(mobile)]
-pub(crate) fn pick_folder(_app: &AppHandle) -> Option<PathBuf> {
-    log::warn!("folder picker not available on this platform yet");
-    None
-}
-
 // ---- Watching (desktop only) ----
 
 /// (Re)creates the folder watcher from `library.watch` and `library.folders`.
@@ -1442,7 +1406,7 @@ fn choose_folder(app: &AppHandle, start: Option<&str>) -> Result<Option<String>,
         }
         picked.uri
     } else {
-        let Some(folder) = pick_folder(app) else {
+        let Some(folder) = emudome_platform::pick_folder(app) else {
             return Ok(None);
         };
         folder.to_string_lossy().into_owned()

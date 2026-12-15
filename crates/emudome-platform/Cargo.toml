@@ -51,7 +51,7 @@ sdl3-sys = { version = "0.7", default-features = false, features = [
     "sdl-hidapi",
     "sdl-unix-console-build",
 ] }
-# The native file picker (`pick_file`); Android has no file-path picker yet (TODO with the SAF).
+# The native file pickers (`pick_file`, `pick_any_file`, `pick_folder`); Android has no file-path picker yet (TODO with the SAF).
 tauri-plugin-dialog = "2.8"
 # EmuDome updating itself (`updater.rs`, Trello #44): Tauri's updater, desktop only (Android
 # updates come from Google Play). Apache-2.0 OR MIT. Its tauri requirement (2.10) is met by the
