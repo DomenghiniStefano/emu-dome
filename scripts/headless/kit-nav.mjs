@@ -274,11 +274,15 @@ check('ds tester: the card is a stop of its own for the controller', await js(`d
 await send('Page.navigate', { url: `${baseUrl}?ds&load#kit` })
 await sleep(3500)
 check('ds bind: the page does not jump to «Sposta qui» at load', await active() !== 'Sposta qui', true)
-// In TV the focused row fills with `surface-bright` as well as the ring (bundle.css 1769).
+// In TV the focused row fills with `surface-bright` as well as the ring (bundle.css 1769). A
+// background tab fires no focus events and matches no `:focus`: focus emulation, as a window in
+// front; the row is reached with a controller step.
 await send('Page.navigate', { url: `${baseUrl}?ds&density=tv&nav#kit` })
 await sleep(3500)
-await js(`${bindField('A')}.focus()`)
-await sleep(150)
+await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+await js(`${bindField('B')}.focus()`)
+await pad('up')
+check('ds bind tv: the controller lands on the row A', await js(`document.activeElement === ${bindField('A')}`), true)
 const rowBg = title => js(`getComputedStyle(${bindField(title)}.closest('[data-slot="ed-setting"]')).backgroundColor`)
 const bright = await js(`(() => { const d = document.createElement('div'); d.style.background = 'var(--surface-bright)'; document.querySelector('main').append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c })()`)
 check('ds bind tv: the focused row is surface-bright', await rowBg('A'), bright)
