@@ -22,13 +22,13 @@ describe('CaptureField', () => {
         () => h(Kbd, () => 'F1'),
       ),
     ])
-    const field = root.querySelector<HTMLElement>('[data-slot="capture"]')!
+    const field = root.querySelector<HTMLElement>('[data-slot="ed-capture"]')!
     expect(field.textContent).toBe('F1')
     dispatchNav('confirm')
     await nextTick()
     expect(listening.value).toBe(true)
     expect(field.textContent).toContain('Press a key')
-    expect(field.querySelector('[data-slot="capture__count"]')!.textContent!.trim()).toBe('5')
+    expect(field.querySelector('[data-slot="ed-capture__count"]')!.textContent!.trim()).toBe('5')
     key('Escape')
     await nextTick()
     expect(listening.value).toBe(false)
@@ -52,7 +52,7 @@ describe('CaptureField', () => {
 
   it('listening with the focus: the ink edge, no focus or hover edge over it', async () => {
     const root = await scope(() => [h(CaptureField, { listening: true })])
-    const field = root.querySelector<HTMLElement>('[data-slot="capture"]')!
+    const field = root.querySelector<HTMLElement>('[data-slot="ed-capture"]')!
     field.focus()
     expect(document.activeElement).toBe(field)
     expect(field.dataset.state).toBe('listening')
@@ -64,7 +64,7 @@ describe('CaptureField', () => {
 
   it('in conflict with the focus: the warning edge, no focus or hover edge over it', async () => {
     const root = await scope(() => [h(CaptureField, { conflict: true })])
-    const field = root.querySelector<HTMLElement>('[data-slot="capture"]')!
+    const field = root.querySelector<HTMLElement>('[data-slot="ed-capture"]')!
     field.focus()
     expect(document.activeElement).toBe(field)
     expect(field.dataset.state).toBe('conflict')
@@ -76,7 +76,7 @@ describe('CaptureField', () => {
 
   it('at rest: the edge answers the pointer and the focus', async () => {
     const root = await scope(() => [h(CaptureField)])
-    const classes = [...root.querySelector<HTMLElement>('[data-slot="capture"]')!.classList]
+    const classes = [...root.querySelector<HTMLElement>('[data-slot="ed-capture"]')!.classList]
     for (const c of LIVE_EDGE) expect(classes).toContain(c)
   })
 })

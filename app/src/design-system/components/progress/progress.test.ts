@@ -17,13 +17,13 @@ describe('Progress', () => {
     expect(p.attributes('aria-valuemax')).toBe('412')
     const name = document.getElementById(p.attributes('aria-labelledby') ?? '')
     expect(name?.textContent).toBe('Cerco i giochi')
-    expect(p.get('[data-slot="progress__fill"]').attributes('style')).toContain('31.06')
+    expect(p.get('[data-slot="ed-progress__fill"]').attributes('style')).toContain('31.06')
   })
 
   it('no known length: no value for a screen reader, no width', () => {
     const p = bar({ label: 'Avvio' })
     expect(p.attributes('aria-valuenow')).toBeUndefined()
-    expect(p.get('[data-slot="progress__fill"]').attributes('style')).toBeUndefined()
+    expect(p.get('[data-slot="ed-progress__fill"]').attributes('style')).toBeUndefined()
   })
 
   it('done and stopped carry their icon, running none', () => {

@@ -11,7 +11,7 @@ const props = withDefaults(defineProps<{ shape?: ListShape; class?: HTMLAttribut
 </script>
 
 <template>
-  <div data-slot="list" :class="cn(listVariants({ shape }), props.class)">
+  <div data-slot="ed-list" :class="cn(listVariants({ shape }), props.class)">
     <slot />
   </div>
 </template>

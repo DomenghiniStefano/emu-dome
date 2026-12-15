@@ -54,7 +54,7 @@ const ticks = computed(() =>
 </script>
 
 <template>
-  <div data-slot="slider" :class="cn(SLIDER, disabled && SLIDER_DISABLED, props.class)">
+  <div data-slot="ed-slider" :class="cn(SLIDER, disabled && SLIDER_DISABLED, props.class)">
     <SliderRoot
       v-model="values"
       :min="min"
@@ -65,14 +65,14 @@ const ticks = computed(() =>
       :class="SLIDER_ROOT"
       @value-commit="(v: number[]) => v[0] !== undefined && emit('commit', v[0])"
     >
-      <SliderTrack data-slot="slider__track" :class="SLIDER_TRACK">
-        <SliderRange data-slot="slider__fill" :class="SLIDER_RANGE" />
+      <SliderTrack data-slot="ed-slider__track" :class="SLIDER_TRACK">
+        <SliderRange data-slot="ed-slider__fill" :class="SLIDER_RANGE" />
       </SliderTrack>
-      <div v-if="ticks" data-slot="slider__ticks" :class="SLIDER_TICKS">
+      <div v-if="ticks" data-slot="ed-slider__ticks" :class="SLIDER_TICKS">
         <i v-for="n in ticks" :key="n" :class="SLIDER_TICK" />
       </div>
       <SliderThumb
-        data-slot="slider__thumb"
+        data-slot="ed-slider__thumb"
         data-ring
         :aria-labelledby="labelledby"
         :aria-valuetext="valueText"
@@ -80,6 +80,6 @@ const ticks = computed(() =>
         :class="SLIDER_THUMB"
       />
     </SliderRoot>
-    <span data-slot="slider__value" :class="SLIDER_VALUE">{{ valueText }}</span>
+    <span data-slot="ed-slider__value" :class="SLIDER_VALUE">{{ valueText }}</span>
   </div>
 </template>

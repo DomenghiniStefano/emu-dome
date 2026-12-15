@@ -88,9 +88,11 @@ Every card of the redesign (Trello «Ridisegno 02» on) adds its components the 
   `in-data-[surface=…]:` classes, never a prop (surfaces are not nested: with two, the later class wins).
 - **`data-slot`** is the Kit's class itself, `ed-` included (`ed-dialog`, a part `ed-dialog__foot`), and a
   Kit modifier is a variant whose value is the modifier's word (`ed-dialog--wide` → `wide`): every name is
-  the Kit's, letter for letter. The components merged before that rule (cards 01–04, 06: `btn`, `link`,
-  `kbd`, `badge`, `tooltip`…) still drop the `ed-` until card 02b. The old design system's slots are
-  hyphenated words (`button`, `tooltip-content`, `dialog-overlay`): the two never meet.
+  the Kit's, letter for letter. A modifier that names a component of its own is an attribute named after
+  the block, beside the block's slot (`ed-card--choice` → `data-slot="ed-card" data-card="choice"`,
+  `ed-pad--outline` → `data-pad="outline"`). A part the Kit has no class for gets one in its style
+  (`ed-nav__pill`, `ed-choicegroup`, `ed-radio-group`). The old design system's slots are hyphenated
+  words without `ed-` (`button`, `tooltip-content`, `dialog-overlay`): the two never meet.
 - **Focus**: a focusable root carries `data-ring` (styles/focus.css draws the Kit's ring, TV 4 + 4); a look
   that goes with the ring uses the `nav-focus:` variant. Unavailable is `aria-disabled`, never `disabled`:
   it keeps its place in the Tab order and a screen reader finds it (nav.ts skips both alike), and a

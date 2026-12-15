@@ -24,7 +24,7 @@ const chosen = computed(() => group.model.value === props.value)
 
 <template>
   <label
-    data-slot="choice"
+    data-slot="ed-choice"
     data-ring="within"
     :data-state="chosen ? 'on' : 'off'"
     :class="CHOICE_ROW"
@@ -40,7 +40,7 @@ const chosen = computed(() => group.model.value === props.value)
       @change="group.model.value = value"
     />
     <span :class="CHOICE_SLOT" aria-hidden="true">
-      <span data-slot="radio" :class="cn(CHOICE_BOX, RADIO_CIRCLE, CHOICE_ON)">
+      <span data-slot="ed-radio" :class="cn(CHOICE_BOX, RADIO_CIRCLE, CHOICE_ON)">
         <span :class="RADIO_DOT" />
       </span>
     </span>

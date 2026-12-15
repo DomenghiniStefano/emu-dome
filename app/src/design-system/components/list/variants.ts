@@ -54,10 +54,10 @@ export type ListItemTone = (typeof ListItemTone)[keyof typeof ListItemTone]
 // .ed-item__lead) + .ed-item:has(> .ed-item__lead)`). A cover's inset comes with the game row.
 const SEPARATOR = [
   'before:absolute before:top-0 before:right-0 before:left-4 before:border-t before:border-outline-variant tv:before:left-8',
-  '[[data-slot=item]:has(>[data-slot=item\\_\\_lead])+&]:has-[>[data-slot=item\\_\\_lead]]:before:left-item-rule',
-  'touch:[[data-slot=item]:has(>[data-slot=item\\_\\_lead])+&]:has-[>[data-slot=item\\_\\_lead]]:before:left-item-rule-touch',
-  'tv:[[data-slot=item]:has(>[data-slot=item\\_\\_lead])+&]:has-[>[data-slot=item\\_\\_lead]]:before:left-item-rule-tv',
-  'not-[[data-slot=list]>[data-slot=item]+&]:before:hidden',
+  '[[data-slot=ed-item]:has(>[data-slot=ed-item\\_\\_lead])+&]:has-[>[data-slot=ed-item\\_\\_lead]]:before:left-item-rule',
+  'touch:[[data-slot=ed-item]:has(>[data-slot=ed-item\\_\\_lead])+&]:has-[>[data-slot=ed-item\\_\\_lead]]:before:left-item-rule-touch',
+  'tv:[[data-slot=ed-item]:has(>[data-slot=ed-item\\_\\_lead])+&]:has-[>[data-slot=ed-item\\_\\_lead]]:before:left-item-rule-tv',
+  'not-[[data-slot=ed-list]>[data-slot=ed-item]+&]:before:hidden',
 ].join(' ')
 
 // The row: at least 44 · 56 · 96 tall, padding 10 × 16 · 12 × 16 · 20 × 32. A row that does

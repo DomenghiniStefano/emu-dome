@@ -28,7 +28,7 @@ async function group(disabled?: string) {
         ),
     ),
   ])
-  const cards = [...root.querySelectorAll<HTMLElement>('[data-slot="card--choice"]')]
+  const cards = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-card"][data-card="choice"]')]
   cards.forEach((c, i) => place(c, (i % 2) * 100, Math.floor(i / 2) * 100))
   return { value, cards }
 }

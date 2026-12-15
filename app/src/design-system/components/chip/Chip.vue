@@ -25,7 +25,7 @@ function toggle(e: MouseEvent) {
 <template>
   <button
     type="button"
-    data-slot="chip"
+    data-slot="ed-chip"
     data-ring
     :aria-pressed="on ? 'true' : 'false'"
     :aria-disabled="disabled ? 'true' : undefined"

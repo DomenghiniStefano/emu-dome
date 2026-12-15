@@ -8,7 +8,7 @@ defineProps<{ facts: CardFact[] }>()
 </script>
 
 <template>
-  <dl data-slot="facts" :class="FACTS">
+  <dl data-slot="ed-facts" :class="FACTS">
     <template v-for="fact in facts" :key="fact.label">
       <dt :class="FACT_LABEL">{{ fact.label }}</dt>
       <dd :class="cn(FACT_VALUE, fact.code && FACT_CODE)">{{ fact.value }}</dd>

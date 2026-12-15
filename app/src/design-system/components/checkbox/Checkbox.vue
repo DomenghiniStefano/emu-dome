@@ -35,7 +35,7 @@ const state = computed(() => (props.mixed ? 'mixed' : checked.value ? 'on' : 'of
 </script>
 
 <template>
-  <label data-slot="choice" data-ring="within" :data-state="state" :class="CHOICE_ROW">
+  <label data-slot="ed-choice" data-ring="within" :data-state="state" :class="CHOICE_ROW">
     <input
       ref="input"
       v-model="checked"
@@ -45,7 +45,7 @@ const state = computed(() => (props.mixed ? 'mixed' : checked.value ? 'on' : 'of
       :class="CHOICE_INPUT"
     />
     <span :class="CHOICE_SLOT" aria-hidden="true">
-      <span data-slot="check" :class="cn(CHOICE_BOX, CHECK_BOX, CHOICE_ON)">
+      <span data-slot="ed-check" :class="cn(CHOICE_BOX, CHECK_BOX, CHOICE_ON)">
         <Check v-if="state === 'on'" :class="CHECK_GLYPH" />
         <Minus v-else-if="state === 'mixed'" :class="CHECK_GLYPH" />
       </span>

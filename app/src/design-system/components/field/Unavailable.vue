@@ -13,7 +13,7 @@ const reasonId = useId()
 </script>
 
 <template>
-  <div data-slot="unavail" :class="UNAVAILABLE">
+  <div data-slot="ed-unavail" :class="UNAVAILABLE">
     <slot :reason-id="reasonId" />
     <FieldNote :id="reasonId" :tone="tone">{{ reason }}</FieldNote>
   </div>

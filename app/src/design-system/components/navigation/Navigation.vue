@@ -64,7 +64,12 @@ defineExpose({ step })
 </script>
 
 <template>
-  <nav data-slot="nav" :aria-label="label" data-nav-once :class="cn(navigationVariants({ edge }))">
+  <nav
+    data-slot="ed-nav"
+    :aria-label="label"
+    data-nav-once
+    :class="cn(navigationVariants({ edge }))"
+  >
     <Kbd v-if="keys" :shape="KbdShape.Shoulder" :class="NAVIGATION_KEY" aria-hidden="true">{{
       keys.prev
     }}</Kbd>
@@ -72,7 +77,7 @@ defineExpose({ step })
       v-for="item in items"
       :key="item.id"
       type="button"
-      data-slot="nav__item"
+      data-slot="ed-nav__item"
       data-ring="inset-touch"
       :tabindex="item.id === stop ? 0 : -1"
       :aria-current="item.id === current ? 'page' : undefined"
@@ -80,10 +85,10 @@ defineExpose({ step })
       @focus="focused = item.id"
       @click="emit('pick', item.id)"
     >
-      <span data-slot="nav__pill" :class="NAVIGATION_PILL">
+      <span data-slot="ed-nav__pill" :class="NAVIGATION_PILL">
         <component :is="item.icon" :class="NAVIGATION_ICON" aria-hidden="true" />
       </span>
-      <span data-slot="nav__label" :class="NAVIGATION_LABEL">{{ item.label }}</span>
+      <span data-slot="ed-nav__label" :class="NAVIGATION_LABEL">{{ item.label }}</span>
     </button>
     <Kbd v-if="keys" :shape="KbdShape.Shoulder" :class="NAVIGATION_KEY" aria-hidden="true">{{
       keys.next

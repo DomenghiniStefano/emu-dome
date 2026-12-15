@@ -29,7 +29,7 @@ describe('Chip', () => {
         ),
       ]),
     ])
-    const [one, two] = root.querySelectorAll<HTMLElement>('[data-slot="chip"]')
+    const [one, two] = root.querySelectorAll<HTMLElement>('[data-slot="ed-chip"]')
     place(one!, 0, 0)
     place(two!, 40, 0)
     expect(document.activeElement).toBe(one)
@@ -61,7 +61,7 @@ describe('Chip', () => {
       ),
       h('button', { id: 'after' }, 'After'),
     ])
-    const chip = root.querySelector<HTMLElement>('[data-slot="chip"]')!
+    const chip = root.querySelector<HTMLElement>('[data-slot="ed-chip"]')!
     expect(chip.getAttribute('aria-disabled')).toBe('true')
     expect(document.activeElement).toBe(root.querySelector('#after'))
     chip.click()

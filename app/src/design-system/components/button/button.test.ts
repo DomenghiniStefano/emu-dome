@@ -100,6 +100,6 @@ describe('Button states', () => {
     )
     const el = w.get('button').element
     expect(el.getAttribute('aria-label')).toBe('Notifications: 3 unread')
-    expect(el.querySelector('[data-slot="badge"]')?.textContent).toBe('3')
+    expect(el.querySelector('[data-slot="ed-badge"]')?.textContent).toBe('3')
   })
 })

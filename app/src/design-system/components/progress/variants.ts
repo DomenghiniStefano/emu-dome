@@ -16,7 +16,7 @@ export const ProgressOutcome = {
 } as const
 export type ProgressOutcome = (typeof ProgressOutcome)[keyof typeof ProgressOutcome]
 
-export const PROGRESS = 'flex min-w-0 flex-col gap-1.5 font-sans in-data-[slot=banner]:mt-1.5'
+export const PROGRESS = 'flex min-w-0 flex-col gap-1.5 font-sans in-data-[slot=ed-banner]:mt-1.5'
 export const PROGRESS_HEAD =
   'flex justify-between gap-3 text-caption font-normal text-ink-muted touch:text-caption-touch tv:text-caption-tv'
 export const PROGRESS_LABEL = 'inline-flex items-center gap-1.5 font-medium text-ink'

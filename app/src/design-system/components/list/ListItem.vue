@@ -75,7 +75,7 @@ function guard(e: MouseEvent) {
   <component
     :is="as"
     :type="as === 'button' ? 'button' : undefined"
-    data-slot="item"
+    data-slot="ed-item"
     :data-ring="interactive ? 'inset' : undefined"
     :data-tone="tone"
     :aria-disabled="disabled ? 'true' : undefined"
@@ -87,16 +87,16 @@ function guard(e: MouseEvent) {
     "
     @click.capture="guard"
   >
-    <span v-if="icon || $slots.lead" data-slot="item__lead" :class="ITEM_LEAD">
+    <span v-if="icon || $slots.lead" data-slot="ed-item__lead" :class="ITEM_LEAD">
       <slot name="lead"><component :is="icon" :class="ITEM_LEAD_ICON" aria-hidden="true" /></slot>
     </span>
-    <span data-slot="item__text" :class="ITEM_TEXT">
+    <span data-slot="ed-item__text" :class="ITEM_TEXT">
       <slot>
-        <span data-slot="item__title" :class="ITEM_TITLE">{{ title }}</span>
-        <span v-if="sub" data-slot="item__sub" :class="ITEM_SUB">{{ sub }}</span>
+        <span data-slot="ed-item__title" :class="ITEM_TITLE">{{ title }}</span>
+        <span v-if="sub" data-slot="ed-item__sub" :class="ITEM_SUB">{{ sub }}</span>
       </slot>
     </span>
-    <span v-if="hasTrail" data-slot="item__trail" :class="itemTrailVariants({ trail })">
+    <span v-if="hasTrail" data-slot="ed-item__trail" :class="itemTrailVariants({ trail })">
       <span v-if="value !== undefined">{{ value }}</span>
       <span v-if="trail === ListItemTrail.Jump && section">{{ section }}</span>
       <slot name="trail" />

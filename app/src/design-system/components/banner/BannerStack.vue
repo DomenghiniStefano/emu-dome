@@ -36,7 +36,7 @@ async function showAll() {
 </script>
 
 <template>
-  <div ref="root" data-slot="banners" :class="BANNER_STACK">
+  <div ref="root" data-slot="ed-banners" :class="BANNER_STACK">
     <div v-for="item in stack.shown" :key="item.key" class="contents" :data-banner-key="item.key">
       <slot :item="item" />
     </div>

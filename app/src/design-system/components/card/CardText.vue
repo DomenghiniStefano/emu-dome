@@ -13,7 +13,7 @@ const props = withDefaults(
 <template>
   <component
     :is="as"
-    :data-slot="`card__${kind}`"
+    :data-slot="`ed-card__${kind}`"
     :class="cn(cardTextVariants({ kind }), props.class)"
   >
     <slot />

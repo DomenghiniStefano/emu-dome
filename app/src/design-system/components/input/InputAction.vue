@@ -19,7 +19,7 @@ function guard(e: MouseEvent) {
 <template>
   <button
     type="button"
-    data-slot="input__action"
+    data-slot="ed-input__action"
     data-ring
     :aria-label="label"
     :title="label"

@@ -27,7 +27,7 @@ export const BINDING_HEAD_KEY = 'w-(--d-bind-w) border-l border-transparent pl-3
 // `.ed-list > .ed-setting + .ed-setting`, the Banner between them). A keyboard-only row is not
 // there in TV.
 export const bindingVariants = cva(
-  'group/bind relative before:absolute before:top-0 before:right-0 before:left-4 before:hidden before:border-t before:border-outline-variant tv:before:left-8 [[data-slot=list]>[data-slot=ed-bind]+&]:before:block [[data-slot=ed-bind]:has(>[data-slot=ed-bind-resolve])+&]:before:hidden',
+  'group/bind relative before:absolute before:top-0 before:right-0 before:left-4 before:hidden before:border-t before:border-outline-variant tv:before:left-8 [[data-slot=ed-list]>[data-slot=ed-bind]+&]:before:block [[data-slot=ed-bind]:has(>[data-slot=ed-bind-resolve])+&]:before:hidden',
   {
     variants: {
       fixed: { true: 'tv:hidden', false: '' },

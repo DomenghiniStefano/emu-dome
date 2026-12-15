@@ -93,7 +93,7 @@ function guard(e: MouseEvent) {
 <template>
   <button
     type="button"
-    data-slot="btn"
+    data-slot="ed-btn"
     data-ring
     :data-emphasis="emphasis"
     :aria-label="labelled ? label : undefined"

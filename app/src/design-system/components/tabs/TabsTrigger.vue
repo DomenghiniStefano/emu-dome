@@ -20,7 +20,7 @@ const tab = ref<InstanceType<typeof TabsTrigger> | null>(null)
 // Only the row scrolls (never the page, as scrollIntoView would), on the press and at the start.
 function reveal() {
   const el = tab.value?.$el as HTMLElement | undefined
-  const row = el?.closest<HTMLElement>('[data-slot="tabs"]')
+  const row = el?.closest<HTMLElement>('[data-slot="ed-tabs"]')
   if (!el || !row || tabs.modelValue.value !== props.value) return
   const [t, r] = [el.getBoundingClientRect(), row.getBoundingClientRect()]
   const pad = parseFloat(getComputedStyle(row).scrollPaddingLeft) || 0
@@ -43,7 +43,7 @@ function guard(e: Event) {
 <template>
   <TabsTrigger
     ref="tab"
-    data-slot="tab"
+    data-slot="ed-tab"
     data-ring="inset"
     :value="value"
     :aria-disabled="disabled ? 'true' : undefined"

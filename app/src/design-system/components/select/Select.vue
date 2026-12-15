@@ -71,7 +71,7 @@ const reference = computed(() => (trigger.value ? zoomedReference(trigger.value.
     <SelectTrigger
       ref="trigger"
       v-bind="$attrs"
-      data-slot="select"
+      data-slot="ed-select"
       data-ring
       :aria-labelledby="labelledby"
       :title="inline ? undefined : chosen"
@@ -84,7 +84,7 @@ const reference = computed(() => (trigger.value ? zoomedReference(trigger.value.
     </SelectTrigger>
     <SelectPortal>
       <SelectContent
-        data-slot="listbox"
+        data-slot="ed-listbox"
         position="popper"
         side="bottom"
         :align="inline ? 'start' : 'end'"
@@ -98,7 +98,7 @@ const reference = computed(() => (trigger.value ? zoomedReference(trigger.value.
             <SelectItem
               v-for="option in options"
               :key="option.value"
-              data-slot="option"
+              data-slot="ed-option"
               data-ring="inset"
               :value="option.value"
               :disabled="option.disabled"

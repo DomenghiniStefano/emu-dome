@@ -63,33 +63,33 @@ const status = computed(() => props.layout === BannerLayout.Status)
 <template>
   <component
     :is="status ? 'section' : 'div'"
-    data-slot="banner"
+    data-slot="ed-banner"
     :data-surface="Surface.Overlay"
     :role="status ? undefined : 'status'"
     :class="cn(bannerVariants({ tone, layout }), props.class)"
   >
-    <span data-slot="banner__icon" :class="bannerIconVariants({ tone })">
+    <span data-slot="ed-banner__icon" :class="bannerIconVariants({ tone })">
       <component :is="icon ?? ICONS[tone]" :class="BANNER_ICON" aria-hidden="true" />
     </span>
-    <div data-slot="banner__body" :class="bannerBodyVariants({ layout })">
-      <div v-if="status" data-slot="banner__main" :class="BANNER_MAIN">
-        <div data-slot="banner__titles" :class="BANNER_TITLES">
-          <component :is="titleAs" data-slot="banner__title" :class="BANNER_TITLE">{{
+    <div data-slot="ed-banner__body" :class="bannerBodyVariants({ layout })">
+      <div v-if="status" data-slot="ed-banner__main" :class="BANNER_MAIN">
+        <div data-slot="ed-banner__titles" :class="BANNER_TITLES">
+          <component :is="titleAs" data-slot="ed-banner__title" :class="BANNER_TITLE">{{
             title
           }}</component>
           <p v-if="$slots.meta" :class="BANNER_META"><slot name="meta" /></p>
         </div>
-        <div v-if="$slots.meter" data-slot="banner__meter" :class="BANNER_METER">
+        <div v-if="$slots.meter" data-slot="ed-banner__meter" :class="BANNER_METER">
           <slot name="meter" />
         </div>
       </div>
       <template v-else>
-        <p v-if="title" data-slot="banner__title" :class="BANNER_TITLE">{{ title }}</p>
-        <p v-if="$slots.default" data-slot="banner__text" :class="BANNER_TEXT"><slot /></p>
+        <p v-if="title" data-slot="ed-banner__title" :class="BANNER_TITLE">{{ title }}</p>
+        <p v-if="$slots.default" data-slot="ed-banner__text" :class="BANNER_TEXT"><slot /></p>
       </template>
       <div
         v-if="$slots.actions"
-        data-slot="banner__actions"
+        data-slot="ed-banner__actions"
         :class="bannerActionsVariants({ layout })"
       >
         <slot name="actions" />

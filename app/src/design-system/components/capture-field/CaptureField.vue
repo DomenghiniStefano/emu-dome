@@ -44,7 +44,7 @@ function onKey(e: KeyboardEvent, listening: boolean) {
 <template>
   <button
     type="button"
-    data-slot="capture"
+    data-slot="ed-capture"
     data-ring
     :aria-labelledby="labelledby"
     :data-state="state"
@@ -56,7 +56,7 @@ function onKey(e: KeyboardEvent, listening: boolean) {
       <span>{{ texts.captureListening }}</span>
       <span
         v-if="countdown !== undefined"
-        data-slot="capture__count"
+        data-slot="ed-capture__count"
         :class="CAPTURE_COUNT"
         aria-hidden="true"
       >

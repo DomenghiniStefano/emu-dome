@@ -24,7 +24,7 @@ describe('Slider', () => {
     expect(thumb.getAttribute('aria-labelledby')).toBe('vol')
     expect(thumb.getAttribute('aria-valuetext')).toBe('45 %')
     expect(thumb.getAttribute('aria-valuenow')).toBe('45')
-    expect(root.querySelector('[data-slot="slider__value"]')!.textContent).toBe('45 %')
+    expect(root.querySelector('[data-slot="ed-slider__value"]')!.textContent).toBe('45 %')
   })
 
   it('left / right stay on the thumb; down leaves it', async () => {
@@ -50,7 +50,7 @@ describe('Slider', () => {
     const root = await scope(() => [
       h(Slider, { modelValue: 2, min: 0, max: 8, step: 1, marks: true, valueText: '200 %' }),
     ])
-    expect(root.querySelectorAll('[data-slot="slider__ticks"] i')).toHaveLength(9)
+    expect(root.querySelectorAll('[data-slot="ed-slider__ticks"] i')).toHaveLength(9)
   })
 
   it('unavailable: aria-disabled, out of reach', async () => {

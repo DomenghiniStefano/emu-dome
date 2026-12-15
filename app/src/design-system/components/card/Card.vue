@@ -12,7 +12,7 @@ const props = withDefaults(defineProps<{ as?: string; class?: HTMLAttributes['cl
 </script>
 
 <template>
-  <component :is="as" data-slot="card" :class="cn(CARD, props.class)">
+  <component :is="as" data-slot="ed-card" :class="cn(CARD, props.class)">
     <slot />
   </component>
 </template>
