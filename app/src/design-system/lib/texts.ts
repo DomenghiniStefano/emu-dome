@@ -22,6 +22,39 @@ export interface DsTexts {
   /** The help under a CaptureField listening: Esc on the keyboard, Home on the controller. */
   captureCancelKeyboard: string
   captureCancelController: string
+  // Ridisegno 08: the controls' words.
+  /** A setting row changed from its default: «Modificato», and its «Ripristina» (BindingRow). */
+  settingModified: string
+  settingReset: string
+  /** «Ripristina»'s accessible name, the row's name in `{name}`: «Ripristina: B». */
+  settingResetName: string
+  /** A BindingHead's two pairs: «Nel gioco · Sul controller», «Azione · Tasto». */
+  bindHeadGame: string
+  bindHeadController: string
+  bindHeadAction: string
+  bindHeadKey: string
+  /** The one announcement while a BindingRow listens: «In ascolto: premi un tasto». */
+  bindListening: string
+  /** The choices for a key another row uses: «Sposta qui», «Scambia i tasti», «Annulla». */
+  bindMove: string
+  bindSwap: string
+  bindCancel: string
+  /** A row not there yet («Prossimamente»), one for the Nintendo DS only («Solo Nintendo DS»). */
+  bindSoon: string
+  bindDsOnly: string
+  /** A key the keyboard alone has, read and never changed: «solo da tastiera». */
+  bindKeyboardOnly: string
+  /** TesterCard: its title «Prova i pulsanti», «Nessun pulsante premuto», the last press
+   * («Ultimo pulsante premuto: {button} · nel gioco: {action}», `{action}` «niente» when it does
+   * nothing) and the way out with a controller («Premi {key} per uscire dalla prova»). The
+   * `{…}` stay in the text: the card puts the names there. */
+  testerTitle: string
+  testerIdle: string
+  testerLast: string
+  testerNothing: string
+  testerExit: string
+  /** TouchControls: the quick menu's button, the one touch control a screen reader reaches. */
+  padMenu: string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')

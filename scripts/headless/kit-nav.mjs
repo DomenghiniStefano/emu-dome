@@ -249,6 +249,45 @@ check('ds capture: A starts listening', await js('document.activeElement.dataset
 await press('Escape')
 check('ds capture: Esc stops it', await active(), 'F1')
 
+// Ridisegno 08: BindingRow and TesterCard with the controller (the Kit's desktop samples).
+const bindField = title =>
+  `[...document.querySelectorAll('[data-slot="ed-bind"]')].find(r => r.querySelector('[data-slot="ed-setting__title"]').textContent === ${JSON.stringify(title)}).querySelector('[data-slot="capture"]')`
+await js(`${bindField('Start')}.focus()`)
+await pad('confirm')
+check('ds bind: A on the key starts listening', await js(`${bindField('Start')}.dataset.state`), 'listening')
+await press('Escape')
+check('ds bind: Esc stops it', await js(`${bindField('Start')}.dataset.state !== 'listening'`), true)
+await focusText('button', 'Sposta qui')
+await pad('confirm')
+check('ds bind: a choice closes the Banner', await js('!document.querySelector(\'[data-slot="ed-bind-resolve"]\')'), true)
+check('ds bind: the focus goes back to its row\'s field', await js(`document.activeElement?.dataset.slot === 'capture' && document.activeElement.closest('[data-slot="ed-bind"]').querySelector('[data-slot="ed-setting__title"]').textContent`), 'Select')
+await pad('confirm')
+check('ds bind: a press opens it again, the focus on «Sposta qui»', await active(), 'Sposta qui')
+await js(`${bindField('Chiudi il coperchio')}.focus()`)
+await pad('down')
+check('ds bind: the controller skips a «Prossimamente» row', await js(`document.activeElement !== ${bindField('Riavvolgi')}`), true)
+const tester = '[data-slot="ed-tester"]'
+await focus(tester)
+await pad('right')
+check('ds tester: the card is a stop of its own for the controller', await js(`document.activeElement !== document.querySelector('${tester}') && document.activeElement.dataset.slot`), 'ed-tester')
+// A sample drawn with its Banner open does not take the focus at the page's load.
+await send('Page.navigate', { url: `${baseUrl}?ds&load#kit` })
+await sleep(3500)
+check('ds bind: the page does not jump to «Sposta qui» at load', await active() !== 'Sposta qui', true)
+// In TV the focused row fills with `surface-bright` as well as the ring (bundle.css 1769). A
+// background tab fires no focus events and matches no `:focus`: focus emulation, as a window in
+// front; the row is reached with a controller step.
+await send('Page.navigate', { url: `${baseUrl}?ds&density=tv&nav#kit` })
+await sleep(3500)
+await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+await js(`${bindField('B')}.focus()`)
+await pad('up')
+check('ds bind tv: the controller lands on the row A', await js(`document.activeElement === ${bindField('A')}`), true)
+const rowBg = title => js(`getComputedStyle(${bindField(title)}.closest('[data-slot="ed-setting"]')).backgroundColor`)
+const bright = await js(`(() => { const d = document.createElement('div'); d.style.background = 'var(--surface-bright)'; document.querySelector('main').append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c })()`)
+check('ds bind tv: the focused row is surface-bright', await rowBg('A'), bright)
+check('ds bind tv: another row is not', (await rowBg('B')) !== bright, true)
+
 ws.close()
 await fetch(`http://127.0.0.1:${cdpPort}/json/close/${target.id}`)
 console.log(failures ? `${failures} failed` : 'all passed')

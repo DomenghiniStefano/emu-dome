@@ -65,6 +65,10 @@ describe('themeKeys', () => {
       ...roles,
       ...roles.map(r => `${r}-touch`),
       ...roles.map(r => `${r}-tv`),
+      // Ridisegno 08: the touch controls' letters, the same in every density.
+      'pad-face',
+      'pad-shoulder',
+      'pad-system',
     ])
     expect(themeKeys(radius, ThemeNamespace.Radius)).toEqual([
       'xs',

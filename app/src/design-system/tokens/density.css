@@ -1,0 +1,81 @@
+/* Ridisegno 08: the controls' density variables, named and set as bundle.css does: the desktop value
+   on :root, again under `[data-density='touch']` (the phone) and `[data-layout='tv']` (TV values drawn
+   for 1920 x 1080, times `--tv-scale`). Components read them by name (`w-(--d-bind-w)`).
+   - `--d-bind-w`: a BindingRow group's key column (bundle.css 79 / 97 / 115).
+   - `--d-tester-w`: a TesterCard's width (same lines).
+   - `--d-icon`: the density's small icon, 16 / 20 / 24 (bundle.css 71 / 89 / 107).
+   - `--d-tag-h` inside a TesterCard's keys: 28 / 36 / 48 (bundle.css 758-760, `.ed-tester__keys`).
+   Names not in the Kit (it writes the value as a formula):
+   - `--d-tester-shoulder-w`: a shoulder key at least 1.75 times its height (bundle.css 765).
+   - `--d-setting-control-min`: a setting row's control as tall as a name and its line under it,
+     `calc(var(--d-label-lh) + var(--spacing-0.5) + var(--d-caption-lh))` (bundle.css 653).
+   - `--d-capture-hint-pull`: a key's position after it in a CaptureField moves back by half the
+     field's gap, `calc(var(--d-gap) * -0.5)` (bundle.css 731).
+   Both written with the type and spacing tokens they come from (the text column's `gap-0.5`, the
+   field's `gap-1.5 · 2 · 3`, components/fieldBox.ts), so a change there follows. */
+:root {
+  --d-bind-w: 200px;
+  --d-tester-w: 288px;
+  --d-icon: var(--size-icon-sm);
+  --d-setting-control-min: calc(
+    var(--text-label--line-height) + var(--spacing-0\.5) + var(--text-caption--line-height)
+  );
+  --d-capture-hint-pull: calc(var(--spacing-1\.5) * -0.5);
+}
+[data-density='touch'] {
+  --d-bind-w: 192px;
+  --d-tester-w: 100%;
+  --d-icon: var(--size-icon);
+  --d-setting-control-min: calc(
+    var(--text-label-touch--line-height) + var(--spacing-0\.5) +
+      var(--text-caption-touch--line-height)
+  );
+  --d-capture-hint-pull: calc(var(--spacing-2) * -0.5);
+}
+[data-layout='tv'] {
+  --d-bind-w: calc(360px * var(--tv-scale));
+  --d-tester-w: calc(560px * var(--tv-scale));
+  --d-icon: var(--size-icon-lg);
+  --d-setting-control-min: calc(
+    var(--text-label-tv--line-height) + var(--spacing-0\.5) + var(--text-caption-tv--line-height)
+  );
+  --d-capture-hint-pull: calc(var(--spacing-3) * -0.5);
+}
+[data-slot='ed-tester__keys'] {
+  --d-tag-h: 28px;
+  --d-tester-shoulder-w: calc(var(--d-tag-h) * 1.75);
+}
+[data-density='touch'] [data-slot='ed-tester__keys'] {
+  --d-tag-h: 36px;
+}
+[data-layout='tv'] [data-slot='ed-tester__keys'] {
+  --d-tag-h: calc(48px * var(--tv-scale));
+}
+
+/* Ridisegno 08: the touch controls' own values (`.ed-pad`, `--pk-*`, bundle.css 775-778), the same
+   in every density and every theme: the style «Fumé» on the pad, «Contorno» (`ed-pad--outline`)
+   changing only the fill, the edge and the held fill. Not in the Kit: `--pk-menu-icon` (the quick
+   menu's glyph, written 18px in bundle.css 787). */
+[data-slot='ed-pad'] {
+  --pk-fill: var(--pad-smoke);
+  --pk-edge: var(--pad-smoke-edge);
+  --pk-held: var(--pad-smoke-held);
+  --pk-line: 1.5px;
+  --pk-opacity: 0.6;
+  --pk-opacity-held: 0.9;
+  --pk-face: 48px;
+  --pk-dpad: 116px;
+  --pk-stick: 104px;
+  --pk-knob: 56px;
+  --pk-sh-w: 84px;
+  --pk-sh-h: 36px;
+  --pk-sys-w: 60px;
+  --pk-sys-h: 32px;
+  --pk-menu: 36px;
+  --pk-menu-icon: 18px;
+}
+[data-slot='ed-pad'][data-pad='outline'] {
+  --pk-fill: transparent;
+  --pk-edge: var(--pad-outline-edge);
+  --pk-held: var(--pad-outline-held);
+}

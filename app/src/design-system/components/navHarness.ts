@@ -39,6 +39,27 @@ export const TEST_TEXTS: DsTexts = {
   captureChange: 'Change',
   captureCancelKeyboard: 'Esc to cancel',
   captureCancelController: 'Home to cancel',
+  // Ridisegno 08
+  settingModified: 'Changed',
+  settingReset: 'Reset',
+  settingResetName: 'Reset: {name}',
+  bindHeadGame: 'In the game',
+  bindHeadController: 'On the controller',
+  bindHeadAction: 'Action',
+  bindHeadKey: 'Key',
+  bindListening: 'Listening: press a key',
+  bindMove: 'Move here',
+  bindSwap: 'Swap keys',
+  bindCancel: 'Cancel',
+  bindSoon: 'Coming soon',
+  bindDsOnly: 'Nintendo DS only',
+  bindKeyboardOnly: 'keyboard only',
+  testerTitle: 'Try the buttons',
+  testerIdle: 'No button pressed',
+  testerLast: 'Last button pressed: {button} · in the game: {action}',
+  testerNothing: 'nothing',
+  testerExit: 'Press {key} to stop trying',
+  padMenu: 'Quick menu',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */
