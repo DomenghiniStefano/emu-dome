@@ -37,12 +37,14 @@ describe('BindingRow', () => {
     dispatchNav('confirm')
     await nextTick()
     expect(listening.value).toBe(true)
-    expect(root.querySelector('[data-slot="setting__origin"]')!.textContent).toBe('Esc to cancel')
+    expect(root.querySelector('[data-slot="ed-setting__origin"]')!.textContent).toBe(
+      'Esc to cancel',
+    )
     expect(root.querySelector('[aria-live="polite"]')!.textContent).toBe('Listening: press a key')
     key('Escape')
     await nextTick()
     expect(aborted).toBe(1)
-    expect(root.querySelector('[data-slot="setting__origin"]')).toBeNull()
+    expect(root.querySelector('[data-slot="ed-setting__origin"]')).toBeNull()
     expect(root.querySelector('[aria-live="polite"]')!.textContent).toBe('')
   })
 
@@ -50,7 +52,9 @@ describe('BindingRow', () => {
     const root = await scope(() => [
       h(BindingRow, { title: 'Start', listening: true, controller: true }),
     ])
-    expect(root.querySelector('[data-slot="setting__origin"]')!.textContent).toBe('Home to cancel')
+    expect(root.querySelector('[data-slot="ed-setting__origin"]')!.textContent).toBe(
+      'Home to cancel',
+    )
   })
 
   it('the field is named by the row and its content, described by its states', async () => {
@@ -119,7 +123,7 @@ describe('BindingRow', () => {
       await nextTick()
       await nextTick()
       expect(chosen.at(-1)).toBe(choice)
-      expect(root.querySelector('[data-slot="bind-resolve"]')).toBeNull()
+      expect(root.querySelector('[data-slot="ed-bind-resolve"]')).toBeNull()
       expect(document.activeElement).toBe(field(root))
     }
   })
@@ -153,7 +157,7 @@ describe('BindingRow', () => {
       h(BindingRow, { title: 'Close the lid', dsOnly: true }, () => h(Kbd, () => 'L3')),
     ])
     expect(root.querySelectorAll('[data-slot="capture"]')).toHaveLength(1)
-    expect(root.querySelector('[data-slot="bind-fixed"]')!.textContent).toBe('F11keyboard only')
+    expect(root.querySelector('[data-slot="ed-bind-fixed"]')!.textContent).toBe('F11keyboard only')
     expect(root.querySelector('[data-slot="badge"]')!.textContent).toBe('Nintendo DS only')
   })
 })

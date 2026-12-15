@@ -20,7 +20,7 @@ const texts = useDsTexts()
   <button
     v-if="props.kind === PadKeyKind.Menu"
     type="button"
-    data-slot="pad__key"
+    data-slot="ed-pad__key"
     :data-held="held || undefined"
     :aria-label="texts.padMenu"
     :class="padKeyVariants({ kind, chosen })"
@@ -30,7 +30,7 @@ const texts = useDsTexts()
   <button
     v-else
     type="button"
-    data-slot="pad__key"
+    data-slot="ed-pad__key"
     :data-held="held || undefined"
     aria-hidden="true"
     tabindex="-1"

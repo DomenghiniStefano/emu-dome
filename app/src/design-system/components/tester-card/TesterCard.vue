@@ -76,16 +76,18 @@ function focusOut(e: FocusEvent) {
 <template>
   <Card
     as="section"
-    data-slot="tester"
+    data-slot="ed-tester"
     data-ring
     tabindex="0"
     :aria-labelledby="titleId"
     :class="TESTER"
     @focusout="focusOut"
   >
-    <h4 :id="titleId" data-slot="tester__title" :class="TESTER_TITLE">{{ texts.testerTitle }}</h4>
-    <p v-if="prompt" data-slot="tester__prompt" :class="TESTER_PROMPT">{{ prompt }}</p>
-    <div data-slot="tester__keys" aria-hidden="true" :class="TESTER_KEYS">
+    <h4 :id="titleId" data-slot="ed-tester__title" :class="TESTER_TITLE">
+      {{ texts.testerTitle }}
+    </h4>
+    <p v-if="prompt" data-slot="ed-tester__prompt" :class="TESTER_PROMPT">{{ prompt }}</p>
+    <div data-slot="ed-tester__keys" aria-hidden="true" :class="TESTER_KEYS">
       <Kbd
         v-for="k in keys"
         :key="k.id"
@@ -97,14 +99,14 @@ function focusOut(e: FocusEvent) {
         <template v-else>{{ k.label }}</template>
       </Kbd>
     </div>
-    <p data-slot="tester__status" aria-hidden="true" :class="TESTER_STATUS">
+    <p data-slot="ed-tester__status" aria-hidden="true" :class="TESTER_STATUS">
       <template v-for="(p, i) in status" :key="i">
         <b v-if="p.name" :class="TESTER_NAME">{{ p.text }}</b>
         <template v-else>{{ p.text }}</template>
       </template>
     </p>
     <p role="status" :class="TESTER_ANNOUNCE">{{ announced }}</p>
-    <p v-if="exitKey" data-slot="tester__status" :class="TESTER_STATUS">
+    <p v-if="exitKey" data-slot="ed-tester__status" :class="TESTER_STATUS">
       <template v-for="(p, i) in exitParts" :key="i">
         <Kbd v-if="'place' in p" :shape="KbdShape.Shoulder">{{ exitKey }}</Kbd>
         <template v-else>{{ p.text }}</template>

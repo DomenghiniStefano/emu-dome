@@ -19,7 +19,7 @@ describe('TouchControls', () => {
         h(PadKey, { kind: PadKeyKind.Menu }),
       ]),
     ])
-    const keys = root.querySelectorAll<HTMLElement>('[data-slot="pad__key"]')
+    const keys = root.querySelectorAll<HTMLElement>('[data-slot="ed-pad__key"]')
     expect([...keys].map(k => k.getAttribute('aria-hidden'))).toEqual(['true', 'true', null])
     expect(keys[2]!.getAttribute('aria-label')).toBe('Quick menu')
     expect([...keys].map(k => k.getAttribute('tabindex'))).toEqual(['-1', '-1', null])
@@ -36,24 +36,24 @@ describe('TouchControls', () => {
         h(PadStick, { held: knob.value !== undefined, knob: knob.value }),
       ]),
     ])
-    expect(root.querySelector('[data-slot="pad"]')!.getAttribute('data-pad')).toBe('outline')
-    const lit = () => root.querySelectorAll('[data-slot="pad__dpad"] [data-held]').length
-    expect(root.querySelector('[data-slot="pad__key"]')!.hasAttribute('data-held')).toBe(false)
+    expect(root.querySelector('[data-slot="ed-pad"]')!.getAttribute('data-pad')).toBe('outline')
+    const lit = () => root.querySelectorAll('[data-slot="ed-pad__dpad"] [data-held]').length
+    expect(root.querySelector('[data-slot="ed-pad__key"]')!.hasAttribute('data-held')).toBe(false)
     expect(lit()).toBe(0)
 
     key.value = true
     dirs.value = ['up', 'right']
     knob.value = { x: 14, y: -10 }
     await nextTick()
-    expect(root.querySelector('[data-slot="pad__key"]')!.hasAttribute('data-held')).toBe(true)
+    expect(root.querySelector('[data-slot="ed-pad__key"]')!.hasAttribute('data-held')).toBe(true)
     expect(lit()).toBe(2)
-    expect(root.querySelector('[data-slot="pad__stick"]')!.hasAttribute('data-held')).toBe(true)
-    expect(root.querySelector<HTMLElement>('[data-slot="pad__knob"]')!.style.transform).toBe(
+    expect(root.querySelector('[data-slot="ed-pad__stick"]')!.hasAttribute('data-held')).toBe(true)
+    expect(root.querySelector<HTMLElement>('[data-slot="ed-pad__knob"]')!.style.transform).toBe(
       'translate(14px, -10px)',
     )
 
     knob.value = undefined
     await nextTick()
-    expect(root.querySelector<HTMLElement>('[data-slot="pad__knob"]')!.style.transform).toBe('')
+    expect(root.querySelector<HTMLElement>('[data-slot="ed-pad__knob"]')!.style.transform).toBe('')
   })
 })

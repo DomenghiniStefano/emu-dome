@@ -20,7 +20,7 @@ const KEYS: TesterKey[] = [
 const down = (root: HTMLElement) =>
   [...root.querySelectorAll<HTMLElement>('[data-slot="kbd"][data-down]')].map(k => k.textContent)
 const status = (root: HTMLElement) =>
-  root.querySelector<HTMLElement>('[data-slot="tester__status"]')!.textContent
+  root.querySelector<HTMLElement>('[data-slot="ed-tester__status"]')!.textContent
 const announced = (root: HTMLElement) =>
   root.querySelector<HTMLElement>('[role="status"]')!.textContent
 
@@ -40,7 +40,7 @@ describe('TesterCard', () => {
     expect(down(root)).toEqual(['L', 'A'])
     expect(status(root)).toBe('Last button pressed: A · in the game: B')
     expect(
-      [...root.querySelectorAll('[data-slot="tester__status"] b')].map(b => b.textContent),
+      [...root.querySelectorAll('[data-slot="ed-tester__status"] b')].map(b => b.textContent),
     ).toEqual(['A', 'B'])
 
     last.value = { button: 'L' }
@@ -68,12 +68,12 @@ describe('TesterCard', () => {
 
   it('with a controller, the line says which key ends the test', async () => {
     const root = await scope(() => [h(TesterCard, { keys: KEYS, held: [], exitKey: 'Home' })])
-    const exit = root.querySelectorAll<HTMLElement>('[data-slot="tester__status"]')[1]!
+    const exit = root.querySelectorAll<HTMLElement>('[data-slot="ed-tester__status"]')[1]!
     expect(exit.textContent).toBe('Press Home to stop trying')
     expect(exit.querySelector('[data-slot="kbd"]')!.textContent).toBe('Home')
 
     const without = await scope(() => [h(TesterCard, { keys: KEYS, held: [] })])
-    expect(without.querySelectorAll('[data-slot="tester__status"]')).toHaveLength(1)
+    expect(without.querySelectorAll('[data-slot="ed-tester__status"]')).toHaveLength(1)
   })
 
   it('with a mouse or a keyboard, the test ends when the focus leaves the card', async () => {
@@ -82,7 +82,7 @@ describe('TesterCard', () => {
       h(TesterCard, { keys: KEYS, held: [], onLeave: () => left++ }),
       h('button', 'Next'),
     ])
-    const card = root.querySelector<HTMLElement>('[data-slot="tester"]')!
+    const card = root.querySelector<HTMLElement>('[data-slot="ed-tester"]')!
     expect(document.activeElement).toBe(card)
     place(card, 0, 0)
     place(root.querySelector('button')!, 0, 50)

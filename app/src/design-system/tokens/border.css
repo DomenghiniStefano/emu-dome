@@ -23,7 +23,3 @@
   --outline-offset-ring-tv: var(--ring-offset-tv);
   --outline-offset-ring-inset: var(--ring-offset-inset);
 }
-/* Ridisegno 08: a touch control's edge (`--pk-line`), the keys' border and the cross's line. */
-@theme static {
-  --border-width-pad-line: 1.5px;
-}

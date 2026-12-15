@@ -17,11 +17,11 @@ const offset = computed(() =>
 
 <template>
   <div
-    data-slot="pad__stick"
+    data-slot="ed-pad__stick"
     :data-held="held || undefined"
     aria-hidden="true"
     :class="padStickVariants({ held })"
   >
-    <span data-slot="pad__knob" :class="padKnobVariants({ held })" :style="offset" />
+    <span data-slot="ed-pad__knob" :class="padKnobVariants({ held })" :style="offset" />
   </div>
 </template>

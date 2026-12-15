@@ -1,8 +1,6 @@
 // The cross as the Kit draws it (TouchControls preview.html), in its 116 box: the outline with arm
 // ends of radius 4, each arm's square (lit while held, clipped to the outline) and its arrow.
 export const PAD_DPAD_BOX = 116
-/** The edge's width in the box's units (`--pk-line`, 1.5: the box is drawn at 116 CSS px). */
-export const PAD_LINE = 1.5
 
 export const PAD_CROSS =
   'M43 1.5H73a4 4 0 0 1 4 4V39H110.5a4 4 0 0 1 4 4V73a4 4 0 0 1-4 4H77V110.5a4 4 0 0 1-4 4H43a4 4 0 0 1-4-4V77H5.5a4 4 0 0 1-4-4V43a4 4 0 0 1 4-4H39V5.5a4 4 0 0 1 4-4Z'

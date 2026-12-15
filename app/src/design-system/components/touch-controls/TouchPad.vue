@@ -8,5 +8,5 @@ withDefaults(defineProps<{ padStyle?: PadStyle }>(), { padStyle: PadStyle.Smoke 
 </script>
 
 <template>
-  <div data-slot="pad" :data-pad="padStyle" :class="PAD"><slot /></div>
+  <div data-slot="ed-pad" :data-pad="padStyle" :class="PAD"><slot /></div>
 </template>

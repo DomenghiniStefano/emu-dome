@@ -2,27 +2,27 @@ import { cva } from 'class-variance-authority'
 
 // Kit «TouchControls» (DS v2): the touch controls over the game, on the phone. Drawn only: where
 // each one goes, what a touch presses and the input stay in components/touch (padGeometry.ts,
-// touchPress.ts, touchLayout.ts). Sizes, letters and opacities are the component's, the same in
-// every density and every theme (the pad sits over the game, not over the app).
+// touchPress.ts, touchLayout.ts). Sizes, letters and opacities are the component's own `--pk-*`
+// (tokens/density.css), the same in every density and every theme (the pad sits over the game).
 
-// The two styles (`touch.tskin`), set once on the pad (`data-pad`), read by every part through
-// `in-data-[pad=…]:` (bundle.css `.ed-pad` / `.ed-pad--outline`, container rules).
+// The two styles (`touch.tskin`), set once on the pad (`data-pad`): the pad's `--pk-fill`,
+// `--pk-edge` and `--pk-held` change with it, as bundle.css's `.ed-pad` / `.ed-pad--outline` do.
 export const PadStyle = {
-  // «Fumé»: `pad-smoke` fill, `pad-smoke-edge` edge.
+  // «Fumé» (`ed-pad`): `pad-smoke` fill, `pad-smoke-edge` edge.
   Smoke: 'smoke',
-  // «Contorno»: no fill, the light `pad-outline-edge` edge.
+  // «Contorno» (`ed-pad--outline`): no fill, the light `pad-outline-edge` edge.
   Outline: 'outline',
 } as const
 export type PadStyle = (typeof PadStyle)[keyof typeof PadStyle]
 
 export const PadKeyKind = {
-  // A B X Y: a circle, 48.
+  // A B X Y (`ed-pad__face`): a circle, 48.
   Face: 'face',
-  // L, R: a pill 84 × 36.
+  // L, R (`ed-pad__shoulder`): a pill 84 × 36.
   Shoulder: 'shoulder',
-  // Select, Start: a pill 60 × 32.
+  // Select, Start (`ed-pad__system`): a pill 60 × 32.
   System: 'system',
-  // The quick menu: a circle 36 holding the `menu` glyph.
+  // The quick menu (`ed-pad__menu`): a circle 36 holding the `menu` glyph.
   Menu: 'menu',
 } as const
 export type PadKeyKind = (typeof PadKeyKind)[keyof typeof PadKeyKind]
@@ -30,18 +30,18 @@ export type PadKeyKind = (typeof PadKeyKind)[keyof typeof PadKeyKind]
 // The pad: the letters', arrows' and glyph's colour, inherited by every part; nothing selectable.
 export const PAD = 'font-sans text-pad-ink select-none'
 
-// A key: its edge and fill by style; at rest 0.6, held (`:active`, or `held` from the screen) the
-// held fill and 0.9: it comes forward, readable under the thumb. No animation: the answer is
+// A key: at rest `--pk-opacity`, held (`:active`, or `held` from the screen) the held fill and
+// `--pk-opacity-held`: it comes forward, readable under the thumb. No animation: the answer is
 // immediate. Shoulders, Select, Start and the menu take the touch on 48 (`touch-target`).
 export const padKeyVariants = cva(
-  'relative m-0 grid cursor-pointer touch-none place-items-center rounded-full border-pad-line border-solid p-0 text-inherit opacity-pad active:opacity-pad-held data-held:opacity-pad-held in-data-[pad=outline]:border-pad-outline-edge in-data-[pad=outline]:bg-transparent in-data-[pad=outline]:active:bg-pad-outline-held in-data-[pad=outline]:data-held:bg-pad-outline-held in-data-[pad=smoke]:border-pad-smoke-edge in-data-[pad=smoke]:bg-pad-smoke in-data-[pad=smoke]:active:bg-pad-smoke-held in-data-[pad=smoke]:data-held:bg-pad-smoke-held',
+  'relative m-0 grid cursor-pointer touch-none place-items-center rounded-full border-(length:--pk-line) border-solid border-(--pk-edge) bg-(--pk-fill) p-0 text-inherit opacity-(--pk-opacity) active:bg-(--pk-held) active:opacity-(--pk-opacity-held) data-held:bg-(--pk-held) data-held:opacity-(--pk-opacity-held)',
   {
     variants: {
       kind: {
-        [PadKeyKind.Face]: 'size-pad-face text-pad-face',
-        [PadKeyKind.Shoulder]: 'touch-target h-pad-shoulder-h w-pad-shoulder-w text-pad-shoulder',
-        [PadKeyKind.System]: 'touch-target h-pad-system-h w-pad-system-w text-pad-system',
-        [PadKeyKind.Menu]: 'touch-target size-pad-menu',
+        [PadKeyKind.Face]: 'size-(--pk-face) text-pad-face',
+        [PadKeyKind.Shoulder]: 'touch-target h-(--pk-sh-h) w-(--pk-sh-w) text-pad-shoulder',
+        [PadKeyKind.System]: 'touch-target h-(--pk-sys-h) w-(--pk-sys-w) text-pad-system',
+        [PadKeyKind.Menu]: 'touch-target size-(--pk-menu)',
       },
       // The key chosen in the layout editor (`is-focus`): the focus ring.
       chosen: {
@@ -53,10 +53,10 @@ export const padKeyVariants = cva(
   },
 )
 // The quick menu's glyph, 18.
-export const PAD_MENU_ICON = 'icon size-pad-menu-icon'
+export const PAD_MENU_ICON = 'icon size-(--pk-menu-icon)'
 
 // The face keys (`.ed-pad__faces`): Nintendo's rhombus, X on top, Y left, A right, B below; with
-// two keys A up right and B down left. Each key is placed by its `data-key`.
+// two keys (`ed-pad__faces--two`) A up right and B down left. Each key is placed by its `data-key`.
 export const padFacesVariants = cva('grid', {
   variants: {
     two: {
@@ -70,47 +70,39 @@ export const padFacesVariants = cva('grid', {
 
 // The cross (`.ed-pad__dpad`): 116, drawn in two passes of one outline (the fill, then the edge
 // over the lit arm, so the edge stays whole). Faded as a key; a held arm brings it forward.
-export const padDpadVariants = cva('relative size-pad-dpad touch-none', {
+export const padDpadVariants = cva('relative size-(--pk-dpad) touch-none', {
   variants: {
-    held: { true: 'opacity-pad-held', false: 'opacity-pad' },
+    held: { true: 'opacity-(--pk-opacity-held)', false: 'opacity-(--pk-opacity)' },
   },
   defaultVariants: { held: false },
 })
 export const PAD_DPAD_SVG = 'absolute inset-0 size-full overflow-visible'
-export const PAD_CROSS_FILL =
-  'stroke-none in-data-[pad=outline]:fill-transparent in-data-[pad=smoke]:fill-pad-smoke'
+export const PAD_CROSS_FILL = 'fill-(--pk-fill) stroke-none'
 export const padArmVariants = cva('', {
   variants: {
-    held: {
-      true: 'in-data-[pad=outline]:fill-pad-outline-held in-data-[pad=smoke]:fill-pad-smoke-held',
-      false: 'fill-transparent',
-    },
+    held: { true: 'fill-(--pk-held)', false: 'fill-transparent' },
   },
   defaultVariants: { held: false },
 })
-export const PAD_CROSS_EDGE =
-  'fill-none in-data-[pad=outline]:stroke-pad-outline-edge in-data-[pad=smoke]:stroke-pad-smoke-edge'
+export const PAD_CROSS_EDGE = 'fill-none stroke-(--pk-edge) stroke-(length:--pk-line)'
 export const PAD_ARROW = 'fill-current'
 
 // The Circle Pad (`.ed-pad__stick`): a ring 104 with its knob 56, which follows the finger and
 // fills while held.
 export const padStickVariants = cva(
-  'grid size-pad-stick touch-none place-items-center rounded-full border-pad-line border-solid in-data-[pad=outline]:border-pad-outline-edge in-data-[pad=outline]:bg-transparent in-data-[pad=smoke]:border-pad-smoke-edge in-data-[pad=smoke]:bg-pad-smoke',
+  'grid size-(--pk-stick) touch-none place-items-center rounded-full border-(length:--pk-line) border-solid border-(--pk-edge) bg-(--pk-fill)',
   {
     variants: {
-      held: { true: 'opacity-pad-held', false: 'opacity-pad' },
+      held: { true: 'opacity-(--pk-opacity-held)', false: 'opacity-(--pk-opacity)' },
     },
     defaultVariants: { held: false },
   },
 )
 export const padKnobVariants = cva(
-  'size-pad-knob rounded-full border-pad-line border-solid in-data-[pad=outline]:border-pad-outline-edge in-data-[pad=smoke]:border-pad-smoke-edge',
+  'size-(--pk-knob) rounded-full border-(length:--pk-line) border-solid border-(--pk-edge)',
   {
     variants: {
-      held: {
-        true: 'in-data-[pad=outline]:bg-pad-outline-held in-data-[pad=smoke]:bg-pad-smoke-held',
-        false: 'in-data-[pad=outline]:bg-transparent in-data-[pad=smoke]:bg-pad-smoke',
-      },
+      held: { true: 'bg-(--pk-held)', false: 'bg-(--pk-fill)' },
     },
     defaultVariants: { held: false },
   },

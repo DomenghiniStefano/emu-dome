@@ -8,5 +8,5 @@ withDefaults(defineProps<{ two?: boolean }>(), { two: false })
 </script>
 
 <template>
-  <div data-slot="pad__faces" :class="padFacesVariants({ two })"><slot /></div>
+  <div data-slot="ed-pad__faces" :class="padFacesVariants({ two })"><slot /></div>
 </template>

@@ -344,86 +344,12 @@
   --grid-template-columns-stats: repeat(auto-fill, minmax(160px, 1fr));
   --grid-template-columns-stats-tv: repeat(auto-fill, minmax(calc(280px * var(--tv-scale)), 1fr));
 }
-/* Ridisegno 08: the controls' sizes (BindingRow, TesterCard, TouchControls). Not in tokens.json:
-   the Kit's components draw them (bundle.css `--d-bind-w`, `--d-tester-w`, `.ed-tester__keys`,
-   `.ed-pad`). */
-:root {
-  /* A BindingRow's key column, the same for the whole group (`--d-bind-w`), 200 · 192 · 360. */
-  --size-bind: 200px;
-  --size-bind-touch: 192px;
-  --size-bind-tv: calc(360px * var(--tv-scale));
-  /* A setting row's control is at least as tall as a name and its line under it
-     (`.ed-setting__control`: label line, 2, caption line), 38 · 40 · 66. */
-  --size-setting-control: calc(20px + 2px + 16px);
-  --size-setting-control-touch: calc(20px + 2px + 18px);
-  --size-setting-control-tv: calc((34px + 2px + 30px) * var(--tv-scale));
-  /* A key's position after it in a CaptureField («a destra») moves back by half the field's gap
-     (`.ed-capture .ed-capture__hint:not(:first-child)`), 3 · 4 · 6. */
-  --size-capture-hint-pull: 3px;
-  --size-capture-hint-pull-touch: 4px;
-  --size-capture-hint-pull-tv: calc(6px * var(--tv-scale));
-}
+/* Ridisegno 08: the face keys' grid (`.ed-pad__faces`, bundle.css 790-791): a rhombus in 3 × 3,
+   two keys (`ed-pad__faces--two`) on a 2 × 2 diagonal, cells `--pk-face` (tokens/density.css).
+   Inline, so the variable is read on the grid, inside the pad. */
 @theme inline reference {
-  --spacing-bind: var(--size-bind);
-  --spacing-bind-touch: var(--size-bind-touch);
-  --spacing-bind-tv: var(--size-bind-tv);
-  --spacing-setting-control: var(--size-setting-control);
-  --spacing-setting-control-touch: var(--size-setting-control-touch);
-  --spacing-setting-control-tv: var(--size-setting-control-tv);
-  --spacing-capture-hint-pull: var(--size-capture-hint-pull);
-  --spacing-capture-hint-pull-touch: var(--size-capture-hint-pull-touch);
-  --spacing-capture-hint-pull-tv: var(--size-capture-hint-pull-tv);
-  --spacing-tester: var(--size-tester);
-  --spacing-tester-tv: var(--size-tester-tv);
-  --spacing-tester-key: var(--size-tester-key);
-  --spacing-tester-key-touch: var(--size-tester-key-touch);
-  --spacing-tester-key-tv: var(--size-tester-key-tv);
-  --spacing-tester-shoulder: var(--size-tester-shoulder);
-  --spacing-tester-shoulder-touch: var(--size-tester-shoulder-touch);
-  --spacing-tester-shoulder-tv: var(--size-tester-shoulder-tv);
-}
-:root {
-  /* A TesterCard (`--d-tester-w`): 288, the phone's whole width, 560. */
-  --size-tester: 288px;
-  --size-tester-tv: calc(560px * var(--tv-scale));
-  /* Its keys, larger than a Kbd and smaller than a control (`.ed-tester__keys`, 28 · 36 · 48); a
-     shoulder key at least 1.75 times as wide. */
-  --size-tester-key: 28px;
-  --size-tester-key-touch: 36px;
-  --size-tester-key-tv: calc(48px * var(--tv-scale));
-  --size-tester-shoulder: calc(var(--size-tester-key) * 1.75);
-  --size-tester-shoulder-touch: calc(var(--size-tester-key-touch) * 1.75);
-  --size-tester-shoulder-tv: calc(var(--size-tester-key-tv) * 1.75);
-}
-:root {
-  /* The touch controls (`.ed-pad`, `--pk-*`): the component's own sizes, the same in every density
-     (the pad is drawn on the phone only). Faces 48; the cross 116; the Circle Pad 104, its knob 56;
-     L / R 84 × 36; Select / Start 60 × 32; the quick menu 36, its glyph 18. */
-  --size-pad-face: 48px;
-  --size-pad-dpad: 116px;
-  --size-pad-stick: 104px;
-  --size-pad-knob: 56px;
-  --size-pad-shoulder-w: 84px;
-  --size-pad-shoulder-h: 36px;
-  --size-pad-system-w: 60px;
-  --size-pad-system-h: 32px;
-  --size-pad-menu: 36px;
-  --size-pad-menu-icon: 18px;
-}
-@theme inline reference {
-  --spacing-pad-face: var(--size-pad-face);
-  --spacing-pad-dpad: var(--size-pad-dpad);
-  --spacing-pad-stick: var(--size-pad-stick);
-  --spacing-pad-knob: var(--size-pad-knob);
-  --spacing-pad-shoulder-w: var(--size-pad-shoulder-w);
-  --spacing-pad-shoulder-h: var(--size-pad-shoulder-h);
-  --spacing-pad-system-w: var(--size-pad-system-w);
-  --spacing-pad-system-h: var(--size-pad-system-h);
-  --spacing-pad-menu: var(--size-pad-menu);
-  --spacing-pad-menu-icon: var(--size-pad-menu-icon);
-  /* The face keys' grid (`.ed-pad__faces`): a rhombus in 3 × 3, two keys on a 2 × 2 diagonal. */
-  --grid-template-columns-pad-faces: repeat(3, var(--size-pad-face));
-  --grid-template-rows-pad-faces: repeat(3, var(--size-pad-face));
-  --grid-template-columns-pad-faces-two: repeat(2, var(--size-pad-face));
-  --grid-template-rows-pad-faces-two: repeat(2, var(--size-pad-face));
+  --grid-template-columns-pad-faces: repeat(3, var(--pk-face));
+  --grid-template-rows-pad-faces: repeat(3, var(--pk-face));
+  --grid-template-columns-pad-faces-two: repeat(2, var(--pk-face));
+  --grid-template-rows-pad-faces-two: repeat(2, var(--pk-face));
 }

@@ -7,7 +7,7 @@ defineProps<{ action: string; binding: string }>()
 </script>
 
 <template>
-  <div data-slot="bind-head" aria-hidden="true" :class="BINDING_HEAD">
+  <div data-slot="ed-bind-head" aria-hidden="true" :class="BINDING_HEAD">
     <span>{{ action }}</span>
     <span :class="BINDING_HEAD_KEY">{{ binding }}</span>
   </div>

@@ -129,18 +129,20 @@ async function choose(choice: 'move' | 'swap' | 'cancel') {
 
 <template>
   <div
-    data-slot="bind"
+    data-slot="ed-bind"
     :data-soon="soon ? 'true' : undefined"
     :class="bindingVariants({ fixed: fixed !== undefined })"
   >
-    <div data-slot="setting" :class="BINDING_ROW">
+    <div data-slot="ed-setting" :class="BINDING_ROW">
       <div
-        data-slot="setting__text"
+        data-slot="ed-setting__text"
         :class="bindingTextVariants({ top: origin || warning !== undefined })"
       >
-        <div data-slot="setting__head" :class="BINDING_TITLE_ROW">
-          <span :id="ids.title" data-slot="setting__title" :class="BINDING_TITLE">{{ title }}</span>
-          <span v-if="modified" :id="ids.mark" data-slot="setting__mark" :class="BINDING_MARK">{{
+        <div data-slot="ed-setting__head" :class="BINDING_TITLE_ROW">
+          <span :id="ids.title" data-slot="ed-setting__title" :class="BINDING_TITLE">{{
+            title
+          }}</span>
+          <span v-if="modified" :id="ids.mark" data-slot="ed-setting__mark" :class="BINDING_MARK">{{
             texts.settingModified
           }}</span>
           <Badge v-if="badge" :id="ids.badge" :class="BINDING_BADGE">{{ badge }}</Badge>
@@ -148,7 +150,7 @@ async function choose(choice: 'move' | 'swap' | 'cancel') {
         <FieldNote v-if="warning" :id="ids.warning" :tone="NoteTone.Warning">{{
           warning
         }}</FieldNote>
-        <div v-if="origin" :id="ids.origin" data-slot="setting__origin" :class="BINDING_ORIGIN">
+        <div v-if="origin" :id="ids.origin" data-slot="ed-setting__origin" :class="BINDING_ORIGIN">
           <template v-if="listening">{{ cancelHint }}</template>
           <Button
             v-else
@@ -162,8 +164,8 @@ async function choose(choice: 'move' | 'swap' | 'cancel') {
           >
         </div>
       </div>
-      <div data-slot="setting__control" :class="BINDING_CONTROL">
-        <span v-if="fixed !== undefined" data-slot="bind-fixed" :class="BINDING_FIXED"
+      <div data-slot="ed-setting__control" :class="BINDING_CONTROL">
+        <span v-if="fixed !== undefined" data-slot="ed-bind-fixed" :class="BINDING_FIXED"
           ><Kbd>{{ fixed }}</Kbd
           ><span>{{ texts.bindKeyboardOnly }}</span></span
         >
@@ -189,7 +191,7 @@ async function choose(choice: 'move' | 'swap' | 'cancel') {
         listening ? texts.bindListening : ''
       }}</span>
     </div>
-    <div v-if="resolve" ref="resolveEl" data-slot="bind-resolve" :class="BINDING_RESOLVE">
+    <div v-if="resolve" ref="resolveEl" data-slot="ed-bind-resolve" :class="BINDING_RESOLVE">
       <Banner :tone="BannerTone.Warning" title="" role="none">
         <span :id="ids.resolve">{{ resolve }}</span>
         <template #actions>

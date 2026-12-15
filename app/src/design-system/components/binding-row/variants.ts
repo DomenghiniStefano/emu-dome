@@ -13,15 +13,14 @@ export const BINDING_GROUP = 'group/binds'
 // `under` group.
 export const BINDING_HEAD =
   'box-border flex min-h-control-sm items-center justify-between gap-6 border-b border-outline-variant px-4 py-1 font-sans text-subhead text-ink-muted touch:min-h-control-sm-touch touch:text-subhead-touch touch:group-data-[under=true]/binds:hidden tv:min-h-control-sm-tv tv:px-8 tv:text-subhead-tv'
-export const BINDING_HEAD_KEY =
-  'w-bind border-l border-transparent pl-3 touch:w-bind-touch touch:pl-4 tv:w-bind-tv tv:pl-6'
+export const BINDING_HEAD_KEY = 'w-(--d-bind-w) border-l border-transparent pl-3 touch:pl-4 tv:pl-6'
 
 // One row and the Banner under it: the separator between two rows of the list (from the row's
 // padding to its right edge), none under a row whose Banner is open (bundle.css
 // `.ed-list > .ed-setting + .ed-setting`, the Banner between them). A keyboard-only row is not
 // there in TV.
 export const bindingVariants = cva(
-  'group/bind relative before:absolute before:top-0 before:right-0 before:left-4 before:hidden before:border-t before:border-outline-variant tv:before:left-8 [[data-slot=list]>[data-slot=bind]+&]:before:block [[data-slot=bind]:has(>[data-slot=bind-resolve])+&]:before:hidden',
+  'group/bind relative before:absolute before:top-0 before:right-0 before:left-4 before:hidden before:border-t before:border-outline-variant tv:before:left-8 [[data-slot=list]>[data-slot=ed-bind]+&]:before:block [[data-slot=ed-bind]:has(>[data-slot=ed-bind-resolve])+&]:before:hidden',
   {
     variants: {
       fixed: { true: 'tv:hidden', false: '' },
@@ -65,15 +64,15 @@ export const BINDING_RESET =
 // The control's column: at least as tall as a name and its line, never shrunk; on the phone's
 // `under` group the field's full width.
 export const BINDING_CONTROL =
-  'flex min-h-setting-control flex-none items-center gap-2 touch:min-h-setting-control-touch touch:group-data-[under=true]/binds:min-h-0 tv:min-h-setting-control-tv group-data-[soon=true]/bind:opacity-disabled'
+  'flex min-h-(--d-setting-control-min) flex-none items-center gap-2 touch:group-data-[under=true]/binds:min-h-0 group-data-[soon=true]/bind:opacity-disabled'
 export const BINDING_CAPTURE =
-  'w-bind aria-disabled:cursor-not-allowed touch:w-bind-touch touch:group-data-[under=true]/binds:w-full tv:w-bind-tv'
+  'w-(--d-bind-w) aria-disabled:cursor-not-allowed touch:group-data-[under=true]/binds:w-full'
 // A key's position after it («a destra»), back by half the field's gap.
 export const BINDING_WHERE =
-  '-ml-capture-hint-pull text-caption text-ink-muted touch:-ml-capture-hint-pull-touch touch:text-caption-touch tv:-ml-capture-hint-pull-tv tv:text-caption-tv'
+  'ml-(--d-capture-hint-pull) text-caption text-ink-muted touch:text-caption-touch tv:text-caption-tv'
 // A keyboard-only key (`ed-bind-fixed`): read in the column, lined up with the fields' content.
 export const BINDING_FIXED =
-  'box-border flex w-bind items-center gap-1.5 border-x border-transparent px-3 text-caption text-ink-muted touch:w-bind-touch touch:gap-2 touch:px-4 touch:text-caption-touch tv:w-bind-tv tv:gap-3 tv:px-6 tv:text-caption-tv'
+  'box-border flex w-(--d-bind-w) items-center gap-1.5 border-x border-transparent px-3 text-caption text-ink-muted touch:gap-2 touch:px-4 touch:text-caption-touch tv:gap-3 tv:px-6 tv:text-caption-tv'
 
 // The Banner for a key another row uses (`ed-bind-resolve`): in the group, under its row.
 export const BINDING_RESOLVE = 'px-4 pb-4 tv:px-8 tv:pb-8'
