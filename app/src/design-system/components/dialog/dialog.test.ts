@@ -63,6 +63,9 @@ describe('initialAction', () => {
     // Never an action that loses something, even with the safe one unavailable.
     const lose = act('Chiudi senza salvare', { emphasis: ButtonEmphasis.High, loses: true })
     expect(initialAction([lose, { ...high, disabled: true }])).toBeUndefined()
+    // Every action loses something (the only way out): the first available one, as the card draws.
+    expect(initialAction([lose])?.action).toBe(lose)
+    expect(initialAction([{ ...lose, disabled: true }])).toBeUndefined()
   })
 })
 

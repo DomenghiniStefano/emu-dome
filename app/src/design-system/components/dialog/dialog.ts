@@ -33,8 +33,10 @@ export function orderActions<A extends DialogAction>(actions: readonly A[], shee
 
 /** Why an action takes the first focus: the safe one beside an action that loses something (over
  * any choice in the body), the High (after a choice in the body), or the first available (after
- * the body's first control). Never an action that loses something: with no other, the Dialog's
- * panel itself takes it. */
+ * the body's first control). Never an action that loses something beside a safe one, even an
+ * unavailable one: then the Dialog's panel itself takes it. When every action loses something
+ * (the save that failed on closing: «Chiudi senza salvare» is the only way out), the first one, as
+ * the card draws it. */
 export const InitialFocus = { Safe: 'safe', High: 'high', First: 'first' } as const
 export type InitialFocus = (typeof InitialFocus)[keyof typeof InitialFocus]
 
@@ -47,5 +49,7 @@ export function initialAction<A extends DialogAction>(
   if (safe) return { action: safe, why: InitialFocus.Safe }
   const high = live.find(a => a.emphasis === ButtonEmphasis.High)
   if (high) return { action: high, why: InitialFocus.High }
-  return live[0] ? { action: live[0], why: InitialFocus.First } : undefined
+  if (live[0]) return { action: live[0], why: InitialFocus.First }
+  const only = actions.every(a => a.loses) ? actions.find(a => !a.disabled) : undefined
+  return only ? { action: only, why: InitialFocus.First } : undefined
 }

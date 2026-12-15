@@ -6,7 +6,7 @@
 // tonal stand-ins (GameCover is another card). Hover cannot be drawn at rest; the focus shows with
 // `?nav` (the elements the card draws focused are marked once mounted).
 import { ref } from 'vue'
-import { LogOut, Play, RotateCcw, Trash2 } from '@lucide/vue'
+import { Play, RotateCcw, Trash2, X } from '@lucide/vue'
 import {
   Dialog,
   DialogPanel,
@@ -47,6 +47,8 @@ const act = (label: string, emphasis: ButtonEmphasis, more: Partial<DialogAction
   run: go,
   ...more,
 })
+// The card's destructive actions are `ed-btn--danger` with no emphasis class: bundle.css draws them
+// `danger-container` (the Medium·Danger look), not the README's High·Danger fill.
 const danger = { tone: ButtonTone.Danger, loses: true }
 
 const resume = [act('Ricomincia', Medium), act('Riprendi', High, { icon: Play })]
@@ -54,16 +56,13 @@ const resumeOff = [
   act('Apri le Impostazioni', Medium),
   act('Riprendi', High, { icon: Play, disabled: true }),
 ]
-const remove = [act('Annulla', Low), act('Elimina lo slot', High, { icon: Trash2, ...danger })]
-const slow = [
-  act('Chiudi senza salvare', High, { icon: LogOut, ...danger }),
-  act('Aspetta', Medium),
-]
+const remove = [act('Annulla', Low), act('Elimina lo slot', Medium, { icon: Trash2, ...danger })]
+const slow = [act('Chiudi senza salvare', Medium, { icon: X, ...danger }), act('Aspetta', Medium)]
 const backup = [act('Gioca senza salvataggio', Medium), act('Usa il backup', High)]
 const noBackup = [act('Torna alla libreria', Low), act('Gioca da capo', High)]
 const stopped = [act('Torna alla libreria', Low), act('Riprova', High, { icon: RotateCcw })]
-const failed = [act('Chiudi senza salvare', High, { icon: LogOut, ...danger })]
-const unsaved = [act('Chiudi senza salvare', High, danger), act('Salva e chiudi', High)]
+const failed = [act('Chiudi senza salvare', Medium, { icon: X, ...danger })]
+const unsaved = [act('Chiudi senza salvare', Medium, danger), act('Salva e chiudi', High)]
 const autosave = [act('Torna alla libreria', Low), act('Riprendi dal salvataggio automatico', High)]
 const coverActs = [act('Annulla', Low), act('Usa questa copertina', High)]
 
@@ -453,7 +452,7 @@ function focusOn(root: unknown, selector: string) {
 
     <section :class="block">
       <h3 :class="head">TV · con un corpo</h3>
-      <div :class="ex">
+      <div :ref="el => focusOn(el, '[data-ring=within]')" :class="ex">
         <DialogPanel title="Ordina per" @exit="go">
           <RadioGroup v-model="sort" label="Ordina per">
             <RadioGroupItem value="recent">Giocati di recente</RadioGroupItem>

@@ -11,8 +11,8 @@
 // The first focus (Kit «Focus»): beside an action that loses something, the safe one; else the
 // chosen value of a choice in the body (or its `data-nav-initial` element, or a Menu's first
 // item); else the High; else the body's first control (a Popover's switches, never its
-// «Ripristina» first); else the first available action; never one that loses something: with no
-// other, the panel itself (named by its title).
+// «Ripristina» first); else the first available action; never one that loses something beside a
+// safe one: then the panel itself (named by its title). When every action loses, the first one.
 import { ref } from 'vue'
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot } from 'reka-ui'
 import type { NoteTone } from '@/design-system/components/field'
