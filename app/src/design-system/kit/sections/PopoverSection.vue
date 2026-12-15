@@ -4,7 +4,7 @@
 // and a live one; on the phone the same content in a sheet (Dialog) with its action Medium, and
 // `full` inside the margins 16 (DS v2.1).
 import { ref } from 'vue'
-import { ArrowDownUp, Bell, CloudUpload, FolderSearch, RefreshCw, RotateCcw } from '@lucide/vue'
+import { ArrowDownUp, Bell, CircleCheck, FolderPlus, RefreshCw, Undo2 } from '@lucide/vue'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { Checkbox } from '@/design-system/components/checkbox'
 import { DialogPanel } from '@/design-system/components/dialog'
@@ -31,7 +31,7 @@ const go = () => {}
 const sort = ref('recent')
 const hidden = ref(false)
 const open = ref(false)
-const reset = { label: 'Ripristina', icon: RotateCcw, run: go }
+const reset = { label: 'Ripristina', icon: Undo2, run: go }
 const resetActs = [{ ...reset, emphasis: ButtonEmphasis.Medium }]
 </script>
 
@@ -66,7 +66,7 @@ const resetActs = [{ ...reset, emphasis: ButtonEmphasis.Medium }]
               <Button
                 :emphasis="ButtonEmphasis.Low"
                 :size="ButtonSize.Small"
-                :icon="RotateCcw"
+                :icon="Undo2"
                 class="-ml-(--d-pad-x-sm)"
                 @click="go"
                 >Ripristina</Button
@@ -92,11 +92,11 @@ const resetActs = [{ ...reset, emphasis: ButtonEmphasis.Medium }]
           <PopoverPanel title="Notifiche">
             <List>
               <ListItem
-                :icon="CloudUpload"
+                :icon="CircleCheck"
                 title="Copia su Google Drive completata"
                 sub="5 min fa · 14 salvataggi"
               />
-              <ListItem :icon="FolderSearch" title="Trovati 12 giochi in D:/Giochi" sub="1 h fa" />
+              <ListItem :icon="FolderPlus" title="Trovati 12 giochi in D:/Giochi" sub="1 h fa" />
               <ListItem :icon="RefreshCw" title="Il core del 3DS è stato aggiornato" sub="ieri" />
             </List>
           </PopoverPanel>
