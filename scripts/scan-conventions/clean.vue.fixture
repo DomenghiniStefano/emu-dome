@@ -45,6 +45,8 @@ const label = props.touch ? 'a' : 'b'
     <DropdownMenuItem @select="go">
       <Button :variant="ButtonVariant.Menu">x</Button>
     </DropdownMenuItem>
+    <!-- Ridisegno 05: the new Menu's item, chosen -->
+    <MenuItem @select="go">x</MenuItem>
     <PopoverTrigger :anchor="a">
       <Button>x</Button>
     </PopoverTrigger>

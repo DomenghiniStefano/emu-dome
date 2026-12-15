@@ -37,7 +37,7 @@ describe('Banner', () => {
     const root = await scope(() => [
       h(
         Banner,
-        { title: 'Cartella non raggiungibile', tone: W, closeLabel: 'Chiudi', onClose: close },
+        { title: 'Cartella non raggiungibile', tone: W, closable: true, onClose: close },
         {
           default: () => 'Ricollega il disco.',
           actions: () => h(Button, { onClick: retry }, () => 'Riprova'),
@@ -54,7 +54,7 @@ describe('Banner', () => {
     expect(document.activeElement).toBe(x)
     dispatchNav('confirm')
     expect(close).toHaveBeenCalledTimes(1)
-    expect(x?.getAttribute('aria-label')).toBe('Chiudi')
+    expect(x?.getAttribute('aria-label')).toBe('Close')
   })
 
   it('gives its Medium buttons the overlay veil', async () => {
@@ -73,7 +73,7 @@ describe('BannerStack', () => {
     const root = await scope(() => [
       h(
         BannerStack,
-        { items, more: (n: number) => `${n} altri avvisi` },
+        { items },
         {
           default: ({ item }: { item: (typeof items)[number] }) =>
             h(Banner, { title: `b${item.key}` }),
@@ -83,7 +83,7 @@ describe('BannerStack', () => {
     const titles = () =>
       [...root.querySelectorAll('[data-slot="banner__title"]')].map(t => t.textContent)
     expect(titles()).toEqual(['b2', 'b1'])
-    expect(document.activeElement?.textContent).toBe('1 altri avvisi')
+    expect(document.activeElement?.textContent).toBe('1 more notices')
     dispatchNav('confirm')
     await nextTick()
     expect(titles()).toEqual(['b2', 'b1', 'b3'])
@@ -101,7 +101,7 @@ describe('BannerStack', () => {
     const root = await scope(() => [
       h(
         BannerStack,
-        { items, more: (n: number) => `${n} altri avvisi` },
+        { items },
         {
           default: ({ item }: { item: (typeof items)[number] }) =>
             h(
@@ -115,7 +115,7 @@ describe('BannerStack', () => {
       ),
     ])
     const more = [...root.querySelectorAll<HTMLElement>('button')].find(b =>
-      b.textContent?.includes('altri avvisi'),
+      b.textContent?.includes('more notices'),
     )
     more?.focus()
     dispatchNav('confirm')

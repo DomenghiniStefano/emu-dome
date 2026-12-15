@@ -25,6 +25,8 @@ export interface DsTexts {
   /* Ridisegno 05: the overlays. */
   /** The × of a Dialog on the desktop, of a Snackbar that stays, of a Banner: «Chiudi». */
   close: string
+  /** A BannerStack's «N altri avvisi» for `n` notices not shown. */
+  bannersMore: (n: number) => string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')

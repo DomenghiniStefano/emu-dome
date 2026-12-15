@@ -249,6 +249,44 @@ check('ds capture: A starts listening', await js('document.activeElement.dataset
 await press('Escape')
 check('ds capture: Esc stops it', await active(), 'F1')
 
+// Ridisegno 05: the overlays of the new Kit, on its live samples (desktop density).
+// Dialog: A opens it on the safe action, the steps stay inside, B closes it and the focus goes back.
+const opener = `${byText('button', 'Elimina lo slot 3')}`
+await js(`${opener}.focus()`)
+await pad('confirm')
+check('ds dialog: opens on the safe action', await active(), 'Annulla')
+await pad('right')
+check('ds dialog: steps stay inside', await active(), 'Elimina lo slot')
+await pad('back')
+check('ds dialog: B closes, the focus goes back', await js(`!document.querySelector('[role=alertdialog],[role=dialog][aria-modal]') && document.activeElement === ${opener}`), true)
+await press('Enter')
+await press('Escape')
+check('ds dialog: Escape closes, the focus goes back', await js(`!document.querySelector('[aria-modal]') && document.activeElement === ${opener}`), true)
+
+// Menu: A on the «…» opens it on its first item, a step moves, B closes it back to the «…».
+const dots = 'button[aria-label="Altre azioni"][aria-expanded="false"]'
+await focus(dots)
+await pad('confirm')
+check('ds menu: opens on its first item', await active(), 'Scegli la copertina…')
+check('ds menu: the «…» stays lit', await js('!!document.querySelector(\'button[aria-label="Altre azioni"][aria-haspopup="menu"][aria-expanded="true"]:not([data-nav-focus])\')'), true)
+await pad('down')
+check('ds menu: a step moves one item', await active(), 'Aggiungi ai preferiti')
+await pad('back')
+check('ds menu: B closes, the focus goes back', await js('!document.querySelector("[data-slot=ed-menu][data-state=open]") && document.activeElement.getAttribute("aria-label") === "Altre azioni"'), true)
+
+// Popover: A opens it on the chosen value, B closes it back to its button.
+const sortBtn = byText('button', 'Ordina')
+await js(`${sortBtn}.focus()`)
+await pad('confirm')
+check('ds popover: opens on the chosen value', await js('document.activeElement.checked === true && !!document.activeElement.closest("[data-slot=ed-popover]")'), true)
+await pad('back')
+check('ds popover: B closes, the focus goes back', await js(`!document.querySelector('[data-slot=ed-popover][data-state=open]') && document.activeElement === ${sortBtn}`), true)
+
+// Snackbar: two outcomes, one at a time.
+await js(`${byText('button', 'Mostra due esiti')}.click()`)
+await sleep(400)
+check('ds snackbar: one at a time', await js('[...document.querySelectorAll("[data-slot=ed-snackbar-host] [data-slot=ed-snackbar]")].map(e => e.firstElementChild.textContent.trim())'), ['Slot 1 eliminato'])
+
 ws.close()
 await fetch(`http://127.0.0.1:${cdpPort}/json/close/${target.id}`)
 console.log(failures ? `${failures} failed` : 'all passed')

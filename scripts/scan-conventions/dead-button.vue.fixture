@@ -11,5 +11,7 @@
     </DropdownMenuItem>
     <Link :placement="LinkPlacement.Standalone">{{ t('help.games') }}</Link>
     <Button :emphasis="ButtonEmphasis.High" :busy="saving">x</Button>
+    <!-- Ridisegno 05: the new Menu's item with no select -->
+    <MenuItem :icon="Image">x</MenuItem>
   </section>
 </template>

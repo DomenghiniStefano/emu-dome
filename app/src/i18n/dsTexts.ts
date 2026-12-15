@@ -14,4 +14,5 @@ export const dsTexts = (): DsTexts => ({
   captureCancelController: t('ds.capture.cancelController'),
   // Ridisegno 05: the overlays.
   close: t('ds.overlay.close'),
+  bannersMore: (n: number) => t('ds.banners.more', { n }, n),
 })

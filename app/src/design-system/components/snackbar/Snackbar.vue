@@ -22,7 +22,8 @@ import {
 
 const props = withDefaults(
   defineProps<{
-    text: string
+    /** Its words; or the default slot (a Kbd before them: «Home per il menu rapido»). */
+    text?: string
     tone?: SnackbarTone
     busy?: boolean
     action?: SnackbarAction

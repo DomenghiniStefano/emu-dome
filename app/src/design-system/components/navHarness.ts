@@ -41,6 +41,7 @@ export const TEST_TEXTS: DsTexts = {
   captureCancelController: 'Home to cancel',
   // Ridisegno 05: the overlays.
   close: 'Close',
+  bannersMore: (n: number) => `${n} more notices`,
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */
