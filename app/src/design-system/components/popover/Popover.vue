@@ -58,6 +58,19 @@ function outside(e: CustomEvent<{ originalEvent: Event }>) {
   e.preventDefault()
   open.value = false
 }
+// Tab on its last control: Reka's focus scope would loop back to the first; the Kit closes it
+// (the focus goes back to the button, onClose). «Last» as Reka counts it (tabIndex 0 or more).
+function onTab(e: KeyboardEvent) {
+  if (e.key !== 'Tab' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return
+  if (!(e.currentTarget instanceof HTMLElement)) return
+  const tabbable = [...e.currentTarget.querySelectorAll<HTMLElement>('*')].filter(
+    n => n.tabIndex >= 0 && !n.hidden && !n.matches(':disabled'),
+  )
+  if (e.target !== tabbable.at(-1)) return
+  e.preventDefault()
+  e.stopPropagation()
+  open.value = false
+}
 // Every way out gives the focus back to the button (Kit «Esc o il clic fuori chiudono e riportano
 // il focus al bottone»), as Menu.
 function onClose(e: Event) {
@@ -88,6 +101,7 @@ function onClose(e: Event) {
           @open-auto-focus="onOpen"
           @interact-outside="outside"
           @close-auto-focus="onClose"
+          @keydown.capture="onTab"
         >
           <PopoverPanel :title>
             <slot />

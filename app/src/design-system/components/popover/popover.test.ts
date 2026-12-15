@@ -112,6 +112,31 @@ describe('Popover on the desktop', () => {
     expect(reset).toHaveBeenCalledTimes(1)
   })
 
+  it('Tab on its last control closes it (no loop back to the first) and goes back to its button', async () => {
+    const { open, trigger } = await screen()
+    dispatchNav('confirm')
+    await settle()
+    const last = button('Ripristina')!
+    last.focus()
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    last.dispatchEvent(tab)
+    await settle()
+    expect(tab.defaultPrevented).toBe(true)
+    expect(open.value).toBe(false)
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('Tab on a control before the last moves on inside it', async () => {
+    const { open } = await screen()
+    dispatchNav('confirm')
+    await settle()
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    document.activeElement!.dispatchEvent(tab)
+    await settle()
+    expect(tab.defaultPrevented).toBe(false)
+    expect(open.value).toBe(true)
+  })
+
   it('the focus leaving it (Tab past its last control) closes it and goes back to its button', async () => {
     const { open, trigger } = await screen()
     dispatchNav('confirm')
