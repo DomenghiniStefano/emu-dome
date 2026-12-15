@@ -249,6 +249,28 @@ check('ds capture: A starts listening', await js('document.activeElement.dataset
 await press('Escape')
 check('ds capture: Esc stops it', await active(), 'F1')
 
+// Ridisegno 08: BindingRow and TesterCard with the controller (the Kit's desktop samples).
+const bindField = title =>
+  `[...document.querySelectorAll('[data-slot="bind"]')].find(r => r.querySelector('[data-slot="setting__title"]').textContent === ${JSON.stringify(title)}).querySelector('[data-slot="capture"]')`
+await js(`${bindField('Start')}.focus()`)
+await pad('confirm')
+check('ds bind: A on the key starts listening', await js(`${bindField('Start')}.dataset.state`), 'listening')
+await press('Escape')
+check('ds bind: Esc stops it', await js(`${bindField('Start')}.dataset.state !== 'listening'`), true)
+await focusText('button', 'Sposta qui')
+await pad('confirm')
+check('ds bind: a choice closes the Banner', await js('!document.querySelector(\'[data-slot="bind-resolve"]\')'), true)
+check('ds bind: the focus goes back to its row\'s field', await js(`document.activeElement?.dataset.slot === 'capture' && document.activeElement.closest('[data-slot="bind"]').querySelector('[data-slot="setting__title"]').textContent`), 'Select')
+await pad('confirm')
+check('ds bind: a press opens it again, the focus on «Sposta qui»', await active(), 'Sposta qui')
+await js(`${bindField('Chiudi il coperchio')}.focus()`)
+await pad('down')
+check('ds bind: the controller skips a «Prossimamente» row', await js(`document.activeElement !== ${bindField('Riavvolgi')}`), true)
+const tester = '[data-slot="tester"]'
+await focus(tester)
+await pad('right')
+check('ds tester: the card is a stop of its own for the controller', await js(`document.activeElement !== document.querySelector('${tester}') && document.activeElement.dataset.slot`), 'tester')
+
 ws.close()
 await fetch(`http://127.0.0.1:${cdpPort}/json/close/${target.id}`)
 console.log(failures ? `${failures} failed` : 'all passed')
