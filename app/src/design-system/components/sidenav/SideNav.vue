@@ -24,6 +24,7 @@ import {
   SIDENAV_TITLE,
   type SideNavGroup,
 } from './variants'
+import { nearestScrollTop } from './sideNav'
 
 const props = defineProps<{
   groups: SideNavGroup[]
@@ -34,14 +35,17 @@ const props = defineProps<{
 const emit = defineEmits<{ pick: [id: string] }>()
 
 const list = ref<HTMLElement | null>(null)
-// The current item stays in view, whole.
+// The current item stays in view, whole: only the column's own list scrolls (`scrollIntoView` would
+// scroll every ancestor too, the page's `main` included).
 watch(
   () => props.current,
   async () => {
     await nextTick()
-    list.value
-      ?.querySelector<HTMLElement>('[aria-current="true"]')
-      ?.scrollIntoView({ block: 'nearest' })
+    const box = list.value
+    const item = box?.querySelector<HTMLElement>('[aria-current="true"]')
+    if (!box || !item) return
+    const top = item.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop
+    box.scrollTop = nearestScrollTop(top, item.offsetHeight, box.scrollTop, box.clientHeight)
   },
   { immediate: true },
 )

@@ -288,6 +288,11 @@ const bright = await js(`(() => { const d = document.createElement('div'); d.sty
 check('ds bind tv: the focused row is surface-bright', await rowBg('A'), bright)
 check('ds bind tv: another row is not', (await rowBg('B')) !== bright, true)
 
+// Ridisegno 06b: the SideNav scrolls only its own column, so the Kit page does not scroll at load.
+await send('Page.navigate', { url: `${baseUrl}#kit` })
+await sleep(3500)
+check('sidenav: the Kit page does not scroll at load', await js('document.querySelector("main").scrollTop'), 0)
+
 ws.close()
 await fetch(`http://127.0.0.1:${cdpPort}/json/close/${target.id}`)
 console.log(failures ? `${failures} failed` : 'all passed')
