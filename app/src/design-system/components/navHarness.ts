@@ -49,6 +49,11 @@ export const TEST_TEXTS: DsTexts = {
   bindSoon: 'Coming soon',
   bindDsOnly: 'Nintendo DS only',
   bindKeyboardOnly: 'keyboard only',
+  testerTitle: 'Try the buttons',
+  testerIdle: 'No button pressed',
+  testerLast: 'Last button pressed: {button} · in the game: {action}',
+  testerNothing: 'nothing',
+  testerExit: 'Press {key} to stop trying',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

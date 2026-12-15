@@ -373,4 +373,25 @@
   --spacing-capture-hint-pull: var(--size-capture-hint-pull);
   --spacing-capture-hint-pull-touch: var(--size-capture-hint-pull-touch);
   --spacing-capture-hint-pull-tv: var(--size-capture-hint-pull-tv);
+  --spacing-tester: var(--size-tester);
+  --spacing-tester-tv: var(--size-tester-tv);
+  --spacing-tester-key: var(--size-tester-key);
+  --spacing-tester-key-touch: var(--size-tester-key-touch);
+  --spacing-tester-key-tv: var(--size-tester-key-tv);
+  --spacing-tester-shoulder: var(--size-tester-shoulder);
+  --spacing-tester-shoulder-touch: var(--size-tester-shoulder-touch);
+  --spacing-tester-shoulder-tv: var(--size-tester-shoulder-tv);
+}
+:root {
+  /* A TesterCard (`--d-tester-w`): 288, the phone's whole width, 560. */
+  --size-tester: 288px;
+  --size-tester-tv: calc(560px * var(--tv-scale));
+  /* Its keys, larger than a Kbd and smaller than a control (`.ed-tester__keys`, 28 · 36 · 48); a
+     shoulder key at least 1.75 times as wide. */
+  --size-tester-key: 28px;
+  --size-tester-key-touch: 36px;
+  --size-tester-key-tv: calc(48px * var(--tv-scale));
+  --size-tester-shoulder: calc(var(--size-tester-key) * 1.75);
+  --size-tester-shoulder-touch: calc(var(--size-tester-key-touch) * 1.75);
+  --size-tester-shoulder-tv: calc(var(--size-tester-key-tv) * 1.75);
 }

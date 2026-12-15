@@ -22,4 +22,10 @@ export const dsTexts = (): DsTexts => ({
   bindSoon: t('ds.bind.soon'),
   bindDsOnly: t('ds.bind.dsOnly'),
   bindKeyboardOnly: t('ds.bind.keyboardOnly'),
+  testerTitle: t('ds.tester.title'),
+  testerIdle: t('ds.tester.idle'),
+  // The names go in at their places, drawn by the card: the placeholders come back as they are.
+  testerLast: t('ds.tester.last', { button: '{button}', action: '{action}' }),
+  testerNothing: t('ds.tester.nothing'),
+  testerExit: t('ds.tester.exit', { key: '{key}' }),
 })

@@ -3519,6 +3519,13 @@
       "soon": "Coming soon",
       "dsOnly": "Nintendo DS only",
       "keyboardOnly": "keyboard only"
+    },
+    "tester": {
+      "title": "Try the buttons",
+      "idle": "No button pressed",
+      "last": "Last button pressed: {button} · in the game: {action}",
+      "nothing": "nothing",
+      "exit": "Press {key} to stop trying"
     }
   }
 }

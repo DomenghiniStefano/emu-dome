@@ -37,6 +37,15 @@ export interface DsTexts {
   bindDsOnly: string
   /** A key the keyboard alone has, read and never changed: «solo da tastiera». */
   bindKeyboardOnly: string
+  /** TesterCard: its title «Prova i pulsanti», «Nessun pulsante premuto», the last press
+   * («Ultimo pulsante premuto: {button} · nel gioco: {action}», `{action}` «niente» when it does
+   * nothing) and the way out with a controller («Premi {key} per uscire dalla prova»). The
+   * `{…}` stay in the text: the card puts the names there. */
+  testerTitle: string
+  testerIdle: string
+  testerLast: string
+  testerNothing: string
+  testerExit: string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')

@@ -3519,6 +3519,13 @@
       "soon": "Prossimamente",
       "dsOnly": "Solo Nintendo DS",
       "keyboardOnly": "solo da tastiera"
+    },
+    "tester": {
+      "title": "Prova i pulsanti",
+      "idle": "Nessun pulsante premuto",
+      "last": "Ultimo pulsante premuto: {button} · nel gioco: {action}",
+      "nothing": "niente",
+      "exit": "Premi {key} per uscire dalla prova"
     }
   }
 }
