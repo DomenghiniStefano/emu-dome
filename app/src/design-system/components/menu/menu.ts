@@ -1,5 +1,6 @@
-// What a Menu's items need from the Menu around them when it is the body of a Dialog (the phone's
-// sheet, the TV panel): closing it once an item is chosen.
+// What a Menu's items need from the Menu around them: choosing one closes the Menu, and the item's
+// `select` runs once the Menu has closed and the focus is back on its «…», so a Dialog it opens
+// («Elimina i salvataggi…») takes the focus and gives it back to the «…».
 import type { InjectionKey } from 'vue'
 
-export const MenuSheetKey: InjectionKey<{ close: () => void }> = Symbol('menu-sheet')
+export const MenuKey: InjectionKey<{ choose: (run: () => void) => void }> = Symbol('menu')

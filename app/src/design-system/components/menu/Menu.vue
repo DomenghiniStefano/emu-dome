@@ -17,7 +17,7 @@ import { DropdownMenuContent, DropdownMenuPortal, DropdownMenuRoot, Primitive } 
 import { tokenPx, zoomedBoundary, zoomedReference } from '@/design-system/lib/zoomed'
 import { Dialog } from '@/design-system/components/dialog'
 import { inSheet } from '@/design-system/components/overlay'
-import { MenuSheetKey } from './menu'
+import { MenuKey } from './menu'
 import MenuPanel from './MenuPanel.vue'
 import { MENU_ANCHOR, MENU_EDGE, MENU_GAP } from './variants'
 
@@ -28,7 +28,22 @@ const anchor = useTemplateRef<HTMLElement>('anchor')
 const sheet = ref(false)
 // `sync`: decided before the open menu is drawn.
 watch(open, now => now && (sheet.value = inSheet(anchor.value)), { flush: 'sync' })
-provide(MenuSheetKey, { close: () => (open.value = false) })
+
+// An item chosen: the Menu closes, and the item's `select` runs once the focus is back on the «…»
+// (`closed`), so a Dialog it opens is not robbed of the focus by the closing Menu and gives it
+// back to the «…», not to the item that is gone.
+let chosen: (() => void) | null = null
+provide(MenuKey, {
+  choose: run => {
+    chosen = run
+    open.value = false
+  },
+})
+function closed() {
+  const run = chosen
+  chosen = null
+  run?.()
+}
 
 const trigger = () => anchor.value?.firstElementChild
 const reference = computed(() => {
@@ -49,6 +64,7 @@ function onClose(e: Event) {
   e.preventDefault()
   const el = trigger()
   if (el instanceof HTMLElement && el.isConnected) el.focus()
+  closed()
 }
 function onPointerDownOutside(e: CustomEvent<{ originalEvent: PointerEvent }>) {
   const target = e.detail.originalEvent.target
@@ -62,7 +78,7 @@ function onPointerDownOutside(e: CustomEvent<{ originalEvent: PointerEvent }>) {
       <slot name="trigger" />
     </Primitive>
     <template v-if="sheet">
-      <Dialog v-model:open="open" :title :meta>
+      <Dialog v-model:open="open" :title :meta @closed="closed">
         <template v-if="$slots.thumb" #thumb><slot name="thumb" /></template>
         <MenuPanel :label><slot /></MenuPanel>
       </Dialog>

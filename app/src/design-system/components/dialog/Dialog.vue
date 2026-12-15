@@ -40,7 +40,8 @@ const props = withDefaults(
   { tone: DialogTone.Neutral, icon: true, size: DialogSize.Normal },
 )
 const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ exit: [] }>()
+/** `closed`: gone and the focus given back (what a Menu waits for before an item's Dialog). */
+const emit = defineEmits<{ exit: []; closed: [] }>()
 
 function exit() {
   if (props.locked) return
@@ -74,13 +75,15 @@ function onOpen(e: Event) {
   target?.focus()
 }
 // The element focused at opening gets the focus back (Reka's own return can lose it to <body>
-// when the trigger is a component, measured on the old Dialog).
+// when the trigger is a component, measured on the old Dialog); then `closed`.
 function onClose(e: Event) {
   const target = before
   before = null
-  if (!target?.isConnected) return
-  e.preventDefault()
-  target.focus()
+  if (target?.isConnected) {
+    e.preventDefault()
+    target.focus()
+  }
+  emit('closed')
 }
 </script>
 

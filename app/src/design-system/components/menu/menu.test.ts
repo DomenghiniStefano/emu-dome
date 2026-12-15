@@ -4,7 +4,8 @@ import { mount } from '@vue/test-utils'
 import { Ellipsis, Image, Trash2 } from '@lucide/vue'
 import { dispatchNav, useNavScope } from '@/nav'
 import { place, track, useNavHarness } from '@/design-system/components/navHarness'
-import { Button } from '@/design-system/components/button'
+import { Button, ButtonEmphasis } from '@/design-system/components/button'
+import { Dialog } from '@/design-system/components/dialog'
 import Menu from './Menu.vue'
 import MenuItem from './MenuItem.vue'
 import MenuSeparator from './MenuSeparator.vue'
@@ -26,7 +27,8 @@ afterEach(() => {
 // «Esporta i salvataggi» unavailable, then «Elimina i salvataggi…» after the separator.
 async function screen() {
   const open = ref(false)
-  const chosen = vi.fn()
+  const confirm = ref(false)
+  const chosen = vi.fn((what: string) => what === 'delete' && (confirm.value = true))
   const screenBack = vi.fn()
   track(
     mount(
@@ -71,6 +73,19 @@ async function screen() {
                   ],
                 },
               ),
+              // «Elimina i salvataggi…» asks first (Kit «Menu»).
+              h(Dialog, {
+                title: 'Eliminare i salvataggi?',
+                open: confirm.value,
+                'onUpdate:open': (v: boolean) => (confirm.value = v),
+                actions: [
+                  {
+                    label: 'Annulla',
+                    emphasis: ButtonEmphasis.Low,
+                    run: () => (confirm.value = false),
+                  },
+                ],
+              }),
             ])
         },
       }),
@@ -80,7 +95,26 @@ async function screen() {
   await settle()
   const trigger = document.querySelector<HTMLElement>('button[aria-label="Altre azioni"]')!
   trigger.focus()
-  return { open, chosen, screenBack, trigger }
+  return { open, confirm, chosen, screenBack, trigger }
+}
+
+/** The open item «Elimina i salvataggi…» chosen with A: its confirmation takes the focus, and
+ * «Annulla» gives it back to the «…» (the item is gone by then). */
+async function deleteThenCancel(trigger: HTMLElement, confirm: { value: boolean }) {
+  items()
+    .find(i => i.textContent?.includes('Elimina'))!
+    .focus()
+  dispatchNav('confirm')
+  await settle()
+  expect(confirm.value).toBe(true)
+  const cancel = [...document.querySelectorAll<HTMLElement>('[aria-modal] button')].find(
+    b => b.textContent?.trim() === 'Annulla',
+  )
+  expect(document.activeElement).toBe(cancel)
+  dispatchNav('confirm')
+  await settle()
+  expect(confirm.value).toBe(false)
+  expect(document.activeElement).toBe(trigger)
 }
 
 function placeItems() {
@@ -126,9 +160,29 @@ describe('Menu on the desktop', () => {
     expect(screenBack).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(trigger)
   })
+
+  it('an item that asks with a Dialog: the Dialog keeps the focus and gives it back to the «…»', async () => {
+    const { confirm, trigger } = await screen()
+    dispatchNav('confirm')
+    await settle()
+    await deleteThenCancel(trigger, confirm)
+  })
 })
 
 describe('Menu on the phone and in TV', () => {
+  it.each(['touch', 'tv'])(
+    'an item that asks with a Dialog (%s): the Dialog keeps the focus and gives it back to the «…»',
+    async where => {
+      if (where === 'tv') document.documentElement.dataset.layout = 'tv'
+      else document.documentElement.dataset.density = 'touch'
+      const { confirm, trigger } = await screen()
+      dispatchNav('confirm')
+      await settle()
+      expect(document.querySelector('[role="dialog"] [role="menu"]')).not.toBeNull()
+      await deleteThenCancel(trigger, confirm)
+    },
+  )
+
   it('TV mode coming on while the screen stays mounted: the next opening is the TV Dialog', async () => {
     const { open, trigger } = await screen()
     document.documentElement.dataset.layout = 'tv'

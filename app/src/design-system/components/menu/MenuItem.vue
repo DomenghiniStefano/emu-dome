@@ -2,14 +2,14 @@
 // One action of a Menu (Kit `ed-menu__item`, `role="menuitem"`): an optional Lucide `icon`, the
 // words in the slot (ending with «…» when it opens another window before acting), and for an
 // unavailable one (`disabled`) the reason in `hint`. `select` when it is chosen (a click, Enter,
-// A); the Menu closes. Under Reka's menu (the desktop) Reka's item: highlighted under the pointer,
+// A), once the Menu has closed. Under Reka's menu (the desktop) Reka's item: highlighted under the pointer,
 // skipped by the arrows when unavailable. In a Dialog (the phone, TV) a plain button the
 // controller reaches; an unavailable one stays reachable by Tab, `aria-disabled`, its press stopped
 // before any listener.
 import type { Component } from 'vue'
 import { inject } from 'vue'
 import { DropdownMenuItem, Primitive, injectDropdownMenuRootContext } from 'reka-ui'
-import { MenuSheetKey } from './menu'
+import { MenuKey } from './menu'
 import {
   MENU_HINT,
   MENU_ICON,
@@ -27,9 +27,12 @@ const props = withDefaults(
 const emit = defineEmits<{ select: [] }>()
 
 const reka = injectDropdownMenuRootContext(null)
-const sheet = inject(MenuSheetKey, null)
+const menu = inject(MenuKey, null)
+// The Menu closes, then `select` runs (menu.ts); a MenuPanel drawn at rest just says it.
+const run = () => (menu ? menu.choose(() => emit('select')) : emit('select'))
 
-// In a Dialog the press is ours; under Reka's menu Reka chooses (`select`) and closes.
+// In a Dialog the press is ours; under Reka's menu Reka chooses (`select`), and the Menu closes
+// in place of Reka.
 function choose(e: MouseEvent) {
   if (reka) return
   if (props.disabled) {
@@ -37,8 +40,11 @@ function choose(e: MouseEvent) {
     e.stopImmediatePropagation()
     return
   }
-  emit('select')
-  sheet?.close()
+  run()
+}
+function rekaSelect(e: Event) {
+  if (menu) e.preventDefault()
+  run()
 }
 // nav.ts sends A to a menu item as Enter (`ownsEnter`), which a synthetic key does not turn into
 // a click: ours, once (the native one stopped).
@@ -54,7 +60,7 @@ function enter(e: KeyboardEvent) {
     :is="reka ? DropdownMenuItem : Primitive"
     as-child
     v-bind="reka ? { disabled } : {}"
-    @select="emit('select')"
+    @select="rekaSelect"
   >
     <button
       type="button"

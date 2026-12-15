@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // Kit «Menu» (project/components/Menu/preview.html), drawn at rest, each sample only at its own
 // density: on the desktop the panel under its lit «…» (MenuPanel); on the phone the sheet with the
-// game in its head; in TV the 512 panel. The last sample is live (Menu): open it with the «…».
+// game in its head; in TV the 512 panel. The last sample is live (Menu) at every density: open it
+// with the «…»; «Elimina i salvataggi…» asks with a Dialog, as the card says.
 // The cursor the card draws (`is-active`) shows with `?nav`.
 import { ref } from 'vue'
 import { Ellipsis, EyeOff, FileDown, Image, Star, Trash2 } from '@lucide/vue'
-import { Button, ButtonEmphasis } from '@/design-system/components/button'
-import { DialogPanel } from '@/design-system/components/dialog'
+import { Button, ButtonEmphasis, ButtonTone } from '@/design-system/components/button'
+import { Dialog, DialogPanel, DialogTone } from '@/design-system/components/dialog'
 import {
   Menu,
   MenuItem,
@@ -33,6 +34,18 @@ const thumb = 'block size-full bg-tonal'
 const size = (w: number, h?: number) => ({ width: `${w}px`, height: h ? `${h}px` : undefined })
 const go = () => {}
 const open = ref(false)
+const confirm = ref(false)
+const done = () => (confirm.value = false)
+const confirmActs = [
+  { label: 'Annulla', emphasis: ButtonEmphasis.Low, run: done },
+  {
+    label: 'Elimina i salvataggi',
+    emphasis: ButtonEmphasis.Medium,
+    tone: ButtonTone.Danger,
+    loses: true,
+    run: done,
+  },
+]
 
 /** The card draws its second item as the cursor (`is-active`): marked once mounted. */
 function cursorOn(root: unknown) {
@@ -98,20 +111,6 @@ function cursorOn(root: unknown) {
           >Una voce lunga va a capo; una voce spenta resta visibile e dice perché</span
         >
       </div>
-      <div :class="ex">
-        <Menu v-model:open="open" label="Azioni sul gioco" title="Pocket Quest Advance">
-          <template #trigger>
-            <Button :emphasis="ButtonEmphasis.Low" :icon="Ellipsis" label="Altre azioni" />
-          </template>
-          <MenuItem :icon="Image" @select="go">Scegli la copertina…</MenuItem>
-          <MenuItem :icon="Star" @select="go">Aggiungi ai preferiti</MenuItem>
-          <MenuSeparator />
-          <MenuItem :icon="Trash2" :tone="MenuItemTone.Danger" @select="go"
-            >Elimina i salvataggi…</MenuItem
-          >
-        </Menu>
-        <span :class="cap">Dal vivo: Invio o A sul «…» apre, B chiude e torna al «…»</span>
-      </div>
     </div>
   </section>
 
@@ -162,6 +161,34 @@ function cursorOn(root: unknown) {
       <span :class="cap"
         >In TV si apre col tasto delle opzioni del controller, in un Dialog TV largo 512; voci alte
         64, B chiude</span
+      >
+    </div>
+  </section>
+
+  <section :class="block">
+    <h3 :class="head">Dal vivo</h3>
+    <div :class="ex">
+      <Menu v-model:open="open" label="Azioni sul gioco" title="Pocket Quest Advance">
+        <template #trigger>
+          <Button :emphasis="ButtonEmphasis.Low" :icon="Ellipsis" label="Altre azioni" />
+        </template>
+        <MenuItem :icon="Image" @select="go">Scegli la copertina…</MenuItem>
+        <MenuItem :icon="Star" @select="go">Aggiungi ai preferiti</MenuItem>
+        <MenuSeparator />
+        <MenuItem :icon="Trash2" :tone="MenuItemTone.Danger" @select="confirm = true"
+          >Elimina i salvataggi…</MenuItem
+        >
+      </Menu>
+      <Dialog
+        v-model:open="confirm"
+        title="Eliminare i salvataggi di Pocket Quest Advance?"
+        :tone="DialogTone.Danger"
+        :icon="false"
+        :actions="confirmActs"
+      />
+      <span :class="cap"
+        >Invio o A sul «…» apre (sul telefono e in TV un Dialog), B chiude e torna al «…»; «Elimina
+        i salvataggi…» chiede conferma</span
       >
     </div>
   </section>
