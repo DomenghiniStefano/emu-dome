@@ -4,6 +4,7 @@ import { h, nextTick } from 'vue'
 import { dispatchNav } from '@/nav'
 import { key, place, scope, track, useNavHarness } from '@/design-system/components/navHarness'
 import SideNav from './SideNav.vue'
+import { nearestScrollTop } from './sideNav'
 import type { SideNavGroup } from './variants'
 
 useNavHarness()
@@ -62,23 +63,45 @@ describe('SideNav', () => {
     expect(root.querySelector('[data-slot="badge"]')?.textContent).toBe('1')
   })
 
-  it('scrolls the current item into view when it changes', async () => {
-    const seen: string[] = []
-    const spy = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      seen.push(this.textContent ?? '')
-    })
+  it('scrolls only its own list to the current item, never the page', async () => {
+    const intoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView')
+    const outer = document.createElement('div')
+    document.body.append(outer)
     const w = track(
       mount(SideNav, {
-        props: { groups, current: 'video', label: 'Categories' },
-        attachTo: document.body,
+        props: { groups, current: 'featured', label: 'Categories' },
+        attachTo: outer,
       }),
     )
     await nextTick()
+    const list = (w.element as HTMLElement).querySelector<HTMLElement>(
+      '[data-slot="sidenav__groups"]',
+    )!
+    Object.defineProperty(list, 'clientHeight', { value: 100 })
+    list.getBoundingClientRect = () => ({ top: 0 }) as DOMRect
+    const cloud = [
+      ...(w.element as HTMLElement).querySelectorAll<HTMLElement>('[data-slot="sidenav__item"]'),
+    ].at(-1)!
+    cloud.getBoundingClientRect = () => ({ top: 300 - list.scrollTop }) as DOMRect
+    Object.defineProperty(cloud, 'offsetHeight', { value: 30 })
     await w.setProps({ current: 'cloud' })
     await nextTick()
-    expect(seen).toEqual(['Video1', 'CloudComing soon'])
-    spy.mockRestore()
+    expect(list.scrollTop).toBe(230)
+    expect(outer.scrollTop).toBe(0)
+    expect(intoView).not.toHaveBeenCalled()
+    intoView.mockRestore()
+  })
+})
+
+describe('nearestScrollTop', () => {
+  it('leaves the scroll alone when the item is fully visible', () => {
+    expect(nearestScrollTop(70, 30, 0, 100)).toBe(0)
+  })
+  it('scrolls up to the item when it is above', () => {
+    expect(nearestScrollTop(40, 30, 100, 100)).toBe(40)
+  })
+  it('scrolls down just enough when it is below or cut at the bottom', () => {
+    expect(nearestScrollTop(300, 30, 0, 100)).toBe(230)
+    expect(nearestScrollTop(90, 30, 0, 100)).toBe(20)
   })
 })
