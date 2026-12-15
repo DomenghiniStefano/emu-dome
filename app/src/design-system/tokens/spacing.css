@@ -344,6 +344,43 @@
   --grid-template-columns-stats: repeat(auto-fill, minmax(160px, 1fr));
   --grid-template-columns-stats-tv: repeat(auto-fill, minmax(calc(280px * var(--tv-scale)), 1fr));
 }
+/* Ridisegno 05: the overlays' sizes the Kit writes as literals (bundle.css `.ed-snackbar`,
+   `.ed-snackbar-host--*`); what changes by density is in density.css (`--d-*`). Pending names. */
+:root {
+  /* Over the game the Snackbar is 40 tall; its action 40 (on the desktop and over the game 32), 14
+     at its sides. */
+  --size-snackbar-game: 40px;
+  --size-snackbar-action: 40px;
+  --size-snackbar-action-desk: 32px;
+  --size-snackbar-action-x: 14px;
+  /* Where the Snackbar's host stands (its bottom on the phone: density.css): the phone on its side
+     right of the section column (96 + 16); in TV over the ButtonBar inside the safe area. */
+  --size-snackbar-land-left: calc(var(--size-nav-rail) + var(--spacing-4));
+  --size-snackbar-tv-bottom: calc(
+    var(--layout-margin-y-tv) + var(--size-control-lg-tv) + var(--spacing-4)
+  );
+}
+@theme inline reference {
+  --spacing-snackbar-game: var(--size-snackbar-game);
+  --spacing-snackbar-action: var(--size-snackbar-action);
+  --spacing-snackbar-action-desk: var(--size-snackbar-action-desk);
+  --spacing-snackbar-action-x: var(--size-snackbar-action-x);
+  --spacing-snackbar-land-left: var(--size-snackbar-land-left);
+  --spacing-snackbar-tv-bottom: var(--size-snackbar-tv-bottom);
+  /* A Popover's body scrolls past `container-xs` of height. */
+  --spacing-popover-body: var(--container-xs);
+}
+/* The overlays' widths: the phone's sheet on its side (480), a Dialog as wide as its content (at
+   most 896), the Snackbar on the desktop (344 to 480); the stacked foot's one column. */
+@theme static {
+  --container-dialog-landscape: 480px;
+  --container-dialog-fit: min(100%, var(--container-4xl));
+  --container-snackbar-min: 344px;
+  --container-snackbar: 480px;
+  /* A Menu is at least 200 wide (bundle.css `.ed-menu`, pending). */
+  --container-menu: 200px;
+  --grid-template-columns-dialog-stack: max-content;
+}
 /* Ridisegno 08: the face keys' grid (`.ed-pad__faces`, bundle.css 790-791): a rhombus in 3 × 3,
    two keys (`ed-pad__faces--two`) on a 2 × 2 diagonal, cells `--pk-face` (tokens/density.css).
    Inline, so the variable is read on the grid, inside the pad. */

@@ -40,7 +40,9 @@ export const kbdVariants = cva(
       },
       tone: {
         [KbdTone.Default]:
-          'bg-tonal text-ink in-data-[emphasis=medium]:bg-transparent in-data-[emphasis=medium]:text-ink-muted',
+          'bg-tonal text-ink in-data-[emphasis=medium]:bg-transparent in-data-[emphasis=medium]:text-ink-muted ' +
+          // Ridisegno 05: in a Snackbar, on the inverse ground (bundle.css `.ed-snackbar .ed-kbd`).
+          'in-data-[slot=ed-snackbar]:border-on-inverse-edge in-data-[slot=ed-snackbar]:bg-transparent in-data-[slot=ed-snackbar]:text-ink-inverse',
         [KbdTone.OnAccent]: 'border-on-accent-edge bg-transparent text-on-accent',
       },
     },

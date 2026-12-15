@@ -39,6 +39,9 @@ export const TEST_TEXTS: DsTexts = {
   captureChange: 'Change',
   captureCancelKeyboard: 'Esc to cancel',
   captureCancelController: 'Home to cancel',
+  // Ridisegno 05: the overlays.
+  close: 'Close',
+  bannersMore: (n: number) => `${n} more notices`,
   // Ridisegno 08
   settingModified: 'Changed',
   settingReset: 'Reset',

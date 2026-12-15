@@ -66,6 +66,27 @@
   outline-width: var(--ring-width-tv);
   outline-offset: var(--ring-offset-tv);
 }
+/* Ridisegno 05: `data-ring="cover"`: an image choice (Dialog's ImagePickOption) draws the ring on its
+   cover (`data-ring-target`), not around the caption, and in TV the cover grows from its foot with
+   the raised shadow (bundle.css `.ed-imagepick__opt:has(input:focus-visible) .ed-cover`). The option
+   itself draws none, as `inner`. */
+:root[data-nav] [data-ring='cover']:is(:focus, [data-nav-focus]) {
+  outline: none;
+}
+:root[data-nav] [data-ring='cover']:is(:focus, [data-nav-focus]) [data-ring-target] {
+  outline: var(--d-ring) solid var(--focus-ring);
+  outline-offset: var(--d-ring-off);
+}
+:root[data-nav]
+  [data-layout='tv']
+  [data-ring='cover']:is(:focus, [data-nav-focus])
+  [data-ring-target],
+:root[data-nav][data-layout='tv']
+  [data-ring='cover']:is(:focus, [data-nav-focus])
+  [data-ring-target] {
+  scale: var(--scale-focus-tv);
+  box-shadow: var(--shadow-md);
+}
 /* Ridisegno 08: in TV a BindingRow is the focus' unit: the ring goes on the whole row
    (binding-row/variants.ts), and its CaptureField draws none, listening included
    (bundle.css `[data-layout="tv"] .ed-setting .ed-setting__control :is(*, .is-focus)`). */

@@ -33,3 +33,20 @@
   --blur-dim: 8px;
   --blur-glass: 24px;
 }
+/* Ridisegno 05, pending (bundle.css writes them with no name): a floating Dialog's shadow (the glass
+   edge and `shadow-xl`; Chiaro a lighter one), a Menu's and a Popover's on the desktop (the glass
+   edge and `shadow-lg`), the Snackbar's. */
+:root,
+[data-theme] {
+  --shadow-dialog: inset 0 1px 0 var(--glass-edge), var(--shadow-xl);
+  --shadow-float: inset 0 1px 0 var(--glass-edge), var(--shadow-lg);
+  --shadow-snackbar: 0 12px 32px #00000059;
+}
+[data-theme='light'] {
+  --shadow-dialog: 0 24px 64px #1a1b202e;
+}
+@theme inline reference {
+  --shadow-dialog: var(--shadow-dialog);
+  --shadow-float: var(--shadow-float);
+  --shadow-snackbar: var(--shadow-snackbar);
+}

@@ -22,6 +22,11 @@ export interface DsTexts {
   /** The help under a CaptureField listening: Esc on the keyboard, Home on the controller. */
   captureCancelKeyboard: string
   captureCancelController: string
+  /* Ridisegno 05: the overlays. */
+  /** The × of a Dialog on the desktop, of a Snackbar that stays, of a Banner: «Chiudi». */
+  close: string
+  /** A BannerStack's «N altri avvisi» for `n` notices not shown. */
+  bannersMore: (n: number) => string
   // Ridisegno 08: the controls' words.
   /** A setting row changed from its default: «Modificato», and its «Ripristina» (BindingRow). */
   settingModified: string

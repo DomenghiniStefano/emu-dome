@@ -1,0 +1,154 @@
+import type { VariantProps } from 'class-variance-authority'
+import { cva } from 'class-variance-authority'
+
+// Kit «Dialog» (DS v2, v2.1, v2.2): a question or a notice that stops everything until it is
+// answered. One component, three looks by the density around it, never by a prop: a window on the
+// desktop, a sheet from the bottom on the phone, a centred panel in TV. Opaque (`surface-high`,
+// the phone's sheet `surface-sheet`), radius 28, padding 24 (TV 32); its Medium buttons take the
+// overlay's ink veil (`data-surface`, lib/surface.ts) and a List in it is one level higher
+// (`surface-highest`, list/variants.ts reads `data-slot="ed-dialog"`).
+
+// The tone, with the icon in its head for a real Warning or Error.
+export const DialogTone = {
+  // A question («Riprendere Pocket Quest Advance?»): no icon.
+  Neutral: 'neutral',
+  // Something that loses progress if one goes on («Il salvataggio è lento»): `triangle-alert`.
+  Warning: 'warning',
+  // Something failed («Il salvataggio non si può leggere»): `circle-x`; and a confirmation that
+  // throws something away («Eliminare lo slot 3?»), drawn without its icon (`icon` false: the bin
+  // is in the High·Danger button).
+  Danger: 'danger',
+} as const
+export type DialogTone = (typeof DialogTone)[keyof typeof DialogTone]
+
+// Its width.
+export const DialogSize = {
+  // 512 on the desktop, the whole width on the phone, 896 in TV (512 holding a Menu).
+  Normal: 'normal',
+  // 896 (`ed-dialog--wide`).
+  Wide: 'wide',
+  // As wide as its content, at most 896 (`ed-dialog--fit`): the image choice.
+  Fit: 'fit',
+  // The phone on its side (`ed-dialog--landscape`): a 480 window centred, radius 28 on every
+  // corner, no handle, padding 24, the actions in a row on the right. Elsewhere the Normal one.
+  Landscape: 'landscape',
+} as const
+export type DialogSize = (typeof DialogSize)[keyof typeof DialogSize]
+
+/** The scrim over the page, holding the dialog: centred, on the phone at the bottom edge (on its
+ * side centred again). Blurred `blur-dim`, on the phone `blur-veil`. */
+export const dialogOverlayVariants = cva(
+  'fixed inset-0 z-dialog grid place-items-center overflow-hidden bg-scrim p-layout-margin backdrop-blur-dim touch:p-0 touch:backdrop-blur-veil',
+  {
+    variants: {
+      size: {
+        [DialogSize.Normal]: 'touch:items-end',
+        [DialogSize.Wide]: 'touch:items-end',
+        [DialogSize.Fit]: 'touch:items-end',
+        [DialogSize.Landscape]: 'touch:items-center',
+      },
+    },
+    defaultVariants: { size: DialogSize.Normal },
+  },
+)
+
+// The panel. On the phone the sheet's radius only on top, its handle's room above (12) and the
+// system's bar below, the floating shadow (bundle.css: the sheet's own shadow loses to the
+// overlays' `shadow-lg` rule). It enters fading in from `scale-enter`, the sheet rising.
+export const dialogVariants = cva(
+  'relative z-dialog flex max-h-(--d-dialog-max-h) w-(--d-dialog-w) max-w-full flex-col gap-(--d-gap-lg) rounded-(--d-r-sheet) bg-surface-high p-(--d-dialog-pad) font-sans text-ink shadow-dialog motion-ok:animate-dialog-in touch:rounded-b-none touch:bg-surface-sheet touch:pt-(--d-sheet-pad-top) touch:pb-(--d-sheet-pad-bottom) touch:shadow-lg touch:motion-ok:animate-sheet-in tv:has-[[data-slot=ed-menu]]:w-lg',
+  {
+    variants: {
+      size: {
+        [DialogSize.Normal]: '',
+        [DialogSize.Wide]: 'w-4xl touch:w-full',
+        [DialogSize.Fit]: 'w-fit max-w-dialog-fit touch:w-full touch:max-w-full',
+        [DialogSize.Landscape]:
+          'touch:w-dialog-landscape touch:rounded-(--d-r-sheet) touch:p-(--d-dialog-pad) touch:motion-ok:animate-dialog-in',
+      },
+      // Without a safe exit the sheet has no handle: its padding on top is the plain 24.
+      locked: { true: 'touch:pt-(--d-dialog-pad)', false: '' },
+    },
+    defaultVariants: { size: DialogSize.Normal, locked: false },
+  },
+)
+export type DialogVariants = VariantProps<typeof dialogVariants>
+
+export const DIALOG_HEAD = 'flex items-start gap-3 tv:gap-4'
+/** The tone's icon sits on the title's first line: as tall as `heading`'s line. */
+export const dialogIconVariants = cva('grid h-(--d-heading-lh) flex-none place-items-center', {
+  variants: {
+    tone: {
+      [DialogTone.Neutral]: '',
+      [DialogTone.Warning]: 'text-warning',
+      [DialogTone.Danger]: 'text-danger',
+    },
+  },
+})
+export const DIALOG_ICON = 'icon size-(--d-icon-solo)'
+export const DIALOG_TITLES = 'flex min-w-0 flex-1 flex-col gap-1 tv:gap-2'
+export const DIALOG_TITLE = 'm-0 text-(length:--d-heading-fs) leading-(--d-heading-lh) font-medium'
+export const DIALOG_TEXT =
+  'm-0 text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-ink tv:font-book'
+/** In TV the text is 450 (bundle.css), the metadata keeps the dialog's 400. */
+export const DIALOG_META =
+  'm-0 text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-ink-muted'
+/** The phone's cover in the head (a Menu's game): as wide as a control, 2:3. */
+export const DIALOG_THUMB = 'aspect-2/3 w-(--d-ctl) flex-none overflow-hidden rounded-xs shadow-sm'
+/** The ×: desktop only, pulled into the padding's corner. */
+export const DIALOG_CLOSE = '-mr-1 touch:hidden tv:hidden'
+/** The body scrolls; it keeps room for the focus ring of what is at its edges. */
+export const DIALOG_BODY =
+  '-m-(--d-ring-room) flex min-h-0 flex-col gap-(--d-gap-lg) overflow-auto p-(--d-ring-room)'
+
+// The actions: on the right, the High last; on the phone one under the other, full width; in TV on
+// the left. Stacked (`ed-dialog__foot--stack`, two labels too long for one row): one column as wide
+// as the longest, on the right (TV on the left).
+export const dialogFootVariants = cva('mt-2 tv:mt-4', {
+  variants: {
+    stack: {
+      true: 'grid grid-cols-dialog-stack items-stretch justify-end gap-2 touch:grid-cols-1 touch:justify-stretch tv:justify-start tv:gap-4',
+      false:
+        'flex flex-wrap items-center justify-end gap-2 touch:flex-col touch:items-stretch tv:justify-start tv:gap-4',
+    },
+    landscape: {
+      true: 'touch:flex-row touch:items-center touch:justify-end',
+      false: '',
+    },
+  },
+  defaultVariants: { stack: false, landscape: false },
+})
+/** An action on the phone's sheet: the whole width (not on its side). */
+export const DIALOG_ACTION_SHEET = 'touch:w-full'
+/** The note above the actions, on a line of its own. */
+export const DIALOG_NOTE = 'basis-full'
+
+/** The handle (phone only, while it can be dragged away): a 32 × 4 bar 8 from the top, in a strip
+ * as tall as the padding above the head so the thumb can catch it. */
+export const DIALOG_HANDLE =
+  'absolute inset-x-0 top-0 hidden h-7 cursor-grab touch-none justify-center pt-2 touch:flex'
+export const DIALOG_HANDLE_BAR = 'h-1 w-8 rounded-full bg-outline'
+
+// The image choice (`ed-imagepick`, was CoverPicker): covers 2:3 with their caption, in a row that
+// wraps (96 a column, TV 128); on the phone three columns. After the group, the place for one's
+// own image.
+export const IMAGEPICK = 'flex flex-wrap gap-3 touch:grid touch:grid-cols-3 tv:pt-5'
+/** The radiogroup lays its options in the row with the place for one's own image. */
+export const IMAGEPICK_GROUP = 'contents'
+export const IMAGEPICK_OPTION =
+  'group/pick relative flex w-(--d-pick-w) min-w-0 cursor-pointer flex-col gap-1.5 border-0 bg-transparent p-0 text-left font-sans touch:w-auto'
+/** The cover: the ring around it while its option has the focus, and in TV it grows from its foot
+ * (`data-ring="cover"`, styles/focus.css); lighter under the pointer. */
+export const IMAGEPICK_COVER =
+  'block aspect-2/3 w-full overflow-hidden rounded-sm pointer-hover:brightness-108 tv:origin-bottom motion-ok:tv:transition-transform motion-ok:tv:duration-fast motion-ok:tv:ease-out'
+/** The check on the chosen one: `surface-inverse`, top right. */
+export const IMAGEPICK_CHECK =
+  'absolute top-1.5 right-1.5 z-raised hidden size-(--d-icon-solo) place-items-center rounded-full bg-surface-inverse text-ink-inverse shadow-sm group-data-[state=checked]/pick:grid'
+export const IMAGEPICK_CHECK_GLYPH = 'size-(--d-glyph) stroke-3'
+export const IMAGEPICK_CAPTION =
+  'flex flex-col text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted group-data-[state=checked]/pick:text-ink'
+export const IMAGEPICK_DETAIL = 'text-ink-muted'
+/** The dashed place for one's own image: a button as tall as a cover. */
+export const IMAGEPICK_ADD =
+  'grid aspect-2/3 w-full cursor-pointer place-items-center content-center gap-1.5 rounded-sm border border-dashed border-outline bg-transparent p-2 text-center font-sans text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink pointer-hover:bg-tonal-hover'
+export const IMAGEPICK_ADD_ICON = 'icon size-(--d-icon-solo) text-ink-muted'

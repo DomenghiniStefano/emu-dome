@@ -96,7 +96,8 @@
 //                     of a tag that gives it its action (RadioGroupItem, Checkbox, DropdownMenuItem,
 //                     a `…Trigger` / `…Close`, anything `as-child`), the component's root element
 //                     (its caller's listeners fall through), `as` another element (`as="div"`: not
-//                     a control), and a control after `<!-- no-action: why -->`. Cannot see a
+//                     a control), and a control after `<!-- no-action: why -->`. Ridisegno 05: the
+//                     new Menu's <MenuItem> too (the old <DropdownMenuItem> while it exists). Cannot see a
 //                     handler that does nothing, an event emitted that no parent listens to, a
 //                     root element whose callers pass no listener, a `v-bind` object without one,
 //                     controls in a render function or `<component :is>`, nor the Kit page.
@@ -250,7 +251,8 @@ function deadControls(tpl) {
   const open = tpl.search(/<template[\s>]/);
   const inside = tpl.indexOf(">", open) + 1;
   const firstTag = open < 0 ? -1 : inside + tpl.slice(inside).search(/<[A-Za-z]/);
-  for (const name of ["Button", "Link", "ListItem", "LinkRow", "DropdownMenuItem", "Card"]) {
+  // Ridisegno 05: the new Menu's item; the old DropdownMenuItem stays while it exists.
+  for (const name of ["Button", "Link", "ListItem", "LinkRow", "DropdownMenuItem", "Card", "MenuItem"]) {
     for (const tag of openTags(tpl, name)) {
       const t = tag.text;
       if (name === "Card" && !/(?<![\w:-])as="button"|(?<![\w-]):as="[^"]*'button'/.test(t)) continue;
