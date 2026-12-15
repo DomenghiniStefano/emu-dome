@@ -80,6 +80,8 @@ describe('themeKeys', () => {
       'panel',
       'scene',
       'ambient',
+      // Ridisegno 05: the Snackbar coming in.
+      'snackbar-in',
     ])
     expect(themeKeys(spacing, ThemeNamespace.Spacing)).toEqual(
       expect.arrayContaining([

@@ -3506,6 +3506,9 @@
     },
     "banners": {
       "more": "Nessun altro avviso | {n} altro avviso | {n} altri avvisi"
+    },
+    "overlay": {
+      "close": "Chiudi"
     }
   }
 }

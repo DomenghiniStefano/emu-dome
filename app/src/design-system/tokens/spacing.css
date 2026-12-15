@@ -344,3 +344,78 @@
   --grid-template-columns-stats: repeat(auto-fill, minmax(160px, 1fr));
   --grid-template-columns-stats-tv: repeat(auto-fill, minmax(calc(280px * var(--tv-scale)), 1fr));
 }
+/* Ridisegno 05: the overlays' sizes (Dialog, Menu, Popover, Snackbar). Not in tokens.json: the Kit's
+   components draw them (bundle.css `.ed-dialog`, `.ed-menu`, `.ed-popover`, `.ed-snackbar`). */
+:root {
+  /* Room for the focus ring around a scrolling Dialog body (`--d-ring` + `--d-ring-off`). */
+  --size-ring-room: calc(var(--ring-width) + var(--ring-offset));
+  --size-ring-room-tv: calc(var(--ring-width-tv) + var(--ring-offset-tv));
+  /* A Dialog is never taller than the window less its margins; the phone's sheet 90 %. */
+  --size-dialog-max: calc(100dvh - var(--layout-margin) * 2);
+  --size-dialog-max-touch: 90dvh;
+  --size-dialog-max-tv: calc(100dvh - var(--layout-margin-y-tv) * 2);
+  /* The phone's sheet: its padding (24) plus 12 above for the handle, plus the system's bar below. */
+  --size-dialog-sheet-top: calc(var(--spacing-6) + var(--spacing-3));
+  --size-dialog-sheet-bottom: calc(var(--spacing-6) + var(--size-safe-bottom-touch));
+  /* A Menu item's padding above and below its label: (control - label line) / 2. */
+  --size-menu-item-y: calc((var(--size-control) - var(--text-label--line-height)) / 2);
+  --size-menu-item-y-touch: calc(
+    (var(--size-control-touch) - var(--text-label-touch--line-height)) / 2
+  );
+  --size-menu-item-y-tv: calc((var(--size-control-tv) - var(--text-label-tv--line-height)) / 2);
+  /* An image choice's column (`--d-pick-w`): 96, TV 128 (the phone lays three columns). */
+  --size-pick: 96px;
+  --size-pick-tv: calc(128px * var(--tv-scale));
+  /* Pending (bundle.css literals): the Snackbar's height (48, over the game 40, TV 72), its
+     action's height (40, on the desktop and over the game 32) and side padding (14). */
+  --size-snackbar: 48px;
+  --size-snackbar-game: 40px;
+  --size-snackbar-tv: calc(72px * var(--tv-scale));
+  --size-snackbar-action: 40px;
+  --size-snackbar-action-desk: 32px;
+  --size-snackbar-action-x: 14px;
+  /* Where the Snackbar's host stands: on the phone 8 over the section bar (66) and the system's
+     bar; the phone on its side right of the section column (96 + 16), 12 over the system's bar; in
+     TV over the ButtonBar inside the safe area. */
+  --size-snackbar-phone-bottom: calc(66px + var(--size-safe-bottom-touch) + var(--spacing-2));
+  --size-snackbar-land-left: calc(var(--size-nav-rail) + var(--spacing-4));
+  --size-snackbar-land-bottom: calc(var(--size-safe-bottom-touch) + var(--spacing-3));
+  --size-snackbar-tv-bottom: calc(
+    var(--layout-margin-y-tv) + var(--size-control-lg-tv) + var(--spacing-4)
+  );
+}
+@theme inline reference {
+  --spacing-ring-room: var(--size-ring-room);
+  --spacing-ring-room-tv: var(--size-ring-room-tv);
+  --spacing-dialog-max: var(--size-dialog-max);
+  --spacing-dialog-max-touch: var(--size-dialog-max-touch);
+  --spacing-dialog-max-tv: var(--size-dialog-max-tv);
+  --spacing-dialog-sheet-top: var(--size-dialog-sheet-top);
+  --spacing-dialog-sheet-bottom: var(--size-dialog-sheet-bottom);
+  --spacing-menu-item-y: var(--size-menu-item-y);
+  --spacing-menu-item-y-touch: var(--size-menu-item-y-touch);
+  --spacing-menu-item-y-tv: var(--size-menu-item-y-tv);
+  --spacing-pick: var(--size-pick);
+  --spacing-pick-tv: var(--size-pick-tv);
+  --spacing-snackbar: var(--size-snackbar);
+  --spacing-snackbar-game: var(--size-snackbar-game);
+  --spacing-snackbar-tv: var(--size-snackbar-tv);
+  --spacing-snackbar-action: var(--size-snackbar-action);
+  --spacing-snackbar-action-desk: var(--size-snackbar-action-desk);
+  --spacing-snackbar-action-x: var(--size-snackbar-action-x);
+  --spacing-snackbar-phone-bottom: var(--size-snackbar-phone-bottom);
+  --spacing-snackbar-land-left: var(--size-snackbar-land-left);
+  --spacing-snackbar-land-bottom: var(--size-snackbar-land-bottom);
+  --spacing-snackbar-tv-bottom: var(--size-snackbar-tv-bottom);
+  /* A Popover's body scrolls past `container-xs` of height. */
+  --spacing-popover-body: var(--container-xs);
+}
+/* The overlays' widths: the phone's sheet on its side (480), a Dialog as wide as its content (at
+   most 896), the Snackbar on the desktop (344 to 480); the stacked foot's one column. */
+@theme static {
+  --container-dialog-landscape: 480px;
+  --container-dialog-fit: min(100%, var(--container-4xl));
+  --container-snackbar-min: 344px;
+  --container-snackbar: 480px;
+  --grid-template-columns-dialog-stack: max-content;
+}

@@ -22,6 +22,9 @@ export interface DsTexts {
   /** The help under a CaptureField listening: Esc on the keyboard, Home on the controller. */
   captureCancelKeyboard: string
   captureCancelController: string
+  /* Ridisegno 05: the overlays. */
+  /** The × of a Dialog on the desktop, of a Snackbar that stays, of a Banner: «Chiudi». */
+  close: string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')

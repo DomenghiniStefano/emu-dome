@@ -3506,6 +3506,9 @@
     },
     "banners": {
       "more": "No other notices | {n} more notice | {n} more notices"
+    },
+    "overlay": {
+      "close": "Close"
     }
   }
 }

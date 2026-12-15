@@ -39,6 +39,8 @@ export const TEST_TEXTS: DsTexts = {
   captureChange: 'Change',
   captureCancelKeyboard: 'Esc to cancel',
   captureCancelController: 'Home to cancel',
+  // Ridisegno 05: the overlays.
+  close: 'Close',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

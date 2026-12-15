@@ -1,0 +1,319 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import { dispatchNav, useNavScope } from '@/nav'
+import { place, track, useNavHarness } from '@/design-system/components/navHarness'
+import { mount } from '@vue/test-utils'
+import { ButtonEmphasis, ButtonTone } from '@/design-system/components/button'
+import Dialog from './Dialog.vue'
+import ImagePick from './ImagePick.vue'
+import ImagePickAdd from './ImagePickAdd.vue'
+import ImagePickOption from './ImagePickOption.vue'
+import { type DialogAction, initialAction, orderActions } from './dialog'
+import { DialogTone } from './variants'
+
+useNavHarness()
+
+const settle = async () => {
+  for (let i = 0; i < 6; i++) await nextTick()
+}
+const all = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)]
+const button = (text: string) => all('button').find(b => b.textContent?.trim() === text)
+
+const act = (label: string, more: Partial<DialogAction> = {}): DialogAction => ({
+  label,
+  emphasis: ButtonEmphasis.Low,
+  run: vi.fn(),
+  ...more,
+})
+// «Eliminare lo slot 3?»: «Annulla» Low, «Elimina lo slot» High·Danger, which loses something.
+const cancel = () => act('Annulla')
+const remove = () =>
+  act('Elimina lo slot', { emphasis: ButtonEmphasis.High, tone: ButtonTone.Danger, loses: true })
+
+afterEach(() => {
+  delete document.documentElement.dataset.density
+})
+
+describe('orderActions', () => {
+  const resume = act('Riprendi', { emphasis: ButtonEmphasis.High })
+  const back = act('Torna alla libreria')
+  it('keeps the desktop order (way out first, High last) off the phone', () => {
+    expect(orderActions([back, resume], false)).toEqual([back, resume])
+  })
+  it('on the phone puts the High first, or the safe action last beside one that loses', () => {
+    expect(orderActions([back, resume], true)).toEqual([resume, back])
+    const [c, r] = [cancel(), remove()]
+    expect(orderActions([c, r], true)).toEqual([r, c])
+    // The safe one may be the High («Salva e chiudi» under «Chiudi senza salvare»).
+    const save = act('Salva e chiudi', { emphasis: ButtonEmphasis.High })
+    const lose = act('Chiudi senza salvare', { loses: true })
+    expect(orderActions([lose, save], true)).toEqual([lose, save])
+  })
+})
+
+describe('initialAction', () => {
+  it('beside an action that loses something, the safe one; else the High; else the first available', () => {
+    const [c, r] = [cancel(), remove()]
+    expect(initialAction([c, r])?.action).toBe(c)
+    const high = act('Usa questa copertina', { emphasis: ButtonEmphasis.High })
+    expect(initialAction([c, high])?.action).toBe(high)
+    const off = act('Usa questa copertina', { emphasis: ButtonEmphasis.High, disabled: true })
+    expect(initialAction([c, off])?.action).toBe(c)
+    expect(initialAction([{ ...c, disabled: true }])).toBeUndefined()
+  })
+})
+
+// A screen (its own nav scope, `back` spied) with an opener and the Dialog.
+async function screen(props: Record<string, unknown>, slots: Record<string, () => unknown> = {}) {
+  const open = ref(false)
+  const exit = vi.fn()
+  const screenBack = vi.fn()
+  track(
+    mount(
+      defineComponent({
+        setup() {
+          const root = ref<HTMLElement | null>(null)
+          useNavScope(root, { back: screenBack })
+          return () =>
+            h('main', { ref: root }, [
+              h('button', { 'data-opener': '', onClick: () => (open.value = true) }, 'Open'),
+              h(
+                Dialog,
+                {
+                  title: 'Eliminare lo slot 3?',
+                  text: 'Il salvataggio non si può recuperare.',
+                  open: open.value,
+                  'onUpdate:open': (v: boolean) => (open.value = v),
+                  onExit: exit,
+                  ...props,
+                },
+                slots,
+              ),
+            ])
+        },
+      }),
+      { attachTo: document.body },
+    ),
+  )
+  await settle()
+  const opener = document.querySelector<HTMLElement>('[data-opener]')!
+  opener.focus()
+  dispatchNav('confirm')
+  await settle()
+  return { open, exit, screenBack, opener }
+}
+
+describe('Dialog', () => {
+  it('a destructive confirmation focuses the safe action; B is the safe exit, the screen gets nothing, the focus goes back', async () => {
+    const [c, r] = [cancel(), remove()]
+    const { open, exit, screenBack, opener } = await screen({
+      tone: DialogTone.Destructive,
+      actions: [c, r],
+    })
+    expect(open.value).toBe(true)
+    expect(document.activeElement).toBe(button('Annulla'))
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull()
+    dispatchNav('back')
+    await settle()
+    expect(exit).toHaveBeenCalledTimes(1)
+    expect(open.value).toBe(false)
+    expect(screenBack).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(opener)
+  })
+
+  it('the d-pad moves between its actions and stays inside; A runs the focused one', async () => {
+    const [c, r] = [cancel(), remove()]
+    await screen({ actions: [c, r] })
+    const [x, annulla, elimina] = [button(''), button('Annulla')!, button('Elimina lo slot')!]
+    place(x!, 400, 0)
+    place(annulla, 200, 100)
+    place(elimina, 300, 100)
+    dispatchNav('right')
+    expect(document.activeElement).toBe(elimina)
+    dispatchNav('down')
+    expect(document.activeElement).toBe(elimina)
+    expect(all('[data-opener]')[0]).not.toBe(document.activeElement)
+    dispatchNav('confirm')
+    expect(r.run).toHaveBeenCalledTimes(1)
+  })
+
+  it('the × is a safe exit, and a Warning is an alertdialog described by its text', async () => {
+    const { exit, open } = await screen({ tone: DialogTone.Warning, actions: [cancel()] })
+    const dialog = document.querySelector('[role="alertdialog"]')!
+    const text = document.querySelector('[data-slot="dialog__text"]')!
+    expect(dialog.getAttribute('aria-describedby')).toBe(text.id)
+    expect(dialog.getAttribute('aria-labelledby')).toBe(
+      document.querySelector('[data-slot="dialog__title"]')!.id,
+    )
+    all('button')
+      .find(b => b.getAttribute('aria-label') === 'Close')!
+      .click()
+    await settle()
+    expect(exit).toHaveBeenCalledTimes(1)
+    expect(open.value).toBe(false)
+  })
+
+  it('locked (no safe exit): no ×, and neither B nor Esc closes it; its action does', async () => {
+    const choose = act('Usa il backup', {
+      emphasis: ButtonEmphasis.High,
+      run: vi.fn(),
+    })
+    const { open, exit, screenBack } = await screen({
+      tone: DialogTone.Error,
+      locked: true,
+      actions: [choose],
+    })
+    expect(all('button').some(b => b.getAttribute('aria-label') === 'Close')).toBe(false)
+    dispatchNav('back')
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        code: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await settle()
+    expect(open.value).toBe(true)
+    expect(exit).not.toHaveBeenCalled()
+    expect(screenBack).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(button('Usa il backup'))
+  })
+
+  it('an unavailable action is reachable, tied to the note, and does nothing', async () => {
+    const use = act('Usa questa copertina', { emphasis: ButtonEmphasis.High, disabled: true })
+    await screen({ actions: [cancel(), use], note: 'Scegli prima una copertina.' })
+    const off = button('Usa questa copertina')!
+    expect(off.getAttribute('aria-disabled')).toBe('true')
+    const note = document.getElementById(off.getAttribute('aria-describedby')!)
+    expect(note?.textContent).toContain('Scegli prima una copertina.')
+    // The first focus skips it for the first available action.
+    expect(document.activeElement).toBe(button('Annulla'))
+    off.click()
+    expect(use.run).not.toHaveBeenCalled()
+  })
+
+  it('on the phone the safe action goes last in the DOM, under the thumb, with the focus on it', async () => {
+    document.documentElement.dataset.density = 'touch'
+    await screen({ actions: [cancel(), remove()] })
+    const foot = document.querySelector('[data-slot="dialog__foot"]')!
+    expect([...foot.querySelectorAll('button')].map(b => b.textContent?.trim())).toEqual([
+      'Elimina lo slot',
+      'Annulla',
+    ])
+    expect(document.activeElement).toBe(button('Annulla'))
+  })
+
+  it('a choice in the body takes the first focus on its chosen value', async () => {
+    const value = ref('b')
+    await screen(
+      {
+        title: 'Copertina',
+        actions: [act('Usa questa copertina', { emphasis: ButtonEmphasis.High })],
+      },
+      {
+        default: () =>
+          h(
+            ImagePick,
+            {
+              label: 'Copertina',
+              modelValue: value.value,
+              'onUpdate:modelValue': (v: string) => (value.value = v),
+            },
+            {
+              default: () =>
+                ['a', 'b'].map(v => h(ImagePickOption, { key: v, value: v, caption: v })),
+              add: () => h(ImagePickAdd, () => 'Scegli un’immagine…'),
+            },
+          ),
+      },
+    )
+    const chosen = document.querySelector('[data-slot="imagepick__opt"][data-state="checked"]')
+    expect(document.activeElement).toBe(chosen)
+  })
+})
+
+describe('ImagePick', () => {
+  async function pick() {
+    const value = ref('a')
+    const add = vi.fn()
+    await screen(
+      { title: 'Copertina', actions: [cancel()] },
+      {
+        default: () =>
+          h(
+            ImagePick,
+            {
+              label: 'Copertina',
+              modelValue: value.value,
+              'onUpdate:modelValue': (v: string) => (value.value = v),
+            },
+            {
+              default: () =>
+                ['a', 'b', 'c'].map(v =>
+                  h(ImagePickOption, { key: v, value: v, caption: `c-${v}`, detail: 'd' }),
+                ),
+              add: () => h(ImagePickAdd, { onClick: add }, () => 'Scegli un’immagine…'),
+            },
+          ),
+      },
+    )
+    const opts = all('[data-slot="imagepick__opt"]')
+    const addButton = document.querySelector<HTMLElement>('[data-slot="imagepick__add"]')!
+    opts.forEach((o, i) => place(o, i * 100, 100))
+    place(addButton, 300, 100)
+    return { value, opts, add, addButton }
+  }
+
+  it('the d-pad moves the focus without choosing; A chooses the focused image', async () => {
+    const { value, opts } = await pick()
+    expect(opts[0]?.getAttribute('role')).toBe('radio')
+    expect(document.activeElement).toBe(opts[0])
+    dispatchNav('right')
+    expect(document.activeElement).toBe(opts[1])
+    expect(value.value).toBe('a')
+    dispatchNav('confirm')
+    await settle()
+    expect(value.value).toBe('b')
+    expect(opts[1]?.getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('the place for one’s own image is after the group, reached by the d-pad and pressed with A', async () => {
+    const { add, addButton } = await pick()
+    expect(document.querySelector('[role="radiogroup"]')?.contains(addButton)).toBe(false)
+    dispatchNav('right')
+    dispatchNav('right')
+    dispatchNav('right')
+    expect(document.activeElement).toBe(addButton)
+    dispatchNav('confirm')
+    expect(add).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the phone’s sheet', () => {
+  const drag = (handle: Element, dy: number) => {
+    handle.dispatchEvent(new PointerEvent('pointerdown', { clientY: 0, bubbles: true }))
+    handle.dispatchEvent(new PointerEvent('pointermove', { clientY: dy, bubbles: true }))
+    handle.dispatchEvent(new PointerEvent('pointerup', { clientY: dy, bubbles: true }))
+  }
+
+  it('dragged by its handle past a quarter of its height is a safe exit; short of it, it stays', async () => {
+    document.documentElement.dataset.density = 'touch'
+    const { open, exit } = await screen({ actions: [cancel()] })
+    // The stubbed layout makes the sheet 10 tall: 2 is short of a quarter, 5 past it.
+    const handle = document.querySelector('[data-slot="dialog__handle"]')!
+    drag(handle, 2)
+    await settle()
+    expect(exit).not.toHaveBeenCalled()
+    drag(handle, 5)
+    await settle()
+    expect(exit).toHaveBeenCalledTimes(1)
+    expect(open.value).toBe(false)
+  })
+
+  it('locked, it has no handle', async () => {
+    document.documentElement.dataset.density = 'touch'
+    await screen({ locked: true, actions: [cancel()] })
+    expect(document.querySelector('[data-slot="dialog__handle"]')).toBeNull()
+  })
+})

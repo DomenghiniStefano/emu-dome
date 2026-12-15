@@ -468,3 +468,10 @@
 @theme inline reference {
   --color-on-selected-mark: var(--on-selected-mark);
 }
+
+/* Ridisegno 05: the floating sheets (Menu, Popover, the phone's Dialog) are white in Chiaro and the
+   ground's `surface` in Nero (bundle.css `[data-theme="light"],[data-theme="black"]`). */
+[data-theme='light'],
+[data-theme='black'] {
+  --surface-sheet: var(--surface);
+}
