@@ -4,7 +4,7 @@
 // `role="alert"` and its ×, at most one action. SnackbarHost shows them one at a time; the Kit
 // draws it at rest. In TV (`form`) no action and no ×: it never takes the focus.
 import { computed } from 'vue'
-import { CircleX, Loader, X } from '@lucide/vue'
+import { CircleX, LoaderCircle, X } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
 import { useDsTexts } from '@/design-system/lib/texts'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
@@ -54,7 +54,8 @@ const barClass = computed(() =>
         :class="snackbarIconVariants({ form })"
         aria-hidden="true"
       >
-        <Loader v-if="busy" :class="SNACKBAR_BUSY" />
+        <!-- The card's wheel is `loader-circle` (its README says `loader`). -->
+        <LoaderCircle v-if="busy" :class="SNACKBAR_BUSY" />
         <CircleX v-else :class="SNACKBAR_GLYPH" />
       </span>
       {{ text }}<slot />
