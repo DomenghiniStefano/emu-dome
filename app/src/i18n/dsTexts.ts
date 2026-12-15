@@ -15,4 +15,26 @@ export const dsTexts = (): DsTexts => ({
   // Ridisegno 05: the overlays.
   close: t('ds.overlay.close'),
   bannersMore: (n: number) => t('ds.banners.more', { n }, n),
+  // Ridisegno 08
+  settingModified: t('ds.setting.modified'),
+  settingReset: t('ds.setting.reset'),
+  settingResetName: t('ds.setting.resetName', { name: '{name}' }),
+  bindHeadGame: t('ds.bind.head.game'),
+  bindHeadController: t('ds.bind.head.controller'),
+  bindHeadAction: t('ds.bind.head.action'),
+  bindHeadKey: t('ds.bind.head.key'),
+  bindListening: t('ds.bind.listening'),
+  bindMove: t('ds.bind.move'),
+  bindSwap: t('ds.bind.swap'),
+  bindCancel: t('ds.bind.cancel'),
+  bindSoon: t('ds.bind.soon'),
+  bindDsOnly: t('ds.bind.dsOnly'),
+  bindKeyboardOnly: t('ds.bind.keyboardOnly'),
+  testerTitle: t('ds.tester.title'),
+  testerIdle: t('ds.tester.idle'),
+  // The names go in at their places, drawn by the card: the placeholders come back as they are.
+  testerLast: t('ds.tester.last', { button: '{button}', action: '{action}' }),
+  testerNothing: t('ds.tester.nothing'),
+  testerExit: t('ds.tester.exit', { key: '{key}' }),
+  padMenu: t('ds.pad.menu'),
 })

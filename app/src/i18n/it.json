@@ -3506,6 +3506,36 @@
     },
     "overlay": {
       "close": "Chiudi"
+    },
+    "setting": {
+      "modified": "Modificato",
+      "reset": "Ripristina",
+      "resetName": "Ripristina: {name}"
+    },
+    "bind": {
+      "head": {
+        "game": "Nel gioco",
+        "controller": "Sul controller",
+        "action": "Azione",
+        "key": "Tasto"
+      },
+      "listening": "In ascolto: premi un tasto",
+      "move": "Sposta qui",
+      "swap": "Scambia i tasti",
+      "cancel": "Annulla",
+      "soon": "Prossimamente",
+      "dsOnly": "Solo Nintendo DS",
+      "keyboardOnly": "solo da tastiera"
+    },
+    "tester": {
+      "title": "Prova i pulsanti",
+      "idle": "Nessun pulsante premuto",
+      "last": "Ultimo pulsante premuto: {button} · nel gioco: {action}",
+      "nothing": "niente",
+      "exit": "Premi {key} per uscire dalla prova"
+    },
+    "pad": {
+      "menu": "Menu rapido"
     }
   }
 }

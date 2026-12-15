@@ -87,3 +87,16 @@
   scale: var(--scale-focus-tv);
   box-shadow: var(--shadow-md);
 }
+/* Ridisegno 08: in TV a BindingRow is the focus' unit: the ring goes on the whole row
+   (binding-row/variants.ts), and its CaptureField draws none, listening included
+   (bundle.css `[data-layout="tv"] .ed-setting .ed-setting__control :is(*, .is-focus)`). */
+[data-layout='tv'] [data-slot='ed-setting__control'] [data-slot='capture'],
+:root[data-nav]
+  [data-layout='tv']
+  [data-slot='ed-setting__control']
+  [data-ring]:is(:focus, [data-nav-focus]),
+:root[data-nav][data-layout='tv']
+  [data-slot='ed-setting__control']
+  [data-ring]:is(:focus, [data-nav-focus]) {
+  outline: none;
+}

@@ -61,6 +61,12 @@ describe('Banner', () => {
     const root = await scope(() => [h(Banner, { title: 't' })])
     expect(root.querySelector('[data-slot="banner"]')?.getAttribute('data-surface')).toBe('overlay')
   })
+
+  it('without a title, only its text: no empty heading', async () => {
+    const root = await scope(() => [h(Banner, { tone: W }, () => 'L is already used by L.')])
+    const body = root.querySelector('[data-slot="banner__body"]')!
+    expect([...body.children].map(c => c.getAttribute('data-slot'))).toEqual(['banner__text'])
+  })
 })
 
 describe('BannerStack', () => {

@@ -3506,6 +3506,36 @@
     },
     "overlay": {
       "close": "Close"
+    },
+    "setting": {
+      "modified": "Changed",
+      "reset": "Reset",
+      "resetName": "Reset: {name}"
+    },
+    "bind": {
+      "head": {
+        "game": "In the game",
+        "controller": "On the controller",
+        "action": "Action",
+        "key": "Key"
+      },
+      "listening": "Listening: press a key",
+      "move": "Move here",
+      "swap": "Swap keys",
+      "cancel": "Cancel",
+      "soon": "Coming soon",
+      "dsOnly": "Nintendo DS only",
+      "keyboardOnly": "keyboard only"
+    },
+    "tester": {
+      "title": "Try the buttons",
+      "idle": "No button pressed",
+      "last": "Last button pressed: {button} · in the game: {action}",
+      "nothing": "nothing",
+      "exit": "Press {key} to stop trying"
+    },
+    "pad": {
+      "menu": "Quick menu"
     }
   }
 }

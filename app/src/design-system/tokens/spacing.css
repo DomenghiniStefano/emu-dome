@@ -381,3 +381,12 @@
   --container-menu: 200px;
   --grid-template-columns-dialog-stack: max-content;
 }
+/* Ridisegno 08: the face keys' grid (`.ed-pad__faces`, bundle.css 790-791): a rhombus in 3 × 3,
+   two keys (`ed-pad__faces--two`) on a 2 × 2 diagonal, cells `--pk-face` (tokens/density.css).
+   Inline, so the variable is read on the grid, inside the pad. */
+@theme inline reference {
+  --grid-template-columns-pad-faces: repeat(3, var(--pk-face));
+  --grid-template-rows-pad-faces: repeat(3, var(--pk-face));
+  --grid-template-columns-pad-faces-two: repeat(2, var(--pk-face));
+  --grid-template-rows-pad-faces-two: repeat(2, var(--pk-face));
+}

@@ -33,7 +33,9 @@ import {
 
 const props = withDefaults(
   defineProps<{
-    title: string
+    /** What happened; none in a banner whose text says it all (a BindingRow's key already used,
+     * Kit `ed-bind-resolve`): no heading, no gap. */
+    title?: string
     tone?: BannerTone
     layout?: BannerLayout
     /** A close button («×»). */
@@ -82,7 +84,7 @@ const status = computed(() => props.layout === BannerLayout.Status)
         </div>
       </div>
       <template v-else>
-        <p data-slot="banner__title" :class="BANNER_TITLE">{{ title }}</p>
+        <p v-if="title" data-slot="banner__title" :class="BANNER_TITLE">{{ title }}</p>
         <p v-if="$slots.default" data-slot="banner__text" :class="BANNER_TEXT"><slot /></p>
       </template>
       <div

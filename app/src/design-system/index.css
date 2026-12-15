@@ -70,7 +70,7 @@
 @import './tokens/opacity.css';
 @import './tokens/motion.css';
 @import './tokens/layers.css';
-/* Ridisegno 05: the Kit's density variables. */
+/* Ridisegno 05 and 08: the Kit's density variables (`--d-*`) and component variables (`--pk-*`). */
 @import './tokens/density.css';
 @import './styles/utilities.css';
 @import './styles/focus.css';
