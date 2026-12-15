@@ -277,7 +277,7 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          the core's system folder via write_atomic; pure, unit-tested)
 crates/emudome-platform  EVERYTHING that depends on the operating system or the form factor, one module per OS
                          (desktop.rs shared by the desktops): the main window (create_window), the file
-                         picker (pick_file), the image picker (pick_image: read at most a limit, on every
+                         pickers (pick_file, pick_any_file, pick_folder: a path, none on Android), the image picker (pick_image: read at most a limit, on every
                          system), logs, core paths, the external surface, the old identifier's
                          data folders (old_data_dirs: beside the new ones on desktop, none on Android),
                          paths.rs (how long a path this process can create: `path_limits`, Windows long
