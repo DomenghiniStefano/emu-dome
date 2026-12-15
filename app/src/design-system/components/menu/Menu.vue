@@ -1,0 +1,89 @@
+<script setup lang="ts">
+// A Menu (Kit «Menu», was DropdownMenu): the actions on one thing behind its «…» (the `trigger`
+// slot: a Button with `Ellipsis`; it gets `aria-haspopup="menu"` and `aria-expanded`, and stays lit
+// while the menu is open). Its MenuItems and MenuSeparators in the default slot.
+//
+// Where it opens, by the density around the «…» (overlay.ts):
+// - desktop: Reka's DropdownMenu, the panel under the «…» (its right edge on the «…»'s, placed in
+//   the page's CSS px at any interface zoom, lib/zoomed.ts); Esc, B, a press outside close it and
+//   the focus goes back to the «…»;
+// - phone, TV: a Dialog with the thing in its head (`title`, `meta`, the `thumb` slot: its cover),
+//   the panel its body; B is its safe exit. In TV the screen opens it with Start (`open`), which
+//   its ButtonBar shows; with the remote, A held. `label` names the menu («Azioni sul gioco»).
+// The first available item takes the focus on opening.
+// shortcut: the place is read from the density around the «…» at mount; a density changing
+// while the screen is open keeps it until the screen mounts again.
+import { computed, onMounted, provide, ref, useTemplateRef } from 'vue'
+import { DropdownMenuContent, DropdownMenuPortal, DropdownMenuRoot, Primitive } from 'reka-ui'
+import { tokenPx, zoomedBoundary, zoomedReference } from '@/design-system/lib/zoomed'
+import { Dialog } from '@/design-system/components/dialog'
+import { inSheet } from '@/design-system/components/overlay'
+import { MenuSheetKey } from './menu'
+import MenuPanel from './MenuPanel.vue'
+import { MENU_ANCHOR, MENU_EDGE, MENU_GAP } from './variants'
+
+defineProps<{ label: string; title: string; meta?: string }>()
+const open = defineModel<boolean>('open', { default: false })
+
+const anchor = useTemplateRef<HTMLElement>('anchor')
+const sheet = ref(false)
+onMounted(() => (sheet.value = inSheet(anchor.value)))
+provide(MenuSheetKey, { close: () => (open.value = false) })
+
+const trigger = () => anchor.value?.firstElementChild
+const reference = computed(() => {
+  const el = open.value ? trigger() : null
+  return el instanceof HTMLElement ? zoomedReference(el) : undefined
+})
+const boundary = zoomedBoundary()
+
+const panel = useTemplateRef<InstanceType<typeof MenuPanel>>('panel')
+function onOpen(e: Event) {
+  e.preventDefault()
+  panel.value?.focusFirst()
+}
+// The «…» is not Reka's trigger (Reka opens on a press or a key, never on the click nav.ts
+// sends): it toggles the menu on its click, so a press on it is not «outside», and the focus goes
+// back to it on closing.
+function onClose(e: Event) {
+  e.preventDefault()
+  const el = trigger()
+  if (el instanceof HTMLElement && el.isConnected) el.focus()
+}
+function onPointerDownOutside(e: CustomEvent<{ originalEvent: PointerEvent }>) {
+  const target = e.detail.originalEvent.target
+  if (target instanceof Node && trigger()?.contains(target)) e.preventDefault()
+}
+</script>
+
+<template>
+  <span ref="anchor" :class="MENU_ANCHOR">
+    <Primitive as-child aria-haspopup="menu" :aria-expanded="open" @click="open = !open">
+      <slot name="trigger" />
+    </Primitive>
+    <template v-if="sheet">
+      <Dialog v-model:open="open" :title :meta>
+        <template v-if="$slots.thumb" #thumb><slot name="thumb" /></template>
+        <MenuPanel :label><slot /></MenuPanel>
+      </Dialog>
+    </template>
+    <DropdownMenuRoot v-else v-model:open="open">
+      <DropdownMenuPortal>
+        <DropdownMenuContent
+          as-child
+          side="bottom"
+          align="end"
+          :side-offset="tokenPx(MENU_GAP)"
+          :collision-padding="tokenPx(MENU_EDGE)"
+          :collision-boundary="boundary"
+          :reference
+          @open-auto-focus="onOpen"
+          @close-auto-focus="onClose"
+          @pointer-down-outside="onPointerDownOutside"
+        >
+          <MenuPanel ref="panel" :label><slot /></MenuPanel>
+        </DropdownMenuContent>
+      </DropdownMenuPortal>
+    </DropdownMenuRoot>
+  </span>
+</template>

@@ -417,5 +417,7 @@
   --container-dialog-fit: min(100%, var(--container-4xl));
   --container-snackbar-min: 344px;
   --container-snackbar: 480px;
+  /* A Menu is at least 200 wide (bundle.css `.ed-menu`, pending). */
+  --container-menu: 200px;
   --grid-template-columns-dialog-stack: max-content;
 }

@@ -22,6 +22,7 @@ import { useDsTexts } from '@/design-system/lib/texts'
 import { Surface } from '@/design-system/lib/surface'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { FieldNote, NoteTone } from '@/design-system/components/field'
+import { onPhone } from '@/design-system/components/overlay'
 import { type DialogAction, initialAction, orderActions } from './dialog'
 import { useSheetDrag } from './useSheetDrag'
 import {
@@ -90,7 +91,7 @@ const root = useTemplateRef<HTMLElement>('root')
 const landscape = computed(() => props.size === DialogSize.Landscape)
 const sheet = ref(false)
 onMounted(() => {
-  sheet.value = !landscape.value && !!root.value?.closest('[data-density="touch"]')
+  sheet.value = !landscape.value && onPhone(root.value)
 })
 const ordered = computed(() => orderActions(props.actions, sheet.value))
 const initial = computed(() => initialAction(props.actions))

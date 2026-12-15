@@ -9,11 +9,12 @@
 // them closes it; only its actions do, which close it themselves (`open`).
 //
 // The first focus (Kit «Focus»): beside an action that loses something, the safe one; else the
-// chosen value of a choice in the body (or its `data-nav-initial` element); else the High; if it
-// is unavailable, the first available action.
+// chosen value of a choice in the body (or its `data-nav-initial` element, or a Menu's first
+// item); else the High; if it is unavailable, the first available action.
 import { ref } from 'vue'
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot } from 'reka-ui'
 import type { NoteTone } from '@/design-system/components/field'
+import { INITIAL_FOCUS } from '@/design-system/components/overlay'
 import type { DialogAction } from './dialog'
 import { InitialFocus } from './dialog'
 import DialogPanel from './DialogPanel.vue'
@@ -51,7 +52,6 @@ function outside(e: Event) {
 const NO_DESCRIPTION = { 'aria-describedby': undefined }
 
 const panel = ref<{ $el: HTMLElement } | null>(null)
-const CHOSEN = '[data-nav-initial], [role="radio"][aria-checked="true"], input:checked'
 let before: HTMLElement | null = null
 
 function onOpen(e: Event) {
@@ -59,7 +59,7 @@ function onOpen(e: Event) {
   const el = panel.value?.$el
   const target =
     el?.querySelector<HTMLElement>(`[data-dialog-initial="${InitialFocus.Safe}"]`) ??
-    el?.querySelector<HTMLElement>(CHOSEN) ??
+    el?.querySelector<HTMLElement>(INITIAL_FOCUS) ??
     el?.querySelector<HTMLElement>('[data-dialog-initial]')
   if (!target) return
   e.preventDefault()
