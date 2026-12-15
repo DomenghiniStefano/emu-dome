@@ -468,3 +468,19 @@
 @theme inline reference {
   --color-on-selected-mark: var(--on-selected-mark);
 }
+
+/* Ridisegno 05: the floating sheets (Menu, Popover, the phone's Dialog) are white in Chiaro and the
+   ground's `surface` in Nero (bundle.css `[data-theme="light"],[data-theme="black"]`). */
+[data-theme='light'],
+[data-theme='black'] {
+  --surface-sheet: var(--surface);
+}
+/* A Kbd in a Snackbar: transparent on the inverse ground, its edge `ink-inverse` at 45 % (bundle.css
+   `.ed-snackbar .ed-kbd`). */
+:root,
+[data-theme] {
+  --on-inverse-edge: color-mix(in srgb, var(--ink-inverse) 45%, transparent);
+}
+@theme inline reference {
+  --color-on-inverse-edge: var(--on-inverse-edge);
+}

@@ -5,9 +5,7 @@ import { CircleCheck, RefreshCw } from '@lucide/vue'
 import { Banner, BannerLayout, BannerStack, BannerTone } from '@/design-system/components/banner'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { Progress } from '@/design-system/components/progress'
-import { useI18n } from '@/i18n/typed'
 
-const { t } = useI18n()
 const block = 'flex flex-col gap-4'
 const head = 'm-0 text-subhead text-ink'
 const row = 'flex flex-wrap items-start gap-x-8 gap-y-6'
@@ -17,8 +15,6 @@ const frame = 'w-sm rounded-lg bg-bg p-4 text-ink'
 const { Small } = ButtonSize
 const { High, Low } = ButtonEmphasis
 const go = () => {}
-const close = t('ds.banner.close')
-const more = (n: number) => t('ds.banners.more', { n }, n)
 
 const notices = [
   {
@@ -63,7 +59,7 @@ const notices = [
         <Banner
           :tone="BannerTone.Danger"
           title="Il salvataggio non si può leggere"
-          :close-label="close"
+          closable
           @close="go"
         >
           Il file è danneggiato. Puoi ripartire dall’ultimo salvataggio rapido.
@@ -74,7 +70,7 @@ const notices = [
         <span :class="cap">Errore</span>
       </div>
       <div :class="[ex, 'w-sm']">
-        <Banner title="Caricato lo slot 2" :close-label="close" @close="go">
+        <Banner title="Caricato lo slot 2" closable @close="go">
           Le modifiche dopo il salvataggio sono andate perse.
           <template #actions>
             <Button :size="Small" :emphasis="Low" @click="go">Annulla</Button>
@@ -122,7 +118,7 @@ const notices = [
     <h3 :class="head">La pila · data-density="touch"</h3>
     <div :class="row" data-density="touch">
       <div v-for="theme in ['dark', 'light']" :key="theme" :data-theme="theme" :class="frame">
-        <BannerStack :items="notices" :more="more">
+        <BannerStack :items="notices">
           <template #default="{ item }">
             <Banner :tone="item.tone" :title="item.title">{{ item.text }}</Banner>
           </template>

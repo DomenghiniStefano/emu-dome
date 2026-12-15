@@ -37,6 +37,8 @@ design-system/
     opacity.css        `opacity-disabled`, `opacity-muted`, the haze's opacity per theme
     motion.css         durations, curves, the enter / press / TV focus transforms
     layers.css         stacking order (`z-*` utilities)
+    density.css        the Kit's density variables (`--d-*`), desktop on the root, re-set for touch and TV
+                       (Ridisegno 05 on)
   styles/
     utilities.css    the looks made of more than one property: glass, the game's colour brought to a
                      fixed lightness (`bg-game-card`, `bg-game-well`, `bg-cover-generated`,
@@ -76,16 +78,19 @@ Every card of the redesign (Trello «Ridisegno 02» on) adds its components the 
   one `cva` built from tokens only. Compounds for the axes that combine (Emphasis × Tone). Class strings a
   part needs twice (an icon's size) are constants in `variants.ts` (`BUTTON_ICON`), shared ones in
   `components/tag.ts`; never re-exported.
-- **Densities never by prop**: each size is written `x touch:x-touch tv:x-tv` (`h-control touch:h-control-touch
-  tv:h-control-tv`, `text-label touch:text-label-touch tv:text-label-tv`). A component value the Kit draws
-  but `tokens.json` lacks (the tag's 20 · 24 · 36) becomes a size token with the three densities, never a
-  literal.
+- **Densities never by prop**: a value the Kit carries in a `--d-*` variable is that variable, declared in
+  `tokens/density.css` as bundle.css does and used by name (`w-(--d-dialog-w)`, `text-(length:--d-body-fs)`,
+  `rounded-(--d-r-sheet)`), with no `touch:` / `tv:` class for it; another value the Kit varies by density
+  takes `touch:` / `tv:` classes. The components merged before that rule (cards 01–04, 06) still write their
+  sizes as `x touch:x-touch tv:x-tv` triplets until card 02b renames them; never a literal.
 - **Contexts are the container's**: a look the card gives a component inside a container (a Medium in a
   Dialog, on a cover tile) is read from an ancestor's `data-surface` (`Surface`, `lib/surface.ts`) with
   `in-data-[surface=…]:` classes, never a prop (surfaces are not nested: with two, the later class wins).
-- **`data-slot`** is the Kit's class without `ed-` (`btn`, `link`, `kbd`, `kbd-row`, `badge`, `tooltip`;
-  a part `dialog__foot`). The old design system's slots are hyphenated words (`button`, `tooltip-content`,
-  `dialog-overlay`) and its motion.css keys page-wide rules on them: the two never meet.
+- **`data-slot`** is the Kit's class itself, `ed-` included (`ed-dialog`, a part `ed-dialog__foot`), and a
+  Kit modifier is a variant whose value is the modifier's word (`ed-dialog--wide` → `wide`): every name is
+  the Kit's, letter for letter. The components merged before that rule (cards 01–04, 06: `btn`, `link`,
+  `kbd`, `badge`, `tooltip`…) still drop the `ed-` until card 02b. The old design system's slots are
+  hyphenated words (`button`, `tooltip-content`, `dialog-overlay`): the two never meet.
 - **Focus**: a focusable root carries `data-ring` (styles/focus.css draws the Kit's ring, TV 4 + 4); a look
   that goes with the ring uses the `nav-focus:` variant. Unavailable is `aria-disabled`, never `disabled`:
   it keeps its place in the Tab order and a screen reader finds it (nav.ts skips both alike), and a
@@ -220,3 +225,14 @@ From `app/`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format`; from the
   (lib/padGlyphs.ts).
 - `data-ring="inset"` / `"inset-touch"` (styles/focus.css): the ring drawn inside, always / in the
   touch density only.
+
+<!-- Ridisegno 05 -->
+## Overlays (Trello «Ridisegno 05»)
+
+- `components/dialog/`: Dialog (on Reka; a window, the phone's sheet, the TV panel by the density),
+  DialogPanel (its panel, drawn at rest in the Kit), ImagePick / ImagePickOption / ImagePickAdd (the image
+  choice).
+- `components/menu/`: Menu (anchored on the desktop, a Dialog on the phone and in TV), MenuPanel, MenuItem,
+  MenuSeparator. `components/popover/`: Popover, PopoverPanel, GroupLabel.
+- `components/snackbar/`: Snackbar and SnackbarHost (one at a time, its queue in `snackbar.ts`).
+- `components/overlay.ts`: what they share (where they open, read at each opening; the first focus).

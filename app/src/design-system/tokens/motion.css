@@ -54,3 +54,25 @@
     }
   }
 }
+
+/* Ridisegno 05: the overlays coming in. A Dialog fades in from `scale-enter`, the phone's sheet rises
+   from the bottom edge, both in `duration-panel` (Kit «Dialog»); the Snackbar enters in 200 ms
+   and leaves in 150 (`duration-fast`), its busy wheel turns once a second (bundle.css `ed-spin`). */
+@theme static {
+  --duration-snackbar-in: 200ms;
+  --transition-duration-snackbar-in: var(--duration-snackbar-in);
+  --animate-dialog-in: dialog-in var(--duration-panel) var(--ease-out);
+  --animate-sheet-in: sheet-in var(--duration-panel) var(--ease-out);
+  --animate-spin-snackbar: spin 1s linear infinite;
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      scale: var(--scale-enter);
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      translate: 0 100%;
+    }
+  }
+}

@@ -1,0 +1,183 @@
+<script setup lang="ts">
+// The Dialog's panel (Kit `ed-dialog`): head (the tone's icon, the title, a line of metadata, the
+// text), an optional body (default slot: a choice, a Menu, a List, a field) and the foot (at most
+// two actions and a note on why one is unavailable). Dialog puts it under Reka's DialogContent
+// (`as-child`), which brings the role, the focus trap and the names; the Kit draws it at rest.
+//
+// - `actions`: in the desktop's order (orderActions): on the phone they take the sheet's order, and
+//   the one that takes the first focus is marked `data-dialog-initial` (initialAction).
+// - `locked`: no safe exit, so no × and no handle.
+// - `note`: tied to every unavailable action with `aria-describedby`.
+// - `thumb` slot: the phone's cover in the head (a Menu's game).
+// The ×, and the handle the phone's sheet is dragged away by, say `exit`.
+// shortcut: the phone's order is read from the density around it at mount; a density changing
+// while a dialog is open keeps the order it had, until it opens again.
+import type { HTMLAttributes } from 'vue'
+import { computed, onMounted, ref, useId, useTemplateRef } from 'vue'
+import { CircleX, TriangleAlert, X } from '@lucide/vue'
+import { injectDialogRootContext } from 'reka-ui'
+import { useNavScope } from '@/nav'
+import { cn } from '@/design-system/lib/cn'
+import { useDsTexts } from '@/design-system/lib/texts'
+import { Surface } from '@/design-system/lib/surface'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { FieldNote, NoteTone } from '@/design-system/components/field'
+import { onPhone } from '@/design-system/components/overlay'
+import { type DialogAction, initialAction, orderActions } from './dialog'
+import { useSheetDrag } from './useSheetDrag'
+import {
+  DIALOG_ACTION_SHEET,
+  DIALOG_BODY,
+  DIALOG_CLOSE,
+  DIALOG_HANDLE,
+  DIALOG_HANDLE_BAR,
+  DIALOG_HEAD,
+  DIALOG_ICON,
+  DIALOG_META,
+  DIALOG_NOTE,
+  DIALOG_TEXT,
+  DIALOG_THUMB,
+  DIALOG_TITLE,
+  DIALOG_TITLES,
+  DialogSize,
+  DialogTone,
+  dialogFootVariants,
+  dialogIconVariants,
+  dialogVariants,
+} from './variants'
+
+const props = withDefaults(
+  defineProps<{
+    title: string
+    text?: string
+    meta?: string
+    tone?: DialogTone
+    /** The tone's icon (Warning, Danger); false for a confirmation that destroys. */
+    icon?: boolean
+    size?: DialogSize
+    locked?: boolean
+    actions?: readonly DialogAction[]
+    /** Two actions whose labels do not fit one row: one column as wide as the longest. */
+    stack?: boolean
+    note?: string
+    noteTone?: NoteTone
+    class?: HTMLAttributes['class']
+  }>(),
+  {
+    tone: DialogTone.Neutral,
+    icon: true,
+    size: DialogSize.Normal,
+    actions: () => [],
+    noteTone: NoteTone.Help,
+  },
+)
+const emit = defineEmits<{ exit: [] }>()
+
+const texts = useDsTexts()
+// Inside Reka's Dialog the title and the text take the ids its content names itself by
+// (`aria-labelledby`, `aria-describedby`); drawn at rest (the Kit), their own.
+const reka = injectDialogRootContext(null)
+const ids = {
+  title: reka?.titleId || useId(),
+  text: reka?.descriptionId || useId(),
+  note: useId(),
+}
+
+const ICONS = { [DialogTone.Warning]: TriangleAlert, [DialogTone.Danger]: CircleX } as const
+const toneIcon = computed(() =>
+  props.icon && props.tone !== DialogTone.Neutral ? ICONS[props.tone] : undefined,
+)
+
+const root = useTemplateRef<HTMLElement>('root')
+const landscape = computed(() => props.size === DialogSize.Landscape)
+const sheet = ref(false)
+onMounted(() => {
+  sheet.value = !landscape.value && onPhone(root.value)
+})
+const ordered = computed(() => orderActions(props.actions, sheet.value))
+const initial = computed(() => initialAction(props.actions))
+const draggable = computed(() => !props.locked && !landscape.value)
+const drag = useSheetDrag(root, () => emit('exit'))
+
+// Open (inside Reka's Dialog), it is a nav scope (nav.ts): the steps stay inside it, and B is the
+// safe exit; with none (`locked`), B does nothing, and the screen behind gets nothing either.
+if (reka) useNavScope(root, { back: () => void (props.locked || emit('exit')) })
+</script>
+
+<template>
+  <div
+    ref="root"
+    data-slot="ed-dialog"
+    tabindex="-1"
+    :data-surface="Surface.Overlay"
+    :class="cn(dialogVariants({ size, locked }), props.class)"
+    :style="drag.style.value"
+  >
+    <span
+      v-if="draggable"
+      data-slot="ed-dialog__handle"
+      :class="DIALOG_HANDLE"
+      aria-hidden="true"
+      @pointerdown="drag.start"
+    >
+      <span :class="DIALOG_HANDLE_BAR" />
+    </span>
+    <div data-slot="ed-dialog__head" :class="DIALOG_HEAD">
+      <span v-if="$slots.thumb" data-slot="ed-dialog__thumb" :class="DIALOG_THUMB"
+        ><slot name="thumb"
+      /></span>
+      <span v-if="toneIcon" data-slot="ed-dialog__icon" :class="dialogIconVariants({ tone })">
+        <component :is="toneIcon" :class="DIALOG_ICON" aria-hidden="true" />
+      </span>
+      <div data-slot="ed-dialog__titles" :class="DIALOG_TITLES">
+        <h2 :id="ids.title" data-slot="ed-dialog__title" :class="DIALOG_TITLE">{{ title }}</h2>
+        <p v-if="meta" data-slot="ed-dialog__meta" :class="DIALOG_META">{{ meta }}</p>
+        <p v-if="text" :id="ids.text" data-slot="ed-dialog__text" :class="DIALOG_TEXT">
+          {{ text }}
+        </p>
+      </div>
+      <Button
+        v-if="!locked"
+        :emphasis="ButtonEmphasis.Low"
+        :size="ButtonSize.Small"
+        :icon="X"
+        :label="texts.close"
+        data-slot="ed-dialog__close"
+        :class="DIALOG_CLOSE"
+        @click="emit('exit')"
+      />
+    </div>
+    <div
+      v-if="$slots.default"
+      :id="text ? undefined : ids.text"
+      data-slot="ed-dialog__body"
+      :class="DIALOG_BODY"
+    >
+      <slot />
+    </div>
+    <div
+      v-if="ordered.length || note"
+      data-slot="ed-dialog__foot"
+      :class="dialogFootVariants({ stack, landscape })"
+    >
+      <!-- The Kit's `ed-dialog__note` is `ed-field__help`'s look (bundle.css: caption, ink-muted,
+           no margin), and a warning note `ed-field__warning`: FieldNote draws both. -->
+      <div v-if="note" data-slot="ed-dialog__note" :class="DIALOG_NOTE">
+        <FieldNote :id="ids.note" :tone="noteTone">{{ note }}</FieldNote>
+      </div>
+      <Button
+        v-for="action in ordered"
+        :key="action.label"
+        :emphasis="action.emphasis"
+        :tone="action.tone"
+        :icon="action.icon"
+        :disabled="action.disabled"
+        :aria-describedby="action.disabled && note ? ids.note : undefined"
+        :data-dialog-initial="action === initial?.action ? initial.why : undefined"
+        :class="landscape ? undefined : DIALOG_ACTION_SHEET"
+        @click="action.run()"
+        >{{ action.label }}</Button
+      >
+    </div>
+  </div>
+</template>

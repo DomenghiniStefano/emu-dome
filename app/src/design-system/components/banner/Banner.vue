@@ -4,13 +4,15 @@
 // «Errore»; the default slot says what to do. Not focusable: its actions are.
 //
 // - `actions` slot: small Buttons, a Medium alone or a High and a Low (never two Highs).
-// - `closeLabel`: set, a Low «×» closes it (`close`); it never closes by itself.
+// - `closable`: a Low «×» (named by the design system's «Chiudi») closes it (`close`); it never
+//   closes by itself.
 // - Status layout: `meta` slot (the line under the title), `meter` slot (a Progress and its note).
 import { computed } from 'vue'
 import type { Component, HTMLAttributes } from 'vue'
 import { CircleX, Info, TriangleAlert, X } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
 import { Surface } from '@/design-system/lib/surface'
+import { useDsTexts } from '@/design-system/lib/texts'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import {
   BANNER_CLOSE,
@@ -36,8 +38,8 @@ const props = withDefaults(
     title?: string
     tone?: BannerTone
     layout?: BannerLayout
-    /** The close button's name («Chiudi», `ds.banner.close`); none, no close button. */
-    closeLabel?: string
+    /** A close button («×»). */
+    closable?: boolean
     /** Another icon than the tone's: a status card that is fine (`circle-check`, Kit «Tutto è
      * sincronizzato»). */
     icon?: Component
@@ -54,6 +56,7 @@ const ICONS = {
   [BannerTone.Warning]: TriangleAlert,
   [BannerTone.Danger]: CircleX,
 } as const
+const texts = useDsTexts()
 const status = computed(() => props.layout === BannerLayout.Status)
 </script>
 
@@ -93,11 +96,11 @@ const status = computed(() => props.layout === BannerLayout.Status)
       </div>
     </div>
     <Button
-      v-if="closeLabel"
+      v-if="closable"
       :emphasis="ButtonEmphasis.Low"
       :size="ButtonSize.Small"
       :icon="X"
-      :label="closeLabel"
+      :label="texts.close"
       :class="BANNER_CLOSE"
       @click="$emit('close')"
     />

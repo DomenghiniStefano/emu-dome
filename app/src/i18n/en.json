@@ -3501,11 +3501,11 @@
       "cancelKeyboard": "Esc to cancel",
       "cancelController": "Home to cancel"
     },
-    "banner": {
-      "close": "Close"
-    },
     "banners": {
       "more": "No other notices | {n} more notice | {n} more notices"
+    },
+    "overlay": {
+      "close": "Close"
     },
     "setting": {
       "modified": "Changed",

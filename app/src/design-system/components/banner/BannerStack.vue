@@ -1,22 +1,22 @@
 <script setup lang="ts" generic="T extends BannerStackItem">
 // The stack of a page's banners (Kit `ed-banners`): at most two shown, the most serious on top and
-// between equals the newest; from the third a Low «N altri avvisi» (`more`, the caller's
-// translation of `ds.banners.more` for that count), which shows them all. The button then goes,
+// between equals the newest; from the third a Low «N altri avvisi» (the design system's text for
+// that count), which shows them all. The button then goes,
 // so the focus moves to the first control of the first banner it showed (else the stack's first).
 // The default slot draws one item as its Banner.
 import { computed, nextTick, ref } from 'vue'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import type { BannerStackItem } from './banner'
+import { useDsTexts } from '@/design-system/lib/texts'
 import { stackBanners } from './banner'
 import { BANNER_STACK, BANNER_STACK_MORE } from './variants'
 
 const props = defineProps<{
   items: readonly T[]
-  /** «N altri avvisi» for `hidden` notices not shown. */
-  more: (hidden: number) => string
 }>()
 defineSlots<{ default?: (props: { item: T }) => unknown }>()
 
+const texts = useDsTexts()
 const all = ref(false)
 const stack = computed(() => stackBanners(props.items, all.value))
 const root = ref<HTMLElement | null>(null)
@@ -46,7 +46,7 @@ async function showAll() {
       :size="ButtonSize.Small"
       :class="BANNER_STACK_MORE"
       @click="showAll"
-      >{{ more(stack.hidden) }}</Button
+      >{{ texts.bannersMore(stack.hidden) }}</Button
     >
   </div>
 </template>
