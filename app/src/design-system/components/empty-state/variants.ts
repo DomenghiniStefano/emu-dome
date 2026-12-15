@@ -29,11 +29,12 @@ export type EmptyStateVariants = VariantProps<typeof emptyStateVariants>
 
 // The icon in a tonal square of 48 · 56 · 80.
 export const EMPTY_ICON_TILE =
-  'grid size-tile place-items-center rounded-sm bg-tonal text-ink-muted touch:size-tile-touch tv:size-tile-tv'
-export const EMPTY_ICON = 'icon size-icon touch:size-icon-lg tv:size-icon-xl'
-export const EMPTY_TITLE = 'mt-1 mb-0 text-heading touch:text-heading-touch tv:text-heading-tv'
+  'grid size-(--d-tile) place-items-center rounded-sm bg-tonal text-ink-muted'
+export const EMPTY_ICON = 'icon size-(--d-icon-solo)'
+export const EMPTY_TITLE =
+  'mt-1 mb-0 text-(length:--d-heading-fs) leading-(--d-heading-lh) font-medium'
 export const EMPTY_TEXT =
-  'm-0 max-w-text-short text-body font-normal text-ink-muted touch:text-body-touch tv:text-body-tv'
+  'm-0 max-w-text-short text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-ink-muted'
 export const EMPTY_ACTIONS = 'mt-2 flex flex-wrap justify-center gap-2'
 export const EMPTY_FOOT =
-  'm-0 text-caption font-normal text-ink-muted touch:text-caption-touch tv:text-caption-tv'
+  'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'

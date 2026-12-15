@@ -18,12 +18,12 @@ export type ProgressOutcome = (typeof ProgressOutcome)[keyof typeof ProgressOutc
 
 export const PROGRESS = 'flex min-w-0 flex-col gap-1.5 font-sans in-data-[slot=ed-banner]:mt-1.5'
 export const PROGRESS_HEAD =
-  'flex justify-between gap-3 text-caption font-normal text-ink-muted touch:text-caption-touch tv:text-caption-tv'
+  'flex justify-between gap-3 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'
 export const PROGRESS_LABEL = 'inline-flex items-center gap-1.5 font-medium text-ink'
 export const PROGRESS_VALUE = 'tabular-nums'
 export const PROGRESS_TRACK = 'relative h-1 overflow-hidden rounded-full bg-tonal tv:h-2'
 
-export const progressIconVariants = cva('icon size-icon-sm touch:size-icon tv:size-icon-lg', {
+export const progressIconVariants = cva('icon size-(--d-icon)', {
   variants: {
     outcome: {
       [ProgressOutcome.Running]: '',

@@ -107,9 +107,9 @@ export const DIALOG_BODY =
 export const dialogFootVariants = cva('mt-2 tv:mt-4', {
   variants: {
     stack: {
-      true: 'grid grid-cols-dialog-stack items-stretch justify-end gap-2 touch:grid-cols-1 touch:justify-stretch tv:justify-start tv:gap-4',
+      true: 'grid grid-cols-dialog-stack items-stretch justify-end gap-(--d-gap-lg) touch:grid-cols-1 touch:justify-stretch tv:justify-start',
       false:
-        'flex flex-wrap items-center justify-end gap-2 touch:flex-col touch:items-stretch tv:justify-start tv:gap-4',
+        'flex flex-wrap items-center justify-end gap-(--d-gap-lg) touch:flex-col touch:items-stretch tv:justify-start',
     },
     landscape: {
       true: 'touch:flex-row touch:items-center touch:justify-end',

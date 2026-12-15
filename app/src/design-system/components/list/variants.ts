@@ -18,7 +18,7 @@ export const listVariants = cva('flex flex-col overflow-hidden font-sans', {
   variants: {
     shape: {
       [ListShape.Grouped]:
-        'rounded-lg bg-surface in-data-[slot=ed-dialog]:bg-surface-highest touch:rounded-xl tv:rounded-2xl ' +
+        'rounded-(--d-r-card) bg-surface in-data-[slot=ed-dialog]:bg-surface-highest ' +
         // Ridisegno 05: in a Popover's body edge to edge, no ground (bundle.css `.ed-popover__body > .ed-list`).
         // `\_`: Tailwind reads a bare `_` in a bracket as a space.
         'in-data-[slot=ed-popover\\_\\_body]:-mx-4 in-data-[slot=ed-popover\\_\\_body]:rounded-none in-data-[slot=ed-popover\\_\\_body]:bg-transparent',
@@ -53,7 +53,7 @@ export type ListItemTone = (typeof ListItemTone)[keyof typeof ListItemTone]
 // its right edge; from the text when both rows have an icon (bundle.css `.ed-item:has(>
 // .ed-item__lead) + .ed-item:has(> .ed-item__lead)`). A cover's inset comes with the game row.
 const SEPARATOR = [
-  'before:absolute before:top-0 before:right-0 before:left-4 before:border-t before:border-outline-variant tv:before:left-8',
+  'before:absolute before:top-0 before:right-0 before:left-(--d-card-pad) before:border-t before:border-outline-variant',
   '[[data-slot=ed-item]:has(>[data-slot=ed-item\\_\\_lead])+&]:has-[>[data-slot=ed-item\\_\\_lead]]:before:left-item-rule',
   'touch:[[data-slot=ed-item]:has(>[data-slot=ed-item\\_\\_lead])+&]:has-[>[data-slot=ed-item\\_\\_lead]]:before:left-item-rule-touch',
   'tv:[[data-slot=ed-item]:has(>[data-slot=ed-item\\_\\_lead])+&]:has-[>[data-slot=ed-item\\_\\_lead]]:before:left-item-rule-tv',
@@ -66,7 +66,7 @@ const SEPARATOR = [
 // Unavailable: `aria-disabled`, icon and tail at `opacity-muted`, the title in `ink-muted`, the
 // reason (the subtitle) full.
 export const listItemVariants = cva(
-  'group/item relative flex min-h-row-min w-full items-center gap-3 border-0 bg-transparent px-4 py-2.5 text-left font-sans text-ink no-underline touch:min-h-row-min-touch touch:py-3 tv:min-h-row-min-tv tv:px-8 tv:py-5 tv:has-nav-focus:bg-surface-bright ' +
+  'group/item relative flex min-h-(--d-row-min) w-full items-center gap-3 border-0 bg-transparent px-(--d-card-pad) py-(--d-row-py) text-left font-sans text-ink no-underline tv:has-nav-focus:bg-surface-bright ' +
     SEPARATOR,
   {
     variants: {
@@ -88,24 +88,24 @@ export type ListItemVariants = VariantProps<typeof listItemVariants>
 const DIMS = 'group-aria-disabled/item:opacity-muted'
 
 export const ITEM_LEAD = `grid flex-none place-items-center text-ink-muted group-data-[tone=danger]/item:text-danger ${DIMS}`
-export const ITEM_LEAD_ICON = 'icon size-icon touch:size-icon-lg tv:size-icon-xl'
+export const ITEM_LEAD_ICON = 'icon size-(--d-icon-solo)'
 // The text column.
 export const ITEM_TEXT = 'flex min-w-0 flex-1 flex-col'
 export const ITEM_TITLE =
-  'truncate text-label font-normal touch:text-label-touch tv:text-label-tv tv:font-book group-aria-disabled/item:text-ink-muted group-data-[tone=danger]/item:text-danger'
+  'truncate text-(length:--d-label-fs) leading-(--d-label-lh) font-normal tv:font-book group-aria-disabled/item:text-ink-muted group-data-[tone=danger]/item:text-danger'
 export const ITEM_SUB =
-  'truncate text-caption text-ink-muted touch:text-caption-touch tv:text-caption-tv'
+  'truncate text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
 export const itemTrailVariants = cva(
   `flex flex-none items-center gap-2 font-normal text-ink-muted ${DIMS}`,
   {
     variants: {
       trail: {
-        [ListItemTrail.None]: 'text-body touch:text-body-touch tv:text-body-tv',
-        [ListItemTrail.Page]: 'text-body touch:text-body-touch tv:text-body-tv',
-        [ListItemTrail.Jump]: 'text-caption touch:text-caption-touch tv:text-caption-tv',
+        [ListItemTrail.None]: 'text-(length:--d-body-fs) leading-(--d-body-lh)',
+        [ListItemTrail.Page]: 'text-(length:--d-body-fs) leading-(--d-body-lh)',
+        [ListItemTrail.Jump]: 'text-(length:--d-caption-fs) leading-(--d-caption-lh)',
       },
     },
     defaultVariants: { trail: ListItemTrail.None },
   },
 )
-export const ITEM_TRAIL_ICON = 'icon size-icon-sm touch:size-icon tv:size-icon-lg'
+export const ITEM_TRAIL_ICON = 'icon size-(--d-icon)'

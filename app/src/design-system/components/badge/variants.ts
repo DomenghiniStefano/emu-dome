@@ -24,7 +24,7 @@ export type BadgeTone = (typeof BadgeTone)[keyof typeof BadgeTone]
 // One size per density, the Kbd's: 20 · 24 · 36 tall, radius 4 (TV 8), the caption at 500; the
 // states' text in ink with the colour on their icon only.
 export const badgeVariants = cva(
-  'inline-flex h-tag flex-none items-center gap-1 rounded-xs px-1.5 font-sans text-caption leading-none font-medium whitespace-nowrap touch:h-tag-touch touch:px-2 touch:text-caption-touch tv:h-tag-tv tv:rounded-sm tv:px-3 tv:text-caption-tv',
+  'inline-flex h-(--d-tag-h) flex-none items-center gap-1 rounded-(--d-r-tag) px-(--d-tag-pad) font-sans text-(length:--d-caption-fs) leading-none font-medium whitespace-nowrap',
   {
     variants: {
       tone: {
@@ -35,7 +35,7 @@ export const badgeVariants = cva(
         // The glass alone: no tonal under it, so the picture shows through its blur.
         [BadgeTone.Cover]: 'text-ink glass',
         [BadgeTone.Count]:
-          'min-w-tag justify-center bg-tonal px-1 text-ink tabular-nums touch:min-w-tag-touch touch:px-1 tv:min-w-tag-tv tv:px-1',
+          'min-w-(--d-tag-h) justify-center bg-tonal px-1 text-ink tabular-nums touch:px-1 tv:px-1',
       },
     },
     defaultVariants: { tone: BadgeTone.Neutral },

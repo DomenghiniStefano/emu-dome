@@ -44,7 +44,7 @@ export const navigationVariants = cva(
 // whole tab is the `selected` pill. A press gives `tonal-hover` (the Kit's `surface-hover`). On the
 // phone the items share the width (on its side, the height) and the ring is drawn inside.
 export const NAVIGATION_ITEM =
-  'group/nav relative flex min-h-nav-item cursor-pointer flex-col items-center justify-center gap-1 rounded-sm border-0 bg-transparent p-1 font-sans text-ink-muted no-underline motion-ok:transition-colors motion-ok:duration-fast motion-ok:ease-out not-aria-[current=page]:nav-focus:text-ink not-aria-[current=page]:pointer-hover:text-ink aria-[current=page]:text-ink active:bg-tonal-hover touch:min-h-control-lg-touch touch:min-w-0 touch:flex-1 touch:rounded-none touch:px-0 touch:py-1 tv:min-h-control-tv tv:flex-row tv:gap-3 tv:rounded-full tv:px-7 tv:py-0 tv:aria-[current=page]:bg-selected tv:aria-[current=page]:text-on-selected'
+  'group/nav relative flex min-h-nav-item cursor-pointer flex-col items-center justify-center gap-1 rounded-sm border-0 bg-transparent p-1 font-sans text-ink-muted no-underline motion-ok:transition-colors motion-ok:duration-fast motion-ok:ease-out not-aria-[current=page]:nav-focus:text-ink not-aria-[current=page]:pointer-hover:text-ink aria-[current=page]:text-ink active:bg-tonal-hover touch:min-h-(--d-ctl-lg) touch:min-w-0 touch:flex-1 touch:rounded-none touch:px-0 touch:py-1 tv:min-h-(--d-ctl) tv:flex-row tv:gap-3 tv:rounded-full tv:px-7 tv:py-0 tv:aria-[current=page]:bg-selected tv:aria-[current=page]:text-on-selected'
 
 /** An item of the phone's column (on its side): the column's 96. */
 export const NAVIGATION_RAIL_ITEM = 'touch:w-nav-rail'
@@ -55,11 +55,11 @@ export const NAVIGATION_RAIL_ITEM = 'touch:w-nav-rail'
 export const NAVIGATION_PILL =
   'flex rounded-full px-4 py-1 motion-ok:transition-colors motion-ok:duration-fast motion-ok:ease-out group-aria-[current=page]/nav:bg-selected group-aria-[current=page]/nav:text-selected-mark tv:p-0 tv:group-aria-[current=page]/nav:bg-transparent'
 
-export const NAVIGATION_ICON = 'icon size-icon touch:size-icon-lg tv:size-icon-lg'
+export const NAVIGATION_ICON = 'icon size-(--d-icon-solo) tv:size-(--d-icon)'
 
 /** The item's name: the component's 12 · 500 (TV the `label`), cut with dots on the phone. */
 export const NAVIGATION_LABEL =
-  'text-caption font-medium whitespace-nowrap touch:max-w-full touch:truncate tv:text-label-tv'
+  'text-caption font-medium whitespace-nowrap touch:max-w-full touch:truncate tv:text-(length:--d-label-fs) tv:leading-(--d-label-lh)'
 
 /** TV's shoulder keys at the tabs' sides, 16 from them; not drawn elsewhere. */
 export const NAVIGATION_KEY = 'mx-4 hidden tv:inline-flex'

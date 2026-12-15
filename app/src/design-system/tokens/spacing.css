@@ -6,9 +6,10 @@
 
    Sizes (`size-*`) and the page's layout (`layout-*`) are the Kit's variables, under its names,
    and Tailwind's spacing keys point at them (`h-control` is `size-control`, `size-icon` is
-   `size-icon`, `px-layout-margin` is `layout-margin`). One per density: `h-control
-   touch:h-control-touch tv:h-control-tv`. The TV ones are drawn for 1920 × 1080 and scaled by
-   `--tv-scale`. */
+   `size-icon`, `px-layout-margin` is `layout-margin`). One per density (`size-control`,
+   `size-control-touch`, `size-control-tv`); a value the Kit carries in a `--d-*` variable is read
+   through it (density.css: `h-(--d-ctl)`), never as a `touch:` / `tv:` triplet. The TV ones are
+   drawn for 1920 × 1080 and scaled by `--tv-scale`. */
 @theme static {
   --spacing: initial;
   --spacing-*: initial;
@@ -63,11 +64,6 @@
   --layout-gutter: 16px;
   --layout-gutter-touch: 12px;
   --layout-gutter-tv: calc(40px * var(--tv-scale));
-  /* A tag (Badge, Kbd): one height per density. Not in tokens.json: the Kit's components draw it
-     (bundle.css `--d-tag-h`, 20 · 24 · 36). */
-  --size-tag: 20px;
-  --size-tag-touch: 24px;
-  --size-tag-tv: calc(36px * var(--tv-scale));
   /* A Kbd's shoulder key: one and a half times the tag's side padding (bundle.css), 9 · 12 · 18. */
   --size-tag-shoulder-x: 9px;
   --size-tag-shoulder-x-touch: 12px;
@@ -97,9 +93,6 @@
   --spacing-layout-gutter: var(--layout-gutter);
   --spacing-layout-gutter-touch: var(--layout-gutter-touch);
   --spacing-layout-gutter-tv: var(--layout-gutter-tv);
-  --spacing-tag: var(--size-tag);
-  --spacing-tag-touch: var(--size-tag-touch);
-  --spacing-tag-tv: var(--size-tag-tv);
   /* The size of the text around it: a Link's arrow (bundle.css `.ed-link svg`, 1em). */
   --spacing-em: 1em;
   --spacing-tag-shoulder-x: var(--size-tag-shoulder-x);
@@ -119,69 +112,25 @@
   --container-6xl: 1152px;
 }
 
-/* Ridisegno 03: the fields' and the choices' sizes. Not in tokens.json: the Kit's components draw
-   them (bundle.css `--d-*`), one per density. */
+/* Ridisegno 03: the fields' and the choices' sizes the Kit draws but carries in no `--d-*` variable
+   (those are in density.css), one per density. */
 :root {
-  /* A field note's icon (help, error, warning): the caption's line, 16 · 18 · 30 (`--d-caption-lh`). */
-  --size-note-icon: 16px;
-  --size-note-icon-touch: 18px;
-  --size-note-icon-tv: calc(30px * var(--tv-scale));
-  /* An action inside a field (InputAction), a round target: 24 · 40 · 56 (`--d-ia`). */
-  --size-ia: 24px;
-  --size-ia-touch: 40px;
-  --size-ia-tv: calc(56px * var(--tv-scale));
-  /* A choice row's padding above and below its first line: the row as tall as a control (`--d-row`), 6 · 14 · 19. */
-  --size-choice-y: 6px;
-  --size-choice-y-touch: 14px;
-  --size-choice-y-tv: calc(19px * var(--tv-scale));
-  /* A choice row reaches past its column by its padding on each side (`-mx`, 6 · 8 · 12), so its
-     widest is the column and both bleeds (bundle.css `.ed-choice`, `max-width: 100%` of its box). */
-  --size-choice-max: calc(100% + 2 * var(--spacing-1\.5));
-  --size-choice-max-touch: calc(100% + 2 * var(--spacing-2));
-  --size-choice-max-tv: calc(100% + 2 * var(--spacing-3));
-  /* A Checkbox's box and a RadioGroup's circle (`--d-box`), 16 · 20 · 28. */
-  --size-choice-box: 16px;
-  --size-choice-box-touch: 20px;
-  --size-choice-box-tv: calc(28px * var(--tv-scale));
-  /* The tick and the dash in a Checkbox's box (`--d-glyph`), 12 · 16 · 20. */
-  --size-choice-glyph: 12px;
-  --size-choice-glyph-touch: 16px;
-  --size-choice-glyph-tv: calc(20px * var(--tv-scale));
-  /* The dot in a chosen RadioGroup's circle (`--d-dot`), 6 · 8 · 12. */
-  --size-choice-dot: 6px;
-  --size-choice-dot-touch: 8px;
-  --size-choice-dot-tv: calc(12px * var(--tv-scale));
-  /* A Switch's track (`--d-sw-w` × `--d-sw-h`), 32 × 18 · 44 × 24 · 60 × 32. */
-  --size-switch-w: 32px;
-  --size-switch-w-touch: 44px;
-  --size-switch-w-tv: calc(60px * var(--tv-scale));
-  --size-switch-h: 18px;
-  --size-switch-h-touch: 24px;
-  --size-switch-h-tv: calc(32px * var(--tv-scale));
-  /* Its knob, the track's height less 6, and how far it travels when on (2 in from each end). */
+  /* A Switch's knob, the track's height (`--d-sw-h`) less 6, and how far it travels when on (2 in
+     from each end). */
   --size-switch-knob: 12px;
   --size-switch-knob-touch: 18px;
   --size-switch-knob-tv: calc(26px * var(--tv-scale));
   --size-switch-travel: 14px;
   --size-switch-travel-touch: 20px;
   --size-switch-travel-tv: calc(26px * var(--tv-scale));
-  /* A Slider: its track (`--d-track`) 4 · 6 · 8, its thumb (`--d-thumb`) 14 · 24 · 32, the track's inset at each end (half the thumb: the thumb stays in its area at 0 and 100 %), a step's mark (the track and 4). */
-  --size-slider-track: 4px;
-  --size-slider-track-touch: 6px;
-  --size-slider-track-tv: calc(8px * var(--tv-scale));
-  --size-slider-thumb: 14px;
-  --size-slider-thumb-touch: 24px;
-  --size-slider-thumb-tv: calc(32px * var(--tv-scale));
+  /* A Slider: the track's inset at each end (half the thumb, `--d-thumb`: the thumb stays in its
+     area at 0 and 100 %), a step's mark (the track, `--d-track`, and 4). */
   --size-slider-inset: 7px;
   --size-slider-inset-touch: 12px;
   --size-slider-inset-tv: calc(16px * var(--tv-scale));
   --size-slider-tick: 8px;
   --size-slider-tick-touch: 10px;
   --size-slider-tick-tv: calc(12px * var(--tv-scale));
-  /* A Chip (`--d-chip-h`), 28 · 36 · 56. */
-  --size-chip: 28px;
-  --size-chip-touch: 36px;
-  --size-chip-tv: calc(56px * var(--tv-scale));
   /* A Segmented icon option: the control less the group's 2 · 2 · 4 each side, 28 · 44 · 64. */
   --size-seg-icon: 28px;
   --size-seg-icon-touch: 44px;
@@ -200,54 +149,18 @@
   --size-capture-min-tv: calc(288px * var(--tv-scale));
 }
 @theme inline reference {
-  --spacing-note-icon: var(--size-note-icon);
-  --spacing-note-icon-touch: var(--size-note-icon-touch);
-  --spacing-note-icon-tv: var(--size-note-icon-tv);
-  --spacing-ia: var(--size-ia);
-  --spacing-ia-touch: var(--size-ia-touch);
-  --spacing-ia-tv: var(--size-ia-tv);
-  --spacing-choice-max: var(--size-choice-max);
-  --spacing-choice-max-touch: var(--size-choice-max-touch);
-  --spacing-choice-max-tv: var(--size-choice-max-tv);
-  --spacing-choice-y: var(--size-choice-y);
-  --spacing-choice-y-touch: var(--size-choice-y-touch);
-  --spacing-choice-y-tv: var(--size-choice-y-tv);
-  --spacing-choice-box: var(--size-choice-box);
-  --spacing-choice-box-touch: var(--size-choice-box-touch);
-  --spacing-choice-box-tv: var(--size-choice-box-tv);
-  --spacing-choice-glyph: var(--size-choice-glyph);
-  --spacing-choice-glyph-touch: var(--size-choice-glyph-touch);
-  --spacing-choice-glyph-tv: var(--size-choice-glyph-tv);
-  --spacing-choice-dot: var(--size-choice-dot);
-  --spacing-choice-dot-touch: var(--size-choice-dot-touch);
-  --spacing-choice-dot-tv: var(--size-choice-dot-tv);
-  --spacing-switch-w: var(--size-switch-w);
-  --spacing-switch-w-touch: var(--size-switch-w-touch);
-  --spacing-switch-w-tv: var(--size-switch-w-tv);
-  --spacing-switch-h: var(--size-switch-h);
-  --spacing-switch-h-touch: var(--size-switch-h-touch);
-  --spacing-switch-h-tv: var(--size-switch-h-tv);
   --spacing-switch-knob: var(--size-switch-knob);
   --spacing-switch-knob-touch: var(--size-switch-knob-touch);
   --spacing-switch-knob-tv: var(--size-switch-knob-tv);
   --spacing-switch-travel: var(--size-switch-travel);
   --spacing-switch-travel-touch: var(--size-switch-travel-touch);
   --spacing-switch-travel-tv: var(--size-switch-travel-tv);
-  --spacing-slider-track: var(--size-slider-track);
-  --spacing-slider-track-touch: var(--size-slider-track-touch);
-  --spacing-slider-track-tv: var(--size-slider-track-tv);
-  --spacing-slider-thumb: var(--size-slider-thumb);
-  --spacing-slider-thumb-touch: var(--size-slider-thumb-touch);
-  --spacing-slider-thumb-tv: var(--size-slider-thumb-tv);
   --spacing-slider-inset: var(--size-slider-inset);
   --spacing-slider-inset-touch: var(--size-slider-inset-touch);
   --spacing-slider-inset-tv: var(--size-slider-inset-tv);
   --spacing-slider-tick: var(--size-slider-tick);
   --spacing-slider-tick-touch: var(--size-slider-tick-touch);
   --spacing-slider-tick-tv: var(--size-slider-tick-tv);
-  --spacing-chip: var(--size-chip);
-  --spacing-chip-touch: var(--size-chip-touch);
-  --spacing-chip-tv: var(--size-chip-tv);
   --spacing-seg-icon: var(--size-seg-icon);
   --spacing-seg-icon-touch: var(--size-seg-icon-touch);
   --spacing-seg-icon-tv: var(--size-seg-icon-tv);
@@ -272,12 +185,6 @@
   --size-nav-bar-bottom-touch: calc(var(--spacing-1) + var(--size-safe-bottom-touch));
   /* The phone on its side: the column on the left keeps the system's inset on that side. */
   --size-safe-left-touch: env(safe-area-inset-left, 0px);
-  /* A list's row, at least (bundle.css `--d-row-min`, the ListItem v2): 44 · TV 96. */
-  --size-row-min: 44px;
-  --size-row-min-tv: calc(96px * var(--tv-scale));
-  /* «Where you are»'s mark (bundle.css `--d-mark`): the strong edge, twice that in TV. */
-  --size-mark: var(--border-width-strong);
-  --size-mark-tv: calc(var(--border-width-strong) * 2);
 }
 @theme inline reference {
   --spacing-nav-rail: var(--size-nav-rail);
@@ -286,16 +193,10 @@
   --spacing-nav-bar-right-touch: var(--size-nav-bar-right-touch);
   --spacing-nav-bar-bottom-touch: var(--size-nav-bar-bottom-touch);
   --spacing-safe-left-touch: var(--size-safe-left-touch);
-  --spacing-row-min: var(--size-row-min);
-  --spacing-row-min-tv: var(--size-row-min-tv);
-  --spacing-mark: var(--size-mark);
-  --spacing-mark-tv: var(--size-mark-tv);
 }
 /* Ridisegno 04: the containers' sizes. Not in tokens.json: the Kit's components draw them
-   (bundle.css `--d-row-min`, `--d-tile`, the Tabs' mark, the choice card's check and grids). */
+   (the Tabs' mark, the choice card's check and grids; `--d-row-min` and `--d-tile` are in density.css). */
 :root {
-  /* A list row's least height on the phone (desktop and TV: `--size-row-min`, Ridisegno 06). */
-  --size-row-min-touch: 56px;
   /* The mark under the current tab: 3 in every density. */
   --size-tab-mark: 3px;
   /* A choice card's check, 24 in every density; the room a choice card laid as a row keeps for it
@@ -304,10 +205,6 @@
   --size-check-room: 44px;
   --size-check-room-touch: 48px;
   --size-check-room-tv: 72px;
-  /* EmptyState's icon tile. */
-  --size-tile: 48px;
-  --size-tile-touch: 56px;
-  --size-tile-tv: calc(80px * var(--tv-scale));
   /* Where a list row's separator starts when the rows have an icon: the row's padding, the icon,
      the gap (bundle.css `.ed-item:has(> .ed-item__lead) + …::before`). */
   --size-item-rule: calc(var(--spacing-4) + var(--size-icon) + var(--spacing-3));
@@ -315,15 +212,11 @@
   --size-item-rule-tv: calc(var(--spacing-8) + var(--size-icon-xl) + var(--spacing-3));
 }
 @theme inline reference {
-  --spacing-row-min-touch: var(--size-row-min-touch);
   --spacing-tab-mark: var(--size-tab-mark);
   --spacing-check: var(--size-check);
   --spacing-check-room: var(--size-check-room);
   --spacing-check-room-touch: var(--size-check-room-touch);
   --spacing-check-room-tv: var(--size-check-room-tv);
-  --spacing-tile: var(--size-tile);
-  --spacing-tile-touch: var(--size-tile-touch);
-  --spacing-tile-tv: var(--size-tile-tv);
   --spacing-item-rule: var(--size-item-rule);
   --spacing-item-rule-touch: var(--size-item-rule-touch);
   --spacing-item-rule-tv: var(--size-item-rule-tv);

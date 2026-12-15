@@ -5,7 +5,7 @@
 // the label's size at weight 400; the ring on the whole row (`data-ring="within"`), set apart.
 // Unavailable: native `disabled` (a form's field), the whole row at `opacity-disabled`.
 export const CHOICE_ROW =
-  'relative -mx-1.5 flex w-fit max-w-choice-max cursor-pointer items-start gap-1.5 rounded-sm px-1.5 py-choice-y font-sans text-label font-normal text-ink has-disabled:cursor-not-allowed has-disabled:opacity-disabled touch:-mx-2 touch:max-w-choice-max-touch touch:gap-2 touch:px-2 touch:py-choice-y-touch touch:text-label-touch tv:-mx-3 tv:max-w-choice-max-tv tv:gap-3 tv:px-3 tv:py-choice-y-tv tv:text-label-tv'
+  'relative -mx-(--d-gap) flex w-fit max-w-(--d-choice-max) cursor-pointer items-start gap-(--d-gap) rounded-sm px-(--d-gap) py-(--d-choice-y) font-sans text-(length:--d-label-fs) leading-(--d-label-lh) font-normal text-ink has-disabled:cursor-not-allowed has-disabled:opacity-disabled'
 
 // The hidden native input: under the row's first line, for nav.ts's steps.
 export const CHOICE_INPUT = 'peer sr-only'
@@ -15,12 +15,13 @@ export const CHOICE_SLOT = 'flex h-lh flex-none items-center'
 
 // The words, and the optional line of help under them.
 export const CHOICE_TEXT = 'flex flex-col'
-export const CHOICE_HINT = 'text-caption text-ink-muted touch:text-caption-touch tv:text-caption-tv'
+export const CHOICE_HINT =
+  'text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
 
 // A box or a circle at rest: the `outline` edge (the strong one in TV) on `tonal`; chosen it fills
 // with `surface-inverse` (clear, never the accent), the mark in `ink-inverse`.
 export const CHOICE_BOX =
-  'box-border size-choice-box flex-none border border-solid border-outline bg-tonal touch:size-choice-box-touch tv:size-choice-box-tv tv:border-strong'
+  'box-border size-(--d-box) flex-none border border-solid border-outline bg-tonal tv:border-strong'
 // Chosen (`data-state` on the row: `on`, or `mixed` for a Checkbox).
 export const CHOICE_ON =
   'choice-mixed:border-surface-inverse choice-mixed:bg-surface-inverse choice-on:border-surface-inverse choice-on:bg-surface-inverse'

@@ -23,7 +23,7 @@ export const captureVariants = cva(
         [CaptureState.Idle]: fieldBoxVariants({ kind: FieldBoxKind.Control }),
         [CaptureState.Listening]: [
           fieldBoxVariants({ kind: FieldBoxKind.Control, edge: FieldEdge.Held }),
-          'border-ink outline-ring outline-offset-ring outline-focus-ring outline-solid tv:outline-ring-tv tv:outline-offset-ring-tv',
+          'border-ink outline-(length:--d-ring) outline-offset-(--d-ring-off) outline-focus-ring outline-solid',
         ],
         [CaptureState.Conflict]: [
           fieldBoxVariants({ kind: FieldBoxKind.Control, edge: FieldEdge.Held }),
@@ -37,6 +37,6 @@ export const captureVariants = cva(
 
 // No key yet: «Nessun tasto», caption in `ink-muted`.
 export const CAPTURE_HINT =
-  'text-caption text-ink-muted touch:text-caption-touch tv:text-caption-tv'
+  'text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
 // The seconds left while listening, at the end in `ink-muted`.
 export const CAPTURE_COUNT = 'ml-auto text-ink-muted tabular-nums'

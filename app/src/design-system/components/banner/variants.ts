@@ -32,7 +32,7 @@ export const BannerLayout = {
 export type BannerLayout = (typeof BannerLayout)[keyof typeof BannerLayout]
 
 export const bannerVariants = cva(
-  'flex gap-3 rounded-lg p-4 font-sans text-ink touch:rounded-xl tv:rounded-2xl tv:p-8',
+  'flex gap-3 rounded-(--d-r-card) p-(--d-card-pad) font-sans text-ink',
   {
     variants: {
       tone: {
@@ -52,20 +52,17 @@ export const bannerVariants = cva(
 export type BannerVariants = VariantProps<typeof bannerVariants>
 
 // The icon sits on the title's first line: as tall as `heading`'s line.
-export const bannerIconVariants = cva(
-  'grid h-(--text-heading--line-height) flex-none place-items-center touch:h-(--text-heading-touch--line-height) tv:h-(--text-heading-tv--line-height)',
-  {
-    variants: {
-      tone: {
-        [BannerTone.Neutral]: 'text-ink-muted',
-        [BannerTone.Warning]: 'text-warning',
-        [BannerTone.Danger]: 'text-danger',
-      },
+export const bannerIconVariants = cva('grid h-(--d-heading-lh) flex-none place-items-center', {
+  variants: {
+    tone: {
+      [BannerTone.Neutral]: 'text-ink-muted',
+      [BannerTone.Warning]: 'text-warning',
+      [BannerTone.Danger]: 'text-danger',
     },
-    defaultVariants: { tone: BannerTone.Neutral },
   },
-)
-export const BANNER_ICON = 'icon size-icon touch:size-icon-lg tv:size-icon-xl'
+  defaultVariants: { tone: BannerTone.Neutral },
+})
+export const BANNER_ICON = 'icon size-(--d-icon-solo)'
 
 export const bannerBodyVariants = cva('min-w-0 flex-1', {
   variants: {
@@ -79,11 +76,12 @@ export const bannerBodyVariants = cva('min-w-0 flex-1', {
   defaultVariants: { layout: BannerLayout.Block },
 })
 
-export const BANNER_TITLE = 'm-0 text-heading touch:text-heading-touch tv:text-heading-tv'
-export const BANNER_TEXT = 'm-0 text-body text-ink touch:text-body-touch tv:text-body-tv'
+export const BANNER_TITLE = 'm-0 text-(length:--d-heading-fs) leading-(--d-heading-lh) font-medium'
+export const BANNER_TEXT =
+  'm-0 text-(length:--d-body-fs) leading-(--d-body-lh) font-normal tv:font-book text-ink'
 /** A status card's line under its title, as a card's description. */
 export const BANNER_META =
-  'm-0 text-caption text-ink-muted touch:text-caption-touch tv:text-caption-tv'
+  'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
 export const BANNER_TITLES = 'flex min-w-0 flex-col gap-1'
 export const BANNER_MAIN = 'flex min-w-0 flex-col gap-4'
 export const BANNER_METER = 'max-w-meter touch:max-w-none'

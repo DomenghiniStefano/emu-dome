@@ -20,7 +20,7 @@ export const selectVariants = cva('cursor-pointer data-disabled:cursor-not-allow
         'w-full aria-expanded:border-ink-muted data-disabled:opacity-disabled',
       ],
       [SelectForm.Inline]:
-        'relative -mx-1 inline-flex items-center gap-1 rounded-md border-0 touch:rounded-lg tv:rounded-xl bg-transparent px-1 text-inherit touch-target not-data-disabled:pointer-hover:bg-tonal-hover',
+        'relative -mx-1 inline-flex items-center gap-1 rounded-(--d-r-field) border-0 bg-transparent px-1 text-inherit touch-target not-data-disabled:pointer-hover:bg-tonal-hover',
     },
   },
   defaultVariants: { form: SelectForm.Field },
@@ -29,7 +29,7 @@ export const selectVariants = cva('cursor-pointer data-disabled:cursor-not-allow
 export const SELECT_VALUE = 'min-w-0 flex-1 truncate'
 export const SELECT_INLINE_VALUE = 'whitespace-nowrap'
 
-export const SELECT_CHEVRON = 'icon size-icon-sm text-ink-muted touch:size-icon tv:size-icon-lg'
+export const SELECT_CHEVRON = 'icon size-(--d-icon) text-ink-muted'
 // In a sentence the chevron takes its colour and grows with its text.
 export const SELECT_INLINE_CHEVRON = 'icon size-inline-chevron text-inherit'
 
@@ -43,12 +43,11 @@ export const SELECT_VIEWPORT = 'flex min-w-list-min flex-col gap-0.5 p-1'
 // cursor the ring drawn inside (`data-ring="inset"`); the chosen one at weight 500 with the mark (a `surface-inverse`
 // circle, the tick in `ink-inverse`); unavailable at `opacity-disabled`.
 export const SELECT_OPTION =
-  'flex min-h-control cursor-pointer items-center gap-1.5 rounded-sm px-3 text-body text-ink select-none data-disabled:cursor-not-allowed data-disabled:opacity-disabled option-chosen:font-medium not-data-disabled:pointer-hover:bg-tonal-hover touch:min-h-control-touch touch:gap-2 touch:px-4 touch:text-body-touch tv:min-h-control-tv tv:gap-3 tv:px-6 tv:text-body-tv'
+  'flex min-h-(--d-ctl) cursor-pointer items-center gap-(--d-gap) rounded-sm px-(--d-pad-x-sm) text-(length:--d-body-fs) leading-(--d-body-lh) font-normal tv:font-book text-ink select-none data-disabled:cursor-not-allowed data-disabled:opacity-disabled option-chosen:font-medium not-data-disabled:pointer-hover:bg-tonal-hover'
 export const SELECT_OPTION_TEXT = 'flex-1'
 export const SELECT_MARK =
-  'invisible grid size-icon-sm flex-none place-items-center rounded-full bg-surface-inverse text-ink-inverse option-chosen:visible touch:size-icon tv:size-icon-lg'
-export const SELECT_MARK_GLYPH =
-  'size-choice-glyph stroke-3 touch:size-choice-glyph-touch tv:size-choice-glyph-tv'
+  'invisible grid size-(--d-icon) flex-none place-items-center rounded-full bg-surface-inverse text-ink-inverse option-chosen:visible'
+export const SELECT_MARK_GLYPH = 'size-(--d-glyph) stroke-3'
 
 // The open list's nav scope (SelectNavScope) draws nothing: its options sit in the list.
 export const SELECT_SCOPE = 'contents'

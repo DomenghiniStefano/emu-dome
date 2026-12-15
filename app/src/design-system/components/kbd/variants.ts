@@ -27,16 +27,16 @@ export type KbdTone = (typeof KbdTone)[keyof typeof KbdTone]
 // One size per density, the Badge's: 20 · 24 · 36 tall, the caption at 500. The side padding is
 // the Badge's (6 · 8 · 12); a shoulder takes it one and a half times (9 · 12 · 18).
 export const kbdVariants = cva(
-  'inline-flex h-tag min-w-tag flex-none items-center justify-center border border-b-strong border-outline align-middle font-sans text-caption leading-none font-medium whitespace-nowrap touch:h-tag-touch touch:min-w-tag-touch touch:text-caption-touch tv:h-tag-tv tv:min-w-tag-tv tv:text-caption-tv',
+  'inline-flex h-(--d-tag-h) min-w-(--d-tag-h) flex-none items-center justify-center border border-b-strong border-outline align-middle font-sans text-(length:--d-caption-fs) leading-none font-medium whitespace-nowrap',
   {
     variants: {
       shape: {
-        [KbdShape.Key]: 'rounded-xs px-1.5 touch:px-2 tv:rounded-sm tv:px-3',
-        [KbdShape.Face]: 'w-tag rounded-full border-b px-0 touch:w-tag-touch tv:w-tag-tv',
+        [KbdShape.Key]: 'rounded-(--d-r-tag) px-(--d-tag-pad)',
+        [KbdShape.Face]: 'w-(--d-tag-h) rounded-full border-b px-0',
         [KbdShape.Shoulder]:
           'rounded-full border-b px-tag-shoulder-x touch:px-tag-shoulder-x-touch tv:px-tag-shoulder-x-tv',
         // Radius 4 in every density, TV included (bundle.css).
-        [KbdShape.Dpad]: 'w-tag rounded-xs border-b px-0 touch:w-tag-touch tv:w-tag-tv',
+        [KbdShape.Dpad]: 'w-(--d-tag-h) rounded-xs border-b px-0',
       },
       tone: {
         [KbdTone.Default]:
