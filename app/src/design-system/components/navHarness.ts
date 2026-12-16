@@ -128,3 +128,13 @@ export const key = (code: string) =>
   document.activeElement?.dispatchEvent(
     new KeyboardEvent('keydown', { code, key: code, bubbles: true }),
   )
+
+// Fix bindrow: the same wait as `scope`'s, for a part mounted again after the scope (a Banner
+// reopened): Vue drops a click in the millisecond its handler was attached, when another Vue
+// listener (Button's capture guard) ran first.
+export function nextMillisecond() {
+  const now = Date.now()
+  while (Date.now() === now) {
+    // spin
+  }
+}
