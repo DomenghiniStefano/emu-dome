@@ -1,10 +1,11 @@
 <script setup lang="ts">
-// «Torna indietro» (#381, D1): a time bar over what the rewind keeps, in the pause. Moving it
-// shows the game as it was that many seconds ago; «Riprendi» (or a quick save) goes on from
-// there, anything else gives the moment back (Rust's `Command::Scrub`).
+// «Riavvolgi» (#381, D1): a time bar over what the rewind keeps, on its own level of the pause.
+// Moving it shows the game as it was that many seconds ago; «Riprendi» (or a quick save) goes on
+// from there, anything else gives the moment back (Rust's `Command::Scrub`).
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Slider } from '@/design-system-legacy/components/slider'
+import { Field } from '@/design-system/components/field'
+import { Slider } from '@/design-system/components/slider'
 
 const props = defineProps<{
   /** The seconds the rewind holds: the bar's length. */
@@ -29,19 +30,7 @@ const valueText = computed(() =>
 </script>
 
 <template>
-  <div class="flex items-center gap-legacy-12">
-    <span class="shrink-0 text-legacy-label">{{ t('qm.scrub.name') }}</span>
-    <Slider
-      v-model="position"
-      class="min-w-legacy-0 flex-1"
-      :max="max"
-      :label="t('qm.scrub.name')"
-      :value-text="valueText"
-    />
-    <span
-      class="w-legacy-48 shrink-0 text-right text-legacy-caption text-legacy-ink-muted tabular-nums"
-    >
-      {{ valueText }}
-    </span>
-  </div>
+  <Field v-slot="{ labelId }" :label="t('qm.scrub.name')">
+    <Slider v-model="position" :max="max" :labelledby="labelId" :value-text="valueText" />
+  </Field>
 </template>

@@ -1,42 +1,58 @@
 <script setup lang="ts">
-// G11: the confirmation of «Riavvia il gioco», in place of the menu. «Annulla», the quiet way out,
-// stays words (#104), so the confirmation is the one with an icon.
-import { useI18n } from '@/i18n/typed'
+// G11 «Riavviare il gioco?» (frames r06-g11-riavviare-il-gioco-d / -p / -t): a Danger Dialog over
+// the paused game. «Annulla» (the safe way out, the first focus) and «Riavvia il gioco», which
+// loses the progress since the last save (on the phone above the safe one). While the core starts
+// over both wait and the note says so; the menu closes once it has.
+import { computed } from 'vue'
 import { RefreshCw } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
-import { FocusMark } from './view'
-import { Heading, HeadingVariant } from '@/design-system-legacy/components/heading'
+import { useI18n } from '@/i18n/typed'
+import { ButtonEmphasis, ButtonTone } from '@/design-system/components/button'
+import { Dialog, DialogTone, type DialogAction } from '@/design-system/components/dialog'
 
-/** The restart is running (the core starts over): its button turns. */
-defineProps<{ restarting?: boolean }>()
+/** The restart is running (the core starts over). */
+const props = defineProps<{ restarting?: boolean }>()
 const emit = defineEmits<{ cancel: []; confirm: [] }>()
 
 const { t } = useI18n()
-const initial = { [FocusMark.SubInitial]: '' }
+
+// Esc reaches the Dialog twice (Reka closes on it, and the game keys send it as a «back» step to the
+// Dialog's scope): one way back only, or the second would resume the game.
+let left = false
+function cancel() {
+  if (left) return
+  left = true
+  emit('cancel')
+}
+
+const actions = computed<DialogAction[]>(() => [
+  {
+    label: t('qm.cancel'),
+    emphasis: ButtonEmphasis.Medium,
+    disabled: props.restarting,
+    run: cancel,
+  },
+  {
+    label: t('qm.reset'),
+    icon: RefreshCw,
+    emphasis: ButtonEmphasis.High,
+    tone: ButtonTone.Danger,
+    loses: true,
+    disabled: props.restarting,
+    run: () => emit('confirm'),
+  },
+])
 </script>
 
 <template>
-  <Heading as="h2" :variant="HeadingVariant.PageTitle">{{ t('qm.restartTitle') }}</Heading>
-  <p class="m-legacy-0 text-legacy-ink-muted">{{ t('qm.restartText') }}</p>
-  <div class="flex justify-end gap-legacy-8 pt-legacy-4">
-    <Button
-      v-bind="initial"
-      :variant="ButtonVariant.Soft"
-      :size="ButtonSize.Menu"
-      class="min-w-legacy-0"
-      @click="emit('cancel')"
-    >
-      {{ t('qm.cancel') }}
-    </Button>
-    <Button
-      :variant="ButtonVariant.DangerOutline"
-      :size="ButtonSize.Menu"
-      class="min-w-legacy-0"
-      :icon="RefreshCw"
-      :loading="restarting"
-      @click="emit('confirm')"
-    >
-      {{ t('qm.restartConfirm') }}
-    </Button>
-  </div>
+  <Dialog
+    :open="true"
+    :title="t('qm.restartTitle')"
+    :text="t('qm.restartText')"
+    :tone="DialogTone.Danger"
+    :icon="false"
+    :locked="restarting"
+    :actions="actions"
+    :note="restarting ? t('qm.restarting') : undefined"
+    @update:open="open => !open && cancel()"
+  />
 </template>

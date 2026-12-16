@@ -2771,8 +2771,12 @@
     "resumeShort": "Riprendi",
     "sec": {
       "saves": "Salvataggi rapidi",
-      "tools": "Strumenti"
+      "tools": "Strumenti",
+      "undo": "Annulla"
     },
+    "alreadyQuick": "È già lo slot rapido.",
+    "nothingToUndo": "Ancora niente da annullare.",
+    "undoSaveRow": "Annulla il salvataggio",
     "allSlots": "Tutti gli slot",
     "loadTail": "dallo slot {slot}",
     "loadTailAuto": "dallo slot automatico",
@@ -2802,6 +2806,7 @@
     "restartTitle": "Riavviare il gioco?",
     "restartText": "Il gioco riparte dall’inizio. I salvataggi restano, i progressi dall’ultimo salvataggio si perdono.",
     "restartConfirm": "Riavvia",
+    "restarting": "Il gioco riparte…",
     "cancel": "Annulla",
     "autoUpdates": "Lo slot automatico si aggiorna da solo",
     "saved": "Salvato nello slot {slot}",

@@ -2771,8 +2771,12 @@
     "resumeShort": "Resume",
     "sec": {
       "saves": "Quick saves",
-      "tools": "Tools"
+      "tools": "Tools",
+      "undo": "Undo"
     },
+    "alreadyQuick": "It is already the quick slot.",
+    "nothingToUndo": "Nothing to undo yet.",
+    "undoSaveRow": "Undo the save",
     "allSlots": "All slots",
     "loadTail": "from slot {slot}",
     "loadTailAuto": "from the auto slot",
@@ -2802,6 +2806,7 @@
     "restartTitle": "Restart the game?",
     "restartText": "The game starts over. Your saves stay, progress since your last save is lost.",
     "restartConfirm": "Restart",
+    "restarting": "The game is starting over…",
     "cancel": "Cancel",
     "autoUpdates": "The automatic slot updates by itself",
     "saved": "Saved to slot {slot}",

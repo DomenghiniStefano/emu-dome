@@ -6,13 +6,10 @@
 // the reason under it; with the automatic slot chosen Salva goes and a note says why.
 import { computed } from 'vue'
 import { History, Save } from '@lucide/vue'
-import { RadioGroupItem } from 'reka-ui'
 import type { SlotInfo, StateLoadBlock } from '@/emu'
 import { useI18n } from '@/i18n/typed'
-import { slotDateLabel, stateLoadBlockText } from '@/i18n/labels'
-import { useSay } from '@/i18n/message'
+import { stateLoadBlockText } from '@/i18n/labels'
 import { Button } from '@/design-system/components/button'
-import { ChoiceGroup } from '@/design-system/components/card'
 import { FieldNote, Unavailable } from '@/design-system/components/field'
 import { Kbd } from '@/design-system/components/kbd'
 import {
@@ -20,15 +17,8 @@ import {
   QuickMenuSaves,
   QuickMenuShort,
 } from '@/design-system/components/quick-menu'
-import {
-  SlotTile,
-  SlotTiles,
-  SlotTilesForm,
-  SlotTileUse,
-} from '@/design-system/components/slot-tile'
 import type { MenuHints } from './hints'
-import { slotName } from './slots'
-import { FocusMark } from './view'
+import SlotChoices from './SlotChoices.vue'
 
 const props = defineProps<{
   slots: SlotInfo[]
@@ -49,43 +39,16 @@ const props = defineProps<{
 const emit = defineEmits<{ pick: [number]; load: []; save: [] }>()
 
 const { t } = useI18n()
-const say = useSay()
 
-const model = computed({
-  get: () => String(props.chosen),
-  set: v => emit('pick', Number(v)),
-})
-const form = computed(() => (props.all ? SlotTilesForm.Panel : SlotTilesForm.Strip))
 const loadTail = computed(() =>
   props.autoChosen ? t('qm.loadTailAuto') : t('qm.loadTail', { slot: props.chosen }),
 )
 const loadReason = computed(() => (props.loadBlock ? stateLoadBlockText(props.loadBlock) : ''))
-/** The chosen slot: the menu's first focus when it opens, and where a page goes back to. */
-const chosenMarks = { [FocusMark.ChosenSlot]: '', [FocusMark.SubInitial]: '' }
 </script>
 
 <template>
   <QuickMenuSaves>
-    <ChoiceGroup v-model="model" :aria-label="t('qm.sec.saves')" as-child>
-      <SlotTiles :form="form">
-        <RadioGroupItem
-          v-for="s in slots"
-          :key="s.slot"
-          :value="String(s.slot)"
-          as-child
-          v-bind="s.slot === chosen ? chosenMarks : {}"
-        >
-          <SlotTile
-            :use="SlotTileUse.Choice"
-            :name="say(slotName(s.slot))"
-            :when="s.savedAt === null ? undefined : slotDateLabel(s.savedAt)"
-            :empty="s.savedAt === null"
-          >
-            <template v-if="s.thumbUrl" #shot><img :src="s.thumbUrl" alt="" /></template>
-          </SlotTile>
-        </RadioGroupItem>
-      </SlotTiles>
-    </ChoiceGroup>
+    <SlotChoices :slots="slots" :chosen="chosen" :all="all" @pick="s => emit('pick', s)" />
     <QuickMenuActions>
       <Unavailable v-if="loadBlock" v-slot="{ reasonId }" :reason="loadReason">
         <Button :icon="History" disabled :aria-describedby="reasonId"

@@ -48,9 +48,11 @@ import { uiMode } from '@/composables/useUiMode'
 import { lockReason } from '@/lib/settingsModel'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import CheatsPanel from '@/components/details/CheatsPanel.vue'
+import BackupRow from './BackupRow.vue'
 import ControlsPage from './ControlsPage.vue'
 import MainLevel from './MainLevel.vue'
 import MenuFoot from './MenuFoot.vue'
+import MenuSpeed from './MenuSpeed.vue'
 import PhoneMain from './PhoneMain.vue'
 import PhoneMore from './PhoneMore.vue'
 import PhoneSaves from './PhoneSaves.vue'
@@ -271,7 +273,7 @@ const panelStyle = computed(() => (inBand.value ? { height: `${band}px` } : unde
 /** What the menu keeps clear of the game: the sheet under it, a side panel beside it, nothing
  * under the floating panel (#29, #381). */
 const insetKind = computed<MenuInset>(() =>
-  touchEditorShown.value || inBand.value
+  touchEditorShown.value || inBand.value || view.value === QuickMenuView.Restart
     ? MenuInset.Own
     : editorShown.value
       ? MenuInset.None
@@ -615,6 +617,14 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
 
   <!-- The layer takes every press over the game: on the phone a touch above the sheet no longer
        resumes (Kit: the DS's lower screen is played by touch). -->
+  <!-- G11: the Dialog alone over the game, its scrim the veil; back leads to the opener. -->
+  <RestartConfirm
+    v-else-if="view === QuickMenuView.Restart"
+    :restarting="menuAction === 'restart'"
+    @cancel="back"
+    @confirm="restart"
+  />
+
   <div v-else :class="layer">
     <div v-if="veiled" class="absolute inset-0 bg-scrim-game" aria-hidden="true" />
     <Panel
@@ -624,23 +634,16 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
       :style="panelStyle"
     >
       <QuickMenuLevel
-        v-if="view !== QuickMenuView.Home && view !== QuickMenuView.Restart"
+        v-if="view !== QuickMenuView.Home"
         :title="pageTitle"
         :resume="phone"
         @back="back"
         @resume="emit('resume')"
       />
 
-      <RestartConfirm
-        v-if="view === QuickMenuView.Restart"
-        :restarting="menuAction === 'restart'"
-        @cancel="back"
-        @confirm="restart"
-      />
-
       <!-- The phone's first level. -->
       <PhoneMain
-        v-else-if="phone && view === QuickMenuView.Home"
+        v-if="phone && view === QuickMenuView.Home"
         :side="!sheet"
         :quick-slot="currentSlot"
         :quick-info="quickInfo"
@@ -692,13 +695,11 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
 
       <PhoneSaves
         v-else-if="phone && view === QuickMenuView.Slots"
-        :side="!sheet"
         :slots="slots"
         :chosen="chosen"
         :chosen-empty="chosenEmpty"
         :auto-chosen="autoChosen"
         :quick-slot="currentSlot"
-        :saved-slot="savedSlot"
         :load-block="game.stateLoadBlock"
         :undo-load-slot="undoableLoad"
         :saving="saving"
@@ -714,21 +715,23 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         @undo-load="emit('undoLoad')"
       />
 
-      <QuickSlots
-        v-else-if="view === QuickMenuView.Slots"
-        all
-        :slots="slots"
-        :chosen="chosen"
-        :chosen-empty="chosenEmpty"
-        :auto-chosen="autoChosen"
-        :load-block="game.stateLoadBlock"
-        :saving="saving"
-        :loading="menuAction === 'load'"
-        :hints="hints"
-        @pick="pick"
-        @load="loadChosen"
-        @save="save()"
-      />
+      <template v-else-if="view === QuickMenuView.Slots">
+        <QuickSlots
+          all
+          :slots="slots"
+          :chosen="chosen"
+          :chosen-empty="chosenEmpty"
+          :auto-chosen="autoChosen"
+          :load-block="game.stateLoadBlock"
+          :saving="saving"
+          :loading="menuAction === 'load'"
+          :hints="hints"
+          @pick="pick"
+          @load="loadChosen"
+          @save="save()"
+        />
+        <BackupRow />
+      </template>
 
       <SpeedPage
         v-else-if="view === QuickMenuView.Speed"
@@ -736,7 +739,17 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         :rows="sessionRows"
         :schema="schema"
         @set="setSession"
-      />
+      >
+        <MenuSpeed
+          v-if="phone"
+          v-bind="{ [FocusMark.SubInitial]: '' }"
+          :choices="choices"
+          :speed="speed"
+          :ff-option="settingValue('speed.ffval')"
+          :slow-option="settingValue('speed.slow')"
+          @speed="s => emit('speed', s)"
+        />
+      </SpeedPage>
 
       <ScrubBar
         v-else-if="view === QuickMenuView.Rewind"
@@ -813,7 +826,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
 
       <!-- Changes «in prova» (G16, G10, G09). -->
       <TrialPanel
-        v-if="trialTitle && view !== QuickMenuView.Restart"
+        v-if="trialTitle"
         :title="trialTitle"
         :console-name="consoleName"
         @discard="discard"
@@ -821,7 +834,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
       />
 
       <MenuFoot
-        v-if="!phone && view !== QuickMenuView.Restart"
+        v-if="!phone"
         :level="view !== QuickMenuView.Home"
         :status="view === QuickMenuView.Home ? status : null"
         @close="emit('close')"
