@@ -12,7 +12,7 @@ import {
   SnackbarHostForm,
   SnackbarTone,
 } from '@/design-system/components/snackbar'
-import { KitDensity, useKit } from '@/design-system/kit/kitState'
+import { KitDensity, upright, useKit } from '@/design-system/kit/kitState'
 
 const kit = useKit()
 
@@ -53,7 +53,7 @@ function queue() {
   </p>
 
   <template v-if="kit.density === KitDensity.Touch">
-    <section :class="block">
+    <section v-if="upright(kit)" :class="block">
       <h3 :class="head">Le posizioni · telefono</h3>
       <div :class="row">
         <div :class="ex">
