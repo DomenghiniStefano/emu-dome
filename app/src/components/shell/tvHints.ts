@@ -3,7 +3,7 @@
 // bar draws each action's glyph (TvGlyph) and turns the key into text.
 import type { MessageKey } from '@/i18n/typed'
 import type { PadAction } from '@/lib/padGlyphs'
-import type { Section } from './sections'
+import type { Place } from './sections'
 
 export interface TvHint {
   /** The buttons, drawn side by side (L1 R1). */
@@ -20,7 +20,7 @@ const BACK: TvHint = { actions: ['back'], label: 'tv.hint.back' }
  * X resets one changed at this level, L1 R1 change the level: settings/tv/); or choosing
  * elsewhere (a game's details too).
  */
-export function tvHints(section: Section, showingDetails = false): TvHint[] {
+export function tvHints(section: Place, showingDetails = false): TvHint[] {
   if (section === 'library' && !showingDetails)
     return [
       { actions: ['confirm'], label: 'tv.hint.play' },

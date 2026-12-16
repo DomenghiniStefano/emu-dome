@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasOwnInitialFocus, isFlush, isTvLaidOut, sectionStep } from './shellLayout'
+import { isFlush, isTvLaidOut } from './shellLayout'
 import { tvHints } from './tvHints'
 import { hazeStyle } from './useCoverHaze'
 
@@ -31,15 +31,6 @@ describe('isTvLaidOut', () => {
   })
 })
 
-describe('sectionStep', () => {
-  it('steps through the sections in the rail order, round the ends', () => {
-    expect(sectionStep('library', 1)).toBe('saves')
-    expect(sectionStep('saves', -1)).toBe('library')
-    expect(sectionStep('library', -1)).toBe('settings')
-    expect(sectionStep('settings', 1)).toBe('library')
-  })
-})
-
 describe('tvHints', () => {
   it('names play, details, search, back and the sections in the library', () => {
     expect(tvHints('library').map(h => h.actions.join(' '))).toEqual([
@@ -65,14 +56,6 @@ describe('tvHints', () => {
       ['back', 'tv.hint.back'],
       ['prev next', 'tv.hint.levels'],
     ])
-  })
-})
-
-describe('hasOwnInitialFocus', () => {
-  it('gives every section its own first focus', () => {
-    expect(hasOwnInitialFocus('library')).toBe(true)
-    expect(hasOwnInitialFocus('saves')).toBe(true)
-    expect(hasOwnInitialFocus('cloud')).toBe(true)
   })
 })
 

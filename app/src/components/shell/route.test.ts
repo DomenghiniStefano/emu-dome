@@ -18,6 +18,7 @@ import {
   settingsFor,
   showingDetails,
 } from './route'
+import { SECTIONS, sectionOf } from './sections'
 
 const id = 'gba:00ff' as GameId
 const game = { id, console: 'gba', title: 'Test' } as Pick<LibraryGame, 'id' | 'console' | 'title'>
@@ -119,6 +120,18 @@ describe('the shell route', () => {
       game: null,
       row: 'cloud.ssaves',
     })
+  })
+
+  it('«Controller e tastiera» is a page of Settings: lit as Settings, left by it, back to it', () => {
+    expect(SECTIONS).toEqual(['library', 'saves', 'cloud', 'settings'])
+    const settings = moved(START, pickSection(START, 'settings'))
+    const controls = moved(settings, openSection(settings, 'controls'))
+    expect(sectionOf(controls.section)).toBe('settings')
+    // The remap jumps land on it, lit as Settings too.
+    expect(sectionOf(jumpTo(START, 'remapPad').section)).toBe('settings')
+    // The Navigation's Settings goes back to the list of pages; the phone's back too.
+    expect(pickSection(controls, 'settings').section).toBe('settings')
+    expect(backFrom(controls)?.section).toBe('settings')
   })
 
   it('an arrival is dropped once read; a route without one is left as it is', () => {

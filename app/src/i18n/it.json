@@ -3,7 +3,7 @@
     "sections": "Sezioni",
     "library": "Libreria",
     "saves": "Salvataggi",
-    "controls": "Controlli",
+    "controls": "Controller e tastiera",
     "cloud": "Cloud",
     "settings": "Impostazioni"
   },
@@ -2629,7 +2629,7 @@
     "choose": "Scegli",
     "none": "Nessuno",
     "done": "Fatto",
-    "openControls": "Apri Controlli",
+    "openControls": "Apri Controller e tastiera",
     "levelWord": {
       "global": "«Tutti i giochi»",
       "console": "«Giochi di una console»",

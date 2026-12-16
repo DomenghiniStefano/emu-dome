@@ -82,8 +82,8 @@ import {
   showingDetails,
   type Route,
 } from './route'
-import type { Section } from './sections'
-import { hasOwnInitialFocus, isFlush, isTvLaidOut, sectionStep } from './shellLayout'
+import { SECTIONS, sectionOf, type Section } from './sections'
+import { isFlush, isTvLaidOut } from './shellLayout'
 import { useCoverHaze } from './useCoverHaze'
 import { useShellAreaReport } from './useShellArea'
 import { provideShellJump } from './useShellJump'
@@ -129,7 +129,8 @@ const tabs = ref<InstanceType<typeof TvTabs> | null>(null)
 function stepSection(dir: -1 | 1) {
   if (!uiMode.tv) return false
   const onTabs = tabs.value?.hasFocus() ?? false
-  go(pickSection(route.value, sectionStep(section.value, dir)))
+  const to = SECTIONS[SECTIONS.indexOf(sectionOf(section.value)) + dir]
+  if (to) go(pickSection(route.value, to))
   if (onTabs) void nextTick(() => tabs.value?.focusCurrent())
 }
 const { openSearch } = useSearchHost({
@@ -199,7 +200,7 @@ const notices = ref(false)
  * lit in the top bar in its place).
  */
 const lit = computed<Section | null>(() =>
-  notices.value || searchState.open ? null : section.value,
+  notices.value || searchState.open ? null : sectionOf(section.value),
 )
 
 /** A move: the section left goes onto the trail (route.ts `moved`). */
@@ -246,7 +247,7 @@ provideShellJump(j => {
       ref="rail"
       :edge="layout.camera.value"
       :current="lit"
-      :content-has-initial="hasOwnInitialFocus(section)"
+      content-has-initial
       @pick="pick"
     />
     <div class="flex min-h-legacy-0 min-w-legacy-0 flex-1 flex-col">
@@ -260,19 +261,13 @@ provideShellJump(j => {
       <!-- E13 (#29): the phone almost full, under the top bar. -->
       <StorageWarning v-if="layout.touchDensity.value && !uiMode.tv" />
       <!-- TV mode only: not the `v-else` of the warning above, or the desktop shows them too. -->
-      <TvTabs
-        v-if="uiMode.tv"
-        ref="tabs"
-        :current="lit"
-        :content-has-initial="hasOwnInitialFocus(section)"
-        @pick="pick"
-      />
+      <TvTabs v-if="uiMode.tv" ref="tabs" :current="lit" content-has-initial @pick="pick" />
       <div ref="sectionsArea" class="flex min-h-legacy-0 flex-1">
         <AppRail
           v-if="nav === ShellNav.Rail"
           ref="rail"
           :current="lit"
-          :content-has-initial="hasOwnInitialFocus(section)"
+          content-has-initial
           @pick="pick"
         />
         <!-- A section (or a game's details) coming in fades in with 4 px of rise (motion.css
@@ -347,7 +342,7 @@ provideShellJump(j => {
         v-if="nav === ShellNav.Tabs"
         ref="tabBar"
         :current="lit"
-        :content-has-initial="hasOwnInitialFocus(section)"
+        content-has-initial
         @pick="pick"
       />
       <TvButtonBar v-if="uiMode.tv" :hints="tvHints(section, details !== null)" />
