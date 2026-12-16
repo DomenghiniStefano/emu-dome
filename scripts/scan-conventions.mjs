@@ -125,6 +125,11 @@ const ALLOWED_LENGTHS = new Map([]);
 // system goes.
 export const LEGACY_FREE = new Map([
   ["design-system/", "the new design system itself, its Kit page included (Trello «Ridisegno 01»)"],
+  // Ridisegno 13: the shell, its Snackbar host and the TV question.
+  ["components/shell/", "the app's frame (Trello «Ridisegno 13»)"],
+  ["components/toasts/", "the Snackbar host (Trello «Ridisegno 13»)"],
+  ["components/tv-mode/", "the TV question (Trello «Ridisegno 13»)"],
+  ["App.vue", "the interface's root (Trello «Ridisegno 13»)"],
   // Ridisegno 14: the first run.
   ["components/first-run/", "the first run, moved as the Scene (Trello «Ridisegno 14»)"],
 ]);

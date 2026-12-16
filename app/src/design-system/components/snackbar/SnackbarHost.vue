@@ -2,11 +2,11 @@
 // Where the Snackbars show (Kit `ed-snackbar-host`), one at a time: the screen's shell holds one,
 // in the `form` of the place (SnackbarHostForm), and calls `show(item)` (snackbar.ts: the queue,
 // an item with the key of one shown updates it). Each leaves after its time (4 s; over the game
-// 3; 8 s with an action; an error or an outcome in progress stays until closed, retried or
-// replaced), held while the pointer is on it, while it has the focus and while the window is in
-// the background. `hold` (the screen reader, «Tempi più lunghi»): one with an action stays.
-// Pressing its action runs it and dismisses it; the focus, if it was there, goes back where it
-// came from. `role="status"`: a reader hears it.
+// 3; 8 s with an action or an error; an error with «Riprova» or an outcome in progress stays until
+// closed, retried or replaced), held while the pointer is on it, while it has the focus and while
+// the window is in the background. `hold` (the screen reader, «Tempi più lunghi»): one with an
+// action stays. Pressing its action runs it and dismisses it; the focus, if it was there, goes back
+// where it came from. `role="status"`: a reader hears it.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
   EMPTY_QUEUE,
@@ -89,6 +89,13 @@ function dismiss() {
   arm()
   if (focused && cameFrom?.isConnected) cameFrom.focus()
 }
+/** Drops the items whose reason has gone (`gone`: the game they were about closed): the waiting
+ * ones go, the one shown leaves as on dismiss and the next comes. */
+function withdraw(gone: (item: SnackbarItem) => boolean) {
+  const shown = queue.value.current
+  queue.value = { current: shown, waiting: queue.value.waiting.filter(w => !gone(w)) }
+  if (shown && gone(shown)) dismiss()
+}
 function act(item: SnackbarItem) {
   item.action?.run()
   dismiss()
@@ -107,7 +114,7 @@ onBeforeUnmount(() => {
   stop()
 })
 
-defineExpose({ show, dismiss })
+defineExpose({ show, dismiss, withdraw })
 </script>
 
 <template>

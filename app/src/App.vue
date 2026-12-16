@@ -4,8 +4,8 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { flow } from '@/components/game/gameFlow'
 import { START, type Route } from '@/components/shell/route'
-import { useDensity } from '@/design-system-legacy/lib/useDensity'
-import { useInGame } from '@/design-system-legacy/lib/useInGame'
+import { useDensity } from '@/composables/useDensity'
+import { useInGame } from '@/composables/useInGame'
 import { uiMode, useUiMode } from '@/composables/useUiMode'
 import { coarsePointer, useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useClosing } from '@/components/closing/useClosing'
@@ -60,8 +60,8 @@ import StickCursorRing from '@/components/game/StickCursorRing.vue'
 const toast = createToasts()
 provideToasts(toast)
 setErrorSink(toast.failWith)
-// The phone's shell reports the room its sections get; the toasts sit in it (#142).
-const shellArea = provideShellArea()
+// The phone's shell reports the room its sections get; the Drive pushes sit in it (#142).
+provideShellArea()
 const { firstRun, decide: decideFirstRun, finish: finishFirstRun } = useFirstRun(toast)
 const { videoMode, nativeAvailable, load: loadVideoMode, setVideoMode } = useVideoMode(toast)
 // «Usa come copertina» on the screenshot toast (#85): kept until the quick menu is open or the
@@ -308,7 +308,7 @@ onMounted(async () => {
     @close-answer="session.answerClose"
   />
 
-  <!-- Google Drive sync (#31): G05, G04 outside the game (the saves going up: AppTopBar's sign). -->
+  <!-- Google Drive sync (#31): G05, G04 outside the game (the saves going up: the top bar's sign). -->
   <CloudFlowOverlays v-if="game || firstRun === false" :in-game="!!game" />
   <!-- The Drive folder question after a sign-in (the Cloud section or the first run's Drive row);
        the sync waits for its answer. -->
@@ -330,7 +330,7 @@ onMounted(async () => {
     @close-anyway="closing.closeAnyway"
   />
 
-  <ToastStack :in-game="!!game" :area="shellArea" />
+  <ToastStack :game="game?.id ?? null" />
   <!-- In game: one line, no actions (the shell has its own, with the jumps). -->
   <NoticeBanners v-if="game" in-game />
 </template>

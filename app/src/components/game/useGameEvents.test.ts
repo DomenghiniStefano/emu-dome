@@ -77,7 +77,7 @@ describe('useGameEvents', () => {
     events.onEmuEvent({ type: 'stateLoaded', slot: 2 } as never)
     expect(state.undoLoadSlot.value).toBe(2)
     const [, options] = toasts.notify.mock.calls[0]!
-    expect(options).toMatchObject({ ms: 5000, action: { label: expect.any(String) } })
+    expect(options).toMatchObject({ action: { label: expect.any(String) } })
   })
 
   it('G17 without «Annulla» when undo is off, with a note on a controller', async () => {

@@ -286,3 +286,8 @@
     var(--layout-margin-y-tv) + var(--size-control-lg-tv) + 24px * var(--tv-scale)
   );
 }
+/* Ridisegno 13: the phone on its side keeps its page clear of a notch on the right (the column
+   is always on the left, its own inset `safe-left-touch`). */
+@theme inline reference {
+  --spacing-safe-right-touch: env(safe-area-inset-right, 0px);
+}
