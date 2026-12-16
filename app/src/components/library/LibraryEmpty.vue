@@ -1,52 +1,57 @@
 <script setup lang="ts">
-// Library with no games (design L02, Stati board): choose a folder (the backend adds and scans
-// it), choose files (each joins the library on its own: where Android refuses a folder, Download,
-// its files can still be chosen), or drag games or folders onto the window (App.vue).
-// On a touch screen nothing can be dragged onto the window: the lead does not offer it (#29).
-import { useI18n } from '@/i18n/typed'
+// The library with no games (Kit «EmptyState», r02 L02): «Aggiungi i tuoi giochi», «Scegli una
+// cartella…» (the High: the view has no other; the backend adds and scans it) and «Apri un file…»
+// (each file joins on its own: where Android refuses a folder, Download, its files can still be
+// chosen), the consoles at its foot. On the desktop framed, where games and folders can be dragged
+// (`dropping` while a drag is over the window, App.vue's); on the phone and in TV the page's shape,
+// nothing to drag. A library that could not be read says so under it.
 import { FilePlus, FolderOpen, Library } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
-import { EmptyState, EmptyStateVariant } from '@/design-system-legacy/components/empty-state'
-import { useDeviceLayout } from '@/composables/useDeviceLayout'
+import { computed } from 'vue'
+import { useI18n } from '@/i18n/typed'
+import { Button, ButtonEmphasis } from '@/design-system/components/button'
+import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-state'
+import { FieldNote, NoteTone } from '@/design-system/components/field'
+import { uiMode } from '@/composables/useUiMode'
+import { EMPTY } from './variants'
 
-// `choosing` / `addingFiles`: the folder / files picker is open; its button turns.
-defineProps<{ error: string | null; choosing?: boolean; addingFiles?: boolean }>()
+const props = defineProps<{
+  error: string | null
+  /** The phone: nothing to drag onto it. */
+  phone: boolean
+  /** `choosing` / `addingFiles`: the folder / files picker is open; its button is busy. */
+  choosing?: boolean
+  addingFiles?: boolean
+}>()
 const emit = defineEmits<{ chooseFolder: []; addFiles: [] }>()
-
 const { t } = useI18n()
-const { coarse } = useDeviceLayout()
+
+const framed = computed(() => !props.phone && !uiMode.tv)
 </script>
 
 <template>
-  <div class="grid flex-1 place-items-center">
-    <EmptyState
-      :variant="EmptyStateVariant.Framed"
-      :icon="Library"
-      :title="t('library.emptyTitle')"
-      title-as="h1"
-      :text="t(coarse ? 'library.emptyLeadTouch' : 'library.emptyLead')"
-    >
+  <EmptyState
+    :shape="framed ? EmptyStateShape.Framed : EmptyStateShape.Page"
+    :icon="Library"
+    :title="t('library.emptyTitle')"
+    :text="t(framed ? 'library.emptyLead' : 'library.emptyLeadTouch')"
+    :class="EMPTY"
+  >
+    <template #actions>
       <Button
-        :variant="ButtonVariant.Primary"
-        :size="ButtonSize.Medium"
+        :emphasis="ButtonEmphasis.High"
         :icon="FolderOpen"
-        :loading="choosing"
+        :busy="choosing"
         data-nav-initial
         @click="emit('chooseFolder')"
+        >{{ t('library.chooseFolder') }}</Button
       >
-        {{ t('library.chooseFolder') }}
-      </Button>
-      <Button
-        :size="ButtonSize.Medium"
-        :icon="FilePlus"
-        :loading="addingFiles"
-        @click="emit('addFiles')"
-      >
-        {{ t('library.chooseFiles') }}
-      </Button>
-      <template #footer>
-        <p v-if="error" class="m-legacy-0 text-legacy-danger" role="alert">{{ error }}</p>
-      </template>
-    </EmptyState>
-  </div>
+      <Button :icon="FilePlus" :busy="addingFiles" @click="emit('addFiles')">{{
+        t('library.chooseFiles')
+      }}</Button>
+    </template>
+    <template #foot>
+      {{ t('library.emptyFoot') }}
+      <FieldNote v-if="error" :tone="NoteTone.Error" role="alert">{{ error }}</FieldNote>
+    </template>
+  </EmptyState>
 </template>

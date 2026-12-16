@@ -1,25 +1,32 @@
 <script setup lang="ts">
-// The library as a list (#29, `library.view` «Lista», the phone's default): one GameRow per game,
-// in the view's order and filters. Windowed like the cover grid (useCoverWindow.ts on a grid of
-// one column, two on the phone on its side, #105: the short window shows six games instead of
-// three): only the rows near the screen are in the DOM, the list's padding stands for the
-// others. The controller and the arrows move by row, and between a row, its button and the next
-// column (coverGridNav.ts `listStep`); past the list's edges nav.ts moves on spatially.
-import { ref } from 'vue'
+// «I tuoi giochi» as a list (Kit «GameRow» in a flush List, r02 L01; `library.view` «Lista», the
+// phone's default): one row per game, in the view's order and filters. The whole row opens the
+// game's details, its «Gioca» (a Low icon) plays it, or resumes it for the game played last
+// (`resumeId`, the phone's «Riprendi» in place, #29).
+//
+// Windowed like the cover grid (useCoverWindow.ts on one column): only the rows near the screen are
+// in the DOM, the list's padding stands for the others. The controller and the arrows move by row,
+// and between a row and its button (coverGridNav.ts `listStep`); past the list's edges nav.ts moves
+// on spatially.
+import { computed, useTemplateRef } from 'vue'
+import { useI18n } from '@/i18n/typed'
+import { GameRow } from '@/design-system/components/game-row'
+import { List, ListShape } from '@/design-system/components/list'
 import type { GameId, LibraryGame } from '@/emu'
+import { gamePlayedLabel } from '@/i18n/labels'
 import { versionCount } from '@/lib/families'
-import { libraryFamilies } from '@/lib/library'
-import GameRow from './GameRow.vue'
+import { library, libraryFamilies } from '@/lib/library'
 import { listStep } from './coverGridNav'
+import { missingOf } from './libraryView'
 import { useCoverGridNav } from './useCoverGridNav'
-import { useCoverWindow } from './useCoverWindow'
+import { TILE_OF, useCoverWindow } from './useCoverWindow'
 
-/** A row before it is measured: the 66 px cover, 8 px above and below, the 1 px divider. */
-const ROW_ESTIMATE = 83
+/** A row before it is measured: the 48 px cover (4:5, 60 tall) and the row's padding. */
+const ROW_ESTIMATE = 76
 
 const props = defineProps<{
   games: LibraryGame[]
-  /** The game whose row carries «Riprendi» (the phone's, #29), or none. */
+  /** The game whose «Gioca» resumes (the game played last, with a save), or none. */
   resumeId: GameId | null
   /** A game whose row is rendered first (back from its details), read on mount. */
   anchor: GameId | null
@@ -32,7 +39,10 @@ const emit = defineEmits<{
   foreground: [LibraryGame]
 }>()
 
-const list = ref<HTMLElement | null>(null)
+const { t } = useI18n()
+
+const listRef = useTemplateRef<{ $el: HTMLElement }>('list')
+const list = computed(() => listRef.value?.$el ?? null)
 const win = useCoverWindow(
   list,
   () => props.games,
@@ -47,22 +57,23 @@ useCoverGridNav(list, () => props.games, win, {
 </script>
 
 <template>
-  <div
-    ref="list"
-    class="legacy-focus-ring-off grid grid-cols-1 touch:landscape:grid-cols-2 touch:landscape:gap-x-legacy-24"
-    :style="style"
-  >
+  <List ref="list" :shape="ListShape.Flush" :style="style">
     <GameRow
       v-for="g in visible"
       :key="g.id"
-      :game="g"
-      :resume="g.id === resumeId"
+      v-bind="{ [TILE_OF]: g.id }"
+      :title="g.title"
+      :color="g.colour"
+      :src="g.cover === 'user' ? (g.coverUrl ?? undefined) : undefined"
+      :icon="g.cover === 'icon' ? (g.coverUrl ?? undefined) : undefined"
+      :console="t(`consoleShort.${g.console}`)"
+      :meta="gamePlayedLabel(g)"
       :versions="versionCount(libraryFamilies, g.id)"
+      :missing="missingOf(g, library.folders)"
+      @open="emit('details', g)"
+      @play="g.id === resumeId ? emit('resume', g) : emit('play', g)"
       @mouseenter="emit('foreground', g)"
       @focusin="emit('foreground', g)"
-      @details="emit('details', g)"
-      @play="emit('play', g)"
-      @resume="emit('resume', g)"
     />
-  </div>
+  </List>
 </template>

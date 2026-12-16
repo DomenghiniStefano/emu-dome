@@ -1,28 +1,17 @@
 <script setup lang="ts">
-// One game's cover (board L01): the user's image, or the ROM icon on the game's colour with the
-// title, or the generated cover (colour + title). The console badge is the short word (GBA, DS),
-// the only place the Glossary allows it. A user image that fails to load falls back to generated.
+// One game's cover for the screens that hold a library game (or one known only by its title,
+// Drive): the design system's GameCover (Kit «GameCover», 4:5) fed from the game. The user's
+// image is its picture, the ROM icon its icon, otherwise the generated cover (the game's colour
+// and its mark); a picture that fails to load falls back to the generated one (GameCover's own).
 //
-// Its size is one of CoverSize (cover/variants.ts); a screen adds only placement (flex-none, a
-// shadow, a state), never a size of its own.
-//
-// The images load lazily and decode off the main thread: a library of hundreds of covers fetches
-// only those near the screen.
-//
-// `missing`: the game file is not on this device (a game only on Google Drive, #31): faded to
-// `opacity-legacy-missing` and edged in dashes, the look of a game whose folder is not reachable.
-import { computed, ref, watch, type HTMLAttributes } from 'vue'
-import { useI18n } from '@/i18n/typed'
-import { cn } from '@/design-system-legacy/lib/cn'
+// Kept for the screens not redone yet (Ridisegno 15): their size names map to the Kit's, the
+// console badge and the «N versioni» tag are gone from the cover (Kit: the console goes in the
+// meta, the versions in the tile's line), and the name is written on it only where nothing beside
+// it says it (an image choice, `CoverSize.Choice`).
+import { computed, type HTMLAttributes } from 'vue'
+import { CoverSize as KitSize, GameCover as Cover } from '@/design-system/components/game-cover'
 import type { LibraryGame } from '@/emu'
-import {
-  CoverSize,
-  coverBadgeVariants,
-  coverIconVariants,
-  coverTitleVariants,
-  coverVariants,
-  coverVersionsVariants,
-} from './variants'
+import { CoverSize } from './variants'
 
 /** What a cover shows of a game: a library game, or one known only by its title (Drive). */
 export type CoverGame = Pick<LibraryGame, 'console' | 'title' | 'colour' | 'cover' | 'coverUrl'>
@@ -31,70 +20,42 @@ const props = withDefaults(
   defineProps<{
     game: CoverGame
     size?: CoverSize
-    /** The console's short name in a corner. */
+    /** Kept for its callers: the Kit draws no console badge on a cover. */
     badge?: boolean
-    /** The game's title over a cover without a picture (off on the thumbnails). */
+    /** The name on a cover without a picture, where nothing beside it says it. */
     title?: boolean
     missing?: boolean
-    /** How many regional versions its family holds (#102): the «N versioni» tag from 2. */
+    /** Kept for its callers: the Kit writes the versions beside the cover. */
     versions?: number
     class?: HTMLAttributes['class']
   }>(),
   { size: CoverSize.Fill, badge: true, title: true, missing: false, versions: 0, class: undefined },
 )
 
-const { t } = useI18n()
-
-const broken = ref(false)
-watch(
-  () => props.game.coverUrl,
-  () => (broken.value = false),
-)
-
-const image = computed(() =>
-  !broken.value && props.game.cover !== 'generated' ? props.game.coverUrl : null,
-)
-const userImage = computed(() => image.value !== null && props.game.cover === 'user')
+const KIT_SIZE: Record<CoverSize, KitSize> = {
+  [CoverSize.Fill]: KitSize.Fill,
+  [CoverSize.Choice]: KitSize.Fill,
+  [CoverSize.Compact]: KitSize.Fill,
+  [CoverSize.Shelf]: KitSize.Fill,
+  [CoverSize.Thumb]: KitSize.Thumb,
+  [CoverSize.ListRow]: KitSize.List,
+  [CoverSize.Row]: KitSize.Row,
+  [CoverSize.Small]: KitSize.Small,
+  [CoverSize.Hero]: KitSize.Hero,
+  [CoverSize.TvHero]: KitSize.HeroCompact,
+}
+const picture = computed(() => props.game.coverUrl ?? undefined)
 </script>
 
 <template>
-  <div
-    :class="
-      cn(
-        coverVariants({ size }),
-        'bg-legacy-cover-tint',
-        missing &&
-          'opacity-legacy-missing outline outline-offset-legacy-inset outline-legacy-line-strong outline-dashed',
-        props.class,
-      )
-    "
-    :style="{ '--cover-tint': game.colour }"
-  >
-    <img
-      v-if="userImage"
-      class="absolute inset-legacy-0 size-full object-cover"
-      :src="image ?? ''"
-      alt=""
-      loading="lazy"
-      decoding="async"
-      @error="broken = true"
-    />
-    <!-- The ROM icon is small pixel art (32×32 on NDS): scaled up crisp (coverIconVariants). -->
-    <img
-      v-else-if="image"
-      :class="coverIconVariants({ size })"
-      :src="image"
-      alt=""
-      loading="lazy"
-      decoding="async"
-      @error="broken = true"
-    />
-    <span v-if="badge" :class="coverBadgeVariants({ size })">{{
-      t(`consoleShort.${game.console}`)
-    }}</span>
-    <span v-if="versions > 1" :class="coverVersionsVariants({ size })">{{
-      t('library.versions.tag', { n: versions }, versions)
-    }}</span>
-    <span v-if="title && !userImage" :class="coverTitleVariants({ size })">{{ game.title }}</span>
-  </div>
+  <Cover
+    :title="game.title"
+    :color="game.colour"
+    :src="game.cover === 'user' ? picture : undefined"
+    :icon="game.cover === 'icon' ? picture : undefined"
+    :size="KIT_SIZE[size]"
+    :named="title && size === CoverSize.Choice"
+    :missing
+    :class="props.class"
+  />
 </template>

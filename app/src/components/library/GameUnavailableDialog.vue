@@ -1,19 +1,19 @@
 <script setup lang="ts">
-// A game of the library that cannot start (useGameUnavailable, shown by AppShell): why, and the
-// way back, by `unavailableReason`:
-// - its folder is one Android no longer lets EmuDome read nor pick again (Download): «Scegli i
-//   file» (the accent), «Scegli un'altra cartella»;
+// A game of the library that cannot start (useGameUnavailable, shown by AppShell; Kit «Dialog»,
+// Warning): why, and the way back, by `unavailableReason`:
+// - its folder is one Android no longer lets EmuDome read nor pick again (Download): «Scegli
+//   un’altra cartella…», «Scegli i file» (the High);
 // - its folder's permission was taken back: «Scegli di nuovo la cartella», the picker on it;
-// - its folder cannot be reached (moved, a disk unplugged): «Scegli un'altra cartella»;
+// - its folder cannot be reached (moved, a disk unplugged): «Scegli un’altra cartella…»;
 // - its file is gone: «Aggiungi il file».
-// «Annulla», the quiet way out, is B / Esc too. The dialog closes once the picker answered (the
-// scan then says what it found, L11) and stays while it is open; a failure is a toast.
+// Esc, B and the «×» are its safe way out. The dialog closes once the picker answered (the scan
+// then says what it found, L11) and stays while it is open, its actions unavailable meanwhile; a
+// failure is a toast.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { FilePlus, FileX, FolderOpen, FolderX } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
-import { DialogFooterLayout } from '@/design-system-legacy/components/dialog'
-import FlowDialog from '@/components/game/FlowDialog.vue'
+import { FilePlus, FolderOpen } from '@lucide/vue'
+import { ButtonEmphasis } from '@/design-system/components/button'
+import { Dialog, DialogTone, type DialogAction } from '@/design-system/components/dialog'
 import { useAddGames } from '@/composables/useAddGames'
 import type { LibraryGame } from '@/emu'
 import { errorText } from '@/i18n/labels'
@@ -41,77 +41,48 @@ async function chooseFolder(again: boolean) {
   await replaceFolder(folder.path, again)
   emit('close')
 }
-const back = () => busy.value || emit('close')
+
+const actions = computed<DialogAction[]>(() => {
+  const waiting = busy.value !== null
+  const files = (emphasis: ButtonEmphasis, label: string): DialogAction => ({
+    label,
+    icon: FilePlus,
+    emphasis,
+    disabled: waiting,
+    run: () => void chooseFiles(),
+  })
+  const folder = (again: boolean, emphasis: ButtonEmphasis): DialogAction => ({
+    label: t(again ? 'library.permissionLost.choose' : 'library.unreachable.choose'),
+    icon: FolderOpen,
+    emphasis,
+    disabled: waiting,
+    run: () => void chooseFolder(again),
+  })
+  const kind = reason.value.kind
+  if (kind === 'blocked')
+    return [
+      folder(false, ButtonEmphasis.Medium),
+      files(ButtonEmphasis.High, t('library.blocked.files')),
+    ]
+  if (kind === 'missing') return [files(ButtonEmphasis.High, t('library.unavailable.addFile'))]
+  return [folder(kind === 'permissionLost', ButtonEmphasis.High)]
+})
+
+/** The safe way out (Esc, B, «×»): not while a picker is open. */
+const open = computed({
+  get: () => true,
+  set: v => {
+    if (!v && !busy.value) emit('close')
+  },
+})
 </script>
 
 <template>
-  <FlowDialog
+  <Dialog
+    v-model:open="open"
     :title="t(folderGone ? 'library.unavailable.titleFolder' : 'library.unavailable.titleMissing')"
-    :icon="folderGone ? FolderX : FileX"
-    :footer="reason.kind === 'blocked' ? DialogFooterLayout.Stack : DialogFooterLayout.Row"
-    escape-closes
-    @back="back"
-  >
-    <p class="m-legacy-0 wrap-anywhere">{{ text }}</p>
-    <template #actions>
-      <Button
-        :variant="ButtonVariant.Soft"
-        :size="ButtonSize.Medium"
-        :disabled="busy !== null"
-        @click="emit('close')"
-      >
-        {{ t('library.unavailable.cancel') }}
-      </Button>
-      <template v-if="reason.kind === 'blocked'">
-        <Button
-          :size="ButtonSize.Medium"
-          :icon="FolderOpen"
-          :loading="busy?.kind === 'replace'"
-          :disabled="busy?.kind === 'files'"
-          @click="chooseFolder(false)"
-        >
-          {{ t('library.unreachable.choose') }}
-        </Button>
-        <Button
-          :variant="ButtonVariant.Primary"
-          :size="ButtonSize.Medium"
-          :icon="FilePlus"
-          :loading="busy?.kind === 'files'"
-          :disabled="busy?.kind === 'replace'"
-          data-nav-initial
-          @click="chooseFiles"
-        >
-          {{ t('library.blocked.files') }}
-        </Button>
-      </template>
-      <Button
-        v-else-if="reason.kind === 'permissionLost' || reason.kind === 'unreachable'"
-        :variant="ButtonVariant.Primary"
-        :size="ButtonSize.Medium"
-        :icon="FolderOpen"
-        :loading="busy !== null"
-        data-nav-initial
-        @click="chooseFolder(reason.kind === 'permissionLost')"
-      >
-        {{
-          t(
-            reason.kind === 'permissionLost'
-              ? 'library.permissionLost.choose'
-              : 'library.unreachable.choose',
-          )
-        }}
-      </Button>
-      <Button
-        v-else
-        :variant="ButtonVariant.Primary"
-        :size="ButtonSize.Medium"
-        :icon="FilePlus"
-        :loading="busy !== null"
-        data-nav-initial
-        @click="chooseFiles"
-      >
-        {{ t('library.unavailable.addFile') }}
-      </Button>
-    </template>
-  </FlowDialog>
+    :text="text"
+    :tone="DialogTone.Warning"
+    :actions="actions"
+  />
 </template>

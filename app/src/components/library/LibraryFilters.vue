@@ -1,69 +1,62 @@
 <script setup lang="ts">
-// Filter and sort panel (board L03, Stati), inside its Popover (SortFilterButton): the order comes
-// from the `library.sort` setting (the parent reads and writes it) as a RadioGroup, the «Mostra»
-// switches, the library view's own state, as Checkboxes. This is the panel's body, which scrolls
-// when the window is short; «Ripristina» is its footer, kept in view (SortFilterButton, #106).
-// Controller / keyboard: the popover's own nav scope while open, the order chosen focused first;
-// B / Esc / a click outside close it.
+// The body of «Ordina e filtra» (r02 L03, inside LibraryToolbar's Popover: a panel under its button
+// on the desktop, the sheet on the phone, the TV panel): on the phone «Vista» (Lista / Griglia, this
+// device's `library.view`), then «Ordina per» (the `library.sort` setting) as a RadioGroup and the
+// view's own «Mostra» switches as Checkboxes. Each choice is worth at once; the Popover's
+// «Ripristina» puts them back.
+import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
-import { Checkbox } from '@/design-system-legacy/components/checkbox'
-import { RadioGroup, RadioGroupItem } from '@/design-system-legacy/components/radio-group'
-import { SHOW_KEYS, SORTS, type ShowKey, type Sort } from './librarySort'
-import { Heading, HeadingVariant } from '@/design-system-legacy/components/heading'
+import { Checkbox } from '@/design-system/components/checkbox'
+import { GroupLabel } from '@/design-system/components/popover'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
+import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
+import { GAMES_VIEWS, isGamesView, type GamesView } from './libraryView'
+import { SHOW_KEYS, SORTS, isSort, type ShowKey, type Sort } from './librarySort'
 
-defineProps<{ sort: Sort; show: Record<ShowKey, boolean> }>()
-const emit = defineEmits<{ sort: [Sort]; toggle: [ShowKey] }>()
-
+const props = defineProps<{
+  sort: Sort
+  show: Record<ShowKey, boolean>
+  /** The phone's Lista / Griglia; none on the desktop (Settings has it). */
+  view?: GamesView | null
+  /** «Solo quelli su questo telefono» (or «computer»). */
+  phone: boolean
+}>()
+const emit = defineEmits<{ sort: [Sort]; toggle: [ShowKey]; view: [GamesView] }>()
 const { t } = useI18n()
 
-function choose(value: unknown) {
-  const s = SORTS.find(x => x === value)
-  if (s) emit('sort', s)
-}
+const sortModel = computed({
+  get: () => props.sort,
+  set: v => isSort(v) && emit('sort', v),
+})
+const viewModel = computed({
+  get: () => props.view ?? 'list',
+  set: v => isGamesView(v) && emit('view', v),
+})
+const showLabel = (k: ShowKey) =>
+  k === 'here' && props.phone ? t('library.show.herePhone') : t(`library.show.${k}`)
 </script>
 
 <template>
-  <Heading as="h2" :variant="HeadingVariant.Overline">{{ t('library.filters.sortBy') }}</Heading>
-  <RadioGroup
-    :model-value="sort"
-    orientation="vertical"
-    class="flex flex-col gap-legacy-2"
-    :aria-label="t('library.filters.sortBy')"
-    @update:model-value="choose"
-  >
-    <RadioGroupItem v-for="s in SORTS" :key="s" :value="s">
-      <Button
-        :variant="ButtonVariant.Menu"
-        :size="ButtonSize.MenuRow"
-        class="group -mx-legacy-6"
-        :data-selected="s === sort ? '' : undefined"
-        :data-nav-initial="s === sort ? '' : undefined"
-      >
-        <span
-          class="size-legacy-14 shrink-0 rounded-full border border-legacy-line-strong group-data-selected:border-legacy-check group-data-selected:border-legacy-accent-text"
-          aria-hidden="true"
-        ></span>
-        {{ t(`library.sort.${s}`) }}
-      </Button>
-    </RadioGroupItem>
+  <template v-if="view">
+    <GroupLabel>{{ t('library.filters.view') }}</GroupLabel>
+    <Segmented v-model="viewModel" :label="t('library.filters.view')">
+      <SegmentedItem v-for="id in GAMES_VIEWS" :key="id" :value="id">{{
+        t(`settings.library.view.option.${id}`)
+      }}</SegmentedItem>
+    </Segmented>
+  </template>
+  <GroupLabel>{{ t('library.filters.sortBy') }}</GroupLabel>
+  <RadioGroup v-model="sortModel" :label="t('library.filters.sortBy')">
+    <RadioGroupItem v-for="s in SORTS" :key="s" :value="s">{{
+      t(`library.sort.${s}`)
+    }}</RadioGroupItem>
   </RadioGroup>
-  <Heading as="h2" :variant="HeadingVariant.Overline">{{ t('library.filters.show') }}</Heading>
-  <div class="flex flex-col gap-legacy-2">
-    <Checkbox
-      v-for="k in SHOW_KEYS"
-      :key="k"
-      :model-value="show[k]"
-      @update:model-value="emit('toggle', k)"
-    >
-      <Button :variant="ButtonVariant.Menu" :size="ButtonSize.MenuRow" class="-mx-legacy-6">
-        <span
-          class="size-legacy-14 shrink-0 rounded-legacy-badge"
-          :class="show[k] ? 'bg-legacy-accent-text' : 'border border-legacy-line-strong'"
-          aria-hidden="true"
-        ></span>
-        {{ t(`library.show.${k}`) }}
-      </Button>
-    </Checkbox>
-  </div>
+  <GroupLabel>{{ t('library.filters.show') }}</GroupLabel>
+  <Checkbox
+    v-for="k in SHOW_KEYS"
+    :key="k"
+    :model-value="show[k]"
+    @update:model-value="emit('toggle', k)"
+    >{{ showLabel(k) }}</Checkbox
+  >
 </template>

@@ -50,10 +50,11 @@
   },
   "library": {
     "emptyTitle": "Add your games",
-    "emptyLead": "Choose the folder where you keep your Game Boy, Game Boy Advance, Nintendo DS and Nintendo 3DS games, or drag them here.",
-    "emptyLeadTouch": "Choose the folder where you keep your Game Boy, Game Boy Advance, Nintendo DS and Nintendo 3DS games.",
+    "emptyLead": "Choose the folder where you keep them, or drag them here.",
+    "emptyLeadTouch": "Choose the folder where you keep them.",
+    "emptyFoot": "Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS and Nintendo 3DS",
     "chooseFolder": "Choose a folder…",
-    "chooseFiles": "Choose files…",
+    "chooseFiles": "Open a file…",
     "dialogFilter": "GBA games",
     "folderUnnamed": "Chosen folder",
     "addGames": "Add games",
@@ -68,7 +69,7 @@
       "tag": "{n} version | {n} version | {n} versions"
     },
     "meta": "{time} · {when}",
-    "noneShown": "No games match these filters.",
+    "noneShown": "No games match these filters",
     "drop": "Drop games or folders to add them",
     "time": {
       "hours": "{h} h",
@@ -80,10 +81,10 @@
       "play": "Play"
     },
     "sortButton": {
-      "last_played": "Sort by: last played",
-      "name": "Sort by: name",
-      "play_time": "Sort by: play time",
-      "added": "Sort by: date added"
+      "last_played": "Sort: last played",
+      "name": "Sort: name",
+      "play_time": "Sort: play time",
+      "added": "Sort: date added"
     },
     "sort": {
       "last_played": "Last played",
@@ -92,15 +93,17 @@
       "added": "Date added"
     },
     "filters": {
-      "label": "Filter and sort",
-      "sortBy": "SORT BY",
-      "show": "SHOW",
+      "label": "Sort and filter",
+      "view": "View",
+      "sortBy": "Sort by",
+      "show": "Show",
       "reset": "Reset"
     },
     "show": {
       "favourites": "Favourites only",
       "unplayed": "Only games never played",
-      "here": "Only those on this device",
+      "here": "Only those on this computer",
+      "herePhone": "Only those on this phone",
       "hidden": "Hidden games too"
     },
     "scan": {
@@ -109,16 +112,17 @@
     },
     "added": {
       "title": "No games added | 1 game added | {n} games added",
+      "skipped": "No files skipped | 1 file skipped | {n} files skipped",
       "gbAndColor": "Game Boy and Game Boy Color",
       "encrypted": "No encrypted 3DS games | 1 file skipped: it is an encrypted 3DS game, and EmuDome plays decrypted games only. Decrypt it with your own console. | {n} files skipped: they are encrypted 3DS games, and EmuDome plays decrypted games only. Decrypt them with your own console.",
       "unrecognised": "No unrecognised files | 1 file skipped: it is not recognised as a game. Check that it is a complete copy. | {n} files skipped: they are not recognised as games. Check that they are complete copies.",
-      "unavailable": "No files waiting | 1 file is not on this device yet: open it once from the app that keeps it (for example Google Drive), then search again. | {n} files are not on this device yet: open them once from the app that keeps them (for example Google Drive), then search again.",
-      "close": "Close the notice"
+      "unavailable": "No files waiting | 1 file is not on this device yet: open it once from the app that keeps it (for example Google Drive), then search again. | {n} files are not on this device yet: open them once from the app that keeps them (for example Google Drive), then search again."
     },
     "unreachable": {
-      "text": "The folder {path} can't be reached: maybe the drive is disconnected. | The folder {path} can't be reached: maybe the drive is disconnected. The game it holds stays in the library, but it won't start. | The folder {path} can't be reached: maybe the drive is disconnected. The {count} games it holds stay in the library, but they won't start.",
-      "choose": "Choose another folder",
-      "hint": "Reconnect the drive and the library updates by itself."
+      "title": "A games folder can't be reached",
+      "text": "The folder {path} can't be reached: maybe the drive is disconnected. | The folder {path} can't be reached: maybe the drive is disconnected. The game it holds won't start. | The folder {path} can't be reached: maybe the drive is disconnected. The {count} games it holds won't start.",
+      "textPhone": "The folder {path} can't be reached: maybe the SD card was removed. | The folder {path} can't be reached: maybe the SD card was removed. The game it holds won't start. | The folder {path} can't be reached: maybe the SD card was removed. The {count} games it holds won't start.",
+      "choose": "Choose another folder…"
     },
     "permissionLost": {
       "text": "EmuDome no longer has permission to read the folder {path}. Choose it again: your games and saves stay as they are.",
@@ -131,7 +135,6 @@
     "unavailable": {
       "titleFolder": "Game folder can’t be reached",
       "titleMissing": "Game not found",
-      "cancel": "Cancel",
       "addFile": "Add the file"
     },
     "cover": {
@@ -176,16 +179,12 @@
       }
     },
     "clearFilters": "Clear filters",
-    "lastGame": {
-      "when": "Played"
-    },
     "continue": {
       "title": "Continue playing",
-      "lead": "“Resume” picks up exactly where you left off",
       "meta": "{console} · {time} · {when}",
-      "fromAuto": "Picks up from: Automatic",
-      "fromSlot": "Picks up from: Slot {slot}",
-      "fromInGame": "Picks up from: In-game save"
+      "fromAuto": "Automatic",
+      "fromSlot": "Slot {slot}",
+      "fromInGame": "In-game save"
     },
     "more": "More actions",
     "moreFor": "More actions for {title}",
