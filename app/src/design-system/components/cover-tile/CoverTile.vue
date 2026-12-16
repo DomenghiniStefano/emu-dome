@@ -1,0 +1,146 @@
+<script setup lang="ts">
+// A game in the Library's grid (Kit «CoverTile»), inside CoverTiles. Drawn only: the screen gives
+// the game (name, colour, picture), the meta («GBA · 14 h · oggi», «Mai giocato») and its state,
+// and does the actions: `open` (the details), `play` (resume when `resume`, else play), the Menu
+// «…» (its items in the `menu` slot; `v-model:menu` opens it, Start in TV).
+//
+// - The whole tile opens the details (`ed-tile__open`, «Apri i dettagli di …»); on the desktop
+//   «Gioca» / «Riprendi» and «…» appear over the cover under the pointer or with the focus in the
+//   tile, on the glass. Never the accent here: the Library's is «Riprendi» in «Continua a giocare».
+// - `versions` (2 or more): «3 versioni» before the meta, the ring a little further out.
+// - `missing`: the cover dimmed, the name `ink-muted`, why under the meta; «Gioca» unavailable and
+//   described by it. `remote` (the size on Google Drive): the cover dimmed, the meta is the cloud's
+//   neutral note «Su Google Drive · 1,8 GB»; the name stays `ink`, never a warning.
+// - TV (Kit «Riprendere un gioco in TV»): no buttons on the cover; A opens the details, X (nav.ts's
+//   `contextmenu` on the focused tile) resumes or plays, Start opens the Menu (the screen sets
+//   `menu`: Start is no nav step yet). The cover grows to `scale-focus-tv` with `shadow-md`.
+import { computed, useId } from 'vue'
+import { Cloud, Ellipsis, Play } from '@lucide/vue'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { FieldNote, NoteTone } from '@/design-system/components/field'
+import { GameCover, GameMissing } from '@/design-system/components/game-cover'
+import { Menu } from '@/design-system/components/menu'
+import { Surface } from '@/design-system/lib/surface'
+import { useDsTexts } from '@/design-system/lib/texts'
+import { gameLine, named } from '@/design-system/components/game'
+import {
+  TILE,
+  TILE_ACTIONS,
+  TILE_COVER,
+  TILE_META,
+  TILE_META_ICON,
+  TILE_META_TEXT,
+  TILE_OPEN,
+  TILE_TEXT,
+  TILE_TITLE,
+} from './variants'
+
+const props = defineProps<{
+  title: string
+  color: string
+  src?: string
+  icon?: string
+  /** «GBA · 14 h · oggi», «GB · Mai giocato». */
+  meta: string
+  versions?: number
+  resume?: boolean
+  missing?: GameMissing
+  /** Only on Google Drive: its size («1,8 GB»). */
+  remote?: string
+}>()
+const emit = defineEmits<{ open: []; play: [] }>()
+const menu = defineModel<boolean>('menu', { default: false })
+defineSlots<{ menu?: () => unknown }>()
+const texts = useDsTexts()
+
+const id = useId()
+const ids = { title: `${id}-title`, warning: `${id}-warning` }
+const line = computed(() =>
+  props.remote !== undefined
+    ? named(texts.value.gameRemote, { size: props.remote })
+    : gameLine(texts.value, props.meta, props.versions),
+)
+const stack = computed(() => (props.versions ?? 0) > 1)
+const playName = computed(() =>
+  named(props.resume ? texts.value.gameResumeName : texts.value.gamePlayName, {
+    name: props.title,
+  }),
+)
+
+// X in TV: the shortcut to play, without the details; a mouse's right button does nothing here.
+function more(e: MouseEvent) {
+  if (
+    e.button === 2 ||
+    props.missing ||
+    !(e.currentTarget as Element).closest('[data-layout="tv"]')
+  )
+    return
+  e.preventDefault()
+  emit('play')
+}
+</script>
+
+<template>
+  <article data-slot="ed-tile" :class="TILE" :aria-labelledby="ids.title">
+    <GameCover
+      :title
+      :color
+      :src
+      :icon
+      :missing="missing !== undefined"
+      :remote="remote !== undefined"
+      :class="stack ? TILE_COVER.stack : TILE_COVER.plain"
+    />
+    <button
+      type="button"
+      data-slot="ed-tile__open"
+      data-ring="inner"
+      :class="TILE_OPEN"
+      :aria-label="named(texts.gameOpen, { name: title })"
+      @click="emit('open')"
+      @contextmenu="more"
+    />
+    <div data-slot="ed-tile__actions" :data-surface="Surface.CoverTile" :class="TILE_ACTIONS">
+      <Button
+        :emphasis="ButtonEmphasis.Medium"
+        :size="ButtonSize.Small"
+        :icon="Play"
+        :aria-label="playName"
+        :aria-describedby="missing ? ids.warning : undefined"
+        :disabled="missing !== undefined"
+        @click="emit('play')"
+        >{{ resume ? texts.gameResume : texts.gamePlay }}</Button
+      >
+      <Menu v-if="$slots.menu" v-model:open="menu" :label="texts.gameActions" :title :meta="line">
+        <template #trigger>
+          <Button
+            :emphasis="ButtonEmphasis.Medium"
+            :size="ButtonSize.Small"
+            :icon="Ellipsis"
+            :label="named(texts.orderMore, { name: title })"
+          />
+        </template>
+        <template #thumb><GameCover :title :color :src :icon /></template>
+        <slot name="menu" />
+      </Menu>
+    </div>
+    <div data-slot="ed-tile__text" :class="TILE_TEXT">
+      <h3
+        :id="ids.title"
+        data-slot="ed-tile__title"
+        :class="TILE_TITLE[missing ? 'missing' : 'plain']"
+      >
+        {{ title }}
+      </h3>
+      <p data-slot="ed-tile__meta" :class="TILE_META">
+        <Cloud v-if="remote !== undefined" :class="TILE_META_ICON" aria-hidden="true" /><span
+          :class="TILE_META_TEXT"
+          >{{ line }}</span
+        >
+      </p>
+      <FieldNote v-if="missing" :id="ids.warning" :tone="NoteTone.Warning">{{
+        missing === GameMissing.File ? texts.gameFileMissing : texts.gameFolderMissing
+      }}</FieldNote>
+    </div>
+  </article>
+</template>

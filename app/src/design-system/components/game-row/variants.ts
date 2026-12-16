@@ -1,0 +1,44 @@
+// Kit «GameRow» (DS v2): a game in a list (a ListItem in an `ed-list`): the phone's Library, and
+// every list of games (search, folders); `--saves`, a game in the Saves' column.
+
+// Which row (Kit `ed-gamerow`, `ed-gamerow--saves`).
+export const GameRowKind = {
+  // The whole row opens the game's details; «Gioca» on it, a Low icon.
+  Game: 'game',
+  // The Saves' column (`--saves`): the whole row opens the game's saves; what is saved and how much
+  // it weighs, «Messo da parte» when the game's save could not be read; the open one is «where you
+  // are» on the desktop and in TV, the phone shows the chevron.
+  Saves: 'saves',
+} as const
+export type GameRowKind = (typeof GameRowKind)[keyof typeof GameRowKind]
+
+/** A game row: cover and text 16 apart; the ring inside the whole row while its link has the
+ * focus; the separator after the 48 cover. */
+export const GAMEROW =
+  'items-center gap-4 lead-after-lead:before:left-(--d-gamerow-rule) gamerow-focus:outline-solid gamerow-focus:outline-(length:--d-ring) gamerow-focus:-outline-offset-(--d-ring) gamerow-focus:outline-focus-ring'
+
+/** The link over the whole row (`ed-gamerow__open`): its words are the row's, so its name says the
+ * state and the time too; the row's buttons sit above it. */
+export const GAMEROW_OPEN =
+  'm-0 flex min-w-0 cursor-pointer appearance-none flex-col gap-0.5 border-0 bg-transparent p-0 text-left font-sans text-ink before:absolute before:inset-0'
+
+export const GAMEROW_TITLE = {
+  plain: 'truncate text-(length:--d-label-fs) leading-(--d-label-lh) font-normal tv:font-book',
+  missing:
+    'truncate text-(length:--d-label-fs) leading-(--d-label-lh) font-normal tv:font-book text-ink-muted',
+  // In the Saves: up to two lines.
+  saves: 'line-clamp-2 text-(length:--d-label-fs) leading-(--d-label-lh) font-normal tv:font-book',
+} as const
+export const GAMEROW_SUB =
+  'flex flex-wrap items-center gap-x-1.5 gap-y-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted tv:font-medium'
+export const GAMEROW_SUB_ICON = 'icon size-icon-sm text-ink-muted'
+
+/** «Gioca», a Low icon in `ink-muted`, in TV too (`.ed-gamerow .ed-item__trail .ed-btn--icon`). */
+export const GAMEROW_PLAY = 'text-ink-muted tv:text-ink-muted'
+
+/** A Saves row: the open game's mark of «where you are», as the Navigation's current section:
+ * `accent-text`, `--d-mark` wide, 24 tall, on the left edge. */
+export const GAMEROW_SAVES =
+  'items-center aria-[current=true]:after:absolute aria-[current=true]:after:top-1/2 aria-[current=true]:after:left-0 aria-[current=true]:after:h-6 aria-[current=true]:after:w-(--d-mark) aria-[current=true]:after:-translate-y-1/2 aria-[current=true]:after:rounded-r-full aria-[current=true]:after:bg-accent-text'
+/** The phone's chevron of a Saves row (it opens a page there). */
+export const GAMEROW_CHEVRON = 'icon hidden size-(--d-icon) touch:block'

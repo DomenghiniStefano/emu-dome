@@ -1,0 +1,86 @@
+import { describe, expect, it, vi } from 'vitest'
+import { h, nextTick } from 'vue'
+import { dispatchNav } from '@/nav'
+import { scope, useNavHarness } from '@/design-system/components/navHarness'
+import { GameMissing } from '@/design-system/components/game-cover'
+import CoverTile from './CoverTile.vue'
+
+useNavHarness()
+
+const game = { title: 'Pocket Quest', color: '#3d4a6d', meta: 'GBA · 14 h · today' }
+const open = (root: HTMLElement) => root.querySelector<HTMLElement>('[data-slot="ed-tile__open"]')!
+
+describe('CoverTile', () => {
+  it('A on the tile opens the details; its link and its buttons are named after the game', async () => {
+    const onOpen = vi.fn()
+    const root = await scope(() => [h(CoverTile, { ...game, resume: true, onOpen })])
+    expect(open(root).getAttribute('aria-label')).toBe('Open the details of Pocket Quest')
+    expect(
+      root.querySelector('[data-slot="ed-tile__actions"] button')!.getAttribute('aria-label'),
+    ).toBe('Resume: Pocket Quest')
+    open(root).focus()
+    dispatchNav('confirm')
+    expect(onOpen).toHaveBeenCalledTimes(1)
+  })
+
+  it('in TV X plays without the details; on the desktop it does nothing and goes on', async () => {
+    const onPlay = vi.fn()
+    const root = await scope(() => [
+      h('div', { 'data-layout': 'tv' }, [h(CoverTile, { ...game, onPlay })]),
+      h(CoverTile, { ...game, title: 'Desk', onPlay }),
+    ])
+    const [tv, desk] = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-tile__open"]')]
+    tv!.focus()
+    dispatchNav('more')
+    expect(onPlay).toHaveBeenCalledTimes(1)
+    const x = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    desk!.dispatchEvent(x)
+    expect(onPlay).toHaveBeenCalledTimes(1)
+    expect(x.defaultPrevented).toBe(false)
+  })
+
+  it('a game that cannot be reached says why, and neither its button nor X plays it', async () => {
+    const onPlay = vi.fn()
+    const root = await scope(() => [
+      h('div', { 'data-layout': 'tv' }, [
+        h(CoverTile, { ...game, missing: GameMissing.Folder, onPlay }),
+      ]),
+    ])
+    const warning = root.querySelector('[data-slot="ed-field__warning"]')!
+    expect(warning.textContent).toContain('Folder not reachable')
+    const play = root.querySelector<HTMLElement>('[data-slot="ed-tile__actions"] button')!
+    expect(play.getAttribute('aria-disabled')).toBe('true')
+    expect(play.getAttribute('aria-describedby')).toBe(warning.id)
+    play.click()
+    open(root).focus()
+    dispatchNav('more')
+    expect(onPlay).not.toHaveBeenCalled()
+  })
+
+  it('writes the versions before the meta, and a game only on Drive its neutral note', async () => {
+    const root = await scope(() => [
+      h(CoverTile, { ...game, versions: 3 }),
+      h(CoverTile, { ...game, remote: '1.8 GB' }),
+    ])
+    const metas = [...root.querySelectorAll('[data-slot="ed-tile__meta"]')]
+    expect(metas[0]!.textContent).toBe('3 versions · GBA · 14 h · today')
+    expect(metas[1]!.textContent).toBe('On Google Drive · 1.8 GB')
+    expect(metas[1]!.querySelector('svg')).not.toBeNull()
+    expect(root.querySelectorAll('[data-slot="ed-field__warning"]')).toHaveLength(0)
+  })
+
+  it('«…» opens its Menu', async () => {
+    let menu = false
+    const root = await scope(() => [
+      h(
+        CoverTile,
+        { ...game, menu, 'onUpdate:menu': (v: boolean) => (menu = v) },
+        { menu: () => [] },
+      ),
+    ])
+    const more = root.querySelector<HTMLElement>('[aria-label="More actions: Pocket Quest"]')!
+    more.click()
+    await nextTick()
+    expect(menu).toBe(true)
+  })
+})

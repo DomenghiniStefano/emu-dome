@@ -1,0 +1,135 @@
+<script setup lang="ts">
+// A game in a list (Kit «GameRow»), a ListItem in a List. Drawn only: the screen gives the game
+// (name, colour, picture) and its line, and does the actions.
+//
+// - `GameRowKind.Game`: the whole row opens the details (`open`; its link's name is the row's
+//   words, state and time included); «Gioca» (`play`) a Low icon above it («Gioca: …»). The line is
+//   the console and the time («GBA · 14 h · oggi»), «3 versioni» before it from two. `missing`: the
+//   cover dimmed, the name `ink-muted`, why under the line, «Gioca» unavailable and described by
+//   it. `remote` (the size on Google Drive): the cover dimmed, the cloud's neutral note as the line.
+// - `GameRowKind.Saves`: the whole row opens the game's saves (`open`): a thumbnail, the name on
+//   two lines, what is saved and its weight («Gioco + 3 rapidi · 2,4 MB», or the console in «Scegli
+//   il gioco»), «Messo da parte» (`setAside`); `current`, the open game, «where you are» (desktop
+//   and TV); the phone's chevron.
+import type { HTMLAttributes } from 'vue'
+import { computed, useId } from 'vue'
+import { ChevronRight, Cloud, Play } from '@lucide/vue'
+import { Badge, BadgeTone } from '@/design-system/components/badge'
+import { Button, ButtonEmphasis } from '@/design-system/components/button'
+import { FieldNote, NoteTone } from '@/design-system/components/field'
+import { gameLine, named } from '@/design-system/components/game'
+import { CoverSize, GameCover, GameMissing } from '@/design-system/components/game-cover'
+import { ListItem } from '@/design-system/components/list'
+import { useDsTexts } from '@/design-system/lib/texts'
+import {
+  GAMEROW,
+  GAMEROW_CHEVRON,
+  GAMEROW_OPEN,
+  GAMEROW_PLAY,
+  GAMEROW_SAVES,
+  GAMEROW_SUB,
+  GAMEROW_SUB_ICON,
+  GAMEROW_TITLE,
+  GameRowKind,
+} from './variants'
+
+const props = withDefaults(
+  defineProps<{
+    title: string
+    color: string
+    src?: string
+    icon?: string
+    /** The line under the name. */
+    meta: string
+    kind?: GameRowKind
+    versions?: number
+    missing?: GameMissing
+    /** Only on Google Drive: its size («1,8 GB»). */
+    remote?: string
+    /** Saves: the game's save was moved aside. */
+    setAside?: boolean
+    /** Saves: the game open beside the list. */
+    current?: boolean
+    class?: HTMLAttributes['class']
+  }>(),
+  { kind: GameRowKind.Game },
+)
+const emit = defineEmits<{ open: []; play: [] }>()
+const texts = useDsTexts()
+
+const id = useId()
+const warning = `${id}-warning`
+const line = computed(() =>
+  props.remote !== undefined
+    ? named(texts.value.gameRemote, { size: props.remote })
+    : gameLine(texts.value, props.meta, props.versions),
+)
+</script>
+
+<template>
+  <ListItem
+    v-if="kind === GameRowKind.Game"
+    as="div"
+    :data-gamerow="kind"
+    :class="[GAMEROW, props.class]"
+  >
+    <template #lead>
+      <GameCover
+        :title
+        :color
+        :src
+        :icon
+        :size="CoverSize.List"
+        :missing="missing !== undefined"
+        :remote="remote !== undefined"
+      />
+    </template>
+    <button
+      type="button"
+      data-slot="ed-gamerow__open"
+      data-ring="inner"
+      :class="GAMEROW_OPEN"
+      @click="emit('open')"
+    >
+      <span data-slot="ed-item__title" :class="GAMEROW_TITLE[missing ? 'missing' : 'plain']">{{
+        title
+      }}</span>
+      <span data-slot="ed-item__sub" :class="GAMEROW_SUB"
+        ><Cloud v-if="remote !== undefined" :class="GAMEROW_SUB_ICON" aria-hidden="true" /><span>{{
+          line
+        }}</span></span
+      >
+    </button>
+    <FieldNote v-if="missing" :id="warning" :tone="NoteTone.Warning">{{
+      missing === GameMissing.File ? texts.gameFileMissing : texts.gameFolderMissing
+    }}</FieldNote>
+    <template #trail>
+      <Button
+        :emphasis="ButtonEmphasis.Low"
+        :icon="Play"
+        :label="named(texts.gamePlayName, { name: title })"
+        :aria-describedby="missing ? warning : undefined"
+        :disabled="missing !== undefined"
+        :class="GAMEROW_PLAY"
+        @click="emit('play')"
+      />
+    </template>
+  </ListItem>
+  <ListItem
+    v-else
+    :data-gamerow="kind"
+    :aria-current="current ? 'true' : undefined"
+    :class="[GAMEROW_SAVES, props.class]"
+    @click="emit('open')"
+  >
+    <template #lead>
+      <GameCover :title :color :src :icon :size="CoverSize.Thumb" />
+    </template>
+    <span data-slot="ed-item__title" :class="GAMEROW_TITLE.saves">{{ title }}</span>
+    <span data-slot="ed-item__sub" :class="GAMEROW_SUB">{{ meta }}</span>
+    <template #trail>
+      <Badge v-if="setAside" :tone="BadgeTone.Warning">{{ texts.savesSetAside }}</Badge>
+      <ChevronRight :class="GAMEROW_CHEVRON" aria-hidden="true" />
+    </template>
+  </ListItem>
+</template>
