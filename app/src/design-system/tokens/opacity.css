@@ -29,3 +29,10 @@
 @theme static {
   --opacity-count: 0.7;
 }
+/* Ridisegno 10 (pending, literals in bundle.css): a speed's multiplier in the quick menu's
+   Segmented, fainter on the chosen option (`.ed-qm .ed-seg__opt[aria-checked="true"] small`, .7),
+   and a quick-menu tile's «Slot N» under its name (`.ed-qm__actions--tiles .ed-qm__note`, .72). */
+@theme static {
+  --opacity-hint: 0.7;
+  --opacity-tile-note: 0.72;
+}

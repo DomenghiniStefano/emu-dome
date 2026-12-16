@@ -232,7 +232,18 @@
   /* A save conflict's facts: the labels' column 7.5em wide (`.ed-conflict .ed-facts`, 1123). */
   --grid-template-columns-conflict-facts: 7.5em minmax(0, 1fr);
 }
-/* Ridisegno 10: a phone's quick-menu strip slot is 120 wide (bundle.css 1063). Name not in the Kit. */
+/* Ridisegno 10: a phone's quick-menu strip slot is 120 wide (bundle.css 1063); the quick menu's
+   bottom panel 1040 (`ed-qm--bottom`, 1351) and its wide TV panel up to 1600 (`ed-qm--wide`, 1906);
+   the wide panel's saves: the slots and a column of 480 for Carica and Salva (`ed-qm__saves`, 1907);
+   in TV the side panel keeps the ButtonBar's room at its foot (1259). Names not in the Kit. */
 @theme static {
   --spacing-slot-strip: 120px;
+  --container-qm-bottom: 1040px;
+}
+@theme inline reference {
+  --container-qm-wide: min(calc(1600px * var(--tv-scale)), 100%);
+  --grid-template-columns-qm-saves-tv: minmax(0, 1fr) calc(480px * var(--tv-scale));
+  --spacing-qm-side-tv: calc(
+    var(--layout-margin-y-tv) + var(--size-control-lg-tv) + var(--spacing-6)
+  );
 }

@@ -78,7 +78,7 @@ export const slotTilesVariants = cva('grid gap-2 tv:gap-4', {
     form: {
       [SlotTilesForm.Grid]: 'grid-cols-slots',
       [SlotTilesForm.Strip]:
-        'grid-cols-5 touch:flex touch:snap-x touch:snap-mandatory touch:overflow-x-auto touch:-mx-(--d-dialog-pad) touch:px-(--d-dialog-pad) touch:py-1 touch:scroll-px-(--d-dialog-pad) touch:*:w-slot-strip touch:*:flex-none touch:*:snap-start',
+        'grid-cols-5 touch:flex touch:snap-x touch:snap-mandatory touch:overflow-x-auto touch:-mx-(--d-qm-pad-x) touch:px-(--d-qm-pad-x) touch:py-1 touch:scroll-px-(--d-qm-pad-x) touch:*:w-slot-strip touch:*:flex-none touch:*:snap-start',
       [SlotTilesForm.Panel]: 'grid-cols-4 touch:grid-cols-slots tv:grid-cols-6',
     },
   },

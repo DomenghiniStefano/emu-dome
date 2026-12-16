@@ -3565,6 +3565,10 @@
       "newest": "Newer",
       "keep": "Keep this one",
       "keepName": "Keep this one: {name}"
+    },
+    "qm": {
+      "resume": "Resume",
+      "resumeName": "Resume the game"
     }
   }
 }

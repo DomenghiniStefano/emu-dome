@@ -3565,6 +3565,10 @@
       "newest": "Più recente",
       "keep": "Tieni questa",
       "keepName": "Tieni questa: {name}"
+    },
+    "qm": {
+      "resume": "Riprendi",
+      "resumeName": "Riprendi il gioco"
     }
   }
 }

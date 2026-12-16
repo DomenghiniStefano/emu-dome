@@ -58,4 +58,6 @@ export const dsTexts = (): DsTexts => ({
   conflictNewest: t('ds.conflict.newest'),
   conflictKeep: t('ds.conflict.keep'),
   conflictKeepName: t('ds.conflict.keepName', { name: '{name}' }),
+  qmResume: t('ds.qm.resume'),
+  qmResumeName: t('ds.qm.resumeName'),
 })

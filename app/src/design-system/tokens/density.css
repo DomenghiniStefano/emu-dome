@@ -363,16 +363,49 @@
   --d-tool-low-h: calc(var(--d-tool-h) * 2 / 3);
   /* A quick settings grid's narrowest column (1098-1100). */
   --d-qset-w: 176px;
+  /* The quick menu's panel (1018-1020). */
+  --d-qm-w: 640px;
+  /* Names not in the Kit:
+     - `--d-qm-side-w`: its side panel (`ed-qm--side`), 780 on the desktop and in TV (1258), 300 on
+       the phone (1346).
+     - `--d-qm-pad-t`, `--d-qm-pad-x`, `--d-qm-pad-b`: its padding, the dialog's (995); the phone's
+       sheet 28 16 and 16 over the system's bar (1557, 1629). The foot and the action bar reach its
+       edges by the same values.
+     - `--d-qm-max-h`: never taller than the window less 48, on the phone less 32 (995, 1021), in TV
+       less the margins, the safe area and the ButtonBar under it (1254). */
+  --d-qm-side-w: 780px;
+  --d-qm-pad-t: var(--d-dialog-pad);
+  --d-qm-pad-x: var(--d-dialog-pad);
+  --d-qm-pad-b: var(--d-dialog-pad);
+  --d-qm-max-h: calc(100dvh - var(--spacing-12));
+  /* Names not in the Kit, its formulas: the Low that undoes a save in the status line pulls back by
+     half its padding (1017); a level's «Riprendi» lines up with the level's title (1243). */
+  --d-qm-status-pull: calc(var(--d-pad-x-sm) * -0.5);
+  /* The action bar's bottom padding: 12, on the phone over the system's bar (1269, 1631). */
+  --d-actionbar-pb: var(--spacing-3);
+  --d-qm-resume-top: calc(
+    var(--d-caption-lh) + var(--spacing-1) + (var(--d-heading-lh) - var(--d-ctl-sm)) / 2
+  );
 }
 [data-density='touch'] {
   --d-slot-w: 140px;
   --d-tool-w: 72px;
   --d-tool-h: 72px;
   --d-qset-w: 100%;
+  --d-qm-w: 100%;
+  --d-qm-side-w: 300px;
+  --d-qm-pad-t: var(--spacing-7);
+  --d-qm-pad-x: var(--spacing-4);
+  --d-qm-pad-b: calc(var(--spacing-4) + var(--safe-b));
+  --d-qm-max-h: calc(100dvh - var(--spacing-8));
+  --d-actionbar-pb: calc(var(--spacing-3) + var(--safe-b));
 }
 [data-layout='tv'] {
   --d-slot-w: calc(240px * var(--tv-scale));
   --d-tool-w: calc(200px * var(--tv-scale));
   --d-tool-h: calc(120px * var(--tv-scale));
   --d-qset-w: 100%;
+  --d-qm-w: calc(1120px * var(--tv-scale));
+  --d-qm-side-w: calc(780px * var(--tv-scale));
+  --d-qm-max-h: calc(100dvh - var(--spacing-6) * 2 - var(--layout-margin-y-tv) - var(--d-ctl-lg));
 }

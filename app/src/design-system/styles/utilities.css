@@ -211,3 +211,23 @@
     transform: translate(-50%, -50%);
   }
 }
+/* Ridisegno 10: the quick menu's panel over the game (`.ed-qm`, bundle.css 995, 1556): the thick
+   glass with its blur and the topmost shadow; on the phone a solid `surface-high` sheet with no blur
+   and no shadow (1557), which is also its action bar's ground (`--surface-sheet`). Name not in the
+   Kit. */
+@utility glass-qm {
+  background-color: var(--glass-thick);
+  backdrop-filter: blur(var(--blur-glass)) saturate(var(--saturate-glass));
+  box-shadow: var(--shadow-xl);
+  &:where([data-density='touch'] *, [data-density='touch']) {
+    --surface-sheet: var(--surface-high);
+    background-color: var(--surface-high);
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+/* What sits on the quick menu's panel at its edges (the foot, the action bar) takes the panel's own
+   ground (bundle.css 1008, 1272 `background:inherit`). Name not in the Kit. */
+@utility bg-inherit {
+  background: inherit;
+}

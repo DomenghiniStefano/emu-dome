@@ -93,6 +93,9 @@ export interface DsTexts {
   conflictNewest: string
   conflictKeep: string
   conflictKeepName: string
+  /** A quick-menu level's «Riprendi» and its accessible name «Riprendi il gioco». */
+  qmResume: string
+  qmResumeName: string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')

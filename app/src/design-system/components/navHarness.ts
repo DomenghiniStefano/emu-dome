@@ -84,6 +84,8 @@ export const TEST_TEXTS: DsTexts = {
   conflictNewest: 'Newer',
   conflictKeep: 'Keep this one',
   conflictKeepName: 'Keep this one: {name}',
+  qmResume: 'Resume',
+  qmResumeName: 'Resume the game',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */
