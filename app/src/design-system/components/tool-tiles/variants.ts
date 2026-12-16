@@ -16,7 +16,7 @@ export type ToolTilesColumns = (typeof ToolTilesColumns)[keyof typeof ToolTilesC
 
 // The grid, 8 apart, 16 in TV (1035). `low` (`ed-tools--low`, the TV quick menu): the tiles two
 // thirds as tall with the icon on the left (1262).
-export const toolTilesVariants = cva('group/tools grid gap-2 tv:gap-4', {
+export const toolTilesVariants = cva('group/tools grid gap-(--d-tools-gap)', {
   variants: {
     columns: {
       [ToolTilesColumns.Auto]: 'grid-cols-tools',
@@ -37,3 +37,6 @@ export type ToolTilesVariants = VariantProps<typeof toolTilesVariants>
 export const TOOL_TILE =
   'relative flex min-h-(--d-tool-h) cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-0 bg-tonal p-2 text-center font-sans text-(length:--d-caption-fs) leading-(--d-caption-lh) font-medium text-ink motion-ok:transition-button motion-ok:not-aria-disabled:active:scale-(--scale-press) not-aria-disabled:not-aria-pressed:pointer-hover:bg-veil aria-pressed:bg-selected aria-pressed:text-on-selected aria-pressed:before:absolute aria-pressed:before:top-1.5 aria-pressed:before:right-1.5 aria-pressed:before:size-4 aria-pressed:before:rounded-full aria-pressed:before:bg-selected-mark aria-disabled:cursor-not-allowed aria-disabled:opacity-disabled group-data-low/tools:min-h-(--d-tool-low-h) group-data-low/tools:flex-row group-data-low/tools:justify-start group-data-low/tools:gap-3 group-data-low/tools:px-4 group-data-low/tools:text-left'
 export const TOOL_ICON = 'icon size-(--d-icon-solo)'
+// Why a tool is unavailable, under the grid (`ed-qm__note`, 1003): caption, `ink-muted`.
+export const TOOL_NOTE =
+  'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'

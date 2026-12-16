@@ -81,6 +81,15 @@ describe('SlotTile', () => {
     expect(choice.find('[data-slot="ed-slot__actions"]').exists()).toBe(false)
   })
 
+  it('a choice keeps only phrasing content: its warning is a span, a card’s a paragraph', () => {
+    const props = { name: 'Slot 2', warning: 'Potrebbe non caricarsi' }
+    const choice = track(mount(SlotTile, { props: { ...props, use: SlotTileUse.Choice } }))
+    expect(choice.find('p').exists()).toBe(false)
+    expect(choice.find('[data-slot="ed-field__warning"]').element.tagName).toBe('SPAN')
+    const card = track(mount(SlotTile, { props }))
+    expect(card.find('[data-slot="ed-field__warning"]').element.tagName).toBe('P')
+  })
+
   it('with no picture it draws the save glyph; with one, the picture', () => {
     const none = track(mount(SlotTile, { props: { name: 'Slot 1' } }))
     expect(none.find('[data-slot="ed-slot__glyph"]').exists()).toBe(true)

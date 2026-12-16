@@ -57,6 +57,9 @@ const isLocked = computed(() => props.locked !== undefined)
 
 const item = ref<HTMLElement | null>(null)
 const inTv = () => !!item.value?.closest('[data-layout="tv"]')
+// One step per press only where the tile owns ◀ ▶ (TV); read when the focus comes in, the only time
+// nav.ts asks, so a layout changed while mounted is seen.
+const tv = ref(false)
 useNavSection(item, {
   own: action => {
     if (!inTv() || isLocked.value) return false
@@ -68,7 +71,13 @@ useNavSection(item, {
 </script>
 
 <template>
-  <div ref="item" data-slot="ed-qset__item" data-nav-once="x" :class="QSET_ITEM">
+  <div
+    ref="item"
+    data-slot="ed-qset__item"
+    :data-nav-once="tv ? 'x' : undefined"
+    :class="QSET_ITEM"
+    @focusin="tv = inTv()"
+  >
     <p data-slot="ed-qset__name" :class="QSET_NAME">
       <span :id="ids.name">{{ name }}</span>
     </p>

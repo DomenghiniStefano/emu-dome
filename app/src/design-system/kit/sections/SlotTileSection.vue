@@ -56,10 +56,11 @@ const saves = [
   { name: 'Slot 4', when: 'Oggi, 18:40', none: true },
   { name: 'Slot 5', when: 'Oggi, 18:44' },
 ]
-const strip: { value: string; name: string; when?: string; empty?: boolean }[] = [
+const strip: { value: string; name: string; when?: string; empty?: boolean; warning?: string }[] = [
   { value: 'auto', name: 'Automatico', when: 'Oggi, 19:20' },
   { value: '1', name: 'Slot 1', when: 'Ieri, 17:30' },
-  { value: '2', name: 'Slot 2', when: 'Oggi, 16:30' },
+  // Chosen and with a warning: the warning on the chosen fill, in the three themes.
+  { value: '2', name: 'Slot 2', when: 'Oggi, 16:30', warning: 'Potrebbe non caricarsi' },
   { value: '3', name: 'Slot 3', empty: true },
   { value: '4', name: 'Slot 4', empty: true },
 ]
@@ -138,6 +139,7 @@ const all: typeof strip = [
                         :name="s.name"
                         :when="s.when"
                         :empty="s.empty"
+                        :warning="s.warning"
                       >
                         <template v-if="!s.empty" #shot><span :style="pic(i)" /></template>
                       </SlotTile>
@@ -186,6 +188,7 @@ const all: typeof strip = [
                         :name="s.name"
                         :when="s.when"
                         :empty="s.empty"
+                        :warning="s.warning"
                       >
                         <template v-if="!s.empty" #shot><span :style="pic(i)" /></template>
                       </SlotTile>
@@ -195,7 +198,7 @@ const all: typeof strip = [
                 <QuickMenuActions>
                   <Button class="col-span-full">Carica dallo slot automatico</Button>
                 </QuickMenuActions>
-                <FieldNote data-slot="ed-qm__note"
+                <FieldNote
                   >Lo slot automatico si aggiorna da solo: si salva lì solo in
                   automatico.</FieldNote
                 >
@@ -225,6 +228,7 @@ const all: typeof strip = [
                         :name="s.name"
                         :when="s.when"
                         :empty="s.empty"
+                        :warning="s.warning"
                       >
                         <template v-if="!s.empty" #shot><span :style="pic(i)" /></template>
                       </SlotTile>
@@ -263,6 +267,7 @@ const all: typeof strip = [
                         :name="s.name"
                         :when="s.when"
                         :empty="s.empty"
+                        :warning="s.warning"
                       >
                         <template v-if="!s.empty" #shot><span :style="pic(i)" /></template>
                       </SlotTile>
@@ -300,6 +305,7 @@ const all: typeof strip = [
                         :name="s.name"
                         :when="s.when"
                         :empty="s.empty"
+                        :warning="s.warning"
                       >
                         <template v-if="!s.empty" #shot><span :style="pic(i)" /></template>
                       </SlotTile>

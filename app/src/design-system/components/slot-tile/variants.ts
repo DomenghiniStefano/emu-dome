@@ -73,7 +73,7 @@ export const SlotTilesForm = {
 } as const
 export type SlotTilesForm = (typeof SlotTilesForm)[keyof typeof SlotTilesForm]
 
-export const slotTilesVariants = cva('grid gap-2 tv:gap-4', {
+export const slotTilesVariants = cva('grid gap-(--d-slots-gap)', {
   variants: {
     form: {
       [SlotTilesForm.Grid]: 'grid-cols-slots',

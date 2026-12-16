@@ -246,6 +246,6 @@
   --container-qm-wide: min(calc(1600px * var(--tv-scale)), 100%);
   --grid-template-columns-qm-saves-tv: minmax(0, 1fr) calc(480px * var(--tv-scale));
   --spacing-qm-side-tv: calc(
-    var(--layout-margin-y-tv) + var(--size-control-lg-tv) + var(--spacing-6)
+    var(--layout-margin-y-tv) + var(--size-control-lg-tv) + 24px * var(--tv-scale)
   );
 }

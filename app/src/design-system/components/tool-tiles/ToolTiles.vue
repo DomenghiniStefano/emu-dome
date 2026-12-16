@@ -6,10 +6,9 @@
 // desktop: on the phone and in TV it is not given, and the others close up).
 import type { HTMLAttributes } from 'vue'
 import { provide, useId } from 'vue'
-import { FieldNote } from '@/design-system/components/field'
 import { cn } from '@/design-system/lib/cn'
 import { TOOL_NOTE_ID } from './toolTiles'
-import { ToolTilesColumns, toolTilesVariants } from './variants'
+import { TOOL_NOTE, ToolTilesColumns, toolTilesVariants } from './variants'
 
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(
@@ -36,5 +35,5 @@ provide(TOOL_NOTE_ID, () => (props.note ? noteId : undefined))
   >
     <slot />
   </div>
-  <FieldNote v-if="note" :id="noteId" data-slot="ed-qm__note">{{ note }}</FieldNote>
+  <p v-if="note" :id="noteId" data-slot="ed-qm__note" :class="TOOL_NOTE">{{ note }}</p>
 </template>

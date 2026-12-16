@@ -141,3 +141,9 @@
 @theme static {
   --tracking-stat: -0.02em;
 }
+
+/* Ridisegno 10: the phone quick menu's speed options, name over multiplier, at line-height 1.25
+   (bundle.css 1010). Name not in the Kit. */
+@theme static {
+  --leading-stacked: 1.25;
+}

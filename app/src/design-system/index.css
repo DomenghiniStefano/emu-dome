@@ -89,3 +89,10 @@
    (`.ed-popover__body > .ed-list`, which outweighs the group's own ground there too). */
 @custom-variant lead-after-lead ([data-slot='ed-item']:has(> [data-slot='ed-item__lead']) + &:has(> [data-slot='ed-item__lead']));
 @custom-variant in-popover-body ([data-slot='ed-popover__body'] &);
+
+/* Ridisegno 10, same reason: `seg-opts:` every Segmented option inside (the phone's stacked options
+   in the quick menu, bundle.css 1010); `qm-actions:` the saves' actions right inside (TV's column,
+   1908); `in-qm-foot:` inside the quick menu's foot (the status in its middle, 1252). */
+@custom-variant seg-opts (& [data-slot='ed-seg__opt']);
+@custom-variant qm-actions (& > [data-slot='ed-qm__actions']);
+@custom-variant in-qm-foot ([data-slot='ed-qm__foot'] &);

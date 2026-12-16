@@ -24,14 +24,14 @@ export type QuickMenuForm = (typeof QuickMenuForm)[keyof typeof QuickMenuForm]
 // the choice rows two per row on the phone (1354). The slots by `data-slots`: under a ChoiceGroup
 // `as-child` their `data-slot` is the group's.
 const CONTEXT =
-  '*:data-slots:flex-none *:data-[slot=ed-qset]:flex-none *:data-[slot=ed-choicerows]:flex-none touch:*:data-[slot=ed-tools]:order-1 touch:*:data-tiles:order-2 touch:**:data-[slot=ed-seg__opt]:h-auto touch:**:data-[slot=ed-seg__opt]:min-h-(--d-ctl) touch:**:data-[slot=ed-seg__opt]:flex-col touch:**:data-[slot=ed-seg__opt]:gap-0 touch:**:data-[slot=ed-seg__opt]:py-1 touch:**:data-[slot=ed-choicerows]:grid-cols-2'
+  '*:data-slots:flex-none *:data-[slot=ed-qset]:flex-none *:data-[slot=ed-choicerows]:flex-none touch:*:data-[slot=ed-tools]:order-1 touch:*:data-tiles:order-2 touch:seg-opts:h-auto touch:seg-opts:min-h-(--d-ctl) touch:seg-opts:flex-col touch:seg-opts:gap-0 touch:seg-opts:py-1 touch:seg-opts:leading-stacked touch:**:data-[slot=ed-choicerows]:grid-cols-2'
 
 // Glass over the game, radius 28, no edge, the topmost shadow (995, 1556); 20 between the sections,
 // 12 on the phone, 24 in TV (995, 1557, 1254). It scrolls; never taller than the window less its
 // margins. On the phone the sheet from the bottom: `surface-high`, radius 28 at the top, the handle
 // (1557, 1558).
 export const quickMenuVariants = cva(
-  `relative flex max-h-(--d-qm-max-h) max-w-full flex-col gap-5 overflow-auto rounded-(--d-r-sheet) border-0 pt-(--d-qm-pad-t) px-(--d-qm-pad-x) pb-(--d-qm-pad-b) font-sans text-ink glass-qm touch:gap-3 touch:rounded-b-none tv:gap-6 ${CONTEXT}`,
+  `relative flex max-h-(--d-qm-max-h) max-w-full flex-col gap-(--d-qm-gap) overflow-auto rounded-(--d-r-sheet) border-0 pt-(--d-qm-pad-t) px-(--d-qm-pad-x) pb-(--d-qm-pad-b) font-sans text-ink glass-qm touch:rounded-b-none ${CONTEXT}`,
   {
     variants: {
       form: {
@@ -54,13 +54,13 @@ export const quickMenuVariants = cva(
 export type QuickMenuVariants = VariantProps<typeof quickMenuVariants>
 
 // The game's name as the head (`ed-dialog__head`, `ed-dialog__title`).
-export const QM_HEAD = 'flex items-start gap-3 tv:gap-4'
+export const QM_HEAD = 'flex items-start gap-(--d-qm-head-gap)'
 export const QM_TITLE =
   'm-0 min-w-0 text-(length:--d-heading-fs) leading-(--d-heading-lh) font-medium'
 
 // A section (996, 1028): its title in `subhead` 500 `ink` (1559 over 998), with the Link that goes
 // deeper on its right in the caption's size (997, 999).
-export const QM_SEC = 'flex min-w-0 flex-col gap-2 tv:gap-3'
+export const QM_SEC = 'flex min-w-0 flex-col gap-(--d-qm-sec-gap)'
 export const QM_SEC_HEAD =
   'flex items-baseline justify-between gap-4 *:data-[slot=ed-link]:text-(length:--d-caption-fs) *:data-[slot=ed-link]:leading-(--d-caption-lh)'
 export const QM_SEC_TITLE =
@@ -108,7 +108,7 @@ export const QM_HINT =
 // What just happened, with its way back (1015-1017, 1000): the success icon, the words, a Low that
 // undoes it; in the foot, in its middle (1252).
 export const QM_STATUS =
-  'm-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal *:data-[slot=ed-btn]:ml-(--d-qm-status-pull) *:data-[slot=ed-btn]:text-(length:--d-caption-fs) *:data-[slot=ed-btn]:text-ink in-data-[slot=ed-qm__foot]:flex-1 in-data-[slot=ed-qm__foot]:justify-center in-data-[slot=ed-qm__foot]:text-center'
+  'm-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal *:data-[slot=ed-btn]:ml-(--d-qm-status-pull) *:data-[slot=ed-btn]:text-(length:--d-caption-fs) *:data-[slot=ed-btn]:text-ink in-qm-foot:flex-1 in-qm-foot:justify-center in-qm-foot:text-center'
 export const QM_STATUS_ICON = 'icon size-icon-sm text-success'
 
 // The pages: rows on the ink veil, radius 8, as tall as a large control, two per row (one on the
@@ -135,5 +135,6 @@ export const QM_RESUME = 'mt-(--d-qm-resume-top)'
 export const QM_SEP = 'm-0 h-0 w-full border-0 border-t border-line'
 
 // TV's first level: the slots and, beside them in a column of 480, Carica and Salva (1907, 1908).
+// The actions through `qm-actions:` (design-system/index.css: a slot with `__` never in brackets).
 export const QM_SAVES =
-  'tv:grid tv:grid-cols-qm-saves-tv tv:items-end tv:gap-6 tv:*:data-[slot=ed-qm__actions]:grid-cols-1 tv:*:data-[slot=ed-qm__actions]:content-end tv:*:data-[slot=ed-qm__actions]:gap-4'
+  'tv:grid tv:grid-cols-qm-saves-tv tv:items-end tv:gap-(--d-qm-saves-gap) tv:qm-actions:grid-cols-1 tv:qm-actions:content-end tv:qm-actions:gap-(--d-qm-saves-actions-gap)'

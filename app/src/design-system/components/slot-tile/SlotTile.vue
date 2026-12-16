@@ -72,7 +72,9 @@ const look = computed(() => (props.empty ? 'empty' : slots.shot ? 'picture' : 'n
     <span v-if="empty || when" data-slot="ed-slot__when" :class="SLOT_WHEN">{{
       empty ? texts.slotEmpty : when
     }}</span>
-    <FieldNote v-if="warning" :tone="NoteTone.Warning">{{ warning }}</FieldNote>
+    <FieldNote v-if="warning" :as="choice ? 'span' : 'p'" :tone="NoteTone.Warning">{{
+      warning
+    }}</FieldNote>
     <div v-if="$slots.actions && !choice" data-slot="ed-slot__actions" :class="SLOT_ACTIONS">
       <slot name="actions" />
     </div>

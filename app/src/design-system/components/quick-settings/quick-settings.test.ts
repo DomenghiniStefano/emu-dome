@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { h } from 'vue'
+import { h, nextTick } from 'vue'
 import { dispatchNav } from '@/nav'
 import { key, place, scope, useNavHarness } from '@/design-system/components/navHarness'
 import QuickSetting from './QuickSetting.vue'
@@ -53,6 +53,19 @@ describe('QuickSetting', () => {
     key('ArrowRight')
     expect(next).toHaveBeenCalledTimes(1)
     expect(document.activeElement).toBe(arrows[1])
+  })
+
+  it('a held direction steps once in TV, and still moves along on the desktop', async () => {
+    const tvTile = await tile({}, true)
+    tvTile.arrows[1]?.focus()
+    // A held direction repeats only after its delay: the mark is written by then.
+    await nextTick()
+    dispatchNav('right', { repeat: true })
+    expect(tvTile.next).not.toHaveBeenCalled()
+    const desk = await tile({})
+    desk.arrows[0]?.focus()
+    dispatchNav('right', { repeat: true })
+    expect(document.activeElement).toBe(desk.arrows[1])
   })
 
   it('in TV the focused tile steps, not only the last one in the row', async () => {

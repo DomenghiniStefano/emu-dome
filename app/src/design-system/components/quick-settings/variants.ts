@@ -2,13 +2,13 @@
 
 // The grid: columns of at least 176 on the desktop, one per row on the phone and in TV (1085,
 // 1098-1100); 8 apart, 16 in TV (1035).
-export const QSET = 'grid grid-cols-qset gap-2 tv:gap-4'
+export const QSET = 'grid grid-cols-qset gap-(--d-qset-gap)'
 
 // A tile on the ink veil, radius 8, padding 8 12, 4 between its lines (1086). In TV the name and
 // the origin on the left, the stepper of 400 on the right, 12 · 24 apart, padding 12 16 (1034,
 // 1101, 1102); the ring on the whole tile (styles/focus.css).
 export const QSET_ITEM =
-  'flex min-w-0 flex-col gap-1 rounded-sm bg-ink-veil px-3 py-2 font-sans tv:grid tv:grid-cols-qset-item-tv tv:items-center tv:gap-x-6 tv:gap-y-3 tv:px-4 tv:py-3'
+  'flex min-w-0 flex-col gap-x-(--d-qset-item-gap-x) gap-y-(--d-qset-item-gap-y) rounded-sm bg-ink-veil px-(--d-qset-item-pad-x) py-(--d-qset-item-pad-y) font-sans tv:grid tv:grid-cols-qset-item-tv tv:items-center'
 // The name: caption, `ink-muted`, at the weight it inherits (1087 sets only the size).
 export const QSET_NAME =
   'm-0 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'

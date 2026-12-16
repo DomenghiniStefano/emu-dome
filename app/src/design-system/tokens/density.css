@@ -386,8 +386,25 @@
   --d-qm-resume-top: calc(
     var(--d-caption-lh) + var(--spacing-1) + (var(--d-heading-lh) - var(--d-ctl-sm)) / 2
   );
+  /* Names not in the Kit: the gaps and paddings drawn for TV at 1920 x 1080, scaled by
+     `--tv-scale` there. The panel's sections 20 · 12 · 24 apart (995, 1557, 1254); its head 12, TV 16;
+     a section's title over its content 8, TV 12 (1035, 1253); the slots, the tools and the quick
+     settings 8, TV 16 (1065, 1035); a quick setting's padding 8 12, TV 12 16, its lines 4 apart, in
+     TV 12 · 24 (1086, 1101); TV's saves: the slots and their actions 24 apart, the actions 16
+     (1907, 1908, read by `tv:` classes only). */
+  --d-qm-gap: var(--spacing-5);
+  --d-qm-head-gap: var(--spacing-3);
+  --d-qm-sec-gap: var(--spacing-2);
+  --d-slots-gap: var(--spacing-2);
+  --d-tools-gap: var(--spacing-2);
+  --d-qset-gap: var(--spacing-2);
+  --d-qset-item-pad-x: var(--spacing-3);
+  --d-qset-item-pad-y: var(--spacing-2);
+  --d-qset-item-gap-x: var(--spacing-1);
+  --d-qset-item-gap-y: var(--spacing-1);
 }
 [data-density='touch'] {
+  --d-qm-gap: var(--spacing-3);
   --d-slot-w: 140px;
   --d-tool-w: 72px;
   --d-tool-h: 72px;
@@ -407,5 +424,20 @@
   --d-qset-w: 100%;
   --d-qm-w: calc(1120px * var(--tv-scale));
   --d-qm-side-w: calc(780px * var(--tv-scale));
-  --d-qm-max-h: calc(100dvh - var(--spacing-6) * 2 - var(--layout-margin-y-tv) - var(--d-ctl-lg));
+  --d-qm-max-h: calc(100dvh - 48px * var(--tv-scale) - var(--layout-margin-y-tv) - var(--d-ctl-lg));
+  --d-qm-pad-t: calc(32px * var(--tv-scale));
+  --d-qm-pad-x: calc(32px * var(--tv-scale));
+  --d-qm-pad-b: calc(32px * var(--tv-scale));
+  --d-qm-gap: calc(24px * var(--tv-scale));
+  --d-qm-head-gap: calc(16px * var(--tv-scale));
+  --d-qm-sec-gap: calc(12px * var(--tv-scale));
+  --d-slots-gap: calc(16px * var(--tv-scale));
+  --d-tools-gap: calc(16px * var(--tv-scale));
+  --d-qset-gap: calc(16px * var(--tv-scale));
+  --d-qset-item-pad-x: calc(16px * var(--tv-scale));
+  --d-qset-item-pad-y: calc(12px * var(--tv-scale));
+  --d-qset-item-gap-x: calc(24px * var(--tv-scale));
+  --d-qset-item-gap-y: calc(12px * var(--tv-scale));
+  --d-qm-saves-gap: calc(24px * var(--tv-scale));
+  --d-qm-saves-actions-gap: calc(16px * var(--tv-scale));
 }
