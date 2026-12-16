@@ -65,13 +65,22 @@ function lastOf(list: Scope[], test: (s: Scope) => unknown): Scope | undefined {
   return undefined
 }
 
-/** The scopes that receive the steps, top down: the newest shown child at each level. */
+/** The scopes that receive the steps, top down: the newest shown child at each level, or, when that
+ * one is a section, the sibling holding the focus (a row of quick settings, a date field beside
+ * them). A sibling holds it when its root or a descendant scope's root does: a dialog, popover or
+ * Select is portaled out of the section that opened it but registered as its child. */
 function activePath(): Scope[] {
   const path: Scope[] = []
+  const active = document.activeElement
+  const holds = (s: Scope): boolean =>
+    !!active && (!!s.root.value?.contains(active) || s.children.some(holds))
   let level = topScopes
   for (;;) {
-    const next = lastOf(level, s => s.root.value)
-    if (!next) return path
+    const newest = lastOf(level, s => s.root.value)
+    if (!newest) return path
+    // The newest `contain` scope (a dialog just opened) wins even before the focus is in it.
+    const focused = newest.contain ? undefined : lastOf(level, s => !!s.root.value && holds(s))
+    const next = focused ?? newest
     path.push(next)
     level = next.children
   }
@@ -183,7 +192,10 @@ function focusUnmoved(): boolean {
  */
 export function focusInitial(root: HTMLElement, { unlessMoved = false } = {}) {
   if (unlessMoved && !focusUnmoved()) return
-  const marked = root.querySelector<HTMLElement>(INITIAL)
+  // The first marked element laid out: a component may draw one control in two places, CSS
+  // showing one per density (DetailsHero's actions).
+  const all = [...root.querySelectorAll<HTMLElement>(INITIAL)]
+  const marked = all.find(el => el.getClientRects().length > 0) ?? all[0]
   focus(marked && !marked.matches(':disabled') ? marked : focusables(root)[0])
 }
 

@@ -219,3 +219,101 @@
   transition-duration: var(--duration-ambient);
   transition-timing-function: var(--ease-out);
 }
+/* Ridisegno 10: the quick menu's panel over the game (`.ed-qm`, bundle.css 995, 1556): the thick
+   glass with its blur and the topmost shadow; on the phone a solid `surface-high` sheet with no blur
+   and no shadow (1557), which is also its action bar's ground (`--surface-sheet`). Name not in the
+   Kit. */
+@utility glass-qm {
+  background-color: var(--glass-thick);
+  backdrop-filter: blur(var(--blur-glass)) saturate(var(--saturate-glass));
+  box-shadow: var(--shadow-xl);
+  &:where([data-density='touch'] *, [data-density='touch']) {
+    --surface-sheet: var(--surface-high);
+    background-color: var(--surface-high);
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+/* What sits on the quick menu's panel at its edges (the foot, the action bar) takes the panel's own
+   ground (bundle.css 1008, 1272 `background:inherit`). Name not in the Kit. */
+@utility bg-inherit {
+  background: inherit;
+}
+/* Ridisegno 09: the games' components. A cover's inner edge, `ink` at 8 % inside its radius, in
+   place of the shadow (bundle.css `.ed-cover::after`). */
+@utility cover-edge {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+    pointer-events: none;
+  }
+}
+/* The name on a cover that has no name beside it, and its badges: 6 % of the cover's width from
+   its edges (6 to 14), the name 9 % of it (12 to 20), up to four lines (`.ed-cover__title`,
+   `.ed-cover__badges`); a badge there is 20 tall at 12 (TV 28 at 16). */
+@utility cover-title {
+  position: absolute;
+  left: clamp(6px, 6cqw, 14px);
+  right: clamp(6px, 6cqw, 14px);
+  bottom: clamp(6px, 6cqw, 14px);
+  margin: 0;
+  font-size: clamp(12px, 9cqw, 20px);
+  line-height: 1.25;
+  font-weight: var(--font-weight-medium);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-wrap: pretty;
+}
+@utility cover-badges {
+  position: absolute;
+  top: clamp(6px, 6cqw, 14px);
+  left: clamp(6px, 6cqw, 14px);
+  right: clamp(6px, 6cqw, 14px);
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-1);
+  pointer-events: none;
+  --d-tag-h: 20px;
+  --d-tag-pad: var(--spacing-1\.5);
+  --d-caption-fs: 12px;
+  :where([data-layout='tv']) & {
+    --d-tag-h: calc(28px * var(--tv-scale));
+    --d-tag-pad: var(--spacing-2);
+    --d-caption-fs: calc(16px * var(--tv-scale));
+  }
+}
+/* A ROM's icon (DS, 3DS): whole pixels, centred a little above the middle, 40 % of the cover
+   (`.ed-cover__icon`). */
+@utility cover-icon {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 40%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  image-rendering: pixelated;
+}
+/* The game's details head: the haze's spots where the head has them, behind its content
+   (`.ed-hero::before`; the head isolates it). */
+@utility haze-hero {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: var(--haze-opacity);
+  background:
+    radial-gradient(60% 70% at 12% 0%, var(--cover-1) 0%, transparent 70%),
+    radial-gradient(45% 60% at 80% 10%, var(--cover-2) 0%, transparent 70%),
+    radial-gradient(50% 60% at 55% 100%, var(--cover-3) 0%, transparent 70%);
+}
+/* A cover tile's cover in TV: it grows and rises with the focus, its scale and its shadow eased
+   together (`[data-layout="tv"] .ed-tile .ed-cover`). */
+@utility transition-lift {
+  transition-property: transform, translate, scale, box-shadow;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-out);
+}

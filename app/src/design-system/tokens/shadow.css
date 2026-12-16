@@ -50,3 +50,13 @@
   --shadow-float: var(--shadow-float);
   --shadow-snackbar: var(--shadow-snackbar);
 }
+/* Ridisegno 09, pending (bundle.css writes it with no name): the glass's line of light along the
+   top edge, alone (`.ed-card--glass`, bundle 345), on a ContinueCard whose ground is the game's
+   light and not glass; none on the phone (903). */
+:root,
+[data-theme] {
+  --shadow-glass-edge: inset 0 1px 0 var(--glass-edge);
+}
+@theme inline reference {
+  --shadow-glass-edge: var(--shadow-glass-edge);
+}

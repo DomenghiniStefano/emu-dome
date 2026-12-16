@@ -4,7 +4,7 @@
 // unless placed), so it counts as shown.
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref, type Ref, type VNode } from 'vue'
+import { Teleport, defineComponent, h, nextTick, ref, type Ref, type VNode } from 'vue'
 import {
   dispatchNav,
   focusInitial,
@@ -202,6 +202,102 @@ describe('the scope tree', () => {
     // No `tab` of its own: L1 / R1 reach the screen.
     dispatchNav('next')
     expect(screenTab).toHaveBeenCalledWith(1)
+  })
+
+  it('of sections side by side, the one holding the focus receives the steps, not the newest', () => {
+    const firstBack = vi.fn()
+    const lastBack = vi.fn()
+    const First = scoped(
+      root => useNavSection(root, { back: firstBack }),
+      () => [h('button', { id: 'in-first' })],
+    )
+    const Last = scoped(root => useNavSection(root, { back: lastBack }))
+    part(
+      root => useNavScope(root, {}),
+      () => [h(First), h(Last)],
+    )
+    document.getElementById('in-first')?.focus()
+    dispatchNav('back')
+    expect(firstBack).toHaveBeenCalledOnce()
+    expect(lastBack).not.toHaveBeenCalled()
+  })
+
+  it('a popover the older section opened, portaled to the body, receives the steps', () => {
+    const firstBack = vi.fn()
+    const lastBack = vi.fn()
+    const popoverBack = vi.fn()
+    const Popover = scoped(
+      root => useNavScope(root, { back: popoverBack }),
+      () => [h('button', { id: 'in-popover' })],
+    )
+    const First = scoped(
+      root => useNavSection(root, { back: firstBack }),
+      () => [h(Teleport, { to: 'body' }, [h(Popover)])],
+    )
+    const Last = scoped(root => useNavSection(root, { back: lastBack }))
+    part(
+      root => useNavScope(root, {}),
+      () => [h(First), h(Last)],
+    )
+    document.getElementById('in-popover')?.focus()
+    dispatchNav('back')
+    expect(popoverBack).toHaveBeenCalledOnce()
+    expect(firstBack).not.toHaveBeenCalled()
+    expect(lastBack).not.toHaveBeenCalled()
+  })
+
+  it('a dialog newer than the section holding the focus still takes the steps', () => {
+    const sectionBack = vi.fn()
+    const dialogBack = vi.fn()
+    const Section = scoped(
+      root => useNavSection(root, { back: sectionBack }),
+      () => [h('button', { id: 'in-section' })],
+    )
+    const Dialog = scoped(root => useNavScope(root, { back: dialogBack }))
+    part(
+      root => useNavScope(root, {}),
+      () => [h(Section), h(Dialog)],
+    )
+    document.getElementById('in-section')?.focus()
+    dispatchNav('back')
+    expect(dialogBack).toHaveBeenCalledOnce()
+    expect(sectionBack).not.toHaveBeenCalled()
+  })
+
+  it('with the focus on the body the newest section receives the steps', () => {
+    const firstBack = vi.fn()
+    const lastBack = vi.fn()
+    const First = scoped(root => useNavSection(root, { back: firstBack }))
+    const Last = scoped(root => useNavSection(root, { back: lastBack }))
+    part(
+      root => useNavScope(root, {}),
+      () => [h(First), h(Last)],
+    )
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    dispatchNav('back')
+    expect(lastBack).toHaveBeenCalledOnce()
+    expect(firstBack).not.toHaveBeenCalled()
+  })
+
+  it('when the section holding the focus goes, the newest one left receives the steps', async () => {
+    const firstBack = vi.fn()
+    const lastBack = vi.fn()
+    const show = ref(true)
+    const First = scoped(root => useNavSection(root, { back: firstBack }))
+    const Last = scoped(
+      root => useNavSection(root, { back: lastBack }),
+      () => [h('button', { id: 'in-last' })],
+    )
+    part(
+      root => useNavScope(root, {}),
+      () => [h(First), show.value ? h(Last) : null].filter((v): v is VNode => v !== null),
+    )
+    document.getElementById('in-last')?.focus()
+    show.value = false
+    await nextTick()
+    expect(() => dispatchNav('back')).not.toThrow()
+    expect(firstBack).toHaveBeenCalledOnce()
+    expect(lastBack).not.toHaveBeenCalled()
   })
 
   it('Y (search) bubbles from a section to the screen, and a dialog above stops it', () => {

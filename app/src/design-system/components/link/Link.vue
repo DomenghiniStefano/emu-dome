@@ -3,10 +3,11 @@
 // its own places by state, not by URL), so nav.ts reaches it and clicks it on `confirm`. On its own
 // (LinkPlacement.Standalone) it carries its arrow: `icon`, `chevron-right` unless the caller passes
 // `arrow-right` for a new page. `disabled` is `aria-disabled` and stops the press, like Button's;
-// the Kit says it is rare: better not to show it.
+// the Kit says it is rare: better not to show it. The way back (LinkPlacement.Back) carries
+// `chevron-left` before its words (as every DetailsHero preview draws it).
 import type { Component, HTMLAttributes } from 'vue'
 import { computed } from 'vue'
-import { ChevronRight } from '@lucide/vue'
+import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
 import { LinkPlacement, linkVariants } from './variants'
 
@@ -42,6 +43,7 @@ function guard(e: MouseEvent) {
     :class="cn(linkVariants({ placement }), props.class)"
     @click.capture="guard"
   >
+    <ChevronLeft v-if="placement === LinkPlacement.Back" class="icon size-em" aria-hidden="true" />
     <slot />
     <component :is="arrow" v-if="arrow" class="icon size-em" aria-hidden="true" />
   </button>

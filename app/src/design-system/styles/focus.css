@@ -124,3 +124,18 @@
   [data-ring='field']:is(:has(input:is(:focus, [data-nav-focus])), [data-nav-focus]) {
   outline: none;
 }
+/* Ridisegno 10: a quick setting's stepper ‹ value › draws the ring around itself (`data-ring="within"`,
+   radius 8) while one of its arrows has the focus, the arrow none (bundle.css 1091, 1092); in TV the
+   whole tile draws it inside its edge and the stepper none (1104, 1105). */
+:root[data-nav] [data-slot='ed-stepper'] [data-ring]:is(:focus, [data-nav-focus]) {
+  outline: none;
+}
+:root[data-nav] [data-layout='tv'] [data-slot='ed-qset__item']:has(:focus, [data-nav-focus]),
+:root[data-nav][data-layout='tv'] [data-slot='ed-qset__item']:has(:focus, [data-nav-focus]) {
+  outline: var(--ring-width-tv) solid var(--focus-ring);
+  outline-offset: calc(var(--ring-width-tv) * -1);
+}
+:root[data-nav] [data-layout='tv'] [data-slot='ed-stepper'][data-ring='within']:has(:focus),
+:root[data-nav][data-layout='tv'] [data-slot='ed-stepper'][data-ring='within']:has(:focus) {
+  outline: none;
+}

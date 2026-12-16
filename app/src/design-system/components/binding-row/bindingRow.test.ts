@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { dispatchNav } from '@/nav'
-import { key, place, scope, useNavHarness } from '@/design-system/components/navHarness'
+import {
+  key,
+  nextMillisecond,
+  place,
+  scope,
+  useNavHarness,
+} from '@/design-system/components/navHarness'
 import { Kbd } from '@/design-system/components/kbd'
 import BindingGroup from './BindingGroup.vue'
 import BindingHead from './BindingHead.vue'
@@ -138,6 +144,8 @@ describe('BindingRow', () => {
       await nextTick()
       expect(document.activeElement).toBe(buttonNamed(root, 'Move here'))
       expect(field(root).dataset.state).toBe('conflict')
+      // The Banner was mounted again just now: a click in the same millisecond is dropped by Vue.
+      nextMillisecond()
       buttonNamed(root, name).click()
       await nextTick()
       await nextTick()

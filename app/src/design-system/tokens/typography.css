@@ -148,3 +148,14 @@
   --font-weight-semibold: 600;
   --tracking-title: -0.015em;
 }
+
+/* Ridisegno 10: the phone quick menu's speed options, name over multiplier, at line-height 1.25
+   (bundle.css 1010). Name not in the Kit. */
+@theme static {
+  --leading-stacked: 1.25;
+}
+/* Ridisegno 09 (pending: a literal in bundle.css with no name yet): the game's name in its details
+   head on the phone, `title` with a looser tracking (`[data-density="touch"] .ed-hero__title`). */
+@theme static {
+  --tracking-hero-touch: -0.01em;
+}

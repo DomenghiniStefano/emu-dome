@@ -3574,6 +3574,42 @@
       "open": "Apri",
       "empty": "Nessun risultato per «{query}». Cerca il nome di un gioco, di un’impostazione o di un’azione.",
       "count": "Nessun risultato | 1 risultato | {n} risultati"
+    },
+    "slot": {
+      "empty": "Vuoto"
+    },
+    "qset": {
+      "previous": "Valore precedente: {name}",
+      "next": "Valore successivo: {name}",
+      "trial": "In prova"
+    },
+    "conflict": {
+      "newest": "Più recente",
+      "keep": "Tieni questa",
+      "keepName": "Tieni questa: {name}"
+    },
+    "qm": {
+      "resume": "Riprendi",
+      "resumeName": "Riprendi il gioco"
+    },
+    "game": {
+      "play": "Gioca",
+      "resume": "Riprendi",
+      "playName": "Gioca: {name}",
+      "resumeName": "Riprendi: {name}",
+      "open": "Apri i dettagli di {name}",
+      "actions": "Azioni sul gioco",
+      "versions": "Nessuna versione | {n} versione | {n} versioni",
+      "remote": "Su Google Drive · {size}",
+      "folderMissing": "Cartella non raggiungibile",
+      "fileMissing": "Il file del gioco non si trova più. Ricollega il disco o aggiungi di nuovo la sua cartella.",
+      "continueOpen": "{name}: apri la scheda del gioco",
+      "from": "Riparte da: {from}",
+      "back": "Libreria",
+      "favAdd": "Aggiungi ai preferiti",
+      "favRemove": "Togli dai preferiti",
+      "more": "Altre azioni",
+      "setAside": "Messo da parte"
     }
   },
   "format": {

@@ -259,13 +259,15 @@ check('ds dialog: opens on the safe action', await active(), 'Annulla')
 await pad('right')
 check('ds dialog: steps stay inside', await active(), 'Elimina lo slot')
 await pad('back')
-check('ds dialog: B closes, the focus goes back', await js(`!document.querySelector('[role=alertdialog],[role=dialog][aria-modal]') && document.activeElement === ${opener}`), true)
+// The quick menu's panels drawn at rest in the Kit are dialogs too: only an open one counts.
+check('ds dialog: B closes, the focus goes back', await js(`!document.querySelector('[role=alertdialog],[role=dialog][aria-modal]:not([data-slot=ed-qm])') && document.activeElement === ${opener}`), true)
 await press('Enter')
 await press('Escape')
-check('ds dialog: Escape closes, the focus goes back', await js(`!document.querySelector('[aria-modal]') && document.activeElement === ${opener}`), true)
+check('ds dialog: Escape closes, the focus goes back', await js(`!document.querySelector('[aria-modal]:not([data-slot=ed-qm])') && document.activeElement === ${opener}`), true)
 
 // Menu: A on the «…» opens it on its first item, a step moves, B closes it back to the «…».
-const dots = 'button[aria-label="Altre azioni"][aria-expanded="false"]'
+// In the Menu's section: the game's details head has its own «Altre azioni».
+const dots = '#menu button[aria-label="Altre azioni"][aria-expanded="false"]'
 await focus(dots)
 await pad('confirm')
 check('ds menu: opens on its first item', await active(), 'Scegli la copertina…')
@@ -372,6 +374,66 @@ check('ds setting tv: ▶ chooses the next option', await js(`${sizeRow}.querySe
 check('ds setting tv: the row is surface-bright', await js(`getComputedStyle(${sizeRow}).backgroundColor`), bright)
 await pad('more')
 check('ds setting tv: X resets the row', await js(`!${sizeRow}.querySelector('[data-slot="ed-setting__mark"]')`), true)
+
+// Ridisegno 10: in TV ◀ ▶ step a quick setting's value in place, one per press.
+const qset = `document.querySelector('#quicksettings [data-slot="ed-qset__item"]')`
+await js(`${qset}.querySelectorAll('button')[1].focus()`)
+await pad('right')
+check('ds qset tv: ▶ steps the value', await js(`${qset}.querySelector('[data-slot="ed-stepper__value"]').textContent.trim()`), 'Riempi lo schermo')
+await pad('left')
+check('ds qset tv: ◀ steps it back', await js(`${qset}.querySelector('[data-slot="ed-stepper__value"]').textContent.trim()`), 'Pixel interi')
+check('ds qset tv: the focus stays in the tile', await js(`${qset}.contains(document.activeElement)`), true)
+
+// Ridisegno 10, desktop: A on a tool flips it; a step in the slots' row moves, A chooses.
+await send('Page.navigate', { url: `${baseUrl}?ds&nav#kit` })
+await sleep(3500)
+await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+const mute = `[...document.querySelectorAll('#tooltiles [data-slot="ed-tool"]')].find(t => t.textContent.trim() === 'Muto')`
+await js(`${mute}.focus()`)
+await pad('confirm')
+check('ds tools: A flips a tool', await js(`${mute}.getAttribute('aria-pressed')`), 'false')
+const strip = `document.querySelector('#quickmenu [data-slots="strip"]')`
+await js(`${strip}.querySelector('[aria-checked="true"]').focus()`)
+await pad('right')
+check('ds qm slots: a step moves to the next slot', await js('document.activeElement.querySelector(\'[data-slot="ed-slot__name"]\')?.textContent.trim()'), 'Slot 3')
+await pad('confirm')
+check('ds qm slots: A chooses it', await js(`${strip}.querySelector('[aria-checked="true"] [data-slot="ed-slot__name"]').textContent.trim()`), 'Slot 3')
+
+// Ridisegno 09: the games' components (the Kit's samples), what happy-dom cannot draw: the actions
+// over a tile with the focus in it, the ring on the cover, TV's growth, X and A on a tile, A on a
+// continue card in TV, the row's link then its «Gioca».
+const lastIn = section => js(`[...document.querySelectorAll('#${section} span')].find(s => s.textContent.startsWith('Ultima azione'))?.textContent`)
+const tileOpen = '#covertile [data-slot="ed-tile__open"]'
+const tileCover = `document.querySelector('${tileOpen}').closest('[data-slot="ed-tile"]').querySelector('[data-slot="ed-cover"]')`
+await send('Page.navigate', { url: `${baseUrl}?nav#kit` })
+await sleep(3500)
+// Set again after the navigation, off first: setting it while it is on does nothing.
+await send('Emulation.setFocusEmulationEnabled', { enabled: false })
+await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+await focus(tileOpen)
+await sleep(200)
+check('ds tile: the focus in the tile shows its actions', await js(`getComputedStyle(document.querySelector('#covertile [data-slot="ed-tile__actions"]')).opacity`), '1')
+check('ds tile: the ring is on the cover', await js(`getComputedStyle(${tileCover}).outlineStyle`), 'solid')
+await pad('confirm')
+check('ds tile: A opens the details', await lastIn('covertile'), 'Ultima azione: Apri: Pocket Quest Advance')
+await js(`document.querySelector('#covertile [data-slot="ed-tile__actions"] button').click()`)
+check('ds tile: «Riprendi» resumes', await lastIn('covertile'), 'Ultima azione: Riprendi: Pocket Quest Advance')
+await focus('#gamerow [data-slot="ed-gamerow__open"]')
+await pad('right')
+check('ds gamerow: → goes from the row to its «Gioca»', await js('document.activeElement.getAttribute("aria-label")'), 'Gioca: Pocket Quest Advance')
+await send('Page.navigate', { url: `${baseUrl}?density=tv&nav#kit` })
+await sleep(3500)
+// Set again after the navigation, off first: setting it while it is on does nothing.
+await send('Emulation.setFocusEmulationEnabled', { enabled: false })
+await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+await focus(tileOpen)
+await sleep(200)
+check('ds tile tv: the focused cover grows', await js(`getComputedStyle(${tileCover}).scale`), '1.05')
+await pad('more')
+check('ds tile tv: X resumes without the details', await lastIn('covertile'), 'Ultima azione: Riprendi: Pocket Quest Advance')
+await focus('#continuecard [data-slot="ed-continue__open"]')
+await pad('confirm')
+check('ds continue tv: A on the card resumes', await lastIn('continuecard'), 'Ultima azione: Riprendi: Pocket Quest Advance')
 
 ws.close()
 await fetch(`http://127.0.0.1:${cdpPort}/json/close/${target.id}`)
