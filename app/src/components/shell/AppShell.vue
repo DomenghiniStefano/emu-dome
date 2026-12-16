@@ -37,6 +37,7 @@ import { Search } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { uiMode } from '@/composables/useUiMode'
 import { ignore, report } from '@/lib/errors'
+import { library } from '@/lib/library'
 import { useNavScope } from '@/nav'
 import { emu, type LibraryGame, type SettingKey } from '@/emu'
 import { AppShell as Frame } from '@/design-system/components/app-shell'
@@ -52,6 +53,7 @@ import CloudView from '@/components/cloud/CloudView.vue'
 import ControlsView from '@/components/controls/ControlsView.vue'
 import GameDetails from '@/components/details/GameDetails.vue'
 import OldScreen from '@/components/old-screens/OldScreen.vue'
+import AddGamesMenu from '@/components/library/AddGamesMenu.vue'
 import GameUnavailableDialog from '@/components/library/GameUnavailableDialog.vue'
 import LibraryView from '@/components/library/LibraryView.vue'
 import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
@@ -282,6 +284,11 @@ const hints = computed(() =>
         />
       </template>
       <template v-if="!uiMode.tv" #bar>
+        <!-- r02 L01 `-p`: the phone's «Aggiungi giochi» in the bar, the library having games. -->
+        <AddGamesMenu
+          v-if="touch && !notices && !details && section === 'library' && library.games.length"
+          bar
+        />
         <Button
           v-if="touch"
           :emphasis="ButtonEmphasis.Low"
@@ -320,7 +327,7 @@ const hints = computed(() =>
           class="flex min-h-0 min-w-0 flex-1 flex-col"
         >
           <OldScreen
-            :flush="notices || isFlush(section, details !== null, uiMode.tv)"
+            :flush="notices || isFlush(section, details !== null)"
             :tv-zoom="!isTvLaidOut(section, details !== null)"
             :tv-edge="!isTvLaidOut(section, details !== null) && details === null"
           >

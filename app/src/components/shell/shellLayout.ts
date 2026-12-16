@@ -2,14 +2,14 @@
 import type { Place } from './sections'
 
 /** Places that sit flush against the Navigation, each column scrolling on its own. */
-const FLUSH: readonly Place[] = ['settings', 'controls', 'saves', 'cloud']
+const FLUSH: readonly Place[] = ['library', 'settings', 'controls', 'saves', 'cloud']
 
 /**
- * The content has no padding and does not scroll as a whole (a game's details too, and the TV
- * library, whose shelves run to the screen's edge).
+ * The content has no padding and does not scroll as a whole (a game's details too): the page
+ * (SectionPage) keeps its own margins and scrolls by itself.
  */
-export function isFlush(place: Place, showingDetails: boolean, tv = false): boolean {
-  return showingDetails || FLUSH.includes(place) || (tv && place === 'library')
+export function isFlush(place: Place, showingDetails: boolean): boolean {
+  return showingDetails || FLUSH.includes(place)
 }
 
 /**

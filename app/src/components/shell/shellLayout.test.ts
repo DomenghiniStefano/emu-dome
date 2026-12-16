@@ -6,20 +6,16 @@ import { tvAskHints, tvHints } from './tvHints'
 import { hazeStyle } from './useCoverHaze'
 
 describe('isFlush', () => {
-  it('is flush for Settings, Controls, Saves and Cloud, padded for Library', () => {
+  it('is flush for the Library, Settings, Controls, Saves and Cloud: each page scrolls itself', () => {
+    expect(isFlush('library', false)).toBe(true)
     expect(isFlush('settings', false)).toBe(true)
     expect(isFlush('controls', false)).toBe(true)
     expect(isFlush('saves', false)).toBe(true)
     expect(isFlush('cloud', false)).toBe(true)
-    expect(isFlush('library', false)).toBe(false)
   })
 
   it('is flush while a game’s details are shown', () => {
     expect(isFlush('library', true)).toBe(true)
-  })
-
-  it('is flush for the TV library, whose shelves reach the edge', () => {
-    expect(isFlush('library', false, true)).toBe(true)
   })
 })
 

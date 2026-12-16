@@ -25,8 +25,8 @@ const BACK: TvHint = { actions: ['back'], label: 'tv.hint.back' }
 export function tvHints(place: Place, showingDetails = false): TvHint[] {
   if (place === 'library' && !showingDetails)
     return [
-      { actions: ['confirm'], label: 'tv.hint.play' },
-      { actions: ['more'], label: 'tv.hint.details' },
+      { actions: ['confirm'], label: 'tv.hint.details' },
+      { actions: ['more'], label: 'tv.hint.play' },
       { actions: ['search'], label: 'tv.hint.search' },
     ]
   if (place === 'settings')
