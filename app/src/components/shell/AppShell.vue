@@ -37,7 +37,7 @@ import { Search } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { uiMode } from '@/composables/useUiMode'
 import { ignore, report } from '@/lib/errors'
-import { focusInitial, useNavScope } from '@/nav'
+import { useNavScope } from '@/nav'
 import { emu, type LibraryGame, type SettingKey } from '@/emu'
 import { AppShell as Frame } from '@/design-system/components/app-shell'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
@@ -84,10 +84,11 @@ import {
   moved,
   settingsFor,
   showingDetails,
+  upTo,
   type Route,
 } from './route'
 import { SECTION_ICONS, SECTIONS, sectionOf, type Section } from './sections'
-import { isFlush, isTvLaidOut } from './shellLayout'
+import { focusTabAfterStep, isFlush, isTvLaidOut } from './shellLayout'
 import { useCoverHaze } from './useCoverHaze'
 import { useShellAreaReport } from './useShellArea'
 import { provideShellJump } from './useShellJump'
@@ -131,17 +132,16 @@ function focusCurrent() {
   root.value?.querySelector<HTMLElement>('[data-slot="ed-nav"] [aria-current="page"]')?.focus()
 }
 // TV mode (#30): L / R step through the sections from anywhere (a section's own L / R, the
-// settings levels or the controls tabs, come first); the focus follows to the new section's tab
-// when it was on the tabs, else to the new section's first element.
+// settings levels or the controls tabs, come first); the focus follows as `focusTabAfterStep` says.
 function stepSection(dir: -1 | 1) {
   if (!uiMode.tv) return false
-  const wasOnNav = onNavigation()
+  const before = section.value
+  const fromTabs = onNavigation()
   navigation.value?.step(dir)
   void nextTick(() => {
-    if (!wasOnNav && main.value) focusInitial(main.value)
-    // A section with nothing to focus yet (Cloud while it asks Rust) keeps the focus on its tab,
-    // not on the page the old section's control left.
-    if (wasOnNav || !main.value?.contains(document.activeElement)) focusCurrent()
+    const changed = section.value !== before
+    const focusInPage = !!main.value?.contains(document.activeElement)
+    if (focusTabAfterStep({ changed, fromTabs, focusInPage })) focusCurrent()
   })
 }
 const { openSearch } = useSearchHost({
@@ -222,6 +222,11 @@ function go(to: Route) {
   notices.value = false
   route.value = moved(route.value, to)
 }
+/** The bar's «‹ Impostazioni»: a back to the section, not a move (route.ts `upTo`). */
+function up(section: Section) {
+  notices.value = false
+  route.value = upTo(route.value, section)
+}
 
 /** Mounts of the place shown by picking it again: it starts again at its root. */
 const visits = ref(0)
@@ -250,7 +255,12 @@ const hints = computed(() =>
 </script>
 
 <template>
-  <div ref="root" class="relative isolate flex h-full flex-col touch:pt-safe-top-touch">
+  <!-- The system's insets on top and on the right (a phone on its side with its notch right; 0
+       elsewhere); the Navigation keeps its own on the left and at the bottom. -->
+  <div
+    ref="root"
+    class="relative isolate flex h-full flex-col touch:pt-safe-top-touch touch:pr-safe-right-touch"
+  >
     <Frame
       class="min-h-0 flex-1"
       :style="hazeStyle"
@@ -258,7 +268,7 @@ const hints = computed(() =>
       :back="back"
       :device="device"
       :rail="rail"
-      @back="go(pickSection(route, 'settings'))"
+      @back="up('settings')"
     >
       <template #nav>
         <Navigation

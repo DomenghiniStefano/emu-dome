@@ -76,6 +76,16 @@ export function backFrom(r: Route): Route | null {
   return null
 }
 
+/**
+ * The bar's way back from a page to its section («‹ Impostazioni» on «Controller e tastiera»): a
+ * back, not a move, so the page left never goes onto the trail. The section's own visit comes off
+ * the trail when it is the one just left; otherwise the trail stays as it is.
+ */
+export function upTo(r: Route, section: Section): Route {
+  const trail = r.trail.at(-1) === section ? r.trail.slice(0, -1) : r.trail
+  return { ...pickSection(r, section), trail }
+}
+
 /** The arrival meant for `section`, if the route has one. */
 export function arrivalFor<S extends Arrival['section']>(
   r: Route,
