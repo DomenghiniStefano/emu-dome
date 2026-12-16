@@ -55,6 +55,21 @@ describe('QuickSetting', () => {
     expect(document.activeElement).toBe(arrows[1])
   })
 
+  it('in TV the focused tile steps, not only the last one in the row', async () => {
+    const first = vi.fn()
+    const last = vi.fn()
+    const root = await scope(() => [
+      h('div', { 'data-layout': 'tv' }, [
+        h(QuickSetting, { name: 'Dimensione', value: 'Adatta', onNext: first }),
+        h(QuickSetting, { name: 'Smussatura', value: 'Morbida', onNext: last }),
+      ]),
+    ])
+    root.querySelectorAll<HTMLElement>('[data-slot="ed-input__action"]')[1]?.focus()
+    dispatchNav('right')
+    expect(first).toHaveBeenCalledTimes(1)
+    expect(last).not.toHaveBeenCalled()
+  })
+
   it('in TV at the first value left goes on to nav.ts, which moves on', async () => {
     const { arrows, before, previous } = await tile({ first: true }, true)
     arrows[1]?.focus()

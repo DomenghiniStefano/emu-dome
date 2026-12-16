@@ -204,6 +204,24 @@ describe('the scope tree', () => {
     expect(screenTab).toHaveBeenCalledWith(1)
   })
 
+  it('of sections side by side, the one holding the focus receives the steps, not the newest', () => {
+    const firstBack = vi.fn()
+    const lastBack = vi.fn()
+    const First = scoped(
+      root => useNavSection(root, { back: firstBack }),
+      () => [h('button', { id: 'in-first' })],
+    )
+    const Last = scoped(root => useNavSection(root, { back: lastBack }))
+    part(
+      root => useNavScope(root, {}),
+      () => [h(First), h(Last)],
+    )
+    document.getElementById('in-first')?.focus()
+    dispatchNav('back')
+    expect(firstBack).toHaveBeenCalledOnce()
+    expect(lastBack).not.toHaveBeenCalled()
+  })
+
   it('Y (search) bubbles from a section to the screen, and a dialog above stops it', () => {
     const search = vi.fn()
     const Section = scoped(root => useNavSection(root, {}))

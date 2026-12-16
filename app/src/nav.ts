@@ -65,13 +65,20 @@ function lastOf(list: Scope[], test: (s: Scope) => unknown): Scope | undefined {
   return undefined
 }
 
-/** The scopes that receive the steps, top down: the newest shown child at each level. */
+/** The scopes that receive the steps, top down: the newest shown child at each level, or, among
+ * sections side by side (a row of quick settings, a date field beside them), the one holding the
+ * focus. */
 function activePath(): Scope[] {
   const path: Scope[] = []
+  const active = document.activeElement
   let level = topScopes
   for (;;) {
-    const next = lastOf(level, s => s.root.value)
-    if (!next) return path
+    const newest = lastOf(level, s => s.root.value)
+    if (!newest) return path
+    const focused = newest.contain
+      ? undefined
+      : lastOf(level, s => !s.contain && !!active && !!s.root.value?.contains(active))
+    const next = focused ?? newest
     path.push(next)
     level = next.children
   }
