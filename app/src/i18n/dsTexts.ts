@@ -52,4 +52,10 @@ export const dsTexts = (): DsTexts => ({
   scopeConsole: t('ds.scope.console', { name: '{name}' }),
   // Ridisegno 10
   slotEmpty: t('ds.slot.empty'),
+  qsetPrevious: t('ds.qset.previous', { name: '{name}' }),
+  qsetNext: t('ds.qset.next', { name: '{name}' }),
+  qsetTrial: t('ds.qset.trial'),
+  conflictNewest: t('ds.conflict.newest'),
+  conflictKeep: t('ds.conflict.keep'),
+  conflictKeepName: t('ds.conflict.keepName', { name: '{name}' }),
 })

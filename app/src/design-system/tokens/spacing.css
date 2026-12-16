@@ -224,6 +224,13 @@
 @theme inline reference {
   --grid-template-columns-slots: repeat(auto-fill, minmax(var(--d-slot-w), 1fr));
   --grid-template-columns-tools: repeat(auto-fit, minmax(min(100%, var(--d-tool-w)), 1fr));
+  /* Quick settings (`ed-qset`, 1085); in TV a tile is its text and a stepper of 400 (1101); the
+     stepper is ‹ value › (`ed-stepper`, 1088). */
+  --grid-template-columns-qset: repeat(auto-fill, minmax(var(--d-qset-w), 1fr));
+  --grid-template-columns-qset-item-tv: minmax(0, 1fr) calc(400px * var(--tv-scale));
+  --grid-template-columns-stepper: auto minmax(0, 1fr) auto;
+  /* A save conflict's facts: the labels' column 7.5em wide (`.ed-conflict .ed-facts`, 1123). */
+  --grid-template-columns-conflict-facts: 7.5em minmax(0, 1fr);
 }
 /* Ridisegno 10: a phone's quick-menu strip slot is 120 wide (bundle.css 1063). Name not in the Kit. */
 @theme static {

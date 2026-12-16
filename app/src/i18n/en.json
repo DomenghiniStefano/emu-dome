@@ -3555,6 +3555,16 @@
     },
     "slot": {
       "empty": "Empty"
+    },
+    "qset": {
+      "previous": "Previous value: {name}",
+      "next": "Next value: {name}",
+      "trial": "On trial"
+    },
+    "conflict": {
+      "newest": "Newer",
+      "keep": "Keep this one",
+      "keepName": "Keep this one: {name}"
     }
   }
 }

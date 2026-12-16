@@ -78,6 +78,12 @@ export const TEST_TEXTS: DsTexts = {
   scopeConsole: 'Console: {name}',
   // Ridisegno 10
   slotEmpty: 'Empty',
+  qsetPrevious: 'Previous value: {name}',
+  qsetNext: 'Next value: {name}',
+  qsetTrial: 'On trial',
+  conflictNewest: 'Newer',
+  conflictKeep: 'Keep this one',
+  conflictKeepName: 'Keep this one: {name}',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

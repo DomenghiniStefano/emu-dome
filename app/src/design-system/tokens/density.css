@@ -361,14 +361,18 @@
   --d-tool-h: 64px;
   /* Name not in the Kit: a low tool tile (`ed-tools--low`) is two thirds as tall (bundle.css 1262). */
   --d-tool-low-h: calc(var(--d-tool-h) * 2 / 3);
+  /* A quick settings grid's narrowest column (1098-1100). */
+  --d-qset-w: 176px;
 }
 [data-density='touch'] {
   --d-slot-w: 140px;
   --d-tool-w: 72px;
   --d-tool-h: 72px;
+  --d-qset-w: 100%;
 }
 [data-layout='tv'] {
   --d-slot-w: calc(240px * var(--tv-scale));
   --d-tool-w: calc(200px * var(--tv-scale));
   --d-tool-h: calc(120px * var(--tv-scale));
+  --d-qset-w: 100%;
 }

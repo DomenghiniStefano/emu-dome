@@ -83,6 +83,16 @@ export interface DsTexts {
   // Ridisegno 10: the quick menu's and the saves' words.
   /** A slot that holds nothing, in place of when it was saved: «Vuoto». */
   slotEmpty: string
+  /** A quick setting's ‹ and ›, the setting's name in `{name}`: «Valore precedente: {name}». */
+  qsetPrevious: string
+  qsetNext: string
+  /** A quick setting changed and not saved yet: «In prova». */
+  qsetTrial: string
+  /** A save conflict: «Più recente» on the newer side, «Tieni questa» and its accessible name with
+   * the side's («Tieni questa: {name}»). */
+  conflictNewest: string
+  conflictKeep: string
+  conflictKeepName: string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')
