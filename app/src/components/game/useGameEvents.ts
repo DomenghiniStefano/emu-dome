@@ -3,7 +3,6 @@
 // screenshots, errors, the frame size, a stop.
 import { watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Image as ImageIcon, Undo2 } from '@lucide/vue'
 import { isAutoSlot, emu, type EmuEvent, type HotkeyEvent } from '@/emu'
 import { inputMode } from '@/lib/inputMode'
 import type { GameState } from './gameState'
@@ -48,8 +47,7 @@ export function useGameEvents(
     if (!library || !useAsCover) return toasts.notify(text)
     const request = { game: library.id, name: screenshotName(path) }
     toasts.notify(text, {
-      ms: 5000,
-      action: { label: t('toast.useAsCover'), icon: ImageIcon, run: () => useAsCover(request) },
+      action: { label: t('toast.useAsCover'), run: () => useAsCover(request) },
     })
   }
 
@@ -120,17 +118,14 @@ export function useGameEvents(
     }
   }
 
-  /** G17: «Caricato lo slot N» with «Annulla» for about 5 s; with a controller the undo is in
+  /** G17: «Caricato lo slot N» with «Annulla» (a Snackbar with an action: 8 s); with a controller the undo is in
    * the quick menu instead (board TV-MenuRapido3-Annulla). */
   function loadedToast(slot: number) {
     const text = isAutoSlot(slot) ? t('toast.autoLoaded') : t('toast.stateLoaded', { slot })
     if (!settings.value.undoAllowed) return toasts.notify(text)
     if (inputMode.value === 'controller')
-      return toasts.notify(text, { note: t('toast.undoFromMenu'), ms: 5000 })
-    toasts.notify(text, {
-      ms: 5000,
-      action: { label: t('toast.undo'), icon: Undo2, run: () => void undoLoad() },
-    })
+      return toasts.notify(text, { note: t('toast.undoFromMenu') })
+    toasts.notify(text, { action: { label: t('toast.undo'), run: () => void undoLoad() } })
   }
 
   /** What a shortcut changed: a controller combo or a key (the shortcut itself ran in Rust). */

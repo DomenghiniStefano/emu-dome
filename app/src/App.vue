@@ -60,8 +60,8 @@ import StickCursorRing from '@/components/game/StickCursorRing.vue'
 const toast = createToasts()
 provideToasts(toast)
 setErrorSink(toast.failWith)
-// The phone's shell reports the room its sections get; the toasts sit in it (#142).
-const shellArea = provideShellArea()
+// The phone's shell reports the room its sections get; the Drive pushes sit in it (#142).
+provideShellArea()
 const { firstRun, decide: decideFirstRun, finish: finishFirstRun } = useFirstRun(toast)
 const { videoMode, nativeAvailable, load: loadVideoMode, setVideoMode } = useVideoMode(toast)
 // «Usa come copertina» on the screenshot toast (#85): kept until the quick menu is open or the
@@ -330,7 +330,7 @@ onMounted(async () => {
     @close-anyway="closing.closeAnyway"
   />
 
-  <ToastStack :in-game="!!game" :area="shellArea" />
+  <ToastStack :in-game="!!game" />
   <!-- In game: one line, no actions (the shell has its own, with the jumps). -->
   <NoticeBanners v-if="game" in-game />
 </template>

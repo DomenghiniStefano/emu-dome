@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { mount } from '@vue/test-utils'
 import { i18n } from '@/i18n'
+import { dsTexts } from '@/i18n/dsTexts'
+import { DS_TEXTS } from '@/design-system/lib/texts'
 import { errorText } from '@/i18n/labels'
 import { setErrorSink } from '@/lib/errors'
 import ToastStack from '@/components/toasts/ToastStack.vue'
@@ -31,15 +33,15 @@ function under(toasts: Toasts, child: () => void, extra?: () => ReturnType<typeo
         return () => h('div', [h(Child), extra?.()])
       },
     }),
-    { global: { plugins: [i18n] } },
+    { global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } } },
   )
 }
 
 describe('the toasts', () => {
-  it('a toast pushed before the stack is mounted shows once it is, with its full time', async () => {
+  it('a toast pushed before the host is mounted shows once it is, with its full time', async () => {
     vi.useFakeTimers()
     const toasts = createToasts()
-    toasts.fail('early')
+    toasts.notify('early')
     vi.advanceTimersByTime(10_000)
     expect(toasts.list.value.map(t => t.text)).toEqual(['early'])
 
@@ -49,12 +51,38 @@ describe('the toasts', () => {
       () => h(ToastStack),
     )
     await w.vm.$nextTick()
-    expect(w.text()).toContain('early')
-    // An error outside the game stays 5 s from when the stack shows it.
-    vi.advanceTimersByTime(4_999)
-    expect(toasts.list.value).toHaveLength(1)
-    vi.advanceTimersByTime(1)
+    // Handed to the Snackbar host: out of the list, on screen for 4 s from now.
     expect(toasts.list.value).toHaveLength(0)
+    expect(w.text()).toContain('early')
+    vi.advanceTimersByTime(3_999)
+    await w.vm.$nextTick()
+    expect(w.text()).toContain('early')
+    vi.advanceTimersByTime(1)
+    await w.vm.$nextTick()
+    expect(w.text()).not.toContain('early')
+    w.unmount()
+  })
+
+  it('one at a time: the next waits; an error stays until closed', async () => {
+    vi.useFakeTimers()
+    const toasts = createToasts()
+    const w = under(
+      toasts,
+      () => {},
+      () => h(ToastStack),
+    )
+    await w.vm.$nextTick()
+    toasts.fail('Save failed')
+    toasts.notify('Slot 2 loaded')
+    await w.vm.$nextTick()
+    expect(w.text()).toContain('Save failed')
+    expect(w.text()).not.toContain('Slot 2 loaded')
+    vi.advanceTimersByTime(60_000)
+    await w.vm.$nextTick()
+    expect(w.text()).toContain('Save failed')
+    await w.get('[data-slot="ed-snackbar"] button').trigger('click')
+    await w.vm.$nextTick()
+    expect(w.text()).toContain('Slot 2 loaded')
     w.unmount()
   })
 
@@ -62,7 +90,7 @@ describe('the toasts', () => {
     const toasts = createToasts()
     vi.spyOn(console, 'error').mockImplementation(() => {})
     under(toasts, () => {
-      useToasts().notify('hello', { ms: 100 })
+      useToasts().notify('hello')
       useErrorSink()({ code: 'noGame' })
     })
     expect(toasts.list.value.map(t => [t.text, t.kind])).toEqual([
