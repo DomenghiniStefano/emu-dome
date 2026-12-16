@@ -2,7 +2,9 @@
 // A progress bar (Kit «Progress») on Reka's ProgressRoot: `role="progressbar"`, `aria-valuenow`,
 // `-min`, `-max` (none with no known length), named by its head's words.
 //
-// - `label`: what is happening («Cerco i giochi in D:/Giochi»).
+// - `label`: what is happening («Cerco i giochi in D:/Giochi»). Ridisegno 26: none when the bar is
+//   a meter under words of its own (Spazio's «38,4 GB liberi»): no head, the caller names it with
+//   `aria-labelledby` on the component.
 // - `value` of `max`; null or absent: no known length.
 // - `detail`: on the right, how much is left in figures («128 di 412», never the percentage alone),
 //   or why it stopped.
@@ -26,7 +28,7 @@ import { fillWidth } from './progress'
 
 const props = withDefaults(
   defineProps<{
-    label: string
+    label?: string
     value?: number | null
     max?: number
     detail?: string
@@ -52,10 +54,10 @@ const icon = computed(() =>
     data-slot="ed-progress"
     :model-value="value"
     :max="max"
-    :aria-labelledby="id"
+    :aria-labelledby="label ? id : undefined"
     :class="cn(PROGRESS, props.class)"
   >
-    <div data-slot="ed-progress__head" :class="PROGRESS_HEAD">
+    <div v-if="label" data-slot="ed-progress__head" :class="PROGRESS_HEAD">
       <b :id="id" :class="PROGRESS_LABEL"
         ><component
           :is="icon"

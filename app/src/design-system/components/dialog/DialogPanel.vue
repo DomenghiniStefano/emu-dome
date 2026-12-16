@@ -172,6 +172,7 @@ if (reka) useNavScope(root, { back: () => void (props.locked || emit('exit')) })
         :tone="action.tone"
         :icon="action.icon"
         :disabled="action.disabled"
+        :busy="action.busy"
         :aria-describedby="action.disabled && note ? ids.note : undefined"
         :data-dialog-initial="action === initial?.action ? initial.why : undefined"
         :class="landscape ? undefined : DIALOG_ACTION_SHEET"
