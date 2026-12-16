@@ -14,26 +14,27 @@ export type CaptureState = (typeof CaptureState)[keyof typeof CaptureState]
 
 // A CaptureField (bundle.css `.ed-capture`): the field's box, as wide as what it holds and at least
 // four controls wide, so «Premi un tasto» does not move the row. Listening and in conflict its edge
-// is the state's own and holds over the hover and the focus (`FieldEdge.Held`).
-export const captureVariants = cva(
-  'w-max min-w-capture-min cursor-pointer touch:min-w-capture-min-touch tv:min-w-capture-min-tv',
-  {
-    variants: {
-      state: {
-        [CaptureState.Idle]: fieldBoxVariants({ kind: FieldBoxKind.Control }),
-        [CaptureState.Listening]: [
-          fieldBoxVariants({ kind: FieldBoxKind.Control, edge: FieldEdge.Held }),
-          'border-ink outline-(length:--d-ring) outline-offset-(--d-ring-off) outline-focus-ring outline-solid',
-        ],
-        [CaptureState.Conflict]: [
-          fieldBoxVariants({ kind: FieldBoxKind.Control, edge: FieldEdge.Held }),
-          'border-warning',
-        ],
-      },
+// is the state's own and holds over the hover and the focus (`FieldEdge.Held`). The least width
+// comes after the field box, whose `min-w-0` would otherwise win the merge.
+const CAPTURE_MIN = 'min-w-(--d-capture-min)'
+export const captureVariants = cva('w-max cursor-pointer', {
+  variants: {
+    state: {
+      [CaptureState.Idle]: [fieldBoxVariants({ kind: FieldBoxKind.Control }), CAPTURE_MIN],
+      [CaptureState.Listening]: [
+        fieldBoxVariants({ kind: FieldBoxKind.Control, edge: FieldEdge.Held }),
+        CAPTURE_MIN,
+        'border-ink outline-(length:--d-ring) outline-offset-(--d-ring-off) outline-focus-ring outline-solid',
+      ],
+      [CaptureState.Conflict]: [
+        fieldBoxVariants({ kind: FieldBoxKind.Control, edge: FieldEdge.Held }),
+        CAPTURE_MIN,
+        'border-warning',
+      ],
     },
-    defaultVariants: { state: CaptureState.Idle },
   },
-)
+  defaultVariants: { state: CaptureState.Idle },
+})
 
 // No key yet: «Nessun tasto», caption in `ink-muted`.
 export const CAPTURE_HINT =

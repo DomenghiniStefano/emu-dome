@@ -33,8 +33,7 @@ export const kbdVariants = cva(
       shape: {
         [KbdShape.Key]: 'rounded-(--d-r-tag) px-(--d-tag-pad)',
         [KbdShape.Face]: 'w-(--d-tag-h) rounded-full border-b px-0',
-        [KbdShape.Shoulder]:
-          'rounded-full border-b px-tag-shoulder-x touch:px-tag-shoulder-x-touch tv:px-tag-shoulder-x-tv',
+        [KbdShape.Shoulder]: 'rounded-full border-b px-(--d-tag-shoulder-x)',
         // Radius 4 in every density, TV included (bundle.css).
         [KbdShape.Dpad]: 'w-(--d-tag-h) rounded-xs border-b px-0',
       },

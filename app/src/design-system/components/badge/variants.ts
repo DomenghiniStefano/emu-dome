@@ -34,8 +34,7 @@ export const badgeVariants = cva(
         [BadgeTone.Danger]: 'bg-tonal text-ink',
         // The glass alone: no tonal under it, so the picture shows through its blur.
         [BadgeTone.Cover]: 'text-ink glass',
-        [BadgeTone.Count]:
-          'min-w-(--d-tag-h) justify-center bg-tonal px-1 text-ink tabular-nums touch:px-1 tv:px-1',
+        [BadgeTone.Count]: 'min-w-(--d-tag-h) justify-center bg-tonal px-1 text-ink tabular-nums',
       },
     },
     defaultVariants: { tone: BadgeTone.Neutral },

@@ -12,8 +12,7 @@ export const SEGMENTED_OPTION =
 
 // An option that is an icon alone (Lista · Griglia), named by its label (tooltip and name): as
 // wide as the track is tall inside.
-export const SEGMENTED_ICON_ONLY =
-  'w-seg-icon px-0 touch:w-seg-icon-touch touch:px-0 tv:w-seg-icon-tv tv:px-0'
+export const SEGMENTED_ICON_ONLY = 'w-(--d-seg-icon) px-0'
 
 export const SEGMENTED_ICON = 'icon size-(--d-icon)'
 

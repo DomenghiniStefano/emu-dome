@@ -6,7 +6,7 @@ export const SLIDER_DISABLED = 'opacity-disabled'
 // The area the thumb moves in: as tall as the thumb, inset by half of it at each end, so at 0 and
 // 100 % the thumb stays in its area and falls on the marks.
 export const SLIDER_ROOT =
-  'relative mx-slider-inset h-(--d-thumb) min-w-slider-min flex-1 cursor-pointer touch-none select-none data-disabled:cursor-not-allowed touch:mx-slider-inset-touch tv:mx-slider-inset-tv'
+  'relative mx-(--d-slider-inset) h-(--d-thumb) min-w-slider-min flex-1 cursor-pointer touch-none select-none data-disabled:cursor-not-allowed'
 
 // The track (`tonal-hover`, a pill) and the part up to the value (`ink`: the chosen value is clear,
 // never the accent), centred on the thumb's line.
@@ -17,8 +17,7 @@ export const SLIDER_RANGE = 'absolute h-full rounded-full bg-ink'
 // A step's marks, from end to end of the track, `outline`; the thumb stops only on them.
 export const SLIDER_TICKS =
   'pointer-events-none absolute -inset-x-px top-1/2 flex -translate-y-1/2 justify-between'
-export const SLIDER_TICK =
-  'h-slider-tick w-0.5 rounded-xs bg-outline touch:h-slider-tick-touch tv:h-slider-tick-tv'
+export const SLIDER_TICK = 'h-(--d-slider-tick) w-0.5 rounded-xs bg-outline'
 
 // The thumb: `knob`, round, raised (`shadow-knob`: in Chiaro with an `outline` edge too, so white on
 // white reaches 3 : 1); on the phone a target of 48. The ring around it.

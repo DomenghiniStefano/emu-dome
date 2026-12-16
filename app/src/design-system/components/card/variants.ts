@@ -84,8 +84,7 @@ export const choiceCardVariants = cva(
     variants: {
       layout: {
         [ChoiceCardLayout.Stack]: 'flex-col',
-        [ChoiceCardLayout.Row]:
-          'flex-row items-center gap-3 pr-check-room touch:pr-check-room-touch tv:pr-check-room-tv',
+        [ChoiceCardLayout.Row]: 'flex-row items-center gap-3 pr-(--d-check-room)',
       },
     },
     defaultVariants: { layout: ChoiceCardLayout.Stack },
@@ -96,7 +95,7 @@ export type ChoiceCardVariants = VariantProps<typeof choiceCardVariants>
 /** What fades on an unavailable choice card (its reason, the description, does not). */
 const FADES = 'group-disabled/choice:opacity-disabled'
 
-export const CHOICE_MEDIA = `block aspect-video mb-1 overflow-hidden rounded-xs bg-tonal touch:rounded-sm tv:rounded-md ${FADES}`
+export const CHOICE_MEDIA = `block aspect-video mb-1 overflow-hidden rounded-(--d-choice-media-r) bg-tonal ${FADES}`
 export const CHOICE_TITLE = `block px-1 text-(length:--d-body-fs) leading-(--d-body-lh) font-normal tv:font-normal ${FADES}`
 /** A row's name: one line with the ellipsis on the desktop (the whole name in `title`); two lines
  * on the phone and in TV, where `title` is not seen. */
@@ -115,7 +114,7 @@ export const choiceCheckVariants = cva(
     variants: {
       layout: {
         [ChoiceCardLayout.Stack]: 'top-1 right-1',
-        [ChoiceCardLayout.Row]: 'top-1/2 right-4 -mt-2.5 touch:-mt-3 tv:right-8 tv:-mt-4',
+        [ChoiceCardLayout.Row]: 'top-1/2 right-(--d-card-pad) mt-(--d-check-pull)',
       },
     },
     defaultVariants: { layout: ChoiceCardLayout.Stack },

@@ -56,7 +56,7 @@ export const buttonVariants = cva(
         [ButtonSize.Large]: 'h-(--d-ctl-lg) px-(--d-pad-x-lg)',
       },
       iconOnly: {
-        true: 'aspect-square px-0 touch:px-0 tv:px-0',
+        true: 'aspect-square px-0',
         false: '',
       },
       // The whole width of its container: the phone's large High.

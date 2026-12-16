@@ -68,7 +68,7 @@ export const BINDING_ORIGIN =
 // «Ripristina» as small as the line it sits in, its words lined up with the name, at the label's
 // weight (bundle.css 662 changes only the size).
 export const BINDING_RESET =
-  '-ml-1 h-auto px-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-medium touch:h-auto touch:px-1 tv:h-auto tv:px-1'
+  '-ml-1 h-auto px-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-medium'
 
 // The control's column: at least as tall as a name and its line, never shrunk; on the phone's
 // `under` group the field's full width.

@@ -89,7 +89,7 @@ export const BANNER_METER = 'max-w-meter touch:max-w-none'
 // The actions: small buttons, a Medium alone or a High and a Low; a Low first in the row moves out
 // by its own padding, so its word lines up with the text above.
 export const bannerActionsVariants = cva(
-  'flex flex-wrap gap-2 [&>[data-emphasis=low]:first-child]:-ml-3 touch:[&>[data-emphasis=low]:first-child]:-ml-4 tv:[&>[data-emphasis=low]:first-child]:-ml-6',
+  'flex flex-wrap gap-2 [&>[data-emphasis=low]:first-child]:-ml-(--d-pad-x-sm)',
   {
     variants: {
       layout: {

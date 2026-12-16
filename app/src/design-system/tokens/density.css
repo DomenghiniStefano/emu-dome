@@ -221,6 +221,36 @@
   --d-mark: var(--border-width-strong);
   --d-choice-y: calc((var(--d-row) - var(--d-label-lh)) / 2);
   --d-choice-max: calc(100% + 2 * var(--d-gap));
+  --d-tag-icon: var(--size-icon-sm);
+  --d-box-border: var(--border-width);
+  --d-bar: 4px;
+  /* The Kit's formulas over `--d-*`, written as bundle.css does; names not in the Kit:
+     - `--d-item-rule`: where a list row's separator starts between two rows with an icon
+       (`.ed-item:has(> .ed-item__lead) + …::before` `left`).
+     - `--d-check-room`, `--d-check-pull`: a choice card laid as a row keeps room for its check at
+       its end, the check centred on the row (`.ed-card--choice.ed-choicerow` `padding-right`,
+       `.ed-choicerow .ed-card__check` `margin-top`).
+     - `--d-slider-inset`: the track's inset at each end, half the thumb (`.ed-slider__track`).
+     - `--d-sw-knob`, `--d-sw-travel`: a Switch's knob and how far it slides when on: the Kit's
+       `left` 2px off, `calc(100% - var(--d-sw-h) + 4px)` on, 100% being the track less its edges
+       (`.ed-switch::after`).
+     - `--d-capture-min`: a CaptureField is at least four controls wide (`.ed-capture`).
+     - `--d-tag-shoulder-x`: a shoulder Kbd's side padding (`.ed-kbd--shoulder`).
+     - `--d-seg-icon`: a Segmented option that is an icon alone (`.ed-seg--icon .ed-seg__opt`).
+     - `--d-slider-tick`: a Slider's step mark (`.ed-slider__ticks i`).
+     - `--d-choice-media-r`: a choice card's picture (`.ed-card--choice .ed-card__media`). */
+  --d-item-rule: calc(var(--d-card-pad) + var(--d-icon-solo) + var(--spacing-3));
+  --d-check-room: calc(var(--d-card-pad) + var(--d-icon-solo) + var(--spacing-2));
+  --d-check-pull: calc(var(--d-icon-solo) / -2);
+  --d-slider-inset: calc(var(--d-thumb) / 2);
+  --d-sw-knob: calc(var(--d-sw-h) - 6px);
+  --d-sw-travel: calc(var(--d-sw-w) - 2 * var(--d-box-border) - var(--d-sw-h) + 2px);
+  --d-capture-min: calc(var(--d-ctl) * 4);
+  --d-seg-pad: var(--spacing-0\.5);
+  --d-tag-shoulder-x: calc(var(--d-tag-pad) * 1.5);
+  --d-seg-icon: calc(var(--d-ctl) - var(--d-seg-pad) * 2);
+  --d-slider-tick: calc(var(--d-track) + 4px);
+  --d-choice-media-r: calc(var(--d-r-field) - 8px);
 }
 [data-density='touch'] {
   --d-ctl-sm: var(--size-control-sm-touch);
@@ -277,4 +307,8 @@
   --d-thumb: calc(32px * var(--tv-scale));
   --d-tile: calc(80px * var(--tv-scale));
   --d-mark: calc(var(--border-width-strong) * 2);
+  --d-tag-icon: var(--size-icon);
+  --d-box-border: var(--border-width-strong);
+  --d-bar: calc(8px * var(--tv-scale));
+  --d-seg-pad: var(--spacing-1);
 }

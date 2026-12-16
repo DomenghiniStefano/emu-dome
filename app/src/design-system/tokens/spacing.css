@@ -64,22 +64,12 @@
   --layout-gutter: 16px;
   --layout-gutter-touch: 12px;
   --layout-gutter-tv: calc(40px * var(--tv-scale));
-  /* A Kbd's shoulder key: one and a half times the tag's side padding (bundle.css), 9 · 12 · 18. */
-  --size-tag-shoulder-x: 9px;
-  --size-tag-shoulder-x-touch: 12px;
-  --size-tag-shoulder-x-tv: 18px;
 }
 
 @theme inline reference {
   --spacing-control-sm: var(--size-control-sm);
   --spacing-control: var(--size-control);
   --spacing-control-lg: var(--size-control-lg);
-  --spacing-control-sm-touch: var(--size-control-sm-touch);
-  --spacing-control-touch: var(--size-control-touch);
-  --spacing-control-lg-touch: var(--size-control-lg-touch);
-  --spacing-control-sm-tv: var(--size-control-sm-tv);
-  --spacing-control-tv: var(--size-control-tv);
-  --spacing-control-lg-tv: var(--size-control-lg-tv);
   --spacing-target-touch: var(--size-target-touch);
   --spacing-safe-bottom-touch: var(--size-safe-bottom-touch);
   --spacing-icon-sm: var(--size-icon-sm);
@@ -95,9 +85,6 @@
   --spacing-layout-gutter-tv: var(--layout-gutter-tv);
   /* The size of the text around it: a Link's arrow (bundle.css `.ed-link svg`, 1em). */
   --spacing-em: 1em;
-  --spacing-tag-shoulder-x: var(--size-tag-shoulder-x);
-  --spacing-tag-shoulder-x-touch: var(--size-tag-shoulder-x-touch);
-  --spacing-tag-shoulder-x-tv: var(--size-tag-shoulder-x-tv);
 }
 
 /* Widths, Tailwind's names (`max-w-sm`). No breakpoint of its own: the density is the device's,
@@ -115,26 +102,6 @@
 /* Ridisegno 03: the fields' and the choices' sizes the Kit draws but carries in no `--d-*` variable
    (those are in density.css), one per density. */
 :root {
-  /* A Switch's knob, the track's height (`--d-sw-h`) less 6, and how far it travels when on (2 in
-     from each end). */
-  --size-switch-knob: 12px;
-  --size-switch-knob-touch: 18px;
-  --size-switch-knob-tv: calc(26px * var(--tv-scale));
-  --size-switch-travel: 14px;
-  --size-switch-travel-touch: 20px;
-  --size-switch-travel-tv: calc(26px * var(--tv-scale));
-  /* A Slider: the track's inset at each end (half the thumb, `--d-thumb`: the thumb stays in its
-     area at 0 and 100 %), a step's mark (the track, `--d-track`, and 4). */
-  --size-slider-inset: 7px;
-  --size-slider-inset-touch: 12px;
-  --size-slider-inset-tv: calc(16px * var(--tv-scale));
-  --size-slider-tick: 8px;
-  --size-slider-tick-touch: 10px;
-  --size-slider-tick-tv: calc(12px * var(--tv-scale));
-  /* A Segmented icon option: the control less the group's 2 · 2 · 4 each side, 28 · 44 · 64. */
-  --size-seg-icon: 28px;
-  --size-seg-icon-touch: 44px;
-  --size-seg-icon-tv: calc(64px * var(--tv-scale));
   /* The least a Slider's track is wide (`.ed-slider__track`). */
   --size-slider-min: 120px;
   /* A Slider's value is at least five figures wide (`.ed-slider__value`), so it does not jump. */
@@ -143,34 +110,12 @@
   --size-list-min: 200px;
   /* A Select in a sentence: its chevron grows with the text (`.ed-select--inline > svg`). */
   --size-inline-chevron: 0.8em;
-  /* A CaptureField is at least four controls wide (`.ed-capture`), so «Premi un tasto» does not move the row. */
-  --size-capture-min: 128px;
-  --size-capture-min-touch: 192px;
-  --size-capture-min-tv: calc(288px * var(--tv-scale));
 }
 @theme inline reference {
-  --spacing-switch-knob: var(--size-switch-knob);
-  --spacing-switch-knob-touch: var(--size-switch-knob-touch);
-  --spacing-switch-knob-tv: var(--size-switch-knob-tv);
-  --spacing-switch-travel: var(--size-switch-travel);
-  --spacing-switch-travel-touch: var(--size-switch-travel-touch);
-  --spacing-switch-travel-tv: var(--size-switch-travel-tv);
-  --spacing-slider-inset: var(--size-slider-inset);
-  --spacing-slider-inset-touch: var(--size-slider-inset-touch);
-  --spacing-slider-inset-tv: var(--size-slider-inset-tv);
-  --spacing-slider-tick: var(--size-slider-tick);
-  --spacing-slider-tick-touch: var(--size-slider-tick-touch);
-  --spacing-slider-tick-tv: var(--size-slider-tick-tv);
-  --spacing-seg-icon: var(--size-seg-icon);
-  --spacing-seg-icon-touch: var(--size-seg-icon-touch);
-  --spacing-seg-icon-tv: var(--size-seg-icon-tv);
   --spacing-slider-min: var(--size-slider-min);
   --spacing-slider-value: var(--size-slider-value);
   --spacing-list-min: var(--size-list-min);
   --spacing-inline-chevron: var(--size-inline-chevron);
-  --spacing-capture-min: var(--size-capture-min);
-  --spacing-capture-min-touch: var(--size-capture-min-touch);
-  --spacing-capture-min-tv: var(--size-capture-min-tv);
 }
 /* Ridisegno 06: Navigation and SideNav. */
 :root {
@@ -199,27 +144,12 @@
 :root {
   /* The mark under the current tab: 3 in every density. */
   --size-tab-mark: 3px;
-  /* A choice card's check, 24 in every density; the room a choice card laid as a row keeps for it
-     at its end (the card's padding, the icon, 8). */
+  /* A choice card's check, 24 in every density (its room and place: density.css `--d-check-*`). */
   --size-check: 24px;
-  --size-check-room: 44px;
-  --size-check-room-touch: 48px;
-  --size-check-room-tv: 72px;
-  /* Where a list row's separator starts when the rows have an icon: the row's padding, the icon,
-     the gap (bundle.css `.ed-item:has(> .ed-item__lead) + …::before`). */
-  --size-item-rule: calc(var(--spacing-4) + var(--size-icon) + var(--spacing-3));
-  --size-item-rule-touch: calc(var(--spacing-4) + var(--size-icon-lg) + var(--spacing-3));
-  --size-item-rule-tv: calc(var(--spacing-8) + var(--size-icon-xl) + var(--spacing-3));
 }
 @theme inline reference {
   --spacing-tab-mark: var(--size-tab-mark);
   --spacing-check: var(--size-check);
-  --spacing-check-room: var(--size-check-room);
-  --spacing-check-room-touch: var(--size-check-room-touch);
-  --spacing-check-room-tv: var(--size-check-room-tv);
-  --spacing-item-rule: var(--size-item-rule);
-  --spacing-item-rule-touch: var(--size-item-rule-touch);
-  --spacing-item-rule-tv: var(--size-item-rule-tv);
 }
 /* Running text's measure (`ed-text`, 60 characters), a status Banner's meter, an EmptyState's
    text, and the grids that

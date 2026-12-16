@@ -1,3 +1,3 @@
-// What a Badge and a Kbd share (bundle.css `--d-tag-*`): the icon a tag draws, 16 · 16 · 20 by
-// density.
-export const TAG_ICON = 'icon size-icon-sm tv:size-icon'
+// What a Badge and a Kbd share: the icon a tag draws (bundle.css `.ed-badge svg`, `.ed-kbd--dpad
+// svg`), `--d-tag-icon`.
+export const TAG_ICON = 'icon size-(--d-tag-icon)'

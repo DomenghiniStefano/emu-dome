@@ -21,7 +21,7 @@ export const PROGRESS_HEAD =
   'flex justify-between gap-3 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'
 export const PROGRESS_LABEL = 'inline-flex items-center gap-1.5 font-medium text-ink'
 export const PROGRESS_VALUE = 'tabular-nums'
-export const PROGRESS_TRACK = 'relative h-1 overflow-hidden rounded-full bg-tonal tv:h-2'
+export const PROGRESS_TRACK = 'relative h-(--d-bar) overflow-hidden rounded-full bg-tonal'
 
 export const progressIconVariants = cva('icon size-(--d-icon)', {
   variants: {

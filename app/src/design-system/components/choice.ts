@@ -21,7 +21,7 @@ export const CHOICE_HINT =
 // A box or a circle at rest: the `outline` edge (the strong one in TV) on `tonal`; chosen it fills
 // with `surface-inverse` (clear, never the accent), the mark in `ink-inverse`.
 export const CHOICE_BOX =
-  'box-border size-(--d-box) flex-none border border-solid border-outline bg-tonal tv:border-strong'
+  'box-border size-(--d-box) flex-none border-(length:--d-box-border) border-solid border-outline bg-tonal'
 // Chosen (`data-state` on the row: `on`, or `mixed` for a Checkbox).
 export const CHOICE_ON =
   'choice-mixed:border-surface-inverse choice-mixed:bg-surface-inverse choice-on:border-surface-inverse choice-on:bg-surface-inverse'
