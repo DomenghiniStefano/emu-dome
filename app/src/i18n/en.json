@@ -3552,6 +3552,9 @@
     },
     "pad": {
       "menu": "Quick menu"
+    },
+    "slot": {
+      "empty": "Empty"
     }
   }
 }

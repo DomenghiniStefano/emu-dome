@@ -50,4 +50,6 @@ export const dsTexts = (): DsTexts => ({
   scopeChangedOnly: t('ds.scope.changedOnly'),
   scopeAppWide: t('ds.scope.appWide'),
   scopeConsole: t('ds.scope.console', { name: '{name}' }),
+  // Ridisegno 10
+  slotEmpty: t('ds.slot.empty'),
 })

@@ -76,6 +76,8 @@ export const TEST_TEXTS: DsTexts = {
   scopeChangedOnly: 'Changed only',
   scopeAppWide: 'They apply to the whole app.',
   scopeConsole: 'Console: {name}',
+  // Ridisegno 10
+  slotEmpty: 'Empty',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

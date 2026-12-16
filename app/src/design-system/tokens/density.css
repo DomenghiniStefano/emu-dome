@@ -347,3 +347,28 @@
   --d-scope-cols: minmax(min-content, 1fr);
   --d-scope-icon: var(--d-icon);
 }
+
+/* Ridisegno 10: the quick menu's and the saves' density variables (bundle.css 1059-1061, 1078-1080).
+   - `--d-slot-w`: a SlotTile grid's narrowest column, 160 / 140 / 240.
+   - `--d-tool-w`, `--d-tool-h`: a ToolTiles grid's narrowest column and a tile's height. The phone's
+     tile is 72 (bundle.css 1568 `[data-density="touch"] .ed-tool{min-height:72px}` beats the 76 the
+     variable declares, and nothing else on the phone reads it). */
+:root,
+[data-density],
+[data-layout] {
+  --d-slot-w: 160px;
+  --d-tool-w: 120px;
+  --d-tool-h: 64px;
+  /* Name not in the Kit: a low tool tile (`ed-tools--low`) is two thirds as tall (bundle.css 1262). */
+  --d-tool-low-h: calc(var(--d-tool-h) * 2 / 3);
+}
+[data-density='touch'] {
+  --d-slot-w: 140px;
+  --d-tool-w: 72px;
+  --d-tool-h: 72px;
+}
+[data-layout='tv'] {
+  --d-slot-w: calc(240px * var(--tv-scale));
+  --d-tool-w: calc(200px * var(--tv-scale));
+  --d-tool-h: calc(120px * var(--tv-scale));
+}

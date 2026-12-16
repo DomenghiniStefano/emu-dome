@@ -80,6 +80,9 @@ export interface DsTexts {
   scopeChangedOnly: string
   scopeAppWide: string
   scopeConsole: string
+  // Ridisegno 10: the quick menu's and the saves' words.
+  /** A slot that holds nothing, in place of when it was saved: «Vuoto». */
+  slotEmpty: string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')
