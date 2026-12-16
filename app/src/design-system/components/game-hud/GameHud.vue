@@ -1,0 +1,57 @@
+<script setup lang="ts">
+// What EmuDome writes over the game while it runs (Kit «GameHud», `ed-hud`): no parts of its own,
+// Badges over the cover (`BadgeTone.Cover`) and a Snackbar. Laid over the game's rectangle: the
+// caller puts it inside the element that holds the game's picture.
+//
+// - `speed` («4×», lib/formats.ts `speedText`), `paused`, `fps` («59,7 FPS»): each only when it
+//   says something (a speed other than 1×, the game paused, «Mostra i fotogrammi al secondo» on).
+//   Speed and pause are in a `role="status"` region, announced when they change; the frames per
+//   second stay out of it (`aria-hidden`), they change several times a second.
+// - `hint`: the keys that open the quick menu (desktop Esc and Home, TV the controller's Home),
+//   shown while set: «Esc o Home per il menu rapido», a Snackbar on the game (`aria-live="polite"`).
+//   The game screen shows it when the game starts and takes it away after 4 s. Never on the phone.
+import { computed } from 'vue'
+import { useDsTexts } from '@/design-system/lib/texts'
+import { Badge, BadgeTone } from '@/design-system/components/badge'
+import { Kbd } from '@/design-system/components/kbd'
+import { Snackbar, SnackbarHostForm } from '@/design-system/components/snackbar'
+import { textParts } from '@/design-system/components/tester-card/testerCard'
+import { HUD, HUD_HINT, HUD_KEYS, HUD_ROW, HUD_STATUS } from './variants'
+
+const props = defineProps<{
+  speed?: string
+  paused?: boolean
+  fps?: string
+  hint?: string[]
+}>()
+
+const texts = useDsTexts()
+const hintParts = computed(() => textParts(texts.value.hudHint))
+const shown = computed(() => !!props.speed || props.paused || !!props.fps)
+</script>
+
+<template>
+  <div data-slot="ed-hud-layer" :class="HUD">
+    <div v-if="shown" data-slot="ed-hud" :class="HUD_ROW">
+      <span role="status" :class="HUD_STATUS">
+        <Badge v-if="speed" :tone="BadgeTone.Cover">{{ speed }}</Badge>
+        <Badge v-if="paused" :tone="BadgeTone.Cover">{{ texts.hudPaused }}</Badge>
+      </span>
+      <Badge v-if="fps" :tone="BadgeTone.Cover" aria-hidden="true">{{ fps }}</Badge>
+    </div>
+    <div aria-live="polite" :class="HUD_HINT">
+      <Snackbar v-if="hint?.length" :form="SnackbarHostForm.Game">
+        <template v-for="(part, i) in hintParts" :key="i">
+          <span v-if="'place' in part" :class="HUD_KEYS">
+            <template v-for="(key, k) in hint" :key="key">
+              <!-- The spaces are for the screen reader; the row's gap draws them. -->
+              <template v-if="k > 0">{{ ` ${texts.hudOr} ` }}</template>
+              <Kbd>{{ key }}</Kbd>
+            </template>
+          </span>
+          <template v-else>{{ part.text }}</template>
+        </template>
+      </Snackbar>
+    </div>
+  </div>
+</template>

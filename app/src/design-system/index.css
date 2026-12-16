@@ -91,8 +91,9 @@
 @custom-variant in-popover-body ([data-slot='ed-popover__body'] &);
 
 /* Ridisegno 11: the patterns' places, by slots with `__` (see above). `in-shell-main:` a page right
-   inside the AppShell's content (`.ed-shell__main > .ed-page`, its TV top); `in-palette-results:`
-   a row of the search's results (`.ed-palette .ed-item`); `shell-has-haze:` the shell or its
-   content holding the haze (`:has(> .ed-haze)`, its stacking context). */
+   inside the AppShell's content (`.ed-shell__main > .ed-page`, its TV top); `in-shell-bar:` inside
+   its top bar (`.ed-shell__bar > .ed-input--trigger`, the search's size and ground);
+   `in-palette-results:` a row of the search's results (`.ed-palette .ed-item`). */
 @custom-variant in-shell-main ([data-slot='ed-shell__main'] > &);
+@custom-variant in-shell-bar ([data-slot='ed-shell__bar'] &);
 @custom-variant in-palette-results ([data-slot='ed-palette__results'] &);

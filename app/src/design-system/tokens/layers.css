@@ -44,3 +44,12 @@
 @utility z-hints-scrim {
   z-index: var(--z-hints-scrim);
 }
+
+/* Ridisegno 11: pending (bundle.css `.ed-haze{z-index:-1}`, no name): the cover haze, behind
+   everything of the shell it lies in (the shell is its stacking context). */
+:root {
+  --z-haze: -1;
+}
+@utility z-haze {
+  z-index: var(--z-haze);
+}
