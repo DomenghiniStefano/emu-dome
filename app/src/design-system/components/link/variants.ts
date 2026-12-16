@@ -9,6 +9,9 @@ export const LinkPlacement = {
   Inline: 'inline',
   // On its own (`--standalone`): with its arrow, and on the phone a target of 48.
   Standalone: 'standalone',
+  // Ridisegno 09: the way back of a page (`ed-hero__back`, «Libreria»): on its own, its arrow
+  // (`arrow-left`) before the words.
+  Back: 'back',
 } as const
 export type LinkPlacement = (typeof LinkPlacement)[keyof typeof LinkPlacement]
 
@@ -19,6 +22,7 @@ export const linkVariants = cva(
       placement: {
         [LinkPlacement.Inline]: '',
         [LinkPlacement.Standalone]: 'touch-target',
+        [LinkPlacement.Back]: 'touch-target',
       },
     },
     defaultVariants: { placement: LinkPlacement.Inline },

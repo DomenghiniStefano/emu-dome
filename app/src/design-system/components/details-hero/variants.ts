@@ -1,0 +1,80 @@
+import { cva } from 'class-variance-authority'
+
+// Kit «DetailsHero» (DS v2, v2.1): the head of a game's details (what it is, how long you played,
+// the way back in), the Library's head in TV, and the scenes that open and close a game. It is the
+// Scene: the haze of the cover's colours behind it (not on the phone, nor in Nero or with less
+// transparency: `haze-opacity`), its Medium buttons on the plain tonal veil (`Surface.Hero`).
+
+// Its form (Kit `ed-hero--game`, `ed-hero--center`).
+export const HeroForm = {
+  // The details' head: back link, cover, console, name, time, actions.
+  Plain: 'plain',
+  // The phone's band in the game's light (`--game`): the game's colour at a fixed lightness from
+  // the top bar down, closed at the foot with radius 28; the actions after it, outside. In Chiaro
+  // `surface`. On the desktop and in TV it changes nothing but where the actions go: the phone's.
+  Game: 'game',
+  // The scenes that open and close a game (`--center`): the content in the middle, 16 apart, no
+  // way back and no actions; the state and a Progress in the default slot.
+  Center: 'center',
+} as const
+export type HeroForm = (typeof HeroForm)[keyof typeof HeroForm]
+
+export const heroVariants = cva(
+  'relative isolate flex flex-col gap-4 overflow-hidden bg-bg px-layout-margin pt-3 pb-6 font-sans text-ink touch:px-layout-margin-touch touch:pt-2 touch:pb-4 tv:gap-8 tv:px-layout-margin-tv tv:pt-layout-margin-y-tv tv:pb-12',
+  {
+    variants: {
+      form: {
+        [HeroForm.Plain]: '',
+        [HeroForm.Game]:
+          'touch:rounded-b-2xl touch:bg-(--game-card) touch:pt-1 touch:pb-6 light:touch:bg-surface',
+        [HeroForm.Center]: 'items-center justify-center text-center tv:gap-4',
+      },
+    },
+    defaultVariants: { form: HeroForm.Plain },
+  },
+)
+
+/** The haze behind the head (`.ed-hero::before`): none on the phone. */
+export const HERO_HAZE = 'haze-hero touch:hidden'
+/** «Libreria» with the arrow, `caption` in `ink-muted` (`ink` in Chiaro); none in TV (B goes back). */
+export const HERO_BACK =
+  'self-start text-(length:--d-caption-fs) leading-(--d-caption-lh) text-ink-muted light:text-ink tv:hidden'
+/** Cover and text side by side, at their foot; on the phone the cover at the top beside the name,
+ * the actions under both. */
+export const HERO_MAIN =
+  'flex items-end gap-6 touch:grid touch:grid-cols-(--d-media-cols) touch:content-start touch:items-start touch:gap-x-4 touch:gap-y-1 tv:gap-14'
+export const HERO_COVER = 'touch:row-span-3'
+export const HERO_TEXT = 'flex min-w-0 flex-1 flex-col gap-1 touch:contents'
+/** The console's full name, `subhead` 500 in `ink-muted` (`ink` in Chiaro). */
+export const HERO_CONSOLE =
+  'm-0 text-(length:--d-subhead-fs) leading-(--d-subhead-lh) font-medium text-ink-muted light:text-ink touch:col-start-2'
+/** The name, never cut (the one place it is read whole): `display` 500, balanced, about 28
+ * characters a line; the phone's `title` size. */
+export const heroTitleVariants = cva(
+  'm-0 max-w-(--d-hero-title-max) text-display text-balance touch:col-start-2 touch:text-(length:--text-title-touch) touch:leading-(--text-title-touch--line-height) touch:tracking-hero-touch tv:text-display-tv',
+  {
+    variants: { missing: { true: 'text-ink-muted', false: '' } },
+    defaultVariants: { missing: false },
+  },
+)
+/** The time played, `body` in `ink-muted` (`ink` in Chiaro). */
+export const HERO_META =
+  'm-0 text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-ink-muted light:text-ink tv:font-book touch:col-start-2'
+/** «Riprendi», the favourites, «…», all Large; on the phone «Riprendi» wide and the two icons. */
+export const heroActionsVariants = cva(
+  'mt-3 flex flex-wrap items-center gap-2 touch:col-span-full touch:mt-4 touch:grid touch:grid-cols-(--d-hero-actions) tv:mt-6 tv:gap-4',
+  {
+    variants: {
+      // The phone's band: the actions after it, outside, at the page's margins.
+      outside: {
+        true: 'touch:m-0 touch:px-layout-margin-touch touch:pt-4',
+        false: '',
+      },
+    },
+    defaultVariants: { outside: false },
+  },
+)
+/** The favourites: on the phone the heart alone, its words kept for a screen reader. */
+export const HERO_FAV = 'touch:w-(--d-ctl) touch:justify-center touch:px-0'
+export const HERO_FAV_TEXT = 'touch:sr-only'
+export const HERO_WARNING = 'mt-1 touch:col-span-full'

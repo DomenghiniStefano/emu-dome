@@ -1,0 +1,68 @@
+import { describe, expect, it, vi } from 'vitest'
+import { h } from 'vue'
+import { dispatchNav } from '@/nav'
+import { scope, useNavHarness } from '@/design-system/components/navHarness'
+import DetailsHero from './DetailsHero.vue'
+import { HeroForm } from './variants'
+
+useNavHarness()
+
+const game = {
+  title: 'Pocket Quest',
+  color: '#2f5d8a',
+  consoleName: 'Game Boy Advance',
+  meta: '14 h of play',
+}
+const buttons = (root: Element) => [
+  ...root.querySelectorAll<HTMLElement>('[data-slot="ed-hero__actions"] button'),
+]
+
+describe('DetailsHero', () => {
+  it('is a section named by the game; the focus starts on «Resume»; each action does its own', async () => {
+    const onBack = vi.fn()
+    const onPlay = vi.fn()
+    const onFavourite = vi.fn()
+    const root = await scope(() => [
+      h(DetailsHero, { ...game, resume: true, favourite: true, onBack, onPlay, onFavourite }),
+    ])
+    const section = root.querySelector('[data-slot="ed-hero"]')!
+    const title = section.querySelector('h1')!
+    expect(section.getAttribute('aria-labelledby')).toBe(title.id)
+    const [play, fav] = buttons(root)
+    expect(document.activeElement).toBe(play)
+    expect(play!.textContent).toBe('Resume')
+    expect(fav!.textContent).toBe('Remove from favourites')
+    dispatchNav('confirm')
+    expect(onPlay).toHaveBeenCalledTimes(1)
+    fav!.click()
+    expect(onFavourite).toHaveBeenCalledTimes(1)
+    root.querySelector<HTMLElement>('[data-slot="ed-hero__back"]')!.click()
+    expect(onBack).toHaveBeenCalledTimes(1)
+  })
+
+  it('a file that is gone: «Play» unavailable, described by what to do', async () => {
+    const onPlay = vi.fn()
+    const root = await scope(() => [h(DetailsHero, { ...game, missing: true, onPlay })])
+    const [play] = buttons(root)
+    const warning = root.querySelector('[data-slot="ed-field__warning"]')!
+    expect(warning.textContent).toContain('The game file is gone.')
+    expect(play!.getAttribute('aria-disabled')).toBe('true')
+    expect(play!.getAttribute('aria-describedby')).toBe(warning.id)
+    expect(play!.hasAttribute('data-nav-initial')).toBe(false)
+    play!.click()
+    expect(onPlay).not.toHaveBeenCalled()
+  })
+
+  it('the phone band puts the actions after it; the scenes have neither way back nor actions', async () => {
+    const root = await scope(() => [
+      h(DetailsHero, { ...game, form: HeroForm.Game }),
+      h(DetailsHero, { ...game, form: HeroForm.Center }, () => h('p', 'Loading')),
+    ])
+    const [band, scene] = [...root.querySelectorAll('[data-slot="ed-hero"]')]
+    expect(band!.querySelector('[data-slot="ed-hero__actions"]')).toBeNull()
+    expect(band!.nextElementSibling!.getAttribute('data-slot')).toBe('ed-hero__actions')
+    expect(scene!.querySelector('[data-slot="ed-hero__back"]')).toBeNull()
+    expect(scene!.querySelector('[data-slot="ed-hero__actions"]')).toBeNull()
+    expect(scene!.textContent).toContain('Loading')
+  })
+})
