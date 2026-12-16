@@ -3,13 +3,16 @@ import type { CloudGame, StorageBreakdown, StorageGame, StorageQuickGame } from 
 import {
   barSlices,
   byWeight,
+  focusAfterRemoval,
   gameAction,
   gamePicked,
   onDriveSet,
   pickKey,
   pickedBytes,
   pickedSlots,
+  rowChecked,
   toggleGame,
+  usedPercent,
 } from './storage'
 
 const GIB = 1024 ** 3
@@ -55,6 +58,27 @@ describe('the space bar', () => {
   it('without the disk size shares only what EmuDome has', () => {
     const s = barSlices(breakdown({ total: null, free: null, otherAppsBytes: null }))
     expect(s.map(x => Math.round(x.percent))).toEqual([67, 17, 17, 0])
+  })
+
+  it('the meter is the disk in use, none without its size or its free room', () => {
+    expect(usedPercent(breakdown())).toBe(90)
+    expect(usedPercent(breakdown({ total: null }))).toBeNull()
+    expect(usedPercent(breakdown({ free: null }))).toBeNull()
+  })
+})
+
+describe('the focus after a game went', () => {
+  const buttons = (n: number) => Array.from({ length: n }, () => document.createElement('button'))
+  it('goes to the next row with an action, else the one before, else the fallback', () => {
+    const [a, b, c, other] = buttons(4)
+    for (const el of [a, b, c, other]) document.body.append(el!)
+    // The rows now, after the one at 1 went: a, (none), c.
+    focusAfterRemoval([a!, null, c!], 1, other!)
+    expect(document.activeElement).toBe(c)
+    focusAfterRemoval([a!, null], 1, other!)
+    expect(document.activeElement).toBe(a)
+    focusAfterRemoval([null], 0, other!)
+    expect(document.activeElement).toBe(other)
   })
 })
 
@@ -110,6 +134,7 @@ describe('the quick saves picked', () => {
     const one = new Set([pickKey('gba:1', 1)])
     expect(gamePicked(gba, one)).toBe('indeterminate')
     expect(gamePicked(nds, one)).toBe(false)
+    expect(rowChecked(gamePicked(gba, one))).toBe('mixed')
     expect(toggleGame(gba, one).size).toBe(2)
   })
 })

@@ -1,15 +1,15 @@
-// «Gestisci lo spazio» (Trello #29, S1–S3), in Italian. `spaceRow` gives the schema a Saves page
+// «Spazio» (Trello #29, S1–S3; redesign r12, Ridisegno 26), in Italian. `spaceRow` gives the schema a Saves page
 // with its row; `storage: "low"` shows E13; `cloud: "in"` tells which games Drive has (the mock's
 // `cloud_games`: «Coral Orbit» and «Dual Screen Tales»). Named `space-<screen>-<size>`: the
 // Galaxy S23 as its webview reports itself (`p780` 360 × 780, `l780` 780 × 360) and the desktop
 // (`d1280` 1280 × 800).
 //
 // - `e13`: the shell with E13's warning (the phone only);
-// - `page`: E13's «Gestisci lo spazio» (on the desktop, Settings › Salvataggi's row): the screen;
-// - `page-end`: the same scrolled to its end («Altri dati»);
-// - `remove`: «Togli dal telefono» asked on the first game;
-// - `temp`: «Svuota» asked;
-// - `quick`: «Salvataggi rapidi › Scegli», one game picked;
+// - `page`: E13's «Libera spazio» (on the desktop, Settings › Salvataggi's row): the screen;
+// - `page-end`: the same scrolled to its end;
+// - `remove`: «Togli dal telefono» / «… da questo computer» asked on the first game;
+// - `temp`: «Svuota…» asked;
+// - `quick`: «Salvataggi rapidi › Scegli…», one game picked;
 // - `shots`: «Screenshot › Apri», one shot picked.
 
 const click = (re, sel = "button") =>
@@ -17,7 +17,7 @@ const click = (re, sel = "button") =>
 /** The desktop's rail or the phone's tab bar: the n-th section. */
 const section = (n) =>
   `(() => { const b = document.querySelectorAll('nav')[0].querySelectorAll('button')[${n}]; b && b.click(); return !!b })()`;
-const fromE13 = click("^Gestisci lo spazio");
+const fromE13 = click("^Libera spazio");
 // Settings › Salvataggi by its category in the page (the rail has a «Salvataggi» too), its row.
 const fromSettings = [
   section(4),
@@ -32,10 +32,10 @@ const SCREENS = {
   page: (phone) => open(phone),
   "page-end": (phone) => [...open(phone), scrollEnd],
   remove: (phone) => [...open(phone), click("^Togli da")],
-  temp: (phone) => [...open(phone), scrollEnd, click("^Svuota$")],
+  temp: (phone) => [...open(phone), scrollEnd, click("^Svuota…$")],
   quick: (phone) => [
     ...open(phone),
-    click("^Scegli$"),
+    click("^Scegli…$"),
     click("^Dual Screen Tales"),
   ],
   shots: (phone) => [
