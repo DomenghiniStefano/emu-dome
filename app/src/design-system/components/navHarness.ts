@@ -76,6 +76,24 @@ export const TEST_TEXTS: DsTexts = {
   scopeChangedOnly: 'Changed only',
   scopeAppWide: 'They apply to the whole app.',
   scopeConsole: 'Console: {name}',
+  // Ridisegno 09
+  gamePlay: 'Play',
+  gameResume: 'Resume',
+  gamePlayName: 'Play: {name}',
+  gameResumeName: 'Resume: {name}',
+  gameOpen: 'Open the details of {name}',
+  gameActions: 'Actions on the game',
+  gameVersions: (n: number) => `${n} versions`,
+  gameRemote: 'On Google Drive · {size}',
+  gameFolderMissing: 'Folder not reachable',
+  gameFileMissing: 'The game file is gone.',
+  continueOpen: "{name}: open the game's details",
+  continueFrom: 'Resumes from: {from}',
+  heroBack: 'Library',
+  heroFavAdd: 'Add to favourites',
+  heroFavRemove: 'Remove from favourites',
+  heroMore: 'More actions',
+  savesSetAside: 'Set aside',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

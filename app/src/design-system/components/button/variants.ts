@@ -113,6 +113,15 @@ export const buttonVariants = cva(
         class:
           'text-danger not-aria-disabled:not-aria-pressed:pointer-hover:bg-danger-hover not-aria-disabled:not-aria-pressed:pointer-hover:text-ink',
       },
+      // Ridisegno 09: a Medium in the game's details head goes back to `surface-raised` on the
+      // phone and in Nero (bundle.css 942, `[data-density="touch"] .ed-hero .ed-btn--medium,
+      // [data-theme="black"] .ed-hero .ed-btn--medium`; README «La Scena»).
+      {
+        emphasis: ButtonEmphasis.Medium,
+        tone: ButtonTone.Neutral,
+        class:
+          'touch:in-data-[surface=hero]:bg-(--surface-raised) in-data-[theme=black]:in-data-[surface=hero]:bg-(--surface-raised)',
+      },
     ],
     defaultVariants: {
       emphasis: ButtonEmphasis.Medium,

@@ -347,3 +347,124 @@
   --d-scope-cols: minmax(min-content, 1fr);
   --d-scope-icon: var(--d-icon);
 }
+/* Ridisegno 09: the games' components. The Kit's `--d-tile-w` (a cover tile's least column, bundle.css
+   `.ed-root … --d-tile-w`); names not in the Kit, for the values bundle.css writes on its density
+   selectors (Fase 3 «Libreria», R7, R8, DS v2.1):
+   - `--d-tiles-cols`: the grid of tiles (`.ed-tiles`; TV seven columns).
+   - `--d-cover-hero`, `--d-cover-hero-compact`, `--d-cover-small`, `--d-cover-thumb`: a cover's
+     widths (`.ed-cover--hero` 192 · 112 · 280, `--hero-compact` TV 200, `--small`, `--thumb`).
+   - `--d-cover-r`, `--d-cover-r-row`, `--d-cover-r-thumb`: its radius (12, rows 8, thumbnails 4;
+     every cover 16 in TV, `[data-layout="tv"] .ed-cover`).
+   - `--d-cover-mono`, `--d-cover-mono-hero`: the mark's size, a whole cell of Geist Pixel (52.63 =
+     cell 2, 78.95 = cell 3, 105.26 = cell 4: never scaled, or the cell breaks).
+   - `--d-continue-shot`, `--d-continue-shot-r`: a continue card's picture (168 · 120 · the whole
+     card in TV) and its radius (the card's less 12; TV none).
+   - `--d-continues-cols`: the row of continue cards (desktop 360 columns, TV four).
+   - `--d-continue-w`: a continue card on the phone, 300 in its row that scrolls.
+   - `--d-tile-ring-off`, `--d-tile-ring-off-stack`: the ring around a tile's cover, 6 further
+     out on a game with versions; in TV divided by the growth, so it stays the same.
+   - The gaps and paddings drawn for TV at 1920 × 1080, scaled by `--tv-scale` there:
+     `--d-tiles-gap-x` / `-y` (16 × 28 · 12 × 20 · 40 × 48), `--d-tile-gap` (10, TV 16),
+     `--d-continues-gap` (16 · 12 · 40); the continue card in TV, upright: `--d-continue-x` (24),
+     `--d-continue-pb` (20), `--d-continue-gap` (4), `--d-continue-shot-mb` (12), read by `tv:`
+     classes only; the details head: `--d-hero-gap` (16, TV 32), `--d-hero-pb` (TV 48, read by a
+     `tv:` class only), `--d-hero-main-gap` (24, TV 56), `--d-hero-actions-mt` (12 · 16 · 24),
+     `--d-hero-actions-gap` (8, TV 16). */
+:root,
+[data-density],
+[data-layout] {
+  --d-tile-w: 152px;
+  --d-tiles-cols: repeat(auto-fill, minmax(var(--d-tile-w), 1fr));
+  --d-cover-hero: 192px;
+  --d-cover-hero-compact: var(--d-cover-hero);
+  --d-cover-small: 96px;
+  --d-cover-thumb: 32px;
+  --d-cover-r: var(--radius-md);
+  --d-cover-r-row: var(--radius-sm);
+  --d-cover-r-thumb: var(--radius-xs);
+  --d-cover-mono: 52.63px;
+  --d-cover-mono-hero: 52.63px;
+  --d-continue-shot: 168px;
+  --d-continue-shot-r: calc(var(--d-r-card) - 12px);
+  --d-continues-cols: repeat(auto-fill, minmax(360px, 1fr));
+  --d-continue-w: auto;
+  --d-tile-ring-off: var(--d-ring-off);
+  --d-tile-ring-off-stack: calc(var(--d-ring-off) + 6px);
+  --d-tiles-gap-x: var(--spacing-4);
+  --d-tiles-gap-y: var(--spacing-7);
+  --d-tile-gap: var(--spacing-2\.5);
+  --d-continues-gap: var(--spacing-4);
+  --d-hero-gap: var(--spacing-4);
+  --d-hero-main-gap: var(--spacing-6);
+  --d-hero-actions-mt: var(--spacing-3);
+  --d-hero-actions-gap: var(--spacing-2);
+}
+[data-density='touch'] {
+  --d-tile-w: 104px;
+  --d-cover-hero: 112px;
+  --d-cover-small: 80px;
+  --d-continue-shot: 120px;
+  --d-continue-w: 300px;
+  --d-tiles-gap-x: var(--spacing-3);
+  --d-tiles-gap-y: var(--spacing-5);
+  --d-continues-gap: var(--spacing-3);
+  --d-hero-actions-mt: var(--spacing-4);
+}
+[data-layout='tv'] {
+  --d-tile-w: calc(200px * var(--tv-scale));
+  --d-tiles-cols: repeat(7, minmax(0, 1fr));
+  --d-cover-hero: calc(280px * var(--tv-scale));
+  --d-cover-hero-compact: calc(200px * var(--tv-scale));
+  --d-cover-small: calc(168px * var(--tv-scale));
+  --d-cover-thumb: calc(56px * var(--tv-scale));
+  --d-cover-r: var(--radius-lg);
+  --d-cover-r-row: var(--radius-lg);
+  --d-cover-r-thumb: var(--radius-lg);
+  --d-cover-mono: 78.95px;
+  --d-cover-mono-hero: 105.26px;
+  --d-continue-shot: 100%;
+  --d-continue-shot-r: 0px;
+  --d-continues-cols: repeat(4, minmax(0, 1fr));
+  --d-tile-ring-off: calc(var(--d-ring-off) / var(--scale-focus-tv));
+  --d-tile-ring-off-stack: var(--d-tile-ring-off);
+  --d-tiles-gap-x: calc(40px * var(--tv-scale));
+  --d-tiles-gap-y: calc(48px * var(--tv-scale));
+  --d-tile-gap: calc(16px * var(--tv-scale));
+  --d-continues-gap: calc(40px * var(--tv-scale));
+  --d-continue-x: calc(24px * var(--tv-scale));
+  --d-continue-pb: calc(20px * var(--tv-scale));
+  --d-continue-gap: calc(4px * var(--tv-scale));
+  --d-continue-shot-mb: calc(12px * var(--tv-scale));
+  --d-hero-gap: calc(32px * var(--tv-scale));
+  --d-hero-pb: calc(48px * var(--tv-scale));
+  --d-hero-main-gap: calc(56px * var(--tv-scale));
+  --d-hero-actions-mt: calc(24px * var(--tv-scale));
+  --d-hero-actions-gap: calc(16px * var(--tv-scale));
+}
+/* Ridisegno 09, pending (bundle.css writes them with no name): the games' values that hold at
+   every density.
+   - `--media-cols`: a picture's column and the text's (a continue card, the phone's details head).
+   - `--gamerow-rule`: where the separator starts between two game rows (after the 48 cover); set
+     on every density selector, since it reads the density's card padding.
+   - `--continues-cols-lead`, `--continue-rows-lead`, `--continue-cols-rest`,
+     `--continue-shot-lead`, `--continue-shot-rest`, `--continue-gap-rest`: the desktop's «scene +
+     list», the first card and the others (264 / 108 pictures, the rows of the first, the columns of
+     the others, 14 apart).
+   - `--hero-title-max`: the game's name in its head, about 28 characters a line.
+   - `--hero-actions`: the head's buttons on the phone, «Riprendi» wide, the two icons. */
+:root {
+  --media-cols: auto minmax(0, 1fr);
+  --continues-cols-lead: 1.25fr 1fr;
+  --continue-rows-lead: auto auto auto 1fr;
+  --continue-cols-rest: auto minmax(0, 1fr) auto;
+  --continue-shot-lead: 264px;
+  --continue-shot-rest: 108px;
+  --continue-gap-rest: 14px;
+  --hero-title-max: 28ch;
+  --hero-actions: 1fr auto auto;
+}
+:root,
+[data-density],
+[data-layout] {
+  --gamerow-rule: calc(var(--d-card-pad) + 48px + var(--spacing-4));
+}

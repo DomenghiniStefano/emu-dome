@@ -3552,6 +3552,25 @@
     },
     "pad": {
       "menu": "Menu rapido"
+    },
+    "game": {
+      "play": "Gioca",
+      "resume": "Riprendi",
+      "playName": "Gioca: {name}",
+      "resumeName": "Riprendi: {name}",
+      "open": "Apri i dettagli di {name}",
+      "actions": "Azioni sul gioco",
+      "versions": "Nessuna versione | {n} versione | {n} versioni",
+      "remote": "Su Google Drive · {size}",
+      "folderMissing": "Cartella non raggiungibile",
+      "fileMissing": "Il file del gioco non si trova più. Ricollega il disco o aggiungi di nuovo la sua cartella.",
+      "continueOpen": "{name}: apri la scheda del gioco",
+      "from": "Riparte da: {from}",
+      "back": "Libreria",
+      "favAdd": "Aggiungi ai preferiti",
+      "favRemove": "Togli dai preferiti",
+      "more": "Altre azioni",
+      "setAside": "Messo da parte"
     }
   }
 }

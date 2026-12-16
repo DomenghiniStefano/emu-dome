@@ -1,0 +1,58 @@
+import { cva } from 'class-variance-authority'
+
+// Kit «ContinueCard» (DS v2, R8): «Continua a giocare», at the top of the Library: the last games,
+// their last moment's picture and the quickest way back in. The card takes the game's light (its
+// colour at a fixed lightness, `--game-card`) in the dark; in Chiaro and on the phone it is
+// `surface`, the colour only in the picture's well (`--game-well`).
+
+/** The row of cards (`ed-continues`): columns of 360 on the desktop, four in TV; with two cards or
+ * more the desktop's «scene + list» (the first takes the scene, the others are compact rows beside
+ * it); on the phone a row that scrolls sideways and stops on each card. */
+export const CONTINUES =
+  'grid grid-cols-(--d-continues-cols) gap-(--d-continues-gap) continues-scene:grid-cols-(--continues-cols-lead) continues-scene:gap-x-4 continues-scene:gap-y-3 touch:-mx-4 touch:flex touch:snap-x touch:snap-mandatory touch:scroll-px-4 touch:overflow-x-auto touch:px-4'
+
+/** The card: picture and text side by side; in TV upright, the picture 16:9 at its edges. The
+ * focus ring on the whole card while its link has the focus. */
+export const CONTINUE =
+  'relative box-border grid w-(--d-continue-w) min-w-0 grid-cols-(--media-cols) items-start gap-x-4 gap-y-1 rounded-(--d-r-card) bg-(--game-card) p-3 font-sans text-ink shadow-glass-edge light:bg-surface touch:flex-none touch:snap-start touch:bg-surface touch:shadow-none tv:flex tv:flex-col tv:gap-(--d-continue-gap) tv:overflow-hidden tv:p-0 tv:pb-(--d-continue-pb) continue-focus:outline-solid continue-focus:outline-(length:--d-ring) continue-focus:outline-offset-(--d-ring-off) continue-focus:outline-focus-ring ' +
+  'continue-lead:row-span-2 continue-lead:grid-rows-(--continue-rows-lead) continue-lead:gap-x-5 continue-lead:p-4 ' +
+  'continue-rest:grid-cols-(--continue-cols-rest) continue-rest:items-center continue-rest:gap-x-(--continue-gap-rest) continue-rest:gap-y-0 continue-rest:py-2 continue-rest:pr-3 continue-rest:pl-2'
+
+/** The last moment's picture, 3:2 in the game's well (TV 16:9 at the card's width); without one,
+ * the `save` icon. Dimmed when the game cannot be reached (grey in Chiaro). */
+export const continueShotVariants = cva(
+  'relative row-span-4 grid aspect-3/2 w-(--d-continue-shot) flex-none place-items-center self-start overflow-hidden rounded-(--d-continue-shot-r) bg-(--game-well) text-ink-faint touch:row-span-3 tv:mb-(--d-continue-shot-mb) tv:aspect-video in-continue-lead:w-(--continue-shot-lead) in-continue-lead:rounded-xs in-continue-rest:row-span-3 in-continue-rest:w-(--continue-shot-rest) in-continue-rest:rounded-sm',
+  {
+    variants: {
+      missing: { true: 'opacity-muted light:opacity-muted-light light:grayscale', false: '' },
+    },
+    defaultVariants: { missing: false },
+  },
+)
+export const CONTINUE_SHOT_IMAGE = 'absolute inset-0 size-full object-contain'
+export const CONTINUE_SHOT_ICON = 'icon size-(--d-icon)'
+
+/** The body's parts sit in the card's grid. */
+export const CONTINUE_BODY = 'contents'
+/** The name, `subhead` 500 on two lines (the scene's `heading`, the list's `body`; TV `label` on
+ * one); its link covers the whole card. */
+export const continueTitleVariants = cva(
+  'col-start-2 row-start-1 m-0 line-clamp-2 pt-0.5 text-(length:--d-subhead-fs) leading-(--d-subhead-lh) font-medium tv:line-clamp-1 tv:px-(--d-continue-x) tv:pt-0 tv:text-(length:--text-label-tv) tv:leading-(--text-label-tv--line-height) in-continue-lead:text-(length:--text-heading) in-continue-lead:leading-(--text-heading--line-height) in-continue-rest:pt-0 in-continue-rest:text-(length:--text-body) in-continue-rest:leading-(--text-body--line-height)',
+  {
+    variants: { missing: { true: 'text-ink-muted', false: '' } },
+    defaultVariants: { missing: false },
+  },
+)
+// The clamp is the button's own: a button is a block of its own, its title's clamp cannot reach
+// inside it.
+export const CONTINUE_OPEN =
+  'm-0 line-clamp-2 tv:line-clamp-1 cursor-pointer appearance-none border-0 bg-transparent p-0 text-left font-sans text-inherit font-inherit before:absolute before:inset-0'
+/** Console and time («GBA · 14 h · oggi»). */
+export const CONTINUE_TEXT = 'col-start-2 row-start-2 tv:px-(--d-continue-x)'
+/** «Riparte da: …». */
+export const CONTINUE_FROM =
+  'col-start-2 row-start-3 m-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted tv:px-(--d-continue-x) tv:font-medium'
+/** The one action, above the card's link; on the phone the whole width; none in TV (A resumes). */
+export const CONTINUE_ACTIONS =
+  'relative col-start-2 row-start-4 mt-3 flex flex-wrap gap-2 touch:col-span-full touch:*:flex-1 tv:hidden in-continue-lead:self-end in-continue-rest:col-start-3 in-continue-rest:row-span-3 in-continue-rest:row-start-1 in-continue-rest:m-0'
+export const CONTINUE_WARNING = 'col-span-full tv:px-(--d-continue-x)'
