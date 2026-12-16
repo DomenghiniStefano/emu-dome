@@ -136,5 +136,6 @@ export const QM_SEP = 'm-0 h-0 w-full border-0 border-t border-line'
 
 // TV's first level: the slots and, beside them in a column of 480, Carica and Salva (1907, 1908).
 // The actions through `qm-actions:` (design-system/index.css: a slot with `__` never in brackets).
+// Outside TV `contents`: the row and the actions stay the section's children, with its gap.
 export const QM_SAVES =
-  'tv:grid tv:grid-cols-qm-saves-tv tv:items-end tv:gap-(--d-qm-saves-gap) tv:qm-actions:grid-cols-1 tv:qm-actions:content-end tv:qm-actions:gap-(--d-qm-saves-actions-gap)'
+  'contents tv:grid tv:grid-cols-qm-saves-tv tv:items-end tv:gap-(--d-qm-saves-gap) tv:qm-actions:grid-cols-1 tv:qm-actions:content-end tv:qm-actions:gap-(--d-qm-saves-actions-gap)'
