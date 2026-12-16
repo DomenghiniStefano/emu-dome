@@ -8,6 +8,7 @@ import {
   GAME_CARD,
   GAME_WELL,
   fixedLight,
+  gameColour,
   monogram,
   toOklch,
 } from './gameCover'
@@ -36,6 +37,13 @@ describe('the game colour at a fixed lightness', () => {
     expect(fixedLight('#808080', COVER_FIELD)).toBe('oklch(0.5 0.06 0)')
     expect(fixedLight('#808080', GAME_CARD)).toBe('oklch(0.31 0.03 0)')
     expect(fixedLight('teal', COVER_FIELD)).toBeUndefined()
+  })
+
+  it('falls back to the first cover colour when the colour is not one yet', () => {
+    expect(gameColour('', COVER_FIELD)).toBe('var(--cover-1)')
+    expect(gameColour('rgb(1 2 3)', GAME_CARD)).toBe('var(--cover-1)')
+    expect(gameColour('#ff0000', COVER_FIELD)).toBe('oklch(0.5 0.1 29.23)')
+    expect(gameColour('', COVER_MARK, 'var(--on-cover)')).toBe('var(--on-cover)')
   })
 })
 

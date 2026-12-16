@@ -5,10 +5,11 @@
 /** The grid (`ed-tiles`): columns of at least 152 · 104 (TV seven), 28 × 16 apart (phone 20 × 12,
  * TV 48 × 40). */
 export const TILES =
-  'grid grid-cols-(--d-tiles-cols) gap-x-4 gap-y-7 touch:gap-x-3 touch:gap-y-5 tv:gap-x-10 tv:gap-y-12'
+  'grid grid-cols-(--d-tiles-cols) gap-x-(--d-tiles-gap-x) gap-y-(--d-tiles-gap-y)'
 
 /** The tile: cover and text 10 apart (TV 16). */
-export const TILE = 'group/tile relative flex min-w-0 flex-col gap-2.5 font-sans text-ink tv:gap-4'
+export const TILE =
+  'group/tile relative flex min-w-0 flex-col gap-(--d-tile-gap) font-sans text-ink'
 
 /** The button over the whole tile that opens the details (`ed-tile__open`): it draws no ring of its
  * own, the cover does. */

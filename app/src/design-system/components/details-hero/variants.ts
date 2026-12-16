@@ -20,14 +20,18 @@ export const HeroForm = {
 export type HeroForm = (typeof HeroForm)[keyof typeof HeroForm]
 
 export const heroVariants = cva(
-  'relative isolate flex flex-col gap-4 overflow-hidden bg-bg px-layout-margin pt-3 pb-6 font-sans text-ink touch:px-layout-margin-touch touch:pt-2 touch:pb-4 tv:gap-8 tv:px-layout-margin-tv tv:pt-layout-margin-y-tv tv:pb-12',
+  'relative isolate flex flex-col overflow-hidden bg-bg px-layout-margin pt-3 pb-6 font-sans text-ink touch:px-layout-margin-touch tv:px-layout-margin-tv tv:pt-layout-margin-y-tv tv:pb-(--d-hero-pb)',
   {
+    // cva does not merge: a property a form changes is written in each form, never in the base
+    // (two classes of one variant and one property both apply, the stylesheet's order decides).
     variants: {
       form: {
-        [HeroForm.Plain]: '',
+        [HeroForm.Plain]: 'gap-(--d-hero-gap) touch:pt-2 touch:pb-4',
+        // The phone's band: 4 above, 24 below (bundle.css `.ed-hero--game`).
         [HeroForm.Game]:
-          'touch:rounded-b-2xl touch:bg-(--game-card) touch:pt-1 touch:pb-6 light:touch:bg-surface',
-        [HeroForm.Center]: 'items-center justify-center text-center tv:gap-4',
+          'gap-(--d-hero-gap) touch:rounded-b-2xl touch:bg-(--game-card) touch:pt-1 touch:pb-6 light:touch:bg-surface',
+        // 16 apart in every density (README «Al centro»).
+        [HeroForm.Center]: 'items-center justify-center gap-4 text-center touch:pt-2 touch:pb-4',
       },
     },
     defaultVariants: { form: HeroForm.Plain },
@@ -42,7 +46,7 @@ export const HERO_BACK =
 /** Cover and text side by side, at their foot; on the phone the cover at the top beside the name,
  * the actions under both. */
 export const HERO_MAIN =
-  'flex items-end gap-6 touch:grid touch:grid-cols-(--d-media-cols) touch:content-start touch:items-start touch:gap-x-4 touch:gap-y-1 tv:gap-14'
+  'flex items-end gap-(--d-hero-main-gap) touch:grid touch:grid-cols-(--media-cols) touch:content-start touch:items-start touch:gap-x-4 touch:gap-y-1'
 export const HERO_COVER = 'touch:row-span-3'
 export const HERO_TEXT = 'flex min-w-0 flex-1 flex-col gap-1 touch:contents'
 /** The console's full name, `subhead` 500 in `ink-muted` (`ink` in Chiaro). */
@@ -51,7 +55,7 @@ export const HERO_CONSOLE =
 /** The name, never cut (the one place it is read whole): `display` 500, balanced, about 28
  * characters a line; the phone's `title` size. */
 export const heroTitleVariants = cva(
-  'm-0 max-w-(--d-hero-title-max) text-display text-balance touch:col-start-2 touch:text-(length:--text-title-touch) touch:leading-(--text-title-touch--line-height) touch:tracking-hero-touch tv:text-display-tv',
+  'm-0 max-w-(--hero-title-max) text-display text-balance touch:col-start-2 touch:text-(length:--text-title-touch) touch:leading-(--text-title-touch--line-height) touch:tracking-hero-touch tv:text-display-tv',
   {
     variants: { missing: { true: 'text-ink-muted', false: '' } },
     defaultVariants: { missing: false },
@@ -60,18 +64,31 @@ export const heroTitleVariants = cva(
 /** The time played, `body` in `ink-muted` (`ink` in Chiaro). */
 export const HERO_META =
   'm-0 text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-ink-muted light:text-ink tv:font-book touch:col-start-2'
+export const HeroActionsPlace = {
+  /** In the head, at every density. */
+  Head: 'head',
+  /** In the head, except on the phone (the Game form). */
+  HeadWide: 'head-wide',
+  /** After the phone's band, on the phone only (the Game form). */
+  Band: 'band',
+} as const
+export type HeroActionsPlace = (typeof HeroActionsPlace)[keyof typeof HeroActionsPlace]
 /** «Riprendi», the favourites, «…», all Large; on the phone «Riprendi» wide and the two icons. */
 export const heroActionsVariants = cva(
-  'mt-3 flex flex-wrap items-center gap-2 touch:col-span-full touch:mt-4 touch:grid touch:grid-cols-(--d-hero-actions) tv:mt-6 tv:gap-4',
+  'flex-wrap items-center gap-(--d-hero-actions-gap) touch:col-span-full touch:grid-cols-(--hero-actions)',
   {
     variants: {
-      // The phone's band: the actions after it, outside, at the page's margins.
-      outside: {
-        true: 'touch:m-0 touch:px-layout-margin-touch touch:pt-4',
-        false: '',
+      // Where the row is drawn. The Game form draws it twice, in the head and after the phone's
+      // band, and CSS shows one per density (`display: none` keeps the other out of the focus
+      // order): a screen that grows past the phone, or TV coming on, keeps its actions in the head.
+      place: {
+        [HeroActionsPlace.Head]: 'mt-(--d-hero-actions-mt) flex touch:grid',
+        [HeroActionsPlace.HeadWide]: 'mt-(--d-hero-actions-mt) flex touch:hidden',
+        // After the band, at the page's margins (bundle.css `.ed-hero--game + .ed-hero__actions`).
+        [HeroActionsPlace.Band]: 'hidden touch:grid touch:px-layout-margin-touch touch:pt-4',
       },
     },
-    defaultVariants: { outside: false },
+    defaultVariants: { place: HeroActionsPlace.Head },
   },
 )
 /** The favourites: on the phone the heart alone, its words kept for a screen reader. */

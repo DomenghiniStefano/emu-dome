@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
-import { dispatchNav } from '@/nav'
+import { dispatchNav, focusInitial } from '@/nav'
 import { scope, useNavHarness } from '@/design-system/components/navHarness'
 import { MenuItem } from '@/design-system/components/menu'
 import DetailsHero from './DetailsHero.vue'
@@ -86,10 +86,57 @@ describe('DetailsHero', () => {
       h(DetailsHero, { ...game, form: HeroForm.Center }, () => h('p', 'Loading')),
     ])
     const [band, scene] = [...root.querySelectorAll('[data-slot="ed-hero"]')]
-    expect(band!.querySelector('[data-slot="ed-hero__actions"]')).toBeNull()
-    expect(band!.nextElementSibling!.getAttribute('data-slot')).toBe('ed-hero__actions')
+    // Two copies, one shown per density: in the head except on the phone, after the band only there.
+    const head = band!.querySelector('[data-slot="ed-hero__actions"]')!
+    expect(head.classList).toContain('touch:hidden')
+    expect(head.classList).not.toContain('hidden')
+    const after = band!.nextElementSibling!
+    expect(after.getAttribute('data-slot')).toBe('ed-hero__actions')
+    expect([...after.classList]).toEqual(expect.arrayContaining(['hidden', 'touch:grid']))
     expect(scene!.querySelector('[data-slot="ed-hero__back"]')).toBeNull()
     expect(scene!.querySelector('[data-slot="ed-hero__actions"]')).toBeNull()
     expect(scene!.textContent).toContain('Loading')
+  })
+
+  it('the Game form focuses and opens the copy that is laid out, one per density', async () => {
+    const menu = ref(false)
+    const root = await scope(() => [
+      h(
+        DetailsHero,
+        {
+          ...game,
+          form: HeroForm.Game,
+          menu: menu.value,
+          'onUpdate:menu': (v: boolean) => (menu.value = v),
+        },
+        { menu: () => h(MenuItem, {}, () => 'Hide') },
+      ),
+    ])
+    const [head, after] = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-hero__actions"]')]
+    const rects = HTMLElement.prototype.getClientRects
+    // happy-dom lays nothing out: a copy is «laid out» when CSS would show it at that density.
+    const showOnly = (shown: HTMLElement) =>
+      vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return shown.contains(this) ? rects.call(shown) : ([] as unknown as DOMRectList)
+      })
+    const cases: [HTMLElement, HTMLElement][] = [
+      [head!, after!],
+      [after!, head!],
+    ]
+    for (const [shown, hidden] of cases) {
+      const spy = showOnly(shown)
+      ;(document.activeElement as HTMLElement | null)?.blur()
+      focusInitial(root)
+      expect(shown.contains(document.activeElement)).toBe(true)
+      expect(hidden.contains(document.activeElement)).toBe(false)
+      menu.value = true
+      await settle()
+      expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1)
+      menu.value = false
+      await settle()
+      spy.mockRestore()
+    }
   })
 })

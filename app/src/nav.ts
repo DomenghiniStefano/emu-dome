@@ -183,7 +183,10 @@ function focusUnmoved(): boolean {
  */
 export function focusInitial(root: HTMLElement, { unlessMoved = false } = {}) {
   if (unlessMoved && !focusUnmoved()) return
-  const marked = root.querySelector<HTMLElement>(INITIAL)
+  // The first marked element laid out: a component may draw one control in two places, CSS
+  // showing one per density (DetailsHero's actions).
+  const all = [...root.querySelectorAll<HTMLElement>(INITIAL)]
+  const marked = all.find(el => el.getClientRects().length > 0) ?? all[0]
   focus(marked && !marked.matches(':disabled') ? marked : focusables(root)[0])
 }
 

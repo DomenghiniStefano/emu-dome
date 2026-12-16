@@ -54,6 +54,15 @@ export function fixedLight(hex: string, rule: FixedLight): string | undefined {
   return `oklch(${rule.l} ${round(c, 4)} ${round(o.h, 2)})`
 }
 
+/** The Kit's fallback where the colour is not one yet (an empty colour before it is read from the
+ * picture, an `rgb()` value): the first cover colour (`.ed-cover{--cover-bg:var(--cover-1)}`,
+ * `.ed-continue{--game:var(--cover-1)}`), so a cover or a card is never left transparent. */
+export const GAME_FALLBACK = 'var(--cover-1)'
+
+/** `fixedLight`, or `fallback` when `hex` is not a colour. */
+export const gameColour = (hex: string, rule: FixedLight, fallback = GAME_FALLBACK): string =>
+  fixedLight(hex, rule) ?? fallback
+
 /** A generated cover's mark: two initials (the first two words', or a lone word's first two
  * letters) and one letter, upper case. */
 export function monogram(title: string): { one: string; two: string } {

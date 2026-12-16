@@ -11,14 +11,14 @@
 //   above it. In TV there is no button: A on the card resumes (or plays).
 // - `missing`: the picture dimmed, the name `ink-muted`, «Riparte da» stays, why under it; the
 //   button unavailable and described by it.
-import { computed, useId } from 'vue'
+import { computed, onMounted, ref, useId, useTemplateRef } from 'vue'
 import { Play, Save } from '@lucide/vue'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { CardText } from '@/design-system/components/card'
 import { FieldNote, NoteTone } from '@/design-system/components/field'
 import { named } from '@/design-system/components/game'
 import { GameMissing } from '@/design-system/components/game-cover'
-import { GAME_CARD, GAME_WELL, fixedLight } from '@/design-system/components/game-cover/gameCover'
+import { GAME_CARD, GAME_WELL, gameColour } from '@/design-system/components/game-cover/gameCover'
 import { Surface } from '@/design-system/lib/surface'
 import { useDsTexts } from '@/design-system/lib/texts'
 import {
@@ -53,16 +53,26 @@ const texts = useDsTexts()
 const id = useId()
 const ids = { title: `${id}-title`, warning: `${id}-warning` }
 const colours = computed(() => ({
-  '--game-card': fixedLight(props.color, GAME_CARD),
-  '--game-well': fixedLight(props.color, GAME_WELL),
+  '--game-card': gameColour(props.color, GAME_CARD),
+  '--game-well': gameColour(props.color, GAME_WELL),
 }))
 const describedby = computed(() => (props.missing ? `${ids.title} ${ids.warning}` : ids.title))
 
 // In TV the card has no button: A on it resumes, unless the game cannot be reached (then the
-// details say why).
+// details say why); its link is named for what A does. TV is read again on each focus (the layout
+// can change while the card is shown).
+const inTv = (el: Element | null | undefined) => !!el?.closest('[data-layout="tv"]')
+const link = useTemplateRef<HTMLElement>('link')
+const tv = ref(false)
+onMounted(() => (tv.value = inTv(link.value)))
+const resumes = computed(() => tv.value && !props.missing)
+const linkName = computed(() =>
+  named(resumes.value ? texts.value.gameResumeName : texts.value.continueOpen, {
+    name: props.title,
+  }),
+)
 function open(e: MouseEvent) {
-  const tv = !!(e.currentTarget as Element).closest('[data-layout="tv"]')
-  if (tv && !props.missing) emit('play')
+  if (inTv(e.currentTarget as Element) && !props.missing) emit('play')
   else emit('open')
 }
 </script>
@@ -101,7 +111,9 @@ function open(e: MouseEvent) {
           data-slot="ed-continue__open"
           data-ring="inner"
           :class="CONTINUE_OPEN"
-          :aria-label="named(texts.continueOpen, { name: title })"
+          ref="link"
+          :aria-label="linkName"
+          @focus="tv = inTv(link)"
           @click="open"
         >
           {{ title }}

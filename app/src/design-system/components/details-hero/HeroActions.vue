@@ -3,15 +3,14 @@
 // High and where the focus starts in TV; the favourites, a Medium (the heart full and «Togli dai
 // preferiti» while the game is one; on the phone the heart alone, its words kept for a screen
 // reader); «…», a Low icon with the Menu (its items in the `menu` slot). DetailsHero's part.
-import { h } from 'vue'
+import { computed, h, useTemplateRef } from 'vue'
 import { Ellipsis, Heart, Play } from '@lucide/vue'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { Menu } from '@/design-system/components/menu'
-import { Surface } from '@/design-system/lib/surface'
 import { useDsTexts } from '@/design-system/lib/texts'
-import { HERO_FAV, HERO_FAV_TEXT, heroActionsVariants } from './variants'
+import { HERO_FAV, HERO_FAV_TEXT, HeroActionsPlace, heroActionsVariants } from './variants'
 
-defineProps<{
+const props = defineProps<{
   title: string
   consoleName: string
   resume?: boolean
@@ -19,11 +18,24 @@ defineProps<{
   missing?: boolean
   /** The missing file's warning, which describes «Riprendi». */
   warning: string
-  /** After the phone's band, outside it. */
-  outside?: boolean
+  /** Where the row is drawn: the head, or the Game form's two copies. */
+  place?: HeroActionsPlace
 }>()
 const emit = defineEmits<{ play: []; favourite: [] }>()
 const menu = defineModel<boolean>('menu', { default: false })
+// Of the Game form's two copies only the one laid out opens its Menu (a Menu's panel leaves the
+// row for the page, so the hidden copy's would show too).
+const root = useTemplateRef<HTMLElement>('root')
+const open = computed({
+  get: () =>
+    menu.value &&
+    (props.place === undefined ||
+      props.place === HeroActionsPlace.Head ||
+      !!root.value?.getClientRects().length),
+  set: value => {
+    menu.value = value
+  },
+})
 defineSlots<{ menu?: () => unknown }>()
 const texts = useDsTexts()
 
@@ -31,11 +43,7 @@ const FullHeart = (p: Record<string, unknown>) => h(Heart, { ...p, fill: 'curren
 </script>
 
 <template>
-  <div
-    data-slot="ed-hero__actions"
-    :data-surface="outside ? Surface.Hero : undefined"
-    :class="heroActionsVariants({ outside })"
-  >
+  <div ref="root" data-slot="ed-hero__actions" :class="heroActionsVariants({ place })">
     <Button
       :emphasis="ButtonEmphasis.High"
       :size="ButtonSize.Large"
@@ -58,7 +66,7 @@ const FullHeart = (p: Record<string, unknown>) => h(Heart, { ...p, fill: 'curren
     >
     <Menu
       v-if="$slots.menu"
-      v-model:open="menu"
+      v-model:open="open"
       :label="texts.gameActions"
       :title
       :meta="consoleName"

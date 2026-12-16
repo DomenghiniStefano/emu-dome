@@ -18,7 +18,7 @@
 import { computed, useId } from 'vue'
 import { FieldNote, NoteTone } from '@/design-system/components/field'
 import { CoverSize, GameCover } from '@/design-system/components/game-cover'
-import { GAME_CARD, fixedLight } from '@/design-system/components/game-cover/gameCover'
+import { GAME_CARD, gameColour } from '@/design-system/components/game-cover/gameCover'
 import { Link, LinkPlacement } from '@/design-system/components/link'
 import { Surface } from '@/design-system/lib/surface'
 import { useDsTexts } from '@/design-system/lib/texts'
@@ -32,6 +32,7 @@ import {
   HERO_META,
   HERO_TEXT,
   HERO_WARNING,
+  HeroActionsPlace,
   HeroForm,
   heroTitleVariants,
   heroVariants,
@@ -63,9 +64,10 @@ const texts = useDsTexts()
 
 const id = useId()
 const ids = { title: `${id}-title`, warning: `${id}-warning` }
-const colours = computed(() => ({ '--game-card': fixedLight(props.color, GAME_CARD) }))
+const colours = computed(() => ({ '--game-card': gameColour(props.color, GAME_CARD) }))
 const center = computed(() => props.form === HeroForm.Center)
-const outside = computed(() => props.form === HeroForm.Game)
+// The Game form draws its actions twice, in the head and after the phone's band; CSS shows one.
+const band = computed(() => props.form === HeroForm.Game)
 </script>
 
 <template>
@@ -105,7 +107,7 @@ const outside = computed(() => props.form === HeroForm.Game)
         <p data-slot="ed-hero__meta" :class="HERO_META">{{ meta }}</p>
         <slot />
         <HeroActions
-          v-if="!center && !outside"
+          v-if="!center"
           v-model:menu="menu"
           :title
           :console-name="consoleName"
@@ -113,6 +115,7 @@ const outside = computed(() => props.form === HeroForm.Game)
           :favourite
           :missing
           :warning="ids.warning"
+          :place="band ? HeroActionsPlace.HeadWide : HeroActionsPlace.Head"
           @play="emit('play')"
           @favourite="emit('favourite')"
           ><template v-if="$slots.menu" #menu><slot name="menu" /></template
@@ -128,7 +131,7 @@ const outside = computed(() => props.form === HeroForm.Game)
     </div>
   </section>
   <HeroActions
-    v-if="outside"
+    v-if="band"
     v-model:menu="menu"
     :title
     :console-name="consoleName"
@@ -136,7 +139,7 @@ const outside = computed(() => props.form === HeroForm.Game)
     :favourite
     :missing
     :warning="ids.warning"
-    outside
+    :place="HeroActionsPlace.Band"
     @play="emit('play')"
     @favourite="emit('favourite')"
     ><template v-if="$slots.menu" #menu><slot name="menu" /></template

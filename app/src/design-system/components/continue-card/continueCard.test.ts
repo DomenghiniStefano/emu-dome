@@ -10,6 +10,7 @@ import ContinueCard from './ContinueCard.vue'
 useNavHarness()
 
 const game = { title: 'Pocket Quest', color: '#3d4a6d', meta: 'GBA · 14 h · today' }
+const TV_NAME = 'Resume: Pocket Quest'
 const button = (root: Element) =>
   root.querySelector<HTMLElement>('[data-slot="ed-continue__actions"] button')!
 
@@ -63,6 +64,8 @@ describe('ContinueCard', () => {
     desk!.focus()
     dispatchNav('confirm')
     expect(onOpen).toHaveBeenCalledTimes(1)
+    // In TV the link is named for what A does.
+    expect(tv!.getAttribute('aria-label')).toBe(TV_NAME)
     tv!.focus()
     dispatchNav('confirm')
     expect(onPlay).toHaveBeenCalledTimes(1)

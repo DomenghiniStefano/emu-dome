@@ -14,7 +14,7 @@
 import type { HTMLAttributes } from 'vue'
 import { computed, ref, watch } from 'vue'
 import { cn } from '@/design-system/lib/cn'
-import { COVER_FIELD, COVER_MARK, fixedLight, monogram } from './gameCover'
+import { COVER_FIELD, COVER_MARK, gameColour, monogram } from './gameCover'
 import {
   COVER_BADGES,
   COVER_ICON,
@@ -49,11 +49,14 @@ watch(
 )
 const picture = computed(() => (props.src && !broken.value ? props.src : undefined))
 const colours = computed(() => ({
-  '--cover-field': fixedLight(props.color, COVER_FIELD),
-  '--cover-mark': fixedLight(props.color, COVER_MARK),
+  '--cover-field': gameColour(props.color, COVER_FIELD),
+  // Without a colour the mark keeps the cover's ink.
+  '--cover-mark': gameColour(props.color, COVER_MARK, 'var(--on-cover)'),
 }))
 const mark = computed(() => monogram(props.title))
-const hero = computed(() => props.size === CoverSize.Hero || props.size === CoverSize.HeroCompact)
+// The mark a cell larger only on the details' cover (R7 `[data-layout="tv"] .ed-cover--hero
+// .ed-cover__mono`); the compact one follows the width rule like any other.
+const hero = computed(() => props.size === CoverSize.Hero)
 const faded = computed(() => (props.missing ? 'missing' : props.remote ? 'remote' : 'none'))
 </script>
 
