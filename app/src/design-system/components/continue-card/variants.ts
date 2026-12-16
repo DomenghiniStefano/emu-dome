@@ -43,8 +43,10 @@ export const continueTitleVariants = cva(
     defaultVariants: { missing: false },
   },
 )
+// The clamp is the button's own: a button is a block of its own, its title's clamp cannot reach
+// inside it.
 export const CONTINUE_OPEN =
-  'm-0 cursor-pointer appearance-none border-0 bg-transparent p-0 text-left font-sans text-inherit font-inherit before:absolute before:inset-0'
+  'm-0 line-clamp-2 tv:line-clamp-1 cursor-pointer appearance-none border-0 bg-transparent p-0 text-left font-sans text-inherit font-inherit before:absolute before:inset-0'
 /** Console and time («GBA · 14 h · oggi»). */
 export const CONTINUE_TEXT = 'col-start-2 row-start-2 tv:px-6'
 /** «Riparte da: …». */

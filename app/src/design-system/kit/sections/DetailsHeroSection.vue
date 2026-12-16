@@ -4,7 +4,7 @@
 // band in the game's light (DS v2.1, dark and Chiaro), TV (the focus starts on «Riprendi», no way
 // back), TV's Library head with the compact cover, and the centred scene that opens a game. Fake
 // games; each sample only at its own density. The haze's colours are set on each head.
-import { ref } from 'vue'
+import { h, ref } from 'vue'
 import { Image, Star } from '@lucide/vue'
 import { DetailsHero, HeroForm } from '@/design-system/components/details-hero'
 import { MenuItem } from '@/design-system/components/menu'
@@ -31,6 +31,11 @@ const haze = (a: string, b: string, c: string) => ({
 const [pocket, , mountain, pixel, colour] = GAMES
 const favourite = ref(false)
 const last = ref('—')
+// The «…» of every head but the first, whose items are written out below.
+const HeroMenu = () => [
+  h(MenuItem, { icon: Image }, () => 'Scegli la copertina…'),
+  h(MenuItem, { icon: Star }, () => 'Nascondi dalla libreria'),
+]
 </script>
 
 <template>
@@ -73,7 +78,8 @@ const last = ref('—')
             resume
             favourite
             :style="haze('#3a3a8a', '#5a3a8a', '#2f6a4a')"
-          />
+            ><template #menu><HeroMenu /></template
+          ></DetailsHero>
         </div>
         <span :class="cap">Nei preferiti: il cuore pieno e «Togli dai preferiti»</span>
       </div>
@@ -85,7 +91,8 @@ const last = ref('—')
             :console-name="pixel!.console"
             meta="Mai giocato"
             :style="haze('#2f6a4a', '#3a5a3a', '#2a6a6a')"
-          />
+            ><template #menu><HeroMenu /></template
+          ></DetailsHero>
         </div>
         <span :class="cap">Mai giocato: «Gioca»; il nome lungo va a capo, circa 28 caratteri</span>
       </div>
@@ -99,7 +106,8 @@ const last = ref('—')
             resume
             missing
             :style="haze('#7a3a2a', '#5a2a3a', '#6a4a2a')"
-          />
+            ><template #menu><HeroMenu /></template
+          ></DetailsHero>
         </div>
         <span :class="cap">Il file non si trova: copertina e nome spenti, il perché sotto</span>
       </div>
@@ -117,7 +125,8 @@ const last = ref('—')
             :console-name="pocket!.console"
             meta="14 h 20 min di gioco · ultima partita: Oggi, 18:18"
             resume
-          />
+            ><template #menu><HeroMenu /></template
+          ></DetailsHero>
         </div>
         <span :class="cap"
           >Copertina accanto al nome; «Riprendi» largo, preferiti e «…» a icona</span
@@ -133,7 +142,8 @@ const last = ref('—')
             resume
             favourite
             :form="HeroForm.Game"
-          />
+            ><template #menu><HeroMenu /></template
+          ></DetailsHero>
         </div>
         <span :class="cap"
           >Fascia nella luce del gioco · {{ theme === 'light' ? 'Chiaro: surface' : 'Scuro' }}</span
@@ -153,7 +163,8 @@ const last = ref('—')
           meta="14 h 20 min di gioco · ultima partita: Oggi, 18:18"
           resume
           :style="haze('#2f5d8a', '#3d4a8c', '#2c6e78')"
-        />
+          ><template #menu><HeroMenu /></template
+        ></DetailsHero>
       </div>
       <span :class="cap">Copertina 280; il focus parte da «Riprendi»; B torna alla libreria</span>
     </div>
@@ -167,7 +178,8 @@ const last = ref('—')
           compact
           resume
           :style="haze('#3a3a8a', '#5a3a8a', '#2f6a4a')"
-        />
+          ><template #menu><HeroMenu /></template
+        ></DetailsHero>
       </div>
       <span :class="cap">--hero-compact: la testata della Libreria, copertina 200</span>
     </div>

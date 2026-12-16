@@ -4,9 +4,10 @@
 //
 // - `GameRowKind.Game`: the whole row opens the details (`open`; its link's name is the row's
 //   words, state and time included); «Gioca» (`play`) a Low icon above it («Gioca: …»). The line is
-//   the console and the time («GBA · 14 h · oggi»), «3 versioni» before it from two. `missing`: the
-//   cover dimmed, the name `ink-muted`, why under the line, «Gioca» unavailable and described by
-//   it. `remote` (the size on Google Drive): the cover dimmed, the cloud's neutral note as the line.
+//   the console, «3 versioni» from two, then the time («GBA · 3 versioni · 14 h · oggi»).
+//   `missing`: the cover dimmed, the name `ink-muted`, why under the line, «Gioca» unavailable and
+//   described by it. `remote` (the size on Google Drive): the cover dimmed, the cloud's neutral
+//   note as the line.
 // - `GameRowKind.Saves`: the whole row opens the game's saves (`open`): a thumbnail, the name on
 //   two lines, what is saved and its weight («Gioco + 3 rapidi · 2,4 MB», or the console in «Scegli
 //   il gioco»), «Messo da parte» (`setAside`); `current`, the open game, «where you are» (desktop
@@ -39,8 +40,10 @@ const props = withDefaults(
     color: string
     src?: string
     icon?: string
-    /** The line under the name. */
-    meta: string
+    /** The console's short name (`GameRowKind.Game`): «GBA». */
+    console?: string
+    /** The line under the name: the time («14 h · oggi»); in the Saves what is saved. */
+    meta?: string
     kind?: GameRowKind
     versions?: number
     missing?: GameMissing
@@ -62,7 +65,7 @@ const warning = `${id}-warning`
 const line = computed(() =>
   props.remote !== undefined
     ? named(texts.value.gameRemote, { size: props.remote })
-    : gameLine(texts.value, props.meta, props.versions),
+    : gameLine(texts.value, props.meta, props.versions, props.console),
 )
 </script>
 

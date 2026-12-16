@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // A game in the Library's grid (Kit «CoverTile»), inside CoverTiles. Drawn only: the screen gives
-// the game (name, colour, picture), the meta («GBA · 14 h · oggi», «Mai giocato») and its state,
-// and does the actions: `open` (the details), `play` (resume when `resume`, else play), the Menu
-// «…» (its items in the `menu` slot; `v-model:menu` opens it, Start in TV).
+// the game (name, colour, picture), its console («GBA»), the meta («14 h · oggi», «Mai giocato»)
+// and its state, and does the actions: `open` (the details), `play` (resume when `resume`, else
+// play), the Menu «…» (its items in the `menu` slot; `v-model:menu` opens it, Start in TV).
 //
 // - The whole tile opens the details (`ed-tile__open`, «Apri i dettagli di …»); on the desktop
 //   «Gioca» / «Riprendi» and «…» appear over the cover under the pointer or with the focus in the
 //   tile, on the glass. Never the accent here: the Library's is «Riprendi» in «Continua a giocare».
-// - `versions` (2 or more): «3 versioni» before the meta, the ring a little further out.
+// - `versions` (2 or more): «3 versioni» between the console and the meta, the ring a little
+//   further out.
 // - `missing`: the cover dimmed, the name `ink-muted`, why under the meta; «Gioca» unavailable and
 //   described by it. `remote` (the size on Google Drive): the cover dimmed, the meta is the cloud's
 //   neutral note «Su Google Drive · 1,8 GB»; the name stays `ink`, never a warning.
@@ -40,8 +41,10 @@ const props = defineProps<{
   color: string
   src?: string
   icon?: string
-  /** «GBA · 14 h · oggi», «GB · Mai giocato». */
-  meta: string
+  /** The console's short name: «GBA». */
+  console?: string
+  /** The time and the date: «14 h · oggi», «Mai giocato». */
+  meta?: string
   versions?: number
   resume?: boolean
   missing?: GameMissing
@@ -58,7 +61,7 @@ const ids = { title: `${id}-title`, warning: `${id}-warning` }
 const line = computed(() =>
   props.remote !== undefined
     ? named(texts.value.gameRemote, { size: props.remote })
-    : gameLine(texts.value, props.meta, props.versions),
+    : gameLine(texts.value, props.meta, props.versions, props.console),
 )
 const stack = computed(() => (props.versions ?? 0) > 1)
 const playName = computed(() =>

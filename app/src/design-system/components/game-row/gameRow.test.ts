@@ -8,7 +8,7 @@ import { GameRowKind } from './variants'
 
 useNavHarness()
 
-const game = { title: 'Pocket Quest', color: '#3d4a6d', meta: 'GBA · 14 h · today' }
+const game = { title: 'Pocket Quest', color: '#3d4a6d', console: 'GBA', meta: '14 h · today' }
 
 describe('GameRow', () => {
   it("A on the row opens the details, its name the row's words; → reaches «Play», which plays", async () => {
@@ -17,7 +17,7 @@ describe('GameRow', () => {
     const root = await scope(() => [h(GameRow, { ...game, versions: 2, onOpen, onPlay })])
     const open = root.querySelector<HTMLElement>('[data-slot="ed-gamerow__open"]')!
     const play = root.querySelector<HTMLElement>('[aria-label="Play: Pocket Quest"]')!
-    expect(open.textContent).toBe('Pocket Quest2 versions · GBA · 14 h · today')
+    expect(open.textContent).toBe('Pocket QuestGBA · 2 versions · 14 h · today')
     place(open, 0, 0)
     place(play, 100, 0)
     open.focus()

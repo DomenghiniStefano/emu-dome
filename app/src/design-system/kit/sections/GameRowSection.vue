@@ -37,14 +37,16 @@ const { Saves } = GameRowKind
           <GameRow
             :title="pocket!.title"
             :color="pocket!.color"
-            :meta="`${pocket!.short} · 14 h · oggi`"
+            :console="pocket!.short"
+            meta="14 h · oggi"
             @open="last = 'Apri: Pocket Quest Advance'"
             @play="last = 'Gioca: Pocket Quest Advance'"
           />
           <GameRow
             :title="dual!.title"
             :color="dual!.color"
-            :meta="`${dual!.short} · 40 h · 7 dic`"
+            :console="dual!.short"
+            meta="40 h · 7 dic"
             :versions="3"
             @open="last = 'Apri: Dual Screen Tales'"
             @play="last = 'Gioca: Dual Screen Tales'"
@@ -52,21 +54,22 @@ const { Saves } = GameRowKind
           <GameRow
             :title="pixel!.title"
             :color="pixel!.color"
-            :meta="`${pixel!.short} · Mai giocato`"
+            :console="pixel!.short"
+            meta="Mai giocato"
             @open="last = 'Apri: Captain Pixel'"
             @play="last = 'Gioca: Captain Pixel'"
           />
           <GameRow
             :title="colour!.title"
             :color="colour!.color"
-            :meta="`${colour!.short} · 25 min · 14 ott`"
+            :console="colour!.short"
+            meta="25 min · 14 ott"
             :missing="GameMissing.Folder"
             @open="last = 'Apri: Colour Runner DX'"
           />
           <GameRow
             :title="starlight!.title"
             :color="starlight!.color"
-            meta=""
             remote="1,8 GB"
             @open="last = 'Apri: Starlight Harbor'"
           />

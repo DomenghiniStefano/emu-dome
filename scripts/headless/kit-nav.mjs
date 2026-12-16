@@ -265,7 +265,8 @@ await press('Escape')
 check('ds dialog: Escape closes, the focus goes back', await js(`!document.querySelector('[aria-modal]') && document.activeElement === ${opener}`), true)
 
 // Menu: A on the «…» opens it on its first item, a step moves, B closes it back to the «…».
-const dots = 'button[aria-label="Altre azioni"][aria-expanded="false"]'
+// In the Menu's section: the game's details head has its own «Altre azioni».
+const dots = '#menu button[aria-label="Altre azioni"][aria-expanded="false"]'
 await focus(dots)
 await pad('confirm')
 check('ds menu: opens on its first item', await active(), 'Scegli la copertina…')
@@ -381,7 +382,11 @@ const tileOpen = '#covertile [data-slot="ed-tile__open"]'
 const tileCover = `document.querySelector('${tileOpen}').closest('[data-slot="ed-tile"]').querySelector('[data-slot="ed-cover"]')`
 await send('Page.navigate', { url: `${baseUrl}?nav#kit` })
 await sleep(3500)
+// Set again after the navigation, off first: setting it while it is on does nothing.
+await send('Emulation.setFocusEmulationEnabled', { enabled: false })
+await send('Emulation.setFocusEmulationEnabled', { enabled: true })
 await focus(tileOpen)
+await sleep(200)
 check('ds tile: the focus in the tile shows its actions', await js(`getComputedStyle(document.querySelector('#covertile [data-slot="ed-tile__actions"]')).opacity`), '1')
 check('ds tile: the ring is on the cover', await js(`getComputedStyle(${tileCover}).outlineStyle`), 'solid')
 await pad('confirm')
@@ -393,7 +398,11 @@ await pad('right')
 check('ds gamerow: → goes from the row to its «Gioca»', await js('document.activeElement.getAttribute("aria-label")'), 'Gioca: Pocket Quest Advance')
 await send('Page.navigate', { url: `${baseUrl}?density=tv&nav#kit` })
 await sleep(3500)
+// Set again after the navigation, off first: setting it while it is on does nothing.
+await send('Emulation.setFocusEmulationEnabled', { enabled: false })
+await send('Emulation.setFocusEmulationEnabled', { enabled: true })
 await focus(tileOpen)
+await sleep(200)
 check('ds tile tv: the focused cover grows', await js(`getComputedStyle(${tileCover}).scale`), '1.05')
 await pad('more')
 check('ds tile tv: X resumes without the details', await lastIn('covertile'), 'Ultima azione: Riprendi: Pocket Quest Advance')

@@ -15,7 +15,7 @@ afterEach(() => {
   delete document.documentElement.dataset.layout
 })
 
-const game = { title: 'Pocket Quest', color: '#3d4a6d', meta: 'GBA · 14 h · today' }
+const game = { title: 'Pocket Quest', color: '#3d4a6d', console: 'GBA', meta: '14 h · today' }
 const open = (root: HTMLElement) => root.querySelector<HTMLElement>('[data-slot="ed-tile__open"]')!
 
 describe('CoverTile', () => {
@@ -71,7 +71,7 @@ describe('CoverTile', () => {
       h(CoverTile, { ...game, remote: '1.8 GB' }),
     ])
     const metas = [...root.querySelectorAll('[data-slot="ed-tile__meta"]')]
-    expect(metas[0]!.textContent).toBe('3 versions · GBA · 14 h · today')
+    expect(metas[0]!.textContent).toBe('GBA · 3 versions · 14 h · today')
     expect(metas[1]!.textContent).toBe('On Google Drive · 1.8 GB')
     expect(metas[1]!.querySelector('svg')).not.toBeNull()
     expect(root.querySelectorAll('[data-slot="ed-field__warning"]')).toHaveLength(0)

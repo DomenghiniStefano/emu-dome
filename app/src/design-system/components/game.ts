@@ -6,6 +6,7 @@ import type { DsTexts } from '@/design-system/lib/texts'
 export const named = (text: string, values: Record<string, string>): string =>
   text.replace(/\{(\w+)\}/g, (all, key: string) => values[key] ?? all)
 
-/** The line under a game's name: «3 versioni» (from two) before the caller's meta. */
-export const gameLine = (texts: DsTexts, meta: string, versions = 0): string =>
-  [versions > 1 ? texts.gameVersions(versions) : '', meta].filter(Boolean).join(' · ')
+/** The line under a game's name: the console, «3 versioni» (from two), then the caller's meta
+ * (time and date): «DS · 3 versioni · 40 h · 7 dic» (Kit GameRow «Com'è fatta»). */
+export const gameLine = (texts: DsTexts, meta = '', versions = 0, console = ''): string =>
+  [console, versions > 1 ? texts.gameVersions(versions) : '', meta].filter(Boolean).join(' · ')
