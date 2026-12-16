@@ -30,8 +30,7 @@ export const fieldBoxVariants = cva(
     variants: {
       kind: {
         [FieldBoxKind.Text]: 'border-outline',
-        [FieldBoxKind.Search]:
-          'rounded-full border-transparent pr-1 pl-4 touch:rounded-full touch:pr-1 touch:pl-4 tv:rounded-full tv:pr-1 tv:pl-4',
+        [FieldBoxKind.Search]: 'rounded-full border-transparent pr-1 pl-4',
         [FieldBoxKind.Control]: 'border-transparent',
       },
       edge: { [FieldEdge.Live]: '', [FieldEdge.Held]: '' },
