@@ -23,13 +23,15 @@
 // Locked and not there yet are `aria-disabled` on the control, never `disabled`: a press on the row
 // stops here, before the control's own listeners.
 //
-// TV: the row is the focus' unit. ◀ ▶ choose the previous or next of the control's choices
-// (Segmented, choice cards, accent circles: every `radio` in it), one per press; a Slider steps by
-// itself (nav.ts). X resets a row that can be reset. Up and down always change row (nav.ts).
+// TV: the row is the focus' unit. ◀ ▶ choose the previous or next of the control's choices, one
+// per press (`data-nav-once`): the arrow nav.ts hands to a roving group's radio (a Segmented's
+// option, an accent circle) is taken here, before the group moves the focus only; at the group's
+// ends nav.ts moves on, as everywhere. A Slider steps by itself (nav.ts). X (nav.ts's `contextmenu`
+// on the focused element) resets a row that can be reset. Up and down always change row (nav.ts).
+// shortcut: choice cards (ChoiceGroup) own no arrow, so in TV ◀ ▶ move between them and A chooses;
+// the screen can step them through its section's `own` (cards 24 / 25).
 import { computed, nextTick, ref, useId } from 'vue'
 import { Lock, Undo2 } from '@lucide/vue'
-import { useNavSection } from '@/nav'
-import type { NavAction } from '@/generated/NavAction'
 import { Badge } from '@/design-system/components/badge'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import {
@@ -39,6 +41,7 @@ import {
   SETTING_ORIGIN,
   SETTING_RESET,
 } from '@/design-system/components/setting'
+import { cn } from '@/design-system/lib/cn'
 import { useDsTexts } from '@/design-system/lib/texts'
 import { neighbour } from './settingRow'
 import {
@@ -145,15 +148,23 @@ function guard(e: MouseEvent) {
   e.stopImmediatePropagation()
 }
 
-// Nor do the arrows choose in a radio group that chooses on them (the accent circles).
-function guardKeys(e: KeyboardEvent) {
-  if (
-    unavailable.value &&
-    e.key.startsWith('Arrow') &&
-    e.target instanceof Element &&
-    e.target.matches(RADIOS)
-  )
-    e.stopImmediatePropagation()
+// The arrows on a radio of the control: nothing while unavailable (the accent circles choose on
+// them); in TV ◀ ▶ choose the next choice.
+const inTv = () => !!row.value?.closest('[data-layout="tv"]')
+function keys(e: KeyboardEvent) {
+  if (!(e.target instanceof Element) || !e.target.matches(RADIOS)) return
+  const dir = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
+  const mine = unavailable.value ? e.key.startsWith('Arrow') : dir !== 0 && inTv()
+  if (!mine) return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  if (dir !== 0 && !unavailable.value) stepChoice(dir)
+}
+// X in TV.
+function more(e: MouseEvent) {
+  if (!inTv() || !resettable.value) return
+  e.preventDefault()
+  void reset()
 }
 
 // After a reset the focus goes to the row's control (its chosen choice), when it was on the way
@@ -176,28 +187,15 @@ function controlTarget(): HTMLElement | null {
 const RADIOS = '[role="radio"], input[type="radio"]'
 const isChosen = (el: HTMLElement) =>
   el.getAttribute('aria-checked') === 'true' || (el instanceof HTMLInputElement && el.checked)
-function stepChoice(dir: -1 | 1): boolean {
+function stepChoice(dir: -1 | 1) {
   const radios = [...(control.value?.querySelectorAll<HTMLElement>(RADIOS) ?? [])].filter(
     r => !r.matches(':disabled, [aria-disabled="true"]'),
   )
-  if (radios.length === 0) return false
-  if (unavailable.value) return true
   const next = neighbour(radios, radios.findIndex(isChosen), dir)
-  if (!next) return true
+  if (!next) return
   next.click()
   next.focus()
-  return true
 }
-function own(action: NavAction): boolean {
-  if (!row.value?.closest('[data-layout="tv"]')) return false
-  if (action === 'more' && resettable.value) {
-    void reset()
-    return true
-  }
-  if (action === 'left' || action === 'right') return stepChoice(action === 'left' ? -1 : 1)
-  return false
-}
-useNavSection(row, { own })
 </script>
 
 <template>
@@ -216,12 +214,13 @@ useNavSection(row, { own })
       })
     "
     @click.capture="guard"
-    @keydown.capture="guardKeys"
+    @keydown.capture="keys"
+    @contextmenu="more"
   >
     <component
       :is="part"
       data-slot="ed-setting__text"
-      :class="settingTextVariants({ top: originShown, layout: shape })"
+      :class="cn(settingTextVariants({ top: originShown, layout: shape }))"
     >
       <div data-slot="ed-setting__head" :class="SETTING_HEAD">
         <span

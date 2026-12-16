@@ -33,12 +33,13 @@ const ROW_RING =
 // the ring on the row. Highlighted (`is-focus`, the arrival from a search): the ring in every
 // density. Unavailable or locked: no veil, the pointer says it.
 export const settingRowVariants = cva(
-  `group/setting relative box-border flex min-h-(--d-row-min) items-start gap-x-6 gap-y-3 px-(--d-card-pad) py-(--d-row-py) font-sans text-ink touch:gap-x-3 tv:rounded-sm tv:has-nav-focus:bg-surface-bright tv:has-nav-focus:outline-solid tv:has-nav-focus:outline-(length:--d-ring) tv:has-nav-focus:-outline-offset-(--d-ring) tv:has-nav-focus:outline-focus-ring ${SEPARATOR}`,
+  `group/setting relative box-border flex min-h-(--d-row-min) gap-x-6 gap-y-3 px-(--d-card-pad) py-(--d-row-py) font-sans text-ink touch:gap-x-3 tv:rounded-sm tv:has-nav-focus:bg-surface-bright tv:has-nav-focus:outline-solid tv:has-nav-focus:outline-(length:--d-ring) tv:has-nav-focus:-outline-offset-(--d-ring) tv:has-nav-focus:outline-focus-ring ${SEPARATOR}`,
   {
     variants: {
       layout: {
-        [SettingLayout.Beside]: 'touch:flex-col touch:items-stretch tv:flex-col tv:items-stretch',
-        [SettingLayout.Keep]: '',
+        [SettingLayout.Beside]:
+          'items-start touch:flex-col touch:items-stretch tv:flex-col tv:items-stretch',
+        [SettingLayout.Keep]: 'items-start',
         [SettingLayout.Under]: 'flex-col items-stretch',
       },
       label: { true: '', false: '' },
@@ -114,24 +115,24 @@ const NO_SECOND_FADE = '[&_:is(:disabled,[aria-disabled=true],[data-slot=ed-slid
 
 // The control: never shrunk, at most 55 % of the row, as tall as a name and its line so it does not
 // move when «Modificato» and «Ripristina» come; under the name, the whole width.
-export const settingControlVariants = cva(
-  `flex flex-none items-center gap-2 max-w-setting-control min-h-(--d-setting-control-min) ${FIELDS}`,
-  {
-    variants: {
-      layout: {
-        [SettingLayout.Beside]: 'touch:max-w-none touch:min-h-0 tv:max-w-none tv:min-h-0',
-        [SettingLayout.Keep]: '',
-        [SettingLayout.Under]: 'max-w-none min-h-0 flex-wrap',
-      },
-      fade: {
-        none: '',
-        locked: `opacity-muted ${NO_SECOND_FADE}`,
-        soon: `opacity-disabled ${NO_SECOND_FADE}`,
-      },
+export const settingControlVariants = cva(`flex flex-none items-center gap-2 ${FIELDS}`, {
+  variants: {
+    layout: {
+      // Beside: at most 55 % and as tall as the name's lines; each layout sets its own, so no two
+      // classes of one property meet (their order in the CSS is not the variants' order).
+      [SettingLayout.Beside]:
+        'max-w-setting-control min-h-(--d-setting-control-min) touch:max-w-none touch:min-h-0 tv:max-w-none tv:min-h-0',
+      [SettingLayout.Keep]: 'max-w-setting-control min-h-(--d-setting-control-min)',
+      [SettingLayout.Under]: 'flex-wrap',
     },
-    defaultVariants: { layout: SettingLayout.Beside, fade: 'none' },
+    fade: {
+      none: '',
+      locked: `opacity-muted ${NO_SECOND_FADE}`,
+      soon: `opacity-disabled ${NO_SECOND_FADE}`,
+    },
   },
-)
+  defaultVariants: { layout: SettingLayout.Beside, fade: 'none' },
+})
 
 // An ordered choice (`ed-order`): the chosen items in a row with their number, no ground (they are
 // not pressed one by one), and «Modifica l'elenco» after them.
