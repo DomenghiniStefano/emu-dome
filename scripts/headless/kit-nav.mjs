@@ -373,6 +373,34 @@ check('ds setting tv: the row is surface-bright', await js(`getComputedStyle(${s
 await pad('more')
 check('ds setting tv: X resets the row', await js(`!${sizeRow}.querySelector('[data-slot="ed-setting__mark"]')`), true)
 
+// Ridisegno 09: the games' components (the Kit's samples), what happy-dom cannot draw: the actions
+// over a tile with the focus in it, the ring on the cover, TV's growth, X and A on a tile, A on a
+// continue card in TV, the row's link then its «Gioca».
+const lastIn = section => js(`[...document.querySelectorAll('#${section} span')].find(s => s.textContent.startsWith('Ultima azione'))?.textContent`)
+const tileOpen = '#covertile [data-slot="ed-tile__open"]'
+const tileCover = `document.querySelector('${tileOpen}').closest('[data-slot="ed-tile"]').querySelector('[data-slot="ed-cover"]')`
+await send('Page.navigate', { url: `${baseUrl}?nav#kit` })
+await sleep(3500)
+await focus(tileOpen)
+check('ds tile: the focus in the tile shows its actions', await js(`getComputedStyle(document.querySelector('#covertile [data-slot="ed-tile__actions"]')).opacity`), '1')
+check('ds tile: the ring is on the cover', await js(`getComputedStyle(${tileCover}).outlineStyle`), 'solid')
+await pad('confirm')
+check('ds tile: A opens the details', await lastIn('covertile'), 'Ultima azione: Apri: Pocket Quest Advance')
+await js(`document.querySelector('#covertile [data-slot="ed-tile__actions"] button').click()`)
+check('ds tile: «Riprendi» resumes', await lastIn('covertile'), 'Ultima azione: Riprendi: Pocket Quest Advance')
+await focus('#gamerow [data-slot="ed-gamerow__open"]')
+await pad('right')
+check('ds gamerow: → goes from the row to its «Gioca»', await js('document.activeElement.getAttribute("aria-label")'), 'Gioca: Pocket Quest Advance')
+await send('Page.navigate', { url: `${baseUrl}?density=tv&nav#kit` })
+await sleep(3500)
+await focus(tileOpen)
+check('ds tile tv: the focused cover grows', await js(`getComputedStyle(${tileCover}).scale`), '1.05')
+await pad('more')
+check('ds tile tv: X resumes without the details', await lastIn('covertile'), 'Ultima azione: Riprendi: Pocket Quest Advance')
+await focus('#continuecard [data-slot="ed-continue__open"]')
+await pad('confirm')
+check('ds continue tv: A on the card resumes', await lastIn('continuecard'), 'Ultima azione: Riprendi: Pocket Quest Advance')
+
 ws.close()
 await fetch(`http://127.0.0.1:${cdpPort}/json/close/${target.id}`)
 console.log(failures ? `${failures} failed` : 'all passed')
