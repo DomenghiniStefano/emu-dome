@@ -35,7 +35,6 @@ import {
   PALETTE_FRAME,
   PALETTE_GROUP,
   PALETTE_GROUP_LABEL,
-  PALETTE_GROUP_LABEL_FIRST,
   PALETTE_HINTS,
   PALETTE_MARK,
   PALETTE_RESULTS,
@@ -96,11 +95,23 @@ const empty = computed(() => query.value.trim() !== '' && ordered.value.length =
 // TV: the system's keyboard is up while the field has the focus.
 const keyboard = ref(false)
 const input = () => root.value?.querySelector<HTMLInputElement>('input') ?? null
+const panel = useTemplateRef<HTMLElement>('panel')
+// The keyboard goes away and the focus to the results, the first one active; with no results to
+// the panel itself (focusable in TV), so the focus never stays in the field with the keyboard
+// marked away: up goes back to the field (and the keyboard comes up), B closes.
 function keyboardAway() {
   keyboard.value = false
   active.value = 0
-  results.value?.focus()
+  if (ordered.value.length > 0) results.value?.focus()
+  else panel.value?.focus()
 }
+// B and Esc, one rule (Kit «In TV, con la tastiera a schermo»): with the keyboard up it goes
+// away first; otherwise the search closes.
+function back() {
+  if (tv.value && keyboard.value) keyboardAway()
+  else emit('close')
+}
+defineExpose({ back })
 function onFocusIn(e: FocusEvent) {
   if (tv.value && e.target === input()) keyboard.value = true
 }
@@ -119,22 +130,29 @@ function openActive() {
 const KEYBOARD_OWNS: readonly NavAction[] = ['up', 'down', 'left', 'right', 'confirm', 'back']
 function own(action: NavAction): boolean {
   if (tv.value && keyboard.value) {
-    if (action === 'back') keyboardAway()
+    if (action === 'back') back()
     return KEYBOARD_OWNS.includes(action)
   }
   switch (action) {
     case 'up':
-      if (tv.value && active.value === 0) input()?.focus()
-      else active.value = Math.max(0, active.value - 1)
+      // TV: up from the first result (or from the panel, with none) goes back to the field.
+      if (tv.value && active.value === 0) {
+        input()?.focus()
+        return true
+      }
+      // At the first result there is nowhere to go: the step goes on (item 36).
+      if (active.value <= 0 || ordered.value.length === 0) return false
+      active.value -= 1
       return true
     case 'down':
-      active.value = Math.max(0, Math.min(ordered.value.length - 1, active.value + 1))
+      if (active.value >= ordered.value.length - 1) return false
+      active.value += 1
       return true
     case 'confirm':
       openActive()
       return true
     case 'back':
-      emit('close')
+      back()
       return true
     default:
       return false
@@ -159,7 +177,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 <template>
   <div ref="root" data-slot="ed-palette-frame" :class="PALETTE_FRAME" @focusin="onFocusIn">
     <slot name="title" />
-    <div data-slot="ed-palette" :class="PALETTE">
+    <div ref="panel" data-slot="ed-palette" :tabindex="tv ? -1 : undefined" :class="PALETTE">
       <div data-slot="ed-palette__top" :class="PALETTE_TOP">
         <Button
           v-if="touch"
@@ -193,7 +211,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         :class="PALETTE_RESULTS"
       >
         <div
-          v-for="(g, gi) in grouped"
+          v-for="g in grouped"
           :key="g.group"
           role="group"
           :aria-labelledby="`${listId}-g-${g.group}`"
@@ -203,7 +221,7 @@ onBeforeUnmount(() => clearTimeout(timer))
             :id="`${listId}-g-${g.group}`"
             data-slot="ed-group-label"
             aria-hidden="true"
-            :class="[PALETTE_GROUP_LABEL, gi === 0 && PALETTE_GROUP_LABEL_FIRST]"
+            :class="PALETTE_GROUP_LABEL"
           >
             {{ groupName(g.group) }}
           </p>

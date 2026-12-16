@@ -72,6 +72,15 @@ describe('AppShell', () => {
     expect(back).toHaveBeenCalledTimes(1)
   })
 
+  it('the back is the phone’s only: a desktop or TV bar given `back` draws none', async () => {
+    const root = await scope(() => [shell({ back: 'Impostazioni' })])
+    expect(root.querySelector('[aria-label="Back: Impostazioni"]')).toBeNull()
+    document.documentElement.setAttribute('data-layout', 'tv')
+    await new Promise(r => setTimeout(r))
+    await nextTick()
+    expect(root.querySelector('[aria-label="Back: Impostazioni"]')).toBeNull()
+  })
+
   it('TV: the tabs in the head with the controller’s name; it follows TV mode coming on', async () => {
     const root = await scope(() => [shell({ device: 'GamePad Ultra 2C' })])
     expect(order(root)[0]).toBe('ed-shell__nav')

@@ -24,7 +24,7 @@ export const INPUT_EL =
 // Ridisegno 11: the palette's box (bundle.css `.ed-input--palette`): a large control tall, no edge
 // or fill, square (the panel's edge), the label's size, 16 · 16 · 24 in; the lens the solo icon.
 export const INPUT_PALETTE =
-  'h-(--d-ctl-lg) flex-none rounded-none border-transparent bg-transparent px-(--d-pad-x) text-(length:--d-label-fs) leading-(--d-label-lh)'
+  'h-(--d-ctl-lg) flex-1 rounded-none border-transparent bg-transparent px-(--d-pad-x) text-(length:--d-label-fs) leading-(--d-label-lh)'
 export const INPUT_PALETTE_ICON = 'icon size-(--d-icon-solo) text-ink-muted'
 
 // The box while its input is unavailable (`disabled`, a form's field: PATTERNS «Non disponibile»).

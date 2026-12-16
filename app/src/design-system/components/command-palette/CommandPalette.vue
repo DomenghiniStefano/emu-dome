@@ -5,6 +5,7 @@
 // «Cerca»; the panel is CommandPalettePanel. Esc, B, a press on the veil and the phone's arrow
 // close it (`open` false); a result opens through `open-item`, and the caller closes it.
 // Replaces the old Palette forms of Dialog and of the field.
+import { useTemplateRef } from 'vue'
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 import { useDsTexts } from '@/design-system/lib/texts'
 import type { PaletteItem } from './commandPalette'
@@ -28,6 +29,14 @@ function outside(e: Event) {
   e.preventDefault()
   close()
 }
+// Esc on a keyboard is the controller's B: in TV with the system's keyboard up it puts the
+// keyboard away first (the panel's `back`, one rule for both).
+const panel = useTemplateRef<InstanceType<typeof CommandPalettePanel>>('panel')
+function escape(e: Event) {
+  e.preventDefault()
+  if (panel.value) panel.value.back()
+  else close()
+}
 // The field takes the focus at opening (Reka would pick the first focusable: the phone's arrow).
 function onOpen(e: Event) {
   e.preventDefault()
@@ -44,10 +53,11 @@ function onOpen(e: Event) {
           aria-modal="true"
           v-bind="NO_DESCRIPTION"
           @open-auto-focus="onOpen"
-          @escape-key-down="outside"
+          @escape-key-down="escape"
           @interact-outside="outside"
         >
           <CommandPalettePanel
+            ref="panel"
             v-model:query="query"
             :items
             :keys

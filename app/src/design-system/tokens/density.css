@@ -357,7 +357,14 @@
    - `--d-hud-edge`: the GameHud's distance from the game's edge, 16 · 16 · 48 (GameHud README);
    - `--d-hud-gap`: between its badges, 4 · 4 · 8 (806);
    - `--d-palette-pad`, `--d-palette-in`, `--d-palette-gap`: the search's results, 8 · 8 · 12 around,
-     8 · 8 · 16 inside a row and a group label, 12 · 12 · 20 between a row's head and its text (1926-1928). */
+     8 · 8 · 16 inside a row and a group label, 12 · 12 · 20 between a row's head and its text (1926-1928);
+   - the gaps and paddings the Kit writes as fixed `spacing-*` steps, drawn for TV at 1920 × 1080
+     and scaled by `--tv-scale` there (one name per role): `--d-page-head-gx` 16 and `--d-page-head-gy`
+     8 (1157), `--d-page-lead-mt` 4 (1159), `--d-page-actions-gap` 8, `--d-page-scroll-t` 48 (1151),
+     `--d-block-head-gx` 16, `--d-block-head-gy` 4, `--d-block-titles-gap` 2, `--d-states-gap` 8 (988),
+     `--d-shell-bar-gap` 12 (1167), `--d-palette-row-gap` 2, `--d-palette-label-mt` 4 and
+     `--d-palette-group-pt` 4 more above every group but the first (1196-1197: 8, the first 4), `--d-palette-empty-x` 16, `--d-palette-empty-y` 24
+     (1208), `--d-palette-lead` max(28, the solo icon) (1929), `--d-shell-device-gap` 8 (1169). */
 :root,
 [data-density],
 [data-layout] {
@@ -376,6 +383,23 @@
   --d-palette-pad: var(--spacing-2);
   --d-palette-in: var(--spacing-2);
   --d-palette-gap: var(--spacing-3);
+  --d-page-head-gx: var(--spacing-4);
+  --d-page-head-gy: var(--spacing-2);
+  --d-page-lead-mt: var(--spacing-1);
+  --d-page-actions-gap: var(--spacing-2);
+  --d-page-scroll-t: var(--spacing-12);
+  --d-block-head-gx: var(--spacing-4);
+  --d-block-head-gy: var(--spacing-1);
+  --d-block-titles-gap: var(--spacing-0\.5);
+  --d-states-gap: var(--spacing-2);
+  --d-shell-bar-gap: var(--spacing-3);
+  --d-palette-row-gap: var(--spacing-0\.5);
+  --d-palette-label-mt: var(--spacing-1);
+  --d-palette-group-pt: var(--spacing-1);
+  --d-palette-empty-x: var(--spacing-4);
+  --d-palette-empty-y: var(--spacing-6);
+  --d-palette-lead: max(28px, var(--d-icon-solo));
+  --d-shell-device-gap: var(--spacing-2);
 }
 [data-density='touch'] {
   --d-page-x: var(--layout-margin-touch);
@@ -395,11 +419,29 @@
   --d-block-in: calc(20px * var(--tv-scale));
   --d-title-fs: var(--text-title-tv);
   --d-title-lh: var(--text-title-tv--line-height);
-  --d-palette-w: var(--container-4xl);
+  --d-palette-w: calc(896px * var(--tv-scale));
   --d-shell-top: calc(40px * var(--tv-scale));
   --d-hud-edge: calc(48px * var(--tv-scale));
   --d-hud-gap: calc(8px * var(--tv-scale));
   --d-palette-pad: calc(12px * var(--tv-scale));
   --d-palette-in: calc(16px * var(--tv-scale));
   --d-palette-gap: calc(20px * var(--tv-scale));
+  --d-page-scroll-b: calc(48px * var(--tv-scale));
+  --d-page-head-gx: calc(16px * var(--tv-scale));
+  --d-page-head-gy: calc(8px * var(--tv-scale));
+  --d-page-lead-mt: calc(4px * var(--tv-scale));
+  --d-page-actions-gap: calc(8px * var(--tv-scale));
+  --d-page-scroll-t: calc(48px * var(--tv-scale));
+  --d-block-head-gx: calc(16px * var(--tv-scale));
+  --d-block-head-gy: calc(4px * var(--tv-scale));
+  --d-block-titles-gap: calc(2px * var(--tv-scale));
+  --d-states-gap: calc(8px * var(--tv-scale));
+  --d-shell-bar-gap: calc(12px * var(--tv-scale));
+  --d-palette-row-gap: calc(2px * var(--tv-scale));
+  --d-palette-label-mt: calc(4px * var(--tv-scale));
+  --d-palette-group-pt: calc(4px * var(--tv-scale));
+  --d-palette-empty-x: calc(16px * var(--tv-scale));
+  --d-palette-empty-y: calc(24px * var(--tv-scale));
+  --d-palette-lead: max(calc(28px * var(--tv-scale)), var(--d-icon-solo));
+  --d-shell-device-gap: calc(8px * var(--tv-scale));
 }

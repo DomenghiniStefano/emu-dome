@@ -21,18 +21,21 @@ export const PALETTE_TOP =
 
 // The results: they scroll; 8 in (TV 12), 2 between rows.
 export const PALETTE_RESULTS =
-  'flex min-h-0 flex-1 flex-col gap-0.5 overflow-auto p-(--d-palette-pad) empty:hidden'
-export const PALETTE_GROUP = 'flex flex-col gap-0.5'
-// A group's label (`ed-group-label`): 8 above (the first one 4), 8 in (TV 16).
+  'flex min-h-0 flex-1 flex-col gap-(--d-palette-row-gap) overflow-auto p-(--d-palette-pad) empty:hidden'
+// A group's label sits 8 under the group before it, the first one 4 under the results' edge
+// (bundle.css 1196-1197): the label always 4 above, every group but the first 4 more on top, so
+// no element carries two values for one property.
+export const PALETTE_GROUP =
+  'flex flex-col gap-(--d-palette-row-gap) not-first:pt-(--d-palette-group-pt)'
+// A group's label (`ed-group-label`), 8 in (TV 16).
 export const PALETTE_GROUP_LABEL =
-  'm-0 mt-2 px-(--d-palette-in) text-(length:--d-overline-fs) leading-(--d-overline-lh) font-medium text-ink-muted'
-export const PALETTE_GROUP_LABEL_FIRST = 'mt-1'
+  'mx-0 mb-0 mt-(--d-palette-label-mt) px-(--d-palette-in) text-(length:--d-overline-fs) leading-(--d-overline-lh) font-medium text-ink-muted'
 // The found part: bold, no colour of its own.
 export const PALETTE_MARK = 'bg-transparent font-semibold text-ink'
 
 // No results: what can be searched, the query in `ink`.
 export const PALETTE_EMPTY =
-  'm-0 px-4 py-6 text-center text-(length:--d-body-fs) leading-(--d-body-lh) text-balance text-ink-muted'
+  'm-0 px-(--d-palette-empty-x) py-(--d-palette-empty-y) text-center text-(length:--d-body-fs) leading-(--d-body-lh) text-balance text-ink-muted'
 export const PALETTE_EMPTY_QUERY = 'font-medium text-ink'
 
 // The keys at the bottom, desktop only (a line above, on the right).

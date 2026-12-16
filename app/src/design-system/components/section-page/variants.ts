@@ -32,7 +32,7 @@ export const sectionPageVariants = cva(
       grow: {
         true: 'overflow-visible p-0',
         false:
-          'overflow-auto scroll-pt-12 scroll-pb-(--d-page-scroll-b) px-(--d-page-x) pt-(--d-page-top) pb-(--d-page-bottom) in-shell-main:pt-(--d-shell-top)',
+          'overflow-auto scroll-pt-(--d-page-scroll-t) scroll-pb-(--d-page-scroll-b) px-(--d-page-x) pt-(--d-page-top) pb-(--d-page-bottom) in-shell-main:pt-(--d-shell-top)',
       },
     },
     defaultVariants: { width: SectionPageWidth.Full, grow: false },
@@ -41,11 +41,13 @@ export const sectionPageVariants = cva(
 export type SectionPageVariants = VariantProps<typeof sectionPageVariants>
 
 // The head: the title (and the lead under it) on the left, the page's actions on the right.
-export const PAGE_HEAD = 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2'
+export const PAGE_HEAD =
+  'flex flex-wrap items-center justify-between gap-x-(--d-page-head-gx) gap-y-(--d-page-head-gy)'
 // A head with the title alone takes no room where the title is not shown (the phone; TV at a
 // section's root, `PAGE_HEAD_TAB`), so no block gap stands for it.
 export const PAGE_HEAD_TITLE_ONLY = 'touch:hidden'
-export const PAGE_HEAD_TAB = 'tv:contents'
+// The head itself goes out of the flow (screen reader only), so no empty flex item draws a gap.
+export const PAGE_HEAD_TAB = 'tv:sr-only'
 // The title, `h1`: `title` 24 · 28 · 48, 600 (TV 500). On the phone it is in the shell's top bar,
 // so the page's own is not shown (the page keeps its name from it).
 export const PAGE_TITLE =
@@ -54,5 +56,5 @@ export const PAGE_TITLE =
 export const PAGE_TITLE_TAB = 'tv:sr-only'
 // The lead: `body` in `ink-muted`, at most 60 characters a line.
 export const PAGE_LEAD =
-  'mt-1 mb-0 max-w-text text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-pretty text-ink-muted tv:font-book'
-export const PAGE_ACTIONS = 'flex flex-none items-center gap-2'
+  'mt-(--d-page-lead-mt) mb-0 max-w-text text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-pretty text-ink-muted tv:font-book'
+export const PAGE_ACTIONS = 'flex flex-none items-center gap-(--d-page-actions-gap)'

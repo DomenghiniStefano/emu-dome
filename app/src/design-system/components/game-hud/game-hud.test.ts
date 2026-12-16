@@ -18,9 +18,18 @@ describe('GameHud', () => {
     expect(fps).toBeDefined()
   })
 
-  it('shows no indicator row when there is nothing to say', async () => {
-    const root = await scope(() => [h(GameHud, {})])
-    expect(root.querySelector('[data-slot="ed-hud"]')).toBeNull()
+  it('the first pause is said inside a region that was already there, empty', async () => {
+    const paused = ref(false)
+    const root = await scope(() => [h(GameHud, { paused: paused.value })])
+    const status = root.querySelector('[role="status"]')
+    expect(status).not.toBeNull()
+    expect(status?.textContent?.trim()).toBe('')
+    expect(root.querySelectorAll('[data-slot="ed-badge"]')).toHaveLength(0)
+    paused.value = true
+    await nextTick()
+    // The same element: the text changes inside it, so the screen reader announces it.
+    expect(root.querySelector('[role="status"]')).toBe(status)
+    expect(status?.textContent).toContain('Paused')
   })
 
   it('the quick menu’s hint: its keys joined by «or», in a polite region, while it is asked for', async () => {

@@ -7,6 +7,22 @@ import { track, useNavHarness } from '@/design-system/components/navHarness'
 import CommandPalette from './CommandPalette.vue'
 import { PaletteGroup, type PaletteItem, drawnOrder, markParts } from './commandPalette'
 
+// The scopes' options as registered, so a test can read whether a step was taken (`own`'s answer:
+// false lets the step go on, nav.ts item 36).
+const scopes = vi.hoisted(() => [] as { own?: (a: string) => boolean | void }[])
+vi.mock('@/nav', async importOriginal => {
+  const nav = await importOriginal<typeof import('@/nav')>()
+  return {
+    ...nav,
+    useNavScope: (...args: Parameters<typeof nav.useNavScope>) => {
+      scopes.push(args[1] as (typeof scopes)[number])
+      return nav.useNavScope(...args)
+    },
+  }
+})
+/** The palette panel's own step handler (the last scope with one). */
+const paletteOwn = () => [...scopes].reverse().find(s => s.own)?.own
+
 useNavHarness()
 afterEach(() => {
   document.documentElement.removeAttribute('data-layout')
@@ -190,5 +206,83 @@ describe('CommandPalette', () => {
     await settle()
     expect(document.activeElement).toBe(field())
     await settle()
+  })
+
+  it('at the first and the last result up / down are not taken: the step goes on', async () => {
+    palette()
+    await settle()
+    const own = paletteOwn()
+    expect(own?.('up')).toBe(false)
+    expect(selected()).toContain('Pocket Quest Advance')
+    for (let i = 0; i < 3; i++) expect(own?.('down')).toBe(true)
+    await settle()
+    expect(selected()).toContain('Impostazioni di Pocket Quest')
+    expect(own?.('down')).toBe(false)
+    expect(own?.('up')).toBe(true)
+  })
+
+  it('no results: up and down are not taken', async () => {
+    palette([])
+    await settle()
+    const own = paletteOwn()
+    expect(own?.('up')).toBe(false)
+    expect(own?.('down')).toBe(false)
+  })
+
+  it('TV, no results: B puts the keyboard away onto the panel; up brings it back; B then closes', async () => {
+    document.documentElement.setAttribute('data-layout', 'tv')
+    const { open } = palette([])
+    await settle()
+    field()?.focus()
+    await settle()
+    dispatchNav('back')
+    await settle()
+    expect(open.value).toBe(true)
+    expect(document.activeElement?.getAttribute('data-slot')).toBe('ed-palette')
+    // Away: A does nothing, up goes back to the field and the keyboard owns the d-pad again.
+    dispatchNav('up')
+    await settle()
+    expect(document.activeElement).toBe(field())
+    dispatchNav('back')
+    await settle()
+    expect(document.activeElement?.getAttribute('data-slot')).toBe('ed-palette')
+    dispatchNav('back')
+    await settle()
+    expect(open.value).toBe(false)
+  })
+
+  it('TV: Esc on a keyboard is B: the system keyboard goes away first, then the search closes', async () => {
+    document.documentElement.setAttribute('data-layout', 'tv')
+    const { open } = palette()
+    await settle()
+    field()?.focus()
+    await settle()
+    // Cancelable, as a real key press is (Reka closes unless the handler prevents it).
+    const esc = () =>
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          code: 'Escape',
+          key: 'Escape',
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    esc()
+    await settle()
+    expect(open.value).toBe(true)
+    expect(document.activeElement?.getAttribute('role')).toBe('listbox')
+    esc()
+    await settle()
+    expect(open.value).toBe(false)
+  })
+
+  it('desktop: Esc closes at once', async () => {
+    const { open } = palette()
+    await settle()
+    field()?.dispatchEvent(
+      new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }),
+    )
+    await settle()
+    expect(open.value).toBe(false)
   })
 })

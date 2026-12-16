@@ -38,7 +38,7 @@ export const shellNavVariants = cva('flex tv:col-start-2 tv:row-auto', {
 // bell), 8 above, the margin on the left; TV the head, 60 from the top on the TV margins, the tabs
 // in the middle and the controller at the end.
 export const shellBarVariants = cva(
-  'min-w-0 items-center justify-center gap-3 px-3 touch:min-h-shell-bar-touch touch:justify-between touch:pt-2 touch:pr-1 touch:pl-layout-margin-touch tv:grid tv:grid-cols-shell-bar tv:px-layout-margin-tv tv:pt-layout-margin-y-tv',
+  'min-w-0 items-center justify-center gap-(--d-shell-bar-gap) px-3 touch:min-h-shell-bar-touch touch:justify-between touch:pt-2 touch:pr-1 touch:pl-layout-margin-touch tv:grid tv:grid-cols-shell-bar tv:px-layout-margin-tv tv:pt-layout-margin-y-tv',
   {
     variants: {
       end: { true: 'grid grid-cols-shell-bar touch:flex', false: 'flex' },
@@ -63,7 +63,7 @@ export const SHELL_BACK = 'flex-none touch:-ml-3'
 export const SHELL_END = 'col-start-3 flex items-center justify-self-end'
 // TV: the controller connected, its icon and name (`ed-shell__device`, caption at 500).
 export const SHELL_DEVICE =
-  'col-start-3 hidden items-center gap-2 justify-self-end text-(length:--d-caption-fs) leading-(--d-caption-lh) font-medium whitespace-nowrap text-ink-muted tv:inline-flex'
+  'col-start-3 hidden items-center gap-(--d-shell-device-gap) justify-self-end text-(length:--d-caption-fs) leading-(--d-caption-lh) font-medium whitespace-nowrap text-ink-muted tv:inline-flex'
 export const SHELL_DEVICE_ICON = 'icon size-(--d-icon)'
 
 // The content (`ed-shell__main`): it scrolls the page; the stacking context of the haze on the

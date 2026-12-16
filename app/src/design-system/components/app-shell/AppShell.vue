@@ -74,7 +74,7 @@ const navClass = computed(() => shellNavVariants({ rail: props.rail }))
     </div>
     <div data-slot="ed-shell__bar" :class="shellBarVariants({ end: !!slots.end, game })">
       <Button
-        v-if="back"
+        v-if="back && layout === ShellLayout.Touch"
         :emphasis="ButtonEmphasis.Low"
         :icon="ChevronLeft"
         :label="backName"

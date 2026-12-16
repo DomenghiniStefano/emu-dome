@@ -7,8 +7,9 @@ export const BLOCK = 'flex min-w-0 flex-col gap-(--d-block-in) font-sans'
 // is no room the right part goes under. In TV always under: at that size it would weigh more than
 // the title.
 export const BLOCK_HEAD =
-  'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 tv:flex-col tv:items-start'
-export const BLOCK_TITLES = 'flex min-w-0 flex-1 basis-block-title flex-col gap-0.5 tv:flex-none'
+  'flex flex-wrap items-baseline justify-between gap-x-(--d-block-head-gx) gap-y-(--d-block-head-gy) tv:flex-col tv:items-start'
+export const BLOCK_TITLES =
+  'flex min-w-0 flex-1 basis-block-title flex-col gap-(--d-block-titles-gap) tv:flex-none'
 // The title: `heading` 18 · 20 · 32 at 600 (TV 500), `ink`, wrapped evenly (bundle.css 1634-1636).
 export const BLOCK_TITLE =
   'm-0 text-(length:--d-heading-fs) leading-(--d-heading-lh) font-semibold text-balance text-ink tv:font-medium'

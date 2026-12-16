@@ -66,7 +66,7 @@ const SEPARATOR = [
 // index.css (its selector outweighs the row's own classes).
 const IN_PALETTE =
   'in-palette-results:min-h-(--d-ctl-lg) in-palette-results:cursor-pointer in-palette-results:rounded-sm in-palette-results:gap-(--d-palette-gap) in-palette-results:px-(--d-palette-in) in-palette-results:py-0 in-palette-results:pointer-hover:bg-tonal-hover in-palette-results:aria-selected:outline-solid in-palette-results:aria-selected:outline-(length:--d-ring) in-palette-results:aria-selected:-outline-offset-(--d-ring) in-palette-results:aria-selected:outline-focus-ring touch:in-palette-results:aria-selected:outline-none'
-const LEAD_IN_PALETTE = 'in-palette-results:min-w-palette-lead'
+const LEAD_IN_PALETTE = 'in-palette-results:min-w-(--d-palette-lead)'
 const TRAIL_IN_PALETTE =
   'in-palette-results:text-(length:--d-caption-fs) in-palette-results:leading-(--d-caption-lh)'
 

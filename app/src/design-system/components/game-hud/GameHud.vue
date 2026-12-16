@@ -18,7 +18,7 @@ import { Snackbar, SnackbarHostForm } from '@/design-system/components/snackbar'
 import { textParts } from '@/design-system/components/tester-card/testerCard'
 import { HUD, HUD_HINT, HUD_KEYS, HUD_ROW, HUD_STATUS } from './variants'
 
-const props = defineProps<{
+defineProps<{
   speed?: string
   paused?: boolean
   fps?: string
@@ -27,12 +27,13 @@ const props = defineProps<{
 
 const texts = useDsTexts()
 const hintParts = computed(() => textParts(texts.value.hudHint))
-const shown = computed(() => !!props.speed || props.paused || !!props.fps)
 </script>
 
 <template>
   <div data-slot="ed-hud-layer" :class="HUD">
-    <div v-if="shown" data-slot="ed-hud" :class="HUD_ROW">
+    <!-- Always there, empty when there is nothing to say: a status region mounted with its first
+         words is not announced, so the first pause would be silent. -->
+    <div data-slot="ed-hud" :class="HUD_ROW">
       <span role="status" :class="HUD_STATUS">
         <Badge v-if="speed" :tone="BadgeTone.Cover">{{ speed }}</Badge>
         <Badge v-if="paused" :tone="BadgeTone.Cover">{{ texts.hudPaused }}</Badge>

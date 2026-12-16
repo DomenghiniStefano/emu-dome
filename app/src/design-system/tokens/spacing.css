@@ -250,9 +250,6 @@
   --grid-template-rows-shell-stack: auto minmax(0, 1fr) auto;
   --grid-template-rows-shell-rail: auto minmax(0, 1fr);
   --grid-template-columns-shell-bar: 1fr auto 1fr;
-  /* The search's result head: cover and icon in one column, so the names start at one place
-     (1928), read where the row is (inline: the density's icon). */
-  --spacing-palette-lead: max(28px, var(--d-icon-solo));
   /* The search's TV panel, at most 720 tall (1215): inline, so the TV frame's scale holds. */
   --spacing-palette-max-tv: min(
     calc(720px * var(--tv-scale)),
