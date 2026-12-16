@@ -14,7 +14,7 @@ const props = withDefaults(
 <template>
   <component
     :is="as"
-    :data-slot="kind === CardTitleKind.Overline ? 'card__overline' : 'card__title'"
+    :data-slot="kind === CardTitleKind.Overline ? 'ed-card__overline' : 'ed-card__title'"
     :class="cn(cardTitleVariants({ kind }), props.class)"
   >
     <slot />

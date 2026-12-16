@@ -27,7 +27,7 @@ const iconOnly = computed(() => props.icon !== undefined && props.label !== unde
 
 <template>
   <ToggleGroupItem
-    data-slot="seg__opt"
+    data-slot="ed-seg__opt"
     data-ring="inset"
     role="radio"
     :value="value"

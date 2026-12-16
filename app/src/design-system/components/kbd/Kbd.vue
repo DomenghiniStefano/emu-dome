@@ -24,7 +24,7 @@ const props = withDefaults(
 </script>
 
 <template>
-  <kbd data-slot="kbd" :class="cn(kbdVariants({ shape, tone }), props.class)">
+  <kbd data-slot="ed-kbd" :class="cn(kbdVariants({ shape, tone }), props.class)">
     <template v-if="icon">
       <component :is="icon" :class="TAG_ICON" aria-hidden="true" />
       <span v-if="label" class="sr-only">{{ label }}</span>

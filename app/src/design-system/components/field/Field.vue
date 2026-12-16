@@ -33,8 +33,10 @@ const note = computed(() =>
 </script>
 
 <template>
-  <div data-slot="field" :class="FIELD">
-    <label :id="labelId" :for="id" data-slot="field__label" :class="FIELD_LABEL">{{ label }}</label>
+  <div data-slot="ed-field" :class="FIELD">
+    <label :id="labelId" :for="id" data-slot="ed-field__label" :class="FIELD_LABEL">{{
+      label
+    }}</label>
     <slot
       :id="id"
       :label-id="labelId"

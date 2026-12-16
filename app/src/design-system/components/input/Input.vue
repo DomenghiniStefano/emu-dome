@@ -58,7 +58,7 @@ function escape(e: KeyboardEvent) {
 
 <template>
   <div
-    data-slot="input"
+    data-slot="ed-input"
     data-ring="field"
     :class="
       cn(
@@ -74,7 +74,7 @@ function escape(e: KeyboardEvent) {
       ref="input"
       v-model="model"
       v-bind="$attrs"
-      data-slot="input__el"
+      data-slot="ed-input__el"
       data-ring="inner"
       :type="type"
       :disabled="disabled"

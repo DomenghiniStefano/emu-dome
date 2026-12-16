@@ -110,7 +110,7 @@ const isGap = (value: string) => value.trim() === '' || value.trim() === ','
 <template>
   <div
     ref="box"
-    data-slot="datetime"
+    data-slot="ed-datetime"
     data-ring
     role="group"
     :tabindex="disabled ? -1 : editing ? -1 : 0"

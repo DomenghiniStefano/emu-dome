@@ -32,19 +32,19 @@ const props = withDefaults(
 
 <template>
   <div
-    data-slot="empty"
+    data-slot="ed-empty"
     :data-dropping="dropping ? '' : undefined"
     :class="cn(emptyStateVariants({ shape }), props.class)"
   >
     <span
       v-if="icon && shape !== EmptyStateShape.Compact"
-      data-slot="empty__icon"
+      data-slot="ed-empty__icon"
       :class="EMPTY_ICON_TILE"
     >
       <component :is="icon" :class="EMPTY_ICON" aria-hidden="true" />
     </span>
-    <p data-slot="empty__title" :class="EMPTY_TITLE">{{ title }}</p>
-    <p v-if="text" data-slot="empty__text" :class="EMPTY_TEXT">{{ text }}</p>
+    <p data-slot="ed-empty__title" :class="EMPTY_TITLE">{{ title }}</p>
+    <p v-if="text" data-slot="ed-empty__text" :class="EMPTY_TEXT">{{ text }}</p>
     <div v-if="$slots.actions && shape !== EmptyStateShape.Compact" :class="EMPTY_ACTIONS">
       <slot name="actions" />
     </div>

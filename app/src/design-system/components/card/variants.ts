@@ -6,7 +6,7 @@ import { cva } from 'class-variance-authority'
 // density. A card inside a card draws the same (bundle.css R1: the nested card is `surface` too);
 // a nested choice card takes the tonal veil and the field's radius.
 export const CARD =
-  'flex flex-col gap-2 rounded-lg bg-surface p-4 font-sans text-ink touch:rounded-xl tv:rounded-2xl tv:p-8'
+  'flex flex-col gap-2 rounded-(--d-r-card) bg-surface p-(--d-card-pad) font-sans text-ink'
 
 // What a card's heading is.
 export const CardTitleKind = {
@@ -20,9 +20,9 @@ export type CardTitleKind = (typeof CardTitleKind)[keyof typeof CardTitleKind]
 export const cardTitleVariants = cva('m-0', {
   variants: {
     kind: {
-      [CardTitleKind.Title]: 'text-heading touch:text-heading-touch tv:text-heading-tv',
+      [CardTitleKind.Title]: 'text-(length:--d-heading-fs) leading-(--d-heading-lh) font-medium',
       [CardTitleKind.Overline]:
-        'text-subhead text-ink-muted touch:text-subhead-touch tv:text-subhead-tv',
+        'text-(length:--d-subhead-fs) leading-(--d-subhead-lh) font-medium text-ink-muted',
     },
   },
   defaultVariants: { kind: CardTitleKind.Title },
@@ -45,10 +45,11 @@ export const cardTextVariants = cva('m-0', {
   variants: {
     kind: {
       [CardTextKind.Text]:
-        'text-caption text-ink-muted touch:text-caption-touch tv:text-caption-tv',
-      [CardTextKind.Value]: 'text-label text-ink touch:text-label-touch tv:text-label-tv',
+        'text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted',
+      [CardTextKind.Value]:
+        'text-(length:--d-label-fs) leading-(--d-label-lh) font-medium text-ink',
       [CardTextKind.Path]:
-        'text-caption font-normal text-ink-muted wrap-anywhere touch:text-caption-touch tv:text-caption-tv tv:font-normal',
+        'text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted wrap-anywhere tv:font-normal',
     },
   },
   defaultVariants: { kind: CardTextKind.Text },
@@ -58,7 +59,7 @@ export type CardTextVariants = VariantProps<typeof cardTextVariants>
 // A data card's facts (`ed-facts`): label `ink-muted`, value `ink`, two columns; on the phone the
 // label above its value. Codes, fingerprints and ids in the monospace font.
 export const FACTS =
-  'm-0 mt-2 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-1 text-caption font-normal touch:grid-cols-1 touch:gap-0 touch:text-caption-touch tv:text-caption-tv tv:font-normal'
+  'm-0 mt-2 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal touch:grid-cols-1 touch:gap-0 tv:font-normal'
 export const FACT_LABEL = 'text-ink-muted'
 export const FACT_VALUE = 'm-0 text-ink wrap-anywhere touch:mb-2'
 export const FACT_CODE = 'font-mono'
@@ -78,13 +79,12 @@ export type ChoiceCardLayout = (typeof ChoiceCardLayout)[keyof typeof ChoiceCard
 // `selected` with its check. Under a pointer (never chosen, never unavailable): the hover veil.
 // Unavailable (the native `disabled` of a form field): all but the reason fades.
 export const choiceCardVariants = cva(
-  'group/choice relative flex cursor-pointer gap-2 rounded-md border-0 bg-tonal px-2 pt-2 pb-3 text-left font-sans text-ink disabled:cursor-not-allowed data-[state=checked]:bg-selected data-[state=checked]:text-on-selected not-disabled:not-data-[state=checked]:pointer-hover:bg-tonal-hover motion-ok:transition-button motion-ok:not-disabled:active:scale-(--scale-press) touch:rounded-lg tv:rounded-xl',
+  'group/choice relative flex cursor-pointer gap-2 rounded-(--d-r-field) border-0 bg-tonal px-2 pt-2 pb-3 text-left font-sans text-ink disabled:cursor-not-allowed data-[state=checked]:bg-selected data-[state=checked]:text-on-selected not-disabled:not-data-[state=checked]:pointer-hover:bg-tonal-hover motion-ok:transition-button motion-ok:not-disabled:active:scale-(--scale-press)',
   {
     variants: {
       layout: {
         [ChoiceCardLayout.Stack]: 'flex-col',
-        [ChoiceCardLayout.Row]:
-          'flex-row items-center gap-3 pr-check-room touch:pr-check-room-touch tv:pr-check-room-tv',
+        [ChoiceCardLayout.Row]: 'flex-row items-center gap-3 pr-(--d-check-room)',
       },
     },
     defaultVariants: { layout: ChoiceCardLayout.Stack },
@@ -95,16 +95,16 @@ export type ChoiceCardVariants = VariantProps<typeof choiceCardVariants>
 /** What fades on an unavailable choice card (its reason, the description, does not). */
 const FADES = 'group-disabled/choice:opacity-disabled'
 
-export const CHOICE_MEDIA = `block aspect-video mb-1 overflow-hidden rounded-xs bg-tonal touch:rounded-sm tv:rounded-md ${FADES}`
-export const CHOICE_TITLE = `block px-1 text-body font-normal touch:text-body-touch tv:text-body-tv tv:font-normal ${FADES}`
+export const CHOICE_MEDIA = `block aspect-video mb-1 overflow-hidden rounded-(--d-choice-media-r) bg-tonal ${FADES}`
+export const CHOICE_TITLE = `block px-1 text-(length:--d-body-fs) leading-(--d-body-lh) font-normal tv:font-normal ${FADES}`
 /** A row's name: one line with the ellipsis on the desktop (the whole name in `title`); two lines
  * on the phone and in TV, where `title` is not seen. */
 export const CHOICE_ROW_TITLE =
   'truncate touch:line-clamp-2 touch:whitespace-normal tv:line-clamp-2 tv:whitespace-normal'
 export const CHOICE_TEXT =
-  'block px-1 text-caption text-ink-muted touch:text-caption-touch tv:text-caption-tv'
+  'block px-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
 export const CHOICE_ROW_TEXTS = 'flex min-w-0 flex-1 flex-col gap-0.5'
-export const CHOICE_ICON = `icon flex-none size-icon text-ink-muted touch:size-icon-lg tv:size-icon-xl ${FADES}`
+export const CHOICE_ICON = `icon flex-none size-(--d-icon-solo) text-ink-muted ${FADES}`
 
 // The check: a `selected-mark` disc in the corner, concentric with the card (4 from its edges);
 // in a row, in the middle of the right side.
@@ -114,13 +114,13 @@ export const choiceCheckVariants = cva(
     variants: {
       layout: {
         [ChoiceCardLayout.Stack]: 'top-1 right-1',
-        [ChoiceCardLayout.Row]: 'top-1/2 right-4 -mt-2.5 touch:-mt-3 tv:right-8 tv:-mt-4',
+        [ChoiceCardLayout.Row]: 'top-1/2 right-(--d-card-pad) mt-(--d-check-pull)',
       },
     },
     defaultVariants: { layout: ChoiceCardLayout.Stack },
   },
 )
-export const CHOICE_CHECK_GLYPH = 'size-3 stroke-3 touch:size-4 tv:size-5'
+export const CHOICE_CHECK_GLYPH = 'size-(--d-glyph) stroke-3'
 
 // Choice cards in rows (`ed-choicerows`): a grid of 240 columns on the desktop, one column on the
 // phone, 480 columns in TV with the TV gutter.

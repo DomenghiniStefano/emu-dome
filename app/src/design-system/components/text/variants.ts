@@ -12,7 +12,7 @@ export const TextTone = {
 export type TextTone = (typeof TextTone)[keyof typeof TextTone]
 
 export const textVariants = cva(
-  'm-0 max-w-text text-body text-pretty touch:text-body-touch tv:text-body-tv in-data-[slot=item]:max-w-none [li>&]:min-w-0 [li>&]:flex-1 [li>&]:max-w-none',
+  'm-0 max-w-text text-(length:--d-body-fs) leading-(--d-body-lh) font-normal tv:font-book text-pretty in-data-[slot=ed-item]:max-w-none [li>&]:min-w-0 [li>&]:flex-1 [li>&]:max-w-none',
   {
     variants: {
       tone: {

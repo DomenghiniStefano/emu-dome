@@ -14,10 +14,12 @@ const props = defineProps<{
 </script>
 
 <template>
-  <div data-slot="stat" :class="cn(STAT_TILE, props.class)">
-    <span data-slot="stat__value" :class="cn(STAT_VALUE, value === null && STAT_VALUE_UNKNOWN)">{{
-      value ?? '—'
-    }}</span>
-    <span data-slot="stat__label" :class="STAT_LABEL">{{ label }}</span>
+  <div data-slot="ed-stat" :class="cn(STAT_TILE, props.class)">
+    <span
+      data-slot="ed-stat__value"
+      :class="cn(STAT_VALUE, value === null && STAT_VALUE_UNKNOWN)"
+      >{{ value ?? '—' }}</span
+    >
+    <span data-slot="ed-stat__label" :class="STAT_LABEL">{{ label }}</span>
   </div>
 </template>

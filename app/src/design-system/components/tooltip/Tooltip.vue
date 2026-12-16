@@ -36,7 +36,7 @@ const boundary = zoomedBoundary()
       <TooltipPortal>
         <TooltipTrigger as="span" hidden :reference="reference" />
         <TooltipContent
-          data-slot="tooltip"
+          data-slot="ed-tooltip"
           side="top"
           :side-offset="tokenPx(TOOLTIP_GAP)"
           :collision-padding="tokenPx(TOOLTIP_EDGE)"

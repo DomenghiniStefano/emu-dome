@@ -10,7 +10,7 @@ const props = defineProps<{ class?: HTMLAttributes['class'] }>()
 </script>
 
 <template>
-  <div data-slot="choicerows" :class="cn(CHOICE_ROWS, props.class)">
+  <div data-slot="ed-choicerows" :class="cn(CHOICE_ROWS, props.class)">
     <slot />
   </div>
 </template>

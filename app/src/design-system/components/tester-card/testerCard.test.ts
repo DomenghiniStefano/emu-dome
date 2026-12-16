@@ -18,7 +18,7 @@ const KEYS: TesterKey[] = [
 ]
 
 const down = (root: HTMLElement) =>
-  [...root.querySelectorAll<HTMLElement>('[data-slot="kbd"][data-down]')].map(k => k.textContent)
+  [...root.querySelectorAll<HTMLElement>('[data-slot="ed-kbd"][data-down]')].map(k => k.textContent)
 const status = (root: HTMLElement) =>
   root.querySelector<HTMLElement>('[data-slot="ed-tester__status"]')!.textContent
 const announced = (root: HTMLElement) =>
@@ -73,7 +73,7 @@ describe('TesterCard', () => {
     const root = await scope(() => [h(TesterCard, { keys: KEYS, held: [], exitKey: 'Home' })])
     const exit = root.querySelectorAll<HTMLElement>('[data-slot="ed-tester__status"]')[1]!
     expect(exit.textContent).toBe('Press Home to stop trying')
-    expect(exit.querySelector('[data-slot="kbd"]')!.textContent).toBe('Home')
+    expect(exit.querySelector('[data-slot="ed-kbd"]')!.textContent).toBe('Home')
 
     const without = await scope(() => [h(TesterCard, { keys: KEYS, held: [] })])
     expect(without.querySelectorAll('[data-slot="ed-tester__status"]')).toHaveLength(1)

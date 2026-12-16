@@ -5,5 +5,4 @@ export const CHECK_BOX =
 
 // The tick and the dash, 12 · 16 · 20 with a stroke of 3: the one exception to the icons' stroke,
 // since at these sizes a thin one disappears.
-export const CHECK_GLYPH =
-  'size-choice-glyph flex-none stroke-3 touch:size-choice-glyph-touch tv:size-choice-glyph-tv'
+export const CHECK_GLYPH = 'size-(--d-glyph) flex-none stroke-3'

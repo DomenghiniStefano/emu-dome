@@ -52,27 +52,27 @@ watch(
 </script>
 
 <template>
-  <nav data-slot="sidenav" :aria-label="label" :class="SIDENAV">
+  <nav data-slot="ed-sidenav" :aria-label="label" :class="SIDENAV">
     <!-- The header: the section's title and, on the desktop, its search. -->
     <slot />
-    <div ref="list" data-slot="sidenav__groups" :class="SIDENAV_GROUPS">
+    <div ref="list" data-slot="ed-sidenav__groups" :class="SIDENAV_GROUPS">
       <!-- A group with no title is its items alone, among the groups (`contents`). -->
       <component
         :is="group.label ? 'section' : 'div'"
         v-for="group in groups"
         :key="group.id"
-        :data-slot="group.label ? 'sidenav__group' : undefined"
+        :data-slot="group.label ? 'ed-sidenav__group' : undefined"
         :class="group.label ? SIDENAV_GROUP : 'contents'"
       >
-        <h2 v-if="group.label" data-slot="group-label" :class="SIDENAV_GROUP_LABEL">
+        <h2 v-if="group.label" data-slot="ed-group-label" :class="SIDENAV_GROUP_LABEL">
           {{ group.label }}
         </h2>
-        <div data-slot="sidenav__items" :class="SIDENAV_ITEMS">
+        <div data-slot="ed-sidenav__items" :class="SIDENAV_ITEMS">
           <button
             v-for="item in group.items"
             :key="item.id"
             type="button"
-            data-slot="sidenav__item"
+            data-slot="ed-sidenav__item"
             data-ring="inset"
             :aria-current="item.id === current ? 'true' : undefined"
             :class="SIDENAV_ITEM"

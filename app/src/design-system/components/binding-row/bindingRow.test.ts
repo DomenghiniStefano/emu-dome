@@ -11,7 +11,7 @@ import { BindingHeadKind } from './variants'
 useNavHarness()
 
 const field = (root: HTMLElement, i = 0) =>
-  root.querySelectorAll<HTMLElement>('[data-slot="capture"]')[i]!
+  root.querySelectorAll<HTMLElement>('[data-slot="ed-capture"]')[i]!
 const buttonNamed = (root: HTMLElement, name: string) =>
   [...root.querySelectorAll<HTMLElement>('button')].find(b => b.textContent?.trim() === name)!
 
@@ -105,7 +105,7 @@ describe('BindingRow', () => {
     expect(root.querySelector('[data-slot="ed-bind-resolve"]')).not.toBeNull()
     expect(document.activeElement).not.toBe(buttonNamed(root, 'Move here'))
     // The Banner has no title: no empty heading above its text.
-    expect(root.querySelector('[data-slot="banner__title"]')).toBeNull()
+    expect(root.querySelector('[data-slot="ed-banner__title"]')).toBeNull()
   })
 
   it('a key already used: the Banner takes the focus on «Move here»; a choice gives it back to the field', async () => {
@@ -175,9 +175,9 @@ describe('BindingRow', () => {
       h(BindingRow, { title: 'Full screen', fixed: 'F11' }),
       h(BindingRow, { title: 'Close the lid', dsOnly: true }, () => h(Kbd, () => 'L3')),
     ])
-    expect(root.querySelectorAll('[data-slot="capture"]')).toHaveLength(1)
+    expect(root.querySelectorAll('[data-slot="ed-capture"]')).toHaveLength(1)
     expect(root.querySelector('[data-slot="ed-bind-fixed"]')!.textContent).toBe('F11keyboard only')
-    expect(root.querySelector('[data-slot="badge"]')!.textContent).toBe('Nintendo DS only')
+    expect(root.querySelector('[data-slot="ed-badge"]')!.textContent).toBe('Nintendo DS only')
   })
 })
 

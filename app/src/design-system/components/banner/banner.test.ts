@@ -59,13 +59,15 @@ describe('Banner', () => {
 
   it('gives its Medium buttons the overlay veil', async () => {
     const root = await scope(() => [h(Banner, { title: 't' })])
-    expect(root.querySelector('[data-slot="banner"]')?.getAttribute('data-surface')).toBe('overlay')
+    expect(root.querySelector('[data-slot="ed-banner"]')?.getAttribute('data-surface')).toBe(
+      'overlay',
+    )
   })
 
   it('without a title, only its text: no empty heading', async () => {
     const root = await scope(() => [h(Banner, { tone: W }, () => 'L is already used by L.')])
-    const body = root.querySelector('[data-slot="banner__body"]')!
-    expect([...body.children].map(c => c.getAttribute('data-slot'))).toEqual(['banner__text'])
+    const body = root.querySelector('[data-slot="ed-banner__body"]')!
+    expect([...body.children].map(c => c.getAttribute('data-slot'))).toEqual(['ed-banner__text'])
   })
 })
 
@@ -87,7 +89,7 @@ describe('BannerStack', () => {
       ),
     ])
     const titles = () =>
-      [...root.querySelectorAll('[data-slot="banner__title"]')].map(t => t.textContent)
+      [...root.querySelectorAll('[data-slot="ed-banner__title"]')].map(t => t.textContent)
     expect(titles()).toEqual(['b2', 'b1'])
     expect(document.activeElement?.textContent).toBe('1 more notices')
     dispatchNav('confirm')

@@ -15,7 +15,7 @@ provide(RadioGroupKey, { name: useId(), model, disabled: toRef(props, 'disabled'
 </script>
 
 <template>
-  <div data-slot="radio-group" role="radiogroup" :aria-label="label" :class="RADIO_GROUP">
+  <div data-slot="ed-radio-group" role="radiogroup" :aria-label="label" :class="RADIO_GROUP">
     <slot />
   </div>
 </template>

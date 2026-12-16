@@ -20,7 +20,7 @@ async function field(value = '2026-12-10T18:30') {
     h('button', 'After'),
   ])
   const [before, after] = root.querySelectorAll<HTMLElement>('button')
-  const box = root.querySelector<HTMLElement>('[data-slot="datetime"]')!
+  const box = root.querySelector<HTMLElement>('[data-slot="ed-datetime"]')!
   place(before!, 0, 0)
   place(box, 0, 20)
   place(after!, 0, 40)
@@ -76,7 +76,7 @@ describe('DateTimeField among others', () => {
       h(DateTimeField, { modelValue: '2026-12-10T18:30', ...range }),
       h(DateTimeField, { modelValue: '2026-12-10T18:30', ...range }),
     ])
-    const [first] = root.querySelectorAll<HTMLElement>('[data-slot="datetime"]')
+    const [first] = root.querySelectorAll<HTMLElement>('[data-slot="ed-datetime"]')
     first!.focus()
     dispatchNav('confirm')
     await nextTick()

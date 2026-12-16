@@ -49,13 +49,13 @@ const icon = computed(() =>
 
 <template>
   <ProgressRoot
-    data-slot="progress"
+    data-slot="ed-progress"
     :model-value="value"
     :max="max"
     :aria-labelledby="id"
     :class="cn(PROGRESS, props.class)"
   >
-    <div data-slot="progress__head" :class="PROGRESS_HEAD">
+    <div data-slot="ed-progress__head" :class="PROGRESS_HEAD">
       <b :id="id" :class="PROGRESS_LABEL"
         ><component
           :is="icon"
@@ -64,11 +64,11 @@ const icon = computed(() =>
           aria-hidden="true"
         />{{ label }}</b
       >
-      <span v-if="detail" data-slot="progress__value" :class="PROGRESS_VALUE">{{ detail }}</span>
+      <span v-if="detail" data-slot="ed-progress__value" :class="PROGRESS_VALUE">{{ detail }}</span>
     </div>
-    <div data-slot="progress__track" :class="PROGRESS_TRACK">
+    <div data-slot="ed-progress__track" :class="PROGRESS_TRACK">
       <ProgressIndicator
-        data-slot="progress__fill"
+        data-slot="ed-progress__fill"
         :class="progressFillVariants({ known })"
         :style="known ? { width: fillWidth(value ?? 0, max) } : undefined"
       />

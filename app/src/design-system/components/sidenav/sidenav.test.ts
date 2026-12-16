@@ -33,7 +33,7 @@ describe('SideNav with the controller and the keyboard', () => {
         onPick: (id: string) => picked.push(id),
       }),
     ])
-    const items = [...root.querySelectorAll<HTMLElement>('[data-slot="sidenav__item"]')]
+    const items = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')]
     items.forEach((el, i) => place(el, 0, i * 50))
     items[0]!.focus()
     dispatchNav('down')
@@ -60,7 +60,7 @@ describe('SideNav', () => {
     const current = [...root.querySelectorAll('[aria-current]')]
     expect(current.map(e => e.getAttribute('aria-current'))).toEqual(['true'])
     expect(current[0]?.textContent).toBe('Video1')
-    expect(root.querySelector('[data-slot="badge"]')?.textContent).toBe('1')
+    expect(root.querySelector('[data-slot="ed-badge"]')?.textContent).toBe('1')
   })
 
   it('scrolls only its own list to the current item, never the page', async () => {
@@ -75,12 +75,12 @@ describe('SideNav', () => {
     )
     await nextTick()
     const list = (w.element as HTMLElement).querySelector<HTMLElement>(
-      '[data-slot="sidenav__groups"]',
+      '[data-slot="ed-sidenav__groups"]',
     )!
     Object.defineProperty(list, 'clientHeight', { value: 100 })
     list.getBoundingClientRect = () => ({ top: 0 }) as DOMRect
     const cloud = [
-      ...(w.element as HTMLElement).querySelectorAll<HTMLElement>('[data-slot="sidenav__item"]'),
+      ...(w.element as HTMLElement).querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]'),
     ].at(-1)!
     cloud.getBoundingClientRect = () => ({ top: 300 - list.scrollTop }) as DOMRect
     Object.defineProperty(cloud, 'offsetHeight', { value: 30 })

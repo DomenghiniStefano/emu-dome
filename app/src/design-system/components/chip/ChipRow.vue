@@ -5,5 +5,5 @@ import { CHIPS } from './variants'
 </script>
 
 <template>
-  <div data-slot="chips" :class="CHIPS"><slot /></div>
+  <div data-slot="ed-chips" :class="CHIPS"><slot /></div>
 </template>

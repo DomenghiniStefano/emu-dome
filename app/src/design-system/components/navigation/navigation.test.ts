@@ -61,7 +61,7 @@ describe('Navigation with the controller and the keyboard', () => {
         onPick: (id: string) => picked.push(id),
       }),
     ])
-    const tabs = [...root.querySelectorAll<HTMLElement>('[data-slot="nav__item"]')]
+    const tabs = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-nav__item"]')]
     tabs.forEach((t, i) => place(t, 0, i * 70))
     tabs[0]!.focus()
     dispatchNav('down')
@@ -80,7 +80,7 @@ describe('Navigation with the controller and the keyboard', () => {
     const root = await scope(() => [
       h(Navigation, { items, current: 'library', label: 'Sections' }),
     ])
-    const tabs = [...root.querySelectorAll<HTMLElement>('[data-slot="nav__item"]')]
+    const tabs = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-nav__item"]')]
     tabs.forEach((t, i) => place(t, 0, i * 70))
     tabs[0]!.focus()
     dispatchNav('down')
@@ -92,14 +92,14 @@ describe('Navigation with the controller and the keyboard', () => {
 
   it('one Tab stop: the current section, then the one last focused; the arrows reach the rest', async () => {
     const stopsIn = (root: Element) =>
-      [...root.querySelectorAll<HTMLElement>('[data-slot="nav__item"]')]
+      [...root.querySelectorAll<HTMLElement>('[data-slot="ed-nav__item"]')]
         .filter(t => t.tabIndex === 0)
         .map(t => t.textContent)
     const bare = track(mount(Navigation, { props: { items, current: 'cloud', label: 'Sections' } }))
     expect(stopsIn(bare.element)).toEqual(['Cloud'])
     // In a scope that focuses its first element, the bar's first item is the one focused.
     const root = await scope(() => [h(Navigation, { items, current: 'cloud', label: 'Sections' })])
-    const tabs = [...root.querySelectorAll<HTMLElement>('[data-slot="nav__item"]')]
+    const tabs = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-nav__item"]')]
     const stops = () => stopsIn(root)
     tabs.forEach((t, i) => place(t, 0, i * 70))
     tabs[2]!.focus()

@@ -28,7 +28,7 @@ function choose(value: unknown) {
     @update:model-value="choose"
   >
     <div
-      data-slot="seg"
+      data-slot="ed-seg"
       data-ring="group"
       role="radiogroup"
       :aria-label="label"

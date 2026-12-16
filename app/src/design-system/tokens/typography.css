@@ -5,12 +5,14 @@
    «Fonts»), loaded by main.ts; their family names come first.
 
    Each role is a whole style (size, line, weight, tracking), one per density: `text-body` on the
-   desktop, `text-body-touch` on the phone (`touch:`), `text-body-tv` in TV mode (`tv:`), the TV
-   ones drawn for 1920 × 1080 and scaled by `--tv-scale` (lib/uiMode.ts). No uppercase; weights 400
-   to read, 500 to act, 600 only for a page's and a block's title (TV body 450, caption 500); no
-   text under 12 px. Values in px: the root's 13 px (styles.css) does not move them, and the
-   interface's zoom (`a11y.textsize`, `general.uiscale`) scales them all alike. The Kit's
-   `overline` (an alias of `subhead` for its v1 classes) has no class here. */
+   desktop, `text-body-touch` on the phone, `text-body-tv` in TV mode, the TV ones drawn for
+   1920 × 1080 and scaled by `--tv-scale` (lib/uiMode.ts). A text that follows the density reads
+   the Kit's `--d-body-fs` / `--d-body-lh` (density.css) with the role's weight by hand
+   (`text-(length:--d-body-fs) leading-(--d-body-lh) font-normal tv:font-book`), never a triplet.
+   No uppercase; weights 400 to read, 500 to act, 600 only for a page's and a block's title (TV
+   body 450, caption 500); no text under 12 px. Values in px: the root's 13 px (styles.css) does
+   not move them, and the interface's zoom (`a11y.textsize`, `general.uiscale`) scales them all
+   alike. The Kit's `overline` (an alias of `subhead` for its v1 classes) has no class here. */
 @theme static {
   --font-*: initial;
   --font-sans: 'Geist Variable', 'Geist', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
@@ -133,4 +135,9 @@
   --text-pad-system--line-height: 12px;
   --text-pad-system--font-weight: 500;
   --text-pad-system--letter-spacing: 0.04em;
+}
+/* Kit names (#457): the `stat` role's tracking, -0.02em in every density (`--ty-stat-ls`), for a
+   value sized by `--d-stat-fs` (density.css), which carries no tracking. */
+@theme static {
+  --tracking-stat: -0.02em;
 }

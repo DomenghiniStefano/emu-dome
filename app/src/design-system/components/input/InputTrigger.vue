@@ -11,7 +11,7 @@ defineProps<{ placeholder: string }>()
 </script>
 
 <template>
-  <button type="button" data-slot="input--trigger" data-ring :class="INPUT_TRIGGER">
+  <button type="button" data-slot="ed-input" data-input="trigger" data-ring :class="INPUT_TRIGGER">
     <Search :class="FIELD_ICON" aria-hidden="true" />
     <span :class="INPUT_TRIGGER_TEXT">{{ placeholder }}</span>
     <slot />

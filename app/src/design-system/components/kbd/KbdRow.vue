@@ -3,5 +3,5 @@
 </script>
 
 <template>
-  <span data-slot="kbd-row" class="inline-flex flex-none items-center gap-1"><slot /></span>
+  <span data-slot="ed-kbd-row" class="inline-flex flex-none items-center gap-1"><slot /></span>
 </template>

@@ -25,13 +25,12 @@ export const FieldEdge = {
 export type FieldEdge = (typeof FieldEdge)[keyof typeof FieldEdge]
 
 export const fieldBoxVariants = cva(
-  'box-border flex h-control min-w-0 items-center gap-1.5 rounded-md border border-solid bg-tonal px-3 text-left font-sans text-body text-ink motion-ok:transition-edge touch:h-control-touch touch:gap-2 touch:rounded-lg touch:px-4 touch:text-body-touch tv:h-control-tv tv:gap-3 tv:rounded-xl tv:px-6 tv:text-body-tv',
+  'box-border flex h-(--d-ctl) min-w-0 items-center gap-(--d-gap) rounded-(--d-r-field) border border-solid bg-tonal px-(--d-pad-x-sm) text-left font-sans text-(length:--d-body-fs) leading-(--d-body-lh) font-normal tv:font-book text-ink motion-ok:transition-edge',
   {
     variants: {
       kind: {
         [FieldBoxKind.Text]: 'border-outline',
-        [FieldBoxKind.Search]:
-          'rounded-full border-transparent pr-1 pl-4 touch:rounded-full touch:pr-1 touch:pl-4 tv:rounded-full tv:pr-1 tv:pl-4',
+        [FieldBoxKind.Search]: 'rounded-full border-transparent pr-1 pl-4',
         [FieldBoxKind.Control]: 'border-transparent',
       },
       edge: { [FieldEdge.Live]: '', [FieldEdge.Held]: '' },
@@ -49,4 +48,4 @@ export const fieldBoxVariants = cva(
 )
 
 /** A Lucide icon at the start of a field (the search's lens): the density's icon, `ink-muted`. */
-export const FIELD_ICON = 'icon size-icon-sm text-ink-muted touch:size-icon tv:size-icon-lg'
+export const FIELD_ICON = 'icon size-(--d-icon) text-ink-muted'

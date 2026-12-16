@@ -19,7 +19,7 @@ const icon = computed(() =>
 </script>
 
 <template>
-  <p :data-slot="`field__${tone}`" :class="noteVariants({ tone })">
+  <p :data-slot="`ed-field__${tone}`" :class="noteVariants({ tone })">
     <component :is="icon.is" v-if="icon" :class="cn(NOTE_ICON, icon.class)" aria-hidden="true" />
     <span v-if="icon"><slot /></span>
     <slot v-else />

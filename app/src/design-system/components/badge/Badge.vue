@@ -36,7 +36,7 @@ const state = computed(() =>
 </script>
 
 <template>
-  <span data-slot="badge" :class="cn(badgeVariants({ tone: shown }), props.class)">
+  <span data-slot="ed-badge" :class="cn(badgeVariants({ tone: shown }), props.class)">
     <component
       :is="ICONS[state]"
       v-if="state"

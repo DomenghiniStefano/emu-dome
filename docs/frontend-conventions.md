@@ -130,7 +130,8 @@ One file per family, imported by `design-system/index.css`:
 | File | Family | Classes |
 | --- | --- | --- |
 | `colors.css` | primitives (no class); semantics per theme on `[data-theme]`; the accents on `[data-accent]`, their roles with `light-dark()`; mapped with `@theme inline` | `bg-surface`, `bg-tonal`, `text-ink-muted`, `bg-selected`, `text-accent-text` |
-| `typography.css` | Geist, Geist Pixel; the type roles per density | `text-body`, `touch:text-body-touch`, `tv:text-body-tv`, `font-pixel` |
+| `typography.css` | Geist, Geist Pixel; the type roles | `text-body`, `text-caption`, `font-pixel` |
+| `density.css` | the Kit's density variables (`--d-*`), desktop on the root, re-set under `[data-density="touch"]` and `[data-layout="tv"]` | `h-(--d-ctl)`, `px-(--d-pad-x)`, `text-(length:--d-body-fs) leading-(--d-body-lh)`, `rounded-(--d-r-field)` |
 | `spacing.css` | the 4 px scale; sizes (`--size-*`) and the page (`--layout-*`); widths | `p-4`, `gap-0.5`, `h-control`, `size-icon`, `px-layout-margin`, `max-w-sm` |
 | `radius.css` | 4 · 8 · 12 · 16 · 20 · 28 · pill | `rounded-md`, `rounded-full` |
 | `border.css` | edges, the focus ring | `border`, `border-strong`, `outline-ring`, `outline-offset-ring` |
@@ -142,9 +143,11 @@ One file per family, imported by `design-system/index.css`:
 - **Every visual value is a token**, the Kit's: colours, edges, margins, paddings, gaps, radii, shadows, opacity,
   type, durations, stacking. A value the Kit lacks is a design question («Dubbi UX» card), never a literal.
   Tokens are internal design variables, never user settings.
-- **Densities by token**: a role or a size has one token per density (`text-body` / `-touch` / `-tv`,
-  `h-control` / `h-control-touch` / `h-control-tv`), applied with the `touch:` and `tv:` variants; the TV ones are
-  drawn for 1920 × 1080 and multiplied by `--tv-scale`.
+- **Densities by the Kit's variables**: a value the Kit varies by density is its `--d-*` variable
+  (`tokens/density.css`), used by name (`h-(--d-ctl)`, `text-(length:--d-body-fs) leading-(--d-body-lh)` with
+  the role's weight beside it), never an `x touch:x-touch tv:x-tv` triplet; a value the Kit varies without a
+  variable takes the `touch:` and `tv:` variants. The TV values are drawn for 1920 × 1080 and multiplied by
+  `--tv-scale`. The rule and the weights: `design-system/README.md`.
 - Compound looks are named utilities in `design-system/styles/utilities.css`: glass (`glass`, `glass-thin`,
   `glass-bar`, with their blur), the game's colour at a fixed lightness (`bg-game-card`, `bg-game-well`,
   `bg-cover-generated`, `text-cover-mark`, from `--game` / `--cover-bg` with `oklch(from …)`), the haze (`haze`).

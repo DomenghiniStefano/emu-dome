@@ -25,22 +25,22 @@ describe('ButtonBar', () => {
     const root = await scope(() => [h('button', 'Play'), bar()])
     const play = root.querySelector('button')!
     place(play, 0, 0)
-    place(root.querySelector('[data-slot="hints"]')!, 0, 100)
+    place(root.querySelector('[data-slot="ed-hints"]')!, 0, 100)
     play.focus()
     dispatchNav('down')
     expect(document.activeElement).toBe(play)
     expect(
-      root.querySelectorAll('[data-slot="hints"] [tabindex], [data-slot="hints"] button'),
+      root.querySelectorAll('[data-slot="ed-hints"] [tabindex], [data-slot="ed-hints"] button'),
     ).toHaveLength(0)
   })
 
   it('a named group, not announced at each change; the keys read with their words', async () => {
     const root = await scope(() => [bar()])
-    const group = root.querySelector('[data-slot="hints"]')!
+    const group = root.querySelector('[data-slot="ed-hints"]')!
     expect(group.getAttribute('role')).toBe('group')
     expect(group.getAttribute('aria-label')).toBe('Keys')
     expect(group.hasAttribute('aria-live')).toBe(false)
-    expect([...group.querySelectorAll('[data-slot="hint"]')].map(e => e.textContent)).toEqual([
+    expect([...group.querySelectorAll('[data-slot="ed-hint"]')].map(e => e.textContent)).toEqual([
       'AOpen',
       'D-pad left and rightChange',
     ])
@@ -48,7 +48,7 @@ describe('ButtonBar', () => {
 
   it('over a veil it says so to its hints', async () => {
     const root = await scope(() => [bar({ onScrim: true }), bar()])
-    const [over, plain] = root.querySelectorAll('[data-slot="hints"]')
+    const [over, plain] = root.querySelectorAll('[data-slot="ed-hints"]')
     expect(over!.hasAttribute('data-on-scrim')).toBe(true)
     expect(plain!.hasAttribute('data-on-scrim')).toBe(false)
   })

@@ -25,7 +25,7 @@ async function speed(disabled?: string) {
     ),
     h('button', { id: 'below' }, 'Below'),
   ])
-  const items = [...root.querySelectorAll<HTMLElement>('[data-slot="seg__opt"]')]
+  const items = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-seg__opt"]')]
   items.forEach((el, i) => place(el, i * 20, 0))
   place(root.querySelector('#below')!, 0, 40)
   return { value, root, items }

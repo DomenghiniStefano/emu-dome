@@ -44,7 +44,7 @@ const size = (w: number, h?: number) => ({ width: `${w}px`, height: h ? `${h}px`
 function focusOn(root: unknown, index: number) {
   if (!(root instanceof HTMLElement)) return
   root
-    .querySelectorAll<HTMLElement>('[data-slot="nav__item"]')
+    .querySelectorAll<HTMLElement>('[data-slot="ed-nav__item"]')
     [index]?.setAttribute('data-nav-focus', '')
 }
 </script>

@@ -95,7 +95,7 @@ describe('themeKeys', () => {
         '2.5',
         '24',
         'control',
-        'control-touch',
+        'control-lg',
         'icon',
         'layout-margin',
       ]),

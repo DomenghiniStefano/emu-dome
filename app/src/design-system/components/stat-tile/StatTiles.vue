@@ -8,7 +8,7 @@ const props = defineProps<{ class?: HTMLAttributes['class'] }>()
 </script>
 
 <template>
-  <div data-slot="stats" :class="cn(STAT_TILES, props.class)">
+  <div data-slot="ed-stats" :class="cn(STAT_TILES, props.class)">
     <slot />
   </div>
 </template>

@@ -166,10 +166,10 @@ const focusText = async (sel, text) => {
   await js(`${byText(sel, text)}.focus()`)
   await sleep(150)
 }
-const inputOf = text => `${byText('[data-slot="choice"]', text)}.querySelector('input')`
+const inputOf = text => `${byText('[data-slot="ed-choice"]', text)}.querySelector('input')`
 
 // Segmented: the arrows move the focus without choosing; A chooses.
-const opt = '[data-slot="seg"][aria-label="Velocità"] [data-slot="seg__opt"]'
+const opt = '[data-slot="ed-seg"][aria-label="Velocità"] [data-slot="ed-seg__opt"]'
 await focusText(opt, 'Normale')
 await press('ArrowRight')
 check('ds segmented: ArrowRight moves the focus', await active(), 'Veloce')
@@ -178,7 +178,7 @@ await pad('confirm')
 check('ds segmented: A chooses', await js(`${byText(opt, 'Veloce')}.getAttribute('aria-checked')`), 'true')
 
 // Chip: the focus passing over a chip leaves it off; A toggles it.
-await focusText('[data-slot="chip"]', 'Game Boy Advance42')
+await focusText('[data-slot="ed-chip"]', 'Game Boy Advance42')
 await pad('right')
 check('ds chip: a step moves to the next chip', await active(), 'Nintendo DS7')
 check('ds chip: moving does not toggle', await js('document.activeElement.getAttribute("aria-pressed")'), 'false')
@@ -201,7 +201,7 @@ await pad('confirm')
 check('ds switch: A turns it on', await js(`${inputOf('Vibrazione del controller')}.checked`), true)
 
 // Slider: left / right step it, down leaves it.
-await focus('[data-slot="slider__thumb"][aria-valuetext="45 %"]')
+await focus('[data-slot="ed-slider__thumb"][aria-valuetext="45 %"]')
 await press('ArrowRight')
 check('ds slider: ArrowRight steps once', await js('document.activeElement.getAttribute("aria-valuenow")'), '46')
 await pad('right')
@@ -211,7 +211,7 @@ await pad('down')
 check('ds slider: down leaves it', await js('document.activeElement !== window.__thumb'), true)
 
 // Select: A opens on the chosen option, a step moves, A picks and closes; B closes.
-const dsField = '[data-slot="select"]'
+const dsField = '[data-slot="ed-select"]'
 await focus(dsField)
 await pad('confirm')
 check('ds select: A opens the list', await js('!!document.querySelector("[role=listbox]")'), true)
@@ -226,7 +226,7 @@ await pad('back')
 check('ds select: B closes', await js('!!document.querySelector("[role=listbox]")'), false)
 
 // DateTimeField: A enters the parts, the arrows change one, B leaves them.
-const dt = '[data-slot="datetime"]'
+const dt = '[data-slot="ed-datetime"]'
 await focus(dt)
 await pad('confirm')
 check('ds datetime: A enters a part', await js('document.activeElement.getAttribute("role")'), 'spinbutton')
@@ -243,7 +243,7 @@ await press('Escape')
 check('ds search: Esc empties it', await js(`document.querySelector('${search}').value`), '')
 
 // CaptureField: A starts listening, Esc stops it.
-await focusText('[data-slot="capture"]', 'F1')
+await focusText('[data-slot="ed-capture"]', 'F1')
 await pad('confirm')
 check('ds capture: A starts listening', await js('document.activeElement.dataset.state === "listening"'), true)
 await press('Escape')
@@ -289,7 +289,7 @@ check('ds snackbar: one at a time', await js('[...document.querySelectorAll("[da
 
 // Ridisegno 08: BindingRow and TesterCard with the controller (the Kit's desktop samples).
 const bindField = title =>
-  `[...document.querySelectorAll('[data-slot="ed-bind"]')].find(r => r.querySelector('[data-slot="ed-setting__title"]').textContent === ${JSON.stringify(title)}).querySelector('[data-slot="capture"]')`
+  `[...document.querySelectorAll('[data-slot="ed-bind"]')].find(r => r.querySelector('[data-slot="ed-setting__title"]').textContent === ${JSON.stringify(title)}).querySelector('[data-slot="ed-capture"]')`
 await js(`${bindField('Start')}.focus()`)
 await pad('confirm')
 check('ds bind: A on the key starts listening', await js(`${bindField('Start')}.dataset.state`), 'listening')
@@ -298,7 +298,7 @@ check('ds bind: Esc stops it', await js(`${bindField('Start')}.dataset.state !==
 await focusText('button', 'Sposta qui')
 await pad('confirm')
 check('ds bind: a choice closes the Banner', await js('!document.querySelector(\'[data-slot="ed-bind-resolve"]\')'), true)
-check('ds bind: the focus goes back to its row\'s field', await js(`document.activeElement?.dataset.slot === 'capture' && document.activeElement.closest('[data-slot="ed-bind"]').querySelector('[data-slot="ed-setting__title"]').textContent`), 'Select')
+check('ds bind: the focus goes back to its row\'s field', await js(`document.activeElement?.dataset.slot === 'ed-capture' && document.activeElement.closest('[data-slot="ed-bind"]').querySelector('[data-slot="ed-setting__title"]').textContent`), 'Select')
 await pad('confirm')
 check('ds bind: a press opens it again, the focus on «Sposta qui»', await active(), 'Sposta qui')
 await js(`${bindField('Chiudi il coperchio')}.focus()`)

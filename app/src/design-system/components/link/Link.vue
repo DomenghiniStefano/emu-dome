@@ -36,7 +36,7 @@ function guard(e: MouseEvent) {
 <template>
   <button
     type="button"
-    data-slot="link"
+    data-slot="ed-link"
     data-ring
     :aria-disabled="disabled ? 'true' : undefined"
     :class="cn(linkVariants({ placement }), props.class)"

@@ -82,14 +82,14 @@ export const SNACKBAR_BUSY = 'icon size-full motion-ok:animate-spin-snackbar'
 // Its action (and an error's ×): a Low Button in `inverse-accent` with no fill, 40 tall (on the
 // desktop and over the game 32), 14 at its sides.
 export const snackbarActionVariants = cva(
-  'bg-transparent px-snackbar-action-x text-inverse-accent touch:px-snackbar-action-x',
+  'bg-transparent px-snackbar-action-x text-inverse-accent',
   {
     variants: {
       form: {
-        [SnackbarHostForm.Phone]: 'h-snackbar-action touch:h-snackbar-action',
-        [SnackbarHostForm.PhoneLand]: 'h-snackbar-action touch:h-snackbar-action',
-        [SnackbarHostForm.Desk]: 'h-snackbar-action-desk touch:h-snackbar-action-desk',
-        [SnackbarHostForm.Game]: 'h-snackbar-action-desk touch:h-snackbar-action-desk',
+        [SnackbarHostForm.Phone]: 'h-snackbar-action',
+        [SnackbarHostForm.PhoneLand]: 'h-snackbar-action',
+        [SnackbarHostForm.Desk]: 'h-snackbar-action-desk',
+        [SnackbarHostForm.Game]: 'h-snackbar-action-desk',
         [SnackbarHostForm.Tv]: '',
       },
     },

@@ -29,7 +29,7 @@ function arrows(e: KeyboardEvent) {
   <RadioGroupRoot
     v-bind="forwarded"
     :loop="false"
-    data-slot="choicegroup"
+    data-slot="ed-choicegroup"
     @keydown.capture="arrows"
   >
     <slot />

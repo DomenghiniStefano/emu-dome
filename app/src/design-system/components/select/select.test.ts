@@ -49,7 +49,7 @@ async function language(form?: SelectForm) {
     ),
   )
   await settle()
-  const field = document.querySelector<HTMLElement>('[data-slot="select"]')!
+  const field = document.querySelector<HTMLElement>('[data-slot="ed-select"]')!
   return { value, screenBack, field }
 }
 const list = () => document.querySelector('[role="listbox"]')

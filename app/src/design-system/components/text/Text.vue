@@ -12,7 +12,7 @@ const props = withDefaults(
 </script>
 
 <template>
-  <component :is="as" data-slot="text" :class="cn(textVariants({ tone }), props.class)">
+  <component :is="as" data-slot="ed-text" :class="cn(textVariants({ tone }), props.class)">
     <slot />
   </component>
 </template>

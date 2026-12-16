@@ -179,3 +179,136 @@
   --pk-edge: var(--pad-outline-edge);
   --pk-held: var(--pad-outline-held);
 }
+
+/* Kit names (#457): the values cards 01–04 and 06 wrote as `x touch:x-touch tv:x-tv` triplets,
+   under the Kit's `--d-*` names (bundle.css 69-121, DS v2 values), in its three blocks again: the
+   desktop value on the root and on every density's element, re-set below. The TV values are the
+   old triplets' (drawn for 1920 x 1080, `--tv-scale`). Names not in the Kit, in its style:
+   - `--d-choice-y`: a choice row's padding above and below its first line, the row as tall as a
+     control (bundle.css `.ed-choice` `padding-block`, written as this formula).
+   - `--d-choice-max`: a choice row's widest, its column and its bleed at both sides (`.ed-choice`
+     `max-width: 100%` of a box that reaches out by `--d-gap`). */
+:root,
+[data-density],
+[data-layout] {
+  --d-ctl-sm: var(--size-control-sm);
+  --d-ctl-lg: var(--size-control-lg);
+  --d-row: var(--size-control);
+  --d-pad-x: var(--spacing-4);
+  --d-pad-x-lg: var(--spacing-5);
+  --d-tag-h: 20px;
+  --d-tag-pad: var(--spacing-1\.5);
+  --d-card-pad: var(--spacing-4);
+  --d-row-py: var(--spacing-2\.5);
+  --d-row-min: 44px;
+  --d-subhead-fs: var(--text-subhead);
+  --d-subhead-lh: var(--text-subhead--line-height);
+  --d-stat-fs: var(--text-stat);
+  --d-stat-lh: var(--text-stat--line-height);
+  --d-r-card: var(--radius-lg);
+  --d-r-chip: var(--radius-sm);
+  --d-r-field: var(--radius-md);
+  --d-r-tag: var(--radius-xs);
+  --d-chip-h: 28px;
+  --d-ia: 24px;
+  --d-box: 16px;
+  --d-dot: 6px;
+  --d-sw-w: 32px;
+  --d-sw-h: 18px;
+  --d-track: 4px;
+  --d-thumb: 14px;
+  --d-tile: 48px;
+  --d-mark: var(--border-width-strong);
+  --d-choice-y: calc((var(--d-row) - var(--d-label-lh)) / 2);
+  --d-choice-max: calc(100% + 2 * var(--d-gap));
+  --d-tag-icon: var(--size-icon-sm);
+  --d-box-border: var(--border-width);
+  --d-bar: 4px;
+  /* The Kit's formulas over `--d-*`, written as bundle.css does; names not in the Kit:
+     - `--d-item-rule`: where a list row's separator starts between two rows with an icon
+       (`.ed-item:has(> .ed-item__lead) + …::before` `left`).
+     - `--d-check-room`, `--d-check-pull`: a choice card laid as a row keeps room for its check at
+       its end, the check centred on the row (`.ed-card--choice.ed-choicerow` `padding-right`,
+       `.ed-choicerow .ed-card__check` `margin-top`).
+     - `--d-slider-inset`: the track's inset at each end, half the thumb (`.ed-slider__track`).
+     - `--d-sw-knob`, `--d-sw-travel`: a Switch's knob and how far it slides when on: the Kit's
+       `left` 2px off, `calc(100% - var(--d-sw-h) + 4px)` on, 100% being the track less its edges
+       (`.ed-switch::after`).
+     - `--d-capture-min`: a CaptureField is at least four controls wide (`.ed-capture`).
+     - `--d-tag-shoulder-x`: a shoulder Kbd's side padding (`.ed-kbd--shoulder`).
+     - `--d-seg-icon`: a Segmented option that is an icon alone (`.ed-seg--icon .ed-seg__opt`).
+     - `--d-slider-tick`: a Slider's step mark (`.ed-slider__ticks i`).
+     - `--d-choice-media-r`: a choice card's picture (`.ed-card--choice .ed-card__media`). */
+  --d-item-rule: calc(var(--d-card-pad) + var(--d-icon-solo) + var(--spacing-3));
+  --d-check-room: calc(var(--d-card-pad) + var(--d-icon-solo) + var(--spacing-2));
+  --d-check-pull: calc(var(--d-icon-solo) / -2);
+  --d-slider-inset: calc(var(--d-thumb) / 2);
+  --d-sw-knob: calc(var(--d-sw-h) - 6px);
+  --d-sw-travel: calc(var(--d-sw-w) - 2 * var(--d-box-border) - var(--d-sw-h) + 2px);
+  --d-capture-min: calc(var(--d-ctl) * 4);
+  --d-seg-pad: var(--spacing-0\.5);
+  --d-tag-shoulder-x: calc(var(--d-tag-pad) * 1.5);
+  --d-seg-icon: calc(var(--d-ctl) - var(--d-seg-pad) * 2);
+  --d-slider-tick: calc(var(--d-track) + 4px);
+  --d-choice-media-r: calc(var(--d-r-field) - 8px);
+}
+[data-density='touch'] {
+  --d-ctl-sm: var(--size-control-sm-touch);
+  --d-ctl-lg: var(--size-control-lg-touch);
+  --d-row: var(--size-control-touch);
+  --d-pad-x: var(--spacing-5);
+  --d-pad-x-lg: var(--spacing-6);
+  --d-tag-h: 24px;
+  --d-tag-pad: var(--spacing-2);
+  --d-row-py: var(--spacing-3);
+  --d-row-min: 56px;
+  --d-subhead-fs: var(--text-subhead-touch);
+  --d-subhead-lh: var(--text-subhead-touch--line-height);
+  --d-stat-fs: var(--text-stat-touch);
+  --d-stat-lh: var(--text-stat-touch--line-height);
+  --d-r-card: var(--radius-xl);
+  --d-r-field: var(--radius-lg);
+  --d-chip-h: 36px;
+  --d-ia: 40px;
+  --d-box: 20px;
+  --d-dot: 8px;
+  --d-sw-w: 44px;
+  --d-sw-h: 24px;
+  --d-track: 6px;
+  --d-thumb: 24px;
+  --d-tile: 56px;
+}
+[data-layout='tv'] {
+  --d-ctl-sm: var(--size-control-sm-tv);
+  --d-ctl-lg: var(--size-control-lg-tv);
+  --d-row: var(--size-control-tv);
+  --d-pad-x: var(--spacing-8);
+  --d-pad-x-lg: var(--spacing-10);
+  --d-tag-h: calc(36px * var(--tv-scale));
+  --d-tag-pad: var(--spacing-3);
+  --d-card-pad: var(--spacing-8);
+  --d-row-py: var(--spacing-5);
+  --d-row-min: calc(96px * var(--tv-scale));
+  --d-subhead-fs: var(--text-subhead-tv);
+  --d-subhead-lh: var(--text-subhead-tv--line-height);
+  --d-stat-fs: var(--text-stat-tv);
+  --d-stat-lh: var(--text-stat-tv--line-height);
+  --d-r-card: var(--radius-2xl);
+  --d-r-chip: var(--radius-lg);
+  --d-r-field: var(--radius-xl);
+  --d-r-tag: var(--radius-sm);
+  --d-chip-h: calc(56px * var(--tv-scale));
+  --d-ia: calc(56px * var(--tv-scale));
+  --d-box: calc(28px * var(--tv-scale));
+  --d-dot: calc(12px * var(--tv-scale));
+  --d-sw-w: calc(60px * var(--tv-scale));
+  --d-sw-h: calc(32px * var(--tv-scale));
+  --d-track: calc(8px * var(--tv-scale));
+  --d-thumb: calc(32px * var(--tv-scale));
+  --d-tile: calc(80px * var(--tv-scale));
+  --d-mark: calc(var(--border-width-strong) * 2);
+  --d-tag-icon: var(--size-icon);
+  --d-box-border: var(--border-width-strong);
+  --d-bar: calc(8px * var(--tv-scale));
+  --d-seg-pad: var(--spacing-1);
+}

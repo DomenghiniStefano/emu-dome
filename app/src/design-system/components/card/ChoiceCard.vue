@@ -47,24 +47,25 @@ const row = computed(() => props.layout === ChoiceCardLayout.Row)
 <template>
   <button
     type="button"
-    data-slot="card--choice"
+    data-slot="ed-card"
+    data-card="choice"
     data-ring
     :title="row ? title : undefined"
     :class="cn(choiceCardVariants({ layout }), props.class)"
   >
-    <span v-if="!row && $slots.media" data-slot="card__media" :class="CHOICE_MEDIA">
+    <span v-if="!row && $slots.media" data-slot="ed-card__media" :class="CHOICE_MEDIA">
       <slot name="media" />
     </span>
     <component :is="icon" v-if="row && icon" :class="CHOICE_ICON" aria-hidden="true" />
     <span :class="row ? CHOICE_ROW_TEXTS : 'contents'">
-      <span data-slot="card__title" :class="cn(CHOICE_TITLE, row && CHOICE_ROW_TITLE)">{{
+      <span data-slot="ed-card__title" :class="cn(CHOICE_TITLE, row && CHOICE_ROW_TITLE)">{{
         title
       }}</span>
-      <span v-if="text || $slots.default" data-slot="card__text" :class="CHOICE_TEXT">
+      <span v-if="text || $slots.default" data-slot="ed-card__text" :class="CHOICE_TEXT">
         <slot>{{ text }}</slot>
       </span>
     </span>
-    <span data-slot="card__check" :class="choiceCheckVariants({ layout })" aria-hidden="true">
+    <span data-slot="ed-card__check" :class="choiceCheckVariants({ layout })" aria-hidden="true">
       <Check :class="CHOICE_CHECK_GLYPH" />
     </span>
   </button>

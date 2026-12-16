@@ -23,7 +23,7 @@ const props = withDefaults(
 
 <template>
   <div
-    data-slot="hints"
+    data-slot="ed-hints"
     role="group"
     :aria-label="label"
     :data-on-scrim="onScrim ? '' : undefined"

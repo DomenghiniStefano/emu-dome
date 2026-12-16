@@ -5,5 +5,5 @@ import { BUTTON_HINT } from './variants'
 </script>
 
 <template>
-  <span data-slot="hint" :class="BUTTON_HINT"><slot /></span>
+  <span data-slot="ed-hint" :class="BUTTON_HINT"><slot /></span>
 </template>

@@ -37,7 +37,7 @@ onBeforeUnmount(() => resized?.disconnect())
 <template>
   <TabsList
     ref="row"
-    data-slot="tabs"
+    data-slot="ed-tabs"
     :loop="false"
     :data-scrolled="edges.scrolled ? '' : undefined"
     :data-end="edges.end ? '' : undefined"

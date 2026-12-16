@@ -37,7 +37,7 @@ export type ButtonSize = (typeof ButtonSize)[keyof typeof ButtonSize]
 // from its container (`data-surface`, lib/surface.ts). The focus ring is the design system's
 // (`data-ring`, styles/focus.css).
 export const buttonVariants = cva(
-  'group/btn touch-target relative inline-flex flex-none cursor-pointer items-center justify-center gap-1.5 rounded-full border-0 font-sans text-label whitespace-nowrap no-underline select-none motion-ok:transition-button motion-ok:not-aria-disabled:active:scale-(--scale-press) aria-pressed:bg-surface-inverse aria-pressed:text-ink-inverse aria-disabled:cursor-not-allowed aria-disabled:opacity-disabled aria-busy:pointer-events-none aria-busy:cursor-progress touch:gap-2 touch:text-label-touch tv:gap-3 tv:text-label-tv',
+  'group/btn touch-target relative inline-flex flex-none cursor-pointer items-center justify-center gap-(--d-gap) rounded-full border-0 font-sans text-(length:--d-label-fs) leading-(--d-label-lh) font-medium whitespace-nowrap no-underline select-none motion-ok:transition-button motion-ok:not-aria-disabled:active:scale-(--scale-press) aria-pressed:bg-surface-inverse aria-pressed:text-ink-inverse aria-disabled:cursor-not-allowed aria-disabled:opacity-disabled aria-busy:pointer-events-none aria-busy:cursor-progress',
   {
     variants: {
       emphasis: {
@@ -51,15 +51,12 @@ export const buttonVariants = cva(
         [ButtonTone.Danger]: '',
       },
       size: {
-        [ButtonSize.Small]:
-          'h-control-sm px-3 touch:h-control-sm-touch touch:px-4 tv:h-control-sm-tv tv:px-6',
-        [ButtonSize.Medium]:
-          'h-control px-4 touch:h-control-touch touch:px-5 tv:h-control-tv tv:px-8',
-        [ButtonSize.Large]:
-          'h-control-lg px-5 touch:h-control-lg-touch touch:px-6 tv:h-control-lg-tv tv:px-10',
+        [ButtonSize.Small]: 'h-(--d-ctl-sm) px-(--d-pad-x-sm)',
+        [ButtonSize.Medium]: 'h-(--d-ctl) px-(--d-pad-x)',
+        [ButtonSize.Large]: 'h-(--d-ctl-lg) px-(--d-pad-x-lg)',
       },
       iconOnly: {
-        true: 'aspect-square px-0 touch:px-0 tv:px-0',
+        true: 'aspect-square px-0',
         false: '',
       },
       // The whole width of its container: the phone's large High.
@@ -129,10 +126,10 @@ export const buttonVariants = cva(
 export type ButtonVariants = VariantProps<typeof buttonVariants>
 
 /** The icon a Button draws: 16 · 20 · 24 by density, whatever its size. */
-export const BUTTON_ICON = 'icon size-icon-sm touch:size-icon tv:size-icon-lg'
+export const BUTTON_ICON = 'icon size-(--d-icon)'
 
 /** The words of the slot (and a Kbd after them), spaced as the button's own children. */
-export const BUTTON_LABEL = 'inline-flex items-center gap-1.5 touch:gap-2 tv:gap-3'
+export const BUTTON_LABEL = 'inline-flex items-center gap-(--d-gap)'
 
 /** The wheel while it waits, centred over the hidden label, in the button's text colour. */
 export const BUTTON_SPINNER = 'absolute inset-0 m-auto animate-spin stroke-2'

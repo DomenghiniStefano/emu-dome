@@ -19,7 +19,7 @@ describe('ListItem', () => {
         h(ListItem, { title: 'Effetto schermo', value: 'CRT', onClick: open }),
       ]),
     ])
-    const rows = [...root.querySelectorAll<HTMLElement>('[data-slot="item"]')]
+    const rows = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')]
     rows.forEach((r, i) => place(r, 0, i * 50))
     expect(document.activeElement).toBe(rows[0])
     dispatchNav('down')
@@ -42,7 +42,7 @@ describe('ListItem', () => {
         }),
       ]),
     ])
-    const rows = [...root.querySelectorAll<HTMLElement>('[data-slot="item"]')]
+    const rows = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')]
     rows.forEach((r, i) => place(r, 0, i * 50))
     dispatchNav('down')
     expect(document.activeElement).toBe(rows[0])
@@ -57,7 +57,7 @@ describe('ListItem', () => {
       h(ListItem, { title: 'Cosa sincronizzare', trail: ListItemTrail.Jump, section: 'Cloud' }),
       h(ListItem, { title: 'Account Google', trail: ListItemTrail.Page }),
     ])
-    const [jump, page] = [...root.querySelectorAll<HTMLElement>('[data-slot="item"]')]
+    const [jump, page] = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')]
     expect(jump?.textContent).toBe('Cosa sincronizzareCloud')
     expect(jump?.querySelector('.lucide-arrow-up-right')).not.toBeNull()
     expect(page?.querySelector('.lucide-chevron-right')).not.toBeNull()
@@ -74,7 +74,7 @@ describe('ListItem', () => {
         },
       ),
     ])
-    const row = root.querySelector('[data-slot="item"]')
+    const row = root.querySelector('[data-slot="ed-item"]')
     expect(row?.tagName).toBe('DIV')
     expect(row?.hasAttribute('tabindex')).toBe(false)
     expect(document.activeElement).toBe(root.querySelector('button'))

@@ -21,7 +21,7 @@ const on = defineModel<boolean>({ default: false })
 
 <template>
   <label
-    data-slot="choice"
+    data-slot="ed-choice"
     data-ring="within"
     :data-state="on ? 'on' : 'off'"
     :class="cn(CHOICE_ROW, SWITCH_ROW)"
@@ -39,7 +39,7 @@ const on = defineModel<boolean>({ default: false })
       :class="CHOICE_INPUT"
     />
     <span :class="CHOICE_SLOT" aria-hidden="true">
-      <span data-slot="switch" :class="SWITCH_TRACK"><span :class="SWITCH_KNOB" /></span>
+      <span data-slot="ed-switch" :class="SWITCH_TRACK"><span :class="SWITCH_KNOB" /></span>
     </span>
   </label>
 </template>

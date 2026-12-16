@@ -31,12 +31,12 @@
 /* `nav-focus:` the element has the focus ring (styles/focus.css): moving with the keyboard or the
    controller. For a look that goes with the ring (a Low button's fill in TV). */
 @custom-variant nav-focus (:root[data-nav] &:is(:focus, [data-nav-focus]));
-/* Ridisegno 03: a choice row's state for its parts (`data-state` on the <label data-slot="choice"> of a
+/* Ridisegno 03: a choice row's state for its parts (`data-state` on the <label data-slot="ed-choice"> of a
    Checkbox, a RadioGroup item, a Switch): `choice-on:` chosen, `choice-mixed:` a Checkbox partly on;
    `option-chosen:` a Select option chosen (Reka's `data-state="checked"`), itself and its parts. Zero
    specificity added, as `touch:`: declared after it, so a chosen look wins over a density's. */
-@custom-variant choice-on (&:where([data-slot='choice'][data-state='on'] *));
-@custom-variant choice-mixed (&:where([data-slot='choice'][data-state='mixed'] *));
+@custom-variant choice-on (&:where([data-slot='ed-choice'][data-state='on'] *));
+@custom-variant choice-mixed (&:where([data-slot='ed-choice'][data-state='mixed'] *));
 @custom-variant option-chosen (&:where([role='option'][data-state='checked'], [role='option'][data-state='checked'] *));
 /* `pointer-hover:` under a pointer, outside the touch density: a finger leaves no hover behind, the
    resting fill stays (bundle.css «touch»). Zero specificity added, as `hover:`. */

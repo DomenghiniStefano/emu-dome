@@ -38,7 +38,7 @@ design-system/
     motion.css         durations, curves, the enter / press / TV focus transforms
     layers.css         stacking order (`z-*` utilities)
     density.css        the Kit's density variables (`--d-*`), desktop on the root, re-set for touch and TV
-                       (Ridisegno 05 on)
+                       (every value the Kit carries in one, #457)
   styles/
     utilities.css    the looks made of more than one property: glass, the game's colour brought to a
                      fixed lightness (`bg-game-card`, `bg-game-well`, `bg-cover-generated`,
@@ -81,16 +81,20 @@ Every card of the redesign (Trello «Ridisegno 02» on) adds its components the 
 - **Densities never by prop**: a value the Kit carries in a `--d-*` variable is that variable, declared in
   `tokens/density.css` as bundle.css does and used by name (`w-(--d-dialog-w)`, `text-(length:--d-body-fs)`,
   `rounded-(--d-r-sheet)`), with no `touch:` / `tv:` class for it; another value the Kit varies by density
-  takes `touch:` / `tv:` classes. The components merged before that rule (cards 01–04, 06) still write their
-  sizes as `x touch:x-touch tv:x-tv` triplets until card 02b renames them; never a literal.
+  takes `touch:` / `tv:` classes; never a literal. A type role read from its variables
+  (`text-(length:--d-caption-fs) leading-(--d-caption-lh)`) sets no weight: the role's is written beside
+  it (caption `font-normal tv:font-medium`, body and a 400 label `font-normal tv:font-book`, the others
+  `font-medium`; stat also `tracking-stat`).
 - **Contexts are the container's**: a look the card gives a component inside a container (a Medium in a
   Dialog, on a cover tile) is read from an ancestor's `data-surface` (`Surface`, `lib/surface.ts`) with
   `in-data-[surface=…]:` classes, never a prop (surfaces are not nested: with two, the later class wins).
 - **`data-slot`** is the Kit's class itself, `ed-` included (`ed-dialog`, a part `ed-dialog__foot`), and a
   Kit modifier is a variant whose value is the modifier's word (`ed-dialog--wide` → `wide`): every name is
-  the Kit's, letter for letter. The components merged before that rule (cards 01–04, 06: `btn`, `link`,
-  `kbd`, `badge`, `tooltip`…) still drop the `ed-` until card 02b. The old design system's slots are
-  hyphenated words (`button`, `tooltip-content`, `dialog-overlay`): the two never meet.
+  the Kit's, letter for letter. A modifier that names a component of its own is an attribute named after
+  the block, beside the block's slot (`ed-card--choice` → `data-slot="ed-card" data-card="choice"`,
+  `ed-pad--outline` → `data-pad="outline"`). A part the Kit has no class for gets one in its style
+  (`ed-nav__pill`, `ed-choicegroup`, `ed-radio-group`). The old design system's slots are hyphenated
+  words without `ed-` (`button`, `tooltip-content`, `dialog-overlay`): the two never meet.
 - **Focus**: a focusable root carries `data-ring` (styles/focus.css draws the Kit's ring, TV 4 + 4); a look
   that goes with the ring uses the `nav-focus:` variant. Unavailable is `aria-disabled`, never `disabled`:
   it keeps its place in the Tab order and a screen reader finds it (nav.ts skips both alike), and a
@@ -117,7 +121,7 @@ Every token of the Kit's `tokens.json` is a CSS variable under its Kit name (`--
 | --- | --- |
 | colour `<name>` (semantic) | `bg-<name>`, `text-<name>`, `border-<name>`… (`bg-surface`, `text-ink-muted`, `bg-tonal`) |
 | `spacing-<n>` | `p-<n>`, `gap-<n>`, `w-<n>`… (`p-4` = 16 px, `gap-0.5` = 2 px) |
-| `size-<name>` | `h-<name>`, `size-<name>`… (`h-control`, `touch:h-control-touch`, `size-icon`) |
+| `size-<name>` | `h-<name>`, `size-<name>`… (`h-control`, `size-icon`); per density its `--d-*` (`h-(--d-ctl)`) |
 | `layout-<name>` | `px-layout-margin`, `gap-layout-gutter`… |
 | `container-<name>` | `max-w-<name>` |
 | type role `<role>`, `<role>-touch`, `<role>-tv` | `text-<role>` (size, line, weight, tracking together) |

@@ -22,17 +22,17 @@ export type ButtonBarForm = (typeof ButtonBarForm)[keyof typeof ButtonBarForm]
 // in `ink-muted` (BUTTON_HINT, by `data-on-scrim`), and the bar stands above the veil; the Overlay
 // keeps its own place and layer, `z-toast` (bundle.css: `.ed-hints--overlay` wins).
 export const buttonBarVariants = cva(
-  'flex flex-wrap items-center gap-x-5 gap-y-2 font-sans select-none tv:gap-x-8 tv:gap-y-4',
+  'flex flex-wrap items-center gap-x-5 gap-y-(--d-gap-lg) font-sans select-none tv:gap-x-8',
   {
     variants: {
       form: {
         [ButtonBarForm.Row]: '',
         [ButtonBarForm.Bar]:
-          'min-h-control-lg justify-end px-layout-margin touch:min-h-control-lg-touch tv:min-h-control-lg-tv tv:px-layout-margin-tv',
+          'min-h-(--d-ctl-lg) justify-end px-layout-margin tv:px-layout-margin-tv',
         [ButtonBarForm.Overlay]:
-          'absolute inset-x-0 bottom-layout-margin-y-tv z-toast min-h-control-lg justify-end px-layout-margin touch:min-h-control-lg-touch tv:min-h-control-lg-tv tv:px-layout-margin-tv',
+          'absolute inset-x-0 bottom-layout-margin-y-tv z-toast min-h-(--d-ctl-lg) justify-end px-layout-margin tv:px-layout-margin-tv',
         // The column keeps TV's 16 between hints.
-        [ButtonBarForm.Stack]: 'flex-col items-start gap-2',
+        [ButtonBarForm.Stack]: 'flex-col items-start gap-(--d-gap-lg)',
       },
       onScrim: {
         true: '',
@@ -54,4 +54,4 @@ export type ButtonBarVariants = VariantProps<typeof buttonBarVariants>
 /** A hint: the key (Kbd, `ink`), then what it does in the density's `caption`, `ink-muted` (TV
  * 500); `ink` over a veil. */
 export const BUTTON_HINT =
-  'inline-flex items-center gap-2 text-caption whitespace-nowrap text-ink-muted touch:text-caption-touch tv:text-caption-tv in-data-[on-scrim]:text-ink'
+  'inline-flex items-center gap-2 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium whitespace-nowrap text-ink-muted in-data-[on-scrim]:text-ink'
