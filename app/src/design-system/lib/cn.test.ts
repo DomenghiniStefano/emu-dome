@@ -30,6 +30,12 @@ describe('cn', () => {
     )
   })
 
+  it('lets a later column count replace a named grid, per density', () => {
+    expect(cn('grid-cols-stats tv:grid-cols-stats-tv', 'grid-cols-4 tv:grid-cols-4')).toBe(
+      'grid-cols-4 tv:grid-cols-4',
+    )
+  })
+
   it('lets a later opacity and stacking layer replace earlier ones', () => {
     expect(cn('opacity-disabled', 'opacity-muted')).toBe('opacity-muted')
     expect(cn('z-menu', 'z-dialog')).toBe('z-dialog')

@@ -130,6 +130,8 @@ export const LEGACY_FREE = new Map([
   ["components/toasts/", "the Snackbar host (Trello «Ridisegno 13»)"],
   ["components/tv-mode/", "the TV question (Trello «Ridisegno 13»)"],
   ["App.vue", "the interface's root (Trello «Ridisegno 13»)"],
+  // Ridisegno 14: the first run.
+  ["components/first-run/", "the first run, moved as the Scene (Trello «Ridisegno 14»)"],
 ]);
 // The one file of a legacy-free folder that names the old design system on purpose: the interface's
 // Tailwind entry imports the old design system's after the new one's tokens.

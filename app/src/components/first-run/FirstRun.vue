@@ -1,14 +1,18 @@
 <script setup lang="ts">
-// First run (Trello #35, boards PrimoAvvio and Tel-PrimoAvvio): four steps, shown once per
-// device (App.vue asks `emu.firstRun.show`).
+// First run (Trello #35; redesign: Screens r01-s01 … s06, «Ridisegno 14»): four steps, shown once
+// per device (App.vue asks `emu.firstRun.show`), drawn as the Scene: «Passo N di M» and the step's
+// `display` title, the cover haze behind on a computer and in TV, the High flat.
 // - S01 Welcome: the language. No «Indietro».
 // - S02 Games: the library folders with the scan in the same step.
 // - S04 Controller: only while a controller is connected (the steps come from Rust,
-//   `first_run::steps`); A/B layout and a press test. The only step with «Salta».
+//   `first_run::steps`); A/B layout and the TesterCard. The only step with «Salta».
 // - S06 Ready: game count, covers, optional imports, the quick menu hint.
+// On a computer (and the phone on its side, and TV: composed, no frame) the step and its actions
+// are one column of 600, centred; on the phone upright the actions keep the bottom of the screen
+// and the step scrolls above them.
 // Controller: one nav scope; B goes back (not on S01, and not on S04, where B is a button to
 // try). Esc is that same `back` on the keyboard (nav.ts `escape`), so it stays on S04 too.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { emu, type PadInfo } from '@/emu'
 import { report } from '@/lib/errors'
@@ -25,12 +29,12 @@ import ControllerStep from './ControllerStep.vue'
 import FirstRunFooter from './FirstRunFooter.vue'
 import GamesStep from './GamesStep.vue'
 import ReadyStep from './ReadyStep.vue'
-import StepDots from './StepDots.vue'
 import WelcomeStep from './WelcomeStep.vue'
 
 const emit = defineEmits<{ done: [] }>()
 const { t } = useI18n()
 const failWith = useErrorSink()
+const titleId = useId()
 
 const pads = ref<PadInfo[]>([])
 const { steps, stepsKnown, step, index, mainKey, refresh, next, back } = useFirstRunSteps(pads, {
@@ -95,47 +99,76 @@ onBeforeUnmount(() => {
 <template>
   <div
     ref="root"
-    class="fixed inset-legacy-0 flex flex-col overflow-hidden bg-legacy-welcome-glow pt-legacy-safe-top pr-legacy-safe-right pb-legacy-safe-bottom pl-legacy-safe-left text-legacy-ink touch:bg-legacy-welcome-glow-phone touch:text-legacy-lead"
+    class="fixed inset-0 isolate flex flex-col overflow-hidden bg-bg pt-(--safe-t) pr-(--safe-r) pl-(--safe-l) font-sans text-ink"
+    :class="!phone && 'pb-(--safe-b)'"
   >
-    <StepDots :steps="steps" :index="index" :known="stepsKnown" />
-
-    <!-- On a computer the step and its actions are one block, centred, the footer right under the
-         content (the window's corner is far from it on a large screen, #231); on the phone the
-         footer keeps the bottom of the screen and the step scrolls above it. -->
+    <div
+      data-slot="ed-haze"
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 z-haze haze touch:hidden"
+    />
+    <!-- The bottom inset is paid once: on the phone by the footer under the page (so the page
+         keeps only the touch page's 12), elsewhere by the root. -->
     <main
-      class="grid min-h-legacy-0 flex-1 place-items-center px-legacy-16 touch:px-legacy-20"
-      :class="phone ? 'overflow-y-auto' : 'grid-rows-[minmax(0,1fr)]'"
+      data-slot="ed-page"
+      :aria-labelledby="titleId"
+      class="flex min-h-0 w-full flex-1 flex-col overflow-auto scroll-py-12"
+      :class="
+        phone
+          ? 'px-(--d-page-x) pt-(--d-page-top) pb-3'
+          : 'items-center px-(--d-scene-px) py-(--d-scene-py)'
+      "
     >
-      <div :class="phone ? 'contents' : 'flex max-h-full min-h-legacy-0 max-w-full flex-col'">
-        <div :class="phone ? 'contents' : 'min-h-legacy-0 overflow-y-auto'">
-          <WelcomeStep
-            v-if="step === 'welcome'"
-            :lang="language.lang.value"
-            :lang-options="language.options.value"
-            @lang="language.choose"
-          />
-          <GamesStep v-else-if="step === 'games'" />
-          <ControllerStep
-            v-else-if="step === 'controller' && tester.pad.value"
-            :pad="tester.pad.value"
-            :ab="tester.ab.value"
-            :pressed="tester.pressed.value"
-            @ab="tester.setAb"
-          />
-          <ReadyStep
-            v-else-if="step === 'ready'"
-            :phone="phone"
-            :imports="imports"
-            :busy="busy"
-            :running="running"
-            @pick="pickFolder"
-            @import="importAll"
-          />
-        </div>
+      <div
+        class="flex flex-col gap-(--d-scene-gap)"
+        :class="[
+          phone ? 'w-full' : 'my-auto w-(--d-scene-w) max-w-full',
+          phone && step === 'welcome' && 'my-auto',
+        ]"
+      >
+        <!-- Hidden until Rust told the steps, so it never says «di 3» and then «di 4». -->
+        <p
+          data-slot="ed-hero__console"
+          class="m-0 text-(length:--d-subhead-fs) leading-(--d-subhead-lh) font-medium text-ink-muted"
+          :class="!stepsKnown && 'invisible'"
+        >
+          {{ t('firstRun.stepOf', { n: index + 1, total: steps.length }) }}
+        </p>
+        <h1
+          :id="titleId"
+          data-slot="ed-hero__title"
+          class="m-0 max-w-(--hero-title-max) text-display text-balance touch:text-(length:--text-title-touch) touch:leading-(--text-title-touch--line-height) touch:tracking-hero-touch tv:text-display-tv"
+        >
+          {{ t(`firstRun.${step}.title`) }}
+        </h1>
+        <WelcomeStep
+          v-if="step === 'welcome'"
+          :phone="phone"
+          :lang="language.lang.value"
+          :lang-options="language.options.value"
+          @lang="language.choose"
+        />
+        <GamesStep v-else-if="step === 'games'" :phone="phone" />
+        <ControllerStep
+          v-else-if="step === 'controller' && tester.pad.value"
+          :pad="tester.pad.value"
+          :ab="tester.ab.value"
+          :held="tester.held.value"
+          :last="tester.last.value"
+          @ab="tester.setAb"
+        />
+        <ReadyStep
+          v-else-if="step === 'ready'"
+          :phone="phone"
+          :imports="imports"
+          :busy="busy"
+          :running="running"
+          @pick="pickFolder"
+          @import="importAll"
+        />
         <FirstRunFooter v-if="!phone" v-bind="footer" @next="next" @back="back" />
       </div>
     </main>
-
     <FirstRunFooter v-if="phone" v-bind="footer" @next="next" @back="back" />
   </div>
 </template>
