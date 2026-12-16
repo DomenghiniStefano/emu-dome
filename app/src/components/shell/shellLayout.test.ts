@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isFlush, isTvLaidOut } from './shellLayout'
-import { tvHints } from './tvHints'
+import { tvAskHints, tvHints } from './tvHints'
 import { hazeStyle } from './useCoverHaze'
 
 describe('isFlush', () => {
@@ -32,20 +32,22 @@ describe('isTvLaidOut', () => {
 })
 
 describe('tvHints', () => {
-  it('names play, details, search, back and the sections in the library', () => {
-    expect(tvHints('library').map(h => h.actions.join(' '))).toEqual([
-      'confirm',
-      'more',
-      'search',
-      'back',
-      'prev next',
-    ])
+  it('names play, details and search in the library, its root: no B, L / R on the tabs', () => {
+    expect(tvHints('library').map(h => h.actions.join(' '))).toEqual(['confirm', 'more', 'search'])
   })
 
-  it('names choose, back and the sections elsewhere and in a game’s details', () => {
-    const elsewhere = ['tv.hint.choose', 'tv.hint.back', 'tv.hint.sections']
+  it('names choose and back elsewhere and in a game’s details', () => {
+    const elsewhere = ['tv.hint.choose', 'tv.hint.back']
     expect(tvHints('saves').map(h => h.label)).toEqual(elsewhere)
+    expect(tvHints('controls').map(h => h.label)).toEqual(elsewhere)
     expect(tvHints('library', true).map(h => h.label)).toEqual(elsewhere)
+  })
+
+  it('names A to choose and B as the TV question’s way to keep things as they are', () => {
+    expect(tvAskHints('disconnect').map(h => [h.actions.join(' '), h.label])).toEqual([
+      ['confirm', 'tv.hint.choose'],
+      ['back', 'tv.ask.disconnect.other'],
+    ])
   })
 
   it('names choose, ◀ ▶ change, reset, back and the levels in the settings', () => {

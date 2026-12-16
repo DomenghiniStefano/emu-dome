@@ -1,6 +1,7 @@
 {
   "shell": {
     "sections": "Sections",
+    "search": "Search",
     "library": "Library",
     "saves": "Saves",
     "controls": "Controller and keyboard",
@@ -13,7 +14,7 @@
       "details": "Game details",
       "search": "Search",
       "back": "Back",
-      "sections": "Switch section",
+      "keys": "Keys",
       "choose": "Choose",
       "change": "Change",
       "levels": "Switch level"
@@ -3220,7 +3221,7 @@
   },
   "notifications": {
     "title": "Notifications",
-    "bell": "Notifications | Notifications, 1 unread | Notifications, {n} unread",
+    "bell": "Notifications | Notifications: 1 unread | Notifications: {n} unread",
     "markAll": "Mark all as read",
     "now": "now",
     "later": "Later",

@@ -18,8 +18,6 @@ import ToastStackSection from './ToastStackSection.vue'
 import TouchPadSection from './TouchPadSection.vue'
 import ToolTilesSection from './ToolTilesSection.vue'
 import TrialPanelSection from './TrialPanelSection.vue'
-import TvBarsSection from './TvBarsSection.vue'
-import TvGlyphSection from './TvGlyphSection.vue'
 import UndoLoadBannerSection from './UndoLoadBannerSection.vue'
 </script>
 
@@ -38,8 +36,6 @@ import UndoLoadBannerSection from './UndoLoadBannerSection.vue'
     <NoticeRowSection />
     <FlowDialogSection />
     <TouchPadSection />
-    <TvGlyphSection />
-    <TvBarsSection />
     <DeviceCardSection />
     <ShortcutRowSection />
     <RemapTableRowSection />

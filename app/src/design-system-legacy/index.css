@@ -35,6 +35,8 @@
 @source '../components/key-table';
 @source '../components/input-display';
 @source '../components/toolbar';
+/* Ridisegno 13: the old screens' frame inside the new shell, until the last one has moved. */
+@source '../components/legacy-screens';
 
 /* `short:` (a window lower than the old `--breakpoint-short-window`) is declared in
    design-system/index.css, before `touch:`, so the touch look still wins where both set one property. */
