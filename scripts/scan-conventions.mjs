@@ -130,6 +130,27 @@ export const LEGACY_FREE = new Map([
   ["components/toasts/", "the Snackbar host (Trello «Ridisegno 13»)"],
   ["components/tv-mode/", "the TV question (Trello «Ridisegno 13»)"],
   ["App.vue", "the interface's root (Trello «Ridisegno 13»)"],
+  // Ridisegno 21: the Saves section, file by file (SaveThumb.vue stays old for the library and the
+  // quick menu; ConflictTwoUp / ConflictSide / conflict.ts move with «Ridisegno 23»).
+  ...[
+    "SavesView.vue",
+    "SavesGameList.vue",
+    "SavesGamePanel.vue",
+    "SavesPanel.vue",
+    "SaveSlot.vue",
+    "SlotShot.vue",
+    "SavesImport.vue",
+    "SavesEmpty.vue",
+    "PickGameDialog.vue",
+    "savesModel.",
+    "useSavesOverview.",
+    "useSaveImport.",
+    "useSaveShortcut.ts",
+    "useSavesSettings.ts",
+    "useFocusWhenLoaded.ts",
+    "askBeforeDelete.",
+    "useSlotName.ts",
+  ].map((f) => [`components/saves/${f}`, "the Saves section (Trello «Ridisegno 21»)"]),
 ]);
 // The one file of a legacy-free folder that names the old design system on purpose: the interface's
 // Tailwind entry imports the old design system's after the new one's tokens.
