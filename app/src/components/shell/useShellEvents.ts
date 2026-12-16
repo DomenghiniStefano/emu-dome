@@ -108,11 +108,11 @@ export function useShellEvents(
       // (components/touch) says it instead: never both.
       emu.onGamepadConnected(p => {
         if (!tvAsksFor('connected', p))
-          toasts.notify(t('toast.gamepadConnected', { name: gamepadName(p) }))
+          toasts.notify(t('toast.gamepadConnected', { name: gamepadName(p) }), { system: true })
       }),
       emu.onGamepadDisconnected(p => {
         if (!tvAsksFor('disconnected', p) && !touchSpeaksFor(p))
-          toasts.notify(t('toast.gamepadDisconnected', { name: gamepadName(p) }))
+          toasts.notify(t('toast.gamepadDisconnected', { name: gamepadName(p) }), { system: true })
       }),
       listenDragDrop(),
       startLibrary(),

@@ -2,15 +2,15 @@
 // created by App.vue and handed down with provide / inject, so a screen tells the user something
 // itself instead of relaying it up through `error` / `notice` emits.
 //
-// The list lives here, not in ToastStack: a toast pushed before the stack is mounted waits in the
-// list, and shows (its time starting) once the stack is there.
-import { inject, markRaw, provide, ref, type InjectionKey, type Ref } from 'vue'
+// The list lives here, not in ToastStack: a toast pushed before the Snackbar host is mounted waits
+// in the list, and shows (its time starting) once the host is there, which takes it from the list.
+import { inject, provide, ref, type InjectionKey, type Ref } from 'vue'
 import { errorText, type ErrorSink } from '@/i18n/labels'
 import { reportError } from '@/lib/errors'
 import { ToastKind, type Toast, type ToastOptions } from '@/components/toasts/toasts'
 
 export interface Toasts {
-  /** The toasts shown now, oldest first (ToastStack renders them). */
+  /** The toasts not yet handed to the Snackbar host, oldest first (ToastStack takes them). */
   readonly list: Readonly<Ref<readonly Toast[]>>
   /** A notice, already translated. */
   notify: (text: string, opts?: ToastOptions) => void
@@ -26,9 +26,6 @@ export function createToasts(): Toasts {
   const list = ref<Toast[]>([])
   let next = 0
   const push = (text: string, kind: ToastKind, opts: ToastOptions = {}) => {
-    // An action's icon is a component: kept raw, never made reactive with the list.
-    const icon = opts.action?.icon
-    if (icon) markRaw(icon)
     list.value = [...list.value, { ...opts, id: next++, text, kind }]
   }
   return {

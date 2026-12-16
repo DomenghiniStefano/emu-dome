@@ -1,17 +1,24 @@
-// The shell's sections (desktop mode, board L01): the rail shows them in this order,
-// with Settings on its own at the bottom; the phone's tab bar in the same order (#29). The id is
-// also the `shell.<id>` message key.
+// The shell's sections (Kit «Navigation»: Libreria, Salvataggi, Cloud, Impostazioni), in the
+// Navigation's order on every density. The id is also the `shell.<id>` message key.
 import type { Component } from 'vue'
-import { Cloud, Gamepad2, Library, Save, Settings2 } from '@lucide/vue'
+import { Cloud, Library, Save, Settings } from '@lucide/vue'
 
-export const SECTIONS = ['library', 'saves', 'controls', 'cloud', 'settings'] as const
+export const SECTIONS = ['library', 'saves', 'cloud', 'settings'] as const
 export type Section = (typeof SECTIONS)[number]
 
-/** Each section's icon, on the rail and on the phone's tab bar. */
+/**
+ * Where the shell is: a section, or «Controller e tastiera» (`controls`), a page of Settings
+ * (Settings › Controller e tastiera) that the shell shows in Settings' place.
+ */
+export type Place = Section | 'controls'
+
+/** The section a place belongs to: the one the Navigation shows as current. */
+export const sectionOf = (p: Place): Section => (p === 'controls' ? 'settings' : p)
+
+/** Each section's icon in the Navigation (the Kit's Lucide names). */
 export const SECTION_ICONS: Record<Section, Component> = {
   library: Library,
   saves: Save,
-  controls: Gamepad2,
   cloud: Cloud,
-  settings: Settings2,
+  settings: Settings,
 }

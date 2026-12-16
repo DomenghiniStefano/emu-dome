@@ -59,12 +59,15 @@ describe('the queue', () => {
     expect(enqueue(enqueue(EMPTY_QUEUE, failed), pad).current).toBe(failed)
   })
 
-  it('stays 4 s (over the game 3), 8 s with an action, until closed for an error or one in progress', () => {
+  it('stays 4 s (over the game 3), 8 s with an action or an error, until closed for an error with «Riprova» or one in progress', () => {
     expect(snackbarDuration({ text: 't' })).toBe(4000)
     expect(snackbarDuration({ text: 't' }, { game: true })).toBe(3000)
     expect(snackbarDuration({ text: 't', action: undo })).toBe(8000)
     expect(snackbarDuration({ text: 't', action: undo }, { hold: true })).toBeNull()
     expect(snackbarDuration({ text: 't', tone: SnackbarTone.Error, action: undo })).toBeNull()
+    // An error with no «Riprova» leaves after the longest time, over the game too.
+    expect(snackbarDuration({ text: 't', tone: SnackbarTone.Error })).toBe(8000)
+    expect(snackbarDuration({ text: 't', tone: SnackbarTone.Error }, { game: true })).toBe(8000)
     expect(snackbarDuration({ text: 't', busy: true })).toBeNull()
     // In TV it has no action to wait for.
     expect(snackbarDuration({ text: 't', action: undo }, { tv: true })).toBe(4000)

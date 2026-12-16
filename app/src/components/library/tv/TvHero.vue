@@ -10,7 +10,7 @@ import GameCover from '@/components/cover/GameCover.vue'
 import { CoverSize } from '@/components/cover/variants'
 import TvGlyph from '@/components/shell/TvGlyph.vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
-import { KbdVariant } from '@/design-system-legacy/components/kbd'
+import { KbdTone } from '@/design-system/components/kbd'
 import type { LibraryGame } from '@/emu'
 import { playTimeLabel, saveWhenLabel } from '@/i18n/labels'
 
@@ -55,7 +55,7 @@ const meta = computed(() => {
           :aria-disabled="!game.available || undefined"
           @click="emit('play')"
         >
-          <TvGlyph action="confirm" :variant="KbdVariant.OnAccent" aria-hidden="true" />
+          <TvGlyph action="confirm" :tone="KbdTone.OnAccent" aria-hidden="true" />
           {{ t(resumable ? 'library.hero.resume' : 'library.hero.play') }}
         </Button>
         <Button :size="ButtonSize.Tv" @click="emit('details')">

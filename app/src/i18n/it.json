@@ -1,9 +1,10 @@
 {
   "shell": {
     "sections": "Sezioni",
+    "search": "Cerca",
     "library": "Libreria",
     "saves": "Salvataggi",
-    "controls": "Controlli",
+    "controls": "Controller e tastiera",
     "cloud": "Cloud",
     "settings": "Impostazioni"
   },
@@ -13,7 +14,7 @@
       "details": "Dettagli del gioco",
       "search": "Cerca",
       "back": "Indietro",
-      "sections": "Cambia sezione",
+      "keys": "Tasti",
       "choose": "Scegli",
       "change": "Cambia",
       "levels": "Cambia livello"
@@ -25,18 +26,18 @@
     "ask": {
       "connect": {
         "title": "Passare alla modalità TV?",
-        "text": "Hai collegato un controller. La modalità TV mostra menu più grandi, pensati per giocare con il controller.",
+        "text": "La modalità TV ha menu più grandi, da usare con il controller che hai collegato.",
         "main": "Passa alla modalità TV",
-        "other": "Resta sul desktop"
+        "other": "Resta in modalità desktop"
       },
       "disconnect": {
-        "title": "Controller scollegato",
-        "text": "Vuoi tornare alla modalità desktop?",
-        "main": "Torna al desktop",
+        "title": "Tornare alla modalità desktop?",
+        "text": "Il controller si è scollegato.",
+        "main": "Torna alla modalità desktop",
         "other": "Resta in modalità TV"
       },
       "remember": "Non chiederlo più",
-      "where": "Puoi cambiarlo in Impostazioni."
+      "where": "Puoi cambiarlo in Impostazioni › Generale."
     },
     "hero": {
       "meta": "{console} · {time} di gioco · {when}",
@@ -2629,7 +2630,7 @@
     "choose": "Scegli",
     "none": "Nessuno",
     "done": "Fatto",
-    "openControls": "Apri Controlli",
+    "openControls": "Apri Controller e tastiera",
     "levelWord": {
       "global": "«Tutti i giochi»",
       "console": "«Giochi di una console»",
@@ -3150,13 +3151,7 @@
     "slotMore": "Altre azioni per lo slot"
   },
   "firstRun": {
-    "steps": "Passi del primo avvio",
-    "step": {
-      "welcome": "Benvenuto",
-      "games": "Aggiungi i tuoi giochi",
-      "controller": "Configura il controller",
-      "ready": "Tutto pronto"
-    },
+    "stepOf": "Passo {n} di {total}",
     "back": "Indietro",
     "start": "Inizia",
     "next": "Continua",
@@ -3166,61 +3161,59 @@
       "title": "Benvenuto in EmuDome",
       "points": {
         "consoles": "Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS e Nintendo 3DS",
-        "devices": "Su computer e telefono, con il controller o con il tocco",
-        "play": "Salvataggi rapidi, avanti veloce e riavvolgimento in ogni gioco",
+        "devices": "Su computer e telefono, con il controller o con i controlli touch",
         "games": "Aggiungi i tuoi giochi: EmuDome non ne contiene"
       },
-      "language": "Lingua:"
+      "language": "Lingua"
     },
     "games": {
       "title": "Dove tieni i tuoi giochi?",
       "lead": "Scegli una o più cartelle. EmuDome legge i giochi da lì, senza spostarli né copiarli.",
       "folders": "Cartelle dei giochi",
-      "remove": "Rimuovi",
-      "removeFolder": "Rimuovi {path}",
+      "count": "Nessun gioco | 1 gioco | {n} giochi",
+      "removeFolder": "Togli: {path}",
       "add": "Aggiungi una cartella…",
       "addFiles": "Scegli dei file…",
-      "progress": "Ricerca dei giochi",
+      "done": "Ricerca finita",
+      "gbAndColor": "GB e GBC",
       "background": "Puoi andare avanti: la ricerca continua in background."
     },
     "controller": {
       "title": "Configura il controller",
       "lead": "{name} collegato. Come vuoi i pulsanti A e B?",
-      "nintendo": "A è il pulsante a destra, come sulle console originali. Consigliato.",
-      "printed": "A è il pulsante con la lettera A, in basso.",
-      "press": "Premi un pulsante per provarlo.",
-      "pressed": "Premi un pulsante per provarlo: hai premuto {which}, nel gioco è {button}.",
-      "unused": "Premi un pulsante per provarlo: hai premuto {which}, nel gioco non si usa.",
-      "which": {
-        "south": "quello in basso",
-        "east": "quello a destra",
-        "west": "quello a sinistra",
-        "north": "quello in alto"
-      }
+      "layouts": "Pulsanti A e B",
+      "option": {
+        "nintendo": "A a destra",
+        "printed": "A in basso"
+      },
+      "nintendo": "Come sulle console originali. Consigliato.",
+      "printed": "Dove è stampata la lettera A sul controller."
     },
     "ready": {
       "title": "Tutto pronto",
       "count": "Nessun gioco nella libreria | 1 gioco nella libreria | {n} giochi nella libreria",
-      "optional": "FACOLTATIVO, ANCHE PIÙ TARDI",
+      "optional": "Facoltativo",
       "desmume": "DeSmuME",
-      "desmumeHint": "Scegli la cartella dei salvataggi di DeSmuME (di solito Battery).",
+      "desmumeHint": "Importa i suoi salvataggi: di solito sono nella cartella Battery.",
       "found": "Nessun salvataggio in {folder} | Trovato 1 salvataggio in {folder} | Trovati {n} salvataggi in {folder}",
       "matched": "nessuno abbinato a un gioco | 1 abbinato a un gioco | {n} abbinati a un gioco",
       "import": "Importa il salvataggio | Importa il salvataggio | Importa i {n} salvataggi",
       "imported": "Nessun salvataggio importato | 1 salvataggio importato | {n} salvataggi importati",
+      "pickFolder": "Scegli una cartella…: {name}",
       "drive": "Google Drive",
-      "driveDesc": "Copia salvataggi e impostazioni su ogni tuo dispositivo",
+      "driveDesc": "Copia salvataggi e impostazioni su ogni tuo dispositivo.",
       "driveSignIn": "Accedi con Google",
       "driveDone": "Accesso effettuato",
       "other": "Un’altra cartella o un altro emulatore",
-      "otherDesc": "File .sav, .dsv o backup Action Replay (.duc)",
-      "hintDesktop": "In gioco premi Esc o il pulsante Home del controller per il menu rapido.",
-      "hintPhone": "In gioco premi il pulsante menu in basso a destra per il menu rapido."
+      "otherShort": "altro emulatore",
+      "otherDesc": "Salvataggi .sav, .dsv o Action Replay (.duc).",
+      "hintDesktop": "In gioco premi {esc} o {home} del controller per aprire il menu rapido.",
+      "hintPhone": "In gioco tocca {menu}, o premi Indietro, per aprire il menu rapido."
     }
   },
   "notifications": {
     "title": "Notifiche",
-    "bell": "Notifiche | Notifiche, 1 da leggere | Notifiche, {n} da leggere",
+    "bell": "Notifiche | Notifiche: 1 da leggere | Notifiche: {n} da leggere",
     "markAll": "Segna tutte come lette",
     "now": "ora",
     "later": "Più tardi",

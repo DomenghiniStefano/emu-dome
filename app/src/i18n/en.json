@@ -1,9 +1,10 @@
 {
   "shell": {
     "sections": "Sections",
+    "search": "Search",
     "library": "Library",
     "saves": "Saves",
-    "controls": "Controls",
+    "controls": "Controller and keyboard",
     "cloud": "Cloud",
     "settings": "Settings"
   },
@@ -13,7 +14,7 @@
       "details": "Game details",
       "search": "Search",
       "back": "Back",
-      "sections": "Switch section",
+      "keys": "Keys",
       "choose": "Choose",
       "change": "Change",
       "levels": "Switch level"
@@ -25,18 +26,18 @@
     "ask": {
       "connect": {
         "title": "Switch to TV mode?",
-        "text": "You connected a controller. TV mode shows larger menus, made for playing with a controller.",
+        "text": "TV mode has larger menus, to use with the controller you connected.",
         "main": "Switch to TV mode",
-        "other": "Stay on desktop"
+        "other": "Stay in desktop mode"
       },
       "disconnect": {
-        "title": "Controller disconnected",
-        "text": "Go back to desktop mode?",
-        "main": "Back to desktop",
+        "title": "Back to desktop mode?",
+        "text": "The controller was disconnected.",
+        "main": "Back to desktop mode",
         "other": "Stay in TV mode"
       },
       "remember": "Don’t ask again",
-      "where": "You can change this in Settings."
+      "where": "You can change this in Settings › General."
     },
     "hero": {
       "meta": "{console} · {time} played · {when}",
@@ -2629,7 +2630,7 @@
     "choose": "Choose",
     "none": "None",
     "done": "Done",
-    "openControls": "Open Controls",
+    "openControls": "Open Controller and keyboard",
     "levelWord": {
       "global": "“All games”",
       "console": "“Games of one console”",
@@ -3150,13 +3151,7 @@
     "slotMore": "More actions for the slot"
   },
   "firstRun": {
-    "steps": "First run steps",
-    "step": {
-      "welcome": "Welcome",
-      "games": "Add your games",
-      "controller": "Set up the controller",
-      "ready": "All set"
-    },
+    "stepOf": "Step {n} of {total}",
     "back": "Back",
     "start": "Start",
     "next": "Continue",
@@ -3166,61 +3161,59 @@
       "title": "Welcome to EmuDome",
       "points": {
         "consoles": "Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS and Nintendo 3DS",
-        "devices": "On computer and phone, with a controller or touch",
-        "play": "Quick saves, fast forward and rewind in every game",
+        "devices": "On computer and phone, with a controller or the touch controls",
         "games": "Add your own games: EmuDome doesn’t include any"
       },
-      "language": "Language:"
+      "language": "Language"
     },
     "games": {
       "title": "Where do you keep your games?",
       "lead": "Choose one or more folders. EmuDome reads the games from there, without moving or copying them.",
       "folders": "Game folders",
-      "remove": "Remove",
-      "removeFolder": "Remove {path}",
+      "count": "No games | 1 game | {n} games",
+      "removeFolder": "Remove: {path}",
       "add": "Add a folder…",
       "addFiles": "Choose files…",
-      "progress": "Searching for games",
+      "done": "Search finished",
+      "gbAndColor": "GB and GBC",
       "background": "You can go ahead: the search goes on in the background."
     },
     "controller": {
       "title": "Set up the controller",
       "lead": "{name} connected. How do you want the A and B buttons?",
-      "nintendo": "A is the right button, as on the original consoles. Recommended.",
-      "printed": "A is the button with the letter A, at the bottom.",
-      "press": "Press a button to try it.",
-      "pressed": "Press a button to try it: you pressed {which}, in the game it is {button}.",
-      "unused": "Press a button to try it: you pressed {which}, the game does not use it.",
-      "which": {
-        "south": "the bottom one",
-        "east": "the right one",
-        "west": "the left one",
-        "north": "the top one"
-      }
+      "layouts": "A and B buttons",
+      "option": {
+        "nintendo": "A on the right",
+        "printed": "A at the bottom"
+      },
+      "nintendo": "As on the original consoles. Recommended.",
+      "printed": "Where the letter A is printed on the controller."
     },
     "ready": {
       "title": "All set",
       "count": "No games in the library | 1 game in the library | {n} games in the library",
-      "optional": "OPTIONAL, ALSO LATER",
+      "optional": "Optional",
       "desmume": "DeSmuME",
-      "desmumeHint": "Choose DeSmuME's save folder (usually Battery).",
+      "desmumeHint": "Import its saves: they are usually in the Battery folder.",
       "found": "No saves in {folder} | Found 1 save in {folder} | Found {n} saves in {folder}",
       "matched": "none matched to a game | 1 matched to a game | {n} matched to a game",
       "import": "Import the save | Import the save | Import the {n} saves",
       "imported": "No saves imported | 1 save imported | {n} saves imported",
+      "pickFolder": "Choose a folder…: {name}",
       "drive": "Google Drive",
-      "driveDesc": "Copy saves and settings to all your devices",
+      "driveDesc": "Copy saves and settings to all your devices.",
       "driveSignIn": "Sign in with Google",
       "driveDone": "Signed in",
       "other": "Another folder or another emulator",
-      "otherDesc": ".sav, .dsv files or Action Replay backups (.duc)",
-      "hintDesktop": "In game, press Esc or the controller's Home button for the quick menu.",
-      "hintPhone": "In game, press the menu button at the bottom right for the quick menu."
+      "otherShort": "another emulator",
+      "otherDesc": "Saves in .sav, .dsv or Action Replay (.duc).",
+      "hintDesktop": "In game, press {esc} or the controller’s {home} to open the quick menu.",
+      "hintPhone": "In game, tap {menu}, or press Back, to open the quick menu."
     }
   },
   "notifications": {
     "title": "Notifications",
-    "bell": "Notifications | Notifications, 1 unread | Notifications, {n} unread",
+    "bell": "Notifications | Notifications: 1 unread | Notifications: {n} unread",
     "markAll": "Mark all as read",
     "now": "now",
     "later": "Later",

@@ -1,24 +1,26 @@
 <script setup lang="ts">
-// The button bar at the bottom in TV mode (#30): what the connected controller's buttons do here,
-// each with its glyph (TvGlyph). Words only: the buttons do it, the bar does not take the focus.
+// The keys' bar at the bottom in TV mode (Kit «ButtonBar»): what the connected controller's
+// buttons do here, each a ButtonHint with its glyph (TvGlyph), two pressed together in a KbdRow.
+// Words only: the buttons do it, the bar never takes the focus. `onScrim`: over a Dialog's veil.
+import type { HTMLAttributes } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import { ButtonBar, ButtonHint } from '@/design-system/components/buttonbar'
+import { KbdRow } from '@/design-system/components/kbd'
 import TvGlyph from './TvGlyph.vue'
 import type { TvHint } from './tvHints'
 
-defineProps<{ hints: TvHint[] }>()
+defineProps<{ hints: TvHint[]; onScrim?: boolean; class?: HTMLAttributes['class'] }>()
 
 const { t } = useI18n()
 </script>
 
 <template>
-  <footer
-    class="flex shrink-0 basis-legacy-tv-bar flex-wrap items-center justify-end gap-x-legacy-tv-hint-gap overflow-hidden px-legacy-tv-edge text-legacy-tv-hint text-legacy-ink-muted"
-  >
-    <span v-for="h in hints" :key="h.label" class="inline-flex items-center gap-legacy-10">
-      <span class="inline-flex gap-legacy-6">
+  <ButtonBar :label="t('tv.hint.keys')" :on-scrim="onScrim" :class="$props.class">
+    <ButtonHint v-for="h in hints" :key="h.label">
+      <KbdRow>
         <TvGlyph v-for="a in h.actions" :key="a" :action="a" />
-      </span>
-      {{ t(h.label) }}
-    </span>
-  </footer>
+      </KbdRow>
+      <span>{{ t(h.label) }}</span>
+    </ButtonHint>
+  </ButtonBar>
 </template>

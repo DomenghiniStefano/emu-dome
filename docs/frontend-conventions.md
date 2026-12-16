@@ -14,7 +14,7 @@ System v2.1) and the Screens artifact linked from `CLAUDE.md` «Interface and to
   and by `legacy-free` (below).
 - `design-system-legacy/`: the old design system, until the last screen has moved, mapped in its own `README.md`: `index.css` (the entry),
   `tokens/`, `styles/utilities.css` (the named looks), `components/<name>/` (the **primitives**, the only place a
-  raw `<button>` / `<input>` is written), `lib/` (`cn`, `themeKeys`, `colour`, `accent`, `useDensity`), `brand/`,
+  raw `<button>` / `<input>` is written), `lib/` (`cn`, `themeKeys`, `colour`, `accent`), `brand/`,
   `kit/` (the Kit page). It imports nothing of the app but `@/nav` and `@/generated/…`; `kit/` is the exception
   (it shows the feature components too). Held by ESLint (`app/eslint.config.js`, its fixture test
   `app/src/lib/lintRules.lint.test.ts`).
@@ -164,10 +164,11 @@ One file per family, imported by `design-system/index.css`:
 ## Touch density
 
 The phone, upright or on its side, sets `data-density="touch"` on `<html>` once
-(`design-system-legacy/lib/useDensity.ts`, called by `App.vue`, Trello #29). Where the shell's sections sit (the
-rail, the phone's tab bar, the rail on the camera's edge) is `lib/phoneLayout.ts`'s decision, read
+(`composables/useDensity.ts`, called by `App.vue`, Trello #29). Where the shell's sections sit (the
+rail, the phone's tab bar, on its side the column on the left) is `lib/phoneLayout.ts`'s decision, read
 through `composables/useDeviceLayout.ts` (`nav`, `camera`); the system's bars and the notch are kept
-clear with the `safe-*` / `camera-*` spacing tokens. Primitives and screens style their touch look with the `touch:` variant (`touch:h-control-touch`).
+clear with the `safe-*` spacing tokens (the shell: `safe-top-touch`, `safe-right-touch`; the
+Navigation its own). Primitives and screens style their touch look with the `touch:` variant (`touch:h-control-touch`).
 A component never takes a `phone` / `touch` prop only to change its look; such a prop is fine only
 when it changes structure (what is rendered, `v-if`).
 
@@ -177,7 +178,7 @@ The same rule for the sofa (Trello #30): `data-layout="tv"` on `<html>`, set onc
 `composables/useUiMode.ts` (called by `App.vue`; the decision is `lib/uiMode.ts`'s, tested), and the
 `tv:` variant. The TV sizes are the «TV» tokens (`text-tv-*`, `*-tv-*` spacing, the 4px TV focus
 ring), drawn for 1920 × 1080 and multiplied by `--tv-scale` on a larger screen. A screen whose
-structure changes in TV reads `uiMode.tv` and renders its TV part (`shell/TvTabs.vue`,
+structure changes in TV reads `uiMode.tv` and renders its TV part (the shell's Navigation in the head,
 `library/tv/`, `settings/tv/`) from the same state as the desk's (Settings: SettingsView keeps the
 schema, the level and the writes, TvSettings only lays them out); a screen not laid out for TV yet
 keeps the desk's layout scaled up (`zoom-tv`; inside it, viewport units grow with the zoom, so a

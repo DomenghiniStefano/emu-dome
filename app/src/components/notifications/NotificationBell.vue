@@ -11,12 +11,17 @@
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Bell, CheckCheck } from '@lucide/vue'
-import { Badge, BadgeSize, BadgeVariant } from '@/design-system-legacy/components/badge'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import { Popover, PopoverContent, PopoverVariant } from '@/design-system-legacy/components/popover'
+// Ridisegno 13: the bell itself is the new shell's (Kit «AppShell»: a Low Button with its Count,
+// Small on the desktop, Medium on the phone); its panel stays the old one until its own card.
+import {
+  Button as ShellButton,
+  ButtonEmphasis,
+  ButtonSize as ShellButtonSize,
+} from '@/design-system/components/button'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import NoticeList from './NoticeList.vue'
-import { badgeText } from './notifications'
 import { useNoticeRows } from './useNoticeRows'
 
 defineProps<{
@@ -30,7 +35,7 @@ const rows = useNoticeRows()
 const { unread } = rows
 
 const open = ref(false)
-const button = ref<InstanceType<typeof Button> | null>(null)
+const button = ref<InstanceType<typeof ShellButton> | null>(null)
 const buttonEl = computed(() => (button.value?.$el as HTMLElement | undefined) ?? null)
 function close() {
   open.value = false
@@ -47,27 +52,18 @@ function toggle() {
 
 <template>
   <Popover :open="open" @update:open="o => o || close()">
-    <Button
+    <ShellButton
       ref="button"
-      :variant="ButtonVariant.BarIcon"
-      :size="ButtonSize.Icon"
+      :emphasis="ButtonEmphasis.Low"
+      :size="layout.touchDensity.value ? ShellButtonSize.Medium : ShellButtonSize.Small"
+      :icon="Bell"
       :label="t('notifications.bell', { n: unread }, unread)"
+      :count="unread > 0 ? unread : undefined"
       :aria-expanded="layout.touchDensity.value ? undefined : open"
       :aria-haspopup="layout.touchDensity.value ? undefined : 'dialog'"
       :aria-current="pageOpen ? 'page' : undefined"
       @click="toggle"
-    >
-      <Bell :size="20" :stroke-width="1.75" aria-hidden="true" />
-      <Badge
-        v-if="unread > 0"
-        :variant="BadgeVariant.Count"
-        :size="BadgeSize.Count"
-        class="absolute top-legacy-3 right-legacy-3"
-        aria-hidden="true"
-      >
-        {{ badgeText(unread) }}
-      </Badge>
-    </Button>
+    />
     <PopoverContent
       :anchor="buttonEl"
       :variant="PopoverVariant.Notifications"

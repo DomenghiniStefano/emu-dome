@@ -1,13 +1,13 @@
 <script setup lang="ts">
-// The first run's footer: «Indietro» on the left, «Salta» (S04 only) and the main action on the
-// right. On the phone the main action comes first, full width, then «Indietro» and «Salta» side
-// by side (ButtonSize.Large and Footer have the phone's sizes). On a computer it sits
-// right under the step's content, as wide as it. Each with its icon before the words (#104): the main action an arrow, the last
-// step's the library it leads to; «Indietro» a chevron, «Salta» skip.
+// The first run's actions (Screens r01): on a computer a row under the step, «Indietro» (Low) on
+// the left, «Salta» (Low, S04 only) and the main action (High, flat) on the right; on the phone at
+// the bottom of the screen, the High the whole width, then «Indietro» under it (beside «Salta» on
+// S04). Icons: the main action an arrow, the last step's the library it leads to; «Indietro» a
+// chevron, «Salta» skip.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ArrowRight, ChevronLeft, Library, SkipForward } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import { Button, ButtonEmphasis } from '@/design-system/components/button'
 
 const props = defineProps<{
   phone: boolean
@@ -15,7 +15,7 @@ const props = defineProps<{
   canGoBack: boolean
   /** S04: «Salta» is there. */
   skippable: boolean
-  /** The main action's label: «Inizia», «Continua», «Fine». */
+  /** The main action's label: «Inizia», «Continua», «Vai alla libreria». */
   mainLabel: string
   /** The last step: the main action leads to the library. */
   last?: boolean
@@ -24,68 +24,34 @@ const emit = defineEmits<{ next: []; back: [] }>()
 const { t } = useI18n()
 
 const mainIcon = computed(() => (props.last ? Library : ArrowRight))
+const { High, Low } = ButtonEmphasis
 </script>
 
 <template>
-  <footer
-    v-if="phone"
-    class="flex flex-none flex-col items-stretch gap-legacy-8 px-legacy-20 pt-legacy-12 pb-legacy-32"
-  >
-    <Button
-      :variant="ButtonVariant.Primary"
-      :size="ButtonSize.Large"
-      :icon="mainIcon"
-      data-nav-initial
-      @click="emit('next')"
-    >
+  <footer v-if="phone" class="flex flex-none flex-col gap-1 px-4 pt-3 pb-(--scene-foot-pb)">
+    <Button :emphasis="High" :icon="mainIcon" block data-nav-initial @click="emit('next')">
       {{ mainLabel }}
     </Button>
-    <div class="flex flex-1 items-center justify-between gap-legacy-8">
-      <Button
-        v-if="canGoBack"
-        :size="ButtonSize.Footer"
-        :icon="ChevronLeft"
-        class="flex-1"
-        @click="emit('back')"
-      >
+    <div v-if="canGoBack" :class="skippable && 'grid grid-cols-2 gap-2'">
+      <Button :emphasis="Low" :icon="ChevronLeft" block @click="emit('back')">
         {{ t('firstRun.back') }}
       </Button>
-      <Button
-        v-if="skippable"
-        :size="ButtonSize.Footer"
-        :icon="SkipForward"
-        class="flex-1"
-        @click="emit('next')"
-      >
+      <Button v-if="skippable" :emphasis="Low" :icon="SkipForward" block @click="emit('next')">
         {{ t('firstRun.skip') }}
       </Button>
     </div>
   </footer>
-  <footer v-else class="flex flex-none items-center pt-legacy-16">
-    <div class="flex flex-1 items-center justify-between gap-legacy-8">
-      <Button v-if="canGoBack" :size="ButtonSize.Footer" :icon="ChevronLeft" @click="emit('back')">
-        {{ t('firstRun.back') }}
+  <footer v-else class="mt-(--d-scene-foot-mt) flex w-full items-center gap-(--d-page-actions-gap)">
+    <Button v-if="canGoBack" :emphasis="Low" :icon="ChevronLeft" @click="emit('back')">
+      {{ t('firstRun.back') }}
+    </Button>
+    <div class="ml-auto flex gap-(--d-page-actions-gap)">
+      <Button v-if="skippable" :emphasis="Low" :icon="SkipForward" @click="emit('next')">
+        {{ t('firstRun.skip') }}
       </Button>
-      <span v-else></span>
-      <div class="flex gap-legacy-8">
-        <Button
-          v-if="skippable"
-          :size="ButtonSize.Footer"
-          :icon="SkipForward"
-          @click="emit('next')"
-        >
-          {{ t('firstRun.skip') }}
-        </Button>
-        <Button
-          :variant="ButtonVariant.Primary"
-          :size="ButtonSize.Large"
-          :icon="mainIcon"
-          data-nav-initial
-          @click="emit('next')"
-        >
-          {{ mainLabel }}
-        </Button>
-      </div>
+      <Button :emphasis="High" :icon="mainIcon" data-nav-initial @click="emit('next')">
+        {{ mainLabel }}
+      </Button>
     </div>
   </footer>
 </template>

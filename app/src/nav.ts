@@ -340,7 +340,7 @@ function sectionOwns(path: Scope[], scope: Scope, action: NavAction): boolean {
 // A direction held repeats (`pad.repeat` on the controller, the system's key repeat on the
 // keyboard): good along a list or a grid, wrong where one step is a whole menu. Where the focus is
 // inside an element marked `data-nav-once` the repeats are dropped, so one press is one step: the
-// sections' bar (TvTabs, AppRail, PhoneTabBar), a TV row whose ◀ ▶ change a value in place (a
+// sections' bar (the Navigation), a TV row whose ◀ ▶ change a value in place (a
 // switch, a short choice, the editing level). The mark's value says along which axis: `x` left /
 // right, `y` up / down, empty both. A repeat of anything but a direction (confirm, back...) is
 // always dropped: the controller never sends one, a held Enter would click again and again.
