@@ -138,8 +138,10 @@ function stepSection(dir: -1 | 1) {
   const wasOnNav = onNavigation()
   navigation.value?.step(dir)
   void nextTick(() => {
-    if (wasOnNav) focusCurrent()
-    else if (main.value) focusInitial(main.value)
+    if (!wasOnNav && main.value) focusInitial(main.value)
+    // A section with nothing to focus yet (Cloud while it asks Rust) keeps the focus on its tab,
+    // not on the page the old section's control left.
+    if (wasOnNav || !main.value?.contains(document.activeElement)) focusCurrent()
   })
 }
 const { openSearch } = useSearchHost({
