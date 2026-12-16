@@ -46,5 +46,6 @@ const choose = (v: unknown) => emit('ab', v as AbLayout)
       />
     </RadioGroupItem>
   </ChoiceGroup>
-  <TesterCard :keys="keys" :held="held" :last="last" />
+  <!-- As wide as the scene (Screens r01-s04: the tester at width 100%). -->
+  <TesterCard :keys="keys" :held="held" :last="last" class="w-full" />
 </template>
