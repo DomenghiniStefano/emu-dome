@@ -1,11 +1,12 @@
-// First run S04: the A/B layout (`pad.ab`) and the press test of the first controller connected.
+// First run S04: the A/B layout (`pad.ab`) and the press test of the first controller connected,
+// in the shape the TesterCard draws: the keys held now and the last press.
 import { computed, ref, type Ref } from 'vue'
-import { useI18n } from '@/i18n/typed'
 import { emu, type PadInfo, type PadState, type Pos, type RemapRow } from '@/emu'
 import { report } from '@/lib/errors'
-import { abLayout, buttonName, isFace, posName, type AbLayout } from '@/lib/controls'
+import { abLayout, buttonName, posName, type AbLayout } from '@/lib/controls'
 import { buttonsUsing, newlyHeld } from '@/components/controls/tester'
 import { useGlobalSettings } from '@/components/controls/useGlobalSettings'
+import type { TesterPress } from '@/design-system/components/tester-card'
 import type { ErrorSink } from '@/i18n/labels'
 import { GLOBAL, readSetting } from '@/lib/settingsModel'
 
@@ -15,14 +16,14 @@ export function usePadTester(
   active: () => boolean,
   onError: ErrorSink,
 ) {
-  const { t } = useI18n()
   const settings = useGlobalSettings(onError)
   const pad = computed(() => pads.value[0] ?? null)
   const ab = ref<AbLayout>('nintendo')
   const remap = ref<RemapRow[]>([])
-  /** The last press: what it is on the controller and what the game gets. */
-  const pressed = ref<{ which: string; button: string | null } | null>(null)
-  let prevHeld = new Set<Pos>()
+  /** The positions held now. */
+  const held = ref<Pos[]>([])
+  /** The last press: its name on the controller and what the game gets (none: not used). */
+  const last = ref<TesterPress | undefined>()
 
   async function load() {
     try {
@@ -42,24 +43,24 @@ export function usePadTester(
   function onPadState(states: PadState[]) {
     const p = pad.value
     if (!p || !active()) return
-    const held = new Set<Pos>(states.find(s => s.id === p.id)?.held ?? [])
-    for (const pos of newlyHeld(prevHeld, held)) {
+    const now = states.find(s => s.id === p.id)?.held ?? []
+    for (const pos of newlyHeld(new Set(held.value), now)) {
       const button = buttonsUsing(remap.value, pos)[0]
-      pressed.value = {
-        which: isFace(pos) ? t(`firstRun.controller.which.${pos}`) : posName(p.family, pos, false),
-        button: button ? buttonName(button) : null,
+      last.value = {
+        button: posName(p.family, pos, false),
+        action: button ? buttonName(button) : undefined,
       }
     }
-    prevHeld = held
+    held.value = [...now]
   }
 
   /** The test starts or stops with the step (Rust sends the pad states only while it listens). */
   function listen(on: boolean) {
-    pressed.value = null
-    prevHeld = new Set()
+    last.value = undefined
+    held.value = []
     report(emu.controls.watch(on))
     if (on) void load()
   }
 
-  return { pad, ab, pressed, load, setAb, onPadState, listen }
+  return { pad, ab, held, last, load, setAb, onPadState, listen }
 }

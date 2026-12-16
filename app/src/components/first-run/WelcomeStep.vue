@@ -1,57 +1,82 @@
 <script setup lang="ts">
-// S01 Welcome: the mark, what EmuDome is in four points, and the language (`general.lang`,
-// «Tutti i giochi»). No «Indietro».
-import { Folder, Gamepad, Save, Smartphone } from '@lucide/vue'
+// S01 Welcome (Screens r01-s01): what EmuDome is in three points, and the language
+// (`general.lang`, «Tutti i giochi»). On a computer a Field with its Select; on the phone a row
+// that opens the sheet of its options (Kit «Select» on the phone), the choice made at once.
+import { computed, ref } from 'vue'
+import { Folder, Gamepad2, Smartphone } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
-import mark from '@/design-system-legacy/brand/emudome-mark.svg'
-import SettingSelect from '@/components/settings/SettingSelect.vue'
-import StepLayout from './StepLayout.vue'
-import { Heading, HeadingVariant } from '@/design-system-legacy/components/heading'
+import { Dialog } from '@/design-system/components/dialog'
+import { Field } from '@/design-system/components/field'
+import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
+import { Select } from '@/design-system/components/select'
 
-defineProps<{ lang: string; langOptions: { id: string; text: string }[] }>()
+const props = defineProps<{
+  phone: boolean
+  lang: string
+  langOptions: { id: string; text: string }[]
+}>()
 const emit = defineEmits<{ lang: [id: string] }>()
 const { t } = useI18n()
 
-// The points under the title (#101), each with its icon.
 const points = [
-  { key: 'firstRun.welcome.points.consoles', icon: Gamepad },
+  { key: 'firstRun.welcome.points.consoles', icon: Gamepad2 },
   { key: 'firstRun.welcome.points.devices', icon: Smartphone },
-  { key: 'firstRun.welcome.points.play', icon: Save },
   { key: 'firstRun.welcome.points.games', icon: Folder },
 ] as const
+const options = computed(() => props.langOptions.map(o => ({ value: o.id, label: o.text })))
+const chosen = computed(() => props.langOptions.find(o => o.id === props.lang)?.text)
+const sheet = ref(false)
+const choose = (id: string) => emit('lang', id)
 </script>
 
 <template>
-  <StepLayout centred>
-    <!-- The mark draws its own amber glow; the title beside it says the name. -->
-    <img :src="mark" alt="" aria-hidden="true" class="block h-auto w-legacy-mark" />
-    <Heading as="h1" :variant="HeadingVariant.Display">{{ t('firstRun.welcome.title') }}</Heading>
-    <ul
-      class="m-legacy-0 flex max-w-legacy-lead list-none flex-col gap-legacy-8 p-legacy-0 text-left"
-    >
-      <li
-        v-for="point in points"
-        :key="point.key"
-        class="flex items-start gap-legacy-10 text-legacy-lead text-legacy-ink"
+  <ul class="m-0 flex list-none flex-col gap-(--d-scene-list-gap) p-0">
+    <li v-for="point in points" :key="point.key" class="flex items-start gap-(--d-scene-list-gap)">
+      <span data-slot="ed-item__lead" class="grid flex-none place-items-center text-ink-muted">
+        <component :is="point.icon" class="icon size-(--d-icon-solo)" aria-hidden="true" />
+      </span>
+      <p
+        data-slot="ed-page__lead"
+        class="m-0 max-w-text text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-pretty text-ink-muted tv:font-book"
       >
-        <component
-          :is="point.icon"
-          :size="18"
-          :stroke-width="1.75"
-          class="mt-legacy-2 flex-none text-legacy-accent-text"
-          aria-hidden="true"
-        />
-        <span class="text-pretty">{{ t(point.key) }}</span>
-      </li>
-    </ul>
-    <div class="flex items-center gap-legacy-8 text-legacy-ink-muted">
-      <span>{{ t('firstRun.welcome.language') }}</span>
-      <SettingSelect
-        :label="t('settings.general.lang.name')"
-        :value="lang"
-        :options="langOptions"
-        @pick="id => emit('lang', id)"
+        {{ t(point.key) }}
+      </p>
+    </li>
+  </ul>
+  <template v-if="phone">
+    <List>
+      <ListItem
+        :title="t('firstRun.welcome.language')"
+        :sub="chosen"
+        :trail="ListItemTrail.Page"
+        aria-haspopup="dialog"
+        @click="sheet = true"
       />
-    </div>
-  </StepLayout>
+    </List>
+    <Dialog v-model:open="sheet" :title="t('firstRun.welcome.language')">
+      <RadioGroup
+        :model-value="lang"
+        :label="t('firstRun.welcome.language')"
+        @update:model-value="choose"
+      >
+        <RadioGroupItem v-for="o in langOptions" :key="o.id" :value="o.id">{{
+          o.text
+        }}</RadioGroupItem>
+      </RadioGroup>
+    </Dialog>
+  </template>
+  <Field
+    v-else
+    v-slot="{ labelId }"
+    :label="t('firstRun.welcome.language')"
+    class="w-(--d-scene-field-w)"
+  >
+    <Select
+      :model-value="lang"
+      :options="options"
+      :labelledby="labelId"
+      @update:model-value="choose"
+    />
+  </Field>
 </template>

@@ -79,18 +79,24 @@ describe('usePadTester', () => {
     tester.listen(true)
     await flush()
     tester.onPadState([{ id: 7, held: ['south'] } as never])
-    expect(tester.pressed.value?.button).toBe('B')
-    const first = tester.pressed.value
+    expect(tester.last.value).toEqual({ button: 'A', action: 'B' })
+    expect(tester.held.value).toEqual(['south'])
+    const first = tester.last.value
     tester.onPadState([{ id: 7, held: ['south'] } as never])
-    expect(tester.pressed.value).toBe(first)
+    expect(tester.last.value).toBe(first)
     tester.onPadState([{ id: 7, held: ['south', 'l1'] } as never])
-    expect(tester.pressed.value?.button).toBeNull()
+    expect(tester.last.value).toEqual({ button: 'LB', action: undefined })
+    expect(tester.held.value).toEqual(['south', 'l1'])
+    tester.listen(false)
+    expect(tester.last.value).toBeUndefined()
+    expect(tester.held.value).toEqual([])
   })
 
   it('ignores presses while the step is not on screen', () => {
     const { tester } = setup(false)
     tester.onPadState([{ id: 7, held: ['south'] } as never])
-    expect(tester.pressed.value).toBeNull()
+    expect(tester.last.value).toBeUndefined()
+    expect(tester.held.value).toEqual([])
   })
 
   it('writes the layout at «Tutti i giochi»; a failure goes to onError as it was thrown', async () => {
