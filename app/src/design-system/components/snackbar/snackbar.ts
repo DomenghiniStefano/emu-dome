@@ -3,7 +3,7 @@
 export const SnackbarTone = {
   Neutral: 'neutral',
   // A recoverable error of the user's action («Sincronizzazione non riuscita»): `role="alert"`, its
-  // icon, «Riprova», and it stays until closed or retried.
+  // icon, «Riprova», and it stays until closed or retried; without an action it takes 8 s.
   Error: 'error',
 } as const
 export type SnackbarTone = (typeof SnackbarTone)[keyof typeof SnackbarTone]
@@ -37,15 +37,18 @@ export interface SnackbarQueue {
 export const EMPTY_QUEUE: SnackbarQueue = { current: null, waiting: [] }
 
 /** How long `item` stays, in ms; null until it is closed. 4 s (over the game 3), 8 s with an action
- * (none in TV, where it has no action), held while the reader or «Tempi più lunghi» are on (`hold`). */
+ * (none in TV, where it has no action), held while the reader or «Tempi più lunghi» are on (`hold`).
+ * An error stays until closed only with its «Riprova» (PATTERNS «l'errore recuperabile resta con
+ * «Riprova»»); one without an action takes the longest time, 8 s, over the game too, so it never
+ * holds the queue behind it where nobody can close it. */
 export function snackbarDuration(
   item: SnackbarItem,
   where: { game?: boolean; tv?: boolean; hold?: boolean } = {},
 ): number | null {
   if (item.busy) return null
   if (where.tv) return 4000
-  if (item.tone === SnackbarTone.Error) return null
-  if (item.action) return where.hold ? null : 8000
+  if (item.tone === SnackbarTone.Error && item.action) return null
+  if (item.action || item.tone === SnackbarTone.Error) return where.hold ? null : 8000
   return where.game ? 3000 : 4000
 }
 
