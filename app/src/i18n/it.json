@@ -26,18 +26,18 @@
     "ask": {
       "connect": {
         "title": "Passare alla modalità TV?",
-        "text": "Hai collegato un controller. La modalità TV mostra menu più grandi, pensati per giocare con il controller.",
+        "text": "La modalità TV ha menu più grandi, da usare con il controller che hai collegato.",
         "main": "Passa alla modalità TV",
-        "other": "Resta sul desktop"
+        "other": "Resta in modalità desktop"
       },
       "disconnect": {
-        "title": "Controller scollegato",
-        "text": "Vuoi tornare alla modalità desktop?",
-        "main": "Torna al desktop",
+        "title": "Tornare alla modalità desktop?",
+        "text": "Il controller si è scollegato.",
+        "main": "Torna alla modalità desktop",
         "other": "Resta in modalità TV"
       },
       "remember": "Non chiederlo più",
-      "where": "Puoi cambiarlo in Impostazioni."
+      "where": "Puoi cambiarlo in Impostazioni › Generale."
     },
     "hero": {
       "meta": "{console} · {time} di gioco · {when}",

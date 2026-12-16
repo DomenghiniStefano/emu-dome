@@ -26,18 +26,18 @@
     "ask": {
       "connect": {
         "title": "Switch to TV mode?",
-        "text": "You connected a controller. TV mode shows larger menus, made for playing with a controller.",
+        "text": "TV mode has larger menus, to use with the controller you connected.",
         "main": "Switch to TV mode",
-        "other": "Stay on desktop"
+        "other": "Stay in desktop mode"
       },
       "disconnect": {
-        "title": "Controller disconnected",
-        "text": "Go back to desktop mode?",
-        "main": "Back to desktop",
+        "title": "Back to desktop mode?",
+        "text": "The controller was disconnected.",
+        "main": "Back to desktop mode",
         "other": "Stay in TV mode"
       },
       "remember": "Don’t ask again",
-      "where": "You can change this in Settings."
+      "where": "You can change this in Settings › General."
     },
     "hero": {
       "meta": "{console} · {time} played · {when}",
