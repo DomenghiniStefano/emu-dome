@@ -20,8 +20,8 @@ export const listVariants = cva('flex flex-col overflow-hidden font-sans', {
       [ListShape.Grouped]:
         'rounded-(--d-r-card) bg-surface in-data-[slot=ed-dialog]:bg-surface-highest ' +
         // Ridisegno 05: in a Popover's body edge to edge, no ground (bundle.css `.ed-popover__body > .ed-list`).
-        // `\_`: Tailwind reads a bare `_` in a bracket as a space.
-        'in-data-[slot=ed-popover\\_\\_body]:-mx-4 in-data-[slot=ed-popover\\_\\_body]:rounded-none in-data-[slot=ed-popover\\_\\_body]:bg-transparent',
+        // `in-popover-body:` lives in index.css: a `__` in a class's brackets never matches (#460).
+        'in-popover-body:-mx-4 in-popover-body:rounded-none in-popover-body:bg-transparent',
       [ListShape.Flush]: 'touch:-mx-layout-margin-touch',
     },
   },
@@ -54,7 +54,7 @@ export type ListItemTone = (typeof ListItemTone)[keyof typeof ListItemTone]
 // .ed-item__lead) + .ed-item:has(> .ed-item__lead)`). A cover's inset comes with the game row.
 const SEPARATOR = [
   'before:absolute before:top-0 before:right-0 before:left-(--d-card-pad) before:border-t before:border-outline-variant',
-  '[[data-slot=ed-item]:has(>[data-slot=ed-item\\_\\_lead])+&]:has-[>[data-slot=ed-item\\_\\_lead]]:before:left-(--d-item-rule)',
+  'lead-after-lead:before:left-(--d-item-rule)',
   'not-[[data-slot=ed-list]>[data-slot=ed-item]+&]:before:hidden',
 ].join(' ')
 
