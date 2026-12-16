@@ -21,7 +21,7 @@ import { Button, ButtonEmphasis, ButtonTone } from '@/design-system/components/b
 import { FieldNote, NoteTone } from '@/design-system/components/field'
 import { List, ListItem } from '@/design-system/components/list'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
-import { KitDensity, useKit } from '@/design-system/kit/kitState'
+import { KitDensity, upright, useKit } from '@/design-system/kit/kitState'
 
 const kit = useKit()
 
@@ -290,7 +290,7 @@ function focusOn(root: unknown, selector: string) {
   </template>
 
   <template v-if="kit.density === KitDensity.Touch">
-    <section :class="block">
+    <section v-if="upright(kit)" :class="block">
       <h3 :class="head">Telefono · data-density="touch"</h3>
       <div :class="row">
         <div :class="ex">
@@ -353,7 +353,7 @@ function focusOn(root: unknown, selector: string) {
       </div>
     </section>
 
-    <section :class="block">
+    <section v-if="upright(kit)" :class="block">
       <h3 :class="head">Telefono · scelta di un’immagine</h3>
       <div :class="ex">
         <div :class="stage" :style="size(360, 640)">
@@ -400,7 +400,7 @@ function focusOn(root: unknown, selector: string) {
             >ed-dialog--landscape: 480 centrato, raggio 28, senza maniglia, azioni in riga</span
           >
         </div>
-        <div :class="ex">
+        <div v-if="upright(kit)" :class="ex">
           <div :class="stage" :style="size(360, 520)">
             <div :class="sheet">
               <DialogPanel title="Ordine delle cartelle" @exit="go">

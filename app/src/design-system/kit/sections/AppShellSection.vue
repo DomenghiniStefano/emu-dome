@@ -16,7 +16,7 @@ import {
 } from '@/design-system/components/navigation'
 import { SectionPage, SectionPageWidth } from '@/design-system/components/section-page'
 import { AppShell } from '@/design-system/components/app-shell'
-import { KitDensity, useKit } from '@/design-system/kit/kitState'
+import { KitDensity, upright, useKit } from '@/design-system/kit/kitState'
 
 const kit = useKit()
 
@@ -82,7 +82,7 @@ const go = () => {}
   <section v-if="kit.density === KitDensity.Touch" :class="block">
     <h3 :class="head">Telefono · data-density="touch"</h3>
     <div :class="row">
-      <div :class="ex">
+      <div v-if="upright(kit)" :class="ex">
         <div :class="stage" :style="size(360, 640)">
           <AppShell title="Impostazioni" :class="fill">
             <template #nav>
@@ -113,7 +113,7 @@ const go = () => {}
           barra a schede</span
         >
       </div>
-      <div :class="ex">
+      <div v-if="upright(kit)" :class="ex">
         <div :class="stage" :style="size(360, 640)">
           <AppShell title="Libreria" game :class="fill">
             <template #nav>
