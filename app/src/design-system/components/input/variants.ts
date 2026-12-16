@@ -8,6 +8,10 @@ export const InputType = {
   // Searching the list beside it (the old SearchField): the lens first, a pill with no edge; named
   // by its placeholder (`aria-label`), «Cancella» inside while it holds text, Esc empties it too.
   Search: 'search',
+  // Ridisegno 11: the search everywhere's field (`ed-input--palette`, CommandPalette only): a
+  // search, large and without an edge or a ring (the active result carries the only one); Esc
+  // goes to the palette, which closes.
+  Palette: 'palette',
 } as const
 export type InputType = (typeof InputType)[keyof typeof InputType]
 
@@ -16,6 +20,12 @@ export type InputType = (typeof InputType)[keyof typeof InputType]
 // draws its InputAction.
 export const INPUT_EL =
   'h-full min-w-0 flex-1 border-0 bg-transparent p-0 font-inherit text-inherit outline-none search-cancel-none placeholder:text-ink-muted disabled:cursor-not-allowed'
+
+// Ridisegno 11: the palette's box (bundle.css `.ed-input--palette`): a large control tall, no edge
+// or fill, square (the panel's edge), the label's size, 16 · 16 · 24 in; the lens the solo icon.
+export const INPUT_PALETTE =
+  'h-(--d-ctl-lg) flex-none rounded-none border-transparent bg-transparent px-(--d-pad-x) text-(length:--d-label-fs) leading-(--d-label-lh)'
+export const INPUT_PALETTE_ICON = 'icon size-(--d-icon-solo) text-ink-muted'
 
 // The box while its input is unavailable (`disabled`, a form's field: PATTERNS «Non disponibile»).
 export const INPUT_DISABLED = 'has-disabled:cursor-not-allowed has-disabled:opacity-disabled'

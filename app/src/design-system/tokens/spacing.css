@@ -235,10 +235,8 @@
   --spacing-shell-bar-touch: 60px;
   --spacing-palette-max: min(560px, calc(100dvh - 2 * var(--spacing-12)));
   --spacing-palette-top: var(--spacing-12);
-  --spacing-palette-max-tv: min(
-    calc(720px * var(--tv-scale)),
-    calc(100dvh - 2 * var(--layout-margin-y-tv))
-  );
+  /* The phone's full-screen search keeps clear of the system's bar on top. */
+  --spacing-safe-top-touch: env(safe-area-inset-top, 0px);
 }
 /* Ridisegno 11: the AppShell's grid (bundle.css 1165, 1173, 1180, 1369, 1182): the desktop's
    side bar beside the top bar and the page; the phone's and TV's rows (bar, page, section bar or
@@ -250,4 +248,12 @@
   --grid-template-rows-shell-stack: auto minmax(0, 1fr) auto;
   --grid-template-rows-shell-rail: auto minmax(0, 1fr);
   --grid-template-columns-shell-bar: 1fr auto 1fr;
+  /* The search's result head: cover and icon in one column, so the names start at one place
+     (1928), read where the row is (inline: the density's icon). */
+  --spacing-palette-lead: max(28px, var(--d-icon-solo));
+  /* The search's TV panel, at most 720 tall (1215): inline, so the TV frame's scale holds. */
+  --spacing-palette-max-tv: min(
+    calc(720px * var(--tv-scale)),
+    calc(100dvh - 2 * var(--layout-margin-y-tv))
+  );
 }
