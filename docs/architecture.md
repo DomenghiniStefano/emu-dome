@@ -850,7 +850,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          design-system-legacy/ (the old design system the screens not moved yet use, every
                          token renamed legacy-…; its map in its README: tokens/, styles/, components/ the old
                          primitives, lib/ cn / themeKeys / colour / accent (the old accent tokens, still
-                         written by lib/appearance.ts) / useDensity, brand/ EmuDome's mark, kit/ #kit-legacy),
+                         written by lib/appearance.ts), brand/ EmuDome's mark, kit/ #kit-legacy),
                          composables/ and lib/ (shared by 2+ features: lib/theme.ts data-theme on <html>,
                          lib/settingsModel.ts),
                          i18n/ (index.ts vue-i18n setup and locale choice, en.json, it.json, labels.ts codes → text);
