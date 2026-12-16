@@ -259,10 +259,11 @@ check('ds dialog: opens on the safe action', await active(), 'Annulla')
 await pad('right')
 check('ds dialog: steps stay inside', await active(), 'Elimina lo slot')
 await pad('back')
-check('ds dialog: B closes, the focus goes back', await js(`!document.querySelector('[role=alertdialog],[role=dialog][aria-modal]') && document.activeElement === ${opener}`), true)
+// The quick menu's panels drawn at rest in the Kit are dialogs too: only an open one counts.
+check('ds dialog: B closes, the focus goes back', await js(`!document.querySelector('[role=alertdialog],[role=dialog][aria-modal]:not([data-slot=ed-qm])') && document.activeElement === ${opener}`), true)
 await press('Enter')
 await press('Escape')
-check('ds dialog: Escape closes, the focus goes back', await js(`!document.querySelector('[aria-modal]') && document.activeElement === ${opener}`), true)
+check('ds dialog: Escape closes, the focus goes back', await js(`!document.querySelector('[aria-modal]:not([data-slot=ed-qm])') && document.activeElement === ${opener}`), true)
 
 // Menu: A on the «…» opens it on its first item, a step moves, B closes it back to the «…».
 const dots = 'button[aria-label="Altre azioni"][aria-expanded="false"]'
@@ -372,6 +373,30 @@ check('ds setting tv: ▶ chooses the next option', await js(`${sizeRow}.querySe
 check('ds setting tv: the row is surface-bright', await js(`getComputedStyle(${sizeRow}).backgroundColor`), bright)
 await pad('more')
 check('ds setting tv: X resets the row', await js(`!${sizeRow}.querySelector('[data-slot="ed-setting__mark"]')`), true)
+
+// Ridisegno 10: in TV ◀ ▶ step a quick setting's value in place, one per press.
+const qset = `document.querySelector('#quicksettings [data-slot="ed-qset__item"]')`
+await js(`${qset}.querySelectorAll('button')[1].focus()`)
+await pad('right')
+check('ds qset tv: ▶ steps the value', await js(`${qset}.querySelector('[data-slot="ed-stepper__value"]').textContent.trim()`), 'Riempi lo schermo')
+await pad('left')
+check('ds qset tv: ◀ steps it back', await js(`${qset}.querySelector('[data-slot="ed-stepper__value"]').textContent.trim()`), 'Pixel interi')
+check('ds qset tv: the focus stays in the tile', await js(`${qset}.contains(document.activeElement)`), true)
+
+// Ridisegno 10, desktop: A on a tool flips it; a step in the slots' row moves, A chooses.
+await send('Page.navigate', { url: `${baseUrl}?ds&nav#kit` })
+await sleep(3500)
+await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+const mute = `[...document.querySelectorAll('#tooltiles [data-slot="ed-tool"]')].find(t => t.textContent.trim() === 'Muto')`
+await js(`${mute}.focus()`)
+await pad('confirm')
+check('ds tools: A flips a tool', await js(`${mute}.getAttribute('aria-pressed')`), 'false')
+const strip = `document.querySelector('#quickmenu [data-slots="strip"]')`
+await js(`${strip}.querySelector('[aria-checked="true"]').focus()`)
+await pad('right')
+check('ds qm slots: a step moves to the next slot', await js('document.activeElement.querySelector(\'[data-slot="ed-slot__name"]\')?.textContent.trim()'), 'Slot 3')
+await pad('confirm')
+check('ds qm slots: A chooses it', await js(`${strip}.querySelector('[aria-checked="true"] [data-slot="ed-slot__name"]').textContent.trim()`), 'Slot 3')
 
 ws.close()
 await fetch(`http://127.0.0.1:${cdpPort}/json/close/${target.id}`)

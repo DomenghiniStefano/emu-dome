@@ -16,7 +16,8 @@ export const QSET_NAME =
 // In TV the right column, over both lines (1102).
 export const QSET_STEPPER =
   'grid grid-cols-stepper items-center gap-1 rounded-sm tv:col-start-2 tv:row-span-2 tv:row-start-1'
-export const QSET_STEPPER_LOCKED = 'min-h-(--d-ctl-sm) text-ink-muted'
+// Locked: no arrows, the value still in the middle column, where the arrows' value sits.
+export const QSET_STEPPER_LOCKED = 'min-h-(--d-ctl-sm) text-ink-muted *:col-start-2'
 export const QSET_VALUE =
   'truncate text-center text-(length:--d-label-fs) leading-(--d-label-lh) font-medium'
 // Where the value comes from (1093); locked, the lock and why, on as many lines as it needs (1096,

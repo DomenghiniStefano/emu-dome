@@ -21,9 +21,10 @@ export type QuickMenuForm = (typeof QuickMenuForm)[keyof typeof QuickMenuForm]
 // What the panel gives what it holds (bundle.css's `.ed-qm …` rules, read by the parts through
 // `data-slot`): on the phone the tools before the tiles (1561, 1562); the slots, the quick settings
 // and the choice rows keep their height (1342); the Segmented's options stacked on the phone (1010);
-// the choice rows two per row on the phone (1354).
+// the choice rows two per row on the phone (1354). The slots by `data-slots`: under a ChoiceGroup
+// `as-child` their `data-slot` is the group's.
 const CONTEXT =
-  '*:data-[slot=ed-slots]:flex-none *:data-[slot=ed-qset]:flex-none *:data-[slot=ed-choicerows]:flex-none touch:*:data-[slot=ed-tools]:order-1 touch:*:data-tiles:order-2 touch:**:data-[slot=ed-seg__opt]:h-auto touch:**:data-[slot=ed-seg__opt]:min-h-(--d-ctl) touch:**:data-[slot=ed-seg__opt]:flex-col touch:**:data-[slot=ed-seg__opt]:gap-0 touch:**:data-[slot=ed-seg__opt]:py-1 touch:**:data-[slot=ed-choicerows]:grid-cols-2'
+  '*:data-slots:flex-none *:data-[slot=ed-qset]:flex-none *:data-[slot=ed-choicerows]:flex-none touch:*:data-[slot=ed-tools]:order-1 touch:*:data-tiles:order-2 touch:**:data-[slot=ed-seg__opt]:h-auto touch:**:data-[slot=ed-seg__opt]:min-h-(--d-ctl) touch:**:data-[slot=ed-seg__opt]:flex-col touch:**:data-[slot=ed-seg__opt]:gap-0 touch:**:data-[slot=ed-seg__opt]:py-1 touch:**:data-[slot=ed-choicerows]:grid-cols-2'
 
 // Glass over the game, radius 28, no edge, the topmost shadow (995, 1556); 20 between the sections,
 // 12 on the phone, 24 in TV (995, 1557, 1254). It scrolls; never taller than the window less its
@@ -35,12 +36,12 @@ export const quickMenuVariants = cva(
     variants: {
       form: {
         [QuickMenuForm.Panel]:
-          'w-(--d-qm-w) touch:before:absolute touch:before:top-2.5 touch:before:left-1/2 touch:before:h-1 touch:before:w-9 touch:before:-translate-x-1/2 touch:before:rounded-full touch:before:bg-outline',
+          'w-(--d-qm-w) touch:before:absolute touch:before:top-2.5 touch:before:left-1/2 touch:before:h-1 touch:before:w-qm-handle touch:before:-translate-x-1/2 touch:before:rounded-full touch:before:bg-outline',
         // On the phone: absolute on the right, no handle, 16 on top, «Riprendi» (the last child)
         // at the foot, the choice rows one per row (1346, 1347, 1355, 1901-1903). In TV: absolute,
         // leaving the ButtonBar's room at its foot, the choice rows two per row (1259, 1349, 1356).
         [QuickMenuForm.Side]:
-          'h-full max-h-none w-(--d-qm-side-w) touch:absolute touch:inset-y-0 touch:right-0 touch:z-overlay touch:h-auto touch:overflow-hidden touch:pt-4 touch:*:last:mt-auto touch:**:data-[slot=ed-choicerows]:grid-cols-1 tv:absolute tv:inset-y-0 tv:right-0 tv:z-overlay tv:h-auto tv:overflow-hidden tv:pb-qm-side-tv tv:**:data-[slot=ed-choicerows]:grid-cols-2',
+          'h-full max-h-none w-(--d-qm-side-w) touch:absolute touch:inset-y-0 touch:right-0 touch:z-overlay touch:h-auto touch:overflow-hidden touch:pt-4 touch:*:last:order-3 touch:*:last:mt-auto touch:**:data-[slot=ed-choicerows]:grid-cols-1 tv:absolute tv:inset-y-0 tv:right-0 tv:z-overlay tv:h-auto tv:overflow-hidden tv:pb-qm-side-tv tv:**:data-[slot=ed-choicerows]:grid-cols-2',
         // The quick settings and the choice rows four per row (1351, 1357).
         [QuickMenuForm.Bottom]:
           'w-qm-bottom **:data-[slot=ed-qset]:grid-cols-4 **:data-[slot=ed-choicerows]:grid-cols-4',

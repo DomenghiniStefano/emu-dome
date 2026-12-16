@@ -238,6 +238,8 @@
    in TV the side panel keeps the ButtonBar's room at its foot (1259). Names not in the Kit. */
 @theme static {
   --spacing-slot-strip: 120px;
+  /* The phone sheet's handle, 36 wide (1558). */
+  --spacing-qm-handle: 36px;
   --container-qm-bottom: 1040px;
 }
 @theme inline reference {

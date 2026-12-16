@@ -45,7 +45,7 @@ export const slotShotVariants = cva(
   },
 )
 /** The caller's picture fills the frame. */
-export const SLOT_PICTURE = 'absolute inset-0 *:size-full *:object-cover'
+export const SLOT_PICTURE = 'absolute inset-0 *:block *:size-full *:object-cover'
 export const SLOT_GLYPH = 'icon size-(--d-icon)'
 /** The Badge on the picture («Rapido»), top left (1339). */
 export const SLOT_BADGE = 'absolute top-1 left-1'
