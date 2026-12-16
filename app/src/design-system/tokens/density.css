@@ -347,3 +347,49 @@
   --d-scope-cols: minmax(min-content, 1fr);
   --d-scope-icon: var(--d-icon);
 }
+/* Ridisegno 11: the patterns (SectionPage, LabelledBlock, AppShell, CommandPalette, GameHud).
+   Kit names: `--d-page-x`, `--d-page-top`, `--d-page-bottom`, `--d-block-gap`, `--d-title-fs`,
+   `--d-title-lh` (bundle.css 1132-1134), `--d-block-in` (85 / 103 / 121), `--d-shell-bar` (1171),
+   `--d-palette-w` (1211-1213). Names not in the Kit, in its style:
+   - `--d-page-scroll-b`: the room a page keeps under what it brings into view, 48, on the phone
+     the section bar, the system's bar and 64 more (1151, 1774);
+   - `--d-shell-top`: the page's top inside the shell, TV 40 (1420; elsewhere the page's own);
+   - `--d-hud-edge`: the GameHud's distance from the game's edge, 16 · 16 · 48 (GameHud README). */
+:root,
+[data-density],
+[data-layout] {
+  --d-page-x: var(--layout-margin);
+  --d-page-top: var(--spacing-4);
+  --d-page-bottom: var(--spacing-6);
+  --d-block-gap: var(--spacing-8);
+  --d-block-in: var(--spacing-3);
+  --d-title-fs: var(--text-title);
+  --d-title-lh: var(--text-title--line-height);
+  --d-shell-bar: 52px;
+  --d-palette-w: var(--container-lg);
+  --d-page-scroll-b: var(--spacing-12);
+  --d-shell-top: var(--d-page-top);
+  --d-hud-edge: var(--spacing-4);
+}
+[data-density='touch'] {
+  --d-page-x: var(--layout-margin-touch);
+  --d-page-top: var(--spacing-3);
+  --d-page-bottom: calc(var(--spacing-3) + var(--safe-b));
+  --d-block-gap: var(--spacing-7);
+  --d-title-fs: var(--text-title-touch);
+  --d-title-lh: var(--text-title-touch--line-height);
+  --d-palette-w: 100%;
+  --d-page-scroll-b: calc(var(--nav-h) + var(--safe-b) + var(--spacing-16));
+}
+[data-layout='tv'] {
+  --d-page-x: var(--layout-margin-tv);
+  --d-page-top: var(--layout-margin-y-tv);
+  --d-page-bottom: var(--layout-margin-y-tv);
+  --d-block-gap: var(--spacing-14);
+  --d-block-in: var(--spacing-5);
+  --d-title-fs: var(--text-title-tv);
+  --d-title-lh: var(--text-title-tv--line-height);
+  --d-palette-w: var(--container-4xl);
+  --d-shell-top: calc(40px * var(--tv-scale));
+  --d-hud-edge: calc(48px * var(--tv-scale));
+}

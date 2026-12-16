@@ -219,3 +219,23 @@
   --container-setting-control: 55%;
   --container-swatch-name: 7em;
 }
+/* Ridisegno 11: the patterns' sizes the Kit writes as literals. Names not in the Kit:
+   - `container-block-title`: a block's titles take the row from 12em (`.ed-block__titles`, 1140),
+     its aside at most half of it (1143);
+   - `container-shell-search`: the search in the desktop's top bar, 400 (1492);
+   - `spacing-shell-search`: its height, 36 (1492);
+   - `spacing-shell-bar-touch`: the phone's top bar, 60 (1493);
+   - `spacing-palette-max`, `spacing-palette-max-tv`: the search's panel, at most 560 (TV 720)
+     tall (1190, 1215). */
+@theme static {
+  --container-block-title: 12em;
+  --container-block-aside: 50%;
+  --container-shell-search: 400px;
+  --spacing-shell-search: 36px;
+  --spacing-shell-bar-touch: 60px;
+  --spacing-palette-max: min(560px, calc(100dvh - 2 * var(--spacing-12)));
+  --spacing-palette-max-tv: min(
+    calc(720px * var(--tv-scale)),
+    calc(100dvh - 2 * var(--layout-margin-y-tv))
+  );
+}
