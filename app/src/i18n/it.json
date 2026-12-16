@@ -3553,5 +3553,16 @@
     "pad": {
       "menu": "Menu rapido"
     }
+  },
+  "format": {
+    "date": {
+      "today": "Oggi, {time}",
+      "yesterday": "Ieri, {time}",
+      "dated": "{date}, {time}"
+    },
+    "day": {
+      "today": "oggi",
+      "yesterday": "ieri"
+    }
   }
 }

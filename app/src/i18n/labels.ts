@@ -4,6 +4,17 @@ import { i18n, t } from './index'
 import { backendKey, type MessageKey } from './typed'
 import { CAUSE_CODES, hasCause, hasReason, type CauseCode, type WithReason } from './causes'
 import { redactErrorParams } from '@/lib/streamerMode'
+import {
+  type DateContext,
+  dateTimeText,
+  dayText,
+  daysBefore,
+  durationText,
+  shortDateText,
+  sizeText,
+  speedText,
+  timeText,
+} from '@/lib/formats'
 import type { ErrorCode, GamepadEvent, IoCause, Speed, StateLoadBlock } from '@/emu'
 
 const known = (key: string) => i18n.global.te(key)
@@ -113,10 +124,7 @@ function settingName(key: string): string {
 export function speedLabel(s: Speed | null): string {
   if (!s) return ''
   if (s.kind === 'max') return t('speed.max')
-  const value = new Intl.NumberFormat(i18n.global.locale.value, {
-    maximumFractionDigits: 2,
-  }).format(s.value)
-  return t('speed.factor', { value })
+  return speedText(s.value, locale(), t)
 }
 
 /** A controller's name, or a generic one when SDL knows none. */
@@ -126,71 +134,34 @@ export function gamepadName(e: GamepadEvent): string {
 
 /** Play time on a cover ("14 h", "32 min") or, `long`, in the «Riprendi» hero ("14 h 32 min"). */
 export function playTimeLabel(secs: number, long = false): string {
-  const h = Math.floor(secs / 3600)
-  const m = Math.floor((secs % 3600) / 60)
-  if (h === 0) return t('library.time.minutes', { m })
-  if (long && m > 0) return t('library.time.hoursMinutes', { h, m })
-  return t('library.time.hours', { h })
+  return durationText(secs, t, !long)
 }
 
-/** A file size for the Saves section: "8 KB", "1.8 MB" / "1,8 MB" in the UI language. */
+/** A file size: «8 kB», «1,8 MB» in the UI language, the space before the unit unbreakable. */
 export function sizeLabel(bytes: number): string {
-  const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const
-  let value = bytes
-  let i = 0
-  while (value >= 1024 && i < units.length - 1) {
-    value /= 1024
-    i++
-  }
-  return new Intl.NumberFormat(i18n.global.locale.value, {
-    style: 'unit',
-    unit: units[i],
-    unitDisplay: 'short',
-    maximumFractionDigits: value < 10 && i > 0 ? 1 : 0,
-  }).format(value)
+  return sizeText(bytes, locale())
 }
 
-// ---- Dates and times, in the UI language ----
+// ---- Dates and times, in the UI language and the user's time zone ----
 //
-// Every date the interface writes is built here. The boards write a date differently per place:
-// the library says how long ago a game was played, Saves and the details say the day and the
-// time of a save, the quick menu's slot tiles a short date and time, Settings the day only.
+// Every date the interface writes is built here, through lib/formats.ts (Kit PATTERNS «Forma»): a
+// date with its time («Oggi, 18:32») where a save or a change is dated, the day alone («ieri»)
+// under a name. The quick menu's slot tiles keep their own short date and time until their screen
+// card moves them.
 
-const locale = () => i18n.global.locale.value
+function locale(): string {
+  return i18n.global.locale.value
+}
+/** The zone the user's system is set to, passed to the formats explicitly. */
+const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
+const dateContext = (now: number): DateContext => ({ locale: locale(), timeZone: ZONE, now })
 const format = (ms: number, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(locale(), options).format(new Date(ms))
 const relative = () => new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' })
 
-/** Calendar days from `then` to `now` in local time: 0 the same day, 1 the day before. */
-export function daysApart(then: number, now: number): number {
-  const day = (ms: number) => {
-    const d = new Date(ms)
-    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-  }
-  return Math.round((day(now) - day(then)) / 86_400_000)
-}
-
-const sameYear = (then: number, now: number) =>
-  new Date(then).getFullYear() === new Date(now).getFullYear()
-
-/** "12 Nov", with the year when it is not this one. */
-const shortDay = (ms: number, now: number) =>
-  format(
-    ms,
-    sameYear(ms, now)
-      ? { day: 'numeric', month: 'short' }
-      : { day: 'numeric', month: 'short', year: 'numeric' },
-  )
-
-/**
- * When a game was last played, as the L01 board writes it: "today", "yesterday", "3 days ago",
- * "last week", then the month ("October", with the year when it is not this one).
- */
+/** When a game was last played, the day alone: «oggi», «ieri», «7 dic» (never «3 giorni fa»). */
 export function lastPlayedLabel(ms: number, now = Date.now()): string {
-  const days = daysApart(ms, now)
-  if (days < 7) return relative().format(-Math.max(0, days), 'day')
-  if (days < 14) return relative().format(-1, 'week')
-  return format(ms, sameYear(ms, now) ? { month: 'long' } : { month: 'long', year: 'numeric' })
+  return dayText(ms, dateContext(now), t)
 }
 
 /** Under a game in the library (a tile, a row): "14 h · yesterday", or «Never played». */
@@ -220,14 +191,20 @@ export function settingDateTimeLabel(text: string): string {
   return format(ms, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
-/** When a save was written, as the Saves boards write it: "today at 08:12", "yesterday at
- * 22:41", "12 Nov at 19:02" (with the year when it is not this one). */
+/** When something was saved, on a line of its own: «Oggi, 18:32», «Ieri, 22:10», «3 nov, 09:05». */
+export function whenLabel(ms: number, now = Date.now()): string {
+  return dateTimeText(ms, dateContext(now), t)
+}
+
+/** When a save was written, inside a sentence: «oggi alle 08:12», «12 nov alle 19:02». The
+ * sentences that hold it move to `whenLabel`'s form («… (Oggi, 18:32)») with their screen cards. */
 export function saveWhenLabel(ms: number, now = Date.now()): string {
-  const time = format(ms, { hour: '2-digit', minute: '2-digit' })
-  const days = daysApart(ms, now)
-  if (days === 0) return t('saves.when.today', { time })
+  const ctx = dateContext(now)
+  const time = timeText(ms, ctx)
+  const days = daysBefore(ms, ctx)
+  if (days <= 0) return t('saves.when.today', { time })
   if (days === 1) return t('saves.when.yesterday', { time })
-  return t('saves.when.date', { date: shortDay(ms, now), time })
+  return t('saves.when.date', { date: shortDateText(ms, ctx), time })
 }
 
 /** A quick save slot's date on the quick menu's tiles (G07, G08): short date and time
@@ -240,17 +217,14 @@ export function slotDateLabel(ms: number): string {
 /** The quick slot's time on the phone's «Carica rapido» tile (owner, 2026-11-22: «Slot 1 ·
  * 21:39»): the time alone today, else the short date, so it fits a third of the sheet. */
 export function slotTimeLabel(ms: number, now = Date.now()): string {
-  return daysApart(ms, now) === 0
+  return daysBefore(ms, dateContext(now)) === 0
     ? format(ms, { hour: '2-digit', minute: '2-digit' })
     : format(ms, { dateStyle: 'short' })
 }
 
-/** When a setting was last changed, as the T01 board writes it: "today", "yesterday", "12 Nov"
- * (with the year when it is not this one). */
+/** When a setting was last changed, the day alone: «oggi», «ieri», «7 dic». */
 export function changedWhenLabel(ms: number, now = Date.now()): string {
-  const days = daysApart(ms, now)
-  if (days <= 1) return relative().format(-Math.max(0, days), 'day')
-  return shortDay(ms, now)
+  return dayText(ms, dateContext(now), t)
 }
 
 /** «2 minuti fa»: minutes under an hour, then hours (E11, when the last auto quick save was
