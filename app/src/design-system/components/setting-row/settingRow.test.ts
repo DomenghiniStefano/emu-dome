@@ -3,6 +3,7 @@ import { h, nextTick, ref } from 'vue'
 import { dispatchNav } from '@/nav'
 import { place, scope, useNavHarness } from '@/design-system/components/navHarness'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
+import { Slider } from '@/design-system/components/slider'
 import { Switch } from '@/design-system/components/switch'
 import SettingOrder from './SettingOrder.vue'
 import SettingRow from './SettingRow.vue'
@@ -319,5 +320,172 @@ describe('SettingRow helpers', () => {
     expect(moveItem(['a', 'b', 'c'], 'a', 1)).toEqual(['b', 'a', 'c'])
     expect(moveItem(['a', 'b', 'c'], 'c', 1)).toEqual(['a', 'b', 'c'])
     expect(moveItem(['a', 'b', 'c'], 'a', -1)).toEqual(['a', 'b', 'c'])
+  })
+})
+
+/** A real key on `el`; whether it reached the window (where the app's listener hands it to nav.ts). */
+function keyReachesWindow(el: Element, code: string): boolean {
+  let reached = false
+  const seen = () => (reached = true)
+  window.addEventListener('keydown', seen)
+  el.dispatchEvent(
+    new KeyboardEvent('keydown', { key: code, code, bubbles: true, cancelable: true }),
+  )
+  window.removeEventListener('keydown', seen)
+  return reached
+}
+
+describe('fix round (review 07)', () => {
+  const ACCENTS = [
+    { value: 'dome', label: 'Amber' },
+    { value: 'iris', label: 'Violet' },
+  ]
+
+  it('a Slider in a row keeps the held repeat; a short choice steps once', async () => {
+    const volume = ref(50)
+    const root = await scope(() => [
+      h(
+        SettingRow,
+        { title: 'Volume' },
+        {
+          default: (p: SlotProps) =>
+            h(Slider, {
+              labelledby: p.labelledby,
+              valueText: `${volume.value} %`,
+              modelValue: volume.value,
+              'onUpdate:modelValue': (v: number) => (volume.value = v),
+            }),
+        },
+      ),
+      segRow({}),
+    ])
+    await nextTick()
+    const [slider, seg] = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-setting"]')]
+    expect(slider!.hasAttribute('data-nav-once')).toBe(false)
+    expect(seg!.dataset.navOnce).toBe('x')
+    // happy-dom runs no Reka slider step: what counts is that the held step reaches the thumb.
+    const seen: string[] = []
+    const thumb = root.querySelector<HTMLElement>('[role="slider"]')!
+    thumb.addEventListener('keydown', e => seen.push(e.key))
+    thumb.focus()
+    dispatchNav('right', { repeat: true })
+    expect(seen).toEqual(['ArrowRight'])
+    const option = seg!.querySelector<HTMLElement>('[aria-checked="true"]')!
+    option.addEventListener('keydown', e => seen.push(e.key))
+    option.focus()
+    dispatchNav('right', { repeat: true })
+    expect(seen).toEqual(['ArrowRight'])
+  })
+
+  it('Swatches: at the last circle the arrow goes on to nav.ts; inside, it is taken', async () => {
+    const value = ref('iris')
+    const root = await scope(() => [
+      h(Swatches, {
+        options: ACCENTS,
+        modelValue: value.value,
+        'onUpdate:modelValue': (v: string) => (value.value = v),
+      }),
+    ])
+    const [first, last] = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-swatch"]')]
+    expect(keyReachesWindow(last!, 'ArrowRight')).toBe(true)
+    expect(value.value).toBe('iris')
+    expect(keyReachesWindow(last!, 'ArrowLeft')).toBe(false)
+    await nextTick()
+    expect(value.value).toBe('dome')
+    expect(keyReachesWindow(first!, 'ArrowLeft')).toBe(true)
+  })
+
+  it('a TV row: at the last choice the arrow goes on to nav.ts; a locked row takes only left / right', async () => {
+    const value = ref('fill')
+    const root = await scope(() => [
+      h('div', { 'data-layout': 'tv' }, [segRow({}, value)]),
+      segRow({ locked: 'Applies to every game.' }),
+    ])
+    const [tv, locked] = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-setting"]')]
+    const last = tv!.querySelector('[aria-checked="true"]')!
+    expect(keyReachesWindow(last, 'ArrowRight')).toBe(true)
+    expect(keyReachesWindow(last, 'ArrowLeft')).toBe(false)
+    await nextTick()
+    expect(value.value).toBe('int')
+    const option = locked!.querySelector('[role="radio"]')!
+    expect(keyReachesWindow(option, 'ArrowRight')).toBe(false)
+    expect(keyReachesWindow(option, 'ArrowDown')).toBe(true)
+  })
+
+  it('after «Reset» a row that goes away gives the focus to the next row', async () => {
+    const shown = ref(true)
+    const root = await scope(() => [
+      h('div', [
+        ...(shown.value
+          ? [segRow({ title: 'Gone', modified: true, onReset: () => (shown.value = false) })]
+          : []),
+        segRow({ title: 'Next' }),
+      ]),
+    ])
+    const back = root.querySelector<HTMLElement>('[data-slot="ed-setting__origin"] button')!
+    back.focus()
+    back.click()
+    await nextTick()
+    await nextTick()
+    expect(root.querySelectorAll('[data-slot="ed-setting"]')).toHaveLength(1)
+    expect(document.activeElement?.getAttribute('aria-checked')).toBe('true')
+    expect(document.activeElement?.closest('[data-slot="ed-setting"]')?.textContent).toContain(
+      'Next',
+    )
+  })
+
+  it('a bare Switch that is disabled does not change on a press', async () => {
+    const on = ref(false)
+    const root = await scope(() => [
+      h(Switch, {
+        labelledby: 'x',
+        disabled: true,
+        modelValue: on.value,
+        'onUpdate:modelValue': (v: boolean) => (on.value = v),
+      }),
+    ])
+    const input = root.querySelector<HTMLInputElement>('input')!
+    input.click()
+    await nextTick()
+    expect(on.value).toBe(false)
+    expect(input.checked).toBe(false)
+    expect(input.getAttribute('aria-disabled')).toBe('true')
+  })
+
+  it('in TV a right click with the mouse does not reset; nav.ts’s X does', async () => {
+    const reset = vi.fn()
+    const root = await scope(() => [
+      h('div', { 'data-layout': 'tv' }, [segRow({ modified: true, onReset: reset })]),
+    ])
+    const option = root.querySelector('[aria-checked="true"]')!
+    option.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 }),
+    )
+    expect(reset).not.toHaveBeenCalled()
+    option.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+    expect(reset).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Swatches unavailable (review 07, item 39)', () => {
+  it('disabled: a press and the arrows choose nothing; the arrow goes on to nav.ts', async () => {
+    const value = ref('dome')
+    const root = await scope(() => [
+      h(Swatches, {
+        options: [
+          { value: 'dome', label: 'Amber' },
+          { value: 'iris', label: 'Violet' },
+        ],
+        disabled: true,
+        modelValue: value.value,
+        'onUpdate:modelValue': (v: string) => (value.value = v),
+      }),
+    ])
+    const [first, second] = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-swatch"]')]
+    second!.click()
+    expect(keyReachesWindow(first!, 'ArrowRight')).toBe(true)
+    await nextTick()
+    expect(value.value).toBe('dome')
+    expect(second!.getAttribute('aria-disabled')).toBe('true')
   })
 })

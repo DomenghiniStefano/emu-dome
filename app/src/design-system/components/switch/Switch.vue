@@ -7,7 +7,7 @@
 // it and clicks it on `confirm`, the ring is on the whole row.
 // Ridisegno 07: `labelledby` (and `describedby`): the switch alone, named by a row that is itself
 // the <label> (a SettingRow, `label.ed-setting`): no words, no ring of its own; unavailable is then
-// `aria-disabled` (the row stops the press and says why).
+// `aria-disabled`, still reached, and a press or Space does not change it.
 import { cn } from '@/design-system/lib/cn'
 import {
   CHOICE_HINT,
@@ -46,6 +46,7 @@ const on = defineModel<boolean>({ default: false })
       :aria-describedby="describedby"
       :aria-disabled="disabled ? 'true' : undefined"
       :class="CHOICE_INPUT"
+      @click="disabled && $event.preventDefault()"
     />
     <span data-slot="ed-switch" :class="SWITCH_TRACK" aria-hidden="true"
       ><span :class="SWITCH_KNOB"

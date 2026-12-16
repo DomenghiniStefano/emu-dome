@@ -728,6 +728,36 @@ const noop = () => {}
           sul cerchio e l’anello si disegna sulla riga</span
         >
       </div>
+      <div :class="ex">
+        <List :style="w(1100)">
+          <SettingRow
+            v-slot="p"
+            title="Lingua"
+            desc="La lingua di EmuDome. I giochi restano nella loro lingua."
+          >
+            <Select
+              v-model="v.lang"
+              :options="languages"
+              :labelledby="p.labelledby"
+              :aria-describedby="p.describedby"
+            />
+          </SettingRow>
+          <SettingRow v-slot="p" title="Nome utente" desc="Il nome che i giochi vedono.">
+            <Input
+              v-model="v.name"
+              :aria-labelledby="p.labelledby"
+              :aria-describedby="p.describedby"
+            />
+          </SettingRow>
+          <SettingRow v-slot="p" title="Volume" desc="Volume dei giochi.">
+            <Slider v-model="v.volume" :value-text="`${v.volume} %`" :labelledby="p.labelledby" />
+          </SettingRow>
+        </List>
+        <span :class="cap"
+          >Select, Input e Slider sotto il nome, a tutta larghezza: un solo anello, sulla riga (non
+          nel Kit: le righe che la scheda elenca, per vederle in TV)</span
+        >
+      </div>
     </div>
   </section>
 </template>

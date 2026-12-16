@@ -247,7 +247,8 @@ From `app/`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format`; from the
 - `components/setting-row/`: SettingRow (a setting's row: name, description, «Modificato», the
   origin line, the control in its slot, beside / under / kept beside by `SettingLayout`; a `label`
   row for a Switch; locked, «Prossimamente», highlighted, a game's summary; in TV ◀ ▶ choose among
-  the control's radios and X resets, through the row's own `useNavSection`), SettingOrder (an
+  the control's radios and X resets, through a capture keydown on the row (the arrow nav.ts sends a
+  roving item, taken only when it chooses) and its `contextmenu` (X)), SettingOrder (an
   ordered choice with its Dialog), Swatches (the accent circles). Drawn only: the screens give the
   catalogue's data (cards 24 and 25).
 - `components/scope-bar/`: ScopeBar (the level the Settings change, the Segmented's look; the

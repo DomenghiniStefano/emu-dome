@@ -24,13 +24,13 @@
 // stops here, before the control's own listeners.
 //
 // TV: the row is the focus' unit. ◀ ▶ choose the previous or next of the control's choices, one
-// per press (`data-nav-once`): the arrow nav.ts hands to a roving group's radio (a Segmented's
+// per press (`data-nav-once`, not on a Slider, which keeps the held repeat): the arrow nav.ts hands to a roving group's radio (a Segmented's
 // option, an accent circle) is taken here, before the group moves the focus only; at the group's
 // ends nav.ts moves on, as everywhere. A Slider steps by itself (nav.ts). X (nav.ts's `contextmenu`
 // on the focused element) resets a row that can be reset. Up and down always change row (nav.ts).
 // shortcut: choice cards (ChoiceGroup) own no arrow, so in TV ◀ ▶ move between them and A chooses;
 // the screen can step them through its section's `own` (cards 24 / 25).
-import { computed, nextTick, ref, useId } from 'vue'
+import { computed, nextTick, onMounted, onUpdated, ref, useId } from 'vue'
 import { Lock, Undo2 } from '@lucide/vue'
 import { Badge } from '@/design-system/components/badge'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
@@ -135,10 +135,15 @@ const describedby = computed(
 )
 const fade = computed(() => (props.soon ? 'soon' : props.locked !== undefined ? 'locked' : 'none'))
 
-// A row that is a <label> holds phrasing content: its two columns are <span>s (as the Kit writes it).
-const part = computed(() => (props.as === 'label' ? 'span' : 'div'))
 const row = ref<HTMLElement | null>(null)
 const control = ref<HTMLElement | null>(null)
+// One step per press (`data-nav-once`) for a control that steps once; a Slider keeps the held
+// direction's repeat.
+const SLIDER = '[role="slider"], input[type="range"]'
+const continuous = ref(false)
+const readControl = () => (continuous.value = !!control.value?.querySelector(SLIDER))
+onMounted(readControl)
+onUpdated(readControl)
 
 // Locked or not there yet: a press on the row (its label included) reaches neither the control nor
 // the caller.
@@ -151,35 +156,45 @@ function guard(e: MouseEvent) {
 // The arrows on a radio of the control: nothing while unavailable (the accent circles choose on
 // them); in TV ◀ ▶ choose the next choice.
 const inTv = () => !!row.value?.closest('[data-layout="tv"]')
+// The key is taken only when something happens here: at an end, or with nothing to choose, it goes
+// on to nav.ts (which moves on).
 function keys(e: KeyboardEvent) {
   if (!(e.target instanceof Element) || !e.target.matches(RADIOS)) return
   const dir = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
-  const mine = unavailable.value ? e.key.startsWith('Arrow') : dir !== 0 && inTv()
-  if (!mine) return
-  e.preventDefault()
-  e.stopImmediatePropagation()
-  if (dir !== 0 && !unavailable.value) stepChoice(dir)
+  if (dir === 0) return
+  if (unavailable.value || (inTv() && stepChoice(dir))) {
+    e.preventDefault()
+    e.stopImmediatePropagation()
+  }
 }
-// X in TV.
+// X in TV: nav.ts's `contextmenu` on the focused element; a mouse's right button does not reset.
 function more(e: MouseEvent) {
-  if (!inTv() || !resettable.value) return
+  if (!inTv() || !resettable.value || e.button === 2) return
   e.preventDefault()
   void reset()
 }
 
 // After a reset the focus goes to the row's control (its chosen choice), when it was on the way
-// back that is now gone.
+// back that is now gone; if the row itself is gone («Solo le modificate»), to the next row's
+// (the previous one's at the end).
 async function reset() {
   const fromRow = !!row.value?.contains(document.activeElement)
+  const near = row.value?.nextElementSibling ?? row.value?.previousElementSibling ?? null
   emit('reset')
   await nextTick()
-  if (fromRow && !control.value?.contains(document.activeElement)) controlTarget()?.focus()
+  if (!fromRow) return
+  if (!row.value?.isConnected) {
+    if (near?.isConnected) focusTarget(near)?.focus()
+    return
+  }
+  if (!control.value?.contains(document.activeElement)) focusTarget(control.value)?.focus()
 }
-function controlTarget(): HTMLElement | null {
+/** Where the focus goes in `el`: its chosen choice, else its first control. */
+function focusTarget(el: Element | null): HTMLElement | null {
   return (
-    control.value?.querySelector<HTMLElement>(
-      '[aria-checked="true"], input:checked, button, input, [tabindex="0"]',
-    ) ?? null
+    el?.querySelector<HTMLElement>('[aria-checked="true"], input:checked') ??
+    el?.querySelector<HTMLElement>('button, [href], input, select, textarea, [tabindex="0"]') ??
+    null
   )
 }
 
@@ -187,14 +202,15 @@ function controlTarget(): HTMLElement | null {
 const RADIOS = '[role="radio"], input[type="radio"]'
 const isChosen = (el: HTMLElement) =>
   el.getAttribute('aria-checked') === 'true' || (el instanceof HTMLInputElement && el.checked)
-function stepChoice(dir: -1 | 1) {
+function stepChoice(dir: -1 | 1): boolean {
   const radios = [...(control.value?.querySelectorAll<HTMLElement>(RADIOS) ?? [])].filter(
     r => !r.matches(':disabled, [aria-disabled="true"]'),
   )
   const next = neighbour(radios, radios.findIndex(isChosen), dir)
-  if (!next) return
+  if (!next) return false
   next.click()
   next.focus()
+  return true
 }
 </script>
 
@@ -203,7 +219,7 @@ function stepChoice(dir: -1 | 1) {
     :is="as"
     ref="row"
     data-slot="ed-setting"
-    data-nav-once="x"
+    :data-nav-once="continuous ? undefined : 'x'"
     :for="as === 'label' ? ids.control : undefined"
     :class="
       settingRowVariants({
@@ -217,8 +233,7 @@ function stepChoice(dir: -1 | 1) {
     @keydown.capture="keys"
     @contextmenu="more"
   >
-    <component
-      :is="part"
+    <div
       data-slot="ed-setting__text"
       :class="cn(settingTextVariants({ top: originShown, layout: shape }))"
     >
@@ -273,9 +288,8 @@ function stepChoice(dir: -1 | 1) {
         }}</template>
         <template v-else>{{ origin }}</template>
       </div>
-    </component>
-    <component
-      :is="part"
+    </div>
+    <div
       ref="control"
       data-slot="ed-setting__control"
       :class="settingControlVariants({ layout: shape, fade })"
@@ -294,6 +308,6 @@ function stepChoice(dir: -1 | 1) {
         :label="resetName"
         @click="reset"
       />
-    </component>
+    </div>
   </component>
 </template>

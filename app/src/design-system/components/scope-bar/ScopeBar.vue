@@ -41,7 +41,7 @@ import {
   SCOPE_TOP,
 } from './variants'
 import type { ScopeLevel } from './scopeBar'
-import { stepLevel } from './scopeBar'
+import { neighbour } from '@/design-system/components/setting-row/settingRow'
 
 const props = defineProps<{
   levels: readonly ScopeLevel[]
@@ -67,11 +67,8 @@ function pickConsole(value: string, levelValue: string) {
 }
 
 function step(dir: -1 | 1): boolean {
-  const next = stepLevel(
-    props.levels.map(l => l.value),
-    level.value,
-    dir,
-  )
+  const values = props.levels.map(l => l.value)
+  const next = neighbour(values, values.indexOf(level.value), dir)
   if (next === null) return false
   level.value = next
   return true
@@ -80,8 +77,9 @@ defineExpose({ step })
 </script>
 
 <template>
-  <div data-slot="ed-scope" :data-scope="none ? 'none' : undefined" :class="SCOPE">
-    <div v-if="!none || filter" data-slot="ed-scope__top" :class="SCOPE_TOP">
+  <div data-slot="ed-scope" :class="SCOPE">
+    <!-- With no levels the note alone, or beside the filter: one line either way. -->
+    <div data-slot="ed-scope__top" :class="SCOPE_TOP">
       <p v-if="none" data-slot="ed-scope__note" :class="SCOPE_NONE_NOTE">
         <Info :class="SCOPE_NONE_ICON" aria-hidden="true" /><span>{{ texts.scopeAppWide }}</span>
       </p>
@@ -93,9 +91,6 @@ defineExpose({ step })
         <Switch v-model="changedOnly" :labelledby="ids.filter" />
       </label>
     </div>
-    <p v-else data-slot="ed-scope__note" :class="SCOPE_NONE_NOTE">
-      <Info :class="SCOPE_NONE_ICON" aria-hidden="true" /><span>{{ texts.scopeAppWide }}</span>
-    </p>
     <template v-if="!none">
       <div
         data-slot="ed-scope__opts"

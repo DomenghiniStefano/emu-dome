@@ -110,8 +110,9 @@ export const SETTING_REASON = 'min-w-0 flex-1'
 const FIELDS =
   '[&>:is([data-slot=ed-select],[data-slot=ed-input],[data-slot=ed-slider],[data-slot=ed-datetime])]:w-(--d-setting-field-w) touch:[&>[data-slot=ed-seg]]:flex touch:[&>[data-slot=ed-seg]]:w-full touch:[&>[data-slot=ed-seg]>*]:flex-1'
 // Locked or not there yet, the control fades as a whole: what inside it says it is unavailable
-// does not fade again (bundle.css 672).
-const NO_SECOND_FADE = '[&_:is(:disabled,[aria-disabled=true],[data-slot=ed-slider])]:opacity-100'
+// does not fade again, and every part of it says it cannot be pressed (bundle.css 672, 673).
+const NO_SECOND_FADE =
+  '[&_:is(:disabled,[aria-disabled=true],[data-slot=ed-slider])]:opacity-100 [&_*]:cursor-not-allowed'
 
 // The control: never shrunk, at most 55 % of the row, as tall as a name and its line so it does not
 // move when «Modificato» and «Ripristina» come; under the name, the whole width.
@@ -151,7 +152,7 @@ export const SWATCHES =
   'inline-flex flex-wrap items-center gap-x-(--d-swatches-gap) gap-y-(--d-gap)'
 export const SWATCH_SET = 'inline-flex items-center gap-(--d-swatch-gap)'
 export const SWATCH =
-  'group/swatch relative box-border inline-grid size-(--d-ctl) flex-none cursor-pointer place-items-center rounded-full border-0 bg-accent p-0 text-on-accent inset-ring inset-ring-swatch-edge forced-color-adjust-none not-aria-checked:pointer-hover:scale-(--scale-swatch-hover) active:scale-(--scale-press) motion-ok:transition-transform motion-ok:duration-fast motion-ok:ease-out'
+  'group/swatch relative box-border inline-grid size-(--d-ctl) flex-none cursor-pointer place-items-center rounded-full border-0 bg-accent p-0 text-on-accent inset-ring inset-ring-swatch-edge forced-color-adjust-none not-aria-checked:not-aria-disabled:pointer-hover:scale-(--scale-swatch-hover) not-aria-disabled:active:scale-(--scale-press) aria-disabled:cursor-not-allowed motion-ok:transition-transform motion-ok:duration-fast motion-ok:ease-out'
 export const SWATCH_TICK =
   'icon size-(--d-swatch-glyph) stroke-3 invisible group-aria-checked/swatch:visible'
 export const SWATCH_NAME =

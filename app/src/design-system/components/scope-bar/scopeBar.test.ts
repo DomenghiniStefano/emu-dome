@@ -3,7 +3,7 @@ import { h, nextTick, ref } from 'vue'
 import { dispatchNav } from '@/nav'
 import { place, scope, useNavHarness } from '@/design-system/components/navHarness'
 import ScopeBar from './ScopeBar.vue'
-import { stepLevel, type ScopeLevel } from './scopeBar'
+import type { ScopeLevel } from './scopeBar'
 
 useNavHarness()
 
@@ -93,8 +93,10 @@ describe('ScopeBar', () => {
     expect(expose.value!.step(1)).toBe(true)
     await nextTick()
     expect(level.value).toBe('console')
-    expect(stepLevel(['a', 'b'], 'b', 1)).toBeNull()
-    expect(stepLevel(['a', 'b'], 'b', -1)).toBe('a')
+    expect(expose.value!.step(1)).toBe(true)
+    await nextTick()
+    expect(level.value).toBe('game')
+    expect(expose.value!.step(1)).toBe(false)
   })
 
   it('«Changed only» is a switch named by its words', async () => {

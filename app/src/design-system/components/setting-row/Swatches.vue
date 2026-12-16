@@ -7,7 +7,7 @@
 // d-pad, which nav.ts hands to it) move to the next circle and choose it, the choice following the
 // focus (taken here: Reka's own only moves the focus), not round (past an end nav.ts moves on); on the desktop the Tooltip names the
 // circle under the pointer or the focus. In TV the row's ◀ ▶ choose (SettingRow).
-// `disabled`: `aria-disabled` on each circle; the row it sits in stops the press and the arrows.
+// `disabled`: `aria-disabled` on each circle, still reached; a press and the arrows choose nothing.
 import { computed, nextTick, ref } from 'vue'
 import { Check } from '@lucide/vue'
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui'
@@ -26,14 +26,21 @@ const model = defineModel<string>({ required: true })
 
 const name = computed(() => props.options.find(o => o.value === model.value)?.label ?? '')
 const set = ref<HTMLElement | null>(null)
+// Unavailable: a press stops here, before Reka's item chooses.
+function inert(e: MouseEvent) {
+  if (!props.disabled) return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+}
 async function arrows(e: KeyboardEvent) {
   const dir = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
-  if (dir === 0) return
-  e.preventDefault()
-  e.stopPropagation()
+  if (dir === 0 || props.disabled) return
   const values = props.options.map(o => o.value)
   const next = neighbour(values, values.indexOf(model.value), dir)
+  // At an end the key goes on to nav.ts, which moves on.
   if (next === null) return
+  e.preventDefault()
+  e.stopPropagation()
   model.value = next
   await nextTick()
   set.value?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus()
@@ -54,6 +61,7 @@ const tipText = computed(() => tip.anchor.value?.getAttribute('aria-label') ?? '
         :aria-describedby="describedby"
         :class="SWATCH_SET"
         @keydown.capture="arrows"
+        @click.capture="inert"
       >
         <RadioGroupItem v-for="o in options" :key="o.value" as-child :value="o.value">
           <button
