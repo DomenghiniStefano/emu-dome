@@ -30,7 +30,7 @@
 // or Y on the controller open it; a setting chosen there opens its page with the row lit, a game
 // its details (Ctrl + Enter starts it), and of the actions only fullscreen runs.
 //
-// The old screens keep the frame they were drawn for (legacy-screens/LegacyScreen.vue) until
+// The old screens keep the frame they were drawn for (old-screens/OldScreen.vue) until
 // their own cards redo them.
 import { computed, nextTick, ref, watch } from 'vue'
 import { Search } from '@lucide/vue'
@@ -51,7 +51,7 @@ import CloudSyncSign from '@/components/cloud/CloudSyncSign.vue'
 import CloudView from '@/components/cloud/CloudView.vue'
 import ControlsView from '@/components/controls/ControlsView.vue'
 import GameDetails from '@/components/details/GameDetails.vue'
-import LegacyScreen from '@/components/legacy-screens/LegacyScreen.vue'
+import OldScreen from '@/components/old-screens/OldScreen.vue'
 import GameUnavailableDialog from '@/components/library/GameUnavailableDialog.vue'
 import LibraryView from '@/components/library/LibraryView.vue'
 import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
@@ -307,7 +307,7 @@ const hints = computed(() =>
           :key="`${notices ? 'notices' : (details ?? section)}:${visits}`"
           class="flex min-h-0 min-w-0 flex-1 flex-col"
         >
-          <LegacyScreen
+          <OldScreen
             :flush="notices || isFlush(section, details !== null, uiMode.tv)"
             :tv-zoom="!isTvLaidOut(section, details !== null)"
             :tv-edge="!isTvLaidOut(section, details !== null) && details === null"
@@ -356,7 +356,7 @@ const hints = computed(() =>
               :arrival="arrivalFor(route, 'controls')"
             />
             <CloudView v-else />
-          </LegacyScreen>
+          </OldScreen>
         </main>
       </div>
 

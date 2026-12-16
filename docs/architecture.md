@@ -655,9 +655,15 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
 app/src                  Vue interface, placed as «Interface structure» says: main.ts, App.vue (the root),
                          emu.ts (typed bridge, its types from generated/), generated/ (written by the Rust
                          contract tests, never by hand), nav.ts (controller/keyboard focus navigation),
-                         components/<feature>/ one folder per feature: shell (AppShell: rail + sections,
-                         outside the game; on the phone PhoneTabBar upright, the rail as a column on the
-                         camera's edge on its side, lib/phoneLayout.ts decides, #29), storage (E13's
+                         components/<feature>/ one folder per feature: shell (AppShell: the design system's
+                         AppShell and Navigation over four sections (Libreria, Salvataggi, Cloud,
+                         Impostazioni; «Controller e tastiera» a page of Settings, `sections.ts` `Place`),
+                         the top bar with the search field and the bell, outside the game; the Navigation
+                         at the bottom on the phone upright, a rail on the left on its side, lib/phoneLayout.ts
+                         decides, #29; in TV in the head, L / R step it; TvButtonBar, TvGlyph; the old
+                         screens inside old-screens/OldScreen.vue until their cards redo them), toasts
+                         (ToastStack: the design system's SnackbarHost, one at a time, `toasts.ts`
+                         `snackbarOf`), tv-mode (TvModeDialog on the design system's Dialog), storage (E13's
                          StorageWarning, phone only; StoragePage «Gestisci lo spazio», its
                          SpaceCard, StorageGameRow, QuickSavesChooser, ScreenshotsGallery,
                          StorageConfirm; storage.ts the pure decisions, tested), library,
@@ -1117,7 +1123,7 @@ before changing it, and keep it current in the same commit.
   `startStreamerMode` (`composables/useStreamerMode.ts`), which reads the setting into `lib/streamerMode.ts`; a screen
   that shows a path, a folder or the Drive account takes its text from `useStreamerMode()` (`path`: the file name only;
   `folder`: «Cartella scelta»; `account`: «Account Google»), never from its own check, and `errorText` hides the
-  `path` / `folder` parameters of an error. Over a game `ToastStack` draws no notice (`visibleToasts`: errors stay);
+  `path` / `folder` parameters of an error. Over a game `ToastStack` shows no notice (`visibleToasts`: errors stay);
   the notification centre keeps what Rust recorded. Settings pages still show their values.
 - **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 187 entries on 18 pages: key
   `<prefix>.<key>`, page (its own field: «Avanzate» keeps the `perf.` / `cores.` / `adv.` keys), kind, default

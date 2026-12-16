@@ -14,7 +14,7 @@ export function isFlush(place: Place, showingDetails: boolean, tv = false): bool
 
 /**
  * TV mode (#30): whether the screen has a TV layout of its own (the library's shelves, the
- * settings' column of large rows); the others keep the desk's, scaled up (`legacy-zoom-tv`).
+ * settings' column of large rows); the others keep the desk's, scaled up (old-screens/OldScreen.vue).
  */
 export function isTvLaidOut(place: Place, showingDetails: boolean): boolean {
   if (showingDetails) return false
