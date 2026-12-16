@@ -41,7 +41,10 @@ const model = defineModel<string>({ default: '' })
 const palette = computed(() => props.type === InputType.Palette)
 const search = computed(() => props.type === InputType.Search || palette.value)
 const lead = computed(() => props.icon ?? (search.value ? Search : undefined))
-const clearable = computed(() => search.value && !props.disabled && model.value !== '')
+// The palette has no clear X (the Kit draws none: Esc closes, the phone's arrow goes back).
+const clearable = computed(
+  () => search.value && !palette.value && !props.disabled && model.value !== '',
+)
 const input = ref<HTMLInputElement | null>(null)
 const texts = useDsTexts()
 

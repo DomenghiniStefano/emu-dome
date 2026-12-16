@@ -46,7 +46,7 @@ export const INPUT_TRIGGER = cn(
   fieldBoxVariants({ kind: FieldBoxKind.Search }),
   'cursor-pointer px-(--d-pad-x-sm) text-ink-muted nav-focus:border-ink-muted pointer-hover:border-ink-muted',
   // Ridisegno 11: in the AppShell's top bar 400 × 36 on `tonal`, centred (bundle.css 1366, 1492).
-  'in-shell-bar:col-start-2 in-shell-bar:h-shell-search in-shell-bar:w-shell-search in-shell-bar:max-w-full in-shell-bar:bg-tonal',
+  'in-shell-bar:col-start-2 in-shell-bar:h-shell-search-h in-shell-bar:w-shell-search in-shell-bar:max-w-full in-shell-bar:bg-tonal',
 )
 // Its placeholder takes the rest of the row, cut with an ellipsis.
 export const INPUT_TRIGGER_TEXT = 'min-w-0 flex-1 truncate'

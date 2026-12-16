@@ -2,8 +2,8 @@
 // over the game's rectangle (not the screen's, so on the phone they never sit under the touch
 // controls), 16 · 16 · 48 from its edge (`--d-hud-edge`); nothing in it takes the pointer.
 export const HUD = 'pointer-events-none absolute inset-0 p-(--d-hud-edge) font-sans'
-// The indicators: Badges over the cover, top left, 4 apart (TV 8), tabular figures.
-export const HUD_ROW = 'flex flex-wrap items-center gap-1 tabular-nums tv:gap-2'
+// The indicators: Badges over the cover, top left, 4 apart (TV 8, scaled), tabular figures.
+export const HUD_ROW = 'flex flex-wrap items-center gap-(--d-hud-gap) tabular-nums'
 // Speed and pause are announced when they change; the frames per second stay out of it.
 export const HUD_STATUS = 'contents'
 // The quick menu's hint: a Snackbar over the game, top centre, at the indicators' height. Not on

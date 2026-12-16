@@ -223,7 +223,7 @@
    - `container-block-title`: a block's titles take the row from 12em (`.ed-block__titles`, 1140),
      its aside at most half of it (1143);
    - `container-shell-search`: the search in the desktop's top bar, 400 (1492);
-   - `spacing-shell-search`: its height, 36 (1492);
+   - `spacing-shell-search-h`: its height, 36 (1492; not `shell-search`, which `w-` would read before the container);
    - `spacing-shell-bar-touch`: the phone's top bar, 60 (1493);
    - `spacing-palette-max`, `spacing-palette-max-tv`: the search's panel, at most 560 (TV 720)
      tall (1190, 1215). */
@@ -231,8 +231,10 @@
   --container-block-title: 12em;
   --container-block-aside: 50%;
   --container-shell-search: 400px;
-  --spacing-shell-search: 36px;
+  --spacing-shell-search-h: 36px;
   --spacing-shell-bar-touch: 60px;
+  /* The desktop's top bar, 52 (the Kit's `--d-shell-bar`, 1171: one value, so a plain token). */
+  --spacing-shell-bar: 52px;
   --spacing-palette-max: min(560px, calc(100dvh - 2 * var(--spacing-12)));
   --spacing-palette-top: var(--spacing-12);
   /* The phone's full-screen search keeps clear of the system's bar on top. */
@@ -244,7 +246,7 @@
 @theme inline reference {
   --grid-template-columns-shell: auto minmax(0, 1fr);
   --grid-template-columns-shell-one: minmax(0, 1fr);
-  --grid-template-rows-shell: var(--d-shell-bar) minmax(0, 1fr);
+  --grid-template-rows-shell: var(--spacing-shell-bar) minmax(0, 1fr);
   --grid-template-rows-shell-stack: auto minmax(0, 1fr) auto;
   --grid-template-rows-shell-rail: auto minmax(0, 1fr);
   --grid-template-columns-shell-bar: 1fr auto 1fr;

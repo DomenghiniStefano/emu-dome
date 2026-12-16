@@ -11,7 +11,7 @@
 //   focus the keyboard is up, and the d-pad and A are its own; its «Cerca» key (Enter) or B puts
 //   it away and the focus goes to the results, the first one active; there B closes the search,
 //   and up from the first result goes back to the field.
-// - `lead` slot (`{ item }`): a game's cover thumbnail; otherwise the item's icon.
+// - `lead` slot (`{ item }`): for an item without an icon, a game's cover thumbnail.
 // - `keys`: TV's names of the controller's confirm and back keys (A, B by default).
 // - The number of results is said once, when the typing stops, in a hidden `status`.
 import { computed, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
@@ -214,12 +214,14 @@ onBeforeUnmount(() => clearTimeout(timer))
             as="div"
             role="option"
             :aria-selected="index === active && !touch ? 'true' : 'false'"
-            :icon="$slots.lead ? undefined : item.icon"
+            :icon="item.icon"
             :sub="item.sub"
             :value="item.value"
             @click="emit('open', item)"
           >
-            <template v-if="$slots.lead" #lead><slot name="lead" :item="item" /></template>
+            <template v-if="$slots.lead && !item.icon" #lead
+              ><slot name="lead" :item="item"
+            /></template>
             <template #title>
               <template v-for="(part, pi) in markParts(item.title, query)" :key="pi">
                 <mark v-if="part.mark" :class="PALETTE_MARK">{{ part.text }}</mark>

@@ -349,12 +349,15 @@
 }
 /* Ridisegno 11: the patterns (SectionPage, LabelledBlock, AppShell, CommandPalette, GameHud).
    Kit names: `--d-page-x`, `--d-page-top`, `--d-page-bottom`, `--d-block-gap`, `--d-title-fs`,
-   `--d-title-lh` (bundle.css 1132-1134), `--d-block-in` (85 / 103 / 121), `--d-shell-bar` (1171),
+   `--d-title-lh` (bundle.css 1132-1134), `--d-block-in` (85 / 103 / 121),
    `--d-palette-w` (1211-1213). Names not in the Kit, in its style:
    - `--d-page-scroll-b`: the room a page keeps under what it brings into view, 48, on the phone
      the section bar, the system's bar and 64 more (1151, 1774);
    - `--d-shell-top`: the page's top inside the shell, TV 40 (1420; elsewhere the page's own);
-   - `--d-hud-edge`: the GameHud's distance from the game's edge, 16 · 16 · 48 (GameHud README). */
+   - `--d-hud-edge`: the GameHud's distance from the game's edge, 16 · 16 · 48 (GameHud README);
+   - `--d-hud-gap`: between its badges, 4 · 4 · 8 (806);
+   - `--d-palette-pad`, `--d-palette-in`, `--d-palette-gap`: the search's results, 8 · 8 · 12 around,
+     8 · 8 · 16 inside a row and a group label, 12 · 12 · 20 between a row's head and its text (1926-1928). */
 :root,
 [data-density],
 [data-layout] {
@@ -365,11 +368,14 @@
   --d-block-in: var(--spacing-3);
   --d-title-fs: var(--text-title);
   --d-title-lh: var(--text-title--line-height);
-  --d-shell-bar: 52px;
   --d-palette-w: var(--container-lg);
   --d-page-scroll-b: var(--spacing-12);
   --d-shell-top: var(--d-page-top);
   --d-hud-edge: var(--spacing-4);
+  --d-hud-gap: var(--spacing-1);
+  --d-palette-pad: var(--spacing-2);
+  --d-palette-in: var(--spacing-2);
+  --d-palette-gap: var(--spacing-3);
 }
 [data-density='touch'] {
   --d-page-x: var(--layout-margin-touch);
@@ -385,11 +391,15 @@
   --d-page-x: var(--layout-margin-tv);
   --d-page-top: var(--layout-margin-y-tv);
   --d-page-bottom: var(--layout-margin-y-tv);
-  --d-block-gap: var(--spacing-14);
-  --d-block-in: var(--spacing-5);
+  --d-block-gap: calc(56px * var(--tv-scale));
+  --d-block-in: calc(20px * var(--tv-scale));
   --d-title-fs: var(--text-title-tv);
   --d-title-lh: var(--text-title-tv--line-height);
   --d-palette-w: var(--container-4xl);
   --d-shell-top: calc(40px * var(--tv-scale));
   --d-hud-edge: calc(48px * var(--tv-scale));
+  --d-hud-gap: calc(8px * var(--tv-scale));
+  --d-palette-pad: calc(12px * var(--tv-scale));
+  --d-palette-in: calc(16px * var(--tv-scale));
+  --d-palette-gap: calc(20px * var(--tv-scale));
 }

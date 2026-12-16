@@ -1,0 +1,62 @@
+<script setup lang="ts">
+// Kit «GameHud» (project/components/GameHud/preview.html): the indicators over a game (speed and
+// frames per second, paused) and, on the desktop, the quick menu's hint. The game is a coloured
+// rectangle standing in for its picture. Each sample only at its own density.
+import { GameHud } from '@/design-system/components/game-hud'
+import { KitDensity, useKit } from '@/design-system/kit/kitState'
+
+const kit = useKit()
+
+const block = 'flex flex-col gap-4'
+const head = 'm-0 text-subhead text-ink'
+const row = 'flex flex-wrap items-start gap-x-8 gap-y-6'
+const ex = 'flex flex-col items-start gap-2'
+const cap = 'mt-1 max-w-lg font-mono text-caption text-ink-faint'
+// The game's picture: a stand-in with the cover's colours.
+const game = 'relative overflow-hidden rounded-sm bg-game-card'
+const size = (w: number, h: number) => ({ width: `${w}px`, height: `${h}px` })
+</script>
+
+<template>
+  <section v-if="kit.density === KitDensity.Desktop" :class="block">
+    <h3 :class="head">Scrivania</h3>
+    <div :class="row">
+      <div :class="ex">
+        <div :class="game" :style="size(720, 405)">
+          <GameHud speed="4×" fps="59,7 FPS" :hint="['Esc', 'Home']" />
+        </div>
+        <span :class="cap"
+          >Indicatori in alto a sinistra del gioco, Badge sopra la copertina; il suggerimento del
+          menu rapido in alto al centro, alla stessa altezza: uno Snackbar sul gioco</span
+        >
+      </div>
+      <div :class="ex">
+        <div :class="game" :style="size(360, 203)">
+          <GameHud paused />
+        </div>
+        <span :class="cap">In pausa</span>
+      </div>
+    </div>
+  </section>
+  <section v-if="kit.density === KitDensity.Touch" :class="block">
+    <h3 :class="head">Telefono · data-density="touch"</h3>
+    <div :class="ex">
+      <div :class="game" :style="size(360, 240)">
+        <GameHud speed="4×" fps="59,7 FPS" :hint="['Home']" />
+      </div>
+      <span :class="cap"
+        >Solo gli indicatori, ancorati al rettangolo del gioco: il tasto del menu rapido è già sullo
+        schermo</span
+      >
+    </div>
+  </section>
+  <section v-if="kit.density === KitDensity.Tv" :class="block">
+    <h3 :class="head">TV · data-layout="tv"</h3>
+    <div :class="ex">
+      <div :class="game" :style="size(1280, 720)">
+        <GameHud speed="4×" fps="59,7 FPS" />
+      </div>
+      <span :class="cap">Badge alla misura TV, a 48 dal bordo dell’immagine</span>
+    </div>
+  </section>
+</template>

@@ -21,11 +21,11 @@ export const PALETTE_TOP =
 
 // The results: they scroll; 8 in (TV 12), 2 between rows.
 export const PALETTE_RESULTS =
-  'flex min-h-0 flex-1 flex-col gap-0.5 overflow-auto p-2 empty:hidden tv:p-3'
+  'flex min-h-0 flex-1 flex-col gap-0.5 overflow-auto p-(--d-palette-pad) empty:hidden'
 export const PALETTE_GROUP = 'flex flex-col gap-0.5'
 // A group's label (`ed-group-label`): 8 above (the first one 4), 8 in (TV 16).
 export const PALETTE_GROUP_LABEL =
-  'm-0 mt-2 px-2 text-(length:--d-overline-fs) leading-(--d-overline-lh) font-medium text-ink-muted tv:px-4'
+  'm-0 mt-2 px-(--d-palette-in) text-(length:--d-overline-fs) leading-(--d-overline-lh) font-medium text-ink-muted'
 export const PALETTE_GROUP_LABEL_FIRST = 'mt-1'
 // The found part: bold, no colour of its own.
 export const PALETTE_MARK = 'bg-transparent font-semibold text-ink'
