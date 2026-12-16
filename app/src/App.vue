@@ -330,7 +330,7 @@ onMounted(async () => {
     @close-anyway="closing.closeAnyway"
   />
 
-  <ToastStack :in-game="!!game" />
+  <ToastStack :game="game?.id ?? null" />
   <!-- In game: one line, no actions (the shell has its own, with the jumps). -->
   <NoticeBanners v-if="game" in-game />
 </template>

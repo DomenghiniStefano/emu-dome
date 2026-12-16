@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { SnackbarTone } from '@/design-system/components/snackbar'
-import { ToastKind, snackbarOf, toastAreaStyle, visibleToasts, type Toast } from './toasts'
+import {
+  ToastKind,
+  snackbarOf,
+  stillCurrent,
+  toastAreaStyle,
+  visibleToasts,
+  type Toast,
+} from './toasts'
 
 describe('toastAreaStyle', () => {
   it('spans the sections room and keeps 12 above its bottom edge (#142)', () => {
@@ -17,22 +24,40 @@ describe('toastAreaStyle', () => {
 
 describe('snackbarOf', () => {
   it('a notice is a neutral Snackbar, its note after a middle dot, its action kept', () => {
-    const run = () => {}
-    expect(
-      snackbarOf({
-        id: 0,
-        text: 'Slot 2 loaded',
-        kind: ToastKind.Info,
-        note: 'Undo from the quick menu',
-        action: { label: 'Undo', run },
-        system: true,
-      }),
-    ).toEqual({
-      text: 'Slot 2 loaded · Undo from the quick menu',
-      tone: SnackbarTone.Neutral,
+    const run = vi.fn()
+    const item = snackbarOf({
+      id: 0,
+      text: 'Slot 2 loaded',
+      kind: ToastKind.Info,
+      note: 'Undo from the quick menu',
       action: { label: 'Undo', run },
       system: true,
     })
+    expect(item).toMatchObject({
+      text: 'Slot 2 loaded · Undo from the quick menu',
+      tone: SnackbarTone.Neutral,
+      action: { label: 'Undo' },
+      system: true,
+    })
+    item.action?.run()
+    expect(run).toHaveBeenCalledOnce()
+  })
+  it('a game’s action runs only while that game is the one open (rule 7)', () => {
+    const run = vi.fn()
+    let open: string | null = 'gba:01'
+    const t = { id: 2, text: 'Slot 2 loaded', kind: ToastKind.Info, game: 'gba:01' }
+    const item = snackbarOf({ ...t, action: { label: 'Undo', run } }, () => open)
+    open = 'nds:02'
+    item.action?.run()
+    open = null
+    item.action?.run()
+    expect(run).not.toHaveBeenCalled()
+    open = 'gba:01'
+    item.action?.run()
+    expect(run).toHaveBeenCalledOnce()
+    expect(stillCurrent(t, 'gba:01')).toBe(true)
+    expect(stillCurrent(t, null)).toBe(false)
+    expect(stillCurrent({}, null)).toBe(true)
   })
   it('an error is an Error Snackbar', () => {
     expect(snackbarOf({ id: 1, text: 'Save failed', kind: ToastKind.Error }).tone).toBe(

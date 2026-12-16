@@ -48,6 +48,7 @@ export function useGameEvents(
     const request = { game: library.id, name: screenshotName(path) }
     toasts.notify(text, {
       action: { label: t('toast.useAsCover'), run: () => useAsCover(request) },
+      game: state.game.value?.id,
     })
   }
 
@@ -125,7 +126,10 @@ export function useGameEvents(
     if (!settings.value.undoAllowed) return toasts.notify(text)
     if (inputMode.value === 'controller')
       return toasts.notify(text, { note: t('toast.undoFromMenu') })
-    toasts.notify(text, { action: { label: t('toast.undo'), run: () => void undoLoad() } })
+    toasts.notify(text, {
+      action: { label: t('toast.undo'), run: () => void undoLoad() },
+      game: state.game.value?.id,
+    })
   }
 
   /** What a shortcut changed: a controller combo or a key (the shortcut itself ran in Rust). */

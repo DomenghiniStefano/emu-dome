@@ -1,7 +1,7 @@
 import { SnackbarTone, type SnackbarItem } from '@/design-system/components/snackbar'
 
-/** What a toast says: a notice, or an error (a Snackbar in the Error tone, which stays until
- * closed). */
+/** What a toast says: a notice, or an error (a Snackbar in the Error tone: 8 s, or until closed
+ * with its retry). */
 export const ToastKind = {
   Info: 'info',
   Error: 'error',
@@ -28,7 +28,7 @@ export interface ToastArea {
 }
 
 /**
- * Where a bar placed like the old toasts sits in the phone's shell (#142, cloud/CloudPushBars):
+ * Where a bar placed over the sections sits in the phone's shell (#142, cloud/CloudPushBars):
  * across the sections' room, 12 above the room's bottom edge: the tab bar upright, the window's
  * bottom on its side, never over the side column.
  */
@@ -52,6 +52,9 @@ export interface ToastOptions {
   /** A system event («Controller collegato»): it replaces a plain outcome on screen (Kit
    * «Snackbar», «Durata e coda»). */
   system?: boolean
+  /** The open game the toast is about (its id; «Annulla» of a load, «Usa come copertina»): it
+   * goes when that game closes or another opens, and its action runs only for it (rule 7). */
+  game?: string
 }
 
 /** One toast in the list (`composables/useToasts.ts`), already translated. */
@@ -61,12 +64,23 @@ export interface Toast extends ToastOptions {
   kind: ToastKind
 }
 
-/** The Snackbar a toast becomes (Kit «Snackbar»: one line, the note after a middle dot). */
-export function snackbarOf(t: Toast): SnackbarItem {
+/** Whether a toast is still about the game open now (`openGame`: its id, null with none). */
+export const stillCurrent = (t: Pick<Toast, 'game'>, openGame: string | null): boolean =>
+  t.game === undefined || t.game === openGame
+
+/** The Snackbar a toast becomes (Kit «Snackbar»: one line, the note after a middle dot); a game's
+ * action does nothing once `openGame()` is no longer its game. */
+export function snackbarOf(t: Toast, openGame: () => string | null = () => null): SnackbarItem {
+  const action = t.action
   return {
     text: t.note ? `${t.text} · ${t.note}` : t.text,
     tone: t.kind === ToastKind.Error ? SnackbarTone.Error : SnackbarTone.Neutral,
-    action: t.action,
+    action: action && {
+      label: action.label,
+      run: () => {
+        if (stillCurrent(t, openGame())) action.run()
+      },
+    },
     system: t.system,
   }
 }

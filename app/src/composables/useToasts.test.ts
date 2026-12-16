@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
@@ -48,7 +48,7 @@ describe('the toasts', () => {
     const w = under(
       toasts,
       () => {},
-      () => h(ToastStack),
+      () => h(ToastStack, { game: null }),
     )
     await w.vm.$nextTick()
     // Handed to the Snackbar host: out of the list, on screen for 4 s from now.
@@ -63,13 +63,13 @@ describe('the toasts', () => {
     w.unmount()
   })
 
-  it('one at a time: the next waits; an error stays until closed', async () => {
+  it('one at a time: the next waits; an error without a retry leaves after 8 s, in game too', async () => {
     vi.useFakeTimers()
     const toasts = createToasts()
     const w = under(
       toasts,
       () => {},
-      () => h(ToastStack),
+      () => h(ToastStack, { game: 'gba:01' }),
     )
     await w.vm.$nextTick()
     toasts.fail('Save failed')
@@ -77,12 +77,49 @@ describe('the toasts', () => {
     await w.vm.$nextTick()
     expect(w.text()).toContain('Save failed')
     expect(w.text()).not.toContain('Slot 2 loaded')
-    vi.advanceTimersByTime(60_000)
+    vi.advanceTimersByTime(7_999)
     await w.vm.$nextTick()
     expect(w.text()).toContain('Save failed')
-    await w.get('[data-slot="ed-snackbar"] button').trigger('click')
+    vi.advanceTimersByTime(1)
     await w.vm.$nextTick()
+    expect(w.text()).not.toContain('Save failed')
     expect(w.text()).toContain('Slot 2 loaded')
+    w.unmount()
+  })
+
+  it('a toast about a game goes, shown or waiting, when that game closes (rule 7)', async () => {
+    vi.useFakeTimers()
+    const toasts = createToasts()
+    const open = ref<string | null>('gba:01')
+    const w = under(
+      toasts,
+      () => {},
+      () => h(ToastStack, { game: open.value }),
+    )
+    await w.vm.$nextTick()
+    const undo = vi.fn()
+    toasts.notify('Screenshot saved', {
+      action: { label: 'Use as cover', run: () => {} },
+      game: 'gba:01',
+    })
+    toasts.notify('Slot 2 loaded', { action: { label: 'Undo', run: undo }, game: 'gba:01' })
+    toasts.notify('Controller connected')
+    await w.vm.$nextTick()
+    expect(w.text()).toContain('Screenshot saved')
+    open.value = null
+    await w.vm.$nextTick()
+    await w.vm.$nextTick()
+    // Both of the closed game's went; the next one, about no game, shows.
+    expect(w.text()).not.toContain('Screenshot saved')
+    expect(w.text()).toContain('Controller connected')
+    vi.advanceTimersByTime(10_000)
+    await w.vm.$nextTick()
+    expect(w.text()).not.toContain('Slot 2 loaded')
+    // One pushed for a game no longer open never shows.
+    toasts.notify('Slot 3 loaded', { action: { label: 'Undo', run: undo }, game: 'gba:01' })
+    await w.vm.$nextTick()
+    expect(w.text()).not.toContain('Slot 3 loaded')
+    expect(undo).not.toHaveBeenCalled()
     w.unmount()
   })
 
