@@ -51,3 +51,7 @@ export const SELECT_MARK_GLYPH = 'size-(--d-glyph) stroke-3'
 
 // The open list's nav scope (SelectNavScope) draws nothing: its options sit in the list.
 export const SELECT_SCOPE = 'contents'
+
+// Ridisegno 07: an option with a short name shows it on the phone, its whole name elsewhere.
+export const SELECT_LONG = 'touch:hidden'
+export const SELECT_SHORT = 'hidden touch:inline'

@@ -54,21 +54,9 @@ export const bindingTextVariants = cva(
     defaultVariants: { top: false },
   },
 )
-export const BINDING_TITLE_ROW = 'flex flex-wrap items-baseline gap-x-2 gap-y-1'
 // The name: `label` at 400 (TV 450); unavailable at `opacity-disabled`, its Badge at full.
 export const BINDING_TITLE =
   'text-(length:--d-label-fs) leading-(--d-label-lh) font-normal tv:font-book group-data-[soon=true]/bind:opacity-disabled'
-export const BINDING_BADGE = 'self-center'
-// «Modificato»: the accent's text after a dot, the one accent of the row.
-export const BINDING_MARK =
-  'inline-flex items-center gap-1.5 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-medium text-accent-text before:size-(--d-dot) before:rounded-full before:bg-current'
-// The line under the name: how to cancel the listening, or «Ripristina».
-export const BINDING_ORIGIN =
-  'flex flex-wrap items-center gap-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
-// «Ripristina» as small as the line it sits in, its words lined up with the name, at the label's
-// weight (bundle.css 662 changes only the size).
-export const BINDING_RESET =
-  '-ml-1 h-auto px-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-medium'
 
 // The control's column: at least as tall as a name and its line, never shrunk; on the phone's
 // `under` group the field's full width.

@@ -60,6 +60,26 @@ export interface DsTexts {
   testerExit: string
   /** TouchControls: the quick menu's button, the one touch control a screen reader reaches. */
   padMenu: string
+  // Ridisegno 07: SettingRow and ScopeBar. A row not there yet says `bindSoon` («Prossimamente»).
+  /** Where an inherited value comes from: «Come in «{level}»». */
+  settingInherited: string
+  /** Back to the first level above with a value: «Usa il valore di «{level}»», and its accessible
+   * name with the row's («Usa il valore di «{level}»: {name}»). */
+  settingUseLevel: string
+  settingUseLevelName: string
+  /** An ordered choice: «Modifica l'elenco», the Dialog's line, each item's «…» («Altre azioni:
+   * {name}») and its two moves («Sposta su», «Sposta giù»). */
+  orderEdit: string
+  orderHint: string
+  orderMore: string
+  orderUp: string
+  orderDown: string
+  /** ScopeBar: «Stai cambiando le impostazioni di», «Solo le modificate», the row with no levels
+   * («Valgono per tutta l'app.»), the console's Select («Console: {name}»). */
+  scopeLabel: string
+  scopeChangedOnly: string
+  scopeAppWide: string
+  scopeConsole: string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')

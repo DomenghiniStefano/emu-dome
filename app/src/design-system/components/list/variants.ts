@@ -55,7 +55,8 @@ export type ListItemTone = (typeof ListItemTone)[keyof typeof ListItemTone]
 const SEPARATOR = [
   'before:absolute before:top-0 before:right-0 before:left-(--d-card-pad) before:border-t before:border-outline-variant',
   'lead-after-lead:before:left-(--d-item-rule)',
-  'not-[[data-slot=ed-list]>[data-slot=ed-item]+&]:before:hidden',
+  // Ridisegno 07: after a SettingRow too (`.ed-list > .ed-setting + .ed-item`).
+  'not-[[data-slot=ed-list]>:is([data-slot=ed-item],[data-slot=ed-setting])+&]:before:hidden',
 ].join(' ')
 
 // The row: at least 44 · 56 · 96 tall, padding 10 × 16 · 12 × 16 · 20 × 32. A row that does

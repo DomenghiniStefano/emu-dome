@@ -100,3 +100,23 @@
   [data-ring]:is(:focus, [data-nav-focus]) {
   outline: none;
 }
+/* Ridisegno 07: in TV a SettingRow is the focus' unit too (setting-row/variants.ts): the rings a
+   control draws around itself or its row stay off inside the row's control, a Segmented's around
+   its group and a choice row's (bundle.css `[data-layout="tv"] .ed-setting .ed-setting__control
+   :has(.is-focus) .ed-seg{outline:0}`). */
+:root[data-nav]
+  [data-layout='tv']
+  [data-slot='ed-setting__control']
+  [data-ring='group']:has(> [aria-checked='true']:is(:focus, [data-nav-focus])),
+:root[data-nav][data-layout='tv']
+  [data-slot='ed-setting__control']
+  [data-ring='group']:has(> [aria-checked='true']:is(:focus, [data-nav-focus])),
+:root[data-nav]
+  [data-layout='tv']
+  [data-slot='ed-setting__control']
+  [data-ring='within']:is(:has(:focus), [data-nav-focus]),
+:root[data-nav][data-layout='tv']
+  [data-slot='ed-setting__control']
+  [data-ring='within']:is(:has(:focus), [data-nav-focus]) {
+  outline: none;
+}

@@ -3510,7 +3510,23 @@
     "setting": {
       "modified": "Changed",
       "reset": "Reset",
-      "resetName": "Reset: {name}"
+      "resetName": "Reset: {name}",
+      "inherited": "As in «{level}»",
+      "useLevel": "Use the value of «{level}»",
+      "useLevelName": "Use the value of «{level}»: {name}"
+    },
+    "order": {
+      "edit": "Edit the list",
+      "hint": "They take turns in this order. To move one, use «…».",
+      "more": "More actions: {name}",
+      "up": "Move up",
+      "down": "Move down"
+    },
+    "scope": {
+      "label": "You are changing the settings of",
+      "changedOnly": "Changed only",
+      "appWide": "They apply to the whole app.",
+      "console": "Console: {name}"
     },
     "bind": {
       "head": {

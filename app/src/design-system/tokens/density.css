@@ -312,3 +312,38 @@
   --d-bar: calc(8px * var(--tv-scale));
   --d-seg-pad: var(--spacing-1);
 }
+
+/* Ridisegno 07: SettingRow and ScopeBar. Names not in the Kit, in its style:
+   - `--d-setting-field-w`: a field beside a setting's name (Select, Input, Slider, DateTimeField),
+     240 on the desktop, the whole width where the control goes under it (bundle.css 655, 684).
+   - `--d-order-num`: an ordered choice's number, the small control less 8 (bundle.css 1109).
+   - `--d-swatch-gap`, `--d-swatches-gap`, `--d-swatch-glyph`: the accent circles' gaps and tick,
+     from the density's control (bundle.css 1225, 1226, 1229). */
+:root,
+[data-density],
+[data-layout] {
+  --d-setting-field-w: 240px;
+  --d-order-num: calc(var(--d-ctl-sm) - var(--spacing-2));
+  --d-swatch-gap: calc(var(--d-ctl) * 0.3);
+  --d-swatches-gap: calc(var(--d-ctl) * 0.5);
+  --d-swatch-glyph: calc(var(--d-ctl) * 0.5);
+}
+[data-density='touch'],
+[data-layout='tv'] {
+  --d-setting-field-w: 100%;
+}
+/* Ridisegno 07: the ScopeBar's levels share the width evenly, on the phone never under their
+   short names' width (bundle.css 699, 717); the info icon of the row with no levels, `icon-sm`, the
+   density's small icon on the phone, centred on the note's first line (1280, 1281). Names not in
+   the Kit. */
+:root,
+[data-density],
+[data-layout] {
+  --d-scope-cols: minmax(0, 1fr);
+  --d-scope-icon: var(--size-icon-sm);
+  --d-scope-icon-top: calc((var(--d-caption-lh) - var(--d-scope-icon)) / 2);
+}
+[data-density='touch'] {
+  --d-scope-cols: minmax(min-content, 1fr);
+  --d-scope-icon: var(--d-icon);
+}

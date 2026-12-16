@@ -9,6 +9,7 @@ import { dispatchNav } from '@/nav'
 import { place, scope, useNavHarness } from '@/design-system/components/navHarness'
 import List from './List.vue'
 import ListItem from './ListItem.vue'
+import { SettingRow } from '@/design-system/components/setting-row'
 import { ListItemTrail } from './variants'
 
 useNavHarness()
@@ -128,5 +129,25 @@ describe('List separators and contexts (#460)', () => {
     )
     expect(selectors).toHaveLength(1)
     expect(lists.map(l => l.matches(selectors[0] ?? ''))).toEqual([true, false])
+  })
+})
+
+describe('List separators with setting rows (Ridisegno 07)', () => {
+  it('a line before a row that follows a ListItem or a SettingRow, none before the first', async () => {
+    const root = await scope(() => [
+      h(List, () => [
+        h(SettingRow, { title: 'Volume' }),
+        h(ListItem, { title: 'Remap the buttons' }),
+        h(SettingRow, { title: 'Language' }),
+        h(SettingRow, { title: 'Theme' }),
+      ]),
+    ])
+    const rows = [...root.querySelectorAll('[data-slot="ed-list"] > *')]
+    const hidden = await selectorsFor(root, 'display: none')
+    // The rule hides the line unless the row follows another: happy-dom cannot match a `:not()` of a
+    // complex selector, so the selector inside it is matched (the row is lined where it matches).
+    expect(hidden).toHaveLength(1)
+    const lined = hidden[0]!.match(/:not\((.*)\)$/)![1]!
+    expect(rows.map(r => r.matches(lined))).toEqual([false, true, true, true])
   })
 })
