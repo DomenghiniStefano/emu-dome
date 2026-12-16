@@ -1,0 +1,76 @@
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
+import GameCover from './GameCover.vue'
+import {
+  COVER_FIELD,
+  COVER_MARK,
+  GAME_CARD,
+  GAME_WELL,
+  fixedLight,
+  monogram,
+  toOklch,
+} from './gameCover'
+
+// The expected values are the Kit's rule (FOUNDATIONS «Il colore del gioco», bundle.css R7 / R8:
+// `oklch(from <c> L clamp(min, c · k, max) h)`) applied to published OKLCH values: CSS Color 4's
+// sRGB primaries, red oklch(0.628 0.2577 29.23), lime oklch(0.8664 0.2948 142.5), blue
+// oklch(0.452 0.3132 264.05); a grey has no chroma and no hue.
+describe('the game colour at a fixed lightness', () => {
+  it('reads a colour as OKLCH', () => {
+    const red = toOklch('#ff0000')
+    expect(red?.l).toBeCloseTo(0.628, 3)
+    expect(red?.c).toBeCloseTo(0.2577, 3)
+    expect(red?.h).toBeCloseTo(29.23, 1)
+    expect(toOklch('#00f')?.h).toBeCloseTo(264.05, 1)
+    expect(toOklch('not a colour')).toBeNull()
+  })
+
+  it('keeps the hue and clamps the chroma to the rule', () => {
+    // A primary's chroma is above every maximum.
+    expect(fixedLight('#ff0000', COVER_FIELD)).toBe('oklch(0.5 0.1 29.23)')
+    expect(fixedLight('#ff0000', COVER_MARK)).toBe('oklch(0.74 0.12 29.23)')
+    expect(fixedLight('#00ff00', GAME_CARD)).toBe('oklch(0.31 0.055 142.5)')
+    expect(fixedLight('#0000ff', GAME_WELL)).toBe('oklch(0.22 0.03 264.05)')
+    // A grey's chroma is under every minimum, its hue 0.
+    expect(fixedLight('#808080', COVER_FIELD)).toBe('oklch(0.5 0.06 0)')
+    expect(fixedLight('#808080', GAME_CARD)).toBe('oklch(0.31 0.03 0)')
+    expect(fixedLight('teal', COVER_FIELD)).toBeUndefined()
+  })
+})
+
+describe('GameCover', () => {
+  it('writes two initials and one letter', () => {
+    expect(monogram('Pocket Quest Advance')).toEqual({ one: 'P', two: 'PQ' })
+    expect(monogram('dual-screen tales')).toEqual({ one: 'D', two: 'DS' })
+    expect(monogram('Zephyr')).toEqual({ one: 'Z', two: 'ZE' })
+    expect(monogram('')).toEqual({ one: '', two: '' })
+  })
+
+  it('draws the generated cover, and the name only where asked', () => {
+    const w = mount(GameCover, { props: { title: 'Pocket Quest', color: '#ff0000' } })
+    expect(w.findAll('[data-slot="ed-cover__mono"]').map(m => m.text())).toEqual(['P', 'PQ'])
+    expect(w.find('[data-slot="ed-cover__title"]').exists()).toBe(false)
+    expect(w.attributes('style')).toContain('--cover-field: oklch(0.5 0.1 29.23)')
+    expect(w.attributes('aria-hidden')).toBe('true')
+    w.unmount()
+    const named = mount(GameCover, {
+      props: { title: 'Pocket Quest', color: '#ff0000', named: true },
+    })
+    expect(named.find('[data-slot="ed-cover__title"]').text()).toBe('Pocket Quest')
+    expect(named.find('[data-slot="ed-cover__mono"]').exists()).toBe(false)
+    named.unmount()
+  })
+
+  it('goes back to the generated cover when the picture does not load', async () => {
+    const w = mount(GameCover, { props: { title: 'Pocket Quest', color: '#123456', src: 'a.png' } })
+    expect(w.find('img').exists()).toBe(true)
+    await w.find('img').trigger('error')
+    expect(w.find('img').exists()).toBe(false)
+    expect(w.find('[data-slot="ed-cover__mono"]').exists()).toBe(true)
+    await w.setProps({ src: 'b.png' })
+    await nextTick()
+    expect(w.find('img').attributes('src')).toBe('b.png')
+    w.unmount()
+  })
+})
