@@ -633,7 +633,7 @@ written as clean code. `docs/frontend-conventions.md` is the full reference.
   under 12 px; appearing things rise 4 px while fading or start from 97 %, a pressed button goes to 97 %, the TV focus
   grows to 105 %; `ease-out` for everything that moves.
 - **Densities**: one `data-density="touch"` on `<html>` for the phone, upright and on its side (#29;
-  `design-system-legacy/lib/useDensity.ts` until it moves), and the `touch:` variant; components never take a
+  `composables/useDensity.ts`, called by `App.vue`), and the `touch:` variant; components never take a
   `phone` / `touch` / `tv` prop just to change their look. The phone's shell keeps clear of the system's bars and the
   notch with `env(safe-area-inset-*)` (`viewport-fit=cover` in `index.html`; the old design system's `safe-*` /
   `camera-*` tokens).
@@ -647,18 +647,19 @@ written as clean code. `docs/frontend-conventions.md` is the full reference.
 - **TV mode** (Trello #30): one `data-layout="tv"` on `<html>` (`composables/useUiMode.ts`, the decision pure in
   `lib/uiMode.ts`: `general.ui`, or at Automatica the answer to the TV question, `components/tv-mode/TvModeDialog.vue`:
   a controller connecting, or connected at startup, outside TV asks «Passare alla modalità TV?», the last one leaving
-  TV asks to go back (in place of the «controller disconnected» toast, closed by a reconnection); the answer holds for
-  the run, «Non chiederlo più» saves it as `general.ui`; in game the game pauses meanwhile; full screen no longer
-  decides; never on a phone) and the
+  TV asks to go back (in place of the «controller disconnected» Snackbar, closed by a reconnection); the answer holds for
+  the run, «Non chiederlo più» saves it as `general.ui`; in game the game pauses meanwhile and Esc does not answer it;
+  full screen no longer decides; never on a phone) and the
   `tv:` variant. TV sizes are the «TV» tokens (`typography.css`, `spacing.css`, `border.css`), drawn for 1920 × 1080
   and scaled by `--tv-scale`, the window's ratio to it on the tighter side (smaller on a small monitor, larger on a
-  4K TV, never under half: `tvScale`, `lib/uiMode.ts`). Its own parts: the shell's `TvTabs` (sections, L1 / R1 from
-  anywhere), `TvButtonBar` and `TvGlyph` (the connected controller's glyphs by position and `pad.confirm`,
+  4K TV, never under half: `tvScale`, `lib/uiMode.ts`). Its own parts: the shell's Navigation in the head (the
+  design system's, sections stepped by L1 / R1 from anywhere, no wrap at the ends), `TvButtonBar` and `TvGlyph`
+  (the connected controller's glyphs by position and `pad.confirm`,
   `lib/padGlyphs.ts`), the library's shelves (`components/library/tv/`), Settings (`components/settings/tv/`:
   the desk's structure with the TV sizes, the pages on the left, large rows on the right; ◀ ▶
   change a short choice / switch / slider / colour in place, A opens long choices in a full-screen sheet, X resets,
   a kind it does not draw keeps the desk's row; `tvSettingRow.ts` decides, pure); the quick menu and the other
-  sections keep the desk's layout scaled up (`zoom-tv`).
+  sections keep the desk's layout scaled up (`zoom-tv`, `components/old-screens/OldScreen.vue`).
 - **`cn()`** (`app/src/design-system/lib/cn.ts`) merges classes and learns the token names from the token CSS
   (`design-system/lib/themeKeys.ts`); the old design system's components use its own `cn()`, reading its `legacy-` tokens.
 - **Controller**: one generic rule in `nav.ts`. An element that owns its keys (by the attributes Reka renders, never

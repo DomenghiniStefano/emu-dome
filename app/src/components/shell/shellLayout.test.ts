@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { hasOwnInitialFocus, isFlush, isTvLaidOut, sectionStep } from './shellLayout'
-import { tvHints } from './tvHints'
+import { nextTick } from 'vue'
+import { focusInitial } from '@/nav'
+import { focusTabAfterStep, isFlush, isTvLaidOut } from './shellLayout'
+import { tvAskHints, tvHints } from './tvHints'
 import { hazeStyle } from './useCoverHaze'
 
 describe('isFlush', () => {
@@ -21,6 +23,33 @@ describe('isFlush', () => {
   })
 })
 
+describe('focusTabAfterStep', () => {
+  it('at an end (no section change) the focus stays where it was, on the page or the tabs', () => {
+    expect(focusTabAfterStep({ changed: false, fromTabs: false, focusInPage: true })).toBe(false)
+    expect(focusTabAfterStep({ changed: false, fromTabs: true, focusInPage: false })).toBe(false)
+  })
+  it('from the tabs it follows to the new tab', () => {
+    expect(focusTabAfterStep({ changed: true, fromTabs: true, focusInPage: true })).toBe(true)
+  })
+  it('from the page: the tab, unless the new section already took the focus', () => {
+    expect(focusTabAfterStep({ changed: true, fromTabs: false, focusInPage: false })).toBe(true)
+    expect(focusTabAfterStep({ changed: true, fromTabs: false, focusInPage: true })).toBe(false)
+  })
+  it('the tab it focuses does not keep a section whose content mounts a tick later from its first element', async () => {
+    document.body.innerHTML =
+      '<nav><button aria-current="page">Cloud</button></nav><main id="page"></main>'
+    document.querySelector<HTMLElement>('nav button')?.focus()
+    await nextTick()
+    // The section's content arrives and asks for its own first element, unless the user moved.
+    const page = document.getElementById('page') as HTMLElement
+    page.innerHTML =
+      '<button>Come funziona</button><button data-nav-initial>Accedi con Google</button>'
+    focusInitial(page, { unlessMoved: true })
+    expect(document.activeElement?.textContent).toBe('Accedi con Google')
+    document.body.innerHTML = ''
+  })
+})
+
 describe('isTvLaidOut', () => {
   it('has a TV layout for the library and the settings, not for a game’s details or the others', () => {
     expect(isTvLaidOut('library', false)).toBe(true)
@@ -31,30 +60,23 @@ describe('isTvLaidOut', () => {
   })
 })
 
-describe('sectionStep', () => {
-  it('steps through the sections in the rail order, round the ends', () => {
-    expect(sectionStep('library', 1)).toBe('saves')
-    expect(sectionStep('saves', -1)).toBe('library')
-    expect(sectionStep('library', -1)).toBe('settings')
-    expect(sectionStep('settings', 1)).toBe('library')
-  })
-})
-
 describe('tvHints', () => {
-  it('names play, details, search, back and the sections in the library', () => {
-    expect(tvHints('library').map(h => h.actions.join(' '))).toEqual([
-      'confirm',
-      'more',
-      'search',
-      'back',
-      'prev next',
-    ])
+  it('names play, details and search in the library, its root: no B, L / R on the tabs', () => {
+    expect(tvHints('library').map(h => h.actions.join(' '))).toEqual(['confirm', 'more', 'search'])
   })
 
-  it('names choose, back and the sections elsewhere and in a game’s details', () => {
-    const elsewhere = ['tv.hint.choose', 'tv.hint.back', 'tv.hint.sections']
+  it('names choose and back elsewhere and in a game’s details', () => {
+    const elsewhere = ['tv.hint.choose', 'tv.hint.back']
     expect(tvHints('saves').map(h => h.label)).toEqual(elsewhere)
+    expect(tvHints('controls').map(h => h.label)).toEqual(elsewhere)
     expect(tvHints('library', true).map(h => h.label)).toEqual(elsewhere)
+  })
+
+  it('names A to choose and B as the TV question’s way to keep things as they are', () => {
+    expect(tvAskHints('disconnect').map(h => [h.actions.join(' '), h.label])).toEqual([
+      ['confirm', 'tv.hint.choose'],
+      ['back', 'tv.ask.disconnect.other'],
+    ])
   })
 
   it('names choose, ◀ ▶ change, reset, back and the levels in the settings', () => {
@@ -65,14 +87,6 @@ describe('tvHints', () => {
       ['back', 'tv.hint.back'],
       ['prev next', 'tv.hint.levels'],
     ])
-  })
-})
-
-describe('hasOwnInitialFocus', () => {
-  it('gives every section its own first focus', () => {
-    expect(hasOwnInitialFocus('library')).toBe(true)
-    expect(hasOwnInitialFocus('saves')).toBe(true)
-    expect(hasOwnInitialFocus('cloud')).toBe(true)
   })
 })
 
