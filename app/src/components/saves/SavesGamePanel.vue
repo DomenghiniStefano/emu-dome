@@ -1,136 +1,192 @@
 <script setup lang="ts">
-// V02, one game's saves: its cover, title and what it has saved, «Dettagli del gioco»; then the
-// in-game save («Esporta…»), the quick saves as slot tiles, and the in-game save's backups
-// («Ripristina»; E04's note when an unreadable in-game save was set aside).
-import { computed } from 'vue'
+// V02, one game's saves (r08-v02): the head (cover, title, «{console} · what it has saved»,
+// «Dettagli del gioco»); «Salvataggi rapidi» as slot tiles (SaveSlot: play, export, delete, the
+// automatic slot's details); the card «Salvataggio del gioco» (when it last changed and its size,
+// «Importa…» into this game, «Esporta…»); «Backup del salvataggio del gioco», newest first, each
+// with «Ripristina» (E04's Banner first when an unreadable in-game save was set aside).
+// A deleted slot gives the focus to its neighbour (the next slot with actions, else the one
+// before, else the panel's first control) once the saves are loaded again.
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Info, Share } from '@lucide/vue'
-import type { GameSaves, LibraryGame, QuickSave } from '@/emu'
-import { saveWhenLabel, sizeLabel } from '@/i18n/labels'
-import { Button } from '@/design-system-legacy/components/button'
-import GameCover from '@/components/cover/GameCover.vue'
-import { CoverSize } from '@/components/cover/variants'
-import SlotTile from './SlotTile.vue'
-import SaveBackups from './SaveBackups.vue'
-import SaveWarning from './SaveWarning.vue'
-import { useSlotName } from './useSlotName'
-import { Heading } from '@/design-system-legacy/components/heading'
-import { Card, CardPad } from '@/design-system-legacy/components/card'
-import { LabelledBlock } from '@/design-system-legacy/components/labelled-block'
+import { ArchiveRestore, Download, Info, Upload } from '@lucide/vue'
+import type { GameSaves, LibraryGame } from '@/emu'
+import { sizeLabel, whenLabel } from '@/i18n/labels'
+import { Banner, BannerTone } from '@/design-system/components/banner'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import {
+  Card,
+  CardFacts,
+  CardText,
+  CardTitle,
+  CardTitleKind,
+} from '@/design-system/components/card'
+import { CoverSize, GameCover } from '@/design-system/components/game-cover'
+import { LabelledBlock } from '@/design-system/components/labelled-block'
+import { List, ListItem } from '@/design-system/components/list'
+import { SlotTiles } from '@/design-system/components/slot-tile'
+import { focusInitial } from '@/nav'
+import { coverOf } from './savesModel'
+import SaveSlot from './SaveSlot.vue'
+import SavesPanel, { type PanelForm } from './SavesPanel.vue'
 
 const props = defineProps<{
   game: LibraryGame
   saves: GameSaves
   /** What the game has saved, as the list says it. */
   detail: string
+  form: PanelForm
+  device: 'desk' | 'phone' | 'tv'
   /** The in-game save's export is running: its button turns. */
   exporting?: boolean
   /** The backup being restored (its name): its button turns. */
   restoring?: string | null
 }>()
 const emit = defineEmits<{
+  back: []
   openDetails: []
   exportInGame: []
+  /** «Importa…» on the in-game save: the import, for this game. */
+  importHere: []
   /** «Gioca da qui» on a quick save. */
   play: [slot: number]
-  /** «…» on a quick save: its details (V03). */
-  more: [quick: QuickSave, event: Event]
   restore: [name: string]
+  /** A slot was deleted: the saves are out of date. */
+  changed: []
 }>()
 
 const { t } = useI18n()
-const slotName = useSlotName()
 
-const inGameLine = computed(() =>
+const lead = computed(() =>
+  t('saves.gameMeta', { console: t(`console.${props.game.console}`), meta: props.detail }),
+)
+const inGameValue = computed(() =>
   props.saves.inGame
-    ? t('saves.inGameLine', {
-        when: saveWhenLabel(props.saves.inGame.modified ?? 0),
+    ? t('saves.inGameValue', {
+        when: whenLabel(props.saves.inGame.modified ?? 0),
         size: sizeLabel(props.saves.inGame.size),
       })
     : t('saves.noInGame'),
 )
+const touch = computed(() => props.device === 'phone')
+
+// ---- The focus after a delete ----
+
+const root = ref<HTMLElement | null>(null)
+let focusAfter: number | null = null
+
+function deleted(slot: number) {
+  focusAfter = slot
+  emit('changed')
+}
+
+watch(
+  () => props.saves,
+  async () => {
+    const slot = focusAfter
+    if (slot === null) return
+    focusAfter = null
+    await nextTick()
+    const el = root.value
+    if (!el) return
+    const tiles = [...el.querySelectorAll<HTMLElement>('[data-save-slot]')]
+    const at = tiles.findIndex(x => x.dataset.saveSlot === String(slot))
+    const withActions = (x: HTMLElement) => x.querySelector<HTMLElement>('button')
+    const next =
+      tiles.slice(at + 1).find(withActions) ??
+      tiles.slice(0, Math.max(at, 0)).reverse().find(withActions)
+    const button = next ? withActions(next) : null
+    if (button) button.focus()
+    else focusInitial(el)
+  },
+)
 </script>
 
 <template>
-  <section class="flex flex-col gap-legacy-12">
-    <!-- On a touch screen the cover and the title keep `hero-text` before «Dettagli del gioco»
-         wraps under them (a phone held upright), so the title never breaks a word per line. -->
-    <div class="flex flex-wrap items-center gap-legacy-12">
-      <div
-        class="flex min-w-legacy-0 flex-1 items-center gap-legacy-12 touch:basis-legacy-hero-text"
-      >
-        <GameCover
-          :size="CoverSize.Row"
-          class="flex-none"
-          :game="game"
-          :badge="false"
-          :title="false"
-        />
-        <div class="min-w-legacy-0 flex-1">
-          <Heading>{{ game.title }}</Heading>
-          <div class="text-legacy-ink-muted tabular-nums">
-            {{ t('saves.gameMeta', { console: t(`console.${game.console}`), meta: detail }) }}
-          </div>
-        </div>
-      </div>
-      <Button :icon="Info" @click="emit('openDetails')">{{ t('saves.details') }}</Button>
-    </div>
-
-    <LabelledBlock title-as="h3" :title="t('saves.inGameTitle')">
-      <Card :pad="CardPad.Snug" class="flex-row items-center gap-legacy-8">
-        <span class="min-w-legacy-0 flex-1 tabular-nums">{{ inGameLine }}</span>
+  <div ref="root" class="contents">
+    <SavesPanel :title="game.title" :lead="lead" :form="form" @back="emit('back')">
+      <template #cover>
+        <GameCover v-bind="coverOf(game)" :size="CoverSize.Row" />
+      </template>
+      <template #action>
         <Button
-          v-if="saves.inGame"
-          :icon="Share"
-          :loading="exporting"
-          @click="emit('exportInGame')"
+          :emphasis="ButtonEmphasis.Low"
+          :size="ButtonSize.Small"
+          :icon="Info"
+          @click="emit('openDetails')"
         >
-          {{ t('saves.export') }}
+          {{ t('saves.details') }}
         </Button>
-      </Card>
-    </LabelledBlock>
+      </template>
 
-    <LabelledBlock title-as="h3" :title="t('saves.quickTitle')">
-      <!-- Each tile: «Gioca da qui» opens the game on that slot, «…» the other actions (V03).
-           The date only: a quick save has no play time of its own (design, #37).
-           `outdated`: an older version of its core made it (saves.rs, `is_outdated`).
-           On the phone upright the tiles share the whole row, however few (no empty half,
-           #131); on its side they keep the desktop's columns, several a row, so one tile never
-           takes the whole width and runs past the screen's height (#147). -->
-      <div
-        v-if="saves.quick.length"
-        class="grid grid-cols-[repeat(auto-fill,minmax(var(--spacing-legacy-stat-min),1fr))] gap-legacy-8 touch:grid-cols-[repeat(auto-fit,minmax(var(--spacing-legacy-stat-min),1fr))] touch:landscape:grid-cols-[repeat(auto-fill,minmax(var(--spacing-legacy-stat-min),1fr))]"
+      <LabelledBlock
+        :title="t('saves.quickBlock')"
+        :aside="touch ? undefined : t('saves.quickAside')"
+        :note="touch ? t('saves.quickAside') : undefined"
       >
-        <SlotTile
-          v-for="q in saves.quick"
-          :key="q.slot"
-          :name="slotName(q.slot)"
-          :when="q.savedAt !== null ? saveWhenLabel(q.savedAt) : null"
-          :thumb-url="q.thumbUrl"
-          :outdated="q.outdated"
-          :empty="q.savedAt === null"
-          @play="emit('play', q.slot)"
-          @more="e => emit('more', q, e)"
-        />
-      </div>
-      <p v-else class="m-legacy-0 text-legacy-ink-muted">{{ t('saves.noQuick') }}</p>
-    </LabelledBlock>
+        <SlotTiles v-if="saves.quick.length">
+          <SaveSlot
+            v-for="q in saves.quick"
+            :key="q.slot"
+            :game="game"
+            :quick="q"
+            :device="device"
+            :landscape="form === 'split'"
+            @play="slot => emit('play', slot)"
+            @deleted="deleted"
+          />
+        </SlotTiles>
+        <CardText v-else>{{ t('saves.noQuick') }}</CardText>
+      </LabelledBlock>
 
-    <LabelledBlock title-as="h3" :title="t('saves.backupsTitle')">
-      <!-- E04: the unreadable in-game save was set aside. -->
-      <SaveWarning v-if="saves.broken.length">
-        {{ t('saves.brokenNote', { file: saves.broken[0] }) }}
-      </SaveWarning>
-      <SaveBackups
-        v-if="saves.backups.length"
-        :backups="saves.backups"
-        :restoring="restoring"
-        @restore="name => emit('restore', name)"
-      />
-      <p v-else class="m-legacy-0 text-legacy-ink-muted">{{ t('saves.noBackups') }}</p>
-      <p class="m-legacy-0 text-legacy-caption text-legacy-ink-muted">
-        {{ t('saves.backupNote') }}
-      </p>
-    </LabelledBlock>
-  </section>
+      <Card as="section">
+        <CardTitle :kind="CardTitleKind.Overline" as="h2">{{ t('saves.inGameCard') }}</CardTitle>
+        <CardText>{{ t('saves.inGameText') }}</CardText>
+        <CardFacts :facts="[{ label: t('saves.inGameModified'), value: inGameValue }]" />
+        <div class="mt-1 flex flex-wrap gap-2">
+          <Button :size="ButtonSize.Small" :icon="Download" @click="emit('importHere')">
+            {{ t('saves.import') }}
+          </Button>
+          <Button
+            v-if="saves.inGame"
+            :size="ButtonSize.Small"
+            :icon="Upload"
+            :busy="exporting"
+            @click="emit('exportInGame')"
+          >
+            {{ t('saves.export') }}
+          </Button>
+        </div>
+      </Card>
+
+      <LabelledBlock :title="t('saves.backupsTitle')" :note="t('saves.backupNote')">
+        <!-- E04: the unreadable in-game save was set aside. -->
+        <Banner v-if="saves.broken.length" :tone="BannerTone.Warning">
+          {{ t('saves.brokenNote', { file: saves.broken[0] }) }}
+        </Banner>
+        <List v-if="saves.backups.length">
+          <ListItem
+            v-for="b in saves.backups"
+            :key="b.name"
+            as="div"
+            :title="whenLabel(b.at)"
+            :sub="t(`saves.reason.${b.reason}`)"
+          >
+            <template #trail>
+              <Button
+                :emphasis="ButtonEmphasis.Low"
+                :size="ButtonSize.Small"
+                :icon="ArchiveRestore"
+                :busy="restoring === b.name"
+                :aria-label="t('saves.restoreName', { when: whenLabel(b.at) })"
+                @click="emit('restore', b.name)"
+              >
+                {{ t('saves.restore') }}
+              </Button>
+            </template>
+          </ListItem>
+        </List>
+        <CardText v-else>{{ t('saves.noBackups') }}</CardText>
+      </LabelledBlock>
+    </SavesPanel>
+  </div>
 </template>

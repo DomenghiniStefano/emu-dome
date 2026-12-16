@@ -3059,21 +3059,18 @@
   },
   "saves": {
     "import": "Import…",
-    "search": "Search for a game",
-    "games": "Games with saves",
+    "search": "Search your saves",
     "metaQuick": "1 quick save · {size} | {n} quick saves · {size}",
     "metaInGame": "In-game save only · {size}",
     "gameMeta": "{console} · {meta}",
     "details": "Game details",
-    "brokenBadge": "Unreadable save",
-    "noneShown": "No game matches the search.",
     "inGameTitle": "IN-GAME SAVE",
     "inGameLine": "Saved {when} · {size}",
     "noInGame": "This game hasn’t written a save yet.",
     "export": "Export…",
     "quickTitle": "QUICK SAVES",
     "noQuick": "No quick saves. Save from the quick menu while you play.",
-    "backupsTitle": "IN-GAME SAVE BACKUPS",
+    "backupsTitle": "In-game save backups",
     "noBackups": "No backups yet.",
     "restore": "Restore",
     "reason": {
@@ -3081,7 +3078,7 @@
       "import": "Before an import",
       "restore": "Before a restore"
     },
-    "backupNote": "A backup is made every time the game starts and before every import, if the save changed since the last backup. Restoring makes a backup too.",
+    "backupNote": "EmuDome makes a backup every time the game starts and before every import, if the save changed since the last backup. Restoring makes one too.",
     "brokenNote": "The in-game save couldn’t be read and was set aside ({file}). Restore a backup below.",
     "exported": "Save exported",
     "restored": "Backup restored",
@@ -3105,17 +3102,19 @@
     },
     "empty": {
       "title": "No saves yet",
-      "text1min": "When you play, EmuDome saves automatically every minute and when you close the game. You make quick saves from the quick menu or with {combo}.",
-      "text5min": "When you play, EmuDome saves automatically every 5 minutes and when you close the game. You make quick saves from the quick menu or with {combo}.",
-      "textNever": "When you play, EmuDome saves automatically when you close the game. You make quick saves from the quick menu or with {combo}.",
+      "text1min": "EmuDome saves automatically every minute and when you close the game.",
+      "text5min": "EmuDome saves automatically every 5 minutes and when you close the game.",
+      "textNever": "EmuDome saves automatically when you close the game.",
+      "quickKeys": "You make quick saves from the quick menu, with {combo} together, or with {key}.",
+      "quickPad": "You make quick saves from the quick menu or with {combo} together.",
+      "quickMenu": "You make quick saves from the quick menu.",
       "openLibrary": "Open the library",
-      "import": "Import saves…",
       "formats": "Also from DeSmuME and other emulators: .sav, .dsv, .duc"
     },
     "importer": {
       "title": "Import a save",
-      "intro": "From DeSmuME, an Action Replay backup or another emulator. Before importing, EmuDome makes a backup of the current save.",
-      "file": "Chosen file",
+      "intro": "Before importing, EmuDome makes a backup of the game’s save.",
+      "file": "File",
       "noFile": "No file chosen yet.",
       "pick": "Choose a file…",
       "change": "Change file…",
@@ -3127,10 +3126,12 @@
       "game": "Game",
       "gameFound": "{title} ({console}) · found from the file name",
       "gameChosen": "{title} ({console})",
-      "gameNone": "Choose the game this save belongs to.",
+      "gameNone": "No game chosen yet.",
+      "whyFile": "Choose the file first.",
+      "whyGame": "Choose the game first.",
       "chooseGame": "Choose the game…",
       "otherGame": "Choose another game…",
-      "replaceWarn": "This game already has a save ({when}). It will be replaced; the current version stays among the backups.",
+      "replaceWarn": "The current save ({when}) is replaced and stays among the backups.",
       "cancel": "Cancel",
       "replace": "Import and replace",
       "go": "Import",
@@ -3148,7 +3149,41 @@
       "keepBoth": "Keep both",
       "later": "Decide later, open this device’s version"
     },
-    "slotMore": "More actions for the slot"
+    "slotMore": "More actions for the slot",
+    "importOne": "Import a save…",
+    "noResults": {
+      "title": "No game for “{query}”",
+      "text": "Check the name or clear the search."
+    },
+    "row": {
+      "both": "Game + 1 quick · {size} | Game + {n} quick · {size}",
+      "inGame": "Game · {size}",
+      "quick": "1 quick · {size} | {n} quick · {size}"
+    },
+    "quickBlock": "Quick saves",
+    "quickAside": "A quick save is an exact snapshot of the game.",
+    "inGameCard": "In-game save",
+    "inGameText": "The game writes it when you save from its menu.",
+    "inGameModified": "Last changed",
+    "inGameValue": "{when} · {size}",
+    "restoreName": "Restore: {when}",
+    "slot": {
+      "play": "Play from here: {name}",
+      "more": "More actions: {name}",
+      "menu": "Slot actions: {name}",
+      "menuMeta": "{game} · {when}",
+      "delete": "Delete the slot…",
+      "deleteTitle": "Delete slot {slot}?",
+      "deleteText": {
+        "desk": "The save from {when} is deleted from this computer. This can’t be undone.",
+        "phone": "The save from {when} is deleted from this phone. This can’t be undone.",
+        "tv": "The save from {when} is deleted from this TV. This can’t be undone."
+      },
+      "deleteConfirm": "Delete the slot",
+      "deleted": "Slot {slot} deleted",
+      "meta": "Saved: {when} · {size}",
+      "autoText": "It updates by itself while you play."
+    }
   },
   "firstRun": {
     "steps": "First run steps",
