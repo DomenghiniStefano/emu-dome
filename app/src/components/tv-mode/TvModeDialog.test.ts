@@ -63,4 +63,29 @@ describe('TvModeDialog', () => {
     expect(bridge.setMenuOpen).toHaveBeenCalledWith(true)
     expect(bridge.setPaused).toHaveBeenCalledWith(true)
   })
+
+  it('in game Escape leaves it open and the game paused, and reaches no other listener', async () => {
+    bridge.setPaused.mockClear()
+    const behind = vi.fn()
+    window.addEventListener('keydown', behind)
+    await open('connect', true)
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }),
+    )
+    await settle()
+    window.removeEventListener('keydown', behind)
+    expect(answerTvAsk).not.toHaveBeenCalled()
+    expect(button('Passa alla modalità TV')).toBeDefined()
+    expect(bridge.setPaused).not.toHaveBeenCalledWith(false)
+    expect(behind).not.toHaveBeenCalled()
+  })
+
+  it('outside the game Escape is the way out, as B', async () => {
+    await open('connect')
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }),
+    )
+    await settle()
+    expect(answerTvAsk).toHaveBeenCalledWith('desktop', false)
+  })
 })

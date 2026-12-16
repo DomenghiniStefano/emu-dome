@@ -53,15 +53,26 @@ const actions = computed<DialogAction[]>(() => [
   },
 ])
 
+// In game Escape is the quick menu's key (App.vue): it neither answers the question nor opens the
+// menu under it while it shows; B stays the way out. Caught on the window before the dialog's own
+// listener (Reka's, on the document) and the game's keys (on the window, bubbling).
+function swallowEscape(e: KeyboardEvent) {
+  if (e.key !== 'Escape') return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+}
+
 // In game: hold the game and give the controller to the interface while the question shows.
 let held = false
 onMounted(() => {
+  if (props.inGame) window.addEventListener('keydown', swallowEscape, { capture: true })
   if (!props.inGame || props.menuOpen) return
   held = true
   report(emu.setMenuOpen(true))
   report(emu.setPaused(true))
 })
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', swallowEscape, { capture: true })
   if (!held) return
   report(emu.setMenuOpen(false))
   report(emu.setPaused(false))
