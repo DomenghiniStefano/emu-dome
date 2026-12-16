@@ -2,8 +2,10 @@
 // S06's Google Drive row (#112), a SettingRow: «Accedi con Google» signs in as the Cloud section's
 // button does (useCloudAccount: the system browser, its waiting line meanwhile, a failure told
 // through failCloud); signed in, the account and a Success badge. Where sign-in is not possible
-// (a build without the Google client, Android) the button stays unavailable with the reason under
-// the description (driveRow.ts). Optional: the first run finishes without it.
+// (a build without the Google client, Android) the button stays unavailable with the reason
+// (driveRow.ts). The frame (r01-s06) draws one line under the name, the description: the status
+// takes its place, as the import rows' found / imported line does. Optional: the first run
+// finishes without it.
 import { computed, onMounted } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { useStreamerMode } from '@/composables/useStreamerMode'
@@ -21,7 +23,7 @@ const streamer = useStreamerMode()
 const account = useCloudAccount()
 const row = computed(() => driveRow(cloud.status, account.signingIn.value))
 
-/** The line under the description: why not, the browser waiting, or the account. */
+/** The line in place of the description: why not, the browser waiting, or the account. */
 const line = computed(() => {
   const r = row.value
   switch (r.kind) {
@@ -55,8 +57,7 @@ onMounted(async () => {
   <SettingRow
     v-slot="{ describedby }"
     :title="t('firstRun.ready.drive')"
-    :desc="t('firstRun.ready.driveDesc')"
-    :origin="line"
+    :desc="line ?? t('firstRun.ready.driveDesc')"
   >
     <Badge v-if="row.kind === 'signedIn'" :tone="BadgeTone.Success">{{
       t('firstRun.ready.driveDone')

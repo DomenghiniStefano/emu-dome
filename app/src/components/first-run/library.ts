@@ -36,6 +36,15 @@ export function showsSearch(library: {
   return library.scanning || library.folders.length > 0 || library.games.length > 0
 }
 
+/**
+ * S02, a folder removed from row `removed`: the row whose X takes the focus among the `left` rows
+ * drawn after it (the next one, now at the same place, else the previous one), or -1 when none
+ * is left (the add button takes it).
+ */
+export function focusAfterRemoval(removed: number, left: number): number {
+  return left === 0 ? -1 : Math.min(Math.max(removed, 0), left - 1)
+}
+
 /** S06: up to `max` covers of games not hidden, by title. */
 export function readyCovers<G extends Pick<LibraryGame, 'title' | 'hidden'>>(
   games: G[],

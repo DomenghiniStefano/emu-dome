@@ -100,19 +100,22 @@ onBeforeUnmount(() => {
   <div
     ref="root"
     class="fixed inset-0 isolate flex flex-col overflow-hidden bg-bg pt-(--safe-t) pr-(--safe-r) pl-(--safe-l) font-sans text-ink"
+    :class="!phone && 'pb-(--safe-b)'"
   >
     <div
       data-slot="ed-haze"
       aria-hidden="true"
       class="pointer-events-none absolute inset-0 z-haze haze touch:hidden"
     />
+    <!-- The bottom inset is paid once: on the phone by the footer under the page (so the page
+         keeps only the touch page's 12), elsewhere by the root. -->
     <main
       data-slot="ed-page"
       :aria-labelledby="titleId"
       class="flex min-h-0 w-full flex-1 flex-col overflow-auto scroll-py-12"
       :class="
         phone
-          ? 'px-(--d-page-x) pt-(--d-page-top) pb-(--d-page-bottom)'
+          ? 'px-(--d-page-x) pt-(--d-page-top) pb-3'
           : 'items-center px-(--d-scene-px) py-(--d-scene-py)'
       "
     >

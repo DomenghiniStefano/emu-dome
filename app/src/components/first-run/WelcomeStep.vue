@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // S01 Welcome (Screens r01-s01): what EmuDome is in three points, and the language
 // (`general.lang`, «Tutti i giochi»). On a computer a Field with its Select; on the phone a row
-// that opens the sheet of its options (Kit «Select» on the phone), the choice made at once.
+// that opens the sheet of its options (Kit «Select» on the phone), closed by the choice.
 import { computed, ref } from 'vue'
 import { Folder, Gamepad2, Smartphone } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
@@ -27,7 +27,11 @@ const points = [
 const options = computed(() => props.langOptions.map(o => ({ value: o.id, label: o.text })))
 const chosen = computed(() => props.langOptions.find(o => o.id === props.lang)?.text)
 const sheet = ref(false)
-const choose = (id: string) => emit('lang', id)
+// The choice closes the phone's sheet (Kit Select README: «la scelta chiude il foglio»).
+const choose = (id: string) => {
+  emit('lang', id)
+  sheet.value = false
+}
 </script>
 
 <template>

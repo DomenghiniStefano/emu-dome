@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { gamesIn, readyCovers, showsSearch, stepTiles } from './library'
+import { focusAfterRemoval, gamesIn, readyCovers, showsSearch, stepTiles } from './library'
+
+describe('focusAfterRemoval', () => {
+  it('gives the next row, else the previous one, else none', () => {
+    // Three rows, the middle one removed: the third, now second, takes the focus.
+    expect(focusAfterRemoval(1, 2)).toBe(1)
+    // The last of three removed: the one before it.
+    expect(focusAfterRemoval(2, 2)).toBe(1)
+    // The only one removed: the add button.
+    expect(focusAfterRemoval(0, 0)).toBe(-1)
+  })
+})
 
 describe('gamesIn', () => {
   it('counts the games of one folder only', () => {
