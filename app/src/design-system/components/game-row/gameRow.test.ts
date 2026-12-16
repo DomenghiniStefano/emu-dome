@@ -41,6 +41,19 @@ describe('GameRow', () => {
     expect(onPlay).not.toHaveBeenCalled()
   })
 
+  it('a game only on Drive: the cloud note is its line, no warning, «Play» plays', async () => {
+    const onPlay = vi.fn()
+    const root = await scope(() => [h(GameRow, { ...game, remote: '1.8 GB', onPlay })])
+    const sub = root.querySelector('[data-slot="ed-item__sub"]')!
+    expect(sub.textContent).toBe('On Google Drive · 1.8 GB')
+    expect(sub.querySelector('svg')).not.toBeNull()
+    expect(root.querySelector('[data-slot="ed-field__warning"]')).toBeNull()
+    const play = root.querySelector<HTMLElement>('[aria-label="Play: Pocket Quest"]')!
+    expect(play.hasAttribute('aria-disabled')).toBe(false)
+    play.click()
+    expect(onPlay).toHaveBeenCalledTimes(1)
+  })
+
   it("in the Saves the whole row opens the game's saves; the open one is where you are", async () => {
     const onOpen = vi.fn()
     const root = await scope(() => [

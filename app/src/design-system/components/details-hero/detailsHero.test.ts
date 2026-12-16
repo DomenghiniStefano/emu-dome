@@ -1,11 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
-import { h } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { dispatchNav } from '@/nav'
 import { scope, useNavHarness } from '@/design-system/components/navHarness'
+import { MenuItem } from '@/design-system/components/menu'
 import DetailsHero from './DetailsHero.vue'
 import { HeroForm } from './variants'
 
 useNavHarness()
+
+const settle = async () => {
+  for (let i = 0; i < 6; i++) await nextTick()
+}
 
 const game = {
   title: 'Pocket Quest',
@@ -51,6 +56,28 @@ describe('DetailsHero', () => {
     expect(play!.hasAttribute('data-nav-initial')).toBe(false)
     play!.click()
     expect(onPlay).not.toHaveBeenCalled()
+  })
+
+  it('never played: «Play»; not a favourite: «Add»; «…» opens the Menu, B closes it', async () => {
+    const menu = ref(false)
+    const root = await scope(() => [
+      h(
+        DetailsHero,
+        { ...game, menu: menu.value, 'onUpdate:menu': (v: boolean) => (menu.value = v) },
+        { menu: () => [h(MenuItem, {}, () => 'Choose the cover')] },
+      ),
+    ])
+    const [play, fav, more] = buttons(root)
+    expect(play!.textContent).toBe('Play')
+    expect(fav!.textContent).toBe('Add to favourites')
+    expect(more!.getAttribute('aria-label')).toBe('More actions')
+    more!.click()
+    await settle()
+    expect(menu.value).toBe(true)
+    expect(document.querySelector('[role="menu"]')).not.toBeNull()
+    dispatchNav('back')
+    await settle()
+    expect(menu.value).toBe(false)
   })
 
   it('the phone band puts the actions after it; the scenes have neither way back nor actions', async () => {

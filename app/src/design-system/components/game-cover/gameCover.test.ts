@@ -62,6 +62,17 @@ describe('GameCover', () => {
     named.unmount()
   })
 
+  it("a ROM's icon takes the mark's place; the badges slot sits on the cover", () => {
+    const w = mount(GameCover, {
+      props: { title: 'Dual Screen Tales', color: '#5b3c6b', icon: 'icon.png' },
+      slots: { badges: () => 'New' },
+    })
+    expect(w.find('[data-slot="ed-cover__icon"]').attributes('src')).toBe('icon.png')
+    expect(w.find('[data-slot="ed-cover__mono"]').exists()).toBe(false)
+    expect(w.find('[data-slot="ed-cover__badges"]').text()).toBe('New')
+    w.unmount()
+  })
+
   it('goes back to the generated cover when the picture does not load', async () => {
     const w = mount(GameCover, { props: { title: 'Pocket Quest', color: '#123456', src: 'a.png' } })
     expect(w.find('img').exists()).toBe(true)

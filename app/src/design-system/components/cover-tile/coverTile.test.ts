@@ -1,11 +1,19 @@
-import { describe, expect, it, vi } from 'vitest'
-import { h, nextTick } from 'vue'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { h, nextTick, ref } from 'vue'
 import { dispatchNav } from '@/nav'
 import { scope, useNavHarness } from '@/design-system/components/navHarness'
 import { GameMissing } from '@/design-system/components/game-cover'
+import { MenuItem } from '@/design-system/components/menu'
 import CoverTile from './CoverTile.vue'
 
 useNavHarness()
+
+const settle = async () => {
+  for (let i = 0; i < 6; i++) await nextTick()
+}
+afterEach(() => {
+  delete document.documentElement.dataset.layout
+})
 
 const game = { title: 'Pocket Quest', color: '#3d4a6d', meta: 'GBA · 14 h · today' }
 const open = (root: HTMLElement) => root.querySelector<HTMLElement>('[data-slot="ed-tile__open"]')!
@@ -82,5 +90,61 @@ describe('CoverTile', () => {
     more.click()
     await nextTick()
     expect(menu).toBe(true)
+  })
+
+  it('in TV A opens the details and never plays; Start (the screen) opens the Menu with the game, B closes it', async () => {
+    document.documentElement.dataset.layout = 'tv'
+    const onOpen = vi.fn()
+    const onPlay = vi.fn()
+    const menu = ref(false)
+    const root = await scope(() => [
+      h(
+        CoverTile,
+        {
+          ...game,
+          resume: true,
+          onOpen,
+          onPlay,
+          menu: menu.value,
+          'onUpdate:menu': (v: boolean) => (menu.value = v),
+        },
+        { menu: () => [h(MenuItem, {}, () => 'Choose the cover')] },
+      ),
+    ])
+    open(root).focus()
+    dispatchNav('confirm')
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    expect(onPlay).not.toHaveBeenCalled()
+    menu.value = true
+    await settle()
+    const dialog = document.querySelector('[role="dialog"]')!
+    expect(dialog.textContent).toContain('Pocket Quest')
+    expect(dialog.querySelector('[role="menu"]')).not.toBeNull()
+    dispatchNav('back')
+    await settle()
+    expect(menu.value).toBe(false)
+  })
+
+  it('a game only on Drive is no fault: no warning, its «Play» plays and X in TV too', async () => {
+    const onPlay = vi.fn()
+    const root = await scope(() => [
+      h('div', { 'data-layout': 'tv' }, [h(CoverTile, { ...game, remote: '1.8 GB', onPlay })]),
+    ])
+    const play = root.querySelector<HTMLElement>('[data-slot="ed-tile__actions"] button')!
+    expect(play.hasAttribute('aria-disabled')).toBe(false)
+    expect(play.hasAttribute('aria-describedby')).toBe(false)
+    play.click()
+    open(root).focus()
+    dispatchNav('more')
+    expect(onPlay).toHaveBeenCalledTimes(2)
+  })
+
+  it('X with nothing to do lets the right click through untouched', async () => {
+    const root = await scope(() => [
+      h('div', { 'data-layout': 'tv' }, [h(CoverTile, { ...game, missing: GameMissing.Folder })]),
+    ])
+    const x = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    open(root).dispatchEvent(x)
+    expect(x.defaultPrevented).toBe(false)
   })
 })

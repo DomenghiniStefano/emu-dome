@@ -30,6 +30,17 @@ describe('ContinueCard', () => {
     expect(fresh!.querySelector('[data-slot="ed-continue__from"]')).toBeNull()
   })
 
+  it('shows the last moment, or the save icon without one', async () => {
+    const root = await scope(() => [
+      h(ContinueCard, { ...game, from: 'Slot 3', shot: 'shot.png' }),
+      h(ContinueCard, { ...game, from: 'Game save' }),
+    ])
+    const [withShot, without] = [...root.querySelectorAll('[data-slot="ed-continue__shot"]')]
+    expect(withShot!.querySelector('img')!.getAttribute('src')).toBe('shot.png')
+    expect(without!.querySelector('img')).toBeNull()
+    expect(without!.querySelector('svg')).not.toBeNull()
+  })
+
   it('«Resume» is High on the most recent game only', () => {
     const [lead, rest] = [true, false].map(l =>
       track(mount(ContinueCard, { props: { ...game, from: 'Slot 3', lead: l } })),
