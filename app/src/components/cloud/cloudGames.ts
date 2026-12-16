@@ -6,9 +6,14 @@
 // from Drive (`cloud_games`) joined with the library, never by asking Drive again.
 import type { CloudGame, ConsoleId, LibraryGame } from '@/emu'
 import { fold } from '@/lib/settingsModel'
-import type { ConsoleChip } from '@/components/library/libraryView'
 import { CONSOLES } from '@/components/library/librarySort'
 import type { GameAction } from './cloud'
+
+/** A console chip: «Tutti» (`all`) or one console, with how many games it holds. */
+export interface ConsoleChip {
+  id: ConsoleId | 'all'
+  count: number
+}
 
 export const CloudPlace = {
   /** The game files on this device. */

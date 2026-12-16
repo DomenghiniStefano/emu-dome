@@ -6,7 +6,7 @@ import { useI18n } from '@/i18n/typed'
 import { Chip, ChipVariant } from '@/design-system-legacy/components/chip'
 import type { ConsoleId } from '@/emu'
 import { cn } from '@/design-system-legacy/lib/cn'
-import type { ConsoleChip } from './libraryView'
+import type { ConsoleChip } from './cloudGames'
 
 withDefaults(
   defineProps<{
