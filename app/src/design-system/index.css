@@ -96,3 +96,26 @@
 @custom-variant seg-opts (& [data-slot='ed-seg__opt']);
 @custom-variant qm-actions (& > [data-slot='ed-qm__actions']);
 @custom-variant in-qm-foot ([data-slot='ed-qm__foot'] &);
+
+/* Ridisegno 09: the games' components (game-cover/, cover-tile/, game-row/, continue-card/,
+   details-hero/). A cover tile's open button is a sibling of its cover, a game row's and a continue
+   card's is inside the row: the ring and the TV growth go on the cover or the row while that
+   button has the focus (`tile-focus:` on the cover, `gamerow-focus:` / `continue-focus:` on the
+   row). `cover-one:` / `cover-two:` / `cover-tiny:` are the cover's own width (it is a size
+   container): one letter from 45 px, two initials from 140, no name nor badges under 80 (bundle.css
+   R7, `@container (max-width:79px)`). `light:` the Chiaro theme. The «scene + list» of «Continua a
+   giocare» on the desktop (bundle.css R8): `continues-scene:` the row with two cards or more,
+   `continue-lead:` / `continue-rest:` its first card and the others, `in-continue-lead:` /
+   `in-continue-rest:` their parts. */
+@custom-variant tile-focus (:root[data-nav] [data-slot='ed-tile']:has([data-slot='ed-tile__open']:is(:focus, [data-nav-focus])) &);
+@custom-variant gamerow-focus (:root[data-nav] &:has([data-slot='ed-gamerow__open']:is(:focus, [data-nav-focus])));
+@custom-variant continue-focus (:root[data-nav] &:has([data-slot='ed-continue__open']:is(:focus, [data-nav-focus])));
+@custom-variant cover-one (@container (min-width: 45px) and (max-width: 139.98px));
+@custom-variant cover-two (@container (min-width: 140px));
+@custom-variant cover-tiny (@container (max-width: 79px));
+@custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
+@custom-variant continues-scene (&:has(> [data-slot='ed-continue'] + [data-slot='ed-continue']):not(:where([data-density='touch'] *, [data-layout='tv'] *)));
+@custom-variant continue-lead ([data-slot='ed-continues']:has(> [data-slot='ed-continue'] + [data-slot='ed-continue']):not(:where([data-density='touch'] *, [data-layout='tv'] *)) > &:first-child);
+@custom-variant continue-rest ([data-slot='ed-continues']:has(> [data-slot='ed-continue'] + [data-slot='ed-continue']):not(:where([data-density='touch'] *, [data-layout='tv'] *)) > &:not(:first-child));
+@custom-variant in-continue-lead ([data-slot='ed-continues']:has(> [data-slot='ed-continue'] + [data-slot='ed-continue']):not(:where([data-density='touch'] *, [data-layout='tv'] *)) > [data-slot='ed-continue']:first-child &);
+@custom-variant in-continue-rest ([data-slot='ed-continues']:has(> [data-slot='ed-continue'] + [data-slot='ed-continue']):not(:where([data-density='touch'] *, [data-layout='tv'] *)) > [data-slot='ed-continue']:not(:first-child) &);

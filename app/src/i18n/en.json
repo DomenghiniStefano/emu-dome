@@ -3569,6 +3569,25 @@
     "qm": {
       "resume": "Resume",
       "resumeName": "Resume the game"
+    },
+    "game": {
+      "play": "Play",
+      "resume": "Resume",
+      "playName": "Play: {name}",
+      "resumeName": "Resume: {name}",
+      "open": "Open the details of {name}",
+      "actions": "Actions on the game",
+      "versions": "No versions | {n} version | {n} versions",
+      "remote": "On Google Drive · {size}",
+      "folderMissing": "Folder not reachable",
+      "fileMissing": "The game's file is not there any more. Connect the disk again or add its folder again.",
+      "continueOpen": "{name}: open the game's details",
+      "from": "Resumes from: {from}",
+      "back": "Library",
+      "favAdd": "Add to favourites",
+      "favRemove": "Remove from favourites",
+      "more": "More actions",
+      "setAside": "Set aside"
     }
   }
 }

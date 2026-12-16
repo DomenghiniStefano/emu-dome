@@ -96,6 +96,33 @@ export interface DsTexts {
   /** A quick-menu level's «Riprendi» and its accessible name «Riprendi il gioco». */
   qmResume: string
   qmResumeName: string
+  // Ridisegno 09: the games' components. A game's «…» says `orderMore` («Altre azioni: {name}»).
+  /** «Gioca», «Riprendi», and with the game's name («Gioca: {name}», «Riprendi: {name}»). */
+  gamePlay: string
+  gameResume: string
+  gamePlayName: string
+  gameResumeName: string
+  /** A cover tile's link: «Apri i dettagli di {name}»; its Menu's name: «Azioni sul gioco». */
+  gameOpen: string
+  gameActions: string
+  /** «3 versioni» for `n` regional versions of one game. */
+  gameVersions: (n: number) => string
+  /** A game only on Google Drive: «Su Google Drive · {size}». */
+  gameRemote: string
+  /** Why a game cannot be reached: its folder («Cartella non raggiungibile»), its file (what to do). */
+  gameFolderMissing: string
+  gameFileMissing: string
+  /** A continue card's link («{name}: apri la scheda del gioco») and where it resumes («Riparte da:
+   * {from}»). */
+  continueOpen: string
+  continueFrom: string
+  /** The details head: the way back («Libreria»), the favourites, «Altre azioni». */
+  heroBack: string
+  heroFavAdd: string
+  heroFavRemove: string
+  heroMore: string
+  /** A game whose save could not be read and was moved aside: «Messo da parte». */
+  savesSetAside: string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')

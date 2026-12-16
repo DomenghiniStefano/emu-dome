@@ -36,3 +36,9 @@
   --opacity-hint: 0.7;
   --opacity-tile-note: 0.72;
 }
+/* Ridisegno 09 (pending: a literal in bundle.css with no name yet): in Chiaro a game that cannot be
+   reached goes grey and opaque at this, not at `opacity-muted`, which would wash it out over the
+   light ground (`[data-theme="light"] .ed-cover.is-missing`). */
+@theme static {
+  --opacity-muted-light: 0.55;
+}

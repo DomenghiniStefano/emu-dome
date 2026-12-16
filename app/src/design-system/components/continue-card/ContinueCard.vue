@@ -1,0 +1,147 @@
+<script setup lang="ts">
+// A game in «Continua a giocare» (Kit «ContinueCard»), inside ContinueCards. Drawn only: the
+// screen gives the game (name, colour), its last moment's picture (`shot`), the meta («GBA · 14 h ·
+// oggi») and where it resumes from (`from`: «Automatico», «Slot 3», «Salvataggio del gioco»), and
+// does the actions: `open` (the details, on the Saves tab) and `play`.
+//
+// - One action: «Riprendi» when there is somewhere to resume from (`from`), else «Gioca»; High on
+//   the most recent game (`lead`, the first card: the Library's one accent), Medium on the others.
+//   It takes the name as its description.
+// - The whole card opens the details (its name is the link, `ed-continue__open`); the button sits
+//   above it. In TV there is no button: A on the card resumes (or plays).
+// - `missing`: the picture dimmed, the name `ink-muted`, «Riparte da» stays, why under it; the
+//   button unavailable and described by it.
+import { computed, onMounted, ref, useId, useTemplateRef } from 'vue'
+import { Play, Save } from '@lucide/vue'
+import { Button, ButtonEmphasis } from '@/design-system/components/button'
+import { CardText } from '@/design-system/components/card'
+import { FieldNote, NoteTone } from '@/design-system/components/field'
+import { named } from '@/design-system/components/game'
+import { GameMissing } from '@/design-system/components/game-cover'
+import { GAME_CARD, GAME_WELL, gameColour } from '@/design-system/components/game-cover/gameCover'
+import { Surface } from '@/design-system/lib/surface'
+import { useDsTexts } from '@/design-system/lib/texts'
+import {
+  CONTINUE,
+  CONTINUE_ACTIONS,
+  CONTINUE_BODY,
+  CONTINUE_FROM,
+  CONTINUE_OPEN,
+  CONTINUE_SHOT_ICON,
+  CONTINUE_SHOT_IMAGE,
+  CONTINUE_TEXT,
+  CONTINUE_WARNING,
+  continueShotVariants,
+  continueTitleVariants,
+} from './variants'
+
+const props = defineProps<{
+  title: string
+  color: string
+  /** The last moment's picture. */
+  shot?: string
+  meta: string
+  /** Where it resumes from; none: nothing saved, «Gioca». */
+  from?: string
+  /** The most recent game: «Riprendi» High. */
+  lead?: boolean
+  missing?: GameMissing
+}>()
+const emit = defineEmits<{ open: []; play: [] }>()
+const texts = useDsTexts()
+
+const id = useId()
+const ids = { title: `${id}-title`, warning: `${id}-warning` }
+const colours = computed(() => ({
+  '--game-card': gameColour(props.color, GAME_CARD),
+  '--game-well': gameColour(props.color, GAME_WELL),
+}))
+const describedby = computed(() => (props.missing ? `${ids.title} ${ids.warning}` : ids.title))
+
+// In TV the card has no button: A on it resumes, unless the game cannot be reached (then the
+// details say why); its link is named for what A does. TV is read again on each focus (the layout
+// can change while the card is shown).
+const inTv = (el: Element | null | undefined) => !!el?.closest('[data-layout="tv"]')
+const link = useTemplateRef<HTMLElement>('link')
+const tv = ref(false)
+onMounted(() => (tv.value = inTv(link.value)))
+const resumes = computed(() => tv.value && !props.missing)
+const linkName = computed(() =>
+  named(resumes.value ? texts.value.gameResumeName : texts.value.continueOpen, {
+    name: props.title,
+  }),
+)
+function open(e: MouseEvent) {
+  if (inTv(e.currentTarget as Element) && !props.missing) emit('play')
+  else emit('open')
+}
+</script>
+
+<template>
+  <article
+    data-slot="ed-continue"
+    :data-surface="Surface.Continue"
+    :aria-labelledby="ids.title"
+    :class="CONTINUE"
+    :style="colours"
+  >
+    <span
+      data-slot="ed-continue__shot"
+      aria-hidden="true"
+      :class="continueShotVariants({ missing: missing !== undefined })"
+    >
+      <img
+        v-if="shot"
+        :src="shot"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        :class="CONTINUE_SHOT_IMAGE"
+      />
+      <Save v-else :class="CONTINUE_SHOT_ICON" />
+    </span>
+    <div data-slot="ed-continue__body" :class="CONTINUE_BODY">
+      <h3
+        :id="ids.title"
+        data-slot="ed-card__title"
+        :class="continueTitleVariants({ missing: missing !== undefined })"
+      >
+        <button
+          type="button"
+          data-slot="ed-continue__open"
+          data-ring="inner"
+          :class="CONTINUE_OPEN"
+          ref="link"
+          :aria-label="linkName"
+          @focus="tv = inTv(link)"
+          @click="open"
+        >
+          {{ title }}
+        </button>
+      </h3>
+      <CardText :class="CONTINUE_TEXT">{{ meta }}</CardText>
+      <p v-if="from" data-slot="ed-continue__from" :class="CONTINUE_FROM">
+        {{ named(texts.continueFrom, { from }) }}
+      </p>
+      <div data-slot="ed-continue__actions" :class="CONTINUE_ACTIONS">
+        <Button
+          :emphasis="lead ? ButtonEmphasis.High : ButtonEmphasis.Medium"
+          :icon="Play"
+          :aria-describedby="describedby"
+          :disabled="missing !== undefined"
+          @click="emit('play')"
+          >{{ from ? texts.gameResume : texts.gamePlay }}</Button
+        >
+      </div>
+      <FieldNote
+        v-if="missing"
+        :id="ids.warning"
+        :tone="NoteTone.Warning"
+        :class="CONTINUE_WARNING"
+        >{{
+          missing === GameMissing.File ? texts.gameFileMissing : texts.gameFolderMissing
+        }}</FieldNote
+      >
+    </div>
+  </article>
+</template>

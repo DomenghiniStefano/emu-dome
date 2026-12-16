@@ -86,6 +86,24 @@ export const TEST_TEXTS: DsTexts = {
   conflictKeepName: 'Keep this one: {name}',
   qmResume: 'Resume',
   qmResumeName: 'Resume the game',
+  // Ridisegno 09
+  gamePlay: 'Play',
+  gameResume: 'Resume',
+  gamePlayName: 'Play: {name}',
+  gameResumeName: 'Resume: {name}',
+  gameOpen: 'Open the details of {name}',
+  gameActions: 'Actions on the game',
+  gameVersions: (n: number) => `${n} versions`,
+  gameRemote: 'On Google Drive · {size}',
+  gameFolderMissing: 'Folder not reachable',
+  gameFileMissing: 'The game file is gone.',
+  continueOpen: "{name}: open the game's details",
+  continueFrom: 'Resumes from: {from}',
+  heroBack: 'Library',
+  heroFavAdd: 'Add to favourites',
+  heroFavRemove: 'Remove from favourites',
+  heroMore: 'More actions',
+  savesSetAside: 'Set aside',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */
@@ -138,3 +156,13 @@ export const key = (code: string) =>
   document.activeElement?.dispatchEvent(
     new KeyboardEvent('keydown', { code, key: code, bubbles: true }),
   )
+
+// Fix bindrow: the same wait as `scope`'s, for a part mounted again after the scope (a Banner
+// reopened): Vue drops a click in the millisecond its handler was attached, when another Vue
+// listener (Button's capture guard) ran first.
+export function nextMillisecond() {
+  const now = Date.now()
+  while (Date.now() === now) {
+    // spin
+  }
+}
