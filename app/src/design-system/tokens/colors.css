@@ -484,3 +484,18 @@
 @theme inline reference {
   --color-on-inverse-edge: var(--on-inverse-edge);
 }
+/* Ridisegno 07: an ordered choice's number on `ink` at 10 % (bundle.css `.ed-order > li::before`);
+   the light theme's accent circle keeps a dark inner edge at 18 % (`.ed-swatch`, #0000002e). Names
+   not in the Kit. */
+:root,
+[data-theme] {
+  --order-num: color-mix(in srgb, var(--ink) 10%, transparent);
+  --swatch-edge: transparent;
+}
+[data-theme='light'] {
+  --swatch-edge: #0000002e;
+}
+@theme inline reference {
+  --color-order-num: var(--order-num);
+  --color-swatch-edge: var(--swatch-edge);
+}

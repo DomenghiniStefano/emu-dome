@@ -30,6 +30,8 @@ import {
   SELECT_CHEVRON,
   SELECT_INLINE_CHEVRON,
   SELECT_INLINE_VALUE,
+  SELECT_LONG,
+  SELECT_SHORT,
   SELECT_LIST,
   SELECT_MARK,
   SELECT_MARK_GLYPH,
@@ -57,7 +59,8 @@ const props = withDefaults(
 const model = defineModel<string>({ required: true })
 
 const inline = computed(() => props.form === SelectForm.Inline)
-const chosen = computed(() => props.options.find(o => o.value === model.value)?.label ?? '')
+const chosenOption = computed(() => props.options.find(o => o.value === model.value))
+const chosen = computed(() => chosenOption.value?.label ?? '')
 
 // The field in CSS px, so the list lands under it at any interface scale, and the window as the
 // edge it is kept inside (lib/zoomed.ts).
@@ -77,7 +80,12 @@ const reference = computed(() => (trigger.value ? zoomedReference(trigger.value.
       :title="inline ? undefined : chosen"
       :class="cn(selectVariants({ form }), props.class)"
     >
-      <span :class="inline ? SELECT_INLINE_VALUE : SELECT_VALUE">{{ chosen }}</span>
+      <span :class="inline ? SELECT_INLINE_VALUE : SELECT_VALUE"
+        ><template v-if="chosenOption?.short"
+          ><span :class="SELECT_LONG">{{ chosen }}</span
+          ><span :class="SELECT_SHORT">{{ chosenOption.short }}</span></template
+        ><template v-else>{{ chosen }}</template></span
+      >
       <SelectIcon as-child>
         <ChevronDown :class="inline ? SELECT_INLINE_CHEVRON : SELECT_CHEVRON" aria-hidden="true" />
       </SelectIcon>

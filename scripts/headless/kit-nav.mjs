@@ -211,7 +211,8 @@ await pad('down')
 check('ds slider: down leaves it', await js('document.activeElement !== window.__thumb'), true)
 
 // Select: A opens on the chosen option, a step moves, A picks and closes; B closes.
-const dsField = '[data-slot="ed-select"]'
+// Ridisegno 07: inside the Select section (the ScopeBar's, sorted before it, has one too).
+const dsField = '#select [data-slot="ed-select"]'
 await focus(dsField)
 await pad('confirm')
 check('ds select: A opens the list', await js('!!document.querySelector("[role=listbox]")'), true)
@@ -226,7 +227,7 @@ await pad('back')
 check('ds select: B closes', await js('!!document.querySelector("[role=listbox]")'), false)
 
 // DateTimeField: A enters the parts, the arrows change one, B leaves them.
-const dt = '[data-slot="ed-datetime"]'
+const dt = '#datetimefield [data-slot="ed-datetime"]'
 await focus(dt)
 await pad('confirm')
 check('ds datetime: A enters a part', await js('document.activeElement.getAttribute("role")'), 'spinbutton')
@@ -330,6 +331,47 @@ check('ds bind tv: another row is not', (await rowBg('B')) !== bright, true)
 await send('Page.navigate', { url: `${baseUrl}#kit` })
 await sleep(3500)
 check('sidenav: the Kit page does not scroll at load', await js('document.querySelector("main").scrollTop'), 0)
+
+// Ridisegno 07: SettingRow and ScopeBar (the Kit's samples), what happy-dom cannot run: a press on a
+// row that is its Switch's label, Reka's arrows on the accent circles, the TV row's ◀ ▶ and X.
+const settingRow = title =>
+  `[...document.querySelectorAll('[data-slot="ed-setting"]')].find(r => r.querySelector('[data-slot="ed-setting__title"]')?.textContent === ${JSON.stringify(title)})`
+await send('Page.navigate', { url: `${baseUrl}?ds&setting#kit` })
+await sleep(3500)
+const groupSwitch = `${settingRow('Raggruppa le versioni dello stesso gioco')}.querySelector('input')`
+await js(`${settingRow('Raggruppa le versioni dello stesso gioco')}.querySelector('[data-slot="ed-setting__desc"]').click()`)
+check('ds setting: a press on the row changes its Switch', await js(`${groupSwitch}.checked`), false)
+await js(`${settingRow('Pressione ripetuta (turbo)')}.click()`)
+check('ds setting: a press on a «Prossimamente» row changes nothing', await js(`${settingRow('Pressione ripetuta (turbo)')}.querySelector('input').checked`), false)
+const accent = '[data-slot="ed-swatch"][aria-checked="true"]'
+await focus(accent)
+await press('ArrowRight')
+check('ds swatches: ArrowRight chooses the next circle', await attr(accent, 'aria-label'), 'Blu')
+check('ds swatches: the name follows', await js(`document.activeElement.closest('[data-slot="ed-swatches"]').querySelector('[data-slot="ed-swatches__name"]').textContent`), 'Blu')
+const reset = `[...document.querySelectorAll('[data-slot="ed-setting__origin"] button')].find(b => b.textContent.trim() === 'Ripristina' && b.closest('[data-slot="ed-setting"]').querySelector('[data-slot="ed-seg"]'))`
+await js(`${reset}.focus()`)
+await pad('confirm')
+check('ds setting: after «Ripristina» the focus is on the row\'s chosen option', await js('document.activeElement.getAttribute("aria-checked")'), 'true')
+const level = '[data-slot="ed-scope__opt"] input'
+await focus(level)
+await pad('right')
+// The console's level: the step lands on it (its radio, or its Select, where A opens the consoles).
+check('ds scope: a step moves to the next level', await js(`document.activeElement.closest('[data-slot="ed-scope__opt"]') === document.querySelectorAll('[data-slot="ed-scope__opt"]')[1]`), true)
+check('ds scope: moving does not choose', await js(`document.querySelectorAll('${level}')[0].checked`), true)
+// The second bar (three levels, the game's chosen): A on «Tutti i giochi» chooses it.
+await js(`document.querySelectorAll('${level}')[2].focus()`)
+await pad('confirm')
+check('ds scope: A chooses', await js(`document.querySelectorAll('${level}')[2].checked`), true)
+await send('Page.navigate', { url: `${baseUrl}?ds&density=tv&nav&setting#kit` })
+await sleep(3500)
+await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+const sizeRow = settingRow('Dimensione dell’immagine')
+await js(`${sizeRow}.querySelector('[aria-checked="true"]').focus()`)
+await pad('right')
+check('ds setting tv: ▶ chooses the next option', await js(`${sizeRow}.querySelector('[aria-checked="true"]').textContent.trim()`), 'Riempi')
+check('ds setting tv: the row is surface-bright', await js(`getComputedStyle(${sizeRow}).backgroundColor`), bright)
+await pad('more')
+check('ds setting tv: X resets the row', await js(`!${sizeRow}.querySelector('[data-slot="ed-setting__mark"]')`), true)
 
 ws.close()
 await fetch(`http://127.0.0.1:${cdpPort}/json/close/${target.id}`)

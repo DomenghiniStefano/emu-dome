@@ -240,3 +240,21 @@ From `app/`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format`; from the
   MenuSeparator. `components/popover/`: Popover, PopoverPanel, GroupLabel.
 - `components/snackbar/`: Snackbar and SnackbarHost (one at a time, its queue in `snackbar.ts`).
 - `components/overlay.ts`: what they share (where they open, read at each opening; the first focus).
+
+<!-- Ridisegno 07 -->
+## Settings components (Trello «Ridisegno 07»)
+
+- `components/setting-row/`: SettingRow (a setting's row: name, description, «Modificato», the
+  origin line, the control in its slot, beside / under / kept beside by `SettingLayout`; a `label`
+  row for a Switch; locked, «Prossimamente», highlighted, a game's summary; in TV ◀ ▶ choose among
+  the control's radios and X resets, through a capture keydown on the row (the arrow nav.ts sends a
+  roving item, taken only when it chooses) and its `contextmenu` (X)), SettingOrder (an
+  ordered choice with its Dialog), Swatches (the accent circles). Drawn only: the screens give the
+  catalogue's data (cards 24 and 25).
+- `components/scope-bar/`: ScopeBar (the level the Settings change, the Segmented's look; the
+  console's Select; «Solo le modificate»; the row with no levels; `step(dir)` for L2 / R2).
+- `components/setting.ts`: what SettingRow and BindingRow share (the name's line, «Modificato», the
+  origin line and its Button).
+- A slot whose name has `__` is selected in index.css (`lead-after-lead:`, `in-popover-body:`),
+  never inside a class's brackets (#460: the escape makes Tailwind generate a class the element does
+  not carry).

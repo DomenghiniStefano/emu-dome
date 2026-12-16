@@ -213,3 +213,9 @@
   --grid-template-columns-pad-faces-two: repeat(2, var(--pk-face));
   --grid-template-rows-pad-faces-two: repeat(2, var(--pk-face));
 }
+/* Ridisegno 07: a setting's control beside its name takes at most 55 % of the row (bundle.css 653);
+   the chosen accent's name keeps 7em beside the circles (1227). Names not in the Kit. */
+@theme static {
+  --container-setting-control: 55%;
+  --container-swatch-name: 7em;
+}

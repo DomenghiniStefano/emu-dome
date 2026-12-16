@@ -16,3 +16,7 @@ export const SWITCH_KNOB =
 
 // The words take the row's free width, pushing the switch to its end.
 export const SWITCH_TEXT = 'flex-1'
+
+// Ridisegno 07: the switch alone in a row that is its label (`labelledby`): just the track, its
+// native input under it for nav.ts's steps.
+export const SWITCH_BARE = 'relative flex flex-none items-center'

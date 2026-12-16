@@ -63,6 +63,19 @@ export const TEST_TEXTS: DsTexts = {
   testerNothing: 'nothing',
   testerExit: 'Press {key} to stop trying',
   padMenu: 'Quick menu',
+  // Ridisegno 07
+  settingInherited: 'As in «{level}»',
+  settingUseLevel: 'Use the value of «{level}»',
+  settingUseLevelName: 'Use the value of «{level}»: {name}',
+  orderEdit: 'Edit the list',
+  orderHint: 'They take turns in this order. To move one, use «…».',
+  orderMore: 'More actions: {name}',
+  orderUp: 'Move up',
+  orderDown: 'Move down',
+  scopeLabel: 'You are changing the settings of',
+  scopeChangedOnly: 'Changed only',
+  scopeAppWide: 'They apply to the whole app.',
+  scopeConsole: 'Console: {name}',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

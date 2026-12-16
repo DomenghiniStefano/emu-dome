@@ -23,20 +23,22 @@ import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/b
 import { CaptureField } from '@/design-system/components/capture-field'
 import { FieldNote, NoteTone } from '@/design-system/components/field'
 import { Kbd } from '@/design-system/components/kbd'
+import {
+  SETTING_BADGE,
+  SETTING_HEAD,
+  SETTING_MARK,
+  SETTING_ORIGIN,
+  SETTING_RESET,
+} from '@/design-system/components/setting'
 import { useDsTexts } from '@/design-system/lib/texts'
 import {
   BINDING_ANNOUNCE,
-  BINDING_BADGE,
   BINDING_CAPTURE,
   BINDING_CONTROL,
   BINDING_FIXED,
-  BINDING_MARK,
-  BINDING_ORIGIN,
-  BINDING_RESET,
   BINDING_RESOLVE,
   BINDING_ROW,
   BINDING_TITLE,
-  BINDING_TITLE_ROW,
   BINDING_WHERE,
   bindingTextVariants,
   bindingVariants,
@@ -138,26 +140,26 @@ async function choose(choice: 'move' | 'swap' | 'cancel') {
         data-slot="ed-setting__text"
         :class="bindingTextVariants({ top: origin || warning !== undefined })"
       >
-        <div data-slot="ed-setting__head" :class="BINDING_TITLE_ROW">
+        <div data-slot="ed-setting__head" :class="SETTING_HEAD">
           <span :id="ids.title" data-slot="ed-setting__title" :class="BINDING_TITLE">{{
             title
           }}</span>
-          <span v-if="modified" :id="ids.mark" data-slot="ed-setting__mark" :class="BINDING_MARK">{{
+          <span v-if="modified" :id="ids.mark" data-slot="ed-setting__mark" :class="SETTING_MARK">{{
             texts.settingModified
           }}</span>
-          <Badge v-if="badge" :id="ids.badge" :class="BINDING_BADGE">{{ badge }}</Badge>
+          <Badge v-if="badge" :id="ids.badge" :class="SETTING_BADGE">{{ badge }}</Badge>
         </div>
         <FieldNote v-if="warning" :id="ids.warning" :tone="NoteTone.Warning">{{
           warning
         }}</FieldNote>
-        <div v-if="origin" :id="ids.origin" data-slot="ed-setting__origin" :class="BINDING_ORIGIN">
+        <div v-if="origin" :id="ids.origin" data-slot="ed-setting__origin" :class="SETTING_ORIGIN">
           <template v-if="listening">{{ cancelHint }}</template>
           <Button
             v-else
             :emphasis="ButtonEmphasis.Low"
             :size="ButtonSize.Small"
             :icon="Undo2"
-            :class="BINDING_RESET"
+            :class="SETTING_RESET"
             :aria-label="texts.settingResetName.replace('{name}', title)"
             @click="emit('reset')"
             >{{ texts.settingReset }}</Button

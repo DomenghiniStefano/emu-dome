@@ -37,4 +37,17 @@ export const dsTexts = (): DsTexts => ({
   testerNothing: t('ds.tester.nothing'),
   testerExit: t('ds.tester.exit', { key: '{key}' }),
   padMenu: t('ds.pad.menu'),
+  // Ridisegno 07
+  settingInherited: t('ds.setting.inherited', { level: '{level}' }),
+  settingUseLevel: t('ds.setting.useLevel', { level: '{level}' }),
+  settingUseLevelName: t('ds.setting.useLevelName', { level: '{level}', name: '{name}' }),
+  orderEdit: t('ds.order.edit'),
+  orderHint: t('ds.order.hint'),
+  orderMore: t('ds.order.more', { name: '{name}' }),
+  orderUp: t('ds.order.up'),
+  orderDown: t('ds.order.down'),
+  scopeLabel: t('ds.scope.label'),
+  scopeChangedOnly: t('ds.scope.changedOnly'),
+  scopeAppWide: t('ds.scope.appWide'),
+  scopeConsole: t('ds.scope.console', { name: '{name}' }),
 })

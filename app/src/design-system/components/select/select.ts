@@ -2,5 +2,7 @@
 export interface SelectOption {
   value: string
   label: string
+  /** Ridisegno 07: a shorter name the field shows on the phone (a ScopeBar's console, «DS»). */
+  short?: string
   disabled?: boolean
 }

@@ -76,3 +76,9 @@
     }
   }
 }
+
+/* Ridisegno 07: an accent circle not chosen grows a little under the pointer (bundle.css
+   `.ed-swatch:not([aria-checked="true"]):hover`, a literal there). Name not in the Kit. */
+:root {
+  --scale-swatch-hover: 1.08;
+}

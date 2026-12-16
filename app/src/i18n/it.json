@@ -3510,7 +3510,23 @@
     "setting": {
       "modified": "Modificato",
       "reset": "Ripristina",
-      "resetName": "Ripristina: {name}"
+      "resetName": "Ripristina: {name}",
+      "inherited": "Come in «{level}»",
+      "useLevel": "Usa il valore di «{level}»",
+      "useLevelName": "Usa il valore di «{level}»: {name}"
+    },
+    "order": {
+      "edit": "Modifica l’elenco",
+      "hint": "Si alternano in quest’ordine. Per spostarne uno usa «…».",
+      "more": "Altre azioni: {name}",
+      "up": "Sposta su",
+      "down": "Sposta giù"
+    },
+    "scope": {
+      "label": "Stai cambiando le impostazioni di",
+      "changedOnly": "Solo le modificate",
+      "appWide": "Valgono per tutta l’app.",
+      "console": "Console: {name}"
     },
     "bind": {
       "head": {

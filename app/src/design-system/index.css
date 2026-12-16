@@ -80,3 +80,12 @@
 /* Ridisegno 04: `has-nav-focus:` something inside has the focus ring (the `nav-focus:` rule one
    level up): a list row in TV whose own control has the focus is lit as the focus' unit. */
 @custom-variant has-nav-focus (:root[data-nav] &:has(:focus, [data-nav-focus]));
+
+/* Ridisegno 07 (#460): a slot with `__` in its name is selected here, never in a class's brackets:
+   there `\_` (to keep Tailwind from reading `_` as a space) has to be `\\_` in a TS string, and the
+   class Tailwind then generates is not the one the element carries, so the rule never applies.
+   `lead-after-lead:` a list row with an icon right after another one (bundle.css `.ed-item:has(>
+   .ed-item__lead) + .ed-item:has(> .ed-item__lead)`); `in-popover-body:` inside a Popover's body
+   (`.ed-popover__body > .ed-list`, which outweighs the group's own ground there too). */
+@custom-variant lead-after-lead ([data-slot='ed-item']:has(> [data-slot='ed-item__lead']) + &:has(> [data-slot='ed-item__lead']));
+@custom-variant in-popover-body ([data-slot='ed-popover__body'] &);
