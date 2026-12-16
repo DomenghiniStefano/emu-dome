@@ -152,9 +152,10 @@ export function sizeLabel(bytes: number): string {
 function locale(): string {
   return i18n.global.locale.value
 }
-/** The zone the user's system is set to, passed to the formats explicitly. */
-const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
-const dateContext = (now: number): DateContext => ({ locale: locale(), timeZone: ZONE, now })
+/** The zone the user's system is set to, read at each call (it can change while the app runs: a
+ * laptop that travels), passed to the formats explicitly. */
+const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
+const dateContext = (now: number): DateContext => ({ locale: locale(), timeZone: zone(), now })
 const format = (ms: number, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(locale(), options).format(new Date(ms))
 const relative = () => new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' })
