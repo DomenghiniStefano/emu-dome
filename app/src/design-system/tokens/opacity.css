@@ -29,6 +29,13 @@
 @theme static {
   --opacity-count: 0.7;
 }
+/* Ridisegno 10 (pending, literals in bundle.css): a speed's multiplier in the quick menu's
+   Segmented, fainter on the chosen option (`.ed-qm .ed-seg__opt[aria-checked="true"] small`, .7),
+   and a quick-menu tile's «Slot N» under its name (`.ed-qm__actions--tiles .ed-qm__note`, .72). */
+@theme static {
+  --opacity-hint: 0.7;
+  --opacity-tile-note: 0.72;
+}
 /* Ridisegno 09 (pending: a literal in bundle.css with no name yet): in Chiaro a game that cannot be
    reached goes grey and opaque at this, not at `opacity-muted`, which would wash it out over the
    light ground (`[data-theme="light"] .ed-cover.is-missing`). */

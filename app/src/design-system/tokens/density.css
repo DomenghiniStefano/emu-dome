@@ -347,6 +347,100 @@
   --d-scope-cols: minmax(min-content, 1fr);
   --d-scope-icon: var(--d-icon);
 }
+
+/* Ridisegno 10: the quick menu's and the saves' density variables (bundle.css 1059-1061, 1078-1080).
+   - `--d-slot-w`: a SlotTile grid's narrowest column, 160 / 140 / 240.
+   - `--d-tool-w`, `--d-tool-h`: a ToolTiles grid's narrowest column and a tile's height. The phone's
+     tile is 72 (bundle.css 1568 `[data-density="touch"] .ed-tool{min-height:72px}` beats the 76 the
+     variable declares, and nothing else on the phone reads it). */
+:root,
+[data-density],
+[data-layout] {
+  --d-slot-w: 160px;
+  --d-tool-w: 120px;
+  --d-tool-h: 64px;
+  /* Name not in the Kit: a low tool tile (`ed-tools--low`) is two thirds as tall (bundle.css 1262). */
+  --d-tool-low-h: calc(var(--d-tool-h) * 2 / 3);
+  /* A quick settings grid's narrowest column (1098-1100). */
+  --d-qset-w: 176px;
+  /* The quick menu's panel (1018-1020). */
+  --d-qm-w: 640px;
+  /* Names not in the Kit:
+     - `--d-qm-side-w`: its side panel (`ed-qm--side`), 780 on the desktop and in TV (1258), 300 on
+       the phone (1346).
+     - `--d-qm-pad-t`, `--d-qm-pad-x`, `--d-qm-pad-b`: its padding, the dialog's (995); the phone's
+       sheet 28 16 and 16 over the system's bar (1557, 1629). The foot and the action bar reach its
+       edges by the same values.
+     - `--d-qm-max-h`: never taller than the window less 48, on the phone less 32 (995, 1021), in TV
+       less the margins, the safe area and the ButtonBar under it (1254). */
+  --d-qm-side-w: 780px;
+  --d-qm-pad-t: var(--d-dialog-pad);
+  --d-qm-pad-x: var(--d-dialog-pad);
+  --d-qm-pad-b: var(--d-dialog-pad);
+  --d-qm-max-h: calc(100dvh - var(--spacing-12));
+  /* Names not in the Kit, its formulas: the Low that undoes a save in the status line pulls back by
+     half its padding (1017); a level's «Riprendi» lines up with the level's title (1243). */
+  --d-qm-status-pull: calc(var(--d-pad-x-sm) * -0.5);
+  /* The action bar's bottom padding: 12, on the phone over the system's bar (1269, 1631). */
+  --d-actionbar-pb: var(--spacing-3);
+  --d-qm-resume-top: calc(
+    var(--d-caption-lh) + var(--spacing-1) + (var(--d-heading-lh) - var(--d-ctl-sm)) / 2
+  );
+  /* Names not in the Kit: the gaps and paddings drawn for TV at 1920 x 1080, scaled by
+     `--tv-scale` there. The panel's sections 20 · 12 · 24 apart (995, 1557, 1254); its head 12, TV 16;
+     a section's title over its content 8, TV 12 (1035, 1253); the slots, the tools and the quick
+     settings 8, TV 16 (1065, 1035); a quick setting's padding 8 12, TV 12 16, its lines 4 apart, in
+     TV 12 · 24 (1086, 1101); TV's saves: the slots and their actions 24 apart, the actions 16
+     (1907, 1908, read by `tv:` classes only). */
+  --d-qm-gap: var(--spacing-5);
+  --d-qm-head-gap: var(--spacing-3);
+  --d-qm-sec-gap: var(--spacing-2);
+  --d-slots-gap: var(--spacing-2);
+  --d-tools-gap: var(--spacing-2);
+  --d-qset-gap: var(--spacing-2);
+  --d-qset-item-pad-x: var(--spacing-3);
+  --d-qset-item-pad-y: var(--spacing-2);
+  --d-qset-item-gap-x: var(--spacing-1);
+  --d-qset-item-gap-y: var(--spacing-1);
+}
+[data-density='touch'] {
+  --d-qm-gap: var(--spacing-3);
+  --d-slot-w: 140px;
+  --d-tool-w: 72px;
+  --d-tool-h: 72px;
+  --d-qset-w: 100%;
+  --d-qm-w: 100%;
+  --d-qm-side-w: 300px;
+  --d-qm-pad-t: var(--spacing-7);
+  --d-qm-pad-x: var(--spacing-4);
+  --d-qm-pad-b: calc(var(--spacing-4) + var(--safe-b));
+  --d-qm-max-h: calc(100dvh - var(--spacing-8));
+  --d-actionbar-pb: calc(var(--spacing-3) + var(--safe-b));
+}
+[data-layout='tv'] {
+  --d-slot-w: calc(240px * var(--tv-scale));
+  --d-tool-w: calc(200px * var(--tv-scale));
+  --d-tool-h: calc(120px * var(--tv-scale));
+  --d-qset-w: 100%;
+  --d-qm-w: calc(1120px * var(--tv-scale));
+  --d-qm-side-w: calc(780px * var(--tv-scale));
+  --d-qm-max-h: calc(100dvh - 48px * var(--tv-scale) - var(--layout-margin-y-tv) - var(--d-ctl-lg));
+  --d-qm-pad-t: calc(32px * var(--tv-scale));
+  --d-qm-pad-x: calc(32px * var(--tv-scale));
+  --d-qm-pad-b: calc(32px * var(--tv-scale));
+  --d-qm-gap: calc(24px * var(--tv-scale));
+  --d-qm-head-gap: calc(16px * var(--tv-scale));
+  --d-qm-sec-gap: calc(12px * var(--tv-scale));
+  --d-slots-gap: calc(16px * var(--tv-scale));
+  --d-tools-gap: calc(16px * var(--tv-scale));
+  --d-qset-gap: calc(16px * var(--tv-scale));
+  --d-qset-item-pad-x: calc(16px * var(--tv-scale));
+  --d-qset-item-pad-y: calc(12px * var(--tv-scale));
+  --d-qset-item-gap-x: calc(24px * var(--tv-scale));
+  --d-qset-item-gap-y: calc(12px * var(--tv-scale));
+  --d-qm-saves-gap: calc(24px * var(--tv-scale));
+  --d-qm-saves-actions-gap: calc(16px * var(--tv-scale));
+}
 /* Ridisegno 09: the games' components. The Kit's `--d-tile-w` (a cover tile's least column, bundle.css
    `.ed-root … --d-tile-w`); names not in the Kit, for the values bundle.css writes on its density
    selectors (Fase 3 «Libreria», R7, R8, DS v2.1):

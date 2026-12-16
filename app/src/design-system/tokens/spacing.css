@@ -219,3 +219,33 @@
   --container-setting-control: 55%;
   --container-swatch-name: 7em;
 }
+/* Ridisegno 10: the grids that fill themselves from a density variable (inline, so the variable is
+   read where the grid is): slots (`ed-slots`, bundle.css 1039) and tools (`ed-tools`, 1068). */
+@theme inline reference {
+  --grid-template-columns-slots: repeat(auto-fill, minmax(var(--d-slot-w), 1fr));
+  --grid-template-columns-tools: repeat(auto-fit, minmax(min(100%, var(--d-tool-w)), 1fr));
+  /* Quick settings (`ed-qset`, 1085); in TV a tile is its text and a stepper of 400 (1101); the
+     stepper is ‹ value › (`ed-stepper`, 1088). */
+  --grid-template-columns-qset: repeat(auto-fill, minmax(var(--d-qset-w), 1fr));
+  --grid-template-columns-qset-item-tv: minmax(0, 1fr) calc(400px * var(--tv-scale));
+  --grid-template-columns-stepper: auto minmax(0, 1fr) auto;
+  /* A save conflict's facts: the labels' column 7.5em wide (`.ed-conflict .ed-facts`, 1123). */
+  --grid-template-columns-conflict-facts: 7.5em minmax(0, 1fr);
+}
+/* Ridisegno 10: a phone's quick-menu strip slot is 120 wide (bundle.css 1063); the quick menu's
+   bottom panel 1040 (`ed-qm--bottom`, 1351) and its wide TV panel up to 1600 (`ed-qm--wide`, 1906);
+   the wide panel's saves: the slots and a column of 480 for Carica and Salva (`ed-qm__saves`, 1907);
+   in TV the side panel keeps the ButtonBar's room at its foot (1259). Names not in the Kit. */
+@theme static {
+  --spacing-slot-strip: 120px;
+  /* The phone sheet's handle, 36 wide (1558). */
+  --spacing-qm-handle: 36px;
+  --container-qm-bottom: 1040px;
+}
+@theme inline reference {
+  --container-qm-wide: min(calc(1600px * var(--tv-scale)), 100%);
+  --grid-template-columns-qm-saves-tv: minmax(0, 1fr) calc(480px * var(--tv-scale));
+  --spacing-qm-side-tv: calc(
+    var(--layout-margin-y-tv) + var(--size-control-lg-tv) + 24px * var(--tv-scale)
+  );
+}

@@ -499,3 +499,15 @@
   --color-order-num: var(--order-num);
   --color-swatch-edge: var(--swatch-edge);
 }
+/* Ridisegno 10: the ink veil the Kit writes as a mix with no name: `ink` at 6 % under a quick
+   setting's tile and a quick-menu page (bundle.css 1086, 1006), at 4 % under a slot's picture that
+   has none (1046). Names not in the Kit. */
+:root,
+[data-theme] {
+  --ink-veil: color-mix(in srgb, var(--ink) 6%, transparent);
+  --ink-veil-low: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+@theme inline reference {
+  --color-ink-veil: var(--ink-veil);
+  --color-ink-veil-low: var(--ink-veil-low);
+}

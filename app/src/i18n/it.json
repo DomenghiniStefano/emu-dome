@@ -3553,6 +3553,23 @@
     "pad": {
       "menu": "Menu rapido"
     },
+    "slot": {
+      "empty": "Vuoto"
+    },
+    "qset": {
+      "previous": "Valore precedente: {name}",
+      "next": "Valore successivo: {name}",
+      "trial": "In prova"
+    },
+    "conflict": {
+      "newest": "Più recente",
+      "keep": "Tieni questa",
+      "keepName": "Tieni questa: {name}"
+    },
+    "qm": {
+      "resume": "Riprendi",
+      "resumeName": "Riprendi il gioco"
+    },
     "game": {
       "play": "Gioca",
       "resume": "Riprendi",

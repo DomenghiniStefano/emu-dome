@@ -76,6 +76,16 @@ export const TEST_TEXTS: DsTexts = {
   scopeChangedOnly: 'Changed only',
   scopeAppWide: 'They apply to the whole app.',
   scopeConsole: 'Console: {name}',
+  // Ridisegno 10
+  slotEmpty: 'Empty',
+  qsetPrevious: 'Previous value: {name}',
+  qsetNext: 'Next value: {name}',
+  qsetTrial: 'On trial',
+  conflictNewest: 'Newer',
+  conflictKeep: 'Keep this one',
+  conflictKeepName: 'Keep this one: {name}',
+  qmResume: 'Resume',
+  qmResumeName: 'Resume the game',
   // Ridisegno 09
   gamePlay: 'Play',
   gameResume: 'Resume',

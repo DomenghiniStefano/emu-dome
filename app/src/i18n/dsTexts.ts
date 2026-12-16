@@ -50,6 +50,16 @@ export const dsTexts = (): DsTexts => ({
   scopeChangedOnly: t('ds.scope.changedOnly'),
   scopeAppWide: t('ds.scope.appWide'),
   scopeConsole: t('ds.scope.console', { name: '{name}' }),
+  // Ridisegno 10
+  slotEmpty: t('ds.slot.empty'),
+  qsetPrevious: t('ds.qset.previous', { name: '{name}' }),
+  qsetNext: t('ds.qset.next', { name: '{name}' }),
+  qsetTrial: t('ds.qset.trial'),
+  conflictNewest: t('ds.conflict.newest'),
+  conflictKeep: t('ds.conflict.keep'),
+  conflictKeepName: t('ds.conflict.keepName', { name: '{name}' }),
+  qmResume: t('ds.qm.resume'),
+  qmResumeName: t('ds.qm.resumeName'),
   // Ridisegno 09
   gamePlay: t('ds.game.play'),
   gameResume: t('ds.game.resume'),
