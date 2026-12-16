@@ -3,6 +3,7 @@
 // salvataggio»), the text what to do, in two lines at most. `actions` slot: at most two Buttons;
 // the one that solves it may be the High if the view has no other. `foot` slot: what can be
 // imported. Framed: `dropping` while a drag is over it (the drag itself is the caller's).
+// Ridisegno 21: the `text` slot in place of the `text` prop, for a text holding Kbds (E03's «L3 R»).
 import type { Component, HTMLAttributes } from 'vue'
 import { cn } from '@/design-system/lib/cn'
 import {
@@ -44,7 +45,9 @@ const props = withDefaults(
       <component :is="icon" :class="EMPTY_ICON" aria-hidden="true" />
     </span>
     <p data-slot="ed-empty__title" :class="EMPTY_TITLE">{{ title }}</p>
-    <p v-if="text" data-slot="ed-empty__text" :class="EMPTY_TEXT">{{ text }}</p>
+    <p v-if="text || $slots.text" data-slot="ed-empty__text" :class="EMPTY_TEXT">
+      <slot name="text">{{ text }}</slot>
+    </p>
     <div v-if="$slots.actions && shape !== EmptyStateShape.Compact" :class="EMPTY_ACTIONS">
       <slot name="actions" />
     </div>
