@@ -36,6 +36,7 @@ const merge = extendTailwindMerge({
       'border-w': [{ border: themeKeys(border, ThemeNamespace.BorderWidth) }],
       'outline-w': [{ outline: themeKeys(border, ThemeNamespace.OutlineWidth) }],
       'outline-offset': [{ 'outline-offset': themeKeys(border, ThemeNamespace.OutlineOffset) }],
+      'grid-cols': [{ 'grid-cols': themeKeys(spacing, ThemeNamespace.GridTemplateColumns) }],
     },
   },
 })
