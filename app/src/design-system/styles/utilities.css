@@ -211,6 +211,14 @@
     transform: translate(-50%, -50%);
   }
 }
+
+/* Ridisegno 11: the haze changes colour in `duration-ambient` when the game in front changes (its
+   `cover-1/2/3` are registered colours, tokens/colors.css, so they fade instead of jumping). */
+@utility haze-ambient {
+  transition-property: --cover-1, --cover-2, --cover-3;
+  transition-duration: var(--duration-ambient);
+  transition-timing-function: var(--ease-out);
+}
 /* Ridisegno 10: the quick menu's panel over the game (`.ed-qm`, bundle.css 995, 1556): the thick
    glass with its blur and the topmost shadow; on the phone a solid `surface-high` sheet with no blur
    and no shadow (1557), which is also its action bar's ground (`--surface-sheet`). Name not in the

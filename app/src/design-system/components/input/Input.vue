@@ -7,6 +7,8 @@
 // - `type`: InputType.Text, or InputType.Search (the lens first, a pill; named by its placeholder,
 //   which says where it searches: pass the same text as `aria-label`). A search holding text shows
 //   «Cancella» (the design system's own text, `useDsTexts`) at its end, and Esc empties it before going anywhere else.
+//   InputType.Palette (CommandPalette's): a search drawn large, no edge and no ring; its Esc closes
+//   the palette.
 // - `icon`: a Lucide icon at the start (a search's lens by default).
 // - `invalid`: an error is shown under it (`aria-invalid`; Field gives it).
 // - `disabled`: a form's field that cannot be changed now, native `disabled`; the reason in the
@@ -20,7 +22,7 @@ import { cn } from '@/design-system/lib/cn'
 import { useDsTexts } from '@/design-system/lib/texts'
 import { FIELD_ICON, FieldBoxKind, fieldBoxVariants } from '@/design-system/components/fieldBox'
 import InputAction from './InputAction.vue'
-import { INPUT_DISABLED, INPUT_EL, InputType } from './variants'
+import { INPUT_DISABLED, INPUT_EL, INPUT_PALETTE, INPUT_PALETTE_ICON, InputType } from './variants'
 
 defineOptions({ inheritAttrs: false })
 
@@ -36,9 +38,13 @@ const props = withDefaults(
 )
 const model = defineModel<string>({ default: '' })
 
-const search = computed(() => props.type === InputType.Search)
+const palette = computed(() => props.type === InputType.Palette)
+const search = computed(() => props.type === InputType.Search || palette.value)
 const lead = computed(() => props.icon ?? (search.value ? Search : undefined))
-const clearable = computed(() => search.value && !props.disabled && model.value !== '')
+// The palette has no clear X (the Kit draws none: Esc closes, the phone's arrow goes back).
+const clearable = computed(
+  () => search.value && !palette.value && !props.disabled && model.value !== '',
+)
 const input = ref<HTMLInputElement | null>(null)
 const texts = useDsTexts()
 
@@ -48,8 +54,9 @@ function clear() {
 }
 
 // Esc in a search with text empties it, and goes no further (not a page's «back»).
+// The palette's Esc is the palette's: it closes.
 function escape(e: KeyboardEvent) {
-  if (!clearable.value) return
+  if (!clearable.value || palette.value) return
   e.preventDefault()
   e.stopPropagation()
   model.value = ''
@@ -59,16 +66,22 @@ function escape(e: KeyboardEvent) {
 <template>
   <div
     data-slot="ed-input"
-    data-ring="field"
+    :data-ring="palette ? undefined : 'field'"
     :class="
       cn(
         fieldBoxVariants({ kind: search ? FieldBoxKind.Search : FieldBoxKind.Text }),
         INPUT_DISABLED,
+        palette && INPUT_PALETTE,
         props.class,
       )
     "
   >
-    <component :is="lead" v-if="lead" :class="FIELD_ICON" aria-hidden="true" />
+    <component
+      :is="lead"
+      v-if="lead"
+      :class="palette ? INPUT_PALETTE_ICON : FIELD_ICON"
+      aria-hidden="true"
+    />
     <slot name="before" />
     <input
       ref="input"
@@ -76,7 +89,7 @@ function escape(e: KeyboardEvent) {
       v-bind="$attrs"
       data-slot="ed-input__el"
       data-ring="inner"
-      :type="type"
+      :type="palette ? InputType.Search : type"
       :disabled="disabled"
       :aria-invalid="invalid ? 'true' : undefined"
       :class="INPUT_EL"

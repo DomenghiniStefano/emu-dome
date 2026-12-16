@@ -219,6 +219,43 @@
   --container-setting-control: 55%;
   --container-swatch-name: 7em;
 }
+/* Ridisegno 11: the patterns' sizes the Kit writes as literals. Names not in the Kit:
+   - `container-block-title`: a block's titles take the row from 12em (`.ed-block__titles`, 1140),
+     its aside at most half of it (1143);
+   - `container-shell-search`: the search in the desktop's top bar, 400 (1492);
+   - `spacing-shell-search-h`: its height, 36 (1492; not `shell-search`, which `w-` would read before the container);
+   - `spacing-shell-bar-touch`: the phone's top bar, 60 (1493);
+   - `spacing-palette-max`, `spacing-palette-max-tv`: the search's panel, at most 560 (TV 720)
+     tall (1190, 1215). */
+@theme static {
+  --container-block-title: 12em;
+  --container-block-aside: 50%;
+  --container-shell-search: 400px;
+  --spacing-shell-search-h: 36px;
+  --spacing-shell-bar-touch: 60px;
+  /* The desktop's top bar, 52 (the Kit's `--d-shell-bar`, 1171: one value, so a plain token). */
+  --spacing-shell-bar: 52px;
+  --spacing-palette-max: min(560px, calc(100dvh - 2 * var(--spacing-12)));
+  --spacing-palette-top: var(--spacing-12);
+  /* The phone's full-screen search keeps clear of the system's bar on top. */
+  --spacing-safe-top-touch: env(safe-area-inset-top, 0px);
+}
+/* Ridisegno 11: the AppShell's grid (bundle.css 1165, 1173, 1180, 1369, 1182): the desktop's
+   side bar beside the top bar and the page; the phone's and TV's rows (bar, page, section bar or
+   keys); the phone on its side; a top bar's three columns, its middle one centred. */
+@theme inline reference {
+  --grid-template-columns-shell: auto minmax(0, 1fr);
+  --grid-template-columns-shell-one: minmax(0, 1fr);
+  --grid-template-rows-shell: var(--spacing-shell-bar) minmax(0, 1fr);
+  --grid-template-rows-shell-stack: auto minmax(0, 1fr) auto;
+  --grid-template-rows-shell-rail: auto minmax(0, 1fr);
+  --grid-template-columns-shell-bar: 1fr auto 1fr;
+  /* The search's TV panel, at most 720 tall (1215): inline, so the TV frame's scale holds. */
+  --spacing-palette-max-tv: min(
+    calc(720px * var(--tv-scale)),
+    calc(100dvh - 2 * var(--layout-margin-y-tv))
+  );
+}
 /* Ridisegno 10: the grids that fill themselves from a density variable (inline, so the variable is
    read where the grid is): slots (`ed-slots`, bundle.css 1039) and tools (`ed-tools`, 1068). */
 @theme inline reference {

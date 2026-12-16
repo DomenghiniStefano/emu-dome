@@ -167,7 +167,12 @@ describe('useSettingRow', () => {
     expect(acct.desc.value).toBe(t('settings.cloud.acct.desc', { name: 'Ada' }))
     expect(acct.buttonText.value).toBe(t('settings.cloud.acct.value.open'))
     expect(setup(entry('cloud.space')).row.desc.value).toBe(
-      t('settings.cloud.space.desc', { used: '1 GB', free: '9 GB', total: '15 GB' }),
+      // The space before the unit does not break (lib/formats.ts).
+      t('settings.cloud.space.desc', {
+        used: '1 GB',
+        free: '9 GB',
+        total: '15 GB',
+      }),
     )
     cloud.status = { ...status, signedIn: false, configured: false }
     expect(setup(entry('cloud.acct')).row.desc.value).toBe(t('errors.cloudNotConfigured'))

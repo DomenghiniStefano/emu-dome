@@ -3553,6 +3553,28 @@
     "pad": {
       "menu": "Menu rapido"
     },
+    "shell": {
+      "back": "Indietro: {name}"
+    },
+    "hud": {
+      "paused": "In pausa",
+      "hint": "{keys} per il menu rapido",
+      "or": "o"
+    },
+    "palette": {
+      "label": "Cerca",
+      "placeholder": "Cerca giochi, azioni e impostazioni",
+      "results": "Risultati",
+      "games": "Giochi",
+      "actions": "Azioni",
+      "settings": "Impostazioni",
+      "closeSearch": "Chiudi la ricerca",
+      "keys": "Tasti",
+      "enter": "Invio",
+      "open": "Apri",
+      "empty": "Nessun risultato per «{query}». Cerca il nome di un gioco, di un’impostazione o di un’azione.",
+      "count": "Nessun risultato | 1 risultato | {n} risultati"
+    },
     "slot": {
       "empty": "Vuoto"
     },
@@ -3588,6 +3610,17 @@
       "favRemove": "Togli dai preferiti",
       "more": "Altre azioni",
       "setAside": "Messo da parte"
+    }
+  },
+  "format": {
+    "date": {
+      "today": "Oggi, {time}",
+      "yesterday": "Ieri, {time}",
+      "dated": "{date}, {time}"
+    },
+    "day": {
+      "today": "oggi",
+      "yesterday": "ieri"
     }
   }
 }

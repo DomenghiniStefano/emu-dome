@@ -4,7 +4,7 @@
 // side's «Tieni questa» takes the focus first.
 import { useI18n } from '@/i18n/typed'
 import { Check } from '@lucide/vue'
-import { playTimeLabel, saveWhenLabel, sizeLabel } from '@/i18n/labels'
+import { playTimeLabel, sizeLabel, whenLabel } from '@/i18n/labels'
 import { Button } from '@/design-system-legacy/components/button'
 import { Card, CardPad } from '@/design-system-legacy/components/card'
 import type { ConflictVersion } from './conflict'
@@ -28,7 +28,7 @@ const { t } = useI18n()
       class="m-legacy-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-legacy-8 gap-y-legacy-2 text-legacy-caption text-legacy-ink-muted tabular-nums"
     >
       <dt>{{ t('saves.conflict.saved') }}</dt>
-      <dd class="m-legacy-0 text-legacy-ink">{{ saveWhenLabel(version.savedAt) }}</dd>
+      <dd class="m-legacy-0 text-legacy-ink">{{ whenLabel(version.savedAt) }}</dd>
       <template v-if="version.playTimeSecs !== null">
         <dt>{{ t('saves.conflict.playTime') }}</dt>
         <dd class="m-legacy-0 text-legacy-ink">{{ playTimeLabel(version.playTimeSecs, true) }}</dd>

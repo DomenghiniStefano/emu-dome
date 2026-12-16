@@ -80,6 +80,31 @@ export interface DsTexts {
   scopeChangedOnly: string
   scopeAppWide: string
   scopeConsole: string
+  // Ridisegno 11: the patterns (AppShell, GameHud, CommandPalette).
+  /** The phone's back in the top bar on its side: «Indietro: {name}», the page it goes back to. */
+  shellBack: string
+  /** GameHud: «In pausa»; the quick menu's hint «{keys} per il menu rapido», its keys joined by
+   * «o» (`hudOr`). */
+  hudPaused: string
+  hudHint: string
+  hudOr: string
+  /** CommandPalette: the dialog's name «Cerca», the field's «Cerca giochi, azioni e impostazioni»,
+   * the list's «Risultati», its groups, «Chiudi la ricerca» (the phone's back), the keys' bar
+   * «Tasti» with «Invio» (the key's name), «Apri» and the shared `close`; no results «Nessun
+   * risultato per {query}. Cerca…» (`{query}` stays: the palette puts it in bold); the count
+   * announced after typing. */
+  paletteLabel: string
+  palettePlaceholder: string
+  paletteResults: string
+  paletteGames: string
+  paletteActions: string
+  paletteSettings: string
+  paletteCloseSearch: string
+  paletteKeys: string
+  paletteEnter: string
+  paletteOpen: string
+  paletteEmpty: string
+  paletteCount: (n: number) => string
   // Ridisegno 10: the quick menu's and the saves' words.
   /** A slot that holds nothing, in place of when it was saved: «Vuoto». */
   slotEmpty: string

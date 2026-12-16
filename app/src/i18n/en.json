@@ -3553,6 +3553,28 @@
     "pad": {
       "menu": "Quick menu"
     },
+    "shell": {
+      "back": "Back: {name}"
+    },
+    "hud": {
+      "paused": "Paused",
+      "hint": "{keys} for the quick menu",
+      "or": "or"
+    },
+    "palette": {
+      "label": "Search",
+      "placeholder": "Search games, actions and settings",
+      "results": "Results",
+      "games": "Games",
+      "actions": "Actions",
+      "settings": "Settings",
+      "closeSearch": "Close the search",
+      "keys": "Keys",
+      "enter": "Enter",
+      "open": "Open",
+      "empty": "No results for «{query}». Search for the name of a game, a setting or an action.",
+      "count": "No results | 1 result | {n} results"
+    },
     "slot": {
       "empty": "Empty"
     },
@@ -3588,6 +3610,17 @@
       "favRemove": "Remove from favourites",
       "more": "More actions",
       "setAside": "Set aside"
+    }
+  },
+  "format": {
+    "date": {
+      "today": "Today, {time}",
+      "yesterday": "Yesterday, {time}",
+      "dated": "{date}, {time}"
+    },
+    "day": {
+      "today": "today",
+      "yesterday": "yesterday"
     }
   }
 }

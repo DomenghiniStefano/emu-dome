@@ -1,0 +1,137 @@
+<script setup lang="ts">
+// Kit «CommandPalette» (project/components/CommandPalette/preview.html): the panel at rest over
+// its veil (results with the found part in bold, a setting's value, no results), the phone's full
+// screen, TV with the keys' bar. The open dialog (Ctrl K) is the same panel under Reka's Dialog.
+// Each sample only at its own density. Fake data.
+import { ref } from 'vue'
+import { Monitor, Play, Settings, SlidersHorizontal } from '@lucide/vue'
+import {
+  CommandPalettePanel,
+  PaletteGroup,
+  type PaletteItem,
+} from '@/design-system/components/command-palette'
+import { KitDensity, useKit } from '@/design-system/kit/kitState'
+
+const kit = useKit()
+
+const block = 'flex flex-col gap-4'
+const head = 'm-0 text-subhead text-ink'
+const row = 'flex flex-wrap items-start gap-x-8 gap-y-6'
+const ex = 'flex flex-col items-start gap-2'
+const cap = 'mt-1 max-w-lg font-mono text-caption text-ink-faint'
+// The veil over a page, as the open search lies on it.
+const veil = 'relative flex flex-col items-center overflow-hidden rounded-lg bg-scrim py-10'
+const thumb = 'block h-8 w-6 rounded-xs bg-cover-1 tv:h-14 tv:w-10'
+const size = (w: number, h?: number) => ({ width: `${w}px`, height: h ? `${h}px` : undefined })
+
+const pocket: PaletteItem[] = [
+  { id: 'g1', group: PaletteGroup.Games, title: 'Pocket Quest Advance', sub: 'Game Boy Advance' },
+  { id: 'g2', group: PaletteGroup.Games, title: 'Pocket Quest DX', sub: 'Game Boy Color' },
+  {
+    id: 'a1',
+    group: PaletteGroup.Actions,
+    title: 'Riprendi Pocket Quest Advance',
+    sub: 'Dall’ultimo salvataggio',
+    icon: Play,
+  },
+  {
+    id: 's1',
+    group: PaletteGroup.Settings,
+    title: 'Impostazioni di Pocket Quest Advance',
+    sub: 'Scheda del gioco',
+    icon: Settings,
+  },
+]
+const effect: PaletteItem[] = [
+  {
+    id: 's1',
+    group: PaletteGroup.Settings,
+    title: 'Effetto schermo',
+    sub: 'Impostazioni › Video',
+    value: 'CRT curvo',
+    icon: Monitor,
+  },
+  {
+    id: 's2',
+    group: PaletteGroup.Settings,
+    title: 'Effetto schermo per Pocket Quest Advance',
+    sub: 'Scheda del gioco',
+    icon: Settings,
+  },
+  {
+    id: 'a1',
+    group: PaletteGroup.Actions,
+    title: 'Scegli un effetto dello schermo…',
+    sub: 'Apre l’elenco degli effetti',
+    icon: SlidersHorizontal,
+  },
+]
+const q1 = ref('Pocket')
+const q2 = ref('Effetto')
+const q3 = ref('Astro Pilota')
+const go = () => {}
+</script>
+
+<template>
+  <section v-if="kit.density === KitDensity.Desktop" :class="block">
+    <h3 :class="head">Scrivania</h3>
+    <div :class="row">
+      <div :class="ex">
+        <div :class="veil" :style="size(680)">
+          <CommandPalettePanel v-model:query="q1" :items="pocket" @open="go" @close="go">
+            <template #lead><span :class="thumb" aria-hidden="true" /></template>
+          </CommandPalettePanel>
+        </div>
+        <span :class="cap"
+          >Il pannello (512) in alto al centro, sopra il velo. Risultati per gruppo, la parte
+          trovata in grassetto, il risultato attivo con l’anello interno; in fondo i tasti</span
+        >
+      </div>
+      <div :class="ex">
+        <div :class="veil" :style="size(680)">
+          <CommandPalettePanel v-model:query="q2" :items="effect" @open="go" @close="go" />
+        </div>
+        <span :class="cap"
+          >Le impostazioni dicono dove stanno («Impostazioni › Video») e il valore attuale</span
+        >
+      </div>
+      <div :class="ex">
+        <div :class="veil" :style="size(680)">
+          <CommandPalettePanel v-model:query="q3" :items="[]" @open="go" @close="go" />
+        </div>
+        <span :class="cap">Nessun risultato: cosa si può cercare; resta solo Esc</span>
+      </div>
+    </div>
+  </section>
+  <section v-if="kit.density === KitDensity.Touch" :class="block">
+    <h3 :class="head">Telefono · data-density="touch"</h3>
+    <div :class="ex">
+      <div
+        class="flex overflow-hidden rounded-2xl border border-outline-variant"
+        :style="size(360, 520)"
+      >
+        <CommandPalettePanel v-model:query="q1" :items="pocket" @open="go" @close="go">
+          <template #lead><span :class="thumb" aria-hidden="true" /></template>
+        </CommandPalettePanel>
+      </div>
+      <span :class="cap"
+        >A tutto schermo: la freccia indietro chiude; niente tasti e niente cursore: il risultato si
+        tocca</span
+      >
+    </div>
+  </section>
+  <section v-if="kit.density === KitDensity.Tv" :class="block">
+    <h3 :class="head">TV · data-layout="tv"</h3>
+    <div :class="ex">
+      <div :class="veil" :style="size(1392, 900)">
+        <CommandPalettePanel v-model:query="q1" :items="pocket" @open="go" @close="go">
+          <template #lead><span :class="thumb" aria-hidden="true" /></template>
+        </CommandPalettePanel>
+      </div>
+      <span :class="cap"
+        >Y apre la ricerca; si scrive con la tastiera del sistema; la croce sceglie il risultato. I
+        tasti li mostra la ButtonBar in fondo allo schermo, come per un Dialog</span
+      >
+    </div>
+  </section>
+</template>

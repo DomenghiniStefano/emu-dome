@@ -141,6 +141,13 @@
 @theme static {
   --tracking-stat: -0.02em;
 }
+/* Ridisegno 11: a page's title and a block's title sized by their `--d-*` (density.css): the
+   `title` role's 600 and tracking (`--ty-title-fw`, `--ty-title-ls`), and the block title's 600
+   (bundle.css 1634). */
+@theme static {
+  --font-weight-semibold: 600;
+  --tracking-title: -0.015em;
+}
 
 /* Ridisegno 10: the phone quick menu's speed options, name over multiplier, at line-height 1.25
    (bundle.css 1010). Name not in the Kit. */

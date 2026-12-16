@@ -59,6 +59,17 @@ const SEPARATOR = [
   'not-[[data-slot=ed-list]>:is([data-slot=ed-item],[data-slot=ed-setting])+&]:before:hidden',
 ].join(' ')
 
+// Ridisegno 11: a row among the search's results (bundle.css `.ed-palette .ed-item*`): radius 8,
+// a large control tall, 8 in (TV 16, 20 between head and text: `--d-palette-*`), the pointer's veil; the active
+// one (`aria-selected`: the field keeps the focus) with the ring inside, none on the phone; the
+// head one column for covers and icons; the value in `caption`. `in-palette-results:` lives in
+// index.css (its selector outweighs the row's own classes).
+const IN_PALETTE =
+  'in-palette-results:min-h-(--d-ctl-lg) in-palette-results:cursor-pointer in-palette-results:rounded-sm in-palette-results:gap-(--d-palette-gap) in-palette-results:px-(--d-palette-in) in-palette-results:py-0 in-palette-results:pointer-hover:bg-tonal-hover in-palette-results:aria-selected:outline-solid in-palette-results:aria-selected:outline-(length:--d-ring) in-palette-results:aria-selected:-outline-offset-(--d-ring) in-palette-results:aria-selected:outline-focus-ring touch:in-palette-results:aria-selected:outline-none'
+const LEAD_IN_PALETTE = 'in-palette-results:min-w-(--d-palette-lead)'
+const TRAIL_IN_PALETTE =
+  'in-palette-results:text-(length:--d-caption-fs) in-palette-results:leading-(--d-caption-lh)'
+
 // The row: at least 44 · 56 · 96 tall, padding 10 × 16 · 12 × 16 · 20 × 32. A row that does
 // something (a <button>) takes the hover veil under a pointer and on the press, the ring inside it
 // (rows sit flush), and in TV `surface-bright` with the ring: the whole row is the focus' unit.
@@ -66,7 +77,9 @@ const SEPARATOR = [
 // reason (the subtitle) full.
 export const listItemVariants = cva(
   'group/item relative flex min-h-(--d-row-min) w-full items-center gap-3 border-0 bg-transparent px-(--d-card-pad) py-(--d-row-py) text-left font-sans text-ink no-underline tv:has-nav-focus:bg-surface-bright ' +
-    SEPARATOR,
+    SEPARATOR +
+    ' ' +
+    IN_PALETTE,
   {
     variants: {
       interactive: {
@@ -86,7 +99,7 @@ export type ListItemVariants = VariantProps<typeof listItemVariants>
 
 const DIMS = 'group-aria-disabled/item:opacity-muted'
 
-export const ITEM_LEAD = `grid flex-none place-items-center text-ink-muted group-data-[tone=danger]/item:text-danger ${DIMS}`
+export const ITEM_LEAD = `grid flex-none place-items-center text-ink-muted group-data-[tone=danger]/item:text-danger ${DIMS} ${LEAD_IN_PALETTE}`
 export const ITEM_LEAD_ICON = 'icon size-(--d-icon-solo)'
 // The text column.
 export const ITEM_TEXT = 'flex min-w-0 flex-1 flex-col'
@@ -95,7 +108,7 @@ export const ITEM_TITLE =
 export const ITEM_SUB =
   'truncate text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
 export const itemTrailVariants = cva(
-  `flex flex-none items-center gap-2 font-normal text-ink-muted ${DIMS}`,
+  `flex flex-none items-center gap-2 font-normal text-ink-muted ${DIMS} ${TRAIL_IN_PALETTE}`,
   {
     variants: {
       trail: {
