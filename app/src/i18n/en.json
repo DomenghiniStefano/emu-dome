@@ -2769,6 +2769,18 @@
       }
     },
     "resumeShort": "Resume",
+    "sec": {
+      "saves": "Quick saves",
+      "tools": "Tools"
+    },
+    "allSlots": "All slots",
+    "loadTail": "from slot {slot}",
+    "loadTailAuto": "from the auto slot",
+    "saveTail": "to slot {slot}",
+    "autoNote": "The auto slot updates by itself: only automatic saves go there.",
+    "pagesLabel": "More settings",
+    "fast": "Fast",
+    "slowShort": "Slow",
     "normal": "Normal",
     "speedPage": "Speed",
     "cheats": "Cheats",

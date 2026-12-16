@@ -1,34 +1,30 @@
 <script setup lang="ts">
-// The quick menu (boards «MenuRapido3» G07–G11, G16, G17 and «Tel-MenuRapido3», 18/11).
-// Desktop (#381, board «Pausa»): a column as tall as the window at its right edge, the paused game
-// beside it, not dimmed, so every change shows on it. Top to bottom: the game's name, «Torna
-// indietro» (the rewind as a time bar, when it is on), the tabs «Gioco» (quick saves, speed,
-// tools), «Immagine» (G09; NDS / 3DS: the layout card and the C09 screens editor, Trello #28),
-// «Audio», «Controlli» (G10), «Salvataggi» (G08), then «Chiudi il gioco» and «Riprendi», where the
-// focus starts.
-// The phone (#381): the tabs Gioco / Immagine / Controlli / Salvataggi at the top (furthest from
-// the thumb: the rarer pages), then the tab's rows, and at the foot (PhoneHome) the strip
-// «Accelera» · «Silenzia» · «Cattura» · «Chiudi» and «Salva rapido» · «Carica rapido» ·
-// «Riprendi» under the thumbs. Upright the sheet takes the touch controls' band, so the game does
-// not move (a band too short for it: one height for every tab, from G09's place, #398, so the tabs
-// never move; the game above it); on its side
-// (#29) a 300 px panel at the right edge, the game beside it. A tap on the game resumes; B /
-// Android's back go back to «Gioco», then resume.
+// The quick menu (screens r06-g07 to r06-g16, Kit «QuickMenu»), over the paused game.
+// - Desktop: one panel in the middle over the game's veil (Panel); «Schermi e immagine» at the
+//   bottom (Bottom), the game visible above it.
+// - TV: the first level wide (Wide), «Schermi e immagine» at the right edge (Side), the other
+//   levels in the panel.
+// - The phone upright: the sheet from the bottom, the game above it (in the touch controls' band
+//   when it fits, #381, so the game does not move); on its side the 300 panel at the right (Side).
+//   Its first level is short (tiles and tools); «Altro» holds the rest.
 // Settings changed here are «in prova» (Session level): live, listed, saved for this game or its
 // console, or undone; closing the game drops them.
 //
-// Controller / keyboard: opening the menu focuses the selected slot; B / Esc go back one level
-// (App.vue sends Esc here as a «back» step), and from the main screen resume the game.
-// Hints show only the input in use: Esc with mouse and keyboard, B with a controller, none on touch.
-// Y (the `search` step) or Ctrl + K open the search everywhere over the menu (X01, #32,
-// useMenuSearch.ts): the game's shortcuts run, a setting opens the page here that shows it.
+// Controller / keyboard: the focus starts on «Riprendi» (#381, B1); B / Esc go back one level
+// (App.vue sends Esc here as a «back» step), and from the first level resume the game; Home (Rust)
+// closes the menu from any level. Y (the `search` step) or Ctrl + K open the search everywhere over
+// the menu (X01, #32, useMenuSearch.ts). Hints show only the input in use.
 //
 // This component wires the state (quick-menu/use*.ts) to the parts (quick-menu/*.vue).
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Rows2 } from '@lucide/vue'
 import { Button, ButtonVariant } from '@/design-system-legacy/components/button'
-import { Kbd } from '@/design-system-legacy/components/kbd'
+import {
+  QuickMenu as Panel,
+  QuickMenuForm,
+  QuickMenuLevel,
+} from '@/design-system/components/quick-menu'
 
 import {
   emu,
@@ -47,33 +43,31 @@ import { flow } from '@/components/game/gameFlow'
 
 import { useNavScope } from '@/nav'
 import { inputMode } from '@/lib/inputMode'
-import { useErrorSink } from '@/composables/useToasts'
+import { useErrorSink, useToasts } from '@/composables/useToasts'
+import { uiMode } from '@/composables/useUiMode'
 import { lockReason } from '@/lib/settingsModel'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import CheatsPanel from '@/components/details/CheatsPanel.vue'
 import ControlsPage from './ControlsPage.vue'
-import MenuFooter from './MenuFooter.vue'
-import PhoneHome from './PhoneHome.vue'
+import MainLevel from './MainLevel.vue'
+import MenuFoot from './MenuFoot.vue'
+import PhoneMain from './PhoneMain.vue'
 import PhoneMore from './PhoneMore.vue'
 import PhoneSaves from './PhoneSaves.vue'
+import QuickSlots from './QuickSlots.vue'
 import { MoreId, StripId, moreRows, stripButtons, type MoreRow } from './phoneMenu'
 import { deviceEntries, useDeviceSettings } from './useDeviceSettings'
 import { gameEntries, useGameSettings } from './useGameSettings'
 import { sameSpeed } from '@/lib/speeds'
-import QuickMenuHome from './QuickMenuHome.vue'
-import QuickSaves from './QuickSaves.vue'
 import RestartConfirm from './RestartConfirm.vue'
 import ScreenCardView from './ScreenCard.vue'
 import ScreenPicks from './ScreenPicks.vue'
-import PauseTabs from './PauseTabs.vue'
 import ScrubBar from './ScrubBar.vue'
 import ShortcutsPage from './ShortcutsPage.vue'
 import SpeedPage from './SpeedPage.vue'
-import SubPageHeader from './SubPageHeader.vue'
 import TrialPanel from './TrialPanel.vue'
-import UndoLoadBanner from './UndoLoadBanner.vue'
-import { backKeyLabel, menuHints, searchKeyLabels } from './hints'
-import { MENU_PANEL, MenuInset, SIDE_PANEL, sheetPanel } from './panel'
+import { menuHints } from './hints'
+import { MenuInset } from './panel'
 import {
   cycleStartingAt,
   layoutCard,
@@ -84,9 +78,17 @@ import {
 } from './screenCards'
 import { pickChanges, screenPicks, type ScreenPickId } from './screenPicks'
 import { slotCount } from '@/components/details/gameSaves'
-import { loadedLine, mainSlotCount } from './slots'
-import { followedSpeed, modeSpeeds, speedChoices, toggledSpeed } from './speedChoices'
-import { ToolId, type Tool } from './tools'
+import { loadedLine, mainSlotCount, slotName } from './slots'
+import {
+  SPEED_CHOICE_LABEL,
+  chosenSpeed,
+  followedSpeed,
+  modeSpeeds,
+  speedChoices,
+  toggledSpeed,
+} from './speedChoices'
+import { speedLabel } from '@/i18n/labels'
+import { quickTools, ToolId, type Tool } from './tools'
 import { useControllerShortcuts } from './useControllerShortcuts'
 import { useMenuInset } from './useMenuInset'
 import { useMenuSearch } from './useMenuSearch'
@@ -101,10 +103,8 @@ import {
   QuickMenuView,
   SESSION_VIEWS,
   SUB_PAGE_TITLE,
-  isPauseTab,
   isSubPage,
-  pauseTabs,
-  volumeView,
+  phoneParent,
 } from './view'
 
 const props = defineProps<{
@@ -121,13 +121,13 @@ const props = defineProps<{
   /** That load was the game's start from its newest save (#411): its line says «Ripreso». */
   undoLoadResumed?: boolean
   /** That load was the start's and its line has been seen (#257): the line is not shown again,
-   * the saves page keeps «Annulla il caricamento». */
+   * «Tutti gli slot» keeps «Annulla il caricamento». */
   loadLineSeen?: boolean
   muted: boolean
   fullscreen: boolean
   /** The open game's screens (NDS, 3DS: swap, the lid, the layout card); null until known. */
   screens: ScreenStatus | null
-  /** The seconds the rewind holds now (0: off or nothing yet): «Torna indietro»'s length. */
+  /** The seconds the rewind holds now (0: off or nothing yet): «Riavvolgi»'s length. */
   rewindSeconds: number
   /** The game's inset when the menu opened: the touch controls' band the phone's sheet takes. */
   playInset: InsetPx
@@ -148,8 +148,9 @@ const emit = defineEmits<{
   screenshot: []
   /** «Tutti i tasti»: resume the game with the key table shown (G12). */
   keyTable: []
-  /** The edges the menu keeps clear of the game, CSS px: G09's bar on desktop, the phone's sheet
-   * or side panel (none: the whole window); the game is fitted in the rest. */
+  /** The edges the menu keeps clear of the game, CSS px: the phone's sheet or side panel, TV's
+   * side panel (none: the whole window, the panel floating over its veil); the game is fitted in
+   * the rest. */
   inset: [InsetPx]
   /** C06 over the game: where the layout being edited puts the screens (`null`: the editor
    * closed, the touch layer's placement back). */
@@ -162,16 +163,22 @@ const emit = defineEmits<{
   fps: []
   nextLayout: []
   openGame: [LibraryGame]
-  /** «Torna indietro»: show the game this many seconds back (0: as it paused). */
+  /** «Riavvolgi»: show the game this many seconds back (0: as it paused). */
   scrub: [number]
 }>()
 
 const { t } = useI18n()
 const say = useSay()
 const failWith = useErrorSink()
+const { notify } = useToasts()
 
 // ---- State ----
 const root = ref<HTMLElement | null>(null)
+/** The panel's element (the DS QuickMenu's root) or an editor's wrapper: the nav scope. */
+function bindRoot(el: Element | ComponentPublicInstance | null) {
+  const node = el && '$el' in el ? (el.$el as unknown) : el
+  root.value = node instanceof HTMLElement ? node : null
+}
 const {
   schema,
   rows: sessionRows,
@@ -207,38 +214,62 @@ const {
   onError: failWith,
 })
 const { combos, modifier, boundCount, load: loadShortcuts } = useControllerShortcuts(failWith)
+
+// ---- Layout: desktop panel, TV, phone sheet, phone side panel ----
+const layout = useDeviceLayout()
+/** The phone, upright or not (its first level, its video methods). */
+const phone = computed(() => layout.device.value === 'phone')
+/** The phone held upright: the bottom sheet; on its side, the side panel (the same content). */
+const sheet = layout.phone
+const tv = computed(() => uiMode.tv && !phone.value)
 const { view, open, back, focusChosenSlot } = useQuickMenuNavigation(root, {
   resume: () => emit('resume'),
   home: () => void loadSlots(),
+  // The phone's levels: the pages «Altro» opens go back to it (frames r06-g07-altro-p / -l).
+  parent: v => (phone.value ? phoneParent(v) : QuickMenuView.Home),
 })
 
 /** The quick menu action the core has not answered yet («Carica», «Annulla il caricamento»,
  * «Riavvia»): its button turns (gameFlow.ts). */
 const menuAction = computed(() => flow.menuAction)
 
-// ---- Layout: desktop panel, G09 bar, phone sheet, phone side panel ----
-const layout = useDeviceLayout()
-/** The phone, upright or not (its tools, its video methods). */
-const phone = computed(() => layout.device.value === 'phone')
-/** The phone held upright: the bottom sheet; on its side, the side panel (the same content). */
-const sheet = layout.phone
-/** The pages as the pause's tabs; on desktop with the game's name, «Torna indietro» and the foot. */
-const tabbed = computed(() => isPauseTab(view.value, phone.value))
 /** C09: the screens editor over the whole game, in place of the menu. */
 const editorShown = computed(() => view.value === QuickMenuView.ScreenEditor)
 /** C06 (#29): the touch controls editor over the whole game, in place of the menu. */
 const touchEditorShown = computed(() => view.value === QuickMenuView.TouchEditor)
-/** Upright, the touch controls' band when the menu opened, if the pause fits in it (#381): the
+
+/** The panel's form (Kit «QuickMenu» «Densità»). */
+const form = computed<QuickMenuForm>(() => {
+  if (phone.value) return sheet.value ? QuickMenuForm.Panel : QuickMenuForm.Side
+  if (tv.value) {
+    if (view.value === QuickMenuView.Home) return QuickMenuForm.Wide
+    if (view.value === QuickMenuView.Screens) return QuickMenuForm.Side
+    return QuickMenuForm.Panel
+  }
+  return view.value === QuickMenuView.Screens ? QuickMenuForm.Bottom : QuickMenuForm.Panel
+})
+/** Where the panel sits in the window: in the middle over the game's veil, at the bottom, or
+ * placed by its own form (the sheet, the side panels). `z-menu`, as before: the lists a Select or
+ * a DropdownMenu opens from inside the menu (the same layer, later in the page) stay over it. */
+const layer = computed(() => {
+  if (sheet.value) return 'fixed inset-0 z-menu flex flex-col justify-end'
+  if (form.value === QuickMenuForm.Side) return 'fixed inset-0 z-menu'
+  if (form.value === QuickMenuForm.Bottom)
+    return 'fixed inset-0 z-menu flex items-end justify-center p-6'
+  return 'fixed inset-0 z-menu grid place-items-center p-6 tv:px-layout-margin-tv tv:py-layout-margin-y-tv'
+})
+/** The veil over the paused game behind the floating panel (frames -d, -t). */
+const veiled = computed(
+  () => !phone.value && (form.value === QuickMenuForm.Panel || form.value === QuickMenuForm.Wide),
+)
+/** Upright, the touch controls' band when the menu opened, if the menu fits in it (#381): the
  * sheet takes exactly its place and the game stays where it was. */
 const BAND_MIN = 320
 const band = props.playInset.bottom
 const inBand = computed(() => sheet.value && band >= BAND_MIN)
-const panelClass = computed(() =>
-  sheet.value ? sheetPanel(view.value, inBand.value) : phone.value ? SIDE_PANEL : MENU_PANEL,
-)
 const panelStyle = computed(() => (inBand.value ? { height: `${band}px` } : undefined))
-/** What the menu keeps clear of the game: the panel beside it (the desktop's, the phone's on its
- * side) or under it (#29, #381). */
+/** What the menu keeps clear of the game: the sheet under it, a side panel beside it, nothing
+ * under the floating panel (#29, #381). */
 const insetKind = computed<MenuInset>(() =>
   touchEditorShown.value || inBand.value
     ? MenuInset.Own
@@ -246,15 +277,9 @@ const insetKind = computed<MenuInset>(() =>
       ? MenuInset.None
       : sheet.value
         ? MenuInset.Sheet
-        : MenuInset.Side,
-)
-
-// ---- «Torna indietro» (#381, D1) ----
-/** The seconds back shown; Rust gives the moment back on anything but «Riprendi» or a save. */
-const scrubBack = ref(0)
-const scrubShown = computed(
-  () =>
-    settingValue('speed.rew') === true && props.rewindSeconds >= 1 && !props.game.stateLoadBlock,
+        : form.value === QuickMenuForm.Side
+          ? MenuInset.Side
+          : MenuInset.None,
 )
 useMenuInset(
   root,
@@ -262,101 +287,113 @@ useMenuInset(
   inset => emit('inset', inset),
 )
 
-const consoleName = computed(() => t(`console.${props.game.consoleId}`))
-const backKey = computed(() => {
-  const key = backKeyLabel(inputMode.value)
-  return key ? t(key) : null
-})
-const pageTitle = computed(() => {
-  if (!isSubPage(view.value)) return ''
-  if (phone.value && view.value === QuickMenuView.Slots) return t('qm.savesPage')
-  return t(SUB_PAGE_TITLE[view.value])
-})
-/** Where back leads from a page: Controlli from the shortcuts, else the menu; on the phone
- * «Indietro» (one level up). */
-const backLabel = computed(() =>
-  phone.value
-    ? t('qm.back')
-    : view.value === QuickMenuView.Shortcuts
-      ? t('qm.row.controls.name')
-      : t('qm.label'),
+// ---- «Riavvolgi» (#381, D1) ----
+/** The seconds back shown; Rust gives the moment back on anything but «Riprendi» or a save. */
+const scrubBack = ref(0)
+const scrubShown = computed(
+  () =>
+    settingValue('speed.rew') === true && props.rewindSeconds >= 1 && !props.game.stateLoadBlock,
 )
 
+const consoleName = computed(() => t(`console.${props.game.consoleId}`))
+const pageTitle = computed(() => (isSubPage(view.value) ? t(SUB_PAGE_TITLE[view.value]) : ''))
+
 // ---- Quick saves ----
-const shownSlots = computed(() =>
-  view.value === QuickMenuView.Slots
-    ? slots.value
-    : slots.value.slice(0, mainSlotCount(phone.value)),
-)
 /** A load that can be undone (`saves.undo` on): its slot, else null. */
 const undoableLoad = computed(() =>
   settingValue('saves.undo') !== false ? props.undoLoadSlot : null,
 )
-/** With a controller, «Annulla il caricamento» sits at the top until the next save or load; on
- * the phone always (the toast told where to undo it). The start's load only until its first menu
- * closes (#257). */
+/** With a controller, «Annulla il caricamento» stays on the first level until the next save or
+ * load; on the phone always (the toast told where to undo it). The start's load only until its
+ * first menu closes (#257). */
 const showUndoLoad = computed(
   () =>
     undoableLoad.value !== null &&
     !props.loadLineSeen &&
     (phone.value || inputMode.value === 'controller'),
 )
-const loadedText = computed(() => say(loadedLine(props.undoLoadSlot ?? 0, props.undoLoadResumed)))
+/** The first level's line while something can be undone: the load first, else a save made here. */
+const status = computed(() => {
+  if (showUndoLoad.value)
+    return {
+      text: say(loadedLine(props.undoLoadSlot ?? 0, props.undoLoadResumed)),
+      undo: t('qm.undoLoad'),
+      busy: menuAction.value === 'undoLoad',
+      load: true,
+    }
+  if (savedSlot.value !== null)
+    return {
+      text: t('qm.saved', { slot: savedSlot.value }),
+      undo: t('qm.undoSave'),
+      busy: undoing.value,
+      load: false,
+    }
+  return null
+})
+function undo(load: boolean) {
+  if (load) emit('undoLoad')
+  else void undoSave()
+}
+const undoStatus = () => undo(status.value?.load ?? false)
+/** The phone says it with a Snackbar and its «Annulla» (frame r06-g07-menu-rapido-p, Kit
+ * «QuickMenu»: outcomes are Snackbars in every density), about this game only (item 48). */
+watch(
+  () => (phone.value ? status.value?.text : undefined),
+  text => {
+    const now = status.value
+    if (!text || !now) return
+    const load = now.load
+    notify(text, {
+      action: { label: t('qm.undoSave'), run: () => undo(load) },
+      game: props.game.id,
+    })
+  },
+  { immediate: true },
+)
 
-// ---- The phone's first level and «Altro» (owner, 2026-11-22) ----
+// ---- The phone's first level and «Altro» ----
 /** The quick slot: Rust's current slot, the controller shortcuts' («Salva / Carica rapido»). */
 const quickInfo = computed(() => slots.value.find(s => s.slot === props.currentSlot))
-const savedLine = computed(() =>
-  savedSlot.value === null
-    ? null
-    : {
-        slot: savedSlot.value,
-        thumb: slots.value.find(s => s.slot === savedSlot.value)?.thumbUrl ?? null,
-      },
-)
 const strip = computed(() =>
   stripButtons({
     fastForward: sameSpeed(props.speed, modes.value.ff),
     muted: props.muted,
+    rewind: scrubShown.value,
   }),
 )
-function runStrip(id: StripId) {
+function runStrip(id: StripId, e: Event) {
   switch (id) {
+    case StripId.Rewind:
+      return open(QuickMenuView.Rewind, e)
     case StripId.FastForward:
       return emit('speed', toggledSpeed(props.speed, modes.value.ff))
     case StripId.Mute:
       return emit('mute', !props.muted)
-    case StripId.Screenshot:
-      return emit('screenshot')
     case StripId.Close:
-      // The close flow, as the desktop's «Chiudi il gioco» (MenuFooter).
+      // The close flow, as the desktop's «Chiudi il gioco» (MenuFoot).
       return emit('close')
+    case StripId.More:
+      return open(QuickMenuView.More, e)
   }
 }
-/** The phone's action rows: «Cheat» and «Riavvia il gioco» on «Gioco», swap and the lid on
- * «Immagine». */
 const more = computed(() =>
-  moreRows({
-    dualScreen: dualScreen.value,
-    screens: props.screens,
-    cheats: cheatsSupported.value,
-  }),
+  moreRows({ dualScreen: dualScreen.value, cheats: cheatsSupported.value }),
 )
-const homeRows = computed(() =>
-  more.value.filter(r => r.id === MoreId.Cheats || r.id === MoreId.Restart),
+/** «Altro»'s tiles on a DS or 3DS game: Cattura, Scambia, Coperchio (frame r06-g07-altro-p). */
+const MORE_TOOLS: ToolId[] = [ToolId.Screenshot, ToolId.SwapScreens, ToolId.CloseLid]
+const moreTools = computed(() =>
+  dualScreen.value ? tools.value.filter(x => MORE_TOOLS.includes(x.id)) : [],
 )
-const screenRows = computed(() =>
-  more.value.filter(r => r.id === MoreId.SwapScreens || r.id === MoreId.CloseLid),
-)
+/** The values «Altro» shows: the quick slot, the speed in use. */
+const moreValues = computed(() => ({
+  [MoreId.Saves]: say(slotName(props.currentSlot)),
+  [MoreId.Speed]: speedName.value,
+}))
 function runMore(row: MoreRow, e: Event) {
   if (row.page) return open(row.page, e)
   switch (row.id) {
     case MoreId.Screenshot:
       return emit('screenshot')
-    case MoreId.SwapScreens:
-      return emit('swapScreens')
-    case MoreId.CloseLid:
-      return emit('toggleLid')
     case MoreId.Restart:
       return open(QuickMenuView.Restart, e)
     case MoreId.Saves:
@@ -364,6 +401,7 @@ function runMore(row: MoreRow, e: Event) {
     case MoreId.Screens:
     case MoreId.Controls:
     case MoreId.Layout:
+    case MoreId.Audio:
     case MoreId.Cheats:
       // Pages (and the C06 editor): opened above.
       return
@@ -373,15 +411,20 @@ function runMore(row: MoreRow, e: Event) {
 // ---- Speed (G07, G16) ----
 const modes = computed(() => modeSpeeds(settingValue('speed.ffval'), settingValue('speed.slow')))
 const choices = computed(() => speedChoices(modes.value.ff, modes.value.slow))
+/** The speed in use by its mode's name («Normale»), else as a factor (Massima from a shortcut). */
+const speedName = computed(() => {
+  const id = chosenSpeed(choices.value, props.speed)
+  return id ? t(SPEED_CHOICE_LABEL[id]) : speedLabel(props.speed)
+})
 // G16 changed the speed of the mode in use: the game follows at once.
 watch(modes, (now, before) => {
   const next = followedSpeed(props.speed, now, before)
   if (next) emit('speed', next)
 })
 
-// ---- Tools (listed by QuickMenuHome) ----
+// ---- Tools ----
 /** Whether the game's emulator takes cheats (asked of the backend: the 3DS's does not); true until
- * known, so «Cheat» is not shown disabled for a moment. */
+ * known, so «Cheat» is not shown unavailable for a moment. */
 const cheatsSupported = ref(true)
 async function loadCheatsSupport() {
   const id = props.game.id
@@ -393,8 +436,21 @@ async function loadCheatsSupport() {
   }
 }
 const dualScreen = computed(() => props.game.consoleId === 'nds' || props.game.consoleId === '3ds')
+const tools = computed(() =>
+  quickTools({
+    phone: phone.value,
+    tv: tv.value,
+    rewind: scrubShown.value,
+    dualScreen: dualScreen.value,
+    muted: props.muted,
+    fullscreen: props.fullscreen,
+    screens: props.screens,
+  }),
+)
 function runTool(tool: Tool, e: Event) {
   switch (tool.id) {
+    case ToolId.Rewind:
+      return open(QuickMenuView.Rewind, e)
     case ToolId.Screenshot:
       return emit('screenshot')
     case ToolId.Mute:
@@ -403,8 +459,6 @@ function runTool(tool: Tool, e: Event) {
       return emit('fullscreen')
     case ToolId.KeyTable:
       return emit('keyTable')
-    case ToolId.Cheats:
-      return open(QuickMenuView.Cheats, e)
     case ToolId.Restart:
       return open(QuickMenuView.Restart, e)
     case ToolId.SwapScreens:
@@ -479,17 +533,16 @@ async function applyPick(id: ScreenPickId) {
   for (const [key, v] of pickChanges(id, settingValue)) await setSession(key, v)
 }
 
-/** The game's volume (#379): its page's game rows, on that page only. */
-const volumeEntries = computed(() => {
-  const at = volumeView(phone.value)
-  return view.value === at ? gameEntries(at, schema.value, props.game.consoleId) : []
-})
+/** The game's volume (#379): the «Audio» page's game rows. */
+const volumeEntries = computed(() =>
+  gameEntries(QuickMenuView.Audio, schema.value, props.game.consoleId),
+)
 
 // ---- The search everywhere (X01, #32) ----
 /** The settings the menu's pages show «in prova», and the game's volume. */
 const menuSettings = computed(() => [
   ...SESSION_VIEWS.flatMap(v => entriesOf(v).map(e => e.key)),
-  ...gameEntries(volumeView(phone.value), schema.value, props.game.consoleId).map(e => e.key),
+  ...volumeEntries.value.map(e => e.key),
 ])
 const { openSearch } = useMenuSearch({
   root,
@@ -522,27 +575,14 @@ const { openSearch } = useMenuSearch({
     openGame: g => emit('openGame', g),
   },
   openPage: v => open(v, null),
-  gameRowView: key =>
-    gameEntries(volumeView(phone.value), schema.value, props.game.consoleId).some(
-      e => e.key === key,
-    )
-      ? volumeView(phone.value)
-      : null,
+  gameRowView: key => (volumeEntries.value.some(e => e.key === key) ? QuickMenuView.Audio : null),
 })
-/** L1 / R1: the next or previous tab, around the row (a page that is no tab keeps them). */
-function stepTab(dir: -1 | 1) {
-  const tabs = pauseTabs(phone.value)
-  const at = tabs.findIndex(x => x.view === view.value)
-  if (at < 0) return false
-  const next = tabs[(at + dir + tabs.length) % tabs.length]
-  if (next) open(next.view, null)
-}
-useNavScope(root, { back, autofocus: true, search: openSearch, tab: stepTab })
-/** The keys at the right of the entries that have one: the input in use's, never on the phone. */
+// L and R do nothing in the menu (Kit «QuickMenu» «Tastiera e controller»).
+useNavScope(root, { back, autofocus: true, search: openSearch })
+/** The keys inside Carica and Salva: the input in use's, never on the phone. */
 const hints = computed(() =>
   phone.value ? {} : menuHints(inputMode.value, combos.value, modifier.value),
 )
-const searchKeys = computed(() => searchKeyLabels(inputMode.value).map(k => t(k)))
 
 onMounted(async () => {
   void loadCheatsSupport()
@@ -557,39 +597,40 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
 </script>
 
 <template>
-  <div class="pointer-events-none fixed inset-legacy-0 z-legacy-menu *:pointer-events-auto">
-    <!-- The phone: a tap on the game beside or above the menu resumes it (there is no handle). -->
-    <div
-      v-if="phone && !editorShown && !touchEditorShown"
-      class="absolute inset-legacy-0"
-      aria-hidden="true"
-      @click="emit('resume')"
-    ></div>
+  <!-- C09 over the game at its real size; the menu's scope stays its parent. -->
+  <div v-if="editorShown" :ref="bindRoot" class="contents">
+    <ScreenEditor :console="game.consoleId" :scope="null" :status="screens" @close="back" />
+  </div>
 
-    <!-- C09 over the game at its real size; the menu's scope stays its parent. -->
-    <div v-if="editorShown" ref="root" class="contents">
-      <ScreenEditor :console="game.consoleId" :scope="null" :status="screens" @close="back" />
-    </div>
+  <!-- C06 over the game, the same way. -->
+  <div v-else-if="touchEditorShown" :ref="bindRoot" class="contents">
+    <TouchEditor
+      :console="game.consoleId"
+      live
+      @close="back"
+      @inset="px => emit('inset', px)"
+      @placement="s => emit('placement', s)"
+    />
+  </div>
 
-    <!-- C06 over the game, the same way. -->
-    <div v-else-if="touchEditorShown" ref="root" class="contents">
-      <TouchEditor
-        :console="game.consoleId"
-        live
-        @close="back"
-        @inset="px => emit('inset', px)"
-        @placement="s => emit('placement', s)"
-      />
-    </div>
-
-    <section
-      v-else
-      ref="root"
-      :class="panelClass"
+  <!-- The layer takes every press over the game: on the phone a touch above the sheet no longer
+       resumes (Kit: the DS's lower screen is played by touch). -->
+  <div v-else :class="layer">
+    <div v-if="veiled" class="absolute inset-0 bg-scrim-game" aria-hidden="true" />
+    <Panel
+      :ref="bindRoot"
+      :form="form"
+      :title="view === QuickMenuView.Home && !phone ? game.title : undefined"
       :style="panelStyle"
-      :role="view === QuickMenuView.Restart ? 'alertdialog' : 'dialog'"
-      :aria-label="view === QuickMenuView.Restart ? t('qm.restartTitle') : t('qm.label')"
     >
+      <QuickMenuLevel
+        v-if="view !== QuickMenuView.Home && view !== QuickMenuView.Restart"
+        :title="pageTitle"
+        :resume="phone"
+        @back="back"
+        @resume="emit('resume')"
+      />
+
       <RestartConfirm
         v-if="view === QuickMenuView.Restart"
         :restarting="menuAction === 'restart'"
@@ -597,269 +638,196 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         @confirm="restart"
       />
 
-      <template v-else>
-        <template v-if="tabbed">
-          <header v-if="!phone" class="flex items-baseline gap-legacy-8">
-            <span class="min-w-legacy-0 truncate text-legacy-heading">{{ game.title }}</span>
-            <span class="shrink-0 text-legacy-caption text-legacy-ink-muted">{{
-              consoleName
-            }}</span>
-            <!-- The search opens over the whole pause, so its keys sit by the title (X01). -->
-            <span
-              v-if="searchKeys.length"
-              class="ml-auto inline-flex shrink-0 items-center gap-legacy-6 text-legacy-caption text-legacy-ink-muted"
-            >
-              <Kbd v-for="key in searchKeys" :key="key">{{ key }}</Kbd>
-              {{ t('search.title') }}
-            </span>
-          </header>
-          <ScrubBar
-            v-if="scrubShown && !phone"
-            v-model="scrubBack"
-            :seconds="rewindSeconds"
-            @scrub="s => emit('scrub', s)"
-          />
-          <PauseTabs
-            :view="view"
-            :tabs="pauseTabs(phone)"
-            :touch="phone"
-            @open="v => open(v, null)"
-          />
-        </template>
+      <!-- The phone's first level. -->
+      <PhoneMain
+        v-else-if="phone && view === QuickMenuView.Home"
+        :side="!sheet"
+        :quick-slot="currentSlot"
+        :quick-info="quickInfo"
+        :load-block="game.stateLoadBlock"
+        :strip="strip"
+        :saving="saving"
+        :loading="menuAction === 'load'"
+        @quick-save="save(currentSlot)"
+        @quick-load="emit('load', currentSlot)"
+        @resume="emit('resume')"
+        @strip="runStrip"
+      />
 
-        <UndoLoadBanner
-          v-if="!phone && showUndoLoad && view === QuickMenuView.Home"
-          :text="loadedText"
-          :undoing="menuAction === 'undoLoad'"
-          @undo="emit('undoLoad')"
-        />
+      <!-- The desktop's and the TV's first level. -->
+      <MainLevel
+        v-else-if="view === QuickMenuView.Home"
+        :slots="slots.slice(0, mainSlotCount(false))"
+        :chosen="chosen"
+        :chosen-empty="chosenEmpty"
+        :auto-chosen="autoChosen"
+        :load-block="game.stateLoadBlock"
+        :saving="saving"
+        :loading="menuAction === 'load'"
+        :hints="hints"
+        :choices="choices"
+        :speed="speed"
+        :ff-option="settingValue('speed.ffval')"
+        :slow-option="settingValue('speed.slow')"
+        :tools="tools"
+        :tv="tv"
+        :cheats="cheatsSupported"
+        @pick="pick"
+        @load="loadChosen"
+        @save="save()"
+        @speed="s => emit('speed', s)"
+        @open="open"
+        @tool="runTool"
+      />
 
-        <SubPageHeader
-          v-if="view !== QuickMenuView.Home && !tabbed"
-          :title="pageTitle"
-          :back-label="backLabel"
-          :hint="backKey"
-          :touch="phone"
-          @back="back"
-        />
+      <!-- The phone's «Altro». -->
+      <PhoneMore
+        v-else-if="view === QuickMenuView.More"
+        :rows="more"
+        :tools="moreTools"
+        :values="moreValues"
+        @run="runMore"
+        @tool="runTool"
+      />
 
-        <!-- The middle scrolls when it does not fit (the phone on its side): the header and the
-             footer stay; a swipe pans it and never reaches the game behind. Room on every side
-             for the focus ring (outline and glow), which the scrolling box would clip (#131). -->
-        <div
-          class="-mx-legacy-8 -my-legacy-4 flex min-h-legacy-0 flex-1 touch-pan-y flex-col gap-legacy-12 overflow-y-auto overscroll-contain px-legacy-8 py-legacy-4 touch:gap-legacy-8"
+      <PhoneSaves
+        v-else-if="phone && view === QuickMenuView.Slots"
+        :side="!sheet"
+        :slots="slots"
+        :chosen="chosen"
+        :chosen-empty="chosenEmpty"
+        :auto-chosen="autoChosen"
+        :quick-slot="currentSlot"
+        :saved-slot="savedSlot"
+        :load-block="game.stateLoadBlock"
+        :undo-load-slot="undoableLoad"
+        :saving="saving"
+        :loading="menuAction === 'load'"
+        :undoing="undoing"
+        :undoing-load="menuAction === 'undoLoad'"
+        :last-saved="lastSaved"
+        @pick="pick"
+        @load="loadChosen"
+        @save="save()"
+        @make-quick="emit('quickSlot', chosen)"
+        @undo-save="undoSave"
+        @undo-load="emit('undoLoad')"
+      />
+
+      <QuickSlots
+        v-else-if="view === QuickMenuView.Slots"
+        all
+        :slots="slots"
+        :chosen="chosen"
+        :chosen-empty="chosenEmpty"
+        :auto-chosen="autoChosen"
+        :load-block="game.stateLoadBlock"
+        :saving="saving"
+        :loading="menuAction === 'load'"
+        :hints="hints"
+        @pick="pick"
+        @load="loadChosen"
+        @save="save()"
+      />
+
+      <SpeedPage
+        v-else-if="view === QuickMenuView.Speed"
+        :entries="entriesOf(QuickMenuView.Speed)"
+        :rows="sessionRows"
+        :schema="schema"
+        @set="setSession"
+      />
+
+      <ScrubBar
+        v-else-if="view === QuickMenuView.Rewind"
+        v-model="scrubBack"
+        v-bind="{ [FocusMark.SubInitial]: '' }"
+        :seconds="rewindSeconds"
+        @scrub="s => emit('scrub', s)"
+      />
+
+      <template v-else-if="view === QuickMenuView.Screens">
+        <Button
+          v-if="!phone && dualScreen && screens?.dualScreen"
+          v-bind="{ [FocusMark.Customise]: '' }"
+          :variant="ButtonVariant.Soft"
+          :icon="Rows2"
+          @click="open(QuickMenuView.ScreenEditor, $event)"
         >
-          <!-- The game's volume, at its Game level at once (#379), first on its tab. -->
-          <SessionSettingRows
-            v-if="schema && volumeEntries.length"
-            :entries="volumeEntries"
-            :rows="gameRows"
-            :schema="schema"
-            level="game"
-            @set="setGame"
-          />
+          {{ t('settings.screens.custom.button') }}
+        </Button>
+        <ScreenPicks :picks="picks" @pick="applyPick" />
+        <ScreenCardView v-for="c in cards" :key="c.key" :card="c" />
+      </template>
 
-          <!-- The phone's «Gioco» (#381): the speeds, «Torna indietro», «Riavvia il gioco». -->
-          <template v-if="phone && view === QuickMenuView.Home">
-            <SpeedPage
-              :entries="entriesOf(QuickMenuView.Speed)"
-              :rows="sessionRows"
-              :schema="schema"
-              @set="setSession"
-            />
-            <ScrubBar
-              v-if="scrubShown"
-              v-model="scrubBack"
-              :seconds="rewindSeconds"
-              @scrub="s => emit('scrub', s)"
-            />
-            <PhoneMore :rows="homeRows" :values="{}" @run="runMore" />
-          </template>
-          <PhoneSaves
-            v-else-if="phone && view === QuickMenuView.Slots"
-            :side="!sheet"
-            :slots="slots"
-            :chosen="chosen"
-            :chosen-empty="chosenEmpty"
-            :auto-chosen="autoChosen"
-            :quick-slot="currentSlot"
-            :saved-slot="savedSlot"
-            :load-block="game.stateLoadBlock"
-            :undo-load-slot="undoableLoad"
-            :saving="saving"
-            :loading="menuAction === 'load'"
-            :undoing="undoing"
-            :undoing-load="menuAction === 'undoLoad'"
-            :last-saved="lastSaved"
-            @pick="pick"
-            @load="loadChosen"
-            @save="save()"
-            @make-quick="emit('quickSlot', chosen)"
-            @undo-save="undoSave"
-            @undo-load="emit('undoLoad')"
-          />
+      <ControlsPage
+        v-else-if="view === QuickMenuView.Controls"
+        :controller="controller"
+        :entries="entriesOf(QuickMenuView.Controls)"
+        :rows="sessionRows"
+        :schema="schema"
+        :modifier="modifier"
+        :shortcut-count="boundCount"
+        :touch="layout.coarse"
+        :device-entries="deviceEntries(QuickMenuView.Controls, schema)"
+        :device-rows="deviceRows"
+        :game-entries="gameEntries(QuickMenuView.Controls, schema, game.consoleId)"
+        :game-rows="gameRows"
+        @set="setSession"
+        @set-device="setDevice"
+        @set-game="setGame"
+        @shortcuts="e => open(QuickMenuView.Shortcuts, e)"
+        @touch-edit="e => open(QuickMenuView.TouchEditor, e)"
+      />
 
-          <QuickSaves
-            v-else-if="view === QuickMenuView.Home || view === QuickMenuView.Slots"
-            :slots="shownSlots"
-            :chosen="chosen"
-            :chosen-empty="chosenEmpty"
-            :auto-chosen="autoChosen"
-            :saved-slot="savedSlot"
-            :load-block="game.stateLoadBlock"
-            :all="view === QuickMenuView.Slots"
-            :touch="phone"
-            :saving="saving"
-            :loading="menuAction === 'load'"
-            :undoing="undoing"
-            :hints="hints"
-            @pick="pick"
-            @more="e => open(QuickMenuView.Slots, e)"
-            @load="loadChosen"
-            @save="save"
-            @undo-save="undoSave"
-          />
+      <CheatsPanel
+        v-else-if="view === QuickMenuView.Cheats"
+        v-bind="{ [FocusMark.SubInitial]: '' }"
+        :game-id="game.id"
+      />
 
-          <QuickMenuHome
-            v-if="!phone && view === QuickMenuView.Home"
-            :choices="choices"
-            :speed="speed"
-            :ff-option="settingValue('speed.ffval')"
-            :slow-option="settingValue('speed.slow')"
-            :sheet="phone"
-            :phone="phone"
-            :dual-screen="dualScreen"
-            :muted="muted"
-            :fullscreen="fullscreen"
-            :cheats="cheatsSupported"
-            :screens="screens"
-            :hints="hints"
-            @speed="s => emit('speed', s)"
-            @open="open"
-            @run="runTool"
-          />
+      <ShortcutsPage
+        v-else-if="view === QuickMenuView.Shortcuts"
+        :combos="combos"
+        :modifier="modifier"
+      />
 
-          <SpeedPage
-            v-else-if="view === QuickMenuView.Speed"
-            :entries="entriesOf(QuickMenuView.Speed)"
-            :rows="sessionRows"
-            :schema="schema"
-            @set="setSession"
-          />
-
-          <!-- Phone G09: the picks and the cards in the sheet, the game at full brightness above.
-               One card a row, so a value reads whole (#167); the cards share the room left. -->
-          <template v-else-if="view === QuickMenuView.Screens">
-            <PhoneMore
-              v-if="phone && screenRows.length"
-              :rows="screenRows"
-              :values="{}"
-              @run="runMore"
-            />
-            <Button
-              v-if="!phone && dualScreen && screens?.dualScreen"
-              v-bind="{ [FocusMark.Customise]: '' }"
-              :variant="ButtonVariant.Soft"
-              :icon="Rows2"
-              @click="open(QuickMenuView.ScreenEditor, $event)"
-            >
-              {{ t('settings.screens.custom.button') }}
-            </Button>
-            <ScreenPicks :picks="picks" @pick="applyPick" />
-            <div class="flex flex-1 flex-col gap-legacy-8">
-              <ScreenCardView v-for="c in cards" :key="c.key" class="flex-1" :card="c" />
-            </div>
-          </template>
-
-          <ControlsPage
-            v-else-if="view === QuickMenuView.Controls"
-            :controller="controller"
-            :entries="entriesOf(QuickMenuView.Controls)"
-            :rows="sessionRows"
-            :schema="schema"
-            :modifier="modifier"
-            :shortcut-count="boundCount"
-            :touch="layout.coarse"
-            :device-entries="deviceEntries(QuickMenuView.Controls, schema)"
-            :device-rows="deviceRows"
-            :game-entries="gameEntries(QuickMenuView.Controls, schema, game.consoleId)"
-            :game-rows="gameRows"
-            @set="setSession"
-            @set-device="setDevice"
-            @set-game="setGame"
-            @shortcuts="e => open(QuickMenuView.Shortcuts, e)"
-            @touch-edit="e => open(QuickMenuView.TouchEditor, e)"
-          />
-
-          <CheatsPanel
-            v-else-if="view === QuickMenuView.Cheats"
-            v-bind="{ [FocusMark.SubInitial]: '' }"
-            :game-id="game.id"
-          />
-
-          <ShortcutsPage
-            v-else-if="view === QuickMenuView.Shortcuts"
-            :combos="combos"
-            :modifier="modifier"
-          />
-
-          <!-- The Audio tab's sound at other speeds «in prova» and this device's output (#381). -->
-          <template v-if="schema && view === QuickMenuView.Audio">
-            <SessionSettingRows
-              :entries="entriesOf(QuickMenuView.Audio)"
-              :rows="sessionRows"
-              :schema="schema"
-              @set="setSession"
-            />
-            <SessionSettingRows
-              :entries="deviceEntries(QuickMenuView.Audio, schema)"
-              :rows="deviceRows"
-              :schema="schema"
-              level="global"
-              @set="setDevice"
-            />
-          </template>
-        </div>
-
-        <!-- The phone's foot (#381): the strip, then save, load, resume under the thumbs. -->
-        <PhoneHome
-          v-if="phone && tabbed"
-          :side="!sheet"
-          :quick-slot="currentSlot"
-          :quick-info="quickInfo"
-          :load-block="game.stateLoadBlock"
-          :strip="strip"
-          :saved="savedLine"
-          :undo-load-text="showUndoLoad ? loadedText : null"
-          :saving="saving"
-          :loading="menuAction === 'load'"
-          :undoing="undoing"
-          :undoing-load="menuAction === 'undoLoad'"
-          @quick-save="save(currentSlot)"
-          @quick-load="emit('load', currentSlot)"
-          @resume="emit('resume')"
-          @undo-save="undoSave"
-          @undo-load="emit('undoLoad')"
-          @strip="runStrip"
+      <!-- «Audio»: the game's volume at its Game level at once (#379), this device's output. -->
+      <template v-else-if="schema && view === QuickMenuView.Audio">
+        <SessionSettingRows
+          v-if="volumeEntries.length"
+          :entries="volumeEntries"
+          :rows="gameRows"
+          :schema="schema"
+          level="game"
+          @set="setGame"
         />
-
-        <!-- Changes «in prova» (G16, G10 and the phone's G09). -->
-        <TrialPanel
-          v-if="trialTitle"
-          :title="trialTitle"
-          :console-name="consoleName"
-          @discard="discard"
-          @commit="commit"
-        />
-
-        <MenuFooter
-          v-if="tabbed && !phone"
-          :hint="backKey"
-          :touch="phone"
-          @close="emit('close')"
-          @resume="emit('resume')"
+        <SessionSettingRows
+          :entries="deviceEntries(QuickMenuView.Audio, schema)"
+          :rows="deviceRows"
+          :schema="schema"
+          level="global"
+          @set="setDevice"
         />
       </template>
-    </section>
+
+      <!-- Changes «in prova» (G16, G10, G09). -->
+      <TrialPanel
+        v-if="trialTitle && view !== QuickMenuView.Restart"
+        :title="trialTitle"
+        :console-name="consoleName"
+        @discard="discard"
+        @commit="commit"
+      />
+
+      <MenuFoot
+        v-if="!phone && view !== QuickMenuView.Restart"
+        :level="view !== QuickMenuView.Home"
+        :status="view === QuickMenuView.Home ? status : null"
+        @close="emit('close')"
+        @resume="emit('resume')"
+        @undo="undoStatus"
+      />
+    </Panel>
   </div>
 </template>

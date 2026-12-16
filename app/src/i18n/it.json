@@ -2769,6 +2769,18 @@
       }
     },
     "resumeShort": "Riprendi",
+    "sec": {
+      "saves": "Salvataggi rapidi",
+      "tools": "Strumenti"
+    },
+    "allSlots": "Tutti gli slot",
+    "loadTail": "dallo slot {slot}",
+    "loadTailAuto": "dallo slot automatico",
+    "saveTail": "nello slot {slot}",
+    "autoNote": "Lo slot automatico si aggiorna da solo: si salva lì solo in automatico.",
+    "pagesLabel": "Altre impostazioni",
+    "fast": "Veloce",
+    "slowShort": "Lento",
     "normal": "Normale",
     "speedPage": "Velocità",
     "cheats": "Cheat",

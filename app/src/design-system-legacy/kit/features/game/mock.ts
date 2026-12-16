@@ -36,7 +36,6 @@ const CONTEXT: ToolContext = {
   dualScreen: false,
   muted: false,
   fullscreen: false,
-  cheats: true,
   screens: null,
 }
 /** GBA: five tools, Muto on. */

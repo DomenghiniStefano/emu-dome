@@ -114,15 +114,12 @@ describe('speeds', () => {
 })
 
 describe('tools', () => {
-  const noCheats = (cheats: boolean) =>
-    quickTools({ ...base, cheats }).find(t => t.id === ToolId.Cheats)
   const base = {
     phone: false,
     dualScreen: false,
     muted: false,
     fullscreen: true,
     screens: null,
-    cheats: true,
   }
   const screens = (over: Partial<ScreenStatus>): ScreenStatus => ({
     dualScreen: true,
@@ -136,31 +133,30 @@ describe('tools', () => {
     phonePlacement: false,
     ...over,
   })
-  it('shows Cheat disabled with the reason where the emulator takes none', () => {
-    expect(noCheats(true)?.available).toBe(true)
-    const off = noCheats(false)
-    expect(off?.available).toBe(false)
-    expect(off?.why).toBe('details.cheats.unsupported')
-  })
   it('gives every game screenshot, mute, full screen, the key table and restart on desktop', () => {
     expect(quickTools(base).map(t => t.id)).toEqual([
       ToolId.Screenshot,
       ToolId.Mute,
       ToolId.Fullscreen,
       ToolId.KeyTable,
-      ToolId.Cheats,
       ToolId.Restart,
     ])
     expect(quickTools(base).find(t => t.id === ToolId.Fullscreen)?.pressed).toBe(true)
   })
-  it('has no full screen and no key table on the phone', () => {
-    const ids = quickTools({ ...base, phone: true }).map(t => t.id)
-    expect(ids).not.toContain(ToolId.Fullscreen)
-    expect(ids).not.toContain(ToolId.KeyTable)
+  it('has no full screen and no key table on the phone nor on TV', () => {
+    for (const over of [{ phone: true }, { tv: true }]) {
+      const ids = quickTools({ ...base, ...over }).map(t => t.id)
+      expect(ids).not.toContain(ToolId.Fullscreen)
+      expect(ids).not.toContain(ToolId.KeyTable)
+    }
+  })
+  it('puts «Riavvolgi» first while the rewind holds something', () => {
+    expect(quickTools({ ...base, rewind: true })[0]?.id).toBe(ToolId.Rewind)
+    expect(quickTools(base).map(t => t.id)).not.toContain(ToolId.Rewind)
   })
   it('adds swap and the lid for NDS and 3DS; the lid is named for what a tap does', () => {
     const tools = quickTools({ ...base, dualScreen: true })
-    expect(tools).toHaveLength(8)
+    expect(tools).toHaveLength(7)
     expect(toolsNotYet(tools)).toEqual([])
     expect(toolReasons(tools)).toEqual([])
     const on = quickTools({
