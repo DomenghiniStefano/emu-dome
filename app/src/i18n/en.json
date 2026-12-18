@@ -570,7 +570,8 @@
     "rewinding": "Rewinding",
     "slowFps": "{fps} FPS of {target}",
     "slow": "The game isn’t running at full speed",
-    "slowApply": "Apply “{preset}”"
+    "slowApply": "Lighten",
+    "slowApplyName": "Lighten: apply “{preset}”"
   },
   "keyTable": {
     "game": "Game",

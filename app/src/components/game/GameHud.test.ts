@@ -109,7 +109,8 @@ describe('GameHud', () => {
     await w.vm.$nextTick()
     const toast = toasts.list.value[0]!
     expect(toast.game).toBe('gba:1234')
-    expect(toast.action?.label).toBe('Apply “Maximum performance”')
+    expect(toast.action?.label).toBe('Lighten')
+    expect(toast.action?.name).toBe('Lighten: apply “Maximum performance”')
     expect(w.find('[data-preset-confirm]').exists()).toBe(false)
     toast.action?.run()
     await w.vm.$nextTick()

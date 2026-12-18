@@ -570,7 +570,8 @@
     "rewinding": "Riavvolgimento",
     "slowFps": "{fps} FPS su {target}",
     "slow": "Il gioco non va a velocità piena",
-    "slowApply": "Applica «{preset}»"
+    "slowApply": "Alleggerisci",
+    "slowApplyName": "Alleggerisci: applica «{preset}»"
   },
   "keyTable": {
     "game": "Gioco",

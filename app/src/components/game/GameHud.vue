@@ -93,6 +93,8 @@ const slowText = computed(() => {
 })
 // Its action is the one the old E12 dialog had: the lightest preset, after the settings presets'
 // own confirmation, over the paused game (`overlay`). Tied to the game: it goes when the game does.
+// A short word on the bar («Alleggerisci»: the preset's name beside the text did not fit a phone),
+// the preset named in its accessible name and in the confirmation.
 const PRESET: Preset = 'performance'
 const confirming = ref(false)
 function setConfirming(open: boolean) {
@@ -107,7 +109,8 @@ watch(
       system: true,
       game: props.gameId,
       action: {
-        label: t('hud.slowApply', { preset: presetName(PRESET, { t, te }) }),
+        label: t('hud.slowApply'),
+        name: t('hud.slowApplyName', { preset: presetName(PRESET, { t, te }) }),
         run: () => setConfirming(true),
       },
     })
