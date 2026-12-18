@@ -8,8 +8,14 @@ import type { LibraryGame } from '@/emu'
 import { tvLibraryAt } from './tvLibraryAt'
 import TvLibrary from './TvLibrary.vue'
 
+const start = vi.hoisted(() => ({ press: () => {} }))
 vi.mock('@/emu', () => ({
-  emu: { onMenu: () => Promise.resolve(() => {}) },
+  emu: {
+    onMenu: (cb: () => void) => {
+      start.press = cb
+      return Promise.resolve(() => {})
+    },
+  },
   AUTO_SLOT: 0,
   isAutoSlot: (s: number) => s === 0,
 }))
@@ -68,5 +74,28 @@ describe('TvLibrary, its head (r02 L01 `-t`)', () => {
     )!
     details.focus()
     expect(tvLibraryAt.value).toBe('details')
+  })
+})
+
+describe('TvLibrary, Start', () => {
+  it('opens the Menu of the focused cover once, though the game sits on two shelves', async () => {
+    i18n.global.locale.value = 'en'
+    const fav = { ...pocket, favourite: true } as LibraryGame
+    const w = track(
+      mount(TvLibrary, {
+        props: { games: [fav], returnTo: null, menuFor: null },
+        global: { plugins: [i18n] },
+        attachTo: document.body,
+      }),
+    )
+    await settle()
+    const tiles = [...document.querySelectorAll<HTMLElement>('[data-game="pocket"]')]
+    expect(tiles).toHaveLength(2)
+    tiles[1]!.querySelector<HTMLElement>('[data-slot="ed-tile__open"]')!.focus()
+    start.press()
+    expect(w.emitted('menu')?.[0]?.[1]).toBe(true)
+    await w.setProps({ menuFor: 'pocket' })
+    await settle()
+    expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1)
   })
 })

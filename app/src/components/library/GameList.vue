@@ -12,6 +12,7 @@ import { computed, useTemplateRef } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { GameRow } from '@/design-system/components/game-row'
 import { List, ListShape } from '@/design-system/components/list'
+import { coverOf } from '@/components/cover/coverOf'
 import type { GameId, LibraryGame } from '@/emu'
 import { gamePlayedLabel } from '@/i18n/labels'
 import { versionCount } from '@/lib/families'
@@ -57,15 +58,12 @@ useCoverGridNav(list, () => props.games, win, {
 </script>
 
 <template>
-  <List ref="list" :shape="ListShape.Flush" :style="style">
+  <!-- data-ring="off": parked, it holds the focus with no ring (#91). -->
+  <List ref="list" :shape="ListShape.Flush" :style="style" data-ring="off">
     <GameRow
       v-for="g in visible"
       :key="g.id"
-      v-bind="{ [TILE_OF]: g.id }"
-      :title="g.title"
-      :color="g.colour"
-      :src="g.cover === 'user' ? (g.coverUrl ?? undefined) : undefined"
-      :icon="g.cover === 'icon' ? (g.coverUrl ?? undefined) : undefined"
+      v-bind="{ [TILE_OF]: g.id, ...coverOf(g) }"
       :console="t(`consoleShort.${g.console}`)"
       :meta="gamePlayedLabel(g)"
       :versions="versionCount(libraryFamilies, g.id)"

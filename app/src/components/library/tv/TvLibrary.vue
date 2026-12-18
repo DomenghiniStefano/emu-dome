@@ -11,7 +11,7 @@
 // focus (tvLibraryAt.ts): «A Riprendi · Y Cerca» on the head, A / X / Y on a cover. Each shelf renders a page of
 // covers and the next as the focus nears its end (tvShelves.ts), so a library of thousands draws
 // only what is near. The focus tints the haze (`ambientGame`, as on the desk).
-import { computed, onBeforeUnmount, onMounted, reactive, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef } from 'vue'
 import { Info, Play } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
@@ -27,6 +27,7 @@ import { ambientGame } from '@/lib/ambient'
 import { versionCount } from '@/lib/families'
 import { library, libraryFamilies } from '@/lib/library'
 import { ignore } from '@/lib/errors'
+import { coverOf } from '@/components/cover/coverOf'
 import GameTileMenu from '@/components/library/GameTileMenu.vue'
 import { missingOf, resumeSource } from '@/components/library/libraryView'
 import { TILE_OF } from '@/components/library/useCoverWindow'
@@ -113,7 +114,16 @@ const limitOf = (id: ShelfId) => {
   const shelf = shelves.value.find(s => s.id === id)
   return limits[id] ?? (shelf ? firstShelfLimit(shelf, props.returnTo) : 0)
 }
+// A game can sit on two shelves («Preferiti» and its console's): its Menu opens on the shelf whose
+// cover has the focus, never on both.
+const menuShelf = ref<ShelfId | null>(null)
+function openMenu(shelf: ShelfId, g: LibraryGame, open: boolean) {
+  if (open) menuShelf.value = shelf
+  emit('menu', g, open)
+}
+
 function onFocused(id: ShelfId, g: LibraryGame, index: number) {
+  menuShelf.value = id
   ambientGame.value = g
   tvLibraryAt.value = 'cover'
   const total = shelves.value.find(s => s.id === id)?.games.length ?? 0
@@ -151,10 +161,7 @@ onBeforeUnmount(() => {
   <SectionPage ref="page" :title="t('shell.library')" tab-title>
     <DetailsHero
       v-if="hero"
-      :title="hero.title"
-      :color="hero.colour"
-      :src="hero.cover === 'user' ? (hero.coverUrl ?? undefined) : undefined"
-      :icon="hero.cover === 'icon' ? (hero.coverUrl ?? undefined) : undefined"
+      v-bind="coverOf(hero)"
       :console-name="t(`console.${hero.console}`)"
       :meta="heroMeta"
       :missing="!hero.available"
@@ -202,18 +209,14 @@ onBeforeUnmount(() => {
         <CoverTile
           v-for="(g, i) in s.games.slice(0, limitOf(s.id))"
           :key="g.id"
-          v-bind="{ [TILE_OF]: g.id }"
-          :title="g.title"
-          :color="g.colour"
-          :src="g.cover === 'user' ? (g.coverUrl ?? undefined) : undefined"
-          :icon="g.cover === 'icon' ? (g.coverUrl ?? undefined) : undefined"
+          v-bind="{ [TILE_OF]: g.id, ...coverOf(g) }"
           :console="t(`consoleShort.${g.console}`)"
           :meta="gamePlayedLabel(g)"
           :versions="versionCount(libraryFamilies, g.id)"
           :resume="resumable(g)"
           :missing="missingOf(g, library.folders)"
-          :menu="menuFor === g.id"
-          @update:menu="(open: boolean) => emit('menu', g, open)"
+          :menu="menuFor === g.id && menuShelf === s.id"
+          @update:menu="(open: boolean) => openMenu(s.id, g, open)"
           @open="emit('details', g)"
           @play="play(g)"
           @focusin="onFocused(s.id, g, i)"

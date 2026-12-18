@@ -8,9 +8,10 @@
 // console badge and the «N versioni» tag are gone from the cover (Kit: the console goes in the
 // meta, the versions in the tile's line), and the name is written on it only where nothing beside
 // it says it (an image choice, `CoverSize.Choice`).
-import { computed, type HTMLAttributes } from 'vue'
+import type { HTMLAttributes } from 'vue'
 import { CoverSize as KitSize, GameCover as Cover } from '@/design-system/components/game-cover'
 import type { LibraryGame } from '@/emu'
+import { coverOf } from './coverOf'
 import { CoverSize } from './variants'
 
 /** What a cover shows of a game: a library game, or one known only by its title (Drive). */
@@ -40,15 +41,11 @@ const KIT_SIZE: Record<CoverSize, KitSize> = {
   [CoverSize.Hero]: KitSize.Hero,
   [CoverSize.TvHero]: KitSize.HeroCompact,
 }
-const picture = computed(() => props.game.coverUrl ?? undefined)
 </script>
 
 <template>
   <Cover
-    :title="game.title"
-    :color="game.colour"
-    :src="game.cover === 'user' ? picture : undefined"
-    :icon="game.cover === 'icon' ? picture : undefined"
+    v-bind="coverOf(game)"
     :size="KIT_SIZE[size]"
     :named="title && size === CoverSize.Choice"
     :missing

@@ -18,7 +18,7 @@
 //
 // L11 says every scan since it was closed (lib/library.ts `mergeSummary`) and is seen once: it
 // closes when this view goes (another section, a game's details, a game; #127).
-import { computed, onBeforeUnmount, useTemplateRef } from 'vue'
+import { computed, markRaw, onBeforeUnmount, useTemplateRef } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { FunnelX } from '@lucide/vue'
 import { Button, ButtonSize } from '@/design-system/components/button'
@@ -28,6 +28,7 @@ import { SectionPage } from '@/design-system/components/section-page'
 import { cn } from '@/design-system/lib/cn'
 import TvLibrary from '@/components/library/tv/TvLibrary.vue'
 import GameRenameDialog from '@/components/cover/GameRenameDialog.vue'
+import { usePageAction } from '@/components/shell/usePageAction'
 import { useAddGames } from '@/composables/useAddGames'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useGameUnavailable } from '@/composables/useGameUnavailable'
@@ -120,6 +121,9 @@ const playTile = (g: LibraryGame) => (resume.value[g.id] ? resumeGame(g) : open(
 const { busy, addFolder, addFiles } = useAddGames()
 const unreachable = computed(() => unreachableFolders(library.folders, library.games))
 const empty = computed(() => library.loaded && library.games.length === 0)
+// r02 L01 `-p`: the phone's «Aggiungi giochi» in the shell's bar, the library having games.
+const addGamesMenu = { menu: markRaw(AddGamesMenu) }
+usePageAction(() => (phone.value && library.loaded && !empty.value ? addGamesMenu : null))
 
 // L11 seen: leaving the view closes it, as its close button does.
 onBeforeUnmount(() => (library.summary = null))
@@ -233,7 +237,7 @@ const side = computed(() => !empty.value && recent.value.length > 0)
         </template>
       </LabelledBlock>
     </template>
-    <!-- #192: «…» › «Rinomina…» of a cover. -->
-    <GameRenameDialog v-if="renaming" :game="renaming" @close="closeRename" />
   </SectionPage>
+  <!-- #192: «…» › «Rinomina…» of a cover, on the desk and on TV's shelves (Start's Menu). -->
+  <GameRenameDialog v-if="renaming" :game="renaming" @close="closeRename" />
 </template>

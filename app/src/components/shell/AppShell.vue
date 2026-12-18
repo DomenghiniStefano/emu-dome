@@ -37,7 +37,6 @@ import { Search } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { uiMode } from '@/composables/useUiMode'
 import { ignore, report } from '@/lib/errors'
-import { library } from '@/lib/library'
 import { useNavScope } from '@/nav'
 import { emu, type LibraryGame, type SettingKey } from '@/emu'
 import { AppShell as Frame } from '@/design-system/components/app-shell'
@@ -53,7 +52,6 @@ import CloudView from '@/components/cloud/CloudView.vue'
 import ControlsView from '@/components/controls/ControlsView.vue'
 import GameDetails from '@/components/details/GameDetails.vue'
 import OldScreen from '@/components/old-screens/OldScreen.vue'
-import AddGamesMenu from '@/components/library/AddGamesMenu.vue'
 import GameUnavailableDialog from '@/components/library/GameUnavailableDialog.vue'
 import LibraryView from '@/components/library/LibraryView.vue'
 import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
@@ -94,6 +92,7 @@ import { SECTION_ICONS, SECTIONS, sectionOf, type Section } from './sections'
 import { focusTabAfterStep, isFlush, isTvLaidOut } from './shellLayout'
 import { useCoverHaze } from './useCoverHaze'
 import { useShellAreaReport } from './useShellArea'
+import { providePageAction } from './usePageAction'
 import { provideShellJump } from './useShellJump'
 
 const emit = defineEmits<{
@@ -244,6 +243,9 @@ function pick(id: string) {
 // A library game that cannot start: why, and the way back (the library and the details ask it).
 const unavailable = provideGameUnavailable()
 
+// The phone's page action in the bar, before the lens (Saves' «Importa un salvataggio…»).
+const pageAction = providePageAction()
+
 // A button of a section that leads to another (#112): the place mounts for its arrival.
 provideShellJump(j => {
   const to = jumpTo(route.value, j)
@@ -287,10 +289,18 @@ const hints = computed(() =>
         />
       </template>
       <template v-if="!uiMode.tv" #bar>
-        <!-- r02 L01 `-p`: the phone's «Aggiungi giochi» in the bar, the library having games. -->
-        <AddGamesMenu
-          v-if="touch && !notices && !details && section === 'library' && library.games.length"
+        <!-- Ridisegno 15: a page action that opens a Menu (the Library's «Aggiungi giochi»). -->
+        <component
+          :is="pageAction.menu"
+          v-if="touch && pageAction && 'menu' in pageAction && !notices"
           bar
+        />
+        <Button
+          v-if="touch && pageAction && !('menu' in pageAction) && !notices"
+          :emphasis="ButtonEmphasis.Low"
+          :icon="pageAction.icon"
+          :label="pageAction.label"
+          @click="pageAction.run"
         />
         <Button
           v-if="touch"

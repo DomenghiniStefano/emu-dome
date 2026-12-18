@@ -14,6 +14,7 @@
 import { computed, useTemplateRef, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { CoverTile, CoverTiles } from '@/design-system/components/cover-tile'
+import { coverOf } from '@/components/cover/coverOf'
 import { uiMode } from '@/composables/useUiMode'
 import type { GameId, LibraryGame } from '@/emu'
 import { gamePlayedLabel } from '@/i18n/labels'
@@ -84,15 +85,12 @@ watch(visible, shown => {
 </script>
 
 <template>
-  <CoverTiles ref="tiles" :style="style">
+  <!-- data-ring="off": parked, it holds the focus with no ring (#91). -->
+  <CoverTiles ref="tiles" :style="style" data-ring="off">
     <CoverTile
       v-for="g in visible"
       :key="g.id"
-      v-bind="{ [TILE_OF]: g.id }"
-      :title="g.title"
-      :color="g.colour"
-      :src="g.cover === 'user' ? (g.coverUrl ?? undefined) : undefined"
-      :icon="g.cover === 'icon' ? (g.coverUrl ?? undefined) : undefined"
+      v-bind="{ [TILE_OF]: g.id, ...coverOf(g) }"
       :console="t(`consoleShort.${g.console}`)"
       :meta="gamePlayedLabel(g)"
       :versions="versionCount(libraryFamilies, g.id)"
