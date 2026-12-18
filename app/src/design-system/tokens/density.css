@@ -680,3 +680,46 @@
   --d-saves-gap: calc(48px * var(--tv-scale));
   --d-saves-list-gap: calc(16px * var(--tv-scale));
 }
+/* Ridisegno 14: the first run's Scene (Screens r01-s01 … s06, written there inline with no name).
+   Names not in the Kit, in its style:
+   - `--d-scene-w`: the column, 600 (TV 1200, composed: no TV frame);
+   - `--d-scene-px`, `--d-scene-py`: the page's padding around it, 32 and 48 (touch the touch
+     page's margins, TV the page's margin and 48 scaled);
+   - `--d-scene-gap`: between its parts, 16; `--d-scene-list-gap`: inside a part (the points, the
+     cards, the covers), 12;
+   - `--d-scene-foot-mt`: the actions' row under them, 32;
+   - `--d-scene-field-w`: the language's field, 260;
+   - `--scene-foot-pb`: the phone's actions above the system's bar, 8 more (phone only);
+   - `--safe-t`, `--safe-r`, `--safe-l`: the system's insets beside `--safe-b`. */
+:root,
+[data-density],
+[data-layout] {
+  --d-scene-w: 600px;
+  --d-scene-px: var(--spacing-8);
+  --d-scene-py: var(--spacing-12);
+  --d-scene-gap: var(--spacing-4);
+  --d-scene-list-gap: var(--spacing-3);
+  --d-scene-foot-mt: var(--spacing-8);
+  --d-scene-field-w: 260px;
+}
+/* The phone on its side (the Scene at touch density, no frame): the touch page's margins, so a
+   360 px high window does not lose 96 px to the desktop's 48 + 48. */
+[data-density='touch'] {
+  --d-scene-px: var(--d-page-x);
+  --d-scene-py: var(--d-page-top);
+}
+[data-layout='tv'] {
+  --d-scene-w: calc(1200px * var(--tv-scale));
+  --d-scene-px: var(--layout-margin-tv);
+  --d-scene-py: calc(48px * var(--tv-scale));
+  --d-scene-gap: calc(16px * var(--tv-scale));
+  --d-scene-list-gap: calc(12px * var(--tv-scale));
+  --d-scene-foot-mt: calc(32px * var(--tv-scale));
+  --d-scene-field-w: calc(520px * var(--tv-scale));
+}
+:root {
+  --scene-foot-pb: calc(var(--spacing-2) + var(--safe-b));
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+}

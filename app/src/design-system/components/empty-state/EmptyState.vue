@@ -48,9 +48,13 @@ const props = withDefaults(
     <p v-if="text || $slots.text" data-slot="ed-empty__text" :class="EMPTY_TEXT">
       <slot name="text">{{ text }}</slot>
     </p>
-    <div v-if="$slots.actions && shape !== EmptyStateShape.Compact" :class="EMPTY_ACTIONS">
+    <div
+      v-if="$slots.actions && shape !== EmptyStateShape.Compact"
+      data-slot="ed-empty__actions"
+      :class="EMPTY_ACTIONS"
+    >
       <slot name="actions" />
     </div>
-    <p v-if="$slots.foot" :class="EMPTY_FOOT"><slot name="foot" /></p>
+    <p v-if="$slots.foot" data-slot="ed-empty__foot" :class="EMPTY_FOOT"><slot name="foot" /></p>
   </div>
 </template>
