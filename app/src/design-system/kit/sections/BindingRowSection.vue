@@ -189,7 +189,7 @@ const reopen = () => (resolve.value = 'L lo usa già L.')
           <BindingRow title="Start" listening controller :countdown="4" />
         </BindingGroup>
         <span :class="cap"
-          >La riga è l’unità del focus: A avvia l’ascolto, Home annulla, X ripristina</span
+          >La riga è l’unità del focus: A avvia l’ascolto, B tenuto annulla, X ripristina</span
         >
       </div>
     </div>

@@ -50,8 +50,10 @@ const props = defineProps<{
   where?: string
   listening?: boolean
   countdown?: number
-  /** The user is on a controller: the listening is cancelled with Home, not Esc. */
+  /** The user is on a controller: the listening is cancelled with a button held, not Esc. */
   controller?: boolean
+  /** On a controller, the name of the button held to cancel (the menu's back): «B» by default. */
+  cancelKey?: string
   modified?: boolean
   /** Another row uses the same key: «L lo usa anche Select.» */
   warning?: string
@@ -86,7 +88,9 @@ const badge = computed(() =>
   props.soon ? texts.value.bindSoon : props.dsOnly ? texts.value.bindDsOnly : undefined,
 )
 const cancelHint = computed(() =>
-  props.controller ? texts.value.captureCancelController : texts.value.captureCancelKeyboard,
+  props.controller
+    ? texts.value.captureCancelController.replace('{key}', props.cancelKey ?? 'B')
+    : texts.value.captureCancelKeyboard,
 )
 const showReset = computed(() => props.modified && !props.listening)
 const origin = computed(() => props.listening || showReset.value)

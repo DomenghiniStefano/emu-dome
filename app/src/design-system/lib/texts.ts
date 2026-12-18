@@ -19,7 +19,8 @@ export interface DsTexts {
   captureListening: string
   /** The Button beside a CaptureField that holds a key: «Cambia». */
   captureChange: string
-  /** The help under a CaptureField listening: Esc on the keyboard, Home on the controller. */
+  /** The help under a CaptureField listening: Esc held on the keyboard, the back button held on
+   * the controller (its name in `{key}`, BindingRow's `cancelKey`). */
   captureCancelKeyboard: string
   captureCancelController: string
   /* Ridisegno 05: the overlays. */

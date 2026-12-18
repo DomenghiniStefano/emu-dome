@@ -11,7 +11,7 @@ export const dsTexts = (): DsTexts => ({
   captureListening: t('ds.capture.listening'),
   captureChange: t('ds.capture.change'),
   captureCancelKeyboard: t('ds.capture.cancelKeyboard'),
-  captureCancelController: t('ds.capture.cancelController'),
+  captureCancelController: t('ds.capture.cancelController', { key: '{key}' }),
   // Ridisegno 05: the overlays.
   close: t('ds.overlay.close'),
   bannersMore: (n: number) => t('ds.banners.more', { n }, n),

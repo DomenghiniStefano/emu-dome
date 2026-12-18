@@ -3536,7 +3536,7 @@
       "listening": "Press a key",
       "change": "Change",
       "cancelKeyboard": "Hold Esc to cancel",
-      "cancelController": "Hold B to cancel"
+      "cancelController": "Hold {key} to cancel"
     },
     "banners": {
       "more": "No other notices | {n} more notice | {n} more notices"
