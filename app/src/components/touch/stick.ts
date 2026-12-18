@@ -3,7 +3,8 @@
 // thumb does not drift.
 
 /** How far the drawn knob's centre travels at a full lean, CSS px: the Circle Pad's ring radius
- * less its knob's (Kit «TouchControls»: `--pk-stick` 104, `--pk-knob` 56). */
+ * less its knob's (Kit «TouchControls»: `--pk-stick` 104, `--pk-knob` 56, bundle.css 776;
+ * tokens/density.css `[data-slot='ed-pad']`). A copy: change it with those two. */
 export const KNOB_TRAVEL = (104 - 56) / 2
 
 /** The drawn knob's offset for a stick value or a lean, each -1..1. */
