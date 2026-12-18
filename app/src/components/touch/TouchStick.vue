@@ -51,9 +51,11 @@ function up() {
     @pointercancel="up"
   >
     <PadStick :held="held" :knob="knob" />
+    <!-- Faded with its ring (PadStick's own opacity), as one control. -->
     <span
       v-if="mark"
       class="pointer-events-none absolute inset-0 grid place-items-center text-pad-face text-pad-ink"
+      :class="held ? 'opacity-(--pk-opacity-held)' : 'opacity-(--pk-opacity)'"
       aria-hidden="true"
       >{{ mark }}</span
     >
