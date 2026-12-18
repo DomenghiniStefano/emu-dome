@@ -193,6 +193,7 @@ describe('BindingHead', () => {
   it('says the Kit pair of its kind', async () => {
     const root = await scope(() => [
       h(BindingHead, { kind: BindingHeadKind.Game }),
+      h(BindingHead, { kind: BindingHeadKind.GameKeyboard }),
       h(BindingHead, { kind: BindingHeadKind.Shortcuts }),
     ])
     expect(
@@ -201,6 +202,7 @@ describe('BindingHead', () => {
       ),
     ).toEqual([
       ['In the game', 'On the controller'],
+      ['In the game', 'On the keyboard'],
       ['Action', 'Key'],
     ])
   })

@@ -11,9 +11,11 @@ export const BINDING_GROUP = 'group/binds'
 // The column names over the group (`ed-bind-head`), in `overline`, the second one over the fields'
 // content: the column's width, moved in by the field's padding and edge. Not under the phone's
 // `under` group. The Kit's two pairs: the game's keys («Nel gioco · Sul controller») and the
-// shortcuts («Azione · Tasto»).
+// shortcuts («Azione · Tasto»); `GameKeyboard` names the second column for the keyboard («Sulla
+// tastiera»).
 export const BindingHeadKind = {
   Game: 'game',
+  GameKeyboard: 'gameKeyboard',
   Shortcuts: 'shortcuts',
 } as const
 export type BindingHeadKind = (typeof BindingHeadKind)[keyof typeof BindingHeadKind]

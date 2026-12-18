@@ -21,6 +21,7 @@ export const dsTexts = (): DsTexts => ({
   settingResetName: t('ds.setting.resetName', { name: '{name}' }),
   bindHeadGame: t('ds.bind.head.game'),
   bindHeadController: t('ds.bind.head.controller'),
+  bindHeadKeyboard: t('ds.bind.head.keyboard'),
   bindHeadAction: t('ds.bind.head.action'),
   bindHeadKey: t('ds.bind.head.key'),
   bindListening: t('ds.bind.listening'),

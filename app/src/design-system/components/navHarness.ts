@@ -48,6 +48,7 @@ export const TEST_TEXTS: DsTexts = {
   settingResetName: 'Reset: {name}',
   bindHeadGame: 'In the game',
   bindHeadController: 'On the controller',
+  bindHeadKeyboard: 'On the keyboard',
   bindHeadAction: 'Action',
   bindHeadKey: 'Key',
   bindListening: 'Listening: press a key',

@@ -3567,6 +3567,7 @@
       "head": {
         "game": "In the game",
         "controller": "On the controller",
+        "keyboard": "On the keyboard",
         "action": "Action",
         "key": "Key"
       },

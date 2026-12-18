@@ -33,9 +33,10 @@ export interface DsTexts {
   settingReset: string
   /** «Ripristina»'s accessible name, the row's name in `{name}`: «Ripristina: B». */
   settingResetName: string
-  /** A BindingHead's two pairs: «Nel gioco · Sul controller», «Azione · Tasto». */
+  /** A BindingHead's pairs: «Nel gioco · Sul controller» (or «Sulla tastiera»), «Azione · Tasto». */
   bindHeadGame: string
   bindHeadController: string
+  bindHeadKeyboard: string
   bindHeadAction: string
   bindHeadKey: string
   /** The one announcement while a BindingRow listens: «In ascolto: premi un tasto». */
