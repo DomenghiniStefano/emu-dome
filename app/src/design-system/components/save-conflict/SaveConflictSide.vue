@@ -20,7 +20,15 @@ import {
   CONFLICT_SIDE,
 } from './variants'
 
-defineProps<{ name: string; newest?: boolean; facts: CardFact[] }>()
+defineProps<{
+  name: string
+  newest?: boolean
+  facts: CardFact[]
+  /** Ridisegno 23: its choice is being sent (the Cloud's Drive call): «Tieni questa» turns. */
+  busy?: boolean
+  /** Ridisegno 23: the other side's choice is being sent: this one waits. */
+  disabled?: boolean
+}>()
 const emit = defineEmits<{ keep: [] }>()
 const texts = useDsTexts()
 </script>
@@ -41,6 +49,8 @@ const texts = useDsTexts()
       :icon="Check"
       :class="CONFLICT_KEEP"
       :aria-label="texts.conflictKeepName.replace('{name}', name)"
+      :busy
+      :disabled
       @click="emit('keep')"
       >{{ texts.conflictKeep }}</Button
     >
