@@ -242,10 +242,10 @@ function pick(id: string) {
 // A library game that cannot start: why, and the way back (the library and the details ask it).
 const unavailable = provideGameUnavailable()
 
-// A button of a section that leads to another (#112): the place mounts for its arrival.
 // The phone's page action in the bar, before the lens (Saves' «Importa un salvataggio…»).
 const pageAction = providePageAction()
 
+// A button of a section that leads to another (#112): the place mounts for its arrival.
 provideShellJump(j => {
   const to = jumpTo(route.value, j)
   if (to.section === section.value) visits.value++

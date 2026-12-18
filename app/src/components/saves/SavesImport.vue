@@ -101,9 +101,13 @@ const row = computed(() =>
           {{ target ? t('saves.importer.otherGame') : t('saves.importer.chooseGame') }}
         </Button>
       </div>
-      <Banner v-if="replaced" :tone="BannerTone.Warning" role="status">
-        {{ t('saves.importer.replaceWarn', { when: whenLabel(replaced.modified ?? Date.now()) }) }}
-      </Banner>
+      <div role="status">
+        <Banner v-if="replaced" :tone="BannerTone.Warning">
+          {{
+            t('saves.importer.replaceWarn', { when: whenLabel(replaced.modified ?? Date.now()) })
+          }}
+        </Banner>
+      </div>
       <div
         :class="stacked ? 'flex flex-col items-stretch gap-2' : 'flex flex-wrap items-center gap-2'"
       >

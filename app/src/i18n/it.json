@@ -3108,6 +3108,7 @@
       "quickKeys": "I salvataggi rapidi li fai dal menu rapido, con {combo} insieme, o con {key}.",
       "quickPad": "I salvataggi rapidi li fai dal menu rapido o con {combo} insieme.",
       "quickMenu": "I salvataggi rapidi li fai dal menu rapido.",
+      "quickMenuKey": "I salvataggi rapidi li fai dal menu rapido o con {key}.",
       "openLibrary": "Apri la libreria",
       "formats": "Anche da DeSmuME e da altri emulatori: .sav, .dsv, .duc"
     },

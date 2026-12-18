@@ -20,12 +20,12 @@ const props = defineProps<{
 const emit = defineEmits<{ openLibrary: []; import: [] }>()
 
 const { t } = useI18n()
-const quickKey = computed(() =>
-  props.combo.length === 0
-    ? 'saves.empty.quickMenu'
-    : props.saveKey
-      ? 'saves.empty.quickKeys'
-      : 'saves.empty.quickPad',
+const QUICK_KEYS = {
+  combo: { key: 'saves.empty.quickKeys', none: 'saves.empty.quickPad' },
+  none: { key: 'saves.empty.quickMenuKey', none: 'saves.empty.quickMenu' },
+} as const
+const quickKey = computed(
+  () => QUICK_KEYS[props.combo.length ? 'combo' : 'none'][props.saveKey ? 'key' : 'none'],
 )
 </script>
 

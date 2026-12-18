@@ -3108,6 +3108,7 @@
       "quickKeys": "You make quick saves from the quick menu, with {combo} together, or with {key}.",
       "quickPad": "You make quick saves from the quick menu or with {combo} together.",
       "quickMenu": "You make quick saves from the quick menu.",
+      "quickMenuKey": "You make quick saves from the quick menu or with {key}.",
       "openLibrary": "Open the library",
       "formats": "Also from DeSmuME and other emulators: .sav, .dsv, .duc"
     },

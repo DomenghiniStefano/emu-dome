@@ -11,7 +11,8 @@
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Link, LinkPlacement } from '@/design-system/components/link'
-import { PAGE_HEAD, PAGE_LEAD } from '@/design-system/components/section-page/variants'
+import { PAGE_HEAD, PAGE_LEAD, PAGE_TITLE } from '@/design-system/components/section-page/variants'
+import { cn } from '@/design-system/lib/cn'
 
 export type PanelForm = 'side' | 'page' | 'split'
 
@@ -21,6 +22,7 @@ const emit = defineEmits<{ back: [] }>()
 const { t } = useI18n()
 const split = computed(() => props.form === 'split')
 const heading = computed(() => (props.form === 'side' ? 'h2' : 'h1'))
+const TITLE = cn(PAGE_TITLE, 'touch:block')
 </script>
 
 <template>
@@ -49,12 +51,8 @@ const heading = computed(() => (props.form === 'side' ? 'h2' : 'h1'))
         >
           <slot name="cover" />
           <div class="min-w-0">
-            <!-- The page title's look (PAGE_TITLE) without its `touch:hidden`: the phone shows it. -->
-            <component
-              :is="heading"
-              data-slot="ed-page__title"
-              class="m-0 text-(length:--d-title-fs) leading-(--d-title-lh) font-semibold tracking-title tv:font-medium"
-            >
+            <!-- The page title's look without its `touch:hidden`: the phone shows it. -->
+            <component :is="heading" data-slot="ed-page__title" :class="TITLE">
               {{ title }}
             </component>
             <p v-if="lead" data-slot="ed-page__lead" :class="PAGE_LEAD">{{ lead }}</p>
