@@ -66,10 +66,10 @@ export const BINDING_CAPTURE =
   'w-(--d-bind-w) aria-disabled:cursor-not-allowed touch:group-data-[under=true]/binds:w-full'
 // A key's position after it («a destra»), back by half the field's gap.
 export const BINDING_WHERE =
-  'ml-(--d-capture-hint-pull) text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
+  'ml-(--d-capture-hint-pull) text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'
 // A keyboard-only key (`ed-bind-fixed`): read in the column, lined up with the fields' content.
 export const BINDING_FIXED =
-  'box-border flex w-(--d-bind-w) items-center gap-(--d-gap) border-x border-transparent px-(--d-pad-x-sm) text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
+  'box-border flex w-(--d-bind-w) items-center gap-(--d-gap) border-x border-transparent px-(--d-pad-x-sm) text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'
 
 // The Banner for a key another row uses (`ed-bind-resolve`): in the group, under its row.
 export const BINDING_RESOLVE = 'px-(--d-card-pad) pb-(--d-card-pad)'
