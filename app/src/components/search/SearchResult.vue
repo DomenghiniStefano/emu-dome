@@ -87,7 +87,6 @@ const disabled = computed(() => props.item.reason !== null)
       v-if="item.kind === 'game'"
       :game="item.game"
       :size="CoverSize.Thumb"
-      :badge="false"
       :title="false"
       class="flex-none"
     />

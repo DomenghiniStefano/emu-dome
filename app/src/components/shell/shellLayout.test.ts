@@ -6,20 +6,16 @@ import { tvAskHints, tvHints } from './tvHints'
 import { hazeStyle } from './useCoverHaze'
 
 describe('isFlush', () => {
-  it('is flush for Settings, Controls, Saves and Cloud, padded for Library', () => {
+  it('is flush for the Library, Settings, Controls, Saves and Cloud: each page scrolls itself', () => {
+    expect(isFlush('library', false)).toBe(true)
     expect(isFlush('settings', false)).toBe(true)
     expect(isFlush('controls', false)).toBe(true)
     expect(isFlush('saves', false)).toBe(true)
     expect(isFlush('cloud', false)).toBe(true)
-    expect(isFlush('library', false)).toBe(false)
   })
 
   it('is flush while a game’s details are shown', () => {
     expect(isFlush('library', true)).toBe(true)
-  })
-
-  it('is flush for the TV library, whose shelves reach the edge', () => {
-    expect(isFlush('library', false, true)).toBe(true)
   })
 })
 
@@ -64,6 +60,21 @@ describe('isTvLaidOut', () => {
 describe('tvHints', () => {
   it('names play, details and search in the library, its root: no B, L / R on the tabs', () => {
     expect(tvHints('library').map(h => h.actions.join(' '))).toEqual(['confirm', 'more', 'search'])
+  })
+
+  it('follows the library’s focus: «A Resume · Y Search» on the head (r02 L01 `-t`)', () => {
+    const at = (where: Parameters<typeof tvHints>[2]) =>
+      tvHints('library', false, where).map(h => [h.actions.join(' '), h.label])
+    expect(at('resume')).toEqual([
+      ['confirm', 'library.hero.resume'],
+      ['search', 'tv.hint.search'],
+    ])
+    expect(at('play')[0]).toEqual(['confirm', 'library.hero.play'])
+    expect(at('details')[0]).toEqual(['confirm', 'tv.hint.details'])
+    expect(tvHints('library', true, 'resume').map(h => h.label)).toEqual([
+      'tv.hint.choose',
+      'tv.hint.back',
+    ])
   })
 
   it('names choose and back elsewhere and in a game’s details', () => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Kit «GameRow» (project/components/GameRow/preview.html): the phone's Library list (edge to edge,
-// «Gioca» a Low icon, a folder not reachable, a game only on Google Drive) and the Saves' column on
+// «Gioca» a Low icon, «Riprendi» on the game played last, a folder not reachable, a game only on Google Drive) and the Saves' column on
 // the desktop, the phone and TV (the open game «where you are», «Messo da parte», the console in
 // «Scegli il gioco»). Fake games; each sample only at its own density; the Library list is the
 // phone's, the other densities show it as any list of games.
@@ -39,8 +39,9 @@ const { Saves } = GameRowKind
             :color="pocket!.color"
             :console="pocket!.short"
             meta="14 h · oggi"
+            resume
             @open="last = 'Apri: Pocket Quest Advance'"
-            @play="last = 'Gioca: Pocket Quest Advance'"
+            @play="last = 'Riprendi: Pocket Quest Advance'"
           />
           <GameRow
             :title="dual!.title"

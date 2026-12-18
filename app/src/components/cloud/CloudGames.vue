@@ -23,7 +23,7 @@ import {
   SegmentedItem,
   SegmentedVariant,
 } from '@/design-system-legacy/components/segmented'
-import ConsoleChips from '@/components/library/ConsoleChips.vue'
+import ConsoleChips from './ConsoleChips.vue'
 import RowColumns from '@/components/settings/RowColumns.vue'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { errorText } from '@/i18n/labels'

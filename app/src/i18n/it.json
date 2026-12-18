@@ -40,35 +40,28 @@
       "where": "Puoi cambiarlo in Impostazioni › Generale."
     },
     "hero": {
-      "meta": "{console} · {time} di gioco · {when}",
-      "metaNew": "{console} · Mai giocato"
+      "meta": "{time} di gioco · ultima partita: {when}"
     },
     "shelf": {
-      "favourites": "Preferiti",
-      "shelves": "I tuoi giochi per scaffale"
+      "favourites": "Preferiti"
     }
   },
   "library": {
     "emptyTitle": "Aggiungi i tuoi giochi",
-    "emptyLead": "Scegli la cartella dove tieni i tuoi giochi Game Boy, Game Boy Advance, Nintendo DS e Nintendo 3DS, oppure trascinali qui.",
-    "emptyLeadTouch": "Scegli la cartella dove tieni i tuoi giochi Game Boy, Game Boy Advance, Nintendo DS e Nintendo 3DS.",
+    "emptyLead": "Scegli la cartella dove li tieni, oppure trascinali qui.",
+    "emptyLeadTouch": "Scegli la cartella dove li tieni.",
+    "emptyFoot": "Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS e Nintendo 3DS",
     "chooseFolder": "Scegli una cartella…",
-    "chooseFiles": "Scegli dei file…",
+    "chooseFiles": "Apri un file…",
     "dialogFilter": "Giochi GBA",
     "folderUnnamed": "Cartella scelta",
     "addGames": "Aggiungi giochi",
-    "addGamesShort": "Aggiungi",
     "yourGames": "I tuoi giochi",
     "filterConsole": "Filtra per console",
     "all": "Tutti",
-    "open": "Apri {title}",
-    "openDetails": "Apri i dettagli di {title}",
     "neverPlayed": "Mai giocato",
-    "versions": {
-      "tag": "{n} versioni | {n} versione | {n} versioni"
-    },
     "meta": "{time} · {when}",
-    "noneShown": "Nessun gioco corrisponde a questi filtri.",
+    "noneShown": "Nessun gioco corrisponde a questi filtri",
     "drop": "Rilascia giochi o cartelle per aggiungerli",
     "time": {
       "hours": "{h} h",
@@ -77,13 +70,14 @@
     },
     "hero": {
       "resume": "Riprendi",
-      "play": "Gioca"
+      "play": "Gioca",
+      "details": "Dettagli del gioco"
     },
     "sortButton": {
-      "last_played": "Ordina per: ultima partita",
-      "name": "Ordina per: nome",
-      "play_time": "Ordina per: tempo di gioco",
-      "added": "Ordina per: data di aggiunta"
+      "last_played": "Ordina: ultima partita",
+      "name": "Ordina: nome",
+      "play_time": "Ordina: tempo di gioco",
+      "added": "Ordina: data di aggiunta"
     },
     "sort": {
       "last_played": "Ultima partita",
@@ -92,15 +86,17 @@
       "added": "Data di aggiunta"
     },
     "filters": {
-      "label": "Filtra e ordina",
-      "sortBy": "ORDINA PER",
-      "show": "MOSTRA",
+      "label": "Ordina e filtra",
+      "view": "Vista",
+      "sortBy": "Ordina per",
+      "show": "Mostra",
       "reset": "Ripristina"
     },
     "show": {
       "favourites": "Solo i preferiti",
       "unplayed": "Solo i giochi mai giocati",
-      "here": "Solo quelli su questo dispositivo",
+      "here": "Solo quelli su questo computer",
+      "herePhone": "Solo quelli su questo telefono",
       "hidden": "Anche i giochi nascosti"
     },
     "scan": {
@@ -109,15 +105,17 @@
     },
     "added": {
       "title": "Nessun gioco aggiunto | 1 gioco aggiunto | {n} giochi aggiunti",
-      "gbAndColor": "Game Boy e Color",
+      "skipped": "Nessun file saltato | 1 file saltato | {n} file saltati",
+      "gbAndColor": "Game Boy e Game Boy Color",
       "encrypted": "Nessun gioco 3DS criptato | 1 file saltato: è un gioco 3DS criptato ed EmuDome avvia solo giochi decriptati. Decriptalo con la tua console. | {n} file saltati: sono giochi 3DS criptati ed EmuDome avvia solo giochi decriptati. Decriptali con la tua console.",
       "unrecognised": "Nessun file non riconosciuto | 1 file saltato: non è riconosciuto come gioco. Controlla che sia una copia completa. | {n} file saltati: non sono riconosciuti come giochi. Controlla che siano copie complete.",
-      "unavailable": "Nessun file in attesa | 1 file non è ancora su questo dispositivo: aprilo una volta dall’app che lo tiene (per esempio Google Drive), poi cerca di nuovo. | {n} file non sono ancora su questo dispositivo: aprili una volta dall’app che li tiene (per esempio Google Drive), poi cerca di nuovo.",
-      "close": "Chiudi l’avviso"
+      "unavailable": "Nessun file in attesa | 1 file non è ancora su questo dispositivo: aprilo una volta dall’app che lo tiene (per esempio Google Drive), poi cerca di nuovo. | {n} file non sono ancora su questo dispositivo: aprili una volta dall’app che li tiene (per esempio Google Drive), poi cerca di nuovo."
     },
     "unreachable": {
-      "text": "La cartella {path} non è raggiungibile: forse il disco è scollegato. | La cartella {path} non è raggiungibile: forse il disco è scollegato. Il gioco che contiene resta in libreria, ma non si avvia. | La cartella {path} non è raggiungibile: forse il disco è scollegato. I {count} giochi che contiene restano in libreria, ma non si avviano.",
-      "choose": "Scegli un’altra cartella",
+      "title": "Una cartella dei giochi non è raggiungibile",
+      "text": "La cartella {path} non è raggiungibile: forse il disco è scollegato. | La cartella {path} non è raggiungibile: forse il disco è scollegato. Il gioco che contiene non si avvia. | La cartella {path} non è raggiungibile: forse il disco è scollegato. I {count} giochi che contiene non si avviano.",
+      "textPhone": "La cartella {path} non è raggiungibile: forse la scheda SD è stata tolta. | La cartella {path} non è raggiungibile: forse la scheda SD è stata tolta. Il gioco che contiene non si avvia. | La cartella {path} non è raggiungibile: forse la scheda SD è stata tolta. I {count} giochi che contiene non si avviano.",
+      "choose": "Scegli un’altra cartella…",
       "hint": "Ricollega il disco e la libreria si aggiorna da sola."
     },
     "permissionLost": {
@@ -131,7 +129,6 @@
     "unavailable": {
       "titleFolder": "Cartella del gioco non raggiungibile",
       "titleMissing": "Gioco non trovato",
-      "cancel": "Annulla",
       "addFile": "Aggiungi il file"
     },
     "cover": {
@@ -176,16 +173,12 @@
       }
     },
     "clearFilters": "Togli i filtri",
-    "lastGame": {
-      "when": "Giocato"
-    },
     "continue": {
       "title": "Continua a giocare",
-      "lead": "«Riprendi» riparte dal punto esatto in cui hai lasciato",
       "meta": "{console} · {time} · {when}",
-      "fromAuto": "Riparte da: Automatico",
-      "fromSlot": "Riparte da: Slot {slot}",
-      "fromInGame": "Riparte da: Salvataggio del gioco"
+      "fromAuto": "Automatico",
+      "fromSlot": "Slot {slot}",
+      "fromInGame": "Salvataggio del gioco"
     },
     "more": "Altre azioni",
     "moreFor": "Altre azioni per {title}",

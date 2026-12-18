@@ -12,6 +12,10 @@ export const isSort = (v: unknown): v is Sort => SORTS.some(s => s === v)
 export const SHOW_KEYS = ['favourites', 'unplayed', 'here', 'hidden'] as const
 export type ShowKey = (typeof SHOW_KEYS)[number]
 
+/** A «Mostra» switch's words: «Solo quelli su questo telefono» on the phone. */
+export const showLabelKey = (k: ShowKey, phone: boolean) =>
+  k === 'here' && phone ? ('library.show.herePhone' as const) : (`library.show.${k}` as const)
+
 /** Console chips in this order; the view shows only the consoles present. */
 export const CONSOLES: ConsoleId[] = ['gb', 'gbc', 'gba', 'nds', '3ds']
 

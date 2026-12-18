@@ -14,6 +14,8 @@
 //   puts the top bar in the same light); HeroForm.Center, the scenes that open and close a game, the
 //   default slot under the time (the state, a Progress). `compact`: the cover 200 in TV (the
 //   Library's head, the «Continua a giocare» row under it).
+// - `actions` slot: other actions in place of the details' own (the Library's head in TV:
+//   «Riprendi» and «Dettagli del gioco», r02 L01 `-t`), in the same row.
 // - No way back in TV: B goes back.
 import { computed, useId } from 'vue'
 import { FieldNote, NoteTone } from '@/design-system/components/field'
@@ -34,6 +36,7 @@ import {
   HERO_WARNING,
   HeroActionsPlace,
   HeroForm,
+  heroActionsVariants,
   heroTitleVariants,
   heroVariants,
 } from './variants'
@@ -59,7 +62,7 @@ const props = withDefaults(
 )
 const emit = defineEmits<{ back: []; play: []; favourite: [] }>()
 const menu = defineModel<boolean>('menu', { default: false })
-defineSlots<{ default?: () => unknown; menu?: () => unknown }>()
+defineSlots<{ default?: () => unknown; menu?: () => unknown; actions?: () => unknown }>()
 const texts = useDsTexts()
 
 const id = useId()
@@ -106,8 +109,15 @@ const band = computed(() => props.form === HeroForm.Game)
         </h1>
         <p data-slot="ed-hero__meta" :class="HERO_META">{{ meta }}</p>
         <slot />
+        <div
+          v-if="$slots.actions"
+          data-slot="ed-hero__actions"
+          :class="heroActionsVariants({ place: HeroActionsPlace.Head })"
+        >
+          <slot name="actions" />
+        </div>
         <HeroActions
-          v-if="!center"
+          v-else-if="!center"
           v-model:menu="menu"
           :title
           :console-name="consoleName"

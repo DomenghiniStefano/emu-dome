@@ -291,3 +291,10 @@
 @theme inline reference {
   --spacing-safe-right-touch: env(safe-area-inset-right, 0px);
 }
+/* Ridisegno 15: the Library's page as its frames draw it (r02, inline there, no Kit name): the
+   desktop's empty library 560 wide (L02), the phone on its side with «Continua a giocare» a 300
+   column beside the games (L01 `-l`). Names not in the Kit. */
+@theme static {
+  --container-library-empty: 560px;
+  --grid-template-columns-library-side: 300px minmax(0, 1fr);
+}
