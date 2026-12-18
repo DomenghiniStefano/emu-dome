@@ -16,7 +16,6 @@ import CaptureFieldSection from '@/design-system-legacy/kit/sections/CaptureFiel
 import CardSection from '@/design-system-legacy/kit/sections/CardSection.vue'
 import ChipSection from '@/design-system-legacy/kit/sections/ChipSection.vue'
 import DateTimeFieldSection from '@/design-system-legacy/kit/sections/DateTimeFieldSection.vue'
-import ClosingStripSection from '@/design-system-legacy/kit/sections/ClosingStripSection.vue'
 import DialogSection from '@/design-system-legacy/kit/sections/DialogSection.vue'
 import EmptyStateSection from '@/design-system-legacy/kit/sections/EmptyStateSection.vue'
 import HeadingSection from '@/design-system-legacy/kit/sections/HeadingSection.vue'
@@ -132,7 +131,6 @@ useNavScope(root, { autofocus: true })
       <DateTimeFieldSection />
       <InputSection />
       <DialogSection />
-      <ClosingStripSection />
       <EmptyStateSection />
       <SearchFieldSection />
       <CaptureFieldSection />

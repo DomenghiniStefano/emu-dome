@@ -1,18 +1,19 @@
 <script setup lang="ts">
-// E12: the game runs slower than normal; «Applica «Prestazioni massime»» (the accent, the focus)
-// opens the settings presets' own confirmation (PresetConfirmDialog, shared with Settings) over
-// this dialog, and applying keeps the game running; «Non ora» is the quiet way out.
+// E12 (no frame: composed on the game flow's Dialog, as E11): the game runs slower than normal. A
+// Warning Dialog; «Applica «Prestazioni massime»» (the High, the first focus) opens the settings
+// presets' own confirmation (PresetConfirmDialog, shared with Settings) over this dialog, and
+// applying keeps the game running; «Non ora» (Low), B and the × are the quiet way out. Esc does not
+// close it (over the game it opens the quick menu).
 import { computed, ref } from 'vue'
 import { Gauge } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import type { Preset } from '@/emu'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
-import { DialogFooterLayout, DialogTone } from '@/design-system-legacy/components/dialog'
+import { ButtonEmphasis } from '@/design-system/components/button'
+import { Dialog, DialogTone, type DialogAction } from '@/design-system/components/dialog'
 import PresetConfirmDialog from '@/components/settings/PresetConfirmDialog.vue'
 import { presetName } from '@/components/settings/presetChanges'
-import FlowDialog from './FlowDialog.vue'
 
-defineProps<{ fps: number; target: number }>()
+const props = defineProps<{ fps: number; target: number }>()
 const emit = defineEmits<{ close: [] }>()
 const { t, te } = useI18n()
 
@@ -21,35 +22,40 @@ const PRESET: Preset = 'performance'
 const preset = computed(() => presetName(PRESET, { t, te }))
 /** The preset's confirmation is open over the dialog. */
 const confirming = ref(false)
+
+// One answer only: B and the × both close it.
+let closed = false
+function close() {
+  if (closed) return
+  closed = true
+  emit('close')
+}
+
+const actions = computed<DialogAction[]>(() => [
+  { label: t('flow.notNow'), emphasis: ButtonEmphasis.Low, run: close },
+  {
+    label: t('flow.slowApply', { preset: preset.value }),
+    icon: Gauge,
+    emphasis: ButtonEmphasis.High,
+    run: () => (confirming.value = true),
+  },
+])
 </script>
 
 <template>
-  <FlowDialog
-    :title="t('flow.slowTitle', { fps: Math.round(fps), target: Math.round(target) })"
+  <Dialog
+    :open="true"
+    :title="t('flow.slowTitle', { fps: Math.round(props.fps), target: Math.round(props.target) })"
+    :text="t('flow.slowText', { preset })"
     :tone="DialogTone.Warning"
-    :footer="DialogFooterLayout.Stack"
-    @back="emit('close')"
-  >
-    <p class="m-legacy-0">{{ t('flow.slowText', { preset }) }}</p>
-    <template #actions>
-      <Button :variant="ButtonVariant.Soft" :size="ButtonSize.Medium" @click="emit('close')">
-        {{ t('flow.notNow') }}
-      </Button>
-      <Button
-        :variant="ButtonVariant.Primary"
-        :size="ButtonSize.Medium"
-        :icon="Gauge"
-        data-nav-initial
-        @click="confirming = true"
-      >
-        {{ t('flow.slowApply', { preset }) }}
-      </Button>
-    </template>
-  </FlowDialog>
+    :actions
+    keep-on-escape
+    @update:open="open => !open && close()"
+  />
   <PresetConfirmDialog
     v-if="confirming"
     :preset="PRESET"
     @close="confirming = false"
-    @applied="emit('close')"
+    @applied="close"
   />
 </template>

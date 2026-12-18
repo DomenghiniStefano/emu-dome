@@ -736,3 +736,21 @@
 [data-layout='tv'] {
   --d-storage-trail: auto auto;
 }
+
+/* Ridisegno 17: the scenes that open and close a game (not Kit names: r04-g01-scena-di-avvio-d /
+   -p / -t and r04-g14-chiusura-p write them inline): the column under the name, 360 · 320 · 720,
+   and its Progress, 320 · 296 · 720. */
+:root,
+[data-density],
+[data-layout] {
+  --d-start-w: 360px;
+  --d-start-bar-w: 320px;
+}
+[data-density='touch'] {
+  --d-start-w: 320px;
+  --d-start-bar-w: 296px;
+}
+[data-layout='tv'] {
+  --d-start-w: calc(720px * var(--tv-scale));
+  --d-start-bar-w: calc(720px * var(--tv-scale));
+}

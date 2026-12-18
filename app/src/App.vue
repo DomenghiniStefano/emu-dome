@@ -293,7 +293,7 @@ onMounted(async () => {
   />
 
   <GameFlowOverlays
-    :load-block="game?.stateLoadBlock ?? null"
+    :game="game"
     :closing-asks="closing.view.value.ask !== null"
     @start-error-close="flow.startError = null"
     @resume="launch.answerResume"

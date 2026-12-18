@@ -3,7 +3,6 @@
 // (KitSection with group KitGroup.Game), listed here in the order they show: the quick menu's
 // parts, what shows over the game, the TV shell's bars, then Controls.
 import DeviceCardSection from './DeviceCardSection.vue'
-import FlowDialogSection from './FlowDialogSection.vue'
 import HudChipSection from './HudChipSection.vue'
 import NoticeRowSection from './NoticeRowSection.vue'
 import PageRowSection from './PageRowSection.vue'
@@ -22,7 +21,6 @@ import TouchPadSection from './TouchPadSection.vue'
     <PageRowSection />
     <HudChipSection />
     <NoticeRowSection />
-    <FlowDialogSection />
     <TouchPadSection />
     <DeviceCardSection />
     <ShortcutRowSection />
