@@ -17,6 +17,7 @@ import {
   ImagePickOption,
   type DialogAction,
 } from '@/design-system/components/dialog'
+import { DIALOG_FILE, DIALOG_PATH, DIALOG_TEXT } from '@/design-system/components/dialog/variants'
 import { Button, ButtonEmphasis, ButtonTone } from '@/design-system/components/button'
 import { FieldNote, NoteTone } from '@/design-system/components/field'
 import { List, ListItem } from '@/design-system/components/list'
@@ -196,6 +197,27 @@ function focusOn(root: unknown, selector: string) {
             :actions="failed"
           />
           <span :class="cap">Salvataggio fallito alla chiusura: l’unica uscita</span>
+        </div>
+        <!-- Ridisegno 17: several texts and the path after them (r04 G02). -->
+        <div :class="ex">
+          <DialogPanel
+            title="Impossibile avviare «Pocket Quest Advance»"
+            :tone="DialogTone.Danger"
+            :actions="[act('Ho capito', High)]"
+            @exit="go"
+          >
+            <template #texts>
+              <p :class="DIALOG_FILE"><strong>Pocket Quest Advance.gba</strong></p>
+              <p :class="DIALOG_TEXT">
+                Il file del gioco non si legge. Controlla che non sia danneggiato.
+              </p>
+              <p :class="DIALOG_PATH">D:/Giochi/Game Boy Advance/Pocket Quest Advance.gba</p>
+            </template>
+          </DialogPanel>
+          <span :class="cap"
+            >Più testi e il percorso (G02): due righe al massimo, spezzato ovunque. Sopra il gioco
+            (overGame) né Esc né lo scrim lo chiudono: B e la × sì</span
+          >
         </div>
       </div>
     </section>

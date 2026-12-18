@@ -1,19 +1,20 @@
 <script setup lang="ts">
-// The Controls section (boards «Controlli» C01–C04, «Errori» E05). It opens on C01
-// (ControlsOverview: device cards, where the device is chosen, shortcuts, tester, rows down); one
-// step below, the chosen device with «‹ Controlli» back to C01 above its name and three tabs:
-// button remapping (C02), shortcuts (C03), sticks and triggers (C04). No device column there
-// (board C02, 18/11): the device is changed on C01. With no controller connected the section
-// shows E05 until the keyboard is chosen (on a touch device E05 is a card above the touch controls
-// row, #132).
+// Settings › «Controller e tastiera» (Screens r09-c01…c04, r09-e05). It opens on C01
+// (ControlsOverview: the device chosen in a row of cards, the rows down, the shortcuts to
+// remember, the tester); one step below, the chosen device with «‹ Controller e tastiera» back to
+// C01 above its name and three tabs: Rimappa (C02), Scorciatoie (C03), Stick e grilletti (C04).
+// With no controller connected the keyboard is the device (r09-e05-d), unless the keyboard's keys
+// are not shown (a phone with no physical keyboard used, #118): then E05 (NoController), an
+// EmptyState above the touch controls' row (r09-e05-p).
+//
+// The page draws its content only: the SideNav beside it is the Settings host's (Ridisegno 24).
 //
 // From Game details › Controlli (L07, the arrival's `game` from the shell's route) it opens on C02
 // at «Solo questo gioco» for that game; from Settings' `pad.dev1` / `pad.dev2` (#112) on C02 at
 // «Tutti i giochi», on the first controller or the keyboard.
 //
 // Controller: the shell's nav scope; this section's own steps (nav.ts `useNavSection`): L1 / R1
-// change tab one step below C01, back goes from there to C01; on C01 back is left to the shell
-// (the rail).
+// change tab one step below C01, back goes from there to C01; on C01 back is left to the shell.
 // The tester and the capture field read `emu://gamepad-state`, watched while this section is open.
 //
 // TODO(E06, Trello): unknown controller banner and guided setup screens (14 buttons, saved as an
@@ -25,13 +26,14 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import type { GameFocus } from '@/lib/gameDetails'
 import { useErrorSink } from '@/composables/useToasts'
-import { useNavSection } from '@/nav'
-import { Tabs, TabsList, TabsTrigger } from '@/design-system-legacy/components/tabs'
+import { useKeyboardKeys } from '@/composables/useKeyboardKeys'
+import { focusInitial, useNavSection } from '@/nav'
+import { SectionPage, SectionPageWidth } from '@/design-system/components/section-page'
+import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/tabs'
 import ControlsOverview from './ControlsOverview.vue'
 import ControlsRemap from './ControlsRemap.vue'
 import ControlsShortcuts from './ControlsShortcuts.vue'
 import ControlsSticks from './ControlsSticks.vue'
-import DeviceHeader from './DeviceHeader.vue'
 import NoController from './NoController.vue'
 import {
   captureDeviceOf,
@@ -46,7 +48,6 @@ import { cycle } from '@/lib/cycle'
 import { isShown, lockReason } from '@/lib/settingsModel'
 import { ControlsTab, tabOrRemap, tabsFor } from './tabs'
 import { useControlsData } from './useControlsData'
-import { SectionPage } from '@/design-system-legacy/components/section-page'
 
 const props = defineProps<{
   /** Opened on C02 (the shell's route, read on mount): L07 «Rimappa i pulsanti per questo gioco»
@@ -73,16 +74,21 @@ const { schema, globalRows, pads, states } = useControlsData({
   },
 })
 
-const device = computed(() => deviceInUse(pads.value, chosen.value))
+/** The keyboard is offered (always on a computer; on the phone once a physical key was used). */
+const keyboardKeys = useKeyboardKeys()
+/** The device in use: the chosen one, else the first controller, else the keyboard (r09-e05-d). */
+const device = computed(
+  () => deviceInUse(pads.value, chosen.value) ?? (keyboardKeys.value ? 'keyboard' : null),
+)
 /** C01's «Controlli touch» leads to the C06 editor where Settings' `touch.tedit` row opens it
- * (a phone; #112), and only says where it is done elsewhere. */
+ * (a phone; #112). */
 const touchEditable = computed(() => {
   const s = schema.value
   const e = s?.entries.find(x => x.key === 'touch.tedit')
   return !!s && !!e && isShown(e, s) && lockReason(e, s, 'global') === null
 })
 const family = computed(() => familyOf(device.value))
-/** E05: no controller, and the keyboard not chosen. */
+/** E05: no controller and no keyboard to fall back on. */
 const empty = computed(() => device.value === null)
 /** The menu's «back» (`pad.confirm`): B held 1 s cancels a capture. */
 const captureDevice = computed(() =>
@@ -106,7 +112,7 @@ function chooseTab(value: string | number) {
 /** The focus goes to the first control of the view just shown. */
 async function focusView() {
   await nextTick()
-  root.value?.querySelector<HTMLElement>('[data-nav-initial]:not(:disabled)')?.focus()
+  if (root.value) focusInitial(root.value)
 }
 /** C01 → C02 / C03 / C04 on the device in use. */
 function openTab(to: ControlsTab) {
@@ -114,7 +120,7 @@ function openTab(to: ControlsTab) {
   view.value = View.Device
   void focusView()
 }
-/** Back from C02–C04 to C01; false when already there (the shell then goes to the rail). */
+/** Back from C02–C04 to C01; false when already there (the shell then goes on). */
 function back(): boolean {
   if (empty.value || view.value === View.Overview) return false
   view.value = View.Overview
@@ -125,8 +131,8 @@ useNavSection(root, { tab: stepTabs, back })
 </script>
 
 <template>
-  <div ref="root" class="flex min-h-legacy-0 flex-1">
-    <NoController v-if="empty" :touch-editable="touchEditable" @keyboard="chosen = 'keyboard'" />
+  <div ref="root" class="flex min-h-0 min-w-0 flex-1 flex-col">
+    <NoController v-if="empty" :touch-editable="touchEditable" />
 
     <ControlsOverview
       v-else-if="view === View.Overview && device"
@@ -139,11 +145,23 @@ useNavSection(root, { tab: stepTabs, back })
       @open="openTab"
     />
 
-    <SectionPage v-else as="main">
-      <DeviceHeader :name="deviceName(device)" :detail="deviceDetail(device)" @back="back" />
-      <Tabs :model-value="tab" class="contents" @update:model-value="chooseTab">
+    <SectionPage
+      v-else
+      as="div"
+      :width="SectionPageWidth.Wide"
+      :title="deviceName(device)"
+      :lead="deviceDetail(device)"
+      :back="t('shell.controls')"
+      @back="back"
+    >
+      <Tabs :model-value="tab" @update:model-value="chooseTab">
         <TabsList :aria-label="t('controls.tabsLabel')">
-          <TabsTrigger v-for="tb in tabs" :key="tb" :value="tb">
+          <TabsTrigger
+            v-for="tb in tabs"
+            :key="tb"
+            :value="tb"
+            :data-nav-initial="tab === tb ? '' : undefined"
+          >
             {{ t(`controls.tab.${tb}`) }}
           </TabsTrigger>
         </TabsList>

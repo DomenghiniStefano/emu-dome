@@ -38,7 +38,7 @@ design-system/
     utilities.css    the looks made of more than one property, by name (glass panels, accent gradients,
                      the cover haze, focus rings, glows)
   components/        the primitives, one folder each, all on Reka UI:
-                     badge, button, capture-field, card, checkbox, chip, date-time-field, dialog,
+                     badge, button, card, checkbox, chip, date-time-field, dialog,
                      dropdown-menu, empty-state, heading, input, kbd, labelled-block, link-row, popover,
                      progress, radio-group, search-field, section-page, segmented, select, slider,
                      stat-tile, switch, tabs, tooltip

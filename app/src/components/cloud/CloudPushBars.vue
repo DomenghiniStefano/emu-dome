@@ -1,27 +1,33 @@
 <script setup lang="ts">
-// The saves of a closed game going up to Google Drive (#195): a bar at the bottom of the shell,
-// never over the game (it lives in the shell, which a game hides). One per game:
-// - going up, once the push lasted PUSH_BAR_DELAY_MS: «Caricamento dei salvataggi di {title}», then
-//   «Preparazione dei file» with a sweeping band until the first byte went up, then how much of how
-//   much and a thin bar following each piece (its own push's progress, `pushProgress`);
-// - done: «Salvataggi su Drive» · «{title} · puoi continuare su un altro dispositivo», for a
-//   moment;
-// - failed: «Salvataggi non caricati» and why, «Riprova» (the push again) and its X; it stays
-//   until closed or a later push of that game went through.
-// On the phone it sits where the toasts do, above the tab bar (the room the shell reports); on
-// the desktop at the bottom centre, clear of the toasts (left) and the update card (right).
-// Controller: inside the shell's nav scope, its buttons reached by the normal spatial steps (as
-// UpdateReadyCard), no focus taken when it appears. The small sign in the top bar
-// (CloudSyncSign) stays for the other transfers.
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+// The saves of a closed game going up to Google Drive (#195; frames r04-g14-invio-a-google-drive-
+// dopo-l-uscita-d / -p): a Snackbar in the shell's Snackbar place, never over the game (it lives in
+// the shell, which a game hides). One per game, one under the other; the toasts sit above them
+// (toastLift.ts), never on top. Each is `lasting`: its action and × in every form, TV included.
+// - going up, once the push lasted PUSH_BAR_DELAY_MS (or at once after «Riprova»): the turning
+//   wheel, «Invio dei salvataggi a Google Drive · puoi continuare», then how much went up
+//   («· 3,2 MB di 19 MB») once its first byte did; after «Riprova» its button turns and the ×
+//   stays;
+// - done: «Salvataggi su Drive · {title} · puoi continuare su un altro dispositivo», for a moment;
+// - failed: an error, «Salvataggi non caricati · why», «Riprova» (the push again) and its ×; it
+//   stays until closed or a later push of that game went through.
+// Controller: inside the shell's nav scope, its buttons reached by the normal spatial steps, no
+// focus taken when it appears. The small sign in the top bar (CloudSyncSign) stays for the other
+// transfers.
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { CloudCheck, CloudOff, CloudUpload, RefreshCw, X } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
-import { Progress } from '@/design-system-legacy/components/progress'
+import { cn } from '@/design-system/lib/cn'
+import {
+  Snackbar,
+  SnackbarHostForm,
+  SnackbarTone,
+  type SnackbarAction,
+} from '@/design-system/components/snackbar'
+import { snackbarHostVariants } from '@/design-system/components/snackbar/variants'
+import { useDeviceLayout } from '@/composables/useDeviceLayout'
+import { uiMode } from '@/composables/useUiMode'
+import { ShellNav } from '@/lib/phoneLayout'
 import { errorText, sizeLabel } from '@/i18n/labels'
-import { toastAreaStyle } from '@/components/toasts/toasts'
-import { useShellArea } from '@/components/shell/useShellArea'
-import { transferShare } from './cloud'
+import { toastLift } from '@/components/toasts/toastLift'
 import {
   cloud,
   dismissPushBar,
@@ -30,10 +36,18 @@ import {
   schedulePushBars,
   tidyPushBars,
 } from './cloudState'
-import { barShown, failReasonKey, nextChange, pushAmount, type PushBar } from './pushBar'
+import {
+  PUSH_BARS,
+  PUSH_BARS_GAP,
+  barShown,
+  failReasonKey,
+  nextChange,
+  pushAmount,
+  type PushBar,
+} from './pushBar'
 
 const { t } = useI18n()
-const area = useShellArea()
+const layout = useDeviceLayout()
 
 // The clock the bars are shown by: moved when one shows or goes by itself.
 const now = ref(Date.now())
@@ -50,101 +64,77 @@ watch(
   { immediate: true },
 )
 watch(now, n => schedulePushBars(nextChange(cloud.pushBars, n), tick))
-onBeforeUnmount(() => schedulePushBars(null, tick))
 
 const shown = computed(() => cloud.pushBars.filter(b => barShown(b, now.value)))
-const placeStyle = computed(() => (area.value ? toastAreaStyle(area.value) : undefined))
 
-/** How much of the push went up, once its first byte did (null before: getting ready). */
-const amount = (b: PushBar) => pushAmount(pushProgress(b.id))
+// The shell's Snackbar place (ToastStack's, outside the game).
+const form = computed(() => {
+  if (uiMode.tv) return SnackbarHostForm.Tv
+  if (!layout.touchDensity.value) return SnackbarHostForm.Desk
+  return layout.nav.value === ShellNav.Column ? SnackbarHostForm.PhoneLand : SnackbarHostForm.Phone
+})
+const host = computed(() => cn(snackbarHostVariants({ form: form.value }), PUSH_BARS))
 
-function line(b: PushBar): string {
+// The column's height lifts the toasts above it (toastLift.ts).
+const root = ref<HTMLElement | null>(null)
+let watcher: ResizeObserver | null = null
+function measure() {
+  const h = root.value?.offsetHeight ?? 0
+  toastLift.value = h > 0 ? h + PUSH_BARS_GAP : 0
+}
+onMounted(() => {
+  measure()
+  if (typeof ResizeObserver === 'undefined' || !root.value) return
+  watcher = new ResizeObserver(measure)
+  watcher.observe(root.value)
+})
+onBeforeUnmount(() => {
+  schedulePushBars(null, tick)
+  watcher?.disconnect()
+  toastLift.value = 0
+})
+
+function text(b: PushBar): string {
   switch (b.state) {
     case 'pushing': {
-      const p = amount(b)
+      const p = pushAmount(pushProgress(b.id))
       return p
-        ? t('cloud.pushBar.amount', { done: sizeLabel(p.done), total: sizeLabel(p.total) })
-        : t('cloud.pushBar.starting')
+        ? t('cloud.pushBar.sendingAmount', { done: sizeLabel(p.done), total: sizeLabel(p.total) })
+        : t('cloud.pushBar.sending')
     }
     case 'done':
-      return t('cloud.pushBar.doneText', { title: b.title })
+      return `${t('cloud.pushBar.done')} · ${t('cloud.pushBar.doneText', { title: b.title })}`
     case 'failed': {
       const key = failReasonKey(b.error)
-      return key ? t(key) : errorText(b.error)
+      return `${t('cloud.pushBar.failed')} · ${key ? t(key) : errorText(b.error)}`
     }
   }
 }
-
-function heading(b: PushBar): string {
-  switch (b.state) {
-    case 'pushing':
-      return t('cloud.pushBar.pushing', { title: b.title })
-    case 'done':
-      return t('cloud.pushBar.done')
-    case 'failed':
-      return t('cloud.pushBar.failed')
+/** «Riprova» on a failed bar, and turning on one pushing again after it. */
+function retry(b: PushBar): SnackbarAction | undefined {
+  if (b.state !== 'failed' && !b.retrying) return undefined
+  return {
+    label: t('cloud.pushBar.retry'),
+    busy: b.state === 'pushing',
+    run: () => retryPush(b.id),
   }
 }
-
-const ICON = { pushing: CloudUpload, done: CloudCheck, failed: CloudOff } as const
-const ICON_CLASS = {
-  pushing: 'text-legacy-ink-muted',
-  done: 'text-legacy-success',
-  failed: 'text-legacy-danger',
-} as const
 </script>
 
 <template>
-  <div
-    v-if="shown.length"
-    :class="[
-      'pointer-events-none fixed z-legacy-toast flex flex-col items-center gap-legacy-8',
-      area
-        ? 'px-legacy-section-x'
-        : 'bottom-legacy-12 left-1/2 -translate-x-1/2 tv:bottom-legacy-tv-over-bar',
-    ]"
-    :style="placeStyle"
-  >
-    <section
+  <!-- Always there, so a reader hears the first bar. -->
+  <div ref="root" data-slot="ed-snackbar-host" role="status" :class="host">
+    <Snackbar
       v-for="b in shown"
       :key="b.id"
-      class="pointer-events-auto flex w-full max-w-legacy-toast items-center gap-legacy-8 rounded-legacy-card p-legacy-card-pad legacy-glass-thick"
-      role="status"
-      aria-live="polite"
-    >
-      <component
-        :is="ICON[b.state]"
-        :class="['flex-none', ICON_CLASS[b.state]]"
-        :size="20"
-        aria-hidden="true"
-      />
-      <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-4">
-        <span class="font-legacy-medium">{{ heading(b) }}</span>
-        <span class="text-legacy-caption text-legacy-ink-muted">{{ line(b) }}</span>
-        <Progress
-          v-if="b.state === 'pushing'"
-          :value="transferShare(amount(b))"
-          :label="heading(b)"
-        />
-      </div>
-      <template v-if="b.state === 'failed' || b.retrying">
-        <Button
-          :variant="ButtonVariant.Soft"
-          :size="ButtonSize.RowTool"
-          :icon="RefreshCw"
-          :loading="b.state === 'pushing'"
-          @click="retryPush(b.id)"
-        >
-          {{ t('cloud.pushBar.retry') }}
-        </Button>
-        <Button
-          :variant="ButtonVariant.Ghost"
-          :size="ButtonSize.RowAction"
-          :icon="X"
-          :label="t('cloud.pushBar.dismiss')"
-          @click="dismissPushBar(b.id)"
-        />
-      </template>
-    </section>
+      :text="text(b)"
+      :tone="b.state === 'failed' ? SnackbarTone.Error : SnackbarTone.Neutral"
+      :busy="b.state === 'pushing'"
+      :action="retry(b)"
+      :form
+      lasting
+      @action="retry(b)?.run()"
+      @close="dismissPushBar(b.id)"
+    />
   </div>
 </template>

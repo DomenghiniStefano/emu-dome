@@ -43,7 +43,7 @@ export const SELECT_VIEWPORT = 'flex min-w-list-min flex-col gap-0.5 p-1'
 // cursor the ring drawn inside (`data-ring="inset"`); the chosen one at weight 500 with the mark (a `surface-inverse`
 // circle, the tick in `ink-inverse`); unavailable at `opacity-disabled`.
 export const SELECT_OPTION =
-  'flex min-h-(--d-ctl) cursor-pointer items-center gap-(--d-gap) rounded-sm px-(--d-pad-x-sm) text-(length:--d-body-fs) leading-(--d-body-lh) font-normal tv:font-book text-ink select-none data-disabled:cursor-not-allowed data-disabled:opacity-disabled option-chosen:font-medium not-data-disabled:pointer-hover:bg-tonal-hover'
+  'flex min-h-(--d-ctl) cursor-pointer items-center gap-(--d-gap) rounded-sm px-(--d-pad-x-sm) text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-ink select-none data-disabled:cursor-not-allowed data-disabled:opacity-disabled option-chosen:font-medium not-data-disabled:pointer-hover:bg-tonal-hover'
 export const SELECT_OPTION_TEXT = 'flex-1'
 export const SELECT_MARK =
   'invisible grid size-(--d-icon) flex-none place-items-center rounded-full bg-surface-inverse text-ink-inverse option-chosen:visible'

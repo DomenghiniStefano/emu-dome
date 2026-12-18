@@ -11,9 +11,11 @@ export const BINDING_GROUP = 'group/binds'
 // The column names over the group (`ed-bind-head`), in `overline`, the second one over the fields'
 // content: the column's width, moved in by the field's padding and edge. Not under the phone's
 // `under` group. The Kit's two pairs: the game's keys («Nel gioco · Sul controller») and the
-// shortcuts («Azione · Tasto»).
+// shortcuts («Azione · Tasto»); `GameKeyboard` names the second column for the keyboard («Sulla
+// tastiera»).
 export const BindingHeadKind = {
   Game: 'game',
+  GameKeyboard: 'gameKeyboard',
   Shortcuts: 'shortcuts',
 } as const
 export type BindingHeadKind = (typeof BindingHeadKind)[keyof typeof BindingHeadKind]
@@ -66,10 +68,10 @@ export const BINDING_CAPTURE =
   'w-(--d-bind-w) aria-disabled:cursor-not-allowed touch:group-data-[under=true]/binds:w-full'
 // A key's position after it («a destra»), back by half the field's gap.
 export const BINDING_WHERE =
-  'ml-(--d-capture-hint-pull) text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
+  'ml-(--d-capture-hint-pull) text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'
 // A keyboard-only key (`ed-bind-fixed`): read in the column, lined up with the fields' content.
 export const BINDING_FIXED =
-  'box-border flex w-(--d-bind-w) items-center gap-(--d-gap) border-x border-transparent px-(--d-pad-x-sm) text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
+  'box-border flex w-(--d-bind-w) items-center gap-(--d-gap) border-x border-transparent px-(--d-pad-x-sm) text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'
 
 // The Banner for a key another row uses (`ed-bind-resolve`): in the group, under its row.
 export const BINDING_RESOLVE = 'px-(--d-card-pad) pb-(--d-card-pad)'

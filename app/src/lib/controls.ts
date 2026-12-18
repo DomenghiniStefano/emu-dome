@@ -33,30 +33,6 @@ export const AB_LAYOUTS: AbLayout[] = ['nintendo', 'printed']
 /** A `pad.ab` value as a layout: anything but `printed` (the default too) is Nintendo's. */
 export const abLayout = (value: unknown): AbLayout => (value === 'printed' ? 'printed' : 'nintendo')
 
-/** The 12 buttons of the tester (C01, C02): faces, shoulders, triggers, Start / Select, sticks. */
-const TESTER_POSITIONS: Pos[] = [
-  'south',
-  'east',
-  'west',
-  'north',
-  'l1',
-  'r1',
-  'l2',
-  'r2',
-  'start',
-  'back',
-  'l3',
-  'r3',
-]
-
-/** The tester's cells: the 12 positions of a controller, or the keys the keyboard uses. */
-export function testerCells(family: PadFamily, remap: RemapRow[]): { id: string; label: string }[] {
-  if (family !== 'keyboard')
-    return TESTER_POSITIONS.map(p => ({ id: p, label: posName(family, p, false) }))
-  const keys = remap.map(r => r.source).filter((s): s is string => !!s)
-  return [...new Set(keys)].map(k => ({ id: k, label: keyName(k) }))
-}
-
 export const isFace = (pos: Pos): pos is Face => (FACES as readonly Pos[]).includes(pos)
 
 /** The name of a position on a controller of `family` («B (destra)», «LB», «Croce su»). */
@@ -78,12 +54,6 @@ export function keyName(code: string): string {
   if (digit) return digit[1]!
   if (/^F\d{1,2}$/.test(code)) return code
   return known(`controls.key.${code}`) ? t(backendKey(`controls.key.${code}`)) : code
-}
-
-/** The name of a source in a remap table: a position, a key, or «Nessuno». */
-export function sourceName(family: PadFamily, source: string | null): string {
-  if (!source) return t('controls.none')
-  return family === 'keyboard' ? keyName(source) : posName(family, source as Pos)
 }
 
 /** The name of a game button («A», «ZL (solo 3DS)», «Croce su»). */

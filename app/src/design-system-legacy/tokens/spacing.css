@@ -221,13 +221,6 @@
   /* DS / 3DS screens (Trello #28, the owner's mockup of 2026-11-21): the C09 editor's side panel. */
   --spacing-legacy-editor-panel: 320px;
 
-  /* Controls: a remap row's capture field, a shortcut's key column, a shortcut chip at its
-     narrowest, a shortcut row's action column. */
-  --spacing-legacy-capture: 30px;
-  --spacing-legacy-shortcut-key: 150px;
-  --spacing-legacy-key-chip: 96px;
-  --spacing-legacy-shortcut-col: 72px;
-
   /* A choice inside a title (the settings scope bar's «Giochi <console> ▾»). */
   --spacing-legacy-in-title: 26px;
 
@@ -318,8 +311,6 @@
 /* Tailwind's container sizes (max-w-md…) and breakpoints (`md:`, `max-lg:`…) are not ours either:
    a window width where a layout changes is a token here, used as `max-<name>:` (below it). */
 @theme {
-  /* Pending design: below this window width the Controls overview stacks its two columns. */
-  --breakpoint-controls-stack: 900px;
   /* Pending (owner): below this window width (a phone upright, 320-430) the Settings scope bar
      stacks its level cards, so a level's name stays on its line above its description. */
   --breakpoint-scope-stack: 600px;

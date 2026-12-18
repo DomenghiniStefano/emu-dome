@@ -79,10 +79,35 @@ describe('useBindingConflict', () => {
     expect(assigned).toHaveBeenCalledWith('a', 'east')
   })
 
+  it('«Sposta qui» gives the source to the row and leaves the other with none', async () => {
+    const { c, write, assigned } = setup()
+    await c.assign('a', 'east')
+    await c.move()
+    expect(c.conflict.value).toBeNull()
+    expect(write).toHaveBeenCalledWith({ a: 'east', b: null })
+    expect(assigned).toHaveBeenCalledWith('a', 'east')
+  })
+
   it('does nothing for an unchanged source, or a swap without a conflict', async () => {
     const { c, write } = setup()
     await c.assign('a', 'south')
     await c.swap()
     expect(write).not.toHaveBeenCalled()
+  })
+
+  it('refuses a forbidden source and names the row, until the next assignment', async () => {
+    const write = vi.fn(async () => {})
+    const c = useBindingConflict<Id, string>({
+      rows: () => rows,
+      write,
+      refuse: s => s === 'l3',
+    })
+    await c.assign('x', 'l3')
+    expect(write).not.toHaveBeenCalled()
+    expect(c.conflict.value).toBeNull()
+    expect(c.refused.value).toBe('x')
+    await c.assign('x', 'west')
+    expect(c.refused.value).toBeNull()
+    expect(write).toHaveBeenCalledWith({ x: 'west' })
   })
 })
