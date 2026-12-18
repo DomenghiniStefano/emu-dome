@@ -133,6 +133,8 @@ export const LEGACY_FREE = new Map([
   // Ridisegno 15: the Library and the cover the other screens draw through.
   ["components/library/", "the Library (Trello «Ridisegno 15»)"],
   ["components/cover/GameCover.vue", "the game's cover, on the design system's (Trello «Ridisegno 15»)"],
+  // Ridisegno 14: the first run.
+  ["components/first-run/", "the first run, moved as the Scene (Trello «Ridisegno 14»)"],
 ]);
 // The one file of a legacy-free folder that names the old design system on purpose: the interface's
 // Tailwind entry imports the old design system's after the new one's tokens.

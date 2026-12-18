@@ -60,6 +60,13 @@ design-system/
     KitPage.vue        index; theme, accent and density switches
     sections/          one `<Name>Section.vue` per section, found by file name (import.meta.glob):
                        a card adds its file and touches no list
+    (Ridisegno 12)     KitPage's switches also take «Telefono orizzontale» (`?density=touch-land`)
+                       and «Riduci la trasparenza / le animazioni» (`?transp`, `?motion`, set on
+                       <html> as appearance.ts does); review.ts + KitSection / KitIssue / KitIndex:
+                       the review board (each section's group, issues «Ora» / «Proposta», open
+                       counts); a new section also adds its name to review.ts's groups;
+                       features/<Name>Feature.vue: screens composed with fake data;
+                       coverage.test.ts: a component folder without its section fails
   components/        the primitives, one folder each, on Reka UI (from Trello «Ridisegno 02» on):
                      button, link, kbd, badge, tooltip; `tag.ts` what Badge and Kbd share;
                      `navHarness.ts` the tests' stubbed layout, keyboard and nav scope

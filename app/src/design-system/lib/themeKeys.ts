@@ -21,6 +21,8 @@ export const ThemeNamespace = {
   TransitionDuration: 'transition-duration',
   Opacity: 'opacity',
   Color: 'color',
+  // Ridisegno 14: the grids' column tracks (`grid-cols-stats`), so a caller's `grid-cols-4` wins.
+  GridTemplateColumns: 'grid-template-columns',
 } as const
 export type ThemeNamespace = (typeof ThemeNamespace)[keyof typeof ThemeNamespace]
 
