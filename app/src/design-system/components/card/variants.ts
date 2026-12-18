@@ -2,11 +2,12 @@ import type { VariantProps } from 'class-variance-authority'
 import { cva } from 'class-variance-authority'
 
 // Kit «Card» (DS v2): the container that holds a group of contents, and the choice card. Tone, not
-// lines: `surface` with no edge and no shadow; radius 16 · 20 · 28 and padding 16 · 16 · 32 by
+// lines: `surface` with no visible edge and no shadow (bundle.css keeps the base rule's 1px edge,
+// made transparent: it counts in the card's size); radius 16 · 20 · 28 and padding 16 · 16 · 32 by
 // density. A card inside a card draws the same (bundle.css R1: the nested card is `surface` too);
 // a nested choice card takes the tonal veil and the field's radius.
 export const CARD =
-  'flex flex-col gap-2 rounded-(--d-r-card) bg-surface p-(--d-card-pad) font-sans text-ink'
+  'flex flex-col gap-2 rounded-(--d-r-card) border border-transparent bg-surface p-(--d-card-pad) font-sans text-ink'
 
 // What a card's heading is.
 export const CardTitleKind = {
@@ -79,7 +80,7 @@ export type ChoiceCardLayout = (typeof ChoiceCardLayout)[keyof typeof ChoiceCard
 // `selected` with its check. Under a pointer (never chosen, never unavailable): the hover veil.
 // Unavailable (the native `disabled` of a form field): all but the reason fades.
 export const choiceCardVariants = cva(
-  'group/choice relative flex cursor-pointer gap-2 rounded-(--d-r-field) border-0 bg-tonal px-2 pt-2 pb-3 text-left font-sans text-ink disabled:cursor-not-allowed data-[state=checked]:bg-selected data-[state=checked]:text-on-selected not-disabled:not-data-[state=checked]:pointer-hover:bg-tonal-hover motion-ok:transition-button motion-ok:not-disabled:active:scale-(--scale-press)',
+  'group/choice relative flex cursor-pointer gap-2 rounded-(--d-r-field) border border-transparent bg-tonal px-2 pt-2 pb-3 text-left font-sans text-ink disabled:cursor-not-allowed data-[state=checked]:bg-selected data-[state=checked]:text-on-selected not-disabled:not-data-[state=checked]:pointer-hover:bg-tonal-hover motion-ok:transition-button motion-ok:not-disabled:active:scale-(--scale-press)',
   {
     variants: {
       layout: {
