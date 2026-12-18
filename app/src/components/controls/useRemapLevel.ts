@@ -104,7 +104,6 @@ export function useRemapLevel(options: {
     consoles,
     pickConsole,
     levels,
-    gameScope,
     rows,
     change,
     restoreDefaults,

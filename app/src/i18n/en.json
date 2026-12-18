@@ -2873,7 +2873,6 @@
       "text": "Connect it with a cable or over Bluetooth: EmuDome recognises it by itself."
     },
     "levelGame": "This game only",
-    "onPad": "ON THE CONTROLLER",
     "captureHintPad": "Press the button to use for “{button}”. Hold {back} for a second to cancel.",
     "captureHintKey": "Press the key to use for “{button}”. Hold {back} for a second to cancel.",
     "otherActions": "Other actions",

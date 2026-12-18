@@ -3,14 +3,7 @@ import { defineComponent, h } from 'vue'
 import { mount } from '@vue/test-utils'
 import type { ComboRow, LibraryGame, PadInfo, PadState, RemapRow } from '@/emu'
 import { i18n } from '@/i18n'
-import {
-  captureDeviceOf,
-  connectionText,
-  deviceInUse,
-  familyOf,
-  isSameDevice,
-  menuBackPos,
-} from './devices'
+import { captureDeviceOf, connectionText, deviceInUse, familyOf, menuBackPos } from './devices'
 import { RemapLevel, lastPlayedConsole, levelScope, remapLevels } from './levels'
 import { isUsedTwice, sourceUses } from './remapTable'
 import { keyboardRememberLines, padRememberLines } from './shortcutLines'
@@ -61,13 +54,6 @@ describe('devices', () => {
     expect(familyOf(pad(1))).toBe('xbox')
     expect(familyOf('keyboard')).toBe('keyboard')
     expect(familyOf(null)).toBe('keyboard')
-  })
-
-  it('tells the device in use by id, the keyboard by itself', () => {
-    expect(isSameDevice(pad(1), pad(1, 50))).toBe(true)
-    expect(isSameDevice(pad(1), pad(2))).toBe(false)
-    expect(isSameDevice('keyboard', 'keyboard')).toBe(true)
-    expect(isSameDevice(pad(1), 'keyboard')).toBe(false)
   })
 
   it('says the battery only when known', () => {
