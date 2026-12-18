@@ -8,9 +8,10 @@ export const SETTING_BADGE = 'self-center'
 // «Modificato»: the accent's text after a dot, the one accent of the row.
 export const SETTING_MARK =
   'inline-flex items-center gap-1.5 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-medium text-accent-text before:size-(--d-dot) before:rounded-full before:bg-current'
-// The line under the name: where the value comes from, the lock and why, or the way back.
+// The line under the name: where the value comes from, the lock and why, or the way back. 400 in
+// TV too (bundle.css 660; not in 1640's TV list).
 export const SETTING_ORIGIN =
-  'flex flex-wrap items-center gap-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
+  'flex flex-wrap items-center gap-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'
 // Its Button as small as the line, its words lined up with the name, at the label's weight
 // (bundle.css 662 changes only the size).
 export const SETTING_RESET =
