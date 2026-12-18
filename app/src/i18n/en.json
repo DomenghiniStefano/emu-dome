@@ -3052,7 +3052,9 @@
       "sticks": "Sticks and triggers",
       "sticksSub": "Dead zone {dead}% · triggers {trig}%",
       "touch": "Touch controls",
-      "touchSub": "Layout, look, vibration"
+      "touchSub": "Layout, look, vibration",
+      "touchOnPhone": "Touch controls are customised on the phone.",
+      "inUse": "In use"
     }
   },
   "saves": {

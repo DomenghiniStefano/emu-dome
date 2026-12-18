@@ -3052,7 +3052,9 @@
       "sticks": "Stick e grilletti",
       "sticksSub": "Zona morta {dead} % · grilletti {trig} %",
       "touch": "Controlli touch",
-      "touchSub": "Disposizione, aspetto, vibrazione"
+      "touchSub": "Disposizione, aspetto, vibrazione",
+      "touchOnPhone": "I controlli touch si personalizzano dal telefono.",
+      "inUse": "In uso"
     }
   },
   "saves": {

@@ -7,28 +7,22 @@
 // «Modifica le scorciatoie» down to C03, and the TesterCard. The controller's shortcuts come from
 // the bindings in force (`DEFAULT_COMBOS` with `pad.combos`), the keyboard's from its one table
 // (keyboard.ts): never a list here. The desktop and TV put the tester in a column of its own; the
-// phone stacks it between the rows and the shortcuts.
-import { computed, onMounted, ref, watch } from 'vue'
+// phone stacks it between the rows and the shortcuts. Kept from before the redesign, not drawn
+// in the frames: «In uso» on the first controller (the one the game reads), the keyboard's
+// tester (the keys its remap uses), and away from the phone the line that the touch controls
+// are customised there.
+import { computed, watch } from 'vue'
 import { RadioGroupItem } from 'reka-ui'
 import { useI18n } from '@/i18n/typed'
 import { Gamepad2, Keyboard, Pencil } from '@lucide/vue'
-import {
-  emu,
-  type ComboRow,
-  type PadInfo,
-  type PadState,
-  type Pos,
-  type RemapRow,
-  type SettingRow,
-} from '@/emu'
+import type { PadInfo, PadState, SettingRow } from '@/emu'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useKeyboardKeys } from '@/composables/useKeyboardKeys'
 import { uiMode } from '@/composables/useUiMode'
-import { useErrorSink } from '@/composables/useToasts'
 import { useShellJump } from '@/components/shell/useShellJump'
 import { gamepadName } from '@/i18n/labels'
 import { buttonName, posName } from '@/lib/controls'
-import { GLOBAL } from '@/lib/settingsModel'
+import { Badge, BadgeTone } from '@/design-system/components/badge'
 import { Button, ButtonSize } from '@/design-system/components/button'
 import {
   ChoiceCard,
@@ -47,8 +41,9 @@ import { connectionText, familyOf, type Device, type DeviceId } from './devices'
 import { keyboardRememberLines, padRememberLines } from './shortcutLines'
 import { ControlsTab } from './tabs'
 import { buttonsUsing } from './tester'
-import { posKey, testerKeys } from './testerKeys'
+import { keyboardTesterKeys, sourceKey, testerKeys } from './testerKeys'
 import { useButtonTester } from './useButtonTester'
+import { useOverviewBindings } from './useOverviewBindings'
 
 const props = defineProps<{
   pads: PadInfo[]
@@ -65,7 +60,6 @@ const emit = defineEmits<{
   open: [ControlsTab]
 }>()
 const { t } = useI18n()
-const failWith = useErrorSink()
 const jump = useShellJump()
 
 const family = computed(() => familyOf(props.device))
@@ -94,21 +88,7 @@ function pick(value: unknown) {
 }
 
 // ---- Bindings in force at «Tutti i giochi»: the shortcuts and what a press does in the game ----
-const combos = ref<ComboRow[]>([])
-const modifier = ref<Pos>('l3')
-const remap = ref<RemapRow[]>([])
-async function load() {
-  if (isKeyboard.value) return
-  try {
-    const own = await emu.controls.bindings(family.value, GLOBAL)
-    remap.value = own.remap
-    combos.value = own.combos
-    modifier.value = own.modifier
-  } catch (e) {
-    failWith(e)
-  }
-}
-watch(family, () => void load())
+const { combos, modifier, remap, load } = useOverviewBindings(family)
 // A key of their contents: a row replaced with an equal value asks nothing, a real change of the
 // combos or the remap (replaced or changed in place) asks for the bindings again.
 watch(
@@ -116,7 +96,6 @@ watch(
     JSON.stringify([props.globalRows['pad.combos']?.value, props.globalRows['pad.remap']?.value]),
   () => void load(),
 )
-onMounted(() => void load())
 
 const lines = computed(() =>
   isKeyboard.value
@@ -131,12 +110,15 @@ const shortcutsNote = computed(() =>
       }),
 )
 
-// ---- Tester (a controller): what is held lights up; the last press says what it does ----
-const keys = computed(() => testerKeys(family.value))
+// ---- Tester: what is held lights up; the last press says what it does in the game. The
+// keyboard's keys are the ones its remap uses. ----
+const keys = computed(() =>
+  isKeyboard.value ? keyboardTesterKeys(remap.value.map(r => r.source)) : testerKeys(family.value),
+)
 const tester = useButtonTester({
   padId: () => (props.device === 'keyboard' ? null : props.device.id),
   describe: source => ({
-    button: posKey(family.value, source as Pos).label,
+    button: sourceKey(family.value, source).label,
     action: buttonsUsing(remap.value, source).map(buttonName).join(', ') || undefined,
   }),
 })
@@ -166,9 +148,14 @@ const sticksSub = computed(() =>
             :layout="ChoiceCardLayout.Row"
             :icon="Gamepad2"
             :title="gamepadName(p)"
-            :text="connectionText(p)"
             :data-nav-initial="i === 0 ? '' : undefined"
-          />
+          >
+            {{ connectionText(p) }}
+            <!-- The first controller is the one the game reads. -->
+            <Badge v-if="i === 0" :tone="BadgeTone.Success">{{
+              t('controls.overview.inUse')
+            }}</Badge>
+          </ChoiceCard>
         </RadioGroupItem>
         <RadioGroupItem v-if="keyboardKeys || isKeyboard" value="keyboard" as-child>
           <ChoiceCard
@@ -207,9 +194,13 @@ const sticksSub = computed(() =>
             @click="jump('touchEditor')"
           />
         </List>
+        <!-- Not a row: nothing here leads anywhere, the touch layout is edited on the phone. -->
+        <FieldNote v-if="!(touchEditable && jump)">{{
+          t('controls.overview.touchOnPhone')
+        }}</FieldNote>
 
         <TesterCard
-          v-if="stacked && !isKeyboard"
+          v-if="stacked"
           :keys="keys"
           :held="[...tester.held.value]"
           :last="tester.last.value"
@@ -231,7 +222,7 @@ const sticksSub = computed(() =>
               <ShortcutKeys :keys="l.keys" />
             </SettingRowView>
           </List>
-          <div v-if="!isKeyboard" class="mt-2 flex">
+          <div class="mt-2 flex">
             <Button
               :size="small ? ButtonSize.Small : ButtonSize.Medium"
               :icon="Pencil"
@@ -244,7 +235,7 @@ const sticksSub = computed(() =>
       </div>
 
       <TesterCard
-        v-if="!stacked && !isKeyboard"
+        v-if="!stacked"
         class="flex-none"
         :keys="keys"
         :held="[...tester.held.value]"
