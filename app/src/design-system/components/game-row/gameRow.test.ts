@@ -29,6 +29,14 @@ describe('GameRow', () => {
     expect(onPlay).toHaveBeenCalledTimes(1)
   })
 
+  it('with `resume` its button is «Resume», and plays', async () => {
+    const onPlay = vi.fn()
+    const root = await scope(() => [h(GameRow, { ...game, resume: true, onPlay })])
+    expect(root.querySelector('[aria-label="Play: Pocket Quest"]')).toBeNull()
+    root.querySelector<HTMLElement>('[aria-label="Resume: Pocket Quest"]')!.click()
+    expect(onPlay).toHaveBeenCalledTimes(1)
+  })
+
   it('a game that cannot be reached says why, and «Play» does nothing', async () => {
     const onPlay = vi.fn()
     const root = await scope(() => [h(GameRow, { ...game, missing: GameMissing.Folder, onPlay })])

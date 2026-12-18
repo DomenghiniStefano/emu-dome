@@ -24,6 +24,7 @@ import {
   type Ref,
 } from 'vue'
 import type { GameId, LibraryGame } from '@/emu'
+import { uiZoom } from '@/lib/appearance'
 import { COVER_PARTS, leadOf, type CoverCell, type CoverPart } from './coverGridNav'
 import {
   averageHeight,
@@ -45,16 +46,31 @@ import {
 export const MARGIN_ROWS = 2
 /** The title and play time under a cover, for a row not measured yet (an estimate only). */
 const TEXT_ESTIMATE = 48
-/** A cover's height for its width (2:3). */
-const COVER_ASPECT = 1.5
+/** A cover's height for its width (Kit «GameCover», 4:5). */
+const COVER_ASPECT = 1.25
 
 /** The attribute a tile's root carries, with its game's id. */
 export const TILE_OF = 'data-game'
-/** The attribute each focusable part of a tile carries: `cover`, `play` or `more`. */
-export const PART_ATTR = 'data-cover-part'
+/**
+ * Each focusable part of a tile, found by the Kit's slots: the link over the tile or the row
+ * (`cover`), its «Gioca» / «Riprendi» (`play`: the first button over a CoverTile's cover, a
+ * GameRow's trail button) and a CoverTile's «…» (`more`, its Menu's trigger).
+ */
+export const PART_SELECTOR: Record<CoverPart, string> = {
+  cover: '[data-slot="ed-tile__open"], [data-slot="ed-gamerow__open"]',
+  play: '[data-slot="ed-tile__actions"] > [data-slot="ed-btn"], [data-slot="ed-item__trail"] > [data-slot="ed-btn"]',
+  more: '[data-slot="ed-tile__actions"] [aria-haspopup="menu"]',
+}
 
-const isPart = (s: string | undefined): s is CoverPart =>
-  s !== undefined && (COVER_PARTS as readonly string[]).includes(s)
+/** Which part of its tile a focusable element is, if any. */
+const partOf = (el: Element): CoverPart | undefined =>
+  COVER_PARTS.find(p => el.matches(PART_SELECTOR[p]))
+
+/**
+ * An element's top in CSS px, as `offsetHeight`, `scrollTop` and the row tops count: the window's
+ * rectangles are drawn at the interface's zoom (#240, `uiZoom`), 125 % at 1920 wide.
+ */
+const topOf = (el: Element) => el.getBoundingClientRect().top / uiZoom.value
 
 /** The nearest ancestor that scrolls (overflow auto / scroll), or null. */
 function scrollParent(el: HTMLElement): HTMLElement | null {
@@ -140,17 +156,16 @@ export function useCoverWindow(
   /** The cell a focusable element of the grid is, or null. */
   function cellOf(el: HTMLElement): CoverCell | null {
     const index = tileIndex(el)
-    const part = el.getAttribute(PART_ATTR) ?? undefined
-    return index !== undefined && isPart(part) ? { index, part } : null
+    const part = partOf(el)
+    return index !== undefined && part ? { index, part } : null
   }
 
   /** The element of `cell`, when it is rendered. */
   function cellElement(cell: CoverCell): HTMLElement | null {
     const game = games()[cell.index]
     if (!game || !grid.value) return null
-    return grid.value.querySelector<HTMLElement>(
-      `[${TILE_OF}="${CSS.escape(game.id)}"] [${PART_ATTR}="${cell.part}"]`,
-    )
+    const tile = grid.value.querySelector(`[${TILE_OF}="${CSS.escape(game.id)}"]`)
+    return tile?.querySelector<HTMLElement>(PART_SELECTOR[cell.part]) ?? null
   }
 
   /** The tile parked on the grid, as a cell of the list as it is now. */
@@ -197,14 +212,14 @@ export function useCoverWindow(
     const active = document.activeElement
     if (el && active instanceof HTMLElement && active !== el && el.contains(active)) {
       const index = tileIndex(active)
-      const part = active.getAttribute(PART_ATTR) ?? undefined
+      const part = partOf(active)
       const first = firstIndexOfRow(next.start, cols.value, lead.value)
       const out =
         index === undefined ||
         index < first ||
         index >= firstIndexOfRow(next.end, cols.value, lead.value)
       const game = index === undefined ? undefined : games()[index]
-      if (out && game && isPart(part)) {
+      if (out && game && part) {
         parked = { id: game.id, part }
         // Focusable only while it holds the parked focus: a click on a gap never focuses it.
         el.tabIndex = -1
@@ -216,7 +231,7 @@ export function useCoverWindow(
 
   /** The view in the grid's coordinates. */
   function view(el: HTMLElement, box: HTMLElement) {
-    const top = box.getBoundingClientRect().top - el.getBoundingClientRect().top
+    const top = topOf(box) - topOf(el)
     return { top, height: box.clientHeight }
   }
 
@@ -254,16 +269,14 @@ export function useCoverWindow(
     const tile = (child: Element | null) => {
       const t = child?.closest(`[${TILE_OF}]`)
       const id = t?.getAttribute(TILE_OF)
-      return t && id && stays(indexOf.value.get(id))
-        ? { id, top: t.getBoundingClientRect().top }
-        : null
+      return t && id && stays(indexOf.value.get(id)) ? { id, top: topOf(t) } : null
     }
     const active = document.activeElement
     if (active && active !== el && el.contains(active)) {
       const focused = tile(active)
       if (focused) return focused
     }
-    const viewTop = box.getBoundingClientRect().top
+    const viewTop = topOf(box)
     for (const child of el.children) {
       const t = tile(child)
       if (t && t.top + (child as HTMLElement).offsetHeight > viewTop) return t
@@ -305,7 +318,7 @@ export function useCoverWindow(
     renderedCols = cols.value
     const held = hold && grid.value?.querySelector(`[${TILE_OF}="${CSS.escape(hold.id)}"]`)
     if (held && hold && scroller) {
-      const moved = held.getBoundingClientRect().top - hold.top
+      const moved = topOf(held) - hold.top
       if (Math.abs(moved) >= 1) scroller.scrollTop += moved
     }
     hold = null

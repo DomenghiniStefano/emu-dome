@@ -9,18 +9,24 @@ export interface PageAction {
   run: () => void
 }
 
+/** Ridisegno 15: an action that opens a Menu (the Library's «Aggiungi giochi»): the shell draws
+ * the section's component, the Menu with its own icon trigger, given `bar`. */
+export interface PageMenu {
+  menu: Component
+}
+
 const PAGE_ACTION = Symbol('pageAction')
 
 /** AppShell: the action the section on screen names, null with none. */
-export function providePageAction(): Ref<PageAction | null> {
-  const action = ref<PageAction | null>(null)
+export function providePageAction(): Ref<PageAction | PageMenu | null> {
+  const action = ref<PageAction | PageMenu | null>(null)
   provide(PAGE_ACTION, action)
   return action
 }
 
 /** A section: its action while `get` returns one; gone with the section. */
-export function usePageAction(get: () => PageAction | null) {
-  const action = inject<Ref<PageAction | null> | null>(PAGE_ACTION, null)
+export function usePageAction(get: () => PageAction | PageMenu | null) {
+  const action = inject<Ref<PageAction | PageMenu | null> | null>(PAGE_ACTION, null)
   if (!action) return
   watchEffect(() => (action.value = get()))
   onScopeDispose(() => (action.value = null))

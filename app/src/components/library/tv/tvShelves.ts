@@ -83,13 +83,3 @@ export function shelfLimitAfter(limit: number, focused: number, total: number): 
   if (limit >= total || focused < limit - SHELF_AHEAD) return limit
   return Math.min(total, limit + SHELF_PAGE)
 }
-
-/** Up or down onto another shelf: the cover whose centre is nearest `x` (index), or null. */
-export function nearestCover(centres: number[], x: number): number | null {
-  let best: number | null = null
-  centres.forEach((c, i) => {
-    const b = best === null ? undefined : centres[best]
-    if (b === undefined || Math.abs(c - x) < Math.abs(b - x)) best = i
-  })
-  return best
-}

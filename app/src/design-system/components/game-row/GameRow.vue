@@ -3,7 +3,8 @@
 // (name, colour, picture) and its line, and does the actions.
 //
 // - `GameRowKind.Game`: the whole row opens the details (`open`; its link's name is the row's
-//   words, state and time included); «Gioca» (`play`) a Low icon above it («Gioca: …»). The line is
+//   words, state and time included); «Gioca» (`play`) a Low icon above it («Gioca: …», «Riprendi: …»
+//   with `resume`, as CoverTile). The line is
 //   the console, «3 versioni» from two, then the time («GBA · 3 versioni · 14 h · oggi»).
 //   `missing`: the cover dimmed, the name `ink-muted`, why under the line, «Gioca» unavailable and
 //   described by it. `remote` (the size on Google Drive): the cover dimmed, the cloud's neutral
@@ -47,6 +48,8 @@ const props = withDefaults(
     kind?: GameRowKind
     versions?: number
     missing?: GameMissing
+    /** `play` resumes from the newest save: the button says «Riprendi». */
+    resume?: boolean
     /** Only on Google Drive: its size («1,8 GB»). */
     remote?: string
     /** Saves: the game's save was moved aside. */
@@ -110,7 +113,7 @@ const line = computed(() =>
       <Button
         :emphasis="ButtonEmphasis.Low"
         :icon="Play"
-        :label="named(texts.gamePlayName, { name: title })"
+        :label="named(resume ? texts.gameResumeName : texts.gamePlayName, { name: title })"
         :aria-describedby="missing ? warning : undefined"
         :disabled="missing !== undefined"
         :class="GAMEROW_PLAY"

@@ -1101,8 +1101,8 @@ before changing it, and keep it current in the same commit.
   grid (`CompactTile`, every tile's play button in its corner) follows too; the phone's play buttons are the
   accent glyph alone on every game (`ButtonVariant.Glyph`, owner 2026-12-02), «Riprendi» on the game played
   last looking the same; `library-scale.mjs --phone [--grid]` measures
-  and checks them at 412 × 892 (under 1 ms a step, 3005 / 10 005), `--phone --side` the two-column list at
-  780 × 360 (at least 6 games in view).
+  and checks them at 412 × 892 (under 1 ms a step, 3005 / 10 005), `--phone --side` the list at 780 × 360,
+  one column beside «Continua a giocare» (Ridisegno 15, r02-l01-libreria-l).
 - Navigation in the interface: `app/src/nav.ts`. A screen calls `useNavScope(root, { back, autofocus })`
   and marks its first element with `data-nav-initial`; steps from `emu://nav` and from the arrows / Enter
   move the focus spatially (nearest element in that direction, looked for in the focused element's scroll

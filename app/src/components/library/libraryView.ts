@@ -9,9 +9,11 @@ import {
   type LibraryFolder,
   type LibraryGame,
 } from '@/emu'
+import { GameMissing } from '@/design-system/components/game-cover'
 import type { ResumePoint } from '@/lib/gameDetails'
+import { unavailableReason } from '@/lib/library'
 import type { Message } from '@/i18n/message'
-import { CONSOLES, type Sort } from './librarySort'
+import { CONSOLES } from './librarySort'
 
 /**
  * Option ids of the `library.view` setting (crates/emudome-core/src/settings/catalog.rs, held to
@@ -37,24 +39,23 @@ export function resumeTarget(
   return point && !point.none ? last.id : null
 }
 
-/** A console chip: «Tutti» or one console present, with how many games it holds. */
+/** A console chip: one console present, with how many games it holds. */
 export interface ConsoleChip {
-  id: ConsoleId | 'all'
+  id: ConsoleId
   count: number
 }
 
-/** «Tutti» first, then the consoles present in `games`, in the library's console order. */
+/** The consoles present in `games`, in the library's console order (Kit «Chip»: no «Tutti»). */
 export function consoleChips(games: LibraryGame[]): ConsoleChip[] {
-  const present = CONSOLES.filter(c => games.some(g => g.console === c))
-  return [
-    { id: 'all', count: games.length },
-    ...present.map(c => ({ id: c, count: games.filter(g => g.console === c).length })),
-  ]
+  return CONSOLES.filter(c => games.some(g => g.console === c)).map(c => ({
+    id: c,
+    count: games.filter(g => g.console === c).length,
+  }))
 }
 
-/** The games of one console chip. */
-export function ofConsole(games: LibraryGame[], chip: ConsoleId | 'all'): LibraryGame[] {
-  return chip === 'all' ? games : games.filter(g => g.console === chip)
+/** The games of the console chips that are on; none on means every game. */
+export function ofConsole(games: LibraryGame[], on: readonly ConsoleId[]): LibraryGame[] {
+  return on.length === 0 ? games : games.filter(g => on.includes(g.console))
 }
 
 /** How many games «Continua a giocare» shows. */
@@ -66,16 +67,6 @@ export function recentlyPlayed(games: LibraryGame[], count = CONTINUE_COUNT): Li
     .filter(g => !g.hidden && g.lastPlayed !== null)
     .sort((a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0))
     .slice(0, count)
-}
-
-/**
- * The computer's grid view (#223): the game played last, drawn as a wide first tile with its
- * «Riprendi» and «Salvataggi». It is the grid's first game, under the order «ultima partita», and
- * has been played; else none, and the grid is plain. `sort` is the order the games are in.
- */
-export function lastPlayedTile(games: LibraryGame[], sort: Sort): LibraryGame | null {
-  const first = games[0]
-  return sort === 'last_played' && first !== undefined && first.lastPlayed !== null ? first : null
 }
 
 /** E01: a folder that is not reachable, with how many of its games stay listed. */
@@ -107,12 +98,21 @@ export function unreachableFolders(
   )
 }
 
-/** «Ricollega il disco…» only when a folder may be on a drive: not for a lost permission. */
-export const showReconnectHint = (folders: UnreachableFolder[]): boolean =>
-  folders.some(f => f.access === 'unreachable')
+/**
+ * Why a game cannot start, as the Kit's covers and cards say it (Kit «Non disponibile»): its
+ * folder out of reach (`unreachable`, `permissionLost`, `blocked`), or its file gone; none when it
+ * can start.
+ */
+export function missingOf(
+  game: Pick<LibraryGame, 'available' | 'folder'>,
+  folders: LibraryFolder[],
+): GameMissing | undefined {
+  if (game.available) return undefined
+  return unavailableReason(game, folders).kind === 'missing' ? GameMissing.File : GameMissing.Folder
+}
 
-/** L11: one card of «N giochi aggiunti», an i18n key and a count. */
-/** Where «Riprendi» picks up; null when there is nothing. */
+/** Where «Riprendi» picks up («Automatico», «Slot 3»: ContinueCard's «Riparte da: …»); null
+ * when there is nothing. */
 export function resumeSource(point: ResumePoint | undefined): Message | null {
   if (!point || point.none) return null
   if (point.slot === null) return { key: 'library.continue.fromInGame' }

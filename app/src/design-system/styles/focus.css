@@ -139,3 +139,9 @@
 :root[data-nav][data-layout='tv'] [data-slot='ed-stepper'][data-ring='within']:has(:focus) {
   outline: none;
 }
+/* Ridisegno 15: an element that holds the focus only for something off screen (the Library's grid
+   or list while its focused tile is scrolled out of the DOM, #91): no ring, it is not what the user
+   sees. `data-ring="off"` also keeps the old design system's ring away (styles.css). */
+:root[data-nav] [data-ring='off']:is(:focus, [data-nav-focus]) {
+  outline: none;
+}

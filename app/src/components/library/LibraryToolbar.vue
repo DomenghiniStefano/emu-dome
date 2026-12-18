@@ -1,55 +1,120 @@
 <script setup lang="ts">
-// «I tuoi giochi» over the grid: the console chips, the order and L03, «Aggiungi giochi» (a folder
-// or files, AddGamesMenu).
+// «I tuoi giochi»'s row over the games (r02 L01, L03): the Chips, and at the row's end «Ordina e
+// filtra» (a Popover: LibraryFilters, «Ripristina» in its foot).
+// - The Chips: first the L03 «Mostra» switches that are on (pressing one turns it off: on the phone
+//   the panel is out of sight behind its button, #132), then one per console present with its
+//   count, in full on the desktop and in TV, the short names on the phone (Kit «Chip»: no «Tutti»;
+//   several can be on, none on is every console).
+// - The order's button: «Ordina: ultima partita», a Low Small with the arrows; on the phone the
+//   arrows alone («Ordina e filtra»).
+import { computed, nextTick, useTemplateRef } from 'vue'
+import { ArrowDownUp, RotateCcw } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { Chip, ChipRow } from '@/design-system/components/chip'
+import { Popover } from '@/design-system/components/popover'
 import type { ConsoleId } from '@/emu'
-import AddGamesMenu from './AddGamesMenu.vue'
-import type { ShowKey, Sort } from './librarySort'
-import ConsoleChips from './ConsoleChips.vue'
-import type { ConsoleChip } from './libraryView'
-import SortFilterButton from './SortFilterButton.vue'
-import { Heading } from '@/design-system-legacy/components/heading'
+import LibraryFilters from './LibraryFilters.vue'
+import type { ConsoleChip, GamesView } from './libraryView'
+import { SHOW_KEYS, showLabelKey, type ShowKey, type Sort } from './librarySort'
+import { TOOLBAR, TOOLBAR_CHIPS } from './variants'
 
-defineProps<{
+const props = defineProps<{
   chips: ConsoleChip[]
-  /** The chips take the view's first focus. */
-  initialChip: boolean
+  /** The consoles whose chip is on. */
+  consoles: ConsoleId[]
   sort: Sort
   show: Record<ShowKey, boolean>
-  /** A picker is open: «Aggiungi giochi» turns. */
-  adding?: boolean
+  /** The phone: short names, the order's button an icon, «Vista» in the panel. */
+  phone: boolean
+  view: GamesView | null
+  /** The page's first focus is on the first chip (no «Continua a giocare» to take it). */
+  initial?: boolean
 }>()
-const consoleFilter = defineModel<ConsoleId | 'all'>('console', { required: true })
 const emit = defineEmits<{
+  console: [ConsoleId, boolean]
   sort: [Sort]
   toggle: [ShowKey]
+  view: [GamesView]
   reset: []
-  addFolder: []
-  addFiles: []
 }>()
-
 const { t } = useI18n()
+
+const on = computed(() => SHOW_KEYS.filter(k => props.show[k]))
+
+const root = useTemplateRef<HTMLElement>('root')
+const chipEls = () => [
+  ...(root.value?.querySelectorAll<HTMLElement>('[data-slot="ed-chip"]') ?? []),
+]
+/** A «Mostra» chip turned off goes from the row: the focus to the chip after it, else the one
+ * before, else the order's button (#132). */
+async function turnOff(k: ShowKey) {
+  const at = chipEls().findIndex(el => el === document.activeElement)
+  emit('toggle', k)
+  if (at < 0) return
+  await nextTick()
+  const left = chipEls()
+  ;(
+    left[at] ??
+    left[at - 1] ??
+    root.value?.querySelector<HTMLElement>('[data-slot="ed-btn"]')
+  )?.focus()
+}
+const reset = computed(() => ({
+  label: t('library.filters.reset'),
+  icon: RotateCcw,
+  run: () => emit('reset'),
+}))
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-legacy-8">
-    <Heading class="mr-legacy-8">{{ t('library.yourGames') }}</Heading>
-    <ConsoleChips v-model="consoleFilter" :chips="chips" :initial="initialChip" />
-    <!-- The sort and «Aggiungi giochi» stay together at the row's end: in a narrow window they
-         go under the chips as one group (on a phone, one under the other). -->
-    <div class="ml-auto flex min-w-legacy-0 flex-wrap items-center gap-legacy-8">
-      <SortFilterButton
-        :sort="sort"
-        :show="show"
+  <div ref="root" :class="TOOLBAR">
+    <ChipRow role="group" :aria-label="t('library.filterConsole')" :class="TOOLBAR_CHIPS">
+      <Chip
+        v-for="(k, i) in on"
+        :key="k"
+        :model-value="true"
+        :data-nav-initial="initial && i === 0 ? '' : undefined"
+        @update:model-value="turnOff(k)"
+        >{{ t(showLabelKey(k, phone)) }}</Chip
+      >
+      <Chip
+        v-for="(c, i) in chips"
+        :key="c.id"
+        :data-nav-initial="initial && !on.length && i === 0 ? '' : undefined"
+        :count="c.count"
+        :model-value="consoles.includes(c.id)"
+        @update:model-value="(v: boolean) => emit('console', c.id, v)"
+        >{{ t(`${phone ? 'consoleShort' : 'console'}.${c.id}`) }}</Chip
+      >
+    </ChipRow>
+    <Popover :title="t('library.filters.label')" :action="reset">
+      <template #trigger>
+        <!-- no-action: the Popover's trigger, which opens it -->
+        <Button
+          v-if="phone"
+          :emphasis="ButtonEmphasis.Low"
+          :icon="ArrowDownUp"
+          :label="t('library.filters.label')"
+        />
+        <!-- no-action: the Popover's trigger, which opens it -->
+        <Button
+          v-else
+          :emphasis="ButtonEmphasis.Low"
+          :size="ButtonSize.Small"
+          :icon="ArrowDownUp"
+          >{{ t(`library.sortButton.${sort}`) }}</Button
+        >
+      </template>
+      <LibraryFilters
+        :sort
+        :show
+        :view="phone ? view : null"
+        :phone
         @sort="s => emit('sort', s)"
         @toggle="k => emit('toggle', k)"
-        @reset="emit('reset')"
+        @view="v => emit('view', v)"
       />
-      <AddGamesMenu
-        :adding="adding"
-        @add-folder="emit('addFolder')"
-        @add-files="emit('addFiles')"
-      />
-    </div>
+    </Popover>
   </div>
 </template>

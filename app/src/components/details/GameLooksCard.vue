@@ -40,13 +40,7 @@ const coverLine = computed(() => coverDescription(props.game, t))
       t('details.files.looksTitle')
     }}</Heading>
     <div class="flex items-center gap-legacy-10">
-      <GameCover
-        :size="CoverSize.Row"
-        class="flex-none"
-        :game="game"
-        :badge="false"
-        :title="false"
-      />
+      <GameCover :size="CoverSize.Row" class="flex-none" :game="game" :title="false" />
       <div class="min-w-legacy-0 flex-1">
         <div class="font-legacy-medium">{{ t('details.files.cover') }}</div>
         <div class="text-legacy-caption text-legacy-ink-muted">{{ coverLine }}</div>

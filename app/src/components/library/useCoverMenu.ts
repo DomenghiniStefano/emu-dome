@@ -1,7 +1,8 @@
-// The «…» menu of a cover (CoverMenu): one open at a time, the focus back on its button when it
-// closes (or when the rename dialog it opened closes), favourite and hide through
-// `library.setFlags`, «Rinomina…» (GameRenameDialog, `renaming`) and «Separa dal gruppo» /
-// «Ripristina il raggruppamento automatico» (#192) through `library.setSeparated`.
+// The Menu «…» of a cover (GameTileMenu): one open at a time (`menuFor`, each tile's `v-model:menu`),
+// favourite and hide through `library.setFlags`, «Rinomina…» (GameRenameDialog, `renaming`) and
+// «Separa dal gruppo» / «Ripristina il raggruppamento automatico» (#192) through
+// `library.setSeparated`. The Menu gives the focus back to its «…» before an item acts; the rename
+// dialog, once closed, gives it back there too.
 import { nextTick, ref } from 'vue'
 import { emu, type LibraryGame } from '@/emu'
 import type { ErrorSink } from '@/i18n/labels'
@@ -16,16 +17,12 @@ export function useCoverMenu(
   const renaming = ref<LibraryGame | null>(null)
   let menuButton: HTMLElement | null = null
 
-  function toggleMenu(g: LibraryGame, e: Event) {
-    menuButton = e.currentTarget instanceof HTMLElement ? e.currentTarget : null
-    menuFor.value = menuFor.value === g.id ? null : g.id
-  }
-  function closeMenu() {
-    menuFor.value = null
-    void nextTick(() => menuButton?.focus())
+  /** A tile's Menu opened or closed (`v-model:menu`). */
+  function setMenu(g: LibraryGame, open: boolean) {
+    if (open) menuFor.value = g.id
+    else if (menuFor.value === g.id) menuFor.value = null
   }
   async function setFlags(g: LibraryGame, flags: { favourite?: boolean; hidden?: boolean }) {
-    closeMenu()
     try {
       await emu.library.setFlags(g.id, flags)
     } catch (e) {
@@ -35,12 +32,11 @@ export function useCoverMenu(
 
   /** `separate` says how it ended (toast), see `useSeparateGame`. */
   async function setSeparated(g: LibraryGame, separated: boolean) {
-    closeMenu()
     await separate(g, separated)
   }
-  /** «Rinomina…»: the menu closes, the dialog takes the focus. */
+  /** «Rinomina…»: the Menu has put the focus back on its «…»; the dialog takes it. */
   function rename(g: LibraryGame) {
-    menuFor.value = null
+    menuButton = document.activeElement instanceof HTMLElement ? document.activeElement : null
     renaming.value = g
   }
   /** The rename dialog closed: the focus back on the «…» it came from. */
@@ -49,5 +45,5 @@ export function useCoverMenu(
     void nextTick(() => menuButton?.focus())
   }
 
-  return { menuFor, toggleMenu, closeMenu, setFlags, setSeparated, renaming, rename, closeRename }
+  return { menuFor, setMenu, setFlags, setSeparated, renaming, rename, closeRename }
 }

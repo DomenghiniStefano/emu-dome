@@ -55,6 +55,7 @@ import OldScreen from '@/components/old-screens/OldScreen.vue'
 import GameUnavailableDialog from '@/components/library/GameUnavailableDialog.vue'
 import LibraryView from '@/components/library/LibraryView.vue'
 import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
+import { tvLibraryAt } from '@/components/library/tv/tvLibraryAt'
 import NotificationBell from '@/components/notifications/NotificationBell.vue'
 import NotificationsPage from '@/components/notifications/NotificationsPage.vue'
 import SavesView from '@/components/saves/SavesView.vue'
@@ -254,7 +255,9 @@ provideShellJump(j => {
 
 /** TV's keys' bar: the place's, or the TV question's over its veil. */
 const hints = computed(() =>
-  uiMode.ask ? tvAskHints(uiMode.ask) : tvHints(section.value, details.value !== null),
+  uiMode.ask
+    ? tvAskHints(uiMode.ask)
+    : tvHints(section.value, details.value !== null, tvLibraryAt.value),
 )
 </script>
 
@@ -286,8 +289,14 @@ const hints = computed(() =>
         />
       </template>
       <template v-if="!uiMode.tv" #bar>
+        <!-- Ridisegno 15: a page action that opens a Menu (the Library's «Aggiungi giochi»). -->
+        <component
+          :is="pageAction.menu"
+          v-if="touch && pageAction && 'menu' in pageAction && !notices"
+          bar
+        />
         <Button
-          v-if="touch && pageAction && !notices"
+          v-if="touch && pageAction && !('menu' in pageAction) && !notices"
           :emphasis="ButtonEmphasis.Low"
           :icon="pageAction.icon"
           :label="pageAction.label"
@@ -331,7 +340,7 @@ const hints = computed(() =>
           class="flex min-h-0 min-w-0 flex-1 flex-col"
         >
           <OldScreen
-            :flush="notices || isFlush(section, details !== null, uiMode.tv)"
+            :flush="notices || isFlush(section, details !== null)"
             :tv-zoom="!isTvLaidOut(section, details !== null)"
             :tv-edge="!isTvLaidOut(section, details !== null) && details === null"
           >

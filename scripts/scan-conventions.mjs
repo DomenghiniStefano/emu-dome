@@ -130,6 +130,9 @@ export const LEGACY_FREE = new Map([
   ["components/toasts/", "the Snackbar host (Trello «Ridisegno 13»)"],
   ["components/tv-mode/", "the TV question (Trello «Ridisegno 13»)"],
   ["App.vue", "the interface's root (Trello «Ridisegno 13»)"],
+  // Ridisegno 15: the Library and the cover the other screens draw through.
+  ["components/library/", "the Library (Trello «Ridisegno 15»)"],
+  ["components/cover/GameCover.vue", "the game's cover, on the design system's (Trello «Ridisegno 15»)"],
   // Ridisegno 21: the Saves section, file by file (SaveThumb.vue stays old for the library and the
   // quick menu; ConflictTwoUp / ConflictSide / conflict.ts move with «Ridisegno 23»).
   ...[
