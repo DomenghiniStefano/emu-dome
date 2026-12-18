@@ -34,6 +34,8 @@ function toggle(e: MouseEvent) {
   >
     <Check v-if="on" :class="CHIP_TICK" aria-hidden="true" />
     <span><slot /></span>
-    <span v-if="count !== undefined" :class="CHIP_COUNT">{{ count }}</span>
+    <span v-if="count !== undefined" data-slot="ed-chip__count" :class="CHIP_COUNT">{{
+      count
+    }}</span>
   </button>
 </template>
