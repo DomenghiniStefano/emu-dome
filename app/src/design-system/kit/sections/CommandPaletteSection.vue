@@ -2,10 +2,13 @@
 // Kit «CommandPalette» (project/components/CommandPalette/preview.html): the panel at rest over
 // its veil (results with the found part in bold, a setting's value, no results), the phone's full
 // screen, TV with the keys' bar. The open dialog (Ctrl K) is the same panel under Reka's Dialog.
-// Each sample only at its own density. Fake data.
+// Each sample only at its own density. Fake data. On the desktop a button opens it as the
+// dialog, for the controller's round (scripts/headless/kit-nav.mjs).
 import { ref } from 'vue'
-import { Monitor, Play, Settings, SlidersHorizontal } from '@lucide/vue'
+import { Monitor, Play, Search, Settings, SlidersHorizontal } from '@lucide/vue'
+import { Button } from '@/design-system/components/button'
 import {
+  CommandPalette,
   CommandPalettePanel,
   PaletteGroup,
   type PaletteItem,
@@ -70,6 +73,8 @@ const q1 = ref('Pocket')
 const q2 = ref('Effetto')
 const q3 = ref('Astro Pilota')
 const go = () => {}
+const open = ref(false)
+const q4 = ref('Pocket')
 </script>
 
 <template>
@@ -100,6 +105,16 @@ const go = () => {}
           <CommandPalettePanel v-model:query="q3" :items="[]" @open="go" @close="go" />
         </div>
         <span :class="cap">Nessun risultato: cosa si può cercare; resta solo Esc</span>
+      </div>
+      <div :class="ex">
+        <Button :icon="Search" @click="open = true">Apri la ricerca</Button>
+        <CommandPalette
+          v-model:open="open"
+          v-model:query="q4"
+          :items="pocket"
+          @open-item="open = false"
+        />
+        <span :class="cap">Aperta (Ctrl K): lo stesso pannello nel Dialog</span>
       </div>
     </div>
   </section>

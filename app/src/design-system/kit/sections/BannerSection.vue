@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Kit «Banner» (project/components/Banner/preview.html), block by block: the tones, the stack, the
 // status card. The preview's success banner is left out: DS v2 says a success is a Snackbar.
+import { reactive } from 'vue'
 import { CircleCheck, RefreshCw } from '@lucide/vue'
 import { Banner, BannerLayout, BannerStack, BannerTone } from '@/design-system/components/banner'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
@@ -15,6 +16,8 @@ const frame = 'w-sm rounded-lg bg-bg p-4 text-ink'
 const { Small } = ButtonSize
 const { High, Low } = ButtonEmphasis
 const go = () => {}
+// The two banners with a «×» close for real (the caller removes a Banner), as kit-nav.mjs checks.
+const shown = reactive({ danger: true, neutral: true })
 
 const notices = [
   {
@@ -57,10 +60,11 @@ const notices = [
       </div>
       <div :class="[ex, 'w-sm']">
         <Banner
+          v-if="shown.danger"
           :tone="BannerTone.Danger"
           title="Il salvataggio non si può leggere"
           closable
-          @close="go"
+          @close="shown.danger = false"
         >
           Il file è danneggiato. Puoi ripartire dall’ultimo salvataggio rapido.
           <template #actions>
@@ -70,7 +74,12 @@ const notices = [
         <span :class="cap">Errore</span>
       </div>
       <div :class="[ex, 'w-sm']">
-        <Banner title="Caricato lo slot 2" closable @close="go">
+        <Banner
+          v-if="shown.neutral"
+          title="Caricato lo slot 2"
+          closable
+          @close="shown.neutral = false"
+        >
           Le modifiche dopo il salvataggio sono andate perse.
           <template #actions>
             <Button :size="Small" :emphasis="Low" @click="go">Annulla</Button>
