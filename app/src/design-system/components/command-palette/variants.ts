@@ -14,10 +14,11 @@ export const PALETTE_FRAME = 'flex min-h-0 w-full flex-1 flex-col items-center t
 export const PALETTE =
   'flex max-h-palette-max w-(--d-palette-w) max-w-full flex-col overflow-hidden rounded-lg bg-surface-high font-sans text-ink shadow-dialog tv:max-h-palette-max-tv touch:h-full touch:max-h-none touch:rounded-none touch:bg-surface-sheet touch:shadow-none'
 
-// The field's row, a line under it; on the phone the system's bar above and «Chiudi la ricerca»
-// before the field.
+// The field's row: on the desktop and in TV the field alone, its own edge the line under it; on
+// the phone the system's bar above, «Chiudi la ricerca» before the field, 4 at each side and a
+// line under the row (bundle.css 1219).
 export const PALETTE_TOP =
-  'flex flex-none items-center gap-1 border-b border-outline-variant touch:pt-safe-top-touch touch:pl-1'
+  'flex flex-none items-center gap-1 touch:border-b touch:border-outline-variant touch:pt-safe-top-touch touch:px-1'
 
 // The results: they scroll; 8 in (TV 12), 2 between rows.
 export const PALETTE_RESULTS =

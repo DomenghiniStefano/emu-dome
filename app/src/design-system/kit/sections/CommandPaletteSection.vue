@@ -13,6 +13,7 @@ import {
   PaletteGroup,
   type PaletteItem,
 } from '@/design-system/components/command-palette'
+import { CoverSize, GameCover } from '@/design-system/components/game-cover'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
 
 const kit = useKit()
@@ -24,7 +25,9 @@ const ex = 'flex flex-col items-start gap-2'
 const cap = 'mt-1 max-w-lg font-mono text-caption text-ink-faint'
 // The veil over a page, as the open search lies on it.
 const veil = 'relative flex flex-col items-center overflow-hidden rounded-lg bg-scrim py-10'
-const thumb = 'block h-8 w-6 rounded-xs bg-cover-1 tv:h-14 tv:w-10'
+// A game's lead: the cover's thumbnail, as the card draws it (`ed-cover--thumb`, colour #3d4a6d).
+const THUMB_TITLE = 'Pocket Quest'
+const THUMB_COLOR = '#3d4a6d'
 const size = (w: number, h?: number) => ({ width: `${w}px`, height: h ? `${h}px` : undefined })
 
 const pocket: PaletteItem[] = [
@@ -84,7 +87,9 @@ const q4 = ref('Pocket')
       <div :class="ex">
         <div :class="veil" :style="size(680)">
           <CommandPalettePanel v-model:query="q1" :items="pocket" @open="go" @close="go">
-            <template #lead><span :class="thumb" aria-hidden="true" /></template>
+            <template #lead
+              ><GameCover :title="THUMB_TITLE" :color="THUMB_COLOR" :size="CoverSize.Thumb"
+            /></template>
           </CommandPalettePanel>
         </div>
         <span :class="cap"
@@ -126,7 +131,9 @@ const q4 = ref('Pocket')
         :style="size(360, 520)"
       >
         <CommandPalettePanel v-model:query="q1" :items="pocket" @open="go" @close="go">
-          <template #lead><span :class="thumb" aria-hidden="true" /></template>
+          <template #lead
+            ><GameCover :title="THUMB_TITLE" :color="THUMB_COLOR" :size="CoverSize.Thumb"
+          /></template>
         </CommandPalettePanel>
       </div>
       <span :class="cap"
@@ -140,7 +147,9 @@ const q4 = ref('Pocket')
     <div :class="ex">
       <div :class="veil" :style="size(1392, 900)">
         <CommandPalettePanel v-model:query="q1" :items="pocket" @open="go" @close="go">
-          <template #lead><span :class="thumb" aria-hidden="true" /></template>
+          <template #lead
+            ><GameCover :title="THUMB_TITLE" :color="THUMB_COLOR" :size="CoverSize.Thumb"
+          /></template>
         </CommandPalettePanel>
       </div>
       <span :class="cap"
