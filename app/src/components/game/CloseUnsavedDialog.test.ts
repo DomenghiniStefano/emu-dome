@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { i18n } from '@/i18n'
+import { dsTexts } from '@/i18n/dsTexts'
+import { DS_TEXTS } from '@/design-system/lib/texts'
 import CloseUnsavedDialog from './CloseUnsavedDialog.vue'
 import type { ResumePoint } from './closeAsk'
 
@@ -23,11 +25,15 @@ afterEach(() => {
 async function bodyFor(resume: ResumePoint): Promise<string> {
   wrapper = mount(CloseUnsavedDialog, {
     props: { resume },
-    global: { plugins: [i18n] },
+    global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
     attachTo: document.body,
   })
   await new Promise(r => setTimeout(r, 0))
-  return document.querySelector('[role="alertdialog"] p')?.textContent?.trim() ?? ''
+  return (
+    document
+      .querySelector('[role="alertdialog"] [data-slot="ed-dialog__text"]')
+      ?.textContent?.trim() ?? ''
+  )
 }
 
 describe('CloseUnsavedDialog', () => {
@@ -62,12 +68,29 @@ describe('CloseUnsavedDialog', () => {
     expect(await bodyFor('none')).toBe('Non hai salvataggi: riprenderai dal salvataggio del gioco.')
   })
 
-  it('answers with the three choices', async () => {
+  it('answers with its two actions, the High taking the first focus', async () => {
     await bodyFor('none')
-    const buttons = [...document.querySelectorAll('[role="alertdialog"] button')]
-    const label = (b: Element) => b.textContent?.trim()
-    for (const b of buttons) (b as HTMLElement).click()
-    expect(buttons.map(label)).toEqual(['Cancel', 'Close without saving', 'Save and close'])
-    expect(wrapper?.emitted('answer')).toEqual([['cancel'], ['discard'], ['save']])
+    const foot = [...document.querySelectorAll('[data-slot="ed-dialog__foot"] button')]
+    expect(foot.map(b => b.textContent?.trim())).toEqual(['Close without saving', 'Save and close'])
+    expect(document.activeElement).toBe(foot[1])
+    ;(foot[0] as HTMLElement).click()
+    expect(wrapper?.emitted('answer')).toEqual([['discard']])
+  })
+
+  it('cancels by its ×, once', async () => {
+    await bodyFor('none')
+    const close = document.querySelector<HTMLElement>('[data-slot="ed-dialog__close"]')
+    close?.click()
+    close?.click()
+    expect(wrapper?.emitted('answer')).toEqual([['cancel']])
+  })
+
+  it('cancels by Esc, once, though Esc also arrives as a back step', async () => {
+    await bodyFor('none')
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }),
+    )
+    await new Promise(r => setTimeout(r, 0))
+    expect(wrapper?.emitted('answer')).toEqual([['cancel']])
   })
 })

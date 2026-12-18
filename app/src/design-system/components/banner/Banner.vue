@@ -7,6 +7,8 @@
 // - `closable`: a Low «×» (named by the design system's «Chiudi») closes it (`close`); it never
 //   closes by itself.
 // - Status layout: `meta` slot (the line under the title), `meter` slot (a Progress and its note).
+// - `foot` slot: a text line after the actions (Ridisegno 19: the phone's changes in trial, frame
+//   r06-g07-modifiche-in-prova-p, end with «Salva invece per tutti i giochi …»).
 import { computed } from 'vue'
 import type { Component, HTMLAttributes } from 'vue'
 import { CircleX, Info, TriangleAlert, X } from '@lucide/vue'
@@ -94,6 +96,9 @@ const status = computed(() => props.layout === BannerLayout.Status)
       >
         <slot name="actions" />
       </div>
+      <p v-if="$slots.foot" data-slot="ed-banner__text" :class="BANNER_TEXT">
+        <slot name="foot" />
+      </p>
     </div>
     <Button
       v-if="closable"

@@ -164,4 +164,27 @@ const scale = ref('integer')
       </div>
     </div>
   </section>
+
+  <!-- Ridisegno 26: a page under another one, its way back on top (none in TV: B goes back). -->
+  <section :class="block">
+    <h3 :class="head">Pagina sotto un’altra · back</h3>
+    <div :class="ex">
+      <div :class="stage" :style="size(360)">
+        <SectionPage
+          as="div"
+          title="Salvataggi rapidi"
+          lead="Scegli quelli da eliminare."
+          back="Spazio"
+          @back="() => {}"
+        >
+          <List>
+            <ListItem title="Pocket Quest Advance" :checked="false" />
+          </List>
+        </SectionPage>
+      </div>
+      <span :class="cap"
+        >back="Spazio", as="div" dentro un’altra pagina; in TV il link non c’è</span
+      >
+    </div>
+  </section>
 </template>

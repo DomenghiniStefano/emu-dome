@@ -44,7 +44,17 @@ export function useSavesOverview(slotCount: Ref<number>, fail: ErrorSink) {
       : t('saves.metaInGame', { size })
   }
 
+  /** The list's line (V01): «Gioco + 3 rapidi · 1,3 MB», «Gioco · 128 kB», «2 rapidi · 768 kB». */
+  function rowOf(g: LibraryGame): string {
+    const s = summaries.value[g.id]
+    if (!s) return ''
+    const size = sizeLabel(s.bytes)
+    const n = s.quickCount
+    if (n > 0) return t(s.inGame ? 'saves.row.both' : 'saves.row.quick', { n, size }, n)
+    return t('saves.row.inGame', { size })
+  }
+
   const isBroken = (g: LibraryGame) => !!summaries.value[g.id]?.broken
 
-  return { loaded, withSaves, load, detailOf, isBroken }
+  return { loaded, withSaves, load, detailOf, rowOf, isBroken }
 }

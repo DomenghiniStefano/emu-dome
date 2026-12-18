@@ -6,7 +6,7 @@ import { computed, onMounted, ref } from 'vue'
 import { emu, type SettingValue, type Speed } from '@/emu'
 import { useErrorSink } from '@/composables/useToasts'
 import { modeSpeeds, speedChoices } from '@/components/quick-menu/speedChoices'
-import SpeedPicker from '@/components/quick-menu/SpeedPicker.vue'
+import SpeedPicker from './SpeedPicker.vue'
 
 defineProps<{ speed: Speed }>()
 const emit = defineEmits<{ speed: [Speed]; more: [] }>()

@@ -4,6 +4,7 @@ import { backKeyLabel } from './hints'
 import {
   cycleStartingAt,
   layoutCard,
+  menuReason,
   settingCard,
   sourceLine,
   stepper,
@@ -114,15 +115,12 @@ describe('speeds', () => {
 })
 
 describe('tools', () => {
-  const noCheats = (cheats: boolean) =>
-    quickTools({ ...base, cheats }).find(t => t.id === ToolId.Cheats)
   const base = {
     phone: false,
     dualScreen: false,
     muted: false,
     fullscreen: true,
     screens: null,
-    cheats: true,
   }
   const screens = (over: Partial<ScreenStatus>): ScreenStatus => ({
     dualScreen: true,
@@ -136,31 +134,31 @@ describe('tools', () => {
     phonePlacement: false,
     ...over,
   })
-  it('shows Cheat disabled with the reason where the emulator takes none', () => {
-    expect(noCheats(true)?.available).toBe(true)
-    const off = noCheats(false)
-    expect(off?.available).toBe(false)
-    expect(off?.why).toBe('details.cheats.unsupported')
-  })
   it('gives every game screenshot, mute, full screen, the key table and restart on desktop', () => {
     expect(quickTools(base).map(t => t.id)).toEqual([
       ToolId.Screenshot,
       ToolId.Mute,
       ToolId.Fullscreen,
       ToolId.KeyTable,
-      ToolId.Cheats,
       ToolId.Restart,
     ])
     expect(quickTools(base).find(t => t.id === ToolId.Fullscreen)?.pressed).toBe(true)
   })
-  it('has no full screen and no key table on the phone', () => {
-    const ids = quickTools({ ...base, phone: true }).map(t => t.id)
-    expect(ids).not.toContain(ToolId.Fullscreen)
-    expect(ids).not.toContain(ToolId.KeyTable)
+  it('has no full screen and no key table on the phone; TV keeps both', () => {
+    const phone = quickTools({ ...base, phone: true }).map(t => t.id)
+    expect(phone).not.toContain(ToolId.Fullscreen)
+    expect(phone).not.toContain(ToolId.KeyTable)
+    const tv = quickTools({ ...base, tv: true }).map(t => t.id)
+    expect(tv).toContain(ToolId.Fullscreen)
+    expect(tv).toContain(ToolId.KeyTable)
+  })
+  it('puts «Riavvolgi» first while the rewind holds something', () => {
+    expect(quickTools({ ...base, rewind: true })[0]?.id).toBe(ToolId.Rewind)
+    expect(quickTools(base).map(t => t.id)).not.toContain(ToolId.Rewind)
   })
   it('adds swap and the lid for NDS and 3DS; the lid is named for what a tap does', () => {
     const tools = quickTools({ ...base, dualScreen: true })
-    expect(tools).toHaveLength(8)
+    expect(tools).toHaveLength(7)
     expect(toolsNotYet(tools)).toEqual([])
     expect(toolReasons(tools)).toEqual([])
     const on = quickTools({
@@ -228,7 +226,8 @@ describe('G09 cards', () => {
     } satisfies ScreenStatus
     const card = layoutCard({ status, row: undefined, consoleName: 'DS', set: vi.fn() })
     expect(card.value).toEqual({ key: 'qm.layoutPhone.value' })
-    expect(card.sub).toEqual({ key: 'qm.layoutPhone.why' })
+    expect(card.sub).toEqual({ key: 'qm.layoutPhone.where' })
+    expect(card.locked).toBe(true)
     expect(card.trial).toBe(false)
     expect(card.prev).toBe(null)
     expect(card.next).toBe(null)
@@ -246,7 +245,7 @@ describe('G09 cards', () => {
     const held = settingCard({ ...base, phonePlacement: true })
     expect(held.name).toEqual({ key: 'settings.video.scale.name' })
     expect(held.value).toEqual({ key: 'qm.layoutPhone.value' })
-    expect(held.sub).toEqual({ key: 'qm.layoutPhone.why' })
+    expect(held.sub).toEqual({ key: 'qm.layoutPhone.where' })
     expect(held.prev).toBe(null)
     expect(held.next).toBe(null)
     // Without the placement, or another setting: as before.
@@ -288,8 +287,9 @@ describe('G09 cards', () => {
       consoleName: 'Nintendo DS',
       set,
     })
+    // The card marks «In prova» itself; its line says whose value it is.
     expect(trial.trial).toBe(true)
-    expect(trial.sub).toEqual({ key: 'qm.source.session' })
+    expect(trial.sub).toEqual({ key: 'qm.source.game' })
     // A layout shown from outside the cycle (the editor's custom) steps into it.
     const outside = layoutCard({
       status: { ...status, layout: 'custom' },
@@ -321,7 +321,7 @@ describe('G09 cards', () => {
     expect(stepper(['a', 'b'], 'z', set)).toEqual({ prev: null, next: null })
   })
   it('says where a value comes from', () => {
-    expect(sourceLine(row('k', 1, 'session'), 'GBA')).toEqual({ key: 'qm.source.session' })
+    expect(sourceLine(row('k', 1, 'session'), 'GBA')).toEqual({ key: 'qm.source.game' })
     expect(sourceLine(row('k', 1, 'game'), 'GBA')).toEqual({ key: 'qm.source.game' })
     expect(sourceLine(row('k', 1, 'console'), 'GBA')).toEqual({
       key: 'settingsUi.sameAs',
@@ -355,9 +355,19 @@ describe('G09 cards', () => {
       consoleName: 'GBA',
       set,
     })
-    expect(locked).toMatchObject({ value: null, prev: null, next: null, trial: false })
-    // A locked card says why instead of where its value comes from (X05).
-    expect(locked.sub).toEqual({ key: 'settingsUi.lockedNeedsNative' })
+    expect(locked).toMatchObject({
+      value: null,
+      prev: null,
+      next: null,
+      trial: false,
+      locked: true,
+    })
+    expect(card.locked).toBe(false)
+    // A locked card says why instead of where its value comes from (X05): the effects wait for
+    // the Accelerated method, on this device or not (frame r06-g09-schermi-e-immagine-d).
+    expect(locked.sub).toEqual({ key: 'qm.needsNative' })
+    expect(menuReason('qm.noNative')).toBe('qm.needsNative')
+    expect(menuReason('settingsUi.lockedGlobal')).toBe('settingsUi.lockedGlobal')
   })
   it('offers «Effetto da file» only once a file was chosen', () => {
     const none = (key: string) => (key === 'fx.fxfile' ? '' : null)
@@ -382,7 +392,15 @@ describe('G09 cards', () => {
   it('offers the accelerated method only where it exists', () => {
     const set = vi.fn()
     const only = videoPathCard({ mode: 'webview', nativeAvailable: false, phone: false, set })
-    expect(only).toMatchObject({ prev: null, next: null, sub: { key: 'qm.noNative' } })
+    expect(only).toMatchObject({
+      prev: null,
+      next: null,
+      locked: true,
+      sub: { key: 'qm.nativeMissing.desktop' },
+    })
+    expect(
+      videoPathCard({ mode: 'webview', nativeAvailable: false, phone: false, tv: true, set }).sub,
+    ).toEqual({ key: 'qm.nativeMissing.tv' })
     const both = videoPathCard({ mode: 'native', nativeAvailable: true, phone: true, set })
     expect(both.value).toEqual({ key: 'settings.video.path.option.accelerated' })
     expect(both.sub).toEqual({ key: 'settingsUi.onlyHere.phone' })

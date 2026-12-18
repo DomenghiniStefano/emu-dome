@@ -73,6 +73,22 @@ describe('useSavesOverview', () => {
     expect(overview.isBroken(game('a'))).toBe(false)
   })
 
+  it('writes the list line from what is saved: game and quick saves, the game alone, quick ones alone', async () => {
+    bridge.summary.mockResolvedValue([
+      summary('a', { inGame: true, quickCount: 3 }),
+      summary('b', { inGame: true }),
+      summary('c', { inGame: false, quickCount: 1 }),
+    ])
+    const { overview } = setup()
+    await overview.load()
+    const t = i18n.global.t
+    const size = sizeLabel(2048)
+    expect(overview.rowOf(game('a'))).toBe(t('saves.row.both', { n: 3, size }, 3))
+    expect(overview.rowOf(game('b'))).toBe(t('saves.row.inGame', { size }))
+    expect(overview.rowOf(game('c'))).toBe(t('saves.row.quick', { n: 1, size }, 1))
+    expect(overview.rowOf(game('c'))).toMatch(/^1 /)
+  })
+
   it('reports a failure, and drops an answer overtaken by a newer load', async () => {
     let first!: (v: SavesSummary[]) => void
     bridge.summary.mockImplementationOnce(() => new Promise(r => (first = r)))

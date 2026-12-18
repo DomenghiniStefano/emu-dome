@@ -15,9 +15,9 @@ import { saveWhenLabel, sizeLabel } from '@/i18n/labels'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import { DialogFooterLayout } from '@/design-system-legacy/components/dialog'
 import FlowDialog from '@/components/game/FlowDialog.vue'
-import SaveThumb from './SaveThumb.vue'
-import { askBeforeDelete } from './askBeforeDelete'
-import { useSlotName } from './useSlotName'
+import SaveThumb from '@/components/saves/SaveThumb.vue'
+import { askBeforeDelete } from '@/components/saves/askBeforeDelete'
+import { useSlotName } from '@/components/saves/useSlotName'
 
 const props = defineProps<{ game: LibraryGame; quick: QuickSave }>()
 const emit = defineEmits<{

@@ -1,45 +1,48 @@
 <script setup lang="ts">
-// The Saves section (board «Salvataggi», V01–V05; «Errori» E03): on the left the games that have
-// saves (search, «Importa…»), on the right the chosen game (V02: in-game save, quick saves,
-// backups with «Ripristina») or the import (V05). A quick save opens its details (V03).
-// No saves at all: E03. The in-game save set aside as unreadable (E04) shows as a note over the
-// backups. V06 (two versions) waits for Google Drive sync: saves/ConflictTwoUp.vue is ready for it.
+// The Saves section (r08: V01 list, V02 one game, V03 a slot, V05 import, E03 empty): on the
+// left «Salvataggi» with «Importa un salvataggio…», the search and the games that have saves; on
+// the right the chosen game (V02) or the import (V05). No saves at all: E03. The in-game save set
+// aside as unreadable (E04) shows as a Banner over the backups. V06 (two versions) waits for
+// Google Drive sync: saves/ConflictTwoUp.vue is ready for it.
 //
 // Saves are named by each library game's `GameId`: games opened from a file outside the library
 // have saves too, but are not listed here (the list is the library's).
 //
 // The parts and their logic live in saves/: this view loads, decides what is shown and passes
-// the events on. Controller / keyboard: the shell's nav scope covers this view; the dialogs open
-// their own.
+// the events on. Controller / keyboard: the shell's nav scope covers this view; the dialogs and
+// menus open their own.
 //
-// The phone, upright or on its side (#127): one column, as Settings does upright: the list of
-// games first; picking one (or «Importa…») opens its panel over the list, with ‹ back to it
-// (B / Android's back too). Opened for a game (`arrival`), the panel shows first.
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+// The phone, upright or on its side: one column, the list of games first, «Importa un
+// salvataggio…» in the shell's bar; picking one (or the import) opens its panel in place of the
+// list, with «‹ Salvataggi» back to it (B / Android's back too). Opened for a game (`arrival`),
+// the panel shows first. On its side the panel's head stands in a column beside its blocks.
+import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { ChevronLeft } from '@lucide/vue'
+import { Download } from '@lucide/vue'
 import { emu, type GameId, type GameSaves, type LibraryGame } from '@/emu'
+import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useSettingsChanged } from '@/composables/useSettingsChanged'
 import { useErrorSink, useToasts } from '@/composables/useToasts'
+import { uiMode } from '@/composables/useUiMode'
 import { library } from '@/lib/library'
-import QuickSaveDialog from './QuickSaveDialog.vue'
+import { focusInitial, useNavSection } from '@/nav'
+import { SectionPage, SectionPageWidth } from '@/design-system/components/section-page'
+import { sectionPageVariants } from '@/design-system/components/section-page/variants'
 import { loadGameSaves } from '@/components/details/gameSaves'
+import { usePageAction } from '@/components/shell/usePageAction'
 import PickGameDialog from './PickGameDialog.vue'
 import SavesEmpty from './SavesEmpty.vue'
 import SavesGameList from './SavesGameList.vue'
 import SavesGamePanel from './SavesGamePanel.vue'
 import SavesImport from './SavesImport.vue'
-import { emptyTextKey, filterByTitle, sortByTitle } from './savesModel'
+import type { PanelForm } from './SavesPanel.vue'
+import { focusGameRow } from './savesFocus'
+import { filterByTitle, sortByTitle } from './savesModel'
 import { useFocusWhenLoaded } from './useFocusWhenLoaded'
-import { useQuickSaveDetails } from './useQuickSaveDetails'
 import { useSaveImport } from './useSaveImport'
 import { useSavesOverview } from './useSavesOverview'
 import { useSaveShortcut } from './useSaveShortcut'
 import { useSavesSettings } from './useSavesSettings'
-import { SectionPage } from '@/design-system-legacy/components/section-page'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
-import { useDeviceLayout } from '@/composables/useDeviceLayout'
-import { focusInitial, useNavSection } from '@/nav'
 
 const props = defineProps<{
   /**
@@ -64,6 +67,7 @@ const settings = useSavesSettings(fail)
 const shortcut = useSaveShortcut(fail)
 const overview = useSavesOverview(settings.slotCount, fail)
 const { loaded, withSaves } = overview
+const titleId = useId()
 
 // ---- V01: the list and its search ----
 
@@ -71,7 +75,7 @@ const query = ref('')
 const rows = computed(() =>
   filterByTitle(withSaves.value, query.value).map(game => ({
     game,
-    detail: overview.detailOf(game),
+    line: overview.rowOf(game),
     broken: overview.isBroken(game),
   })),
 )
@@ -112,24 +116,29 @@ async function refresh() {
 
 const layout = useDeviceLayout()
 const oneColumn = layout.touchDensity
+/** Where a slot is deleted from, for X04's sentence. */
+const device = computed(() => (oneColumn.value ? 'phone' : uiMode.tv ? 'tv' : 'desk'))
+const form = computed<PanelForm>(() =>
+  !oneColumn.value ? 'side' : layout.portrait.value ? 'page' : 'split',
+)
 /** One column: the list shows, not the panel. Opened for a game, its panel first. */
 const listOpen = ref(arrival === null)
 const listShown = computed(() => !oneColumn.value || listOpen.value)
 const panelShown = computed(() => !oneColumn.value || !listOpen.value)
 
-/** One column: the panel over the list, its first control focused. */
+/** One column: the panel in place of the list, its first control focused. */
 function openPanel() {
   listOpen.value = false
   void nextTick(() => {
     if (oneColumn.value && root.value) focusInitial(root.value)
   })
 }
-/** One column: back to the list, on the game that was shown. */
+/** One column: back to the list, on the game that was shown (the phone marks no row current). */
 function showList() {
   listOpen.value = true
-  void nextTick(() =>
-    root.value?.querySelector<HTMLElement>('aside [aria-current="true"], aside button')?.focus(),
-  )
+  void nextTick(() => {
+    if (root.value) focusGameRow(root.value, selected.value?.id ?? null)
+  })
 }
 
 function pick(g: LibraryGame) {
@@ -183,16 +192,6 @@ async function restore(name: string) {
   await refresh()
 }
 
-// ---- V03: a quick save's details ----
-
-const quickDetails = useQuickSaveDetails()
-const { quick } = quickDetails
-
-function playFromDetails(slot: number) {
-  quick.value = null
-  playSlot(slot)
-}
-
 // ---- V05: import ----
 
 const importer = useSaveImport(settings.slotCount, fail, async g => {
@@ -210,10 +209,18 @@ function startImport() {
   openPanel()
 }
 
-// ---- E03 ----
+/** «Importa…» on a game's in-game save: the import, for that game. */
+async function importInto(g: LibraryGame) {
+  mode.value = 'import'
+  await importer.resetFor(g.id)
+  openPanel()
+}
 
-const emptyText = computed(() =>
-  t(emptyTextKey(settings.autoq.value), { combo: shortcut.text.value }),
+// The phone's «Importa un salvataggio…», in the shell's bar while the list shows.
+usePageAction(() =>
+  oneColumn.value && listOpen.value && loaded.value && withSaves.value.length > 0
+    ? { icon: Download, label: t('saves.importOne'), run: startImport }
+    : null,
 )
 
 // ---- Loading ----
@@ -242,87 +249,93 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void shortcut.load())
 </script>
 
 <template>
-  <div ref="root" class="flex min-h-legacy-0 flex-1">
+  <div ref="root" class="flex min-h-0 min-w-0 flex-1">
     <!-- E03: nothing saved yet. -->
-    <SavesEmpty
+    <SectionPage
       v-if="loaded && withSaves.length === 0 && mode === 'game'"
-      :text="emptyText"
-      @open-library="emit('openLibrary')"
-      @import="startImport"
-    />
-
-    <template v-else-if="loaded">
-      <SavesGameList
-        v-if="listShown"
-        v-model:query="query"
-        :rows="rows"
-        :current="mode === 'game' ? (selected?.id ?? null) : null"
-        :full="oneColumn"
-        @pick="pick"
+      :title="t('shell.saves')"
+      :width="SectionPageWidth.Wide"
+      tab-title
+    >
+      <SavesEmpty
+        :autoq="settings.autoq.value"
+        :combo="shortcut.combo.value"
+        :save-key="device === 'desk' ? shortcut.key : null"
+        @open-library="emit('openLibrary')"
         @import="startImport"
       />
+    </SectionPage>
 
-      <SectionPage v-if="panelShown" as="main">
-        <!-- One column: the way back to the list, at the panel's start. -->
-        <div v-if="oneColumn" class="flex">
-          <Button
-            :variant="ButtonVariant.Ghost"
-            :size="ButtonSize.TextLine"
-            class="-ml-legacy-6"
-            :icon="ChevronLeft"
-            data-nav-initial
-            @click="showList"
-          >
-            {{ t('shell.saves') }}
-          </Button>
-        </div>
-        <SavesImport
-          v-if="mode === 'import'"
-          :candidate="candidate"
-          :target="target"
-          :target-found="targetFound"
-          :target-saves="targetSaves"
-          :importing="importing"
-          :picking="picking"
-          @pick-file="importer.pickFile"
-          @choose-game="choosingGame = true"
-          @cancel="cancelImport"
-          @import="importer.run"
+    <main
+      v-else-if="loaded"
+      data-slot="ed-page"
+      :data-width="SectionPageWidth.Wide"
+      :aria-labelledby="listShown ? titleId : undefined"
+      :aria-label="listShown ? undefined : t('shell.saves')"
+      :class="sectionPageVariants({ width: SectionPageWidth.Wide })"
+    >
+      <div
+        :class="
+          oneColumn
+            ? 'flex min-w-0 flex-col gap-(--d-block-gap)'
+            : 'grid grid-cols-(--d-saves-cols) items-start gap-(--d-saves-gap)'
+        "
+      >
+        <SavesGameList
+          v-if="listShown"
+          v-model:query="query"
+          :title-id="titleId"
+          :rows="rows"
+          :current="mode === 'game' && !oneColumn ? (selected?.id ?? null) : null"
+          :import-here="!oneColumn"
+          @pick="pick"
+          @import="startImport"
         />
 
-        <SavesGamePanel
-          v-else-if="selected && details"
-          :game="selected"
-          :saves="details"
-          :detail="overview.detailOf(selected)"
-          :exporting="exporting"
-          :restoring="restoring"
-          @open-details="emit('openDetails', selected)"
-          @export-in-game="exportInGame"
-          @play="playSlot"
-          @more="quickDetails.open"
-          @restore="restore"
-        />
-      </SectionPage>
-    </template>
+        <template v-if="panelShown">
+          <SavesImport
+            v-if="mode === 'import'"
+            :candidate="candidate"
+            :target="target"
+            :target-found="targetFound"
+            :target-saves="targetSaves"
+            :importing="importing"
+            :picking="picking"
+            :form="form"
+            @back="showList"
+            @pick-file="importer.pickFile"
+            @choose-game="choosingGame = true"
+            @cancel="cancelImport"
+            @import="importer.run"
+          />
 
-    <!-- V03: a quick save -->
-    <QuickSaveDialog
-      v-if="quick && selected"
-      :game="selected"
-      :quick="quick"
-      @close="quickDetails.close"
-      @play="playFromDetails"
-      @changed="refresh"
-    />
+          <SavesGamePanel
+            v-else-if="selected && details"
+            :game="selected"
+            :saves="details"
+            :detail="overview.detailOf(selected)"
+            :form="form"
+            :device="device"
+            :exporting="exporting"
+            :restoring="restoring"
+            @back="showList"
+            @open-details="emit('openDetails', selected)"
+            @export-in-game="exportInGame"
+            @import-here="importInto(selected)"
+            @play="playSlot"
+            @restore="restore"
+            @changed="refresh"
+          />
+        </template>
+      </div>
+    </main>
 
-    <!-- V05: «Scegli un altro gioco…» -->
+    <!-- V05: «Scegli il gioco» -->
     <PickGameDialog
-      v-if="choosingGame"
+      v-model:open="choosingGame"
       :games="gamesByTitle"
       :chosen="target"
       @choose="importer.chooseTarget"
-      @cancel="choosingGame = false"
     />
   </div>
 </template>

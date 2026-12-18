@@ -5,6 +5,8 @@ export const STAT_TILE =
   'flex min-w-0 flex-col gap-1 rounded-(--d-r-card) bg-surface p-(--d-card-pad) font-sans [:is([data-slot=ed-card],[data-slot=ed-dialog],[data-slot=ed-banner],[data-slot=ed-list])_&]:rounded-(--d-r-field) [:is([data-slot=ed-card],[data-slot=ed-dialog],[data-slot=ed-banner],[data-slot=ed-list])_&]:bg-tonal'
 export const STAT_VALUE =
   'text-(length:--d-stat-fs) leading-(--d-stat-lh) font-medium tracking-stat tabular-nums text-ink'
+/** Ridisegno 26: the value alone in a paragraph (StatValue), no margin of its own. */
+export const STAT_VALUE_ALONE = 'm-0'
 /** A value not known: «—» in `ink-muted`, never «0». */
 export const STAT_VALUE_UNKNOWN = 'text-ink-muted'
 export const STAT_LABEL =

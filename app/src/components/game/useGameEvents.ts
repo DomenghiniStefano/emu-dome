@@ -127,7 +127,7 @@ export function useGameEvents(
     if (inputMode.value === 'controller')
       return toasts.notify(text, { note: t('toast.undoFromMenu') })
     toasts.notify(text, {
-      action: { label: t('toast.undo'), run: () => void undoLoad() },
+      action: { label: t('toast.undo'), name: t('qm.undoLoad'), run: () => void undoLoad() },
       game: state.game.value?.id,
     })
   }

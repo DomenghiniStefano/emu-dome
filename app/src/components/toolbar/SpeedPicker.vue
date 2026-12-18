@@ -11,10 +11,10 @@ import {
   SegmentedVariant,
 } from '@/design-system-legacy/components/segmented'
 import { msg } from '@/lib/settingsModel'
-import { SpeedChoiceId, chosenSpeed, type SpeedChoice } from './speedChoices'
+import { SpeedChoiceId, chosenSpeed, type SpeedChoice } from '@/components/quick-menu/speedChoices'
 import { Kbd, KbdSize, KbdVariant } from '@/design-system-legacy/components/kbd'
 import { LabelledBlock } from '@/design-system-legacy/components/labelled-block'
-import { QuickMenuView, openerMark } from './view'
+import { QuickMenuView, openerMark } from '@/components/quick-menu/view'
 
 const props = defineProps<{
   choices: SpeedChoice[]

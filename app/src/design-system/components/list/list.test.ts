@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { cwd } from 'node:process'
 import { compile } from 'tailwindcss'
 import { describe, expect, it, vi } from 'vitest'
-import { h } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { Settings } from '@lucide/vue'
 import { dispatchNav } from '@/nav'
 import { place, scope, useNavHarness } from '@/design-system/components/navHarness'
@@ -85,6 +85,32 @@ describe('ListItem', () => {
     expect(document.activeElement).toBe(root.querySelector('button'))
     dispatchNav('confirm')
     expect(more).toHaveBeenCalledTimes(1)
+  })
+
+  it('Ridisegno 26: `checked` makes the row a checkbox A toggles; absent, a plain row', async () => {
+    const on = ref<boolean | 'mixed'>(false)
+    const root = await scope(() => [
+      h(List, () => [
+        h(ListItem, {
+          title: 'Slot 3',
+          checked: on.value,
+          onClick: () => (on.value = on.value === true ? false : true),
+        }),
+        h(ListItem, { title: 'Automatico' }),
+      ]),
+    ])
+    const [row, plain] = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')]
+    expect(row!.getAttribute('role')).toBe('checkbox')
+    expect(row!.getAttribute('aria-checked')).toBe('false')
+    expect(plain!.hasAttribute('role')).toBe(false)
+    expect(plain!.querySelector('[data-slot="ed-check"]')).toBeNull()
+    dispatchNav('confirm')
+    await nextTick()
+    expect(row!.getAttribute('aria-checked')).toBe('true')
+    expect(row!.querySelector('[data-slot="ed-check"]')?.getAttribute('data-state')).toBe('on')
+    on.value = 'mixed'
+    await nextTick()
+    expect(row!.getAttribute('aria-checked')).toBe('mixed')
   })
 })
 
