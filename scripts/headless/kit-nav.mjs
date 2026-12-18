@@ -65,6 +65,13 @@ const focus = async selector => {
   await js(`document.querySelector(${JSON.stringify(selector)}).focus()`)
   await sleep(150)
 }
+/** The page as a window in front: a background tab fires no focus events and matches no `:focus`.
+ * Set after every navigation, off first: setting it while it is already on does nothing, and the
+ * new document then reports `hasFocus() === false` (the TV rows' `surface-bright` never matched). */
+const focusEmulation = async () => {
+  await send('Emulation.setFocusEmulationEnabled', { enabled: false })
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+}
 const active = () => js('document.activeElement?.textContent?.trim() ?? ""')
 const attr = (selector, name) =>
   js(`document.querySelector(${JSON.stringify(selector)})?.getAttribute(${JSON.stringify(name)})`)
@@ -215,7 +222,8 @@ check('ds slider: down leaves it', await js('document.activeElement !== window._
 const dsField = '#select [data-slot="ed-select"]'
 await focus(dsField)
 await pad('confirm')
-check('ds select: A opens the list', await js('!!document.querySelector("[role=listbox]")'), true)
+// The field's own state: the CommandPalette's samples keep three listboxes on the page at all times.
+check('ds select: A opens the list', await attr(dsField, 'aria-expanded'), 'true')
 check('ds select: on the chosen option', await active(), 'Italiano')
 await pad('down')
 check('ds select: a step moves one option', await active(), 'English')
@@ -224,7 +232,7 @@ check('ds select: A picks', await js(`document.querySelector('${dsField}').textC
 check('ds select: the focus goes back', await js(`document.activeElement === document.querySelector('${dsField}')`), true)
 await pad('confirm')
 await pad('back')
-check('ds select: B closes', await js('!!document.querySelector("[role=listbox]")'), false)
+check('ds select: B closes', await js(`document.querySelector('${dsField}').getAttribute('aria-expanded') === 'false' && !document.querySelector('[data-slot=ed-listbox]')`), true)
 
 // DateTimeField: A enters the parts, the arrows change one, B leaves them.
 const dt = '#datetimefield [data-slot="ed-datetime"]'
@@ -320,7 +328,7 @@ check('ds bind: the page does not jump to «Sposta qui» at load', await active(
 // front; the row is reached with a controller step.
 await send('Page.navigate', { url: `${baseUrl}?ds&density=tv&nav#kit` })
 await sleep(3500)
-await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+await focusEmulation()
 await js(`${bindField('B')}.focus()`)
 await pad('up')
 check('ds bind tv: the controller lands on the row A', await js(`document.activeElement === ${bindField('A')}`), true)
@@ -366,7 +374,7 @@ await pad('confirm')
 check('ds scope: A chooses', await js(`document.querySelectorAll('${level}')[2].checked`), true)
 await send('Page.navigate', { url: `${baseUrl}?ds&density=tv&nav&setting#kit` })
 await sleep(3500)
-await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+await focusEmulation()
 const sizeRow = settingRow('Dimensione dell’immagine')
 await js(`${sizeRow}.querySelector('[aria-checked="true"]').focus()`)
 await pad('right')
@@ -387,7 +395,7 @@ check('ds qset tv: the focus stays in the tile', await js(`${qset}.contains(docu
 // Ridisegno 10, desktop: A on a tool flips it; a step in the slots' row moves, A chooses.
 await send('Page.navigate', { url: `${baseUrl}?ds&nav#kit` })
 await sleep(3500)
-await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+await focusEmulation()
 const mute = `[...document.querySelectorAll('#tooltiles [data-slot="ed-tool"]')].find(t => t.textContent.trim() === 'Muto')`
 await js(`${mute}.focus()`)
 await pad('confirm')
@@ -407,9 +415,7 @@ const tileOpen = '#covertile [data-slot="ed-tile__open"]'
 const tileCover = `document.querySelector('${tileOpen}').closest('[data-slot="ed-tile"]').querySelector('[data-slot="ed-cover"]')`
 await send('Page.navigate', { url: `${baseUrl}?nav#kit` })
 await sleep(3500)
-// Set again after the navigation, off first: setting it while it is on does nothing.
-await send('Emulation.setFocusEmulationEnabled', { enabled: false })
-await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+await focusEmulation()
 await focus(tileOpen)
 await sleep(200)
 check('ds tile: the focus in the tile shows its actions', await js(`getComputedStyle(document.querySelector('#covertile [data-slot="ed-tile__actions"]')).opacity`), '1')
@@ -423,9 +429,7 @@ await pad('right')
 check('ds gamerow: → goes from the row to its «Gioca»', await js('document.activeElement.getAttribute("aria-label")'), 'Gioca: Pocket Quest Advance')
 await send('Page.navigate', { url: `${baseUrl}?density=tv&nav#kit` })
 await sleep(3500)
-// Set again after the navigation, off first: setting it while it is on does nothing.
-await send('Emulation.setFocusEmulationEnabled', { enabled: false })
-await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+await focusEmulation()
 await focus(tileOpen)
 await sleep(200)
 check('ds tile tv: the focused cover grows', await js(`getComputedStyle(${tileCover}).scale`), '1.05')

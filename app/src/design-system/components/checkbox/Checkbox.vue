@@ -46,8 +46,8 @@ const state = computed(() => (props.mixed ? 'mixed' : checked.value ? 'on' : 'of
     />
     <span :class="CHOICE_SLOT" aria-hidden="true">
       <span data-slot="ed-check" :class="cn(CHOICE_BOX, CHECK_BOX, CHOICE_ON)">
-        <Check v-if="state === 'on'" :class="CHECK_GLYPH" />
-        <Minus v-else-if="state === 'mixed'" :class="CHECK_GLYPH" />
+        <Check v-if="state === 'on'" data-slot="ed-i-check" :class="CHECK_GLYPH" />
+        <Minus v-else-if="state === 'mixed'" data-slot="ed-i-minus" :class="CHECK_GLYPH" />
       </span>
     </span>
     <span :class="CHOICE_TEXT">
