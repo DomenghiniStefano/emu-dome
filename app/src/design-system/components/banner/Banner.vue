@@ -76,9 +76,12 @@ const status = computed(() => props.layout === BannerLayout.Status)
     <div data-slot="ed-banner__body" :class="bannerBodyVariants({ layout })">
       <div v-if="status" data-slot="ed-banner__main" :class="BANNER_MAIN">
         <div data-slot="ed-banner__titles" :class="BANNER_TITLES">
-          <component :is="titleAs" data-slot="ed-banner__title" :class="BANNER_TITLE">{{
-            title
-          }}</component>
+          <!-- Ridisegno 23: `title` slot for the Cloud's hidden state word before the title
+               («Sincronizzato: Tutto è sincronizzato»); the default slot is the text under it. -->
+          <component :is="titleAs" data-slot="ed-banner__title" :class="BANNER_TITLE"
+            ><slot name="title">{{ title }}</slot></component
+          >
+          <p v-if="$slots.default" data-slot="ed-banner__text" :class="BANNER_TEXT"><slot /></p>
           <p v-if="$slots.meta" :class="BANNER_META"><slot name="meta" /></p>
         </div>
         <div v-if="$slots.meter" data-slot="ed-banner__meter" :class="BANNER_METER">
