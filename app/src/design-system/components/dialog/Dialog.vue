@@ -13,6 +13,9 @@
 // item); else the High; else the body's first control (a Popover's switches, never its
 // «Ripristina» first); else the first available action; never one that loses something beside a
 // safe one: then the panel itself (named by its title). When every action loses, the first one.
+//
+// Ridisegno 17: `keepOnEscape`, a Dialog over the game: Esc opens the quick menu there, so it
+// does not close the Dialog (B, the × and the scrim still do).
 import { ref } from 'vue'
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot } from 'reka-ui'
 import type { NoteTone } from '@/design-system/components/field'
@@ -36,6 +39,7 @@ const props = withDefaults(
     stack?: boolean
     note?: string
     noteTone?: NoteTone
+    keepOnEscape?: boolean
   }>(),
   { tone: DialogTone.Neutral, icon: true, size: DialogSize.Normal },
 )
@@ -51,6 +55,10 @@ function exit() {
 function outside(e: Event) {
   e.preventDefault()
   exit()
+}
+function escape(e: Event) {
+  if (props.keepOnEscape) e.preventDefault()
+  else outside(e)
 }
 
 // With no text the body describes it (DialogPanel gives it the text's id); with neither, Reka's
@@ -95,10 +103,10 @@ function onClose(e: Event) {
           as-child
           :role="tone === DialogTone.Neutral ? 'dialog' : 'alertdialog'"
           aria-modal="true"
-          v-bind="text || $slots.default ? {} : NO_DESCRIPTION"
+          v-bind="text || $slots.default || $slots.texts ? {} : NO_DESCRIPTION"
           @open-auto-focus="onOpen"
           @close-auto-focus="onClose"
-          @escape-key-down="outside"
+          @escape-key-down="escape"
           @interact-outside="outside"
         >
           <DialogPanel
@@ -117,6 +125,7 @@ function onClose(e: Event) {
             @exit="exit"
           >
             <template v-if="$slots.thumb" #thumb><slot name="thumb" /></template>
+            <template v-if="$slots.texts" #texts><slot name="texts" /></template>
             <template v-if="$slots.default" #default><slot /></template>
           </DialogPanel>
         </DialogContent>

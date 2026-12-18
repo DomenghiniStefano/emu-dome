@@ -188,6 +188,40 @@ describe('Dialog', () => {
     expect(document.activeElement).toBe(button('Usa il backup'))
   })
 
+  it('Ridisegno 17: keepOnEscape (over the game) stays open on Esc; B is still its way out', async () => {
+    const { open, exit } = await screen({ keepOnEscape: true, actions: [cancel()] })
+    const esc = () =>
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          code: 'Escape',
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    esc()
+    await settle()
+    expect(open.value).toBe(true)
+    expect(exit).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(button('Annulla'))
+    dispatchNav('back')
+    await settle()
+    expect(exit).toHaveBeenCalledTimes(1)
+    expect(open.value).toBe(false)
+  })
+
+  it('Ridisegno 17: the texts slot sits in the titles column and describes the Dialog', async () => {
+    await screen(
+      { text: undefined, actions: [cancel()] },
+      { texts: () => [h('p', 'Pocket Quest Advance.gba'), h('p', 'Il file non si legge.')] },
+    )
+    const dialog = document.querySelector('[role="dialog"]')!
+    const texts = document.querySelector('[data-slot="ed-dialog__texts"]')!
+    expect(texts.parentElement?.dataset.slot).toBe('ed-dialog__titles')
+    expect(dialog.getAttribute('aria-describedby')).toBe(texts.id)
+    expect(texts.textContent).toContain('Il file non si legge.')
+  })
+
   it('Ridisegno 26: a busy action turns and drops a second press', async () => {
     const r = remove()
     await screen({ tone: DialogTone.Danger, actions: [cancel(), { ...r, busy: true }] })
