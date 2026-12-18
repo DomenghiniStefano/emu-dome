@@ -14,8 +14,8 @@
 // «Ripristina» first); else the first available action; never one that loses something beside a
 // safe one: then the panel itself (named by its title). When every action loses, the first one.
 //
-// Ridisegno 17: `keepOnEscape`, a Dialog over the game: Esc opens the quick menu there, so it
-// does not close the Dialog (B, the × and the scrim still do).
+// Ridisegno 17: `overGame`, a Dialog over the game: Esc opens the quick menu there, and a stray
+// press on the scrim never chooses, so neither closes the Dialog (B and the × still do).
 import { ref } from 'vue'
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot } from 'reka-ui'
 import type { NoteTone } from '@/design-system/components/field'
@@ -39,7 +39,7 @@ const props = withDefaults(
     stack?: boolean
     note?: string
     noteTone?: NoteTone
-    keepOnEscape?: boolean
+    overGame?: boolean
   }>(),
   { tone: DialogTone.Neutral, icon: true, size: DialogSize.Normal },
 )
@@ -52,13 +52,10 @@ function exit() {
   emit('exit')
   open.value = false
 }
+// Esc and a press outside: the way out, except over the game.
 function outside(e: Event) {
   e.preventDefault()
-  exit()
-}
-function escape(e: Event) {
-  if (props.keepOnEscape) e.preventDefault()
-  else outside(e)
+  if (!props.overGame) exit()
 }
 
 // With no text the body describes it (DialogPanel gives it the text's id); with neither, Reka's
@@ -106,7 +103,7 @@ function onClose(e: Event) {
           v-bind="text || $slots.default || $slots.texts ? {} : NO_DESCRIPTION"
           @open-auto-focus="onOpen"
           @close-auto-focus="onClose"
-          @escape-key-down="escape"
+          @escape-key-down="outside"
           @interact-outside="outside"
         >
           <DialogPanel

@@ -188,8 +188,22 @@ describe('Dialog', () => {
     expect(document.activeElement).toBe(button('Usa il backup'))
   })
 
-  it('Ridisegno 17: keepOnEscape (over the game) stays open on Esc; B is still its way out', async () => {
-    const { open, exit } = await screen({ keepOnEscape: true, actions: [cancel()] })
+  // A press on the scrim: Reka reads a pointerdown outside the panel.
+  const scrim = async () => {
+    await new Promise(r => setTimeout(r, 10))
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    await settle()
+  }
+
+  it('a press on the scrim is the way out of a Dialog away from the game', async () => {
+    const { open, exit } = await screen({ actions: [cancel()] })
+    await scrim()
+    expect(exit).toHaveBeenCalledTimes(1)
+    expect(open.value).toBe(false)
+  })
+
+  it('Ridisegno 17: overGame stays open on Esc and on the scrim; B is still its way out', async () => {
+    const { open, exit } = await screen({ overGame: true, actions: [cancel()] })
     const esc = () =>
       document.activeElement?.dispatchEvent(
         new KeyboardEvent('keydown', {
@@ -200,7 +214,7 @@ describe('Dialog', () => {
         }),
       )
     esc()
-    await settle()
+    await scrim()
     expect(open.value).toBe(true)
     expect(exit).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(button('Annulla'))
