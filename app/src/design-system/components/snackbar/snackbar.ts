@@ -14,6 +14,8 @@ export interface SnackbarAction {
   /** Ridisegno 19: its accessible name when the two words need their object («Annulla il
    * caricamento», frame r06-g07-menu-rapido-p). */
   name?: string
+  /** Ridisegno 17: pressed and working (a push sent again): its button turns. */
+  busy?: boolean
   run: () => void
 }
 

@@ -20,6 +20,7 @@ import { uiMode } from '@/composables/useUiMode'
 import { ShellNav } from '@/lib/phoneLayout'
 import { streamerMode } from '@/lib/streamerMode'
 import { snackbarOf, stillCurrent, visibleToasts } from './toasts'
+import { TOAST_LIFTED, toastLift } from './toastLift'
 
 /** `game`: the open game's id, null with none. */
 const props = defineProps<{ game: string | null }>()
@@ -32,6 +33,9 @@ const form = computed(() => {
   if (!layout.touchDensity.value) return SnackbarHostForm.Desk
   return layout.nav.value === ShellNav.Column ? SnackbarHostForm.PhoneLand : SnackbarHostForm.Phone
 })
+
+// The push bars live in the shell only (never over the game): the Game place never rises.
+const lifted = computed(() => toastLift.value > 0 && form.value !== SnackbarHostForm.Game)
 
 const host = ref<InstanceType<typeof SnackbarHost> | null>(null)
 /** The game each game's Snackbar is about. */
@@ -66,5 +70,11 @@ watch(
 </script>
 
 <template>
-  <SnackbarHost ref="host" :form="form" />
+  <!-- Ridisegno 17: above the Drive push bars, when they show (toastLift.ts). -->
+  <SnackbarHost
+    ref="host"
+    :form="form"
+    :class="lifted ? TOAST_LIFTED : undefined"
+    :style="lifted ? { '--toast-lift': `${toastLift}px` } : undefined"
+  />
 </template>

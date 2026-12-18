@@ -3,6 +3,10 @@
 // look), an outcome in progress with the turning wheel (`busy`), an error with its icon,
 // `role="alert"` and its ×, at most one action. SnackbarHost shows them one at a time; the Kit
 // draws it at rest. In TV (`form`) no action and no ×: it never takes the focus.
+// Ridisegno 17: `lasting`, a bar beside the host's queue that stays until its user closes it (the
+// Drive push after a game): its action and its × in every form, TV included (the controller must
+// reach them), the × whenever it has an action (an error, or working again after «Riprova»), and
+// no `role="alert"` (the host's `status` speaks for it, never a live region inside another).
 import { computed } from 'vue'
 import { CircleX, LoaderCircle, X } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
@@ -28,6 +32,7 @@ const props = withDefaults(
     busy?: boolean
     action?: SnackbarAction
     form?: SnackbarHostForm
+    lasting?: boolean
   }>(),
   { tone: SnackbarTone.Neutral, form: SnackbarHostForm.Desk },
 )
@@ -36,8 +41,11 @@ const emit = defineEmits<{ action: []; close: [] }>()
 const texts = useDsTexts()
 const tv = computed(() => props.form === SnackbarHostForm.Tv)
 const error = computed(() => props.tone === SnackbarTone.Error)
-const shownAction = computed(() => (tv.value ? undefined : props.action))
-const closable = computed(() => error.value && !tv.value)
+const shownAction = computed(() => (tv.value && !props.lasting ? undefined : props.action))
+const closable = computed(() =>
+  props.lasting ? error.value || !!props.action : error.value && !tv.value,
+)
+const role = computed(() => (error.value && !props.lasting ? 'alert' : undefined))
 const actionClass = computed(() => snackbarActionVariants({ form: props.form }))
 // Merged: a form and the bare end override the bar's own height, radius and padding.
 const barClass = computed(() =>
@@ -46,7 +54,7 @@ const barClass = computed(() =>
 </script>
 
 <template>
-  <div data-slot="ed-snackbar" :role="error ? 'alert' : undefined" :class="barClass">
+  <div data-slot="ed-snackbar" :role :class="barClass">
     <span data-slot="ed-snackbar__text" :class="SNACKBAR_TEXT">
       <span
         v-if="busy || error"
@@ -66,6 +74,7 @@ const barClass = computed(() =>
       :size="ButtonSize.Small"
       :class="actionClass"
       :aria-label="shownAction.name"
+      :busy="shownAction.busy"
       @click="emit('action')"
       >{{ shownAction.label }}</Button
     >

@@ -93,6 +93,12 @@ export const DIALOG_TEXT =
 /** In TV the text is 450 (bundle.css), the metadata keeps the dialog's 400. */
 export const DIALOG_META =
   'm-0 text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-ink-muted'
+/** Ridisegno 17: a path as the metadata (`ed-dialog__meta` holding `ed-path`, G02): label weight,
+ * broken anywhere, at most two lines (an Android URI or a deep path has no spaces). */
+export const DIALOG_PATH =
+  'm-0 line-clamp-2 text-(length:--d-body-fs) leading-(--d-body-lh) font-medium wrap-anywhere text-ink-muted'
+/** Ridisegno 17: a file's name as a text (G02, in `<strong>`): broken anywhere, like the path. */
+export const DIALOG_FILE = `${DIALOG_TEXT} wrap-anywhere`
 /** The phone's cover in the head (a Menu's game): as wide as a control, 2:3. */
 export const DIALOG_THUMB = 'aspect-2/3 w-(--d-ctl) flex-none overflow-hidden rounded-xs shadow-sm'
 /** The ×: desktop only, pulled into the padding's corner. */
