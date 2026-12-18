@@ -754,3 +754,10 @@
   --d-start-w: calc(720px * var(--tv-scale));
   --d-start-bar-w: calc(720px * var(--tv-scale));
 }
+/* The closing strip's place: the Snackbar over the game (16 from the top and the sides) clear of
+   the system's bars and the notch, which come back once the game ends on a phone (#161). */
+:root {
+  --closing-top: calc(var(--spacing-4) + var(--safe-t));
+  --closing-left: calc(var(--spacing-4) + var(--safe-l));
+  --closing-right: calc(var(--spacing-4) + var(--safe-r));
+}
