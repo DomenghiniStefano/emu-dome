@@ -17,12 +17,13 @@
       get: () => [scenario.lang],
     });
   }
-  // The clock starts at FIXED and ticks on: Vue drops a bubbling click whose event stamp (`Date.now()`,
-  // set by a capture listener first, like Button's guard) is not newer than the listener, so with a
-  // frozen clock no Button or ListItem of the new design system answers a click. A run lasts
-  // seconds to minutes, so the dates the screens show from it stay the same.
-  const t0 = performance.now();
-  Date.now = () => FIXED + Math.floor(performance.now() - t0);
+  // The clock starts at FIXED and ticks 1 ms per reading: Vue drops a bubbling click whose event
+  // stamp (`Date.now()`, set by a capture listener first, like Button's guard) is not newer than the
+  // listener, so with a frozen clock no Button or ListItem of the new design system answers a click.
+  // Counted, not real time: two runs read the same times, so relative labels («N minuti fa») do not
+  // change between two shots of one screen.
+  let ticks = 0;
+  Date.now = () => FIXED + ++ticks;
   const day = 86400000;
   // A stand-in screenshot (#85): a `w` × `h` picture, a gradient with a grid and a sun, as an SVG
   // data URL.
