@@ -306,7 +306,8 @@ const pageTitle = computed(() => (isSubPage(view.value) ? t(SUB_PAGE_TITLE[view.
 /** TV's side panel heads with the page's title alone, no «‹ Menu rapido» (frame
  * r06-g09-schermi-e-immagine-t): B goes back, said by the bar over the game. */
 const sideTitle = computed(() => tv.value && form.value === QuickMenuForm.Side)
-/** There, with a controller, the keys go on the bar over the game, not in the panel's foot. */
+/** There the panel's foot holds no keys (frame: its middle is empty, and with the keys «Riprendi il
+ * gioco» would run off the panel); with a controller they go on the bar over the game. */
 const overlayKeys = computed(() => sideTitle.value && inputMode.value === 'controller')
 const panelTitle = computed(() => {
   if (sideTitle.value) return pageTitle.value
@@ -857,7 +858,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         v-if="!phone"
         :level="view !== QuickMenuView.Home"
         :status="view === QuickMenuView.Home ? status : null"
-        :overlaid="overlayKeys"
+        :overlaid="sideTitle"
         @close="emit('close')"
         @resume="emit('resume')"
         @undo="undoStatus"
