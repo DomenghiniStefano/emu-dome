@@ -35,7 +35,9 @@ const opt = (name, fallback) => {
 }
 const designDir = opt('design-dir')
 const out = opt('out')
-if (!cdpPort || !appBase || !designDir || !out) {
+// `--self-test` needs no browser, card or folder: it runs alone, below once the rules are defined.
+const selfTest = argv.includes('--self-test')
+if (!selfTest && (!cdpPort || !appBase || !designDir || !out)) {
   console.error('usage: node compare-kit.mjs <cdpPort> <appBase> --design-dir <dir> --out <dir> [--themes ..] [--densities ..] [--only ..] [--shots]')
   process.exit(2)
 }
@@ -43,7 +45,7 @@ const themes = opt('themes', 'dark,black,light').split(',')
 const densities = opt('densities', 'desktop,touch,tv').split(',')
 const only = opt('only')?.split(',')
 const shots = argv.includes('--shots')
-const names = fs
+const names = selfTest ? [] : fs
   .readdirSync(designDir)
   .filter(n => fs.existsSync(path.join(designDir, n, 'preview.html')))
   .filter(n => !only || only.includes(n))
@@ -199,17 +201,28 @@ export function differences(design, app, theme, density) {
   return found
 }
 
-// The differences function checked on a small case: equal, one value off, a class the app lacks.
-if (argv.includes('--self-test')) {
+// The differences function checked on a small case: equal, one value off, a class the app lacks;
+// and `normal`'s border rule: a border 0 wide in another colour is no difference, 1 wide it is.
+if (selfTest) {
   const v = PROPS.map(() => '0')
   const off = [...v]
   off[0] = '1'
+  const edge = (width, color) => {
+    const e = [...v]
+    e[at('border-top-width')] = width
+    e[at('border-top-color')] = color
+    return e
+  }
+  const ctx = { theme: 'dark', density: 'desktop' }
   const r = differences(
-    [{ slot: 'ed-a', theme: 'dark', density: 'desktop', cls: 'ed-a', v }, { slot: 'ed-b', theme: 'dark', density: 'desktop', cls: 'ed-b', v: off }, { slot: 'ed-c', theme: 'dark', density: 'desktop', cls: 'ed-c', v }],
-    [{ slot: 'ed-a', theme: 'dark', density: 'desktop', v }, { slot: 'ed-b', theme: 'dark', density: 'desktop', v }],
+    [{ slot: 'ed-a', ...ctx, cls: 'ed-a', v }, { slot: 'ed-b', ...ctx, cls: 'ed-b', v: off }, { slot: 'ed-c', ...ctx, cls: 'ed-c', v },
+      { slot: 'ed-d', ...ctx, cls: 'ed-d', v: edge('0px', 'rgb(255, 0, 0)') }, { slot: 'ed-e', ...ctx, cls: 'ed-e', v: edge('1px', 'rgb(255, 0, 0)') }],
+    [{ slot: 'ed-a', ...ctx, v }, { slot: 'ed-b', ...ctx, v },
+      { slot: 'ed-d', ...ctx, v: edge('0px', 'rgb(0, 0, 255)') }, { slot: 'ed-e', ...ctx, v: edge('1px', 'rgb(0, 0, 255)') }],
     'dark', 'desktop',
   )
-  const ok = r.length === 2 && r[0].diff?.[0]?.[0] === PROPS[0] && r[1].missing === true
+  const ok = r.length === 3 && r[0].diff?.[0]?.[0] === PROPS[0] && r[1].missing === true &&
+    r[2].slot === 'ed-e' && r[2].diff?.length === 1 && r[2].diff[0][0] === 'border-top-color'
   console.log(ok ? 'self-test ok' : `self-test FAILED ${JSON.stringify(r)}`)
   process.exit(ok ? 0 : 1)
 }
