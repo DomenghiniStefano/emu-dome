@@ -564,9 +564,9 @@ const stack = 'document.querySelector(\'#banner [data-slot="ed-banners"]\')'
 await js(`[...${stack}.querySelectorAll('button')].find(b => b.textContent.trim() === '1 altro avviso').focus()`)
 await pad('confirm')
 check('ds banners: «1 altro avviso» shows all three', await js(`${stack}.querySelectorAll('[data-slot="ed-banner"]').length`), 3)
-// Fails today: none of the banners it shows has a control, and the button that had the focus is
-// gone (report 12-kit-confronti, finding for BannerStack).
-check('ds banners: the focus stays in the page',await js('document.activeElement !== document.body'), true)
+// None of the banners it shows has a control and the button that had the focus is gone: the focus
+// goes to the control a step down from the stack.
+check('ds banners: the focus goes to the control below the stack', await js(`document.activeElement !== document.body && document.activeElement.getBoundingClientRect().top >= ${stack}.getBoundingClientRect().bottom - 2`), true)
 
 // Input: «Cancella» empties the search and gives the focus back; the ‹ at the first value is skipped.
 const settingsSearch = '#input input[aria-label="Cerca nelle impostazioni"]'

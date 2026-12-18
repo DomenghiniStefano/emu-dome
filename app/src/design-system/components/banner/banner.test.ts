@@ -98,7 +98,8 @@ describe('BannerStack', () => {
     expect(root.querySelector('button')).toBeNull()
   })
 
-  // Three warnings and a notice; `withAction` lists the banners that carry a button.
+  // Three warnings and a notice; `withAction` lists the banners that carry a button. Around the
+  // stack (placed at y 100) a button above at y 0 and one below at y 300.
   async function stackOf(withAction: number[]) {
     const items = [
       { key: 1, tone: W, at: 1 },
@@ -107,6 +108,7 @@ describe('BannerStack', () => {
       { key: 4, tone: N, at: 3 },
     ]
     const root = await scope(() => [
+      h('button', { id: 'above' }, 'above'),
       h(
         BannerStack,
         { items },
@@ -121,7 +123,11 @@ describe('BannerStack', () => {
             ),
         },
       ),
+      h('button', { id: 'below' }, 'below'),
     ])
+    place(root.querySelector('#above')!, 0, 0)
+    place(root.querySelector('[data-slot="ed-banners"]')!, 0, 100)
+    place(root.querySelector('#below')!, 0, 300)
     const more = [...root.querySelectorAll<HTMLElement>('button')].find(b =>
       b.textContent?.includes('more notices'),
     )
@@ -140,5 +146,10 @@ describe('BannerStack', () => {
   it('with nothing to focus in the banners it showed, to the stack’s first control', async () => {
     await stackOf([1, 2])
     expect(document.activeElement?.getAttribute('data-of')).toBe('2')
+  })
+
+  it('with no control in the stack, to the control a step down from it', async () => {
+    await stackOf([])
+    expect(document.activeElement?.id).toBe('below')
   })
 })
