@@ -58,6 +58,17 @@ describe('ControllerLostDialog', () => {
     expect(w.emitted('touch')).toBeUndefined()
   })
 
+  it('a press on the scrim does not answer it (over the game)', async () => {
+    const w = await open()
+    const play = button('Play with touch controls')
+    await new Promise(r => setTimeout(r, 10))
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    await new Promise(r => setTimeout(r, 0))
+    expect(w.emitted('wait')).toBeUndefined()
+    expect(w.emitted('touch')).toBeUndefined()
+    expect(document.activeElement).toBe(play)
+  })
+
   it('Esc over the game does not answer it', async () => {
     const w = await open()
     const play = button('Play with touch controls')

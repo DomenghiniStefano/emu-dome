@@ -2,9 +2,9 @@
 // E14 «Controller scollegato» (frame r05-e14-controller-scollegato-p): the game is paused (the HUD
 // says «In pausa»); «Gioca con i controlli touch» (the High, the first focus) goes on with the
 // touch controls, «Aspetta il controller» keeps it paused until a controller connects. It closes
-// by itself when one does (useControllerLoss). The way out (B, the ×, the scrim, the sheet dragged
-// away) is «Aspetta», the safe one (Kit «Dialog», «Chiudere»); over the game Esc keeps its own
-// meaning (`keepOnEscape`), as the old dialog did.
+// by itself when one does (useControllerLoss). The way out (B, the ×, the sheet dragged away) is
+// «Aspetta», the safe one (Kit «Dialog», «Chiudere»); over the game (`overGame`) Esc keeps its own
+// meaning and a scrim press does nothing, as with the old dialog.
 import { computed } from 'vue'
 import { Gamepad, Hand } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
@@ -46,7 +46,7 @@ const actions = computed<DialogAction[]>(() => [
     :title="t('touch.lost.title')"
     :text="t('touch.lost.text')"
     :actions="actions"
-    keep-on-escape
+    over-game
     @exit="answer('wait')"
   />
 </template>

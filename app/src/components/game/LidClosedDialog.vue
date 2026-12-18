@@ -29,7 +29,7 @@ const actions = computed<DialogAction[]>(() => [
     :title="t('flow.lid.title')"
     :text="t('flow.lid.text')"
     locked
-    keep-on-escape
+    over-game
     :actions="actions"
   />
 </template>
