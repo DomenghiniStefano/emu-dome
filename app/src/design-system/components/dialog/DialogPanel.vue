@@ -135,6 +135,16 @@ if (reka) useNavScope(root, { back: () => void (props.locked || emit('exit')) })
         <p v-if="text" :id="ids.text" data-slot="ed-dialog__text" :class="DIALOG_TEXT">
           {{ text }}
         </p>
+        <!-- Ridisegno 17: several texts and a meta after them (G02: the file, why, the path), in
+             the titles' column; they describe the Dialog. -->
+        <div
+          v-if="$slots.texts"
+          :id="text ? undefined : ids.text"
+          data-slot="ed-dialog__texts"
+          :class="DIALOG_TITLES"
+        >
+          <slot name="texts" />
+        </div>
       </div>
       <Button
         v-if="!locked"
@@ -149,7 +159,7 @@ if (reka) useNavScope(root, { back: () => void (props.locked || emit('exit')) })
     </div>
     <div
       v-if="$slots.default"
-      :id="text ? undefined : ids.text"
+      :id="text || $slots.texts ? undefined : ids.text"
       data-slot="ed-dialog__body"
       :class="DIALOG_BODY"
     >
