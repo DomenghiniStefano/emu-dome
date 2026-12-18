@@ -33,8 +33,8 @@ without opening the app.
   d-pad step (`dispatchNav`); `--check` also checks the windowed grid (row / column moves, leaving at
   its edges, the parked focus, back from a game's details far down, no jump while scrolling).
   `--phone` does the same on a phone upright (412 × 892) with its list, `--phone --grid` with its
-  compact grid (#29), `--phone --side` on its side (780 × 360) with the list in two columns (#105:
-  also two columns, at least 6 games in view, right from «Gioca» to the next column).
+  compact grid (#29, no button on a tile: right goes to the next cover), `--phone --side` on its
+  side (780 × 360) with the list in one column beside «Continua a giocare» (r02-l01-libreria-l).
 - `phone-shell.mjs` also has the Galaxy S23 as its webview reports itself, 360 × 780 (`p780`) and 780 × 360
   (`l780`), and `phone-surround-<nds|3ds|gba>-<p412|p780|l892|l780>` (#105): the native video with
   a built-in side background (`surround: "builtin"` in the mock gives the video page that row and

@@ -24,6 +24,7 @@ import {
   type Ref,
 } from 'vue'
 import type { GameId, LibraryGame } from '@/emu'
+import { uiZoom } from '@/lib/appearance'
 import { COVER_PARTS, leadOf, type CoverCell, type CoverPart } from './coverGridNav'
 import {
   averageHeight,
@@ -64,6 +65,12 @@ export const PART_SELECTOR: Record<CoverPart, string> = {
 /** Which part of its tile a focusable element is, if any. */
 const partOf = (el: Element): CoverPart | undefined =>
   COVER_PARTS.find(p => el.matches(PART_SELECTOR[p]))
+
+/**
+ * An element's top in CSS px, as `offsetHeight`, `scrollTop` and the row tops count: the window's
+ * rectangles are drawn at the interface's zoom (#240, `uiZoom`), 125 % at 1920 wide.
+ */
+const topOf = (el: Element) => el.getBoundingClientRect().top / uiZoom.value
 
 /** The nearest ancestor that scrolls (overflow auto / scroll), or null. */
 function scrollParent(el: HTMLElement): HTMLElement | null {
@@ -224,7 +231,7 @@ export function useCoverWindow(
 
   /** The view in the grid's coordinates. */
   function view(el: HTMLElement, box: HTMLElement) {
-    const top = box.getBoundingClientRect().top - el.getBoundingClientRect().top
+    const top = topOf(box) - topOf(el)
     return { top, height: box.clientHeight }
   }
 
@@ -262,16 +269,14 @@ export function useCoverWindow(
     const tile = (child: Element | null) => {
       const t = child?.closest(`[${TILE_OF}]`)
       const id = t?.getAttribute(TILE_OF)
-      return t && id && stays(indexOf.value.get(id))
-        ? { id, top: t.getBoundingClientRect().top }
-        : null
+      return t && id && stays(indexOf.value.get(id)) ? { id, top: topOf(t) } : null
     }
     const active = document.activeElement
     if (active && active !== el && el.contains(active)) {
       const focused = tile(active)
       if (focused) return focused
     }
-    const viewTop = box.getBoundingClientRect().top
+    const viewTop = topOf(box)
     for (const child of el.children) {
       const t = tile(child)
       if (t && t.top + (child as HTMLElement).offsetHeight > viewTop) return t
@@ -313,7 +318,7 @@ export function useCoverWindow(
     renderedCols = cols.value
     const held = hold && grid.value?.querySelector(`[${TILE_OF}="${CSS.escape(hold.id)}"]`)
     if (held && hold && scroller) {
-      const moved = held.getBoundingClientRect().top - hold.top
+      const moved = topOf(held) - hold.top
       if (Math.abs(moved) >= 1) scroller.scrollTop += moved
     }
     hold = null

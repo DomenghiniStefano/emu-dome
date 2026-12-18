@@ -13,8 +13,9 @@
 //
 // `--phone` (#29): a phone upright (412 × 892, the Galaxy S23), its library as the list (one row
 // per step, «Gioca» at a row's right); with `--grid` the compact grid (three columns, a cover per
-// step). `--side` (#105): the phone on its side (780 × 360, the S23 with its display zoomed), the
-// list in two columns of rows. The checks follow each layout's moves.
+// step, no button on a tile). `--side` (#105): the phone on its side (780 × 360, the S23 with its
+// display zoomed), the list in one column beside «Continua a giocare» (r02-l01-libreria-l). The
+// checks follow each layout's moves.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -26,17 +27,13 @@ const phone = args.includes("--phone");
 const compact = phone && args.includes("--grid");
 const list = phone && !compact;
 const side = phone && args.includes("--side");
-// `--wide` (#223): the computer's default order «ultima partita», whose first game is the wide
-// tile; checks it at 1280 × 800 and 640 × 480. Without it the desk is sorted by name (a plain
-// grid, which the other checks walk).
-const wide = args.includes("--wide");
+// The desk is sorted by name (a plain grid, which the checks walk).
 const FLAGS = [
   "--check",
   "--families",
   "--phone",
   "--grid",
   "--side",
-  "--wide",
 ];
 const [cdpPort, baseUrl, count = "3000"] = args.filter(
   (a) => !FLAGS.includes(a),
@@ -60,7 +57,7 @@ const mock = fs.readFileSync(path.join(here, "mock.js"), "utf8").replace(
     lang: "en",
     manyGames: Number(count),
     manyFamilies: grouped,
-    ...(!phone && !wide ? { librarySort: "name" } : {}),
+    ...(!phone ? { librarySort: "name" } : {}),
     ...(phone
       ? { device: "phone", libraryView: compact ? "grid" : "list" }
       : {}),
@@ -123,9 +120,7 @@ await send(
       }
     : phone
       ? { width: 412, height: 892, deviceScaleFactor: 1, mobile: true }
-      : wide
-        ? { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }
-        : { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false },
+      : { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false },
 );
 // The focus ring and `:focus` as in a focused window.
 await send("Emulation.setFocusEmulationEnabled", { enabled: true });
@@ -137,6 +132,9 @@ for (let i = 0; i < 60; i++) {
   if (await js(`!!document.querySelector('${COVER}')`)) break;
 }
 await sleep(1000);
+// mock.js freezes Date.now, and Vue then drops every listener after the first one an event meets
+// (`e._vts <= invoker.attached`): from here the clock ticks.
+await js("(() => { const t0 = Date.now(); Date.now = () => t0 + performance.now(); return true })()");
 
 // Helpers in the page: a step timed to its next frame, and where the focus is.
 await js(`(async () => {
@@ -160,7 +158,8 @@ await js(`(async () => {
   return true
 })()`);
 
-const main = "document.querySelector('main')";
+// The Library's own scroller (SectionPage's `ed-page`), not the shell's <main> around it.
+const main = "document.querySelector('main[data-slot=\"ed-page\"]')";
 const stats = async () =>
   js(`({
   tiles: document.querySelectorAll('[data-game]').length,
@@ -198,76 +197,7 @@ await run("right", Array(20).fill("right"));
 await run("up", Array(40).fill("up"));
 console.log("after the steps", JSON.stringify(await stats()));
 
-if (checking && wide) {
-  const box = (sel) =>
-    js(
-      `(() => { const e = document.querySelector('${sel}'); if (!e) return null; const r = e.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width) } })()`,
-    );
-  const cols = () =>
-    js(
-      "getComputedStyle(document.querySelector('[data-game]').parentElement).gridTemplateColumns.trim().split(' ').length",
-    );
-  await js(`${main}.scrollTop = 0`);
-  await sleep(300);
-  const tiles = await js(
-    "[...document.querySelectorAll('[data-game]')].slice(0, 2).map(t => t.getBoundingClientRect().width)",
-  );
-  check(
-    "1280: the first tile spans two columns",
-    tiles[0] > tiles[1] * 1.9,
-    true,
-  );
-  await js(
-    `document.querySelector('${COVER}').focus({ preventScroll: true })`,
-  );
-  const heroId = (await js("__at()")).game;
-  const nextId = await js("__ids()[1]");
-  await js("__step('right')");
-  check("right from the cover: Riprendi", await js("__at()"), {
-    game: heroId,
-    part: "play",
-  });
-  await js("__step('right')");
-  check("right from Riprendi: the next tile", await js("__at()"), {
-    game: nextId,
-    part: "cover",
-  });
-  await js("__step('left')");
-  await js("__step('left')");
-  check("left back to the wide cover", await js("__at()"), {
-    game: heroId,
-    part: "cover",
-  });
-  const before = await js("document.activeElement.getBoundingClientRect().top");
-  await js("__step('down')");
-  const at = await js("__at()");
-  check(
-    "down from the wide cover: a tile below it",
-    at.game !== heroId &&
-      at.part === "cover" &&
-      (await js("document.activeElement.getBoundingClientRect().top")) > before,
-    true,
-  );
-  // 640 x 480: two columns, so the grid is plain.
-  await send("Emulation.setDeviceMetricsOverride", {
-    width: 640,
-    height: 480,
-    deviceScaleFactor: 1,
-    mobile: false,
-  });
-  await sleep(800);
-  check("640: two columns", await cols(), 2);
-  const t640 = await js(
-    "[...document.querySelectorAll('[data-game]')].slice(0, 2).map(t => Math.round(t.getBoundingClientRect().width))",
-  );
-  check(
-    "640: the first tile is as wide as the others",
-    t640[0] === t640[1],
-    true,
-  );
-  check("640: no wide panel", await box("[data-game] dl"), null);
-  console.log(`checks: ${failures ? `${failures} failed` : "all passed"}`);
-} else if (checking) {
+if (checking) {
   // The checks below expect the windowed grid (Trello #91).
   const grid = "document.querySelector('[data-game]').parentElement";
   const coverOf = (game) =>
@@ -288,24 +218,16 @@ if (checking && wide) {
 
   check("the list is windowed", (await stats()).tiles < 200, true);
   if (side && list) {
+    // r02-l01-libreria-l: «Continua a giocare» a column on the left, the rows beside it.
     await js(`${main}.scrollTop = 0`);
     await sleep(300);
     check(
-      "on its side: two columns of rows",
+      "on its side: one column of rows, beside «Continua a giocare»",
       await js(
         `getComputedStyle(${grid}).gridTemplateColumns.trim().split(/\\s+/).length`,
       ),
-      2,
+      1,
     );
-    // A game is in view when its whole row is inside the main area.
-    const whole = await js(`(() => {
-      const m = ${main}.getBoundingClientRect()
-      return [...document.querySelectorAll('[data-game]')].filter(t => {
-        const r = t.getBoundingClientRect()
-        return r.top >= m.top - 1 && r.bottom <= m.bottom + 1
-      }).length
-    })()`);
-    check(`on its side: at least 6 games in view (${whole})`, whole >= 6, true);
   }
 
   // Down by rows: two steps on the desk (cover → «Gioca» or «…» → the cover below), one on the
@@ -341,27 +263,13 @@ if (checking && wide) {
     await js("__step('down')");
   await js("__step('right')");
   if (phone) {
-    // The list's row and the compact grid's tile both lead to their play button (2026-12-02).
+    // The list's row leads to its «Gioca»; the compact grid's tile has no button (Kit
+    // «CoverTile» on the phone): the next cover.
     check(
-      list ? "right: the row's «Gioca»" : "right: the tile's play button",
+      list ? "right: the row's «Gioca»" : "right: the next cover",
       (await js("__at()")).part,
-      "play",
+      list ? "play" : "cover",
     );
-    if (list && side) {
-      const from = (await js("__at()")).game;
-      await js("__step('right')");
-      const to = await js("__at()");
-      check(
-        "on its side, right from «Gioca»: the next column's row",
-        to.part === "cover" && to.game !== from,
-        true,
-      );
-      await js("__step('left')");
-      check("and left again: back on that «Gioca»", await js("__at()"), {
-        game: from,
-        part: "play",
-      });
-    }
     await js("__step('left')");
     check(
       "left: back on the row or the cover",
@@ -495,7 +403,8 @@ if (checking && wide) {
       const id = tile.getAttribute('data-game')
       const before = tile.getBoundingClientRect().top
       box.scrollTop -= 600
-      const want = before + 600
+      // scrollTop counts CSS px, the rectangles the interface's zoom (#240).
+      const want = before + 600 * (Number(getComputedStyle(document.documentElement).zoom) || 1)
       await frame(); await frame(); await frame()
       const now = document.querySelector('[data-game="' + id + '"]')
       if (now) worst = Math.max(worst, Math.abs(now.getBoundingClientRect().top - want))

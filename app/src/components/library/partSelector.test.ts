@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { scope, useNavHarness } from '@/design-system/components/navHarness'
 import { CoverTile } from '@/design-system/components/cover-tile'
 import { GameRow } from '@/design-system/components/game-row'
 import { PART_SELECTOR } from './useCoverWindow'
+
+// useCoverWindow reads the interface's zoom (lib/appearance), which loads the Tauri bridge.
+vi.mock('@/emu', () => ({ emu: {}, AUTO_SLOT: 0, isAutoSlot: (s: number) => s === 0 }))
 
 useNavHarness()
 
