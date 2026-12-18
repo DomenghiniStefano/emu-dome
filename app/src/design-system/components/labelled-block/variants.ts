@@ -13,9 +13,10 @@ export const BLOCK_TITLES =
 // The title: `heading` 18 · 20 · 32 at 600 (TV 500), `ink`, wrapped evenly (bundle.css 1634-1636).
 export const BLOCK_TITLE =
   'm-0 text-(length:--d-heading-fs) leading-(--d-heading-lh) font-semibold text-balance text-ink tv:font-medium'
-// The note under the title and the aside on the right: `caption` in `ink-muted`.
+// The note under the title and the aside on the right: `caption` in `ink-muted`, 400 in TV too
+// (bundle.css 1142).
 export const BLOCK_NOTE =
-  'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted tv:font-medium'
+  'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'
 export const BLOCK_ASIDE = `${BLOCK_NOTE} max-w-block-aside flex-none text-right tv:max-w-none tv:text-left`
 // Without a head: the title for the screen reader only (`ed-sr`).
 export const BLOCK_SR_TITLE = 'sr-only'

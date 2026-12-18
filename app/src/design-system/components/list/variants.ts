@@ -60,12 +60,12 @@ const SEPARATOR = [
 ].join(' ')
 
 // Ridisegno 11: a row among the search's results (bundle.css `.ed-palette .ed-item*`): radius 8,
-// a large control tall, 8 in (TV 16, 20 between head and text: `--d-palette-*`), the pointer's veil; the active
+// a large control tall at least, the row's own padding-block (`--d-row-py`, bundle.css 1462), 8 in (TV 16, 20 between head and text: `--d-palette-*`), the pointer's veil; the active
 // one (`aria-selected`: the field keeps the focus) with the ring inside, none on the phone; the
 // head one column for covers and icons; the value in `caption`. `in-palette-results:` lives in
 // index.css (its selector outweighs the row's own classes).
 const IN_PALETTE =
-  'in-palette-results:min-h-(--d-ctl-lg) in-palette-results:cursor-pointer in-palette-results:rounded-sm in-palette-results:gap-(--d-palette-gap) in-palette-results:px-(--d-palette-in) in-palette-results:py-0 in-palette-results:pointer-hover:bg-tonal-hover in-palette-results:aria-selected:outline-solid in-palette-results:aria-selected:outline-(length:--d-ring) in-palette-results:aria-selected:-outline-offset-(--d-ring) in-palette-results:aria-selected:outline-focus-ring touch:in-palette-results:aria-selected:outline-none'
+  'in-palette-results:min-h-(--d-ctl-lg) in-palette-results:cursor-pointer in-palette-results:rounded-sm in-palette-results:gap-(--d-palette-gap) in-palette-results:px-(--d-palette-in) in-palette-results:pointer-hover:bg-tonal-hover in-palette-results:aria-selected:outline-solid in-palette-results:aria-selected:outline-(length:--d-ring) in-palette-results:aria-selected:-outline-offset-(--d-ring) in-palette-results:aria-selected:outline-focus-ring touch:in-palette-results:aria-selected:outline-none'
 const LEAD_IN_PALETTE = 'in-palette-results:min-w-(--d-palette-lead)'
 const TRAIL_IN_PALETTE =
   'in-palette-results:text-(length:--d-caption-fs) in-palette-results:leading-(--d-caption-lh)'

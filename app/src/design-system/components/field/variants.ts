@@ -25,7 +25,7 @@ export const FIELD_LABEL = 'text-(length:--d-label-fs) leading-(--d-label-lh) fo
 export const UNAVAILABLE = 'flex flex-col items-start gap-1.5'
 
 export const noteVariants = cva(
-  'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium',
+  'm-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal',
   {
     variants: {
       tone: {

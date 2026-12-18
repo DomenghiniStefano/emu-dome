@@ -19,7 +19,8 @@ const [pocket, dual, mountain, pixel, colour, starlight] = GAMES
 const shot = art('#2c3f73', '#3f6d52', 240, 160)
 const chips = ref({ gba: true, nds: false, n3ds: false })
 const last = ref('—')
-const did = (what: string) => () => (last.value = what)
+// Called from the template's inline handlers (`@open="did('…')"`), so it sets, not returns a setter.
+const did = (what: string) => (last.value = what)
 </script>
 
 <template>

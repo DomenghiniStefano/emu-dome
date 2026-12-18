@@ -1178,6 +1178,18 @@ pub fn pick_file(_app: &tauri::AppHandle, _filter: &str, _extensions: &[&str]) -
     None
 }
 
+/// No path picker for a file of any type on Android either (BIOS files).
+pub fn pick_any_file(_app: &tauri::AppHandle) -> Option<PathBuf> {
+    log::warn!("file picker not available on this platform yet");
+    None
+}
+
+/// Android picks folders as document trees ([`pick_document_tree`]), never as paths.
+pub fn pick_folder(_app: &tauri::AppHandle) -> Option<PathBuf> {
+    log::warn!("folder picker not available on this platform yet");
+    None
+}
+
 /// Android picks game files as documents ([`pick_documents`]), never as paths.
 pub fn pick_files(_app: &tauri::AppHandle, _filter: &str, _extensions: &[&str]) -> Vec<PathBuf> {
     log::warn!("path file picker not available on this platform: documents are picked");
