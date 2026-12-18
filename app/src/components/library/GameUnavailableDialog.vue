@@ -7,8 +7,8 @@
 // - its folder cannot be reached (moved, a disk unplugged): «Scegli un’altra cartella…»;
 // - its file is gone: «Aggiungi il file».
 // Esc, B and the «×» are its safe way out. The dialog closes once the picker answered (the scan
-// then says what it found, L11) and stays while it is open, its actions unavailable meanwhile; a
-// failure is a toast.
+// then says what it found, L11) and stays while it is open, the action that opened it busy and the
+// other unavailable meanwhile; a failure is a toast.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { FilePlus, FolderOpen } from '@lucide/vue'
@@ -43,19 +43,21 @@ async function chooseFolder(again: boolean) {
 }
 
 const actions = computed<DialogAction[]>(() => {
-  const waiting = busy.value !== null
+  // The action whose picker is open turns (busy); the other waits, unavailable.
+  const running = busy.value?.kind
+  const waiting = (mine: boolean) => ({ busy: mine, disabled: running !== undefined && !mine })
   const files = (emphasis: ButtonEmphasis, label: string): DialogAction => ({
     label,
     icon: FilePlus,
     emphasis,
-    disabled: waiting,
+    ...waiting(running === 'files'),
     run: () => void chooseFiles(),
   })
   const folder = (again: boolean, emphasis: ButtonEmphasis): DialogAction => ({
     label: t(again ? 'library.permissionLost.choose' : 'library.unreachable.choose'),
     icon: FolderOpen,
     emphasis,
-    disabled: waiting,
+    ...waiting(running === 'replace'),
     run: () => void chooseFolder(again),
   })
   const kind = reason.value.kind

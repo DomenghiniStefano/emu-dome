@@ -1,18 +1,26 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, reactive, ref } from 'vue'
+import { defineComponent, h, nextTick, reactive, ref, type Ref } from 'vue'
 import { i18n } from '@/i18n'
 import { dispatchNav, focusInitial, useNavScope } from '@/nav'
 import { nextMillisecond, track, useNavHarness } from '@/design-system/components/navHarness'
+import type { LibraryGame } from '@/emu'
+import type { MessageKey } from '@/i18n/typed'
+import { library } from '@/lib/library'
+import GameUnavailableDialog from './GameUnavailableDialog.vue'
 import type { ShowKey } from './librarySort'
 import LibraryBanners from './LibraryBanners.vue'
 import LibraryToolbar from './LibraryToolbar.vue'
 import type { UnreachableFolder } from './libraryView'
 
 vi.mock('@/emu', () => ({ emu: {}, AUTO_SLOT: 0, isAutoSlot: (s: number) => s === 0 }))
-vi.mock('@/composables/useAddGames', () => ({
-  useAddGames: () => ({ busy: ref(null), addFiles: () => {}, replaceFolder: () => {} }),
-}))
+const adding = vi.hoisted(() => ({ busy: null as Ref<unknown> | null }))
+vi.mock('@/composables/useAddGames', async () => {
+  const { ref } = await import('vue')
+  const busy = ref(null)
+  adding.busy = busy
+  return { useAddGames: () => ({ busy, addFiles: () => {}, replaceFolder: () => {} }) }
+})
 
 useNavHarness()
 
@@ -114,5 +122,29 @@ describe('LibraryBanners', () => {
     const w = mountBanners([folder('permissionLost')])
     await settle()
     expect(w.text()).not.toContain(hint())
+  })
+})
+
+describe('GameUnavailableDialog', () => {
+  it('the action whose picker is open turns; the other waits, unavailable', async () => {
+    i18n.global.locale.value = 'en'
+    library.folders = [{ path: 'D:/Download', name: 'Download', access: 'blocked' }]
+    adding.busy!.value = { kind: 'files' }
+    track(
+      mount(GameUnavailableDialog, {
+        props: { game: { id: 'gba:1', folder: 'D:/Download' } as LibraryGame },
+        global: { plugins: [i18n] },
+        attachTo: document.body,
+      }),
+    )
+    await settle()
+    const button = (key: MessageKey) =>
+      [...document.querySelectorAll<HTMLElement>('button')].find(
+        b => b.textContent?.trim() === i18n.global.t(key),
+      )!
+    expect(button('library.blocked.files').getAttribute('aria-busy')).toBe('true')
+    expect(button('library.unreachable.choose').getAttribute('aria-disabled')).toBe('true')
+    adding.busy!.value = null
+    library.folders = []
   })
 })
