@@ -27,7 +27,7 @@ import { DetailsHero, HeroForm } from '@/design-system/components/details-hero'
 import { sectionPageVariants } from '@/design-system/components/section-page/variants'
 import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/tabs'
 import { cn } from '@/design-system/lib/cn'
-import { playTimeLabel, saveWhenLabel } from '@/i18n/labels'
+import { playTimeLabel, whenLabel } from '@/i18n/labels'
 import { ambientGame } from '@/lib/ambient'
 import { cycle } from '@/lib/cycle'
 import { startsFresh } from '@/lib/gameDetails'
@@ -94,7 +94,7 @@ const meta = computed(() => {
   if (!g || g.lastPlayed === null) return t('library.neverPlayed')
   return t('details.meta', {
     time: playTimeLabel(g.playTimeSecs, true),
-    when: saveWhenLabel(g.lastPlayed),
+    when: whenLabel(g.lastPlayed),
   })
 })
 /** Nothing to resume and never played: «Gioca». */
