@@ -8,10 +8,13 @@
 //   design: kept), E12's «41 FPS su 60» while the game is not at full speed, the FPS (L3 + Y, F10);
 // - G06: «Esc o Home per il menu rapido» the first few games, 4 s (gameFlow.ts `flow.hint`),
 //   naming only the keys there are (quickMenuHint.ts); not while the quick menu is open;
-// - E12: «Il gioco non va a velocità piena» as a Snackbar when it starts (a change, never at mount).
-import { computed, watch } from 'vue'
+// - E12: «Il gioco non va a velocità piena» as a Snackbar when it starts (a change, never at mount),
+//   with «Applica «Prestazioni massime»»; the indicator goes when the game is back at speed.
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import type { Speed, Stats, VideoMode } from '@/emu'
+import type { Preset, Speed, Stats, VideoMode } from '@/emu'
+import PresetConfirmDialog from '@/components/settings/PresetConfirmDialog.vue'
+import { presetName } from '@/components/settings/presetChanges'
 import { speedLabel } from '@/i18n/labels'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useToasts } from '@/composables/useToasts'
@@ -44,8 +47,14 @@ const props = defineProps<{
   inset: InsetPx
   /** The frame size (the core's `started` event); null until known. */
   gameSize: { w: number; h: number } | null
+  /** The open game's id: E12's Snackbar is about it. */
+  gameId: string
 }>()
-const { t, n } = useI18n()
+const emit = defineEmits<{
+  /** E12's preset confirmation opens (the game pauses, the interface takes the input) or goes. */
+  overlay: [open: boolean]
+}>()
+const { t, te, n } = useI18n()
 const toasts = useToasts()
 const { touchDensity } = useDeviceLayout()
 
@@ -82,12 +91,31 @@ const slowText = computed(() => {
     target: Math.round(s?.targetFps ?? slow.target),
   })
 })
+// Its action is the one the old E12 dialog had: the lightest preset, after the settings presets'
+// own confirmation, over the paused game (`overlay`). Tied to the game: it goes when the game does.
+const PRESET: Preset = 'performance'
+const confirming = ref(false)
+function setConfirming(open: boolean) {
+  confirming.value = open
+  emit('overlay', open)
+}
 watch(
   () => flow.slow !== null,
   slow => {
-    if (slow) toasts.notify(t('hud.slow'), { system: true })
+    if (!slow) return
+    toasts.notify(t('hud.slow'), {
+      system: true,
+      game: props.gameId,
+      action: {
+        label: t('flow.slowApply', { preset: presetName(PRESET, { t, te }) }),
+        run: () => setConfirming(true),
+      },
+    })
   },
 )
+onBeforeUnmount(() => {
+  if (confirming.value) setConfirming(false)
+})
 
 const hint = computed(() => {
   if (!flow.hint || props.menuOpen) return undefined
@@ -111,4 +139,10 @@ const hint = computed(() => {
       <Badge v-if="slowText" :tone="BadgeTone.Cover">{{ slowText }}</Badge>
     </GameHud>
   </div>
+  <PresetConfirmDialog
+    v-if="confirming"
+    :preset="PRESET"
+    @close="setConfirming(false)"
+    @applied="setConfirming(false)"
+  />
 </template>

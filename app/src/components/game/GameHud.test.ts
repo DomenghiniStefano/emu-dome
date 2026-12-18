@@ -25,9 +25,23 @@ vi.mock('@/emu', () => ({
 
 const ONE = { kind: 'factor', value: 1 } as const
 
+// The preset's confirmation talks to Rust: here only whether it is shown.
+vi.mock('@/components/settings/PresetConfirmDialog.vue', async () => {
+  const { defineComponent, h } = await import('vue')
+  return {
+    default: defineComponent({
+      props: { preset: { type: String, required: true } },
+      emits: ['close', 'applied'],
+      setup: props => () => h('div', { 'data-preset-confirm': props.preset }),
+    }),
+  }
+})
+
 let wrapper: ReturnType<typeof mount> | null = null
 let toasts: Toasts
+let overlays: boolean[] = []
 beforeEach(() => {
+  overlays = []
   i18n.global.locale.value = 'en'
   flow.slow = null
   flow.hint = false
@@ -55,6 +69,8 @@ async function hud(stats: { emuFps: number; targetFps: number } | null = null) {
           mode: 'webview',
           inset: NO_INSET,
           gameSize: { w: 240, h: 160 },
+          gameId: 'gba:1234',
+          onOverlay: (open: boolean) => overlays.push(open),
         })
     },
   })
@@ -85,6 +101,35 @@ describe('GameHud', () => {
     await w.vm.$nextTick()
     expect(w.find('[role="status"]').text()).not.toContain('FPS of')
     expect(toasts.list.value).toHaveLength(1)
+  })
+
+  it('E12’s Snackbar is about the open game and offers the lightest preset, confirmed first', async () => {
+    const w = await hud({ emuFps: 41.2, targetFps: 59.7 })
+    flow.slow = { fps: 40, target: 60 }
+    await w.vm.$nextTick()
+    const toast = toasts.list.value[0]!
+    expect(toast.game).toBe('gba:1234')
+    expect(toast.action?.label).toBe('Apply “Maximum performance”')
+    expect(w.find('[data-preset-confirm]').exists()).toBe(false)
+    toast.action?.run()
+    await w.vm.$nextTick()
+    expect(w.find('[data-preset-confirm]').attributes('data-preset-confirm')).toBe('performance')
+    expect(overlays).toEqual([true])
+    w.unmount()
+    wrapper = null
+    // Gone with the game: the overlay is given back.
+    expect(overlays).toEqual([true, false])
+  })
+
+  it('one Snackbar per slow episode', async () => {
+    const w = await hud({ emuFps: 41.2, targetFps: 59.7 })
+    flow.slow = { fps: 40, target: 60 }
+    await w.vm.$nextTick()
+    flow.slow = null
+    await w.vm.$nextTick()
+    flow.slow = { fps: 45, target: 60 }
+    await w.vm.$nextTick()
+    expect(toasts.list.value).toHaveLength(2)
   })
 
   it('already slow when it mounts: no Snackbar (only a change says it)', async () => {

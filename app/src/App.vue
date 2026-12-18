@@ -202,10 +202,13 @@ onMounted(async () => {
       :mode="videoMode"
       :inset="videoInset"
       :game-size="session.gameSize.value"
+      :game-id="game.id"
+      @overlay="open => report(session.setOverlay(open))"
     />
     <LidClosedDialog
       v-if="screens.shown.value?.lidClosed && !menuOpen && !flow.ending"
       @open="screens.toggleLid"
+      @overlay="open => report(session.setOverlay(open))"
     />
     <StickCursorRing :cursor="stickCursor.cursor.value" />
     <TouchLayer
