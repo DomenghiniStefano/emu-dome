@@ -569,7 +569,8 @@
     "fps": "{fps} FPS",
     "rewinding": "Rewinding",
     "slowFps": "{fps} FPS of {target}",
-    "slow": "The game isn’t running at full speed"
+    "slow": "The game isn’t running at full speed",
+    "slowApply": "Apply “{preset}”"
   },
   "keyTable": {
     "game": "Game",

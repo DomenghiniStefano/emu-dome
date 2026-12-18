@@ -107,7 +107,7 @@ watch(
       system: true,
       game: props.gameId,
       action: {
-        label: t('flow.slowApply', { preset: presetName(PRESET, { t, te }) }),
+        label: t('hud.slowApply', { preset: presetName(PRESET, { t, te }) }),
         run: () => setConfirming(true),
       },
     })
