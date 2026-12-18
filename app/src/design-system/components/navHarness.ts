@@ -121,6 +121,8 @@ export const TEST_TEXTS: DsTexts = {
   heroFavRemove: 'Remove from favourites',
   heroMore: 'More actions',
   savesSetAside: 'Set aside',
+  // Ridisegno 27
+  paletteSuggestions: 'Did you mean',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

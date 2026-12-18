@@ -3350,38 +3350,19 @@
     }
   },
   "search": {
-    "title": "Search",
     "field": "Search games, actions and settings",
-    "groups": {
-      "actions": "Actions",
-      "settings": "Settings",
-      "games": "Games"
-    },
-    "settingWhere": "Settings · {page}",
+    "settingWhere": "Settings › {page}",
     "gameWhere": "{console} · {time}",
     "needsGame": "Open a game to use it",
     "heldInGame": "Hold its shortcut while you play",
     "pausedInMenu": "The game is already paused while the menu is open",
     "twoScreensOnly": "Only for games with two screens",
-    "settingInLibrary": "Open it from Settings in the library",
+    "settingInLibrary": "With the game closed, in Settings › {page}",
     "playingNow": "You’re playing it now",
-    "noResults": "No results for “{query}”",
-    "didYouMean": "Did you mean:",
-    "hint": {
-      "choose": "Choose",
-      "open": "Open",
-      "close": "Close",
-      "controller": "With the controller: Y opens the search"
-    },
     "key": {
       "ctrl": "Ctrl",
-      "k": "K",
-      "enter": "Enter",
-      "esc": "Esc",
-      "up": "↑",
-      "down": "↓"
-    },
-    "close": "Close search"
+      "k": "K"
+    }
   },
   "screenEditor": {
     "title": "Screen layout",
@@ -3620,7 +3601,8 @@
       "enter": "Enter",
       "open": "Open",
       "empty": "No results for «{query}». Search for the name of a game, a setting or an action.",
-      "count": "No results | 1 result | {n} results"
+      "count": "No results | 1 result | {n} results",
+      "suggestions": "Did you mean"
     },
     "slot": {
       "empty": "Empty"

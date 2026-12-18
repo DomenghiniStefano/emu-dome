@@ -95,4 +95,6 @@ export const dsTexts = (): DsTexts => ({
   heroFavRemove: t('ds.game.favRemove'),
   heroMore: t('ds.game.more'),
   savesSetAside: t('ds.game.setAside'),
+  // Ridisegno 27
+  paletteSuggestions: t('ds.palette.suggestions'),
 })
