@@ -39,7 +39,7 @@ import {
 import { FieldNote } from '@/design-system/components/field'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
-import { SectionPage } from '@/design-system/components/section-page'
+import { SectionPage, SectionPageWidth } from '@/design-system/components/section-page'
 import { TesterCard } from '@/design-system/components/tester-card'
 import ShortcutKeys from './ShortcutKeys.vue'
 import { SettingLayout, SettingRow as SettingRowView } from '@/design-system/components/setting-row'
@@ -153,7 +153,7 @@ const sticksSub = computed(() =>
 </script>
 
 <template>
-  <SectionPage as="div" :title="t('shell.controls')" :lead="lead">
+  <SectionPage as="div" :width="SectionPageWidth.Wide" :title="t('shell.controls')" :lead="lead">
     <ChoiceGroup
       :model-value="chosenValue"
       :aria-label="pads.length > 0 ? t('controls.devices') : t('controls.devicesKeyboard')"

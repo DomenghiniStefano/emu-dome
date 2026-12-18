@@ -28,7 +28,7 @@ import type { GameFocus } from '@/lib/gameDetails'
 import { useErrorSink } from '@/composables/useToasts'
 import { useKeyboardKeys } from '@/composables/useKeyboardKeys'
 import { focusInitial, useNavSection } from '@/nav'
-import { SectionPage } from '@/design-system/components/section-page'
+import { SectionPage, SectionPageWidth } from '@/design-system/components/section-page'
 import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/tabs'
 import ControlsOverview from './ControlsOverview.vue'
 import ControlsRemap from './ControlsRemap.vue'
@@ -148,6 +148,7 @@ useNavSection(root, { tab: stepTabs, back })
     <SectionPage
       v-else
       as="div"
+      :width="SectionPageWidth.Wide"
       :title="deviceName(device)"
       :lead="deviceDetail(device)"
       :back="t('shell.controls')"

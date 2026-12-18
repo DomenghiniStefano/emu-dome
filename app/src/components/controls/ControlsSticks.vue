@@ -5,7 +5,7 @@
 // the dot the stick's position now. They take effect at once: the controller thread reloads them
 // on `settings://changed`.
 import { computed } from 'vue'
-import { useI18n } from '@/i18n/typed'
+import { useI18n, type MessageKey } from '@/i18n/typed'
 import { type PadState, type SettingEntry, type SettingRow, type SettingsSchema } from '@/emu'
 import { isShown } from '@/lib/settingsModel'
 import type { CaptureDevice } from '@/lib/controls'
@@ -26,13 +26,18 @@ const props = defineProps<{
 const { t } = useI18n()
 const settings = useGlobalSettings(useErrorSink())
 
-const GROUPS: { id: 'sticks' | 'menus'; keys: string[] }[] = [
-  { id: 'sticks', keys: ['pad.dead', 'pad.stickdpad', 'pad.trig', 'pad.rumble'] },
-  { id: 'menus', keys: ['pad.confirm', 'pad.repeat'] },
+const GROUPS: { id: 'sticks' | 'menus'; title: MessageKey; keys: string[] }[] = [
+  {
+    id: 'sticks',
+    title: 'controls.tab.sticks',
+    keys: ['pad.dead', 'pad.stickdpad', 'pad.trig', 'pad.rumble'],
+  },
+  { id: 'menus', title: 'controls.menus', keys: ['pad.confirm', 'pad.repeat'] },
 ]
 const groups = computed(() =>
   GROUPS.map(g => ({
     id: g.id,
+    title: g.title,
     entries: g.keys
       .map(k => props.schema.entries.find(e => e.key === k))
       .filter((e): e is SettingEntry => !!e && isShown(e, props.schema)),
@@ -49,7 +54,7 @@ const axes = computed(() => {
 
 <template>
   <div class="flex flex-col gap-(--d-block-gap)">
-    <LabelledBlock v-for="g in groups" :key="g.id" :title="t(`settings.sections.pad.${g.id}`)">
+    <LabelledBlock v-for="g in groups" :key="g.id" :title="t(g.title)">
       <List>
         <SettingRowView
           v-for="e in g.entries"

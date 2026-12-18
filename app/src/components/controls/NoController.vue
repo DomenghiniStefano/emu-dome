@@ -9,7 +9,7 @@ import { Gamepad2 } from '@lucide/vue'
 import { useShellJump } from '@/components/shell/useShellJump'
 import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-state'
 import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
-import { SectionPage } from '@/design-system/components/section-page'
+import { SectionPage, SectionPageWidth } from '@/design-system/components/section-page'
 
 defineProps<{
   /** The touch controls can be edited on this device: their row under the EmptyState. */
@@ -20,7 +20,12 @@ const jump = useShellJump()
 </script>
 
 <template>
-  <SectionPage as="div" :title="t('shell.controls')" :lead="t('controls.lead.pad')">
+  <SectionPage
+    as="div"
+    :width="SectionPageWidth.Wide"
+    :title="t('shell.controls')"
+    :lead="t('controls.lead.pad')"
+  >
     <EmptyState
       :shape="EmptyStateShape.Page"
       :icon="Gamepad2"
