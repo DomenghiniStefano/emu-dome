@@ -162,6 +162,20 @@ export const LEGACY_FREE = new Map([
   ["components/game/closeAsk.ts", "the close question's rule (Trello «Ridisegno 19»)"],
   // Ridisegno 26: the storage page and its low-room warning.
   ["components/storage/", "«Spazio», moved onto the Kit (Trello «Ridisegno 26»)"],
+  // Ridisegno 17: game start and close (FlowDialog.vue stays legacy: other areas still use it).
+  ["components/game/GameScene.vue", "the starting and closing scene (Trello «Ridisegno 17»)"],
+  ["components/game/scene.ts", "the scene's looks (Trello «Ridisegno 17»)"],
+  ["components/game/GameFlowOverlays.vue", "the game flow's layers (Trello «Ridisegno 17»)"],
+  ["components/game/ResumeDialog.vue", "«Riprendere da dove eri?» (Trello «Ridisegno 17»)"],
+  ["components/game/StartFailedDialog.vue", "G02 (Trello «Ridisegno 17»)"],
+  ["components/game/SaveBrokenDialog.vue", "E04 (Trello «Ridisegno 17»)"],
+  ["components/game/CrashDialog.vue", "E11 (Trello «Ridisegno 17»)"],
+  ["components/game/SlowDialog.vue", "the slow game's question (Trello «Ridisegno 17»)"],
+  ["components/cloud/CloudInUseDialog.vue", "G05 (Trello «Ridisegno 17»)"],
+  ["components/cloud/CloudLaunchWait.vue", "the start waiting for another device (Trello «Ridisegno 17»)"],
+  ["components/cloud/CloudPull.vue", "G03 in the starting scene (Trello «Ridisegno 17»)"],
+  ["components/cloud/CloudPushBars.vue", "the Drive push after exit (Trello «Ridisegno 17»)"],
+  ["components/closing/", "G14, the close strip and its questions (Trello «Ridisegno 17»)"],
 ]);
 // The one file of a legacy-free folder that names the old design system on purpose: the interface's
 // Tailwind entry imports the old design system's after the new one's tokens.
