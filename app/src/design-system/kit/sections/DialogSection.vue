@@ -215,7 +215,8 @@ function focusOn(root: unknown, selector: string) {
             </template>
           </DialogPanel>
           <span :class="cap"
-            >Più testi e il percorso (G02): due righe al massimo, spezzato ovunque</span
+            >Più testi e il percorso (G02): due righe al massimo, spezzato ovunque. Sopra il gioco
+            (overGame) né Esc né lo scrim lo chiudono: B e la × sì</span
           >
         </div>
       </div>
