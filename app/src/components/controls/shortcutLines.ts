@@ -1,29 +1,55 @@
 // C01 «Scorciatoie da ricordare»: one line per shortcut, what to press and its short name. The
 // controller's come from the bindings in force (`DEFAULT_COMBOS` with `pad.combos`), the
-// keyboard's from its one table (keyboard.ts): never a list here.
+// keyboard's from its one table (keyboard.ts): never a list here. `chip` is the text (the key
+// table, G12), `keys` the same as Kbds (C01): alternatives, each a row of keys pressed together.
 import type { ComboRow, PadFamily, Pos } from '@/emu'
+import { KbdShape } from '@/design-system/components/kbd'
+import type { TesterKey } from '@/design-system/components/tester-card'
 import { comboText, keyName, shortName, slotPairText } from '@/lib/controls'
 import { t } from '@/i18n'
 import { KEYBOARD_SHORTCUTS, shortcutLines, type KeyAction } from '@/lib/keyboard'
+import { codeKey, posKey } from './testerKeys'
 
 export interface RememberLine {
   key: KeyAction | 'slot'
   /** What to press («L3 + RB», «F1»). */
   chip: string
+  /** The same as Kbds: each alternative a row of keys pressed together (L3 RB; F2, F3). */
+  keys: TesterKey[][]
   name: string
 }
 
-function padChip(
+/** The keys of a combo: the shortcut button, then the button pressed with it. */
+const comboKeys = (family: PadFamily, modifier: Pos, ...pos: Pos[]): TesterKey[] => [
+  posKey(family, modifier),
+  ...pos.map(p => posKey(family, p)),
+]
+
+function padLine(
   family: PadFamily,
   modifier: Pos,
   action: KeyAction | 'slot',
   items: ComboRow[],
-): string {
+): Pick<RememberLine, 'chip' | 'keys'> {
   const pos = (id: string) => items.find(c => c.hotkey === id)?.pos ?? null
-  if (action === 'slot') return slotPairText(family, modifier, pos('prev_slot'), pos('next_slot'))
+  if (action === 'slot') {
+    const [prev, next] = [pos('prev_slot'), pos('next_slot')]
+    const both = prev === 'left' && next === 'right'
+    const pair = [prev, next].filter((p): p is Pos => p !== null)
+    return {
+      chip: slotPairText(family, modifier, prev, next),
+      keys: both
+        ? [comboKeys(family, modifier, 'left', 'right')]
+        : pair.map(p => comboKeys(family, modifier, p)),
+    }
+  }
   // The menu always opens with Home, whatever its combo.
-  if (action === 'menu') return t('flow.hintHome')
-  return comboText(family, modifier, items[0]?.pos ?? null)
+  if (action === 'menu') {
+    const home = t('flow.hintHome')
+    return { chip: home, keys: [[{ id: 'home', label: home, shape: KbdShape.Shoulder }]] }
+  }
+  const p = items[0]?.pos ?? null
+  return { chip: comboText(family, modifier, p), keys: p ? [comboKeys(family, modifier, p)] : [] }
 }
 
 /** A controller's lines: the shortcuts to remember that have a button (the menu always). */
@@ -35,7 +61,7 @@ export function padRememberLines(
   const shown = combos.filter(c => c.toRemember && (c.pos !== null || c.hotkey === 'menu'))
   return shortcutLines(shown, c => c.hotkey).map(l => ({
     key: l.action,
-    chip: padChip(family, modifier, l.action, l.items),
+    ...padLine(family, modifier, l.action, l.items),
     name: shortName(l.action),
   }))
 }
@@ -49,34 +75,7 @@ export function keyboardRememberLines(dualScreen = true): RememberLine[] {
   return shortcutLines([...keys], k => k.action).map(l => ({
     key: l.action,
     chip: l.items.map(k => keyName(k.code)).join(' / '),
+    keys: l.items.map(k => [codeKey(k.code)]),
     name: shortName(l.action),
   }))
-}
-
-/** One row of C01's table on a computer: an action with what to press on each input. */
-export interface ShortcutTableRow {
-  key: KeyAction | 'slot'
-  name: string
-  /** The keyboard's keys, or null when it has none for this action. */
-  keyboard: string | null
-  /** The controller's combo, or null when it has none for this action. */
-  pad: string | null
-}
-
-/**
- * Every shortcut as one table: the keyboard's table first, in its order, then the controller's
- * shortcuts the keyboard has no key for. Built from the two lists above, so nothing is typed here.
- */
-export function shortcutTableRows(
-  keyboard: RememberLine[],
-  pad: RememberLine[],
-): ShortcutTableRow[] {
-  const rows = keyboard.map<ShortcutTableRow>(l => ({
-    key: l.key,
-    name: l.name,
-    keyboard: l.chip,
-    pad: pad.find(p => p.key === l.key)?.chip ?? null,
-  }))
-  const extra = pad.filter(p => !keyboard.some(l => l.key === p.key))
-  return [...rows, ...extra.map(p => ({ key: p.key, name: p.name, keyboard: null, pad: p.chip }))]
 }

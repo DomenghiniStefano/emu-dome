@@ -2854,47 +2854,50 @@
     "keyboard": "Tastiera",
     "keyboardDetail": "Sempre disponibile",
     "connected": "Collegato",
-    "devices": "Dispositivi",
-    "tabsLabel": "Sezioni del dispositivo",
+    "devices": "Controller da usare",
+    "devicesKeyboard": "Dispositivo da usare",
+    "lead": {
+      "both": "Quale pulsante o tasto fa cosa",
+      "pad": "Quale pulsante fa cosa",
+      "keys": "Quale tasto fa cosa"
+    },
+    "noPadHelp": "Nessun controller collegato. Collegane uno con il cavo o via Bluetooth: EmuDome lo riconosce da solo.",
+    "tabsLabel": "Controller",
     "tab": {
-      "remap": "Rimappatura dei pulsanti",
+      "remap": "Rimappa",
       "shortcuts": "Scorciatoie",
       "sticks": "Stick e grilletti"
     },
     "e05": {
       "title": "Nessun controller collegato",
-      "lead": "Collega un controller con il cavo o via Bluetooth: EmuDome lo riconosce da solo. Nel frattempo puoi giocare con la tastiera.",
-      "leadTouch": "Collega un controller con il cavo o via Bluetooth: EmuDome lo riconosce da solo. Nel frattempo puoi giocare con i controlli touch.",
-      "keyboard": "Vedi i tasti della tastiera"
+      "text": "Collegalo con il cavo o via Bluetooth: EmuDome lo riconosce da solo."
     },
     "levelGame": "Solo questo gioco",
-    "appliesTo": "Si applica a",
-    "ab": {
-      "nintendo": "Come su Nintendo",
-      "printed": "Come stampata"
-    },
-    "inGame": "NEL GIOCO",
     "onPad": "SUL CONTROLLER",
-    "onKeyboard": "SULLA TASTIERA",
-    "changeButton": "{button}: {source}. Premi per cambiarlo",
-    "pressButton": "Premi un pulsante… {n}",
-    "pressKey": "Premi un tasto… {n}",
-    "usedTwice": "Usato anche da un altro",
-    "conflict": "{source} è già usato per {button}. Vuoi scambiarli?",
-    "swap": "Scambia",
-    "cancel": "Annulla",
-    "tester": "PROVA I PULSANTI",
-    "testerHint": "Premi un pulsante per vedere cosa fa nel gioco. Clicca una riga per cambiarla.",
     "captureHintPad": "Premi il pulsante da usare per «{button}». Tieni premuto {back} per un secondo per annullare.",
     "captureHintKey": "Premi il tasto da usare per «{button}». Tieni premuto {back} per un secondo per annullare.",
-    "noPress": "Nessun pulsante premuto",
-    "otherActions": "ALTRE AZIONI",
+    "otherActions": "Altre azioni",
+    "soon": "Arrivano con un prossimo aggiornamento.",
+    "remapTitle": "Rimappatura dei pulsanti",
+    "gameKeys": "Tasti del gioco",
+    "padShortcuts": "Scorciatoie del controller",
+    "usedAlso": "{key} lo usa anche {button}.",
+    "usedAlready": "{key} lo usa già {button}.",
+    "where": {
+      "south": "in basso",
+      "east": "a destra",
+      "west": "a sinistra",
+      "north": "in alto"
+    },
+    "scope": {
+      "globalShort": "Tutti",
+      "globalHint": "Il valore di partenza",
+      "consoleHint": "Solo i giochi {console}",
+      "gameShort": "Gioco"
+    },
     "restoreDefaults": "Ripristina i pulsanti predefiniti",
     "copyFrom": "Copia da un altro controller…",
     "turbo": "Pressione ripetuta (turbo)…",
-    "assigned": "{source} assegnato a {button}",
-    "pressInGame": "{source} → nel gioco: {button}",
-    "pressUnused": "{source} → non usato nel gioco",
     "none": "Nessuno",
     "withSide": "{name} ({side})",
     "combo": "{modifier} + {button}",
@@ -3029,42 +3032,26 @@
       "inputdisplay": "Tasti a schermo"
     },
     "modNote": "Nessun gioco GBA, DS o 3DS usa L3, quindi non interferisce. Il pulsante Home apre sempre il menu rapido.",
-    "menuCombo": "Home, oppure {combo}",
-    "changeShortcut": "Cambia la scorciatoia: {action}",
-    "change": "Cambia",
-    "comboConflict": "{source} è già usato per «{action}». Vuoi scambiarli?",
-    "badge": {
-      "soon": "In arrivo",
-      "nds": "Con Nintendo DS"
-    },
     "keys": {
       "fullscreen": "A schermo intero",
       "keytable": "Tutti i tasti",
       "inputdisplay": "Tasti a schermo"
     },
-    "keyboardOnly": "Tastiera: {key}",
     "stickLabel": "Posizione attuale dello stick sinistro",
-    "stickHint": "Muovi lo stick: il cerchio tratteggiato è la zona morta, il punto viola la posizione attuale.",
+    "stickHint": "Muovi lo stick: il cerchio tratteggiato è la zona morta, il punto la posizione attuale.",
     "overview": {
-      "inUse": "In uso",
       "battery": "batteria {percent} %",
-      "shortcuts": "SCORCIATOIE DA RICORDARE",
-      "shortcutsHint": "Tieni premuto {modifier} e premi un pulsante",
-      "colAction": "Azione",
-      "colController": "Controller",
+      "shortcuts": "Scorciatoie da ricordare",
+      "shortcutsHint": "Tieni premuto {modifier} e premi un pulsante.",
       "keyboardKeys": "Tasti della tastiera",
       "editShortcuts": "Modifica le scorciatoie",
-      "press": "Premi un pulsante",
-      "lastPressed": "Ultimo pulsante premuto: {source} · nel gioco: {button}",
-      "lastUnused": "Ultimo pulsante premuto: {source} · non usato nel gioco",
-      "outline": "Pulsanti del controller",
       "remap": "Rimappa i pulsanti",
-      "remapSub": "Per tutti i giochi, per console o per un gioco",
-      "sticks": "Stick, grilletti e vibrazione",
+      "remapKeys": "Rimappa i tasti",
+      "remapSub": "Tutti i giochi, una console o un gioco",
+      "sticks": "Stick e grilletti",
       "sticksSub": "Zona morta {dead} % · grilletti {trig} %",
       "touch": "Controlli touch",
-      "touchSub": "Si personalizzano dal telefono",
-      "touchEdit": "Posizione e dimensione dei pulsanti per ogni console"
+      "touchSub": "Disposizione, aspetto, vibrazione"
     }
   },
   "saves": {

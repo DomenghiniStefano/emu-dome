@@ -1,59 +1,40 @@
 <script setup lang="ts">
-// E05: no controller connected. The keyboard can be chosen meanwhile; on the phone with no
-// physical keyboard used yet (#118) the touch controls are the way to play instead.
-//
-// Where the touch controls can be edited here (`touchEditable`: a touch device, Settings'
-// `touch.tedit` row open; #132) E05 is one card at the top of the page and C01's «Controlli
-// touch» row leads to the C06 editor under it, so the editor is reached with no controller too.
-// Elsewhere E05 fills the section, centred.
+// E05 on the phone (Screens r09-e05-nessun-controller-p): no controller connected and no physical
+// keyboard used (#118), so nothing to set: the EmptyState says to connect one, and where the touch
+// controls can be edited (`touchEditable`: Settings' `touch.tedit` row open; #132) their row leads
+// to the C06 editor under it. With the keyboard's keys shown (a computer) the overview has the
+// keyboard instead (r09-e05-nessun-controller-d, ControlsOverview).
 import { useI18n } from '@/i18n/typed'
-import { Gamepad2, Keyboard } from '@lucide/vue'
-import { useKeyboardKeys } from '@/composables/useKeyboardKeys'
+import { Gamepad2 } from '@lucide/vue'
 import { useShellJump } from '@/components/shell/useShellJump'
-import { Button, ButtonSize } from '@/design-system-legacy/components/button'
-import { Card, CardVariant } from '@/design-system-legacy/components/card'
-import { EmptyState, EmptyStateVariant } from '@/design-system-legacy/components/empty-state'
-import { Heading } from '@/design-system-legacy/components/heading'
-import { LinkRow } from '@/design-system-legacy/components/link-row'
-import { SectionPage } from '@/design-system-legacy/components/section-page'
+import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-state'
+import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
+import { SectionPage } from '@/design-system/components/section-page'
 
 defineProps<{
-  /** The touch controls can be edited on this device: E05 becomes a card above their row. */
+  /** The touch controls can be edited on this device: their row under the EmptyState. */
   touchEditable: boolean
 }>()
-const emit = defineEmits<{ keyboard: [] }>()
 const { t } = useI18n()
-const keyboardKeys = useKeyboardKeys()
 const jump = useShellJump()
 </script>
 
 <template>
-  <SectionPage as="section">
-    <Heading as="h1">{{ t('shell.controls') }}</Heading>
+  <SectionPage as="div" :title="t('shell.controls')" :lead="t('controls.lead.pad')">
     <EmptyState
-      as="div"
-      :variant="touchEditable ? EmptyStateVariant.Card : EmptyStateVariant.Page"
+      :shape="EmptyStateShape.Page"
       :icon="Gamepad2"
       :title="t('controls.e05.title')"
-      :text="keyboardKeys ? t('controls.e05.lead') : t('controls.e05.leadTouch')"
-    >
-      <Button
-        v-if="keyboardKeys"
-        :size="ButtonSize.Medium"
-        :icon="Keyboard"
+      :text="t('controls.e05.text')"
+    />
+    <List v-if="touchEditable && jump">
+      <ListItem
+        :title="t('controls.overview.touch')"
+        :sub="t('controls.overview.touchSub')"
+        :trail="ListItemTrail.Page"
         data-nav-initial
-        @click="emit('keyboard')"
-      >
-        {{ t('controls.e05.keyboard') }}
-      </Button>
-    </EmptyState>
-    <Card v-if="touchEditable && jump" :variant="CardVariant.List">
-      <LinkRow
-        :name="t('controls.overview.touch')"
-        :sub="t('controls.overview.touchEdit')"
-        :data-nav-initial="keyboardKeys ? undefined : ''"
         @click="jump('touchEditor')"
       />
-    </Card>
+    </List>
   </SectionPage>
 </template>

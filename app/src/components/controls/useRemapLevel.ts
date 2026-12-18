@@ -9,6 +9,7 @@ import { remapList, remapWithout } from '@/lib/controls'
 import type { GameFocus } from '@/lib/gameDetails'
 import type { ErrorSink } from '@/i18n/labels'
 import { library } from '@/lib/library'
+import { scopeConsoles } from '@/components/settings/settingsPage'
 import { readSetting } from '@/lib/settingsModel'
 import { settingsUnder, useSettingsChanged } from '@/composables/useSettingsChanged'
 import {
@@ -44,6 +45,15 @@ export function useRemapLevel(options: {
       open && open.level === 'game' ? open.console : lastPlayedConsole(library.games)
   }
   const levels = computed(() => remapLevels(contextConsole.value, gameScope.value))
+  /** The ScopeBar's consoles (Ridisegno 22): those with games, and the one in context. */
+  const consoles = computed(() => scopeConsoles(library.games, [contextConsole.value]))
+  /** A console chosen in the ScopeBar: its level too. */
+  function pickConsole(id: string) {
+    const c = consoles.value.find(x => x === id)
+    if (!c) return
+    contextConsole.value = c
+    level.value = RemapLevel.Console
+  }
   const scope = computed(() => levelScope(level.value, contextConsole.value, gameScope.value))
 
   const rows = ref<RemapRow[]>([])
@@ -88,5 +98,15 @@ export function useRemapLevel(options: {
   /** «Ripristina i predefiniti»: this family's overrides gone from this level. */
   const restoreDefaults = () => write(remapWithout(stored.value, options.family()))
 
-  return { level, contextConsole, levels, rows, change, restoreDefaults }
+  return {
+    level,
+    contextConsole,
+    consoles,
+    pickConsole,
+    levels,
+    gameScope,
+    rows,
+    change,
+    restoreDefaults,
+  }
 }
