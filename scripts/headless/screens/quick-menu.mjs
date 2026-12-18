@@ -10,9 +10,11 @@ const controllerMenu = `window.__emit('emu://menu')`;
 const click = (re) =>
   `(() => { const b = [...document.querySelectorAll('button')].find(b => /${re}/.test(b.textContent.trim())); b.click(); return !!b })()`;
 
-/** Opens a pause tab (#381): Reka's tabs open on the mouse's press, not on a click. */
-const tab = (re) =>
-  `(() => { const b = [...document.querySelectorAll('[role=tab]')].find(b => /${re}/.test(b.textContent.trim())); b.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); return !!b })()`;
+/** Opens a page of the menu (Ridisegno 19: the first level's rows, the phone's «Altro» rows): its
+ * row by its title, or else, on the phone's first level, «Altro» (so `phonePage` runs it twice). */
+const page = (re) =>
+  `(() => { const all = [...document.querySelectorAll('button, a')]; const b = all.find(b => /${re}/.test(b.textContent.trim())) ?? all.find(b => /^(More|Altro)$/.test(b.textContent.trim())); b?.click(); return !!b })()`;
+const phonePage = (re) => [page(re), page(re)];
 
 const STATES = {
   home: { mock: { slots: "full" }, steps: [escape] },
@@ -28,23 +30,23 @@ const STATES = {
       controllerMenu,
     ],
   },
-  slots: { mock: { slots: "full" }, steps: [escape, click("^(More slots|Altri slot)")] },
+  slots: { mock: { slots: "full" }, steps: [escape, page("^(All slots|Tutti gli slot)")] },
   // #381: «Torna indietro» over 42 s of rewind, and the Audio tab.
   rewind: { mock: { slots: "full", rewind: true }, steps: [escape] },
-  audio: { mock: { volumeRow: 35 }, steps: [escape, tab("^Audio$")] },
+  audio: { mock: { volumeRow: 35 }, steps: [escape, ...phonePage("^Audio")] },
   speed: { mock: {}, steps: [escape, click("^(Set speeds|Imposta le velocità)$")] },
-  screens: { mock: {}, steps: [escape, tab("^(Picture|Immagine)$")] },
-  controls: { mock: {}, steps: [escape, tab("^(Controls|Controlli)$")] },
+  screens: { mock: {}, steps: [escape, ...phonePage("^(Screens and picture|Schermi e immagine)")] },
+  controls: { mock: {}, steps: [escape, ...phonePage("^(Controls|Controlli)")] },
   shortcuts: {
     mock: {},
-    steps: [escape, tab("^(Controls|Controlli)$"), click("^(Controller shortcuts|Scorciatoie del controller)")],
+    steps: [escape, ...phonePage("^(Controls|Controlli)"), click("^(Controller shortcuts|Scorciatoie del controller)")],
   },
   restart: { mock: {}, steps: [escape, click("^(Restart game|Riavvia il gioco)$")] },
   trial: { mock: { trial: true }, steps: [escape] },
   "trial-speed": { mock: { trial: true }, steps: [escape, click("^(Set speeds|Imposta le velocità)$")] },
   "trial-screens": {
     mock: { trial: true },
-    steps: [escape, tab("^(Picture|Immagine)$")],
+    steps: [escape, ...phonePage("^(Screens and picture|Schermi e immagine)")],
   },
   // DS screens (#28): swap and the lid among the tools (a 3DS core has no lid), G09's layout
   // card and «Personalizza gli schermi», the C09 editor open and folded, G15 with the lid closed.
@@ -52,13 +54,13 @@ const STATES = {
   "nds-lidless": { mock: { slots: "full", game: "nds", lidless: true }, steps: [escape] },
   "nds-screens": {
     mock: { game: "nds" },
-    steps: [escape, tab("^(Picture|Immagine)$")],
+    steps: [escape, ...phonePage("^(Screens and picture|Schermi e immagine)")],
   },
   "nds-editor": {
     mock: { game: "nds" },
     steps: [
       escape,
-      tab("^(Picture|Immagine)$"),
+      ...phonePage("^(Screens and picture|Schermi e immagine)"),
       click("(Customise the screens|Personalizza gli schermi)$"),
     ],
   },
@@ -66,7 +68,7 @@ const STATES = {
     mock: { game: "nds" },
     steps: [
       escape,
-      tab("^(Picture|Immagine)$"),
+      ...phonePage("^(Screens and picture|Schermi e immagine)"),
       click("(Customise the screens|Personalizza gli schermi)$"),
       click("^(Collapse|Riduci)"),
     ],
@@ -76,19 +78,19 @@ const STATES = {
   // Compatible (every other scenario) the effect card is locked with its reason.
   effects: {
     mock: { nativeVideo: true, trial: "crt" },
-    steps: [escape, tab("^(Picture|Immagine)$")],
+    steps: [escape, ...phonePage("^(Screens and picture|Schermi e immagine)")],
   },
 };
 
 // The phone (owner, 2026-11-22, proposal «A»): the first level, «Altro» and its pages.
 const PHONE_STATES = {
   home: { mock: { slots: "full" }, steps: [escape] },
-  slots: { mock: { slots: "full" }, steps: [escape, tab("^(Saves|Salvataggi)$")] },
+  slots: { mock: { slots: "full" }, steps: [escape, ...phonePage("^(All slots|Tutti gli slot)")] },
   speed: { mock: { trial: true }, steps: [escape] },
-  screens: { mock: { trial: true }, steps: [escape, tab("^(Picture|Immagine)$")] },
+  screens: { mock: { trial: true }, steps: [escape, ...phonePage("^(Screens and picture|Schermi e immagine)")] },
   effects: {
     mock: { nativeVideo: true, trial: "crt" },
-    steps: [escape, tab("^(Picture|Immagine)$")],
+    steps: [escape, ...phonePage("^(Screens and picture|Schermi e immagine)")],
   },
   restart: { mock: {}, steps: [escape, click("^(Restart game|Riavvia il gioco)$")] },
 };
@@ -109,10 +111,10 @@ const S23_STATES = {
     steps: [`window.__emit('emu://session',{ type: 'stateLoaded', slot: 1, resumed: false })`, escape],
   },
   "home-volume": { mock: { slots: "some", volumeRow: 35 }, steps: [escape] },
-  saves: { mock: { slots: "some" }, steps: [escape, tab("^(Saves|Salvataggi)$")] },
+  saves: { mock: { slots: "some" }, steps: [escape, ...phonePage("^(All slots|Tutti gli slot)")] },
   "saves-auto": {
     mock: { slots: "some" },
-    steps: [escape, tab("^(Saves|Salvataggi)$"), click("(Automatic|Automatico)")],
+    steps: [escape, ...phonePage("^(All slots|Tutti gli slot)"), click("(Automatic|Automatico)")],
   },
   speed: { mock: { slots: "some" }, steps: [escape] },
   restart: { mock: {}, steps: [escape, click("^(Restart game|Riavvia il gioco)$")] },
@@ -155,7 +157,7 @@ for (const game of ["gba", "nds"])
 // G09 on the phone (#140, #167): the cards' values readable at 360 and 412 px, upright and on
 // its side, and `video.scale` held by a touch placement (`phoneHeld`).
 const G09_SIZES = { ...S23, p915: [412, 915], l915: [915, 412] };
-const openG09 = [escape, tab("^(Picture|Immagine)$")];
+const openG09 = [escape, ...phonePage("^(Screens and picture|Schermi e immagine)")];
 for (const game of ["gba", "nds"])
   for (const [name, extra] of [
     ["", {}],

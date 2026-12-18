@@ -132,6 +132,10 @@ export const LEGACY_FREE = new Map([
   ["App.vue", "the interface's root (Trello «Ridisegno 13»)"],
   // Ridisegno 14: the first run.
   ["components/first-run/", "the first run, moved as the Scene (Trello «Ridisegno 14»)"],
+  // Ridisegno 19: the quick menu and its close question (the desk's toolbar has no design yet).
+  ["components/quick-menu/", "the quick menu (Trello «Ridisegno 19»)"],
+  ["components/game/CloseUnsavedDialog.vue", "«Chiudere senza salvare?» (Trello «Ridisegno 19»)"],
+  ["components/game/closeAsk.ts", "the close question's rule (Trello «Ridisegno 19»)"],
 ]);
 // The one file of a legacy-free folder that names the old design system on purpose: the interface's
 // Tailwind entry imports the old design system's after the new one's tokens.
