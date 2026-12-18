@@ -162,6 +162,8 @@ export const LEGACY_FREE = new Map([
   ["components/game/closeAsk.ts", "the close question's rule (Trello «Ridisegno 19»)"],
   // Ridisegno 26: the storage page and its low-room warning.
   ["components/storage/", "«Spazio», moved onto the Kit (Trello «Ridisegno 26»)"],
+  // Ridisegno 22: «Controller e tastiera» (C01–C04, E05).
+  ["components/controls/", "«Controller e tastiera», moved onto the Kit (Trello «Ridisegno 22»)"],
   // Ridisegno 17: game start and close (FlowDialog.vue stays legacy: other areas still use it).
   ["components/game/GameScene.vue", "the starting and closing scene (Trello «Ridisegno 17»)"],
   ["components/game/scene.ts", "the scene's looks (Trello «Ridisegno 17»)"],
@@ -187,14 +189,6 @@ const HAND_ROLES_PENDING = new Map([
   [
     "components/closing/ClosingAsk.vue",
     "the closing question sits in the closing overlay's layout (ClosingOverlay), not as a centred dialog",
-  ],
-  [
-    "components/controls/ControlsOverview.vue",
-    "device cards (DeviceCard) as a radio group: next to move onto RadioGroup",
-  ],
-  [
-    "components/controls/DeviceCard.vue",
-    "one device card as a radio: moves with ControlsOverview",
   ],
   [
     "components/first-run/ControllerStep.vue",

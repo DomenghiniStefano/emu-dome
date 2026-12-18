@@ -12,7 +12,6 @@ import { dispatchNav, keyToNav, useNavScope } from '@/nav'
 import BadgeSection from '@/design-system-legacy/kit/sections/BadgeSection.vue'
 import ButtonSection from '@/design-system-legacy/kit/sections/ButtonSection.vue'
 import ButtonIconSection from '@/design-system-legacy/kit/sections/ButtonIconSection.vue'
-import CaptureFieldSection from '@/design-system-legacy/kit/sections/CaptureFieldSection.vue'
 import CardSection from '@/design-system-legacy/kit/sections/CardSection.vue'
 import ChipSection from '@/design-system-legacy/kit/sections/ChipSection.vue'
 import DateTimeFieldSection from '@/design-system-legacy/kit/sections/DateTimeFieldSection.vue'
@@ -133,7 +132,6 @@ useNavScope(root, { autofocus: true })
       <DialogSection />
       <EmptyStateSection />
       <SearchFieldSection />
-      <CaptureFieldSection />
       <SectionPageSection />
       <RadioGroupSection />
       <PopoverSection />

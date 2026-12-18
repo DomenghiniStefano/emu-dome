@@ -14,6 +14,8 @@
    - `--d-tag-h` inside a TesterCard's keys: 28 / 36 / 48 (bundle.css 758-760, `.ed-tester__keys`).
    Names not in the Kit (it writes the value as a formula):
    - `--d-tester-shoulder-w`: a shoulder key at least 1.75 times its height (bundle.css 765).
+   - `--d-tester-gap`: between a page's column and the TesterCard beside it, 24 / 48 on TV (Screens
+     r09-c01-panoramica-del-controller-d / -t, `gap: var(--spacing-6)` / `var(--spacing-12)`).
    - `--d-setting-control-min`: a setting row's control as tall as a name and its line under it,
      `calc(var(--d-label-lh) + var(--spacing-0.5) + var(--d-caption-lh))` (bundle.css 653).
    - `--d-capture-hint-pull`: a key's position after it in a CaptureField moves back by half the
@@ -69,6 +71,7 @@
   /* Ridisegno 08 */
   --d-bind-w: 200px;
   --d-tester-w: 288px;
+  --d-tester-gap: var(--spacing-6);
   --d-setting-control-min: calc(
     var(--text-label--line-height) + var(--spacing-0\.5) + var(--text-caption--line-height)
   );
@@ -136,6 +139,7 @@
   /* Ridisegno 08 */
   --d-bind-w: calc(360px * var(--tv-scale));
   --d-tester-w: calc(560px * var(--tv-scale));
+  --d-tester-gap: calc(48px * var(--tv-scale));
   --d-setting-control-min: calc(
     var(--text-label-tv--line-height) + var(--spacing-0\.5) + var(--text-caption-tv--line-height)
   );

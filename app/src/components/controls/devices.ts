@@ -20,12 +20,6 @@ export function deviceInUse(pads: PadInfo[], chosen: DeviceId | null): Device | 
 export const familyOf = (device: Device | null): PadFamily =>
   device === 'keyboard' || !device ? 'keyboard' : device.family
 
-/** Whether `candidate` is the device in use. */
-export function isSameDevice(inUse: Device, candidate: Device): boolean {
-  if (candidate === 'keyboard' || inUse === 'keyboard') return candidate === inUse
-  return inUse.id === candidate.id
-}
-
 /** The controllers after `pad` connected: added at the end, once. */
 export function padConnected(pads: PadInfo[], pad: PadInfo): PadInfo[] {
   return pads.some(p => p.id === pad.id) ? pads : [...pads, pad]
