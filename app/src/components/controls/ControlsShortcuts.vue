@@ -166,12 +166,12 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void load())
           :title="hotkeyName(r.hotkey)"
           :listening="capture.target.value === r.hotkey"
           :countdown="capture.left.value"
+          controller
           :modified="r.pos !== r.default"
           :soon="r.status === 'later'"
           :ds-only="r.status === 'dualScreen'"
           :resolve="conflict && conflict.id === r.hotkey ? resolveText : undefined"
           @capture="change(r.hotkey)"
-          @abort="capture.stop()"
           @reset="resetRow(r)"
           @move="move"
           @swap="swap"
