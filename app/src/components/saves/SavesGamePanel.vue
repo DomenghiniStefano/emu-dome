@@ -72,19 +72,22 @@ const touch = computed(() => props.device === 'phone')
 // ---- The focus after a delete ----
 
 const root = ref<HTMLElement | null>(null)
-let focusAfter: number | null = null
+// The deleted slot and its game: a reload that failed leaves it set, and another game's saves
+// arriving later must not take the focus from the list (rule 7).
+let focusAfter: { slot: number; game: string } | null = null
 
 function deleted(slot: number) {
-  focusAfter = slot
+  focusAfter = { slot, game: props.game.id }
   emit('changed')
 }
 
 watch(
   () => props.saves,
   async () => {
-    const slot = focusAfter
-    if (slot === null) return
+    const after = focusAfter
     focusAfter = null
+    if (after?.game !== props.game.id) return
+    const { slot } = after
     await nextTick()
     const el = root.value
     if (!el) return

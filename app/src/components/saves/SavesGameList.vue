@@ -73,6 +73,7 @@ const { t } = useI18n()
         :meta="line"
         :set-aside="broken"
         :current="game.id === current"
+        :data-saves-game="game.id"
         :data-nav-initial="i === 0 ? '' : undefined"
         @open="emit('pick', game)"
       />

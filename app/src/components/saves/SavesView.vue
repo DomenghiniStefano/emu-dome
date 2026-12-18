@@ -36,6 +36,7 @@ import SavesGameList from './SavesGameList.vue'
 import SavesGamePanel from './SavesGamePanel.vue'
 import SavesImport from './SavesImport.vue'
 import type { PanelForm } from './SavesPanel.vue'
+import { focusGameRow } from './savesFocus'
 import { filterByTitle, sortByTitle } from './savesModel'
 import { useFocusWhenLoaded } from './useFocusWhenLoaded'
 import { useSaveImport } from './useSaveImport'
@@ -132,14 +133,12 @@ function openPanel() {
     if (oneColumn.value && root.value) focusInitial(root.value)
   })
 }
-/** One column: back to the list, on the game that was shown. */
+/** One column: back to the list, on the game that was shown (the phone marks no row current). */
 function showList() {
   listOpen.value = true
-  void nextTick(() =>
-    root.value
-      ?.querySelector<HTMLElement>('[aria-current="true"], [data-slot="ed-item"], input')
-      ?.focus(),
-  )
+  void nextTick(() => {
+    if (root.value) focusGameRow(root.value, selected.value?.id ?? null)
+  })
 }
 
 function pick(g: LibraryGame) {
