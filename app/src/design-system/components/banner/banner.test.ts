@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
-import { h, nextTick } from 'vue'
-import { dispatchNav } from '@/nav'
-import { place, scope, useNavHarness } from '@/design-system/components/navHarness'
+import { mount } from '@vue/test-utils'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import { dispatchNav, useNavSection } from '@/nav'
+import {
+  nextMillisecond,
+  place,
+  scope,
+  track,
+  useNavHarness,
+} from '@/design-system/components/navHarness'
 import { Button } from '@/design-system/components/button'
 import Banner from './Banner.vue'
 import BannerStack from './BannerStack.vue'
@@ -99,8 +106,8 @@ describe('BannerStack', () => {
   })
 
   // Three warnings and a notice; `withAction` lists the banners that carry a button. Around the
-  // stack (placed at y 100) a button above at y 0 and one below at y 300.
-  async function stackOf(withAction: number[]) {
+  // stack (placed at y 100) a button above at y 0 and one below at y 300 (unless `below` is false).
+  async function stackOf(withAction: number[], { below = true } = {}) {
     const items = [
       { key: 1, tone: W, at: 1 },
       { key: 2, tone: W, at: 2 },
@@ -123,11 +130,11 @@ describe('BannerStack', () => {
             ),
         },
       ),
-      h('button', { id: 'below' }, 'below'),
+      ...(below ? [h('button', { id: 'below' }, 'below')] : []),
     ])
     place(root.querySelector('#above')!, 0, 0)
     place(root.querySelector('[data-slot="ed-banners"]')!, 0, 100)
-    place(root.querySelector('#below')!, 0, 300)
+    if (below) place(root.querySelector('#below')!, 0, 300)
     const more = [...root.querySelectorAll<HTMLElement>('button')].find(b =>
       b.textContent?.includes('more notices'),
     )
@@ -150,6 +157,56 @@ describe('BannerStack', () => {
 
   it('with no control in the stack, to the control a step down from it', async () => {
     await stackOf([])
+    expect(document.activeElement?.id).toBe('below')
+  })
+
+  it('with no control in the stack nor below it, to the control a step up', async () => {
+    await stackOf([], { below: false })
+    expect(document.activeElement?.id).toBe('above')
+  })
+
+  // Two sibling sections with no screen scope around them; the stack in the older one. Once
+  // «N altri avvisi» is gone no section holds the focus and the newest would answer.
+  it('with no control in the stack, the step down stays in the stack’s own section', async () => {
+    const items = [
+      { key: 1, tone: W, at: 1 },
+      { key: 2, tone: W, at: 2 },
+      { key: 3, tone: N, at: 3 },
+    ]
+    const section = (render: () => ReturnType<typeof h>[]) =>
+      track(
+        mount(
+          defineComponent({
+            setup() {
+              const root = ref<HTMLElement | null>(null)
+              useNavSection(root, {})
+              return () => h('div', { ref: root }, render())
+            },
+          }),
+          { attachTo: document.body },
+        ),
+      ).element as HTMLElement
+    const first = section(() => [
+      h(
+        BannerStack,
+        { items },
+        {
+          default: ({ item }: { item: (typeof items)[number] }) =>
+            h(Banner, { title: `b${item.key}` }),
+        },
+      ),
+      h('button', { id: 'below' }, 'below'),
+    ])
+    const other = section(() => [h('button', { id: 'other' }, 'other')])
+    await nextTick()
+    nextMillisecond()
+    place(first.querySelector('[data-slot="ed-banners"]')!, 0, 100)
+    place(first.querySelector('#below')!, 0, 300)
+    place(other.querySelector('#other')!, 0, 200)
+    first.querySelector<HTMLElement>('[data-slot="ed-banners"] button')?.focus()
+    dispatchNav('confirm')
+    await nextTick()
+    await nextTick()
     expect(document.activeElement?.id).toBe('below')
   })
 })

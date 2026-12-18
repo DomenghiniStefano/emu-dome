@@ -9,7 +9,7 @@ import { computed, nextTick, ref } from 'vue'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import type { BannerStackItem } from './banner'
 import { useDsTexts } from '@/design-system/lib/texts'
-import { focusToward } from '@/nav'
+import { activeScopeRoot, focusBelow } from '@/nav'
 import { stackBanners } from './banner'
 import { BANNER_STACK, BANNER_STACK_MORE } from './variants'
 
@@ -26,6 +26,8 @@ const root = ref<HTMLElement | null>(null)
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 async function showAll() {
   const before = new Set(stack.value.shown.map(i => String(i.key)))
+  // Read while «N altri avvisi» still has the focus: once it is gone no scope holds it.
+  const within = activeScopeRoot()
   all.value = true
   await nextTick()
   const items = [...(root.value?.querySelectorAll<HTMLElement>('[data-banner-key]') ?? [])]
@@ -34,7 +36,7 @@ async function showAll() {
     first?.querySelector<HTMLElement>(FOCUSABLE) ??
     root.value?.querySelector<HTMLElement>(FOCUSABLE)
   if (target) target.focus()
-  else if (root.value) focusToward(root.value, 'down')
+  else if (root.value && within) focusBelow(root.value, within)
 }
 </script>
 

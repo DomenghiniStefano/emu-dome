@@ -319,18 +319,14 @@ export function useNavGrid(root: Ref<HTMLElement | null>, step: GridStep) {
 }
 
 /**
- * Focuses the element a controller step would reach from `from` going `dir` in the scope the
- * focus moves in, else the one going the other way: for a control that goes away leaving nothing
- * to focus in its place (BannerStack's «N altri avvisi»). False when there is none.
+ * Focuses the element a controller step down from `from` reaches in `within`, else a step up: for
+ * a control that goes away leaving nothing to focus in its place (BannerStack's «N altri
+ * avvisi»). `within` is the scope root read while that control still had the focus
+ * (`activeScopeRoot()`): once it is gone the focus is on the body and the newest scope would answer.
  */
-export function focusToward(from: HTMLElement, dir: 'up' | 'down'): boolean {
-  const root = activeScopeRoot()
-  if (!root) return false
+export function focusBelow(from: HTMLElement, within: HTMLElement) {
   const rect = from.getBoundingClientRect()
-  const to =
-    nearest(from, rect, dir, root) ?? nearest(from, rect, dir === 'down' ? 'up' : 'down', root)
-  focus(entering(to, from))
-  return to !== null
+  focus(entering(nearest(from, rect, 'down', within) ?? nearest(from, rect, 'up', within), from))
 }
 
 /** Root the focus moves in now: the deepest scope receiving the steps (not a section). */
