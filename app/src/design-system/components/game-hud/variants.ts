@@ -7,9 +7,9 @@ export const HUD_ROW = 'flex flex-wrap items-center gap-(--d-hud-gap) tabular-nu
 // Speed and pause are announced when they change; the frames per second stay out of it.
 // Its own box (never `display: contents`, which some engines strip of its role), in the row.
 export const HUD_STATUS = 'inline-flex flex-wrap items-center gap-(--d-hud-gap)'
-// The quick menu's hint: a Snackbar over the game, top centre, at the indicators' height. Not on
-// the phone: its quick menu key is on the screen.
-export const HUD_HINT =
-  'absolute inset-x-(--d-hud-edge) top-(--d-hud-edge) flex justify-center touch:hidden'
+// The quick menu's hint: a Snackbar over the game, top centre, at the indicators' height. The
+// caller decides whether it shows: on the phone only with a keyboard or a controller (frames
+// r05-g06-suggerimento-del-menu-rapido-p; the Kit README says never on the phone).
+export const HUD_HINT = 'absolute inset-x-(--d-hud-edge) top-(--d-hud-edge) flex justify-center'
 // Its keys, one after the other with «o» between them.
 export const HUD_KEYS = 'inline-flex items-center gap-(--d-hud-gap)'

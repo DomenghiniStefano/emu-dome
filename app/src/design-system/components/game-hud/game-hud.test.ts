@@ -32,6 +32,13 @@ describe('GameHud', () => {
     expect(status?.textContent).toContain('Paused')
   })
 
+  it('the screen’s own indicators are announced with speed and pause', async () => {
+    const root = await scope(() => [
+      h(GameHud, { paused: true }, () => [h('span', '41 FPS of 60')]),
+    ])
+    expect(root.querySelector('[role="status"]')?.textContent).toContain('41 FPS of 60')
+  })
+
   it('the quick menu’s hint: its keys joined by «or», in a polite region, while it is asked for', async () => {
     const hint = ref<string[] | undefined>(['Esc', 'Home'])
     const root = await scope(() => [h(GameHud, { hint: hint.value })])

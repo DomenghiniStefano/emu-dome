@@ -4,7 +4,6 @@
 // parts, what shows over the game, the TV shell's bars, then Controls.
 import DeviceCardSection from './DeviceCardSection.vue'
 import FlowDialogSection from './FlowDialogSection.vue'
-import HudChipSection from './HudChipSection.vue'
 import NoticeRowSection from './NoticeRowSection.vue'
 import PageRowSection from './PageRowSection.vue'
 import QuickSavesSection from './QuickSavesSection.vue'
@@ -20,7 +19,6 @@ import TouchPadSection from './TouchPadSection.vue'
     <QuickSavesSection />
     <SpeedPickerSection />
     <PageRowSection />
-    <HudChipSection />
     <NoticeRowSection />
     <FlowDialogSection />
     <TouchPadSection />

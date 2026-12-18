@@ -7,6 +7,9 @@ describe('quickMenuHintKeys', () => {
       for (const controller of [false, true])
         expect(quickMenuHintKeys(false, keyboard, controller)).toEqual({ esc: true, home: true })
   })
+  it('names the controller’s Home alone in TV mode', () => {
+    expect(quickMenuHintKeys(false, true, false, true)).toEqual({ esc: false, home: true })
+  })
   it('does not show on a phone with neither a keyboard nor a controller', () => {
     expect(quickMenuHintKeys(true, false, false)).toBeNull()
   })

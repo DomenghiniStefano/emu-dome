@@ -1,14 +1,29 @@
 <script setup lang="ts">
-// In game there is no interface, except these discreet indicators at the top left: the speed
-// when it is not 1× (the one the game reaches when it stays well under it, #256), «In pausa» (L3 + A, menu closed), «Riavvolgimento» while rewind plays back, the FPS (L3 + Y, F10),
-// and «Coperchio chiuso» while the DS lid is closed (#394; it opens again from the quick menu, L3 + Select or the keyboard).
-import { computed } from 'vue'
-import { Laptop, Rewind } from '@lucide/vue'
+// In game there is no interface, except what the design system's GameHud draws over the game's
+// picture (frames r05-g06-indicatori-in-gioco, r05-g06-suggerimento-del-menu-rapido,
+// r05-e12-il-gioco-non-va-a-velocita-piena): Badges at the top left of the game's rectangle (not
+// the window's, useGameRect) and the quick menu's hint at the top centre.
+// - the speed when it is not 1× (the one the game reaches when it stays well under it, #256),
+//   «In pausa» (L3 + A, menu closed), «Riavvolgimento» while rewind plays back (not in the
+//   design: kept), E12's «41 FPS su 60» while the game is not at full speed, the FPS (L3 + Y, F10);
+// - G06: «Esc o Home per il menu rapido» the first few games, 4 s (gameFlow.ts `flow.hint`),
+//   naming only the keys there are (quickMenuHint.ts); not while the quick menu is open;
+// - E12: «Il gioco non va a velocità piena» as a Snackbar when it starts (a change, never at mount).
+import { computed, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import type { Speed, Stats } from '@/emu'
+import type { Speed, Stats, VideoMode } from '@/emu'
 import { speedLabel } from '@/i18n/labels'
+import { useDeviceLayout } from '@/composables/useDeviceLayout'
+import { useToasts } from '@/composables/useToasts'
+import { uiMode } from '@/composables/useUiMode'
+import { keyboardSeen } from '@/lib/inputMode'
+import { Badge, BadgeTone } from '@/design-system/components/badge'
+import { GameHud } from '@/design-system/components/game-hud'
+import { flow } from './gameFlow'
+import type { InsetPx } from './inset'
+import { quickMenuHintKeys } from './quickMenuHint'
 import { hudSpeed, speedShown } from './session'
-import HudChip from './HudChip.vue'
+import { useGameRect } from './useGameRect'
 
 const props = defineProps<{
   speed: Speed
@@ -18,34 +33,84 @@ const props = defineProps<{
   paused: boolean
   /** Rewind is playing back (menu closed). */
   rewinding: boolean
-  /** The DS lid is closed (menu closed). */
-  lidClosed: boolean
   /** The emulated FPS, when the counter is on; null: off. */
   fps: number | null
-  /** The open game's last stats: the speed it reaches (`hudSpeed`). */
-  stats: Pick<Stats, 'speed' | 'measuredSpeed'> | null
+  /** The open game's last stats: the speed it reaches (`hudSpeed`), E12's frames per second. */
+  stats: Pick<Stats, 'speed' | 'measuredSpeed' | 'emuFps' | 'targetFps'> | null
+  /** The quick menu is open: no hint. */
+  menuOpen: boolean
+  mode: VideoMode
+  /** The edges the quick menu or the touch controls keep clear of the game. */
+  inset: InsetPx
+  /** The frame size (the core's `started` event); null until known. */
+  gameSize: { w: number; h: number } | null
 }>()
 const { t, n } = useI18n()
+const toasts = useToasts()
+const { touchDensity } = useDeviceLayout()
+
+const rect = useGameRect({
+  mode: () => props.mode,
+  inset: () => props.inset,
+  gameSize: () => props.gameSize,
+})
+// A place worked out from the window at run time: only a style can carry it. Before Rust places
+// the game, the whole window.
+const place = computed(() => {
+  const r = rect.value
+  if (!r) return undefined
+  return { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` }
+})
 
 const speedText = computed(() =>
-  speedLabel(hudSpeed(props.turboHeld ? props.ffSpeed : props.speed, props.stats)),
+  speedShown(props.turboHeld, props.speed)
+    ? speedLabel(hudSpeed(props.turboHeld ? props.ffSpeed : props.speed, props.stats))
+    : undefined,
 )
+const fpsText = computed(() =>
+  props.fps === null
+    ? undefined
+    : t('hud.fps', { fps: n(props.fps, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }),
+)
+// E12, live while it lasts: the frames per second now, of the target.
+const slowText = computed(() => {
+  const slow = flow.slow
+  if (!slow) return null
+  const s = props.stats
+  return t('hud.slowFps', {
+    fps: Math.round(s?.emuFps ?? slow.fps),
+    target: Math.round(s?.targetFps ?? slow.target),
+  })
+})
+watch(
+  () => flow.slow !== null,
+  slow => {
+    if (slow) toasts.notify(t('hud.slow'), { system: true })
+  },
+)
+
+const hint = computed(() => {
+  if (!flow.hint || props.menuOpen) return undefined
+  const keys = quickMenuHintKeys(
+    touchDensity.value,
+    keyboardSeen.value,
+    uiMode.pad !== null,
+    uiMode.tv,
+  )
+  if (!keys) return undefined
+  return [keys.esc && t('flow.hintEsc'), keys.home && t('flow.hintHome')].filter(
+    (k): k is string => !!k,
+  )
+})
 </script>
 
 <template>
-  <div class="pointer-events-none fixed top-legacy-12 left-legacy-12 flex gap-legacy-6">
-    <HudChip v-if="speedShown(turboHeld, speed)" class="tabular-nums">{{ speedText }}</HudChip>
-    <HudChip v-if="paused">{{ t('hud.paused') }}</HudChip>
-    <HudChip v-if="rewinding" class="gap-legacy-4">
-      <Rewind :size="16" :stroke-width="1.75" aria-hidden="true" />
-      {{ t('hud.rewinding') }}
-    </HudChip>
-    <HudChip v-if="lidClosed" class="gap-legacy-4">
-      <Laptop :size="16" :stroke-width="1.75" aria-hidden="true" />
-      {{ t('flow.lid.title') }}
-    </HudChip>
-    <HudChip v-if="fps !== null" class="tabular-nums">
-      {{ t('hud.fps', { fps: n(fps, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }) }}
-    </HudChip>
+  <div class="pointer-events-none fixed inset-0">
+    <div class="absolute inset-0" :style="place">
+      <GameHud :speed="speedText" :paused="paused" :fps="fpsText" :hint="hint">
+        <Badge v-if="rewinding" :tone="BadgeTone.Cover">{{ t('hud.rewinding') }}</Badge>
+        <Badge v-if="slowText" :tone="BadgeTone.Cover">{{ slowText }}</Badge>
+      </GameHud>
+    </div>
   </div>
 </template>

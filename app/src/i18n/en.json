@@ -567,8 +567,9 @@
   },
   "hud": {
     "fps": "{fps} FPS",
-    "paused": "Paused",
-    "rewinding": "Rewinding"
+    "rewinding": "Rewinding",
+    "slowFps": "{fps} FPS of {target}",
+    "slow": "The game isn’t running at full speed"
   },
   "keyTable": {
     "game": "Game",
@@ -2661,16 +2662,16 @@
   },
   "flow": {
     "lid": {
-      "title": "Lid closed"
+      "title": "Lid closed",
+      "text": "The game behaves like a closed console: it usually goes to sleep.",
+      "open": "Open the lid"
     },
     "starting": "Starting",
     "startFailed": "Can’t start {title}",
     "untitledGame": "this game",
     "gotIt": "Got it",
     "hintEsc": "Esc",
-    "hintOr": "or",
     "hintHome": "Home",
-    "hintText": "for the quick menu",
     "closing": "Closing {title}",
     "stepAuto": "Automatic save",
     "stepQuick": "Save to the quick slot",

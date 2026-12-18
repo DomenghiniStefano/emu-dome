@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // What the game flow shows over the game or the shell (boards «Stati» and «Errori»):
-// G01 starting (with G03, the saves coming down from Google Drive), G02 cannot start, G06 the
-// quick-menu hint, «Chiudere senza salvare?» (closeAsk.ts), G14 closing, the resume question, E04
+// G01 starting (with G03, the saves coming down from Google Drive), G02 cannot start (G06's hint
+// is the HUD's, GameHud.vue), «Chiudere senza salvare?» (closeAsk.ts), G14 closing, the resume question, E04
 // the in-game save cannot be read, E11 the emulator stopped, E12 slower than normal.
 // State in gameFlow.ts; App.vue reacts to the emitted choices.
 import { computed } from 'vue'
@@ -16,7 +16,6 @@ import { flow } from './gameFlow'
 import CloseUnsavedDialog from './CloseUnsavedDialog.vue'
 import CrashDialog from './CrashDialog.vue'
 import GameScene from './GameScene.vue'
-import QuickMenuHint from './QuickMenuHint.vue'
 import ResumeDialog from './ResumeDialog.vue'
 import SaveBrokenDialog from './SaveBrokenDialog.vue'
 import SlowDialog from './SlowDialog.vue'
@@ -85,8 +84,6 @@ const share = computed(() =>
       <li>{{ t('flow.stepInGame') }}</li>
     </ul>
   </GameScene>
-
-  <QuickMenuHint :shown="flow.hint" />
 
   <StartFailedDialog
     v-if="flow.startError"

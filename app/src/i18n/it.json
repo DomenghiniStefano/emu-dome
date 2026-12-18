@@ -567,8 +567,9 @@
   },
   "hud": {
     "fps": "{fps} FPS",
-    "paused": "In pausa",
-    "rewinding": "Riavvolgimento"
+    "rewinding": "Riavvolgimento",
+    "slowFps": "{fps} FPS su {target}",
+    "slow": "Il gioco non va a velocità piena"
   },
   "keyTable": {
     "game": "Gioco",
@@ -2661,16 +2662,16 @@
   },
   "flow": {
     "lid": {
-      "title": "Coperchio chiuso"
+      "title": "Coperchio chiuso",
+      "text": "Il gioco si comporta come su una console chiusa: di solito va in standby.",
+      "open": "Apri il coperchio"
     },
     "starting": "Avvio in corso",
     "startFailed": "Impossibile avviare {title}",
     "untitledGame": "questo gioco",
     "gotIt": "Ho capito",
     "hintEsc": "Esc",
-    "hintOr": "o",
     "hintHome": "Home",
-    "hintText": "per il menu rapido",
     "closing": "Chiusura di {title}",
     "stepAuto": "Salvataggio automatico",
     "stepQuick": "Salvataggio nello slot rapido",

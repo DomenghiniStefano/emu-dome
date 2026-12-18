@@ -9,7 +9,10 @@
 //   second stay out of it (`aria-hidden`), they change several times a second.
 // - `hint`: the keys that open the quick menu (desktop Esc and Home, TV the controller's Home),
 //   shown while set: «Esc o Home per il menu rapido», a Snackbar on the game (`aria-live="polite"`).
-//   The game screen shows it when the game starts and takes it away after 4 s. Never on the phone.
+//   The game screen shows it when the game starts and takes it away after 4 s; on the phone only
+//   with a keyboard or a controller (the touch controls' menu key is on the screen).
+// - the default slot: more indicators the screen announces with speed and pause (Badges
+//   `BadgeTone.Cover`: «Riavvolgimento», «41 FPS su 60» while the game is not at full speed).
 import { computed } from 'vue'
 import { useDsTexts } from '@/design-system/lib/texts'
 import { Badge, BadgeTone } from '@/design-system/components/badge'
@@ -37,6 +40,7 @@ const hintParts = computed(() => textParts(texts.value.hudHint))
       <span role="status" :class="HUD_STATUS">
         <Badge v-if="speed" :tone="BadgeTone.Cover">{{ speed }}</Badge>
         <Badge v-if="paused" :tone="BadgeTone.Cover">{{ texts.hudPaused }}</Badge>
+        <slot />
       </span>
       <Badge v-if="fps" :tone="BadgeTone.Cover" aria-hidden="true">{{ fps }}</Badge>
     </div>

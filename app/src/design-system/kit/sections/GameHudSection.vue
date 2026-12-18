@@ -2,6 +2,7 @@
 // Kit «GameHud» (project/components/GameHud/preview.html): the indicators over a game (speed and
 // frames per second, paused) and, on the desktop, the quick menu's hint. The game is a coloured
 // rectangle standing in for its picture. Each sample only at its own density.
+import { Badge, BadgeTone } from '@/design-system/components/badge'
 import { GameHud } from '@/design-system/components/game-hud'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
 
@@ -36,6 +37,17 @@ const size = (w: number, h: number) => ({ width: `${w}px`, height: `${h}px` })
         </div>
         <span :class="cap">In pausa</span>
       </div>
+      <div :class="ex">
+        <div :class="game" :style="size(360, 203)">
+          <GameHud>
+            <Badge :tone="BadgeTone.Cover">41 FPS su 60</Badge>
+          </GameHud>
+        </div>
+        <span :class="cap"
+          >Indicatori della schermata nello slot (E12: il gioco non va a velocità piena), annunciati
+          con velocità e pausa</span
+        >
+      </div>
     </div>
   </section>
   <section v-if="kit.density === KitDensity.Touch" :class="block">
@@ -45,8 +57,8 @@ const size = (w: number, h: number) => ({ width: `${w}px`, height: `${h}px` })
         <GameHud speed="4×" fps="59,7 FPS" :hint="['Home']" />
       </div>
       <span :class="cap"
-        >Solo gli indicatori, ancorati al rettangolo del gioco: il tasto del menu rapido è già sullo
-        schermo</span
+        >Indicatori ancorati al rettangolo del gioco; il suggerimento solo con un controller
+        («Home») o una tastiera («Esc»): senza, il tasto del menu rapido è già sullo schermo</span
       >
     </div>
   </section>
