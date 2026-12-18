@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { dispatchNav } from '@/nav'
 import { scope, useNavHarness } from '@/design-system/components/navHarness'
+import Snackbar from './Snackbar.vue'
 import SnackbarHost from './SnackbarHost.vue'
 import {
   EMPTY_QUEUE,
@@ -161,5 +162,56 @@ describe('SnackbarHost', () => {
     await later(4000)
     await later(200)
     expect(text()).toBeUndefined()
+  })
+})
+
+describe('Ridisegno 17: a lasting Snackbar (the Drive push after a game)', () => {
+  const bar = (props: Record<string, unknown>) => {
+    const onAction = vi.fn()
+    const onClose = vi.fn()
+    return {
+      onAction,
+      onClose,
+      root: scope(() => [h(Snackbar, { ...props, lasting: true, onAction, onClose })]),
+    }
+  }
+  const named = (root: HTMLElement, name: string) =>
+    [...root.querySelectorAll<HTMLElement>('button')].find(
+      b => b.textContent?.trim() === name || b.getAttribute('aria-label') === name,
+    )
+
+  it('in TV keeps its «Riprova» and its ×, reached and pressed with the controller', async () => {
+    const { onAction, onClose, root } = bar({
+      text: 'Salvataggi non caricati',
+      tone: SnackbarTone.Error,
+      action: { label: 'Riprova', run: () => {} },
+      form: SnackbarHostForm.Tv,
+    })
+    const el = await root
+    const retry = named(el, 'Riprova')!
+    expect(document.activeElement).toBe(retry)
+    dispatchNav('confirm')
+    expect(onAction).toHaveBeenCalledTimes(1)
+    // happy-dom has no layout for a spatial step: the × is focused, then confirmed by the pad.
+    named(el, 'Close')!.focus()
+    expect(document.activeElement).toBe(named(el, 'Close'))
+    dispatchNav('confirm')
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(el.querySelector('[role="alert"]')).toBeNull()
+  })
+
+  it('working again after «Riprova»: its button turns and the × stays', async () => {
+    const el = await bar({
+      text: 'Invio dei salvataggi a Google Drive',
+      busy: true,
+      action: { label: 'Riprova', busy: true, run: () => {} },
+    }).root
+    expect(named(el, 'Riprova')?.getAttribute('aria-busy')).toBe('true')
+    expect(named(el, 'Close')).toBeDefined()
+  })
+
+  it('going up the first time: no action, no ×', async () => {
+    const el = await bar({ text: 'Invio dei salvataggi a Google Drive', busy: true }).root
+    expect(el.querySelectorAll('button')).toHaveLength(0)
   })
 })
