@@ -5,6 +5,7 @@
 // be drawn at rest; the focus is drawn with `data-nav-focus` and `?nav` on the page's URL.
 import { Archive, Download, Gamepad2, Keyboard, Upload } from '@lucide/vue'
 import { RadioGroupItem } from 'reka-ui'
+import { reactive } from 'vue'
 import { Badge } from '@/design-system/components/badge'
 import { Button, ButtonSize } from '@/design-system/components/button'
 import {
@@ -71,6 +72,8 @@ const n3ds = [
   { label: 'ID del titolo', value: '0004000000155A00', code: true },
   { label: 'Motore di emulazione', value: 'Azahar' },
 ]
+// Ridisegno 26: choice cards that are checkboxes, a picture told by its caption alone.
+const shots = reactive([true, false])
 </script>
 
 <template>
@@ -297,6 +300,27 @@ const n3ds = [
         <CardFacts :facts="gba" />
       </Card>
       <span :class="cap">Padding 32, testo caption TV</span>
+    </div>
+  </section>
+
+  <!-- Ridisegno 26: choice cards that are checkboxes (Spazio › Screenshot). -->
+  <section :class="block">
+    <h3 :class="head">Scelta di più · senza titolo</h3>
+    <div :class="ex">
+      <div class="flex gap-4" role="group" aria-label="Pocket Quest Advance">
+        <ChoiceCard
+          v-for="(on, i) in shots"
+          :key="i"
+          class="w-xs"
+          :checked="on"
+          :aria-label="`Screenshot del ${i + 3} dicembre`"
+          :text="`${i + 3} dic, 21:40`"
+          @click="shots[i] = !on"
+        >
+          <template #media><span class="block size-full bg-cover-generated" /></template>
+        </ChoiceCard>
+      </div>
+      <span :class="cap">checked: true · false; il nome in aria-label, solo la didascalia</span>
     </div>
   </section>
 </template>

@@ -43,6 +43,8 @@ export function toastAreaStyle(area: ToastArea): Record<string, string> {
 /** A Snackbar's one action (G17 «Caricato lo slot N · Annulla»): it closes it when pressed. */
 export interface ToastAction {
   label: string
+  /** Its accessible name, when the label alone does not say what it undoes. */
+  name?: string
   run: () => void
 }
 export interface ToastOptions {
@@ -77,6 +79,7 @@ export function snackbarOf(t: Toast, openGame: () => string | null = () => null)
     tone: t.kind === ToastKind.Error ? SnackbarTone.Error : SnackbarTone.Neutral,
     action: action && {
       label: action.label,
+      name: action.name,
       run: () => {
         if (stillCurrent(t, openGame())) action.run()
       },

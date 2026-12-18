@@ -31,17 +31,33 @@ import {
 
 const props = withDefaults(
   defineProps<{
-    title: string
+    /** Ridisegno 26: none on a picture told by its caption alone (a screenshot and its date,
+     * r12-t01-spazio-p): the caller names the card with `aria-label`. */
+    title?: string
     /** The description (or the default slot). */
     text?: string
     layout?: ChoiceCardLayout
     /** A Row's icon. */
     icon?: Component
+    /** Ridisegno 26: a card of a choice of several (Kit `ed-card--choice` holding a checkbox,
+     * Spazio's screenshots): set, the card is a checkbox itself (`role`, `aria-checked`, the
+     * chosen look); the caller's press toggles it. Unset under a ChoiceGroup's RadioGroupItem. */
+    checked?: boolean
     class?: HTMLAttributes['class']
   }>(),
-  { layout: ChoiceCardLayout.Stack },
+  { layout: ChoiceCardLayout.Stack, checked: undefined },
 )
 const row = computed(() => props.layout === ChoiceCardLayout.Row)
+// Only when set, so a RadioGroupItem's own role and state reach the button untouched.
+const checkbox = computed(() =>
+  props.checked === undefined
+    ? {}
+    : {
+        role: 'checkbox',
+        'aria-checked': props.checked,
+        'data-state': props.checked ? 'checked' : 'unchecked',
+      },
+)
 </script>
 
 <template>
@@ -50,6 +66,7 @@ const row = computed(() => props.layout === ChoiceCardLayout.Row)
     data-slot="ed-card"
     data-card="choice"
     data-ring
+    v-bind="checkbox"
     :title="row ? title : undefined"
     :class="cn(choiceCardVariants({ layout }), props.class)"
   >
@@ -58,9 +75,12 @@ const row = computed(() => props.layout === ChoiceCardLayout.Row)
     </span>
     <component :is="icon" v-if="row && icon" :class="CHOICE_ICON" aria-hidden="true" />
     <span :class="row ? CHOICE_ROW_TEXTS : 'contents'">
-      <span data-slot="ed-card__title" :class="cn(CHOICE_TITLE, row && CHOICE_ROW_TITLE)">{{
-        title
-      }}</span>
+      <span
+        v-if="title"
+        data-slot="ed-card__title"
+        :class="cn(CHOICE_TITLE, row && CHOICE_ROW_TITLE)"
+        >{{ title }}</span
+      >
       <span v-if="text || $slots.default" data-slot="ed-card__text" :class="CHOICE_TEXT">
         <slot>{{ text }}</slot>
       </span>

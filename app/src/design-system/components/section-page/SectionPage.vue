@@ -6,11 +6,19 @@
 //
 // On the phone the title is in the AppShell's top bar, so the page does not show its own. In TV,
 // at a section's root (`tabTitle`), the tab is the title: the `h1` is there for the screen reader.
+//
+// Ridisegno 26: a page reached from another page of the section (Impostazioni › Spazio) has its way
+// back on top (`back`: the words, `ed-hero__back`, `back` emitted; hidden in TV, where B goes back),
+// and shows its own title on the phone too, since the top bar says the section's. `as`: its
+// element, `div` inside a page that is already the `main`.
 import type { HTMLAttributes } from 'vue'
 import { computed, useId, useSlots } from 'vue'
 import { cn } from '@/design-system/lib/cn'
+import { Link, LinkPlacement } from '@/design-system/components/link'
 import {
   PAGE_ACTIONS,
+  PAGE_BACK,
+  PAGE_TITLE_SUB,
   PAGE_HEAD,
   PAGE_HEAD_TAB,
   PAGE_HEAD_TITLE_ONLY,
@@ -30,35 +38,48 @@ const props = withDefaults(
     grow?: boolean
     /** TV: the page is a section's root, its tab says its title. */
     tabTitle?: boolean
+    /** The way back's words (the page it goes back to): a page under another one. */
+    back?: string
+    as?: string
     class?: HTMLAttributes['class']
   }>(),
-  { width: SectionPageWidth.Full },
+  { width: SectionPageWidth.Full, as: 'main' },
 )
+defineEmits<{ back: [] }>()
 const slots = useSlots()
 const titleId = useId()
 const titleOnly = computed(() => !props.lead && !slots.actions)
 const headClass = computed(() =>
   cn(
     PAGE_HEAD,
-    titleOnly.value && PAGE_HEAD_TITLE_ONLY,
+    titleOnly.value && !props.back && PAGE_HEAD_TITLE_ONLY,
     titleOnly.value && props.tabTitle && PAGE_HEAD_TAB,
   ),
 )
 </script>
 
 <template>
-  <main
+  <component
+    :is="as"
     data-slot="ed-page"
     :data-width="width"
     :aria-labelledby="titleId"
     :class="cn(sectionPageVariants({ width, grow }), props.class)"
   >
+    <Link
+      v-if="back"
+      data-slot="ed-hero__back"
+      :placement="LinkPlacement.Back"
+      :class="PAGE_BACK"
+      @click="$emit('back')"
+      >{{ back }}</Link
+    >
     <div data-slot="ed-page__head" :class="headClass">
       <div>
         <h1
           :id="titleId"
           data-slot="ed-page__title"
-          :class="cn(PAGE_TITLE, tabTitle && PAGE_TITLE_TAB)"
+          :class="cn(PAGE_TITLE, back && PAGE_TITLE_SUB, tabTitle && PAGE_TITLE_TAB)"
         >
           {{ title }}
         </h1>
@@ -67,5 +88,5 @@ const headClass = computed(() =>
       <div v-if="$slots.actions" :class="PAGE_ACTIONS"><slot name="actions" /></div>
     </div>
     <slot />
-  </main>
+  </component>
 </template>

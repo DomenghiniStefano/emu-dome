@@ -40,8 +40,11 @@ export const quickMenuVariants = cva(
         // On the phone: absolute on the right, no handle, 16 on top, «Riprendi» (the last child)
         // at the foot, the choice rows one per row (1346, 1347, 1355, 1901-1903). In TV: absolute,
         // leaving the ButtonBar's room at its foot, the choice rows two per row (1259, 1349, 1356).
+        // Ridisegno 19: it scrolls on the phone and in TV (bundle.css has `overflow:hidden`, which
+        // leaves a long level out of reach by touch or wheel; the Kit README's TV rule says the panel
+        // scrolls).
         [QuickMenuForm.Side]:
-          'h-full max-h-none w-(--d-qm-side-w) touch:absolute touch:inset-y-0 touch:right-0 touch:z-overlay touch:h-auto touch:overflow-hidden touch:pt-4 touch:*:last:order-3 touch:*:last:mt-auto touch:**:data-[slot=ed-choicerows]:grid-cols-1 tv:absolute tv:inset-y-0 tv:right-0 tv:z-overlay tv:h-auto tv:overflow-hidden tv:pb-qm-side-tv tv:**:data-[slot=ed-choicerows]:grid-cols-2',
+          'h-full max-h-none w-(--d-qm-side-w) touch:absolute touch:inset-y-0 touch:right-0 touch:z-overlay touch:h-auto touch:overflow-y-auto touch:touch-pan-y touch:overscroll-contain touch:pt-4 touch:*:last:order-3 touch:*:last:mt-auto touch:**:data-[slot=ed-choicerows]:grid-cols-1 tv:absolute tv:inset-y-0 tv:right-0 tv:z-overlay tv:h-auto tv:overflow-y-auto tv:pb-qm-side-tv tv:**:data-[slot=ed-choicerows]:grid-cols-2',
         // The quick settings and the choice rows four per row (1351, 1357).
         [QuickMenuForm.Bottom]:
           'w-qm-bottom **:data-[slot=ed-qset]:grid-cols-4 **:data-[slot=ed-choicerows]:grid-cols-4',
@@ -136,5 +139,6 @@ export const QM_SEP = 'm-0 h-0 w-full border-0 border-t border-line'
 
 // TV's first level: the slots and, beside them in a column of 480, Carica and Salva (1907, 1908).
 // The actions through `qm-actions:` (design-system/index.css: a slot with `__` never in brackets).
+// Outside TV `contents`: the row and the actions stay the section's children, with its gap.
 export const QM_SAVES =
-  'tv:grid tv:grid-cols-qm-saves-tv tv:items-end tv:gap-(--d-qm-saves-gap) tv:qm-actions:grid-cols-1 tv:qm-actions:content-end tv:qm-actions:gap-(--d-qm-saves-actions-gap)'
+  'contents tv:grid tv:grid-cols-qm-saves-tv tv:items-end tv:gap-(--d-qm-saves-gap) tv:qm-actions:grid-cols-1 tv:qm-actions:content-end tv:qm-actions:gap-(--d-qm-saves-actions-gap)'

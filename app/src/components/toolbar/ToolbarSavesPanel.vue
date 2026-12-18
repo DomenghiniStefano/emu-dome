@@ -8,7 +8,7 @@ import { emu, type GameInfo } from '@/emu'
 import { useErrorSink } from '@/composables/useToasts'
 import { slotCount } from '@/components/details/gameSaves'
 import { flow } from '@/components/game/gameFlow'
-import QuickSaves from '@/components/quick-menu/QuickSaves.vue'
+import QuickSaves from './QuickSaves.vue'
 import { mainSlotCount } from '@/components/quick-menu/slots'
 import { useQuickSlots } from '@/components/quick-menu/useQuickSlots'
 

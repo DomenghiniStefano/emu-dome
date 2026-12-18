@@ -2705,8 +2705,7 @@
       "textNone": "Non hai salvataggi: riprenderai dal salvataggio del gioco.",
       "textUnknown": "Gli ultimi progressi non verranno salvati.",
       "save": "Salva e chiudi",
-      "discard": "Chiudi senza salvare",
-      "cancel": "Annulla"
+      "discard": "Chiudi senza salvare"
     }
   },
   "qm": {
@@ -2715,9 +2714,8 @@
       "sharp": "Pixel netti",
       "soft": "Morbido",
       "lcd": "Schermo LCD",
-      "crt": "TV CRT"
+      "crt": "TV a tubo catodico"
     },
-    "label": "Menu rapido",
     "auto": "Automatico",
     "slot": "Slot {slot}",
     "empty": "Vuoto",
@@ -2727,13 +2725,20 @@
     "speedTitle": "VELOCITÀ",
     "noNative": "Su questo sistema il metodo Accelerato non è disponibile.",
     "controller": "Controller in uso",
-    "noController": "Nessun controller collegato: usa la tastiera.",
+    "noController": "Nessun controller collegato.",
     "noControllerTouch": "Nessun controller collegato: stai giocando con i controlli touch.",
     "shortcuts": "Scorciatoie del controller",
     "shortcutsHint": "Tieni premuto {modifier} e premi un pulsante",
-    "remap": "Rimappa i pulsanti per questo gioco",
+    "remap": "Rimappa per questo gioco",
     "screenshot": "Cattura schermata",
     "editLayout": "Modifica la disposizione",
+    "editLayoutHint": "Posizione e dimensione dei pulsanti",
+    "needsNative": "Gli effetti richiedono il metodo Accelerato.",
+    "nativeMissing": {
+      "desktop": "Accelerato non c’è su questo computer.",
+      "phone": "Accelerato non c’è su questo telefono.",
+      "tv": "Accelerato non c’è su questa TV."
+    },
     "reset": "Riavvia il gioco",
     "close": "Chiudi il gioco",
     "trial": "{n} modifiche in prova: {names}",
@@ -2762,6 +2767,22 @@
       }
     },
     "resumeShort": "Riprendi",
+    "sec": {
+      "saves": "Salvataggi rapidi",
+      "tools": "Strumenti",
+      "undo": "Annulla"
+    },
+    "alreadyQuick": "È già lo slot rapido.",
+    "nothingToUndo": "Ancora niente da annullare.",
+    "undoSaveRow": "Annulla il salvataggio",
+    "allSlots": "Tutti gli slot",
+    "loadTail": "dallo slot {slot}",
+    "loadTailAuto": "dallo slot automatico",
+    "saveTail": "nello slot {slot}",
+    "autoNote": "Lo slot automatico si aggiorna da solo: si salva lì solo in automatico.",
+    "pagesLabel": "Altre impostazioni",
+    "fast": "Veloce",
+    "slowShort": "Lento",
     "normal": "Normale",
     "speedPage": "Velocità",
     "cheats": "Cheat",
@@ -2778,11 +2799,13 @@
     "layout": "Disposizione degli schermi",
     "layoutPhone": {
       "value": "Dalla disposizione touch",
-      "why": "Gli schermi sono dove li hai messi in Modifica la disposizione."
+      "why": "Gli schermi sono dove li hai messi in Modifica la disposizione.",
+      "where": "Si cambia in «Modifica la disposizione»."
     },
     "restartTitle": "Riavviare il gioco?",
     "restartText": "Il gioco riparte dall’inizio. I salvataggi restano, i progressi dall’ultimo salvataggio si perdono.",
     "restartConfirm": "Riavvia",
+    "restarting": "Il gioco riparte…",
     "cancel": "Annulla",
     "autoUpdates": "Lo slot automatico si aggiorna da solo",
     "saved": "Salvato nello slot {slot}",
@@ -2802,7 +2825,6 @@
       "shot": "Cattura"
     },
     "back": "Indietro",
-    "savesPage": "Salvataggi",
     "quickSlotIs": "Slot rapido: {slot}",
     "quickBadge": "Rapido",
     "autoBadge": "Auto",
@@ -2817,15 +2839,10 @@
     "prev": "{name}: precedente",
     "next": "{name}: successivo",
     "source": {
-      "session": "In prova · solo questo gioco",
       "game": "Solo questo gioco"
     },
     "tab": {
-      "game": "Gioco",
-      "picture": "Immagine",
-      "audio": "Audio",
-      "controls": "Controlli",
-      "saves": "Salvataggi"
+      "audio": "Audio"
     },
     "scrub": {
       "name": "Torna indietro",
@@ -3052,21 +3069,18 @@
   },
   "saves": {
     "import": "Importa…",
-    "search": "Cerca un gioco",
-    "games": "Giochi con salvataggi",
+    "search": "Cerca nei salvataggi",
     "metaQuick": "1 salvataggio rapido · {size} | {n} salvataggi rapidi · {size}",
     "metaInGame": "Solo salvataggio del gioco · {size}",
     "gameMeta": "{console} · {meta}",
     "details": "Dettagli del gioco",
-    "brokenBadge": "Salvataggio illeggibile",
-    "noneShown": "Nessun gioco corrisponde alla ricerca.",
     "inGameTitle": "SALVATAGGIO DEL GIOCO",
     "inGameLine": "Salvato {when} · {size}",
     "noInGame": "Questo gioco non ha ancora scritto un salvataggio.",
     "export": "Esporta…",
     "quickTitle": "SALVATAGGI RAPIDI",
     "noQuick": "Nessun salvataggio rapido. Salva dal menu rapido mentre giochi.",
-    "backupsTitle": "BACKUP DEL SALVATAGGIO DEL GIOCO",
+    "backupsTitle": "Backup del salvataggio del gioco",
     "noBackups": "Ancora nessun backup.",
     "restore": "Ripristina",
     "reason": {
@@ -3074,7 +3088,7 @@
       "import": "Prima dell’importazione",
       "restore": "Prima di un ripristino"
     },
-    "backupNote": "Un backup viene fatto a ogni avvio del gioco e prima di ogni importazione, se il salvataggio è cambiato dall’ultimo backup. Ripristinare crea a sua volta un backup.",
+    "backupNote": "EmuDome fa un backup a ogni avvio del gioco e prima di ogni importazione, se il salvataggio è cambiato dall’ultimo backup. Anche il ripristino ne fa uno.",
     "brokenNote": "Il salvataggio del gioco non si leggeva ed è stato messo da parte ({file}). Ripristina un backup qui sotto.",
     "exported": "Salvataggio esportato",
     "restored": "Backup ripristinato",
@@ -3098,17 +3112,20 @@
     },
     "empty": {
       "title": "Ancora nessun salvataggio",
-      "text1min": "Quando giochi, EmuDome salva in automatico ogni minuto e quando chiudi il gioco. I salvataggi rapidi li fai dal menu rapido o con {combo}.",
-      "text5min": "Quando giochi, EmuDome salva in automatico ogni 5 minuti e quando chiudi il gioco. I salvataggi rapidi li fai dal menu rapido o con {combo}.",
-      "textNever": "Quando giochi, EmuDome salva in automatico quando chiudi il gioco. I salvataggi rapidi li fai dal menu rapido o con {combo}.",
+      "text1min": "EmuDome salva in automatico ogni minuto e quando chiudi il gioco.",
+      "text5min": "EmuDome salva in automatico ogni 5 minuti e quando chiudi il gioco.",
+      "textNever": "EmuDome salva in automatico quando chiudi il gioco.",
+      "quickKeys": "I salvataggi rapidi li fai dal menu rapido, con {combo} insieme, o con {key}.",
+      "quickPad": "I salvataggi rapidi li fai dal menu rapido o con {combo} insieme.",
+      "quickMenu": "I salvataggi rapidi li fai dal menu rapido.",
+      "quickMenuKey": "I salvataggi rapidi li fai dal menu rapido o con {key}.",
       "openLibrary": "Apri la libreria",
-      "import": "Importa salvataggi…",
       "formats": "Anche da DeSmuME e da altri emulatori: .sav, .dsv, .duc"
     },
     "importer": {
       "title": "Importa un salvataggio",
-      "intro": "Da DeSmuME, da un backup Action Replay o da un altro emulatore. Prima dell’importazione EmuDome fa un backup del salvataggio attuale.",
-      "file": "File scelto",
+      "intro": "Prima di importare, EmuDome fa un backup del salvataggio del gioco.",
+      "file": "File",
       "noFile": "Nessun file scelto.",
       "pick": "Scegli un file…",
       "change": "Cambia file…",
@@ -3120,10 +3137,12 @@
       "game": "Gioco",
       "gameFound": "{title} ({console}) · trovato dal nome del file",
       "gameChosen": "{title} ({console})",
-      "gameNone": "Scegli il gioco a cui appartiene il salvataggio.",
+      "gameNone": "Nessun gioco scelto.",
+      "whyFile": "Prima scegli il file.",
+      "whyGame": "Prima scegli il gioco.",
       "chooseGame": "Scegli il gioco…",
       "otherGame": "Scegli un altro gioco…",
-      "replaceWarn": "Questo gioco ha già un salvataggio ({when}). Verrà sostituito; la versione attuale resta tra i backup.",
+      "replaceWarn": "Il salvataggio attuale ({when}) viene sostituito e resta tra i backup.",
       "cancel": "Annulla",
       "replace": "Importa e sostituisci",
       "go": "Importa",
@@ -3141,7 +3160,41 @@
       "keepBoth": "Tienile entrambe",
       "later": "Decidi dopo, apro la versione di questo dispositivo"
     },
-    "slotMore": "Altre azioni per lo slot"
+    "slotMore": "Altre azioni per lo slot",
+    "importOne": "Importa un salvataggio…",
+    "noResults": {
+      "title": "Nessun gioco per «{query}»",
+      "text": "Controlla il nome o cancella la ricerca."
+    },
+    "row": {
+      "both": "Gioco + 1 rapido · {size} | Gioco + {n} rapidi · {size}",
+      "inGame": "Gioco · {size}",
+      "quick": "1 rapido · {size} | {n} rapidi · {size}"
+    },
+    "quickBlock": "Salvataggi rapidi",
+    "quickAside": "Un salvataggio rapido è una foto esatta della partita.",
+    "inGameCard": "Salvataggio del gioco",
+    "inGameText": "Lo scrive il gioco quando salvi dal suo menu.",
+    "inGameModified": "Ultima modifica",
+    "inGameValue": "{when} · {size}",
+    "restoreName": "Ripristina: {when}",
+    "slot": {
+      "play": "Gioca da qui: {name}",
+      "more": "Altre azioni: {name}",
+      "menu": "Azioni sullo slot: {name}",
+      "menuMeta": "{game} · {when}",
+      "delete": "Elimina lo slot…",
+      "deleteTitle": "Eliminare lo slot {slot}?",
+      "deleteText": {
+        "desk": "Il salvataggio del {when} si cancella da questo computer. Non si può annullare.",
+        "phone": "Il salvataggio del {when} si cancella da questo telefono. Non si può annullare.",
+        "tv": "Il salvataggio del {when} si cancella da questa TV. Non si può annullare."
+      },
+      "deleteConfirm": "Elimina lo slot",
+      "deleted": "Slot {slot} eliminato",
+      "meta": "Salvato: {when} · {size}",
+      "autoText": "Si aggiorna da solo mentre giochi."
+    }
   },
   "firstRun": {
     "stepOf": "Passo {n} di {total}",
@@ -3383,27 +3436,33 @@
   },
   "storage": {
     "low": "Spazio quasi finito: {free} liberi",
-    "manage": "Gestisci lo spazio",
     "freeUp": "Libera spazio",
+    "noneChosen": "Niente di scelto",
     "page": {
-      "title": "Gestisci lo spazio",
+      "title": "Spazio",
+      "lead": "Libera spazio: i salvataggi del gioco non si toccano.",
       "free": "{size} liberi",
       "of": "di {size}",
+      "almostFull": "Quasi pieno",
       "parts": {
         "games": "Giochi {size}",
         "quick": "Salvataggi rapidi {size}",
         "other": "Altro {size}",
-        "apps": "Altre app"
+        "apps": "Altre app",
+        "programs": "Altri programmi"
       },
       "games": "Giochi, dal più pesante",
-      "onDrive": "SU DRIVE",
+      "gameLine": "{console} · {where}",
+      "onDrive": "Su Drive",
       "inFolder": "In {folder}",
       "inYourFolder": "In una tua cartella",
       "remove": "Togli dal telefono",
-      "removeHere": "Togli da questo dispositivo",
+      "removeHere": "Togli da questo computer",
+      "named": "{action}: {title}",
       "openFolder": "Apri la cartella",
       "noGames": "Nessun gioco su questo dispositivo.",
       "yourFiles": "I giochi nelle tue cartelle li gestisci tu, con l’app dei file: EmuDome non cancella mai i tuoi file.",
+      "yourFilesHere": "I giochi nelle tue cartelle li gestisci tu: EmuDome non cancella mai i tuoi file.",
       "otherData": "Altri dati",
       "quick": "Salvataggi rapidi",
       "quickLine": "{size} · {slots} slot in {games} gioco | {size} · {slots} slot in {games} giochi",
@@ -3411,21 +3470,22 @@
       "shotsLine": "{size} · {n} immagine | {size} · {n} immagini",
       "temp": "File temporanei",
       "tempLine": "{size} · si ricreano da soli",
-      "choose": "Scegli",
+      "choose": "Scegli…",
       "open": "Apri",
-      "empty": "Svuota",
+      "empty": "Svuota…",
+      "emptyTemp": "Svuota i file temporanei",
       "measuring": "Misurazione dello spazio…",
       "cancel": "Annulla",
-      "askRemoveTitle": "Togliere {title} dal telefono?",
-      "askRemoveTitleHere": "Togliere {title} da questo dispositivo?",
-      "askRemoveText": "Il file del gioco va via da questo dispositivo. I salvataggi restano e il gioco resta in libreria: lo riscarichi da Google Drive quando vuoi.",
+      "askRemoveTitle": "Togliere «{title}» dal telefono?",
+      "askRemoveTitleHere": "Togliere «{title}» da questo computer?",
+      "askRemoveText": "I salvataggi restano e il gioco resta in libreria: lo riscarichi da Google Drive quando vuoi.",
       "askTempTitle": "Svuotare i file temporanei?",
       "askTempText": "Si ricreano da soli quando servono: il primo avvio di un gioco 3DS può essere più lento. I salvataggi restano.",
       "removed": "{title} tolto: {size} liberati.",
       "cleared": "File temporanei svuotati: {size} liberati."
     },
     "quick": {
-      "intro": "Scegli i salvataggi rapidi da eliminare. I salvataggi del gioco restano.",
+      "intro": "Scegli quelli da eliminare. I salvataggi del gioco restano.",
       "none": "Nessun salvataggio rapido.",
       "unknownGame": "Gioco non in libreria",
       "slotLine": "{when} · {size}",
@@ -3437,6 +3497,7 @@
       "deleted": "{n} salvataggio rapido eliminato. | {n} salvataggi rapidi eliminati."
     },
     "shots": {
+      "intro": "Scegli quelli da eliminare.",
       "none": "Nessuno screenshot.",
       "deleteNone": "Elimina",
       "delete": "Elimina {n}",

@@ -1,13 +1,21 @@
 <script setup lang="ts">
-// The changes «in prova» (G16, G10 and the phone's G09): what they are, that closing the game
-// drops them, and the three answers (undo, save for this game, save for the whole console).
+// The changes «in prova» (Kit «QuickSettings» trial Banner, frames r06-g07-modifiche-in-prova-d /
+// -p / -t): a neutral Banner with what they are and the two answers (undo, save for this game),
+// and the third, «Salva invece per tutti i giochi …», as a Link. The desktop: the bar in one line
+// and the Link under it; the phone: the Banner with its line on closing the game and the Link at
+// its end; TV: the bar with the Link as its line.
+import { Save, Undo2 } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
-import TrialActions from './TrialActions.vue'
+import { Banner, BannerLayout } from '@/design-system/components/banner'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { FieldNote } from '@/design-system/components/field'
+import { Link, LinkPlacement } from '@/design-system/components/link'
 
 defineProps<{
   title: string
   consoleName: string
+  phone: boolean
+  tv: boolean
 }>()
 const emit = defineEmits<{ discard: []; commit: ['game' | 'console'] }>()
 
@@ -15,24 +23,34 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div
-    class="flex flex-col gap-legacy-8 rounded-legacy-card border border-legacy-accent-text bg-legacy-surface p-legacy-card-pad"
-    role="status"
-  >
-    <div>
-      <div class="font-legacy-semibold">{{ title }}</div>
-      <div class="text-legacy-caption text-legacy-ink-muted">{{ t('qm.trialHint') }}</div>
-    </div>
-    <div class="grid grid-cols-[1fr_1fr] gap-legacy-8">
-      <TrialActions @discard="emit('discard')" @commit-game="emit('commit', 'game')" />
-    </div>
-    <Button
-      :variant="ButtonVariant.Link"
-      :size="ButtonSize.Text"
-      class="self-start underline"
-      @click="emit('commit', 'console')"
-    >
-      {{ t('qm.saveConsole', { console: consoleName }) }}
-    </Button>
-  </div>
+  <Banner :title="title" :layout="phone ? BannerLayout.Block : BannerLayout.Inline">
+    <template v-if="phone" #default>{{ t('qm.trialHint') }}</template>
+    <template v-else-if="tv" #default>
+      <Link :placement="LinkPlacement.Standalone" @click="emit('commit', 'console')">{{
+        t('qm.saveConsole', { console: consoleName })
+      }}</Link>
+    </template>
+    <template #actions>
+      <Button
+        :emphasis="ButtonEmphasis.Low"
+        :size="ButtonSize.Small"
+        :icon="Undo2"
+        @click="emit('discard')"
+        >{{ t('qm.undo') }}</Button
+      >
+      <Button :size="ButtonSize.Small" :icon="Save" @click="emit('commit', 'game')">{{
+        t('qm.saveGame')
+      }}</Button>
+    </template>
+    <template v-if="phone" #foot>
+      <Link :placement="LinkPlacement.Standalone" @click="emit('commit', 'console')">{{
+        t('qm.saveConsole', { console: consoleName })
+      }}</Link>
+    </template>
+  </Banner>
+  <FieldNote v-if="!phone && !tv">
+    <Link :placement="LinkPlacement.Standalone" @click="emit('commit', 'console')">{{
+      t('qm.saveConsole', { console: consoleName })
+    }}</Link>
+  </FieldNote>
 </template>

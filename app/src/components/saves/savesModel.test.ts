@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LibraryGame, SavesSummary } from '@/emu'
 import {
+  coverOf,
   emptyTextKey,
   fileStem,
   filterByTitle,
@@ -120,5 +121,22 @@ describe('emptyTextKey', () => {
     expect(emptyTextKey('never')).toBe('saves.empty.textNever')
     expect(emptyTextKey('5min')).toBe('saves.empty.text5min')
     expect(emptyTextKey('anything else')).toBe('saves.empty.text5min')
+  })
+})
+
+describe('coverOf', () => {
+  const g = { title: 'Star Pilot', colour: '#1f6f78', coverUrl: 'asset://c.png' }
+  it('gives the user image as the picture, the ROM icon as the icon, neither for a generated cover', () => {
+    expect(coverOf({ ...g, cover: 'user' })).toEqual({
+      title: 'Star Pilot',
+      color: '#1f6f78',
+      src: 'asset://c.png',
+      icon: undefined,
+    })
+    expect(coverOf({ ...g, cover: 'icon' })).toMatchObject({
+      src: undefined,
+      icon: 'asset://c.png',
+    })
+    expect(coverOf({ ...g, cover: 'generated' })).toMatchObject({ src: undefined, icon: undefined })
   })
 })

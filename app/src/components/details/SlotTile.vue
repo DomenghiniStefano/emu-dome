@@ -11,7 +11,7 @@ import { Ellipsis, Play, TriangleAlert } from '@lucide/vue'
 import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 import { Card, CardPad } from '@/design-system-legacy/components/card'
 import { cn } from '@/design-system-legacy/lib/cn'
-import SaveThumb from './SaveThumb.vue'
+import SaveThumb from '@/components/saves/SaveThumb.vue'
 
 withDefaults(
   defineProps<{

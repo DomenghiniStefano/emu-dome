@@ -15,6 +15,7 @@ import type { ImportState } from './imports'
 import type { ImportAction } from './useFirstRunImports'
 import { readyCovers } from './library'
 import { library } from '@/lib/library'
+import { coverOf } from '@/components/cover/coverOf'
 import ImportRow from './ImportRow.vue'
 import DriveRow from './DriveRow.vue'
 
@@ -32,15 +33,7 @@ const runningIn = (what: FolderImport): ImportAction | null =>
 const emit = defineEmits<{ pick: [what: FolderImport]; import: [what: FolderImport] }>()
 const { t } = useI18n()
 
-const covers = computed(() =>
-  readyCovers(library.games).map(g => ({
-    id: g.id,
-    title: g.title,
-    color: g.colour,
-    src: g.cover === 'user' ? (g.coverUrl ?? undefined) : undefined,
-    icon: g.cover === 'icon' ? (g.coverUrl ?? undefined) : undefined,
-  })),
-)
+const covers = computed(() => readyCovers(library.games).map(g => ({ id: g.id, ...coverOf(g) })))
 const count = computed(() => library.games.length)
 </script>
 

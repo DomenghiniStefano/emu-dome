@@ -2,7 +2,7 @@
 // The quick-save slot (V02): thumbnail, name, date, «Gioca da qui» and «…», four to a row as the
 // Saves panel lays them out; and its thumbnail alone (SaveThumb), letterboxed or cropped.
 import SaveThumb from '@/components/saves/SaveThumb.vue'
-import SlotTile from '@/components/saves/SlotTile.vue'
+import SlotTile from '@/components/details/SlotTile.vue'
 import KitIssue from '@/design-system-legacy/kit/KitIssue.vue'
 import KitSection from '@/design-system-legacy/kit/KitSection.vue'
 import KitState from '@/design-system-legacy/kit/KitState.vue'

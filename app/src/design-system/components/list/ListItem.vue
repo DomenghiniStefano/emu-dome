@@ -12,22 +12,26 @@
 //   button).
 // - `disabled`: `aria-disabled`, never `disabled` (it keeps its place for a screen reader; nav.ts
 //   skips it); a press stops before any of the caller's listeners. The reason goes in `sub`.
+// - `checked` (Ridisegno 26, Kit: «una Checkbox» in coda): the row is a checkbox (`role`,
+//   `aria-checked`, `mixed` for a group partly chosen), the Checkbox's box at its end; the
+//   caller's press toggles it (Spazio's quick saves).
 import type { Component, HTMLAttributes } from 'vue'
 import { computed } from 'vue'
 import { ArrowUpRight, ChevronRight } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
+import { CheckboxMark } from '@/design-system/components/checkbox'
 import {
   ITEM_LEAD,
   ITEM_LEAD_ICON,
   ITEM_SUB,
   ITEM_TEXT,
-  ITEM_TITLE,
   ITEM_TRAIL_ICON,
   ListItemTone,
   ListItemTrail,
   itemTrailVariants,
   listItemVariants,
 } from './variants'
+import ListItemTitle from './ListItemTitle.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -41,9 +45,11 @@ const props = withDefaults(
     tone?: ListItemTone
     as?: string
     disabled?: boolean
+    checked?: boolean | 'mixed'
     class?: HTMLAttributes['class']
   }>(),
-  { trail: ListItemTrail.None, tone: ListItemTone.Neutral, as: 'button' },
+  // `checked` stays undefined when absent (a boolean prop would be cast to false).
+  { trail: ListItemTrail.None, tone: ListItemTone.Neutral, as: 'button', checked: undefined },
 )
 const slots = defineSlots<{
   default?: () => unknown
@@ -61,8 +67,21 @@ const arrow = computed(() =>
       ? ArrowUpRight
       : undefined,
 )
+const check = computed(() =>
+  props.checked === undefined
+    ? undefined
+    : props.checked === 'mixed'
+      ? 'mixed'
+      : props.checked
+        ? 'on'
+        : 'off',
+)
 const hasTrail = computed(
-  () => props.value !== undefined || arrow.value !== undefined || slots.trail !== undefined,
+  () =>
+    props.value !== undefined ||
+    arrow.value !== undefined ||
+    slots.trail !== undefined ||
+    check.value !== undefined,
 )
 
 // A press while unavailable stops here, before any listener of the caller's (Button's guard).
@@ -81,6 +100,10 @@ function guard(e: MouseEvent) {
     :data-ring="interactive ? 'inset' : undefined"
     :data-tone="tone"
     :aria-disabled="disabled ? 'true' : undefined"
+    :role="check ? 'checkbox' : undefined"
+    :aria-checked="
+      check ? (check === 'on' ? 'true' : check === 'off' ? 'false' : 'mixed') : undefined
+    "
     :class="
       cn(
         listItemVariants({ interactive, text: title === undefined && !!$slots.default }),
@@ -94,8 +117,8 @@ function guard(e: MouseEvent) {
     </span>
     <span data-slot="ed-item__text" :class="ITEM_TEXT">
       <slot>
-        <span data-slot="ed-item__title" :class="ITEM_TITLE"
-          ><slot name="title">{{ title }}</slot></span
+        <ListItemTitle
+          ><slot name="title">{{ title }}</slot></ListItemTitle
         >
         <span v-if="sub" data-slot="ed-item__sub" :class="ITEM_SUB">{{ sub }}</span>
       </slot>
@@ -104,6 +127,7 @@ function guard(e: MouseEvent) {
       <span v-if="value !== undefined">{{ value }}</span>
       <span v-if="trail === ListItemTrail.Jump && section">{{ section }}</span>
       <slot name="trail" />
+      <CheckboxMark v-if="check" :state="check" />
       <component :is="arrow" v-if="arrow" :class="ITEM_TRAIL_ICON" aria-hidden="true" />
     </span>
   </component>

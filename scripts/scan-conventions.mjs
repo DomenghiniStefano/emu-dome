@@ -133,8 +133,35 @@ export const LEGACY_FREE = new Map([
   // Ridisegno 15: the Library and the cover the other screens draw through.
   ["components/library/", "the Library (Trello «Ridisegno 15»)"],
   ["components/cover/GameCover.vue", "the game's cover, on the design system's (Trello «Ridisegno 15»)"],
+  // Ridisegno 21: the Saves section, file by file (SaveThumb.vue stays old for the library and the
+  // quick menu; ConflictTwoUp / ConflictSide / conflict.ts move with «Ridisegno 23»).
+  ...[
+    "SavesView.vue",
+    "SavesGameList.vue",
+    "SavesGamePanel.vue",
+    "SavesPanel.vue",
+    "SaveSlot.vue",
+    "SlotShot.vue",
+    "SavesImport.vue",
+    "SavesEmpty.vue",
+    "PickGameDialog.vue",
+    "savesModel.",
+    "useSavesOverview.",
+    "useSaveImport.",
+    "useSaveShortcut.ts",
+    "useSavesSettings.ts",
+    "useFocusWhenLoaded.ts",
+    "askBeforeDelete.",
+    "useSlotName.ts",
+  ].map((f) => [`components/saves/${f}`, "the Saves section (Trello «Ridisegno 21»)"]),
   // Ridisegno 14: the first run.
   ["components/first-run/", "the first run, moved as the Scene (Trello «Ridisegno 14»)"],
+  // Ridisegno 19: the quick menu and its close question (the desk's toolbar has no design yet).
+  ["components/quick-menu/", "the quick menu (Trello «Ridisegno 19»)"],
+  ["components/game/CloseUnsavedDialog.vue", "«Chiudere senza salvare?» (Trello «Ridisegno 19»)"],
+  ["components/game/closeAsk.ts", "the close question's rule (Trello «Ridisegno 19»)"],
+  // Ridisegno 26: the storage page and its low-room warning.
+  ["components/storage/", "«Spazio», moved onto the Kit (Trello «Ridisegno 26»)"],
 ]);
 // The one file of a legacy-free folder that names the old design system on purpose: the interface's
 // Tailwind entry imports the old design system's after the new one's tokens.
@@ -144,10 +171,6 @@ const LEGACY = /design-system-legacy|(?<![\w])legacy-[a-z0-9][\w.-]*/g;
 // hand-role: the files (under app/src) that still write a widget role by hand, each with why it
 // has not moved to a primitive yet. A temporary list: it only shrinks.
 const HAND_ROLES_PENDING = new Map([
-  [
-    "components/quick-menu/QuickMenu.vue",
-    "the menu's two panels are the screen itself (G07 panel, G09 bar, phone sheet), not an overlay over a trigger: on Reka Dialog they would portal and trap differently; needs its own design pass",
-  ],
   [
     "components/closing/ClosingAsk.vue",
     "the closing question sits in the closing overlay's layout (ClosingOverlay), not as a centred dialog",
@@ -165,11 +188,11 @@ const HAND_ROLES_PENDING = new Map([
     "the A/B layout choice: next to move onto RadioGroup",
   ],
   [
-    "components/quick-menu/QuickSaves.vue",
-    "the quick-save slots as a radio group (G07): moves with QuickMenu",
+    "components/toolbar/QuickSaves.vue",
+    "the toolbar's quick-save slots as a radio group (Ridisegno 19 moved it out of the quick menu): moves with the toolbar",
   ],
   [
-    "components/quick-menu/QuickSlotTile.vue",
+    "components/toolbar/QuickSlotTile.vue",
     "one quick-save slot as a radio: moves with QuickSaves",
   ],
   [

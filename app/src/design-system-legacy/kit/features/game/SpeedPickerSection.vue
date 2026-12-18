@@ -3,7 +3,7 @@
 // link to G16.
 import { ref } from 'vue'
 import type { Speed } from '@/emu'
-import SpeedPicker from '@/components/quick-menu/SpeedPicker.vue'
+import SpeedPicker from '@/components/toolbar/SpeedPicker.vue'
 import KitIssue from '@/design-system-legacy/kit/KitIssue.vue'
 import KitSection from '@/design-system-legacy/kit/KitSection.vue'
 import KitState from '@/design-system-legacy/kit/KitState.vue'

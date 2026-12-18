@@ -7,6 +7,10 @@ import { Ellipsis, Smartphone, Trash2, UserRound } from '@lucide/vue'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { List, ListItem, ListItemTone, ListItemTrail } from '@/design-system/components/list'
 import { Text } from '@/design-system/components/text'
+// Ridisegno 26: rows that are checkboxes, a title alone in the trail.
+import { reactive } from 'vue'
+import { ListItemTitle } from '@/design-system/components/list'
+const picks = reactive({ auto: true, slot3: false })
 
 const block = 'flex flex-col gap-4'
 const head = 'm-0 text-subhead text-ink'
@@ -193,6 +197,47 @@ const go = () => {}
         </ListItem>
       </List>
       <span :class="cap">Text nella riga con l’icona</span>
+    </div>
+  </section>
+
+  <!-- Ridisegno 26: rows that are checkboxes (Spazio › Salvataggi rapidi), a title in the trail. -->
+  <section :class="block">
+    <h3 :class="head">Righe con la Checkbox in coda</h3>
+    <div :class="row">
+      <div :class="ex">
+        <List class="w-sm" role="group" aria-label="Pocket Quest Advance">
+          <ListItem
+            :checked="
+              picks.auto && picks.slot3 ? true : picks.auto || picks.slot3 ? 'mixed' : false
+            "
+            title="Pocket Quest Advance"
+            @click="picks.auto = picks.slot3 = !(picks.auto && picks.slot3)"
+          />
+          <ListItem
+            :checked="picks.auto"
+            title="Automatico"
+            sub="Ieri · 1,2 MB"
+            @click="picks.auto = !picks.auto"
+          />
+          <ListItem
+            :checked="picks.slot3"
+            title="Slot 3"
+            sub="3 giorni fa · 1,1 MB"
+            @click="picks.slot3 = !picks.slot3"
+          />
+        </List>
+        <span :class="cap">checked: true · false · 'mixed' (il gioco, scelto in parte)</span>
+      </div>
+      <div :class="ex">
+        <List class="w-sm">
+          <ListItem as="div" title="Pocket Quest Advance" sub="GBA · In Giochi">
+            <template #trail>
+              <ListItemTitle>1,2 GB</ListItemTitle>
+            </template>
+          </ListItem>
+        </List>
+        <span :class="cap">ListItemTitle in coda: la misura del gioco</span>
+      </div>
     </div>
   </section>
 </template>

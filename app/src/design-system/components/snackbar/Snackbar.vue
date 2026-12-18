@@ -65,6 +65,7 @@ const barClass = computed(() =>
       :emphasis="ButtonEmphasis.Low"
       :size="ButtonSize.Small"
       :class="actionClass"
+      :aria-label="shownAction.name"
       @click="emit('action')"
       >{{ shownAction.label }}</Button
     >

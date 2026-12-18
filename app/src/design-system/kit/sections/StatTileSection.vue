@@ -3,6 +3,8 @@
 // a card.
 import { Card } from '@/design-system/components/card'
 import { StatTile, StatTiles } from '@/design-system/components/stat-tile'
+// Ridisegno 26: the value alone.
+import { StatValue } from '@/design-system/components/stat-tile'
 
 const block = 'flex flex-col gap-4'
 const head = 'm-0 text-subhead text-ink'
@@ -67,6 +69,17 @@ const consoles = [
         </StatTiles>
       </Card>
       <span :class="cap">In una card: velo tonal e raggio del campo</span>
+    </div>
+  </section>
+
+  <!-- Ridisegno 26: the value alone, leading a card (Spazio's space card). -->
+  <section :class="block">
+    <h3 :class="head">Il valore da solo</h3>
+    <div :class="ex">
+      <Card class="w-sm">
+        <StatValue>38,4 GB liberi</StatValue>
+      </Card>
+      <span :class="cap">StatValue: la cifra che apre la card, il resto in righe sue</span>
     </div>
   </section>
 </template>
