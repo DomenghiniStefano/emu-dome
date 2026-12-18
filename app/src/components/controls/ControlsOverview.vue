@@ -183,8 +183,8 @@ const sticksSub = computed(() =>
     </ChoiceGroup>
     <FieldNote v-if="pads.length === 0">{{ t('controls.noPadHelp') }}</FieldNote>
 
-    <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-6 touch:grid-cols-1 tv:gap-12">
-      <div class="flex min-w-0 flex-col gap-(--d-block-gap)">
+    <div class="flex items-start gap-6 tv:gap-12">
+      <div class="flex min-w-0 flex-1 flex-col gap-(--d-block-gap)">
         <List>
           <ListItem
             :title="isKeyboard ? t('controls.overview.remapKeys') : t('controls.overview.remap')"
@@ -245,6 +245,7 @@ const sticksSub = computed(() =>
 
       <TesterCard
         v-if="!stacked && !isKeyboard"
+        class="flex-none"
         :keys="keys"
         :held="[...tester.held.value]"
         :last="tester.last.value"

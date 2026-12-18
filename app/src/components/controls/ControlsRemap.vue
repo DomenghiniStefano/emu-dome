@@ -212,10 +212,9 @@ const prompt = computed(() => {
 </script>
 
 <template>
-  <div
-    class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-6 touch:grid-cols-1 tv:grid-cols-1 tv:gap-12"
-  >
-    <div class="flex min-w-0 flex-col gap-4">
+  <!-- The tester's column beside the table on the desktop only (`aside`). -->
+  <div class="flex items-start gap-6">
+    <div class="flex min-w-0 flex-1 flex-col gap-4">
       <ScopeBar v-model="levelValue" v-model:console="consoleValue" :levels="scopeLevels" />
       <List v-if="!keyboard">
         <SettingRowView :title="t('firstRun.controller.layouts')">
@@ -271,7 +270,7 @@ const prompt = computed(() => {
       </template>
     </div>
 
-    <div v-if="aside" class="mt-7 flex min-w-0 flex-col gap-(--d-block-gap)">
+    <div v-if="aside" class="mt-7 flex flex-none flex-col gap-(--d-block-gap)">
       <TesterCard
         :keys="testerKeyList"
         :held="[...tester.held.value]"
