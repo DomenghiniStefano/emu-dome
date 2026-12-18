@@ -33,13 +33,6 @@ import KitSection from '@/design-system-legacy/kit/KitSection.vue'
 import KitState from '@/design-system-legacy/kit/KitState.vue'
 import { IssueStatus } from '@/design-system-legacy/kit/review'
 import { ACCENT_SWATCHES } from '@/design-system-legacy/lib/accent'
-import PadShape from '@/components/touch/PadShape.vue'
-
-/** The touch controls' two styles (`touch.tskin`). */
-const PAD_STYLES = [
-  { name: 'PadSmoke («Fumé»)', variant: ButtonVariant.PadSmoke },
-  { name: 'PadOutline («Contorno»)', variant: ButtonVariant.PadOutline },
-] as const
 </script>
 
 <template>
@@ -190,34 +183,6 @@ const PAD_STYLES = [
         <Button :size="ButtonSize.Tall">Add a folder</Button>
         <Button :size="ButtonSize.Footer">Back</Button>
         <Button :variant="ButtonVariant.Primary" :size="ButtonSize.Large">Continue</Button>
-      </div>
-    </KitState>
-    <KitState
-      v-for="pad in PAD_STYLES"
-      :key="pad.variant"
-      :label="`${pad.name}: shoulder, menu, face, system, a held face (over a game's colours, at the style's fade)`"
-    >
-      <div class="flex flex-wrap items-center gap-legacy-8 bg-legacy-cover-2 p-legacy-8">
-        <div class="flex flex-wrap items-center gap-legacy-8 opacity-legacy-pad">
-          <Button :variant="pad.variant" :size="ButtonSize.PadShoulder">
-            <PadShape kind="shoulderL" /><span class="relative">L</span>
-          </Button>
-          <Button :variant="pad.variant" :size="ButtonSize.PadMenu" aria-label="Menu">
-            <PadShape kind="menu" />
-          </Button>
-          <Button :variant="pad.variant" :size="ButtonSize.PadFace">
-            <PadShape kind="face" /><span class="relative">A</span>
-          </Button>
-          <Button :variant="pad.variant" :size="ButtonSize.PadSystem">
-            <PadShape kind="pill" /><span class="relative">START</span>
-          </Button>
-          <Button :variant="pad.variant" :size="ButtonSize.PadFace" aria-pressed="true">
-            <PadShape kind="face" /><span class="relative">B</span>
-          </Button>
-          <Button :variant="pad.variant" :size="ButtonSize.PadShoulder">
-            <PadShape kind="shoulderR" /><span class="relative">R</span>
-          </Button>
-        </div>
       </div>
     </KitState>
     <KitState label="Tool and ToolIcon (the C06 editor's toolbar): desktop, and on the phone">

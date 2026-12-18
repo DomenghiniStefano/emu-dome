@@ -1,18 +1,20 @@
 <script setup lang="ts">
-// A 3DS stick drawn on screen (Trello #29), the Circle Pad or the C-stick: a ring with a knob that
-// follows the finger; the knob's offset from the centre, -1..1 each way (y downwards), is the stick. Let go, it
-// springs back to the centre. Drawn by StickRing in the style's colours (skins.ts), the knob lit
-// while moved. Not `interactive` (the C06 editor), it only draws.
-import { ref } from 'vue'
-import StickRing from './StickRing.vue'
-import type { TouchSkin } from './skins'
-import { stickAt } from './stick'
+// A 3DS stick drawn on screen (Trello #29), the Circle Pad or the C-stick: the design system's
+// Circle Pad (Kit «TouchControls», `ed-pad__stick`), its knob following the finger; the knob's
+// offset from the centre, -1..1 each way (y downwards), is the stick. Let go, it springs back to
+// the centre. The C-stick carries its letter in the middle (not in the Kit: our second stick). Not
+// `interactive` (the C06 editor), it only draws.
+import { computed, ref } from 'vue'
+import { PadStick } from '@/design-system/components/touch-controls'
+import { knobAt, stickAt } from './stick'
 
-const props = defineProps<{ skin: TouchSkin; interactive: boolean; label: string; mark?: string }>()
+const props = defineProps<{ interactive: boolean; mark?: string }>()
 const emit = defineEmits<{ move: [number, number] }>()
 
 const root = ref<HTMLElement | null>(null)
 const at = ref<[number, number]>([0, 0])
+const held = ref(false)
+const knob = computed(() => knobAt(at.value))
 
 function move(e: PointerEvent) {
   const el = root.value
@@ -28,10 +30,12 @@ function move(e: PointerEvent) {
 function down(e: PointerEvent) {
   if (!props.interactive) return
   root.value?.setPointerCapture(e.pointerId)
+  held.value = true
   move(e)
 }
 
 function up() {
+  held.value = false
   at.value = [0, 0]
   emit('move', 0, 0)
 }
@@ -40,19 +44,16 @@ function up() {
 <template>
   <div
     ref="root"
-    class="relative size-legacy-pad-stick touch-none rounded-full"
-    role="group"
-    :aria-label="label"
+    class="relative touch-none rounded-full"
     @pointerdown="down"
     @pointermove="move"
     @pointerup="up"
     @pointercancel="up"
   >
-    <StickRing :skin="skin" :at="at" />
-    <!-- The C-stick's letter, in the buttons' letter style, in the ring's centre. -->
+    <PadStick :held="held" :knob="knob" />
     <span
       v-if="mark"
-      class="pointer-events-none absolute inset-legacy-0 flex items-center justify-center text-legacy-pad-face text-legacy-pad-ink"
+      class="pointer-events-none absolute inset-0 grid place-items-center text-pad-face text-pad-ink"
       aria-hidden="true"
       >{{ mark }}</span
     >

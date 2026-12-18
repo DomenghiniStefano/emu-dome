@@ -43,14 +43,26 @@ async function touch(
 describe('the touchpad layer', () => {
   it('is invisible at rest and puts a ring where the finger lands', async () => {
     const w = layer()
-    expect(w.find('svg').exists()).toBe(false)
+    expect(w.find('[data-touchpad-ring]').exists()).toBe(false)
     await touch(w, 'pointerdown', 1, 100, 150)
-    const ring = w.find('div.size-legacy-pad-stick')
+    const ring = w.find('[data-touchpad-ring]')
     expect(ring.exists()).toBe(true)
     expect(ring.attributes('style')).toContain('left: 27.7')
     expect(ring.attributes('style')).toContain('top: 19.23')
+    // The controls' Circle Pad, held, in the chosen style.
+    expect(ring.find('[data-slot="ed-pad"]').attributes('data-pad')).toBe('smoke')
+    expect(ring.find('[data-slot="ed-pad__knob"]').exists()).toBe(true)
     await touch(w, 'pointerup', 1, 100, 150)
-    expect(w.find('svg').exists()).toBe(false)
+    expect(w.find('[data-touchpad-ring]').exists()).toBe(false)
+  })
+
+  it('leans the knob the way the finger went, as far as the Circle Pad lets it', async () => {
+    const w = layer('stick')
+    await touch(w, 'pointerdown', 1, 100, 150)
+    await touch(w, 'pointermove', 1, 100 + 4 * TOUCHPAD_RADIUS_PX, 150)
+    expect(w.find('[data-slot="ed-pad__knob"]').attributes('style')).toContain(
+      'translate(24px, 0px)',
+    )
   })
 
   it('presses the directions the finger leans to and lets go on the lift', async () => {

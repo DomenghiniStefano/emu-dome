@@ -640,9 +640,7 @@
     "label": "Schermo del gioco"
   },
   "touch": {
-    "label": "Comandi touch",
-    "menu": "Apri il menu rapido",
-    "dpad": "Croce direzionale",
+    "label": "Controlli touch",
     "circlePad": "Circle Pad",
     "a": "A",
     "b": "B",
@@ -650,18 +648,18 @@
     "y": "Y",
     "l": "L",
     "r": "R",
-    "start": "START",
-    "select": "SELECT",
+    "start": "Start",
+    "select": "Select",
     "zl": "ZL",
     "zr": "ZR",
     "cStick": "C-stick",
     "cStickMark": "C",
     "lost": {
       "title": "Controller scollegato",
-      "text": "Il gioco è in pausa. Ricollega il controller, oppure continua con i comandi touch.",
+      "text": "Il gioco è in pausa.",
       "wait": "Aspetta il controller",
-      "touch": "Continua con il tocco",
-      "toast": "Controller scollegato: comandi touch attivi"
+      "touch": "Gioca con i controlli touch",
+      "toast": "Controller scollegato: controlli touch attivi"
     },
     "editor": {
       "title": "Comandi touch",

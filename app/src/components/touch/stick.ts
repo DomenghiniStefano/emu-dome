@@ -2,6 +2,16 @@
 // ring (y downwards), held to the unit circle, with a small dead zone in the middle so a resting
 // thumb does not drift.
 
+/** How far the drawn knob's centre travels at a full lean, CSS px: the Circle Pad's ring radius
+ * less its knob's (Kit «TouchControls»: `--pk-stick` 104, `--pk-knob` 56). */
+export const KNOB_TRAVEL = (104 - 56) / 2
+
+/** The drawn knob's offset for a stick value or a lean, each -1..1. */
+export const knobAt = (v: readonly [number, number]) => ({
+  x: v[0] * KNOB_TRAVEL,
+  y: v[1] * KNOB_TRAVEL,
+})
+
 /** Under this distance from the centre the stick stays centred. */
 export const STICK_DEADZONE = 0.12
 

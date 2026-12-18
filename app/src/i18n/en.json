@@ -641,8 +641,6 @@
   },
   "touch": {
     "label": "Touch controls",
-    "menu": "Open the quick menu",
-    "dpad": "D-pad",
     "circlePad": "Circle Pad",
     "a": "A",
     "b": "B",
@@ -650,17 +648,17 @@
     "y": "Y",
     "l": "L",
     "r": "R",
-    "start": "START",
-    "select": "SELECT",
+    "start": "Start",
+    "select": "Select",
     "zl": "ZL",
     "zr": "ZR",
     "cStick": "C-stick",
     "cStickMark": "C",
     "lost": {
       "title": "Controller disconnected",
-      "text": "The game is paused. Reconnect the controller, or carry on with the touch controls.",
+      "text": "The game is paused.",
       "wait": "Wait for the controller",
-      "touch": "Carry on with touch",
+      "touch": "Play with touch controls",
       "toast": "Controller disconnected: touch controls on"
     },
     "editor": {
