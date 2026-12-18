@@ -47,9 +47,11 @@ describe('focusTabAfterStep', () => {
 })
 
 describe('isTvLaidOut', () => {
-  it('has a TV layout for the library, the settings and the saves, not for a game’s details or the others', () => {
+  it('has a TV layout for the library, the settings, the saves and a game’s details, not for the others', () => {
     expect(isTvLaidOut('library', false)).toBe(true)
-    expect(isTvLaidOut('library', true)).toBe(false)
+    // Ridisegno 16: the details from any section.
+    expect(isTvLaidOut('library', true)).toBe(true)
+    expect(isTvLaidOut('cloud', true)).toBe(true)
     expect(isTvLaidOut('settings', false)).toBe(true)
     expect(isTvLaidOut('saves', false)).toBe(true)
     expect(isTvLaidOut('cloud', false)).toBe(false)
