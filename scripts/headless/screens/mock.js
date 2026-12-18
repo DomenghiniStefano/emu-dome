@@ -17,12 +17,7 @@
       get: () => [scenario.lang],
     });
   }
-  // Ridisegno 23: the clock starts at FIXED and moves on (by the page's own elapsed time). Frozen,
-  // Vue dropped every event on an element with a capture and a bubble listener (its invoker skips
-  // an event not later than the listener: `e._vts <= attached`), so a pressed DS tab or a guarded
-  // Button did nothing in these runs.
-  const clockStart = performance.now();
-  Date.now = () => FIXED + Math.floor(performance.now() - clockStart);
+  Date.now = () => FIXED;
   const day = 86400000;
   // A stand-in screenshot (#85): a `w` × `h` picture, a gradient with a grid and a sun, as an SVG
   // data URL.
