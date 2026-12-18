@@ -207,17 +207,15 @@
     }
   },
   "details": {
-    "back": "Torna alla libreria",
     "tabsLabel": "Sezioni dei dettagli del gioco",
-    "meta": "{time} di gioco · ultima partita {when}",
-    "metaShort": "{time} · {when}",
+    "meta": "{time} di gioco · ultima partita: {when}",
     "versions": {
       "title": "Versioni",
       "inLibrary": "In libreria",
-      "play": "Gioca questa",
-      "pin": "Mostra in libreria",
-      "meta": "{region} · {time} di gioco · {when}",
-      "metaNew": "{region} · Mai giocato",
+      "playName": "Gioca questa: {title}, {region}",
+      "pinName": "Mostra questa in libreria: {title}, {region}",
+      "separateName": "Separa dal gruppo: {title}, {region}",
+      "meta": "{region} · {played}",
       "noRegion": "Regione sconosciuta",
       "regionTag": {
         "japan": "JP",
@@ -237,18 +235,20 @@
     },
     "tabs": {
       "saves": "Salvataggi",
-      "settingsCount": "Impostazioni · {n}",
+      "settings": "Impostazioni",
       "cheats": "Cheat",
-      "info": "Informazioni"
+      "files": "File"
     },
     "cheats": {
       "lead": "I cheat modificano questo gioco mentre giochi. Attivali o disattivali quando vuoi: un gioco aperto li riceve subito.",
       "unsupported": "L’emulatore di questa console non supporta i cheat.",
-      "empty": "Nessun cheat. Aggiungi un codice o importa un file .cht di RetroArch.",
+      "emptyTitle": "Ancora nessun cheat",
+      "empty": "Aggiungi un codice o importa un file .cht di RetroArch.",
       "remove": "Rimuovi",
       "addTitle": "Aggiungi un cheat",
       "name": "Nome",
-      "code": "Codice (es. 02000000 00000063)",
+      "codeLabel": "Codice",
+      "codeHelp": "Un codice per riga, ad esempio 02000000 00000063.",
       "add": "Aggiungi",
       "import": "Importa un file .cht",
       "imported": "Nessun cheat importato | Un cheat importato | {n} cheat importati",
@@ -256,29 +256,32 @@
       "removedToast": "Cheat rimosso"
     },
     "saves": {
-      "quickHint": "Un salvataggio rapido è una foto esatta della partita",
-      "inGameLead": "Quello che il gioco scrive da solo quando salvi dal suo menu.",
-      "lastChange": "Ultima modifica",
-      "lastChangeLine": "Ultima modifica {when}",
-      "backups": "Backup",
-      "backupsLine": "Nessuna copia | 1 copia: {when} | {n} copie, la più vecchia: {when}",
+      "noQuickTitle": "Ancora nessun salvataggio rapido",
+      "noQuickText": "Li fai dal menu rapido, mentre giochi.",
       "showBackups": "Mostra i backup"
     },
     "settings": {
-      "lead": "Valgono solo per {title}. Il resto è come per tutti i giochi.",
-      "without": "Senza: {value} ({source})",
-      "source": {
-        "console": "tutti i giochi {console}",
-        "global": "tutti i giochi",
-        "default": "predefinito"
+      "title": "Impostazioni del gioco",
+      "note": "Solo ciò che per questo gioco è diverso dai giochi {console}.",
+      "openAll": "Apri tutte le impostazioni di questo gioco",
+      "emptyTitle": "Nessuna impostazione propria",
+      "emptyText": "Per cambiarne una solo per questo gioco, apri le sue impostazioni.",
+      "origin": {
+        "console": "Per tutti i giochi {console}: {value}",
+        "global": "Per tutti i giochi: {value}",
+        "default": "Predefinito: {value}",
+        "defaultLevel": "Predefinito"
       },
-      "more": "Cambia altre impostazioni",
       "resetAll": "Ripristina tutte",
       "resetAllTitle": "Ripristinare tutte le impostazioni di questo gioco?",
       "resetAllText": "{title} torna alle impostazioni di tutti i giochi.",
       "cancel": "Annulla",
       "on": "Attivo",
       "off": "Disattivo"
+    },
+    "controls": {
+      "title": "Controlli",
+      "turbo": "Pressione ripetuta (turbo)"
     },
     "cloud": {
       "synced": "Salvataggi su Google Drive",
@@ -305,10 +308,12 @@
       "unknown": "Apri Cloud per vedere se il gioco è sul cloud"
     },
     "files": {
-      "looksTitle": "COME APPARE",
+      "looksTitle": "Come appare",
+      "name": "Nome mostrato",
       "cover": "Copertina",
-      "coverChange": "Cambia…",
-      "fileTitle": "FILE DEL GIOCO",
+      "coverChange": "Scegli…",
+      "fileTitle": "File del gioco",
+      "pathLine": "{path} · {size}",
       "folder": "Cartella: {name}",
       "copyPath": "Copia il percorso",
       "pathCopied": "Percorso copiato",

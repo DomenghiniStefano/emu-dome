@@ -1,21 +1,12 @@
-// The game details' tabs (#120), in their order on screen: «Salvataggi», «Impostazioni» (only
-// when the game has settings of its own), «Cheat» (#287) and «Informazioni». Pure.
-export const DETAILS_TABS = ['saves', 'settings', 'cheats', 'info'] as const
+// The game details' tabs (#120; Screens r03), in their order on screen: «Salvataggi»,
+// «Impostazioni» (the game's own settings and its controls, an empty state when it has none),
+// «Cheat» (#287, no frame) and «File». Pure.
+export const DETAILS_TABS = ['saves', 'settings', 'cheats', 'files'] as const
 export type DetailsTab = (typeof DETAILS_TABS)[number]
 
 /** Whether a value Tabs reports is one of the details' tabs. */
 export function isDetailsTab(value: unknown): value is DetailsTab {
   return (DETAILS_TABS as readonly unknown[]).includes(value)
-}
-
-/** The tabs shown for a game with `overrides` settings of its own. */
-export function shownTabs(overrides: number): DetailsTab[] {
-  return DETAILS_TABS.filter(tab => tab !== 'settings' || overrides > 0)
-}
-
-/** The tab to show: `tab` while it is shown, else «Salvataggi» (the last setting was reset). */
-export function tabShown(tab: DetailsTab, shown: readonly DetailsTab[]): DetailsTab {
-  return shown.includes(tab) ? tab : 'saves'
 }
 
 /**

@@ -118,13 +118,14 @@ describe('overrideRows', () => {
         key: 'video.filter',
         name: 'settings.video.filter.name',
         value: 'sharp',
-        without:
-          'details.settings.without{"value":"settings.video.filter.option.smooth","source":"details.settings.source.console{\\"console\\":\\"Game Boy Advance\\"}"}',
+        level: 'Game Boy Advance',
+        origin:
+          'details.settings.origin.console{"console":"Game Boy Advance","value":"settings.video.filter.option.smooth"}',
       },
     ])
   })
 
-  it('says where the value without it comes from: every game, or the default', () => {
+  it('names the level the value without it comes from: every game, or the default', () => {
     const [global, fallback] = overrideRows(
       [
         override('video.filter', 'sharp', 'smooth', 'global'),
@@ -134,8 +135,10 @@ describe('overrideRows', () => {
       i18n,
       'GBA',
     )
-    expect(global?.without).toContain('details.settings.source.global')
-    expect(fallback?.without).toContain('details.settings.source.default')
+    expect(global?.level).toBe('settingsUi.scope.global')
+    expect(global?.origin).toContain('details.settings.origin.global')
+    expect(fallback?.level).toBe('details.settings.origin.defaultLevel')
+    expect(fallback?.origin).toContain('details.settings.origin.default{')
   })
 
   it('never leaves the value without it empty: a default binding list is named as such', () => {
@@ -143,10 +146,10 @@ describe('overrideRows', () => {
     const words: Translator = { ...i18n, te: key => known.has(key) }
     const [row] = overrideRows([override('pad.remap', 'x', 'y', 'default')], schema, words, 'GBA')
     expect(row?.value).toBe('settings.pad.remap.value.custom')
-    expect(row?.without).toContain('settings.pad.remap.value.default')
+    expect(row?.origin).toContain('settings.pad.remap.value.default')
     // Set for every game: their own list, as custom as the game's.
     const [set] = overrideRows([override('pad.remap', 'x', 'y', 'global')], schema, words, 'GBA')
-    expect(set?.without).toContain('settings.pad.remap.value.custom')
+    expect(set?.origin).toContain('settings.pad.remap.value.custom')
   })
 
   it('leaves out keys the schema does not know or does not show yet', () => {
