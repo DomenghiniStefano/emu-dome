@@ -20,7 +20,7 @@ const section = (n) =>
 const fromE13 = click("^Libera spazio");
 // Settings › Salvataggi by its category in the page (the rail has a «Salvataggi» too), its row.
 const fromSettings = [
-  section(4),
+  section(3),
   click("^Salvataggi", "main button"),
   click("^Apri$"),
 ];
@@ -45,6 +45,13 @@ const SCREENS = {
   ],
 };
 
+// The mock's clock ticks on from its fixed time: Vue drops a bubbling click whose event stamp
+// (`Date.now()`, set by a capture listener first, like Button's guard) is not newer than the
+// listener, so with a frozen clock no Button of the new design system answers a click.
+const clockTicks = `(() => { const f = Date.now(); const t0 = performance.now(); Date.now = () => f + Math.floor(performance.now() - t0); return true })()`;
+// The shell's first <nav> drawn (a loaded machine can take longer than the driver's first wait).
+const shellReady = `new Promise((r) => { const t = Date.now(); const k = () => document.querySelector('nav button') || Date.now() - t > 30000 ? r(!!document.querySelector('nav button')) : setTimeout(k, 250); k() })`;
+
 const PHONE = { p780: [360, 780], l780: [780, 360] };
 const DESK = { d1280: [1280, 800] };
 
@@ -59,11 +66,11 @@ const add = (name, steps, [width, height], phone, storage = "low") =>
       lang: "it",
       ...(phone ? { device: "phone", phone: true } : {}),
     },
-    steps,
+    steps: [shellReady, clockTicks, ...steps],
     ...(phone ? { touch: true } : {}),
     width,
     height,
-    stepMs: 500,
+    stepMs: 1500,
   });
 for (const [screen, steps] of Object.entries(SCREENS)) {
   for (const [size, wh] of Object.entries(PHONE))
@@ -74,3 +81,8 @@ for (const [screen, steps] of Object.entries(SCREENS)) {
 }
 // The desktop with plenty of room (no E13 warning on the page): `space-page-ok-d1280`.
 add("page-ok-d1280", SCREENS.page(false), DESK.d1280, false, "ok");
+// TV mode (Ridisegno 26): the page and the quick saves at 1920 x 1080, `space-<screen>-tv1920`.
+for (const screen of ["page", "quick"]) {
+  add(`${screen}-tv1920`, SCREENS[screen](false), [1920, 1080], false);
+  storageScenarios[`space-${screen}-tv1920`].mock.ui = "tv";
+}
