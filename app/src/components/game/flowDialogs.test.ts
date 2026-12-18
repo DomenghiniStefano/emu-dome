@@ -10,7 +10,6 @@ import ClosingAsk from '@/components/closing/ClosingAsk.vue'
 import CrashDialog from './CrashDialog.vue'
 import ResumeDialog from './ResumeDialog.vue'
 import SaveBrokenDialog from './SaveBrokenDialog.vue'
-import SlowDialog from './SlowDialog.vue'
 import StartFailedDialog from './StartFailedDialog.vue'
 
 vi.mock('@/emu', () => ({
@@ -167,15 +166,6 @@ describe('the game flow’s Dialogs', () => {
   it('E04 without a backup: Esc leaves it, B closes it once with the × too', async () => {
     await open(SaveBrokenDialog, { title: 'Pocket Quest', backupAt: null })
     expect(focused()).toBe('Play without a save')
-    await esc()
-    expect(wrapper?.emitted()).not.toHaveProperty('close')
-    await back()
-    closeX()
-    expect(wrapper?.emitted('close')).toEqual([[]])
-  })
-
-  it('E12: Esc leaves it, B says «not now» once', async () => {
-    await open(SlowDialog, { fps: 41, target: 60 })
     await esc()
     expect(wrapper?.emitted()).not.toHaveProperty('close')
     await back()

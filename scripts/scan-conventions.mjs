@@ -170,7 +170,6 @@ export const LEGACY_FREE = new Map([
   ["components/game/StartFailedDialog.vue", "G02 (Trello «Ridisegno 17»)"],
   ["components/game/SaveBrokenDialog.vue", "E04 (Trello «Ridisegno 17»)"],
   ["components/game/CrashDialog.vue", "E11 (Trello «Ridisegno 17»)"],
-  ["components/game/SlowDialog.vue", "the slow game's question (Trello «Ridisegno 17»)"],
   ["components/cloud/CloudInUseDialog.vue", "G05 (Trello «Ridisegno 17»)"],
   ["components/cloud/CloudLaunchWait.vue", "the start waiting for another device (Trello «Ridisegno 17»)"],
   ["components/cloud/CloudPull.vue", "G03 in the starting scene (Trello «Ridisegno 17»)"],

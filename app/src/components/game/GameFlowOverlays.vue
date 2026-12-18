@@ -2,8 +2,8 @@
 // What the game flow shows over the game or the shell (Screens 04 «Avvio e chiusura del gioco»):
 // G01 starting (with G03, the saves coming down from Google Drive, and #195's wait for another
 // device), G02 cannot start, G06 the quick-menu hint, «Chiudere senza salvare?» (closeAsk.ts), G14
-// closing, the resume question, E04 the in-game save cannot be read, E11 the emulator stopped, E12
-// slower than normal. State in gameFlow.ts; App.vue reacts to the emitted choices.
+// closing, the resume question, E04 the in-game save cannot be read, E11 the emulator stopped (E12,
+// slower than normal, is the HUD's badge and Snackbar, not a Dialog). State in gameFlow.ts; App.vue reacts to the emitted choices.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import type { GameInfo } from '@/emu'
@@ -19,7 +19,6 @@ import GameScene from './GameScene.vue'
 import QuickMenuHint from './QuickMenuHint.vue'
 import ResumeDialog from './ResumeDialog.vue'
 import SaveBrokenDialog from './SaveBrokenDialog.vue'
-import SlowDialog from './SlowDialog.vue'
 import StartFailedDialog from './StartFailedDialog.vue'
 import { SCENE_STATUS } from './scene'
 
@@ -37,7 +36,6 @@ const emit = defineEmits<{
   crashCopy: []
   crashLibrary: []
   crashResume: []
-  slowClose: []
   brokenUse: []
   brokenPlay: []
   brokenClose: []
@@ -134,12 +132,5 @@ const sceneStatus = computed(() =>
     @copy="emit('crashCopy')"
     @library="emit('crashLibrary')"
     @resume="emit('crashResume')"
-  />
-
-  <SlowDialog
-    v-if="flow.slow"
-    :fps="flow.slow.fps"
-    :target="flow.slow.target"
-    @close="emit('slowClose')"
   />
 </template>
