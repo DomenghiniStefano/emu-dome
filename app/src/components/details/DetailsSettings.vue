@@ -14,7 +14,7 @@
 // Controller / keyboard: the shell's nav scope; the Dialog has its own while open (B cancels).
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { ArrowUpRight, Undo2 } from '@lucide/vue'
+import { ChevronRight, Undo2 } from '@lucide/vue'
 import type { LibraryGame, SettingKey } from '@/emu'
 import { Button, ButtonEmphasis, ButtonSize, ButtonTone } from '@/design-system/components/button'
 import { Dialog, DialogTone } from '@/design-system/components/dialog'
@@ -69,7 +69,7 @@ const askActions = computed(() => [
       :note="t('details.settings.note', { console: consoleName })"
     >
       <template #link>
-        <Link :placement="LinkPlacement.Standalone" :icon="ArrowUpRight" @click="emit('open')">
+        <Link :placement="LinkPlacement.Standalone" :icon="ChevronRight" @click="emit('open')">
           {{ t('details.settings.openAll') }}
         </Link>
       </template>

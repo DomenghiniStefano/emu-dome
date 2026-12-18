@@ -25,7 +25,7 @@ import { useGameUnavailable } from '@/composables/useGameUnavailable'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { DetailsHero, HeroForm } from '@/design-system/components/details-hero'
 import { sectionPageVariants } from '@/design-system/components/section-page/variants'
-import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/tabs'
+import { Tabs, TabsList, TabsOverflow, TabsTrigger } from '@/design-system/components/tabs'
 import { cn } from '@/design-system/lib/cn'
 import { playTimeLabel, whenLabel } from '@/i18n/labels'
 import { ambientGame } from '@/lib/ambient'
@@ -240,7 +240,8 @@ onMounted(async () => {
         :model-value="current"
         @update:model-value="selectTab"
       >
-        <TabsList :aria-label="t('details.tabsLabel')">
+        <!-- Four tabs do not fit the phone's 360: the row scrolls with its fades (Kit `--scroll`). -->
+        <TabsList :aria-label="t('details.tabsLabel')" :overflow="TabsOverflow.Scroll">
           <TabsTrigger v-for="tab in DETAILS_TABS" :key="tab" :value="tab">
             {{ t(`details.tabs.${tab}`) }}
           </TabsTrigger>
