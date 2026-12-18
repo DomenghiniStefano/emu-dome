@@ -736,3 +736,23 @@
 [data-layout='tv'] {
   --d-storage-trail: auto auto;
 }
+
+/* Ridisegno 16, pending (the r03 frames write them inline, unnamed): the game's details.
+   - `--d-details-saves-cols`: «Salvataggi», the quick saves beside the in-game save's card and
+     the backups (1fr · 420, TV 1fr · 760); the phone one column.
+   - `--d-details-files-cols`, `--d-details-files-gap`: «File», its two data cards side by side,
+     12 apart (TV scaled); the phone one column, the page's block gap. */
+:root {
+  --d-details-saves-cols: minmax(0, 1fr) 420px;
+  --d-details-files-cols: repeat(2, minmax(0, 1fr));
+  --d-details-files-gap: var(--spacing-3);
+}
+[data-density='touch'] {
+  --d-details-saves-cols: minmax(0, 1fr);
+  --d-details-files-cols: minmax(0, 1fr);
+  --d-details-files-gap: var(--d-block-gap);
+}
+[data-layout='tv'] {
+  --d-details-saves-cols: minmax(0, 1fr) calc(760px * var(--tv-scale));
+  --d-details-files-gap: calc(12px * var(--tv-scale));
+}
