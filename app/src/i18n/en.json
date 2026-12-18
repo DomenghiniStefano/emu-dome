@@ -2886,6 +2886,7 @@
     "padShortcuts": "Controller shortcuts",
     "usedAlso": "{button} uses {key} too.",
     "usedAlready": "{button} already uses {key}.",
+    "isModifier": "{key} is the shortcut button: choose another one.",
     "where": {
       "south": "at the bottom",
       "east": "on the right",

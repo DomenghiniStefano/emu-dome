@@ -94,4 +94,20 @@ describe('useBindingConflict', () => {
     await c.swap()
     expect(write).not.toHaveBeenCalled()
   })
+
+  it('refuses a forbidden source and names the row, until the next assignment', async () => {
+    const write = vi.fn(async () => {})
+    const c = useBindingConflict<Id, string>({
+      rows: () => rows,
+      write,
+      refuse: s => s === 'l3',
+    })
+    await c.assign('x', 'l3')
+    expect(write).not.toHaveBeenCalled()
+    expect(c.conflict.value).toBeNull()
+    expect(c.refused.value).toBe('x')
+    await c.assign('x', 'west')
+    expect(c.refused.value).toBeNull()
+    expect(write).toHaveBeenCalledWith({ x: 'west' })
+  })
 })

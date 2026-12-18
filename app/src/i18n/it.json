@@ -2883,6 +2883,7 @@
     "padShortcuts": "Scorciatoie del controller",
     "usedAlso": "{key} lo usa anche {button}.",
     "usedAlready": "{key} lo usa già {button}.",
+    "isModifier": "{key} è il pulsante delle scorciatoie: scegline un altro.",
     "where": {
       "south": "in basso",
       "east": "a destra",

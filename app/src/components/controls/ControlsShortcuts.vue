@@ -91,6 +91,7 @@ watch(
 
 function change(hotkey: HotkeyId) {
   conflict.value = null
+  refused.value = null
   if (capture.target.value === hotkey) return capture.stop()
   capture.start(hotkey)
 }
@@ -105,18 +106,21 @@ async function write(changes: Partial<Record<HotkeyId, Pos | null>>) {
 const binding = useBindingConflict({
   rows: () => rows.value.map(r => ({ id: r.hotkey, source: r.pos })),
   write,
+  // The shortcut button itself cannot be a shortcut: the row says so (`refusedText`).
+  refuse: pos => pos === modifier.value,
 })
-const { conflict, move, swap } = binding
-function assign(hotkey: HotkeyId, pos: Pos) {
-  // The shortcut button itself cannot be a shortcut.
-  if (pos !== modifier.value) return binding.assign(hotkey, pos)
-}
+const { conflict, refused, move, swap } = binding
+const assign = (hotkey: HotkeyId, pos: Pos) => binding.assign(hotkey, pos)
 /** A row's «Ripristina»: its default combo, asking like a capture when another row has it. */
 function resetRow(r: ComboRow) {
   conflict.value = null
+  refused.value = null
   if (r.default) void assign(r.hotkey, r.default)
   else void write({ [r.hotkey]: null })
 }
+const refusedText = computed(() =>
+  t('controls.isModifier', { key: posName(padFamily.value, modifier.value, false) }),
+)
 
 /** The keys of a row: the shortcut button and the one pressed with it. */
 const comboKeys = (pos: Pos | null) =>
@@ -170,6 +174,7 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void load())
           :modified="r.pos !== r.default"
           :soon="r.status === 'later'"
           :ds-only="r.status === 'dualScreen'"
+          :warning="refused === r.hotkey ? refusedText : undefined"
           :resolve="conflict && conflict.id === r.hotkey ? resolveText : undefined"
           @capture="change(r.hotkey)"
           @reset="resetRow(r)"
