@@ -1648,21 +1648,27 @@
     const GB = 1024 ** 3;
     const HOUR = 3600000;
     const mode = scenario.cloud ?? "out";
-    const signedIn = ["in", "conflict", "offline", "folder"].includes(mode);
+    // Ridisegno 23: "expired" (E08) and "full" (E09, Drive with no room left) too.
+    const signedIn = ["in", "conflict", "offline", "folder", "expired", "full"].includes(mode);
     const offline = { code: "cloudOffline" };
+    const failure = {
+      offline,
+      expired: { code: "cloudAccessExpired" },
+      full: { code: "cloudQuotaFull", params: { needed: 524288, available: 0 } },
+    };
     const status = {
       configured: mode !== "notConfigured",
       supported: true,
       signedIn,
       account: signedIn ? { name: "Stefano D.", email: null } : null,
-      quota: signedIn ? { limit: 15 * GB, usage: 5.6 * GB } : null,
+      quota: signedIn ? { limit: 15 * GB, usage: mode === "full" ? 15 * GB : 5.6 * GB } : null,
       emudomeBytes: signedIn ? 2.1 * GB : null,
       syncing: false,
       lastSync: signedIn ? FIXED - HOUR : null,
       syncedGames: signedIn ? 12 : 0,
       conflicts: mode === "conflict" ? ["nds:02"] : [],
       pending: [],
-      error: mode === "offline" ? offline : null,
+      error: failure[mode] ?? null,
       folder:
         signedIn && mode !== "folder"
           ? {

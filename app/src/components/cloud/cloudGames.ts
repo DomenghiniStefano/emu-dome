@@ -1,6 +1,6 @@
 // The Cloud section's games (#190; frames r10-y02 «Giochi»), as pure functions: one list of every
 // game, here or on Google Drive, each with where its file is («Su entrambi», «Solo qui», «Solo su
-// Drive», or «Due versioni» while its saves have two) and its action, sorted by title; all
+// Drive», or «Due versioni» while its saves have two) and its action, by place then title; all
 // computed here from the last list read from Drive (`cloud_games`) joined with the library, never
 // by asking Drive again.
 import type { CloudGame, LibraryGame } from '@/emu'
@@ -62,9 +62,14 @@ export function gamePlace(g: CloudGame): GamePlace {
 const byTitle = (a: CloudGame, b: CloudGame) =>
   fold(a.title).localeCompare(fold(b.title), 'en') || a.id.localeCompare(b.id, 'en')
 
-/** The list's rows: every game, by title. */
+/** The frame's order of the places: in both (two versions among them), only here, only on Drive. */
+const PLACE_ORDER: Record<GamePlace, number> = { both: 0, conflict: 0, here: 1, drive: 2 }
+
+/** The list's rows: every game, by place as the frame lists them, then by title. */
 export function cloudRows(games: readonly CloudGame[]): CloudGame[] {
-  return [...games].sort(byTitle)
+  return [...games].sort(
+    (a, b) => PLACE_ORDER[gamePlace(a)] - PLACE_ORDER[gamePlace(b)] || byTitle(a, b),
+  )
 }
 
 /** The other devices that have games in their library, with how many each (`CloudGame.devices`,

@@ -43,6 +43,7 @@ import {
   PAGE_SIDE,
   PAGE_SIDE_LEFT,
   PAGE_SIDE_RIGHT,
+  PAGE_TOP,
   ROOT,
   TABS,
   TABS_LIST,
@@ -122,7 +123,7 @@ onMounted(async () => {
         @sign-in="account.signIn"
       />
       <template v-else>
-        <div :class="place === 'side' && PAGE_SIDE_LEFT">
+        <div :class="[PAGE_TOP, place === 'side' && PAGE_SIDE_LEFT]">
           <CloudAccount
             v-if="place === 'phone' || place === 'side'"
             row

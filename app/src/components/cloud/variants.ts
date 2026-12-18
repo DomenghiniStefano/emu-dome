@@ -8,8 +8,9 @@ export const ROOT = 'flex min-h-0 flex-1'
  * 300 column on the left, the tabs and their panel beside it, 24 apart. */
 export const PAGE_SIDE =
   'touch:landscape:grid touch:landscape:grid-cols-library-side touch:landscape:items-start touch:landscape:gap-x-6'
-export const PAGE_SIDE_LEFT =
-  'touch:landscape:col-start-1 touch:landscape:flex touch:landscape:flex-col touch:landscape:gap-2'
+/** The account line over the status card, 8 apart (the phone upright too, r10-y02 p). */
+export const PAGE_TOP = 'flex flex-col gap-2'
+export const PAGE_SIDE_LEFT = 'touch:landscape:col-start-1'
 export const PAGE_SIDE_RIGHT =
   'touch:landscape:col-start-2 touch:landscape:row-start-1 touch:landscape:row-span-2'
 

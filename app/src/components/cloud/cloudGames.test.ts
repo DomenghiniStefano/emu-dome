@@ -35,12 +35,12 @@ const conflict = game({ id: id('a4'), title: 'Zelda', console: 'nds', state: 'co
 const ALL = [both, onlyDrive, conflict, onlyHere]
 
 describe('cloudRows', () => {
-  it('lists every game, here or on Drive, by title', () => {
+  it('lists every game: in both places (two versions too), only here, only on Drive, by title', () => {
     expect(cloudRows(ALL).map(g => g.title)).toEqual([
       'Advance Wars',
-      'Golden Sun',
-      'Metroid Fusion',
       'Zelda',
+      'Metroid Fusion',
+      'Golden Sun',
     ])
   })
 
