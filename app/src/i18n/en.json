@@ -509,16 +509,11 @@
       }
     },
     "conflict": {
-      "title": "{title} has two versions of the same save",
-      "text": "It changed both here and on {device} since the last sync. Choose which one to continue with: the other stays among the backups.",
-      "otherDevice": "the other device",
+      "title": "Two versions of the save of “{title}”",
+      "text": "Choose which one to keep. The other stays among the backups.",
       "otherName": "Other device",
-      "versions": "Versions of the save",
-      "meta": "{when} · {time}",
-      "continueHere": "Continue with this device",
-      "continueWith": "Continue with {device}",
-      "keepBoth": "Keep both",
-      "thisDevice": "This device"
+      "unknown": "—",
+      "later": "Decide later"
     },
     "inUse": {
       "title": "{title} is open on {device}",
@@ -3176,15 +3171,9 @@
       "pickTitle": "Choose the game"
     },
     "conflict": {
-      "title": "Two versions of the same save",
-      "text": "{title} was saved on two devices since the last sync. Choose which one to use: the other stays among the backups.",
       "saved": "Saved",
       "playTime": "Play time",
-      "size": "Size",
-      "newest": "Newest",
-      "keepThis": "Keep this one",
-      "keepBoth": "Keep both",
-      "later": "Decide later, open this device’s version"
+      "size": "Size"
     },
     "slotMore": "More actions for the slot",
     "importOne": "Import a save…",

@@ -5,7 +5,6 @@
 // does, which nothing shows.
 import { createToasts, provideToasts } from '@/composables/useToasts'
 import PresetConfirmSection from './PresetConfirmSection.vue'
-import SaveConflictSection from './SaveConflictSection.vue'
 import SettingRowBlocksSection from './SettingRowBlocksSection.vue'
 import SettingRowControlsSection from './SettingRowControlsSection.vue'
 import SettingRowStatesSection from './SettingRowStatesSection.vue'
@@ -23,6 +22,5 @@ provideToasts(createToasts())
     <SettingsScopeBarSection />
     <PresetConfirmSection />
     <SlotTileSection />
-    <SaveConflictSection />
   </div>
 </template>

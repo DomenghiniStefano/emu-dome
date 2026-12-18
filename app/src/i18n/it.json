@@ -509,16 +509,11 @@
       }
     },
     "conflict": {
-      "title": "{title} ha due versioni dello stesso salvataggio",
-      "text": "È cambiato sia qui sia su {device} dopo l’ultima sincronizzazione. Scegli con quale continuare: l’altra resta tra i backup.",
-      "otherDevice": "l’altro dispositivo",
+      "title": "Due versioni del salvataggio di «{title}»",
+      "text": "Scegli quale tenere. L’altra resta tra i backup.",
       "otherName": "Altro dispositivo",
-      "versions": "Versioni del salvataggio",
-      "meta": "{when} · {time}",
-      "continueHere": "Continua con questo dispositivo",
-      "continueWith": "Continua con {device}",
-      "keepBoth": "Tieni entrambe",
-      "thisDevice": "Questo dispositivo"
+      "unknown": "—",
+      "later": "Decidi dopo"
     },
     "inUse": {
       "title": "{title} è aperto su {device}",
@@ -3176,15 +3171,9 @@
       "pickTitle": "Scegli il gioco"
     },
     "conflict": {
-      "title": "Due versioni dello stesso salvataggio",
-      "text": "{title} è stato salvato su due dispositivi dopo l’ultima sincronizzazione. Scegli quale usare: l’altra resta tra i backup.",
       "saved": "Salvato",
       "playTime": "Tempo di gioco",
-      "size": "Dimensione",
-      "newest": "Più recente",
-      "keepThis": "Tieni questa",
-      "keepBoth": "Tienile entrambe",
-      "later": "Decidi dopo, apro la versione di questo dispositivo"
+      "size": "Dimensione"
     },
     "slotMore": "Altre azioni per lo slot",
     "importOne": "Importa un salvataggio…",
