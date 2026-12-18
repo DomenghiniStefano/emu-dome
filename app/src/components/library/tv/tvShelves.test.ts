@@ -4,7 +4,6 @@ import {
   SHELF_PAGE,
   TV_CONTINUE_COUNT,
   firstShelfLimit,
-  nearestCover,
   shelfLimitAfter,
   shelfTitle,
   tvShelves,
@@ -93,13 +92,5 @@ describe('shelf window', () => {
     expect(shelfLimitAfter(30, 25, 100)).toBe(60)
     expect(shelfLimitAfter(90, 88, 100)).toBe(100)
     expect(shelfLimitAfter(100, 99, 100)).toBe(100)
-  })
-})
-
-describe('nearestCover', () => {
-  it('lands on the cover nearest the one left', () => {
-    expect(nearestCover([100, 300, 500], 320)).toBe(1)
-    expect(nearestCover([100, 300, 500], 900)).toBe(2)
-    expect(nearestCover([], 10)).toBeNull()
   })
 })

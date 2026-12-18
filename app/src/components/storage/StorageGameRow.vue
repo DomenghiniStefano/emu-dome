@@ -54,13 +54,7 @@ const where = computed(() => {
   <li
     class="flex items-center gap-legacy-8 px-legacy-10 py-legacy-6 not-first:border-t not-first:border-legacy-line"
   >
-    <GameCover
-      class="flex-none"
-      :game="cover"
-      :size="CoverSize.Thumb"
-      :badge="false"
-      :title="false"
-    />
+    <GameCover class="flex-none" :game="cover" :size="CoverSize.Thumb" :title="false" />
     <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
       <span class="truncate font-legacy-medium">{{ game.title }}</span>
       <span

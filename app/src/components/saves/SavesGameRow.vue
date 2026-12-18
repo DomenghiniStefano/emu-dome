@@ -18,13 +18,7 @@ defineProps<{
 
 <template>
   <Card :variant="CardVariant.ListItem" as="button" :selected="selected">
-    <GameCover
-      :size="CoverSize.Thumb"
-      class="flex-none"
-      :game="game"
-      :badge="false"
-      :title="false"
-    />
+    <GameCover :size="CoverSize.Thumb" class="flex-none" :game="game" :title="false" />
     <span class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
       <span class="font-legacy-medium wrap-anywhere">{{ game.title }}</span>
       <span

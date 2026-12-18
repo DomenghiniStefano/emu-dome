@@ -20,16 +20,12 @@ const props = withDefaults(
   defineProps<{
     game: CoverGame
     size?: CoverSize
-    /** Kept for its callers: the Kit draws no console badge on a cover. */
-    badge?: boolean
     /** The name on a cover without a picture, where nothing beside it says it. */
     title?: boolean
     missing?: boolean
-    /** Kept for its callers: the Kit writes the versions beside the cover. */
-    versions?: number
     class?: HTMLAttributes['class']
   }>(),
-  { size: CoverSize.Fill, badge: true, title: true, missing: false, versions: 0, class: undefined },
+  { size: CoverSize.Fill, title: true, missing: false, class: undefined },
 )
 
 const KIT_SIZE: Record<CoverSize, KitSize> = {

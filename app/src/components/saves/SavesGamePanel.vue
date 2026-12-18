@@ -59,13 +59,7 @@ const inGameLine = computed(() =>
       <div
         class="flex min-w-legacy-0 flex-1 items-center gap-legacy-12 touch:basis-legacy-hero-text"
       >
-        <GameCover
-          :size="CoverSize.Row"
-          class="flex-none"
-          :game="game"
-          :badge="false"
-          :title="false"
-        />
+        <GameCover :size="CoverSize.Row" class="flex-none" :game="game" :title="false" />
         <div class="min-w-legacy-0 flex-1">
           <Heading>{{ game.title }}</Heading>
           <div class="text-legacy-ink-muted tabular-nums">

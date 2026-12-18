@@ -57,7 +57,6 @@ const turning = computed(() => props.busy && transfer.value === null)
       class="flex-none"
       :game="cover"
       :size="CoverSize.Thumb"
-      :badge="false"
       :title="false"
       :missing="!game.here"
     />

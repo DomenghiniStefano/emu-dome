@@ -53,10 +53,10 @@ const FAVOURITE = { ...N3DS_USER, favourite: true }
         aprendo i suoi dettagli la copertina grande torna piena, uguale a quella di un gioco
         avviabile. Lo dicono solo «Riprendi» sbiadito e la riga arancione piccola sotto i pulsanti.
         <template #current>
-          <GameCover :game="GBC_MISSING" :size="CoverSize.Hero" :badge="false" />
+          <GameCover :game="GBC_MISSING" :size="CoverSize.Hero" />
         </template>
         <template #proposed>
-          <GameCover :game="GBC_MISSING" :size="CoverSize.Hero" :badge="false" missing />
+          <GameCover :game="GBC_MISSING" :size="CoverSize.Hero" missing />
         </template>
         <template #solution>
           in <code>details/DetailsHero.vue</code> passare <code>:missing="!game.available"</code>
@@ -72,10 +72,10 @@ const FAVOURITE = { ...N3DS_USER, favourite: true }
         titolo grande della pagina. Con un titolo lungo i due blocchi di testo si affiancano uguali
         (vedi «Never played, long title» sopra).
         <template #current>
-          <GameCover :game="GB_LONG" :size="CoverSize.Hero" :badge="false" />
+          <GameCover :game="GB_LONG" :size="CoverSize.Hero" />
         </template>
         <template #proposed>
-          <GameCover :game="GB_LONG" :size="CoverSize.Hero" :badge="false" :title="false" />
+          <GameCover :game="GB_LONG" :size="CoverSize.Hero" :title="false" />
         </template>
         <template #solution>
           in <code>details/DetailsHero.vue</code> <code>:title="false"</code> sulla copertina Hero:

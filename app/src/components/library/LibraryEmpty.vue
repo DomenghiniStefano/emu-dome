@@ -3,8 +3,8 @@
 // cartella…» (the High: the view has no other; the backend adds and scans it) and «Apri un file…»
 // (each file joins on its own: where Android refuses a folder, Download, its files can still be
 // chosen), the consoles at its foot. On the desktop framed, where games and folders can be dragged
-// (`dropping` while a drag is over the window, App.vue's); on the phone and in TV the page's shape,
-// nothing to drag. A library that could not be read says so under it.
+// (the drop scrim, LibraryDropTarget, covers the page meanwhile); on the phone and in TV the page's
+// shape, nothing to drag. A library that could not be read says so under it.
 import { FilePlus, FolderOpen, Library } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
