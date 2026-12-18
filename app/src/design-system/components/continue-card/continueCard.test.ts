@@ -60,6 +60,17 @@ describe('ContinueCard', () => {
     expect(document.activeElement).toBe(button(lead))
   })
 
+  it('in TV (no button) the first focus is the most recent card, where A resumes', async () => {
+    document.documentElement.dataset.layout = 'tv'
+    try {
+      const root = await scope(() => [h(ContinueCard, { ...game, from: 'Slot 3', lead: true })])
+      focusInitial(root)
+      expect(document.activeElement).toBe(root.querySelector('[data-slot="ed-continue__open"]'))
+    } finally {
+      delete document.documentElement.dataset.layout
+    }
+  })
+
   it('the card opens the details; in TV A on it resumes', async () => {
     const onOpen = vi.fn()
     const onPlay = vi.fn()

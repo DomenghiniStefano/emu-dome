@@ -6,7 +6,7 @@
 //
 // - One action: «Riprendi» when there is somewhere to resume from (`from`), else «Gioca»; High on
 //   the most recent game (`lead`, the first card: the Library's one accent, and the page's first
-//   focus, `data-nav-initial`), Medium on the others.
+//   focus, `data-nav-initial`: in TV its link, A resuming), Medium on the others.
 //   It takes the name as its description.
 // - The whole card opens the details (its name is the link, `ed-continue__open`); the button sits
 //   above it. In TV there is no button: A on the card resumes (or plays).
@@ -64,7 +64,9 @@ const describedby = computed(() => (props.missing ? `${ids.title} ${ids.warning}
 // can change while the card is shown).
 const inTv = (el: Element | null | undefined) => !!el?.closest('[data-layout="tv"]')
 const link = useTemplateRef<HTMLElement>('link')
-const tv = ref(false)
+// The app's TV mode is on the root from the first render (the first focus reads it); a Kit sample's
+// TV container is found once mounted.
+const tv = ref(document.documentElement.dataset.layout === 'tv')
 onMounted(() => (tv.value = inTv(link.value)))
 const resumes = computed(() => tv.value && !props.missing)
 const linkName = computed(() =>
@@ -114,6 +116,7 @@ function open(e: MouseEvent) {
           :class="CONTINUE_OPEN"
           ref="link"
           :aria-label="linkName"
+          :data-nav-initial="lead && tv ? '' : undefined"
           @focus="tv = inTv(link)"
           @click="open"
         >
@@ -130,7 +133,7 @@ function open(e: MouseEvent) {
           :icon="Play"
           :aria-describedby="describedby"
           :disabled="missing !== undefined"
-          :data-nav-initial="lead ? '' : undefined"
+          :data-nav-initial="lead && !tv ? '' : undefined"
           @click="emit('play')"
           >{{ from ? texts.gameResume : texts.gamePlay }}</Button
         >

@@ -2,15 +2,14 @@
 // «Continua a giocare» (Kit «ContinueCard», r02 L01): the games played last, whatever the filters,
 // the most recent first. Each card: the newest save's picture, «GBA · 3 h · ieri», «Riprendi» from
 // where its newest save is (or «Gioca» with nothing saved), «Riparte da: …»; «Riprendi» High on the
-// first card only (`lead`: the Library's one accent and first focus; in TV the cards have no button,
-// so none leads: the desk view in TV with the hidden games shown). The card opens
+// first card only (`lead`: the Library's one accent and first focus; in TV, the desk view with the
+// hidden games shown, the card's link, A resuming). The card opens
 // the game's saves; a game that cannot be reached says why and its button is unavailable.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ContinueCard, ContinueCards } from '@/design-system/components/continue-card'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import type { LibraryGame } from '@/emu'
-import { uiMode } from '@/composables/useUiMode'
 import { lastPlayedLabel, playTimeLabel } from '@/i18n/labels'
 import type { ResumePoint } from '@/lib/gameDetails'
 import { library } from '@/lib/library'
@@ -59,7 +58,7 @@ const cards = computed(() =>
         :shot="c.shot"
         :meta="c.meta"
         :from="c.from"
-        :lead="i === 0 && !uiMode.tv"
+        :lead="i === 0"
         :missing="c.missing"
         @open="emit('openSaves', c.game)"
         @play="emit('resume', c.game)"
