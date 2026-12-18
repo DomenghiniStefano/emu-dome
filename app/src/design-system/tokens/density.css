@@ -723,3 +723,16 @@
   --safe-r: env(safe-area-inset-right, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
 }
+
+/* Ridisegno 26: «Spazio»'s game rows, the end of each row (not a Kit name: r12-t01-spazio-d writes
+   `grid-template-columns: 72px 236px` inline): the size and the action in one column each down the
+   list. On the phone and in TV (no frame) each row's own widths. */
+:root,
+[data-density],
+[data-layout] {
+  --d-storage-trail: 72px 236px;
+}
+[data-density='touch'],
+[data-layout='tv'] {
+  --d-storage-trail: auto auto;
+}

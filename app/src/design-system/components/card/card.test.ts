@@ -90,4 +90,20 @@ describe('ChoiceCard', () => {
     const root = await scope(() => [h(ChoiceCard, { title: 'x' })])
     expect(root.querySelector('button')?.hasAttribute('title')).toBe(false)
   })
+
+  it('Ridisegno 26: `checked` makes it a checkbox A toggles; under a group the group decides', async () => {
+    const on = ref(false)
+    const root = await scope(() => [
+      h(ChoiceCard, { text: '12 nov', checked: on.value, onClick: () => (on.value = !on.value) }),
+    ])
+    const card = root.querySelector<HTMLElement>('[data-card="choice"]')!
+    expect(card.getAttribute('role')).toBe('checkbox')
+    expect(card.querySelector('[data-slot="ed-card__title"]')).toBeNull()
+    dispatchNav('confirm')
+    await nextTick()
+    expect(card.getAttribute('aria-checked')).toBe('true')
+    expect(card.getAttribute('data-state')).toBe('checked')
+    const { cards } = await group()
+    expect(cards[1]?.getAttribute('role')).toBe('radio')
+  })
 })
