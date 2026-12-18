@@ -372,6 +372,18 @@ pub fn pick_file(app: &tauri::AppHandle, filter: &str, extensions: &[&str]) -> O
     imp::pick_file(app, filter, extensions)
 }
 
+/// Asks the user for one file of any type (a BIOS dump has no fixed extension). `None` when the
+/// user cancels, or where no file-path picker exists yet (Android: logged).
+pub fn pick_any_file(app: &tauri::AppHandle) -> Option<PathBuf> {
+    imp::pick_any_file(app)
+}
+
+/// Asks the user for a folder, as a path. `None` when the user cancels, or on Android (logged),
+/// which picks document trees ([`pick_document_tree`]).
+pub fn pick_folder(app: &tauri::AppHandle) -> Option<PathBuf> {
+    imp::pick_folder(app)
+}
+
 /// The file dialog for several files with `extensions` (the desktop's «Aggiungi dei file»):
 /// the paths picked, empty when cancelled. Blocks until the user answers. Empty on Android,
 /// which picks documents ([`pick_documents`]).

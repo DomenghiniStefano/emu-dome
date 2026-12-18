@@ -19,7 +19,7 @@ export function isFlush(place: Place, showingDetails: boolean): boolean {
  */
 export function isTvLaidOut(place: Place, showingDetails: boolean): boolean {
   if (showingDetails) return true
-  return place === 'library' || place === 'settings' || place === 'saves'
+  return place === 'library' || place === 'settings' || place === 'saves' || place === 'controls'
 }
 
 /**

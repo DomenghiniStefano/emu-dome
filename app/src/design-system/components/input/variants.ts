@@ -21,10 +21,13 @@ export type InputType = (typeof InputType)[keyof typeof InputType]
 export const INPUT_EL =
   'h-full min-w-0 flex-1 border-0 bg-transparent p-0 font-inherit text-inherit outline-none search-cancel-none placeholder:text-ink-muted disabled:cursor-not-allowed'
 
-// Ridisegno 11: the palette's box (bundle.css `.ed-input--palette`): a large control tall, no edge
-// or fill, square (the panel's edge), the label's size, 16 · 16 · 24 in; the lens the solo icon.
+// Ridisegno 11: the palette's box (bundle.css `.ed-input--palette`): a large control tall, the
+// label's size on the body's line, 16 · 16 · 24 in; the lens the solo icon. As the Kit renders
+// it after cascade: the field's `tonal` fill (1438) and a text field's `outline` edge (1439, which
+// outweighs 1191's line colour), square against the panel's edge (1191); on the phone, beside
+// «Chiudi la ricerca», no edge and the field's radius (1220, 1438).
 export const INPUT_PALETTE =
-  'h-(--d-ctl-lg) flex-1 rounded-none border-transparent bg-transparent px-(--d-pad-x) text-(length:--d-label-fs) leading-(--d-label-lh)'
+  'h-(--d-ctl-lg) flex-1 rounded-none border-outline bg-tonal px-(--d-pad-x) text-(length:--d-label-fs) leading-(--d-body-lh) touch:rounded-(--d-r-field) touch:border-0'
 export const INPUT_PALETTE_ICON = 'icon size-(--d-icon-solo) text-ink-muted'
 
 // The box while its input is unavailable (`disabled`, a form's field: PATTERNS «Non disponibile»).

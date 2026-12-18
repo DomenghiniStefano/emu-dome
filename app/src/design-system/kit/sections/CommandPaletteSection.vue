@@ -2,14 +2,18 @@
 // Kit «CommandPalette» (project/components/CommandPalette/preview.html): the panel at rest over
 // its veil (results with the found part in bold, a setting's value, no results), the phone's full
 // screen, TV with the keys' bar. The open dialog (Ctrl K) is the same panel under Reka's Dialog.
-// Each sample only at its own density. Fake data.
+// Each sample only at its own density. Fake data. On the desktop a button opens it as the
+// dialog, for the controller's round (scripts/headless/kit-nav.mjs).
 import { ref } from 'vue'
-import { Monitor, Play, Settings, SlidersHorizontal } from '@lucide/vue'
+import { Monitor, Play, Search, Settings, SlidersHorizontal } from '@lucide/vue'
+import { Button } from '@/design-system/components/button'
 import {
+  CommandPalette,
   CommandPalettePanel,
   PaletteGroup,
   type PaletteItem,
 } from '@/design-system/components/command-palette'
+import { CoverSize, GameCover } from '@/design-system/components/game-cover'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
 
 const kit = useKit()
@@ -21,7 +25,9 @@ const ex = 'flex flex-col items-start gap-2'
 const cap = 'mt-1 max-w-lg font-mono text-caption text-ink-faint'
 // The veil over a page, as the open search lies on it.
 const veil = 'relative flex flex-col items-center overflow-hidden rounded-lg bg-scrim py-10'
-const thumb = 'block h-8 w-6 rounded-xs bg-cover-1 tv:h-14 tv:w-10'
+// A game's lead: the cover's thumbnail, as the card draws it (`ed-cover--thumb`, colour #3d4a6d).
+const THUMB_TITLE = 'Pocket Quest'
+const THUMB_COLOR = '#3d4a6d'
 const size = (w: number, h?: number) => ({ width: `${w}px`, height: h ? `${h}px` : undefined })
 
 const pocket: PaletteItem[] = [
@@ -70,6 +76,8 @@ const q1 = ref('Pocket')
 const q2 = ref('Effetto')
 const q3 = ref('Astro Pilota')
 const go = () => {}
+const open = ref(false)
+const q4 = ref('Pocket')
 </script>
 
 <template>
@@ -79,7 +87,9 @@ const go = () => {}
       <div :class="ex">
         <div :class="veil" :style="size(680)">
           <CommandPalettePanel v-model:query="q1" :items="pocket" @open="go" @close="go">
-            <template #lead><span :class="thumb" aria-hidden="true" /></template>
+            <template #lead
+              ><GameCover :title="THUMB_TITLE" :color="THUMB_COLOR" :size="CoverSize.Thumb"
+            /></template>
           </CommandPalettePanel>
         </div>
         <span :class="cap"
@@ -101,6 +111,16 @@ const go = () => {}
         </div>
         <span :class="cap">Nessun risultato: cosa si può cercare; resta solo Esc</span>
       </div>
+      <div :class="ex">
+        <Button :icon="Search" @click="open = true">Apri la ricerca</Button>
+        <CommandPalette
+          v-model:open="open"
+          v-model:query="q4"
+          :items="pocket"
+          @open-item="open = false"
+        />
+        <span :class="cap">Aperta (Ctrl K): lo stesso pannello nel Dialog</span>
+      </div>
     </div>
   </section>
   <section v-if="kit.density === KitDensity.Touch" :class="block">
@@ -111,7 +131,9 @@ const go = () => {}
         :style="size(360, 520)"
       >
         <CommandPalettePanel v-model:query="q1" :items="pocket" @open="go" @close="go">
-          <template #lead><span :class="thumb" aria-hidden="true" /></template>
+          <template #lead
+            ><GameCover :title="THUMB_TITLE" :color="THUMB_COLOR" :size="CoverSize.Thumb"
+          /></template>
         </CommandPalettePanel>
       </div>
       <span :class="cap"
@@ -125,7 +147,9 @@ const go = () => {}
     <div :class="ex">
       <div :class="veil" :style="size(1392, 900)">
         <CommandPalettePanel v-model:query="q1" :items="pocket" @open="go" @close="go">
-          <template #lead><span :class="thumb" aria-hidden="true" /></template>
+          <template #lead
+            ><GameCover :title="THUMB_TITLE" :color="THUMB_COLOR" :size="CoverSize.Thumb"
+          /></template>
         </CommandPalettePanel>
       </div>
       <span :class="cap"

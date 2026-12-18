@@ -168,5 +168,36 @@ function queue() {
       >In basso al centro dentro l’area sicura, sopra la ButtonBar; non prende il focus, nessuna
       azione.</span
     >
+    <!-- Ridisegno 17: `lasting`, the Drive push after a game (r04-g14-invio-a-google-drive). -->
+    <div :class="stage" :style="size(960, 300)">
+      <div :class="tvAt">
+        <Snackbar
+          text="Salvataggi non caricati · Nessuna connessione. Premi Riprova quando torni online."
+          :tone="SnackbarTone.Error"
+          :action="retry"
+          :form="SnackbarHostForm.Tv"
+          lasting
+        />
+      </div>
+    </div>
+    <span :class="cap"
+      >lasting (l’invio a Drive dopo un gioco): resta finché la chiudi, Riprova e la × anche in TV,
+      raggiungibili col controller; nessun role="alert" (parla l’host)</span
+    >
+  </section>
+  <section v-if="kit.density === KitDensity.Desktop" :class="block">
+    <h3 :class="head">lasting · di nuovo in corso</h3>
+    <div :class="stage" :style="size(720, 160)">
+      <div :class="deskAt">
+        <Snackbar
+          text="Invio dei salvataggi a Google Drive · 3,2 MB di 19 MB"
+          busy
+          :action="{ ...retry, busy: true }"
+          :form="SnackbarHostForm.Desk"
+          lasting
+        />
+      </div>
+    </div>
+    <span :class="cap">Dopo Riprova: la rotella, Riprova che gira e la × per chiuderla</span>
   </section>
 </template>

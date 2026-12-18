@@ -471,8 +471,8 @@
       "thisDevice": "This device"
     },
     "inUse": {
-      "title": "{title} is open on {device}",
-      "text": "For {n} minute. Close it there and the saves come here by themselves. If you play here too, you’ll have to choose which saves to keep. | For {n} minutes. Close it there and the saves come here by themselves. If you play here too, you’ll have to choose which saves to keep.",
+      "title": "“{title}” is open on {device}",
+      "text": "For {n} minute. If you play here too, you may have to choose which save to keep later. | For {n} minutes. If you play here too, you may have to choose which save to keep later.",
       "cancel": "Cancel",
       "play": "Play anyway",
       "wait": "Wait",
@@ -486,14 +486,12 @@
       "cancel": "Cancel"
     },
     "pushBar": {
-      "pushing": "Uploading the saves of {title}",
-      "starting": "Getting the files ready",
-      "amount": "{done} of {total}",
+      "sending": "Sending the saves to Google Drive · you can go on",
+      "sendingAmount": "Sending the saves to Google Drive · {done} of {total}",
       "done": "Saves on Drive",
       "doneText": "{title} · you can go on on another device",
       "failed": "Saves not uploaded",
       "retry": "Retry",
-      "dismiss": "Close",
       "reason": {
         "offline": "No connection. Press Retry once you are back online.",
         "timedOut": "Google Drive is not answering. Press Retry in a moment.",
@@ -509,7 +507,7 @@
     },
     "pull": {
       "checking": "Checking your saves on Drive…",
-      "text": "Downloading the newest saves…",
+      "text": "Downloading the newest saves",
       "skip": "Play without waiting",
       "skipped": "Starting with this device’s saves…"
     },
@@ -2643,9 +2641,9 @@
     "savingHint": "· don’t turn off",
     "saved": "Saved",
     "timeoutTitle": "Saving is taking longer",
-    "timeoutText": "Wait for it to finish. If you close now you lose the progress since your last save.",
-    "failedTitle": "Your progress wasn’t saved",
-    "failedText": "If you close now, the progress since your last save is lost.",
+    "timeoutText": "If you close now, you lose the progress since your last save.",
+    "failedTitle": "Saving failed",
+    "failedText": "The progress since your last save is lost.",
     "wait": "Wait",
     "closeAnyway": "Close without saving"
   },
@@ -2664,7 +2662,7 @@
       "title": "Lid closed"
     },
     "starting": "Starting",
-    "startFailed": "Can’t start {title}",
+    "startFailed": "Can’t start “{title}”",
     "untitledGame": "this game",
     "gotIt": "Got it",
     "hintEsc": "Esc",
@@ -2672,33 +2670,31 @@
     "hintHome": "Home",
     "hintText": "for the quick menu",
     "closing": "Closing {title}",
-    "stepAuto": "Automatic save",
-    "stepQuick": "Save to the quick slot",
+    "stepAuto": "Automatic slot",
+    "stepQuick": "Quick slot",
     "stepInGame": "In-game save",
-    "resumeTitle": "Do you want to resume where you left off?",
+    "resumeTitle": "Resume where you left off?",
+    "resumeMeta": "{title} · {console}",
+    "resumeWhenAuto": "The automatic save is from {when}.",
+    "resumeWhenLatest": "The latest save is from {when}.",
     "resume": "Resume",
     "restart": "Start from the in-game save",
     "loadBlock": {
       "vulkanNoTitleId": "Loading is off for this game: with Vulkan, the 3DS emulator crashes when it loads a homebrew state. You can still save."
     },
-    "crashTitle": "The game stopped because of an error",
+    "crashTitle": "The game stopped",
     "crashText": "The {console} emulator stopped responding.",
     "crashSaved": "The automatic save from {when} is safe.",
     "crashNoSave": "This game has no automatic save yet.",
     "copyDetails": "Copy the details for a report",
     "detailsCopied": "Details copied",
     "backToLibrary": "Back to the library",
-    "resumeAuto": "Resume from the latest save",
-    "slowTitle": "The game runs slower than normal ({fps} FPS of {target})",
-    "slowText": "This device struggles to keep the game at the right speed. The “{preset}” preset lightens the settings of every game.",
-    "slowApply": "Apply “{preset}”",
-    "notNow": "Not now",
-    "brokenTitle": "{title}’s save can’t be read",
-    "brokenText": "We can’t read the save of {game}. We set it aside: you can start again from the latest backup, from {date}.",
-    "brokenNoBackup": "We can’t read the save of {game}. We set it aside.",
+    "resumeAuto": "Resume from the automatic save",
+    "brokenTitle": "The save of “{title}” can’t be read",
+    "brokenText": "It was set aside. The latest backup is from {date}.",
+    "brokenNoBackup": "It was set aside. Without a save the game starts from the beginning.",
     "brokenUse": "Use the backup",
     "brokenPlay": "Play without a save",
-    "close": "Close",
     "unsaved": {
       "title": "Close without saving?",
       "textResume": "You will resume from your most recent save, made {when}.",
@@ -2854,47 +2850,51 @@
     "keyboard": "Keyboard",
     "keyboardDetail": "Always available",
     "connected": "Connected",
-    "devices": "Devices",
-    "tabsLabel": "Device sections",
+    "devices": "Controller to use",
+    "devicesKeyboard": "Device to use",
+    "lead": {
+      "both": "Which button or key does what",
+      "pad": "Which button does what",
+      "keys": "Which key does what"
+    },
+    "noPadHelp": "No controller connected. Connect one with a cable or over Bluetooth: EmuDome recognises it by itself.",
+    "tabsLabel": "Controller",
     "tab": {
-      "remap": "Button remapping",
+      "remap": "Remap",
       "shortcuts": "Shortcuts",
       "sticks": "Sticks and triggers"
     },
     "e05": {
       "title": "No controller connected",
-      "lead": "Connect a controller with a cable or over Bluetooth: EmuDome recognises it by itself. Meanwhile you can play with the keyboard.",
-      "leadTouch": "Connect a controller with a cable or over Bluetooth: EmuDome recognises it by itself. Meanwhile you can play with the touch controls.",
-      "keyboard": "See the keyboard keys"
+      "text": "Connect it with a cable or over Bluetooth: EmuDome recognises it by itself."
     },
     "levelGame": "This game only",
-    "appliesTo": "Applies to",
-    "ab": {
-      "nintendo": "Like on Nintendo",
-      "printed": "As printed"
-    },
-    "inGame": "IN THE GAME",
-    "onPad": "ON THE CONTROLLER",
-    "onKeyboard": "ON THE KEYBOARD",
-    "changeButton": "{button}: {source}. Press to change it",
-    "pressButton": "Press a button… {n}",
-    "pressKey": "Press a key… {n}",
-    "usedTwice": "Also used by another",
-    "conflict": "{source} is already used for {button}. Swap them?",
-    "swap": "Swap",
-    "cancel": "Cancel",
-    "tester": "TEST YOUR BUTTONS",
-    "testerHint": "Press a button to see what it does in the game. Click a row to change it.",
     "captureHintPad": "Press the button to use for “{button}”. Hold {back} for a second to cancel.",
     "captureHintKey": "Press the key to use for “{button}”. Hold {back} for a second to cancel.",
-    "noPress": "No button pressed",
-    "otherActions": "OTHER ACTIONS",
+    "otherActions": "Other actions",
+    "menus": "Menus",
     "restoreDefaults": "Restore the default buttons",
     "copyFrom": "Copy from another controller…",
     "turbo": "Rapid fire (turbo)…",
-    "assigned": "{source} assigned to {button}",
-    "pressInGame": "{source} → in the game: {button}",
-    "pressUnused": "{source} → not used in the game",
+    "soon": "They come with a future update.",
+    "remapTitle": "Button remapping",
+    "gameKeys": "Game buttons",
+    "padShortcuts": "Controller shortcuts",
+    "usedAlso": "{button} uses {key} too.",
+    "usedAlready": "{button} already uses {key}.",
+    "isModifier": "{key} is the shortcut button: choose another one.",
+    "where": {
+      "south": "at the bottom",
+      "east": "on the right",
+      "west": "on the left",
+      "north": "at the top"
+    },
+    "scope": {
+      "globalShort": "All",
+      "globalHint": "The starting value",
+      "consoleHint": "Only {console} games",
+      "gameShort": "Game"
+    },
     "none": "None",
     "withSide": "{name} ({side})",
     "combo": "{modifier} + {button}",
@@ -3029,42 +3029,28 @@
       "inputdisplay": "Input display"
     },
     "modNote": "No GBA, DS or 3DS game uses L3, so it never gets in the way. The Home button always opens the quick menu.",
-    "menuCombo": "Home, or {combo}",
-    "changeShortcut": "Change the shortcut: {action}",
-    "change": "Change",
-    "comboConflict": "{source} is already used for “{action}”. Swap them?",
-    "badge": {
-      "soon": "In a future update",
-      "nds": "With Nintendo DS"
-    },
     "keys": {
       "fullscreen": "Full screen",
       "keytable": "All keys",
       "inputdisplay": "Input display"
     },
-    "keyboardOnly": "Keyboard: {key}",
     "stickLabel": "Current position of the left stick",
-    "stickHint": "Move the stick: the dashed circle is the dead zone, the purple dot its current position.",
+    "stickHint": "Move the stick: the dashed circle is the dead zone, the dot its current position.",
     "overview": {
-      "inUse": "In use",
       "battery": "battery {percent}%",
-      "shortcuts": "SHORTCUTS TO REMEMBER",
-      "shortcutsHint": "Hold {modifier} and press a button",
-      "colAction": "Action",
-      "colController": "Controller",
+      "shortcuts": "Shortcuts to remember",
+      "shortcutsHint": "Hold {modifier} and press a button.",
       "keyboardKeys": "Keyboard keys",
       "editShortcuts": "Edit shortcuts",
-      "press": "Press a button",
-      "lastPressed": "Last button pressed: {source} · in the game: {button}",
-      "lastUnused": "Last button pressed: {source} · not used in the game",
-      "outline": "Controller buttons",
       "remap": "Remap buttons",
-      "remapSub": "For all games, per console or for one game",
-      "sticks": "Sticks, triggers and vibration",
+      "remapKeys": "Remap keys",
+      "remapSub": "All games, one console or one game",
+      "sticks": "Sticks and triggers",
       "sticksSub": "Dead zone {dead}% · triggers {trig}%",
       "touch": "Touch controls",
-      "touchSub": "You customise them on your phone",
-      "touchEdit": "Place and size the buttons for each console"
+      "touchSub": "Layout, look, vibration",
+      "touchOnPhone": "Touch controls are customised on the phone.",
+      "inUse": "In use"
     }
   },
   "saves": {
@@ -3545,8 +3531,8 @@
       "empty": "No key",
       "listening": "Press a key",
       "change": "Change",
-      "cancelKeyboard": "Esc to cancel",
-      "cancelController": "Home to cancel"
+      "cancelKeyboard": "Hold Esc to cancel",
+      "cancelController": "Hold {key} to cancel"
     },
     "banners": {
       "more": "No other notices | {n} more notice | {n} more notices"
@@ -3579,6 +3565,7 @@
       "head": {
         "game": "In the game",
         "controller": "On the controller",
+        "keyboard": "On the keyboard",
         "action": "Action",
         "key": "Key"
       },

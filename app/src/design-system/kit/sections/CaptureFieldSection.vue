@@ -99,7 +99,12 @@ const listening = ref(false)
     <h3 :class="head">TV · data-layout="tv"</h3>
     <div :class="row">
       <div :class="ex">
-        <Field v-slot="f" label="Salta" :help="texts.captureCancelController" :style="w(480)">
+        <Field
+          v-slot="f"
+          label="Salta"
+          :help="texts.captureCancelController.replace('{key}', 'B')"
+          :style="w(480)"
+        >
           <CaptureField :labelledby="f.labelId" listening :countdown="4" />
         </Field>
         <span :class="cap">In ascolto</span>
