@@ -30,6 +30,12 @@ export const INPUT_PALETTE_ICON = 'icon size-(--d-icon-solo) text-ink-muted'
 // The box while its input is unavailable (`disabled`, a form's field: PATTERNS «Non disponibile»).
 export const INPUT_DISABLED = 'has-disabled:cursor-not-allowed has-disabled:opacity-disabled'
 
+// Ridisegno 16: TextArea's box, as tall as its lines, the side padding above and under them too.
+export const TEXTAREA = 'h-auto items-stretch py-(--d-pad-x-sm)'
+// Its <textarea>: the box's text, no edge or fill of its own, resized only in height.
+export const TEXTAREA_EL =
+  'min-w-0 flex-1 resize-y border-0 bg-transparent p-0 font-inherit text-inherit outline-none placeholder:text-ink-muted disabled:cursor-not-allowed'
+
 // An action inside the field (bundle.css `.ed-input__action`): not a Button, a round target with no
 // fill, 24 · 40 · 56, its icon 16 · 20 · 24, `ink-muted` to `ink` with the hover veil under the
 // pointer; on the phone a target of 48. Pushed to the end of the row. Unavailable at
