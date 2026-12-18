@@ -199,14 +199,17 @@ const ab = computed({
   set: id => void settings.set('pad.ab', id),
 })
 
+/** The key held to cancel a capture: the menu's back button on a controller, else Esc. */
+const backName = computed(() =>
+  props.device.kind === 'pad' ? posName(props.family, props.device.back, false) : 'Esc',
+)
 /** While listening: what to press, and how to cancel (B or Esc held). */
 const prompt = computed(() => {
   const target = capture.target.value
   if (!target) return undefined
-  const back = props.device.kind === 'pad' ? posName(props.family, props.device.back, false) : 'Esc'
   return t(props.device.kind === 'pad' ? 'controls.captureHintPad' : 'controls.captureHintKey', {
     button: buttonName(target as GameButton),
-    back,
+    back: backName.value,
   })
 })
 </script>
@@ -237,6 +240,7 @@ const prompt = computed(() => {
             :listening="capture.target.value === r.button"
             :countdown="capture.left.value"
             :controller="!keyboard"
+            :cancel-key="backName"
             :modified="r.changed"
             :warning="warningOf(r.button, r.source)"
             :resolve="conflict && conflict.id === r.button ? resolveText : undefined"

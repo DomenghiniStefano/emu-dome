@@ -171,6 +171,7 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void load())
           :listening="capture.target.value === r.hotkey"
           :countdown="capture.left.value"
           controller
+          :cancel-key="device.kind === 'pad' ? posName(padFamily, device.back, false) : undefined"
           :modified="r.pos !== r.default"
           :soon="r.status === 'later'"
           :ds-only="r.status === 'dualScreen'"
