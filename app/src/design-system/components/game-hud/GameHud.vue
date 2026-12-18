@@ -18,6 +18,11 @@ import { useDsTexts } from '@/design-system/lib/texts'
 import { Badge, BadgeTone } from '@/design-system/components/badge'
 import { Kbd } from '@/design-system/components/kbd'
 import { Snackbar, SnackbarHostForm } from '@/design-system/components/snackbar'
+import {
+  SNACKBAR_ENTER,
+  SNACKBAR_LEAVE,
+  snackbarFromVariants,
+} from '@/design-system/components/snackbar/variants'
 import { textParts } from '@/design-system/components/tester-card/testerCard'
 import { HUD, HUD_GAME, HUD_HINT, HUD_KEYS, HUD_ROW, HUD_STATUS } from './variants'
 
@@ -33,6 +38,7 @@ defineProps<{
 
 const texts = useDsTexts()
 const hintParts = computed(() => textParts(texts.value.hudHint))
+const hintFrom = snackbarFromVariants({ form: SnackbarHostForm.Game })
 </script>
 
 <template>
@@ -50,18 +56,26 @@ const hintParts = computed(() => textParts(texts.value.hudHint))
       </div>
     </div>
     <div aria-live="polite" :class="HUD_HINT">
-      <Snackbar v-if="hint?.length" :form="SnackbarHostForm.Game">
-        <template v-for="(part, i) in hintParts" :key="i">
-          <span v-if="'place' in part" :class="HUD_KEYS">
-            <template v-for="(key, k) in hint" :key="key">
-              <!-- The spaces are for the screen reader; the row's gap draws them. -->
-              <template v-if="k > 0">{{ ` ${texts.hudOr} ` }}</template>
-              <Kbd>{{ key }}</Kbd>
-            </template>
-          </span>
-          <template v-else>{{ part.text }}</template>
-        </template>
-      </Snackbar>
+      <!-- It comes and goes as the Kit's Snackbar on the game does (SnackbarHost's transition). -->
+      <Transition
+        :enter-active-class="SNACKBAR_ENTER"
+        :leave-active-class="SNACKBAR_LEAVE"
+        :enter-from-class="hintFrom"
+        :leave-to-class="hintFrom"
+      >
+        <Snackbar v-if="hint?.length" :form="SnackbarHostForm.Game">
+          <template v-for="(part, i) in hintParts" :key="i">
+            <span v-if="'place' in part" :class="HUD_KEYS">
+              <template v-for="(key, k) in hint" :key="key">
+                <!-- The spaces are for the screen reader; the row's gap draws them. -->
+                <template v-if="k > 0">{{ ` ${texts.hudOr} ` }}</template>
+                <Kbd>{{ key }}</Kbd>
+              </template>
+            </span>
+            <template v-else>{{ part.text }}</template>
+          </template>
+        </Snackbar>
+      </Transition>
     </div>
   </div>
 </template>
