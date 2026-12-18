@@ -21,6 +21,9 @@ const props = defineProps<{
   level?: boolean
   /** The line of a save or a load that can be undone, else null; its undo's name. */
   status: { text: string; undo: string; busy: boolean } | null
+  /** The keys are said by the bar over the game (TV's side panel, frame
+   * r06-g09-schermi-e-immagine-t): the middle stays, empty. */
+  overlaid?: boolean
 }>()
 const emit = defineEmits<{ close: []; resume: []; undo: [] }>()
 
@@ -57,11 +60,11 @@ const resumeMarks = { [FocusMark.Resume]: '', 'data-nav-initial': '' }
       >
     </QuickMenuStatus>
     <ButtonBar v-else :label="t('tv.hint.keys')" :form="ButtonBarForm.Row">
-      <ButtonHint v-if="controller && uiMode.tv"
+      <ButtonHint v-if="controller && uiMode.tv && !overlaid"
         ><Kbd :shape="KbdShape.Face">{{ t('controls.button.a') }}</Kbd
         ><span>{{ t('tv.hint.choose') }}</span></ButtonHint
       >
-      <ButtonHint v-if="hintKeys.length"
+      <ButtonHint v-if="hintKeys.length && !overlaid"
         ><Kbd v-for="k in hintKeys" :key="k" :shape="shape">{{ k }}</Kbd
         ><span>{{ level ? t('tv.hint.back') : t('tv.hint.search') }}</span></ButtonHint
       >

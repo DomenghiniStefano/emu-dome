@@ -305,6 +305,8 @@ const pageTitle = computed(() => (isSubPage(view.value) ? t(SUB_PAGE_TITLE[view.
 /** TV's side panel heads with the page's title alone, no «‹ Menu rapido» (frame
  * r06-g09-schermi-e-immagine-t): B goes back, said by the bar over the game. */
 const sideTitle = computed(() => tv.value && form.value === QuickMenuForm.Side)
+/** There, with a controller, the keys go on the bar over the game, not in the panel's foot. */
+const overlayKeys = computed(() => sideTitle.value && inputMode.value === 'controller')
 const panelTitle = computed(() => {
   if (sideTitle.value) return pageTitle.value
   return view.value === QuickMenuView.Home && !phone.value ? props.game.title : undefined
@@ -847,17 +849,14 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         v-if="!phone"
         :level="view !== QuickMenuView.Home"
         :status="view === QuickMenuView.Home ? status : null"
+        :overlaid="overlayKeys"
         @close="emit('close')"
         @resume="emit('resume')"
         @undo="undoStatus"
       />
     </Panel>
     <!-- TV's side panel: the keys over the game, at the bottom (frame r06-g09-schermi-e-immagine-t). -->
-    <ButtonBar
-      v-if="sideTitle && inputMode === 'controller'"
-      :label="t('tv.hint.keys')"
-      :form="ButtonBarForm.Overlay"
-    >
+    <ButtonBar v-if="overlayKeys" :label="t('tv.hint.keys')" :form="ButtonBarForm.Overlay">
       <ButtonHint
         ><TvGlyph action="back" /><span>{{ t('tv.hint.back') }}</span></ButtonHint
       >

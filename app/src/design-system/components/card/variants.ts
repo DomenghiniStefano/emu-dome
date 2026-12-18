@@ -123,6 +123,8 @@ export const choiceCheckVariants = cva(
 export const CHOICE_CHECK_GLYPH = 'size-(--d-glyph) stroke-3'
 
 // Choice cards in rows (`ed-choicerows`): a grid of 240 columns on the desktop, one column on the
-// phone, 480 columns in TV with the TV gutter.
+// phone, 480 columns in TV with the TV gutter. Ridisegno 19: in the quick menu's TV side panel two
+// equal columns (bundle.css `[data-layout="tv"] .ed-qm--side .ed-choicerows`), written here so it
+// beats the 480 columns (the panel's own descendant rule lost to them).
 export const CHOICE_ROWS =
-  'grid grid-cols-choice-rows gap-2 touch:grid-cols-1 tv:grid-cols-choice-rows-tv tv:gap-layout-gutter-tv'
+  'grid grid-cols-choice-rows gap-2 touch:grid-cols-1 tv:grid-cols-choice-rows-tv tv:gap-layout-gutter-tv tv:in-data-[qm=side]:grid-cols-2'

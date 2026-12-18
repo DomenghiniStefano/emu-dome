@@ -8,12 +8,15 @@ const controllerMenu = `window.__emit('emu://menu')`;
 /** Clicks the first button whose text matches `re` (a regular expression source: the labels in
  * English and Italian, since headless Chrome takes the system's language). */
 const click = (re) =>
-  `(() => { const b = [...document.querySelectorAll('button')].find(b => /${re}/.test(b.textContent.trim())); b.click(); return !!b })()`;
+  `(() => { const b = [...document.querySelectorAll('button')].find(b => /${re}/.test(b.textContent.trim())); const now = Date.now; Date.now = () => now() + 1 + performance.now(); b.click(); Date.now = now; return !!b })()`;
 
 /** Opens a page of the menu (Ridisegno 19: the first level's rows, the phone's «Altro» rows): its
- * row by its title, or else, on the phone's first level, «Altro» (so `phonePage` runs it twice). */
+ * row by its title, or else, on the phone's first level, «Altro» (so `phonePage` runs it twice).
+ * The mock's frozen clock makes Vue drop a click on an element with a capture listener too (its
+ * second invoker sees the event as older than itself, `_vts <= attached`): the clock moves for
+ * the click only. */
 const page = (re) =>
-  `(() => { const all = [...document.querySelectorAll('button, a')]; const b = all.find(b => /${re}/.test(b.textContent.trim())) ?? all.find(b => /^(More|Altro)$/.test(b.textContent.trim())); b?.click(); return !!b })()`;
+  `(() => { const all = [...document.querySelectorAll('button, a')]; const b = all.find(b => /${re}/.test(b.textContent.trim())) ?? all.find(b => /^(More|Altro)$/.test(b.textContent.trim())); const now = Date.now; Date.now = () => now() + 1 + performance.now(); b?.click(); Date.now = now; return !!b })()`;
 const phonePage = (re) => [page(re), page(re)];
 
 const STATES = {
