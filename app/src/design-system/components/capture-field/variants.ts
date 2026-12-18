@@ -36,8 +36,8 @@ export const captureVariants = cva('w-max cursor-pointer', {
   defaultVariants: { state: CaptureState.Idle },
 })
 
-// No key yet: «Nessun tasto», caption in `ink-muted`.
+// No key yet: «Nessun tasto», caption in `ink-muted`, 400 in TV too (bundle.css 332).
 export const CAPTURE_HINT =
-  'text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
+  'text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'
 // The seconds left while listening, at the end in `ink-muted`.
 export const CAPTURE_COUNT = 'ml-auto text-ink-muted tabular-nums'

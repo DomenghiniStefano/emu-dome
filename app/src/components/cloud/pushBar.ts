@@ -102,3 +102,8 @@ export function failReasonKey(error: ErrorCode | null): MessageKey | null {
       return null
   }
 }
+
+/** The bars' column in the Snackbar place: fixed, one under the other, 8 apart. */
+export const PUSH_BARS = 'fixed flex-col items-center gap-2'
+/** The gap between the column and the toasts above it (toastLift.ts), as `gap-2`, in CSS px. */
+export const PUSH_BARS_GAP = 8

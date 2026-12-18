@@ -17,7 +17,13 @@
       get: () => [scenario.lang],
     });
   }
-  Date.now = () => FIXED;
+  // The clock starts at FIXED and ticks 1 ms per reading: Vue drops a bubbling click whose event
+  // stamp (`Date.now()`, set by a capture listener first, like Button's guard) is not newer than the
+  // listener, so with a frozen clock no Button or ListItem of the new design system answers a click.
+  // Counted, not real time: two runs read the same times, so relative labels («N minuti fa») do not
+  // change between two shots of one screen.
+  let ticks = 0;
+  Date.now = () => FIXED + ++ticks;
   const day = 86400000;
   // A stand-in screenshot (#85): a `w` × `h` picture, a gradient with a grid and a sun, as an SVG
   // data URL.

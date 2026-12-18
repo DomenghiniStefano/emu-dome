@@ -84,7 +84,7 @@ patches (`patches/azahar/`: no built-in keys or ClCertA, no OpenSSL / LibreSSL) 
 builds from and offers is EmuDome's cleaned tarball of the official one, made by `scripts/azahar-source.mjs`, #268); the 3DS rows shown (`CURRENT_PHASE` 3); no 3DS core in a desktop package), and the
 Google Drive sync (#20 backend; #31 wiring: pull
 before launch, heartbeat, push after exit, «Sincronizza ora», games on Drive, the `cloud_*` commands and
-`cloud://` events; the Cloud section, G03 / G04 / G05 / G14, Drive-only games in the library, and EmuDome's Drive folder named by the user and found by its tag wherever it is), and the search everywhere
+`cloud://` events; the Cloud section, G03 / G04 / G05 / G14, the games on Drive listed in the Cloud section (device and cloud views, no shelf in the library), and EmuDome's Drive folder named by the user and found by its tag wherever it is), and the search everywhere
 and the notification centre in the top bar (#32, X01–X03; #386: like a messaging app, «Da fare» / Oggi / Ieri /
 Prima with each notice's action, arriving banners, and on Windows a toast while EmuDome is not in front; Android's
 system notifications not yet, #390), the saves model (#197: automatic saves EmuDome's own, periodic and in turn,
@@ -434,7 +434,7 @@ Apply them to every change, including small ones, and say in the card when a rul
    `README.md` or `THIRD_PARTY.md` updates it in the same commit; «Current state» and `docs/known-gaps.md` are checked at every merge.
 
 Which of these a script will check, and when: Trello #72 (phase 1 done: Android clippy, the cfg gate with
-`desktop` / `mobile` and target tables, exact pins; still open: phase 2 moves the gate's exceptions, Linux, the merge rule).
+`desktop` / `mobile` and target tables, exact pins, the gate's exceptions down to `lib.rs`; still open: Linux, the merge rule).
 Rule 5 is checked by #73 (the generated contract below; what is still typed by hand is listed there). Rule 6's `void emu.x()` / bare `emu.x()` is refused by ESLint
 (#74, `app/eslint.config.js`, its fixture in `app/src/lib/lintRules.lint.test.ts`): a call hands its promise to
 `report` / `ignore` / `settle` (`app/src/lib/errors.ts`) or awaits it, and `catchEverything` (main.ts) reports what
@@ -477,7 +477,7 @@ moved onto it; their CSS files too); the rows and what each cannot see are in
 `docs/frontend-conventions.md`), and the gates: no merge conflict marker,
 no OS or form-factor code outside `crates/emudome-platform` (`cfg` naming `target_os` / `target_family` / `windows` /
 `unix` anywhere; `desktop` / `mobile` and `[target.…]` tables in `Cargo.toml` too, except the temporary list in the gate:
-`lib.rs` and `library.rs` of `app/src-tauri`, moved in #72 phase 2; no target table left there), tauri / wgpu /
+`lib.rs` of `app/src-tauri`, whose `#[cfg_attr(mobile, tauri::mobile_entry_point)]` must sit on the app crate's own `run`; no target table left there), tauri / wgpu /
 librashader pinned with `=`, `invoke` only in `app/src/emu.ts`, no emoji,
 no Nintendo files by name, no signing keystore (`*.jks`, `*.keystore`, `*.p12`, `*.pfx`) in the repo, no hardcoded
 visible text in `.vue` templates (`scripts/visible-text.mjs`), the Kotlin classes Rust loads by name kept from R8 by

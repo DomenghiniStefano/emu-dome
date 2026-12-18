@@ -2,12 +2,14 @@
 // The stack of a page's banners (Kit `ed-banners`): at most two shown, the most serious on top and
 // between equals the newest; from the third a Low «N altri avvisi» (the design system's text for
 // that count), which shows them all. The button then goes,
-// so the focus moves to the first control of the first banner it showed (else the stack's first).
+// so the focus moves to the first control of the first banner it showed (else the stack's first;
+// with none in the stack, the control a step down from it reaches, as nav.ts would).
 // The default slot draws one item as its Banner.
 import { computed, nextTick, ref } from 'vue'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import type { BannerStackItem } from './banner'
 import { useDsTexts } from '@/design-system/lib/texts'
+import { activeScopeRoot, focusBelow } from '@/nav'
 import { stackBanners } from './banner'
 import { BANNER_STACK, BANNER_STACK_MORE } from './variants'
 
@@ -24,6 +26,8 @@ const root = ref<HTMLElement | null>(null)
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 async function showAll() {
   const before = new Set(stack.value.shown.map(i => String(i.key)))
+  // Read while «N altri avvisi» still has the focus: once it is gone no scope holds it.
+  const within = activeScopeRoot()
   all.value = true
   await nextTick()
   const items = [...(root.value?.querySelectorAll<HTMLElement>('[data-banner-key]') ?? [])]
@@ -31,7 +35,8 @@ async function showAll() {
   const target =
     first?.querySelector<HTMLElement>(FOCUSABLE) ??
     root.value?.querySelector<HTMLElement>(FOCUSABLE)
-  target?.focus()
+  if (target) target.focus()
+  else if (root.value && within) focusBelow(root.value, within)
 }
 </script>
 

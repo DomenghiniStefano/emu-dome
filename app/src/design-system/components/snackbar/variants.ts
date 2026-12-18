@@ -95,8 +95,9 @@ export const snackbarActionVariants = cva(
     },
   },
 )
-/** An error's × in the text's colour. */
-export const SNACKBAR_CLOSE = 'text-ink-inverse'
+/** An error's × in the text's colour, in TV too (a Low icon alone takes `tv:text-ink` there, the
+ * light ink, invisible on the bar). */
+export const SNACKBAR_CLOSE = 'text-ink-inverse tv:text-ink-inverse'
 
 // Coming in from the nearest edge in 200 ms, leaving in 150; under «Riduci le animazioni» a fade.
 export const SNACKBAR_ENTER = 'transition duration-snackbar-in ease-out'

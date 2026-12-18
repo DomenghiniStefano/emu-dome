@@ -164,6 +164,19 @@ export const LEGACY_FREE = new Map([
   ["components/storage/", "«Spazio», moved onto the Kit (Trello «Ridisegno 26»)"],
   // Ridisegno 22: «Controller e tastiera» (C01–C04, E05).
   ["components/controls/", "«Controller e tastiera», moved onto the Kit (Trello «Ridisegno 22»)"],
+  // Ridisegno 17: game start and close (FlowDialog.vue stays legacy: other areas still use it).
+  ["components/game/GameScene.vue", "the starting and closing scene (Trello «Ridisegno 17»)"],
+  ["components/game/scene.ts", "the scene's looks (Trello «Ridisegno 17»)"],
+  ["components/game/GameFlowOverlays.vue", "the game flow's layers (Trello «Ridisegno 17»)"],
+  ["components/game/ResumeDialog.vue", "«Riprendere da dove eri?» (Trello «Ridisegno 17»)"],
+  ["components/game/StartFailedDialog.vue", "G02 (Trello «Ridisegno 17»)"],
+  ["components/game/SaveBrokenDialog.vue", "E04 (Trello «Ridisegno 17»)"],
+  ["components/game/CrashDialog.vue", "E11 (Trello «Ridisegno 17»)"],
+  ["components/cloud/CloudInUseDialog.vue", "G05 (Trello «Ridisegno 17»)"],
+  ["components/cloud/CloudLaunchWait.vue", "the start waiting for another device (Trello «Ridisegno 17»)"],
+  ["components/cloud/CloudPull.vue", "G03 in the starting scene (Trello «Ridisegno 17»)"],
+  ["components/cloud/CloudPushBars.vue", "the Drive push after exit (Trello «Ridisegno 17»)"],
+  ["components/closing/", "G14, the close strip and its questions (Trello «Ridisegno 17»)"],
 ]);
 // The one file of a legacy-free folder that names the old design system on purpose: the interface's
 // Tailwind entry imports the old design system's after the new one's tokens.

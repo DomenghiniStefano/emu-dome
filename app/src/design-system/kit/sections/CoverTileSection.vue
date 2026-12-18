@@ -23,7 +23,8 @@ const cap = 'mt-1 max-w-xl font-mono text-caption text-ink-faint'
 const w = (px: number) => ({ width: `${px}px` })
 const [pocket, dual, mountain, pixel, colour, starlight] = GAMES
 const last = ref('—')
-const did = (what: string) => () => (last.value = what)
+// Called from the template's inline handlers (`@select="did('…')"`), so it sets, not returns a setter.
+const did = (what: string) => (last.value = what)
 </script>
 
 <template>

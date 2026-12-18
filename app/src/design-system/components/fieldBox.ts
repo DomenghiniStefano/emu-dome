@@ -2,7 +2,7 @@ import { cva } from 'class-variance-authority'
 
 // The field's box (bundle.css `.ed-input`), shared by every control drawn as a field: Input,
 // Select, DateTimeField, CaptureField. The density's control height and padding, the `tonal`
-// fill, radius 12 · 16 · 20, body text.
+// fill, radius 12 · 16 · 20, body text at 400 in every density (no TV weight in bundle.css).
 export const FieldBoxKind = {
   // Where one writes (a text input): the `outline` edge, at 3 : 1, always.
   Text: 'text',
@@ -25,7 +25,7 @@ export const FieldEdge = {
 export type FieldEdge = (typeof FieldEdge)[keyof typeof FieldEdge]
 
 export const fieldBoxVariants = cva(
-  'box-border flex h-(--d-ctl) min-w-0 items-center gap-(--d-gap) rounded-(--d-r-field) border border-solid bg-tonal px-(--d-pad-x-sm) text-left font-sans text-(length:--d-body-fs) leading-(--d-body-lh) font-normal tv:font-book text-ink motion-ok:transition-edge',
+  'box-border flex h-(--d-ctl) min-w-0 items-center gap-(--d-gap) rounded-(--d-r-field) border border-solid bg-tonal px-(--d-pad-x-sm) text-left font-sans text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-ink motion-ok:transition-edge',
   {
     variants: {
       kind: {
