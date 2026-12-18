@@ -2,7 +2,7 @@
 // The quick menu's rows to another page (G07 «Schermi e immagine», «Controlli»; G08 the backups):
 // icon, name, chevron.
 import { ArchiveRestore, Gamepad2, Rows2 } from '@lucide/vue'
-import PageRow from '@/components/quick-menu/PageRow.vue'
+import PageRow from '@/components/toolbar/PageRow.vue'
 import { LinkRow } from '@/design-system-legacy/components/link-row'
 import { Card, CardVariant } from '@/design-system-legacy/components/card'
 import KitIssue from '@/design-system-legacy/kit/KitIssue.vue'

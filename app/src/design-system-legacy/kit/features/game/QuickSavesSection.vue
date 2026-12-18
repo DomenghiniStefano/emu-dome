@@ -4,7 +4,7 @@
 import { ref } from 'vue'
 import { RotateCcw, Save } from '@lucide/vue'
 import { AUTO_SLOT } from '@/emu'
-import QuickSaves from '@/components/quick-menu/QuickSaves.vue'
+import QuickSaves from '@/components/toolbar/QuickSaves.vue'
 import {
   Button,
   ButtonFade,

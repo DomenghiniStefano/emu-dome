@@ -2712,8 +2712,7 @@
       "textNone": "Non hai salvataggi: riprenderai dal salvataggio del gioco.",
       "textUnknown": "Gli ultimi progressi non verranno salvati.",
       "save": "Salva e chiudi",
-      "discard": "Chiudi senza salvare",
-      "cancel": "Annulla"
+      "discard": "Chiudi senza salvare"
     }
   },
   "qm": {
@@ -2737,7 +2736,7 @@
     "noController": "Nessun controller collegato.",
     "noControllerTouch": "Nessun controller collegato: stai giocando con i controlli touch.",
     "shortcuts": "Scorciatoie del controller",
-    "shortcutsHint": "Tieni premuto {modifier} e premi un pulsante.",
+    "shortcutsHint": "Tieni premuto {modifier} e premi un pulsante",
     "remap": "Rimappa per questo gioco",
     "screenshot": "Cattura schermata",
     "editLayout": "Modifica la disposizione",

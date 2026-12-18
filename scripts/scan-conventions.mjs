@@ -142,10 +142,6 @@ const LEGACY = /design-system-legacy|(?<![\w])legacy-[a-z0-9][\w.-]*/g;
 // has not moved to a primitive yet. A temporary list: it only shrinks.
 const HAND_ROLES_PENDING = new Map([
   [
-    "components/quick-menu/QuickMenu.vue",
-    "the menu's two panels are the screen itself (G07 panel, G09 bar, phone sheet), not an overlay over a trigger: on Reka Dialog they would portal and trap differently; needs its own design pass",
-  ],
-  [
     "components/closing/ClosingAsk.vue",
     "the closing question sits in the closing overlay's layout (ClosingOverlay), not as a centred dialog",
   ],
@@ -162,11 +158,11 @@ const HAND_ROLES_PENDING = new Map([
     "the A/B layout choice: next to move onto RadioGroup",
   ],
   [
-    "components/quick-menu/QuickSaves.vue",
-    "the quick-save slots as a radio group (G07): moves with QuickMenu",
+    "components/toolbar/QuickSaves.vue",
+    "the toolbar's quick-save slots as a radio group (Ridisegno 19 moved it out of the quick menu): moves with the toolbar",
   ],
   [
-    "components/quick-menu/QuickSlotTile.vue",
+    "components/toolbar/QuickSlotTile.vue",
     "one quick-save slot as a radio: moves with QuickSaves",
   ],
   [

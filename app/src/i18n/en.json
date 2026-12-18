@@ -2712,8 +2712,7 @@
       "textNone": "You have no saves: you will resume from the game’s own save.",
       "textUnknown": "Your latest progress will not be saved.",
       "save": "Save and close",
-      "discard": "Close without saving",
-      "cancel": "Cancel"
+      "discard": "Close without saving"
     }
   },
   "qm": {
@@ -2737,7 +2736,7 @@
     "noController": "No controller connected.",
     "noControllerTouch": "No controller connected: you are playing with the touch controls.",
     "shortcuts": "Controller shortcuts",
-    "shortcutsHint": "Hold {modifier} and press a button.",
+    "shortcutsHint": "Hold {modifier} and press a button",
     "remap": "Remap for this game",
     "screenshot": "Take screenshot",
     "editLayout": "Edit the layout",
