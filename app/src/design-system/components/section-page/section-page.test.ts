@@ -24,6 +24,19 @@ describe('SectionPage', () => {
     expect(root.querySelector('h2')?.textContent).toBe('Immagine')
   })
 
+  it('Ridisegno 26: a page under another: its way back first, pressed with A; `as` its element', async () => {
+    const back = vi.fn()
+    const root = await scope(() => [
+      h(SectionPage, { title: 'Spazio', back: 'Impostazioni', as: 'div', onBack: back }),
+    ])
+    expect(root.querySelector('main')).toBeNull()
+    const link = root.querySelector('[data-slot="ed-hero__back"]')
+    expect(link?.textContent).toContain('Impostazioni')
+    expect(document.activeElement).toBe(link)
+    dispatchNav('confirm')
+    expect(back).toHaveBeenCalledTimes(1)
+  })
+
   it('its page actions are reached and pressed with the controller', async () => {
     const add = vi.fn()
     await scope(() => [

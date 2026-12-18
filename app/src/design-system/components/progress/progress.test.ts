@@ -20,6 +20,18 @@ describe('Progress', () => {
     expect(p.get('[data-slot="ed-progress__fill"]').attributes('style')).toContain('31.06')
   })
 
+  it('Ridisegno 26: without a label, no head; named by the caller', () => {
+    const p = track(
+      mount(Progress, {
+        props: { value: 92.5 },
+        attrs: { 'aria-labelledby': 'free' },
+        attachTo: document.body,
+      }),
+    ).get('[role="progressbar"]')
+    expect(p.attributes('aria-labelledby')).toBe('free')
+    expect(p.find('[data-slot="ed-progress__head"]').exists()).toBe(false)
+  })
+
   it('no known length: no value for a screen reader, no width', () => {
     const p = bar({ label: 'Avvio' })
     expect(p.attributes('aria-valuenow')).toBeUndefined()

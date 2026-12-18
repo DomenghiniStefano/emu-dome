@@ -66,4 +66,14 @@ const cap = 'mt-1 max-w-lg font-mono text-caption text-ink-faint'
       <span :class="cap">Barra alta 8</span>
     </div>
   </section>
+
+  <!-- Ridisegno 26: the bar with no label, a meter under words of its own (Spazio). -->
+  <section :class="block">
+    <h3 :class="head">Senza etichetta</h3>
+    <div :class="ex">
+      <p id="kit-meter-words" class="m-0 text-body text-ink">38,4 GB liberi</p>
+      <Progress class="w-xs" :value="62" aria-labelledby="kit-meter-words" />
+      <span :class="cap">Solo la barra: il nome da aria-labelledby</span>
+    </div>
+  </section>
 </template>

@@ -13,8 +13,8 @@ import { saveWhenLabel } from '@/i18n/labels'
 import { loadGameSaves } from './gameSaves'
 import GameCloudRow from './GameCloudRow.vue'
 import InGameSaveCard from './InGameSaveCard.vue'
-import QuickSaveDialog from '@/components/saves/QuickSaveDialog.vue'
-import SlotTile from '@/components/saves/SlotTile.vue'
+import QuickSaveDialog from './QuickSaveDialog.vue'
+import SlotTile from './SlotTile.vue'
 import { Heading, HeadingVariant } from '@/design-system-legacy/components/heading'
 
 const props = defineProps<{ game: LibraryGame; phone: boolean }>()

@@ -130,12 +130,35 @@ export const LEGACY_FREE = new Map([
   ["components/toasts/", "the Snackbar host (Trello «Ridisegno 13»)"],
   ["components/tv-mode/", "the TV question (Trello «Ridisegno 13»)"],
   ["App.vue", "the interface's root (Trello «Ridisegno 13»)"],
+  // Ridisegno 21: the Saves section, file by file (SaveThumb.vue stays old for the library and the
+  // quick menu; ConflictTwoUp / ConflictSide / conflict.ts move with «Ridisegno 23»).
+  ...[
+    "SavesView.vue",
+    "SavesGameList.vue",
+    "SavesGamePanel.vue",
+    "SavesPanel.vue",
+    "SaveSlot.vue",
+    "SlotShot.vue",
+    "SavesImport.vue",
+    "SavesEmpty.vue",
+    "PickGameDialog.vue",
+    "savesModel.",
+    "useSavesOverview.",
+    "useSaveImport.",
+    "useSaveShortcut.ts",
+    "useSavesSettings.ts",
+    "useFocusWhenLoaded.ts",
+    "askBeforeDelete.",
+    "useSlotName.ts",
+  ].map((f) => [`components/saves/${f}`, "the Saves section (Trello «Ridisegno 21»)"]),
   // Ridisegno 14: the first run.
   ["components/first-run/", "the first run, moved as the Scene (Trello «Ridisegno 14»)"],
   // Ridisegno 19: the quick menu and its close question (the desk's toolbar has no design yet).
   ["components/quick-menu/", "the quick menu (Trello «Ridisegno 19»)"],
   ["components/game/CloseUnsavedDialog.vue", "«Chiudere senza salvare?» (Trello «Ridisegno 19»)"],
   ["components/game/closeAsk.ts", "the close question's rule (Trello «Ridisegno 19»)"],
+  // Ridisegno 26: the storage page and its low-room warning.
+  ["components/storage/", "«Spazio», moved onto the Kit (Trello «Ridisegno 26»)"],
 ]);
 // The one file of a legacy-free folder that names the old design system on purpose: the interface's
 // Tailwind entry imports the old design system's after the new one's tokens.

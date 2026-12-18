@@ -660,6 +660,26 @@
 [data-layout] {
   --gamerow-rule: calc(var(--d-card-pad) + 48px + var(--spacing-4));
 }
+/* Ridisegno 21, pending (the r08 frames write them inline, unnamed): the Saves section.
+   - `--d-saves-cols`: the games' list and the game's panel side by side (360 · 1fr; TV 560 · 1fr);
+     the phone shows one at a time.
+   - `--d-saves-gap`: between the two columns (24, TV 48); `--d-saves-list-gap`: the list column's
+     head, search and list (12; the phone's page block gap 28; TV 16).
+   - `--saves-split-cols`: the phone on its side, a panel's head column beside its blocks (232 · 1fr). */
+:root {
+  --d-saves-cols: 360px minmax(0, 1fr);
+  --d-saves-gap: var(--spacing-6);
+  --d-saves-list-gap: var(--spacing-3);
+  --saves-split-cols: 232px minmax(0, 1fr);
+}
+[data-density='touch'] {
+  --d-saves-list-gap: var(--d-block-gap);
+}
+[data-layout='tv'] {
+  --d-saves-cols: calc(560px * var(--tv-scale)) minmax(0, 1fr);
+  --d-saves-gap: calc(48px * var(--tv-scale));
+  --d-saves-list-gap: calc(16px * var(--tv-scale));
+}
 /* Ridisegno 14: the first run's Scene (Screens r01-s01 … s06, written there inline with no name).
    Names not in the Kit, in its style:
    - `--d-scene-w`: the column, 600 (TV 1200, composed: no TV frame);
@@ -702,4 +722,17 @@
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
+}
+
+/* Ridisegno 26: «Spazio»'s game rows, the end of each row (not a Kit name: r12-t01-spazio-d writes
+   `grid-template-columns: 72px 236px` inline): the size and the action in one column each down the
+   list. On the phone and in TV (no frame) each row's own widths. */
+:root,
+[data-density],
+[data-layout] {
+  --d-storage-trail: 72px 236px;
+}
+[data-density='touch'],
+[data-layout='tv'] {
+  --d-storage-trail: auto auto;
 }

@@ -4,6 +4,8 @@
 // Each sample only at its own density, the one chosen at the top of the page.
 import { reactive } from 'vue'
 import { Checkbox } from '@/design-system/components/checkbox'
+// Ridisegno 26: the box alone, drawn by a row that is the control.
+import { CheckboxMark } from '@/design-system/components/checkbox'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
 
 const kit = useKit()
@@ -78,6 +80,17 @@ const on = reactive({
           <Checkbox v-model="on.never">Mai giocati</Checkbox>
         </div>
         <span :class="cap">Riga alta 64</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ridisegno 26: the box alone (CheckboxMark), the row around it is the control. -->
+  <section :class="block">
+    <h3 :class="head">Solo la casella</h3>
+    <div :class="row">
+      <div v-for="s in ['on', 'off', 'mixed'] as const" :key="s" :class="ex">
+        <CheckboxMark :state="s" />
+        <span :class="cap">{{ s }}</span>
       </div>
     </div>
   </section>
