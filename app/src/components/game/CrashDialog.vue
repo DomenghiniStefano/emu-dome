@@ -31,12 +31,17 @@ const text = computed(() => {
   return `${stopped} ${saved}`
 })
 
-// One answer only: B and the × both go back to the library.
-let left = false
+// One answer only: B and the × both go back to the library, two quick presses resume once.
+let answered = false
 function library() {
-  if (left) return
-  left = true
+  if (answered) return
+  answered = true
   emit('library')
+}
+function resume() {
+  if (answered) return
+  answered = true
+  emit('resume')
 }
 
 const actions = computed<DialogAction[]>(() =>
@@ -52,7 +57,7 @@ const actions = computed<DialogAction[]>(() =>
           label: t('flow.resumeAuto'),
           icon: Play,
           emphasis: ButtonEmphasis.High,
-          run: () => emit('resume'),
+          run: resume,
         },
       ]
     : [
@@ -74,7 +79,7 @@ const actions = computed<DialogAction[]>(() =>
     :tone="DialogTone.Danger"
     :actions
     :stack="uiMode.tv"
-    keep-on-escape
+    over-game
     @update:open="open => !open && library()"
   >
     <div :class="DIALOG_BODY_ACTION">

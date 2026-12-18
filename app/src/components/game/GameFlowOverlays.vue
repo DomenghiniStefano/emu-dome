@@ -21,6 +21,7 @@ import ResumeDialog from './ResumeDialog.vue'
 import SaveBrokenDialog from './SaveBrokenDialog.vue'
 import SlowDialog from './SlowDialog.vue'
 import StartFailedDialog from './StartFailedDialog.vue'
+import { SCENE_STATUS } from './scene'
 
 defineProps<{
   /** The open game: the resume question names it, says when its save was made, and shows
@@ -48,6 +49,23 @@ const { t } = useI18n()
 const pull = computed(() => progressOf(cloud.progress, 'pulling', null))
 // #195: waiting for another device.
 const wait = computed(() => cloud.launchWait)
+
+// G14: what the close writes (`savedOnClose`), as the frame's bar names its step; Rust tells no
+// step while it runs, so the bar names them all.
+const closeSteps = computed(() => {
+  const saved = flow.closing?.saved ?? null
+  const first =
+    saved === 'auto' ? [t('flow.stepAuto')] : saved === 'quick' ? [t('flow.stepQuick')] : []
+  return [...first, t('flow.stepInGame')].join(' · ')
+})
+// The scenes' live region (item 45: always in the page, so the first message is read).
+const sceneStatus = computed(() =>
+  flow.closing
+    ? `${t('flow.closing', { title: flow.closing.title })} · ${closeSteps.value}`
+    : flow.launching
+      ? `${flow.launching.title} · ${t('flow.starting')}`
+      : '',
+)
 </script>
 
 <template>
@@ -71,13 +89,14 @@ const wait = computed(() => cloud.launchWait)
     @answer="a => emit('closeAnswer', a)"
   />
 
-  <!-- G14: what the close writes is said by the Progress; Rust tells no step, only the phases. -->
+  <!-- G14: the bar names what the close writes; Rust tells no step, only the phases. -->
   <GameScene
     v-if="flow.closing"
     :title="t('flow.closing', { title: flow.closing.title })"
-    :label="t('closing.saving')"
+    :label="closeSteps"
     :held="closingAsks"
   />
+  <p role="status" :class="SCENE_STATUS">{{ sceneStatus }}</p>
 
   <QuickMenuHint :shown="flow.hint" />
 

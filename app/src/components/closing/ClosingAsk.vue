@@ -65,7 +65,7 @@ const actions = computed<DialogAction[]>(() => {
     :tone="slow ? DialogTone.Warning : DialogTone.Danger"
     :locked="!slow"
     :actions
-    keep-on-escape
+    over-game
     @exit="emit('wait')"
   />
 </template>

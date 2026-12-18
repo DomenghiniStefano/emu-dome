@@ -7,10 +7,19 @@ import { dispatchNav } from '@/nav'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import CloudInUseDialog from '@/components/cloud/CloudInUseDialog.vue'
 import ClosingAsk from '@/components/closing/ClosingAsk.vue'
+import CrashDialog from './CrashDialog.vue'
+import ResumeDialog from './ResumeDialog.vue'
+import SaveBrokenDialog from './SaveBrokenDialog.vue'
+import SlowDialog from './SlowDialog.vue'
 import StartFailedDialog from './StartFailedDialog.vue'
 
 vi.mock('@/emu', () => ({
-  emu: { settings: { onChanged: () => Promise.resolve(() => {}) } },
+  LAST_SLOT: 105,
+  isAutoSlot: (s: number) => [0, 102, 103, 104, 105].includes(s),
+  emu: {
+    settings: { onChanged: () => Promise.resolve(() => {}) },
+    listSlots: () => Promise.resolve([{ slot: 0, savedAt: Date.now() - 3600000, thumbUrl: null }]),
+  },
 }))
 
 // The game flow's Dialogs (Ridisegno 17): over the game Esc is the quick menu's, so it never
@@ -105,4 +114,92 @@ describe('the game flow’s Dialogs', () => {
     ;(document.activeElement as HTMLElement).click()
     expect(wrapper?.emitted('closeAnyway')).toEqual([[]])
   })
+
+  it('the resume question: Esc and a scrim press leave it, B starts over, once', async () => {
+    await open(ResumeDialog, {
+      game: { title: 'Pocket Quest', consoleId: 'gba', newestSave: 0, stateLoadBlock: null },
+    })
+    expect(focused()).toBe('Resume')
+    await esc()
+    await scrim()
+    expect(dialog()).not.toBeNull()
+    expect(wrapper?.emitted('answer')).toBeUndefined()
+    await back()
+    closeX()
+    expect(wrapper?.emitted('answer')).toEqual([[false]])
+  })
+
+  it('E11 with a save: Esc leaves it, two presses resume once, then B does nothing more', async () => {
+    await open(CrashDialog, { consoleId: 'gba', savedAt: Date.now() - 3600000 })
+    expect(focused()).toBe('Resume from the automatic save')
+    await esc()
+    expect(wrapper?.emitted()).not.toHaveProperty('library')
+    press('Resume from the automatic save')
+    press('Resume from the automatic save')
+    await back()
+    expect(wrapper?.emitted('resume')).toEqual([[]])
+    expect(wrapper?.emitted()).not.toHaveProperty('library')
+  })
+
+  it('E11 without a save: B goes back to the library, once with the × too', async () => {
+    await open(CrashDialog, { consoleId: 'gba', savedAt: null })
+    expect(focused()).toBe('Back to the library')
+    await esc()
+    expect(wrapper?.emitted()).not.toHaveProperty('library')
+    await back()
+    closeX()
+    expect(wrapper?.emitted('library')).toEqual([[]])
+  })
+
+  it('E04 with a backup is locked: Esc and B leave it, «Use the backup» answers once', async () => {
+    await open(SaveBrokenDialog, { title: 'Pocket Quest', backupAt: Date.now() - 86400000 })
+    expect(focused()).toBe('Use the backup')
+    await esc()
+    await back()
+    expect(dialog()).not.toBeNull()
+    expect(wrapper?.emitted()).not.toHaveProperty('close')
+    press('Use the backup')
+    press('Play without a save')
+    expect(wrapper?.emitted('use')).toEqual([[]])
+    expect(wrapper?.emitted()).not.toHaveProperty('play')
+  })
+
+  it('E04 without a backup: Esc leaves it, B closes it once with the × too', async () => {
+    await open(SaveBrokenDialog, { title: 'Pocket Quest', backupAt: null })
+    expect(focused()).toBe('Play without a save')
+    await esc()
+    expect(wrapper?.emitted()).not.toHaveProperty('close')
+    await back()
+    closeX()
+    expect(wrapper?.emitted('close')).toEqual([[]])
+  })
+
+  it('E12: Esc leaves it, B says «not now» once', async () => {
+    await open(SlowDialog, { fps: 41, target: 60 })
+    await esc()
+    expect(wrapper?.emitted()).not.toHaveProperty('close')
+    await back()
+    closeX()
+    expect(wrapper?.emitted('close')).toEqual([[]])
+  })
 })
+
+/** Presses the button named `name` (its words or its accessible name), if it is still there. */
+function press(name: string) {
+  const b = [...document.querySelectorAll<HTMLElement>('button')].find(
+    x => x.textContent?.trim() === name || x.getAttribute('aria-label') === name,
+  )
+  b?.click()
+}
+/** Presses the Dialog's × after B closed it: B and the × together give one answer. B leaves the
+ * Dialog drawn (its parent removes it), so the × is still there to press. */
+function closeX() {
+  const x = document.querySelector<HTMLElement>('[data-slot="ed-dialog__close"]')
+  expect(x).not.toBeNull()
+  x?.click()
+}
+async function scrim() {
+  await new Promise(r => setTimeout(r, 10))
+  document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+  await settle()
+}

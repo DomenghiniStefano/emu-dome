@@ -36,7 +36,7 @@ const actions = computed(() => [
     :title="t('flow.startFailed', { title })"
     :tone="DialogTone.Danger"
     :actions
-    keep-on-escape
+    over-game
     @update:open="open => !open && close()"
   >
     <template #texts>

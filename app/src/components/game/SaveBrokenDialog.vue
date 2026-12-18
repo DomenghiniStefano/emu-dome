@@ -31,6 +31,17 @@ const { t } = useI18n()
 const { device } = useDeviceLayout()
 const folderShown = computed(() => canOpenSaveFolder(device.value))
 
+// One answer only (two quick presses, or B and the × together): a failed «Usa il backup» ends
+// this Dialog anyway (the session shows G02 in its place).
+let answered = false
+function answer(a: 'use' | 'play' | 'close') {
+  if (answered) return
+  answered = true
+  if (a === 'use') emit('use')
+  else if (a === 'play') emit('play')
+  else emit('close')
+}
+
 const backup = computed(() => props.backupAt !== null)
 const text = computed(() =>
   props.backupAt !== null
@@ -45,14 +56,14 @@ const actions = computed<DialogAction[]>(() =>
           icon: Play,
           emphasis: ButtonEmphasis.Medium,
           disabled: props.busy,
-          run: () => emit('play'),
+          run: () => answer('play'),
         },
         {
           label: t('flow.brokenUse'),
           icon: History,
           emphasis: ButtonEmphasis.High,
           busy: props.busy,
-          run: () => emit('use'),
+          run: () => answer('use'),
         },
       ]
     : [
@@ -60,13 +71,13 @@ const actions = computed<DialogAction[]>(() =>
           label: t('flow.backToLibrary'),
           icon: Library,
           emphasis: ButtonEmphasis.Low,
-          run: () => emit('close'),
+          run: () => answer('close'),
         },
         {
           label: t('flow.brokenPlay'),
           icon: Play,
           emphasis: ButtonEmphasis.High,
-          run: () => emit('play'),
+          run: () => answer('play'),
         },
       ],
 )
@@ -80,8 +91,8 @@ const actions = computed<DialogAction[]>(() =>
     :tone="DialogTone.Danger"
     :locked="backup"
     :actions
-    keep-on-escape
-    @update:open="open => !open && emit('close')"
+    over-game
+    @update:open="open => !open && answer('close')"
   >
     <div v-if="folderShown" :class="DIALOG_BODY_ACTION">
       <Button

@@ -74,7 +74,7 @@ const actions = computed<DialogAction[]>(() => [
     :text
     :actions
     :note="game.stateLoadBlock !== null ? stateLoadBlockText(game.stateLoadBlock) : undefined"
-    keep-on-escape
+    over-game
     @update:open="open => !open && answer(false)"
   />
 </template>

@@ -49,7 +49,7 @@ const actions = computed<DialogAction[]>(() => [
     :text="t('flow.slowText', { preset })"
     :tone="DialogTone.Warning"
     :actions
-    keep-on-escape
+    over-game
     @update:open="open => !open && close()"
   />
   <PresetConfirmDialog

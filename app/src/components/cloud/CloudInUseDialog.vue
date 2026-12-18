@@ -74,7 +74,7 @@ const actions = computed<DialogAction[]>(() => [
     :text
     :tone="notUploaded ? DialogTone.Warning : DialogTone.Neutral"
     :actions
-    :keep-on-escape="ask.opened"
+    :over-game="ask.opened"
     @update:open="open => !open && answer('cancel')"
   />
 </template>

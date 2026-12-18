@@ -9,6 +9,8 @@ export const SCENE_COLUMN = 'flex w-(--d-start-w) max-w-full flex-col items-cent
 export const SCENE_BAR = 'w-(--d-start-bar-w) max-w-full'
 /** Two actions of a wait side by side, wrapping on a narrow phone (no frame: CloudLaunchWait). */
 export const SCENE_ACTIONS = 'flex flex-wrap justify-center gap-2'
+/** The scenes' live region: always in the page, read by a screen reader only. */
+export const SCENE_STATUS = 'sr-only'
 
 /** A quiet action in a flow Dialog's body (E11 «Copia i dettagli…», E04 «Apri la cartella»): at its
  * own width, not the body's (the frame's `display: flex` row). */
