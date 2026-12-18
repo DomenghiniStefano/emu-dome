@@ -151,7 +151,7 @@ export function coverOf(g: CloudGame, own: CoverGame | undefined): CoverGame {
     own ?? {
       console: g.console,
       title: g.title,
-      colour: 'var(--legacy-surface-raised)',
+      colour: 'var(--surface-raised)',
       cover: 'generated',
       coverUrl: null,
     }

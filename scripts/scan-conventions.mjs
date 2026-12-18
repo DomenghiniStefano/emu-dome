@@ -162,6 +162,39 @@ export const LEGACY_FREE = new Map([
   ["components/game/closeAsk.ts", "the close question's rule (Trello «Ridisegno 19»)"],
   // Ridisegno 26: the storage page and its low-room warning.
   ["components/storage/", "«Spazio», moved onto the Kit (Trello «Ridisegno 26»)"],
+  // Ridisegno 23: the Cloud section, file by file. Not yet: CloudView.vue and CloudWhat.vue (they
+  // still draw CloudFolderDialog and the settings' SettingRow), CloudFlowOverlays.vue, CloudFolderDialog,
+  // CloudSyncSign, CloudSyncGlyph; CloudPull, CloudInUseDialog, CloudLaunchWait, CloudPushBars and
+  // their launchWait / pushBar modules are «Ridisegno 17»'s. ConflictTwoUp / ConflictSide /
+  // conflict.ts are gone (CloudConflictDialog draws SaveConflict).
+  ...[
+    "CloudAccount.vue",
+    "CloudActivity.vue",
+    "cloudActivity.",
+    "CloudConflictDialog.vue",
+    "CloudDevices.vue",
+    "cloud.",
+    "cloudFolder.",
+    "CloudFolderRename.vue",
+    "CloudFolderRow.vue",
+    "CloudGameRow.vue",
+    "cloudGames.",
+    "CloudGames.vue",
+    "CloudHow.vue",
+    "CloudSignedOut.vue",
+    "cloudState.",
+    "CloudStatusBanner.vue",
+    "CloudSyncSheet.vue",
+    "noticeTexts.",
+    "sharedGamesRead.test.ts",
+    "useCloudAccount.ts",
+    "useCloudEvents.ts",
+    "useCloudFolder.ts",
+    "useCloudGames.",
+    "useCloudSync.ts",
+    "useGameFileActions.",
+    "variants.ts",
+  ].map((f) => [`components/cloud/${f}`, "the Cloud section (Trello «Ridisegno 23»)"]),
 ]);
 // The one file of a legacy-free folder that names the old design system on purpose: the interface's
 // Tailwind entry imports the old design system's after the new one's tokens.

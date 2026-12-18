@@ -238,7 +238,7 @@ describe('coverOf', () => {
     expect(coverOf(game({ title: 'Drive' }), undefined)).toEqual({
       console: 'gba',
       title: 'Drive',
-      colour: 'var(--legacy-surface-raised)',
+      colour: 'var(--surface-raised)',
       cover: 'generated',
       coverUrl: null,
     })
