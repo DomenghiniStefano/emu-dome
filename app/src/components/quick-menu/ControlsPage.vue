@@ -1,14 +1,16 @@
 <script setup lang="ts">
-// G10 «Controlli»: the controller in use, the touch controls' settings «in prova», the rows set
-// for this device or this game at once (`touch.tvib`; a DS game's «Schermo sotto come touchpad»,
-// #244), on a touch screen the row to the C06 touch controls editor (#29), remapping (not yet)
-// and the controller shortcuts. On a touch screen with no controller the card names the touch controls and the
-// shortcuts wait for a controller (#150, controlsPage.ts); the editor's row is then the first.
+// G10 «Controlli» (frames r06-g10-controlli-del-gioco-d / -p / -t): the controller in use, the
+// controller shortcuts, remapping (not yet), on a touch screen the row to the C06 touch controls
+// editor (#29), then the rows the frames do not draw, kept reachable: the touch controls' settings
+// «in prova», the rows set for this device or this game at once (`touch.tvib`; a DS game's
+// «Schermo sotto come touchpad», #244). On a touch screen with no controller the line names the
+// touch controls and the shortcuts wait for a controller (#150, controlsPage.ts); the editor's row
+// is then the first to take the focus.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { ChevronRight } from '@lucide/vue'
 import type { Pos, SettingEntry, SettingKey, SettingRow, SettingsSchema, SettingValue } from '@/emu'
-import { Card, CardVariant } from '@/design-system-legacy/components/card'
+import { ListItem, ListItemTrail } from '@/design-system/components/list'
+import { SettingRow as SettingRowView } from '@/design-system/components/setting-row'
 import { posName } from '@/lib/controls'
 import MenuList from './MenuList.vue'
 import SessionSettingRows from './SessionSettingRows.vue'
@@ -52,14 +54,25 @@ const touchEditMarks = computed(() => ({
 
 <template>
   <MenuList>
-    <Card :variant="CardVariant.ListRow" class="gap-legacy-8">
-      <span class="min-w-legacy-0 flex-1">
-        <span class="block font-legacy-medium">{{ t('qm.controller') }}</span>
-        <span class="block text-legacy-caption text-legacy-ink-muted">
-          {{ controller ?? t(input.noController) }}
-        </span>
-      </span>
-    </Card>
+    <SettingRowView :title="t('qm.controller')" :desc="controller ?? t(input.noController)" />
+    <ListItem
+      v-if="input.shortcuts"
+      v-bind="shortcutsMarks"
+      :title="t('qm.shortcuts')"
+      :sub="t('qm.shortcutsHint', { modifier: posName('generic', modifier, false) })"
+      :value="String(shortcutCount)"
+      :trail="ListItemTrail.Page"
+      @click="emit('shortcuts', $event)"
+    />
+    <ListItem :title="t('qm.remap')" :sub="t('qm.notYet')" :trail="ListItemTrail.Page" disabled />
+    <ListItem
+      v-if="touch"
+      v-bind="touchEditMarks"
+      :title="t('qm.editLayout')"
+      :sub="t('qm.editLayoutHint')"
+      :trail="ListItemTrail.Page"
+      @click="emit('touchEdit', $event)"
+    />
     <SessionSettingRows
       v-if="schema"
       :entries="entries"
@@ -83,51 +96,5 @@ const touchEditMarks = computed(() => ({
       level="game"
       @set="(key, v) => emit('setGame', key, v)"
     />
-    <Card
-      v-if="touch"
-      as="button"
-      v-bind="touchEditMarks"
-      :variant="CardVariant.ListRow"
-      class="gap-legacy-8"
-      @click="emit('touchEdit', $event)"
-    >
-      <span class="min-w-legacy-0 flex-1">
-        <span class="block font-legacy-medium">{{ t('settings.touch.tedit.name') }}</span>
-        <span class="block text-legacy-caption text-legacy-ink-muted">{{
-          t('settings.touch.tedit.desc')
-        }}</span>
-      </span>
-      <ChevronRight :size="16" :stroke-width="1.75" class="shrink-0" aria-hidden="true" />
-    </Card>
-    <Card
-      as="button"
-      :variant="CardVariant.ListRow"
-      class="gap-legacy-8"
-      disabled
-      :title="t('qm.notYet')"
-    >
-      <span class="min-w-legacy-0 flex-1">
-        <span class="block font-legacy-medium">{{ t('qm.remap') }}</span>
-        <span class="block text-legacy-caption text-legacy-ink-muted">{{ t('qm.notYet') }}</span>
-      </span>
-      <ChevronRight :size="16" :stroke-width="1.75" class="shrink-0" aria-hidden="true" />
-    </Card>
-    <Card
-      v-if="input.shortcuts"
-      as="button"
-      v-bind="shortcutsMarks"
-      :variant="CardVariant.ListRow"
-      class="gap-legacy-8"
-      @click="emit('shortcuts', $event)"
-    >
-      <span class="min-w-legacy-0 flex-1">
-        <span class="block font-legacy-medium">{{ t('qm.shortcuts') }}</span>
-        <span class="block text-legacy-caption text-legacy-ink-muted">
-          {{ t('qm.shortcutsHint', { modifier: posName('generic', modifier, false) }) }}
-        </span>
-      </span>
-      <span class="text-legacy-ink-muted tabular-nums">{{ shortcutCount }}</span>
-      <ChevronRight :size="16" :stroke-width="1.75" class="shrink-0" aria-hidden="true" />
-    </Card>
   </MenuList>
 </template>

@@ -4,6 +4,7 @@ import { backKeyLabel } from './hints'
 import {
   cycleStartingAt,
   layoutCard,
+  menuReason,
   settingCard,
   sourceLine,
   stepper,
@@ -224,7 +225,8 @@ describe('G09 cards', () => {
     } satisfies ScreenStatus
     const card = layoutCard({ status, row: undefined, consoleName: 'DS', set: vi.fn() })
     expect(card.value).toEqual({ key: 'qm.layoutPhone.value' })
-    expect(card.sub).toEqual({ key: 'qm.layoutPhone.why' })
+    expect(card.sub).toEqual({ key: 'qm.layoutPhone.where' })
+    expect(card.locked).toBe(true)
     expect(card.trial).toBe(false)
     expect(card.prev).toBe(null)
     expect(card.next).toBe(null)
@@ -242,7 +244,7 @@ describe('G09 cards', () => {
     const held = settingCard({ ...base, phonePlacement: true })
     expect(held.name).toEqual({ key: 'settings.video.scale.name' })
     expect(held.value).toEqual({ key: 'qm.layoutPhone.value' })
-    expect(held.sub).toEqual({ key: 'qm.layoutPhone.why' })
+    expect(held.sub).toEqual({ key: 'qm.layoutPhone.where' })
     expect(held.prev).toBe(null)
     expect(held.next).toBe(null)
     // Without the placement, or another setting: as before.
@@ -284,8 +286,9 @@ describe('G09 cards', () => {
       consoleName: 'Nintendo DS',
       set,
     })
+    // The card marks «In prova» itself; its line says whose value it is.
     expect(trial.trial).toBe(true)
-    expect(trial.sub).toEqual({ key: 'qm.source.session' })
+    expect(trial.sub).toEqual({ key: 'qm.source.game' })
     // A layout shown from outside the cycle (the editor's custom) steps into it.
     const outside = layoutCard({
       status: { ...status, layout: 'custom' },
@@ -317,7 +320,7 @@ describe('G09 cards', () => {
     expect(stepper(['a', 'b'], 'z', set)).toEqual({ prev: null, next: null })
   })
   it('says where a value comes from', () => {
-    expect(sourceLine(row('k', 1, 'session'), 'GBA')).toEqual({ key: 'qm.source.session' })
+    expect(sourceLine(row('k', 1, 'session'), 'GBA')).toEqual({ key: 'qm.source.game' })
     expect(sourceLine(row('k', 1, 'game'), 'GBA')).toEqual({ key: 'qm.source.game' })
     expect(sourceLine(row('k', 1, 'console'), 'GBA')).toEqual({
       key: 'settingsUi.sameAs',
@@ -351,9 +354,19 @@ describe('G09 cards', () => {
       consoleName: 'GBA',
       set,
     })
-    expect(locked).toMatchObject({ value: null, prev: null, next: null, trial: false })
-    // A locked card says why instead of where its value comes from (X05).
-    expect(locked.sub).toEqual({ key: 'settingsUi.lockedNeedsNative' })
+    expect(locked).toMatchObject({
+      value: null,
+      prev: null,
+      next: null,
+      trial: false,
+      locked: true,
+    })
+    expect(card.locked).toBe(false)
+    // A locked card says why instead of where its value comes from (X05): the effects wait for
+    // the Accelerated method, on this device or not (frame r06-g09-schermi-e-immagine-d).
+    expect(locked.sub).toEqual({ key: 'qm.needsNative' })
+    expect(menuReason('qm.noNative')).toBe('qm.needsNative')
+    expect(menuReason('settingsUi.lockedGlobal')).toBe('settingsUi.lockedGlobal')
   })
   it('offers «Effetto da file» only once a file was chosen', () => {
     const none = (key: string) => (key === 'fx.fxfile' ? '' : null)
@@ -378,7 +391,15 @@ describe('G09 cards', () => {
   it('offers the accelerated method only where it exists', () => {
     const set = vi.fn()
     const only = videoPathCard({ mode: 'webview', nativeAvailable: false, phone: false, set })
-    expect(only).toMatchObject({ prev: null, next: null, sub: { key: 'qm.noNative' } })
+    expect(only).toMatchObject({
+      prev: null,
+      next: null,
+      locked: true,
+      sub: { key: 'qm.nativeMissing.desktop' },
+    })
+    expect(
+      videoPathCard({ mode: 'webview', nativeAvailable: false, phone: false, tv: true, set }).sub,
+    ).toEqual({ key: 'qm.nativeMissing.tv' })
     const both = videoPathCard({ mode: 'native', nativeAvailable: true, phone: true, set })
     expect(both.value).toEqual({ key: 'settings.video.path.option.accelerated' })
     expect(both.sub).toEqual({ key: 'settingsUi.onlyHere.phone' })

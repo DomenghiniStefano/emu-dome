@@ -2722,7 +2722,7 @@
       "sharp": "Pixel netti",
       "soft": "Morbido",
       "lcd": "Schermo LCD",
-      "crt": "TV CRT"
+      "crt": "TV a tubo catodico"
     },
     "label": "Menu rapido",
     "auto": "Automatico",
@@ -2734,13 +2734,20 @@
     "speedTitle": "VELOCITÀ",
     "noNative": "Su questo sistema il metodo Accelerato non è disponibile.",
     "controller": "Controller in uso",
-    "noController": "Nessun controller collegato: usa la tastiera.",
+    "noController": "Nessun controller collegato.",
     "noControllerTouch": "Nessun controller collegato: stai giocando con i controlli touch.",
     "shortcuts": "Scorciatoie del controller",
-    "shortcutsHint": "Tieni premuto {modifier} e premi un pulsante",
-    "remap": "Rimappa i pulsanti per questo gioco",
+    "shortcutsHint": "Tieni premuto {modifier} e premi un pulsante.",
+    "remap": "Rimappa per questo gioco",
     "screenshot": "Cattura schermata",
     "editLayout": "Modifica la disposizione",
+    "editLayoutHint": "Posizione e dimensione dei pulsanti",
+    "needsNative": "Gli effetti richiedono il metodo Accelerato.",
+    "nativeMissing": {
+      "desktop": "Accelerato non c’è su questo computer.",
+      "phone": "Accelerato non c’è su questo telefono.",
+      "tv": "Accelerato non c’è su questa TV."
+    },
     "reset": "Riavvia il gioco",
     "close": "Chiudi il gioco",
     "trial": "{n} modifiche in prova: {names}",
@@ -2801,7 +2808,8 @@
     "layout": "Disposizione degli schermi",
     "layoutPhone": {
       "value": "Dalla disposizione touch",
-      "why": "Gli schermi sono dove li hai messi in Modifica la disposizione."
+      "why": "Gli schermi sono dove li hai messi in Modifica la disposizione.",
+      "where": "Si cambia in «Modifica la disposizione»."
     },
     "restartTitle": "Riavviare il gioco?",
     "restartText": "Il gioco riparte dall’inizio. I salvataggi restano, i progressi dall’ultimo salvataggio si perdono.",
@@ -2841,7 +2849,6 @@
     "prev": "{name}: precedente",
     "next": "{name}: successivo",
     "source": {
-      "session": "In prova · solo questo gioco",
       "game": "Solo questo gioco"
     },
     "tab": {

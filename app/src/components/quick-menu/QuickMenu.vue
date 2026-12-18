@@ -19,12 +19,15 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Rows2 } from '@lucide/vue'
-import { Button, ButtonVariant } from '@/design-system-legacy/components/button'
+import { Button } from '@/design-system/components/button'
+import { ButtonBar, ButtonBarForm, ButtonHint } from '@/design-system/components/buttonbar'
 import {
   QuickMenu as Panel,
   QuickMenuForm,
   QuickMenuLevel,
 } from '@/design-system/components/quick-menu'
+import { QuickSettings } from '@/design-system/components/quick-settings'
+import TvGlyph from '@/components/shell/TvGlyph.vue'
 
 import {
   emu,
@@ -299,6 +302,13 @@ const scrubShown = computed(
 
 const consoleName = computed(() => t(`console.${props.game.consoleId}`))
 const pageTitle = computed(() => (isSubPage(view.value) ? t(SUB_PAGE_TITLE[view.value]) : ''))
+/** TV's side panel heads with the page's title alone, no «‹ Menu rapido» (frame
+ * r06-g09-schermi-e-immagine-t): B goes back, said by the bar over the game. */
+const sideTitle = computed(() => tv.value && form.value === QuickMenuForm.Side)
+const panelTitle = computed(() => {
+  if (sideTitle.value) return pageTitle.value
+  return view.value === QuickMenuView.Home && !phone.value ? props.game.title : undefined
+})
 
 // ---- Quick saves ----
 /** A load that can be undone (`saves.undo` on): its slot, else null. */
@@ -514,6 +524,7 @@ const cards = computed<ScreenCard[]>(() => {
       mode: props.videoMode,
       nativeAvailable: props.nativeAvailable,
       phone: phone.value,
+      tv: tv.value,
       set: mode => emit('videoMode', mode),
     }),
   ]
@@ -627,14 +638,9 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
 
   <div v-else :class="layer">
     <div v-if="veiled" class="absolute inset-0 bg-scrim-game" aria-hidden="true" />
-    <Panel
-      :ref="bindRoot"
-      :form="form"
-      :title="view === QuickMenuView.Home && !phone ? game.title : undefined"
-      :style="panelStyle"
-    >
+    <Panel :ref="bindRoot" :form="form" :title="panelTitle" :style="panelStyle">
       <QuickMenuLevel
-        v-if="view !== QuickMenuView.Home"
+        v-if="view !== QuickMenuView.Home && !sideTitle"
         :title="pageTitle"
         :resume="phone"
         @back="back"
@@ -760,17 +766,19 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
       />
 
       <template v-else-if="view === QuickMenuView.Screens">
+        <!-- Not drawn in the frames; kept: C09 is opened only from here in game. -->
         <Button
           v-if="!phone && dualScreen && screens?.dualScreen"
           v-bind="{ [FocusMark.Customise]: '' }"
-          :variant="ButtonVariant.Soft"
           :icon="Rows2"
           @click="open(QuickMenuView.ScreenEditor, $event)"
         >
           {{ t('settings.screens.custom.button') }}
         </Button>
-        <ScreenPicks :picks="picks" @pick="applyPick" />
-        <ScreenCardView v-for="c in cards" :key="c.key" :card="c" />
+        <ScreenPicks v-bind="{ [FocusMark.SubInitial]: '' }" :picks="picks" @pick="applyPick" />
+        <QuickSettings>
+          <ScreenCardView v-for="c in cards" :key="c.key" :card="c" />
+        </QuickSettings>
       </template>
 
       <ControlsPage
@@ -829,6 +837,8 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         v-if="trialTitle"
         :title="trialTitle"
         :console-name="consoleName"
+        :phone="phone"
+        :tv="tv"
         @discard="discard"
         @commit="commit"
       />
@@ -842,5 +852,20 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         @undo="undoStatus"
       />
     </Panel>
+    <!-- TV's side panel: the keys over the game, at the bottom (frame r06-g09-schermi-e-immagine-t). -->
+    <ButtonBar
+      v-if="sideTitle && inputMode === 'controller'"
+      :label="t('tv.hint.keys')"
+      :form="ButtonBarForm.Overlay"
+    >
+      <ButtonHint
+        ><TvGlyph action="back" /><span>{{ t('tv.hint.back') }}</span></ButtonHint
+      >
+      <ButtonHint
+        ><TvGlyph action="left" /><TvGlyph action="right" /><span>{{
+          t('tv.hint.change')
+        }}</span></ButtonHint
+      >
+    </ButtonBar>
   </div>
 </template>

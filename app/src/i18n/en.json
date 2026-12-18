@@ -2734,13 +2734,20 @@
     "speedTitle": "SPEED",
     "noNative": "The Accelerated method is not available on this system.",
     "controller": "Controller in use",
-    "noController": "No controller connected: use the keyboard.",
+    "noController": "No controller connected.",
     "noControllerTouch": "No controller connected: you are playing with the touch controls.",
     "shortcuts": "Controller shortcuts",
-    "shortcutsHint": "Hold {modifier} and press a button",
-    "remap": "Remap the buttons for this game",
+    "shortcutsHint": "Hold {modifier} and press a button.",
+    "remap": "Remap for this game",
     "screenshot": "Take screenshot",
     "editLayout": "Edit the layout",
+    "editLayoutHint": "Position and size of the buttons",
+    "needsNative": "The effects need the Accelerated method.",
+    "nativeMissing": {
+      "desktop": "Accelerated is not available on this computer.",
+      "phone": "Accelerated is not available on this phone.",
+      "tv": "Accelerated is not available on this TV."
+    },
     "reset": "Restart game",
     "close": "Close game",
     "trial": "{n} changes on trial: {names}",
@@ -2801,7 +2808,8 @@
     "layout": "Screen layout",
     "layoutPhone": {
       "value": "From the touch layout",
-      "why": "The screens are where you put them in Edit layout."
+      "why": "The screens are where you put them in Edit layout.",
+      "where": "You change it in “Edit the layout”."
     },
     "restartTitle": "Restart the game?",
     "restartText": "The game starts over. Your saves stay, progress since your last save is lost.",
@@ -2841,7 +2849,6 @@
     "prev": "{name}: previous",
     "next": "{name}: next",
     "source": {
-      "session": "On trial · this game only",
       "game": "This game only"
     },
     "tab": {

@@ -28,6 +28,8 @@ export interface ScreenCard {
   sub: SourceLine
   /** Changed «in prova»: the card is marked. */
   trial: boolean
+  /** It cannot change here: no ‹ ›, `sub` says why (Kit QuickSetting `locked`). */
+  locked: boolean
   /** ‹ and ›: null at the ends, or when the setting cannot change here. */
   prev: (() => void) | null
   next: (() => void) | null
@@ -49,8 +51,8 @@ export function stepper(
 /** Where a Session row's value comes from, as the card says it. */
 export function sourceLine(row: SettingRow | undefined, consoleName: string): SourceLine {
   switch (row?.source) {
+    // «In prova» is the card's own mark (`trial`), before this line.
     case 'session':
-      return { key: 'qm.source.session' }
     case 'game':
       return { key: 'qm.source.game' }
     case 'console':
@@ -94,8 +96,9 @@ function heldByPhone(key: string, name: Message): ScreenCard {
     key,
     name,
     value: { key: 'qm.layoutPhone.value' },
-    sub: { key: 'qm.layoutPhone.why' },
+    sub: { key: 'qm.layoutPhone.where' },
     trial: false,
+    locked: true,
     prev: null,
     next: null,
   }
@@ -112,6 +115,17 @@ export function unavailableOptions(
   return key === 'fx.fxpick' && !value('fx.fxfile') ? ['file'] : []
 }
 
+/**
+ * A lock's reason as the quick menu says it: the screen effects wait for the Accelerated method,
+ * which sits on the same page (frame r06-g09-schermi-e-immagine-d), whether or not this device has
+ * it (the method's own card says that).
+ */
+export function menuReason(reason: MessageKey): MessageKey {
+  return reason === 'settingsUi.lockedNeedsNative' || reason === 'qm.noNative'
+    ? 'qm.needsNative'
+    : reason
+}
+
 /** The card of a choice setting. */
 export function settingCard(c: SettingCardInput): ScreenCard {
   if (c.phonePlacement && PLACED_BY_PHONE.includes(c.entry.key))
@@ -124,8 +138,9 @@ export function settingCard(c: SettingCardInput): ScreenCard {
     key: c.entry.key,
     name: { key: msg.name(c.entry.key) },
     value: current ? { key: msg.option(c.entry.key, current) } : null,
-    sub: c.reason ? { key: c.reason } : sourceLine(c.row, c.consoleName),
+    sub: c.reason ? { key: menuReason(c.reason) } : sourceLine(c.row, c.consoleName),
     trial: c.row?.source === 'session',
+    locked: c.reason !== null,
     ...(c.reason ? { prev: null, next: null } : stepper(ids, current, c.set)),
   }
 }
@@ -153,6 +168,7 @@ export function layoutCard(c: LayoutCardInput): ScreenCard {
     value: { key: msg.option('screens.cycle', layout) },
     sub: sourceLine(c.row, c.consoleName),
     trial: c.row?.source === 'session',
+    locked: false,
     ...stepper(ids, layout, id => c.set(id as ScreenLayoutId)),
   }
 }
@@ -171,6 +187,8 @@ export interface VideoPathInput {
   mode: VideoMode
   nativeAvailable: boolean
   phone: boolean
+  /** TV: the missing method's line names the TV (frame r06-g09-schermi-e-immagine-t). */
+  tv?: boolean
   set: (mode: VideoMode) => void
 }
 
@@ -185,8 +203,10 @@ export function videoPathCard(c: VideoPathInput): ScreenCard {
     },
     sub: c.nativeAvailable
       ? { key: `settingsUi.onlyHere.${c.phone ? 'phone' : 'desktop'}` }
-      : { key: 'qm.noNative' },
+      : { key: `qm.nativeMissing.${c.tv ? 'tv' : c.phone ? 'phone' : 'desktop'}` },
     trial: false,
+    // With one method only there is nothing to step (frame r06-g09-schermi-e-immagine-d).
+    locked: !c.nativeAvailable,
     ...stepper(modes, c.mode, m => c.set(m as VideoMode)),
   }
 }
