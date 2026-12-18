@@ -6,9 +6,6 @@
 import { createToasts, provideToasts } from '@/composables/useToasts'
 import PresetConfirmSection from './PresetConfirmSection.vue'
 import SaveConflictSection from './SaveConflictSection.vue'
-import SavesEmptySection from './SavesEmptySection.vue'
-import SavesGameRowSection from './SavesGameRowSection.vue'
-import SaveWarningSection from './SaveWarningSection.vue'
 import SettingRowBlocksSection from './SettingRowBlocksSection.vue'
 import SettingRowControlsSection from './SettingRowControlsSection.vue'
 import SettingRowStatesSection from './SettingRowStatesSection.vue'
@@ -26,9 +23,6 @@ provideToasts(createToasts())
     <SettingsScopeBarSection />
     <PresetConfirmSection />
     <SlotTileSection />
-    <SavesGameRowSection />
-    <SaveWarningSection />
     <SaveConflictSection />
-    <SavesEmptySection />
   </div>
 </template>
