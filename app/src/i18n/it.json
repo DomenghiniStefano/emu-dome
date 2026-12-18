@@ -487,6 +487,7 @@
     },
     "pushBar": {
       "sending": "Invio dei salvataggi a Google Drive · puoi continuare",
+      "sendingAmount": "Invio dei salvataggi a Google Drive · {done} di {total}",
       "done": "Salvataggi su Drive",
       "doneText": "{title} · puoi continuare su un altro dispositivo",
       "failed": "Salvataggi non caricati",
@@ -2669,6 +2670,9 @@
     "hintHome": "Home",
     "hintText": "per il menu rapido",
     "closing": "Chiusura di {title}",
+    "stepAuto": "Slot automatico",
+    "stepQuick": "Slot rapido",
+    "stepInGame": "Salvataggio del gioco",
     "resumeTitle": "Riprendere da dove eri?",
     "resumeMeta": "{title} · {console}",
     "resumeWhenAuto": "Il salvataggio automatico è di {when}.",

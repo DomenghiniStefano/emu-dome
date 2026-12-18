@@ -487,6 +487,7 @@
     },
     "pushBar": {
       "sending": "Sending the saves to Google Drive · you can go on",
+      "sendingAmount": "Sending the saves to Google Drive · {done} of {total}",
       "done": "Saves on Drive",
       "doneText": "{title} · you can go on on another device",
       "failed": "Saves not uploaded",
@@ -2669,6 +2670,9 @@
     "hintHome": "Home",
     "hintText": "for the quick menu",
     "closing": "Closing {title}",
+    "stepAuto": "Automatic slot",
+    "stepQuick": "Quick slot",
+    "stepInGame": "In-game save",
     "resumeTitle": "Resume where you left off?",
     "resumeMeta": "{title} · {console}",
     "resumeWhenAuto": "The automatic save is from {when}.",
