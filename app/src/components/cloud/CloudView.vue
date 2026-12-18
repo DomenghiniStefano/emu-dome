@@ -175,10 +175,12 @@ onMounted(async () => {
               @sign-out="account.signOut"
             />
           </div>
-          <TabsContent value="games">
+          <!-- A panel with controls is no stop of its own (Reka gives every panel tabindex 0): the
+               controller steps from the tabs straight into its rows. The others stay a stop. -->
+          <TabsContent value="games" tabindex="-1">
             <CloudGames :choosing="sync.choosingId.value" @choose="sync.choose" />
           </TabsContent>
-          <TabsContent value="what">
+          <TabsContent value="what" tabindex="-1">
             <CloudWhat :status="status" @change-folder="changingFolder = true" />
           </TabsContent>
           <TabsContent value="devices"><CloudDevices /></TabsContent>
