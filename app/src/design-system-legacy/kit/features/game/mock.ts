@@ -28,8 +28,3 @@ export const SLOW_HALF: Speed = { kind: 'factor', value: 0.5 }
 export const NORMAL: Speed = { kind: 'factor', value: 1 }
 export const MAX: Speed = { kind: 'max' }
 export const SPEED_CHOICES = speedChoices(FF_4, SLOW_HALF)
-
-/** The 12 cells of «Prova i pulsanti», by position, as a generic controller names them. */
-export const TESTER_CELLS = ['L1', 'L2', 'R2', 'R1', '↑', '←', '→', '↓', 'A', 'B', 'X', 'Y'].map(
-  label => ({ id: label, label }),
-)
