@@ -192,6 +192,10 @@ describe('Ridisegno 17: a lasting Snackbar (the Drive push after a game)', () =>
     expect(document.activeElement).toBe(retry)
     dispatchNav('confirm')
     expect(onAction).toHaveBeenCalledTimes(1)
+    // Its × keeps the bar's ink in TV, where a Low icon alone would take the light one.
+    const x = named(el, 'Close')!.className.split(/\s+/)
+    expect(x).toContain('tv:text-ink-inverse')
+    expect(x).not.toContain('tv:text-ink')
     // happy-dom has no layout for a spatial step: the × is focused, then confirmed by the pad.
     named(el, 'Close')!.focus()
     expect(document.activeElement).toBe(named(el, 'Close'))
