@@ -1268,10 +1268,12 @@ const clickDialog = (re) =>
   `[...document.querySelectorAll('[role=dialog] button')].find(b => ${re}.test(b.textContent)).click()`;
 const progress = (p) =>
   `__emit('cloud://progress', ${JSON.stringify({ title: null, cancellable: false, step: null, steps: null, ...p })})`;
-// Ridisegno 23 (r10 frames): the signed-in page has five tabs; a tab by its words, chosen as Reka
-// chooses one, on the mouse's press.
+// Ridisegno 23 (r10 frames): the signed-in page has five tabs; a tab by its words, pressed as the
+// mouse presses it (`__press`, as `tab(n)`).
 const cloudTab = (re) =>
-  `[...document.querySelectorAll('main [role=tab]')].find(b => ${re}.test(b.textContent)).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))`;
+  pointerPress(
+    `[...document.querySelectorAll('main [role=tab]')].find(b => ${re}.test(b.textContent))`,
+  );
 // A game row's icon action by the start of its accessible name («Carica su Google Drive: …»).
 const rowAction = (name) =>
   `document.querySelector('main [aria-label^="${name}"]').click()`;
@@ -1398,7 +1400,8 @@ const CLOUD = {
   },
   // G14 on the phone: the top bar's cloud tapped while saves go up opens the status sheet.
   sheet: {
-    mock: { cloud: "in" },
+    // The sign is a button on touch only (the desktop's is a status).
+    mock: { cloud: "in", device: "phone" },
     steps: [
       progress({ phase: "pushing", game: "gba:01", done: 0, total: 0 }),
       `document.querySelector('[aria-haspopup=dialog][aria-label*="Google Drive"]').click()`,
@@ -1442,6 +1445,26 @@ for (const screen of ["in", "conflict", "what", "g04"])
     mock: { ...CLOUD[screen].mock, lang: "it", ui: "tv", pads: true },
     width: 1920,
     height: 1080,
+  };
+// Ridisegno 23: the controller's walk through the signed-in page, in every density. Each step
+// sends one nav action and records where the focus is; `PROBE='JSON.stringify(window.__walk)'`
+// prints the path (the screenshot is the last step).
+const walkStep = (a) =>
+  `(async () => { window.__emit('emu://nav', { action: '${a}' }); await new Promise(r => setTimeout(r, 300)); const e = document.activeElement; (window.__walk ??= []).push('${a}>' + (e?.getAttribute('aria-label') || e?.textContent?.trim().replace(/\\s+/g, ' ').slice(0, 32) || e?.tagName)); })()`;
+const WALK = ["down", "down", "down", "right", "next", "down", "down", "next", "next", "down", "prev", "prev", "prev", "prev", "down", "down", "more", "back", "up", "up", "up"];
+for (const [density, mock, width, height] of [
+  // `ui: "desktop"`: a controller at Automatica would ask the TV question first.
+  ["desk", { ui: "desktop", pads: true }, 1280, 800],
+  ["phone", { device: "phone", pads: true }, 360, 780],
+  ["side", { device: "phone", pads: true }, 780, 360],
+  ["tv", { ui: "tv", pads: true }, 1920, 1080],
+])
+  SCENARIOS[`cloud-walk-${density}`] = {
+    mock: { cloud: "conflict", lang: "it", ...mock },
+    steps: [toCloud, ...WALK.map(walkStep)],
+    stepMs: 200,
+    width,
+    height,
   };
 // Streamer mode (#243): Cloud, its «Cosa sincronizzare» (the Drive folder) and details › Informazioni,
 // off and on, on the desktop and on the phone (360 × 780). The details' file path and the Drive
