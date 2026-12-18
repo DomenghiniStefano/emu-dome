@@ -16,6 +16,7 @@ import { useErrorSink, useToasts } from '@/composables/useToasts'
 import { sizeLabel, whenLabel } from '@/i18n/labels'
 import { latest } from '@/lib/latest'
 import { library } from '@/lib/library'
+import { coverOf } from '@/components/cover/coverOf'
 import { useSlotName } from '@/components/saves/useSlotName'
 import StorageConfirm from './StorageConfirm.vue'
 import StorageDeleteBar from './StorageDeleteBar.vue'
@@ -38,6 +39,8 @@ const slotName = useSlotName()
 const games = ref<StorageQuickGame[] | null>(null)
 const picked = ref<Set<string>>(new Set())
 const asking = ref(false)
+/** The count the question says, kept while the dialog fades out (the choice is cleared at once). */
+const shownCount = ref(0)
 const busy = ref(false)
 const loads = latest()
 
@@ -54,6 +57,11 @@ onMounted(load)
 
 const entryOf = (g: StorageQuickGame) => library.games.find(x => x.id === g.id)
 const titleOf = (g: StorageQuickGame) => entryOf(g)?.title ?? t('storage.quick.unknownGame')
+/** A game no longer in the library keeps its row, on the generated cover. */
+const coverFor = (g: StorageQuickGame) => {
+  const entry = entryOf(g)
+  return entry ? coverOf(entry) : { color: '' }
+}
 const chosen = computed(() => pickedSlots(games.value ?? [], picked.value))
 const chosenBytes = computed(() => pickedBytes(games.value ?? [], picked.value))
 const label = computed(() =>
@@ -87,6 +95,10 @@ async function remove() {
     await load()
   }
 }
+function ask() {
+  shownCount.value = chosen.value.length
+  asking.value = true
+}
 function cancelAsk() {
   if (!busy.value) asking.value = false
 }
@@ -108,8 +120,8 @@ function cancelAsk() {
       >
         <template #lead>
           <GameCover
+            v-bind="coverFor(g)"
             :title="titleOf(g)"
-            :color="entryOf(g)?.colour ?? ''"
             :size="CoverSize.Thumb"
             aria-hidden="true"
           />
@@ -133,11 +145,11 @@ function cancelAsk() {
       :label
       :none="chosen.length === 0"
       :busy
-      @press="asking = true"
+      @press="ask"
     />
     <StorageConfirm
       v-model:open="asking"
-      :title="t('storage.quick.askTitle', { n: chosen.length }, chosen.length)"
+      :title="t('storage.quick.askTitle', { n: shownCount }, shownCount)"
       :text="t('storage.quick.askText')"
       :confirm="t('storage.quick.askConfirm')"
       :icon="Trash2"

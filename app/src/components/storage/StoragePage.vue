@@ -52,9 +52,13 @@ const heading = computed(() =>
       ? { title: t('storage.page.shots'), lead: t('storage.shots.intro') }
       : { title: t('storage.page.title'), lead: t('storage.page.lead') },
 )
-const backTo = computed(() =>
-  view.value === 'page' ? t('settingsUi.title') : t('storage.page.title'),
-)
+// r12-t01-spazio-d draws the page as a Settings entry with no way back on top (the phone's frame has
+// one): the desktop shows it only on the two lists under the page, which a mouse could not leave
+// otherwise. B / Esc go back everywhere.
+const backTo = computed(() => {
+  if (view.value !== 'page') return t('storage.page.title')
+  return touchDensity.value ? t('settingsUi.title') : undefined
+})
 /** «Altri dati» before the games on the phone (upright or on its side), after them elsewhere. */
 const otherFirst = computed(() => touchDensity.value)
 

@@ -13,9 +13,10 @@ import { FolderOpen, Trash2 } from '@lucide/vue'
 import type { StorageGame } from '@/emu'
 import { Button, ButtonEmphasis, ButtonSize, ButtonTone } from '@/design-system/components/button'
 import { CoverSize, GameCover } from '@/design-system/components/game-cover'
-import { ListItem } from '@/design-system/components/list'
+import { ListItem, ListItemTitle } from '@/design-system/components/list'
 import { sizeLabel } from '@/i18n/labels'
 import { library } from '@/lib/library'
+import { coverOf } from '@/components/cover/coverOf'
 import type { GameAction } from './storage'
 
 const props = defineProps<{
@@ -31,14 +32,9 @@ const emit = defineEmits<{ remove: []; openFolder: [] }>()
 const { t } = useI18n()
 const streamer = useStreamerMode()
 
-const entry = computed(() => library.games.find(g => g.id === props.game.id))
 const cover = computed(() => {
-  const g = entry.value
-  return {
-    color: g?.colour ?? '',
-    src: g?.cover === 'user' ? (g.coverUrl ?? undefined) : undefined,
-    icon: g?.cover === 'icon' ? (g.coverUrl ?? undefined) : undefined,
-  }
+  const g = library.games.find(x => x.id === props.game.id)
+  return g ? coverOf(g) : { color: '' }
 })
 const where = computed(() => {
   const l = props.game.location
@@ -60,18 +56,11 @@ const named = (action: string) => t('storage.page.named', { action, title: props
 <template>
   <ListItem as="div" :title="game.title" :sub data-storage-game>
     <template #lead>
-      <GameCover
-        :title="game.title"
-        :color="cover.color"
-        :src="cover.src"
-        :icon="cover.icon"
-        :size="CoverSize.Thumb"
-        aria-hidden="true"
-      />
+      <GameCover v-bind="cover" :title="game.title" :size="CoverSize.Thumb" aria-hidden="true" />
     </template>
     <template #trail>
       <span class="grid grid-cols-(--d-storage-trail) items-center justify-items-end gap-4">
-        <span class="whitespace-nowrap tabular-nums">{{ sizeLabel(game.size) }}</span>
+        <ListItemTitle class="tabular-nums">{{ sizeLabel(game.size) }}</ListItemTitle>
         <Button
           v-if="action === 'remove'"
           :emphasis="ButtonEmphasis.Low"

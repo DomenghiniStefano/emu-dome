@@ -25,13 +25,13 @@ import {
   ITEM_LEAD_ICON,
   ITEM_SUB,
   ITEM_TEXT,
-  ITEM_TITLE,
   ITEM_TRAIL_ICON,
   ListItemTone,
   ListItemTrail,
   itemTrailVariants,
   listItemVariants,
 } from './variants'
+import ListItemTitle from './ListItemTitle.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -117,8 +117,8 @@ function guard(e: MouseEvent) {
     </span>
     <span data-slot="ed-item__text" :class="ITEM_TEXT">
       <slot>
-        <span data-slot="ed-item__title" :class="ITEM_TITLE"
-          ><slot name="title">{{ title }}</slot></span
+        <ListItemTitle
+          ><slot name="title">{{ title }}</slot></ListItemTitle
         >
         <span v-if="sub" data-slot="ed-item__sub" :class="ITEM_SUB">{{ sub }}</span>
       </slot>

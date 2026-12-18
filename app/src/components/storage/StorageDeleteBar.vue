@@ -17,7 +17,11 @@ const { touchDensity } = useDeviceLayout()
 </script>
 
 <template>
-  <ActionBar v-if="touchDensity" :note="none ? t('storage.noneChosen') : undefined">
+  <component
+    :is="touchDensity ? ActionBar : 'div'"
+    v-bind="touchDensity ? { note: none ? t('storage.noneChosen') : undefined } : {}"
+    :class="touchDensity ? undefined : 'flex justify-end'"
+  >
     <Button
       :tone="ButtonTone.Danger"
       :icon="Trash2"
@@ -26,15 +30,5 @@ const { touchDensity } = useDeviceLayout()
     >
       {{ label }}
     </Button>
-  </ActionBar>
-  <div v-else class="flex justify-end">
-    <Button
-      :tone="ButtonTone.Danger"
-      :icon="Trash2"
-      :disabled="none || busy"
-      @click="emit('press')"
-    >
-      {{ label }}
-    </Button>
-  </div>
+  </component>
 </template>

@@ -33,6 +33,8 @@ interface GameShots {
 const groups = ref<GameShots[] | null>(null)
 const picked = ref<Set<string>>(new Set())
 const asking = ref(false)
+/** The count the question says, kept while the dialog fades out (the choice is cleared at once). */
+const shownCount = ref(0)
 const busy = ref(false)
 const loads = latest()
 
@@ -82,6 +84,10 @@ async function remove() {
     await load()
   }
 }
+function ask() {
+  shownCount.value = count.value
+  asking.value = true
+}
 function cancelAsk() {
   if (!busy.value) asking.value = false
 }
@@ -120,11 +126,11 @@ function cancelAsk() {
       :label="count === 0 ? t('storage.shots.deleteNone') : t('storage.shots.delete', { n: count })"
       :none="count === 0"
       :busy
-      @press="asking = true"
+      @press="ask"
     />
     <StorageConfirm
       v-model:open="asking"
-      :title="t('storage.shots.askTitle', { n: count }, count)"
+      :title="t('storage.shots.askTitle', { n: shownCount }, shownCount)"
       :text="t('storage.shots.askText')"
       :confirm="t('storage.shots.askConfirm')"
       :icon="Trash2"
