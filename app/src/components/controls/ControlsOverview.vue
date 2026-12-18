@@ -170,7 +170,7 @@ const sticksSub = computed(() =>
     </ChoiceGroup>
     <FieldNote v-if="pads.length === 0">{{ t('controls.noPadHelp') }}</FieldNote>
 
-    <div class="flex items-start gap-6 tv:gap-12">
+    <div class="flex items-start gap-(--d-tester-gap)">
       <div class="flex min-w-0 flex-1 flex-col gap-(--d-block-gap)">
         <List>
           <ListItem

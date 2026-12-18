@@ -213,7 +213,7 @@ const prompt = computed(() => {
 
 <template>
   <!-- The tester's column beside the table on the desktop only (`aside`). -->
-  <div class="flex items-start gap-6">
+  <div class="flex items-start gap-(--d-tester-gap)">
     <div class="flex min-w-0 flex-1 flex-col gap-4">
       <ScopeBar v-model="levelValue" v-model:console="consoleValue" :levels="scopeLevels" />
       <List v-if="!keyboard">
