@@ -168,24 +168,13 @@ const actions = computed(() => [
         :caption="caption(c)"
         :detail="detail(c)"
       >
-        <span v-if="shotOf(c)" class="relative block size-full bg-letterbox">
-          <img
-            class="absolute inset-0 size-full object-cover blur-dim"
-            :src="shotOf(c)?.url"
-            alt=""
-            loading="lazy"
-          />
-          <span class="absolute inset-0 bg-scrim-game"></span>
-          <img
-            class="absolute inset-0 size-full object-contain"
-            :src="shotOf(c)?.url"
-            alt=""
-            loading="lazy"
-          />
-        </span>
-        <!-- The cover box decides the shape (2:3, Rust's): the GameCover fills it. The icon's
-             picture is known only while the game shows it; else the generated one stands in. -->
-        <GameCover v-else class="aspect-auto h-full" v-bind="previewOf(c)" />
+        <!-- Every option is the game's cover (Kit: 4:5): the generated one with the name on it, a
+             screenshot as its picture. The icon's picture is known only while the game shows it;
+             else the generated one stands in. -->
+        <GameCover
+          v-bind="shotOf(c) ? { ...generated, src: shotOf(c)?.url } : previewOf(c)"
+          :named="c === 'generated'"
+        />
       </ImagePickOption>
       <template #add>
         <ImagePickAdd @click="pick">{{ t('library.cover.pickImage') }}</ImagePickAdd>

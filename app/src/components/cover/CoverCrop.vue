@@ -11,10 +11,10 @@
 // scrim go back (`back`).
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { ArrowLeft, Check } from '@lucide/vue'
+import { Check, ChevronLeft } from '@lucide/vue'
 import { ButtonEmphasis } from '@/design-system/components/button'
 import { Dialog, DialogSize } from '@/design-system/components/dialog'
-import { Field, NoteTone } from '@/design-system/components/field'
+import { Field, FieldNote, NoteTone } from '@/design-system/components/field'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import { Slider } from '@/design-system/components/slider'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
@@ -46,7 +46,7 @@ const open = computed({
 const actions = computed(() => [
   {
     label: t('library.cover.back'),
-    icon: ArrowLeft,
+    icon: ChevronLeft,
     emphasis: ButtonEmphasis.Low,
     run: () => emit('back'),
   },
@@ -135,7 +135,10 @@ const imageStyle = computed(() =>
             <SegmentedItem :value="CropMode.Fill">{{ t('library.cover.crop.fill') }}</SegmentedItem>
           </Segmented>
         </div>
+        <!-- On the phone the help sits under the mode and the zoom takes the width below. -->
+        <FieldNote v-if="touchDensity">{{ t('library.cover.crop.drag') }}</FieldNote>
         <Field
+          v-else
           v-slot="{ labelId }"
           :label="t('library.cover.crop.zoom')"
           :help="t('library.cover.crop.drag')"
@@ -149,9 +152,25 @@ const imageStyle = computed(() =>
             :value-text="zoomText"
           />
         </Field>
-        <!-- The keys sit at the column's foot, level with the cover's bottom edge. -->
-        <CropHints class="mt-auto" />
+        <!-- The keys sit at the column's foot, level with the cover's bottom edge; none on the
+             phone (the frame's). -->
+        <CropHints v-if="!touchDensity" class="mt-auto" />
       </div>
+      <Field
+        v-if="touchDensity"
+        v-slot="{ labelId }"
+        :label="t('library.cover.crop.zoom')"
+        class="col-span-full"
+      >
+        <Slider
+          v-model="zoomModel"
+          :min="ZOOM_MIN"
+          :max="ZOOM_MAX"
+          :step="ZOOM_STEP"
+          :labelledby="labelId"
+          :value-text="zoomText"
+        />
+      </Field>
     </div>
   </Dialog>
 </template>
