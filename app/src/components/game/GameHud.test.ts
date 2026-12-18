@@ -66,11 +66,12 @@ async function hud(stats: { emuFps: number; targetFps: number } | null = null) {
 }
 
 describe('GameHud', () => {
-  it('sits on the game’s rectangle, not the window', async () => {
+  it('the indicators sit on the game’s rectangle; the layer, and the hint, on the window', async () => {
     const w = await hud()
-    const box = w.find('[data-slot="ed-hud-layer"]').element.parentElement!
+    const box = w.find('[data-slot="ed-hud"]').element.parentElement!
     expect(box.style.left).toBe('40px')
     expect(box.style.width).toBe('1200px')
+    expect((w.find('[data-slot="ed-hud-layer"]').element as HTMLElement).style.left).toBe('')
   })
 
   it('E12: the live frames per second as an indicator, and one Snackbar when it starts', async () => {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // What EmuDome writes over the game while it runs (Kit «GameHud», `ed-hud`): no parts of its own,
-// Badges over the cover (`BadgeTone.Cover`) and a Snackbar. Laid over the game's rectangle: the
-// caller puts it inside the element that holds the game's picture.
+// Badges over the cover (`BadgeTone.Cover`) and a Snackbar. The layer covers the window; the
+// indicators go over the game's rectangle (`game`), the hint at the window's top centre.
 //
 // - `speed` («4×», lib/formats.ts `speedText`), `paused`, `fps` («59,7 FPS»): each only when it
 //   says something (a speed other than 1×, the game paused, «Mostra i fotogrammi al secondo» on).
@@ -19,13 +19,16 @@ import { Badge, BadgeTone } from '@/design-system/components/badge'
 import { Kbd } from '@/design-system/components/kbd'
 import { Snackbar, SnackbarHostForm } from '@/design-system/components/snackbar'
 import { textParts } from '@/design-system/components/tester-card/testerCard'
-import { HUD, HUD_HINT, HUD_KEYS, HUD_ROW, HUD_STATUS } from './variants'
+import { HUD, HUD_GAME, HUD_HINT, HUD_KEYS, HUD_ROW, HUD_STATUS } from './variants'
 
 defineProps<{
   speed?: string
   paused?: boolean
   fps?: string
   hint?: string[]
+  /** The game's rectangle in the layer (CSS lengths: left, top, width, height), where the
+   * indicators go; the hint stays at the layer's top. Not given: the whole layer. */
+  game?: { left: string; top: string; width: string; height: string }
 }>()
 
 const texts = useDsTexts()
@@ -36,13 +39,15 @@ const hintParts = computed(() => textParts(texts.value.hudHint))
   <div data-slot="ed-hud-layer" :class="HUD">
     <!-- Always there, empty when there is nothing to say: a status region mounted with its first
          words is not announced, so the first pause would be silent. -->
-    <div data-slot="ed-hud" :class="HUD_ROW">
-      <span role="status" :class="HUD_STATUS">
-        <Badge v-if="speed" :tone="BadgeTone.Cover">{{ speed }}</Badge>
-        <Badge v-if="paused" :tone="BadgeTone.Cover">{{ texts.hudPaused }}</Badge>
-        <slot />
-      </span>
-      <Badge v-if="fps" :tone="BadgeTone.Cover" aria-hidden="true">{{ fps }}</Badge>
+    <div :class="HUD_GAME" :style="game">
+      <div data-slot="ed-hud" :class="HUD_ROW">
+        <span role="status" :class="HUD_STATUS">
+          <Badge v-if="speed" :tone="BadgeTone.Cover">{{ speed }}</Badge>
+          <Badge v-if="paused" :tone="BadgeTone.Cover">{{ texts.hudPaused }}</Badge>
+          <slot />
+        </span>
+        <Badge v-if="fps" :tone="BadgeTone.Cover" aria-hidden="true">{{ fps }}</Badge>
+      </div>
     </div>
     <div aria-live="polite" :class="HUD_HINT">
       <Snackbar v-if="hint?.length" :form="SnackbarHostForm.Game">

@@ -16,6 +16,9 @@ const cap = 'mt-1 max-w-lg font-mono text-caption text-ink-faint'
 // The game's picture: a stand-in with the cover's colours.
 const game = 'relative overflow-hidden rounded-sm bg-game-card'
 const size = (w: number, h: number) => ({ width: `${w}px`, height: `${h}px` })
+// The phone's window around the game, and where the game sits in it.
+const screen = 'relative overflow-hidden rounded-sm bg-letterbox'
+const phoneGame = { left: '0px', top: '200px', width: '360px', height: '240px' }
 </script>
 
 <template>
@@ -53,12 +56,14 @@ const size = (w: number, h: number) => ({ width: `${w}px`, height: `${h}px` })
   <section v-if="kit.density === KitDensity.Touch" :class="block">
     <h3 :class="head">Telefono · data-density="touch"</h3>
     <div :class="ex">
-      <div :class="game" :style="size(360, 240)">
-        <GameHud speed="4×" fps="59,7 FPS" :hint="['Home']" />
+      <div :class="screen" :style="size(360, 640)">
+        <div :class="[game, 'absolute']" :style="phoneGame"></div>
+        <GameHud speed="4×" fps="59,7 FPS" :hint="['Home']" :game="phoneGame" />
       </div>
       <span :class="cap"
-        >Indicatori ancorati al rettangolo del gioco; il suggerimento solo con un controller
-        («Home») o una tastiera («Esc»): senza, il tasto del menu rapido è già sullo schermo</span
+        >Indicatori ancorati al rettangolo del gioco (`game`), il suggerimento in alto nella
+        finestra; solo con un controller («Home») o una tastiera («Esc»): senza, il tasto del menu
+        rapido è già sullo schermo</span
       >
     </div>
   </section>

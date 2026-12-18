@@ -39,6 +39,14 @@ describe('GameHud', () => {
     expect(root.querySelector('[role="status"]')?.textContent).toContain('41 FPS of 60')
   })
 
+  it('the indicators go over the game’s rectangle, the hint stays on the layer', async () => {
+    const game = { left: '40px', top: '0px', width: '1200px', height: '800px' }
+    const root = await scope(() => [h(GameHud, { paused: true, hint: ['Esc'], game })])
+    const box = root.querySelector('[data-slot="ed-hud"]')?.parentElement
+    expect(box?.style.left).toBe('40px')
+    expect(box?.contains(root.querySelector('[aria-live="polite"]'))).toBe(false)
+  })
+
   it('the quick menu’s hint: its keys joined by «or», in a polite region, while it is asked for', async () => {
     const hint = ref<string[] | undefined>(['Esc', 'Home'])
     const root = await scope(() => [h(GameHud, { hint: hint.value })])

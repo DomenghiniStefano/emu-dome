@@ -106,11 +106,9 @@ const hint = computed(() => {
 
 <template>
   <div class="pointer-events-none fixed inset-0">
-    <div class="absolute inset-0" :style="place">
-      <GameHud :speed="speedText" :paused="paused" :fps="fpsText" :hint="hint">
-        <Badge v-if="rewinding" :tone="BadgeTone.Cover">{{ t('hud.rewinding') }}</Badge>
-        <Badge v-if="slowText" :tone="BadgeTone.Cover">{{ slowText }}</Badge>
-      </GameHud>
-    </div>
+    <GameHud :speed="speedText" :paused="paused" :fps="fpsText" :hint="hint" :game="place">
+      <Badge v-if="rewinding" :tone="BadgeTone.Cover">{{ t('hud.rewinding') }}</Badge>
+      <Badge v-if="slowText" :tone="BadgeTone.Cover">{{ slowText }}</Badge>
+    </GameHud>
   </div>
 </template>

@@ -185,9 +185,11 @@ const clip = computed(() => {
     k,
   )
 })
-// Under the native video nothing is drawn until the screens' places are known.
+// Under the native video nothing is drawn until the screens' places are known. In webview mode the
+// canvas's stage is transparent, so the black of «Nero» is this layer's (else the shell's ground
+// would show around the game).
 const shown = computed(
-  () => background.value !== null && (props.mode === 'webview' || clip.value !== undefined),
+  () => props.mode === 'webview' || (background.value !== null && clip.value !== undefined),
 )
 </script>
 
@@ -199,10 +201,15 @@ const shown = computed(
     :style="{ clipPath: clip }"
   >
     <div
+      v-if="background !== null"
       class="absolute"
       :class="animated ? '-inset-1/5 animate-surround-drift' : 'inset-0'"
       :style="{ background: background ?? undefined }"
     ></div>
-    <div class="absolute inset-0 bg-letterbox" :style="{ opacity: dim }"></div>
+    <div
+      v-if="background !== null"
+      class="absolute inset-0 bg-letterbox"
+      :style="{ opacity: dim }"
+    ></div>
   </div>
 </template>
