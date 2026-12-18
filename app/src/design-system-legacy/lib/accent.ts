@@ -12,7 +12,7 @@
 //   every surface of that theme, including a selected chip (`accent-soft` over `surface-raised`).
 // Pure: appearance.ts writes the result into the page.
 import catalog from '@/generated/settings-catalog.json'
-import { contrast, hexToOklch, oklchToHex, over, untilContrast } from './colour'
+import { contrast, hexToOklch, oklchToHex, over, untilContrast } from '@/design-system/lib/colour'
 import type { Theme } from '@/generated/app/Theme'
 
 /** `general.accent` in the settings catalogue (Rust, generated): its default and its swatches. */

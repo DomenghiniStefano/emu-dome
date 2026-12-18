@@ -15,7 +15,7 @@ import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { coverColours, type CoverColours } from '@/lib/ambient'
 import { settingsUnder, useSettingsChanged } from '@/composables/useSettingsChanged'
 import { reducedMotion, uiZoom } from '@/lib/appearance'
-import { shiftLightness } from '@/design-system-legacy/lib/colour'
+import { shiftLightness } from '@/design-system/lib/colour'
 import { latest } from '@/lib/latest'
 import { insetShares, type InsetPx } from './inset'
 import {
@@ -194,15 +194,15 @@ const shown = computed(
 <template>
   <div
     v-if="shown"
-    class="pointer-events-none fixed inset-legacy-0 overflow-hidden bg-legacy-letterbox"
+    class="pointer-events-none fixed inset-0 overflow-hidden bg-letterbox"
     aria-hidden="true"
     :style="{ clipPath: clip }"
   >
     <div
       class="absolute"
-      :class="animated ? '-inset-1/5 animate-legacy-surround-drift' : 'inset-legacy-0'"
+      :class="animated ? '-inset-1/5 animate-surround-drift' : 'inset-0'"
       :style="{ background: background ?? undefined }"
     ></div>
-    <div class="absolute inset-legacy-0 bg-legacy-letterbox" :style="{ opacity: dim }"></div>
+    <div class="absolute inset-0 bg-letterbox" :style="{ opacity: dim }"></div>
   </div>
 </template>
