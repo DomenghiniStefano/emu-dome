@@ -171,3 +171,11 @@ export function bannerError(e: ErrorCode): BannerError | null {
 
 /** A cloud error's identity, for telling it once while it lasts (E07 / E08 / E09). */
 export const errorKey = (e: ErrorCode | null): string | null => (e ? e.code : null)
+
+/** Whether the focus is on the Cloud section's tabs or in their panel (inside `root`), so L1 / R1
+ * moves it to the shown tab: read before the change, while the panel that goes still holds it. */
+export const focusOnTabs = (root: HTMLElement | null, focus: Element | null): boolean =>
+  !!root &&
+  !!focus &&
+  root.contains(focus) &&
+  !!focus.closest('[role="tablist"], [role="tabpanel"]')

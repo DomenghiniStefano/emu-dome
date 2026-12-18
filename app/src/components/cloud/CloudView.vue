@@ -13,7 +13,7 @@
 // read again when the section opens. While it is not known whether this device is signed in (no
 // status yet, or a «signed out» the credential store has not confirmed), the section shows the
 // loading bar, never the invite to sign in (#403).
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { useNavSection } from '@/nav'
 import { Progress } from '@/design-system/components/progress'
@@ -37,6 +37,7 @@ import CloudSignedOut from './CloudSignedOut.vue'
 import CloudStatusBanner from './CloudStatusBanner.vue'
 import CloudWhat from './CloudWhat.vue'
 import { cloud, doubtSignedOut, failCloud, gameTitle, loadStatus, signInState } from './cloudState'
+import { focusOnTabs } from './cloud'
 import { useCloudAccount } from './useCloudAccount'
 import { useCloudSync } from './useCloudSync'
 import {
@@ -84,10 +85,20 @@ const changingFolder = ref(false)
 
 const root = ref<HTMLElement | null>(null)
 useNavSection(root, {
-  // L1 / R1: the tab before or after, none past the ends.
+  // L1 / R1: the tab before or after, none past the ends. A focus on the tabs or in the panel that
+  // goes (read before the change: after it the panel is gone and the focus is on <body>) moves to
+  // the shown tab; a focus above them (the status card) stays.
   tab: dir => {
     const next = TABS_IDS[TABS_IDS.indexOf(tab.value) + dir]
-    if (next) tab.value = next
+    if (!next) return
+    const follow = focusOnTabs(root.value, document.activeElement)
+    tab.value = next
+    if (follow)
+      void nextTick(() =>
+        root.value
+          ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+          ?.focus({ preventScroll: true }),
+      )
   },
 })
 
@@ -151,7 +162,7 @@ onMounted(async () => {
           <div :class="place === 'tv' && TABS_ROW">
             <TabsList
               :aria-label="t('shell.cloud')"
-              :overflow="touchDensity ? TabsOverflow.Scroll : TabsOverflow.Fit"
+              :overflow="touchDensity || place === 'tv' ? TabsOverflow.Scroll : TabsOverflow.Fit"
               :class="tabsClass"
             >
               <TabsTrigger v-for="id in TABS_IDS" :key="id" :value="id">{{

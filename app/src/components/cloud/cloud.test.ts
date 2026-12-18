@@ -6,6 +6,7 @@ import {
   bannerError,
   cancelTarget,
   coverOf,
+  focusOnTabs,
   errorKey,
   minutesSince,
   progressOf,
@@ -262,5 +263,29 @@ describe('bannerError', () => {
   })
   it('is null for any other, which keeps its own text', () => {
     expect(bannerError({ code: 'cloudRequestFailed' })).toBeNull()
+  })
+})
+
+describe('focusOnTabs', () => {
+  const page = () => {
+    const root = document.createElement('div')
+    root.innerHTML =
+      '<button id="sync"></button><div role="tablist"><button role="tab" id="t"></button></div>' +
+      '<div role="tabpanel"><button id="row"></button></div>'
+    document.body.append(root)
+    return root
+  }
+  it('follows from a tab or from inside the panel', () => {
+    const root = page()
+    expect(focusOnTabs(root, root.querySelector('#t'))).toBe(true)
+    expect(focusOnTabs(root, root.querySelector('#row'))).toBe(true)
+    root.remove()
+  })
+  it('stays on the status card, on <body> and outside the section', () => {
+    const root = page()
+    expect(focusOnTabs(root, root.querySelector('#sync'))).toBe(false)
+    expect(focusOnTabs(root, document.body)).toBe(false)
+    expect(focusOnTabs(null, root.querySelector('#t'))).toBe(false)
+    root.remove()
   })
 })
