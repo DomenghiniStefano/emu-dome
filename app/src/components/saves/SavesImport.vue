@@ -49,6 +49,11 @@ const gameLine = computed(() =>
 )
 /** The in-game save the import would replace, when the target has one. */
 const replaced = computed(() => (props.target ? (props.targetSaves?.inGame ?? null) : null))
+const replaceWarn = computed(() =>
+  replaced.value
+    ? t('saves.importer.replaceWarn', { when: whenLabel(replaced.value.modified ?? Date.now()) })
+    : '',
+)
 /** Why «Importa» cannot be pressed yet; null when it can. */
 const why = computed(() =>
   !props.candidate
@@ -101,13 +106,12 @@ const row = computed(() =>
           {{ target ? t('saves.importer.otherGame') : t('saves.importer.chooseGame') }}
         </Button>
       </div>
-      <div role="status">
-        <Banner v-if="replaced" :tone="BannerTone.Warning">
-          {{
-            t('saves.importer.replaceWarn', { when: whenLabel(replaced.modified ?? Date.now()) })
-          }}
-        </Banner>
-      </div>
+      <!-- The warning is read from the live region, always there (out of the card's flow, so it
+           adds no gap while empty); the Banner only shows it. -->
+      <Banner v-if="replaceWarn" :tone="BannerTone.Warning" aria-hidden="true">
+        {{ replaceWarn }}
+      </Banner>
+      <div role="status" class="sr-only">{{ replaceWarn }}</div>
       <div
         :class="stacked ? 'flex flex-col items-stretch gap-2' : 'flex flex-wrap items-center gap-2'"
       >
