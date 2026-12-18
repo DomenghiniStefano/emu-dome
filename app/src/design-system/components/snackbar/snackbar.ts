@@ -11,6 +11,9 @@ export type SnackbarTone = (typeof SnackbarTone)[keyof typeof SnackbarTone]
 /** Its one action, two words («Annulla», «Riprova», «Mostra»). */
 export interface SnackbarAction {
   label: string
+  /** Ridisegno 19: its accessible name when the two words need their object («Annulla il
+   * caricamento», frame r06-g07-menu-rapido-p). */
+  name?: string
   run: () => void
 }
 

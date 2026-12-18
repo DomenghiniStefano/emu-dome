@@ -47,7 +47,7 @@ export type SubPage = Exclude<
 
 /** The title (message key) of each page. */
 export const SUB_PAGE_TITLE: Record<SubPage, MessageKey> = {
-  [QuickMenuView.Slots]: 'qm.more',
+  [QuickMenuView.Slots]: 'qm.allSlots',
   [QuickMenuView.More]: 'qm.moreLabel',
   [QuickMenuView.Screens]: 'qm.row.screens.name',
   [QuickMenuView.Audio]: 'qm.tab.audio',

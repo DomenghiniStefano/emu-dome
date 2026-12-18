@@ -2723,7 +2723,6 @@
       "lcd": "Schermo LCD",
       "crt": "TV a tubo catodico"
     },
-    "label": "Menu rapido",
     "auto": "Automatico",
     "slot": "Slot {slot}",
     "empty": "Vuoto",
@@ -2833,7 +2832,6 @@
       "shot": "Cattura"
     },
     "back": "Indietro",
-    "savesPage": "Salvataggi",
     "quickSlotIs": "Slot rapido: {slot}",
     "quickBadge": "Rapido",
     "autoBadge": "Auto",
@@ -2851,11 +2849,7 @@
       "game": "Solo questo gioco"
     },
     "tab": {
-      "game": "Gioco",
-      "picture": "Immagine",
-      "audio": "Audio",
-      "controls": "Controlli",
-      "saves": "Salvataggi"
+      "audio": "Audio"
     },
     "scrub": {
       "name": "Torna indietro",

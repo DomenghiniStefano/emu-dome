@@ -52,7 +52,7 @@ export interface Tool {
 export interface ToolContext {
   /** The phone has no full screen to toggle and no key table (it has the touch controls). */
   phone: boolean
-  /** TV mode: no full screen to toggle and no key table either (frame r06-g07-menu-rapido-t). */
+  /** TV mode (the TV's low tools, MainLevel). */
   tv?: boolean
   /** The rewind holds something: «Riavvolgi» first (frame r06-g07-menu-rapido-p, «Con Riavvolgi»). */
   rewind?: boolean
@@ -76,7 +76,8 @@ export function quickTools(c: ToolContext): Tool[] {
     { id: ToolId.Screenshot, icon: Camera, label: 'qm.screenshot', available: true },
     { id: ToolId.Mute, icon: VolumeX, label: 'qm.mute', available: true, pressed: c.muted },
   ]
-  if (!c.phone && !c.tv)
+  // TV keeps them too (an existing feature stays reachable; the TV frame draws neither).
+  if (!c.phone)
     list.push(
       {
         id: ToolId.Fullscreen,

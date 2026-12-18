@@ -144,12 +144,13 @@ describe('tools', () => {
     ])
     expect(quickTools(base).find(t => t.id === ToolId.Fullscreen)?.pressed).toBe(true)
   })
-  it('has no full screen and no key table on the phone nor on TV', () => {
-    for (const over of [{ phone: true }, { tv: true }]) {
-      const ids = quickTools({ ...base, ...over }).map(t => t.id)
-      expect(ids).not.toContain(ToolId.Fullscreen)
-      expect(ids).not.toContain(ToolId.KeyTable)
-    }
+  it('has no full screen and no key table on the phone; TV keeps both', () => {
+    const phone = quickTools({ ...base, phone: true }).map(t => t.id)
+    expect(phone).not.toContain(ToolId.Fullscreen)
+    expect(phone).not.toContain(ToolId.KeyTable)
+    const tv = quickTools({ ...base, tv: true }).map(t => t.id)
+    expect(tv).toContain(ToolId.Fullscreen)
+    expect(tv).toContain(ToolId.KeyTable)
   })
   it('puts «Riavvolgi» first while the rewind holds something', () => {
     expect(quickTools({ ...base, rewind: true })[0]?.id).toBe(ToolId.Rewind)

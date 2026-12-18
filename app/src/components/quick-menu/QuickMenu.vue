@@ -102,6 +102,7 @@ import { useQuickMenuNavigation } from './useQuickMenuNavigation'
 import { useQuickSlots } from './useQuickSlots'
 import { useSay } from '@/i18n/message'
 import { useTrialSession } from './useTrialSession'
+import { useSavedSnackbar } from './useSavedSnackbar'
 import SessionSettingRows from './SessionSettingRows.vue'
 import {
   FocusMark,
@@ -349,23 +350,20 @@ function undo(load: boolean) {
   else void undoSave()
 }
 const undoStatus = () => undo(status.value?.load ?? false)
-/** The phone says it with a Snackbar and its «Annulla» (frame r06-g07-menu-rapido-p, Kit
- * «QuickMenu»: outcomes are Snackbars in every density), about this game only (item 48). */
-watch(
-  () => (phone.value ? status.value?.text : undefined),
-  text => {
-    const now = status.value
-    if (!text || !now) return
-    const load = now.load
-    notify(text, {
-      action: { label: t('qm.undoSave'), run: () => undo(load) },
-      game: props.game.id,
-    })
-  },
-  { immediate: true },
-)
+/** The phone says a save made here with a Snackbar (useSavedSnackbar). */
+useSavedSnackbar({
+  text: () => (phone.value && status.value && !status.value.load ? status.value.text : undefined),
+  notify,
+  label: () => t('qm.undoSave'),
+  name: () => t('qm.undoSaveRow'),
+  undo: () => void undoSave(),
+  game: () => props.game.id,
+})
 
 // ---- The phone's first level and «Altro» ----
+/** The phone's first level draws the changes «in prova» above its tools (the side panel keeps
+ * «Riprendi», its last child, at the foot). */
+const trialFirst = computed(() => phone.value && view.value === QuickMenuView.Home)
 /** The quick slot: Rust's current slot, the controller shortcuts' («Salva / Carica rapido»). */
 const quickInfo = computed(() => slots.value.find(s => s.slot === props.currentSlot))
 const strip = computed(() =>
@@ -649,7 +647,17 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         @resume="emit('resume')"
       />
 
-      <!-- The phone's first level. -->
+      <!-- The phone's first level: its changes «in prova» before it, so «Riprendi» stays the
+           panel's last child, at the side panel's foot. -->
+      <TrialPanel
+        v-if="trialTitle && trialFirst"
+        :title="trialTitle"
+        :console-name="consoleName"
+        phone
+        :tv="false"
+        @discard="discard"
+        @commit="commit"
+      />
       <PhoneMain
         v-if="phone && view === QuickMenuView.Home"
         :side="!sheet"
@@ -836,7 +844,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
 
       <!-- Changes «in prova» (G16, G10, G09). -->
       <TrialPanel
-        v-if="trialTitle"
+        v-if="trialTitle && !trialFirst"
         :title="trialTitle"
         :console-name="consoleName"
         :phone="phone"
