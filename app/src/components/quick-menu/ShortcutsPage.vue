@@ -1,7 +1,9 @@
 <script setup lang="ts">
-// G10: the controller shortcuts, read-only (they are edited in Controls, C03).
+// G10: the controller shortcuts, read-only (they are edited in Controls, C03). No frame draws it:
+// ListItems with the combination as their value, each a focus stop so the controller scrolls the
+// list.
 import type { ComboRow, Pos } from '@/emu'
-import { Card, CardVariant } from '@/design-system-legacy/components/card'
+import { ListItem } from '@/design-system/components/list'
 import { comboText, hotkeyName } from '@/lib/controls'
 import MenuList from './MenuList.vue'
 import { FocusMark } from './view'
@@ -13,16 +15,14 @@ const initial = { [FocusMark.SubInitial]: '' }
 
 <template>
   <MenuList>
-    <Card
+    <ListItem
       v-for="(r, i) in combos"
       :key="r.hotkey"
       v-bind="i === 0 ? initial : {}"
-      :variant="CardVariant.ListRow"
-      class="gap-legacy-8"
+      as="div"
       tabindex="0"
-    >
-      <span class="block min-w-legacy-0 flex-1 font-legacy-medium">{{ hotkeyName(r.hotkey) }}</span>
-      <span class="text-legacy-ink-muted">{{ comboText('generic', modifier, r.pos) }}</span>
-    </Card>
+      :title="hotkeyName(r.hotkey)"
+      :value="comboText('generic', modifier, r.pos)"
+    />
   </MenuList>
 </template>

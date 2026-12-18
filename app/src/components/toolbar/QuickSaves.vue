@@ -15,12 +15,12 @@ import {
   ButtonVariant,
 } from '@/design-system-legacy/components/button'
 import { Kbd, KbdSize, KbdVariant } from '@/design-system-legacy/components/kbd'
-import type { MenuHints } from './hints'
+import type { MenuHints } from '@/components/quick-menu/hints'
 import PageRow from './PageRow.vue'
 import QuickSlotTile from './QuickSlotTile.vue'
-import { loadLabel } from './slots'
+import { loadLabel } from '@/components/quick-menu/slots'
 import { useSay } from '@/i18n/message'
-import { FocusMark, QuickMenuView, openerMark } from './view'
+import { FocusMark, QuickMenuView, openerMark } from '@/components/quick-menu/view'
 import { LabelledBlock } from '@/design-system-legacy/components/labelled-block'
 
 const props = defineProps<{

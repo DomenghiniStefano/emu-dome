@@ -11,9 +11,9 @@ import { Card, CardVariant } from '@/design-system-legacy/components/card'
 import { cn } from '@/design-system-legacy/lib/cn'
 import SaveThumb from '@/components/saves/SaveThumb.vue'
 import { slotDateLabel, slotTimeLabel } from '@/i18n/labels'
-import { isEmptySlot, slotName } from './slots'
+import { isEmptySlot, slotName } from '@/components/quick-menu/slots'
 import { useSay } from '@/i18n/message'
-import { FocusMark } from './view'
+import { FocusMark } from '@/components/quick-menu/view'
 
 const props = defineProps<{
   info: SlotInfo

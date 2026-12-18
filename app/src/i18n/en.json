@@ -2712,8 +2712,7 @@
       "textNone": "You have no saves: you will resume from the game’s own save.",
       "textUnknown": "Your latest progress will not be saved.",
       "save": "Save and close",
-      "discard": "Close without saving",
-      "cancel": "Cancel"
+      "discard": "Close without saving"
     }
   },
   "qm": {
@@ -2724,7 +2723,6 @@
       "lcd": "LCD screen",
       "crt": "CRT TV"
     },
-    "label": "Quick menu",
     "auto": "Automatic",
     "slot": "Slot {slot}",
     "empty": "Empty",
@@ -2734,13 +2732,20 @@
     "speedTitle": "SPEED",
     "noNative": "The Accelerated method is not available on this system.",
     "controller": "Controller in use",
-    "noController": "No controller connected: use the keyboard.",
+    "noController": "No controller connected.",
     "noControllerTouch": "No controller connected: you are playing with the touch controls.",
     "shortcuts": "Controller shortcuts",
     "shortcutsHint": "Hold {modifier} and press a button",
-    "remap": "Remap the buttons for this game",
+    "remap": "Remap for this game",
     "screenshot": "Take screenshot",
     "editLayout": "Edit the layout",
+    "editLayoutHint": "Position and size of the buttons",
+    "needsNative": "The effects need the Accelerated method.",
+    "nativeMissing": {
+      "desktop": "Accelerated is not available on this computer.",
+      "phone": "Accelerated is not available on this phone.",
+      "tv": "Accelerated is not available on this TV."
+    },
     "reset": "Restart game",
     "close": "Close game",
     "trial": "{n} changes on trial: {names}",
@@ -2769,6 +2774,22 @@
       }
     },
     "resumeShort": "Resume",
+    "sec": {
+      "saves": "Quick saves",
+      "tools": "Tools",
+      "undo": "Undo"
+    },
+    "alreadyQuick": "It is already the quick slot.",
+    "nothingToUndo": "Nothing to undo yet.",
+    "undoSaveRow": "Undo the save",
+    "allSlots": "All slots",
+    "loadTail": "from slot {slot}",
+    "loadTailAuto": "from the auto slot",
+    "saveTail": "to slot {slot}",
+    "autoNote": "The auto slot updates by itself: only automatic saves go there.",
+    "pagesLabel": "More settings",
+    "fast": "Fast",
+    "slowShort": "Slow",
     "normal": "Normal",
     "speedPage": "Speed",
     "cheats": "Cheats",
@@ -2785,11 +2806,13 @@
     "layout": "Screen layout",
     "layoutPhone": {
       "value": "From the touch layout",
-      "why": "The screens are where you put them in Edit layout."
+      "why": "The screens are where you put them in Edit layout.",
+      "where": "You change it in “Edit the layout”."
     },
     "restartTitle": "Restart the game?",
     "restartText": "The game starts over. Your saves stay, progress since your last save is lost.",
     "restartConfirm": "Restart",
+    "restarting": "The game is starting over…",
     "cancel": "Cancel",
     "autoUpdates": "The automatic slot updates by itself",
     "saved": "Saved to slot {slot}",
@@ -2809,7 +2832,6 @@
       "shot": "Capture"
     },
     "back": "Back",
-    "savesPage": "Saves",
     "quickSlotIs": "Quick slot: {slot}",
     "quickBadge": "Quick",
     "autoBadge": "Auto",
@@ -2824,15 +2846,10 @@
     "prev": "{name}: previous",
     "next": "{name}: next",
     "source": {
-      "session": "On trial · this game only",
       "game": "This game only"
     },
     "tab": {
-      "game": "Game",
-      "picture": "Picture",
-      "audio": "Audio",
-      "controls": "Controls",
-      "saves": "Saves"
+      "audio": "Audio"
     },
     "scrub": {
       "name": "Go back",
