@@ -3533,8 +3533,8 @@
       "empty": "Nessun tasto",
       "listening": "Premi un tasto",
       "change": "Cambia",
-      "cancelKeyboard": "Esc per annullare",
-      "cancelController": "Home per annullare"
+      "cancelKeyboard": "Tieni premuto Esc per annullare",
+      "cancelController": "Tieni premuto B per annullare"
     },
     "banners": {
       "more": "Nessun altro avviso | {n} altro avviso | {n} altri avvisi"

@@ -3533,8 +3533,8 @@
       "empty": "No key",
       "listening": "Press a key",
       "change": "Change",
-      "cancelKeyboard": "Esc to cancel",
-      "cancelController": "Home to cancel"
+      "cancelKeyboard": "Hold Esc to cancel",
+      "cancelController": "Hold B to cancel"
     },
     "banners": {
       "more": "No other notices | {n} more notice | {n} more notices"
