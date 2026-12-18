@@ -7,7 +7,8 @@
 //
 // Controller (Kit «Riprendere un gioco in TV»): A on a cover opens its details, X resumes or plays
 // it, Start opens its Menu «…» (GameTileMenu); the d-pad moves by nav.ts's spatial rule. Back from a
-// game's details, that game's cover takes the focus (useLibraryFocus). Each shelf renders a page of
+// game's details, that game's cover takes the focus (useLibraryFocus). The keys' bar follows the
+// focus (tvLibraryAt.ts): «A Riprendi · Y Cerca» on the head, A / X / Y on a cover. Each shelf renders a page of
 // covers and the next as the focus nears its end (tvShelves.ts), so a library of thousands draws
 // only what is near. The focus tints the haze (`ambientGame`, as on the desk).
 import { computed, onBeforeUnmount, onMounted, reactive, useTemplateRef } from 'vue'
@@ -31,6 +32,7 @@ import { missingOf, resumeSource } from '@/components/library/libraryView'
 import { TILE_OF } from '@/components/library/useCoverWindow'
 import { useLibraryFocus } from '@/components/library/useLibraryFocus'
 import { useResumePoints } from '@/components/library/useResumePoints'
+import { tvLibraryAt } from './tvLibraryAt'
 import { firstShelfLimit, shelfLimitAfter, shelfTitle, tvShelves, type ShelfId } from './tvShelves'
 
 const props = defineProps<{
@@ -94,9 +96,15 @@ const cards = computed(() =>
       }),
       from: from ? t(from.key, from.params ?? {}) : undefined,
       shot: resume.value[g.id]?.thumbUrl ?? undefined,
+      missing: missingOf(g, library.folders),
     }
   }),
 )
+/** A card: A resumes (or plays), or opens the details of a game not reachable. */
+function onCardFocused(c: (typeof cards.value)[number]) {
+  ambientGame.value = c.game
+  tvLibraryAt.value = c.missing ? 'details' : c.from ? 'resume' : 'play'
+}
 
 // ---- The covers each shelf renders (tvShelves.ts: a page, the next as the focus nears its end)
 
@@ -107,6 +115,7 @@ const limitOf = (id: ShelfId) => {
 }
 function onFocused(id: ShelfId, g: LibraryGame, index: number) {
   ambientGame.value = g
+  tvLibraryAt.value = 'cover'
   const total = shelves.value.find(s => s.id === id)?.games.length ?? 0
   limits[id] = shelfLimitAfter(limitOf(id), index, total)
 }
@@ -134,6 +143,7 @@ onMounted(() =>
 onBeforeUnmount(() => {
   gone = true
   unlisten?.()
+  tvLibraryAt.value = 'cover'
 })
 </script>
 
@@ -157,12 +167,17 @@ onBeforeUnmount(() => {
           :icon="Play"
           :disabled="!hero.available"
           data-nav-initial
+          @focus="tvLibraryAt = resumable(hero) ? 'resume' : 'play'"
           @click="play(hero)"
           >{{ t(resumable(hero) ? 'library.hero.resume' : 'library.hero.play') }}</Button
         >
-        <Button :size="ButtonSize.Large" :icon="Info" @click="emit('details', hero)">{{
-          t('tv.hint.details')
-        }}</Button>
+        <Button
+          :size="ButtonSize.Large"
+          :icon="Info"
+          @focus="tvLibraryAt = 'details'"
+          @click="emit('details', hero)"
+          >{{ t('library.hero.details') }}</Button
+        >
       </template>
     </DetailsHero>
     <LabelledBlock v-if="cards.length" :title="t('library.continue.title')">
@@ -175,10 +190,10 @@ onBeforeUnmount(() => {
           :shot="c.shot"
           :meta="c.meta"
           :from="c.from"
-          :missing="missingOf(c.game, library.folders)"
+          :missing="c.missing"
           @open="emit('details', c.game)"
           @play="play(c.game)"
-          @focusin="ambientGame = c.game"
+          @focusin="onCardFocused(c)"
         />
       </ContinueCards>
     </LabelledBlock>

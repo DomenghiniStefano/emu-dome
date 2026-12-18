@@ -11,7 +11,7 @@ import { GroupLabel } from '@/design-system/components/popover'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import { GAMES_VIEWS, isGamesView, type GamesView } from './libraryView'
-import { SHOW_KEYS, SORTS, isSort, type ShowKey, type Sort } from './librarySort'
+import { SHOW_KEYS, SORTS, isSort, showLabelKey, type ShowKey, type Sort } from './librarySort'
 
 const props = defineProps<{
   sort: Sort
@@ -32,8 +32,6 @@ const viewModel = computed({
   get: () => props.view ?? 'list',
   set: v => isGamesView(v) && emit('view', v),
 })
-const showLabel = (k: ShowKey) =>
-  k === 'here' && props.phone ? t('library.show.herePhone') : t(`library.show.${k}`)
 </script>
 
 <template>
@@ -57,6 +55,6 @@ const showLabel = (k: ShowKey) =>
     :key="k"
     :model-value="show[k]"
     @update:model-value="emit('toggle', k)"
-    >{{ showLabel(k) }}</Checkbox
+    >{{ t(showLabelKey(k, phone)) }}</Checkbox
   >
 </template>

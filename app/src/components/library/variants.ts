@@ -13,6 +13,9 @@ export const TOOLBAR = 'flex items-center justify-between gap-4 touch:gap-2'
 /** On the phone the chips take the row and scroll sideways (ChipRow's own). */
 export const TOOLBAR_CHIPS = 'touch:min-w-0 touch:flex-1'
 
+/** The page's live region: read by a screen reader, not drawn. */
+export const LIVE = 'sr-only'
+
 /** L02: the framed empty state in the middle of the desktop's page, 560 wide; elsewhere the
  * page's empty state in the middle of its height. */
 export const EMPTY = 'm-auto box-border w-library-empty max-w-full touch:w-auto tv:w-auto'

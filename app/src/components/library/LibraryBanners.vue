@@ -9,7 +9,8 @@
 //   anything was skipped or nothing added; its «×» closes it (`close`);
 // - each folder that cannot be reached (E01: gone or disconnected, its read permission taken back,
 //   or a folder Android no longer lets EmuDome read, `blocked`), its games staying listed: «Scegli
-//   un’altra cartella…» (or «Scegli di nuovo la cartella»), and for `blocked` «Scegli i file».
+//   un’altra cartella…» (or «Scegli di nuovo la cartella»), and for `blocked` «Scegli i file»; a
+//   folder that may be on a drive (`unreachable`) adds «Ricollega il disco…» (#138).
 // A folder's name follows streamer mode.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
@@ -132,7 +133,10 @@ const replacing = (f: UnreachableFolder) =>
           :tone="BannerTone.Warning"
           :layout="phone ? BannerLayout.Block : BannerLayout.Inline"
         >
-          {{ folderText(item.folder) }}
+          {{ folderText(item.folder)
+          }}<template v-if="item.folder.access === 'unreachable'"
+            ><br />{{ t('library.unreachable.hint') }}</template
+          >
           <template #actions>
             <Button
               v-if="item.folder.access === 'blocked'"

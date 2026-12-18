@@ -5,7 +5,8 @@
 // does the actions: `open` (the details, on the Saves tab) and `play`.
 //
 // - One action: «Riprendi» when there is somewhere to resume from (`from`), else «Gioca»; High on
-//   the most recent game (`lead`, the first card: the Library's one accent), Medium on the others.
+//   the most recent game (`lead`, the first card: the Library's one accent, and the page's first
+//   focus, `data-nav-initial`), Medium on the others.
 //   It takes the name as its description.
 // - The whole card opens the details (its name is the link, `ed-continue__open`); the button sits
 //   above it. In TV there is no button: A on the card resumes (or plays).
@@ -129,6 +130,7 @@ function open(e: MouseEvent) {
           :icon="Play"
           :aria-describedby="describedby"
           :disabled="missing !== undefined"
+          :data-nav-initial="lead ? '' : undefined"
           @click="emit('play')"
           >{{ from ? texts.gameResume : texts.gamePlay }}</Button
         >

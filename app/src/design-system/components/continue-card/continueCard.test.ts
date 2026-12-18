@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
-import { dispatchNav } from '@/nav'
+import { dispatchNav, focusInitial } from '@/nav'
 import { scope, track, useNavHarness } from '@/design-system/components/navHarness'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { GameMissing } from '@/design-system/components/game-cover'
@@ -48,6 +48,16 @@ describe('ContinueCard', () => {
     )
     expect(lead!.findComponent(Button).props('emphasis')).toBe(ButtonEmphasis.High)
     expect(rest!.findComponent(Button).props('emphasis')).toBe(ButtonEmphasis.Medium)
+  })
+
+  it("the most recent game's «Resume» is the page's first focus", async () => {
+    const root = await scope(() => [
+      h(ContinueCard, { ...game, title: 'Tiny Blocks', from: 'Slot 1' }),
+      h(ContinueCard, { ...game, from: 'Slot 3', lead: true }),
+    ])
+    focusInitial(root)
+    const lead = root.querySelectorAll('[data-slot="ed-continue"]')[1]!
+    expect(document.activeElement).toBe(button(lead))
   })
 
   it('the card opens the details; in TV A on it resumes', async () => {

@@ -2,6 +2,7 @@
 // the navigation): what the controller's buttons do in each place. L / R are not named: the
 // Navigation's tabs carry them at their sides. Pure: the bar draws each action's glyph (TvGlyph)
 // and turns the key into text.
+import type { LibraryAt } from '@/components/library/tv/tvLibraryAt'
 import type { MessageKey } from '@/i18n/typed'
 import type { TvAsk } from '@/lib/uiMode'
 import type { PadAction } from '@/lib/padGlyphs'
@@ -16,19 +17,24 @@ export interface TvHint {
 
 const CHOOSE: TvHint = { actions: ['confirm'], label: 'tv.hint.choose' }
 const BACK: TvHint = { actions: ['back'], label: 'tv.hint.back' }
+const SEARCH: TvHint = { actions: ['search'], label: 'tv.hint.search' }
+const DETAILS: TvHint = { actions: ['confirm'], label: 'tv.hint.details' }
+
+/** The library's hints by where its focus is (r02 L01 `-t`: «A Riprendi · Y Cerca» on the head). */
+const LIBRARY: Record<LibraryAt, TvHint[]> = {
+  resume: [{ actions: ['confirm'], label: 'library.hero.resume' }, SEARCH],
+  play: [{ actions: ['confirm'], label: 'library.hero.play' }, SEARCH],
+  details: [DETAILS, SEARCH],
+  cover: [DETAILS, { actions: ['more'], label: 'tv.hint.play' }, SEARCH],
+}
 
 /**
- * The hints of `place`: the library's games (no B: the Library is the root); the settings' rows
- * (◀ ▶ change a value in place, X resets one changed at this level, L1 R1 change the level:
- * settings/tv/); or choosing elsewhere (a game's details too).
+ * The hints of `place`: the library's games, following the focus (`at`; no B: the Library is the
+ * root); the settings' rows (◀ ▶ change a value in place, X resets one changed at this level, L1
+ * R1 change the level: settings/tv/); or choosing elsewhere (a game's details too).
  */
-export function tvHints(place: Place, showingDetails = false): TvHint[] {
-  if (place === 'library' && !showingDetails)
-    return [
-      { actions: ['confirm'], label: 'tv.hint.details' },
-      { actions: ['more'], label: 'tv.hint.play' },
-      { actions: ['search'], label: 'tv.hint.search' },
-    ]
+export function tvHints(place: Place, showingDetails = false, at: LibraryAt = 'cover'): TvHint[] {
+  if (place === 'library' && !showingDetails) return LIBRARY[at]
   if (place === 'settings')
     return [
       CHOOSE,

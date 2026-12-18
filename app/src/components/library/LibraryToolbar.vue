@@ -7,7 +7,7 @@
 //   several can be on, none on is every console).
 // - The order's button: «Ordina: ultima partita», a Low Small with the arrows; on the phone the
 //   arrows alone («Ordina e filtra»).
-import { computed } from 'vue'
+import { computed, nextTick, useTemplateRef } from 'vue'
 import { ArrowDownUp, RotateCcw } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
@@ -16,7 +16,7 @@ import { Popover } from '@/design-system/components/popover'
 import type { ConsoleId } from '@/emu'
 import LibraryFilters from './LibraryFilters.vue'
 import type { ConsoleChip, GamesView } from './libraryView'
-import { SHOW_KEYS, type ShowKey, type Sort } from './librarySort'
+import { SHOW_KEYS, showLabelKey, type ShowKey, type Sort } from './librarySort'
 import { TOOLBAR, TOOLBAR_CHIPS } from './variants'
 
 const props = defineProps<{
@@ -28,6 +28,8 @@ const props = defineProps<{
   /** The phone: short names, the order's button an icon, «Vista» in the panel. */
   phone: boolean
   view: GamesView | null
+  /** The page's first focus is on the first chip (no «Continua a giocare» to take it). */
+  initial?: boolean
 }>()
 const emit = defineEmits<{
   console: [ConsoleId, boolean]
@@ -39,8 +41,25 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const on = computed(() => SHOW_KEYS.filter(k => props.show[k]))
-const showLabel = (k: ShowKey) =>
-  k === 'here' && props.phone ? t('library.show.herePhone') : t(`library.show.${k}`)
+
+const root = useTemplateRef<HTMLElement>('root')
+const chipEls = () => [
+  ...(root.value?.querySelectorAll<HTMLElement>('[data-slot="ed-chip"]') ?? []),
+]
+/** A «Mostra» chip turned off goes from the row: the focus to the chip after it, else the one
+ * before, else the order's button (#132). */
+async function turnOff(k: ShowKey) {
+  const at = chipEls().findIndex(el => el === document.activeElement)
+  emit('toggle', k)
+  if (at < 0) return
+  await nextTick()
+  const left = chipEls()
+  ;(
+    left[at] ??
+    left[at - 1] ??
+    root.value?.querySelector<HTMLElement>('[data-slot="ed-btn"]')
+  )?.focus()
+}
 const reset = computed(() => ({
   label: t('library.filters.reset'),
   icon: RotateCcw,
@@ -49,14 +68,20 @@ const reset = computed(() => ({
 </script>
 
 <template>
-  <div :class="TOOLBAR">
+  <div ref="root" :class="TOOLBAR">
     <ChipRow role="group" :aria-label="t('library.filterConsole')" :class="TOOLBAR_CHIPS">
-      <Chip v-for="k in on" :key="k" :model-value="true" @update:model-value="emit('toggle', k)">{{
-        showLabel(k)
-      }}</Chip>
       <Chip
-        v-for="c in chips"
+        v-for="(k, i) in on"
+        :key="k"
+        :model-value="true"
+        :data-nav-initial="initial && i === 0 ? '' : undefined"
+        @update:model-value="turnOff(k)"
+        >{{ t(showLabelKey(k, phone)) }}</Chip
+      >
+      <Chip
+        v-for="(c, i) in chips"
         :key="c.id"
+        :data-nav-initial="initial && !on.length && i === 0 ? '' : undefined"
         :count="c.count"
         :model-value="consoles.includes(c.id)"
         @update:model-value="(v: boolean) => emit('console', c.id, v)"

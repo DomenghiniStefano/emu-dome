@@ -70,6 +70,7 @@ useCoverGridNav(list, () => props.games, win, {
       :meta="gamePlayedLabel(g)"
       :versions="versionCount(libraryFamilies, g.id)"
       :missing="missingOf(g, library.folders)"
+      :resume="g.id === resumeId"
       @open="emit('details', g)"
       @play="g.id === resumeId ? emit('resume', g) : emit('play', g)"
       @mouseenter="emit('foreground', g)"

@@ -51,7 +51,7 @@ import { useLibraryFilters } from './useLibraryFilters'
 import { useLibraryFocus } from './useLibraryFocus'
 import { useLibrarySort } from './useLibrarySort'
 import { useResumePoints } from './useResumePoints'
-import { PAGE_SIDE, PAGE_SIDE_GAMES, PAGE_SIDE_WIDE } from './variants'
+import { LIVE, PAGE_SIDE, PAGE_SIDE_GAMES, PAGE_SIDE_WIDE } from './variants'
 
 const props = defineProps<{
   /** Back from this game's details: its cover takes the first focus (read on mount). */
@@ -152,7 +152,10 @@ const side = computed(() => !empty.value && recent.value.length > 0)
     :tab-title="uiMode.tv"
     :class="side && PAGE_SIDE"
   >
-    <template v-if="library.loaded && !empty && !phone" #actions><AddGamesMenu /></template>
+    <!-- Not in TV: its frame (`-t`) has none. -->
+    <template v-if="library.loaded && !empty && !phone && !uiMode.tv" #actions
+      ><AddGamesMenu
+    /></template>
     <LibraryBanners
       :folders="unreachable"
       :phone="phone"
@@ -187,6 +190,7 @@ const side = computed(() => !empty.value && recent.value.length > 0)
           :show="show"
           :phone="phone"
           :view="view"
+          :initial="!recent.length"
           @console="setConsole"
           @sort="setSort"
           @toggle="toggleShow"
@@ -218,12 +222,11 @@ const side = computed(() => !empty.value && recent.value.length > 0)
           @separated="setSeparated"
           @foreground="foreground"
         />
+        <!-- Always there, so «Nessun gioco corrisponde…» is announced when the filters empty the
+             list (a region inserted with its text is not). -->
+        <p role="status" :class="LIVE">{{ games.length === 0 ? t('library.noneShown') : '' }}</p>
         <template v-if="games.length === 0">
-          <EmptyState
-            :shape="EmptyStateShape.Compact"
-            :title="t('library.noneShown')"
-            role="status"
-          />
+          <EmptyState :shape="EmptyStateShape.Compact" :title="t('library.noneShown')" />
           <Button v-if="filtering" :size="ButtonSize.Small" :icon="FunnelX" @click="clearFilters">{{
             t('library.clearFilters')
           }}</Button>

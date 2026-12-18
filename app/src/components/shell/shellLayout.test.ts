@@ -61,6 +61,21 @@ describe('tvHints', () => {
     expect(tvHints('library').map(h => h.actions.join(' '))).toEqual(['confirm', 'more', 'search'])
   })
 
+  it('follows the library’s focus: «A Resume · Y Search» on the head (r02 L01 `-t`)', () => {
+    const at = (where: Parameters<typeof tvHints>[2]) =>
+      tvHints('library', false, where).map(h => [h.actions.join(' '), h.label])
+    expect(at('resume')).toEqual([
+      ['confirm', 'library.hero.resume'],
+      ['search', 'tv.hint.search'],
+    ])
+    expect(at('play')[0]).toEqual(['confirm', 'library.hero.play'])
+    expect(at('details')[0]).toEqual(['confirm', 'tv.hint.details'])
+    expect(tvHints('library', true, 'resume').map(h => h.label)).toEqual([
+      'tv.hint.choose',
+      'tv.hint.back',
+    ])
+  })
+
   it('names choose and back elsewhere and in a game’s details', () => {
     const elsewhere = ['tv.hint.choose', 'tv.hint.back']
     expect(tvHints('saves').map(h => h.label)).toEqual(elsewhere)

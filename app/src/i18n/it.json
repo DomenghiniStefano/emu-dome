@@ -40,12 +40,10 @@
       "where": "Puoi cambiarlo in Impostazioni › Generale."
     },
     "hero": {
-      "meta": "{console} · {time} di gioco · {when}",
-      "metaNew": "{console} · Mai giocato"
+      "meta": "{time} di gioco · ultima partita: {when}"
     },
     "shelf": {
-      "favourites": "Preferiti",
-      "shelves": "I tuoi giochi per scaffale"
+      "favourites": "Preferiti"
     }
   },
   "library": {
@@ -58,16 +56,10 @@
     "dialogFilter": "Giochi GBA",
     "folderUnnamed": "Cartella scelta",
     "addGames": "Aggiungi giochi",
-    "addGamesShort": "Aggiungi",
     "yourGames": "I tuoi giochi",
     "filterConsole": "Filtra per console",
     "all": "Tutti",
-    "open": "Apri {title}",
-    "openDetails": "Apri i dettagli di {title}",
     "neverPlayed": "Mai giocato",
-    "versions": {
-      "tag": "{n} versioni | {n} versione | {n} versioni"
-    },
     "meta": "{time} · {when}",
     "noneShown": "Nessun gioco corrisponde a questi filtri",
     "drop": "Rilascia giochi o cartelle per aggiungerli",
@@ -78,7 +70,8 @@
     },
     "hero": {
       "resume": "Riprendi",
-      "play": "Gioca"
+      "play": "Gioca",
+      "details": "Dettagli del gioco"
     },
     "sortButton": {
       "last_played": "Ordina: ultima partita",
@@ -122,7 +115,8 @@
       "title": "Una cartella dei giochi non è raggiungibile",
       "text": "La cartella {path} non è raggiungibile: forse il disco è scollegato. | La cartella {path} non è raggiungibile: forse il disco è scollegato. Il gioco che contiene non si avvia. | La cartella {path} non è raggiungibile: forse il disco è scollegato. I {count} giochi che contiene non si avviano.",
       "textPhone": "La cartella {path} non è raggiungibile: forse la scheda SD è stata tolta. | La cartella {path} non è raggiungibile: forse la scheda SD è stata tolta. Il gioco che contiene non si avvia. | La cartella {path} non è raggiungibile: forse la scheda SD è stata tolta. I {count} giochi che contiene non si avviano.",
-      "choose": "Scegli un’altra cartella…"
+      "choose": "Scegli un’altra cartella…",
+      "hint": "Ricollega il disco e la libreria si aggiorna da sola."
     },
     "permissionLost": {
       "text": "EmuDome non ha più il permesso di leggere la cartella {path}. Sceglila di nuovo: giochi e salvataggi restano come sono.",

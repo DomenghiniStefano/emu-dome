@@ -40,12 +40,10 @@
       "where": "You can change this in Settings › General."
     },
     "hero": {
-      "meta": "{console} · {time} played · {when}",
-      "metaNew": "{console} · Never played"
+      "meta": "{time} played · last played: {when}"
     },
     "shelf": {
-      "favourites": "Favourites",
-      "shelves": "Your games by shelf"
+      "favourites": "Favourites"
     }
   },
   "library": {
@@ -58,16 +56,10 @@
     "dialogFilter": "GBA games",
     "folderUnnamed": "Chosen folder",
     "addGames": "Add games",
-    "addGamesShort": "Add",
     "yourGames": "Your games",
     "filterConsole": "Filter by console",
     "all": "All",
-    "open": "Open {title}",
-    "openDetails": "Open the details of {title}",
     "neverPlayed": "Never played",
-    "versions": {
-      "tag": "{n} version | {n} version | {n} versions"
-    },
     "meta": "{time} · {when}",
     "noneShown": "No games match these filters",
     "drop": "Drop games or folders to add them",
@@ -78,7 +70,8 @@
     },
     "hero": {
       "resume": "Resume",
-      "play": "Play"
+      "play": "Play",
+      "details": "Game details"
     },
     "sortButton": {
       "last_played": "Sort: last played",
@@ -122,7 +115,8 @@
       "title": "A games folder can't be reached",
       "text": "The folder {path} can't be reached: maybe the drive is disconnected. | The folder {path} can't be reached: maybe the drive is disconnected. The game it holds won't start. | The folder {path} can't be reached: maybe the drive is disconnected. The {count} games it holds won't start.",
       "textPhone": "The folder {path} can't be reached: maybe the SD card was removed. | The folder {path} can't be reached: maybe the SD card was removed. The game it holds won't start. | The folder {path} can't be reached: maybe the SD card was removed. The {count} games it holds won't start.",
-      "choose": "Choose another folder…"
+      "choose": "Choose another folder…",
+      "hint": "Reconnect the drive and the library updates by itself."
     },
     "permissionLost": {
       "text": "EmuDome no longer has permission to read the folder {path}. Choose it again: your games and saves stay as they are.",
