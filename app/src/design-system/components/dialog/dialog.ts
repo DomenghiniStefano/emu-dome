@@ -14,6 +14,8 @@ export interface DialogAction {
   loses?: boolean
   /** Unavailable: why goes in the Dialog's `note`. */
   disabled?: boolean
+  /** Ridisegno 26: what it started runs while the Dialog stays open (Button's `busy`). */
+  busy?: boolean
   run: () => void
 }
 

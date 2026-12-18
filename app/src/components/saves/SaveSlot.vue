@@ -55,20 +55,22 @@ const menu = ref(false)
 const details = ref(false)
 const confirm = ref(false)
 
-/** The export or the delete is running: a second press is ignored. */
-let exporting = false
+/** The export is running: its button turns (the «…» for the Menu's item, the Automatico Dialog's
+ * «Esporta…»), a second press is ignored. */
+const exporting = ref(false)
+/** The delete is running: a second press is ignored. */
 let deleting = false
 
 async function exportIt() {
-  if (exporting) return
-  exporting = true
+  if (exporting.value) return
+  exporting.value = true
   try {
     if (await emu.saves.export(props.game.id, { kind: 'quick', slot: props.quick.slot }))
       toasts.notify(t('saves.exported'))
   } catch (e) {
     fail(e)
   } finally {
-    exporting = false
+    exporting.value = false
   }
 }
 
@@ -103,6 +105,7 @@ const detailActions = computed(() => [
     label: t('saves.export'),
     icon: Upload,
     emphasis: ButtonEmphasis.Medium,
+    busy: exporting.value,
     run: () => void exportIt(),
   },
   {
@@ -171,6 +174,7 @@ const deleteActions = computed(() => [
             :size="ButtonSize.Small"
             :icon="Ellipsis"
             :label="t('saves.slot.more', { name })"
+            :busy="exporting"
           />
         </template>
         <template #thumb>
