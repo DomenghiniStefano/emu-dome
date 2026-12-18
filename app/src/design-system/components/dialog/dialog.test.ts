@@ -188,6 +188,15 @@ describe('Dialog', () => {
     expect(document.activeElement).toBe(button('Usa il backup'))
   })
 
+  it('Ridisegno 26: a busy action turns and drops a second press', async () => {
+    const r = remove()
+    await screen({ tone: DialogTone.Danger, actions: [cancel(), { ...r, busy: true }] })
+    const busy = button('Elimina lo slot')!
+    expect(busy.getAttribute('aria-busy')).toBe('true')
+    busy.click()
+    expect(r.run).not.toHaveBeenCalled()
+  })
+
   it('an unavailable action is aria-disabled, tied to the note, and does nothing', async () => {
     const use = act('Usa questa copertina', { emphasis: ButtonEmphasis.High, disabled: true })
     await screen({ actions: [cancel(), use], note: 'Scegli prima una copertina.' })

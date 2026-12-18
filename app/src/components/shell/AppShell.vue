@@ -91,6 +91,7 @@ import { SECTION_ICONS, SECTIONS, sectionOf, type Section } from './sections'
 import { focusTabAfterStep, isFlush, isTvLaidOut } from './shellLayout'
 import { useCoverHaze } from './useCoverHaze'
 import { useShellAreaReport } from './useShellArea'
+import { providePageAction } from './usePageAction'
 import { provideShellJump } from './useShellJump'
 
 const emit = defineEmits<{
@@ -241,6 +242,9 @@ function pick(id: string) {
 // A library game that cannot start: why, and the way back (the library and the details ask it).
 const unavailable = provideGameUnavailable()
 
+// The phone's page action in the bar, before the lens (Saves' «Importa un salvataggio…»).
+const pageAction = providePageAction()
+
 // A button of a section that leads to another (#112): the place mounts for its arrival.
 provideShellJump(j => {
   const to = jumpTo(route.value, j)
@@ -282,6 +286,13 @@ const hints = computed(() =>
         />
       </template>
       <template v-if="!uiMode.tv" #bar>
+        <Button
+          v-if="touch && pageAction && !notices"
+          :emphasis="ButtonEmphasis.Low"
+          :icon="pageAction.icon"
+          :label="pageAction.label"
+          @click="pageAction.run"
+        />
         <Button
           v-if="touch"
           :emphasis="ButtonEmphasis.Low"

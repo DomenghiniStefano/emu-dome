@@ -130,6 +130,27 @@ export const LEGACY_FREE = new Map([
   ["components/toasts/", "the Snackbar host (Trello «Ridisegno 13»)"],
   ["components/tv-mode/", "the TV question (Trello «Ridisegno 13»)"],
   ["App.vue", "the interface's root (Trello «Ridisegno 13»)"],
+  // Ridisegno 21: the Saves section, file by file (SaveThumb.vue stays old for the library and the
+  // quick menu; ConflictTwoUp / ConflictSide / conflict.ts move with «Ridisegno 23»).
+  ...[
+    "SavesView.vue",
+    "SavesGameList.vue",
+    "SavesGamePanel.vue",
+    "SavesPanel.vue",
+    "SaveSlot.vue",
+    "SlotShot.vue",
+    "SavesImport.vue",
+    "SavesEmpty.vue",
+    "PickGameDialog.vue",
+    "savesModel.",
+    "useSavesOverview.",
+    "useSaveImport.",
+    "useSaveShortcut.ts",
+    "useSavesSettings.ts",
+    "useFocusWhenLoaded.ts",
+    "askBeforeDelete.",
+    "useSlotName.ts",
+  ].map((f) => [`components/saves/${f}`, "the Saves section (Trello «Ridisegno 21»)"]),
   // Ridisegno 14: the first run.
   ["components/first-run/", "the first run, moved as the Scene (Trello «Ridisegno 14»)"],
 ]);
