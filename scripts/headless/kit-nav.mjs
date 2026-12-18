@@ -439,7 +439,8 @@ await js(`document.querySelector('#covertile [data-slot="ed-tile__actions"] butt
 check('ds tile: «Riprendi» resumes', await lastIn('covertile'), 'Ultima azione: Riprendi: Pocket Quest Advance')
 await focus('#gamerow [data-slot="ed-gamerow__open"]')
 await pad('right')
-check('ds gamerow: → goes from the row to its «Gioca»', await js('document.activeElement.getAttribute("aria-label")'), 'Gioca: Pocket Quest Advance')
+// The first row is the game played last (`resume`): its «Gioca» says «Riprendi».
+check('ds gamerow: → goes from the row to its «Gioca»', await js('document.activeElement.getAttribute("aria-label")'), 'Riprendi: Pocket Quest Advance')
 await send('Page.navigate', { url: `${baseUrl}?density=tv&nav#kit` })
 await loaded()
 await focusEmulation()
@@ -466,8 +467,10 @@ await pad('next')
 await pad('next')
 await pad('next')
 check('ds navigation tv: R stops at the last section', await currentIn('#navigation'), 'Impostazioni')
+await js('window.__fromTab = document.activeElement')
 await pad('down')
-check('ds buttonbar tv: a step down never lands in the keys\' bar', await js('!document.activeElement.closest(\'[data-slot="ed-hints"]\')'), true)
+// It moved, past the bar, to the next sample's sections.
+check('ds buttonbar tv: a step down never lands in the keys\' bar', await js('document.activeElement !== window.__fromTab && document.activeElement.matches(\'#navigation [data-slot="ed-nav__item"]\') && !document.activeElement.closest(\'[data-slot="ed-hints"]\')'), true)
 check('ds buttonbar tv: no bar holds a focusable element', await js('document.querySelectorAll(\'[data-slot="ed-hints"] :is(button, [href], input, [tabindex])\').length'), 0)
 // SideNav in TV: down crosses the groups, A picks.
 const sideItems = '#sidenav [data-slot="ed-sidenav__item"]'
@@ -576,8 +579,10 @@ check('ds input: «Cancella» empties it', await js(`document.querySelector('${s
 check('ds input: the focus goes back to the field', await js(`document.activeElement === document.querySelector('${settingsSearch}')`), true)
 await focus('#input button[aria-label="Valore successivo"]')
 await pad('left')
+check('ds input: ← from › reaches the field', await js('document.activeElement.getAttribute("aria-label")'), 'Dimensione dell’immagine')
 await pad('left')
-check('ds input: the controller skips the unavailable ‹', await js('document.activeElement.getAttribute("aria-label")') !== 'Valore precedente', true)
+// Past the ‹ to the frame on the left: its first field, level with this one.
+check('ds input: the controller skips the unavailable ‹', await js('document.activeElement.getAttribute("aria-label")'), 'Cerca nelle impostazioni')
 
 // The feature pages: the library's tile opens, the settings' switch and the quick menu's slot answer A.
 const libLast = () => js(`[...document.querySelectorAll('#feature-library span')].find(s => s.textContent.startsWith('Ultima azione'))?.textContent`)
