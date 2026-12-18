@@ -228,7 +228,7 @@ const prompt = computed(() => {
 
       <LabelledBlock :title="t('controls.remapTitle')">
         <BindingGroup :label="t('controls.gameKeys')">
-          <BindingHead :kind="BindingHeadKind.Game" />
+          <BindingHead :kind="keyboard ? BindingHeadKind.GameKeyboard : BindingHeadKind.Game" />
           <BindingRow
             v-for="r in rows"
             :key="r.button"
