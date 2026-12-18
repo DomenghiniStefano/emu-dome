@@ -47,6 +47,10 @@ if (!cdpPort || !baseUrl) {
   );
   process.exit(2);
 }
+// A tile's parts, found by the design system's slots as useCoverWindow.ts's PART_SELECTOR finds them.
+const COVER = '[data-slot="ed-tile__open"], [data-slot="ed-gamerow__open"]';
+const PLAY = '[data-slot="ed-tile__actions"] > [data-slot="ed-btn"], [data-slot="ed-item__trail"] > [data-slot="ed-btn"]';
+const MORE = '[data-slot="ed-tile__actions"] [aria-haspopup="menu"]';
 const here = path.dirname(
   new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1"),
 );
@@ -130,7 +134,7 @@ await send("Page.navigate", { url: baseUrl });
 // The library list is ready when its covers are there.
 for (let i = 0; i < 60; i++) {
   await sleep(500);
-  if (await js("!!document.querySelector('[data-cover-of]')")) break;
+  if (await js(`!!document.querySelector('${COVER}')`)) break;
 }
 await sleep(1000);
 
@@ -149,7 +153,8 @@ await js(`(async () => {
   window.__at = () => {
     const a = document.activeElement
     const tile = a?.closest('[data-game]')
-    return { game: tile?.getAttribute('data-game') ?? null, part: a?.getAttribute('data-cover-part') ?? (a?.matches('[data-cover-of]') ? 'cover' : a?.tagName ?? null) }
+    const part = !a ? null : a.matches('${COVER}') ? 'cover' : a.matches('${PLAY}') ? 'play' : a.matches('${MORE}') ? 'more' : a.tagName
+    return { game: tile?.getAttribute('data-game') ?? null, part }
   }
   window.__ids = () => [...document.querySelectorAll('[data-game]')].map(t => t.getAttribute('data-game'))
   return true
@@ -183,7 +188,7 @@ async function run(label, actions) {
 // From the first cover of the grid: down through the rows (cover → «Gioca» → next cover), right
 // along a row, up again.
 await js(
-  `document.querySelector('[data-cover-of]').focus({ preventScroll: true }); ${main}.scrollTop = 0`,
+  `document.querySelector('${COVER}').focus({ preventScroll: true }); ${main}.scrollTop = 0`,
 );
 await sleep(300);
 const first = await js("__at()");
@@ -213,7 +218,7 @@ if (checking && wide) {
     true,
   );
   await js(
-    "document.querySelector('[data-cover-part=cover]').focus({ preventScroll: true })",
+    `document.querySelector('${COVER}').focus({ preventScroll: true })`,
   );
   const heroId = (await js("__at()")).game;
   const nextId = await js("__ids()[1]");
@@ -263,10 +268,10 @@ if (checking && wide) {
   check("640: no wide panel", await box("[data-game] dl"), null);
   console.log(`checks: ${failures ? `${failures} failed` : "all passed"}`);
 } else if (checking) {
-  // The checks below expect the windowed grid (data-cover-part, Trello #91).
+  // The checks below expect the windowed grid (Trello #91).
   const grid = "document.querySelector('[data-game]').parentElement";
   const coverOf = (game) =>
-    `document.querySelector('[data-game="${game}"] [data-cover-part=cover]')`;
+    `document.querySelector('[data-game="${game}"] :is(${COVER})')`;
   /** The focused tile's place: its left edge and its top in the scrolled content. */
   const place = () =>
     js(
@@ -276,7 +281,7 @@ if (checking && wide) {
     await js(`${main}.scrollTop = 0`);
     await sleep(300);
     await js(
-      "document.querySelector('[data-cover-part=cover]').focus({ preventScroll: true })",
+      `document.querySelector('${COVER}').focus({ preventScroll: true })`,
     );
     await sleep(100);
   };
@@ -330,7 +335,7 @@ if (checking && wide) {
   // row down until a game that can, so the play button's step is always tried.
   const startable = () =>
     js(
-      `!document.querySelector('[data-game="' + __at().game + '"] [data-cover-part="play"]')?.hasAttribute('aria-disabled')`,
+      `!document.querySelector('[data-game="' + __at().game + '"] :is(${PLAY})')?.hasAttribute('aria-disabled')`,
     );
   for (let i = 0; i < 7 && phone && !(await startable()); i++)
     await js("__step('down')");
