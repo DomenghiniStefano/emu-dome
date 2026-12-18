@@ -36,9 +36,9 @@ import {
 import { NO_INSET, type InsetPx } from '@/components/game/inset'
 import { touchShown } from './touchVisibility'
 
-// The controls' own boxes at 100%, as the design system draws them (design-system-legacy/tokens/spacing.css:
-// `size-legacy-dpad`, `size-legacy-pad-stick`, `size-legacy-pad-face`, the shoulders `w-legacy-pad-shoulder` × `h-legacy-pad-strip`,
-// Select / Start `w-legacy-pad-system` × `h-legacy-pad-system-h`, the menu `size-legacy-pad-strip`).
+// The controls' own boxes at 100%, as the design system draws them (design-system/tokens/density.css
+// `[data-slot='ed-pad']`: `--pk-dpad`, `--pk-stick`, `--pk-face`, the shoulders `--pk-sh-w` ×
+// `--pk-sh-h`, Select / Start `--pk-sys-w` × `--pk-sys-h`, the menu `--pk-menu`).
 const BOX: Record<TouchControlId, Box> = {
   dpad: { w: 116, h: 116 },
   circlePad: { w: 104, h: 104 },

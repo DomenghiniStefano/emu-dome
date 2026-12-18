@@ -191,11 +191,11 @@ onUnmounted(() => {
 
 <template>
   <div
-    class="fixed inset-legacy-0"
-    :class="surround ? 'bg-transparent' : 'bg-legacy-letterbox'"
+    class="fixed inset-0"
+    :class="surround ? 'bg-transparent' : 'bg-letterbox'"
     :style="stageEdges"
   >
-    <svg v-if="filter" class="absolute size-legacy-0" aria-hidden="true">
+    <svg v-if="filter" class="absolute size-0" aria-hidden="true">
       <filter :id="filter.id" color-interpolation-filters="sRGB">
         <feColorMatrix type="matrix" :values="filter.values" />
       </filter>
@@ -203,7 +203,7 @@ onUnmounted(() => {
   </div>
   <canvas
     ref="canvas"
-    class="fixed inset-legacy-0 size-full"
+    class="fixed inset-0 size-full"
     :style="{ filter: filter ? `url(#${filter.id})` : undefined }"
     :aria-label="t('canvas.label')"
   />

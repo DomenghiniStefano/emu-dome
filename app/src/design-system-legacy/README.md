@@ -45,7 +45,6 @@ design-system/
   lib/
     cn.ts            merges class lists, knowing the token names (read from tokens/ by themeKeys.ts)
     themeKeys.ts     the token names each Tailwind namespace declares, read from the CSS itself
-    colour.ts        colour arithmetic: OKLCH, WCAG contrast
     accent.ts        the accent swatches (`general.accent`) turned into the accent tokens of every theme
   brand/             EmuDome's mark (SVG)
   kit/               the Kit page (development only, never in the build)

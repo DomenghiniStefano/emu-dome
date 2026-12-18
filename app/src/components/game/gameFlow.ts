@@ -6,7 +6,8 @@ import type { ConsoleId, Stats } from '@/emu'
 import type { ResumePoint } from './closeAsk'
 import type { StartProblem } from './launch'
 
-/** E12: this long under 90 % of the target FPS at 1× → suggest a lighter setting (once per game). */
+/** E12: this long under 90 % of the target FPS at 1× → slow (the HUD's indicator, a Snackbar
+ * with a lighter preset); this long back at speed → recovered, so the indicator does not blink. */
 export const SLOW_MS = 10_000
 /** G06: the hint shows on the first few games only. */
 const HINT_GAMES = 3
@@ -55,7 +56,10 @@ let lastChange = 0
 // shaders on its emulation thread is slow, not stopped. No game open, never a hang.
 let stallMs = Number.POSITIVE_INFINITY
 let slowSince: number | null = null
-let slowShown = false
+/** Since when the game is back at speed while E12 shows. */
+let fastSince: number | null = null
+/** E12 shows (`flow.slow`): the next change to report is the recovery. */
+let slowNow = false
 
 /** A game started (`stallMs`: how long its core's frames may stand still): watchdogs from zero,
  * the hint the first few times. */
@@ -64,7 +68,8 @@ export function gameStarted(stall: number) {
   lastFrames = -1
   lastChange = Date.now()
   slowSince = null
-  slowShown = false
+  fastSince = null
+  slowNow = false
   flow.crashed = null
   flow.slow = null
   let shown = 0
@@ -82,12 +87,18 @@ export function gameStarted(stall: number) {
  * One stats sample while a game is open. `running` = the game should advance (not paused,
  * no menu, no dialog). Rust's own `paused` counts too: every source of pause sets it (a toolbar
  * panel, the background, the quick menu), so a pause the interface does not list here is still
- * no hang. Returns true when the core looks stuck (E11).
+ * no hang. Says when the core looks stuck (E11), when it starts running slow (E12) and when it
+ * is back at speed after that, each over `SLOW_MS`.
  */
-export function sample(s: Stats, running: boolean, now = Date.now()): 'hang' | 'slow' | null {
+export function sample(
+  s: Stats,
+  running: boolean,
+  now = Date.now(),
+): 'hang' | 'slow' | 'recovered' | null {
   if (!running || !s.running || s.paused) {
     lastChange = now
     slowSince = null
+    fastSince = null
     lastFrames = s.frames
     return null
   }
@@ -99,13 +110,22 @@ export function sample(s: Stats, running: boolean, now = Date.now()): 'hang' | '
   }
   const atNormalSpeed = s.speed?.kind === 'factor' && s.speed.value === 1
   if (atNormalSpeed && s.targetFps > 0 && s.emuFps > 0 && s.emuFps < s.targetFps * 0.9) {
+    fastSince = null
     slowSince ??= now
-    if (!slowShown && now - slowSince >= SLOW_MS) {
-      slowShown = true
+    if (!slowNow && now - slowSince >= SLOW_MS) {
+      slowNow = true
       return 'slow'
     }
   } else {
     slowSince = null
+    if (slowNow) {
+      fastSince ??= now
+      if (now - fastSince >= SLOW_MS) {
+        slowNow = false
+        fastSince = null
+        return 'recovered'
+      }
+    }
   }
   return null
 }
