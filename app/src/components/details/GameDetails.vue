@@ -215,8 +215,11 @@ async function resetAll() {
 }
 
 // The page's own margins, its top on the hero's foot (r03: the inner `ed-page`, padding-top 0);
-// it grows with its content, the root scrolls.
+// it grows with its content, the root scrolls. «Versioni» has the same margins, its foot the
+// blocks' gap; the tab row and the panel stay together in PAGE, at least as tall as the view, so a
+// short or empty tab never shortens the page under the row's place (#191).
 const PAGE = cn(sectionPageVariants(), 'min-h-full shrink-0 overflow-visible pt-0')
+const VERSIONS = 'shrink-0 px-(--d-page-x) pb-(--d-block-gap)'
 
 // ---- Mount: the focus on «Riprendi» (or the way back); B, Esc and L1 / R1 are this view's ----
 useNavSection(root, { tab: step, back: () => emit('back') })
@@ -254,8 +257,13 @@ onMounted(async () => {
       </template>
     </DetailsHero>
 
+    <DetailsVersions
+      :class="VERSIONS"
+      :game="game"
+      @play="playVersion"
+      @show="g => emit('version', g)"
+    />
     <div :class="PAGE">
-      <DetailsVersions :game="game" @play="playVersion" @show="g => emit('version', g)" />
       <!-- Stuck at the top of the page while it scrolls, on the page's own ground. -->
       <Tabs
         class="sticky top-0 z-sticky bg-bg"
