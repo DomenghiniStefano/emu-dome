@@ -27,11 +27,11 @@ import { DetailsHero, HeroForm } from '@/design-system/components/details-hero'
 import { sectionPageVariants } from '@/design-system/components/section-page/variants'
 import { Tabs, TabsList, TabsOverflow, TabsTrigger } from '@/design-system/components/tabs'
 import { cn } from '@/design-system/lib/cn'
-import { playTimeLabel, whenLabel } from '@/i18n/labels'
+import { errorText, playTimeLabel, whenLabel } from '@/i18n/labels'
 import { ambientGame } from '@/lib/ambient'
 import { cycle } from '@/lib/cycle'
 import { startsFresh } from '@/lib/gameDetails'
-import { library } from '@/lib/library'
+import { library, unavailableError } from '@/lib/library'
 import { focusInitial, useEscapeBack, useNavSection } from '@/nav'
 import { coverOf } from '@/components/cover/coverOf'
 import CoverPicker from '@/components/cover/CoverPicker.vue'
@@ -99,12 +99,19 @@ const meta = computed(() => {
 })
 /** Nothing to resume and never played: «Gioca». */
 const fresh = computed(() => (game.value ? startsFresh(game.value, resume.value) : true))
+/** Why the game cannot start (a folder blocked or out of reach, Android's permission taken back,
+ * the file gone), under «Riprendi». */
+const reason = computed(() => {
+  const g = game.value
+  if (!g || g.available) return undefined
+  return errorText(unavailableError(g, library.folders, t('library.folderUnnamed')))
+})
 
 function play() {
   const g = game.value
   if (!g) return
-  // The hero's «Riprendi» is unavailable while the file is missing (its warning says why); a
-  // press that still arrives asks the shell's question, as before.
+  // A game that cannot start keeps «Riprendi» pressable (its warning says why): the press asks the
+  // shell's question, which offers the way back (the folder's permission granted again…).
   if (!g.available) {
     unavailable.ask(g)
     return
@@ -222,6 +229,7 @@ onMounted(async () => {
       :resume="!fresh"
       :favourite="game.favourite"
       :missing="!game.available"
+      :reason
       :form="touchDensity ? HeroForm.Game : HeroForm.Plain"
       @back="emit('back')"
       @play="play"
