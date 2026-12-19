@@ -9,7 +9,9 @@ import {
   coverOf,
   focusOnTabs,
   errorKey,
+  lastRowOf,
   minutesSince,
+  panelUnderTab,
   progressOf,
   spaceBar,
   statusLine,
@@ -287,6 +289,44 @@ describe('focusOnTabs', () => {
     expect(focusOnTabs(root, root.querySelector('#sync'))).toBe(false)
     expect(focusOnTabs(root, document.body)).toBe(false)
     expect(focusOnTabs(null, root.querySelector('#t'))).toBe(false)
+    root.remove()
+  })
+})
+
+describe('lastRowOf', () => {
+  it('is true only on a control with no usable control of the block under it', () => {
+    const block = document.createElement('div')
+    block.innerHTML =
+      '<button id="a"></button><button id="b"></button><button id="c" aria-disabled="true"></button>'
+    document.body.append(block)
+    const at = (id: string, top: number) => {
+      const el = block.querySelector<HTMLElement>(`#${id}`)
+      if (!el) throw new Error(id)
+      el.getBoundingClientRect = () => new DOMRect(0, top, 10, 10)
+      return el
+    }
+    const [a, b] = [at('a', 0), at('b', 20)]
+    at('c', 40)
+    expect(lastRowOf(block, a)).toBe(false)
+    // «c» is below «b» but unavailable: the controller skips it, so «b» is the last row.
+    expect(lastRowOf(block, b)).toBe(true)
+    expect(lastRowOf(null, a)).toBe(false)
+    expect(lastRowOf(block, document.body)).toBe(false)
+    block.remove()
+  })
+})
+
+describe('panelUnderTab', () => {
+  it('gives the shown panel only while the focus is on a tab of the section', () => {
+    const root = document.createElement('div')
+    root.innerHTML =
+      '<div role="tablist"><button id="t" role="tab"></button></div>' +
+      '<div role="tabpanel" hidden id="p1"></div><div role="tabpanel" id="p2"><button id="b"></button></div>'
+    document.body.append(root)
+    expect(panelUnderTab(root, root.querySelector('#t'))?.id).toBe('p2')
+    expect(panelUnderTab(root, root.querySelector('#b'))).toBeNull()
+    expect(panelUnderTab(root, document.body)).toBeNull()
+    expect(panelUnderTab(null, root.querySelector('#t'))).toBeNull()
     root.remove()
   })
 })

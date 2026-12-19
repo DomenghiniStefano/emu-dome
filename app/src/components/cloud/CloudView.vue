@@ -15,7 +15,8 @@
 // loading bar, never the invite to sign in (#403).
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { useNavSection } from '@/nav'
+import { focusInitial, useNavSection } from '@/nav'
+import { FOCUSABLE } from '@/design-system/components/overlay'
 import { Progress } from '@/design-system/components/progress'
 import { SectionPage, SectionPageWidth } from '@/design-system/components/section-page'
 import {
@@ -37,7 +38,7 @@ import CloudSignedOut from './CloudSignedOut.vue'
 import CloudStatusBanner from './CloudStatusBanner.vue'
 import CloudWhat from './CloudWhat.vue'
 import { cloud, doubtSignedOut, failCloud, gameTitle, loadStatus, signInState } from './cloudState'
-import { focusOnTabs } from './cloud'
+import { focusOnTabs, lastRowOf, panelUnderTab } from './cloud'
 import { useCloudAccount } from './useCloudAccount'
 import { useCloudSync } from './useCloudSync'
 import {
@@ -84,6 +85,8 @@ function pick(v: string | number) {
 const changingFolder = ref(false)
 
 const root = ref<HTMLElement | null>(null)
+/** The account line and the status card. */
+const top = ref<HTMLElement | null>(null)
 useNavSection(root, {
   // L1 / R1: the tab before or after, none past the ends. A focus on the tabs or in the panel that
   // goes (read before the change: after it the panel is gone and the focus is on <body>) moves to
@@ -99,6 +102,27 @@ useNavSection(root, {
           ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
           ?.focus({ preventScroll: true }),
       )
+  },
+  // ↓ from a tab enters its panel at the panel's first control. Spatially it would go to the
+  // control nearest in line: in «Cosa sincronizzare» on the desktop and in TV that is the Drive
+  // folder's «Cambia» at the bottom, the settings' switches at the right edge skipped (seen in
+  // the controller walk). A panel with no control: the step goes on as usual.
+  // ↓ from the account and status block's last row goes to the shown tab: spatially it went to the
+  // tab row's container (desktop), the last tab (TV) or, on the phone on its side, past the tabs to
+  // the bottom of the right column (seen in the controller walk).
+  own: action => {
+    if (action !== 'down') return false
+    const at = document.activeElement
+    const panel = panelUnderTab(root.value, at)
+    if (panel?.querySelector(FOCUSABLE)) {
+      focusInitial(panel)
+      return true
+    }
+    const shownTab = root.value?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+    if (!shownTab || !(at instanceof HTMLElement) || !lastRowOf(top.value, at)) return false
+    shownTab.focus({ preventScroll: true })
+    shownTab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    return true
   },
 })
 
@@ -138,7 +162,7 @@ onMounted(async () => {
         @sign-in="account.signIn"
       />
       <template v-else>
-        <div :class="[PAGE_TOP, place === 'side' && PAGE_SIDE_LEFT]">
+        <div ref="top" :class="[PAGE_TOP, place === 'side' && PAGE_SIDE_LEFT]">
           <CloudAccount
             v-if="place === 'phone' || place === 'side'"
             row

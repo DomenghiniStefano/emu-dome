@@ -32,10 +32,10 @@ export const TABS_LIST = '-ml-(--d-pad-x-sm)'
 export const PANEL_BLOCKS = 'flex flex-col gap-(--d-block-gap)'
 
 /** The folder question's body: the folders found, then the new folder's name and «Crea la
- * cartella» on one row (the name taking the room, the button wrapping under it when narrow). */
+ * cartella» on one row (the name taking the room); on the phone one under the other, across. */
 export const FOLDER_BODY = 'flex flex-col gap-3 tv:gap-4'
-export const FOLDER_NEW = 'flex flex-wrap items-center gap-2'
-export const FOLDER_NAME = 'min-w-0 flex-1'
+export const FOLDER_NEW = 'flex flex-wrap items-center gap-2 touch:flex-col touch:items-stretch'
+export const FOLDER_NAME = 'min-w-0 flex-1 touch:flex-none'
 
 /** The Drive folder's actions under its row, side by side, moved out by a button's padding. */
 export const FOLDER_ACTIONS = 'flex flex-wrap gap-2 -ml-(--d-pad-x-sm)'

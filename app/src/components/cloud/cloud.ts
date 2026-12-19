@@ -197,3 +197,22 @@ export const focusOnTabs = (root: HTMLElement | null, focus: Element | null): bo
   !!focus &&
   root.contains(focus) &&
   !!focus.closest('[role="tablist"], [role="tabpanel"]')
+
+/** Whether `focus` is in `block` with no control of the block below it (its last row), so ↓
+ * leaves the block. The block's controls are its buttons, links and fields. */
+export function lastRowOf(block: HTMLElement | null, focus: HTMLElement): boolean {
+  if (!block?.contains(focus)) return false
+  const bottom = focus.getBoundingClientRect().bottom
+  const controls = 'button, a[href], input'
+  const usable = ':not(:disabled):not([aria-disabled="true"])'
+  return ![...block.querySelectorAll<HTMLElement>(`:is(${controls})${usable}`)].some(
+    el => el !== focus && el.getBoundingClientRect().top >= bottom - 2,
+  )
+}
+
+/** The shown panel when the focus is on one of the Cloud section's tabs (inside `root`), for ↓
+ * to enter it; null when the focus is anywhere else. */
+export function panelUnderTab(root: HTMLElement | null, focus: Element | null): HTMLElement | null {
+  if (!root || !focus || !root.contains(focus) || focus.getAttribute('role') !== 'tab') return null
+  return root.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])')
+}
