@@ -6,9 +6,10 @@
 // «Importa…» into this game, «Esporta…») and «Backup del salvataggio del gioco», newest first,
 // each with «Ripristina» (E04's Banner first when an unreadable save was set aside).
 // The desktop and TV in two columns (1fr · 420, TV 760: `--d-details-saves-cols`), the phone one.
-// Nothing saved yet (r03 «senza salvataggi»): the empty state for the quick saves, the Card says
-// the game has not written a save, «Mostra i backup» (the Saves section, unavailable with no
-// backup) and «Importa…».
+// The Card's actions: «Mostra i backup» (the Saves section; unavailable with no backup, the note
+// says why), «Importa…», and «Esporta…» once the game has written a save. Nothing saved yet (r03
+// «senza salvataggi»): the empty state for the quick saves, the Card says the game has not
+// written a save.
 // A deleted slot gives the focus to its neighbour once the saves are loaded again.
 //
 // Controller / keyboard: the shell's nav scope; the slots' Menu and Dialogs open their own.
@@ -118,6 +119,7 @@ async function restore(name: string) {
     restoring.value = null
   }
   await load()
+  emit('changed')
 }
 
 // ---- The focus after a delete ----
@@ -178,7 +180,6 @@ watch(saves, async () => {
         <CardText v-else :kind="CardTextKind.Value">{{ t('saves.noInGame') }}</CardText>
         <div class="mt-1 flex flex-wrap gap-2">
           <Button
-            v-if="!saves.inGame"
             :size="ButtonSize.Small"
             :icon="HistoryIcon"
             :disabled="!hasBackups"
@@ -199,7 +200,7 @@ watch(saves, async () => {
           >
             {{ t('saves.export') }}
           </Button>
-          <FieldNote v-if="!saves.inGame && !hasBackups" :id="noteId" class="basis-full">
+          <FieldNote v-if="!hasBackups" :id="noteId" class="basis-full">
             {{ t('saves.noBackups') }}
           </FieldNote>
         </div>
