@@ -8,8 +8,10 @@
 // open) and shows what was saved. On a console whose emulator takes no cheats (the 3DS) the
 // block says why and offers nothing.
 //
-// Controller / keyboard: the shell's nav scope; the switches take A, the fields type.
-import { computed, onMounted, ref, watch } from 'vue'
+// Controller / keyboard: the shell's nav scope; the switches take A, the fields type. «Rimuovi»
+// leaves the focus on the row now in its place (the previous one at the end; with none left,
+// «Aggiungi un cheat»'s name field).
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { FileUp, Plus, Trash2 } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { emu, type Cheat, type GameId } from '@/emu'
@@ -98,7 +100,23 @@ const toggle = (index: number, on: boolean) =>
 /** Removes a cheat and says so once it is saved (a failure says itself through `save`). */
 async function remove(index: number) {
   if (!list.value) return
-  if (await save(removed(list.value, index))) toasts.notify(t('details.cheats.removedToast'))
+  const saved = save(removed(list.value, index))
+  void nextTick(() => keepFocus(index))
+  if (await saved) toasts.notify(t('details.cheats.removedToast'))
+}
+
+const root = ref<HTMLElement | null>(null)
+/** A focus the removed row took with it goes to the row now in its place (the previous one at the
+ * end); with none left, to «Aggiungi un cheat»'s first field. */
+function keepFocus(index: number) {
+  const at = document.activeElement
+  if (at && at !== document.body && at.isConnected) return
+  const rows = root.value?.querySelectorAll<HTMLElement>('[data-slot="ed-setting"]') ?? []
+  const row = rows[Math.min(index, rows.length - 1)]
+  ;(
+    row?.querySelector<HTMLElement>('button') ??
+    root.value?.querySelector<HTMLElement>('[data-cheat-add]')
+  )?.focus()
 }
 
 const canAdd = computed(() => hasCode(code.value) && busy.value === null)
@@ -133,7 +151,7 @@ async function importFile() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-(--d-block-gap)">
+  <div ref="root" class="flex flex-col gap-(--d-block-gap)">
     <!-- The quick menu's page names it already: the lead alone, the block's head hidden (its
          title stays for the screen reader). -->
     <Text v-if="!titled" :tone="TextTone.Muted">{{ lead }}</Text>
@@ -185,7 +203,7 @@ async function importFile() {
         t('details.cheats.addTitle')
       }}</CardTitle>
       <Field v-slot="{ id }" :label="t('details.cheats.name')">
-        <Input :id="id" v-model="name" />
+        <Input :id="id" v-model="name" data-cheat-add />
       </Field>
       <Field
         v-slot="{ id, describedby }"
