@@ -1,10 +1,11 @@
 <script setup lang="ts">
-// «Adatta la copertina»'s keys (a legend at the foot of the controls): the controller's with a
-// controller in use, the keyboard's otherwise, none on touch (as the C09 editor's hints).
-// L1 / R1 zoom: LT / RT do not reach the interface as steps.
+// «Adatta la copertina»'s keys (Screens r03 L12, `ed-hints--stack` «Tasti»): the controller's with
+// a controller in use, the keyboard's otherwise, none on touch (as the C09 editor's hints). In the
+// frame's order. L1 / R1 zoom: LT / RT do not reach the interface as steps.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Kbd } from '@/design-system-legacy/components/kbd'
+import { ButtonBar, ButtonBarForm, ButtonHint } from '@/design-system/components/buttonbar'
+import { Kbd, KbdRow } from '@/design-system/components/kbd'
 import { posName } from '@/lib/controls'
 import { inputMode } from '@/lib/inputMode'
 
@@ -19,39 +20,39 @@ interface Hint {
 const hints = computed<Hint[]>(() =>
   inputMode.value === 'controller'
     ? [
-        { keys: [t('screenEditor.key.dpad')], does: 'move' },
+        { keys: [t('controls.button.a')], does: 'use' },
+        { keys: [t('controls.button.x')], does: 'mode' },
         {
           keys: [posName('generic', 'l1', false), posName('generic', 'r1', false)],
           does: 'zoom',
         },
-        { keys: [t('controls.button.x')], does: 'mode' },
-        { keys: [t('controls.button.a')], does: 'use' },
         { keys: [t('controls.button.b')], does: 'back' },
+        { keys: [t('screenEditor.key.dpad')], does: 'move' },
       ]
     : [
-        { keys: [t('screenEditor.key.arrows')], does: 'move' },
+        { keys: [t('controls.key.Enter')], does: 'use' },
         {
           keys: [t('library.cover.crop.keyZoomOut'), t('library.cover.crop.keyZoomIn')],
           does: 'zoom',
         },
-        { keys: [t('controls.key.Enter')], does: 'use' },
         { keys: [t('controls.key.Escape')], does: 'back' },
+        { keys: [t('screenEditor.key.arrows')], does: 'move' },
       ],
 )
 </script>
 
 <template>
-  <ul
+  <ButtonBar
     v-if="inputMode !== 'touch'"
-    class="m-legacy-0 grid list-none grid-cols-[auto_minmax(0,1fr)] items-center gap-x-legacy-8 gap-y-legacy-4 p-legacy-0 text-legacy-caption text-legacy-ink-muted"
-    :aria-label="t('library.cover.crop.hintsLabel')"
+    :form="ButtonBarForm.Stack"
+    :label="t('library.cover.crop.hintsLabel')"
   >
-    <!-- A legend: the keys in one column, what they do beside them. -->
-    <li v-for="h in hints" :key="h.does" class="col-span-2 grid grid-cols-subgrid items-center">
-      <span class="flex items-center gap-legacy-4">
-        <Kbd v-for="k in h.keys" :key="k">{{ k }}</Kbd>
-      </span>
+    <ButtonHint v-for="h in hints" :key="h.does">
+      <KbdRow v-if="h.keys.length > 1"
+        ><Kbd v-for="k in h.keys" :key="k">{{ k }}</Kbd></KbdRow
+      >
+      <Kbd v-else>{{ h.keys[0] }}</Kbd>
       <span>{{ t(`library.cover.crop.hint.${h.does}`) }}</span>
-    </li>
-  </ul>
+    </ButtonHint>
+  </ButtonBar>
 </template>

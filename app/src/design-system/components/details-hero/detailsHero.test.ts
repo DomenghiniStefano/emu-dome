@@ -58,6 +58,19 @@ describe('DetailsHero', () => {
     expect(onPlay).not.toHaveBeenCalled()
   })
 
+  it('a reason given: the warning says it and «Play» stays pressable, the screen’s way back', async () => {
+    const onPlay = vi.fn()
+    const reason = 'Android no longer lets EmuDome read the folder Games.'
+    const root = await scope(() => [h(DetailsHero, { ...game, missing: true, reason, onPlay })])
+    const [play] = buttons(root)
+    const warning = root.querySelector('[data-slot="ed-field__warning"]')!
+    expect(warning.textContent).toContain(reason)
+    expect(play!.getAttribute('aria-disabled')).toBeNull()
+    expect(play!.getAttribute('aria-describedby')).toBe(warning.id)
+    play!.click()
+    expect(onPlay).toHaveBeenCalledTimes(1)
+  })
+
   it('never played: «Play»; not a favourite: «Add»; «…» opens the Menu, B closes it', async () => {
     const menu = ref(false)
     const root = await scope(() => [

@@ -132,29 +132,24 @@
       "addFile": "Add the file"
     },
     "cover": {
-      "choose": "Choose the cover for {title}",
-      "title": "Choose the cover for {title}",
+      "title": "Cover of “{title}”",
       "generated": "Generated",
       "generatedDesc": "Title and colour from the game's icon",
       "icon": "Game icon",
       "iconDesc": "The one inside the game file",
       "user": "Your image",
-      "userDesc": "Choose an image file",
-      "screenshot": "From a screenshot",
-      "screenshotDesc": "{count} screenshot | {count} screenshots",
-      "screenshotNone": "None yet: take one in game",
+      "shot": "Screenshot",
+      "pickImage": "Choose an image…",
       "cancel": "Cancel",
       "back": "Back",
-      "continue": "Continue",
       "use": "Use this cover",
       "shots": {
-        "title": "Choose a screenshot",
         "taken": "Screenshot from {date}"
       },
       "crop": {
         "title": "Fit the cover",
         "frame": "Cover preview",
-        "mode": "How the image fits",
+        "mode": "How to fill the cover",
         "whole": "Whole",
         "fill": "Fill",
         "zoom": "Zoom",
@@ -207,17 +202,15 @@
     }
   },
   "details": {
-    "back": "Back to the library",
     "tabsLabel": "Game details sections",
-    "meta": "{time} played · last played {when}",
-    "metaShort": "{time} · {when}",
+    "meta": "{time} played · last played: {when}",
     "versions": {
       "title": "Versions",
       "inLibrary": "In the library",
-      "play": "Play this one",
-      "pin": "Show in the library",
-      "meta": "{region} · {time} played · {when}",
-      "metaNew": "{region} · Never played",
+      "playName": "Play this one: {title}, {region}",
+      "pinName": "Show this one in the library: {title}, {region}",
+      "separateName": "Separate from the group: {title}, {region}",
+      "meta": "{region} · {played}",
       "noRegion": "Region unknown",
       "regionTag": {
         "japan": "JP",
@@ -237,18 +230,20 @@
     },
     "tabs": {
       "saves": "Saves",
-      "settingsCount": "Settings · {n}",
+      "settings": "Settings",
       "cheats": "Cheats",
-      "info": "Information"
+      "files": "Files"
     },
     "cheats": {
       "lead": "Cheats change this game while you play. Turn one on or off any time: an open game gets it at once.",
       "unsupported": "This console’s emulator doesn’t support cheats.",
-      "empty": "No cheats yet. Add a code, or import a RetroArch .cht file.",
+      "emptyTitle": "No cheats yet",
+      "empty": "Add a code, or import a RetroArch .cht file.",
       "remove": "Remove",
       "addTitle": "Add a cheat",
       "name": "Name",
-      "code": "Code (e.g. 02000000 00000063)",
+      "codeLabel": "Code",
+      "codeHelp": "One code per line, for example 02000000 00000063.",
       "add": "Add",
       "import": "Import a .cht file",
       "imported": "No cheats imported | One cheat imported | {n} cheats imported",
@@ -256,29 +251,32 @@
       "removedToast": "Cheat removed"
     },
     "saves": {
-      "quickHint": "A quick save is an exact snapshot of the game",
-      "inGameLead": "What the game writes by itself when you save from its menu.",
-      "lastChange": "Last changed",
-      "lastChangeLine": "Last changed {when}",
-      "backups": "Backups",
-      "backupsLine": "No copies | 1 copy: {when} | {n} copies, the oldest: {when}",
+      "noQuickTitle": "No quick saves yet",
+      "noQuickText": "You make them from the quick menu, while you play.",
       "showBackups": "Show backups"
     },
     "settings": {
-      "lead": "They apply only to {title}. Everything else is as for all games.",
-      "without": "Without: {value} ({source})",
-      "source": {
-        "console": "all {console} games",
-        "global": "all games",
-        "default": "default"
+      "title": "Game settings",
+      "note": "Only what is different for this game from the {console} games.",
+      "openAll": "Open all the settings of this game",
+      "emptyTitle": "No settings of its own",
+      "emptyText": "To change one only for this game, open its settings.",
+      "origin": {
+        "console": "For all {console} games: {value}",
+        "global": "For all games: {value}",
+        "default": "Default: {value}",
+        "defaultLevel": "Default"
       },
-      "more": "Change other settings",
       "resetAll": "Reset all",
       "resetAllTitle": "Reset all the settings of this game?",
       "resetAllText": "{title} goes back to the settings of all games.",
       "cancel": "Cancel",
       "on": "On",
       "off": "Off"
+    },
+    "controls": {
+      "title": "Controls",
+      "turbo": "Repeated press (turbo)"
     },
     "cloud": {
       "synced": "Saves on Google Drive",
@@ -305,10 +303,12 @@
       "unknown": "Open Cloud to see whether the game is in the cloud"
     },
     "files": {
-      "looksTitle": "HOW IT LOOKS",
+      "looksTitle": "How it looks",
+      "name": "Name shown",
       "cover": "Cover",
-      "coverChange": "Change…",
-      "fileTitle": "GAME FILE",
+      "coverChange": "Choose…",
+      "fileTitle": "Game file",
+      "pathLine": "{path} · {size}",
       "folder": "Folder: {name}",
       "copyPath": "Copy the path",
       "pathCopied": "Path copied",

@@ -162,6 +162,22 @@ export const LEGACY_FREE = new Map([
   ["components/game/closeAsk.ts", "the close question's rule (Trello «Ridisegno 19»)"],
   // Ridisegno 26: the storage page and its low-room warning.
   ["components/storage/", "«Spazio», moved onto the Kit (Trello «Ridisegno 26»)"],
+  // Ridisegno 16: the game's details and the cover dialogs (GameCover.vue is Ridisegno 15's above;
+  // coverOf.ts and variants.ts are the library cover's own modules, not moved by this card).
+  ["components/details/", "the game's details (Trello «Ridisegno 16»)"],
+  ...[
+    "CoverPicker.vue",
+    "CoverCrop.vue",
+    "CoverCropDialog.vue",
+    "CropHints.vue",
+    "GameRenameDialog.vue",
+    "coverChoice.",
+    "coverCrop.",
+    "coverMenu.",
+    "rename.",
+    "useCoverCrop.ts",
+    "useCoverRequest.ts",
+  ].map((f) => [`components/cover/${f}`, "the cover dialogs (Trello «Ridisegno 16»)"]),
   // Ridisegno 18: in game, file by file (the touch editor is «Ridisegno 20», the start and the
   // close «Ridisegno 17»).
   ...[

@@ -5,7 +5,13 @@
 import { ref } from 'vue'
 import { ChevronLeft, ChevronRight, X } from '@lucide/vue'
 import { Field } from '@/design-system/components/field'
-import { Input, InputAction, InputTrigger, InputType } from '@/design-system/components/input'
+import {
+  Input,
+  InputAction,
+  InputTrigger,
+  InputType,
+  TextArea,
+} from '@/design-system/components/input'
 import { Kbd, KbdRow } from '@/design-system/components/kbd'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
 import { useDsTexts } from '@/design-system/lib/texts'
@@ -32,6 +38,7 @@ const searchFocus = ref('pocket')
 const settings = ref('sync')
 const speed = ref('Normale')
 const fit = ref('Adatta')
+const code = ref('02000000 0000270F\n02000004 00000063')
 </script>
 
 <template>
@@ -180,6 +187,18 @@ const fit = ref('Adatta')
         </Input>
         <span :class="cap">‹ non disponibile al primo valore</span>
       </div>
+    </div>
+  </section>
+  <!-- Ridisegno 16: not in the Kit (the details' cheat code, one per line). -->
+  <section :class="block">
+    <h3 :class="head">TextArea · Ridisegno 16</h3>
+    <div :class="row">
+      <Field v-slot="f" label="Codice" :style="w(360)">
+        <TextArea :id="f.id" v-model="code" class="font-mono" />
+      </Field>
+      <Field v-slot="f" label="Codice" help="Non disponibile" :style="w(360)">
+        <TextArea :id="f.id" v-model="code" disabled :aria-describedby="f.describedby" />
+      </Field>
     </div>
   </section>
 </template>

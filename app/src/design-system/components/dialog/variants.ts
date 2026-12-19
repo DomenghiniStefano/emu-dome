@@ -144,9 +144,10 @@ export const IMAGEPICK_GROUP = 'contents'
 export const IMAGEPICK_OPTION =
   'group/pick relative flex w-(--d-pick-w) min-w-0 cursor-pointer flex-col gap-1.5 border-0 bg-transparent p-0 text-left font-sans touch:w-auto'
 /** The cover: the ring around it while its option has the focus, and in TV it grows from its foot
- * (`data-ring="cover"`, styles/focus.css); lighter under the pointer. */
+ * (`data-ring="cover"`, styles/focus.css); lighter under the pointer. 4:5, the GameCover's (bundle.css
+ * «GameCover (SPEC §8): 4:5» over `.ed-cover`'s 2:3); the add tile beside it stays 2:3. */
 export const IMAGEPICK_COVER =
-  'block aspect-2/3 w-full overflow-hidden rounded-sm pointer-hover:brightness-108 tv:origin-bottom motion-ok:tv:transition-transform motion-ok:tv:duration-fast motion-ok:tv:ease-out'
+  'block aspect-4/5 w-full overflow-hidden rounded-sm pointer-hover:brightness-108 tv:origin-bottom motion-ok:tv:transition-transform motion-ok:tv:duration-fast motion-ok:tv:ease-out'
 /** The check on the chosen one: `surface-inverse`, top right. */
 export const IMAGEPICK_CHECK =
   'absolute top-1.5 right-1.5 z-raised hidden size-(--d-icon-solo) place-items-center rounded-full bg-surface-inverse text-ink-inverse shadow-sm group-data-[state=checked]/pick:grid'

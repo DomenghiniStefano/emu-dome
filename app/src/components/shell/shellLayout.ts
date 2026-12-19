@@ -14,10 +14,11 @@ export function isFlush(place: Place, showingDetails: boolean): boolean {
 
 /**
  * TV mode (#30): whether the screen has a TV layout of its own (the library's shelves, the
- * settings' column of large rows); the others keep the desk's, scaled up (old-screens/OldScreen.vue).
+ * settings' column of large rows, a game's details); the others keep the desk's, scaled up
+ * (old-screens/OldScreen.vue).
  */
 export function isTvLaidOut(place: Place, showingDetails: boolean): boolean {
-  if (showingDetails) return false
+  if (showingDetails) return true
   return place === 'library' || place === 'settings' || place === 'saves' || place === 'controls'
 }
 
