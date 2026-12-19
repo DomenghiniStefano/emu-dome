@@ -162,17 +162,24 @@ export const LEGACY_FREE = new Map([
   ["components/game/closeAsk.ts", "the close question's rule (Trello «Ridisegno 19»)"],
   // Ridisegno 26: the storage page and its low-room warning.
   ["components/storage/", "«Spazio», moved onto the Kit (Trello «Ridisegno 26»)"],
-  // Ridisegno 23: the Cloud section, file by file. Not yet: CloudView.vue and CloudWhat.vue (they
-  // still draw CloudFolderDialog and the settings' SettingRow), CloudFlowOverlays.vue, CloudFolderDialog,
-  // CloudSyncSign, CloudSyncGlyph; CloudPull, CloudInUseDialog, CloudLaunchWait, CloudPushBars and
-  // their launchWait / pushBar modules are «Ridisegno 17»'s. ConflictTwoUp / ConflictSide /
-  // conflict.ts are gone (CloudConflictDialog draws SaveConflict).
+  // Ridisegno 23: the Cloud section, file by file. CloudWhat.vue still draws the settings'
+  // SettingRow (components/settings, «Ridisegno 24»'s), which this rule does not follow. CloudPull,
+  // CloudInUseDialog, CloudLaunchWait, CloudPushBars and their launchWait / pushBar modules are
+  // «Ridisegno 17»'s. ConflictTwoUp / ConflictSide / conflict.ts and CloudSyncGlyph.vue are gone
+  // (CloudConflictDialog draws SaveConflict; the sign's glyph is syncGlyph.ts).
   ...[
     "CloudAccount.vue",
     "CloudActivity.vue",
     "cloudActivity.",
-    "CloudConflictDialog.vue",
+    "CloudConflictDialog.",
     "CloudDevices.vue",
+    "CloudFlowOverlays.vue",
+    "CloudFolderDialog.vue",
+    "CloudSyncSign.vue",
+    "CloudView.vue",
+    "CloudWhat.vue",
+    "CloudStatusBanner.test.ts",
+    "syncGlyph.ts",
     "cloud.",
     "cloudFolder.",
     "CloudFolderRename.vue",

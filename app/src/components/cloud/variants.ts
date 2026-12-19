@@ -31,6 +31,12 @@ export const TABS_LIST = '-ml-(--d-pad-x-sm)'
 /** «Cosa sincronizzare»: its blocks a block gap apart. */
 export const PANEL_BLOCKS = 'flex flex-col gap-(--d-block-gap)'
 
+/** The folder question's body: the folders found, then the new folder's name and «Crea la
+ * cartella» on one row (the name taking the room, the button wrapping under it when narrow). */
+export const FOLDER_BODY = 'flex flex-col gap-3 tv:gap-4'
+export const FOLDER_NEW = 'flex flex-wrap items-center gap-2'
+export const FOLDER_NAME = 'min-w-0 flex-1'
+
 /** The Drive folder's actions under its row, side by side, moved out by a button's padding. */
 export const FOLDER_ACTIONS = 'flex flex-wrap gap-2 -ml-(--d-pad-x-sm)'
 
@@ -63,3 +69,10 @@ export const SIGNED_OUT_ACT =
 
 /** The page's live region: read by a screen reader, not drawn. */
 export const SR = 'sr-only'
+
+/** G14's sign in the top bar on the desktop: the bell's box (a Small button), its icon the
+ * Button's size, muted; the tick in `success`; the cloud pulsing (pending token, motion.css). */
+export const SIGN = 'grid size-(--d-ctl-sm) flex-none place-items-center text-ink-muted'
+export const SIGN_ICON = 'icon size-(--d-icon)'
+export const SIGN_PULSE = 'motion-ok:animate-pulse-sign'
+export const SIGN_DONE = 'text-success'
