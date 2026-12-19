@@ -149,15 +149,12 @@ export function useGameEnding(state: GameState) {
     if (game.value !== playing) return
     stats.value = s
     const running =
-      !paused.value &&
-      !menuOpen.value &&
-      !flow.resumeAsk &&
-      !flow.crashed &&
-      !flow.slow &&
-      !flow.ending
+      !paused.value && !menuOpen.value && !flow.resumeAsk && !flow.crashed && !flow.ending
+    // E12 is an indicator, not a question: the watchdogs keep running under it, and its end is seen.
     const seen = sample(s, running)
     if (seen === 'hang') crashed()
     else if (seen === 'slow') flow.slow = { fps: s.emuFps, target: s.targetFps }
+    else if (seen === 'recovered') flow.slow = null
   }
 
   /**

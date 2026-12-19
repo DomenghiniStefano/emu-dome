@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // What the game flow shows over the game or the shell (Screens 04 «Avvio e chiusura del gioco»):
 // G01 starting (with G03, the saves coming down from Google Drive, and #195's wait for another
-// device), G02 cannot start, G06 the quick-menu hint, «Chiudere senza salvare?» (closeAsk.ts), G14
-// closing, the resume question, E04 the in-game save cannot be read, E11 the emulator stopped (E12,
-// slower than normal, is the HUD's badge and Snackbar, not a Dialog). State in gameFlow.ts; App.vue reacts to the emitted choices.
+// device), G02 cannot start (G06's quick-menu hint is the HUD's, GameHud.vue), «Chiudere senza salvare?»
+// (closeAsk.ts), G14 closing, the resume question, E04 the in-game save cannot be read, E11 the emulator
+// stopped (E12, slower than normal, is the HUD's badge and Snackbar, not a Dialog). State in gameFlow.ts;
+// App.vue reacts to the emitted choices.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import type { GameInfo } from '@/emu'
@@ -16,7 +17,6 @@ import { flow } from './gameFlow'
 import CloseUnsavedDialog from './CloseUnsavedDialog.vue'
 import CrashDialog from './CrashDialog.vue'
 import GameScene from './GameScene.vue'
-import QuickMenuHint from './QuickMenuHint.vue'
 import ResumeDialog from './ResumeDialog.vue'
 import SaveBrokenDialog from './SaveBrokenDialog.vue'
 import StartFailedDialog from './StartFailedDialog.vue'
@@ -95,8 +95,6 @@ const sceneStatus = computed(() =>
     :held="closingAsks"
   />
   <p role="status" :class="SCENE_STATUS">{{ sceneStatus }}</p>
-
-  <QuickMenuHint :shown="flow.hint" />
 
   <StartFailedDialog
     v-if="flow.startError"

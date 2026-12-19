@@ -178,6 +178,25 @@ export const LEGACY_FREE = new Map([
     "useCoverCrop.ts",
     "useCoverRequest.ts",
   ].map((f) => [`components/cover/${f}`, "the cover dialogs (Trello «Ridisegno 16»)"]),
+  // Ridisegno 18: in game, file by file (the touch editor is «Ridisegno 20», the start and the
+  // close «Ridisegno 17»).
+  ...[
+    "game/GameHud.",
+    "game/useGameRect.",
+    "game/quickMenuHint.",
+    "game/LidClosedDialog.",
+    "game/GameSurround.",
+    "game/GameCanvas.vue",
+    "game/StickCursorRing.vue",
+    "touch/TouchLayer.vue",
+    "touch/TouchControl.",
+    "touch/TouchDpad.vue",
+    "touch/TouchStick.vue",
+    "touch/TouchpadLayer.",
+    "touch/ControllerLostDialog.",
+    "touch/skins.ts",
+    "touch/stick.",
+  ].map((f) => [`components/${f}`, "in game: indicators, touch controls (Trello «Ridisegno 18»)"]),
   // Ridisegno 22: «Controller e tastiera» (C01–C04, E05).
   ["components/controls/", "«Controller e tastiera», moved onto the Kit (Trello «Ridisegno 22»)"],
   // Ridisegno 17: game start and close (FlowDialog.vue stays legacy: other areas still use it).
