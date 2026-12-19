@@ -747,7 +747,8 @@
    - `--d-details-files-cols`, `--d-details-files-gap`: «File», its two data cards side by side,
      12 apart (TV scaled); the phone one column, the page's block gap.
    - `--d-crop-cols`: «Adatta la copertina», the cover's preview beside its controls (168, the
-     phone 120; TV composed, no frame: 336 scaled). */
+     phone 120; TV composed, no frame: 336 scaled). On the phone the controls keep their own
+     width (the Segmented does not shrink) and the preview gives way under 393 wide (96 at 360). */
 :root,
 [data-density],
 [data-layout] {
@@ -760,7 +761,7 @@
   --d-details-saves-cols: minmax(0, 1fr);
   --d-details-files-cols: minmax(0, 1fr);
   --d-details-files-gap: var(--d-block-gap);
-  --d-crop-cols: 120px minmax(0, 1fr);
+  --d-crop-cols: minmax(0, 120px) minmax(min-content, 1fr);
 }
 [data-layout='tv'] {
   --d-details-saves-cols: minmax(0, 1fr) calc(760px * var(--tv-scale));
