@@ -1352,6 +1352,24 @@ const CLOUD = {
     steps: [toCloud, clickText("/Scegli la versione/")],
   },
   offline: { mock: { cloud: "offline" }, steps: [toCloud] },
+  // Review round: «Tieni entrambe» pressed, Drive never answering: the panel keeps its look (its
+  // × stays), the pressed action turns, the sides wait.
+  "g04-both": {
+    mock: { cloud: "conflict", pending: ["cloud_resolve"] },
+    steps: [toCloud, clickText("/Scegli la versione/"), clickDialog("/Tieni entrambe/")],
+  },
+  // Review round: the games' search with a word typed, and a console Chip turned on.
+  "games-search": {
+    mock: { cloud: "in" },
+    steps: [
+      toCloud,
+      `(() => { const i = document.querySelector('main [data-slot="ed-input"] input'); i.value = 'tales'; i.dispatchEvent(new Event('input', { bubbles: true })) })()`,
+    ],
+  },
+  "games-chip": {
+    mock: { cloud: "in" },
+    steps: [toCloud, `document.querySelector('main [data-slot="ed-chip"]').click()`],
+  },
   g05: {
     mock: { cloud: "in" },
     steps: [
@@ -1439,7 +1457,7 @@ for (const screen of CLOUD_FRAMES)
       width: SIZES.large[0],
       height: SIZES.large[1],
     };
-for (const screen of ["in", "conflict", "what", "g04"])
+for (const screen of ["in", "conflict", "what", "g04", "g04-both", "change-folder", "expired"])
   SCENARIOS[`cloud-${screen}-tv`] = {
     ...CLOUD[screen],
     mock: { ...CLOUD[screen].mock, lang: "it", ui: "tv", pads: true },
@@ -1459,6 +1477,7 @@ for (const [density, mock, width, height] of [
   ["side", { device: "phone", pads: true }, 780, 360],
   ["tv", { ui: "tv", pads: true }, 1920, 1080],
 ])
+{
   SCENARIOS[`cloud-walk-${density}`] = {
     mock: { cloud: "conflict", lang: "it", ...mock },
     steps: [toCloud, ...WALK.map(walkStep)],
@@ -1466,6 +1485,22 @@ for (const [density, mock, width, height] of [
     width,
     height,
   };
+  // Review round: every tab in turn, four steps down into each, then R1 to the next.
+  const TABS5 = [...Array(5)].flatMap((_, i) => [
+    "down",
+    "down",
+    "down",
+    "down",
+    ...(i < 4 ? ["next"] : []),
+  ]);
+  SCENARIOS[`cloud-walk5-${density}`] = {
+    mock: { cloud: "in", lang: "it", ...mock },
+    steps: [toCloud, ...TABS5.map(walkStep)],
+    stepMs: 200,
+    width,
+    height,
+  };
+}
 // Streamer mode (#243): Cloud, its «Cosa sincronizzare» (the Drive folder) and details › Informazioni,
 // off and on, on the desktop and on the phone (360 × 780). The details' file path and the Drive
 // folder are what show.
@@ -1525,6 +1560,10 @@ for (const screen of [
   "conflict",
   "row-menu",
   "g04",
+  "g04-both",
+  "games-search",
+  "games-chip",
+  "folder",
   "sheet",
 ])
   for (const [size, [width, height]] of Object.entries({
