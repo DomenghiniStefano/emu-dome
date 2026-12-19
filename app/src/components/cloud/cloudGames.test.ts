@@ -5,6 +5,7 @@ import type { CloudGame, GameId, LibraryGame } from '@/emu'
 import {
   GAMES_MAX_AGE_MS,
   cloudRows,
+  filterGames,
   gamePlace,
   gamesStale,
   otherDevices,
@@ -33,6 +34,18 @@ const onlyDrive = game({ id: id('a2'), title: 'Golden Sun', state: 'driveOnly', 
 const both = game({ id: id('a3'), title: 'Advance Wars', devices: ['Deck'] })
 const conflict = game({ id: id('a4'), title: 'Zelda', console: 'nds', state: 'conflict' })
 const ALL = [both, onlyDrive, conflict, onlyHere]
+
+describe('filterGames', () => {
+  it('keeps every game with no console on and nothing typed', () => {
+    expect(filterGames(ALL, [], '')).toEqual(ALL)
+  })
+  it('keeps the consoles on, and the titles holding every word typed, any case or accent', () => {
+    expect(filterGames(ALL, ['nds'], '').map(g => g.title)).toEqual(['Zelda'])
+    expect(filterGames(ALL, [], 'GOLDEN sun').map(g => g.title)).toEqual(['Golden Sun'])
+    expect(filterGames(ALL, [], 'sun wars')).toEqual([])
+    expect(filterGames(ALL, ['gba'], 'zelda')).toEqual([])
+  })
+})
 
 describe('cloudRows', () => {
   it('lists every game: in both places (two versions too), only here, only on Drive, by title', () => {

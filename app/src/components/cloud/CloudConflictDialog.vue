@@ -4,11 +4,16 @@
 // the phone one under the other, Kit «SaveConflict»): where each comes from («Questo computer» /
 // «Questo telefono» / «Questa TV», the other device's name), «Più recente» on the newer one, when
 // it was saved, the play time («—» when not known) and the size; «Tieni questa» on each keeps
-// that one (the other stays among the backups) and turns while Drive answers, the other side
-// waiting. «Decidi dopo» (Low, the first focus), B, Esc and the × put the question off: it stays
-// in the status card. Shown outside the game only (CloudFlowOverlays).
+// that one and turns while Drive answers, the other side waiting. The other is never lost
+// (sync.rs `resolve_conflict`): this device's kept, Drive's stays as a copy on Drive; Drive's kept,
+// this device's stays as a copy on this device. «Tieni entrambe» (Low, not in the frame: the
+// choice the old G04 had) keeps this device's and copies Drive's here too. «Decidi dopo» (Low,
+// the first focus), B, Esc and the × put the question off: it stays in the status card. One
+// choice at a time: the one sent turns, the others wait. Shown outside the game only
+// (CloudFlowOverlays).
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import { Copy } from '@lucide/vue'
 import { emu, type CloudChoice, type CloudGameConflict, type CloudVersion } from '@/emu'
 import { ButtonEmphasis } from '@/design-system/components/button'
 import type { CardFact } from '@/design-system/components/card'
@@ -28,8 +33,8 @@ const SIDES: Side[] = ['local', 'remote']
 const newest = computed<Side>(() =>
   props.conflict.remote.modified > props.conflict.local.modified ? 'remote' : 'local',
 )
-/** The side being kept (its button turns); the other waits until Drive answered. */
-const running = ref<Side | null>(null)
+/** The choice being sent (its button turns); the others wait until Drive answered. */
+const running = ref<CloudChoice | null>(null)
 const open = ref(true)
 
 const here = computed(() =>
@@ -52,11 +57,11 @@ const facts = (v: CloudVersion): CardFact[] => [
   { label: t('saves.conflict.size'), value: sizeLabel(v.size) },
 ]
 
-async function keep(side: Side) {
+async function keep(choice: CloudChoice) {
   if (running.value !== null) return
-  running.value = side
+  running.value = choice
   try {
-    applyStatus(await emu.cloud.resolve(props.conflict.id, side))
+    applyStatus(await emu.cloud.resolve(props.conflict.id, choice))
     dropConflict(props.conflict.id)
   } catch (e) {
     failCloud(e)
@@ -66,6 +71,14 @@ async function keep(side: Side) {
 }
 
 const actions = computed<DialogAction[]>(() => [
+  {
+    label: t('cloud.conflict.keepBoth'),
+    icon: Copy,
+    emphasis: ButtonEmphasis.Low,
+    busy: running.value === 'both',
+    disabled: running.value !== null && running.value !== 'both',
+    run: () => void keep('both'),
+  },
   {
     label: t('cloud.conflict.later'),
     emphasis: ButtonEmphasis.Low,
@@ -80,14 +93,16 @@ const actions = computed<DialogAction[]>(() => [
 </script>
 
 <template>
+  <!-- Not `locked` while a choice is sent: that would take the × and the sheet's handle away
+       mid-press. The way out is held here instead, until Drive answered. -->
   <Dialog
-    v-model:open="open"
+    :open="open"
     :size="DialogSize.Wide"
     :title="t('cloud.conflict.title', { title: conflict.title })"
     :text="t('cloud.conflict.text')"
     :actions="actions"
-    :locked="running !== null"
-    @exit="dropConflict(conflict.id)"
+    @update:open="v => (open = v || running !== null)"
+    @exit="running === null && dropConflict(conflict.id)"
   >
     <SaveConflict>
       <SaveConflictSide

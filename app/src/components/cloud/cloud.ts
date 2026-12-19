@@ -3,8 +3,26 @@
 // X stops it. The games' two views are cloudGames.ts's. Everything comes from the backend's
 // `CloudStatus` / `CloudGame` / `CloudProgress`: nothing here decides what is synced.
 import type { MessageKey } from '@/i18n/typed'
-import type { CloudGame, CloudPhase, CloudProgress, CloudStatus, ErrorCode, GameId } from '@/emu'
+import type {
+  CloudAccount,
+  CloudGame,
+  CloudPhase,
+  CloudProgress,
+  CloudStatus,
+  ErrorCode,
+  GameId,
+} from '@/emu'
 import type { CoverGame } from '@/components/cover/GameCover.vue'
+
+/** Which Google account is signed in, under «Account Google collegato»: its name and email (one
+ * of them when only one is known, the email once when it is the name too); nothing in streamer
+ * mode (`streamer`) or when neither is known. */
+export function accountLine(account: CloudAccount | null, streamer: boolean): string | null {
+  if (streamer || !account) return null
+  const parts = [account.name, account.email].filter((p): p is string => !!p)
+  const shown = [...new Set(parts)]
+  return shown.length ? shown.join(' · ') : null
+}
 
 /** A transfer running, as the status line names it. */
 export interface TransferLine {

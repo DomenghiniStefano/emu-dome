@@ -415,14 +415,15 @@
       },
       "synced": "Everything is synced",
       "last": "Last sync: {when}",
+      "lastGames": "Last sync: {when} · {n} game | Last sync: {when} · {n} games",
       "rest": "The rest is synced · last sync: {when}",
       "choose": "Choose the version",
-      "chooseOf": "Choose the version of {title}",
+      "chooseOf": "Choose the version of “{title}”",
       "signInAgain": "Sign in with Google again",
       "error": {
         "offline": {
           "title": "Google Drive can’t be reached",
-          "text": "Nothing changed; EmuDome syncs again when you’re online."
+          "text": "Nothing changed. Your saves go up at the next sync: when you open or close a game, or with «Sync now»."
         },
         "expired": {
           "title": "Your Google access expired",
@@ -453,6 +454,7 @@
     },
     "games": {
       "line": "{console} · {size}",
+      "lineFrom": "{console} · {size} · from {devices}",
       "named": "{action}: {title}",
       "upload": "Upload",
       "uploadTo": "Upload to Google Drive",
@@ -471,6 +473,11 @@
         "conflict": "Two versions"
       },
       "refresh": "Refresh",
+      "search": "Search a game",
+      "noMatch": {
+        "title": "No game matches",
+        "text": "Change the search or turn a console off."
+      },
       "empty": {
         "title": "No games yet",
         "text": "Add a folder in the library: the games show up here, and you can upload them to Google Drive."
@@ -485,7 +492,7 @@
     "how": {
       "folder": "EmuDome keeps everything in an “EmuDome” folder in your Google Drive. It uses no server of its own and doesn’t see your other files.",
       "when": "When you open a game, EmuDome downloads its newest saves; when you close it, it copies yours to Google Drive. «Sync now» does both for every game and syncs the settings.",
-      "conflict": "If a save changes on two devices before they sync, EmuDome asks which one to continue with. The other version stays among the backups.",
+      "conflict": "If a save changes on two devices before they sync, EmuDome asks which one to continue with. The other version stays as a copy where it was: on Google Drive or on this device.",
       "device": "Settings tied to one device stay on that device.",
       "games": "Game files go to Google Drive only when you upload them, one by one."
     },
@@ -510,9 +517,10 @@
     },
     "conflict": {
       "title": "Two versions of the save of “{title}”",
-      "text": "Choose which one to keep. The other stays among the backups.",
+      "text": "Choose which one to keep: the other isn’t lost. If you keep this device’s, the other stays as a copy on Google Drive; if you keep the other, this one stays as a copy on this device, with the game’s saves.",
       "otherName": "Other device",
       "unknown": "—",
+      "keepBoth": "Keep both",
       "later": "Decide later"
     },
     "inUse": {

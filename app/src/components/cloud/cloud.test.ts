@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CloudGame, CloudProgress, CloudStatus, GameId } from '@/emu'
 import {
+  accountLine,
   bannerError,
   cancelTarget,
   coverOf,
@@ -287,5 +288,18 @@ describe('focusOnTabs', () => {
     expect(focusOnTabs(root, document.body)).toBe(false)
     expect(focusOnTabs(null, root.querySelector('#t'))).toBe(false)
     root.remove()
+  })
+})
+
+describe('accountLine', () => {
+  it('names the account by name and email, the one known, or nothing', () => {
+    expect(accountLine({ name: 'Ada', email: 'ada@x.org' }, false)).toBe('Ada · ada@x.org')
+    expect(accountLine({ name: null, email: 'ada@x.org' }, false)).toBe('ada@x.org')
+    expect(accountLine({ name: 'ada@x.org', email: 'ada@x.org' }, false)).toBe('ada@x.org')
+    expect(accountLine({ name: null, email: null }, false)).toBeNull()
+    expect(accountLine(null, false)).toBeNull()
+  })
+  it('shows nothing in streamer mode', () => {
+    expect(accountLine({ name: 'Ada', email: 'ada@x.org' }, true)).toBeNull()
   })
 })

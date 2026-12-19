@@ -123,7 +123,11 @@ onMounted(async () => {
       :class="place === 'side' && status?.signedIn && signIn !== 'unknown' && PAGE_SIDE"
     >
       <template v-if="place === 'desk' && status?.signedIn && signIn !== 'unknown'" #actions>
-        <CloudAccount :signing-out="account.signingOut.value" @sign-out="account.signOut" />
+        <CloudAccount
+          :account="status?.account ?? null"
+          :signing-out="account.signingOut.value"
+          @sign-out="account.signOut"
+        />
       </template>
       <!-- Not known yet whether this device is signed in (#403): loading, never the invite. -->
       <Progress v-if="status === null || signIn === 'unknown'" :label="t('cloud.pull.checking')" />
@@ -138,6 +142,7 @@ onMounted(async () => {
           <CloudAccount
             v-if="place === 'phone' || place === 'side'"
             row
+            :account="status?.account ?? null"
             :signing-out="account.signingOut.value"
             @sign-out="account.signOut"
           />
@@ -171,6 +176,7 @@ onMounted(async () => {
             </TabsList>
             <CloudAccount
               v-if="place === 'tv'"
+              :account="status?.account ?? null"
               :signing-out="account.signingOut.value"
               @sign-out="account.signOut"
             />

@@ -18,6 +18,9 @@ export const PAGE_SIDE_RIGHT =
  * phone (space-between), beside the tabs in TV. */
 export const ACCOUNT = 'flex items-center gap-3 tv:gap-4'
 export const ACCOUNT_ROW = 'flex items-center justify-between gap-3'
+/** The frame's words over which account it is; the account cut short rather than pushing «Esci». */
+export const ACCOUNT_WHO = 'flex min-w-0 flex-col'
+export const ACCOUNT_ID = 'truncate'
 
 /** The tabs and their panel, 16 apart (TV 20); in TV the tabs share a row with the account. */
 export const TABS = 'flex flex-col gap-4 tv:gap-5'
@@ -33,6 +36,9 @@ export const FOLDER_ACTIONS = 'flex flex-wrap gap-2 -ml-(--d-pad-x-sm)'
 
 /** «Giochi»: the list, then «Aggiorna» moved out by its padding so its word lines up. */
 export const GAMES = 'flex flex-col gap-2'
+/** The search and the console Chips over the list (not in the frames: the old list's filter). */
+export const GAMES_FILTER = 'flex flex-col gap-2'
+export const GAMES_SEARCH = 'w-full'
 export const GAMES_REFRESH = 'self-start -ml-(--d-pad-x-sm)'
 
 /** The status card's meter note, a card's description under the bar. */

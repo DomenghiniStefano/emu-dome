@@ -415,14 +415,15 @@
       },
       "synced": "Tutto è sincronizzato",
       "last": "Ultima sincronizzazione: {when}",
+      "lastGames": "Ultima sincronizzazione: {when} · {n} gioco | Ultima sincronizzazione: {when} · {n} giochi",
       "rest": "Il resto è sincronizzato · ultima sincronizzazione: {when}",
       "choose": "Scegli la versione",
-      "chooseOf": "Scegli la versione di {title}",
+      "chooseOf": "Scegli la versione di «{title}»",
       "signInAgain": "Accedi di nuovo con Google",
       "error": {
         "offline": {
           "title": "Google Drive non è raggiungibile",
-          "text": "Non è cambiato nulla; EmuDome sincronizza di nuovo quando sei online."
+          "text": "Non è cambiato nulla. I salvataggi partono alla prossima sincronizzazione: quando apri o chiudi un gioco, o con «Sincronizza ora»."
         },
         "expired": {
           "title": "L’accesso a Google è scaduto",
@@ -453,6 +454,7 @@
     },
     "games": {
       "line": "{console} · {size}",
+      "lineFrom": "{console} · {size} · da {devices}",
       "named": "{action}: {title}",
       "upload": "Carica",
       "uploadTo": "Carica su Google Drive",
@@ -471,6 +473,11 @@
         "conflict": "Due versioni"
       },
       "refresh": "Aggiorna",
+      "search": "Cerca un gioco",
+      "noMatch": {
+        "title": "Nessun gioco corrisponde",
+        "text": "Cambia la ricerca o spegni una console."
+      },
       "empty": {
         "title": "Ancora nessun gioco",
         "text": "Aggiungi una cartella nella libreria: i giochi compaiono qui, e puoi caricarli su Google Drive."
@@ -485,7 +492,7 @@
     "how": {
       "folder": "EmuDome tiene tutto in una cartella «EmuDome» del tuo Google Drive. Non usa server suoi e non vede gli altri tuoi file.",
       "when": "Quando apri un gioco, EmuDome scarica i suoi salvataggi più recenti; quando lo chiudi, copia i tuoi su Google Drive. «Sincronizza ora» fa entrambe le cose per tutti i giochi e sincronizza le impostazioni.",
-      "conflict": "Se un salvataggio cambia su due dispositivi prima che si sincronizzino, EmuDome ti chiede con quale continuare. L’altra versione resta tra i backup.",
+      "conflict": "Se un salvataggio cambia su due dispositivi prima che si sincronizzino, EmuDome ti chiede con quale continuare. L’altra versione resta come copia dov’era: su Google Drive o su questo dispositivo.",
       "device": "Le impostazioni legate a un dispositivo restano su quel dispositivo.",
       "games": "I file dei giochi vanno su Google Drive solo quando li carichi tu, uno per uno."
     },
@@ -510,9 +517,10 @@
     },
     "conflict": {
       "title": "Due versioni del salvataggio di «{title}»",
-      "text": "Scegli quale tenere. L’altra resta tra i backup.",
+      "text": "Scegli quale tenere: l’altra non va persa. Se tieni quella di questo dispositivo, l’altra resta come copia su Google Drive; se tieni l’altra, questa resta come copia su questo dispositivo, tra i salvataggi del gioco.",
       "otherName": "Altro dispositivo",
       "unknown": "—",
+      "keepBoth": "Tieni entrambe",
       "later": "Decidi dopo"
     },
     "inUse": {

@@ -12,7 +12,12 @@
 // The state's word before the title is for the screen reader («Sincronizzato: »). The meter is the
 // Drive space as last measured: «Spazio su Google Drive» (the phone «Spazio su Drive»), «9,4 GB
 // liberi di 15 GB», and under it «EmuDome 2,1 GB · Altri file 3,5 GB»; with no limit or no measure
-// yet only that line. «Sincronizza ora» is Small on the desktop, across the card on the phone.
+// yet only that line. «Sincronizza ora» is Small on the desktop, across the card on the phone; it
+// is always there, unavailable while access expired or while «Annulla» can stop a transfer
+// (E08's buttons are not in the frames). «Scegli la versione di «title»» on the desktop and in TV,
+// «Scegli la versione» named with the game on the phone. The title is a live region
+// (`role="status"`): a screen reader hears each change. «Ultima sincronizzazione» says how many
+// games are synced (the old line's count, not in the frames).
 import { computed, useId, type Component } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import {
@@ -153,8 +158,11 @@ const meta = computed(() => {
   const at = props.status.lastSync
   if (at === null || l.kind === 'busy' || l.kind === 'never') return null
   const when = whenLabel(at)
-  return l.kind === 'conflicts'
-    ? t('cloud.banner.rest', { when })
+  if (l.kind === 'conflicts') return t('cloud.banner.rest', { when })
+  // How many games' saves are synced (the old status line's, not in the frames).
+  const n = props.status.syncedGames
+  return l.kind === 'synced' && n > 0
+    ? t('cloud.banner.lastGames', { when, n }, n)
     : t('cloud.banner.last', { when })
 })
 
@@ -186,6 +194,13 @@ const spaceLabel = computed(() =>
 /** The first game with two versions: «Scegli la versione» asks it. */
 const firstConflict = computed(() => props.status.conflicts[0] ?? null)
 const expired = computed(() => failed.value?.code === 'cloudAccessExpired')
+/** A transfer «Annulla» can stop: «Sincronizza ora» waits, unavailable. */
+const cancellable = computed(() => transfer.value?.cancellable === true)
+const chooseOf = computed(() =>
+  firstConflict.value
+    ? t('cloud.banner.chooseOf', { title: props.titleOf(firstConflict.value) })
+    : '',
+)
 </script>
 
 <template>
@@ -195,9 +210,12 @@ const expired = computed(() => failed.value?.code === 'cloudAccessExpired')
     :icon="icon"
     title-as="h2"
   >
+    <!-- A live region: a screen reader hears the sync start, fail or end as it happens. -->
     <template #title
-      ><span v-if="state" :class="SR">{{ state }}</span
-      >{{ title }}</template
+      ><span role="status" data-cloud-status
+        ><span v-if="state" :class="SR">{{ state }}</span
+        >{{ title }}</span
+      ></template
     >
     <template v-if="text">{{ text }}</template>
     <template v-if="meta" #meta>{{ meta }}</template>
@@ -224,42 +242,43 @@ const expired = computed(() => failed.value?.code === 'cloudAccessExpired')
         @click="emit('cancel', cancelTarget(transfer))"
         >{{ t('cloud.transfer.cancel') }}</Button
       >
-      <template v-else>
-        <Button
-          v-if="expired"
-          :emphasis="ButtonEmphasis.High"
-          :size
-          :block="touchDensity"
-          :icon="LogIn"
-          :busy="signingIn"
-          data-nav-initial
-          @click="emit('signIn')"
-          >{{ t('cloud.banner.signInAgain') }}</Button
-        >
-        <Button
-          v-if="firstConflict && !expired"
-          :emphasis="ButtonEmphasis.High"
-          :size
-          :block="touchDensity"
-          :busy="choosing === firstConflict"
-          :aria-label="t('cloud.banner.chooseOf', { title: titleOf(firstConflict) })"
-          data-nav-initial
-          @click="emit('choose', firstConflict)"
-          >{{ t('cloud.banner.choose') }}</Button
-        >
-        <Button
-          v-if="!expired"
-          :emphasis="firstConflict ? ButtonEmphasis.Low : ButtonEmphasis.Medium"
-          :size
-          :block="touchDensity"
-          :icon="RefreshCw"
-          :busy="syncingNow"
-          :disabled="status.syncing && !syncingNow"
-          :data-nav-initial="firstConflict ? undefined : ''"
-          @click="emit('syncNow')"
-          >{{ t('cloud.status.syncNow') }}</Button
-        >
-      </template>
+      <Button
+        v-if="expired && !cancellable"
+        :emphasis="ButtonEmphasis.High"
+        :size
+        :block="touchDensity"
+        :icon="LogIn"
+        :busy="signingIn"
+        data-nav-initial
+        @click="emit('signIn')"
+        >{{ t('cloud.banner.signInAgain') }}</Button
+      >
+      <!-- The frames: the game's name on the desktop and in TV, the short words on the phone. -->
+      <Button
+        v-if="firstConflict && !cancellable"
+        :emphasis="expired ? ButtonEmphasis.Low : ButtonEmphasis.High"
+        :size
+        :block="touchDensity"
+        :busy="choosing === firstConflict"
+        :disabled="expired"
+        :aria-label="touchDensity ? chooseOf : undefined"
+        :data-nav-initial="expired ? undefined : ''"
+        @click="emit('choose', firstConflict)"
+        >{{ touchDensity ? t('cloud.banner.choose') : chooseOf }}</Button
+      >
+      <!-- Shown in every state: unavailable while access expired (the text says to sign in again)
+           and while a transfer that can be stopped runs. -->
+      <Button
+        :emphasis="firstConflict || expired ? ButtonEmphasis.Low : ButtonEmphasis.Medium"
+        :size
+        :block="touchDensity"
+        :icon="RefreshCw"
+        :busy="syncingNow"
+        :disabled="(status.syncing && !syncingNow) || expired || cancellable"
+        :data-nav-initial="firstConflict || expired || cancellable ? undefined : ''"
+        @click="emit('syncNow')"
+        >{{ t('cloud.status.syncNow') }}</Button
+      >
     </template>
   </Banner>
 </template>

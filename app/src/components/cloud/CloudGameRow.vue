@@ -6,7 +6,8 @@
 // Drive), else «Altre azioni» (a Menu: «Scegli la versione» while its saves have two, «Rimuovi dal
 // cloud»). While its game file moves, a bar under the line shows how far and «Annulla» stops it
 // (nothing left half copied); both follow the file's own progress (`cloud.transfers`). Until the
-// file starts moving, and for «Rimuovi dal cloud», the pressed button turns.
+// file starts moving, and for «Rimuovi dal cloud», the pressed button turns. A game only on Drive
+// names, after its size, the other devices that have it.
 import { computed, ref, type Component } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { CloudDownload, CloudUpload, Ellipsis, Split, Trash2, X } from '@lucide/vue'
@@ -40,12 +41,14 @@ const cover = computed(() => {
   const own = library.games.find(g => g.id === props.game.id)
   return own ? coverOf(own) : { title: props.game.title, color: '' }
 })
-const sub = computed(() =>
-  t('cloud.games.line', {
-    console: t(`console.${props.game.console}`),
-    size: sizeLabel(props.game.size),
-  }),
-)
+/** «Console · size»; a game only on Drive says which devices have it (the old list's note, not
+ * in the frames). */
+const sub = computed(() => {
+  const line = { console: t(`console.${props.game.console}`), size: sizeLabel(props.game.size) }
+  return !props.game.here && props.game.devices.length
+    ? t('cloud.games.lineFrom', { ...line, devices: props.game.devices.join(', ') })
+    : t('cloud.games.line', line)
+})
 
 const place = computed(() => gamePlace(props.game))
 const BADGE: Record<GamePlace, { tone: BadgeTone; key: `cloud.games.place.${GamePlace}` }> = {

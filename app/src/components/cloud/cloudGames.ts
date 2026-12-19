@@ -3,8 +3,9 @@
 // Drive», or «Due versioni» while its saves have two) and its action, by place then title; all
 // computed here from the last list read from Drive (`cloud_games`) joined with the library, never
 // by asking Drive again.
-import type { CloudGame, LibraryGame } from '@/emu'
+import type { CloudGame, ConsoleId, LibraryGame } from '@/emu'
 import { fold } from '@/lib/settingsModel'
+import { ofConsole } from '@/components/library/libraryView'
 import type { GameAction } from './cloud'
 
 /** How long the last list stays good: older, opening a screen that shows it reads it again. */
@@ -70,6 +71,22 @@ export function cloudRows(games: readonly CloudGame[]): CloudGame[] {
   return [...games].sort(
     (a, b) => PLACE_ORDER[gamePlace(a)] - PLACE_ORDER[gamePlace(b)] || byTitle(a, b),
   )
+}
+
+const words = (query: string) => fold(query).split(/\s+/).filter(Boolean)
+
+/** The rows the console chips and the search leave (the old list's filter, #190): the consoles
+ * on (none: every one, the library's `ofConsole`), then every word typed in the title. */
+export function filterGames(
+  games: CloudGame[],
+  consoles: readonly ConsoleId[],
+  query: string,
+): CloudGame[] {
+  const wanted = words(query)
+  return ofConsole(games, consoles).filter(g => {
+    const title = fold(g.title)
+    return wanted.every(w => title.includes(w))
+  })
 }
 
 /** The other devices that have games in their library, with how many each (`CloudGame.devices`,
