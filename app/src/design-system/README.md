@@ -56,6 +56,8 @@ design-system/
     zoomed.ts        Reka's floating content placed right at any interface zoom (both design
                      systems' poppers)
     surface.ts       `Surface`: the context a container gives the controls in it (`data-surface`)
+    colour.ts        colour arithmetic: OKLCH, WCAG contrast (both design systems, the cover haze
+                     and the game's surround; moved from the old one, Ridisegno 18)
   kit/               the Kit page, `#kit` (development only, never in the build)
     KitPage.vue        index; theme, accent and density switches
     sections/          one `<Name>Section.vue` per section, found by file name (import.meta.glob):

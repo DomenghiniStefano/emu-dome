@@ -305,11 +305,12 @@ forbid 'conflict markers' 'Finish resolving the merge.' \
 # table written as dotted keys (`target.'cfg(..)'.dependencies.x = ..`). A cfg naming a feature
 # or a string with `desktop` / `mobile` in it on one line is flagged too: rename it.
 #
-# The exceptions are temporary, each with its reason; the lists only shrink.
-# - app/src-tauri/src/{lib,library}.rs: moved in #72 phase 2, after #70 (that card is rewriting
-#   these files): the mobile entry point, the folder / image pickers (they go next to
-#   emudome_platform::pick_file). saves.rs left the list with the save dialog (#314).
-OS_CFG_EXCEPTIONS='app/src-tauri/src/lib.rs app/src-tauri/src/library.rs'
+# Each exception has its reason and the lists only shrink; lib.rs is the one that stays (below).
+# - app/src-tauri/src/lib.rs: `#[cfg_attr(mobile, tauri::mobile_entry_point)]` on the app crate's
+#   own `run`; Tauri's macro must sit on that function, so it cannot move into the platform crate.
+#   saves.rs left the list with the save dialog (#314), library.rs with the folder / file pickers
+#   (#376, now emudome_platform::pick_folder / pick_any_file).
+OS_CFG_EXCEPTIONS='app/src-tauri/src/lib.rs'
 # - none left: SDL3 moved behind emudome_platform::pads with the Android controllers (#47).
 OS_TARGET_TABLE_EXCEPTIONS=''
 

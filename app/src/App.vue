@@ -53,6 +53,7 @@ import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
 import TouchLayer from '@/components/touch/TouchLayer.vue'
 import TvModeDialog from '@/components/tv-mode/TvModeDialog.vue'
 import GameHud from '@/components/game/GameHud.vue'
+import LidClosedDialog from '@/components/game/LidClosedDialog.vue'
 import StickCursorRing from '@/components/game/StickCursorRing.vue'
 
 // The toasts: provided to every screen (useToasts / useErrorSink) and the sink of lib/errors.ts
@@ -195,9 +196,19 @@ onMounted(async () => {
       :ff-speed="settings.ffSpeed"
       :paused="paused && !menuOpen"
       :rewinding="session.rewinding.value && !menuOpen"
-      :lid-closed="!!screens.shown.value?.lidClosed && !menuOpen"
       :fps="showFps && stats ? stats.emuFps : null"
       :stats="stats"
+      :menu-open="menuOpen"
+      :mode="videoMode"
+      :inset="videoInset"
+      :game-size="session.gameSize.value"
+      :game-id="game.id"
+      @overlay="open => report(session.setOverlay(open))"
+    />
+    <LidClosedDialog
+      v-if="screens.shown.value?.lidClosed && !menuOpen && !flow.ending"
+      @open="screens.toggleLid"
+      @overlay="open => report(session.setOverlay(open))"
     />
     <StickCursorRing :cursor="stickCursor.cursor.value" />
     <TouchLayer
@@ -293,14 +304,13 @@ onMounted(async () => {
   />
 
   <GameFlowOverlays
-    :load-block="game?.stateLoadBlock ?? null"
+    :game="game"
     :closing-asks="closing.view.value.ask !== null"
     @start-error-close="flow.startError = null"
     @resume="launch.answerResume"
     @crash-copy="launch.crashCopy"
     @crash-library="launch.crashToLibrary"
     @crash-resume="launch.crashResume"
-    @slow-close="flow.slow = null"
     @broken-use="launch.useLatestBackup"
     @broken-play="launch.playWithoutSave"
     @broken-close="launch.closeBroken"

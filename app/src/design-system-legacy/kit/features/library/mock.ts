@@ -3,7 +3,6 @@
 // played, a 3DS title ID). Never sent to the backend: the sections only render them.
 import type { GameScreenshot, LibraryGame } from '@/emu'
 import type { ResumePoint } from '@/lib/gameDetails'
-import type { OverrideRow } from '@/components/details/gameOverrides'
 
 const NOW = Date.now()
 const HOUR = 3600
@@ -166,26 +165,5 @@ export const SHOTS: GameScreenshot[] = [
     takenAt: NOW - 3 * DAY,
     width: 256,
     height: 384,
-  },
-]
-
-export const OVERRIDES: OverrideRow[] = [
-  {
-    key: 'video.aspect',
-    name: 'Proporzioni',
-    value: '16:9 allargato',
-    without: 'Senza: 4:3 (tutti i giochi Game Boy Advance)',
-  },
-  {
-    key: 'speed.rew',
-    name: 'Riavvolgimento',
-    value: 'Disattivo',
-    without: 'Senza: Attivo (predefinito)',
-  },
-  {
-    key: 'fx.fxpick',
-    name: 'Effetto schermo con un nome molto lungo che non entra nella riga',
-    value: 'CRT curvo con bagliore e maschera d’ombra',
-    without: 'Senza: Nessuno (tutti i giochi)',
   },
 ]

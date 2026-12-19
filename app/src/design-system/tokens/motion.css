@@ -94,3 +94,19 @@
 :root {
   --scale-swatch-hover: 1.08;
 }
+
+/* Ridisegno 18: «Sfondo animato» around the game (GameSurround): the side background drifts slowly,
+   only a transform, which the compositor moves without repainting; the layer is larger than the
+   window so its edges never show. The old design system's motion, kept (pending: the Kit draws no
+   surround). Name not in the Kit. */
+@theme static {
+  --animate-surround-drift: game-surround-drift 40s ease-in-out infinite alternate;
+  @keyframes game-surround-drift {
+    from {
+      transform: translate(-6%, -4%) rotate(0deg);
+    }
+    to {
+      transform: translate(6%, 4%) rotate(8deg);
+    }
+  }
+}

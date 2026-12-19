@@ -18,6 +18,8 @@ const props = defineProps<{
   missing?: boolean
   /** The missing file's warning, which describes «Riprendi». */
   warning: string
+  /** The warning gives the screen's reason: «Riprendi» stays pressable, its press the way back. */
+  explained?: boolean
   /** Where the row is drawn: the head, or the Game form's two copies. */
   place?: HeroActionsPlace
 }>()
@@ -38,6 +40,7 @@ const open = computed({
 })
 defineSlots<{ menu?: () => unknown }>()
 const texts = useDsTexts()
+const blocked = computed(() => props.missing && !props.explained)
 
 const FullHeart = (p: Record<string, unknown>) => h(Heart, { ...p, fill: 'currentColor' })
 </script>
@@ -48,9 +51,9 @@ const FullHeart = (p: Record<string, unknown>) => h(Heart, { ...p, fill: 'curren
       :emphasis="ButtonEmphasis.High"
       :size="ButtonSize.Large"
       :icon="Play"
-      :disabled="missing"
+      :disabled="blocked"
       :aria-describedby="missing ? warning : undefined"
-      :data-nav-initial="missing ? undefined : ''"
+      :data-nav-initial="blocked ? undefined : ''"
       @click="emit('play')"
       >{{ resume ? texts.gameResume : texts.gamePlay }}</Button
     >

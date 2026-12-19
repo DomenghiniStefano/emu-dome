@@ -83,6 +83,16 @@ const reopen = () => (resolve.value = 'L lo usa già L.')
         >
       </div>
     </div>
+    <h3 :class="head">Scrivania · tasti del gioco sulla tastiera</h3>
+    <div :class="row">
+      <div :class="ex">
+        <BindingGroup label="Tasti del gioco" :style="w(720)">
+          <BindingHead :kind="BindingHeadKind.GameKeyboard" />
+          <BindingRow title="A" where="a destra"><Kbd>X</Kbd></BindingRow>
+          <BindingRow title="Start" listening :countdown="4" />
+        </BindingGroup>
+      </div>
+    </div>
     <h3 :class="head">Scrivania · scorciatoie</h3>
     <div :class="row">
       <div :class="ex">
@@ -179,7 +189,7 @@ const reopen = () => (resolve.value = 'L lo usa già L.')
           <BindingRow title="Start" listening controller :countdown="4" />
         </BindingGroup>
         <span :class="cap"
-          >La riga è l’unità del focus: A avvia l’ascolto, Home annulla, X ripristina</span
+          >La riga è l’unità del focus: A avvia l’ascolto, B tenuto annulla, X ripristina</span
         >
       </div>
     </div>

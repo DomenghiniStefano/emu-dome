@@ -1,4 +1,4 @@
-// C02's table: how many rows use each source, and what a row's status column says.
+// C02's table: how many rows use each source, and which rows share one.
 import type { RemapRow } from '@/emu'
 
 /** How many rows use each source: a source used twice is flagged. */
@@ -8,26 +8,7 @@ export function sourceUses(rows: RemapRow[]): Map<string, number> {
   return uses
 }
 
-export const RemapRowStatus = {
-  /** Nothing to say, or the row is listening (its field says it). */
-  None: 'none',
-  /** «Usato anche da un altro»: in the warning colour. */
-  UsedTwice: 'usedTwice',
-  /** «Modificato». */
-  Changed: 'changed',
-} as const
-export type RemapRowStatus = (typeof RemapRowStatus)[keyof typeof RemapRowStatus]
-
-export function remapRowStatus(
-  row: RemapRow,
-  listening: boolean,
-  uses: Map<string, number>,
-): RemapRowStatus {
-  if (listening) return RemapRowStatus.None
-  if (isUsedTwice(row, uses)) return RemapRowStatus.UsedTwice
-  return row.changed ? RemapRowStatus.Changed : RemapRowStatus.None
-}
-
+/** The row's source is another row's too: BindingRow's `warning`. */
 export const isUsedTwice = (row: RemapRow, uses: Map<string, number>): boolean =>
   !!row.source && (uses.get(row.source) ?? 0) > 1
 
@@ -71,7 +52,14 @@ export function captureOutcome<K extends string, S extends string>(
   return { kind: 'assign', changes: { [id]: source } as BindingChanges<K, S> }
 }
 
-/** «Scambiali»: the captured source to its row, that row's old source to the other one. */
+/** «Sposta qui»: the captured source to its row, the other row left with none. */
+export function moveChanges<K extends string, S extends string>(
+  c: BindingConflict<K, S>,
+): BindingChanges<K, S> {
+  return { [c.id]: c.source, [c.other]: null } as BindingChanges<K, S>
+}
+
+/** «Scambia i tasti»: the captured source to its row, that row's old source to the other one. */
 export function swapChanges<K extends string, S extends string>(
   rows: readonly Binding<K, S>[],
   c: BindingConflict<K, S>,

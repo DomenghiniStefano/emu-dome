@@ -162,46 +162,56 @@ export const LEGACY_FREE = new Map([
   ["components/game/closeAsk.ts", "the close question's rule (Trello «Ridisegno 19»)"],
   // Ridisegno 26: the storage page and its low-room warning.
   ["components/storage/", "«Spazio», moved onto the Kit (Trello «Ridisegno 26»)"],
-  // Ridisegno 23: the Cloud section, file by file. CloudWhat.vue still draws the settings'
-  // SettingRow (components/settings, «Ridisegno 24»'s), which this rule does not follow. CloudPull,
-  // CloudInUseDialog, CloudLaunchWait, CloudPushBars and their launchWait / pushBar modules are
-  // «Ridisegno 17»'s. ConflictTwoUp / ConflictSide / conflict.ts and CloudSyncGlyph.vue are gone
-  // (CloudConflictDialog draws SaveConflict; the sign's glyph is syncGlyph.ts).
+  // Ridisegno 23 and 17: the whole Cloud folder (the Cloud section, G04, the folder question, the sync sign,
+  // and «Ridisegno 17»'s G03 / G05 / launch wait / push bars). CloudWhat.vue still draws the settings'
+  // SettingRow (components/settings, «Ridisegno 24»'s), which this rule does not follow.
+  ["components/cloud/", "the Cloud section and the game flow's cloud parts (Trello «Ridisegno 23», «Ridisegno 17»)"],
+  // Ridisegno 16: the game's details and the cover dialogs (GameCover.vue is Ridisegno 15's above;
+  // coverOf.ts and variants.ts are the library cover's own modules, not moved by this card).
+  ["components/details/", "the game's details (Trello «Ridisegno 16»)"],
   ...[
-    "CloudAccount.vue",
-    "CloudActivity.vue",
-    "cloudActivity.",
-    "CloudConflictDialog.",
-    "CloudDevices.vue",
-    "CloudFlowOverlays.vue",
-    "CloudFolderDialog.vue",
-    "CloudSyncSign.vue",
-    "CloudView.vue",
-    "CloudWhat.vue",
-    "CloudStatusBanner.test.ts",
-    "syncGlyph.ts",
-    "cloud.",
-    "cloudFolder.",
-    "CloudFolderRename.vue",
-    "CloudFolderRow.vue",
-    "CloudGameRow.vue",
-    "cloudGames.",
-    "CloudGames.vue",
-    "CloudHow.vue",
-    "CloudSignedOut.vue",
-    "cloudState.",
-    "CloudStatusBanner.vue",
-    "CloudSyncSheet.vue",
-    "noticeTexts.",
-    "sharedGamesRead.test.ts",
-    "useCloudAccount.ts",
-    "useCloudEvents.ts",
-    "useCloudFolder.ts",
-    "useCloudGames.",
-    "useCloudSync.ts",
-    "useGameFileActions.",
-    "variants.ts",
-  ].map((f) => [`components/cloud/${f}`, "the Cloud section (Trello «Ridisegno 23»)"]),
+    "CoverPicker.vue",
+    "CoverCrop.vue",
+    "CoverCropDialog.vue",
+    "CropHints.vue",
+    "GameRenameDialog.vue",
+    "coverChoice.",
+    "coverCrop.",
+    "coverMenu.",
+    "rename.",
+    "useCoverCrop.ts",
+    "useCoverRequest.ts",
+  ].map((f) => [`components/cover/${f}`, "the cover dialogs (Trello «Ridisegno 16»)"]),
+  // Ridisegno 18: in game, file by file (the touch editor is «Ridisegno 20», the start and the
+  // close «Ridisegno 17»).
+  ...[
+    "game/GameHud.",
+    "game/useGameRect.",
+    "game/quickMenuHint.",
+    "game/LidClosedDialog.",
+    "game/GameSurround.",
+    "game/GameCanvas.vue",
+    "game/StickCursorRing.vue",
+    "touch/TouchLayer.vue",
+    "touch/TouchControl.",
+    "touch/TouchDpad.vue",
+    "touch/TouchStick.vue",
+    "touch/TouchpadLayer.",
+    "touch/ControllerLostDialog.",
+    "touch/skins.ts",
+    "touch/stick.",
+  ].map((f) => [`components/${f}`, "in game: indicators, touch controls (Trello «Ridisegno 18»)"]),
+  // Ridisegno 22: «Controller e tastiera» (C01–C04, E05).
+  ["components/controls/", "«Controller e tastiera», moved onto the Kit (Trello «Ridisegno 22»)"],
+  // Ridisegno 17: game start and close (FlowDialog.vue stays legacy: other areas still use it).
+  ["components/game/GameScene.vue", "the starting and closing scene (Trello «Ridisegno 17»)"],
+  ["components/game/scene.ts", "the scene's looks (Trello «Ridisegno 17»)"],
+  ["components/game/GameFlowOverlays.vue", "the game flow's layers (Trello «Ridisegno 17»)"],
+  ["components/game/ResumeDialog.vue", "«Riprendere da dove eri?» (Trello «Ridisegno 17»)"],
+  ["components/game/StartFailedDialog.vue", "G02 (Trello «Ridisegno 17»)"],
+  ["components/game/SaveBrokenDialog.vue", "E04 (Trello «Ridisegno 17»)"],
+  ["components/game/CrashDialog.vue", "E11 (Trello «Ridisegno 17»)"],
+  ["components/closing/", "G14, the close strip and its questions (Trello «Ridisegno 17»)"],
 ]);
 // The one file of a legacy-free folder that names the old design system on purpose: the interface's
 // Tailwind entry imports the old design system's after the new one's tokens.
@@ -214,14 +224,6 @@ const HAND_ROLES_PENDING = new Map([
   [
     "components/closing/ClosingAsk.vue",
     "the closing question sits in the closing overlay's layout (ClosingOverlay), not as a centred dialog",
-  ],
-  [
-    "components/controls/ControlsOverview.vue",
-    "device cards (DeviceCard) as a radio group: next to move onto RadioGroup",
-  ],
-  [
-    "components/controls/DeviceCard.vue",
-    "one device card as a radio: moves with ControlsOverview",
   ],
   [
     "components/first-run/ControllerStep.vue",

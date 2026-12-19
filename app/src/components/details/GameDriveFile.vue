@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The details' «Informazioni» › «Sul cloud» (#190): whether the game file is on Drive too, from
+// The details' «File» › «Sul cloud» (#190; not in the r03 frames, kept: a List of one ListItem): whether the game file is on Drive too, from
 // the games list the Cloud section shares (`ensureGames`: the last read, one running, or a new
 // one when older than 5 minutes), with its action: «Carica», «Scarica» (the file is not on this
 // device any more) or «Rimuovi dal cloud» (useGameFileActions, the same as the Cloud section's:
@@ -10,10 +10,10 @@ import { computed, onMounted, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ChevronRight, CloudCheck, Cloud, CloudDownload, CloudUpload, Trash2, X } from '@lucide/vue'
 import type { CloudGame, LibraryGame } from '@/emu'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
-import { Card } from '@/design-system-legacy/components/card'
-import { LabelledBlock } from '@/design-system-legacy/components/labelled-block'
-import { Progress } from '@/design-system-legacy/components/progress'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { LabelledBlock } from '@/design-system/components/labelled-block'
+import { List, ListItem } from '@/design-system/components/list'
+import { Progress } from '@/design-system/components/progress'
 import { cloud, ensureGames, failCloud } from '@/components/cloud/cloudState'
 import type { GameAction } from '@/components/cloud/cloud'
 import { rowAction } from '@/components/cloud/cloudGames'
@@ -65,66 +65,56 @@ const act = (a: GameAction) => files.act(props.game.id, props.game.title, a)
 
 <template>
   <LabelledBlock v-if="signedIn" :title="t('details.drive.title')">
-    <Card class="flex-row items-center gap-legacy-10">
-      <span
-        :class="[
-          'flex size-legacy-control flex-none items-center justify-center rounded-legacy-control',
-          onDrive
-            ? 'bg-legacy-success-soft text-legacy-success'
-            : 'bg-legacy-surface-raised text-legacy-ink-muted',
-        ]"
-        aria-hidden="true"
+    <List>
+      <ListItem
+        as="div"
+        :icon="onDrive ? CloudCheck : Cloud"
+        :title="
+          cloud.gamesLoaded
+            ? t(onDrive ? 'details.drive.onDrive' : 'details.drive.notOnDrive')
+            : cloud.gamesLoading
+              ? t('cloud.games.loading')
+              : t('details.drive.unknown')
+        "
+        :sub="
+          cloud.gamesLoaded && devices.length
+            ? t('details.drive.devices', { devices: devices.join(', ') })
+            : undefined
+        "
       >
-        <component :is="onDrive ? CloudCheck : Cloud" :size="16" :stroke-width="1.75" />
-      </span>
-      <div class="flex min-w-legacy-0 flex-1 flex-col">
-        <template v-if="cloud.gamesLoaded">
-          <span class="font-legacy-medium">
-            {{ t(onDrive ? 'details.drive.onDrive' : 'details.drive.notOnDrive') }}
-          </span>
-          <span v-if="devices.length" class="text-legacy-caption text-legacy-ink-muted">
-            {{ t('details.drive.devices', { devices: devices.join(', ') }) }}
-          </span>
+        <template #trail>
+          <Progress
+            v-if="transfer && transfer.share !== null"
+            :value="transfer.share"
+            :label="game.title"
+          />
+          <Button
+            v-if="transfer?.stoppable"
+            :size="ButtonSize.Small"
+            :icon="X"
+            @click="files.cancel(game.id)"
+          >
+            {{ t('cloud.transfer.cancel') }}
+          </Button>
+          <Button
+            v-else-if="action"
+            :size="ButtonSize.Small"
+            :icon="ACTION[action].icon"
+            :busy="busy && !transfer"
+            @click="act(action)"
+          >
+            {{ t(ACTION[action].words) }}
+          </Button>
+          <Button
+            v-else-if="!cloud.gamesLoading"
+            :emphasis="ButtonEmphasis.Low"
+            :size="ButtonSize.Small"
+            :icon="ChevronRight"
+            :label="t('details.cloud.openCloud')"
+            @click="emit('cloud')"
+          />
         </template>
-        <span v-else-if="cloud.gamesLoading" class="text-legacy-ink-muted">
-          {{ t('cloud.games.loading') }}
-        </span>
-        <span v-else class="text-legacy-ink-muted">{{ t('details.drive.unknown') }}</span>
-        <Progress
-          v-if="transfer && transfer.share !== null"
-          class="mt-legacy-4 w-legacy-progress max-w-full"
-          :value="transfer.share"
-          :label="game.title"
-        />
-      </div>
-      <Button
-        v-if="transfer?.stoppable"
-        :size="ButtonSize.RowTool"
-        :icon="X"
-        class="flex-none"
-        @click="files.cancel(game.id)"
-      >
-        {{ t('cloud.transfer.cancel') }}
-      </Button>
-      <Button
-        v-else-if="action"
-        :size="ButtonSize.RowTool"
-        :icon="ACTION[action].icon"
-        :loading="busy && !transfer"
-        class="flex-none"
-        @click="act(action)"
-      >
-        {{ t(ACTION[action].words) }}
-      </Button>
-      <Button
-        v-else-if="!cloud.gamesLoading"
-        :variant="ButtonVariant.GhostRegular"
-        :size="ButtonSize.IconRow"
-        :icon="ChevronRight"
-        :label="t('details.cloud.openCloud')"
-        class="flex-none"
-        @click="emit('cloud')"
-      />
-    </Card>
+      </ListItem>
+    </List>
   </LabelledBlock>
 </template>

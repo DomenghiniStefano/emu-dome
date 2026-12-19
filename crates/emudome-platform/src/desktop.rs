@@ -124,6 +124,25 @@ pub fn pick_file(app: &tauri::AppHandle, filter: &str, extensions: &[&str]) -> O
         .ok()
 }
 
+pub fn pick_any_file(app: &tauri::AppHandle) -> Option<PathBuf> {
+    use tauri_plugin_dialog::DialogExt;
+    app.dialog()
+        .file()
+        .blocking_pick_file()?
+        .into_path()
+        .inspect_err(|e| log::warn!("picked file: {e}"))
+        .ok()
+}
+
+pub fn pick_folder(app: &tauri::AppHandle) -> Option<PathBuf> {
+    use tauri_plugin_dialog::DialogExt;
+    let picked = app.dialog().file().blocking_pick_folder()?;
+    picked
+        .into_path()
+        .inspect_err(|e| log::warn!("picked folder: {e}"))
+        .ok()
+}
+
 pub fn pick_files(app: &tauri::AppHandle, filter: &str, extensions: &[&str]) -> Vec<PathBuf> {
     use tauri_plugin_dialog::DialogExt;
     let picked = app

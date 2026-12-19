@@ -4,7 +4,9 @@ import { KbdShape } from '@/design-system/components/kbd'
 // Kit «TesterCard» (DS v2.1): the controller's test beside the key table, a Card (`ed-card
 // ed-tester`) `--d-tester-w` wide (288 · the phone's width · 560, tokens/density.css). It holds the
 // focus while the test runs, so a mouse or a keyboard ends it by moving the focus out.
-export const TESTER = 'w-(--d-tester-w) gap-3'
+// `relative`: the card holds its own visually hidden status line, which would otherwise take the
+// page's positioned ancestor and stretch a scroller outside the page.
+export const TESTER = 'relative w-(--d-tester-w) gap-3'
 // «Prova i pulsanti», in `overline` (an alias of `subhead`).
 export const TESTER_TITLE =
   'm-0 text-(length:--d-subhead-fs) leading-(--d-subhead-lh) font-medium text-ink-muted'

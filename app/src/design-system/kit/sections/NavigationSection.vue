@@ -4,8 +4,9 @@
 // the top in TV with the keys' bar. Each sample only at its own density, the one chosen at the top
 // of the page. Hover cannot be drawn at rest; the focus shows with `?nav` (`data-nav-focus` on the
 // items the card draws focused). Picking a section moves the current one, as the shell will. The
-// stages' sizes are the card's.
-import { ref } from 'vue'
+// stages' sizes are the card's. In TV the first stage is a section of the page's scope whose L / R
+// step its tabs, as the shell's scope does.
+import { ref, useTemplateRef } from 'vue'
 import { Cloud, Library, Save, Settings } from '@lucide/vue'
 import {
   Navigation,
@@ -14,6 +15,7 @@ import {
 } from '@/design-system/components/navigation'
 import { ButtonBar, ButtonHint } from '@/design-system/components/buttonbar'
 import { Kbd, KbdShape } from '@/design-system/components/kbd'
+import { useNavSection } from '@/nav'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
 
 const kit = useKit()
@@ -38,6 +40,10 @@ const items: NavigationItem[] = [
 ]
 const current = ref('library')
 const pick = (id: string) => (current.value = id)
+const tvCurrent = ref('library')
+const tvStage = ref<HTMLElement | null>(null)
+const tvNav = useTemplateRef<InstanceType<typeof Navigation>>('tvNav')
+useNavSection(tvStage, { tab: dir => tvNav.value?.step(dir) ?? false })
 const size = (w: number, h?: number) => ({ width: `${w}px`, height: h ? `${h}px` : undefined })
 
 /** The card draws this item focused (`is-focus`): marked once mounted, shown with `?nav`. */
@@ -46,6 +52,11 @@ function focusOn(root: unknown, index: number) {
   root
     .querySelectorAll<HTMLElement>('[data-slot="ed-nav__item"]')
     [index]?.setAttribute('data-nav-focus', '')
+}
+/** The TV stage: the section whose L / R step its tabs, drawn focused on Salvataggi. */
+function tvStageRef(el: unknown) {
+  tvStage.value = el instanceof HTMLElement ? el : null
+  focusOn(el, 1)
 }
 </script>
 
@@ -125,13 +136,15 @@ function focusOn(root: unknown, index: number) {
     <h3 :class="head">TV · data-layout="tv"</h3>
     <div :class="row">
       <div :class="ex">
-        <div :ref="el => focusOn(el, 1)" :class="[stage, 'flex-col']" :style="size(1392, 720)">
+        <div :ref="tvStageRef" :class="[stage, 'flex-col']" :style="size(1392, 720)">
           <div class="flex justify-center pt-layout-margin-y-tv pb-2">
             <Navigation
+              ref="tvNav"
               :items="items"
-              current="library"
+              :current="tvCurrent"
               label="Sezioni"
               :keys="{ prev: 'L', next: 'R' }"
+              @pick="id => (tvCurrent = id)"
             />
           </div>
           <div :class="[fake, 'px-layout-margin-tv']" aria-hidden="true">

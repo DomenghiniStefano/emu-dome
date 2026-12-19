@@ -27,7 +27,7 @@ const w = (px: number) => ({ width: `${px}px` })
 const game = {
   background: 'linear-gradient(135deg, var(--cover-1), var(--cover-3) 55%, var(--cover-2))',
 }
-const tvFrame = 'relative overflow-hidden rounded-lg border border-line'
+const tvFrame = 'relative overflow-hidden rounded-lg border border-outline-variant'
 const tvScreen = {
   width: '1920px',
   height: '1080px',

@@ -38,7 +38,7 @@ export const TEST_TEXTS: DsTexts = {
   captureListening: 'Press a key',
   captureChange: 'Change',
   captureCancelKeyboard: 'Esc to cancel',
-  captureCancelController: 'Home to cancel',
+  captureCancelController: 'Hold {key} to cancel',
   // Ridisegno 05: the overlays.
   close: 'Close',
   bannersMore: (n: number) => `${n} more notices`,
@@ -48,6 +48,7 @@ export const TEST_TEXTS: DsTexts = {
   settingResetName: 'Reset: {name}',
   bindHeadGame: 'In the game',
   bindHeadController: 'On the controller',
+  bindHeadKeyboard: 'On the keyboard',
   bindHeadAction: 'Action',
   bindHeadKey: 'Key',
   bindListening: 'Listening: press a key',

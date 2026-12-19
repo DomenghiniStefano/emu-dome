@@ -156,6 +156,23 @@ describe('the stats poll', () => {
     expect(flow.slow).toEqual({ fps: 40, target: 60 })
     wrapper.unmount()
   })
+
+  it('E12 goes by itself once the game is back at speed', async () => {
+    let f = 0
+    let fps = 40
+    bridge.stats.mockImplementation(() =>
+      Promise.resolve(stats(f++, { emuFps: fps, speed: { kind: 'factor', value: 1 } })),
+    )
+    const { wrapper } = setup()
+    await vi.advanceTimersByTimeAsync(SLOW_MS + 1000)
+    expect(flow.slow).not.toBeNull()
+    fps = 60
+    await vi.advanceTimersByTimeAsync(SLOW_MS / 2)
+    expect(flow.slow).not.toBeNull()
+    await vi.advanceTimersByTimeAsync(SLOW_MS)
+    expect(flow.slow).toBeNull()
+    wrapper.unmount()
+  })
 })
 
 describe('the game ending', () => {

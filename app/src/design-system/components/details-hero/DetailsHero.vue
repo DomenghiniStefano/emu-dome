@@ -9,7 +9,9 @@
 //   favourites (`favourite`: the heart full, «Togli dai preferiti») a Medium, «…» a Low icon; all
 //   Large. On the phone «Riprendi» wide, the other two icons (their names kept for a screen reader).
 // - `missing`: the cover dimmed, the name `ink-muted`, «Riprendi» unavailable and described by the
-//   warning under it (what to do).
+//   warning under it (what to do). `reason`: the screen's own words for why the game cannot start
+//   (a folder blocked or out of reach, a permission taken back, the file gone); given, the warning
+//   says them and «Riprendi» stays pressable, so the screen's `play` can offer the way back.
 // - `form`: HeroForm.Game, the phone's band in the game's light, the actions after it (the screen
 //   puts the top bar in the same light); HeroForm.Center, the scenes that open and close a game, the
 //   default slot under the time (the state, a Progress). `compact`: the cover 200 in TV (the
@@ -55,6 +57,8 @@ const props = withDefaults(
     favourite?: boolean
     /** The game's file is gone. */
     missing?: boolean
+    /** Why it cannot start, in the screen's words; «Riprendi» then stays pressable. */
+    reason?: string
     form?: HeroForm
     compact?: boolean
   }>(),
@@ -125,6 +129,7 @@ const band = computed(() => props.form === HeroForm.Game)
           :favourite
           :missing
           :warning="ids.warning"
+          :explained="!!reason"
           :place="band ? HeroActionsPlace.HeadWide : HeroActionsPlace.Head"
           @play="emit('play')"
           @favourite="emit('favourite')"
@@ -135,7 +140,7 @@ const band = computed(() => props.form === HeroForm.Game)
           :id="ids.warning"
           :tone="NoteTone.Warning"
           :class="HERO_WARNING"
-          >{{ texts.gameFileMissing }}</FieldNote
+          >{{ reason || texts.gameFileMissing }}</FieldNote
         >
       </div>
     </div>
@@ -149,6 +154,7 @@ const band = computed(() => props.form === HeroForm.Game)
     :favourite
     :missing
     :warning="ids.warning"
+    :explained="!!reason"
     :place="HeroActionsPlace.Band"
     @play="emit('play')"
     @favourite="emit('favourite')"

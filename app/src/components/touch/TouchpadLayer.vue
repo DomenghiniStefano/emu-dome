@@ -1,15 +1,16 @@
 <script setup lang="ts">
 // The touchpad over the game (Trello #244): the parts of the screen in `regions` take a finger as
-// a relative stick. Invisible at rest; while a finger is down, a ring in the controls' style
-// (StickRing) sits where it landed, its knob leaning the way the finger went. The pad's finger
+// a relative stick. Invisible at rest; while a finger is down, the controls' Circle Pad (Kit
+// «TouchControls», held) sits where it landed, its knob leaning the way the finger went. The pad's finger
 // is its own: fingers on the drawn buttons play on. A direction goes out as d-pad buttons
 // (`dirs`) or, for a console with an analog stick, as the stick (`stick`); lifting the finger,
 // or the pad going away, lets go of both. The maths is touchpad.ts's (pure, tested).
 // TouchLayer draws it under the controls, so a control on the pad's part still takes its touch.
 import { computed, onBeforeUnmount, ref } from 'vue'
 import type { Button } from '@/emu'
-import StickRing from './StickRing.vue'
-import type { TouchSkin } from './skins'
+import { PadStick, TouchPad } from '@/design-system/components/touch-controls'
+import { PAD_STYLE, type TouchSkin } from './skins'
+import { knobAt } from './stick'
 import type { Area, Rect } from './touchLayout'
 import {
   createPadGesture,
@@ -93,6 +94,8 @@ const ring = computed(() => {
   }
 })
 const fade = computed(() => ({ opacity: props.opacity / 100 }))
+/** The knob leans the way the finger went. */
+const knob = computed(() => knobAt(lean.value))
 </script>
 
 <template>
@@ -108,14 +111,10 @@ const fade = computed(() => ({ opacity: props.opacity / 100 }))
     @pointerup="up"
     @pointercancel="up"
   />
-  <!-- The ring under the finger, in the style's fade (one fade over opaque colours). -->
-  <div
-    v-if="ring"
-    class="pointer-events-none absolute size-legacy-pad-stick opacity-legacy-pad"
-    :style="ring"
-  >
-    <div class="relative size-full" :style="fade">
-      <StickRing :skin="skin" :at="lean" />
-    </div>
+  <!-- The ring under the finger: the controls' Circle Pad, held, in their style and fade. -->
+  <div v-if="ring" data-touchpad-ring class="pointer-events-none absolute" :style="ring">
+    <TouchPad :pad-style="PAD_STYLE[skin]" :style="fade">
+      <PadStick held :knob="knob" />
+    </TouchPad>
   </div>
 </template>
