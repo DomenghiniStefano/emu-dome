@@ -3,10 +3,11 @@
 // game is one of several versions. A LabelledBlock with a List, one row per version in a fixed
 // order (by region, Rust's `group::region_rank`: choosing or launching another never moves a row):
 // that version's title, its region's tag and how much it was played («US · 12 h · 8 dic»). The
-// version the library's tile shows says «In libreria» (a Badge); each other one has «Gioca questa»
-// (Medium icon) and «Mostra questa in libreria» (Low icon: pins it, then the details switch to it,
-// `show`), each named with the version («Gioca questa: Dual Screen Tales, Europa»). Every row keeps
-// «Separa dal gruppo» (#192, a Low icon; the frame does not draw it).
+// version the library's tile shows says «In libreria» (a Badge); every row has «Gioca questa»
+// (Medium icon: the library's version too, as before, though the frame draws only the Badge
+// there), each other one «Mostra questa in libreria» (Low icon: pins it, then the details switch
+// to it, `show`), each named with the version («Gioca questa: Dual Screen Tales, Europa»). Every
+// row keeps «Separa dal gruppo» (#192, a Low icon; the frame does not draw it).
 //
 // A version whose file is missing keeps «Gioca questa»: its press asks the shell's question (why,
 // and the way back), as before.
@@ -89,22 +90,21 @@ async function separate(g: LibraryGame) {
       >
         <template #trail>
           <Badge v-if="r.inLibrary">{{ t('details.versions.inLibrary') }}</Badge>
-          <template v-else>
-            <Button
-              :size="ButtonSize.Small"
-              :icon="Play"
-              :label="t('details.versions.playName', named(r.game))"
-              @click="emit('play', r.game)"
-            />
-            <Button
-              :emphasis="ButtonEmphasis.Low"
-              :size="ButtonSize.Small"
-              :icon="Pin"
-              :label="t('details.versions.pinName', named(r.game))"
-              :busy="pinning === r.game.id"
-              @click="show(r.game)"
-            />
-          </template>
+          <Button
+            :size="ButtonSize.Small"
+            :icon="Play"
+            :label="t('details.versions.playName', named(r.game))"
+            @click="emit('play', r.game)"
+          />
+          <Button
+            v-if="!r.inLibrary"
+            :emphasis="ButtonEmphasis.Low"
+            :size="ButtonSize.Small"
+            :icon="Pin"
+            :label="t('details.versions.pinName', named(r.game))"
+            :busy="pinning === r.game.id"
+            @click="show(r.game)"
+          />
           <Button
             :emphasis="ButtonEmphasis.Low"
             :size="ButtonSize.Small"
