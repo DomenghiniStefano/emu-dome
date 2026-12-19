@@ -10,6 +10,7 @@ import { Text } from '@/design-system/components/text'
 // Ridisegno 26: rows that are checkboxes, a title alone in the trail.
 import { reactive } from 'vue'
 import { ListItemTitle } from '@/design-system/components/list'
+import { Badge, BadgeTone } from '@/design-system/components/badge'
 const picks = reactive({ auto: true, slot3: false })
 
 const block = 'flex flex-col gap-4'
@@ -237,6 +238,17 @@ const go = () => {}
           </ListItem>
         </List>
         <span :class="cap">ListItemTitle in coda: la misura del gioco</span>
+      </div>
+      <!-- Ridisegno 23: the `below` slot, under the sub (r10-y02 p). -->
+      <div :class="ex">
+        <List class="w-sm">
+          <ListItem as="div" title="Pocket Quest Advance" sub="Game Boy Advance · 4 MB">
+            <template #below>
+              <span class="mt-1 flex"><Badge :tone="BadgeTone.Success">Su entrambi</Badge></span>
+            </template>
+          </ListItem>
+        </List>
+        <span :class="cap">below: il Badge sotto la riga (Cloud, telefono)</span>
       </div>
     </div>
   </section>

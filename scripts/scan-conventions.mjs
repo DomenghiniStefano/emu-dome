@@ -162,6 +162,10 @@ export const LEGACY_FREE = new Map([
   ["components/game/closeAsk.ts", "the close question's rule (Trello «Ridisegno 19»)"],
   // Ridisegno 26: the storage page and its low-room warning.
   ["components/storage/", "«Spazio», moved onto the Kit (Trello «Ridisegno 26»)"],
+  // Ridisegno 23 and 17: the whole Cloud folder (the Cloud section, G04, the folder question, the sync sign,
+  // and «Ridisegno 17»'s G03 / G05 / launch wait / push bars). CloudWhat.vue still draws the settings'
+  // SettingRow (components/settings, «Ridisegno 24»'s), which this rule does not follow.
+  ["components/cloud/", "the Cloud section and the game flow's cloud parts (Trello «Ridisegno 23», «Ridisegno 17»)"],
   // Ridisegno 16: the game's details and the cover dialogs (GameCover.vue is Ridisegno 15's above;
   // coverOf.ts and variants.ts are the library cover's own modules, not moved by this card).
   ["components/details/", "the game's details (Trello «Ridisegno 16»)"],
@@ -207,10 +211,6 @@ export const LEGACY_FREE = new Map([
   ["components/game/StartFailedDialog.vue", "G02 (Trello «Ridisegno 17»)"],
   ["components/game/SaveBrokenDialog.vue", "E04 (Trello «Ridisegno 17»)"],
   ["components/game/CrashDialog.vue", "E11 (Trello «Ridisegno 17»)"],
-  ["components/cloud/CloudInUseDialog.vue", "G05 (Trello «Ridisegno 17»)"],
-  ["components/cloud/CloudLaunchWait.vue", "the start waiting for another device (Trello «Ridisegno 17»)"],
-  ["components/cloud/CloudPull.vue", "G03 in the starting scene (Trello «Ridisegno 17»)"],
-  ["components/cloud/CloudPushBars.vue", "the Drive push after exit (Trello «Ridisegno 17»)"],
   ["components/closing/", "G14, the close strip and its questions (Trello «Ridisegno 17»)"],
 ]);
 // The one file of a legacy-free folder that names the old design system on purpose: the interface's

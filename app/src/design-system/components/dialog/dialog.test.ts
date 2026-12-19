@@ -67,6 +67,13 @@ describe('initialAction', () => {
     expect(initialAction([lose])?.action).toBe(lose)
     expect(initialAction([{ ...lose, disabled: true }])).toBeUndefined()
   })
+
+  it('an action marked `first` is the safe one, over the High; not while unavailable', () => {
+    const later = act('Decidi dopo', { first: true })
+    const high = act('Usa questa copertina', { emphasis: ButtonEmphasis.High })
+    expect(initialAction([later, high])).toEqual({ action: later, why: 'safe' })
+    expect(initialAction([{ ...later, disabled: true }, high])?.action).toBe(high)
+  })
 })
 
 // A screen (its own nav scope, `back` spied) with an opener and the Dialog.

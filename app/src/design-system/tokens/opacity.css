@@ -42,3 +42,8 @@
 @theme static {
   --opacity-muted-light: 0.55;
 }
+/* Ridisegno 23 (pending: not in the Kit, the old design system's value): the low point of a sign
+   pulsing while something runs in the background (`animate-pulse-sign`, the top bar's sync cloud). */
+@theme static {
+  --opacity-pulse: 0.35;
+}

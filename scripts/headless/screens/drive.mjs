@@ -1258,7 +1258,8 @@ SCENARIOS["notice-banner-phone"] = { ...NOTICE_PHONE, steps: [arriving] };
 // G03 in the starting scene, G14's strip, a sync (game 2 of 3) and a game file moving with their
 // «Annulla», «Gestisci» and «Cambia cartella», «Come funziona», Settings › Cloud; at the smallest
 // and the largest window, a light one and the phone. The mock's `cloud` option sets the status.
-const toCloud = rail(3);
+// Ridisegno 23: the rail by its words (Controlli left it, so the Cloud's place moved).
+const toCloud = `[...document.querySelector('nav').querySelectorAll('button')].find(b => /^\\s*Cloud\\s*$/.test(b.textContent)).click()`;
 const MIN = 60000;
 const clickText = (re) =>
   `[...document.querySelectorAll('main button')].find(b => ${re}.test(b.textContent)).click()`;
@@ -1267,50 +1268,57 @@ const clickDialog = (re) =>
   `[...document.querySelectorAll('[role=dialog] button')].find(b => ${re}.test(b.textContent)).click()`;
 const progress = (p) =>
   `__emit('cloud://progress', ${JSON.stringify({ title: null, cancellable: false, step: null, steps: null, ...p })})`;
-const manage = clickText("/Gestisci/");
-// «Su cloud»: the games on Drive.
-const driveView = clickText("/Su cloud/");
+// Ridisegno 23 (r10 frames): the signed-in page has five tabs; a tab by its words, pressed as the
+// mouse presses it (`__press`, as `tab(n)`).
+const cloudTab = (re) =>
+  pointerPress(
+    `[...document.querySelectorAll('main [role=tab]')].find(b => ${re}.test(b.textContent))`,
+  );
+// A game row's icon action by the start of its accessible name («Carica su Google Drive: …»).
+const rowAction = (name) =>
+  `document.querySelector('main [aria-label^="${name}"]').click()`;
 const CLOUD = {
   out: { mock: { cloud: "out" }, steps: [toCloud] },
   "not-configured": { mock: { cloud: "notConfigured" }, steps: [toCloud] },
   in: { mock: { cloud: "in" }, steps: [toCloud] },
   how: {
     mock: { cloud: "in" },
-    steps: [toCloud, clickText("/Come funziona/")],
+    steps: [toCloud, cloudTab("/Come funziona/")],
   },
-  manage: { mock: { cloud: "in" }, steps: [toCloud, manage] },
+  what: {
+    mock: { cloud: "in" },
+    steps: [toCloud, cloudTab("/Cosa sincronizzare/")],
+  },
+  devices: {
+    mock: { cloud: "in" },
+    steps: [toCloud, cloudTab("/Dispositivi/")],
+  },
+  activity: {
+    mock: { cloud: "in", notifications: true },
+    steps: [toCloud, cloudTab("/Attivit/")],
+  },
+  "activity-empty": {
+    mock: { cloud: "in" },
+    steps: [toCloud, cloudTab("/Attivit/")],
+  },
   "change-folder": {
     mock: { cloud: "in" },
-    steps: [toCloud, manage, clickDialog("/Cambia cartella/")],
+    steps: [toCloud, cloudTab("/Cosa sincronizzare/"), clickText("/^\\s*Cambia\\s*$/")],
   },
-  drive: { mock: { cloud: "in" }, steps: [toCloud, driveView] },
-  // «Su cloud», DS only, then «coral» typed: no game matches.
-  "drive-filter": {
-    mock: { cloud: "in" },
-    steps: [
-      toCloud,
-      driveView,
-      clickText("/\\bDS\\b/"),
-      `(() => { const i = document.querySelector('main input[type=search]'); i.value = 'coral'; i.dispatchEvent(new Event('input')) })()`,
-    ],
+  // A game's «Altre azioni» (in both places, two versions): «Scegli la versione», «Rimuovi dal cloud».
+  "row-menu": {
+    mock: { cloud: "conflict" },
+    steps: [toCloud, rowAction("Altre azioni: Dual Screen Tales")],
   },
-  // The page scrolled to its end: the games close it (#183).
-  end: {
-    mock: { cloud: "in" },
-    steps: [toCloud, `document.querySelector('main').scrollTop = 99999`],
-  },
-  // Settings › Cloud from the section's «Impostazioni di sincronizzazione»: what and when.
-  settings: {
-    mock: { cloud: "in" },
-    steps: [toCloud, clickText("/Impostazioni di sincronizzazione/")],
-  },
+  expired: { mock: { cloud: "expired" }, steps: [toCloud] },
+  full: { mock: { cloud: "full" }, steps: [toCloud] },
   // A game file going up, 45 % (the row's X and the status line's), and «Sincronizza ora» on a
   // game with its X; neither command answers (`pending`), the progress is the backend's event.
   "upload-progress": {
     mock: { cloud: "in", pending: ["cloud_game_upload"] },
     steps: [
       toCloud,
-      clickText("/^\\s*Carica\\s*$/"),
+      rowAction("Carica su Google Drive"),
       progress({
         phase: "uploading",
         game: "gb:03",
@@ -1341,12 +1349,27 @@ const CLOUD = {
   conflict: { mock: { cloud: "conflict" }, steps: [toCloud] },
   g04: {
     mock: { cloud: "conflict" },
-    steps: [
-      toCloud,
-      `[...document.querySelectorAll('main button')].find(b => b.textContent.includes('Dual Screen Tales')).click()`,
-    ],
+    steps: [toCloud, clickText("/Scegli la versione/")],
   },
   offline: { mock: { cloud: "offline" }, steps: [toCloud] },
+  // Review round: «Tieni entrambe» pressed, Drive never answering: the panel keeps its look (its
+  // × stays), the pressed action turns, the sides wait.
+  "g04-both": {
+    mock: { cloud: "conflict", pending: ["cloud_resolve"] },
+    steps: [toCloud, clickText("/Scegli la versione/"), clickDialog("/Tieni entrambe/")],
+  },
+  // Review round: the games' search with a word typed, and a console Chip turned on.
+  "games-search": {
+    mock: { cloud: "in" },
+    steps: [
+      toCloud,
+      `(() => { const i = document.querySelector('main [data-slot="ed-input"] input'); i.value = 'tales'; i.dispatchEvent(new Event('input', { bubbles: true })) })()`,
+    ],
+  },
+  "games-chip": {
+    mock: { cloud: "in" },
+    steps: [toCloud, `document.querySelector('main [data-slot="ed-chip"]').click()`],
+  },
   g05: {
     mock: { cloud: "in" },
     steps: [
@@ -1378,7 +1401,7 @@ const CLOUD = {
   },
   "games-busy": {
     mock: { cloud: "in", pending: ["cloud_game_upload"] },
-    steps: [toCloud, clickText("/^\\s*Carica\\s*$/")],
+    steps: [toCloud, rowAction("Carica su Google Drive")],
   },
   "sync-busy": {
     mock: { cloud: "in", pending: ["cloud_sync_now"] },
@@ -1391,7 +1414,16 @@ const CLOUD = {
   folder: { mock: { cloud: "folder" }, steps: [toCloud] },
   "folder-rename": {
     mock: { cloud: "in" },
-    steps: [toCloud, manage, clickDialog("/^\\s*Rinomina\\s*$/")],
+    steps: [toCloud, cloudTab("/Cosa sincronizzare/"), clickText("/^\\s*Rinomina\\s*$/")],
+  },
+  // G14 on the phone: the top bar's cloud tapped while saves go up opens the status sheet.
+  sheet: {
+    // The sign is a button on touch only (the desktop's is a status).
+    mock: { cloud: "in", device: "phone" },
+    steps: [
+      progress({ phase: "pushing", game: "gba:01", done: 0, total: 0 }),
+      `document.querySelector('[aria-haspopup=dialog][aria-label*="Google Drive"]').click()`,
+    ],
   },
 };
 for (const [screen, s] of Object.entries(CLOUD))
@@ -1402,32 +1434,80 @@ for (const [screen, s] of Object.entries(CLOUD))
       width,
       height,
     };
-for (const screen of ["out", "in", "g04"])
-  SCENARIOS[`cloud-${screen}-light-small`] = {
-    ...CLOUD[screen],
-    mock: { ...CLOUD[screen].mock, lang: "it", theme: "light" },
-    width: SIZES.small[0],
-    height: SIZES.small[1],
-  };
-// Cloud signed out with its preview (#227): the windows the card is measured at, dark and light.
-for (const [size, [width, height]] of Object.entries({
-  "1280x800": [1280, 800],
-  "1920x1080": [1920, 1080],
-  "640x480": [640, 480],
-}))
-  for (const theme of ["dark", "light"])
-    SCENARIOS[`cloud-preview-${theme}-${size}`] = {
-      mock: { cloud: "out", lang: "it", theme },
-      steps: [toCloud],
-      width,
-      height,
+// Ridisegno 23: every r10 frame in the other two themes too, at the large window, and in TV.
+const CLOUD_FRAMES = [
+  "out",
+  "not-configured",
+  "in",
+  "conflict",
+  "offline",
+  "expired",
+  "full",
+  "what",
+  "devices",
+  "activity",
+  "how",
+  "g04",
+];
+for (const screen of CLOUD_FRAMES)
+  for (const theme of ["black", "light"])
+    SCENARIOS[`cloud-${screen}-${theme}-large`] = {
+      ...CLOUD[screen],
+      mock: { ...CLOUD[screen].mock, lang: "it", theme },
+      width: SIZES.large[0],
+      height: SIZES.large[1],
     };
-// Streamer mode (#243): Cloud, its «Gestisci» sheet and details › Informazioni, off and on, on the
-// desktop and on the phone (360 × 780). The details' file path and the Drive account are what show.
+for (const screen of ["in", "conflict", "what", "g04", "g04-both", "change-folder", "expired"])
+  SCENARIOS[`cloud-${screen}-tv`] = {
+    ...CLOUD[screen],
+    mock: { ...CLOUD[screen].mock, lang: "it", ui: "tv", pads: true },
+    width: 1920,
+    height: 1080,
+  };
+// Ridisegno 23: the controller's walk through the signed-in page, in every density. Each step
+// sends one nav action and records where the focus is; `PROBE='JSON.stringify(window.__walk)'`
+// prints the path (the screenshot is the last step).
+const walkStep = (a) =>
+  `(async () => { window.__emit('emu://nav', { action: '${a}' }); await new Promise(r => setTimeout(r, 300)); const e = document.activeElement; (window.__walk ??= []).push('${a}>' + (e?.getAttribute('aria-label') || e?.textContent?.trim().replace(/\\s+/g, ' ').slice(0, 32) || e?.tagName)); })()`;
+const WALK = ["down", "down", "down", "right", "next", "down", "down", "next", "next", "down", "prev", "prev", "prev", "prev", "down", "down", "more", "back", "up", "up", "up"];
+for (const [density, mock, width, height] of [
+  // `ui: "desktop"`: a controller at Automatica would ask the TV question first.
+  ["desk", { ui: "desktop", pads: true }, 1280, 800],
+  ["phone", { device: "phone", pads: true }, 360, 780],
+  ["side", { device: "phone", pads: true }, 780, 360],
+  ["tv", { ui: "tv", pads: true }, 1920, 1080],
+])
+{
+  SCENARIOS[`cloud-walk-${density}`] = {
+    mock: { cloud: "conflict", lang: "it", ...mock },
+    steps: [toCloud, ...WALK.map(walkStep)],
+    stepMs: 200,
+    width,
+    height,
+  };
+  // Review round: every tab in turn, four steps down into each, then R1 to the next.
+  const TABS5 = [...Array(5)].flatMap((_, i) => [
+    "down",
+    "down",
+    "down",
+    "down",
+    ...(i < 4 ? ["next"] : []),
+  ]);
+  SCENARIOS[`cloud-walk5-${density}`] = {
+    mock: { cloud: "in", lang: "it", ...mock },
+    steps: [toCloud, ...TABS5.map(walkStep)],
+    stepMs: 200,
+    width,
+    height,
+  };
+}
+// Streamer mode (#243): Cloud, its «Cosa sincronizzare» (the Drive folder) and details › Informazioni,
+// off and on, on the desktop and on the phone (360 × 780). The details' file path and the Drive
+// folder are what show.
 {
   const STREAMER_VIEWS = {
     cloud: { mock: { cloud: "in" }, steps: [toCloud] },
-    "cloud-manage": { mock: { cloud: "in" }, steps: [toCloud, manage] },
+    "cloud-what": CLOUD.what,
     info: tabState("Pocket Quest Advance", -1, { ...filled, cloud: "in" }),
   };
   const STREAMER_SIZES = {
@@ -1448,7 +1528,7 @@ for (const [size, [width, height]] of Object.entries({
           },
         };
 }
-for (const screen of ["out", "in", "g04", "drive", "folder", "offline"])
+for (const screen of ["out", "in", "g04", "what", "folder", "offline"])
   SCENARIOS[`cloud-${screen}-phone`] = {
     ...CLOUD[screen],
     mock: { ...CLOUD[screen].mock, lang: "it", device: "phone" },
@@ -1469,13 +1549,22 @@ for (const screen of [
   "upload-progress",
   "sync-progress",
   "change-folder",
-  "settings",
   "out",
-  "manage",
-  "drive",
-  "drive-filter",
-  "end",
+  "not-configured",
+  "expired",
+  "full",
+  "what",
+  "devices",
+  "activity",
+  "how",
   "conflict",
+  "row-menu",
+  "g04",
+  "g04-both",
+  "games-search",
+  "games-chip",
+  "folder",
+  "sheet",
 ])
   for (const [size, [width, height]] of Object.entries({
     p780: [360, 780],

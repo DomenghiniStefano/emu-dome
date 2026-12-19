@@ -346,13 +346,13 @@
   },
   "cloud": {
     "signedOut": {
-      "title": "Play on one device, carry on on another",
-      "lead": "EmuDome copies your saves and your settings to a folder in your Google Drive. No server of ours: the files stay in your account.",
-      "saves": "In-game saves and quick saves, copied when you open and close a game and while you play: you choose when",
+      "title": "Play on the computer, carry on on the phone",
+      "lead": "EmuDome uses a folder in your Google Drive, with no server of its own: the files stay in your account.",
+      "saves": "In-game saves and quick saves, updated when each game starts and closes",
       "settings": "Your settings, except the ones tied to one device",
       "games": "If you want, the game files too, one by one, to download them on your other devices",
       "signIn": "Sign in with Google",
-      "privacy": "EmuDome only sees the files it creates. You can sign out whenever you want.",
+      "privacy": "EmuDome only sees the files it creates.",
       "signingIn": "Finish signing in in the Google window that opened."
     },
     "browser": {
@@ -387,63 +387,101 @@
       "hidden": "hidden",
       "renamedHidden": "The folder was renamed."
     },
+    "page": {
+      "account": "Google account connected"
+    },
     "header": {
       "account": "Google account: {name}",
       "accountUnknown": "your account",
       "signOut": "Sign out"
+    },
+    "tabs": {
+      "games": "Games",
+      "what": "What to sync",
+      "devices": "Devices",
+      "activity": "Activity",
+      "how": "How it works"
+    },
+    "here": {
+      "desk": "this computer",
+      "phone": "this phone",
+      "tv": "this TV"
+    },
+    "banner": {
+      "state": {
+        "synced": "Synced: ",
+        "check": "To check: ",
+        "choose": "{n} to choose: "
+      },
+      "synced": "Everything is synced",
+      "last": "Last sync: {when}",
+      "lastGames": "Last sync: {when} · {n} game | Last sync: {when} · {n} games",
+      "rest": "The rest is synced · last sync: {when}",
+      "choose": "Choose the version",
+      "chooseOf": "Choose the version of “{title}”",
+      "signInAgain": "Sign in with Google again",
+      "error": {
+        "offline": {
+          "title": "Google Drive can’t be reached",
+          "text": "Nothing changed. Your saves go up at the next sync: when you open or close a game, or with «Sync now»."
+        },
+        "expired": {
+          "title": "Your Google access expired",
+          "text": "Your files didn’t change."
+        },
+        "full": {
+          "title": "Google Drive is full",
+          "text": "Free some space on Google Drive, then sync again. Your saves stay on {here}."
+        }
+      }
     },
     "status": {
       "syncing": "Syncing with Google Drive…",
       "conflicts": "{n} game has two versions to choose from | {n} games have two versions to choose from",
       "pending": "{n} game has saves to send | {n} games have saves to send",
       "never": "No saves sent yet",
-      "rest": "The others are safe · last update {when}",
-      "last": "Last update {when}",
-      "choose": "Choose the version of {title}",
       "syncNow": "Sync now",
-      "busy": "Syncing with Google Drive…",
-      "safe": "Your saves are safe",
-      "updated": "Last update {when} · {n} game | Last update {when} · {n} games",
-      "updatedNoGames": "Last update {when}"
+      "busy": "Syncing with Google Drive…"
     },
     "space": {
+      "label": "Google Drive space",
+      "labelShort": "Drive space",
       "unlimited": "Google Drive space · no limit",
       "unknown": "Google Drive space · not measured yet",
       "compactUnlimited": "Unlimited space · EmuDome uses {emudome}",
-      "emudome": "EmuDome {size}",
-      "free": "{free} free of {total}"
+      "free": "{free} free of {total}",
+      "parts": "EmuDome {emudome} · Other files {other}"
     },
     "games": {
-      "meta": "{console} · {size} · {where}",
+      "line": "{console} · {size}",
+      "lineFrom": "{console} · {size} · from {devices}",
+      "named": "{action}: {title}",
       "upload": "Upload",
+      "uploadTo": "Upload to Google Drive",
       "download": "Download",
+      "more": "More actions",
       "remove": "Remove from the cloud",
       "uploaded": "{title} is on Google Drive.",
       "downloaded": "{title} is in your library.",
       "removed": "{title} was taken off Google Drive: it’s in your Drive’s trash.",
-      "title": "Games",
       "loading": "Reading the games on Google Drive…",
-      "refreshing": "Updating the list…",
-      "places": "Where the games are",
+      "failed": "The games on Google Drive couldn’t be read",
       "place": {
-        "device": "This device",
-        "drive": "On the cloud"
+        "both": "On both",
+        "here": "Only here",
+        "drive": "Only on Drive",
+        "conflict": "Two versions"
       },
-      "search": "Search a game",
       "refresh": "Refresh",
-      "note": {
-        "onlyHere": "only here",
-        "alsoDrive": "also in the cloud",
-        "onlyDrive": "only in the cloud",
-        "devices": "from {devices}",
-        "alsoHere": "also here"
+      "search": "Search a game",
+      "noMatch": {
+        "title": "No game matches",
+        "text": "Change the search or turn a console off."
       },
-      "conflict": "Two versions",
       "empty": {
-        "device": "No games on this device. Add a folder in the library to see them here.",
-        "drive": "No games on Google Drive yet. Upload one from «This device» to download it on your other devices."
+        "title": "No games yet",
+        "text": "Add a folder in the library: the games show up here, and you can upload them to Google Drive."
       },
-      "noMatch": "No game matches. Choose another console or change the search.",
       "refreshed": "Games list refreshed.",
       "stopped": {
         "upload": "Upload of {title} stopped: nothing was left on Google Drive.",
@@ -453,22 +491,37 @@
     },
     "how": {
       "folder": "EmuDome keeps everything in an “EmuDome” folder in your Google Drive. It uses no server of its own and doesn’t see your other files.",
-      "when": "When you open a game, EmuDome downloads its newest saves, and copies them to Drive while you play and when you close it. You choose when in the sync settings; «Sync now» copies everything either way.",
-      "conflict": "If a save changes on two devices before they sync, EmuDome asks which one to continue with. The other version stays among the backups: nothing is lost.",
-      "device": "Settings that belong to one device stay on that device and are never copied.",
-      "games": "Game files go to Drive only when you upload them, one by one."
+      "when": "When you open a game, EmuDome downloads its newest saves; when you close it, it copies yours to Google Drive. «Sync now» does both for every game and syncs the settings.",
+      "conflict": "If a save changes on two devices before they sync, EmuDome asks which one to continue with. The other version stays as a copy where it was: on Google Drive or on this device.",
+      "device": "Settings tied to one device stay on that device.",
+      "games": "Game files go to Google Drive only when you upload them, one by one."
+    },
+    "what": {
+      "what": "What to sync",
+      "when": "When",
+      "folder": "Folder on Google Drive"
+    },
+    "devices": {
+      "desk": "This computer",
+      "phone": "This phone",
+      "tv": "This TV",
+      "games": "{n} game | {n} games"
+    },
+    "activity": {
+      "about": "{title}: {what}",
+      "line": "{text} · {when}",
+      "empty": {
+        "title": "No activity yet",
+        "text": "Here you find what the sync did: the saves copied, the ones not sent, the versions to choose."
+      }
     },
     "conflict": {
-      "title": "{title} has two versions of the same save",
-      "text": "It changed both here and on {device} since the last sync. Choose which one to continue with: the other stays among the backups.",
-      "otherDevice": "the other device",
+      "title": "Two versions of the save of “{title}”",
+      "text": "Choose which one to keep: the other isn’t lost. If you keep this device’s, the other stays as a copy on Google Drive; if you keep the other, this one stays as a copy on this device, with the game’s saves.",
       "otherName": "Other device",
-      "versions": "Versions of the save",
-      "meta": "{when} · {time}",
-      "continueHere": "Continue with this device",
-      "continueWith": "Continue with {device}",
+      "unknown": "—",
       "keepBoth": "Keep both",
-      "thisDevice": "This device"
+      "later": "Decide later"
     },
     "inUse": {
       "title": "“{title}” is open on {device}",
@@ -530,37 +583,13 @@
       "step": "{step} of {steps} games",
       "percent": "{percent}%"
     },
-    "links": {
-      "settings": "Sync settings",
-      "how": "How it works",
-      "howTitle": "How syncing works",
-      "close": "Close"
-    },
-    "account": {
-      "folder": "Google Drive · folder «{name}»",
-      "noFolder": "Google Drive · no folder yet",
-      "manage": "Manage",
-      "title": "Google Drive account",
-      "folderHidden": "Google Drive · folder hidden"
-    },
     "sync": {
-      "title": "Syncing",
       "done": "Saves synced with Google Drive.",
-      "stopped": "Sync stopped: what already went through stays, the rest goes next time.",
-      "auto": "Syncs by itself",
-      "edit": "Edit",
-      "never": "Never by itself: saves are copied only with “Sync now”.",
-      "wifiOnly": "{moments} · Wi-Fi only",
-      "moment": {
-        "spull": "when a game opens",
-        "spush": "when it closes",
-        "speriod": "every {every} while you play",
-        "sbg": "when you switch apps",
-        "sstart": "when EmuDome starts"
-      }
+      "stopped": "Sync stopped: what already went through stays, the rest goes next time."
     },
     "sheet": {
-      "title": "Saves on Google Drive"
+      "title": "Saves on Google Drive",
+      "manage": "Open Cloud"
     }
   },
   "hud": {
@@ -3137,15 +3166,9 @@
       "pickTitle": "Choose the game"
     },
     "conflict": {
-      "title": "Two versions of the same save",
-      "text": "{title} was saved on two devices since the last sync. Choose which one to use: the other stays among the backups.",
       "saved": "Saved",
       "playTime": "Play time",
-      "size": "Size",
-      "newest": "Newest",
-      "keepThis": "Keep this one",
-      "keepBoth": "Keep both",
-      "later": "Decide later, open this device’s version"
+      "size": "Size"
     },
     "slotMore": "More actions for the slot",
     "importOne": "Import a save…",

@@ -16,6 +16,10 @@ export interface DialogAction {
   disabled?: boolean
   /** Ridisegno 26: what it started runs while the Dialog stays open (Button's `busy`). */
   busy?: boolean
+  /** Ridisegno 23: the safe way out that takes the first focus over the body's controls, as a
+   * safe one beside an action that loses something does (G04's «Decidi dopo», Kit «SaveConflict»:
+   * the two «Tieni questa» in the body must not lean). */
+  first?: boolean
   run: () => void
 }
 
@@ -47,7 +51,7 @@ export function initialAction<A extends DialogAction>(
   actions: readonly A[],
 ): { action: A; why: InitialFocus } | undefined {
   const live = actions.filter(a => !a.disabled && !a.loses)
-  const safe = actions.some(a => a.loses) ? live[0] : undefined
+  const safe = live.find(a => a.first) ?? (actions.some(a => a.loses) ? live[0] : undefined)
   if (safe) return { action: safe, why: InitialFocus.Safe }
   const high = live.find(a => a.emphasis === ButtonEmphasis.High)
   if (high) return { action: high, why: InitialFocus.High }
