@@ -12,7 +12,11 @@
 //   (turbo)», not there yet («Prossimamente»).
 //
 // Controller / keyboard: the shell's nav scope; the Dialog has its own while open (B cancels).
-import { computed, ref } from 'vue'
+// A row reset goes once the settings are read again: the focus then goes to the next row's
+// «Usa il valore di…» (the previous one's at the end; with no row left, «Apri tutte le
+// impostazioni»). «Ripristina tutte» is sent once its Dialog has closed and given the focus back,
+// so GameDetails can move it to «Salvataggi» (#120).
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ChevronRight, Undo2 } from '@lucide/vue'
 import type { LibraryGame, SettingKey } from '@/emu'
@@ -41,7 +45,39 @@ const { t } = useI18n()
 const consoleName = computed(() => t(`console.${props.game.console}`))
 const remapRow = computed(() => props.rows.find(r => r.key === 'pad.remap'))
 
+const root = ref<HTMLElement | null>(null)
+/** The row being reset and the row the focus goes to once it is gone. */
+let resetting: { key: SettingKey; near: SettingKey | null } | null = null
+function reset(key: SettingKey) {
+  const i = props.rows.findIndex(r => r.key === key)
+  resetting = { key, near: props.rows[i + 1]?.key ?? props.rows[i - 1]?.key ?? null }
+  emit('reset', key)
+}
+watch(
+  () => props.rows,
+  async rows => {
+    const done = resetting
+    if (!done || rows.some(r => r.key === done.key)) return
+    resetting = null
+    await nextTick()
+    // Only a focus the gone row took with it: one the user moved elsewhere stays.
+    const at = document.activeElement
+    if (at && at !== document.body && at.isConnected) return
+    const near = done.near
+      ? root.value?.querySelector<HTMLElement>(`[data-setting="${done.near}"] button`)
+      : null
+    ;(near ?? root.value?.querySelector<HTMLElement>('[data-slot="ed-link"]'))?.focus()
+  },
+)
+
 const asking = ref(false)
+/** «Ripristina tutte» confirmed: sent once the Dialog is gone (`closed`). */
+let confirmed = false
+function closed() {
+  if (!confirmed) return
+  confirmed = false
+  emit('resetAll')
+}
 const askActions = computed(() => [
   {
     label: t('details.settings.cancel'),
@@ -55,15 +91,15 @@ const askActions = computed(() => [
     tone: ButtonTone.Danger,
     loses: true,
     run: () => {
+      confirmed = true
       asking.value = false
-      emit('resetAll')
     },
   },
 ])
 </script>
 
 <template>
-  <div class="flex flex-col gap-(--d-block-gap)">
+  <div ref="root" class="flex flex-col gap-(--d-block-gap)">
     <LabelledBlock
       :title="t('details.settings.title')"
       :note="t('details.settings.note', { console: consoleName })"
@@ -78,11 +114,12 @@ const askActions = computed(() => [
           <SettingRow
             v-for="r in rows"
             :key="r.key"
+            :data-setting="r.key"
             :title="r.name"
             :value="r.value"
             :origin="r.origin"
             :reset-to="r.level"
-            @reset="emit('reset', r.key)"
+            @reset="reset(r.key)"
           />
         </List>
         <Button
@@ -124,6 +161,7 @@ const askActions = computed(() => [
       :tone="DialogTone.Danger"
       :icon="false"
       :actions="askActions"
+      @closed="closed"
     />
   </div>
 </template>

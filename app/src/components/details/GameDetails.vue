@@ -190,14 +190,28 @@ function selectTab(value: unknown) {
   if (isDetailsTab(value)) show(value)
 }
 
+/** The shown tab takes the focus. The row is always in view (sticky): the page does not move. */
+function focusTab() {
+  void nextTick(() =>
+    tabList()?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true }),
+  )
+}
+
 /** L1 / R1: the previous / next tab; the focus follows when it was on the tabs. */
 function step(dir: -1 | 1) {
   const onTabs = !!tabList()?.contains(document.activeElement)
   show(cycle(DETAILS_TABS, current.value, dir))
-  if (!onTabs) return
-  void nextTick(() =>
-    tabList()?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true }),
-  )
+  if (onTabs) focusTab()
+}
+
+/** «Ripristina tutte», confirmed: with no setting of its own left, the details show «Salvataggi»
+ * and the focus goes there, as before (the rows and the button it was on are gone). */
+async function resetAll() {
+  const id = props.id
+  await overrides.resetAll()
+  if (props.id !== id || current.value !== 'settings' || overrides.rows.value.length) return
+  show('saves')
+  focusTab()
 }
 
 // The page's own margins, its top on the hero's foot (r03: the inner `ed-page`, padding-top 0);
@@ -271,7 +285,7 @@ onMounted(async () => {
           :game="game"
           :rows="overrides.rows.value"
           @reset="overrides.reset"
-          @reset-all="overrides.resetAll"
+          @reset-all="resetAll"
           @open="emit('settings', game!)"
           @remap="emit('remap', game!)"
         />
