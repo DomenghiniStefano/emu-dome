@@ -7,8 +7,11 @@
 // (CoverCropDialog, the game's screenshot toast). The state and the keys are useCoverCrop's, the
 // geometry coverCrop.ts's; Rust makes the 600 × 900 cover from the view.
 // Controller: the frame's own nav scope inside the dialog's: the d-pad moves the image, L1 / R1
-// zoom, X switches the mode, A uses the cover (on a button, presses it); B, Esc, the × and the
-// scrim go back (`back`).
+// zoom, X switches the mode, A uses the cover (on a button, presses it); B, Esc, the × and
+// «Indietro» go back (`back`). A press on the scrim does nothing (the Dialog's `overGame`: no
+// Esc of Reka's either, so Esc is this scope's), so a stray tap never throws the framing away.
+// While the cover is being made every way back waits: the Dialog stays until the cover is made
+// (`done`) or says why it could not be (its note).
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Check, ChevronLeft } from '@lucide/vue'
@@ -36,19 +39,24 @@ const crop = useCoverCrop(
   frame,
 )
 const { place, mode, zoom, busy, error } = crop
-useNavScope(root, { back: () => emit('back'), own: crop.own })
+/** Back to where it was opened from, unless the cover is being made. */
+function back() {
+  if (!busy.value) emit('back')
+}
+useNavScope(root, { back, own: crop.own, escape: true })
 
 /** Open until it goes back or the cover is made: every safe exit of the Dialog goes back. */
 const open = computed({
   get: () => true,
-  set: (v: boolean) => v || emit('back'),
+  set: (v: boolean) => v || back(),
 })
 const actions = computed(() => [
   {
     label: t('library.cover.back'),
     icon: ChevronLeft,
     emphasis: ButtonEmphasis.Low,
-    run: () => emit('back'),
+    disabled: busy.value,
+    run: back,
   },
   {
     label: t('library.cover.use'),
@@ -92,6 +100,7 @@ const imageStyle = computed(() =>
     :actions="actions"
     :note="error ?? undefined"
     :note-tone="NoteTone.Error"
+    over-game
   >
     <div ref="root" class="grid grid-cols-(--d-crop-cols) items-stretch gap-4 touch:items-start">
       <!-- The cover as it will be: the backdrop (the image filling the frame, blurred, under the

@@ -5,8 +5,11 @@
 // picker). «Usa questa copertina»: generated and icon apply at once and close, the image shown is
 // kept, a screenshot or a picked image goes on to «Adatta la copertina» (CoverCrop, its own
 // Dialog; cancelling the picker keeps the choice open). Rust makes the 600 × 900 cover.
-// Every safe exit (B, Esc, the ×, the scrim, «Annulla») closes from the choice and goes back to
-// it from «Adatta la copertina» (for a screenshot or an image alike).
+// Every safe exit (B, Esc, the ×, «Annulla») closes from the choice and goes back to it from
+// «Adatta la copertina» (for a screenshot or an image alike). A press on the scrim does nothing
+// (the Dialog's `overGame`, so Esc is this view's `useEscapeBack`): a stray tap never loses the
+// choice. While a cover is being made (or the image picker is open) the exits wait, so its
+// result or its error is always shown.
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Check } from '@lucide/vue'
@@ -23,6 +26,7 @@ import { GameCover } from '@/design-system/components/game-cover'
 import { emu, type GameScreenshot, type LibraryGame } from '@/emu'
 import { errorText, whenLabel } from '@/i18n/labels'
 import { latest } from '@/lib/latest'
+import { useEscapeBack } from '@/nav'
 import CoverCrop from './CoverCrop.vue'
 import { coverOf } from './coverOf'
 import { choiceNext, coverChoices, type CoverChoice } from './coverChoice'
@@ -122,16 +126,25 @@ function frame(
   source.value = { source: from, url: image.url, width: image.width, height: image.height }
 }
 
-/** The choice's Dialog: any safe exit closes. */
+/** The choice's Dialog: any safe exit closes, once nothing is running. */
+function close() {
+  if (!busy.value) emit('close')
+}
 const open = computed({
   get: () => true,
-  set: (v: boolean) => v || emit('close'),
+  set: (v: boolean) => v || close(),
 })
+const pickRef = ref<{ $el: HTMLElement } | null>(null)
+useEscapeBack(
+  computed(() => pickRef.value?.$el ?? null),
+  close,
+)
 const actions = computed(() => [
   {
     label: t('library.cover.cancel'),
     emphasis: ButtonEmphasis.Low,
-    run: () => emit('close'),
+    disabled: busy.value,
+    run: close,
   },
   {
     label: t('library.cover.use'),
@@ -159,8 +172,9 @@ const actions = computed(() => [
     :actions="actions"
     :note="error ?? undefined"
     :note-tone="NoteTone.Error"
+    over-game
   >
-    <ImagePick v-model="choice" :label="title">
+    <ImagePick ref="pickRef" v-model="choice" :label="title">
       <ImagePickOption
         v-for="c in choices"
         :key="c"
