@@ -2,7 +2,9 @@
 // Game details › «File» (#120; Screens r03 L10): two data Cards side by side (one column on the
 // phone), then the game file on Google Drive (GameDriveFile, #190; not in the frame, kept).
 // - «Come appare»: «Nome mostrato» (the name shown everywhere, #192: sent when the field is left
-//   or on Enter; blank goes back to the ROM's title, placeholder), «Copertina» with what it is
+//   or on Enter; blank goes back to the ROM's title, placeholder; read-only while it is sent, so
+//   the focus stays), «Ripristina il nome originale» under it once the game was renamed (as the
+//   rename Dialog; not in the frame), «Copertina» with what it is
 //   made of and «Scegli la copertina…» (L12; on the phone «Scegli…», named in full), «Nascondi
 //   dalla libreria».
 // - «File del gioco», about the version «Gioca» starts: where it is on this device and its size
@@ -11,12 +13,12 @@
 //   played, #185; not in the frame, kept), region, version, game code, the identity (SHA-1, or
 //   the title ID of a 3DS game, in monospace) and the emulation engine.
 import { computed, ref, watch } from 'vue'
-import { Copy, ImageIcon } from '@lucide/vue'
+import { Copy, ImageIcon, RotateCcw } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useStreamerMode } from '@/composables/useStreamerMode'
 import { useErrorSink, useToasts } from '@/composables/useToasts'
-import { emu, type LibraryGame, type SettingDevice } from '@/emu'
+import { emu, type GameId, type LibraryGame, type SettingDevice } from '@/emu'
 import { playTimeLabel, sizeLabel } from '@/i18n/labels'
 import { library } from '@/lib/library'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
@@ -61,27 +63,45 @@ const { touchDensity } = useDeviceLayout()
 // ---- «Come appare» ----
 /** The name in the field; it follows the game's while nothing is being sent. */
 const name = ref(props.game.title)
-const naming = ref(false)
+/** The name being sent, and for which game: `reset`, «Ripristina il nome originale». */
+const naming = ref<{ id: GameId; reset: boolean } | null>(null)
+/** This game's name is being sent: the field holds still (read-only, the focus stays in it). */
+const busy = computed(() => naming.value?.id === props.game.id)
+// Rule 7: another game shows its own name, whatever was typed or is being sent for the one before.
+watch(
+  () => props.game.id,
+  () => (name.value = props.game.title),
+)
 watch(
   () => props.game.title,
   title => {
-    if (!naming.value) name.value = title
+    if (!busy.value) name.value = title
   },
 )
-/** Sends the name (#192): nothing when it is the one shown; a failure puts the shown one back. */
-async function saveName() {
+/** Sends `next` (#192; '' goes back to the ROM's title); a failure puts the shown name back, in
+ * the same game's field only. */
+async function sendName(next: string, reset = false) {
   const g = props.game
-  const next = nameToSend(name.value, g)
-  if (next === null || naming.value) return
-  naming.value = true
+  naming.value = { id: g.id, reset }
   try {
     await emu.library.setName(g.id, next)
+    // Back to the ROM's title: the field says it at once (the library's news may come later).
+    if (reset && props.game.id === g.id) name.value = g.romTitle
   } catch (e) {
     failWith(e)
     if (props.game.id === g.id) name.value = props.game.title
   } finally {
-    naming.value = false
+    if (naming.value?.id === g.id) naming.value = null
   }
+}
+/** The field left or Enter: nothing when the name is the one shown. */
+function saveName() {
+  const next = nameToSend(name.value, props.game)
+  if (next === null || busy.value) return
+  void sendName(next)
+}
+function resetName() {
+  if (!busy.value) void sendName('', true)
 }
 
 async function setHidden(hidden: boolean) {
@@ -154,11 +174,23 @@ async function copyPath() {
             v-model="name"
             :aria-describedby="describedby"
             :placeholder="game.romTitle"
-            :disabled="naming"
+            :readonly="busy"
+            :aria-busy="busy || undefined"
             @change="saveName"
             @keydown.enter="saveName"
           />
         </Field>
+        <Button
+          v-if="game.renamed"
+          class="self-start"
+          :emphasis="ButtonEmphasis.Low"
+          :size="ButtonSize.Small"
+          :icon="RotateCcw"
+          :busy="busy && naming?.reset"
+          @click="resetName"
+        >
+          {{ t('library.rename.reset') }}
+        </Button>
         <div class="flex items-center gap-3">
           <GameCover v-bind="coverOf(game)" :size="CoverSize.List" />
           <div class="min-w-0 flex-1">
