@@ -45,8 +45,9 @@ export interface ConsoleChip {
   count: number
 }
 
-/** The consoles present in `games`, in the library's console order (Kit «Chip»: no «Tutti»). */
-export function consoleChips(games: LibraryGame[]): ConsoleChip[] {
+/** The consoles present in `games`, in the library's console order (Kit «Chip»: no «Tutti»). Any
+ * game with a console: the library's, the Cloud's list (Ridisegno 23). */
+export function consoleChips(games: readonly { console: ConsoleId }[]): ConsoleChip[] {
   return CONSOLES.filter(c => games.some(g => g.console === c)).map(c => ({
     id: c,
     count: games.filter(g => g.console === c).length,
@@ -54,7 +55,10 @@ export function consoleChips(games: LibraryGame[]): ConsoleChip[] {
 }
 
 /** The games of the console chips that are on; none on means every game. */
-export function ofConsole(games: LibraryGame[], on: readonly ConsoleId[]): LibraryGame[] {
+export function ofConsole<G extends { console: ConsoleId }>(
+  games: G[],
+  on: readonly ConsoleId[],
+): G[] {
   return on.length === 0 ? games : games.filter(g => on.includes(g.console))
 }
 

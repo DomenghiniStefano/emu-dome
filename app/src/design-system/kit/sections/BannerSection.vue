@@ -180,6 +180,23 @@ const notices = [
         </Banner>
         <span :class="cap">Scrivania · Avviso, High + Low a destra</span>
       </div>
+      <!-- Ridisegno 23: the title slot (a hidden state word) and the text under the title. -->
+      <div :class="[ex, 'w-4xl']">
+        <Banner :layout="BannerLayout.Status" :tone="BannerTone.Warning">
+          <template #title
+            ><span class="sr-only">Da controllare: </span>L’accesso a Google è scaduto</template
+          >
+          I tuoi file non sono cambiati.
+          <template #meta>Ultima sincronizzazione: oggi, 11:06</template>
+          <template #meter>
+            <Progress label="Spazio su Google Drive" :value="37" detail="9,4 GB liberi di 15 GB" />
+          </template>
+          <template #actions>
+            <Button :size="Small" :emphasis="High" @click="go">Accedi di nuovo con Google</Button>
+          </template>
+        </Banner>
+        <span :class="cap">Scrivania · Avviso con testo (E08)</span>
+      </div>
     </div>
   </section>
 </template>

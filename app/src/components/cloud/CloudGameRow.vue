@@ -1,107 +1,141 @@
 <script setup lang="ts">
-// One game of the Cloud section's games (#190): cover, title, «console · size · where» (only
-// here, also on Google Drive, from the devices whose library has it…), a conflict of its saves
-// when there is one, and its action, always with its icon and words (Carica, Scarica, Rimuovi dal
-// cloud: a phone has no tooltip to name an icon alone). While its game file moves the action turns
-// into «Annulla» (stops it, nothing left half copied), and a bar shows how far it went: both
-// follow the file's own progress (`cloud.transfers`), from its first progress to its end, so
-// nothing else running meanwhile (a push, a sync) and no visit elsewhere changes them. Until the
-// file starts moving, and for «Rimuovi dal cloud», the turning button says it.
-import { computed, type Component } from 'vue'
+// One game of the Cloud's «Giochi» (#190; frames r10-y02): its small cover (dimmed when the file
+// is only on Drive), title, «Console · size», where its file is as a Badge («Su entrambi», «Solo
+// qui», «Solo su Drive», «Due versioni»; in the trail, under the line on the phone), and its action
+// as a Low icon button named with the game: «Carica su Google Drive» (only here), «Scarica» (only on
+// Drive), else «Altre azioni» (a Menu: «Scegli la versione» while its saves have two, «Rimuovi dal
+// cloud»). While its game file moves, a bar under the line shows how far and «Annulla» stops it
+// (nothing left half copied); both follow the file's own progress (`cloud.transfers`). Until the
+// file starts moving, and for «Rimuovi dal cloud», the pressed button turns. A game only on Drive
+// names, after its size, the other devices that have it.
+import { computed, ref, type Component } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { CloudDownload, CloudUpload, Trash2, X } from '@lucide/vue'
+import { CloudDownload, CloudUpload, Ellipsis, Split, Trash2, X } from '@lucide/vue'
 import type { CloudGame } from '@/emu'
-import { Badge, BadgeSize, BadgeVariant } from '@/design-system-legacy/components/badge'
-import { Button, ButtonSize } from '@/design-system-legacy/components/button'
-import { Progress } from '@/design-system-legacy/components/progress'
-import GameCover from '@/components/cover/GameCover.vue'
-import { CoverSize } from '@/components/cover/variants'
+import { Badge, BadgeTone } from '@/design-system/components/badge'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { CoverSize, GameCover } from '@/design-system/components/game-cover'
+import { ListItem } from '@/design-system/components/list'
+import { Menu, MenuItem } from '@/design-system/components/menu'
+import { Progress } from '@/design-system/components/progress'
+import { coverOf } from '@/components/cover/coverOf'
+import { useDeviceLayout } from '@/composables/useDeviceLayout'
+import { uiMode } from '@/composables/useUiMode'
 import { sizeLabel } from '@/i18n/labels'
 import { library } from '@/lib/library'
-import { coverOf, type GameAction } from './cloud'
-import { placeNote, rowAction, type CloudPlace } from './cloudGames'
+import type { GameAction } from './cloud'
+import { gamePlace, rowAction, rowMenu, type GamePlace } from './cloudGames'
 import { gameTransfer } from './useGameFileActions'
+import { BADGE_BELOW, BADGE_TRAIL } from './variants'
 
-const props = defineProps<{ game: CloudGame; place: CloudPlace; busy: boolean }>()
-const emit = defineEmits<{ act: [GameAction]; cancel: [] }>()
+const props = defineProps<{ game: CloudGame; busy: boolean; choosing: boolean }>()
+const emit = defineEmits<{ act: [GameAction]; cancel: []; choose: [] }>()
 const { t } = useI18n()
+const { touchDensity } = useDeviceLayout()
+/** Small on the desktop; the phone's and the TV's are the Medium size (frames p, t). */
+const size = computed(() =>
+  touchDensity.value || uiMode.tv ? ButtonSize.Medium : ButtonSize.Small,
+)
 
-const ACTION_ICON: Record<GameAction, Component> = {
+const cover = computed(() => {
+  const own = library.games.find(g => g.id === props.game.id)
+  return own ? coverOf(own) : { title: props.game.title, color: '' }
+})
+/** «Console · size»; a game only on Drive says which devices have it (the old list's note, not
+ * in the frames). */
+const sub = computed(() => {
+  const line = { console: t(`console.${props.game.console}`), size: sizeLabel(props.game.size) }
+  return !props.game.here && props.game.devices.length
+    ? t('cloud.games.lineFrom', { ...line, devices: props.game.devices.join(', ') })
+    : t('cloud.games.line', line)
+})
+
+const place = computed(() => gamePlace(props.game))
+const BADGE: Record<GamePlace, { tone: BadgeTone; key: `cloud.games.place.${GamePlace}` }> = {
+  conflict: { tone: BadgeTone.Warning, key: 'cloud.games.place.conflict' },
+  both: { tone: BadgeTone.Success, key: 'cloud.games.place.both' },
+  here: { tone: BadgeTone.Neutral, key: 'cloud.games.place.here' },
+  drive: { tone: BadgeTone.Neutral, key: 'cloud.games.place.drive' },
+}
+const badge = computed(() => BADGE[place.value])
+
+const ACTION_ICON: Record<'upload' | 'download', Component> = {
   upload: CloudUpload,
   download: CloudDownload,
-  remove: Trash2,
 }
+/** The row's own button: up or down; «Rimuovi dal cloud» is in the menu. */
+const action = computed(() => {
+  const a = rowAction(props.game)
+  return a === 'upload' || a === 'download' ? a : null
+})
+const menuItems = computed(() => rowMenu(props.game))
+const menu = ref(false)
+const named = (words: string) => t('cloud.games.named', { action: words, title: props.game.title })
 
-const own = computed(() => library.games.find(g => g.id === props.game.id))
-const cover = computed(() => coverOf(props.game, own.value))
-const action = computed(() => rowAction(props.game))
-const where = computed(() =>
-  t(`cloud.games.note.${placeNote(props.game, props.place)}`, {
-    devices: props.game.devices.join(', '),
-  }),
-)
 /** Its game file going up or down, null when none is. */
 const transfer = computed(() => gameTransfer(props.game.id))
-const share = computed(() => transfer.value?.share ?? null)
-/** Its game file is moving and can be stopped. */
-const stoppable = computed(() => transfer.value?.stoppable ?? false)
 /** Its action runs and no file shows it yet. */
-const turning = computed(() => props.busy && transfer.value === null)
+const turning = computed(() => (props.busy && transfer.value === null) || props.choosing)
 </script>
 
 <template>
-  <div
-    class="flex items-center gap-legacy-8 px-legacy-12 py-legacy-6 not-first:border-t not-first:border-legacy-line"
-  >
-    <GameCover
-      class="flex-none"
-      :game="cover"
-      :size="CoverSize.Thumb"
-      :title="false"
-      :missing="!game.here"
-    />
-    <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
-      <span class="font-legacy-medium wrap-anywhere">{{ game.title }}</span>
-      <span class="text-legacy-caption text-legacy-ink-muted tabular-nums wrap-anywhere">{{
-        t('cloud.games.meta', {
-          console: t(`consoleShort.${game.console}`),
-          size: sizeLabel(game.size),
-          where,
-        })
-      }}</span>
-      <Badge
-        v-if="game.state === 'conflict'"
-        class="self-start"
-        :variant="BadgeVariant.Warning"
-        :size="BadgeSize.Pill"
+  <ListItem as="div" :title="game.title" :sub>
+    <template #lead>
+      <GameCover v-bind="cover" :size="CoverSize.Thumb" :missing="!game.here" aria-hidden="true" />
+    </template>
+    <template #below>
+      <span :class="BADGE_BELOW"
+        ><Badge :tone="badge.tone">{{ t(badge.key) }}</Badge></span
       >
-        {{ t('cloud.games.conflict') }}
-      </Badge>
-      <Progress
-        v-if="share !== null"
-        class="w-legacy-progress max-w-full"
-        :value="share"
-        :label="game.title"
+      <Progress v-if="transfer" :label="game.title" :value="transfer.share" />
+    </template>
+    <template #trail>
+      <Badge :tone="badge.tone" :class="BADGE_TRAIL">{{ t(badge.key) }}</Badge>
+      <Button
+        v-if="transfer?.stoppable"
+        :emphasis="ButtonEmphasis.Low"
+        :size
+        :icon="X"
+        :aria-label="named(t('cloud.transfer.cancel'))"
+        @click="emit('cancel')"
+        >{{ t('cloud.transfer.cancel') }}</Button
+      >
+      <Button
+        v-else-if="action"
+        :emphasis="ButtonEmphasis.Low"
+        :size
+        :icon="ACTION_ICON[action]"
+        :label="named(t(action === 'upload' ? 'cloud.games.uploadTo' : 'cloud.games.download'))"
+        :busy="turning"
+        @click="emit('act', action)"
       />
-    </div>
-    <Button
-      v-if="stoppable"
-      class="flex-none"
-      :size="ButtonSize.RowTool"
-      :icon="X"
-      @click="emit('cancel')"
-    >
-      {{ t('cloud.transfer.cancel') }}
-    </Button>
-    <Button
-      v-else-if="action"
-      class="flex-none"
-      :size="ButtonSize.RowTool"
-      :icon="ACTION_ICON[action]"
-      :loading="turning"
-      @click="emit('act', action)"
-    >
-      {{ t(`cloud.games.${action}`) }}
-    </Button>
-  </div>
+      <Menu
+        v-else-if="menuItems.length"
+        v-model:open="menu"
+        :label="named(t('cloud.games.more'))"
+        :title="game.title"
+        :meta="sub"
+      >
+        <template #trigger>
+          <!-- no-action: the Menu's trigger, it opens the Menu on its click -->
+          <Button
+            :emphasis="ButtonEmphasis.Low"
+            :size
+            :icon="Ellipsis"
+            :label="named(t('cloud.games.more'))"
+            :busy="turning"
+          />
+        </template>
+        <MenuItem v-if="menuItems.includes('choose')" :icon="Split" @select="emit('choose')">{{
+          t('cloud.banner.choose')
+        }}</MenuItem>
+        <MenuItem
+          v-if="menuItems.includes('remove')"
+          :icon="Trash2"
+          @select="emit('act', 'remove')"
+          >{{ t('cloud.games.remove') }}</MenuItem
+        >
+      </Menu>
+    </template>
+  </ListItem>
 </template>

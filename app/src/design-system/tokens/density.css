@@ -14,6 +14,8 @@
    - `--d-tag-h` inside a TesterCard's keys: 28 / 36 / 48 (bundle.css 758-760, `.ed-tester__keys`).
    Names not in the Kit (it writes the value as a formula):
    - `--d-tester-shoulder-w`: a shoulder key at least 1.75 times its height (bundle.css 765).
+   - `--d-tester-gap`: between a page's column and the TesterCard beside it, 24 / 48 on TV (Screens
+     r09-c01-panoramica-del-controller-d / -t, `gap: var(--spacing-6)` / `var(--spacing-12)`).
    - `--d-setting-control-min`: a setting row's control as tall as a name and its line under it,
      `calc(var(--d-label-lh) + var(--spacing-0.5) + var(--d-caption-lh))` (bundle.css 653).
    - `--d-capture-hint-pull`: a key's position after it in a CaptureField moves back by half the
@@ -69,6 +71,7 @@
   /* Ridisegno 08 */
   --d-bind-w: 200px;
   --d-tester-w: 288px;
+  --d-tester-gap: var(--spacing-6);
   --d-setting-control-min: calc(
     var(--text-label--line-height) + var(--spacing-0\.5) + var(--text-caption--line-height)
   );
@@ -136,6 +139,7 @@
   /* Ridisegno 08 */
   --d-bind-w: calc(360px * var(--tv-scale));
   --d-tester-w: calc(560px * var(--tv-scale));
+  --d-tester-gap: calc(48px * var(--tv-scale));
   --d-setting-control-min: calc(
     var(--text-label-tv--line-height) + var(--spacing-0\.5) + var(--text-caption-tv--line-height)
   );
@@ -735,4 +739,56 @@
 [data-density='touch'],
 [data-layout='tv'] {
   --d-storage-trail: auto auto;
+}
+
+/* Ridisegno 16, pending (the r03 frames write them inline, unnamed): the game's details.
+   - `--d-details-saves-cols`: «Salvataggi», the quick saves beside the in-game save's card and
+     the backups (1fr · 420, TV 1fr · 760); the phone one column.
+   - `--d-details-files-cols`, `--d-details-files-gap`: «File», its two data cards side by side,
+     12 apart (TV scaled); the phone one column, the page's block gap.
+   - `--d-crop-cols`: «Adatta la copertina», the cover's preview beside its controls (168, the
+     phone 120; TV composed, no frame: 336 scaled). On the phone the controls keep their own
+     width (the Segmented does not shrink) and the preview gives way under 393 wide (96 at 360). */
+:root,
+[data-density],
+[data-layout] {
+  --d-details-saves-cols: minmax(0, 1fr) 420px;
+  --d-details-files-cols: repeat(2, minmax(0, 1fr));
+  --d-details-files-gap: var(--spacing-3);
+  --d-crop-cols: 168px minmax(0, 1fr);
+}
+[data-density='touch'] {
+  --d-details-saves-cols: minmax(0, 1fr);
+  --d-details-files-cols: minmax(0, 1fr);
+  --d-details-files-gap: var(--d-block-gap);
+  --d-crop-cols: minmax(0, 120px) minmax(min-content, 1fr);
+}
+[data-layout='tv'] {
+  --d-details-saves-cols: minmax(0, 1fr) calc(760px * var(--tv-scale));
+  --d-details-files-gap: calc(12px * var(--tv-scale));
+  --d-crop-cols: calc(336px * var(--tv-scale)) minmax(0, 1fr);
+}
+/* Ridisegno 17: the scenes that open and close a game (not Kit names: r04-g01-scena-di-avvio-d /
+   -p / -t and r04-g14-chiusura-p write them inline): the column under the name, 360 · 320 · 720,
+   and its Progress, 320 · 296 · 720. */
+:root,
+[data-density],
+[data-layout] {
+  --d-start-w: 360px;
+  --d-start-bar-w: 320px;
+}
+[data-density='touch'] {
+  --d-start-w: 320px;
+  --d-start-bar-w: 296px;
+}
+[data-layout='tv'] {
+  --d-start-w: calc(720px * var(--tv-scale));
+  --d-start-bar-w: calc(720px * var(--tv-scale));
+}
+/* The closing strip's place: the Snackbar over the game (16 from the top and the sides) clear of
+   the system's bars and the notch, which come back once the game ends on a phone (#161). */
+:root {
+  --closing-top: calc(var(--spacing-4) + var(--safe-t));
+  --closing-left: calc(var(--spacing-4) + var(--safe-l));
+  --closing-right: calc(var(--spacing-4) + var(--safe-r));
 }

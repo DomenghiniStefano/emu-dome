@@ -77,8 +77,36 @@
   }
 }
 
+/* Ridisegno 23 (pending: not in the Kit, the old design system's sign): something running in the
+   background, its sign fading to `opacity-pulse` and back over 1.1 s (G14's cloud in the top bar).
+   Callers put it under `motion-ok:`. */
+@theme static {
+  --animate-pulse-sign: pulse-sign 1.1s ease-in-out infinite;
+  @keyframes pulse-sign {
+    50% {
+      opacity: var(--opacity-pulse);
+    }
+  }
+}
+
 /* Ridisegno 07: an accent circle not chosen grows a little under the pointer (bundle.css
    `.ed-swatch:not([aria-checked="true"]):hover`, a literal there). Name not in the Kit. */
 :root {
   --scale-swatch-hover: 1.08;
+}
+
+/* Ridisegno 18: «Sfondo animato» around the game (GameSurround): the side background drifts slowly,
+   only a transform, which the compositor moves without repainting; the layer is larger than the
+   window so its edges never show. The old design system's motion, kept (pending: the Kit draws no
+   surround). Name not in the Kit. */
+@theme static {
+  --animate-surround-drift: game-surround-drift 40s ease-in-out infinite alternate;
+  @keyframes game-surround-drift {
+    from {
+      transform: translate(-6%, -4%) rotate(0deg);
+    }
+    to {
+      transform: translate(6%, 4%) rotate(8deg);
+    }
+  }
 }

@@ -13,8 +13,10 @@ export interface OverrideRow {
   name: string
   /** The game's own value. */
   value: string
-  /** «Senza: {value} ({source})»: what the game gets without it, and from where. */
-  without: string
+  /** The level the game gets its value from without its own («Game Boy Advance»). */
+  level: string
+  /** That level and its value: «Per tutti i giochi Game Boy Advance: Leggera». */
+  origin: string
 }
 
 /** A value as the settings pages name it. */
@@ -50,17 +52,32 @@ export function settingValueText(e: SettingEntry, v: SettingValue, { t, te }: Tr
   }
 }
 
-/** Where the value without the game's own comes from, in words. */
-function sourceText(level: GameOverride['withoutLevel'], consoleName: string, { t }: Translator) {
+/** The level the value without the game's own comes from, by its name («Game Boy Advance»,
+ * «Tutti i giochi», «Predefinito»), and the row's line saying it with that value. */
+function levelOf(
+  level: GameOverride['withoutLevel'],
+  consoleName: string,
+  value: string,
+  { t }: Translator,
+): { level: string; origin: string } {
   switch (level) {
     case 'console':
-      return t('details.settings.source.console', { console: consoleName })
+      return {
+        level: consoleName,
+        origin: t('details.settings.origin.console', { console: consoleName, value }),
+      }
     case 'global':
-      return t('details.settings.source.global')
+      return {
+        level: t('settingsUi.scope.global'),
+        origin: t('details.settings.origin.global', { value }),
+      }
     case 'default':
     case 'game':
     case 'session':
-      return t('details.settings.source.default')
+      return {
+        level: t('details.settings.origin.defaultLevel'),
+        origin: t('details.settings.origin.default', { value }),
+      }
   }
 }
 
@@ -91,10 +108,7 @@ export function overrideRows(
         key: o.key,
         name: i18n.t(msg.name(o.key)),
         value: settingValueText(e, o.value, i18n),
-        without: i18n.t('details.settings.without', {
-          value: withoutValue(e, o, i18n),
-          source: sourceText(o.withoutLevel, consoleName, i18n),
-        }),
+        ...levelOf(o.withoutLevel, consoleName, withoutValue(e, o, i18n), i18n),
       },
     ]
   })

@@ -64,15 +64,6 @@ export const ButtonVariant = {
   // A colour to pick (`general.accent`): a round swatch, its fill from the caller's `style`, the
   // chosen one (`aria-checked`) ringed in ink. With ButtonSize.IconSmall and ButtonFade.None.
   Swatch: 'swatch',
-  // A control of the on-screen gamepad (components/touch), the style «Fumé» (`touch.tskin`): no
-  // box of its own, it colours the shape drawn inside it (touch/PadShape.vue, which inherits
-  // `fill` and `stroke`): a fill near the darkest ground and an opaque mid-grey edge, the fill
-  // lighter while pressed or held down (`aria-pressed`, a «hold» button), light letters, no fade
-  // (a press must show at once). The see-through is one opacity on the whole control
-  // (`opacity-legacy-pad`, TouchControl). With the Pad sizes.
-  PadSmoke: 'padSmoke',
-  // The style «Contorno»: no fill, an opaque light edge, a grey fill while pressed.
-  PadOutline: 'padOutline',
   // A section of the phone's tab bar (#29, at the bottom in portrait): muted icon over its name,
   // no fill; the current one (`aria-current="page"`) in accent text. With ButtonSize.PhoneTab.
   PhoneTab: 'phoneTab',
@@ -206,14 +197,6 @@ export const ButtonSize = {
   LinkRow: 'linkRow',
   // A toast's action (G17): control; 44 on the phone (the touch minimum).
   Toast: 'toast',
-  // The on-screen gamepad (components/touch), compact (owner, 2026-11-22): each size is the box
-  // that takes the touch, the shape drawn inside it (touch/PadShape.vue) may be smaller. The
-  // shoulders L / R and the quick menu are as tall as the strip between a DS's screens
-  // (`pad-strip`, 36), the round face buttons 48, Select / Start 60 × 32 (pending tokens).
-  PadShoulder: 'padShoulder',
-  PadMenu: 'padMenu',
-  PadFace: 'padFace',
-  PadSystem: 'padSystem',
   // The C06 touch controls editor's toolbar (Trello #29): a tool with its words (32, the touch
   // minimum on the phone), and one with its icon alone (a square of the same height).
   Tool: 'tool',
@@ -325,10 +308,6 @@ export const buttonVariants = cva(
         [ButtonVariant.Bare]: 'border-0 bg-transparent',
         [ButtonVariant.Swatch]:
           'rounded-full border-0 aria-checked:outline-legacy-ring aria-checked:outline-offset-legacy-swatch aria-checked:outline-legacy-ink aria-checked:outline-solid',
-        [ButtonVariant.PadSmoke]:
-          'border-0 bg-transparent fill-legacy-pad-smoke stroke-legacy-pad-smoke-edge text-legacy-pad-ink transition-none touch-none active:fill-legacy-pad-smoke-held aria-pressed:fill-legacy-pad-smoke-held',
-        [ButtonVariant.PadOutline]:
-          'border-0 bg-transparent fill-none stroke-legacy-pad-outline-edge text-legacy-pad-ink transition-none touch-none active:fill-legacy-pad-outline-held aria-pressed:fill-legacy-pad-outline-held',
         [ButtonVariant.PhoneTab]:
           'border-0 bg-transparent text-legacy-ink-muted aria-[current=page]:text-legacy-accent-text',
         [ButtonVariant.TvTab]:
@@ -403,13 +382,6 @@ export const buttonVariants = cva(
           'h-legacy-control gap-legacy-6 px-legacy-8 py-legacy-0 touch:h-auto touch:min-h-legacy-touch touch:text-legacy-label-lead',
         [ButtonSize.LinkRow]: 'min-h-legacy-link-row gap-legacy-12 px-legacy-12 py-legacy-6',
         [ButtonSize.Toast]: 'h-legacy-control px-legacy-8 touch:h-legacy-touch touch:px-legacy-16',
-        [ButtonSize.PadShoulder]:
-          'relative h-legacy-pad-strip w-legacy-pad-shoulder p-legacy-0 text-legacy-pad-shoulder',
-        [ButtonSize.PadMenu]: 'relative size-legacy-pad-strip p-legacy-0',
-        [ButtonSize.PadFace]:
-          'relative size-legacy-pad-face rounded-full p-legacy-0 text-legacy-pad-face',
-        [ButtonSize.PadSystem]:
-          'relative h-legacy-pad-system-h w-legacy-pad-system p-legacy-0 text-legacy-pad-system',
         [ButtonSize.Tool]:
           'h-legacy-control gap-legacy-6 px-legacy-8 touch:h-legacy-touch touch:px-legacy-12',
         [ButtonSize.ToolIcon]: 'size-legacy-control p-legacy-0 touch:size-legacy-touch',

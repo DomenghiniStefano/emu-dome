@@ -57,6 +57,9 @@ const slots = defineSlots<{
   trail?: () => unknown
   /** Ridisegno 11: the title drawn with parts in bold (the search's found part, `<mark>`). */
   title?: () => unknown
+  /** Ridisegno 23: under the sub (the Cloud's place badge on the phone, frame r10-y02 p); the
+   * caller lays it out (the frame's `display: flex; margin-top: spacing-1`). */
+  below?: () => unknown
 }>()
 
 const interactive = computed(() => props.as !== 'div')
@@ -121,6 +124,7 @@ function guard(e: MouseEvent) {
           ><slot name="title">{{ title }}</slot></ListItemTitle
         >
         <span v-if="sub" data-slot="ed-item__sub" :class="ITEM_SUB">{{ sub }}</span>
+        <slot name="below" />
       </slot>
     </span>
     <span v-if="hasTrail" data-slot="ed-item__trail" :class="itemTrailVariants({ trail })">

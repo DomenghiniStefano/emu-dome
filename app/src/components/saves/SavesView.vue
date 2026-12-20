@@ -2,8 +2,8 @@
 // The Saves section (r08: V01 list, V02 one game, V03 a slot, V05 import, E03 empty): on the
 // left «Salvataggi» with «Importa un salvataggio…», the search and the games that have saves; on
 // the right the chosen game (V02) or the import (V05). No saves at all: E03. The in-game save set
-// aside as unreadable (E04) shows as a Banner over the backups. V06 (two versions) waits for
-// Google Drive sync: saves/ConflictTwoUp.vue is ready for it.
+// aside as unreadable (E04) shows as a Banner over the backups. Two versions of a save from Google
+// Drive (V06 / G04) are the Cloud's: cloud/CloudConflictDialog.vue, outside this section.
 //
 // Saves are named by each library game's `GameId`: games opened from a file outside the library
 // have saves too, but are not listed here (the list is the library's).

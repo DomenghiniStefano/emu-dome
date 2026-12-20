@@ -3,8 +3,26 @@
 // X stops it. The games' two views are cloudGames.ts's. Everything comes from the backend's
 // `CloudStatus` / `CloudGame` / `CloudProgress`: nothing here decides what is synced.
 import type { MessageKey } from '@/i18n/typed'
-import type { CloudGame, CloudPhase, CloudProgress, CloudStatus, ErrorCode, GameId } from '@/emu'
+import type {
+  CloudAccount,
+  CloudGame,
+  CloudPhase,
+  CloudProgress,
+  CloudStatus,
+  ErrorCode,
+  GameId,
+} from '@/emu'
 import type { CoverGame } from '@/components/cover/GameCover.vue'
+
+/** Which Google account is signed in, under «Account Google collegato»: its name and email (one
+ * of them when only one is known, the email once when it is the name too); nothing in streamer
+ * mode (`streamer`) or when neither is known. */
+export function accountLine(account: CloudAccount | null, streamer: boolean): string | null {
+  if (streamer || !account) return null
+  const parts = [account.name, account.email].filter((p): p is string => !!p)
+  const shown = [...new Set(parts)]
+  return shown.length ? shown.join(' · ') : null
+}
 
 /** A transfer running, as the status line names it. */
 export interface TransferLine {
@@ -72,17 +90,6 @@ export function transferKey(t: TransferLine): MessageKey {
  * on (null); a game file by its game. */
 export const cancelTarget = (t: Pick<TransferLine, 'phase' | 'game'>): GameId | null =>
   t.phase === 'syncing' ? null : t.game
-
-/** The letter on the account's round mark («Gestisci»): the first letter of the account's name,
- * else of its email, in capitals; null when Drive said neither (the mark then shows a person). */
-export function accountInitial(account: { name: string | null; email: string | null } | null) {
-  const from = account?.name?.trim() || account?.email?.trim() || ''
-  const first = Array.from(from)[0]
-  return first ? first.toLocaleUpperCase() : null
-}
-
-/** A share of the space bar (0–1) as a CSS width. */
-export const shareWidth = (share: number) => `${Math.min(100, Math.max(0, share * 100))}%`
 
 /** The Drive space bar: shares of the whole space (0–1) and the byte counts its labels show. */
 export interface SpaceBar {
@@ -162,12 +169,50 @@ export function coverOf(g: CloudGame, own: CoverGame | undefined): CoverGame {
     own ?? {
       console: g.console,
       title: g.title,
-      colour: 'var(--legacy-surface-raised)',
+      colour: 'var(--surface-raised)',
       cover: 'generated',
       coverUrl: null,
     }
   )
 }
 
+/** The failures the status card writes out as a title and what to do (r10-y02: E07 offline, E08
+ * access expired, E09 Drive full); any other is its error's own text. */
+export type BannerError = 'offline' | 'expired' | 'full'
+
+export function bannerError(e: ErrorCode): BannerError | null {
+  if (e.code === 'cloudOffline') return 'offline'
+  if (e.code === 'cloudAccessExpired') return 'expired'
+  if (e.code === 'cloudQuotaFull') return 'full'
+  return null
+}
+
 /** A cloud error's identity, for telling it once while it lasts (E07 / E08 / E09). */
 export const errorKey = (e: ErrorCode | null): string | null => (e ? e.code : null)
+
+/** Whether the focus is on the Cloud section's tabs or in their panel (inside `root`), so L1 / R1
+ * moves it to the shown tab: read before the change, while the panel that goes still holds it. */
+export const focusOnTabs = (root: HTMLElement | null, focus: Element | null): boolean =>
+  !!root &&
+  !!focus &&
+  root.contains(focus) &&
+  !!focus.closest('[role="tablist"], [role="tabpanel"]')
+
+/** Whether `focus` is in `block` with no control of the block below it (its last row), so ↓
+ * leaves the block. The block's controls are its buttons, links and fields. */
+export function lastRowOf(block: HTMLElement | null, focus: HTMLElement): boolean {
+  if (!block?.contains(focus)) return false
+  const bottom = focus.getBoundingClientRect().bottom
+  const controls = 'button, a[href], input'
+  const usable = ':not(:disabled):not([aria-disabled="true"])'
+  return ![...block.querySelectorAll<HTMLElement>(`:is(${controls})${usable}`)].some(
+    el => el !== focus && el.getBoundingClientRect().top >= bottom - 2,
+  )
+}
+
+/** The shown panel when the focus is on one of the Cloud section's tabs (inside `root`), for ↓
+ * to enter it; null when the focus is anywhere else. */
+export function panelUnderTab(root: HTMLElement | null, focus: Element | null): HTMLElement | null {
+  if (!root || !focus || !root.contains(focus) || focus.getAttribute('role') !== 'tab') return null
+  return root.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])')
+}

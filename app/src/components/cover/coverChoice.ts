@@ -1,27 +1,32 @@
-// L12 «Scegli la copertina»'s choices (Trello #85): the cover kinds the library knows, with «Da
-// uno screenshot» before «Immagine tua» (the owner's mockup). Both of those make a user cover
-// through «Adatta la copertina»; generated and icon apply at once.
-import type { CoverKind, LibraryGame } from '@/emu'
+// L12 «Scegli la copertina»'s choices (Trello #85; Screens r03 L12): «Generata», the ROM's icon
+// (only when the ROM has one), the user's image the game shows now, then each of this game's
+// screenshots, newest first. Generated and icon apply at once; the image shown now is kept; a
+// screenshot goes on to «Adatta la copertina». One's own new image is the ImagePick's «Scegli
+// un'immagine…», not a choice. Pure.
+import type { GameScreenshot, LibraryGame } from '@/emu'
 import { coverKinds } from '@/components/library/libraryView'
 
-export type CoverChoice = CoverKind | 'screenshot'
+const SHOT = 'shot:'
 
-export function coverChoices(game: Pick<LibraryGame, 'hasIcon'>): CoverChoice[] {
-  const kinds = coverKinds(game).filter(k => k !== 'user')
-  return [...kinds, 'screenshot', 'user']
+/** One option of the ImagePick: a cover kind, or a screenshot by its name. */
+export type CoverChoice = 'generated' | 'icon' | 'user' | `${typeof SHOT}${string}`
+
+export const shotChoice = (name: string): CoverChoice => `${SHOT}${name}`
+
+export function coverChoices(
+  game: Pick<LibraryGame, 'hasIcon' | 'cover'>,
+  shots: readonly Pick<GameScreenshot, 'name'>[],
+): CoverChoice[] {
+  const kinds = coverKinds(game).filter(k => k !== 'user' || game.cover === 'user')
+  return [...kinds, ...shots.map(s => shotChoice(s.name))]
 }
 
-/** Where a choice goes when confirmed. */
-export type ChoiceNext = 'apply' | 'screenshots' | 'pick'
+/** What «Usa questa copertina» does with a choice. */
+export type ChoiceNext =
+  { kind: 'apply'; cover: 'generated' | 'icon' } | { kind: 'keep' } | { kind: 'crop'; shot: string }
 
 export function choiceNext(choice: CoverChoice): ChoiceNext {
-  switch (choice) {
-    case 'screenshot':
-      return 'screenshots'
-    case 'user':
-      return 'pick'
-    case 'generated':
-    case 'icon':
-      return 'apply'
-  }
+  if (choice === 'generated' || choice === 'icon') return { kind: 'apply', cover: choice }
+  if (choice === 'user') return { kind: 'keep' }
+  return { kind: 'crop', shot: choice.slice(SHOT.length) }
 }

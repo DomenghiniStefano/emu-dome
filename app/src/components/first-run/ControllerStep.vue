@@ -10,7 +10,7 @@ import { TesterCard, type TesterPress } from '@/design-system/components/tester-
 import type { PadInfo, Pos } from '@/emu'
 import { gamepadName } from '@/i18n/labels'
 import { AB_LAYOUTS, type AbLayout } from '@/lib/controls'
-import { testerKeys } from './testerKeys'
+import { testerKeys } from '@/components/controls/testerKeys'
 
 const props = defineProps<{
   pad: PadInfo

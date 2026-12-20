@@ -9,7 +9,6 @@ import type {
   SettingsSchema,
   SettingValue,
 } from '@/emu'
-import type { ConflictVersion } from '@/components/saves/conflict'
 
 export const ALL_LEVELS: SettingLevel[] = ['default', 'global', 'console', 'game', 'session']
 export const GLOBAL_ONLY: SettingLevel[] = ['default', 'global']
@@ -242,21 +241,3 @@ export const GAMES = {
   }),
   gb: game({ id: 'gb:00ff00ff', console: 'gb', title: 'Tiny Tetromino', colour: '#4f6b2e' }),
 }
-
-const NOW = Date.UTC(2026, 10, 22, 18, 40)
-export const CONFLICT: [ConflictVersion, ConflictVersion] = [
-  {
-    device: 'Questo computer',
-    savedAt: NOW - 3 * 3600_000,
-    playTimeSecs: 3600 * 12 + 600,
-    size: 131_072,
-    thumbUrl: THUMB_GBA,
-  },
-  {
-    device: 'Galaxy A71',
-    savedAt: NOW - 20 * 60_000,
-    playTimeSecs: null,
-    size: 131_072,
-    thumbUrl: null,
-  },
-]

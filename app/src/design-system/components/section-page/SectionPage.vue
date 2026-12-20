@@ -12,7 +12,7 @@
 // and shows its own title on the phone too, since the top bar says the section's. `as`: its
 // element, `div` inside a page that is already the `main`.
 import type { HTMLAttributes } from 'vue'
-import { computed, useId, useSlots } from 'vue'
+import { useId, useSlots } from 'vue'
 import { cn } from '@/design-system/lib/cn'
 import { Link, LinkPlacement } from '@/design-system/components/link'
 import {
@@ -48,14 +48,17 @@ const props = withDefaults(
 defineEmits<{ back: [] }>()
 const slots = useSlots()
 const titleId = useId()
-const titleOnly = computed(() => !props.lead && !slots.actions)
-const headClass = computed(() =>
-  cn(
+// Ridisegno 23: read at every render, not cached: `useSlots()` is not reactive, so a computed kept
+// the head of the first render when a screen gives `actions` only in some layouts (the Cloud's
+// account line: in the head on the desktop, a row of the page on the phone).
+const headClass = () => {
+  const titleOnly = !props.lead && !slots.actions
+  return cn(
     PAGE_HEAD,
-    titleOnly.value && !props.back && PAGE_HEAD_TITLE_ONLY,
-    titleOnly.value && props.tabTitle && PAGE_HEAD_TAB,
-  ),
-)
+    titleOnly && !props.back && PAGE_HEAD_TITLE_ONLY,
+    titleOnly && props.tabTitle && PAGE_HEAD_TAB,
+  )
+}
 </script>
 
 <template>
@@ -74,7 +77,7 @@ const headClass = computed(() =>
       @click="$emit('back')"
       >{{ back }}</Link
     >
-    <div data-slot="ed-page__head" :class="headClass">
+    <div data-slot="ed-page__head" :class="headClass()">
       <div>
         <h1
           :id="titleId"

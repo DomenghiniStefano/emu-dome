@@ -91,6 +91,33 @@ describe('E12: slower than normal', () => {
     expect(sample(slow(f), true, SLOW_MS * 5)).toBe('slow')
   })
 
+  it('back at speed for SLOW_MS is recovered; a moment back is not, and a new episode is slow again', () => {
+    let f = 0
+    sample(slow(f++), true, 0)
+    expect(sample(slow(f++), true, SLOW_MS)).toBe('slow')
+    // A blink at speed, then slow again: still the same episode.
+    expect(sample(stats(f++), true, SLOW_MS + 1000)).toBeNull()
+    expect(sample(slow(f++), true, SLOW_MS + 2000)).toBeNull()
+    expect(sample(stats(f++), true, SLOW_MS + 3000)).toBeNull()
+    expect(sample(stats(f++), true, 2 * SLOW_MS + 2999)).toBeNull()
+    expect(sample(stats(f++), true, 2 * SLOW_MS + 3000)).toBe('recovered')
+    expect(sample(stats(f++), true, 4 * SLOW_MS)).toBeNull()
+    // Slow again: a new episode.
+    sample(slow(f++), true, 5 * SLOW_MS)
+    expect(sample(slow(f), true, 6 * SLOW_MS)).toBe('slow')
+  })
+
+  it('a pause does not count towards the recovery', () => {
+    let f = 0
+    sample(slow(f++), true, 0)
+    expect(sample(slow(f++), true, SLOW_MS)).toBe('slow')
+    sample(stats(f++), true, SLOW_MS + 1)
+    expect(sample(stats(f++), false, 3 * SLOW_MS)).toBeNull()
+    sample(stats(f++), true, 3 * SLOW_MS + 1)
+    expect(sample(stats(f++), true, 4 * SLOW_MS)).toBeNull()
+    expect(sample(stats(f), true, 4 * SLOW_MS + 1)).toBe('recovered')
+  })
+
   it('a moment back at speed starts the count again', () => {
     let f = 0
     sample(slow(f++), true, 0)

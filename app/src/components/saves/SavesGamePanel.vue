@@ -25,6 +25,7 @@ import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { List, ListItem } from '@/design-system/components/list'
 import { SlotTiles } from '@/design-system/components/slot-tile'
 import { focusInitial } from '@/nav'
+import { focusNeighbourSlot } from './savesFocus'
 import { coverOf } from './savesModel'
 import SaveSlot from './SaveSlot.vue'
 import SavesPanel, { type PanelForm } from './SavesPanel.vue'
@@ -91,15 +92,7 @@ watch(
     await nextTick()
     const el = root.value
     if (!el) return
-    const tiles = [...el.querySelectorAll<HTMLElement>('[data-save-slot]')]
-    const at = tiles.findIndex(x => x.dataset.saveSlot === String(slot))
-    const withActions = (x: HTMLElement) => x.querySelector<HTMLElement>('button')
-    const next =
-      tiles.slice(at + 1).find(withActions) ??
-      tiles.slice(0, Math.max(at, 0)).reverse().find(withActions)
-    const button = next ? withActions(next) : null
-    if (button) button.focus()
-    else focusInitial(el)
+    if (!focusNeighbourSlot(el, slot)) focusInitial(el)
   },
 )
 </script>

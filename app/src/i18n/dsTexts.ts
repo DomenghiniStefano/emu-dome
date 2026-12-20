@@ -11,7 +11,7 @@ export const dsTexts = (): DsTexts => ({
   captureListening: t('ds.capture.listening'),
   captureChange: t('ds.capture.change'),
   captureCancelKeyboard: t('ds.capture.cancelKeyboard'),
-  captureCancelController: t('ds.capture.cancelController'),
+  captureCancelController: t('ds.capture.cancelController', { key: '{key}' }),
   // Ridisegno 05: the overlays.
   close: t('ds.overlay.close'),
   bannersMore: (n: number) => t('ds.banners.more', { n }, n),
@@ -21,6 +21,7 @@ export const dsTexts = (): DsTexts => ({
   settingResetName: t('ds.setting.resetName', { name: '{name}' }),
   bindHeadGame: t('ds.bind.head.game'),
   bindHeadController: t('ds.bind.head.controller'),
+  bindHeadKeyboard: t('ds.bind.head.keyboard'),
   bindHeadAction: t('ds.bind.head.action'),
   bindHeadKey: t('ds.bind.head.key'),
   bindListening: t('ds.bind.listening'),

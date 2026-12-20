@@ -1,6 +1,7 @@
 // The d-pad's drawing (owner, 2026-11-22): one cross-shaped piece with an arrow in each arm, in
-// the d-pad box's CSS pixels (spacing.css `dpad`, 116). Pure: TouchDpad.vue draws it, the
-// direction under the finger is dpad.ts's (the whole box takes the touch, diagonals included).
+// the d-pad box's CSS pixels (spacing.css `dpad`, 116). Pure: the input display draws it (the
+// touch controls draw the design system's PadDpad); the direction under the finger is dpad.ts's
+// (the whole box takes the touch, diagonals included).
 import type { Button as GameButton } from '@/emu'
 
 export type Point = readonly [x: number, y: number]
@@ -71,9 +72,9 @@ export const DPAD_CROSS = roundedPolygon(
   ],
 )
 
-/** A shoulder button's outline, 84 × 26 centred in its 84 × 36 box (PadShape.vue, the input
- * display): outer top corner 12, the others 3 (L's outer side is its left; R is the same path
- * mirrored), the edge kept inside the box. */
+/** A shoulder button's outline, 84 × 26 centred in its 84 × 36 box (the input display): outer
+ * top corner 12, the others 3 (L's outer side is its left; R is the same path mirrored), the edge
+ * kept inside the box. */
 export const SHOULDER_BOX = { width: 84, height: 36 } as const
 export const SHOULDER = (() => {
   const [x0, x1, y0, y1, R, r] = [DPAD_EDGE / 2, 84 - DPAD_EDGE / 2, 5, 31, 12, 3]

@@ -28,7 +28,7 @@ const there = [
   { label: 'Dimensione', value: '128 kB' },
 ]
 const later: DialogAction[] = [
-  { label: 'Decidi dopo', emphasis: ButtonEmphasis.Low, run: () => {} },
+  { label: 'Decidi dopo', emphasis: ButtonEmphasis.Low, first: true, run: () => {} },
 ]
 const device = () =>
   is(KitDensity.Desktop)
@@ -65,6 +65,15 @@ const device = () =>
       <span :class="cap"
         >Le due versioni una accanto all’altra (sul telefono una sotto l’altra), senza immagine, con
         i dati che servono a scegliere; «Più recente» come Badge neutro; nessuna Principale</span
+      >
+    </div>
+    <div :class="ex">
+      <SaveConflict :style="is(KitDensity.Touch) ? w(360) : w(720)">
+        <SaveConflictSide :name="device()" :facts="here" disabled />
+        <SaveConflictSide name="Telefono di Giulia" newest :facts="there" busy />
+      </SaveConflict>
+      <span :class="cap"
+        >busy / disabled: la scelta inviata a Google Drive gira, l’altra aspetta (Cloud, G04)</span
       >
     </div>
   </section>

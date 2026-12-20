@@ -56,13 +56,14 @@ describe('BindingRow', () => {
     expect(root.querySelector('[aria-live="polite"]')!.textContent).toBe('')
   })
 
-  it('on a controller the listening is cancelled with Home', async () => {
+  it('on a controller the listening is cancelled with the back button held', async () => {
     const root = await scope(() => [
       h(BindingRow, { title: 'Start', listening: true, controller: true }),
+      h(BindingRow, { title: 'Select', listening: true, controller: true, cancelKey: 'A' }),
     ])
-    expect(root.querySelector('[data-slot="ed-setting__origin"]')!.textContent).toBe(
-      'Home to cancel',
-    )
+    expect(
+      [...root.querySelectorAll('[data-slot="ed-setting__origin"]')].map(e => e.textContent),
+    ).toEqual(['Hold B to cancel', 'Hold A to cancel'])
   })
 
   it('the field is named by the row and its content, described by its states', async () => {
@@ -193,6 +194,7 @@ describe('BindingHead', () => {
   it('says the Kit pair of its kind', async () => {
     const root = await scope(() => [
       h(BindingHead, { kind: BindingHeadKind.Game }),
+      h(BindingHead, { kind: BindingHeadKind.GameKeyboard }),
       h(BindingHead, { kind: BindingHeadKind.Shortcuts }),
     ])
     expect(
@@ -201,6 +203,7 @@ describe('BindingHead', () => {
       ),
     ).toEqual([
       ['In the game', 'On the controller'],
+      ['In the game', 'On the keyboard'],
       ['Action', 'Key'],
     ])
   })

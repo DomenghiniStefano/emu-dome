@@ -67,6 +67,13 @@ describe('initialAction', () => {
     expect(initialAction([lose])?.action).toBe(lose)
     expect(initialAction([{ ...lose, disabled: true }])).toBeUndefined()
   })
+
+  it('an action marked `first` is the safe one, over the High; not while unavailable', () => {
+    const later = act('Decidi dopo', { first: true })
+    const high = act('Usa questa copertina', { emphasis: ButtonEmphasis.High })
+    expect(initialAction([later, high])).toEqual({ action: later, why: 'safe' })
+    expect(initialAction([{ ...later, disabled: true }, high])?.action).toBe(high)
+  })
 })
 
 // A screen (its own nav scope, `back` spied) with an opener and the Dialog.
@@ -186,6 +193,54 @@ describe('Dialog', () => {
     expect(exit).not.toHaveBeenCalled()
     expect(screenBack).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(button('Usa il backup'))
+  })
+
+  // A press on the scrim: Reka reads a pointerdown outside the panel.
+  const scrim = async () => {
+    await new Promise(r => setTimeout(r, 10))
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    await settle()
+  }
+
+  it('a press on the scrim is the way out of a Dialog away from the game', async () => {
+    const { open, exit } = await screen({ actions: [cancel()] })
+    await scrim()
+    expect(exit).toHaveBeenCalledTimes(1)
+    expect(open.value).toBe(false)
+  })
+
+  it('Ridisegno 17: overGame stays open on Esc and on the scrim; B is still its way out', async () => {
+    const { open, exit } = await screen({ overGame: true, actions: [cancel()] })
+    const esc = () =>
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          code: 'Escape',
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    esc()
+    await scrim()
+    expect(open.value).toBe(true)
+    expect(exit).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(button('Annulla'))
+    dispatchNav('back')
+    await settle()
+    expect(exit).toHaveBeenCalledTimes(1)
+    expect(open.value).toBe(false)
+  })
+
+  it('Ridisegno 17: the texts slot sits in the titles column and describes the Dialog', async () => {
+    await screen(
+      { text: undefined, actions: [cancel()] },
+      { texts: () => [h('p', 'Pocket Quest Advance.gba'), h('p', 'Il file non si legge.')] },
+    )
+    const dialog = document.querySelector('[role="dialog"]')!
+    const texts = document.querySelector('[data-slot="ed-dialog__texts"]')!
+    expect(texts.parentElement?.dataset.slot).toBe('ed-dialog__titles')
+    expect(dialog.getAttribute('aria-describedby')).toBe(texts.id)
+    expect(texts.textContent).toContain('Il file non si legge.')
   })
 
   it('Ridisegno 26: a busy action turns and drops a second press', async () => {

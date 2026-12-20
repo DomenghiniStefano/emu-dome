@@ -275,6 +275,7 @@ const hints = computed(() =>
       :back="back"
       :device="device"
       :rail="rail"
+      :game="details !== null"
       @back="up('settings')"
     >
       <template #nav>

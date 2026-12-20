@@ -13,6 +13,9 @@
 // item); else the High; else the body's first control (a Popover's switches, never its
 // «Ripristina» first); else the first available action; never one that loses something beside a
 // safe one: then the panel itself (named by its title). When every action loses, the first one.
+//
+// Ridisegno 17: `overGame`, a Dialog over the game: Esc opens the quick menu there, and a stray
+// press on the scrim never chooses, so neither closes the Dialog (B and the × still do).
 import { ref } from 'vue'
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot } from 'reka-ui'
 import type { NoteTone } from '@/design-system/components/field'
@@ -36,6 +39,7 @@ const props = withDefaults(
     stack?: boolean
     note?: string
     noteTone?: NoteTone
+    overGame?: boolean
   }>(),
   { tone: DialogTone.Neutral, icon: true, size: DialogSize.Normal },
 )
@@ -48,9 +52,10 @@ function exit() {
   emit('exit')
   open.value = false
 }
+// Esc and a press outside: the way out, except over the game.
 function outside(e: Event) {
   e.preventDefault()
-  exit()
+  if (!props.overGame) exit()
 }
 
 // With no text the body describes it (DialogPanel gives it the text's id); with neither, Reka's
@@ -95,7 +100,7 @@ function onClose(e: Event) {
           as-child
           :role="tone === DialogTone.Neutral ? 'dialog' : 'alertdialog'"
           aria-modal="true"
-          v-bind="text || $slots.default ? {} : NO_DESCRIPTION"
+          v-bind="text || $slots.default || $slots.texts ? {} : NO_DESCRIPTION"
           @open-auto-focus="onOpen"
           @close-auto-focus="onClose"
           @escape-key-down="outside"
@@ -117,6 +122,7 @@ function onClose(e: Event) {
             @exit="exit"
           >
             <template v-if="$slots.thumb" #thumb><slot name="thumb" /></template>
+            <template v-if="$slots.texts" #texts><slot name="texts" /></template>
             <template v-if="$slots.default" #default><slot /></template>
           </DialogPanel>
         </DialogContent>

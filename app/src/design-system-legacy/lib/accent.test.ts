@@ -13,7 +13,7 @@ import {
   MIN_TEXT,
   SURFACES,
 } from './accent'
-import { contrast, over } from './colour'
+import { contrast, over } from '@/design-system/lib/colour'
 
 const AMBER = '#faa40f'
 const VIOLET = '#7152f7'
