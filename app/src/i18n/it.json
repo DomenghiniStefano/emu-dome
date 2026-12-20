@@ -3398,6 +3398,7 @@
   },
   "screenEditor": {
     "title": "Disposizione degli schermi",
+    "label": "Disposizione degli schermi: {console}",
     "lead": "Trascina uno schermo per spostarlo, l’angolo per ridimensionarlo.",
     "startFrom": "Parti da",
     "start": {
@@ -3408,11 +3409,11 @@
     },
     "screen": {
       "top": "Schermo superiore",
-      "bottom": "Schermo touch"
+      "bottom": "Schermo inferiore"
     },
     "short": {
       "top": "Superiore",
-      "bottom": "Touch"
+      "bottom": "Inferiore"
     },
     "field": {
       "x": "Da sinistra (%)",
@@ -3422,15 +3423,13 @@
     },
     "keep": "Mantieni le proporzioni",
     "snap": "Aggancia alla griglia",
-    "front": "In primo piano",
+    "front": "Sopra",
     "appliesTo": "Si applica a",
     "thisGame": "Solo questo gioco",
     "cancel": "Annulla",
     "save": "Salva",
     "collapse": "Riduci",
     "expand": "Mostra le opzioni",
-    "width": "{n}% di larghezza",
-    "hintsLabel": "Comandi dell’editor",
     "hint": {
       "pick": "Scegli lo schermo",
       "move": "Sposta",
@@ -3444,7 +3443,7 @@
       "pageUp": "PagSu",
       "pageDown": "PagGiù",
       "arrows": "Frecce",
-      "shiftArrows": "Maiusc + Frecce"
+      "shift": "Maiusc"
     }
   },
   "storage": {

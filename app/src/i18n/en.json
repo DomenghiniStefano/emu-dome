@@ -3398,6 +3398,7 @@
   },
   "screenEditor": {
     "title": "Screen layout",
+    "label": "Screen layout: {console}",
     "lead": "Drag a screen to move it, its corner to resize it.",
     "startFrom": "Start from",
     "start": {
@@ -3408,11 +3409,11 @@
     },
     "screen": {
       "top": "Top screen",
-      "bottom": "Touch screen"
+      "bottom": "Bottom screen"
     },
     "short": {
       "top": "Top",
-      "bottom": "Touch"
+      "bottom": "Bottom"
     },
     "field": {
       "x": "From the left (%)",
@@ -3422,15 +3423,13 @@
     },
     "keep": "Keep the proportions",
     "snap": "Snap to the grid",
-    "front": "In front",
+    "front": "On top",
     "appliesTo": "Applies to",
     "thisGame": "This game only",
     "cancel": "Cancel",
     "save": "Save",
     "collapse": "Collapse",
     "expand": "Show the options",
-    "width": "{n}% wide",
-    "hintsLabel": "Editor controls",
     "hint": {
       "pick": "Choose the screen",
       "move": "Move",
@@ -3444,7 +3443,7 @@
       "pageUp": "PgUp",
       "pageDown": "PgDn",
       "arrows": "Arrows",
-      "shiftArrows": "Shift + Arrows"
+      "shift": "Shift"
     }
   },
   "storage": {

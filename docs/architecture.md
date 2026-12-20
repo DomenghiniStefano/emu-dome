@@ -769,8 +769,10 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          screen-editor (C09, Trello #28: ScreenEditor over the game at its real size, from
                          G09 and from the `screens.custom` row; a row with no console it has layouts
                          for asks for one first, settings/LayoutConsoleChooser + layoutEditors.ts, #111,
-                         for C06 too; from Settings the theme's flat ground as C06, the snapping grid
-                         not drawn; the panel keeps the side it opened on unless the selected screen
+                         for C06 too; from Settings the `surface` ground, on a computer with the
+                         snapping grid drawn while snapping is on (`bg-editor-grid`); the panel
+                         EditorPanel a PopoverPanel, folded into EditorFolded, the keys in EditorHints
+                         (a Card with a ButtonBar, C06's too); the panel keeps the side it opened on unless the selected screen
                          would be wholly under it, never moved by «Parti da»; useScreenEditor the state,
                          the live preview at the Session level and the steps; screenEditor.ts the
                          geometry, pure, tested; the resize handle of both editors, a touch target outside the
