@@ -206,6 +206,7 @@ const fade = computed(() => (gesturing.value ? 'pointer-events-none opacity-0' :
         v-if="editor.handle.value"
         :x="editor.handle.value.x"
         :y="editor.handle.value.y"
+        :corner="editor.handle.value.corner"
         @press="editor.pressHandle"
       />
 

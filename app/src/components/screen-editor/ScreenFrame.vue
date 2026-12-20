@@ -10,7 +10,7 @@ import { computed } from 'vue'
 import type { CustomScreen } from '@/emu'
 import { Badge } from '@/design-system/components/badge'
 import ResizeHandle from './ResizeHandle.vue'
-import { handleAt } from './resizeHandle'
+import { cornerIn, handleAt } from './resizeHandle'
 import { SCREEN_ATTR } from './screenEditor'
 
 const props = defineProps<{
@@ -48,12 +48,9 @@ const handle = computed(() => {
   const { x, y, w, h } = props.screen
   const { width, height } = props.area
   const rect = { x: x * width, y: y * height, w: w * width, h: h * height }
-  const at = handleAt(rect, { w: width, h: height }, undefined, props.panel ?? null)
-  const corner = {
-    x: Math.min(rect.x + rect.w, width) - at.x,
-    y: Math.min(rect.y + rect.h, height) - at.y,
-  }
-  return { x: at.x - rect.x, y: at.y - rect.y, corner }
+  const area = { w: width, h: height }
+  const at = handleAt(rect, area, undefined, props.panel ?? null)
+  return { x: at.x - rect.x, y: at.y - rect.y, corner: cornerIn(rect, area, at) }
 })
 </script>
 

@@ -30,7 +30,7 @@ import {
 import type { ErrorSink } from '@/i18n/labels'
 import { NO_INSET } from '@/components/game/inset'
 import { snapMove, type SnapLine, type SnapTarget } from './snapAlign'
-import { handleAt } from '@/components/screen-editor/resizeHandle'
+import { cornerIn, handleAt } from '@/components/screen-editor/resizeHandle'
 import { SCREEN_ATTR } from '@/components/screen-editor/screenEditor'
 import { latest } from '@/lib/latest'
 import { canRedo, canUndo, commit, historyOf, redo, undo, type History } from './editorHistory'
@@ -571,10 +571,11 @@ export function useTouchEditor(o: TouchEditorOptions) {
     const box = boxOf(c.id)
     const w = (box.w * c.size) / 100
     const h = (box.h * c.size) / 100
-    return handleAt(
-      { x: c.x * width - w / 2, y: c.y * height - h / 2, w, h },
-      { w: width, h: height },
-    )
+    const rect = { x: c.x * width - w / 2, y: c.y * height - h / 2, w, h }
+    const room = { w: width, h: height }
+    const at = handleAt(rect, room)
+    // The square on the control's corner even where the hit area moved inside (review 20).
+    return { ...at, corner: cornerIn(rect, room, at) }
   })
 
   // ---- The controller and the keyboard (every menu works with them) ----

@@ -64,6 +64,14 @@ export function handleAt(
   return preferred
 }
 
+/** Where the element's bottom-right corner (clamped to the area) falls inside the handle's hit
+ * area at `at`, from its top-left: the place of the handle's 12 px square, which marks the corner
+ * wherever `handleAt` put the hit area (outside the corner, or moved inside at the area's edge). */
+export const cornerIn = (rect: Rect, area: Size, at: Point): Point => ({
+  x: Math.min(rect.x + rect.w, area.w) - at.x,
+  y: Math.min(rect.y + rect.h, area.h) - at.y,
+})
+
 /** A `hit` square at `at` overlaps `r`. */
 function meets(at: Point, hit: number, r: Rect): boolean {
   return at.x < r.x + r.w && at.x + hit > r.x && at.y < r.y + r.h && at.y + hit > r.y
