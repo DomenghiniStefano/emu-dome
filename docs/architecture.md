@@ -1084,7 +1084,9 @@ before changing it, and keep it current in the same commit.
     become `emu://nav` steps with key repeat (400 ms, then every 120 ms; a repeat is `Action::NavRepeat`,
     which nav.ts drops where the focus is in a `data-nav-once` part: the sections' bar, a TV row whose
     ◀ ▶ change a value in place; a stick direction goes off only `STICK_RELEASE_MARGIN` under
-    `pad.stickdpad`, so a stick near it does not flicker presses); L1 / R1 `prev` / `next`, X `more`,
+    `pad.stickdpad`, so a stick near it does not flicker presses); L1 / R1 `prev` / `next` (a scope's
+    `tab`: tabs, TV's sections), L2 / R2 `prevLevel` / `nextLevel` (a scope's `level`: the Settings
+    scope bar; in game they stay the game's, L3 + L2 / R2 Rewind and the held fast forward), X `more`,
     Select `select`, Y `search` (the shell opens the search everywhere, X01: a scope's `search` handler,
     bubbling like `back`), and the right stick past `pad.stickdpad` (`PadInput::stick`) `stickUp` /
     `stickDown` / `stickLeft` / `stickRight`, repeating like the d-pad (the C09 screens editor's own steps).
