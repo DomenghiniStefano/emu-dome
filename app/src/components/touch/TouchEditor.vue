@@ -286,7 +286,7 @@ const fade = computed(() => (gesturing.value ? 'pointer-events-none opacity-0' :
         class="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center transition-opacity duration-fast"
         :class="fade"
       >
-        <EditorHints :pick="t('touch.editor.hint.pick')" />
+        <EditorHints :pick="t('touch.editor.hint.pick')" :fold="t('touch.editor.hint.fold')" />
       </div>
     </section>
   </Teleport>

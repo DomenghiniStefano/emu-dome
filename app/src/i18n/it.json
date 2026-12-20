@@ -748,7 +748,8 @@
       "discard": "Esci senza salvare",
       "save": "Salva",
       "hint": {
-        "pick": "Scegli il comando"
+        "pick": "Scegli il comando",
+        "fold": "Riduci o mostra gli strumenti"
       }
     }
   },
@@ -3433,6 +3434,7 @@
     "width": "{n}% di larghezza",
     "hint": {
       "pick": "Scegli lo schermo",
+      "fold": "Riduci o mostra le opzioni",
       "move": "Sposta",
       "resize": "Ridimensiona",
       "save": "Salva",
