@@ -238,16 +238,52 @@ function score(from: DOMRect, to: DOMRect, dir: Direction): number | null {
   return Math.max(0, along) + side * 2 + offset * 0.01
 }
 
+type Scored = { el: HTMLElement; to: DOMRect; s: number }
+
+/** A line ◀ ▶ stay in while it has something that way, and that ↑ ↓ reach before the next one in
+ * line (marked by attribute, never by component): a setting's row, the scope bar's lines. */
+const NAV_ROW = '[data-nav-row]'
+
 /** The nearest element of `within` in `dir` from `from`, or null. */
 function nearest(from: HTMLElement, rect: DOMRect, dir: Direction, within: HTMLElement) {
-  const scored: { el: HTMLElement; s: number }[] = []
+  const scored: Scored[] = []
   for (const el of candidates(within)) {
     if (el === from) continue
-    const s = score(rect, el.getBoundingClientRect(), dir)
-    if (s !== null) scored.push({ el, s })
+    const to = el.getBoundingClientRect()
+    const s = score(rect, to, dir)
+    if (s !== null) scored.push({ el, to, s })
   }
   scored.sort((a, b) => a.s - b.s)
-  return scored.find(c => shown(c.el))?.el ?? null
+  const live = scored.filter(c => shown(c.el))
+  if (dir === 'up' || dir === 'down') {
+    const line = nearerLine(rect, live, dir)
+    if (line) return line
+  }
+  return live[0]?.el ?? null
+}
+
+/**
+ * ↑ / ↓: the best element in line (no sideways gap) loses to one lying entirely before it along
+ * the direction, the nearest of those (Android FocusFinder's `beamBeats`). A settings row keeps
+ * its control on the right and its text on the left: ↓ from the left column reaches the next
+ * line's control before the next left-aligned element further down.
+ */
+function nearerLine(from: DOMRect, live: Scored[], dir: 'up' | 'down'): HTMLElement | null {
+  const inLine = live.find(c => gap(from.left, from.right, c.to.left, c.to.right) === 0)
+  if (!inLine) return null
+  const along = (c: Scored) => (dir === 'down' ? c.to.top - from.bottom : from.top - c.to.bottom)
+  const side = (c: Scored) => gap(from.left, from.right, c.to.left, c.to.right)
+  // Past `from` (not beside it, which the score's slack lets in), before the one in line, and in a
+  // line marked `data-nav-row`: elsewhere (two columns of cards side by side) ↓ would zigzag
+  // between the columns (kit-nav «ds radio», the Kit's choice cards beside another section's).
+  const before = live.filter(
+    c =>
+      along(c) >= 0 &&
+      (dir === 'down' ? c.to.bottom <= inLine.to.top : c.to.top >= inLine.to.bottom) &&
+      c.el.closest(NAV_ROW) !== null,
+  )
+  before.sort((a, b) => along(a) - along(b) || side(a) - side(b))
+  return before[0]?.el ?? null
 }
 
 /**
@@ -275,8 +311,14 @@ function move(root: HTMLElement, dir: Direction) {
   if (!from) return focusInitial(root)
   if (gridStep(from, dir)) return
   const rect = from.getBoundingClientRect()
+  // ◀ ▶ look in the element's own line first (`data-nav-row`: a setting's row, whose «Ripristina»
+  // sits under its name and its control at the top right), then in its scroll box, then anywhere.
+  const line = dir === 'left' || dir === 'right' ? from.closest<HTMLElement>(NAV_ROW) : null
   const box = scrollBox(from, root)
-  const to = (box && nearest(from, rect, dir, box)) ?? nearest(from, rect, dir, root)
+  const to =
+    (line && root.contains(line) && nearest(from, rect, dir, line)) ||
+    (box && nearest(from, rect, dir, box)) ||
+    nearest(from, rect, dir, root)
   focus(entering(to, from))
 }
 

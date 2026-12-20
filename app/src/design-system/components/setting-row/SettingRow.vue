@@ -238,6 +238,7 @@ function stepChoice(dir: -1 | 1): boolean {
     :is="as"
     ref="row"
     data-slot="ed-setting"
+    data-nav-row
     :data-nav-once="continuous ? undefined : 'x'"
     :for="as === 'label' ? ids.control : undefined"
     :class="
