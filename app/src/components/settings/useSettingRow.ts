@@ -1,5 +1,5 @@
-// The words and options of one setting row (SettingRow): its name, its description at this level
-// (why it is locked, the live data some rows show in a neutral form), its button's text and the
+// The words and options of one setting row (SettingRow): its name, its description (the live
+// data some rows show in a neutral form), why it is locked at this level, its button's text and the
 // options this device offers. The state itself is settingRowModel.ts's.
 import { computed, onMounted, ref, watch, type ComputedRef } from 'vue'
 import { backendKey, useI18n } from '@/i18n/typed'
@@ -26,7 +26,6 @@ import { useKeysShown } from '@/composables/useKeysShown'
 import { UPDATE_ROWS, updateLine } from '@/lib/updates'
 import {
   chosenFileName,
-  descNotes,
   hasRuntimeOptions,
   offeredOptions,
   optionUnavailable,
@@ -65,8 +64,6 @@ export interface SettingRowInput {
   scoped: boolean
   /** The console of the scope being edited: a row its emulator cannot honour is locked. */
   console?: ConsoleId | null
-  /** The page says once why its «Tutti i giochi» rows are grey: the row keeps its description. */
-  lockNote?: boolean
 }
 
 export function useSettingRow(props: SettingRowInput) {
@@ -197,15 +194,18 @@ export function useSettingRow(props: SettingRowInput) {
         return plainDesc(k)
     }
   })
-  /** The description at this level: why it is locked first, «Arriva…» after when not wired. */
-  const desc = computed(() => {
-    const { reason, notYet } = descNotes(state.value, !!props.lockNote)
-    const own = reason ? `${t(reason)} ${baseDesc.value}`.trim() : baseDesc.value
-    // An option this console's games cannot use says why, beside the row's own words.
-    const whys = options.value.flatMap(o => (o.why ? [o.why] : []))
-    const withWhys = [own, ...whys].join(' ')
-    return notYet ? `${withWhys} ${t('settingsUi.notYet')}` : withWhys
-  })
+  /** The description: the row's own words, then why an option this console's games cannot use is
+   * unavailable. Why the row is locked goes after its lock (`locked`), «Prossimamente» in its
+   * Badge (SettingRow `soon`). */
+  const desc = computed(() =>
+    [baseDesc.value, ...options.value.flatMap(o => (o.why ? [o.why] : []))]
+      .filter(Boolean)
+      .join(' '),
+  )
+  /** Why it cannot change at this level, after the lock; undefined when it can. */
+  const locked = computed(() => (state.value.reason ? t(state.value.reason) : undefined))
+  /** Not there yet and nothing else locks it: «Prossimamente». */
+  const soon = computed(() => state.value.notYet && !state.value.reason)
 
   /** A file row with no file chosen says so beside its button («Nessuna immagine scelta»). */
   const noneKey = computed(() => backendKey(`settings.${key.value}.value.none`))
@@ -308,6 +308,8 @@ export function useSettingRow(props: SettingRowInput) {
     state,
     name,
     desc,
+    locked,
+    soon,
     noFile,
     fileName,
     fileState,

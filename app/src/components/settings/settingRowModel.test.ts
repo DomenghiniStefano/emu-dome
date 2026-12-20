@@ -5,8 +5,6 @@ import {
   cardPreview,
   chosenFileName,
   chosenList,
-  descNotes,
-  levelTag,
   hasRuntimeOptions,
   offeredOptions,
   onlyHere,
@@ -178,41 +176,6 @@ describe('chosenFileName', () => {
     expect(chosenFileName('')).toBe('')
     expect(chosenFileName(null)).toBe('')
     expect(chosenFileName(true)).toBe('')
-  })
-})
-
-describe('levelTag', () => {
-  it('has one tag for each reason levelsReason gives, none for any other', () => {
-    expect(levelTag('settingsUi.lockedForGame')).toBe('settingsUi.lockTag.forGame')
-    expect(levelTag('settingsUi.lockedForConsole')).toBe('settingsUi.lockTag.forConsole')
-    expect(levelTag('settingsUi.lockedScoped')).toBe('settingsUi.lockTag.scoped')
-    expect(levelTag('settingsUi.lockedGlobal')).toBe('settingsUi.lockTag.global')
-    expect(levelTag('settingsUi.lockedDesktop')).toBeNull()
-    expect(levelTag(null)).toBeNull()
-  })
-
-  it('takes a tagged reason out of the description when the page says it once', () => {
-    const game = { reason: 'settingsUi.lockedForGame' as const, notYet: false }
-    expect(descNotes(game, true).reason).toBeNull()
-    expect(descNotes(game, false).reason).toBe('settingsUi.lockedForGame')
-  })
-})
-
-describe('descNotes', () => {
-  const locked = { reason: 'settingsUi.lockedGlobal' as const, notYet: false }
-
-  it('puts the lock reason before the row’s words, unless the page already says it once', () => {
-    expect(descNotes(locked, false)).toEqual({ reason: 'settingsUi.lockedGlobal', notYet: false })
-    expect(descNotes(locked, true)).toEqual({ reason: null, notYet: false })
-    const desktop = { reason: 'settingsUi.lockedDesktop' as const, notYet: false }
-    expect(descNotes(desktop, true).reason).toBe('settingsUi.lockedDesktop')
-  })
-
-  it('says «Arriva…» only for a row nothing locks', () => {
-    expect(descNotes({ reason: null, notYet: true }, false)).toEqual({ reason: null, notYet: true })
-    expect(descNotes({ ...locked, notYet: true }, false).notYet).toBe(false)
-    // The lock is still there when the page says it: the row does not claim it is coming either.
-    expect(descNotes({ ...locked, notYet: true }, true)).toEqual({ reason: null, notYet: false })
   })
 })
 
