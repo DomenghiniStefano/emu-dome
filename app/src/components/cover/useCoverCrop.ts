@@ -1,10 +1,11 @@
 // «Adatta la copertina» (Trello #85): the step's state and what the mouse, touch, keyboard and
 // controller do to it. The geometry is coverCrop.ts's; Rust makes the cover from the view
 // (`library_set_cover_image`).
-// Controller: the d-pad moves the image, L1 / R1 zoom (LT / RT do not reach the interface as
-// steps, NavAction), X or Select switch «Intera» / «Riempi», A uses the cover while the frame has
-// the focus (on a button A presses it), B goes back. Keyboard: the arrows, - / +, Enter, Esc.
-// Mouse and touch: drag the image, the wheel zooms, the slider and the segmented control.
+// Controller: the d-pad moves the image, L1 / R1 zoom (LT / RT reach the interface as the level
+// steps, `prevLevel` / `nextLevel`, which this step leaves unused), X or Select switch «Intera» /
+// «Riempi», A uses the cover while the frame has the focus (on a button A presses it), B goes back.
+// Keyboard: the arrows, - / +, Enter, Esc. Mouse and touch: drag the image, the wheel zooms, the
+// slider and the segmented control.
 import { computed, onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 import { emu, type CoverSource, type GameId, type NavAction } from '@/emu'
 import { errorText } from '@/i18n/labels'

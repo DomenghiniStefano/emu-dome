@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // «Adatta la copertina»'s keys (Screens r03 L12, `ed-hints--stack` «Tasti»): the controller's with
 // a controller in use, the keyboard's otherwise, none on touch (as the C09 editor's hints). In the
-// frame's order. L1 / R1 zoom: LT / RT do not reach the interface as steps.
+// frame's order. L1 / R1 zoom: LT / RT are the level steps, which this step leaves unused.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ButtonBar, ButtonBarForm, ButtonHint } from '@/design-system/components/buttonbar'
