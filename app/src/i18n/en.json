@@ -2621,13 +2621,12 @@
     "layoutEditor": {
       "screens": {
         "title": "Choose the console",
-        "text": "The screen layout you save holds for every game of that console."
+        "text": "The free layout holds for every game of the console you choose."
       },
       "touch": {
         "title": "Choose the console",
-        "text": "The touch controls you save hold for every game of that console, the way you hold the phone now."
-      },
-      "cancel": "Cancel"
+        "text": "The layout holds for every game of the console you choose, the way you hold the phone now."
+      }
     },
     "notYet": "This arrives in a future update.",
     "coreVersion": "version {v}",

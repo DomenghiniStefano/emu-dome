@@ -15,11 +15,10 @@
 const click = (re, sel = "button") =>
   `(() => { const b = [...document.querySelectorAll('${sel}')].find(b => /${re}/.test(b.textContent.trim())); b && b.click(); return !!b })()`;
 const escape = `window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }))`;
-/** The phone's tab bar or side column, or the desktop's rail: the n-th section. */
-const section = (n) =>
-  `(() => { const b = document.querySelectorAll('nav')[0].querySelectorAll('button')[${n}]; b && b.click(); return !!b })()`;
-const settings = section(4);
-const page = (name) => click(`^${name}`, "nav button");
+// Ridisegno 20: the shell's sections and Settings' pages found by their words (the new shell's
+// rail / tab bar, Settings' SideNav or the phone's page list).
+const settings = click("^Impostazioni$", "nav button, nav a");
+const page = (name) => click(`^${name}`, "nav button, nav a, button");
 const consoleLevel = `(() => { const r = document.querySelectorAll('[role=region] [role=radio]')[1]; r && r.click(); return !!r })()`;
 const touchPage = [settings, page("Controlli touch")];
 const screensPage = [settings, page("Schermi di DS e 3DS")];

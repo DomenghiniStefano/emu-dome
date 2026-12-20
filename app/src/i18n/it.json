@@ -2621,13 +2621,12 @@
     "layoutEditor": {
       "screens": {
         "title": "Scegli la console",
-        "text": "La disposizione degli schermi che salvi vale per tutti i giochi di quella console."
+        "text": "La disposizione libera vale per tutti i giochi della console che scegli."
       },
       "touch": {
         "title": "Scegli la console",
-        "text": "I controlli touch che salvi valgono per tutti i giochi di quella console, nel verso in cui tieni ora il telefono."
-      },
-      "cancel": "Annulla"
+        "text": "La disposizione vale per tutti i giochi della console che scegli, nel verso in cui tieni ora il telefono."
+      }
     },
     "notYet": "Arriva con un prossimo aggiornamento.",
     "coreVersion": "versione {v}",
