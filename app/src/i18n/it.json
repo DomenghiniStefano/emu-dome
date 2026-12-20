@@ -2874,7 +2874,8 @@
       "name": "Torna indietro",
       "now": "Ora",
       "back": "−{s} s"
-    }
+    },
+    "slowApply": "Applica «{preset}»"
   },
   "controls": {
     "keyboard": "Tastiera",

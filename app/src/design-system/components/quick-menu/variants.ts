@@ -13,7 +13,8 @@ export const QuickMenuForm = {
   Side: 'side',
   // `ed-qm--bottom`: «Schermi e immagine» on the desktop, 1040 wide at the bottom.
   Bottom: 'bottom',
-  // `ed-qm--wide`: TV's first level, up to 1600, never scrolling (with QuickMenuSaves).
+  // `ed-qm--wide`: TV's first level, up to 1600, fitting the screen (with QuickMenuSaves); it
+  // scrolls under its foot only when a Banner (E12) makes it taller.
   Wide: 'wide',
 } as const
 export type QuickMenuForm = (typeof QuickMenuForm)[keyof typeof QuickMenuForm]
@@ -48,7 +49,10 @@ export const quickMenuVariants = cva(
         // The quick settings and the choice rows four per row (1351, 1357).
         [QuickMenuForm.Bottom]:
           'w-qm-bottom **:data-[slot=ed-qset]:grid-cols-4 **:data-[slot=ed-choicerows]:grid-cols-4',
-        [QuickMenuForm.Wide]: 'w-(--d-qm-w) tv:w-qm-wide tv:max-h-full tv:overflow-hidden',
+        // Ridisegno 19 (E12): no `overflow:hidden` (bundle.css 1906), which cut the pages off under
+        // the foot once the Banner is there; the panel scrolls, as the Kit says (QuickMenu README
+        // «TV»: «I blocchi del pannello non si schiacciano: scorre il pannello»).
+        [QuickMenuForm.Wide]: 'w-(--d-qm-w) tv:w-qm-wide tv:max-h-full',
       },
     },
     defaultVariants: { form: QuickMenuForm.Panel },
