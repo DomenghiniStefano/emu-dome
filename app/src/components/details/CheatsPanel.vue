@@ -15,6 +15,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { FileUp, Plus, Trash2 } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { emu, type Cheat, type GameId } from '@/emu'
+import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useErrorSink, useToasts } from '@/composables/useToasts'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { Card, CardTitle, CardTitleKind } from '@/design-system/components/card'
@@ -37,6 +38,11 @@ const props = defineProps<{
 const { t } = useI18n()
 const failWith = useErrorSink()
 const toasts = useToasts()
+// «Rimuovi» and the Switch beside the name; on the phone under it (Card 19: beside, in the
+// quick menu's narrow sheet and side panel they overran the row and the codes broke on every
+// word).
+const { touchDensity } = useDeviceLayout()
+const rowLayout = computed(() => (touchDensity.value ? SettingLayout.Beside : SettingLayout.Keep))
 
 const supported = ref(true)
 const lead = computed(() =>
@@ -168,7 +174,7 @@ async function importFile() {
             :key="i"
             :title="cheatTitle(c)"
             :desc="c.name ? c.code : undefined"
-            :layout="SettingLayout.Keep"
+            :layout="rowLayout"
           >
             <template #default="{ labelledby, describedby }">
               <!-- «Rimuovi» could be misread as an icon alone (#104): icon and words. -->
