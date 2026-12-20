@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dragSize, handleAt, HANDLE_HIT } from './resizeHandle'
+import { cornerIn, dragSize, handleAt, HANDLE_HIT } from './resizeHandle'
 
 const AREA = { w: 800, h: 600 }
 
@@ -32,6 +32,20 @@ describe('handleAt', () => {
 
   it('goes outside when it just fits', () => {
     expect(handleAt({ x: 0, y: 0, w: 800 - HANDLE_HIT, h: 100 }, AREA).x).toBe(800 - HANDLE_HIT)
+  })
+})
+
+describe('cornerIn', () => {
+  it("puts the square at the hit area's top-left while the handle is outside the corner", () => {
+    const rect = { x: 100, y: 100, w: 200, h: 150 }
+    expect(cornerIn(rect, AREA, handleAt(rect, AREA))).toEqual({ x: 0, y: 0 })
+  })
+
+  // Review 20: a control at the window's edge moves the hit area inside; the square stays on
+  // the control's corner, at the hit area's far side.
+  it("keeps the square on the element's corner when the handle moved inside at the edge", () => {
+    const rect = { x: 400, y: 300, w: 400, h: 300 }
+    expect(cornerIn(rect, AREA, handleAt(rect, AREA))).toEqual({ x: HANDLE_HIT, y: HANDLE_HIT })
   })
 })
 

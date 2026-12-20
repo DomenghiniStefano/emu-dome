@@ -32,7 +32,31 @@ const remove = () =>
 
 afterEach(() => {
   delete document.documentElement.dataset.density
+  vi.restoreAllMocks()
 })
+// The phone: upright, or on its side (`side`, the window's orientation as matchMedia answers it).
+// `turn(side)` turns it, telling the listeners as the browser does; `listening()`: how many.
+function phone(side = false) {
+  document.documentElement.dataset.density = 'touch'
+  const listeners = new Set<() => void>()
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    q =>
+      ({
+        get matches() {
+          return side && q === '(orientation: landscape)'
+        },
+        addEventListener: (_: string, f: () => void) => listeners.add(f),
+        removeEventListener: (_: string, f: () => void) => listeners.delete(f),
+      }) as unknown as MediaQueryList,
+  )
+  return {
+    turn(now: boolean) {
+      side = now
+      for (const f of listeners) f()
+    },
+    listening: () => listeners.size,
+  }
+}
 
 describe('orderActions', () => {
   const resume = act('Riprendi', { emphasis: ButtonEmphasis.High })
@@ -266,7 +290,7 @@ describe('Dialog', () => {
   })
 
   it('on the phone the safe action goes last in the DOM, under the thumb, with the focus on it', async () => {
-    document.documentElement.dataset.density = 'touch'
+    phone()
     await screen({ actions: [cancel(), remove()] })
     const foot = document.querySelector('[data-slot="ed-dialog__foot"]')!
     expect([...foot.querySelectorAll('button')].map(b => b.textContent?.trim())).toEqual([
@@ -274,6 +298,43 @@ describe('Dialog', () => {
       'Annulla',
     ])
     expect(document.activeElement).toBe(button('Annulla'))
+  })
+
+  it('on the phone on its side it is the landscape window: no handle, the actions in the desktop order', async () => {
+    phone(true)
+    await screen({ actions: [cancel(), remove()] })
+    expect(document.querySelector('[data-slot="ed-dialog__handle"]')).toBeNull()
+    const foot = document.querySelector('[data-slot="ed-dialog__foot"]')!
+    expect([...foot.querySelectorAll('button')].map(b => b.textContent?.trim())).toEqual([
+      'Annulla',
+      'Elimina lo slot',
+    ])
+    expect(document.activeElement).toBe(button('Annulla'))
+  })
+
+  it('turning the phone while it is open switches between the sheet and the landscape window', async () => {
+    const { turn, listening } = phone(false)
+    const { open } = await screen({ actions: [cancel(), remove()] })
+    const order = () =>
+      [...document.querySelectorAll('[data-slot="ed-dialog__foot"] button')].map(b =>
+        b.textContent?.trim(),
+      )
+    const handle = () => document.querySelector('[data-slot="ed-dialog__handle"]')
+    expect(handle()).not.toBeNull()
+    expect(order()).toEqual(['Elimina lo slot', 'Annulla'])
+    turn(true)
+    await settle()
+    expect(handle()).toBeNull()
+    expect(order()).toEqual(['Annulla', 'Elimina lo slot'])
+    expect(document.activeElement).toBe(button('Annulla'))
+    turn(false)
+    await settle()
+    expect(handle()).not.toBeNull()
+    expect(order()).toEqual(['Elimina lo slot', 'Annulla'])
+    expect(document.activeElement).toBe(button('Annulla'))
+    open.value = false
+    await settle()
+    expect(listening()).toBe(0)
   })
 
   it('a choice in the body takes the first focus on its chosen value', async () => {
@@ -405,7 +466,7 @@ describe('the phone’s sheet', () => {
   }
 
   it('dragged by its handle past a quarter of its height is a safe exit; short of it, it stays', async () => {
-    document.documentElement.dataset.density = 'touch'
+    phone()
     const { open, exit } = await screen({ actions: [cancel()] })
     // The stubbed layout makes the sheet 10 tall: 2 is short of a quarter, 5 past it.
     const handle = document.querySelector('[data-slot="ed-dialog__handle"]')!
@@ -419,7 +480,7 @@ describe('the phone’s sheet', () => {
   })
 
   it('a cancelled pointer puts it back and never closes it', async () => {
-    document.documentElement.dataset.density = 'touch'
+    phone()
     const { open, exit } = await screen({ actions: [cancel()] })
     const handle = document.querySelector('[data-slot="ed-dialog__handle"]')!
     handle.dispatchEvent(new PointerEvent('pointerdown', { clientY: 0, bubbles: true }))
@@ -431,7 +492,7 @@ describe('the phone’s sheet', () => {
   })
 
   it('locked, it has no handle', async () => {
-    document.documentElement.dataset.density = 'touch'
+    phone()
     await screen({ locked: true, actions: [cancel()] })
     expect(document.querySelector('[data-slot="ed-dialog__handle"]')).toBeNull()
   })

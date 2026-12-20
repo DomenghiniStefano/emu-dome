@@ -201,7 +201,7 @@ come from `lib/padGlyphs.ts` (by position and `pad.confirm`; the d-pad's ◀ ▶
   a dialog gets nothing. Never drive a child's steps through a template ref.
 - A step looks in the focused element's scroll container first and in the whole scope only when nothing
   is there in that direction; disabled, `aria-disabled`, `inert` and `visibility:hidden` elements are
-  never landed on. Entering a radio group lands on its chosen radio.
+  never landed on. Entering a radio group lands on its chosen radio, a row of tabs on its selected tab.
 - A long grid that renders only part of its items (the library's covers, `library/useCoverWindow.ts`)
   moves the focus itself: `useNavGrid(root, step)` registers it, and a step from inside it asks `step`
   first, which answers the element to focus, a promise of it (rendered first), or `false` to leave the

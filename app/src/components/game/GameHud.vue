@@ -10,9 +10,9 @@
 //   naming only the keys there are (quickMenuHint.ts); not while the quick menu is open;
 // - E12: «Il gioco non va a velocità piena» as a Snackbar when it starts (a change, never at mount),
 //   with «Applica «Prestazioni massime»»; the indicator goes when the game is back at speed.
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import type { Preset, Speed, Stats, VideoMode } from '@/emu'
+import type { Speed, Stats, VideoMode } from '@/emu'
 import PresetConfirmDialog from '@/components/settings/PresetConfirmDialog.vue'
 import { presetName } from '@/components/settings/presetChanges'
 import { speedLabel } from '@/i18n/labels'
@@ -26,6 +26,7 @@ import { flow } from './gameFlow'
 import type { InsetPx } from './inset'
 import { quickMenuHintKeys } from './quickMenuHint'
 import { hudSpeed, speedShown } from './session'
+import { SLOW_PRESET, askSlowApply, slowConfirm } from './slowApply'
 import { useGameRect } from './useGameRect'
 
 const props = defineProps<{
@@ -92,15 +93,20 @@ const slowText = computed(() => {
   })
 })
 // Its action is the one the old E12 dialog had: the lightest preset, after the settings presets'
-// own confirmation, over the paused game (`overlay`). Tied to the game: it goes when the game does.
+// own confirmation, over the paused game (`overlay`), asked here or by the quick menu's Banner
+// (slowApply.ts). Tied to the game: it goes when the game does.
 // A short word on the bar («Alleggerisci»: the preset's name beside the text did not fit a phone),
 // the preset named in its accessible name and in the confirmation.
-const PRESET: Preset = 'performance'
-const confirming = ref(false)
-function setConfirming(open: boolean) {
-  confirming.value = open
-  emit('overlay', open)
-}
+watch(slowConfirm, open => emit('overlay', open))
+const endConfirm = () => (slowConfirm.value = false)
+// The menu closing (Home, which no Dialog takes) closes the confirmation asked from its Banner:
+// the game must not run behind a question the controller cannot reach.
+watch(
+  () => props.menuOpen,
+  open => {
+    if (!open && slowConfirm.value) endConfirm()
+  },
+)
 watch(
   () => flow.slow !== null,
   slow => {
@@ -110,14 +116,16 @@ watch(
       game: props.gameId,
       action: {
         label: t('hud.slowApply'),
-        name: t('hud.slowApplyName', { preset: presetName(PRESET, { t, te }) }),
-        run: () => setConfirming(true),
+        name: t('hud.slowApplyName', { preset: presetName(SLOW_PRESET, { t, te }) }),
+        run: askSlowApply,
       },
     })
   },
 )
 onBeforeUnmount(() => {
-  if (confirming.value) setConfirming(false)
+  if (!slowConfirm.value) return
+  slowConfirm.value = false
+  emit('overlay', false)
 })
 
 const hint = computed(() => {
@@ -143,9 +151,9 @@ const hint = computed(() => {
     </GameHud>
   </div>
   <PresetConfirmDialog
-    v-if="confirming"
-    :preset="PRESET"
-    @close="setConfirming(false)"
-    @applied="setConfirming(false)"
+    v-if="slowConfirm"
+    :preset="SLOW_PRESET"
+    @close="endConfirm"
+    @applied="endConfirm"
   />
 </template>

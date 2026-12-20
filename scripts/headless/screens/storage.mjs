@@ -45,10 +45,6 @@ const SCREENS = {
   ],
 };
 
-// The mock's clock ticks on from its fixed time: Vue drops a bubbling click whose event stamp
-// (`Date.now()`, set by a capture listener first, like Button's guard) is not newer than the
-// listener, so with a frozen clock no Button of the new design system answers a click.
-const clockTicks = `(() => { const f = Date.now(); const t0 = performance.now(); Date.now = () => f + Math.floor(performance.now() - t0); return true })()`;
 // The shell's first <nav> drawn (a loaded machine can take longer than the driver's first wait).
 const shellReady = `new Promise((r) => { const t = Date.now(); const k = () => document.querySelector('nav button') || Date.now() - t > 30000 ? r(!!document.querySelector('nav button')) : setTimeout(k, 250); k() })`;
 
@@ -66,7 +62,7 @@ const add = (name, steps, [width, height], phone, storage = "low") =>
       lang: "it",
       ...(phone ? { device: "phone", phone: true } : {}),
     },
-    steps: [shellReady, clockTicks, ...steps],
+    steps: [shellReady, ...steps],
     ...(phone ? { touch: true } : {}),
     width,
     height,

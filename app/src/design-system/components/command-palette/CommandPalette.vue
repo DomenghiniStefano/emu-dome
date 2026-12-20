@@ -16,7 +16,13 @@ defineProps<{ items: readonly PaletteItem[]; keys?: { confirm: string; back: str
 const open = defineModel<boolean>('open', { required: true })
 const query = defineModel<string>('query', { default: '' })
 const emit = defineEmits<{ openItem: [item: PaletteItem] }>()
-defineSlots<{ lead?: (p: { item: PaletteItem }) => unknown }>()
+defineSlots<{
+  lead?: (p: { item: PaletteItem }) => unknown
+  // Ridisegno 27: TV's confirm / back keys of the connected controller (CommandPalettePanel).
+  'confirm-key'?: () => unknown
+  'back-key'?: () => unknown
+  hint?: () => unknown
+}>()
 
 const texts = useDsTexts()
 // The field is described by nothing beyond its name.
@@ -70,6 +76,11 @@ function onOpen(e: Event) {
             <template v-if="$slots.lead" #lead="{ item }"
               ><slot name="lead" :item="item"
             /></template>
+            <template v-if="$slots['confirm-key']" #confirm-key
+              ><slot name="confirm-key"
+            /></template>
+            <template v-if="$slots['back-key']" #back-key><slot name="back-key" /></template>
+            <template v-if="$slots.hint" #hint><slot name="hint" /></template>
           </CommandPalettePanel>
         </DialogContent>
       </DialogOverlay>

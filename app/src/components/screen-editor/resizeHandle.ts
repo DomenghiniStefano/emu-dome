@@ -14,9 +14,9 @@ export interface Size {
 /** A rectangle in the editor's area, CSS pixels. */
 export interface Rect extends Point, Size {}
 
-/** The side of the handle's hit area that placement reserves (CSS px): the phone's touch minimum
- * (README: 44). The desktop's is smaller, and has room to spare in the same place. */
-export const HANDLE_HIT = 44
+/** The side of the handle's hit area that placement reserves (CSS px): the phone's touch target
+ * (`size-target-touch`, 48). The desktop's is smaller, and has room to spare in the same place. */
+export const HANDLE_HIT = 48
 
 /**
  * Where the handle's hit area stands: its top-left corner, in the area's pixels. Outside the
@@ -63,6 +63,14 @@ export function handleAt(
   }
   return preferred
 }
+
+/** Where the element's bottom-right corner (clamped to the area) falls inside the handle's hit
+ * area at `at`, from its top-left: the place of the handle's 12 px square, which marks the corner
+ * wherever `handleAt` put the hit area (outside the corner, or moved inside at the area's edge). */
+export const cornerIn = (rect: Rect, area: Size, at: Point): Point => ({
+  x: Math.min(rect.x + rect.w, area.w) - at.x,
+  y: Math.min(rect.y + rect.h, area.h) - at.y,
+})
 
 /** A `hit` square at `at` overlaps `r`. */
 function meets(at: Point, hit: number, r: Rect): boolean {

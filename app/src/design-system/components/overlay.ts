@@ -9,6 +9,11 @@ export const inSheet = (el: Element | null | undefined): boolean =>
 export const onPhone = (el: Element | null | undefined): boolean =>
   !!el?.closest('[data-density="touch"]')
 
+/** The phone on its side (Kit «Dialog», DS v2.1): there the sheet is the 480 window
+ * (`ed-dialog--landscape`), so a short screen keeps its height for the body. */
+export const onSide = (el: Element | null | undefined): boolean =>
+  onPhone(el) && window.matchMedia('(orientation: landscape)').matches
+
 /** The first focus inside an overlay's body (Kit «Dialog» «Focus», «Popover», «Menu»): an element
  * marked `data-nav-initial`, the chosen value of a choice, else a Menu's first available item. */
 export const INITIAL_FOCUS =

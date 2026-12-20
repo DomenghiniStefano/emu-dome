@@ -5,7 +5,7 @@
 // with the «…»; «Elimina i salvataggi…» asks with a Dialog, as the card says.
 // The cursor the card draws (`is-active`) shows with `?nav`.
 import { ref } from 'vue'
-import { Ellipsis, EyeOff, FileDown, Image, Star, Trash2 } from '@lucide/vue'
+import { Ellipsis, EyeOff, FileDown, Image, Plus, RotateCcw, Star, Trash2 } from '@lucide/vue'
 import { Button, ButtonEmphasis, ButtonTone } from '@/design-system/components/button'
 import { Dialog, DialogPanel, DialogTone } from '@/design-system/components/dialog'
 import {
@@ -34,6 +34,7 @@ const thumb = 'block size-full bg-tonal'
 const size = (w: number, h?: number) => ({ width: `${w}px`, height: h ? `${h}px` : undefined })
 const go = () => {}
 const open = ref(false)
+const noted = ref(false)
 const confirm = ref(false)
 const done = () => (confirm.value = false)
 const confirmActs = [
@@ -189,6 +190,30 @@ function cursorOn(root: unknown) {
       <span :class="cap"
         >Invio o A sul «…» apre (sul telefono e in TV un Dialog), B chiude e torna al «…»; «Elimina
         i salvataggi…» chiede conferma</span
+      >
+    </div>
+    <div :class="ex">
+      <Menu
+        v-model:open="noted"
+        label="Altri strumenti"
+        title="Altro"
+        meta="Nintendo DS, in verticale"
+        note="Gli schermi si possono solo spostare e ridimensionare."
+      >
+        <template #trigger>
+          <Button :emphasis="ButtonEmphasis.Low" :icon="Ellipsis" label="Altro" />
+        </template>
+        <MenuItem :icon="Plus" disabled hint="Non hai tolto nessun pulsante." @select="go"
+          >Aggiungi</MenuItem
+        >
+        <MenuSeparator />
+        <MenuItem :icon="RotateCcw" :tone="MenuItemTone.Danger" @select="go"
+          >Ripristina la disposizione predefinita</MenuItem
+        >
+      </Menu>
+      <span :class="cap"
+        >`note` (Ridisegno 20, «Altro» dell’editor dei controlli touch): perché mancano delle voci,
+        sotto di esse; nel Dialog la nota del Dialog</span
       >
     </div>
   </section>

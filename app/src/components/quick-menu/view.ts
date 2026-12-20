@@ -30,7 +30,7 @@ export const QuickMenuView = {
   /** C09 from G09 «Personalizza gli schermi»: the screens editor over the game, in place of the
    * menu (`screen-editor/ScreenEditor.vue`). */
   ScreenEditor: 'screenEditor',
-  /** C06 from G10 «Personalizza i controlli touch» (Trello #29): the touch controls editor over
+  /** C06 from G10 «Modifica la disposizione» (Trello #29): the touch controls editor over
    * the game, in place of the menu (`touch/TouchEditor.vue`). */
   TouchEditor: 'touchEditor',
 } as const
@@ -131,7 +131,7 @@ export const FocusMark = {
   MoreSlots: 'data-qm-more',
   /** G09's «Personalizza gli schermi»: the focus comes back to it from the editor. */
   Customise: 'data-qm-customise',
-  /** G10's «Personalizza i controlli touch»: the focus comes back to it from the C06 editor. */
+  /** G10's «Modifica la disposizione»: the focus comes back to it from the C06 editor. */
   TouchEdit: 'data-qm-touch-edit',
   /**
    * A main-screen control that can open a page, by an identity that survives the main screen

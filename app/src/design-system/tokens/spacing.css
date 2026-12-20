@@ -286,6 +286,12 @@
     var(--layout-margin-y-tv) + var(--size-control-lg-tv) + 24px * var(--tv-scale)
   );
 }
+/* Ridisegno 20: the screens editor's panel in TV (no TV frame: the desk's 384 of r07-c09-…-d,
+   scaled as the TV density scales the quick menu's side panel; its foot keeps the ButtonBar's room
+   with `qm-side-tv`). Name not in the Kit. */
+@theme inline reference {
+  --container-editor-panel-tv: min(calc(640px * var(--tv-scale)), 100%);
+}
 /* Ridisegno 13: the phone on its side keeps its page clear of a notch on the right (the column
    is always on the left, its own inset `safe-left-touch`). */
 @theme inline reference {
@@ -303,4 +309,11 @@
 @theme inline reference {
   --grid-template-columns-sidenav: 240px minmax(0, 1fr);
   --grid-template-columns-sidenav-tv: calc(480px * var(--tv-scale)) minmax(0, 1fr);
+}
+/* Ridisegno 27: X06's Banner on TV stands over the TV Snackbar's line (its bottom, the bar's
+   height and 16), so a Snackbar arriving meanwhile never lands on it. Not a Kit name. */
+@theme inline reference {
+  --spacing-update-tv-bottom: calc(
+    var(--size-snackbar-tv-bottom) + var(--d-snack-h) + var(--spacing-4)
+  );
 }

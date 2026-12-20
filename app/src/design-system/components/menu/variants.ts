@@ -23,11 +23,13 @@ export type MenuItemTone = (typeof MenuItemTone)[keyof typeof MenuItemTone]
 // controller's cursor is the ring drawn inside (`data-ring="inset"`). Unavailable: the icon and
 // the words faded, the reason under them at full opacity, no hover.
 export const menuItemVariants = cva(
-  'group/mi relative flex min-h-(--d-ctl) w-full cursor-pointer items-start gap-(--d-gap) rounded-sm border-0 bg-transparent px-(--d-pad-x-sm) py-(--d-menu-item-y) text-left font-sans text-(length:--d-label-fs) leading-(--d-label-lh) font-medium text-ink aria-disabled:cursor-not-allowed not-aria-disabled:pointer-hover:bg-tonal-hover not-aria-disabled:active:bg-tonal-hover in-data-[slot=ed-dialog]:px-(--d-ring-room)',
+  'group/mi relative flex min-h-(--d-ctl) w-full cursor-pointer items-start gap-(--d-gap) rounded-sm border-0 bg-transparent px-(--d-pad-x-sm) py-(--d-menu-item-y) text-left font-sans text-(length:--d-label-fs) leading-(--d-label-lh) font-medium aria-disabled:cursor-not-allowed not-aria-disabled:pointer-hover:bg-tonal-hover not-aria-disabled:active:bg-tonal-hover in-data-[slot=ed-dialog]:px-(--d-ring-room)',
   {
     variants: {
+      // The words' colour only here (Ridisegno 20): with `text-ink` in the base, the stylesheet's
+      // order kept a Danger item's words in `ink`.
       tone: {
-        [MenuItemTone.Neutral]: '',
+        [MenuItemTone.Neutral]: 'text-ink',
         [MenuItemTone.Danger]: 'text-danger',
       },
     },
@@ -58,6 +60,9 @@ export const MENU_HINT =
 /** Before the group that destroys: a line from edge to edge of the panel (of the sheet's text). */
 export const MENU_SEPARATOR =
   'm-0 -mx-1 my-1 h-0 border-0 border-t border-outline-variant in-data-[slot=ed-dialog]:mx-0'
+
+/** The note under the items on the desktop, in line with their words. */
+export const MENU_NOTE = 'px-(--d-pad-x-sm) py-(--d-menu-item-y)'
 
 /** The panel under its «…», 4 away (the Kit's preview), kept 8 from a window edge. */
 export const MENU_GAP = '--spacing-1'

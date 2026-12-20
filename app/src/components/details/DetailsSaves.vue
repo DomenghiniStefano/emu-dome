@@ -59,7 +59,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const toasts = useToasts()
 const failWith = useErrorSink()
-const { touchDensity, portrait } = useDeviceLayout()
+const { touchDensity } = useDeviceLayout()
 const device = computed(() => (touchDensity.value ? 'phone' : uiMode.tv ? 'tv' : 'desk'))
 const noteId = useId()
 
@@ -157,7 +157,6 @@ watch(saves, async () => {
           :game="game"
           :quick="q"
           :device="device"
-          :landscape="touchDensity && !portrait"
           @play="slot => emit('play', slot)"
           @deleted="deleted"
         />

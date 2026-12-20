@@ -3,12 +3,13 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { RotateCcw } from '@lucide/vue'
 import { dispatchNav, useNavScope } from '@/nav'
-import { place, track, useNavHarness } from '@/design-system/components/navHarness'
+import { nextMillisecond, place, track, useNavHarness } from '@/design-system/components/navHarness'
 import { Button } from '@/design-system/components/button'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
 import { Switch } from '@/design-system/components/switch'
 import GroupLabel from './GroupLabel.vue'
 import Popover from './Popover.vue'
+import PopoverPanel from './PopoverPanel.vue'
 
 useNavHarness()
 
@@ -74,6 +75,9 @@ async function screen(body?: () => unknown) {
     ),
   )
   await settle()
+  // Vue drops the trigger's click when Button's capture guard runs first in the millisecond the
+  // trigger's handler was attached (`e._vts <= invoker.attached`): the panel then never opened.
+  nextMillisecond()
   const trigger = button('Ordina')!
   trigger.focus()
   return { open, reset, screenBack, trigger }
@@ -192,5 +196,30 @@ describe('Popover on the phone', () => {
     await settle()
     expect(open.value).toBe(false)
     expect(screenBack).not.toHaveBeenCalled()
+  })
+})
+
+describe('PopoverPanel on its own', () => {
+  it('puts the `action` slot at the head end, after the title', () => {
+    const w = mount(PopoverPanel, {
+      props: { title: 'Disposizione degli schermi' },
+      slots: { action: () => h('button', 'Riduci'), default: () => 'corpo' },
+    })
+    const head = w.find('[data-slot="ed-popover__head"]')
+    expect(head.element.lastElementChild?.textContent).toBe('Riduci')
+    expect(head.find('h2').text()).toBe('Disposizione degli schermi')
+    w.unmount()
+  })
+
+  // `stretch` is a look (the body's height): proven on a render, not here (review 20, item 18):
+  // the screens editor's headless shots on a short window, the foot in view and the body scrolled.
+
+  it('draws no head, so no `action`, without a title', () => {
+    const w = mount(PopoverPanel, {
+      slots: { action: () => h('button', 'Riduci'), default: () => 'corpo' },
+    })
+    expect(w.find('[data-slot="ed-popover__head"]').exists()).toBe(false)
+    expect(w.text()).not.toContain('Riduci')
+    w.unmount()
   })
 })

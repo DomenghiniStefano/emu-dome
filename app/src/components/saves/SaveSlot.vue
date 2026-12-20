@@ -17,12 +17,12 @@ import { emu, isAutoSlot, type LibraryGame, type QuickSave } from '@/emu'
 import { useErrorSink, useToasts } from '@/composables/useToasts'
 import { sizeLabel, whenLabel } from '@/i18n/labels'
 import { Button, ButtonEmphasis, ButtonSize, ButtonTone } from '@/design-system/components/button'
-import { Dialog, DialogSize, DialogTone } from '@/design-system/components/dialog'
+import { Dialog, DialogTone } from '@/design-system/components/dialog'
 import { CoverSize, GameCover } from '@/design-system/components/game-cover'
 import { Menu, MenuItem, MenuItemTone, MenuSeparator } from '@/design-system/components/menu'
 import { SlotTile } from '@/design-system/components/slot-tile'
 import { askBeforeDelete } from './askBeforeDelete'
-import { coverOf } from './savesModel'
+import { coverOf } from '@/components/cover/coverOf'
 import SlotShot from './SlotShot.vue'
 import { useSlotName } from './useSlotName'
 
@@ -31,8 +31,6 @@ const props = defineProps<{
   quick: QuickSave
   /** Where the slot is deleted from, for X04's sentence. */
   device: 'desk' | 'phone' | 'tv'
-  /** The phone on its side: the details' landscape window. */
-  landscape: boolean
 }>()
 const emit = defineEmits<{
   /** «Gioca da qui»: open the game on this slot. */
@@ -196,7 +194,6 @@ const deleteActions = computed(() => [
     :title="name"
     :meta="t('saves.slot.meta', { when, size: sizeLabel(quick.size) })"
     :text="t('saves.slot.autoText')"
-    :size="landscape ? DialogSize.Landscape : DialogSize.Normal"
     :actions="detailActions"
   >
     <SlotShot :src="quick.thumbUrl" />

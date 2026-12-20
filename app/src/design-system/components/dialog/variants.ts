@@ -2,8 +2,9 @@ import type { VariantProps } from 'class-variance-authority'
 import { cva } from 'class-variance-authority'
 
 // Kit «Dialog» (DS v2, v2.1, v2.2): a question or a notice that stops everything until it is
-// answered. One component, three looks by the density around it, never by a prop: a window on the
-// desktop, a sheet from the bottom on the phone, a centred panel in TV. Opaque (`surface-high`,
+// answered. One component, its look by the density around it, never by a prop: a window on the
+// desktop, a sheet from the bottom on the phone (on its side the 480 landscape window, Dialog.vue),
+// a centred panel in TV. Opaque (`surface-high`,
 // the phone's sheet `surface-sheet`), radius 28, padding 24 (TV 32); its Medium buttons take the
 // overlay's ink veil (`data-surface`, lib/surface.ts) and a List in it is one level higher
 // (`surface-highest`, list/variants.ts reads `data-slot="ed-dialog"`).
@@ -31,14 +32,18 @@ export const DialogSize = {
   Fit: 'fit',
   // The phone on its side (`ed-dialog--landscape`): a 480 window centred, radius 28 on every
   // corner, no handle, padding 24, the actions in a row on the right. Elsewhere the Normal one.
+  // Dialog takes it by itself on the phone on its side (#461); DialogPanel at rest by this prop.
   Landscape: 'landscape',
 } as const
 export type DialogSize = (typeof DialogSize)[keyof typeof DialogSize]
 
 /** The scrim over the page, holding the dialog: centred, on the phone at the bottom edge (on its
- * side centred again). Blurred `blur-dim`, on the phone `blur-veil`. */
+ * side centred again). Blurred `blur-dim`, on the phone `blur-veil`. One column as wide as the
+ * scrim (`grid-cols-1`, `minmax(0, 1fr)`): an `auto` column grew to the content's longest
+ * unbreakable line, so the sheet's `max-w-full` (bundle.css `.ed-dialog{max-width:100%}`) let it
+ * spill past the screen (#461). */
 export const dialogOverlayVariants = cva(
-  'fixed inset-0 z-dialog grid place-items-center overflow-hidden bg-scrim p-layout-margin backdrop-blur-dim touch:p-0 touch:backdrop-blur-veil',
+  'fixed inset-0 z-dialog grid grid-cols-1 place-items-center overflow-hidden bg-scrim p-layout-margin backdrop-blur-dim touch:p-0 touch:backdrop-blur-veil',
   {
     variants: {
       size: {

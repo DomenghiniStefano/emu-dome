@@ -691,7 +691,7 @@
       "toast": "Controller scollegato: controlli touch attivi"
     },
     "editor": {
-      "title": "Comandi touch",
+      "label": "Modifica la disposizione: {where}",
       "where": {
         "portrait": "{console}, in verticale",
         "landscape": "{console}, in orizzontale"
@@ -712,20 +712,20 @@
         "zr": "ZR",
         "cStick": "C-stick"
       },
-      "none": "Tocca un comando",
       "screen": {
         "main": "Schermo",
         "top": "Schermo superiore",
         "bottom": "Schermo inferiore"
       },
-      "screenOnly": "Uno schermo si può solo spostare e ridimensionare.",
+      "screenOnly": "Gli schermi si possono solo spostare e ridimensionare.",
       "turnHint": {
         "portrait": "Gira il telefono per sistemare anche la disposizione in verticale.",
         "landscape": "Gira il telefono per sistemare anche la disposizione in orizzontale."
       },
-      "undo": "Annulla",
+      "undo": "Annulla l’ultima modifica",
       "redo": "Ripeti",
       "add": "Aggiungi",
+      "nothingToAdd": "Non hai tolto nessun pulsante.",
       "size": "Dimensione",
       "opacity": "Trasparenza",
       "behaviour": "Comportamento",
@@ -735,17 +735,23 @@
         "turbo": "Turbo"
       },
       "onlyButtons": "Solo i pulsanti si possono tenere premuti o ripetere",
-      "percent": "{n}%",
+      "percent": "{n} %",
       "remove": "Togli",
-      "reset": "Torna alla disposizione predefinita",
+      "reset": "Ripristina la disposizione predefinita",
       "more": "Altro",
+      "moreLabel": "Altri strumenti",
+      "tools": "Strumenti della disposizione",
+      "toolOf": "{tool}: {name}",
+      "closeTool": "Chiudi lo strumento",
       "collapse": "Riduci",
-      "expand": "Mostra gli strumenti",
+      "expand": "Mostra strumenti",
       "discard": "Esci senza salvare",
       "save": "Salva",
       "hint": {
-        "pick": "Scegli il comando"
-      }
+        "pick": "Scegli il comando",
+        "fold": "Riduci o mostra gli strumenti"
+      },
+      "none": "Tocca un comando"
     }
   },
   "toast": {
@@ -2603,13 +2609,12 @@
     "layoutEditor": {
       "screens": {
         "title": "Scegli la console",
-        "text": "La disposizione degli schermi che salvi vale per tutti i giochi di quella console."
+        "text": "La disposizione libera vale per tutti i giochi della console che scegli."
       },
       "touch": {
         "title": "Scegli la console",
-        "text": "I controlli touch che salvi valgono per tutti i giochi di quella console, nel verso in cui tieni ora il telefono."
-      },
-      "cancel": "Annulla"
+        "text": "La disposizione vale per tutti i giochi della console che scegli, nel verso in cui tieni ora il telefono."
+      }
     },
     "notYet": "Arriva con un prossimo aggiornamento.",
     "coreVersion": "versione {v}",
@@ -2856,7 +2861,8 @@
       "name": "Torna indietro",
       "now": "Ora",
       "back": "−{s} s"
-    }
+    },
+    "slowApply": "Applica «{preset}»"
   },
   "controls": {
     "keyboard": "Tastiera",
@@ -3253,12 +3259,14 @@
     "title": "Notifiche",
     "bell": "Notifiche | Notifiche: 1 da leggere | Notifiche: {n} da leggere",
     "markAll": "Segna tutte come lette",
+    "markRead": "Segna come letta",
+    "allRead": "Sono già tutte lette.",
+    "unread": "Da leggere",
     "now": "ora",
+    "timeLeft": "Tempo prima che sparisca",
     "later": "Più tardi",
     "more": "+{n} nel centro notifiche",
-    "timeLeft": "Tempo prima che sparisca",
-    "back": "Indietro",
-    "unread": "Da leggere",
+    "emptyText": "Qui ritrovi i salvataggi da caricare, gli aggiornamenti e i controller collegati.",
     "remove": "Elimina",
     "clearRead": "Elimina le lette",
     "filters": "Mostra",
@@ -3342,41 +3350,26 @@
     }
   },
   "search": {
-    "title": "Cerca",
     "field": "Cerca giochi, azioni e impostazioni",
-    "groups": {
-      "actions": "Azioni",
-      "settings": "Impostazioni",
-      "games": "Giochi"
-    },
-    "settingWhere": "Impostazioni · {page}",
+    "settingWhere": "Impostazioni › {page}",
     "gameWhere": "{console} · {time}",
     "needsGame": "Apri un gioco per usarla",
     "heldInGame": "Tieni premuta la sua scorciatoia mentre giochi",
     "pausedInMenu": "Il gioco è già in pausa mentre il menu è aperto",
     "twoScreensOnly": "Solo per i giochi con due schermi",
-    "settingInLibrary": "Aprila dalle Impostazioni della libreria",
-    "playingNow": "Ci stai giocando ora",
-    "noResults": "Nessun risultato per «{query}»",
-    "didYouMean": "Forse cercavi:",
+    "settingInLibrary": "A gioco chiuso, in Impostazioni › {page}",
     "hint": {
-      "choose": "Scegli",
-      "open": "Apri",
-      "close": "Chiudi",
       "controller": "Con il controller: Y apre la ricerca"
     },
+    "playingNow": "Ci stai giocando ora",
     "key": {
       "ctrl": "Ctrl",
-      "k": "K",
-      "enter": "Invio",
-      "esc": "Esc",
-      "up": "↑",
-      "down": "↓"
-    },
-    "close": "Chiudi la ricerca"
+      "k": "K"
+    }
   },
   "screenEditor": {
     "title": "Disposizione degli schermi",
+    "label": "Disposizione degli schermi: {console}",
     "lead": "Trascina uno schermo per spostarlo, l’angolo per ridimensionarlo.",
     "startFrom": "Parti da",
     "start": {
@@ -3387,11 +3380,11 @@
     },
     "screen": {
       "top": "Schermo superiore",
-      "bottom": "Schermo touch"
+      "bottom": "Schermo inferiore"
     },
     "short": {
       "top": "Superiore",
-      "bottom": "Touch"
+      "bottom": "Inferiore"
     },
     "field": {
       "x": "Da sinistra (%)",
@@ -3401,7 +3394,7 @@
     },
     "keep": "Mantieni le proporzioni",
     "snap": "Aggancia alla griglia",
-    "front": "In primo piano",
+    "front": "Sopra",
     "appliesTo": "Si applica a",
     "thisGame": "Solo questo gioco",
     "cancel": "Annulla",
@@ -3409,9 +3402,9 @@
     "collapse": "Riduci",
     "expand": "Mostra le opzioni",
     "width": "{n}% di larghezza",
-    "hintsLabel": "Comandi dell’editor",
     "hint": {
       "pick": "Scegli lo schermo",
+      "fold": "Riduci o mostra le opzioni",
       "move": "Sposta",
       "resize": "Ridimensiona",
       "save": "Salva",
@@ -3423,7 +3416,7 @@
       "pageUp": "PagSu",
       "pageDown": "PagGiù",
       "arrows": "Frecce",
-      "shiftArrows": "Maiusc + Frecce"
+      "shift": "Maiusc"
     }
   },
   "storage": {
@@ -3500,13 +3493,13 @@
     }
   },
   "updates": {
-    "title": "Aggiornamento disponibile",
-    "ready": "EmuDome {version} è qui",
-    "note": "EmuDome si riavvia per aggiornarsi. I giochi e i salvataggi non cambiano.",
+    "ready": "EmuDome {version} è pronto",
+    "note": "I giochi e i salvataggi non cambiano.",
     "noteStore": "Si apre Google Play: tocca Aggiorna lì. I giochi e i salvataggi non cambiano.",
     "later": "Più tardi",
     "close": "Chiudi",
-    "restart": "Aggiorna l’app",
+    "restart": "Riavvia e aggiorna",
+    "restartStore": "Apri Google Play",
     "installing": "Aggiornamento…"
   },
   "about": {
@@ -3612,8 +3605,10 @@
       "keys": "Tasti",
       "enter": "Invio",
       "open": "Apri",
-      "empty": "Nessun risultato per «{query}». Cerca il nome di un gioco, di un’impostazione o di un’azione.",
-      "count": "Nessun risultato | 1 risultato | {n} risultati"
+      "empty": "Nessun risultato per «{query}»",
+      "count": "Nessun risultato | 1 risultato | {n} risultati",
+      "suggestions": "Forse cercavi",
+      "emptyHint": "Cerca il nome di un gioco, di un’impostazione o di un’azione."
     },
     "slot": {
       "empty": "Vuoto"

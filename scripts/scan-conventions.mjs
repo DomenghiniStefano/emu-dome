@@ -226,6 +226,30 @@ export const LEGACY_FREE = new Map([
     "rowJumps.ts",
     "rowActionIcon.",
   ].map((f) => [`components/settings/${f}`, "the Settings host and rows (Trello «Ridisegno 24»)"]),
+  // Ridisegno 20: the layout editors (C06 touch controls, C09 screens) and «Scegli la console».
+  ["components/screen-editor/", "C09 and the editors' shared parts (Trello «Ridisegno 20»)"],
+  [
+    "components/settings/LayoutConsoleChooser.",
+    "«Scegli la console» before an editor (Trello «Ridisegno 20»)",
+  ],
+  ["components/settings/layoutEditors.", "«Scegli la console» before an editor (Trello «Ridisegno 20»)"],
+  ...[
+    "editor",
+    "orientationDrafts.",
+    "snapAlign.",
+    "TouchEditor",
+    "touchLayout.",
+    "TouchSnapGuides.vue",
+    "TouchToolbar.",
+    "TouchToolPanel.vue",
+    "useScreenGesture.ts",
+    "useStartScreens.",
+    "useTouchEditor.",
+  ].map((f) => [`components/touch/${f}`, "C06, the touch controls editor (Trello «Ridisegno 20»)"]),
+  // Ridisegno 27: the search everywhere, the notification centre and its banners, X06.
+  ["components/search/", "the search everywhere, on CommandPalette (Trello «Ridisegno 27»)"],
+  ["components/notifications/", "the notification centre and the arriving ones (Trello «Ridisegno 27»)"],
+  ["components/updates/", "«Aggiornamento pronto», X06 (Trello «Ridisegno 27»)"],
 ]);
 // The one file of a legacy-free folder that names the old design system on purpose: the interface's
 // Tailwind entry imports the old design system's after the new one's tokens.

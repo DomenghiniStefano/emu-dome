@@ -210,14 +210,15 @@ before working on any area listed here, and update it in the same commit as a ch
   (#381: the tabs Gioco / Immagine / Controlli / Salvataggi at the top, the foot `quick-menu/PhoneHome.vue` with the strip
   «Accelera» / «Silenzia» / «Cattura» / «Chiudi» and «Salva» / «Carica» / «Riprendi»; upright the sheet takes the touch
   controls' band when it fits, no handle, a tap on the game resumes; a 300 px side panel on its side; «Rendi rapido» makes the chosen slot the game's quick slot with `set_slot`, the same
-  slot the shortcuts move, kept per game in its saves folder: `emudome_core::quick_slot`), E13's warning (`storage_status`), Android's back at the shell's root. The library on the phone:
-  no «Continua a giocare» and no heading, its own toolbar (`PhoneLibraryToolbar`:
-  short console names on a sideways-scrolling row, the order's name, Lista / Griglia, a square «+»; one row on its
-  side), the games as a list (the default; two columns of rows on its side, #105) or a compact grid as
-  `library.view` says (per device: the list on a phone, the grid elsewhere; a desktop that picks the list in
-  Settings gets it under «Continua a giocare», «Gioca» on every row), the game played last carrying «Riprendi» on
-  its row or cover (`resumeTarget`). On the phone the shell has no cover-coloured haze (plain graphite; the
-  desktop and TV keep it) and the top bar's search field on its side shows no Ctrl K (#105). The keyboard's keys
+  slot the shortcuts move, kept per game in its saves folder: `emudome_core::quick_slot`), E13's warning (`storage_status`), Android's back at the shell's root. The library on the phone
+  (`library/LibraryView.vue`, the same view as the desktop's): «Aggiungi giochi» in the shell's top bar, the
+  banners, «Continua a giocare» (the games played last), then «I tuoi giochi» with the console chips (short names)
+  and «Ordina e filtra» as an icon (`LibraryToolbar`: its Popover opens as a Dialog there, «Vista» in it); the games
+  as a list (the default) or a compact grid with no buttons on the tiles, as `library.view` says (per device: the
+  list on a phone, the grid elsewhere); on its side «Continua a giocare» is a column on the left and the games are
+  beside it. On the phone's list the game played last resumes from its row's «Gioca» (`resumeTarget`). On the
+  phone the shell has no cover-coloured haze (the desktop and TV keep it), and its top bar has a search icon in
+  place of the field, so no Ctrl K. The keyboard's keys
   (C01's «Tastiera» card, C03's fullscreen row, E05's button, G06's Esc, the search's F11) show on the phone only
   once a physical keyboard has been used in the run (#118, `lib/inputMode.ts` `keyboardSeen`; E05 then names the
   touch controls instead); G06 names Home there only with a controller connected, and with neither does not show

@@ -57,7 +57,6 @@ import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
 import { tvLibraryAt } from '@/components/library/tv/tvLibraryAt'
 import { tvSettingsKeys } from '@/components/settings/tvSettingsKeys'
 import NotificationBell from '@/components/notifications/NotificationBell.vue'
-import NotificationsPage from '@/components/notifications/NotificationsPage.vue'
 import SavesView from '@/components/saves/SavesView.vue'
 import { SHELL } from '@/components/search/searchContext'
 import { searchState, useSearchHost } from '@/components/search/useSearch'
@@ -198,35 +197,21 @@ watch(
 )
 
 /**
- * The phone's notifications page (X03, #212), opened by the bell: shown in the sections' room in
- * place of the section, which stays where it was underneath. Any move closes it (a tab, a jump,
- * a game's details); its own back and B do too (NotificationsPage).
+ * The section the Navigation lights: none while the search is open over the sections (owner,
+ * 2026-12-04: the search is where the user is then). Ridisegno 27: the phone's notifications are
+ * the bell's sheet (frame r13-x03-p), no longer a page in the sections' room.
  */
-const notices = ref(false)
-
-/**
- * The section the Navigation lights: none while the notifications page or the search is open over
- * the sections (owner, 2026-12-04: the bell or the search is where the user is then).
- */
-const lit = computed<Section | null>(() =>
-  notices.value || searchState.open ? null : sectionOf(section.value),
-)
+const lit = computed<Section | null>(() => (searchState.open ? null : sectionOf(section.value)))
 /** The phone's bar: the place's title; on «Controller e tastiera» the way back to Settings. */
-const title = computed(() =>
-  notices.value ? t('notifications.title') : t(`shell.${section.value}`),
-)
-const back = computed(() =>
-  section.value === 'controls' && !notices.value ? t('shell.settings') : undefined,
-)
+const title = computed(() => t(`shell.${section.value}`))
+const back = computed(() => (section.value === 'controls' ? t('shell.settings') : undefined))
 
 /** A move: the place left goes onto the trail (route.ts `moved`). */
 function go(to: Route) {
-  notices.value = false
   route.value = moved(route.value, to)
 }
 /** The bar's «‹ Impostazioni»: a back to the section, not a move (route.ts `upTo`). */
 function up(section: Section) {
-  notices.value = false
   route.value = upTo(route.value, section)
 }
 
@@ -236,7 +221,7 @@ const visits = ref(0)
 function pick(id: string) {
   const s = SECTIONS.find(x => x === id)
   if (!s) return
-  if (s === section.value && details.value === null && !notices.value) visits.value++
+  if (s === section.value && details.value === null) visits.value++
   go(pickSection(route.value, s))
 }
 
@@ -291,13 +276,9 @@ const hints = computed(() =>
       </template>
       <template v-if="!uiMode.tv" #bar>
         <!-- Ridisegno 15: a page action that opens a Menu (the Library's «Aggiungi giochi»). -->
-        <component
-          :is="pageAction.menu"
-          v-if="touch && pageAction && 'menu' in pageAction && !notices"
-          bar
-        />
+        <component :is="pageAction.menu" v-if="touch && pageAction && 'menu' in pageAction" bar />
         <Button
-          v-if="touch && pageAction && !('menu' in pageAction) && !notices"
+          v-if="touch && pageAction && !('menu' in pageAction)"
           :emphasis="ButtonEmphasis.Low"
           :icon="pageAction.icon"
           :label="pageAction.label"
@@ -327,7 +308,7 @@ const hints = computed(() =>
       </template>
       <template v-if="!uiMode.tv" #end>
         <CloudSyncSign />
-        <NotificationBell :page-open="notices" @page="notices = true" />
+        <NotificationBell />
       </template>
 
       <!-- E13 (#29): the phone almost full, at the top of the page. -->
@@ -337,17 +318,16 @@ const hints = computed(() =>
              picked again, mounts again at its root. -->
         <main
           ref="main"
-          :key="`${notices ? 'notices' : (details ?? section)}:${visits}`"
+          :key="`${details ?? section}:${visits}`"
           class="flex min-h-0 min-w-0 flex-1 flex-col"
         >
           <OldScreen
-            :flush="notices || isFlush(section, details !== null)"
+            :flush="isFlush(section, details !== null)"
             :tv-zoom="!isTvLaidOut(section, details !== null)"
             :tv-edge="!isTvLaidOut(section, details !== null) && details === null"
           >
-            <NotificationsPage v-if="notices" @close="notices = false" />
             <GameDetails
-              v-else-if="details"
+              v-if="details"
               :id="details"
               :key="details"
               @back="go(closeDetails(route))"

@@ -691,7 +691,7 @@
       "toast": "Controller disconnected: touch controls on"
     },
     "editor": {
-      "title": "Touch controls",
+      "label": "Edit the layout: {where}",
       "where": {
         "portrait": "{console}, held upright",
         "landscape": "{console}, held sideways"
@@ -712,20 +712,20 @@
         "zr": "ZR",
         "cStick": "C-stick"
       },
-      "none": "Tap a control",
       "screen": {
         "main": "Screen",
         "top": "Top screen",
         "bottom": "Bottom screen"
       },
-      "screenOnly": "A screen can only be moved and resized.",
+      "screenOnly": "Screens can only be moved and resized.",
       "turnHint": {
         "portrait": "Turn the phone to set up the portrait layout too.",
         "landscape": "Turn the phone to set up the landscape layout too."
       },
-      "undo": "Undo",
+      "undo": "Undo the last change",
       "redo": "Redo",
       "add": "Add",
+      "nothingToAdd": "You have not removed any button.",
       "size": "Size",
       "opacity": "Opacity",
       "behaviour": "Behaviour",
@@ -737,15 +737,21 @@
       "onlyButtons": "Only buttons can be held or repeated",
       "percent": "{n}%",
       "remove": "Remove",
-      "reset": "Back to the default layout",
+      "reset": "Restore the default layout",
       "more": "More",
+      "moreLabel": "More tools",
+      "tools": "Layout tools",
+      "toolOf": "{tool}: {name}",
+      "closeTool": "Close the tool",
       "collapse": "Collapse",
-      "expand": "Show the tools",
+      "expand": "Show tools",
       "discard": "Leave without saving",
       "save": "Save",
       "hint": {
-        "pick": "Choose the control"
-      }
+        "pick": "Choose the control",
+        "fold": "Collapse or show the tools"
+      },
+      "none": "Tap a control"
     }
   },
   "toast": {
@@ -2603,13 +2609,12 @@
     "layoutEditor": {
       "screens": {
         "title": "Choose the console",
-        "text": "The screen layout you save holds for every game of that console."
+        "text": "The free layout holds for every game of the console you choose."
       },
       "touch": {
         "title": "Choose the console",
-        "text": "The touch controls you save hold for every game of that console, the way you hold the phone now."
-      },
-      "cancel": "Cancel"
+        "text": "The layout holds for every game of the console you choose, the way you hold the phone now."
+      }
     },
     "notYet": "This arrives in a future update.",
     "coreVersion": "version {v}",
@@ -2856,7 +2861,8 @@
       "name": "Go back",
       "now": "Now",
       "back": "−{s} s"
-    }
+    },
+    "slowApply": "Apply “{preset}”"
   },
   "controls": {
     "keyboard": "Keyboard",
@@ -3253,12 +3259,14 @@
     "title": "Notifications",
     "bell": "Notifications | Notifications: 1 unread | Notifications: {n} unread",
     "markAll": "Mark all as read",
+    "markRead": "Mark as read",
+    "allRead": "They’re all read already.",
+    "unread": "Unread",
     "now": "now",
+    "timeLeft": "Time before it goes",
     "later": "Later",
     "more": "+{n} in the notification centre",
-    "timeLeft": "Time before it goes",
-    "back": "Back",
-    "unread": "Unread",
+    "emptyText": "Saves to upload, updates and connected controllers show up here.",
     "remove": "Delete",
     "clearRead": "Delete the read ones",
     "filters": "Show",
@@ -3342,41 +3350,26 @@
     }
   },
   "search": {
-    "title": "Search",
     "field": "Search games, actions and settings",
-    "groups": {
-      "actions": "Actions",
-      "settings": "Settings",
-      "games": "Games"
-    },
-    "settingWhere": "Settings · {page}",
+    "settingWhere": "Settings › {page}",
     "gameWhere": "{console} · {time}",
     "needsGame": "Open a game to use it",
     "heldInGame": "Hold its shortcut while you play",
     "pausedInMenu": "The game is already paused while the menu is open",
     "twoScreensOnly": "Only for games with two screens",
-    "settingInLibrary": "Open it from Settings in the library",
-    "playingNow": "You’re playing it now",
-    "noResults": "No results for “{query}”",
-    "didYouMean": "Did you mean:",
+    "settingInLibrary": "With the game closed, in Settings › {page}",
     "hint": {
-      "choose": "Choose",
-      "open": "Open",
-      "close": "Close",
       "controller": "With the controller: Y opens the search"
     },
+    "playingNow": "You’re playing it now",
     "key": {
       "ctrl": "Ctrl",
-      "k": "K",
-      "enter": "Enter",
-      "esc": "Esc",
-      "up": "↑",
-      "down": "↓"
-    },
-    "close": "Close search"
+      "k": "K"
+    }
   },
   "screenEditor": {
     "title": "Screen layout",
+    "label": "Screen layout: {console}",
     "lead": "Drag a screen to move it, its corner to resize it.",
     "startFrom": "Start from",
     "start": {
@@ -3387,11 +3380,11 @@
     },
     "screen": {
       "top": "Top screen",
-      "bottom": "Touch screen"
+      "bottom": "Bottom screen"
     },
     "short": {
       "top": "Top",
-      "bottom": "Touch"
+      "bottom": "Bottom"
     },
     "field": {
       "x": "From the left (%)",
@@ -3401,7 +3394,7 @@
     },
     "keep": "Keep the proportions",
     "snap": "Snap to the grid",
-    "front": "In front",
+    "front": "On top",
     "appliesTo": "Applies to",
     "thisGame": "This game only",
     "cancel": "Cancel",
@@ -3409,9 +3402,9 @@
     "collapse": "Collapse",
     "expand": "Show the options",
     "width": "{n}% wide",
-    "hintsLabel": "Editor controls",
     "hint": {
       "pick": "Choose the screen",
+      "fold": "Collapse or show the options",
       "move": "Move",
       "resize": "Resize",
       "save": "Save",
@@ -3423,7 +3416,7 @@
       "pageUp": "PgUp",
       "pageDown": "PgDn",
       "arrows": "Arrows",
-      "shiftArrows": "Shift + Arrows"
+      "shift": "Shift"
     }
   },
   "storage": {
@@ -3500,13 +3493,13 @@
     }
   },
   "updates": {
-    "title": "Update available",
-    "ready": "EmuDome {version} is here",
-    "note": "EmuDome restarts to update. Your games and saves don’t change.",
+    "ready": "EmuDome {version} is ready",
+    "note": "Your games and saves don’t change.",
     "noteStore": "Google Play opens: tap Update there. Your games and saves don’t change.",
     "later": "Later",
     "close": "Close",
-    "restart": "Update the app",
+    "restart": "Restart and update",
+    "restartStore": "Open Google Play",
     "installing": "Updating…"
   },
   "about": {
@@ -3612,8 +3605,10 @@
       "keys": "Keys",
       "enter": "Enter",
       "open": "Open",
-      "empty": "No results for «{query}». Search for the name of a game, a setting or an action.",
-      "count": "No results | 1 result | {n} results"
+      "empty": "No results for «{query}»",
+      "count": "No results | 1 result | {n} results",
+      "suggestions": "Did you mean",
+      "emptyHint": "Search for the name of a game, a setting or an action."
     },
     "slot": {
       "empty": "Empty"
