@@ -2565,16 +2565,16 @@
       }
     },
     "groups": {
-      "game": "GAME",
-      "controls": "CONTROLS",
-      "app": "APP",
-      "system": "SYSTEM"
+      "game": "Game",
+      "controls": "Controls",
+      "app": "App",
+      "system": "System"
     }
   },
   "settingsUi": {
     "title": "Settings",
     "search": "Search for a setting",
-    "searchPlaceholder": "Search, e.g. V-Sync",
+    "searchPlaceholder": "Search the settings",
     "categories": "Settings categories",
     "scopeTitle": "You’re changing settings for:",
     "scopeRegion": "Which games the changes apply to",
@@ -2584,9 +2584,9 @@
       "globalSub": "The starting value for every game",
       "console": "{console} games",
       "consoleSub": "Only {short} games. Wins over “All games”",
-      "globalLine": "You change the starting value. Consoles and games with a value of their own keep it: the line under the setting tells you.",
-      "consoleLine": "You change only {console} games. Settings with a dot differ from “All games”; the others follow it.",
-      "gameLine": "You change only {title}. Settings with a dot differ from its console’s games; the others follow them.",
+      "globalLine": "Consoles and games with a value of their own keep it.",
+      "consoleLine": "You change only {console} games.",
+      "gameLine": "You change only “{title}”.",
       "consolePick": "Choose the console"
     },
     "appWide": "These settings apply to the whole app, not to a single game.",
@@ -2599,7 +2599,7 @@
       "desktop": "Only on this computer",
       "phone": "Only on this phone"
     },
-    "lockedGlobal": "It always applies to all games. To change it, choose “All games” at the top.",
+    "lockedGlobal": "It applies to all games: change it from “All games”.",
     "lockedScoped": "It is set per console or per game: choose a level at the top.",
     "lockedForConsole": "It is set per console only: choose the console at the top.",
     "lockedForGame": "It is set per game only: choose “This game only” at the top, or open the settings from the game’s details.",
@@ -2633,6 +2633,7 @@
     "coreVersion": "version {v}",
     "emptyOnly": "No settings changed here. Every value is inherited.",
     "noResults": "No settings for “{query}”",
+    "noResultsText": "Check the name or clear the search.",
     "resultsTitle": "Results for “{query}”",
     "hint": "With keyboard and controller: arrows or D-pad to move, A to confirm, B to go back, L1 and R1 to change level.",
     "intro": {
@@ -2660,9 +2661,9 @@
     },
     "overview": {
       "name": "Overview",
-      "mostUsed": "MOST USED",
-      "mostUsedNote": "These apply to all games · for one game only, use the quick menu",
-      "recent": "RECENTLY CHANGED"
+      "mostUsed": "Most used",
+      "mostUsedNote": "They apply to all games. For one only: the game’s page › Settings.",
+      "recent": "Recently changed"
     },
     "lockedNoUpdates": "This version of EmuDome can’t update itself."
   },
