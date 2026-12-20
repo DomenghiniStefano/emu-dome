@@ -31,6 +31,7 @@ export const DialogSize = {
   Fit: 'fit',
   // The phone on its side (`ed-dialog--landscape`): a 480 window centred, radius 28 on every
   // corner, no handle, padding 24, the actions in a row on the right. Elsewhere the Normal one.
+  // Dialog takes it by itself on the phone on its side (#461); DialogPanel at rest by this prop.
   Landscape: 'landscape',
 } as const
 export type DialogSize = (typeof DialogSize)[keyof typeof DialogSize]

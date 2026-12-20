@@ -32,7 +32,15 @@ const remove = () =>
 
 afterEach(() => {
   delete document.documentElement.dataset.density
+  vi.restoreAllMocks()
 })
+// The phone: upright, or on its side (`side`, the window's orientation as matchMedia answers it).
+function phone(side = false) {
+  document.documentElement.dataset.density = 'touch'
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    q => ({ matches: side && q === '(orientation: landscape)' }) as MediaQueryList,
+  )
+}
 
 describe('orderActions', () => {
   const resume = act('Riprendi', { emphasis: ButtonEmphasis.High })
@@ -266,12 +274,24 @@ describe('Dialog', () => {
   })
 
   it('on the phone the safe action goes last in the DOM, under the thumb, with the focus on it', async () => {
-    document.documentElement.dataset.density = 'touch'
+    phone()
     await screen({ actions: [cancel(), remove()] })
     const foot = document.querySelector('[data-slot="ed-dialog__foot"]')!
     expect([...foot.querySelectorAll('button')].map(b => b.textContent?.trim())).toEqual([
       'Elimina lo slot',
       'Annulla',
+    ])
+    expect(document.activeElement).toBe(button('Annulla'))
+  })
+
+  it('on the phone on its side it is the landscape window: no handle, the actions in the desktop order', async () => {
+    phone(true)
+    await screen({ actions: [cancel(), remove()] })
+    expect(document.querySelector('[data-slot="ed-dialog__handle"]')).toBeNull()
+    const foot = document.querySelector('[data-slot="ed-dialog__foot"]')!
+    expect([...foot.querySelectorAll('button')].map(b => b.textContent?.trim())).toEqual([
+      'Annulla',
+      'Elimina lo slot',
     ])
     expect(document.activeElement).toBe(button('Annulla'))
   })
@@ -405,7 +425,7 @@ describe('the phone’s sheet', () => {
   }
 
   it('dragged by its handle past a quarter of its height is a safe exit; short of it, it stays', async () => {
-    document.documentElement.dataset.density = 'touch'
+    phone()
     const { open, exit } = await screen({ actions: [cancel()] })
     // The stubbed layout makes the sheet 10 tall: 2 is short of a quarter, 5 past it.
     const handle = document.querySelector('[data-slot="ed-dialog__handle"]')!
@@ -419,7 +439,7 @@ describe('the phone’s sheet', () => {
   })
 
   it('a cancelled pointer puts it back and never closes it', async () => {
-    document.documentElement.dataset.density = 'touch'
+    phone()
     const { open, exit } = await screen({ actions: [cancel()] })
     const handle = document.querySelector('[data-slot="ed-dialog__handle"]')!
     handle.dispatchEvent(new PointerEvent('pointerdown', { clientY: 0, bubbles: true }))
@@ -431,7 +451,7 @@ describe('the phone’s sheet', () => {
   })
 
   it('locked, it has no handle', async () => {
-    document.documentElement.dataset.density = 'touch'
+    phone()
     await screen({ locked: true, actions: [cancel()] })
     expect(document.querySelector('[data-slot="ed-dialog__handle"]')).toBeNull()
   })
