@@ -189,7 +189,7 @@ function pick(p: string) {
   aside.value = null
   if (p === PAD && !props.inControls) emit('openControls')
   else if (p !== PAD && props.inControls) emit('leaveControls')
-  void nextTick(() => pageColumn.value?.scrollTo({ top: 0 }))
+  void nextTick(() => (oneColumn.value ? mainBox.value : pageColumn.value)?.scrollTo({ top: 0 }))
 }
 /** The phone, from a page: back to the list, on that page's row. */
 function showList() {
@@ -228,6 +228,8 @@ watch(
 
 const root = ref<HTMLElement | null>(null)
 const pageColumn = ref<HTMLElement | null>(null)
+/** The phone's one scrolling column (the list, then a page); the desk's page column scrolls alone. */
+const mainBox = ref<HTMLElement | null>(null)
 const scopeRef = ref<InstanceType<typeof SettingsScope> | null>(null)
 
 /** TV: ◀ ▶ on a switch or a short list change it in place, as on the TV's rows before (#30). */
@@ -298,7 +300,19 @@ const ASIDE_ROWS: Partial<Record<SettingKey, AsidePage>> = {
 const aside = ref<AsidePage | null>(null)
 let asideOpener: HTMLElement | null = null
 function choose(key: SettingKey) {
-  if (key === 'saves.space') return pick(SPACE)
+  if (key === 'saves.space') {
+    pick(SPACE)
+    // The row that opened it is gone with its page, and «Spazio»'s own controls arrive with its
+    // data: on the desk and in TV the focus goes to its category (where B from it leads too); on
+    // the phone to its first control, the way back on top, which StoragePage draws once its
+    // useDeviceLayout has read the (cached) schema after its mount.
+    if (!oneColumn.value) void nextTick(focusCategory)
+    else
+      void loadSchema()
+        .then(() => nextTick())
+        .then(() => pageColumn.value && focusInitial(pageColumn.value))
+    return
+  }
   const to = ASIDE_ROWS[key]
   if (!to) return store.chooseBackground()
   asideOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -400,6 +414,7 @@ watchEffect(() => {
     <!-- Desk and TV: the categories beside the page, each column scrolling by itself (r11
          «Impostazioni» -d, -t). The phone: one column, the list or a page, scrolling as one. -->
     <main
+      ref="mainBox"
       :aria-labelledby="oneColumn ? undefined : titleId"
       :class="
         oneColumn
