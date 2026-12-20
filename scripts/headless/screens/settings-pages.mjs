@@ -145,17 +145,21 @@ const clickIn = (sel, re) =>
   `(() => { const b = [...document.querySelectorAll(${JSON.stringify(sel)})].find(b => ${re}.test(b.textContent.trim())); b && b.click(); return !!b })()`;
 const search = (q) =>
   `(() => { const i = document.querySelector('input[type=search]'); if (!i) return false; i.value = ${JSON.stringify(q)}; i.dispatchEvent(new Event('input', { bubbles: true })); return true })()`;
-const consoleLevel = clickIn('[data-slot^="ed-scope"] button, [data-slot^="ed-scope"] [role=radio]', "/Game Boy Advance|GBA/");
+// The console's level: its option's own hit area (the console's Select sits in it too).
+const consoleLevel = `(() => { const o = [...document.querySelectorAll('[data-slot="ed-scope__opt"]')].find(o => /Game Boy Advance|GBA/.test(o.textContent)); const h = o && o.querySelector('[data-slot="ed-scope__hit"]'); h && h.click(); return !!h })()`;
 const openSelect = (key) =>
   `(() => { const b = document.querySelector('[data-setting-key="${key}"] [role=combobox], [data-setting-key="${key}"] button'); b && b.click(); return !!b })()`;
 const pad = (action) => `(window.__emit('emu://nav', { action: '${action}' }), true)`;
-// The focus on the category shown, as the frame draws it (the keys' bar then names A and Y).
+// A pause for what lands a moment after the page opens (its own first focus).
+const settle = (ms) => `new Promise((ok) => setTimeout(() => ok(true), ${ms}))`;
 const focusNav = `(() => { const i = document.querySelector('[data-slot="ed-sidenav__item"][aria-current]'); i && i.focus(); return !!i })()`;
 const FRAMES = {
   "impostazioni-d-0": ["desk", "overview", []],
   "impostazioni-p-0": ["phone", null, []],
   "impostazioni-l-0": ["side", null, []],
-  "impostazioni-t-0": ["tv", "general", [focusNav]],
+  // The page's own first focus lands after the click: wait for it, then put the focus on the
+  // category and step down and up, so it carries the controller's ring as the frame draws it.
+  "impostazioni-t-0": ["tv", "general", [settle(1500), focusNav, pad("down"), pad("up"), settle(300)]],
   "livelli-d-0": ["desk", "video", [consoleLevel]],
   "livelli-d-1": ["desk", "video", []],
   "livelli-p-0": ["phone", "video", [consoleLevel]],
