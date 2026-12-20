@@ -34,10 +34,11 @@ export const PALETTE_GROUP_LABEL =
 // The found part: bold, no colour of its own.
 export const PALETTE_MARK = 'bg-transparent font-semibold text-ink'
 
-// No results: what can be searched, the query in `ink`.
+// No results: what can be searched. Ridisegno 27 (frame r13-x02): «Nessun risultato per «…»» is
+// its own line in `ink`, the hint under it.
 export const PALETTE_EMPTY =
   'm-0 px-(--d-palette-empty-x) py-(--d-palette-empty-y) text-center text-(length:--d-body-fs) leading-(--d-body-lh) text-balance text-ink-muted'
-export const PALETTE_EMPTY_QUERY = 'font-medium text-ink'
+export const PALETTE_EMPTY_QUERY = 'block font-medium text-ink'
 
 // The keys at the bottom, desktop only (a line above, on the right).
 export const PALETTE_HINTS =

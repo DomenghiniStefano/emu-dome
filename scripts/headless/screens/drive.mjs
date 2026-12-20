@@ -1194,12 +1194,13 @@ async function page() {
 // palette before typing, with results, with none (X02), a setting opened from it (its row lit,
 // animations frozen on the lit frame), the bell's panel; dark at both sizes, light at the small
 // one, and the phone (magnifier, full-width palette).
-const openSearch = `document.querySelector('header button').click()`;
+// Ridisegno 27: the desk's field (Ctrl K) or the phone's lens in the shell's bar.
+const openSearch = `(document.querySelector('[aria-keyshortcuts="Control+K"]') ?? [...document.querySelectorAll('button[aria-haspopup=dialog]')].find(b => /^(Cerca|Search)$/.test(b.getAttribute('aria-label') ?? ''))).click()`;
 const typeQuery = (q) =>
   `(() => { const i = document.querySelector('[role=dialog] input'); if (!i) return false; i.value = ${JSON.stringify(q)}; i.dispatchEvent(new Event('input', { bubbles: true })) })()`;
 // Taken by the field (cancelled), so `dispatchEvent` answers false: the step answers true.
 const enterInQuery = `(document.querySelector('[role=dialog] input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true })), true)`;
-const openBell = `document.querySelector('header button[aria-label*="otifich"]').click()`;
+const openBell = `document.querySelector('button[aria-label*="otifich"]').click()`;
 const SEARCH = {
   topbar: { steps: [] },
   open: { steps: [openSearch] },

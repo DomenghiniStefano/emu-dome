@@ -150,6 +150,10 @@ export interface DsTexts {
   heroMore: string
   /** A game whose save could not be read and was moved aside: «Messo da parte». */
   savesSetAside: string
+  // Ridisegno 27: the search's near misses' group «Forse cercavi» (frame r13-x02).
+  paletteSuggestions: string
+  /** Under «Nessun risultato per «…»» (now its own bold line, frame r13-x02): what can be searched. */
+  paletteEmptyHint: string
 }
 
 export const DS_TEXTS: InjectionKey<() => DsTexts> = Symbol('ds-texts')

@@ -3360,38 +3360,19 @@
     }
   },
   "search": {
-    "title": "Cerca",
     "field": "Cerca giochi, azioni e impostazioni",
-    "groups": {
-      "actions": "Azioni",
-      "settings": "Impostazioni",
-      "games": "Giochi"
-    },
-    "settingWhere": "Impostazioni · {page}",
+    "settingWhere": "Impostazioni › {page}",
     "gameWhere": "{console} · {time}",
     "needsGame": "Apri un gioco per usarla",
     "heldInGame": "Tieni premuta la sua scorciatoia mentre giochi",
     "pausedInMenu": "Il gioco è già in pausa mentre il menu è aperto",
     "twoScreensOnly": "Solo per i giochi con due schermi",
-    "settingInLibrary": "Aprila dalle Impostazioni della libreria",
+    "settingInLibrary": "A gioco chiuso, in Impostazioni › {page}",
     "playingNow": "Ci stai giocando ora",
-    "noResults": "Nessun risultato per «{query}»",
-    "didYouMean": "Forse cercavi:",
-    "hint": {
-      "choose": "Scegli",
-      "open": "Apri",
-      "close": "Chiudi",
-      "controller": "Con il controller: Y apre la ricerca"
-    },
     "key": {
       "ctrl": "Ctrl",
-      "k": "K",
-      "enter": "Invio",
-      "esc": "Esc",
-      "up": "↑",
-      "down": "↓"
-    },
-    "close": "Chiudi la ricerca"
+      "k": "K"
+    }
   },
   "screenEditor": {
     "title": "Disposizione degli schermi",
@@ -3630,8 +3611,10 @@
       "keys": "Tasti",
       "enter": "Invio",
       "open": "Apri",
-      "empty": "Nessun risultato per «{query}». Cerca il nome di un gioco, di un’impostazione o di un’azione.",
-      "count": "Nessun risultato | 1 risultato | {n} risultati"
+      "empty": "Nessun risultato per «{query}»",
+      "count": "Nessun risultato | 1 risultato | {n} risultati",
+      "suggestions": "Forse cercavi",
+      "emptyHint": "Cerca il nome di un gioco, di un’impostazione o di un’azione."
     },
     "slot": {
       "empty": "Vuoto"
