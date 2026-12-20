@@ -1,6 +1,7 @@
 // «Gestisci lo spazio» (Trello #29, S1–S3), the pure decisions: the space bar's parts, what each
 // game row offers, the quick saves picked. Rust measures and deletes (`storage.rs`); here only
 // what the screen shows from its answer.
+import type { InjectionKey } from 'vue'
 import type {
   CloudGame,
   GameId,
@@ -9,6 +10,10 @@ import type {
   StorageQuickGame,
   StorageQuickPick,
 } from '@/emu'
+
+/** The id of the host's foot under its scrolling page (SettingsView): on the phone the «Elimina»
+ * bar goes there, full width and on the Navigation, outside the page's padding. */
+export const STORAGE_FOOT: InjectionKey<string> = Symbol('storage-foot')
 
 /** The space bar's parts, in its order (S1): EmuDome's three, then the other apps. */
 export const BAR_PARTS = ['games', 'quick', 'other', 'apps'] as const
