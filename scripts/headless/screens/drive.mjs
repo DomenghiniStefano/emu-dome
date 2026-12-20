@@ -343,10 +343,11 @@ const SCENARIOS = {
 // the code before and after a refactor. `#conflict` needs ConflictTwoUp mounted by hand for the
 // run (no screen shows it yet).
 const T = {
-  more: ["More actions for the slot", "Altre azioni per lo slot"],
+  // A slot's «…» (Ridisegno 21): named «Altre azioni: <slot>», found by that start (`pressMore`).
+  more: ["More actions: ", "Altre azioni: "],
   // The list's button, and the empty screen's.
   import: ["Import…", "Importa…", "Import saves…", "Importa salvataggi…"],
-  delete: ["Delete", "Elimina"],
+  delete: ["Delete the slot…", "Elimina lo slot…"],
   pick: ["Choose a file…", "Scegli un file…"],
   other: ["Choose another game…", "Scegli un altro gioco…"],
 };
@@ -354,7 +355,9 @@ const press = (texts, nth = 0) =>
   `[...document.querySelectorAll('button')].filter(b => ${JSON.stringify(texts)}.some(t => b.textContent.trim() === t || b.getAttribute('aria-label') === t))[${nth}].click()`;
 const focusOn = (selector) =>
   `(() => { document.documentElement.setAttribute('data-nav', ''); document.querySelector(${JSON.stringify(selector)}).focus() })()`;
-const slotMore = T.more.map((t) => `[aria-label="${t}"]`).join(", ");
+const pressMore = (nth = 0) =>
+  `[...document.querySelectorAll('button')].filter(b => ${JSON.stringify(T.more)}.some(t => b.getAttribute('aria-label')?.startsWith(t)))[${nth}].click()`;
+const slotMore = T.more.map((t) => `[aria-label^="${t}"]`).join(", ");
 const SAVES_STATES = {
   empty: { mock: { saves: false }, steps: [rail(1)] },
   filled: { steps: [rail(1)] },
@@ -366,13 +369,14 @@ const SAVES_STATES = {
   },
   "focus-slot": { steps: [rail(1), focusOn(slotMore)], focus: true },
   "focus-game": {
-    steps: [rail(1), focusOn("aside [aria-current]")],
+    // The chosen game of the list (no `aside` since Ridisegno 21).
+    steps: [rail(1), focusOn("main button[aria-current]")],
     focus: true,
   },
-  quick: { steps: [rail(1), press(T.more)] },
+  quick: { steps: [rail(1), pressMore()] },
   "quick-delete": {
     // Slot 1: the Automatico slot (the first) cannot be deleted.
-    steps: [rail(1), press(T.more, 1), press(T.delete)],
+    steps: [rail(1), pressMore(1), press(T.delete)],
   },
   import: { steps: [rail(1), press(T.import)] },
   "import-picked": {
@@ -393,7 +397,7 @@ const SAVES_STATES = {
   "details-quick": {
     steps: [
       `document.querySelector('[data-game] button').click()`,
-      press(T.more),
+      pressMore(),
     ],
   },
 };
