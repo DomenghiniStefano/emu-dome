@@ -1290,6 +1290,15 @@ SCENARIOS["r27-game-notice-alone"] = {
   width: 1280,
   height: 800,
 };
+// The sheet with a long one-line text (written into the first row's title and line): it stays
+// 360 wide, the texts ellipsed. PROBE the dialog's and the page's widths.
+SCENARIOS["r27-long-phone"] = {
+  ...NOTICE_PHONE,
+  steps: [
+    openBell,
+    `(document.querySelector('[role=dialog] [data-slot=ed-item]').querySelectorAll('span, p').forEach(e => { if (!e.children.length && e.textContent.trim().length > 8) e.textContent = 'Salvataggi non caricati per Pocket Quest Advance Deluxe Edition: Drive non ha risposto in tempo, riprova più tardi da questa schermata' }), true)`,
+  ],
+};
 SCENARIOS["r27-swipe-up-phone"] = {
   ...NOTICE_PHONE,
   steps: [openBell, { swipe: "[role=dialog] [data-slot=ed-item]", dy: -200 }],
