@@ -1,37 +1,24 @@
 <script setup lang="ts">
-// One notification of X03 (#386, mockup A): its game's cover with the type's icon in a corner (a
-// tile with the icon when it is about no game, or the game is not in this library), the title,
-// when it happened and an unread dot, the game, the words, and its action in the row
-// («Riprova», «Scegli», «Aggiorna»…). The game's cover colours smear faintly behind it; unread
-// rows sit on a lighter ground. Choosing the words marks it read; × removes it.
-// Controller: the words, the action and × are three stops of the list's nav scope.
-import { computed, ref, watch, type Component } from 'vue'
-import {
-  AudioLines,
-  BookOpen,
-  CloudOff,
-  Download,
-  Gamepad2,
-  GitCompareArrows,
-  HardDrive,
-  Library,
-  MonitorX,
-  RefreshCw,
-  Settings,
-  Smartphone,
-  Sparkles,
-  X,
-} from '@lucide/vue'
+// One notification of X03 (Ridisegno 27, frame r13-x03: a ListItem of the Popover's List): the
+// game's cover (or the type's icon when it is about no game in this library), the title, its line
+// (the game, the words, when: «GamePad Ultra 2C · Oggi, 11:01»), and under it its action
+// («Riprova», «Scegli», «Aggiorna»…). At its end, while unread, «Segna come letta», then × that
+// removes it. The phone: a drag to the left removes it too (swipe.ts).
+// Controller: the action, «Segna come letta» and × are the list's stops (the row does nothing
+// itself, so its controls are never inside a button).
+import { computed, ref } from 'vue'
+import { Check, X } from '@lucide/vue'
 import type { LibraryGame, Notification } from '@/emu'
 import { useI18n } from '@/i18n/typed'
-import { cn } from '@/design-system-legacy/lib/cn'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
-import GameCover from '@/components/cover/GameCover.vue'
-import { CoverSize } from '@/components/cover/variants'
-import { coverColours } from '@/lib/ambient'
-import { NoticeTone, type NoticeAction, type NoticeIcon, type NoticeView } from './notifications'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { CoverSize, GameCover } from '@/design-system/components/game-cover'
+import { ListItem } from '@/design-system/components/list'
+import { coverOf } from '@/components/cover/coverOf'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
+import { NOTICE_ACTION_ICON, NOTICE_ICON } from './noticeIcons'
+import type { NoticeAction, NoticeView } from './notifications'
 import { swipeOffset, swipeRemoves } from './swipe'
+import { NOTICE_ACTION } from './variants'
 
 const props = defineProps<{
   n: Notification
@@ -41,52 +28,22 @@ const props = defineProps<{
   action: NoticeAction | null
   /** Its action is running: the button turns. */
   busy: boolean
+  /** The list's first row: its first control takes the focus when the list opens. */
   first?: boolean
 }>()
 const emit = defineEmits<{ open: []; act: [NoticeAction]; remove: [] }>()
 const { t } = useI18n()
 
-const ICON: Record<NoticeIcon, Component> = {
-  cloudOff: CloudOff,
-  versions: GitCompareArrows,
-  devices: Smartphone,
-  library: Library,
-  sync: RefreshCw,
-  update: Download,
-  news: Sparkles,
-  audio: AudioLines,
-  video: MonitorX,
-  controller: Gamepad2,
-  data: HardDrive,
-}
-const TONE: Record<NoticeTone, string> = {
-  [NoticeTone.Accent]: 'text-legacy-accent',
-  [NoticeTone.Warning]: 'text-legacy-warning',
-  [NoticeTone.Danger]: 'text-legacy-danger',
-  [NoticeTone.Faint]: 'text-legacy-ink-muted',
-}
-const ACTION_ICON: Record<NoticeAction, Component> = {
-  retryPush: RefreshCw,
-  chooseConflict: GitCompareArrows,
-  update: Download,
-  showLibrary: Library,
-  readNews: BookOpen,
-  audioSettings: Settings,
-  videoSettings: Settings,
-}
-
-// The smear: the cover's colours, read once per game (ambient.ts caches them).
-const smear = ref<string[] | null>(null)
-watch(
-  () => props.cover,
-  async game => {
-    smear.value = null
-    if (!game) return
-    const colours = await coverColours(game)
-    if (props.cover === game) smear.value = colours
-  },
-  { immediate: true },
+const sub = computed(() =>
+  [props.view.gameTitle, props.view.text, props.when].filter(Boolean).join(' · '),
 )
+const cover = computed(() => (props.cover ? coverOf(props.cover) : null))
+/** Which control the list's first focus lands on: the first one the row has. */
+const initial = computed(() =>
+  !props.first ? null : props.action ? 'act' : !props.n.read ? 'read' : 'remove',
+)
+const mark = (part: 'act' | 'read' | 'remove') => (initial.value === part ? '' : undefined)
+
 // The phone: a drag to the left deletes it (swipe.ts); a scroll up or down is the list's.
 const layout = useDeviceLayout()
 const from = ref<{ x: number; y: number } | null>(null)
@@ -110,111 +67,56 @@ function cancel() {
   from.value = null
   offset.value = 0
 }
-
-const rowStyle = computed(() => ({
-  ...(smear.value ? { '--smear-1': smear.value[0], '--smear-2': smear.value[1] } : {}),
-  ...(offset.value ? { transform: `translateX(${offset.value}px)` } : {}),
-}))
+const moved = computed(() =>
+  offset.value ? { transform: `translateX(${offset.value}px)` } : undefined,
+)
 </script>
 
 <template>
-  <div
-    :class="
-      cn(
-        'relative flex touch-pan-y gap-legacy-12 rounded-legacy-card px-legacy-12 py-legacy-10',
-        n.read ? 'bg-legacy-surface' : 'bg-legacy-surface-raised',
-        smear && 'legacy-notice-smear',
-      )
-    "
-    :style="rowStyle"
+  <ListItem
+    as="div"
+    :title="view.title"
+    :sub="sub"
+    :icon="cover ? undefined : NOTICE_ICON[view.icon]"
+    :style="moved"
     @pointerdown="down"
     @pointermove="move"
     @pointerup="up"
     @pointercancel="cancel"
   >
-    <div class="relative flex-none">
-      <GameCover v-if="cover" :game="cover" :size="CoverSize.Row" :title="false" />
-      <div
-        v-else
-        class="flex size-legacy-cover-row items-center justify-center rounded-legacy-control bg-legacy-surface-hover"
-      >
-        <component
-          :is="ICON[view.icon]"
-          :size="20"
-          :stroke-width="1.75"
-          :class="TONE[view.tone]"
-          aria-hidden="true"
-        />
-      </div>
-      <span
-        v-if="cover"
-        class="absolute -right-legacy-6 -bottom-legacy-6 flex size-legacy-20 items-center justify-center rounded-full border-legacy-strong border-legacy-surface bg-legacy-surface-hover"
-      >
-        <component
-          :is="ICON[view.icon]"
-          :size="12"
-          :stroke-width="1.75"
-          :class="TONE[view.tone]"
-          aria-hidden="true"
-        />
+    <template v-if="cover" #lead
+      ><GameCover v-bind="cover" :size="CoverSize.Thumb" aria-hidden="true"
+    /></template>
+    <template v-if="action" #below>
+      <span :class="NOTICE_ACTION">
+        <Button
+          :size="ButtonSize.Small"
+          :icon="NOTICE_ACTION_ICON[action]"
+          :busy="busy"
+          :data-nav-initial="mark('act')"
+          @click="emit('act', action)"
+          >{{ t(`notifications.action.${action}`) }}</Button
+        >
       </span>
-    </div>
-
-    <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-4">
+    </template>
+    <template #trail>
       <Button
-        :variant="ButtonVariant.Result"
-        :size="ButtonSize.Notice"
-        :data-nav-initial="first ? '' : undefined"
-        @click="emit('open')"
-      >
-        <span class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
-          <span class="flex items-baseline gap-legacy-8">
-            <span
-              :class="
-                cn('min-w-legacy-0 flex-1', n.read ? 'font-legacy-medium' : 'font-legacy-semibold')
-              "
-            >
-              {{ view.title }}
-            </span>
-            <span class="flex-none text-legacy-caption whitespace-nowrap text-legacy-ink-faint">{{
-              when
-            }}</span>
-            <span
-              v-if="!n.read"
-              class="size-legacy-8 flex-none self-center rounded-full bg-legacy-accent"
-              role="img"
-              :aria-label="t('notifications.unread')"
-            ></span>
-          </span>
-          <span
-            v-if="view.gameTitle"
-            class="text-legacy-caption font-legacy-semibold text-legacy-ink-muted"
-          >
-            {{ view.gameTitle }}
-          </span>
-          <span class="text-legacy-caption text-legacy-ink-muted">{{ view.text }}</span>
-        </span>
-      </Button>
-      <Button
-        v-if="action"
-        :variant="ButtonVariant.Soft"
+        v-if="!n.read"
+        :emphasis="ButtonEmphasis.Low"
         :size="ButtonSize.Small"
-        class="self-start"
-        :icon="ACTION_ICON[action]"
-        :loading="busy"
-        @click="emit('act', action)"
-      >
-        {{ t(`notifications.action.${action}`) }}
-      </Button>
-    </div>
-
-    <Button
-      :variant="ButtonVariant.Ghost"
-      :size="ButtonSize.IconSmall"
-      class="flex-none self-start"
-      :icon="X"
-      :label="t('notifications.remove')"
-      @click="emit('remove')"
-    />
-  </div>
+        :icon="Check"
+        :label="t('notifications.markRead')"
+        :data-nav-initial="mark('read')"
+        @click="emit('open')"
+      />
+      <Button
+        :emphasis="ButtonEmphasis.Low"
+        :size="ButtonSize.Small"
+        :icon="X"
+        :label="t('notifications.remove')"
+        :data-nav-initial="mark('remove')"
+        @click="emit('remove')"
+      />
+    </template>
+  </ListItem>
 </template>

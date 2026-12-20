@@ -1,28 +1,26 @@
 <script setup lang="ts">
-// X03's list (#386, mockup A), the same in the bell's panel and on the phone's page: the filters
-// Tutte / Da fare / Non lette with their counts, then the sections («Da fare» on top until each
-// matter is settled, then Oggi, Ieri, Prima), each a heading and its rows (NoticeRow), and
-// «Elimina le lette» at the end. A filter with nothing in it says so.
-// Controller: the parent's nav scope; the first row's words take the focus (`initial`).
-import { BellOff, Trash2 } from '@lucide/vue'
+// X03's list (Ridisegno 27, frame r13-x03), the body of the bell's Popover (the phone's sheet):
+// the filters Tutte / Da fare / Non lette with their counts, then the sections («Da fare» on top
+// until each matter is settled, then Oggi, Ieri, Prima), each a group label and its rows
+// (NoticeRow, a List), and «Elimina le lette» at the end. A filter with nothing in it says so
+// (EmptyState compact, r13-x03-p f2).
+// Controller: the Popover's (the sheet's) nav scope; the first row's first control takes the focus.
+import { watch } from 'vue'
+import { Trash2 } from '@lucide/vue'
 import type { Notification } from '@/emu'
 import { useI18n } from '@/i18n/typed'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
-import { EmptyState } from '@/design-system-legacy/components/empty-state'
-import {
-  Segmented,
-  SegmentedItem,
-  SegmentedVariant,
-} from '@/design-system-legacy/components/segmented'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-state'
+import { List } from '@/design-system/components/list'
+import { FOCUSABLE } from '@/design-system/components/overlay'
+import { GroupLabel } from '@/design-system/components/popover'
+import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import NoticeRow from './NoticeRow.vue'
 import type { NoticeAction, NoticeFilter } from './notifications'
 import type { useNoticeRows } from './useNoticeRows'
+import { NOTICE_CLEAR, NOTICE_FILTERS, NOTICE_LIST } from './variants'
 
-const props = defineProps<{
-  rows: ReturnType<typeof useNoticeRows>
-  /** The first row takes the controller's focus when the list opens. */
-  initial?: boolean
-}>()
+const props = defineProps<{ rows: ReturnType<typeof useNoticeRows> }>()
 const emit = defineEmits<{ away: [] }>()
 const { t } = useI18n()
 
@@ -31,67 +29,89 @@ const FILTERS: NoticeFilter[] = ['all', 'todo', 'unread']
 async function act(n: Notification, action: NoticeAction) {
   if (await props.rows.act(n, action)) emit('away')
 }
+
+// Removing a row (or marking it read under «Non lette», or its «Segna come letta» going) takes
+// the focused control away: once the list has changed, the focus goes to the row now at that
+// place, else the one before, else the panel's first control (focusAfter).
+let refocus: { box: Element; index: number } | null = null
+function remember() {
+  const row = document.activeElement?.closest('[data-slot="ed-item"]')
+  const box = row?.closest('[role="dialog"]')
+  refocus = row && box ? { box, index: rowsIn(box).indexOf(row) } : null
+}
+const rowsIn = (box: Element) => [...box.querySelectorAll('[data-slot="ed-item"]')]
+watch(
+  () => props.rows.sections.value,
+  () => {
+    if (!refocus) return
+    const { box, index } = refocus
+    refocus = null
+    if (box.contains(document.activeElement)) return
+    focusAfter(box, rowsIn(box), index)
+  },
+  { flush: 'post' },
+)
+function focusAfter(box: Element, rows: Element[], index: number) {
+  const row = rows[index] ?? rows[index - 1]
+  const to = row?.querySelector<HTMLElement>(FOCUSABLE) ?? box.querySelector<HTMLElement>(FOCUSABLE)
+  to?.focus()
+}
+function markRead(n: Notification) {
+  remember()
+  void props.rows.open(n)
+}
+function remove(n: Notification) {
+  remember()
+  void props.rows.remove(n)
+}
 </script>
 
 <template>
-  <div class="flex min-h-legacy-0 flex-col gap-legacy-8">
+  <div :class="NOTICE_FILTERS">
     <Segmented
       :model-value="rows.filter.value"
-      :variant="SegmentedVariant.Stacked"
-      class="self-start"
-      :aria-label="t('notifications.filters')"
+      :label="t('notifications.filters')"
       @update:model-value="f => rows.setFilter(f as NoticeFilter)"
     >
       <SegmentedItem v-for="f in FILTERS" :key="f" :value="f">
         {{ t(`notifications.filter.${f}`, { n: rows.counts.value[f] }) }}
       </SegmentedItem>
     </Segmented>
-
-    <div
-      v-if="rows.sections.value.length"
-      class="flex min-h-legacy-0 flex-col gap-legacy-2 overflow-auto"
-    >
-      <section
-        v-for="(s, si) in rows.sections.value"
-        :key="s.key"
-        class="flex flex-col gap-legacy-2"
-        :aria-label="t(`notifications.section.${s.key}`)"
-      >
-        <h3
-          class="flex items-center justify-between px-legacy-12 pt-legacy-10 pb-legacy-4 text-legacy-overline text-legacy-ink-faint"
-        >
-          <span>{{ t(`notifications.section.${s.key}`) }}</span>
-          <span v-if="s.key === 'todo'" class="text-legacy-caption text-legacy-ink-muted">{{
-            s.rows.length
-          }}</span>
-        </h3>
-        <NoticeRow
-          v-for="(r, ri) in s.rows"
-          :key="r.n.id"
-          :n="r.n"
-          :view="r.view"
-          :when="r.when"
-          :cover="r.cover"
-          :action="r.action"
-          :busy="rows.acting.value.has(r.n.id)"
-          :first="initial && si === 0 && ri === 0"
-          @open="rows.open(r.n)"
-          @act="a => act(r.n, a)"
-          @remove="rows.remove(r.n)"
-        />
-      </section>
-    </div>
-    <EmptyState v-else :icon="BellOff" :title="t(`notifications.empty.${rows.filter.value}`)" />
-
-    <Button
-      v-if="rows.hasRead.value"
-      :variant="ButtonVariant.Ghost"
-      :size="ButtonSize.Small"
-      class="self-start"
-      :icon="Trash2"
-      @click="rows.clearRead"
-    >
-      {{ t('notifications.clearRead') }}
-    </Button>
   </div>
+
+  <template v-for="(s, si) in rows.sections.value" :key="s.key">
+    <GroupLabel>{{ t(`notifications.section.${s.key}`) }}</GroupLabel>
+    <List :class="NOTICE_LIST">
+      <NoticeRow
+        v-for="(r, ri) in s.rows"
+        :key="r.n.id"
+        :n="r.n"
+        :view="r.view"
+        :when="r.when"
+        :cover="r.cover"
+        :action="r.action"
+        :busy="rows.acting.value.has(r.n.id)"
+        :first="si === 0 && ri === 0"
+        @open="markRead(r.n)"
+        @act="a => act(r.n, a)"
+        @remove="remove(r.n)"
+      />
+    </List>
+  </template>
+  <EmptyState
+    v-if="rows.sections.value.length === 0"
+    :shape="EmptyStateShape.Compact"
+    :title="t(`notifications.empty.${rows.filter.value}`)"
+    :text="rows.filter.value === 'all' ? t('notifications.emptyText') : undefined"
+  />
+
+  <Button
+    v-if="rows.hasRead.value"
+    :emphasis="ButtonEmphasis.Low"
+    :size="ButtonSize.Small"
+    :icon="Trash2"
+    :class="NOTICE_CLEAR"
+    @click="rows.clearRead"
+    >{{ t('notifications.clearRead') }}</Button
+  >
 </template>

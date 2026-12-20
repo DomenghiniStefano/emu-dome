@@ -4,5 +4,7 @@ import type { Component } from 'vue'
 export interface PopoverAction {
   label: string
   icon?: Component
+  /** Ridisegno 27: unavailable for now («Segna tutte come lette» with nothing unread). */
+  disabled?: boolean
   run: () => void
 }

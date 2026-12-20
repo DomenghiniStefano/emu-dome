@@ -110,6 +110,7 @@ function onClose(e: Event) {
                 :emphasis="ButtonEmphasis.Low"
                 :size="ButtonSize.Small"
                 :icon="action.icon"
+                :disabled="action.disabled"
                 :class="POPOVER_FOOT_ACTION"
                 @click="action.run()"
                 >{{ action.label }}</Button
