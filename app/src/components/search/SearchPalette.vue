@@ -16,7 +16,10 @@
 //
 // Controller and keyboard: the palette's (the focus stays in the field, ↑ ↓ / the d-pad move the
 // active result, A / Enter open it, B / Esc close); TV's bar names the connected controller's keys.
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+// The keys' line ends, on the desktop and in TV, with «Con il controller: Y apre la ricerca», as
+// the old palette's foot did.
+import { computed, nextTick, ref, watch } from 'vue'
+import { useI18n } from '@/i18n/typed'
 import { CommandPalette, type PaletteItem } from '@/design-system/components/command-palette'
 import { CoverSize, GameCover } from '@/design-system/components/game-cover'
 import { coverOf } from '@/components/cover/coverOf'
@@ -24,8 +27,10 @@ import TvGlyph from '@/components/shell/TvGlyph.vue'
 import { SHELL } from './searchContext'
 import { itemId, paletteItem } from './searchItems'
 import { searchHost, searchState } from './useSearch'
+import { useStartKey } from './useStartKey'
 import { useSearchSources, type SearchItem } from './useSearchSources'
 
+const { t } = useI18n()
 const open = computed({
   get: () => searchState.open,
   set: now => (searchState.open = now),
@@ -60,29 +65,15 @@ function coverFor(item: PaletteItem) {
   return found?.kind === 'game' ? coverOf(found.game) : null
 }
 
-/** Ctrl + Enter on a game starts it: the key that opened the result, read before the palette
- * takes it (a press clears it). */
-let start = false
-function onKey(e: KeyboardEvent) {
-  start = (e.code === 'Enter' || e.code === 'NumpadEnter') && (e.ctrlKey || e.metaKey)
-}
-function onPress() {
-  start = false
-}
-window.addEventListener('keydown', onKey, true)
-window.addEventListener('pointerdown', onPress, true)
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKey, true)
-  window.removeEventListener('pointerdown', onPress, true)
-})
+/** Ctrl + Enter on a game starts it (useStartKey.ts). */
+const takeStart = useStartKey(open)
 
 /** Closes, then hands the choice to the host after the dialog has put the focus back, so a page
  * the host opens takes the focus after it. */
 async function choose(chosen: PaletteItem) {
   const item = byId.value.get(chosen.id)
   if (!item || item.reason !== null) return
-  const withStart = start
-  start = false
+  const withStart = takeStart()
   const host = searchHost.value
   open.value = false
   await nextTick()
@@ -107,6 +98,9 @@ async function choose(chosen: PaletteItem) {
   >
     <template #confirm-key><TvGlyph action="confirm" /></template>
     <template #back-key><TvGlyph action="back" /></template>
+    <template #hint
+      ><span>{{ t('search.hint.controller') }}</span></template
+    >
     <template #lead="{ item }">
       <template v-for="(cover, i) in [coverFor(item)]" :key="i">
         <GameCover v-if="cover" v-bind="cover" :size="CoverSize.Thumb" aria-hidden="true" />

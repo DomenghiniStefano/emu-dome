@@ -3366,6 +3366,9 @@
     "pausedInMenu": "The game is already paused while the menu is open",
     "twoScreensOnly": "Only for games with two screens",
     "settingInLibrary": "With the game closed, in Settings › {page}",
+    "hint": {
+      "controller": "With the controller: Y opens the search"
+    },
     "playingNow": "You’re playing it now",
     "key": {
       "ctrl": "Ctrl",
