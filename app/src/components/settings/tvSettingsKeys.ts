@@ -1,0 +1,27 @@
+// Which of the Settings' own keys work where the focus is, for the shell's TV keys' bar
+// (shell/tvHints.ts). In the categories (r11 «Impostazioni» -t): A chooses, Y searches. On the page:
+// ◀ ▶ on setting rows (a schema page, «In primo piano», the search's results), X where a row can be
+// reset (not on «In primo piano», whose rows are compact), the level keys where the scope bar has
+// two levels or more. «Spazio», the licences and «Novità» have none of them. SettingsView writes
+// it as its page and the focus change.
+import { ref } from 'vue'
+
+export interface SettingsKeys {
+  /** The focus is in the categories' column (SideNav). */
+  inNav: boolean
+  /** The focus is on the scope bar's console (its Select): A changes the console. */
+  atConsole?: boolean
+  /** ◀ ▶ change a setting row's value in place. */
+  change: boolean
+  /** X resets a row changed at this level. */
+  reset: boolean
+  /** The scope bar has more than one level to step through. */
+  levels: boolean
+}
+
+export const tvSettingsKeys = ref<SettingsKeys>({
+  inNav: false,
+  change: true,
+  reset: true,
+  levels: false,
+})

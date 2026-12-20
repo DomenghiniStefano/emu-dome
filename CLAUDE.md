@@ -655,10 +655,10 @@ written as clean code. `docs/frontend-conventions.md` is the full reference.
   4K TV, never under half: `tvScale`, `lib/uiMode.ts`). Its own parts: the shell's Navigation in the head (the
   design system's, sections stepped by L1 / R1 from anywhere, no wrap at the ends), `TvButtonBar` and `TvGlyph`
   (the connected controller's glyphs by position and `pad.confirm`,
-  `lib/padGlyphs.ts`), the library's shelves (`components/library/tv/`), Settings (`components/settings/tv/`:
-  the desk's structure with the TV sizes, the pages on the left, large rows on the right; ◀ ▶
-  change a short choice / switch / slider / colour in place, A opens long choices in a full-screen sheet, X resets,
-  a kind it does not draw keeps the desk's row; `tvSettingRow.ts` decides, pure); the quick menu and the other
+  `lib/padGlyphs.ts`), the library's shelves (`components/library/tv/`), Settings (the desk's `SettingsView` on
+  the Kit's rows, drawn with the TV sizes: the pages on the left, the rows on the right; ◀ ▶ change a short
+  choice / switch / slider / colour in place (`components/settings/tvStep.ts`, pure), A opens the others, X resets,
+  L2 / R2 change the level); the quick menu and the other
   sections keep the desk's layout scaled up (`zoom-tv`, `components/old-screens/OldScreen.vue`).
 - **`cn()`** (`app/src/design-system/lib/cn.ts`) merges classes and learns the token names from the token CSS
   (`design-system/lib/themeKeys.ts`); the old design system's components use its own `cn()`, reading its `legacy-` tokens.

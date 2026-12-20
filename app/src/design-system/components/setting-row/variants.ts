@@ -14,6 +14,10 @@ export const SettingLayout = {
   Keep: 'keep',
   // Under the name in every density (`ed-setting--under`): choice cards, lists, an ordered choice.
   Under: 'under',
+  // Ridisegno 24 (not a Kit name): a button that opens something (an editor, a file's picker, an
+  // action) beside the name on the desktop (`--keep`, r11 «Righe che aprono gli editor» -d) and in
+  // TV, under it on the phone, where those frames (-p, «Controlli di riga» -p) draw no `--keep`.
+  Action: 'action',
 } as const
 export type SettingLayout = (typeof SettingLayout)[keyof typeof SettingLayout]
 
@@ -41,6 +45,7 @@ export const settingRowVariants = cva(
           'items-start touch:flex-col touch:items-stretch tv:flex-col tv:items-stretch',
         [SettingLayout.Keep]: 'items-start',
         [SettingLayout.Under]: 'flex-col items-stretch',
+        [SettingLayout.Action]: 'items-start touch:flex-col touch:items-stretch',
       },
       label: { true: '', false: '' },
       unavailable: { true: '', false: '' },
@@ -73,6 +78,7 @@ export const settingTextVariants = cva('flex min-w-0 flex-1 flex-col gap-0.5', {
       [SettingLayout.Beside]: 'touch:self-stretch tv:self-stretch',
       [SettingLayout.Keep]: '',
       [SettingLayout.Under]: 'self-stretch',
+      [SettingLayout.Action]: 'touch:self-stretch',
     },
   },
   defaultVariants: { top: false, layout: SettingLayout.Beside },
@@ -125,6 +131,8 @@ export const settingControlVariants = cva(`flex flex-none items-center gap-2 ${F
         'max-w-setting-control min-h-(--d-setting-control-min) touch:max-w-none touch:min-h-0 tv:max-w-none tv:min-h-0',
       [SettingLayout.Keep]: 'max-w-setting-control min-h-(--d-setting-control-min)',
       [SettingLayout.Under]: 'flex-wrap',
+      [SettingLayout.Action]:
+        'max-w-setting-control min-h-(--d-setting-control-min) touch:max-w-none touch:min-h-0',
     },
     fade: {
       none: '',

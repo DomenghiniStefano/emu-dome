@@ -17,6 +17,7 @@ import {
   type SettingValue,
 } from '@/emu'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
+import { List } from '@/design-system/components/list'
 import SettingRowView from '@/components/settings/SettingRow.vue'
 import { useErrorSink } from '@/composables/useToasts'
 import { settingsUnder, useSettingsChanged } from '@/composables/useSettingsChanged'
@@ -92,7 +93,7 @@ async function set(key: SettingKey, v: SettingValue) {
   <div :class="PANEL_BLOCKS">
     <template v-if="schema">
       <LabelledBlock v-for="b in blocks" :key="b.id" :title="t(`cloud.what.${b.id}`)">
-        <div>
+        <List>
           <SettingRowView
             v-for="e in b.entries"
             :key="e.key"
@@ -105,7 +106,7 @@ async function set(key: SettingKey, v: SettingValue) {
             compact
             @set="v => set(e.key, v)"
           />
-        </div>
+        </List>
       </LabelledBlock>
     </template>
     <LabelledBlock v-if="props.status.folder" :title="t('cloud.what.folder')">

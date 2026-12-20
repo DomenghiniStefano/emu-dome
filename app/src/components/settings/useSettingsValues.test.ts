@@ -48,7 +48,7 @@ function setup() {
 beforeEach(() => vi.clearAllMocks())
 
 describe('useSettingsValues', () => {
-  it('an older scope’s values answering last are dropped (quick L1 / R1)', async () => {
+  it('an older scope’s values answering last are dropped (quick L2 / R2)', async () => {
     const global = pending()
     const game = pending()
     bridge.page.mockReturnValueOnce(global.p).mockReturnValueOnce(game.p)

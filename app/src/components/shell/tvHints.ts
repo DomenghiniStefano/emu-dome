@@ -3,13 +3,14 @@
 // Navigation's tabs carry them at their sides. Pure: the bar draws each action's glyph (TvGlyph)
 // and turns the key into text.
 import type { LibraryAt } from '@/components/library/tv/tvLibraryAt'
+import type { SettingsKeys } from '@/components/settings/tvSettingsKeys'
 import type { MessageKey } from '@/i18n/typed'
 import type { TvAsk } from '@/lib/uiMode'
 import type { PadAction } from '@/lib/padGlyphs'
 import type { Place } from './sections'
 
 export interface TvHint {
-  /** The buttons, drawn side by side (L1 R1). */
+  /** The buttons, drawn side by side (L2 R2). */
   actions: PadAction[]
   /** The message key of what they do. */
   label: MessageKey
@@ -30,20 +31,32 @@ const LIBRARY: Record<LibraryAt, TvHint[]> = {
 
 /**
  * The hints of `place`: the library's games, following the focus (`at`; no B: the Library is the
- * root); the settings' rows (◀ ▶ change a value in place, X resets one changed at this level, L1
- * R1 change the level: settings/tv/); or choosing elsewhere (a game's details too).
+ * root); the settings (`keys`, settings/tvSettingsKeys.ts: in the categories A chooses and Y
+ * searches, r11 «Impostazioni» -t; on the page ◀ ▶ change a value in place and X resets one where
+ * rows are shown, the level keys where the scope bar has levels; «Spazio» only chooses and goes
+ * back); or choosing elsewhere (a game's details too).
  */
-export function tvHints(place: Place, showingDetails = false, at: LibraryAt = 'cover'): TvHint[] {
+export function tvHints(
+  place: Place,
+  showingDetails = false,
+  at: LibraryAt = 'cover',
+  keys: SettingsKeys = { inNav: false, change: true, reset: true, levels: true },
+): TvHint[] {
   if (place === 'library' && !showingDetails) return LIBRARY[at]
-  if (place === 'settings')
-    return [
-      CHOOSE,
-      { actions: ['left', 'right'], label: 'tv.hint.change' },
-      { actions: ['more'], label: 'settingsUi.reset' },
-      BACK,
-      { actions: ['prev', 'next'], label: 'tv.hint.levels' },
-    ]
-  return [CHOOSE, BACK]
+  if (place !== 'settings') return [CHOOSE, BACK]
+  if (keys.inNav) return [CHOOSE, SEARCH]
+  const levels: TvHint = { actions: ['prevLevel', 'nextLevel'], label: 'tv.hint.levels' }
+  // On the scope bar's console (r11 «Livelli delle impostazioni» -t): «A Cambia console · B
+  // Indietro · L2 R2 Livello».
+  if (keys.atConsole) return [{ actions: ['confirm'], label: 'tv.hint.console' }, BACK, levels]
+  // The frames' order (Kit ButtonBar: Confirm, actions, Back, then the navigation): «B Indietro ·
+  // ◀▶ Cambia · L2 R2 Livello»; A and X are kept behaviours the frames do not draw.
+  const out: TvHint[] = [CHOOSE]
+  if (keys.reset) out.push({ actions: ['more'], label: 'settingsUi.reset' })
+  out.push(BACK)
+  if (keys.change) out.push({ actions: ['left', 'right'], label: 'tv.hint.change' })
+  if (keys.levels) out.push(levels)
+  return out
 }
 
 /** The TV question open over the shell (r14 «Tornare alla modalità desktop?»): A chooses, B keeps

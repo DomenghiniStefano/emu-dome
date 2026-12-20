@@ -1,8 +1,11 @@
-// Settings rows of a feature that lives in another section (Trello #112): the row's button leads
-// there through the shell's route (shell/route.ts `Jump`, `jumpTo`), on the desk and in TV alike
+// Settings rows of a feature that lives in another section (Trello #112): the row leads there
+// through the shell's route (shell/route.ts `Jump`, `jumpTo`), on the desk and in TV alike
 // (useRowChoose). Each is marked carried out in the catalogue (`.carried_out()`, catalog.rs).
-import type { SettingKey } from '@/emu'
+// Ridisegno 24: such a row is a ListItem `--jump` (PATTERNS «Una sezione che porta in un’altra»):
+// the place's name and `arrow-up-right` at its end, so the change of place is known first.
+import type { SettingEntry, SettingKey } from '@/emu'
 import type { Jump } from '@/components/shell/route'
+import type { Place } from '@/components/shell/sections'
 
 export const ROW_JUMPS: Partial<Record<SettingKey, Jump>> = {
   // Cloud › «Giochi su Google Drive», the section's first tab.
@@ -14,4 +17,23 @@ export const ROW_JUMPS: Partial<Record<SettingKey, Jump>> = {
   // Controls › C02 on the first controller, or on the keyboard.
   'pad.dev1': 'remapPad',
   'pad.dev2': 'remapKeyboard',
+}
+
+/** The place each jump leads to (its name, `shell.<place>`, ends the row). */
+const JUMP_PLACE: Partial<Record<Jump, Place>> = {
+  cloudGames: 'cloud',
+  hiddenGames: 'library',
+  importSave: 'saves',
+  remapPad: 'controls',
+  remapKeyboard: 'controls',
+}
+
+/** The place a row leads to, or null for a row that stays here: a jump row, the Google account
+ * (the Cloud section) or a binding list («Controller e tastiera»). */
+export function jumpPlace(entry: SettingEntry): Place | null {
+  const jump = ROW_JUMPS[entry.key]
+  if (jump) return JUMP_PLACE[jump] ?? null
+  if (entry.key === 'cloud.acct') return 'cloud'
+  if (entry.kind.type === 'bindings') return 'controls'
+  return null
 }

@@ -79,6 +79,42 @@ describe('tvHints', () => {
     ])
   })
 
+  it('names only the Settings keys that work on the page shown', () => {
+    const on = (change: boolean, reset: boolean, levels: boolean) =>
+      tvHints('settings', false, 'cover', { inNav: false, change, reset, levels }).map(h => h.label)
+    // The categories' column (r11 «Impostazioni» -t): «A Scegli · Y Cerca».
+    expect(
+      tvHints('settings', false, 'cover', {
+        inNav: true,
+        change: true,
+        reset: true,
+        levels: true,
+      }).map(h => h.label),
+    ).toEqual(['tv.hint.choose', 'tv.hint.search'])
+    // A page with levels: every key, in the frames' order (B, ◀ ▶, L2 R2 after A and X).
+    expect(on(true, true, true)).toEqual([
+      'tv.hint.choose',
+      'settingsUi.reset',
+      'tv.hint.back',
+      'tv.hint.change',
+      'tv.hint.levels',
+    ])
+    // «In primo piano»: its rows change in place, nothing to reset, no level.
+    expect(on(true, false, false)).toEqual(['tv.hint.choose', 'tv.hint.back', 'tv.hint.change'])
+    // On the scope bar's console (r11 livelli -t): «A Cambia console · B Indietro · L2 R2 Livello».
+    expect(
+      tvHints('settings', false, 'cover', {
+        inNav: false,
+        atConsole: true,
+        change: true,
+        reset: true,
+        levels: true,
+      }).map(h => h.label),
+    ).toEqual(['tv.hint.console', 'tv.hint.back', 'tv.hint.levels'])
+    // «Spazio»: none of the rows' keys.
+    expect(on(false, false, false)).toEqual(['tv.hint.choose', 'tv.hint.back'])
+  })
+
   it('names choose and back elsewhere and in a game’s details', () => {
     const elsewhere = ['tv.hint.choose', 'tv.hint.back']
     expect(tvHints('saves').map(h => h.label)).toEqual(elsewhere)
@@ -96,10 +132,10 @@ describe('tvHints', () => {
   it('names choose, ◀ ▶ change, reset, back and the levels in the settings', () => {
     expect(tvHints('settings').map(h => [h.actions.join(' '), h.label])).toEqual([
       ['confirm', 'tv.hint.choose'],
-      ['left right', 'tv.hint.change'],
       ['more', 'settingsUi.reset'],
       ['back', 'tv.hint.back'],
-      ['prev next', 'tv.hint.levels'],
+      ['left right', 'tv.hint.change'],
+      ['prevLevel nextLevel', 'tv.hint.levels'],
     ])
   })
 })

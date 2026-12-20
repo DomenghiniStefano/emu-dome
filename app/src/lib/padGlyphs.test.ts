@@ -17,6 +17,8 @@ describe('actionPos', () => {
     expect(actionPos('search', 'right')).toBe('west')
     expect(actionPos('prev', 'bottom')).toBe('l1')
     expect(actionPos('next', 'bottom')).toBe('r1')
+    expect(actionPos('prevLevel', 'right')).toBe('l2')
+    expect(actionPos('nextLevel', 'bottom')).toBe('r2')
   })
 
   it('reads pad.confirm, the right side by default', () => {
@@ -46,6 +48,8 @@ describe('padGlyph', () => {
     expect(padGlyph(null, 'north')).toEqual({ key: 'controls.button.x' })
     expect(padGlyph('keyboard', 'west')).toEqual({ key: 'controls.button.y' })
     expect(padGlyph(null, 'l1')).toEqual({ key: 'controls.button.l' })
+    // The triggers have no Nintendo letter of their own here: «L2» / «R2», as the frames draw.
+    expect(padGlyph(null, 'l2')).toEqual({ key: 'controls.pos.common.l2' })
   })
 
   it('draws the d-pad left and right as arrows for every family', () => {

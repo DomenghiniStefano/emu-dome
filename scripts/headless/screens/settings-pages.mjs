@@ -59,6 +59,7 @@ const PAGES = [
   "touch",
   "general",
   "library",
+  "space",
   "cloud",
   "a11y",
   "presets",
@@ -74,29 +75,120 @@ const SIZES = {
   p360: [360, 780],
 };
 
-/** The categories nav is the one holding the section's h1; its buttons: overview, then the pages. */
-const openPage = (index) =>
-  `(() => { const n = [...document.querySelectorAll('nav')].find(n => n.querySelector('h1')); const b = n && n.querySelectorAll('button')[${index}]; b && b.click(); return !!b })()`;
-const rail = `document.querySelector('nav').querySelectorAll('button')[4].click()`;
+/** Ridisegno 24: a category by its Italian name, in the SideNav (desk, TV) or the phone's list
+ * (a page with no row on a device, `touch` on the desk, is not there: the step fails). */
+const it = JSON.parse(
+  fs.readFileSync(path.join(root, "app/src/i18n/it.json"), "utf8"),
+);
+const pageName = (page) =>
+  page === "space"
+    ? it.storage.page.title
+    : page === "overview"
+      ? it.settingsUi.overview.name
+      : it.settings.pages[page].name;
+const openPage = (page) =>
+  `(() => { const b = [...document.querySelectorAll('[data-slot="ed-sidenav__item"], main [data-slot="ed-item"]')].find(b => b.textContent.trim().startsWith(${JSON.stringify(pageName(page))})); b && b.click(); return !!b })()`;
+// The shell's Navigation item «Impostazioni» (its words or its name), at every density.
+const rail = `(() => { const b = [...document.querySelectorAll('nav button, nav a, [role=tab]')].find(b => !b.closest('main') && (b.textContent.trim() === 'Impostazioni' || b.getAttribute('aria-label') === 'Impostazioni')); b && b.click(); return !!b })()`;
+
+const toTv = `(() => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Passa alla modalità TV')); b && b.click(); return !!b })()`;
 
 export const settingsPageScenarios = {};
-const add = (name, index, [width, height], phone) =>
+// Ridisegno 24: `t1920` is TV (1920 × 1080, a controller), `l780` the phone on its side; the
+// themes `-light` / `-black` beside the dark default; the phone opens on its list, so «In primo
+// piano» is picked there too.
+const add = (name, page, [width, height], kind, theme = "dark") =>
   (settingsPageScenarios[`setfull-${name}`] = {
     mock: {
       fullCatalog: true,
-      theme: "dark",
+      theme,
       lang: "it",
       cloud: "in",
-      ...(phone ? { device: "phone", phone: true } : {}),
+      ...(kind === "phone" ? { device: "phone", phone: true } : {}),
+      ...(kind === "tv" ? { ui: "tv", pads: true } : {}),
     },
-    steps: [rail, ...(index > 0 ? [openPage(index)] : [])],
-    ...(phone ? { touch: true } : {}),
+    steps: [
+      // The full catalogue's rows ignore the mock's `ui`: TV is chosen in the question a
+      // controller asks (TvModeDialog).
+      ...(kind === "tv" ? [toTv] : []),
+      rail,
+      ...(page !== "overview" || kind === "phone" ? [openPage(page)] : []),
+    ],
+    ...(kind === "phone" ? { touch: true } : {}),
     width,
     height,
     stepMs: 700,
   });
-["overview", ...PAGES].forEach((page, index) => {
-  for (const [size, wh] of Object.entries(SIZES))
-    add(`${page}-${size}`, index, wh, size === "p360");
-  add(`${page}-tall`, index, [1280, 2600], false);
+const SIZE_KIND = { d1280: "desk", d640: "desk", p360: "phone", l780: "phone", t1920: "tv" };
+SIZES.l780 = [780, 360];
+SIZES.t1920 = [1920, 1080];
+["overview", ...PAGES].forEach((page) => {
+  for (const [size, wh] of Object.entries(SIZES)) {
+    add(`${page}-${size}`, page, wh, SIZE_KIND[size]);
+    for (const theme of ["light", "black"])
+      add(`${page}-${size}-${theme}`, page, wh, SIZE_KIND[size], theme);
+  }
+  add(`${page}-tall`, page, [1280, 2600], "desk");
 });
+// The phone's list itself, before any page.
+settingsPageScenarios["setfull-list-p360"] = {
+  ...settingsPageScenarios["setfull-overview-p360"],
+  steps: [rail],
+};
+
+// Ridisegno 24, the Screens frames r11-t01-* beside the app: `setframe-<frame>-<theme>`, at the
+// frame's own size (desk 1280 × 800, phone 393 × 852 and 852 × 393, TV 1920 × 1080), in the three
+// themes. The steps put the page in the frame's state (a level, a search, an open list, the order
+// sheet, the controller's focus); the mock's values are the catalogue's defaults, not the frame's.
+const FRAME_SIZE = { desk: [1280, 800], phone: [393, 852], side: [852, 393], tv: [1920, 1080] };
+const clickIn = (sel, re) =>
+  `(() => { const b = [...document.querySelectorAll(${JSON.stringify(sel)})].find(b => ${re}.test(b.textContent.trim())); b && b.click(); return !!b })()`;
+const search = (q) =>
+  `(() => { const i = document.querySelector('input[type=search]'); if (!i) return false; i.value = ${JSON.stringify(q)}; i.dispatchEvent(new Event('input', { bubbles: true })); return true })()`;
+// The console's level: its option's own hit area (the console's Select sits in it too).
+const consoleLevel = `(() => { const o = [...document.querySelectorAll('[data-slot="ed-scope__opt"]')].find(o => /Game Boy Advance|GBA/.test(o.textContent)); const h = o && o.querySelector('[data-slot="ed-scope__hit"]'); h && h.click(); return !!h })()`;
+const openSelect = (key) =>
+  `(() => { const b = document.querySelector('[data-setting-key="${key}"] [role=combobox], [data-setting-key="${key}"] button'); b && b.click(); return !!b })()`;
+const pad = (action) => `(window.__emit('emu://nav', { action: '${action}' }), true)`;
+// A pause for what lands a moment after the page opens (its own first focus).
+const settle = (ms) => `new Promise((ok) => setTimeout(() => ok(true), ${ms}))`;
+const focusNav = `(() => { const i = document.querySelector('[data-slot="ed-sidenav__item"][aria-current]'); i && i.focus(); return !!i })()`;
+const FRAMES = {
+  "impostazioni-d-0": ["desk", "overview", []],
+  "impostazioni-p-0": ["phone", null, []],
+  "impostazioni-l-0": ["side", null, []],
+  // The page's own first focus lands after the click: wait for it, then put the focus on the
+  // category and step down and up, so it carries the controller's ring as the frame draws it.
+  "impostazioni-t-0": ["tv", "general", [settle(1500), focusNav, pad("down"), pad("up"), settle(300)]],
+  "livelli-d-0": ["desk", "video", [consoleLevel]],
+  "livelli-d-1": ["desk", "video", []],
+  "livelli-p-0": ["phone", "video", [consoleLevel]],
+  "livelli-p-1": ["phone", "video", [consoleLevel, consoleLevel]],
+  "livelli-p-2": ["phone", "video", [clickIn('[role=switch]', '/.*/')]],
+  "livelli-p-3": ["phone", "video", []],
+  "livelli-t-0": ["tv", "video", [pad("down"), pad("right")]],
+  "ricerca-d-0": ["desk", null, [search("sync")]],
+  "ricerca-p-0": ["phone", null, [search("sync")]],
+  "ricerca-p-1": ["phone", null, [search("zzzz")]],
+  "controlli-di-riga-d-0": ["desk", "video", [openSelect("video.aspect")]],
+  "controlli-di-riga-d-1": ["desk", "a11y", [openSelect("a11y.cblind")]],
+  "controlli-di-riga-p-0": ["phone", "video", [openSelect("video.aspect")]],
+  "controlli-di-riga-p-1": ["phone", "a11y", [openSelect("a11y.cblind")]],
+  "controlli-di-riga-t-0": ["tv", "a11y", [pad("right"), pad("down")]],
+  "righe-che-aprono-gli-editor-d-0": ["desk", "screens", []],
+  "righe-che-aprono-gli-editor-p-0": ["phone", "touch", []],
+  "righe-che-aprono-gli-editor-p-1": ["phone", "screens", []],
+};
+for (const [frame, [kind, page, steps]] of Object.entries(FRAMES))
+  for (const theme of ["dark", "light", "black"]) {
+    const phone = kind === "phone" || kind === "side";
+    const s = add(`frame-${frame}-${theme}`, page ?? "overview", FRAME_SIZE[kind], phone ? "phone" : kind, theme);
+    s.steps = [
+      ...(kind === "tv" ? [toTv] : []),
+      rail,
+      ...(page && (phone || page !== "overview") ? [openPage(page)] : []),
+      ...steps,
+    ];
+    delete settingsPageScenarios[`setfull-frame-${frame}-${theme}`];
+    settingsPageScenarios[`setframe-${frame}-${theme}`] = s;
+  }

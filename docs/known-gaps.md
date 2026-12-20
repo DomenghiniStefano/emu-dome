@@ -331,7 +331,8 @@ before working on any area listed here, and update it in the same commit as a ch
 - Covers from a screenshot or an image (#85): the screenshot toast's «Usa come copertina» is a button for the mouse
   and touch; in game the controller has no way to press it (the cover is still reachable from L12 «Da uno
   screenshot»). A pressed one opens «Adatta la copertina» with the quick menu or once the game has closed. Zoom on
-  the controller is L1 / R1 (LT / RT reach the interface as no step); no pinch zoom on touch (the slider). The
+  the controller is L1 / R1 (LT / RT reach the interface as the level steps, which «Adatta la copertina» does not
+  use); no pinch zoom on touch (the slider). The
   picked image is kept in memory until used (one at a time). Covers are not synced
   (#31). The old screenshots the move could not give to one game stay in `saves/screenshots/` (listed in
   `migration-85/report.json`, not shown in the interface).

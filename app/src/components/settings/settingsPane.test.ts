@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { listShown, pageShown, settingsPane, SettingsPane } from './settingsPane'
+import { listShown, settingsPane, SettingsPane } from './settingsPane'
 
 describe('settingsPane', () => {
   it('shows both columns on the desk and on the phone on its side, whatever else', () => {
@@ -19,9 +19,9 @@ describe('settingsPane', () => {
   })
 
   it('says which panes are on screen', () => {
-    expect([listShown(SettingsPane.Both), pageShown(SettingsPane.Both)]).toEqual([true, true])
-    expect([listShown(SettingsPane.List), pageShown(SettingsPane.List)]).toEqual([true, false])
-    expect([listShown(SettingsPane.Page), pageShown(SettingsPane.Page)]).toEqual([false, true])
-    expect([listShown(SettingsPane.Search), pageShown(SettingsPane.Search)]).toEqual([true, true])
+    expect(listShown(SettingsPane.Both)).toBe(true)
+    expect(listShown(SettingsPane.List)).toBe(true)
+    expect(listShown(SettingsPane.Page)).toBe(false)
+    expect(listShown(SettingsPane.Search)).toBe(true)
   })
 })

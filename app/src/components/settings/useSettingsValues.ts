@@ -39,7 +39,7 @@ export function useSettingsValues(
     }
   }
 
-  // Rule 7: quick L1 / R1 change the scope while its pages load; an answer for an older scope,
+  // Rule 7: quick L2 / R2 change the scope while its pages load; an answer for an older scope,
   // or an older load of the same page, is dropped.
   const scopeLoads = latest()
   const pageLoads = latestBy<string>()

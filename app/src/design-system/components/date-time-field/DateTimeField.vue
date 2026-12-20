@@ -9,8 +9,8 @@
 // it on the first part (a click on the part under the pointer); then the parts own every arrow
 // (nav.ts's rule for Reka's date segments): left / right move between them, up / down change the
 // value, digits type into it, Tab goes to the next part. B, Esc or Enter leave it, back on the
-// field; leaving it with the focus does too. The value is written as soon as it is a whole date
-// and time in range.
+// field; leaving it with the focus does too. The model follows as soon as it is a whole date and
+// time in range; `commit` gives the value once, when the field is left.
 //
 // shortcut: on the phone the Kit opens Android's own date and time picker on a touch; here the
 // parts are edited in place as on the desktop, until the platform's picker is wired.
@@ -39,6 +39,11 @@ const props = defineProps<{
   class?: HTMLAttributes['class']
 }>()
 const model = defineModel<string>({ required: true })
+const emit = defineEmits<{
+  /** The field left after an edit (B, Esc, Enter, the focus gone): its value, once, as a
+   * Slider's `commit` (a caller that writes once, not at every part changed). */
+  commit: [value: string]
+}>()
 
 const minValue = computed(() => new CalendarDateTime(props.minYear, 1, 1, 0, 0))
 const maxValue = computed(() => new CalendarDateTime(props.maxYear, 12, 31, 23, 59))
@@ -53,6 +58,9 @@ watch(draft, v => {
 
 const box = ref<HTMLElement | null>(null)
 const editing = ref(false)
+watch(editing, (on, was) => {
+  if (was && !on) emit('commit', model.value)
+})
 const parts = () => [
   ...(box.value?.querySelectorAll<HTMLElement>(
     '[data-reka-date-field-segment]:not([data-reka-date-field-segment="literal"])',

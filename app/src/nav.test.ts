@@ -204,6 +204,25 @@ describe('the scope tree', () => {
     expect(screenTab).toHaveBeenCalledWith(1)
   })
 
+  it('L2 / R2 go to the levels, apart from L1 / R1 (the tabs)', () => {
+    const screenTab = vi.fn()
+    const sectionLevel = vi.fn()
+    const Section = scoped(root => useNavSection(root, { level: sectionLevel }))
+    part(
+      root => useNavScope(root, { tab: screenTab }),
+      () => [h(Section)],
+    )
+    dispatchNav('prevLevel')
+    expect(sectionLevel).toHaveBeenCalledWith(-1)
+    dispatchNav('nextLevel')
+    expect(sectionLevel).toHaveBeenLastCalledWith(1)
+    expect(screenTab).not.toHaveBeenCalled()
+    // The section's levels do not take L1 / R1: they go on to the screen's tabs.
+    dispatchNav('prev')
+    expect(screenTab).toHaveBeenCalledWith(-1)
+    expect(sectionLevel).toHaveBeenCalledTimes(2)
+  })
+
   it('of sections side by side, the one holding the focus receives the steps, not the newest', () => {
     const firstBack = vi.fn()
     const lastBack = vi.fn()
@@ -490,6 +509,77 @@ describe('where a step lands', () => {
     // Nothing further down in the list: the whole screen.
     dispatchNav('right')
     expect(document.activeElement).toBe(out)
+  })
+
+  /**
+   * Two settings rows as the desk draws them (r11): the name on the left with «Ripristina» under
+   * it, the control at the top right; under them a full-width element in the left column.
+   */
+  async function settingRows() {
+    part(
+      root => useNavScope(root, {}),
+      () => [
+        h('button', { id: 'level' }),
+        h('button', { id: 'beside' }),
+        h('button', { id: 'column' }),
+        h('div', { 'data-nav-row': '' }, [
+          h('button', { id: 'reset1' }),
+          h('button', { id: 'control1' }),
+        ]),
+        h('div', { 'data-nav-row': '' }, [
+          h('button', { id: 'reset2' }),
+          h('button', { id: 'control2' }),
+        ]),
+        h('button', { id: 'jump' }),
+      ],
+    )
+    await nextTick()
+    const at = (id: string, x: number, y: number, w = 10, hh = 10) => {
+      const el = document.getElementById(id)
+      if (!el) throw new Error('not rendered')
+      rects.set(el, new DOMRect(x, y, w, hh))
+      return el
+    }
+    // Row 1 from 100 to 160: the control at its top right, «Ripristina» at its bottom left.
+    // Row 2 from 160 to 220 the same; the next row's control (172) is nearer to «Ripristina» (140)
+    // than this row's own (104) is, the score's way.
+    const els = {
+      level: at('level', 0, 0, 200, 30),
+      // On the level's line, a pixel lower (a visually hidden radio): beside it, not below.
+      beside: at('beside', 400, 29, 1, 1),
+      // Another column's element, in no marked line: the step does not zigzag to it.
+      column: at('column', 600, 60, 14, 14),
+      reset1: at('reset1', 0, 140, 80, 18),
+      control1: at('control1', 900, 104, 14, 14),
+      reset2: at('reset2', 0, 200, 80, 18),
+      control2: at('control2', 900, 172, 14, 14),
+      jump: at('jump', 0, 240, 1000, 40),
+    }
+    return els
+  }
+
+  it('◀ ▶ stay in the line marked data-nav-row while it has something that way', async () => {
+    const { reset1, control1 } = await settingRows()
+    reset1.focus()
+    dispatchNav('right')
+    expect(document.activeElement).toBe(control1)
+  })
+
+  it('↓ takes a line lying entirely before the best one in line (FocusFinder beamBeats)', async () => {
+    const { level, reset1, control1, reset2, control2, jump } = await settingRows()
+    // From the level down, every element line by line: the control at the top of a row comes
+    // before its «Ripristina», which the score would reach first (no sideways gap).
+    level.focus()
+    const walk = [level]
+    for (let i = 0; i < 5; i++) {
+      dispatchNav('down')
+      walk.push(document.activeElement as HTMLElement)
+    }
+    expect(walk).toEqual([level, control1, reset1, control2, reset2, jump])
+    // ↑ the same way: from the second «Ripristina», its own control before the first «Ripristina».
+    reset2.focus()
+    dispatchNav('up')
+    expect(document.activeElement).toBe(control2)
   })
 })
 

@@ -21,8 +21,9 @@ export interface SideNavGroup {
 export const SIDENAV = 'flex min-h-0 min-w-0 flex-col gap-3 overflow-hidden'
 
 // The list's rows (bundle.css `.ed-sidenav*`, the ListItem v2): groups 20 apart (TV 32), a title 8
-// above its items (TV 12), items 2 apart.
-export const SIDENAV_GROUPS = 'flex min-h-0 flex-col gap-5 overflow-y-auto tv:gap-8'
+// above its items (TV 12), items 2 apart. The list takes the room the header leaves and scrolls in
+// it (`flex-1`, a zero basis): the header (a title, a search field) keeps its height.
+export const SIDENAV_GROUPS = 'flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto tv:gap-8'
 export const SIDENAV_GROUP = 'flex flex-col gap-2 tv:gap-3'
 export const SIDENAV_ITEMS = 'flex flex-col gap-0.5'
 

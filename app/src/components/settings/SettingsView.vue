@@ -1,37 +1,48 @@
 <script setup lang="ts">
-// The Settings section (boards «T01–T19 · Desktop · Impostazioni», ScopeSelector, InheritedRow):
-// the category list with the title, the search and changed counters on the left
-// (SettingsCategories), the page on the right with the scope bar fixed at the top while scrolling
-// (SettingsScopeBar). It opens on T01 «In primo piano» (SettingsOverview).
-// Every page is built from the Rust schema (`settings_schema`): groups, sections, entries, and
-// which rows show (`showIf`, against the values at the level being edited). Rows that only
-// «Tutti i giochi» can change are greyed at other levels, with one note after the scope sentence.
-// The level edited is useSettingsScope's, the values useSettingsValues', the choice of rows
-// settingsPage.ts's.
-// Controller: the shell's nav scope; L1 / R1 change level (this section's own `tab`, nav.ts
-// `useNavSection`).
-// TV mode (#30): the same state and structure with the TV sizes (tv/TvSettings: the pages on the
-// left, large rows on the right, ◀ ▶ change a value in place).
-// The phone held upright (#29, settingsPane.ts): one column, the list of pages first; a page opens
-// over it with «‹ Impostazioni», and B / Android's back return to the list. On its side, the two
-// columns as on the desk.
-import { computed, nextTick, onMounted, ref } from 'vue'
+// The Settings section (Ridisegno 24; Screens r11 «Impostazioni», «Livelli delle impostazioni»,
+// «Ricerca nelle impostazioni», «Controlli di riga», «Righe che aprono gli editor»): one host for
+// every density.
+// - Desk and TV: the SideNav of the categories on the left («In primo piano», then the groups with
+//   their pages and changed counts; on the desk its head holds the section's title and the
+//   search), the page on the right, scrolling by itself.
+// - The phone, upright and on its side: one column, the list of the categories first
+//   (SettingsList), a page over it with «‹ Impostazioni»; B / Android's back return to the list.
+// A page built from the Rust schema (`settings_schema`: groups, sections, entries, and which rows
+// show, `showIf` at the level edited) has its title and lead, the level it changes (SettingsScope)
+// and a block per section; «In primo piano» is SettingsOverview; «Controller e tastiera» is the
+// Controls section's page (components/controls, the shell's place `controls`); «Spazio» is
+// storage/StoragePage. The level edited is useSettingsScope's, the values useSettingsValues', the
+// choice of rows settingsPage.ts's, the categories settingsNav.ts's.
+// Controller: the shell's nav scope; L2 / R2 change level (this section's `level`; L1 / R1 stay
+// the shell's, TV's sections). In TV the first
+// page opens instead of «In primo piano», B from the page goes back to its category, and ◀ ▶ change
+// a switch or a short list in place (the Kit's SettingRow steps the radios and resets on X).
+import { computed, nextTick, onMounted, provide, ref, useId, watch, watchEffect } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { ChevronLeft, Info } from '@lucide/vue'
 import type { ConsoleId, SettingEntry, SettingKey, SettingRecent, SettingsSchema } from '@/emu'
 import LicencesPage from '@/components/about/LicencesPage.vue'
 import NewsPage from '@/components/about/NewsPage.vue'
+import ControlsView from '@/components/controls/ControlsView.vue'
 import StoragePage from '@/components/storage/StoragePage.vue'
+import { STORAGE_FOOT } from '@/components/storage/storage'
 import ScreenEditor from '@/components/screen-editor/ScreenEditor.vue'
 import TouchEditor from '@/components/touch/TouchEditor.vue'
 import { EVERY_SETTING, useSettingsChanged } from '@/composables/useSettingsChanged'
 import { uiMode } from '@/composables/useUiMode'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
+import { useErrorSink } from '@/composables/useToasts'
+import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-state'
+import { FieldNote } from '@/design-system/components/field'
+import { Input, InputType } from '@/design-system/components/input'
+import { LabelledBlock } from '@/design-system/components/labelled-block'
+import { List } from '@/design-system/components/list'
+import { SectionPage } from '@/design-system/components/section-page'
+import { SideNav, type SideNavGroup } from '@/design-system/components/sidenav'
+import { useDsTexts } from '@/design-system/lib/texts'
 import type { GameFocus } from '@/lib/gameDetails'
 import { keyboardSeen, showNavKeys } from '@/lib/inputMode'
-import { useNavSection } from '@/nav'
-import { useErrorSink } from '@/composables/useToasts'
-import { keyWords, loadSchema, lockReason, msg } from '@/lib/settingsModel'
+import { keyWords, loadSchema, lockReason, msg, notYetWired } from '@/lib/settingsModel'
+import { focusInitial, useNavSection } from '@/nav'
 import LayoutConsoleChooser from './LayoutConsoleChooser.vue'
 import {
   chosenTarget,
@@ -41,29 +52,25 @@ import {
   type LayoutEditor,
 } from './layoutEditors'
 import SettingRowView from './SettingRow.vue'
-import SettingsCategories from './SettingsCategories.vue'
+import SettingsList from './SettingsList.vue'
 import SettingsOverview from './SettingsOverview.vue'
-import SettingsScopeBar from './SettingsScopeBar.vue'
-import SettingsSection from './SettingsSection.vue'
+import SettingsScope from './SettingsScope.vue'
+import { navGroups, PAD, SPACE, type NavPage } from './settingsNav'
 import {
   INTROS,
   OVERVIEW,
   RESULTS,
   changedCount,
-  lockNotes,
   pageSections,
   searchSections,
   shownOn,
 } from './settingsPage'
-import { listShown, pageShown, settingsPane, SettingsPane } from './settingsPane'
+import { rowValue } from './settingRowModel'
+import { listShown, settingsPane, SettingsPane } from './settingsPane'
+import { tvSettingsKeys } from './tvSettingsKeys'
+import { tvStep } from './tvStep'
 import { useSettingsScope } from './useSettingsScope'
 import { useSettingsValues } from './useSettingsValues'
-import TvSettings from '@/components/settings/tv/TvSettings.vue'
-import { Heading, HeadingVariant } from '@/design-system-legacy/components/heading'
-import { EmptyState, EmptyStateVariant } from '@/design-system-legacy/components/empty-state'
-import { Card, CardPad } from '@/design-system-legacy/components/card'
-import { SectionPage, SectionWidth } from '@/design-system-legacy/components/section-page'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
 
 const props = defineProps<{
   /** L06 «Apri tutte le impostazioni di questo gioco»: the game this section opened for (the
@@ -71,21 +78,29 @@ const props = defineProps<{
   game: GameFocus | null
   /** X01, the search everywhere: the setting whose page opens with its row lit (read on mount). */
   row?: SettingKey | null
-  /** With `row`: its layout editor opened at once (C01's «Controlli touch» → `touch.tedit`,
-   * #112), as its button would. */
+  /** With `row`: its layout editor or page opened at once (C01's «Controlli touch» →
+   * `touch.tedit`, #112; E13's «Gestisci lo spazio» → `saves.space`), as its button would. */
   editRow?: boolean
+  /** The shell's place is «Controller e tastiera» (`controls`): its page is shown. */
+  inControls?: boolean
+  /** That place's arrival (Game details › Controlli, a jump to C02), read when its page mounts. */
+  controlsArrival?: { game: GameFocus | null; keyboard?: boolean } | null
 }>()
 const emit = defineEmits<{
+  /** «Controller e tastiera» picked: the shell's place becomes `controls`. */
   openControls: []
+  /** Another page picked from «Controller e tastiera»: the shell's place is Settings again. */
+  leaveControls: []
   openCloud: []
   /** The editor or page this section was opened for from another (`editRow`) is closed: the
    * shell goes back to where it came from (#144: C01's «Controlli touch» back to Controls). */
   leave: []
 }>()
 const { t, te } = useI18n()
+const texts = useDsTexts()
 
 const schema = ref<SettingsSchema | null>(null)
-const page = ref(OVERVIEW)
+const page = ref(props.inControls ? PAD : OVERVIEW)
 const intro = computed(() => INTROS.get(page.value))
 const gameFocus = props.game
 const onlyChanged = ref(false)
@@ -113,29 +128,60 @@ const sections = computed(() => {
   const onlyAt = onlyChanged.value ? effective.value : null
   return pageSections(s, page.value, values, byKey.value, onlyAt)
 })
+/** A page of rows from the schema (not «In primo piano», «Controller e tastiera» or «Spazio»). */
+const schemaPage = computed(
+  () => page.value !== OVERVIEW && page.value !== PAD && page.value !== SPACE,
+)
 
-/** Rows greyed by the levels they accept (each wears a short tag): the note says why, once. */
-const lockedNote = computed(() => {
-  const s = schema.value
-  if (!s) return ''
-  const console = 'console' in scope.value ? scope.value.console : null
-  const reasons = sections.value.flatMap(sec =>
-    sec.entries.map(e => lockReason(e, s, effective.value, console)),
-  )
-  return lockNotes(reasons, scopeBar.levels.value.includes('game'))
-    .map(k => t(k))
-    .join(' ')
-})
+// ---- The categories
+const changedOn = (p: string) =>
+  schema.value ? changedCount(schema.value, p, values[p], effective.value) : 0
+function pageLabel(p: NavPage): string {
+  if (p.id === OVERVIEW) return t('settingsUi.overview.name')
+  if (p.id === SPACE) return t('storage.page.title')
+  return t(msg.page(p.id))
+}
+const groups = computed(() => (schema.value ? navGroups(schema.value) : []))
+// TV opens on the first page, and its column starts at «Gioco» (r11 «Impostazioni» -t): no
+// «In primo piano» there.
+const sideGroups = computed<SideNavGroup[]>(() =>
+  groups.value
+    .filter(g => !uiMode.tv || g.id)
+    .map(g => ({
+      id: g.id ?? OVERVIEW,
+      label: g.id ? t(msg.group(g.id)) : undefined,
+      items: g.pages.map(p => ({
+        id: p.id,
+        label: pageLabel(p),
+        sub: p.soon ? texts.value.bindSoon : undefined,
+        count: changedOn(p.id) || undefined,
+      })),
+    })),
+)
 
-// The phone held upright: one pane at a time (the list until a page is picked).
+// ---- Layout: one column on the phone, upright and on its side
 const layout = useDeviceLayout()
-/** The page's foot on the keyboard and the controller: only with one of them there (#131). */
+const oneColumn = computed(() => layout.touchDensity.value && !uiMode.tv)
+/** The page's help line on the keyboard and the controller: only with one of them there (#131). */
 const navHint = computed(() =>
   showNavKeys(layout.touchDensity.value, keyboardSeen.value, uiMode.pad !== null),
 )
-const listOpen = ref(true)
-const pane = computed(() =>
-  settingsPane(layout.phone.value && !uiMode.tv, listOpen.value, searching.value),
+const listOpen = ref(!props.inControls)
+const pane = computed(() => settingsPane(oneColumn.value, listOpen.value, searching.value))
+const titleId = useId()
+const footId = useId()
+provide(STORAGE_FOOT, footId)
+
+/** The page's title and lead: the search's, «In primo piano»'s or the schema page's. */
+const pageTitle = computed(() =>
+  searching.value
+    ? t('settingsUi.resultsTitle', { query: query.value.trim() })
+    : page.value === OVERVIEW
+      ? t('settingsUi.overview.name')
+      : t(msg.page(page.value)),
+)
+const pageLead = computed(() =>
+  !searching.value && schemaPage.value ? t(msg.summary(page.value)) : undefined,
 )
 
 function pick(p: string) {
@@ -143,11 +189,30 @@ function pick(p: string) {
   query.value = ''
   onlyChanged.value = false
   listOpen.value = false
+  lit.value = null
+  aside.value = null
+  if (p === PAD && !props.inControls) emit('openControls')
+  else if (p !== PAD && props.inControls) emit('leaveControls')
+  void nextTick(() => (oneColumn.value ? mainBox.value : pageColumn.value)?.scrollTo({ top: 0 }))
 }
-/** Upright, from a page: back to the list, on that page's entry. */
+/** The phone's list: the page opens over it and the focus goes into it (its way back on top), as
+ * the list's row that had it is gone. */
+function pickFromList(p: string) {
+  if (p === SPACE) return choose('saves.space')
+  pick(p)
+  void nextTick(() => pageColumn.value && focusInitial(pageColumn.value))
+}
+/** The phone, from a page: back to the list, on that page's row. */
 function showList() {
   listOpen.value = true
-  void nextTick(() => root.value?.querySelector<HTMLElement>('nav [aria-current="page"]')?.focus())
+  if (props.inControls) emit('leaveControls')
+  void nextTick(() =>
+    root.value?.querySelector<HTMLElement>('[data-slot="ed-item"][aria-current="page"]')?.focus(),
+  )
+}
+/** The current category in the SideNav (TV's B from the page, «Spazio» closed on the desk). */
+function focusCategory() {
+  root.value?.querySelector<HTMLElement>('[data-slot="ed-sidenav__item"][aria-current]')?.focus()
 }
 /** A recent change opens its page, at the level it was made when the page has it. */
 function openRecent(r: SettingRecent) {
@@ -157,11 +222,65 @@ function openRecent(r: SettingRecent) {
   scopeBar.goTo(r.level, r.console)
 }
 
+// The shell's place moved to or from «Controller e tastiera» (a jump, the phone bar's back).
+// A new arrival (a jump to C02…) mounts its page again, to read it; a plain pick mounts it once.
+const controlsVisit = ref(0)
+watch(
+  () => props.controlsArrival,
+  a => {
+    if (a) controlsVisit.value++
+  },
+)
+watch(
+  () => props.inControls,
+  on => {
+    if (on) {
+      if (page.value !== PAD) pick(PAD)
+    } else if (page.value === PAD) {
+      if (oneColumn.value) showList()
+      else pick(OVERVIEW)
+    }
+  },
+)
+
 const root = ref<HTMLElement | null>(null)
+const pageColumn = ref<HTMLElement | null>(null)
+/** The phone's one scrolling column (the list, then a page); the desk's page column scrolls alone. */
+const mainBox = ref<HTMLElement | null>(null)
+const scopeRef = ref<InstanceType<typeof SettingsScope> | null>(null)
+
+/** TV: ◀ ▶ on a switch or a short list change it in place, as on the TV's rows before (#30). */
+function own(action: string): boolean {
+  if (!uiMode.tv || (action !== 'left' && action !== 'right')) return false
+  // Only this section's own rows: a hosted page («Controller e tastiera», «Spazio») writes its rows
+  // itself, at its own level.
+  if (!(searching.value || schemaPage.value || page.value === OVERVIEW)) return false
+  const el = document.activeElement?.closest<HTMLElement>('[data-setting-key]')
+  const e = el ? byKey.value.get(el.dataset.settingKey as SettingKey) : undefined
+  const s = schema.value
+  if (!e || !s) return false
+  const console = 'console' in scope.value ? scope.value.console : null
+  if (lockReason(e, s, effective.value, console) || notYetWired(e)) return false
+  const next = tvStep(e, rowValue(e, values[e.page]?.[e.key]), action === 'left' ? -1 : 1, console)
+  if (next === null) return false
+  void store.set(e.key, next)
+  return true
+}
 useNavSection(root, {
-  tab: scopeBar.tab,
-  // Upright on a page: B / Android's back return to the list; anywhere else the shell's back.
-  back: () => (pane.value === SettingsPane.Page ? showList() : false),
+  level: dir => scopeRef.value?.step(dir) ?? false,
+  own,
+  back: () => {
+    // The phone on a page: back to the list; anywhere else the shell's back.
+    if (pane.value === SettingsPane.Page || pane.value === SettingsPane.Search) {
+      if (searching.value) query.value = ''
+      else showList()
+      return
+    }
+    // TV, from the page: back to its category.
+    const active = document.activeElement
+    if (uiMode.tv && active && pageColumn.value?.contains(active)) return focusCategory()
+    return false
+  },
 })
 
 // `screens.custom` (C09): the screens editor over the whole window, at the page's scope;
@@ -191,17 +310,29 @@ function closeEditor() {
 }
 
 // `about.lic` (Trello #44): the licences page in the page's place; `about.news` (#209): the
-// «Novità» page; `saves.space` (#29): «Gestisci lo spazio» there too. Closed, the focus goes back to the row's button. Another row's
-// `choose` is the background image's picker.
-type AsidePage = 'licences' | 'news' | 'space'
+// «Novità» page; closed, the focus goes back to the row's button. `saves.space` (#29) opens the
+// «Spazio» category. Another row's `choose` is the background image's picker.
+type AsidePage = 'licences' | 'news'
 const ASIDE_ROWS: Partial<Record<SettingKey, AsidePage>> = {
   'about.lic': 'licences',
   'about.news': 'news',
-  'saves.space': 'space',
 }
 const aside = ref<AsidePage | null>(null)
 let asideOpener: HTMLElement | null = null
 function choose(key: SettingKey) {
+  if (key === 'saves.space') {
+    pick(SPACE)
+    // The row that opened it is gone with its page, and «Spazio»'s own controls arrive with its
+    // data: on the desk and in TV the focus goes to its category (where B from it leads too); on
+    // the phone to its first control, the way back on top, which StoragePage draws once its
+    // useDeviceLayout has read the (cached) schema after its mount.
+    if (!oneColumn.value) void nextTick(focusCategory)
+    else
+      void loadSchema()
+        .then(() => nextTick())
+        .then(() => pageColumn.value && focusInitial(pageColumn.value))
+    return
+  }
   const to = ASIDE_ROWS[key]
   if (!to) return store.chooseBackground()
   asideOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -211,6 +342,12 @@ function closeAside() {
   aside.value = null
   if (leaveOnClose()) return
   void nextTick(() => asideOpener?.focus())
+}
+/** «Spazio» closed (B at its root): back to its category, or to where it was opened from. */
+function closeSpace() {
+  if (leaveOnClose()) return
+  if (oneColumn.value) showList()
+  else focusCategory()
 }
 
 // Opened for another section's button (`editRow`: C01's «Controlli touch», E13's «Gestisci lo
@@ -224,8 +361,8 @@ function leaveOnClose(): boolean {
   return true
 }
 
-// X01: the row the search opened this section for, lit for `duration-legacy-highlight` (its animation
-// ends it) and focused, on its page.
+// X01: the row the search opened this section for, ringed (SettingRow `highlighted`) and focused,
+// on its page; the ring goes when the focus leaves the row.
 const lit = ref<SettingKey | null>(null)
 const litRow = props.row ?? null
 const editRow = props.editRow ?? false
@@ -241,6 +378,12 @@ async function lightRow() {
   el.querySelector<HTMLElement>('button, input, [tabindex]:not([tabindex="-1"])')?.focus({
     preventScroll: true,
   })
+  ;(el.matches('button') ? el : null)?.focus({ preventScroll: true })
+}
+function unlight(e: FocusEvent) {
+  if (!lit.value || !(e.target instanceof Element)) return
+  const row = e.target.closest(`[data-setting-key="${lit.value}"]`)
+  if (row && !(e.relatedTarget instanceof Node && row.contains(e.relatedTarget))) lit.value = null
 }
 
 onMounted(async () => {
@@ -251,177 +394,214 @@ onMounted(async () => {
   // E13's «Gestisci lo spazio» (#29) arrives as `saves.space` with `edit`: its page opens.
   if (litRow && editRow) {
     openedFromElsewhere = true
-    if (ASIDE_ROWS[litRow]) choose(litRow)
+    if (litRow === 'saves.space' || ASIDE_ROWS[litRow]) choose(litRow)
     else editScreens(litRow)
+  } else if (uiMode.tv && !litRow && page.value === OVERVIEW) {
+    // «In primo piano» is the desk's first screen; from the sofa the first page is.
+    const first = schema.value.groups[0]?.pages[0]
+    if (first) pick(first)
   }
   await store.loadRecent()
+  if (!litRow) void nextTick(() => root.value && focusInitial(root.value, { unlessMoved: true }))
 })
 useSettingsChanged(EVERY_SETTING, store.onChanged)
+
+// TV's keys' bar names only the keys that work on the page shown (none of the rows' on «Spazio»).
+/** The focus is in the categories' column: the bar names choosing and the search there. */
+const inNav = ref(false)
+/** The focus is on the scope bar's console (its Select, in the level's name): A changes it. */
+const atConsole = ref(false)
+function trackFocus(e: FocusEvent) {
+  const el = e.target instanceof Element ? e.target : null
+  inNav.value = !!el?.closest('[data-slot="ed-sidenav"]')
+  atConsole.value = !!el?.closest('[data-slot="ed-scope__name"]')
+}
+watchEffect(() => {
+  const rowsPage = !aside.value && (searching.value || schemaPage.value)
+  const overview = !aside.value && !searching.value && page.value === OVERVIEW
+  tvSettingsKeys.value = {
+    inNav: inNav.value,
+    atConsole: atConsole.value,
+    change: rowsPage || overview,
+    // «In primo piano»: its recent changes at «Tutti i giochi» are full rows, reset with X.
+    reset: rowsPage || (overview && store.recent.value.some(r => r.level === 'global')),
+    levels:
+      rowsPage && !searching.value && scopeBar.scoped.value && scopeBar.levels.value.length > 1,
+  }
+})
 </script>
 
 <template>
   <div
     v-if="schema"
     ref="root"
-    :class="['flex min-h-legacy-0 flex-1', pane !== SettingsPane.Both && 'flex-col']"
+    class="flex min-h-0 min-w-0 flex-1 flex-col"
+    @focusout="unlight"
+    @focusin="trackFocus"
   >
-    <!-- `about.lic` and `saves.space` in TV: the desk's page, scaled up as the sections not laid
-         out for TV are (AppShell), in the place of the TV rows. -->
-    <div v-if="uiMode.tv && aside" class="flex min-h-legacy-0 flex-1 flex-col tv:legacy-zoom-tv">
-      <SectionPage as="main" :width="SectionWidth.Full">
-        <LicencesPage v-if="aside === 'licences'" @close="closeAside" />
-        <NewsPage v-else-if="aside === 'news'" @close="closeAside" />
-        <StoragePage v-else @close="closeAside" />
-      </SectionPage>
-    </div>
-    <TvSettings
-      v-else-if="uiMode.tv"
-      :schema="schema"
-      :page="page"
-      :sections="sections"
-      :values="values"
-      :scope-bar="scopeBar"
-      :game-focus="gameFocus"
-      :locked-note="lockedNote"
-      :lit="lit"
-      @pick="pick"
-      @set="store.set"
-      @reset="store.reset"
-      @open-controls="emit('openControls')"
-      @open-cloud="emit('openCloud')"
-      @choose="choose"
-      @edit="editScreens"
-      @unlit="lit = null"
-      @level="l => (scopeBar.level.value = l)"
-    />
-    <SettingsCategories
-      v-if="!uiMode.tv && listShown(pane)"
-      v-model:query="query"
-      :schema="schema"
-      :page="page"
-      :pane="pane"
-      :changed-on="p => changedCount(schema!, p, values[p], effective)"
-      @pick="pick"
-    />
-
-    <SectionPage v-if="!uiMode.tv && pageShown(pane)" as="main" :width="SectionWidth.Full">
-      <!-- A block of the page (held to its width), the way back at its start; a page shown in
-           the page's place (licences, «Gestisci lo spazio») has its own. -->
-      <div v-if="pane === SettingsPane.Page && !aside" class="flex">
-        <Button
-          :variant="ButtonVariant.Ghost"
-          :size="ButtonSize.TextLine"
-          class="-ml-legacy-6"
-          :icon="ChevronLeft"
-          data-nav-initial
-          @click="showList"
+    <!-- Desk and TV: the categories beside the page, each column scrolling by itself (r11
+         «Impostazioni» -d, -t). The phone: one column, the list or a page, scrolling as one. -->
+    <!-- Desk: `ed-page--wide`, the categories and the page capped at 1152 together (bundle.css
+         1153-1154); TV takes the whole width (1156), its top 40 (1420, `--d-shell-top`). -->
+    <main
+      ref="mainBox"
+      :aria-labelledby="oneColumn ? undefined : titleId"
+      :class="
+        oneColumn
+          ? 'flex min-h-0 flex-1 flex-col overflow-y-auto px-(--d-page-x) pt-(--d-page-top) pb-(--d-page-bottom)'
+          : 'flex min-h-0 flex-1 overflow-hidden px-(--d-page-x) pt-(--d-shell-top)'
+      "
+    >
+      <div
+        :class="
+          oneColumn
+            ? 'flex shrink-0 flex-col gap-(--d-block-gap) *:shrink-0'
+            : 'grid h-full min-h-0 w-full max-w-6xl grid-cols-sidenav gap-6 tv:max-w-none tv:grid-cols-sidenav-tv tv:gap-sidenav-gap-tv'
+        "
+      >
+        <SideNav
+          v-if="!oneColumn"
+          :groups="sideGroups"
+          :current="searching ? null : page"
+          :label="t('settingsUi.categories')"
+          @pick="pick"
         >
-          {{ t('settingsUi.title') }}
-        </Button>
-      </div>
-      <LicencesPage v-if="aside === 'licences'" @close="closeAside" />
-      <NewsPage v-else-if="aside === 'news'" @close="closeAside" />
-      <StoragePage v-else-if="aside === 'space'" @close="closeAside" />
-      <SettingsOverview
-        v-else-if="page === OVERVIEW && !searching"
-        :schema="schema"
-        :values="values"
-        :recent="store.recent.value"
-        :level-name="levelName"
-        @pick="pick"
-        @open-recent="openRecent"
-        @set="store.set"
-        @reset="store.reset"
-      />
-
-      <template v-else-if="!searching">
-        <div class="flex flex-col gap-legacy-4">
-          <Heading>{{ t(msg.page(page)) }}</Heading>
-          <div class="text-legacy-ink-muted">{{ t(msg.summary(page)) }}</div>
-        </div>
-        <Card v-if="intro" :pad="CardPad.Snug" class="flex-row gap-legacy-8">
-          <!-- 1px down to sit on the text's first line -->
-          <Info
-            class="mt-px flex-none text-legacy-ink-muted"
-            :size="16"
-            :stroke-width="1.75"
-            aria-hidden="true"
-          />
-          <span>{{ t(intro) }}</span>
-        </Card>
-
-        <SettingsScopeBar
-          v-if="scopeBar.scoped.value"
-          v-model:only-changed="onlyChanged"
-          :levels="scopeBar.levels.value"
-          :effective="effective"
-          :context-console="scopeBar.contextConsole.value"
-          :console-options="scopeBar.consoleOptions.value"
-          :game-focus="gameFocus"
-          :level-name="levelName"
-          :locked-note="lockedNote"
-          @level="l => (scopeBar.level.value = l)"
-          @pick-console="scopeBar.pickConsole"
+          <h1 v-if="uiMode.tv" :id="titleId" class="sr-only">{{ t('settingsUi.title') }}</h1>
+          <template v-else>
+            <h1
+              :id="titleId"
+              class="m-0 text-(length:--d-title-fs) leading-(--d-title-lh) font-semibold tracking-title"
+            >
+              {{ t('settingsUi.title') }}
+            </h1>
+            <Input
+              v-model="query"
+              :type="InputType.Search"
+              :placeholder="t('settingsUi.searchPlaceholder')"
+              :aria-label="t('settingsUi.searchPlaceholder')"
+            />
+          </template>
+        </SideNav>
+        <!-- The phone's search, over the list and over its results: one field, so typing the first
+           letter (the list becomes the results) keeps the focus and the keyboard. -->
+        <Input
+          v-if="oneColumn && listShown(pane)"
+          v-model="query"
+          :type="InputType.Search"
+          :placeholder="t('settingsUi.searchPlaceholder')"
+          :aria-label="t('settingsUi.searchPlaceholder')"
         />
-        <div v-else class="text-legacy-ink-muted">{{ t('settingsUi.appWide') }}</div>
-      </template>
-      <Heading v-else :variant="HeadingVariant.Heading">
-        {{ t('settingsUi.resultsTitle', { query: query.trim() }) }}
-      </Heading>
-
-      <template v-if="!aside">
-        <SettingsSection
-          v-for="sec in sections"
-          :key="`${sec.page}.${sec.id}`"
-          :title="sec.id === RESULTS ? t(msg.page(sec.page)) : t(msg.section(sec.page, sec.id))"
-        >
-          <SettingRowView
-            v-for="e in sec.entries"
-            :key="e.key"
-            :data-setting-key="e.key"
-            :class="lit === e.key ? 'animate-legacy-row-highlight' : undefined"
-            :entry="e"
-            :row="values[sec.page]?.[e.key]"
-            :image-row="
-              e.key === 'video.surround' ? values[sec.page]?.['video.surroundImg'] : undefined
-            "
-            :schema="schema"
-            :level="effective"
-            :level-name="levelName"
-            :scoped="scopeBar.scoped.value"
-            :console="'console' in scope ? scope.console : null"
-            lock-note
-            @set="v => store.set(e.key, v)"
-            @reset="store.reset(e.key)"
-            @open="emit('openControls')"
-            @open-cloud="emit('openCloud')"
-            @choose="choose(e.key)"
-            @edit="editScreens(e.key)"
-            @animationend="lit = null"
-          />
-        </SettingsSection>
-
-        <EmptyState
-          v-if="searching && sections.length === 0"
-          as="div"
-          :variant="EmptyStateVariant.Card"
-          :text="t('settingsUi.noResults', { query: query.trim() })"
+        <SettingsList
+          v-if="pane === SettingsPane.List"
+          :groups="groups"
+          :page="page"
+          :label="pageLabel"
+          :changed-on="changedOn"
+          @pick="pickFromList"
         />
-        <EmptyState
-          v-else-if="onlyChanged && sections.length === 0"
-          as="div"
-          :variant="EmptyStateVariant.Card"
-          :text="t('settingsUi.emptyOnly')"
-        />
-
         <div
-          v-if="navHint && (page !== OVERVIEW || searching)"
-          class="text-legacy-caption text-legacy-ink-muted"
+          v-else
+          ref="pageColumn"
+          :class="
+            oneColumn
+              ? 'flex flex-col gap-(--d-block-gap)'
+              : 'flex h-full min-h-0 min-w-0 flex-col overflow-y-auto pb-(--d-page-bottom)'
+          "
         >
-          {{ t('settingsUi.hint') }}
+          <StoragePage v-if="page === SPACE && !searching" @close="closeSpace" />
+          <ControlsView
+            v-else-if="page === PAD && !searching"
+            :key="controlsVisit"
+            :arrival="controlsArrival ?? null"
+          />
+          <LicencesPage v-else-if="aside === 'licences'" @close="closeAside" />
+          <NewsPage v-else-if="aside === 'news'" @close="closeAside" />
+          <SectionPage
+            v-else
+            as="div"
+            grow
+            :title="pageTitle"
+            :lead="pageLead"
+            :back="oneColumn && !searching ? t('settingsUi.title') : undefined"
+            :own-title="searching"
+            @back="showList"
+          >
+            <SettingsOverview
+              v-if="page === OVERVIEW && !searching"
+              :schema="schema"
+              :values="values"
+              :recent="store.recent.value"
+              :level-name="levelName"
+              @pick="pick"
+              @open-recent="openRecent"
+              @set="store.set"
+              @reset="store.reset"
+            />
+            <template v-else>
+              <template v-if="!searching">
+                <FieldNote v-if="intro">{{ t(intro) }}</FieldNote>
+                <SettingsScope
+                  ref="scopeRef"
+                  v-model:only-changed="onlyChanged"
+                  :scope-bar="scopeBar"
+                  :game-focus="gameFocus"
+                />
+              </template>
+              <LabelledBlock
+                v-for="sec in sections"
+                :key="`${sec.page}.${sec.id}`"
+                :title="
+                  sec.id === RESULTS ? t(msg.page(sec.page)) : t(msg.section(sec.page, sec.id))
+                "
+              >
+                <List>
+                  <SettingRowView
+                    v-for="e in sec.entries"
+                    :key="e.key"
+                    :entry="e"
+                    :row="values[sec.page]?.[e.key]"
+                    :image-row="
+                      e.key === 'video.surround'
+                        ? values[sec.page]?.['video.surroundImg']
+                        : undefined
+                    "
+                    :schema="schema"
+                    :level="effective"
+                    :level-name="levelName"
+                    :scoped="scopeBar.scoped.value"
+                    :console="'console' in scope ? scope.console : null"
+                    :highlighted="lit === e.key"
+                    @set="v => store.set(e.key, v)"
+                    @reset="store.reset(e.key)"
+                    @open="pick(PAD)"
+                    @open-cloud="emit('openCloud')"
+                    @choose="choose(e.key)"
+                    @edit="editScreens(e.key)"
+                  />
+                </List>
+              </LabelledBlock>
+
+              <EmptyState
+                v-if="searching && sections.length === 0"
+                :shape="EmptyStateShape.Compact"
+                :title="t('settingsUi.noResults', { query: query.trim() })"
+                :text="t('settingsUi.noResultsText')"
+              />
+              <EmptyState
+                v-else-if="onlyChanged && sections.length === 0"
+                :shape="EmptyStateShape.Compact"
+                :title="t('settingsUi.emptyOnly')"
+              />
+            </template>
+            <!-- The keys' help line, under «In primo piano» too (r11 «Impostazioni» -d). -->
+            <FieldNote v-if="navHint">{{ t('settingsUi.hint') }}</FieldNote>
+          </SectionPage>
         </div>
-      </template>
-    </SectionPage>
+      </div>
+    </main>
+    <!-- The phone's fixed action bar of «Spazio»'s sub-pages, under the page and on the
+         Navigation, full width (StorageDeleteBar). Empty elsewhere. -->
+    <div :id="footId" />
 
     <TouchEditor
       v-if="editing?.editor === 'touch'"

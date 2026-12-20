@@ -40,13 +40,17 @@ export function rowState(
   const reason = lockReason(entry, schema, level, console)
   const notYet = notYetWired(entry)
   const source = row?.source
+  const fallback = level !== 'global' && entry.levels.includes('global') ? 'global' : null
   return {
     reason,
     notYet,
     disabled: reason !== null || notYet,
     changedHere: reason === null && source === level,
-    inheritedFrom: scoped && source && source !== 'default' && source !== level ? source : null,
-    fallback: level !== 'global' && entry.levels.includes('global') ? 'global' : null,
+    // A default value at a console or game level reads as the level above («Come in «Tutti i
+    // giochi»», r11 «Livelli delle impostazioni»), whether or not that level has its own.
+    inheritedFrom:
+      scoped && source && source !== level ? (source === 'default' ? fallback : source) : null,
+    fallback,
   }
 }
 
@@ -55,34 +59,6 @@ export function rowState(
  * would contradict the row's own «Solo su questo computer». Null for every other row. */
 export function onlyHere(entry: SettingEntry, schema: SettingsSchema): SettingDevice | null {
   return entry.perDevice && platformIncludes(entry.platform, schema.device) ? schema.device : null
-}
-
-/** The short tag a row locked by its levels carries when the page says the reason once
- * (`lockNote`): one tag per `levelsReason`, so that function stays the one source of reasons. */
-const LEVEL_TAGS: Partial<Record<MessageKey, MessageKey>> = {
-  'settingsUi.lockedGlobal': 'settingsUi.lockTag.global',
-  'settingsUi.lockedScoped': 'settingsUi.lockTag.scoped',
-  'settingsUi.lockedForConsole': 'settingsUi.lockTag.forConsole',
-  'settingsUi.lockedForGame': 'settingsUi.lockTag.forGame',
-}
-
-/** The tag of a reason that comes from the levels a row accepts; null for any other reason. */
-export function levelTag(reason: MessageKey | null): MessageKey | null {
-  return (reason && LEVEL_TAGS[reason]) || null
-}
-
-/** What the row's description says around its own words: why it is locked (i18n key; null when
- * there is no reason, or the page already says it once with `lockNote` and the row wears a
- * `levelTag`), and «Arriva…» when the control is not wired and nothing locks it. */
-export function descNotes(
-  state: Pick<RowState, 'reason' | 'notYet'>,
-  lockNote: boolean,
-): { reason: MessageKey | null; notYet: boolean } {
-  const { reason, notYet } = state
-  return {
-    reason: reason && !(lockNote && levelTag(reason)) ? reason : null,
-    notYet: notYet && !reason,
-  }
 }
 
 /** The options of a choice this device offers (a choice may have some for another device only);
@@ -122,16 +98,6 @@ export function chosenFileName(value: SettingValue | null): string {
 /** The chosen ids of a multiple choice, in order (anything else counts as none chosen). */
 export function chosenList(value: SettingValue | null): string[] {
   return Array.isArray(value) ? value : []
-}
-
-/**
- * A chip of a multiple choice turned on or off. Turning one on puts it where it is among the
- * options, so the list keeps the options' order.
- */
-export function toggleChosen(chosen: string[], options: string[], id: string): string[] {
-  return chosen.includes(id)
-    ? chosen.filter(x => x !== id)
-    : options.filter(x => x === id || chosen.includes(x))
 }
 
 // The previews of choice cards: the background ones come from surround.ts, the others take a

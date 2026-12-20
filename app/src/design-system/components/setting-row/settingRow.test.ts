@@ -434,6 +434,46 @@ describe('fix round (review 07)', () => {
     )
   })
 
+  it('a reset that lands ticks later (the backend) still puts the focus on the control', async () => {
+    const modified = ref(true)
+    const value = ref('fill')
+    const root = await scope(() => [segRow({ modified: modified.value, onReset: () => {} }, value)])
+    const back = root.querySelector<HTMLElement>('[data-slot="ed-setting__origin"] button')!
+    back.focus()
+    back.click()
+    for (let i = 0; i < 3; i++) await nextTick()
+    // The page read again: the value and `modified` arrive now.
+    value.value = 'int'
+    modified.value = false
+    await nextTick()
+    await nextTick()
+    expect(root.querySelector('[data-slot="ed-setting__origin"]')).toBeNull()
+    expect(document.activeElement?.getAttribute('aria-checked')).toBe('true')
+    expect(document.activeElement?.textContent).toBe('int')
+  })
+
+  it('a row a late reset removes gives the focus to the next row', async () => {
+    const shown = ref(true)
+    const root = await scope(() => [
+      h('div', [
+        ...(shown.value ? [segRow({ title: 'Gone', modified: true, onReset: () => {} })] : []),
+        segRow({ title: 'Next' }),
+      ]),
+    ])
+    const back = root.querySelector<HTMLElement>('[data-slot="ed-setting__origin"] button')!
+    back.focus()
+    back.click()
+    for (let i = 0; i < 3; i++) await nextTick()
+    shown.value = false
+    await nextTick()
+    await nextTick()
+    expect(root.querySelectorAll('[data-slot="ed-setting"]')).toHaveLength(1)
+    expect(document.activeElement?.getAttribute('aria-checked')).toBe('true')
+    expect(document.activeElement?.closest('[data-slot="ed-setting"]')?.textContent).toContain(
+      'Next',
+    )
+  })
+
   it('a bare Switch that is disabled does not change on a press', async () => {
     const on = ref(false)
     const root = await scope(() => [

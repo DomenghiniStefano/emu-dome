@@ -49,13 +49,13 @@ import { padGlyph } from '@/lib/padGlyphs'
 import CloudPushBars from '@/components/cloud/CloudPushBars.vue'
 import CloudSyncSign from '@/components/cloud/CloudSyncSign.vue'
 import CloudView from '@/components/cloud/CloudView.vue'
-import ControlsView from '@/components/controls/ControlsView.vue'
 import GameDetails from '@/components/details/GameDetails.vue'
 import OldScreen from '@/components/old-screens/OldScreen.vue'
 import GameUnavailableDialog from '@/components/library/GameUnavailableDialog.vue'
 import LibraryView from '@/components/library/LibraryView.vue'
 import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
 import { tvLibraryAt } from '@/components/library/tv/tvLibraryAt'
+import { tvSettingsKeys } from '@/components/settings/tvSettingsKeys'
 import NotificationBell from '@/components/notifications/NotificationBell.vue'
 import SavesView from '@/components/saves/SavesView.vue'
 import { SHELL } from '@/components/search/searchContext'
@@ -242,7 +242,7 @@ provideShellJump(j => {
 const hints = computed(() =>
   uiMode.ask
     ? tvAskHints(uiMode.ask)
-    : tvHints(section.value, details.value !== null, tvLibraryAt.value),
+    : tvHints(section.value, details.value !== null, tvLibraryAt.value, tvSettingsKeys.value),
 )
 </script>
 
@@ -354,19 +354,19 @@ const hints = computed(() =>
               @open-details="g => go(openDetails(route, g.id))"
               @open-library="go(openSection(route, 'library'))"
             />
+            <!-- «Controller e tastiera» is a page of Settings (Ridisegno 24): the same host. -->
             <SettingsView
-              v-else-if="section === 'settings'"
+              v-else-if="section === 'settings' || section === 'controls'"
               :key="settingsVisit"
               :game="arrivalFor(route, 'settings')?.game ?? null"
               :row="arrivalFor(route, 'settings')?.row ?? null"
               :edit-row="arrivalFor(route, 'settings')?.edit ?? false"
+              :in-controls="section === 'controls'"
+              :controls-arrival="arrivalFor(route, 'controls')"
               @open-controls="go(openSection(route, 'controls'))"
+              @leave-controls="up('settings')"
               @open-cloud="go(openSection(route, 'cloud'))"
               @leave="backToOpener"
-            />
-            <ControlsView
-              v-else-if="section === 'controls'"
-              :arrival="arrivalFor(route, 'controls')"
             />
             <CloudView v-else />
           </OldScreen>

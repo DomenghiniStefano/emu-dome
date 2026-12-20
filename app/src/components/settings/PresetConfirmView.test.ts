@@ -58,6 +58,17 @@ describe('PresetConfirmView', () => {
     expect(d.items).toEqual([])
     expect(d.buttons).toEqual(['Close'])
     expect(d.initial).toEqual(['Close'])
+    expect(document.activeElement?.textContent?.trim()).toBe('Close')
+  })
+
+  it('puts the focus on Close when the plan read turns out empty (items 13, 53)', async () => {
+    await open({ rows: null })
+    const focused = () => document.activeElement?.textContent?.trim()
+    expect(focused()).toBe('Apply')
+    await wrapper?.setProps({ rows: [] })
+    await new Promise(r => setTimeout(r, 0))
+    expect(document.activeElement).not.toBe(document.body)
+    expect(focused()).toBe('Close')
   })
 
   it('turns Apply while the changes are read or the apply runs', async () => {

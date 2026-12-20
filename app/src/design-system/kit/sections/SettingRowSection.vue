@@ -201,6 +201,14 @@ const noop = () => {}
               >Scegli un’immagine…</Button
             >
           </SettingRow>
+          <!-- Ridisegno 24: a button beside the name, under it on the phone (`Action`). -->
+          <SettingRow
+            :layout="SettingLayout.Action"
+            title="Disposizione dei controlli touch"
+            desc="Posizione e dimensione dei pulsanti"
+          >
+            <Button :size="ButtonSize.Small" :icon="Image" @click="noop">Apri l’editor</Button>
+          </SettingRow>
           <ListItem
             title="Rimappatura dei pulsanti"
             sub="Quale pulsante fa cosa, per tutti i giochi, per console o per un gioco"

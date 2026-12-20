@@ -106,32 +106,28 @@ describe('useSettingRow', () => {
     expect(row.buttonText.value).toBe('')
   })
 
-  it('says why a row is locked at this level before its own words', () => {
+  it('says why a row is locked at this level apart from its own words', () => {
     const { row, props } = setup(globalOnly('general.theme'), { level: 'console' })
     const own = t('settings.general.theme.desc')
-    expect(row.desc.value).toBe(`${t('settingsUi.lockedGlobal')} ${own}`)
+    expect(row.desc.value).toBe(own)
+    expect(row.locked.value).toBe(t('settingsUi.lockedGlobal'))
     expect(row.state.value.disabled).toBe(true)
     props.level = 'global'
-    expect(row.desc.value).toBe(own)
-  })
-
-  it('leaves out «only for all games» when the page says it once, not other reasons', () => {
-    const { row } = setup(globalOnly('general.theme'), { level: 'console', lockNote: true })
-    expect(row.desc.value).toBe(t('settings.general.theme.desc'))
+    expect(row.locked.value).toBeUndefined()
 
     const phoneOnly = entry('general.theme', { platform: 'phone' })
-    const other = setup(phoneOnly, { lockNote: true }).row
-    expect(other.desc.value.startsWith(t('settingsUi.lockedPhone'))).toBe(true)
+    expect(setup(phoneOnly).row.locked.value).toBe(t('settingsUi.lockedPhone'))
   })
 
-  it('adds «Arriva…» to a row with no backend yet, not to a locked one', () => {
+  it('says «Prossimamente» for a row with no backend yet, not for a locked one', () => {
     const { row } = setup(fileEntry('online.wfc'))
-    expect(row.desc.value).toBe(`${t('settings.online.wfc.desc')} ${t('settingsUi.notYet')}`)
+    expect(row.desc.value).toBe(t('settings.online.wfc.desc'))
+    expect(row.soon.value).toBe(true)
     const locked = setup(
       entry('online.wfc', { kind: { type: 'file' }, default: '', levels: ['default', 'global'] }),
       { level: 'console' },
     ).row
-    expect(locked.desc.value).not.toContain(t('settingsUi.notYet'))
+    expect(locked.soon.value).toBe(false)
   })
 
   it('gives rows with live data their neutral words: built-in BIOS, signed out, not yet', () => {

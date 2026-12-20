@@ -5,7 +5,6 @@ import {
   changedCount,
   effectiveLevel,
   lastPlayedConsole,
-  lockNotes,
   offersGameLevel,
   pageConsole,
   pageConsoles,
@@ -16,7 +15,6 @@ import {
   scopeConsoles,
   scopeLevels,
   searchSections,
-  stepLevel,
   type PageValues,
 } from './settingsPage'
 
@@ -163,12 +161,6 @@ describe('changedCount', () => {
 })
 
 describe('levels and consoles', () => {
-  it('steps round the levels, and not at all with one', () => {
-    expect(stepLevel(['global', 'console', 'game'], 'game', 1)).toBe('global')
-    expect(stepLevel(['global', 'console'], 'global', -1)).toBe('console')
-    expect(stepLevel(['global'], 'global', 1)).toBeNull()
-  })
-
   const game = (console: LibraryGame['console'], lastPlayed: number | null) =>
     ({ console, lastPlayed }) as LibraryGame
 
@@ -244,34 +236,5 @@ describe('the scope bar', () => {
     expect(scopeAt('console', 'gb', zelda)).toEqual({ level: 'console', console: 'gb' })
     expect(scopeAt('console', null, null)).toEqual({ level: 'global' })
     expect(scopeAt('global', 'gb', zelda)).toEqual({ level: 'global' })
-  })
-})
-
-describe('lockNotes', () => {
-  it('says each reason once, in a fixed order', () => {
-    expect(
-      lockNotes(
-        [
-          'settingsUi.lockedForGame',
-          null,
-          'settingsUi.lockedForGame',
-          'settingsUi.lockedForConsole',
-          'settingsUi.lockedDesktop',
-        ],
-        true,
-      ),
-    ).toEqual(['settingsUi.lockedNoteConsole', 'settingsUi.lockedNoteGame'])
-    expect(lockNotes([], true)).toEqual([])
-    expect(lockNotes(['settingsUi.lockedGlobal', 'settingsUi.lockedScoped'], false)).toEqual([
-      'settingsUi.lockedNote',
-      'settingsUi.lockedNoteScoped',
-    ])
-  })
-
-  it('sends the user to open a game when the bar has no game level', () => {
-    expect(lockNotes(['settingsUi.lockedForGame'], false)).toEqual([
-      'settingsUi.lockedNoteOpenGame',
-    ])
-    expect(lockNotes(['settingsUi.lockedForGame'], true)).toEqual(['settingsUi.lockedNoteGame'])
   })
 })

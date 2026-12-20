@@ -79,7 +79,7 @@ defineExpose({ step })
 <template>
   <div data-slot="ed-scope" :class="SCOPE">
     <!-- With no levels the note alone, or beside the filter: one line either way. -->
-    <div data-slot="ed-scope__top" :class="SCOPE_TOP">
+    <div data-slot="ed-scope__top" data-nav-row :class="SCOPE_TOP">
       <p v-if="none" data-slot="ed-scope__note" :class="SCOPE_NONE_NOTE">
         <Info :class="SCOPE_NONE_ICON" aria-hidden="true" /><span>{{ texts.scopeAppWide }}</span>
       </p>
@@ -94,6 +94,7 @@ defineExpose({ step })
     <template v-if="!none">
       <div
         data-slot="ed-scope__opts"
+        data-nav-row
         role="radiogroup"
         :aria-labelledby="ids.label"
         :class="SCOPE_OPTS"

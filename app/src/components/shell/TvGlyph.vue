@@ -37,7 +37,7 @@ const dpad = computed(() => pos.value === 'left' || pos.value === 'right')
 const shape = computed(() =>
   dpad.value
     ? KbdShape.Dpad
-    : pos.value === 'l1' || pos.value === 'r1'
+    : ['l1', 'r1', 'l2', 'r2'].includes(pos.value)
       ? KbdShape.Shoulder
       : KbdShape.Face,
 )

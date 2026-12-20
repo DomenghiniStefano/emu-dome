@@ -21,7 +21,7 @@ export function refusedKeys() {
 
 export function allowedKeys() {
   t('shell.sections')
-  t('settingsUi.scope.consoleSub', { short: 'GBA' })
+  t('settingsUi.scope.consoleLine', { console: 'GBA' })
   const slot: number = 3
   t('library.scan.found', { found: slot }, slot)
   // A key built over a closed union is checked as a whole.

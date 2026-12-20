@@ -5,8 +5,6 @@ import {
   cardPreview,
   chosenFileName,
   chosenList,
-  descNotes,
-  levelTag,
   hasRuntimeOptions,
   offeredOptions,
   onlyHere,
@@ -15,7 +13,6 @@ import {
   rowValue,
   runtimeOptions,
   swatchKey,
-  toggleChosen,
 } from './settingRowModel'
 
 // The bridge reads Tauri's globals when it loads; these functions never call it.
@@ -81,7 +78,10 @@ describe('rowState', () => {
   it('names the level an inherited value comes from, only with a scope bar', () => {
     expect(rowState(entry(), row('global'), schema, 'console', true).inheritedFrom).toBe('global')
     expect(rowState(entry(), row('global'), schema, 'console', false).inheritedFrom).toBeNull()
-    expect(rowState(entry(), row('default'), schema, 'console', true).inheritedFrom).toBeNull()
+    // A default value at a console or game level is «Come in «Tutti i giochi»» (r11 livelli).
+    expect(rowState(entry(), row('default'), schema, 'console', true).inheritedFrom).toBe('global')
+    expect(rowState(entry(), row('default'), schema, 'game', true).inheritedFrom).toBe('global')
+    expect(rowState(entry(), row('default'), schema, 'global', true).inheritedFrom).toBeNull()
   })
 
   it('locks a row its level does not accept, and never shows it changed', () => {
@@ -134,18 +134,6 @@ describe('row values', () => {
   })
 })
 
-describe('toggleChosen', () => {
-  const options = ['protan', 'deutan', 'tritan']
-
-  it('removes a chosen option', () => {
-    expect(toggleChosen(['deutan', 'protan'], options, 'deutan')).toEqual(['protan'])
-  })
-
-  it('adds an option in the options’ order', () => {
-    expect(toggleChosen(['tritan'], options, 'protan')).toEqual(['protan', 'tritan'])
-  })
-})
-
 describe('card previews and swatches', () => {
   it('takes a background card’s own preview', () => {
     expect(cardPreview('video.surround', 'black', 3)).toBe(SURROUND_CARDS.black)
@@ -178,41 +166,6 @@ describe('chosenFileName', () => {
     expect(chosenFileName('')).toBe('')
     expect(chosenFileName(null)).toBe('')
     expect(chosenFileName(true)).toBe('')
-  })
-})
-
-describe('levelTag', () => {
-  it('has one tag for each reason levelsReason gives, none for any other', () => {
-    expect(levelTag('settingsUi.lockedForGame')).toBe('settingsUi.lockTag.forGame')
-    expect(levelTag('settingsUi.lockedForConsole')).toBe('settingsUi.lockTag.forConsole')
-    expect(levelTag('settingsUi.lockedScoped')).toBe('settingsUi.lockTag.scoped')
-    expect(levelTag('settingsUi.lockedGlobal')).toBe('settingsUi.lockTag.global')
-    expect(levelTag('settingsUi.lockedDesktop')).toBeNull()
-    expect(levelTag(null)).toBeNull()
-  })
-
-  it('takes a tagged reason out of the description when the page says it once', () => {
-    const game = { reason: 'settingsUi.lockedForGame' as const, notYet: false }
-    expect(descNotes(game, true).reason).toBeNull()
-    expect(descNotes(game, false).reason).toBe('settingsUi.lockedForGame')
-  })
-})
-
-describe('descNotes', () => {
-  const locked = { reason: 'settingsUi.lockedGlobal' as const, notYet: false }
-
-  it('puts the lock reason before the row’s words, unless the page already says it once', () => {
-    expect(descNotes(locked, false)).toEqual({ reason: 'settingsUi.lockedGlobal', notYet: false })
-    expect(descNotes(locked, true)).toEqual({ reason: null, notYet: false })
-    const desktop = { reason: 'settingsUi.lockedDesktop' as const, notYet: false }
-    expect(descNotes(desktop, true).reason).toBe('settingsUi.lockedDesktop')
-  })
-
-  it('says «Arriva…» only for a row nothing locks', () => {
-    expect(descNotes({ reason: null, notYet: true }, false)).toEqual({ reason: null, notYet: true })
-    expect(descNotes({ ...locked, notYet: true }, false).notYet).toBe(false)
-    // The lock is still there when the page says it: the row does not claim it is coming either.
-    expect(descNotes({ ...locked, notYet: true }, true)).toEqual({ reason: null, notYet: false })
   })
 })
 
