@@ -35,13 +35,11 @@ export const NOTICE_SECTION_LABEL = 'flex items-baseline justify-between'
 export const NOTICE_TIMER = 'flex items-center gap-2'
 export const NOTICE_TIMER_BAR = 'flex-1'
 /** The filters' row at the head of the body: the filters at their own width; where the three do
- * not fit (the phone's sheet, 22 px short at 360) the row scrolls sideways, never wider than the
- * sheet (`contain-inline-size`, as the lists). */
-export const NOTICE_FILTERS = 'flex flex-none overflow-x-auto touch-pan-x contain-inline-size'
-/** One section's rows: as tall as they are (the body scrolls, never the lists squeezed). Their
- * one-line texts ask no width of their own (`contain-inline-size`): on the phone the sheet (a grid
- * item, Dialog) would otherwise grow as wide as the longest line, past the screen. */
-export const NOTICE_LIST = 'flex-none contain-inline-size'
+ * not fit (the phone's sheet, 22 px short at 360) the row scrolls sideways, inside the sheet's
+ * width (the Dialog's one column holds it). */
+export const NOTICE_FILTERS = 'flex flex-none overflow-x-auto touch-pan-x'
+/** One section's rows: as tall as they are (the body scrolls, never the lists squeezed). */
+export const NOTICE_LIST = 'flex-none'
 /** «Elimina le lette»: a Low in line with the text, as the Popover's foot action. */
 export const NOTICE_CLEAR = '-ml-(--d-pad-x-sm) self-start'
 
