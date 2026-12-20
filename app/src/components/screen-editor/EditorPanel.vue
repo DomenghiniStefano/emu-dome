@@ -20,6 +20,7 @@ import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import { Switch } from '@/design-system/components/switch'
 import { fromPercent, percent, type EditorScreen, type Field as ScreenField } from './screenEditor'
 import { PANEL_ATTR, type SaveTarget } from './useScreenEditor'
+import { PANEL_LABEL, PANEL_LEAD } from './variants'
 
 const props = defineProps<{
   /** The selected screen; none before the layout is read. */
@@ -56,7 +57,6 @@ const target = defineModel<SaveTarget>('target', { required: true })
 
 const { t, locale } = useI18n()
 const startId = useId()
-const appliesId = useId()
 
 /** «Parti da»: the layouts Rust composes the screens from. */
 const STARTS = [
@@ -107,7 +107,7 @@ function onTarget(to: string) {
       </Button>
     </template>
 
-    <p class="m-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) text-ink-muted">
+    <p :class="PANEL_LEAD">
       {{ t('screenEditor.lead') }}
     </p>
     <GroupLabel :id="startId">{{ t('screenEditor.startFrom') }}</GroupLabel>
@@ -132,11 +132,7 @@ function onTarget(to: string) {
       <Switch v-model="keep">{{ t('screenEditor.keep') }}</Switch>
       <Switch v-model="snap">{{ t('screenEditor.snap') }}</Switch>
       <div v-if="twoScreens && front" class="flex items-center justify-between gap-4">
-        <span
-          aria-hidden="true"
-          class="text-(length:--d-label-fs) leading-(--d-label-lh) font-medium text-ink"
-          >{{ t('screenEditor.front') }}</span
-        >
+        <span aria-hidden="true" :class="PANEL_LABEL">{{ t('screenEditor.front') }}</span>
         <Segmented
           :label="t('screenEditor.front')"
           :model-value="front"
@@ -148,7 +144,7 @@ function onTarget(to: string) {
       </div>
     </template>
 
-    <GroupLabel :id="appliesId">{{ t('screenEditor.appliesTo') }}</GroupLabel>
+    <GroupLabel>{{ t('screenEditor.appliesTo') }}</GroupLabel>
     <Segmented
       v-if="live"
       :label="t('screenEditor.appliesTo')"
@@ -158,7 +154,7 @@ function onTarget(to: string) {
       <SegmentedItem value="console">{{ consoleScope }}</SegmentedItem>
       <SegmentedItem value="game">{{ t('screenEditor.thisGame') }}</SegmentedItem>
     </Segmented>
-    <p v-else class="m-0 text-(length:--d-label-fs) leading-(--d-label-lh) font-medium text-ink">
+    <p v-else :class="PANEL_LABEL">
       {{ scopeName }}
     </p>
 
