@@ -1259,6 +1259,41 @@ SCENARIOS["phone-update"] = {
   mock: { lang: "it", update: true, device: "phone" },
   steps: [],
 };
+// Ridisegno 27: the phone's swipe to remove, with a finger's real touch events: the bell's sheet,
+// then the first row dragged 200 px to the left in 20 moves. The mock answers the removal without
+// changing its list: the proof is `notifications_remove` among the calls printed. `-up`: the same
+// drag upwards (a scroll, no removal).
+SCENARIOS["r27-swipe-phone"] = {
+  ...NOTICE_PHONE,
+  steps: [openBell, { swipe: "[role=dialog] [data-slot=ed-item]", dx: -200 }],
+};
+// The control: the same drag with the rows' `touch-pan-y` taken away (the browser takes the drag).
+SCENARIOS["r27-swipe-nopan-phone"] = {
+  ...NOTICE_PHONE,
+  steps: [
+    openBell,
+    `(document.querySelectorAll('[role=dialog] [data-slot=ed-item]').forEach(e => e.classList.remove('touch-pan-y')), true)`,
+    { swipe: "[role=dialog] [data-slot=ed-item]", dx: -200 },
+  ],
+};
+// In game: a notice arriving and a toast (a controller gone) at the same moment: one host, one
+// after the other, never drawn on each other.
+SCENARIOS["r27-game-notice"] = {
+  mock: { game: true, notifications: true, lang: "it" },
+  steps: [arriving, padGone],
+  stepMs: 200,
+};
+SCENARIOS["r27-game-notice-alone"] = {
+  mock: { game: true, notifications: true, lang: "it" },
+  steps: [arriving],
+  stepMs: 200,
+  width: 1280,
+  height: 800,
+};
+SCENARIOS["r27-swipe-up-phone"] = {
+  ...NOTICE_PHONE,
+  steps: [openBell, { swipe: "[role=dialog] [data-slot=ed-item]", dy: -200 }],
+};
 // Ridisegno 27: every frame of the card (X01, X02, X03, X06) in the three themes, desk and phone:
 // `r27-<screen>-<theme>-<desk|phone>`; TV: `r27-<screen>-tv` (the search opened by Y, its nav
 // action; TV has no bell in its bar).
@@ -1769,6 +1804,23 @@ for (const [name, s] of Object.entries(PCR2))
   }
 }
 
+// Ridisegno 27, TV: X06's Banner and a Snackbar (a second controller connecting) at the same
+// moment (here, where PCC_TV exists).
+SCENARIOS["r27-update-toast-tv"] = {
+  mock: { ...PCC_TV, update: true },
+  tv: true,
+  steps: [
+    `window.__emit('emu://gamepad-connected', { id: 2, name: '8BitDo Pro 2', family: 'generic', vendor: 11720, product: 24577, battery: null })`,
+  ],
+  stepMs: 300,
+};
+// The desktop's X06 Banner and a Snackbar together.
+SCENARIOS["r27-update-toast-desk"] = {
+  mock: { lang: "it", update: true },
+  steps: [padGone],
+  stepMs: 300,
+};
+
 /** A trusted key press, the pointer moved over an element, or the phone turned (`resize`:
  * [width, height], the way round following it). */
 async function act(p, step) {
@@ -1789,6 +1841,24 @@ async function act(p, step) {
   if (step.move) {
     const [x, y] = step.move;
     await p.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    return;
+  }
+  // Ridisegno 27: a finger's drag over an element (real touch events, many moves), from its
+  // middle by `dx` / `dy` CSS px: the phone's swipe on a notification row.
+  if (step.swipe) {
+    const r = await p.send("Runtime.evaluate", {
+      expression: `(() => { const r = document.querySelector(${JSON.stringify(step.swipe)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })()`,
+      returnByValue: true,
+    });
+    const [x, y] = r.result.result.value;
+    const [dx, dy, moves] = [step.dx ?? 0, step.dy ?? 0, step.moves ?? 20];
+    const at = (i) => [{ x: x + (dx * i) / moves, y: y + (dy * i) / moves, id: 1 }];
+    await p.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0) });
+    for (let i = 1; i <= moves; i++) {
+      await p.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(i) });
+      await sleep(16);
+    }
+    await p.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     return;
   }
   if (step.key) {
