@@ -138,8 +138,16 @@ const gameHost = cn(snackbarHostVariants({ form: SnackbarHostForm.Game }), NOTIC
 </script>
 
 <template>
-  <!-- In game: always there, so a reader hears the first one (the host's `status`). -->
-  <div v-if="inGame" data-slot="ed-snackbar-host" role="status" :class="gameHost">
+  <!-- In game: always there, so a reader hears the first one (the host's `status`), and only the
+       new ones (additions), never the lines already said. -->
+  <div
+    v-if="inGame"
+    data-slot="ed-snackbar-host"
+    role="status"
+    aria-relevant="additions"
+    aria-atomic="false"
+    :class="gameHost"
+  >
     <template v-if="!quiet">
       <Snackbar v-for="b in banners" :key="b.n.id" :text="line(b)" :form="SnackbarHostForm.Game" />
     </template>
