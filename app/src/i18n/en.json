@@ -691,7 +691,7 @@
       "toast": "Controller disconnected: touch controls on"
     },
     "editor": {
-      "title": "Touch controls",
+      "label": "Edit the layout: {where}",
       "where": {
         "portrait": "{console}, held upright",
         "landscape": "{console}, held sideways"
@@ -712,20 +712,20 @@
         "zr": "ZR",
         "cStick": "C-stick"
       },
-      "none": "Tap a control",
       "screen": {
         "main": "Screen",
         "top": "Top screen",
         "bottom": "Bottom screen"
       },
-      "screenOnly": "A screen can only be moved and resized.",
+      "screenOnly": "Screens can only be moved and resized.",
       "turnHint": {
         "portrait": "Turn the phone to set up the portrait layout too.",
         "landscape": "Turn the phone to set up the landscape layout too."
       },
-      "undo": "Undo",
+      "undo": "Undo the last change",
       "redo": "Redo",
       "add": "Add",
+      "nothingToAdd": "You have not removed any button.",
       "size": "Size",
       "opacity": "Opacity",
       "behaviour": "Behaviour",
@@ -737,15 +737,21 @@
       "onlyButtons": "Only buttons can be held or repeated",
       "percent": "{n}%",
       "remove": "Remove",
-      "reset": "Back to the default layout",
+      "reset": "Restore the default layout",
       "more": "More",
+      "moreLabel": "More tools",
+      "tools": "Layout tools",
+      "toolOf": "{tool}: {name}",
+      "closeTool": "Close the tool",
       "collapse": "Collapse",
-      "expand": "Show the tools",
+      "expand": "Show tools",
       "discard": "Leave without saving",
       "save": "Save",
       "hint": {
-        "pick": "Choose the control"
-      }
+        "pick": "Choose the control",
+        "fold": "Collapse or show the tools"
+      },
+      "none": "Tap a control"
     }
   },
   "toast": {
@@ -2621,13 +2627,12 @@
     "layoutEditor": {
       "screens": {
         "title": "Choose the console",
-        "text": "The screen layout you save holds for every game of that console."
+        "text": "The free layout holds for every game of the console you choose."
       },
       "touch": {
         "title": "Choose the console",
-        "text": "The touch controls you save hold for every game of that console, the way you hold the phone now."
-      },
-      "cancel": "Cancel"
+        "text": "The layout holds for every game of the console you choose, the way you hold the phone now."
+      }
     },
     "notYet": "This arrives in a future update.",
     "coreVersion": "version {v}",
@@ -3382,6 +3387,7 @@
   },
   "screenEditor": {
     "title": "Screen layout",
+    "label": "Screen layout: {console}",
     "lead": "Drag a screen to move it, its corner to resize it.",
     "startFrom": "Start from",
     "start": {
@@ -3392,11 +3398,11 @@
     },
     "screen": {
       "top": "Top screen",
-      "bottom": "Touch screen"
+      "bottom": "Bottom screen"
     },
     "short": {
       "top": "Top",
-      "bottom": "Touch"
+      "bottom": "Bottom"
     },
     "field": {
       "x": "From the left (%)",
@@ -3406,7 +3412,7 @@
     },
     "keep": "Keep the proportions",
     "snap": "Snap to the grid",
-    "front": "In front",
+    "front": "On top",
     "appliesTo": "Applies to",
     "thisGame": "This game only",
     "cancel": "Cancel",
@@ -3414,9 +3420,9 @@
     "collapse": "Collapse",
     "expand": "Show the options",
     "width": "{n}% wide",
-    "hintsLabel": "Editor controls",
     "hint": {
       "pick": "Choose the screen",
+      "fold": "Collapse or show the options",
       "move": "Move",
       "resize": "Resize",
       "save": "Save",
@@ -3428,7 +3434,7 @@
       "pageUp": "PgUp",
       "pageDown": "PgDn",
       "arrows": "Arrows",
-      "shiftArrows": "Shift + Arrows"
+      "shift": "Shift"
     }
   },
   "storage": {

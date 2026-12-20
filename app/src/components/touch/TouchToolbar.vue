@@ -1,12 +1,14 @@
 <script setup lang="ts">
-// The C06 editor's toolbar (the owner's mockup, option A): thick glass at the top, undo / redo,
-// add a control, size, opacity, behaviour, remove, back to the default, leave without saving,
-// «Riduci» (folds it into the pill) and the main action «Salva». On a narrow phone it never
-// overflows (owner): the tools that do not fit go into «Altro» (editorToolbar.ts decides from
-// each button's width, measured on a hidden copy of the row). The tools are their icons alone
-// (#104), their words the name and tooltip; in «Altro» icon and words, the layout's tools first
-// in fixed places and the picked element's after them, only those it can use (#140).
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
+// The C06 editor's tools (frames r07-c06-editor-dei-controlli-touch-p / -l): a Card at the top
+// with where the layout is for («Nintendo DS, in verticale») and «Riduci» in its head, the hint to
+// turn the phone, and the toolbar: undo, redo, add, size, opacity, behaviour as icons alone (#104,
+// their words the name and tooltip), «Togli» (danger, icon and words), «Altro» and the main
+// action «Salva» at the end. On a narrow phone it never overflows (owner): the tools that do not
+// fit go into «Altro» (editorToolbar.ts decides from each button's width, measured on a hidden
+// copy of the row); «Altro» always ends with «Ripristina la disposizione predefinita» and «Esci
+// senza salvare» after a separator, and says why a screen has fewer tools.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import type { Component } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import {
   Blend,
@@ -22,23 +24,28 @@ import {
   Undo2,
   X,
 } from '@lucide/vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@/design-system-legacy/components/dropdown-menu'
+import { Button, ButtonEmphasis, ButtonSize, ButtonTone } from '@/design-system/components/button'
+import { Card, CardText, CardTitle } from '@/design-system/components/card'
+import { FieldNote } from '@/design-system/components/field'
+import { Menu, MenuItem, MenuItemTone, MenuSeparator } from '@/design-system/components/menu'
 import {
   fitToolbar,
+  lockedForScreen,
+  MENU_ONLY,
   menuTools,
   toolDisabled,
   TOOLS,
+  type RowTool,
   type Tool,
   type ToolbarFit,
 } from './editorToolbar'
 import type { ToolPanel } from './useTouchEditor'
 
 const props = defineProps<{
+  /** Where the layout is for («Nintendo DS, in verticale»): the card's title. */
+  where: string
+  /** Until the other orientation was shown: the hint to turn the phone. */
+  turnHint?: string
   canUndo: boolean
   canRedo: boolean
   /** A control or a screen is picked (size, opacity, behaviour act on it). */
@@ -64,6 +71,7 @@ const emit = defineEmits<{
   save: []
 }>()
 const { t, locale } = useI18n()
+const titleId = useId()
 
 const PANELS: Partial<Record<Tool, ToolPanel>> = {
   add: 'add',
@@ -71,7 +79,6 @@ const PANELS: Partial<Record<Tool, ToolPanel>> = {
   opacity: 'opacity',
   behaviour: 'behaviour',
 }
-/** Every tool as its icon alone (#104), its words its name and tooltip, and in «Altro» beside them. */
 const ICONS: Record<Tool, Component> = {
   undo: Undo2,
   redo: Redo2,
@@ -89,8 +96,15 @@ function disabled(tool: Tool): boolean {
   const waiting = props.busy && (tool === 'reset' || tool === 'discard')
   return waiting || toolDisabled(tool, props)
 }
+/** The row's tools off only because a screen is picked, tied to the reason under the row. */
+const locked = computed(() => lockedForScreen(fit.value.shown, props.screenPicked))
+const reasonId = useId()
+const describedBy = (tool: RowTool) => (locked.value.includes(tool) ? reasonId : undefined)
+/** Why «Aggiungi» is off: nothing was removed. */
+const hint = (tool: Tool) => (tool === 'add' ? t('touch.editor.nothingToAdd') : undefined)
 
 function run(tool: Tool) {
+  if (disabled(tool)) return
   const panel = PANELS[tool]
   if (panel) return emit('panel', panel)
   switch (tool) {
@@ -112,30 +126,31 @@ function run(tool: Tool) {
   }
 }
 
-// ---- What fits: each button measured on the hidden copy, the room from the bar's place ----
-const place = ref<HTMLElement | null>(null)
-const bar = ref<HTMLElement | null>(null)
+// ---- What fits: each button measured on the hidden copy, the room from the card's place ----
+const card = ref<{ $el: HTMLElement } | null>(null)
 const measure = ref<HTMLElement | null>(null)
 const fit = ref<ToolbarFit>({ shown: [...TOOLS], more: [] })
 
 function refit() {
   const m = measure.value
-  const p = place.value
-  const b = bar.value
-  if (!m || !p || !b) return
+  const el = card.value?.$el
+  const place = el?.parentElement
+  if (!m || !el || !place) return
   const width = (name: string) =>
     m.querySelector<HTMLElement>(`[data-measure="${name}"]`)?.offsetWidth ?? 0
-  const style = getComputedStyle(b)
+  const style = getComputedStyle(el)
   const frame =
     parseFloat(style.paddingLeft) +
     parseFloat(style.paddingRight) +
     parseFloat(style.borderLeftWidth) +
     parseFloat(style.borderRightWidth)
-  const tools = Object.fromEntries(TOOLS.map(tool => [tool, width(tool)])) as Record<Tool, number>
-  fit.value = fitToolbar(p.clientWidth - frame, {
+  const tools = Object.fromEntries(TOOLS.map(tool => [tool, width(tool)])) as Record<
+    RowTool,
+    number
+  >
+  fit.value = fitToolbar(place.clientWidth - frame, {
     tools,
     more: width('more'),
-    collapse: width('collapse'),
     save: width('save'),
     gap: parseFloat(getComputedStyle(m).columnGap) || 0,
   })
@@ -145,129 +160,146 @@ let observer: ResizeObserver | null = null
 onMounted(() => {
   void nextTick(refit)
   observer = new ResizeObserver(refit)
-  if (place.value) observer.observe(place.value)
+  const place = card.value?.$el.parentElement
+  if (place) observer.observe(place)
 })
 onBeforeUnmount(() => observer?.disconnect())
 watch(locale, () => void nextTick(refit))
 
-/** «Altro»'s items: the layout's in fixed places, then the picked element's (editorToolbar.ts). */
+/** «Altro»'s items above its separator: the layout's in fixed places, then the picked element's. */
 const menu = computed(() => menuTools(fit.value.more, props))
 const moreOpen = ref(false)
-const moreButton = ref<{ $el: HTMLElement } | null>(null)
-const moreAnchor = computed(() => moreButton.value?.$el ?? null)
-function fromMenu(tool: Tool) {
-  moreOpen.value = false
-  run(tool)
-}
 const label = (tool: Tool) => t(`touch.editor.${tool}`)
 </script>
 
 <template>
-  <div ref="place" class="flex justify-center">
-    <div
-      ref="bar"
-      class="relative flex items-center gap-legacy-4 rounded-legacy-card border border-legacy-line p-legacy-6 shadow-legacy-glass legacy-glass-thick-flat"
-    >
-      <template v-for="tool in fit.shown" :key="tool">
-        <Button
-          :size="ButtonSize.ToolIcon"
-          :variant="PANELS[tool] ? ButtonVariant.Pick : ButtonVariant.Soft"
-          :icon="ICONS[tool]"
-          :label="label(tool)"
-          :aria-pressed="PANELS[tool] ? panel === PANELS[tool] : undefined"
-          :disabled="disabled(tool)"
-          @click="run(tool)"
-        />
-      </template>
+  <Card ref="card" as="section" class="relative" :aria-labelledby="titleId">
+    <div class="flex items-center justify-between gap-2">
+      <CardTitle :id="titleId" as="h2">{{ where }}</CardTitle>
       <Button
-        v-if="fit.more.length > 0"
-        ref="moreButton"
-        :size="ButtonSize.ToolIcon"
-        :variant="ButtonVariant.Soft"
-        :icon="Ellipsis"
-        :label="t('touch.editor.more')"
-        :aria-expanded="moreOpen"
-        @click="moreOpen = !moreOpen"
-      />
-      <Button
-        :size="ButtonSize.Tool"
-        :variant="ButtonVariant.Soft"
+        :emphasis="ButtonEmphasis.Low"
+        :size="ButtonSize.Small"
         :icon="ChevronUp"
         @click="emit('collapse')"
       >
         {{ t('touch.editor.collapse') }}
       </Button>
+    </div>
+    <CardText v-if="turnHint">{{ turnHint }}</CardText>
+    <div role="toolbar" :aria-label="t('touch.editor.tools')" class="flex gap-2">
+      <template v-for="tool in fit.shown" :key="tool">
+        <Button
+          v-if="tool === 'remove'"
+          :emphasis="ButtonEmphasis.Low"
+          :tone="ButtonTone.Danger"
+          :icon="ICONS[tool]"
+          :disabled="disabled(tool)"
+          :aria-describedby="describedBy(tool)"
+          @click="run(tool)"
+        >
+          {{ label(tool) }}
+        </Button>
+        <Button
+          v-else
+          :emphasis="ButtonEmphasis.Low"
+          :icon="ICONS[tool]"
+          :label="label(tool)"
+          :aria-pressed="PANELS[tool] ? panel === PANELS[tool] : undefined"
+          :disabled="disabled(tool)"
+          :aria-describedby="describedBy(tool)"
+          @click="run(tool)"
+        />
+      </template>
+      <Menu
+        v-model:open="moreOpen"
+        :label="t('touch.editor.moreLabel')"
+        :title="t('touch.editor.more')"
+        :meta="where"
+        :note="screenPicked ? t('touch.editor.screenOnly') : undefined"
+      >
+        <template #trigger>
+          <!-- no-action: the Menu's trigger, which opens it -->
+          <Button :emphasis="ButtonEmphasis.Low" :icon="Ellipsis" :label="t('touch.editor.more')" />
+        </template>
+        <MenuItem
+          v-for="tool in menu"
+          :key="tool"
+          :icon="ICONS[tool]"
+          :tone="tool === 'remove' ? MenuItemTone.Danger : MenuItemTone.Neutral"
+          :disabled="disabled(tool)"
+          :hint="hint(tool)"
+          @select="run(tool)"
+        >
+          {{ label(tool) }}
+        </MenuItem>
+        <MenuSeparator />
+        <MenuItem
+          v-for="tool in MENU_ONLY"
+          :key="tool"
+          :icon="ICONS[tool]"
+          :tone="MenuItemTone.Danger"
+          :disabled="disabled(tool)"
+          @select="run(tool)"
+        >
+          {{ label(tool) }}
+        </MenuItem>
+      </Menu>
+      <span class="flex-1"></span>
       <Button
-        :size="ButtonSize.Tool"
-        :variant="ButtonVariant.Primary"
+        :emphasis="ButtonEmphasis.High"
         :icon="Save"
-        :disabled="busy || !canSave"
+        :busy="busy"
+        :disabled="!canSave"
         @click="emit('save')"
       >
         {{ t('touch.editor.save') }}
       </Button>
+    </div>
+    <!-- Review 20: a picked screen's row tools say why they are off right under them, as the
+         Kit's `ed-unavail` (the reason after the controls, tied by `aria-describedby`); «Altro»
+         keeps its note for the tools it holds. -->
+    <FieldNote v-if="locked.length > 0" :id="reasonId">{{
+      t('touch.editor.screenOnly')
+    }}</FieldNote>
 
-      <!-- The copy every button is measured on: never seen, never reached, and in a box of no
-           size, so it never widens what scrolls around it. -->
-      <div
-        class="invisible pointer-events-none absolute top-legacy-0 left-legacy-0 size-legacy-0 overflow-hidden"
-      >
-        <div ref="measure" class="flex gap-legacy-4" aria-hidden="true" inert>
-          <!-- no-action: measured copies (dead-button) -->
+    <!-- The copy every button is measured on: never seen, never reached, and in a box of no
+         size, so it never widens what scrolls around it. -->
+    <div class="invisible pointer-events-none absolute top-0 left-0 size-0 overflow-hidden">
+      <div ref="measure" class="flex gap-2" aria-hidden="true" inert>
+        <template v-for="tool in TOOLS" :key="tool">
+          <!-- no-action: measured copy -->
           <Button
-            v-for="tool in TOOLS"
-            :key="tool"
+            v-if="tool === 'remove'"
+            data-measure="remove"
+            :emphasis="ButtonEmphasis.Low"
+            :icon="ICONS[tool]"
+            tabindex="-1"
+          >
+            {{ label(tool) }}
+          </Button>
+          <!-- no-action: measured copy -->
+          <Button
+            v-else
             :data-measure="tool"
-            :size="ButtonSize.ToolIcon"
+            :emphasis="ButtonEmphasis.Low"
             :icon="ICONS[tool]"
             :label="label(tool)"
             tabindex="-1"
           />
-          <!-- no-action: measured copy -->
-          <Button
-            data-measure="more"
-            :size="ButtonSize.ToolIcon"
-            :icon="Ellipsis"
-            :label="t('touch.editor.more')"
-            tabindex="-1"
-          />
-          <!-- no-action: measured copy -->
-          <Button data-measure="collapse" :size="ButtonSize.Tool" :icon="ChevronUp" tabindex="-1">
-            {{ t('touch.editor.collapse') }}
-          </Button>
-          <!-- no-action: measured copy -->
-          <Button
-            data-measure="save"
-            :size="ButtonSize.Tool"
-            :variant="ButtonVariant.Primary"
-            :icon="Save"
-            tabindex="-1"
-          >
-            {{ t('touch.editor.save') }}
-          </Button>
-        </div>
+        </template>
+        <!-- no-action: measured copy -->
+        <Button
+          data-measure="more"
+          :emphasis="ButtonEmphasis.Low"
+          :icon="Ellipsis"
+          :label="t('touch.editor.more')"
+          tabindex="-1"
+        />
+        <!-- no-action: measured copy -->
+        <Button data-measure="save" :emphasis="ButtonEmphasis.High" :icon="Save" tabindex="-1">
+          {{ t('touch.editor.save') }}
+        </Button>
       </div>
     </div>
-
-    <DropdownMenu v-if="moreOpen" :open="true" @update:open="o => o || (moreOpen = false)">
-      <DropdownMenuContent :anchor="moreAnchor" :aria-label="t('touch.editor.more')">
-        <DropdownMenuItem
-          v-for="(tool, i) in menu"
-          :key="tool"
-          :disabled="disabled(tool)"
-          @select.prevent="fromMenu(tool)"
-        >
-          <Button
-            :variant="ButtonVariant.Menu"
-            :size="ButtonSize.MenuItem"
-            :icon="ICONS[tool]"
-            :disabled="disabled(tool)"
-            :data-nav-initial="i === 0 ? '' : undefined"
-          >
-            {{ label(tool) }}
-          </Button>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  </div>
+  </Card>
 </template>

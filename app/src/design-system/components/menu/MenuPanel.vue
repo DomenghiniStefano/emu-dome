@@ -5,14 +5,18 @@
 // focus goes back to the «…». In a Dialog (the phone, TV) the Dialog's scope holds it; the Kit
 // draws it at rest.
 import type { HTMLAttributes } from 'vue'
-import { useTemplateRef } from 'vue'
+import { useId, useTemplateRef } from 'vue'
 import { injectDropdownMenuRootContext } from 'reka-ui'
 import { focusInitial, useNavScope } from '@/nav'
 import { cn } from '@/design-system/lib/cn'
 import { INITIAL_FOCUS } from '@/design-system/components/overlay'
-import { MENU } from './variants'
+import { FieldNote } from '@/design-system/components/field'
+import { MENU, MENU_NOTE } from './variants'
 
-const props = defineProps<{ label: string; class?: HTMLAttributes['class'] }>()
+// `note`: the Menu's line on why some items are missing, under them (Menu.vue); inside
+// `role="menu"` a screen reader may skip it, so the menu names it as its description.
+const props = defineProps<{ label: string; note?: string; class?: HTMLAttributes['class'] }>()
+const noteId = useId()
 
 const root = useTemplateRef<HTMLElement>('root')
 const reka = injectDropdownMenuRootContext(null)
@@ -33,8 +37,12 @@ defineExpose({ focusFirst })
     data-slot="ed-menu"
     role="menu"
     :aria-label="label"
+    :aria-describedby="note ? noteId : undefined"
     :class="cn(MENU, props.class)"
   >
     <slot />
+    <div v-if="note" role="none" :class="MENU_NOTE">
+      <FieldNote :id="noteId">{{ note }}</FieldNote>
+    </div>
   </div>
 </template>

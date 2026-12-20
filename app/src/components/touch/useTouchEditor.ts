@@ -30,7 +30,7 @@ import {
 import type { ErrorSink } from '@/i18n/labels'
 import { NO_INSET } from '@/components/game/inset'
 import { snapMove, type SnapLine, type SnapTarget } from './snapAlign'
-import { handleAt } from '@/components/screen-editor/resizeHandle'
+import { cornerIn, handleAt } from '@/components/screen-editor/resizeHandle'
 import { SCREEN_ATTR } from '@/components/screen-editor/screenEditor'
 import { latest } from '@/lib/latest'
 import { canRedo, canUndo, commit, historyOf, redo, undo, type History } from './editorHistory'
@@ -57,10 +57,10 @@ import {
   minSize,
   missing,
   moveTo,
-  visibleRect,
   nudge,
   orientationOf,
   pinchSize,
+  rectOf,
   remove,
   replace,
   reservedInset,
@@ -459,7 +459,7 @@ export function useTouchEditor(o: TouchEditorOptions) {
     // the other stays on it. The lines are kept for a guide to draw.
     const cx = c.x * width + dx
     const cy = c.y * height + dy
-    const held = visibleRect({ ...c, x: cx / width, y: cy / height }, area.value, box)
+    const held = rectOf({ ...c, x: cx / width, y: cy / height }, area.value, box)
     const snap = snapMove(held, snapTargets(gesture.layout, c.id), area.value)
     snapLines.value = snap.lines
     draft.value = replace(
@@ -477,7 +477,7 @@ export function useTouchEditor(o: TouchEditorOptions) {
     return [
       ...layout.controls
         .filter(o => o.id !== dragged)
-        .map(o => ({ id: o.id, rect: visibleRect(o, area.value, boxOf(o.id)) })),
+        .map(o => ({ id: o.id, rect: rectOf(o, area.value, boxOf(o.id)) })),
       ...shownScreens.value.map(s => ({
         id: s.id,
         rect: {
@@ -571,10 +571,11 @@ export function useTouchEditor(o: TouchEditorOptions) {
     const box = boxOf(c.id)
     const w = (box.w * c.size) / 100
     const h = (box.h * c.size) / 100
-    return handleAt(
-      { x: c.x * width - w / 2, y: c.y * height - h / 2, w, h },
-      { w: width, h: height },
-    )
+    const rect = { x: c.x * width - w / 2, y: c.y * height - h / 2, w, h }
+    const room = { w: width, h: height }
+    const at = handleAt(rect, room)
+    // The square on the control's corner even where the hit area moved inside (review 20).
+    return { ...at, corner: cornerIn(rect, room, at) }
   })
 
   // ---- The controller and the keyboard (every menu works with them) ----

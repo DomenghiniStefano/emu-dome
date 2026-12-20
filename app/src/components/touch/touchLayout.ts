@@ -330,35 +330,14 @@ export interface Rect {
   bottom: number
 }
 
+/** Also the rectangle the control is drawn in: every key of the design system's touch controls
+ * fills its box (Ridisegno 20, measured), so the editor's alignment lines follow this one. */
 export function rectOf(c: TouchControl, area: Area, box: Box): Rect {
   const w = (box.w * c.size) / 100
   const h = (box.h * c.size) / 100
   const cx = c.x * area.width
   const cy = c.y * area.height
   return { left: cx - w / 2, top: cy - h / 2, right: cx + w / 2, bottom: cy + h / 2 }
-}
-
-/** What each control draws inside its touch box at 100% (CSS px), as the inset from the box's
- * sides: the shapes the old PadShape.vue drew (shoulder 26 tall in 36, pill 20 in 32, menu square
- * 30 × 26 in 36); face buttons, d-pad and sticks fill their box. Symmetric, so the centre is the
- * box's. Stale since the touch controls became the design system's PadKey, which fills its box:
- * the touch editor's (Trello «Ridisegno 20») to empty. */
-const DRAWN_INSET: Partial<Record<TouchControlId, { x: number; y: number }>> = {
-  l: { x: 0, y: 5 },
-  r: { x: 0, y: 5 },
-  zl: { x: 0, y: 5 },
-  zr: { x: 0, y: 5 },
-  start: { x: 0, y: 6 },
-  select: { x: 0, y: 6 },
-  menu: { x: 3, y: 5 },
-}
-
-/** The rectangle a control is drawn in (its visible shape), inside `rectOf`'s touch box: what the
- * editor's alignment lines follow. Same centre as the touch box. */
-export function visibleRect(c: TouchControl, area: Area, box: Box): Rect {
-  const inset = DRAWN_INSET[c.id]
-  if (!inset) return rectOf(c, area, box)
-  return rectOf(c, area, { w: box.w - 2 * inset.x, h: box.h - 2 * inset.y })
 }
 
 export const overlaps = (a: Rect, b: Rect) =>

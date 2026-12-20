@@ -8,6 +8,7 @@ import {
   ArrowDownUp,
   Bell,
   CheckCheck,
+  ChevronDown,
   CircleCheck,
   FolderPlus,
   RefreshCw,
@@ -119,6 +120,32 @@ const markAll = {
           </PopoverPanel>
         </div>
         <span :class="cap">Le notifiche: il corpo scorre, la testa resta</span>
+      </div>
+      <div :class="ex">
+        <PopoverPanel title="Disposizione degli schermi" stretch class="max-h-popover-body">
+          <template #action>
+            <Button
+              :emphasis="ButtonEmphasis.Low"
+              :size="ButtonSize.Small"
+              :icon="ChevronDown"
+              @click="go"
+              >Riduci</Button
+            >
+          </template>
+          <GroupLabel>Parti da</GroupLabel>
+          <p class="m-0 text-(length:--d-caption-fs) text-ink-muted">
+            Trascina uno schermo per spostarlo, l’angolo per ridimensionarlo.
+          </p>
+          <template #foot>
+            <Button :emphasis="ButtonEmphasis.High" :size="ButtonSize.Small" @click="go"
+              >Salva</Button
+            >
+          </template>
+        </PopoverPanel>
+        <span :class="cap"
+          >`action`: un pulsante in testa; `stretch`: il corpo prende l’altezza che il pannello
+          ha</span
+        >
       </div>
       <div :class="ex">
         <Popover v-model:open="open" title="Ordina e filtra" :action="reset">

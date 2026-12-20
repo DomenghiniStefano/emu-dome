@@ -8,18 +8,18 @@
 // - `touch-chooser` / `screens-chooser`: the row's button there asks for the console;
 // - `touch-<console>`: the console chosen, C06 with the console's screens as placeholder frames on
 //   the theme's flat ground;
-// - `screens-<console>`: the console chosen, C09 with its placeholder screens;
+// - `screens-<console>`: the console chosen, C09 with its placeholder screens (`screens-nds-folded`:
+//   its panel folded);
 // - `touch-console-gba`: the row at the console's scope (Game Boy Advance) opens C06 at once;
 // - `qm-more` / `qm-layout`: the phone quick menu's «Altro» with the new row, and C06 opened by it.
 
 const click = (re, sel = "button") =>
   `(() => { const b = [...document.querySelectorAll('${sel}')].find(b => /${re}/.test(b.textContent.trim())); b && b.click(); return !!b })()`;
 const escape = `window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }))`;
-/** The phone's tab bar or side column, or the desktop's rail: the n-th section. */
-const section = (n) =>
-  `(() => { const b = document.querySelectorAll('nav')[0].querySelectorAll('button')[${n}]; b && b.click(); return !!b })()`;
-const settings = section(4);
-const page = (name) => click(`^${name}`, "nav button");
+// Ridisegno 20: the shell's sections and Settings' pages found by their words (the new shell's
+// rail / tab bar, Settings' SideNav or the phone's page list).
+const settings = click("^Impostazioni$", "nav button, nav a");
+const page = (name) => click(`^${name}`, "nav button, nav a, button");
 const consoleLevel = `(() => { const r = document.querySelectorAll('[role=region] [role=radio]')[1]; r && r.click(); return !!r })()`;
 const touchPage = [settings, page("Controlli touch")];
 const screensPage = [settings, page("Schermi di DS e 3DS")];
@@ -60,6 +60,11 @@ const SCREENS = {
   "screens-3ds-side": {
     mock: {},
     steps: [...screensPage, openScreens, choose("Nintendo 3DS"), click("^Affiancati$")],
+  },
+  // Ridisegno 20: the panel folded by «Riduci» into its row («Mostra le opzioni», «Salva»).
+  "screens-nds-folded": {
+    mock: {},
+    steps: [...screensPage, openScreens, choose("Nintendo DS"), click("Riduci$")],
   },
 };
 const PHONE_GAME = {

@@ -317,3 +317,14 @@
   transition-duration: var(--duration-fast);
   transition-timing-function: var(--ease-out);
 }
+/* Ridisegno 20: the screens editor's ground on a computer with no game (frame
+   r07-c09-editor-degli-schermi-d writes it inline with 32 px cells): `surface` with 1 px `line`
+   lines on the snapping grid itself, a 32nd of the window each way (screenEditor.ts `GRID`), so a
+   screen lands on the lines it shows. */
+@utility bg-editor-grid {
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: calc(100% / 32) calc(100% / 32);
+}
