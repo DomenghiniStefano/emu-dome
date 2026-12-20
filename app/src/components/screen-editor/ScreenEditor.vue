@@ -155,11 +155,15 @@ const widthText = computed(() =>
     percent(current.value?.w ?? 0),
   ),
 )
-/** Where the panel stands: the phone upright the whole width at the top, else down one side. */
+/** Where the panel stands: the phone upright the whole width at the top, else down one side (in
+ * TV clear of the keys bar at the foot, as the quick menu's side panel). */
 const panelPlace = computed(() =>
   phone.value
     ? 'inset-4'
-    : ['top-3 bottom-3', side.value === 'left' ? 'left-3 items-start' : 'right-3 items-end'],
+    : [
+        'top-3 bottom-3 tv:bottom-qm-side-tv',
+        side.value === 'left' ? 'left-3 items-start' : 'right-3 items-end',
+      ],
 )
 /** Out of the way while a screen is dragged. */
 const fade = computed(() => (dragging.value ? 'pointer-events-none opacity-0' : ''))

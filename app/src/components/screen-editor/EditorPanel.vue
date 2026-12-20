@@ -94,7 +94,7 @@ function onTarget(to: string) {
     :full
     stretch
     class="pointer-events-auto max-h-full"
-    :class="desk ? 'w-sm' : ''"
+    :class="desk ? 'w-sm tv:w-editor-panel-tv' : ''"
   >
     <template #action>
       <Button
