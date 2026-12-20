@@ -298,3 +298,9 @@
   --container-library-empty: 560px;
   --grid-template-columns-library-side: 300px minmax(0, 1fr);
 }
+/* Ridisegno 24: the Settings' categories beside their page (r11 «Impostazioni», inline there, no
+   Kit name): a SideNav of 240 on the desktop, 480 in TV (inline, so the TV frame's scale holds). */
+@theme inline reference {
+  --grid-template-columns-sidenav: 240px minmax(0, 1fr);
+  --grid-template-columns-sidenav-tv: calc(480px * var(--tv-scale)) minmax(0, 1fr);
+}
