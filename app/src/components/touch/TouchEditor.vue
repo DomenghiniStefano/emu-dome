@@ -128,6 +128,14 @@ useNavScope(root, {
 
 /** A frame is the screen it names, swapped or not (#140): its picture is that screen's. */
 const screenName = (id: ScreenId) => t(`touch.editor.screen.${id}`)
+/** The folded row's name: the picked control or screen, else what to do. */
+const pickedName = computed(() =>
+  current.value
+    ? t(`touch.editor.control.${current.value.id}`)
+    : currentScreen.value
+      ? screenName(currentScreen.value.id)
+      : t('touch.editor.none'),
+)
 const where = computed(() =>
   t(`touch.editor.where.${editor.orientation.value}`, {
     console: t(`console.${props.console}`),
@@ -274,6 +282,7 @@ const fade = computed(() => (gesturing.value ? 'pointer-events-none opacity-0' :
         </template>
         <TouchEditorFolded
           v-else
+          :name="pickedName"
           :busy="busy"
           :can-save="editor.canSave.value"
           @expand="editor.toggleCollapsed"

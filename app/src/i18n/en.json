@@ -750,7 +750,8 @@
       "hint": {
         "pick": "Choose the control",
         "fold": "Collapse or show the tools"
-      }
+      },
+      "none": "Tap a control"
     }
   },
   "toast": {

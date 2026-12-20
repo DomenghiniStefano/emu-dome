@@ -750,7 +750,8 @@
       "hint": {
         "pick": "Scegli il comando",
         "fold": "Riduci o mostra gli strumenti"
-      }
+      },
+      "none": "Tocca un comando"
     }
   },
   "toast": {
