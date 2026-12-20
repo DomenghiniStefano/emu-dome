@@ -43,7 +43,13 @@ const reset = { label: 'Ripristina', icon: Undo2, run: go }
 const resetActs = [{ ...reset, emphasis: ButtonEmphasis.Medium }]
 // Ridisegno 27
 const open2 = ref(false)
-const markAll = { label: 'Segna tutte come lette', icon: CheckCheck, disabled: true, run: go }
+const markAll = {
+  label: 'Segna tutte come lette',
+  icon: CheckCheck,
+  disabled: true,
+  note: 'Sono già tutte lette.',
+  run: go,
+}
 </script>
 
 <template>

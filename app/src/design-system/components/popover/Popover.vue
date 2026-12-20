@@ -3,7 +3,8 @@
 // `aria-haspopup="dialog"` and `aria-expanded`, and stays lit while it is open), its body in the
 // default slot (controls with GroupLabels, or a List: the notifications), its choices worth at
 // once, no «Applica». `action`: the one action of its foot («Ripristina»), `disabled` while it
-// has nothing to do («Segna tutte come lette» with nothing unread).
+// has nothing to do («Segna tutte come lette» with nothing unread), its `note` the reason the
+// sheet says (the Dialog's `note`).
 //
 // Where it opens, by the density around its button (overlay.ts):
 // - desktop: Reka's non-modal Popover under the button (its right edge on the button's, placed in
@@ -87,7 +88,9 @@ function onClose(e: Event) {
       <slot name="trigger" />
     </Primitive>
     <template v-if="sheet">
-      <Dialog v-model:open="open" :title :actions><slot /></Dialog>
+      <Dialog v-model:open="open" :title :actions :note="action?.disabled ? action.note : undefined"
+        ><slot
+      /></Dialog>
     </template>
     <PopoverRoot v-else v-model:open="open">
       <PopoverPortal>

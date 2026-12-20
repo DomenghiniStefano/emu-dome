@@ -6,5 +6,8 @@ export interface PopoverAction {
   icon?: Component
   /** Ridisegno 27: unavailable for now («Segna tutte come lette» with nothing unread). */
   disabled?: boolean
+  /** Why it is unavailable: the sheet (a Dialog) says it in its `note`, as a Dialog's disabled
+   * action asks. */
+  note?: string
   run: () => void
 }
