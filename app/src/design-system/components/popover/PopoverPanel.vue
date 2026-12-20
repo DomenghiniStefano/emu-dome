@@ -21,7 +21,7 @@ import {
 } from './variants'
 
 // Ridisegno 20 (the screens editor, frames r07-c09-…): the `action` slot puts one Low Small button
-// at the head's end, after the title («Riduci»); `stretch`: the body has no height of its own and
+// at the head's end, after the title («Riduci»; drawn only with a `title`, the head's); `stretch`: the body has no height of its own and
 // takes what the panel leaves it, scrolling inside a panel whose height the screen sets (bundle.css
 // has the body's `max-height: var(--container-xs)`, the frames write `max-height: none`).
 const props = defineProps<{

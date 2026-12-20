@@ -208,15 +208,15 @@ describe('PopoverPanel on its own', () => {
     w.unmount()
   })
 
-  it('`stretch`: the body has no height of its own and fills the panel; without it the Kit cap', () => {
-    const body = (stretch: boolean) => {
-      const w = mount(PopoverPanel, { props: { stretch }, slots: { default: () => 'corpo' } })
-      const cls = w.find('[data-slot="ed-popover__body"]').classes()
-      w.unmount()
-      return cls
-    }
-    expect(body(true)).toEqual(expect.arrayContaining(['max-h-none', 'min-h-0', 'flex-1']))
-    expect(body(true)).not.toContain('max-h-popover-body')
-    expect(body(false)).toContain('max-h-popover-body')
+  // `stretch` is a look (the body's height): proven on a render, not here (review 20, item 18):
+  // the screens editor's headless shots on a short window, the foot in view and the body scrolled.
+
+  it('draws no head, so no `action`, without a title', () => {
+    const w = mount(PopoverPanel, {
+      slots: { action: () => h('button', 'Riduci'), default: () => 'corpo' },
+    })
+    expect(w.find('[data-slot="ed-popover__head"]').exists()).toBe(false)
+    expect(w.text()).not.toContain('Riduci')
+    w.unmount()
   })
 })

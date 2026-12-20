@@ -50,16 +50,8 @@ describe('EditorPanel on a short window (#175)', () => {
     ])
   })
 
-  it('scrolls the body, in the height the screen gives the panel', () => {
-    const wrapper = mountPanel()
-    const root = wrapper.element as HTMLElement
-    const body = wrapper.find('[data-slot="ed-popover__body"]').element as HTMLElement
-    expect(root.className).toContain('max-h-full')
-    expect(root.className).not.toContain('overflow-auto')
-    expect(body.className).toContain('overflow-auto')
-    expect(body.className).toContain('min-h-0')
-    expect(body.className).toContain('max-h-none')
-  })
+  // That the body scrolls inside the panel's height is a look: proven on a render (the fix round's
+  // headless shots of the panel on a short window), not by re-reading its classes (item 18).
 })
 
 describe('EditorPanel (frames r07-c09)', () => {

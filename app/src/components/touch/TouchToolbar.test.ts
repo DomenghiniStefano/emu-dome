@@ -76,14 +76,9 @@ describe('TouchToolbar', () => {
       'Ripristina la disposizione predefinita',
       'Esci senza salvare',
     ])
-    expect(items().map(i => i.className.includes('text-danger'))).toEqual([
-      false,
-      false,
-      false,
-      false,
-      true,
-      true,
-    ])
+    // The two danger items come after the separator.
+    const all = [...document.querySelectorAll('[role=menuitem], [data-slot="ed-menu__sep"]')]
+    expect(all.findIndex(e => e.getAttribute('role') !== 'menuitem')).toBe(4)
     // «Aggiungi» keeps its place, with why it cannot act.
     expect(items()[2]!.textContent).toContain('Non hai tolto nessun pulsante.')
     expect(document.querySelector('[data-slot="ed-dialog__note"]')?.textContent?.trim()).toBe(
@@ -106,5 +101,22 @@ describe('TouchToolbar', () => {
       .click()
     await settle()
     expect(w.emitted('remove')).toHaveLength(1)
+  })
+
+  it('«Ripristina…» and «Esci senza salvare» say so to the editor, whatever is picked', async () => {
+    const w = await open({ picked: false, screenPicked: false })
+    for (const [name, event] of [
+      ['Ripristina la disposizione predefinita', 'reset'],
+      ['Esci senza salvare', 'discard'],
+    ] as const) {
+      button('Altro').click()
+      await settle()
+      items()
+        .find(i => word(i) === name)!
+        .click()
+      await settle()
+      await settle()
+      expect(w.emitted(event)).toHaveLength(1)
+    }
   })
 })

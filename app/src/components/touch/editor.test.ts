@@ -3,7 +3,6 @@ import { canRedo, canUndo, commit, historyOf, redo, undo } from './editorHistory
 import {
   fitToolbar,
   lockedForScreen,
-  MENU_ONLY,
   menuTools,
   toolDisabled,
   TOOLS,
@@ -121,12 +120,11 @@ describe("the editor's tools with nothing picked (#140)", () => {
   })
 
   // Frames «Altro», niente scelto / schermo scelto: «Aggiungi», then «Dimensione» for a screen;
-  // «Ripristina…» and «Esci senza salvare» after the separator (MENU_ONLY) whatever is picked.
+  // «Ripristina…» and «Esci senza salvare» follow after the separator (TouchToolbar.test.ts).
   it("puts «Altro»'s layout items first, then what the picked element can use", () => {
     expect(menuTools(phoneMore, none)).toEqual(['add'])
     expect(menuTools(phoneMore, screen)).toEqual(['add', 'size'])
     expect(menuTools(phoneMore, control)).toEqual(['add', 'size', 'opacity', 'behaviour', 'remove'])
-    expect(MENU_ONLY).toEqual(['reset', 'discard'])
   })
 
   it('ties the reason under the row only to the row tools a picked screen cannot use', () => {
