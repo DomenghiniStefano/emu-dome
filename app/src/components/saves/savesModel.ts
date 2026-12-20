@@ -47,23 +47,6 @@ export function matchImportTarget(
   )
 }
 
-/** A library game's picture as the new GameCover takes it: the user's image (`src`), the ROM's
- * icon (`icon`), or neither (the generated cover on the game's colour). */
-export function coverOf(g: Pick<LibraryGame, 'title' | 'colour' | 'cover' | 'coverUrl'>): {
-  title: string
-  color: string
-  src?: string
-  icon?: string
-} {
-  const url = g.coverUrl ?? undefined
-  return {
-    title: g.title,
-    color: g.colour,
-    src: g.cover === 'user' ? url : undefined,
-    icon: g.cover === 'icon' ? url : undefined,
-  }
-}
-
 /** E03: the message key for the empty section, after the auto quick save interval (`saves.autoq`). */
 export function emptyTextKey(autoq: string): MessageKey {
   if (autoq === '1min') return 'saves.empty.text1min'

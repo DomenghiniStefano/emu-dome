@@ -22,7 +22,7 @@ import { CoverSize, GameCover } from '@/design-system/components/game-cover'
 import { Menu, MenuItem, MenuItemTone, MenuSeparator } from '@/design-system/components/menu'
 import { SlotTile } from '@/design-system/components/slot-tile'
 import { askBeforeDelete } from './askBeforeDelete'
-import { coverOf } from './savesModel'
+import { coverOf } from '@/components/cover/coverOf'
 import SlotShot from './SlotShot.vue'
 import { useSlotName } from './useSlotName'
 
