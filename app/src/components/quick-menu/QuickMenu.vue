@@ -96,7 +96,6 @@ import {
 import { speedLabel } from '@/i18n/labels'
 import { quickTools, ToolId, type Tool } from './tools'
 import { useControllerShortcuts } from './useControllerShortcuts'
-import { useFocusBack } from './useFocusBack'
 import { useMenuInset } from './useMenuInset'
 import { useMenuSearch } from './useMenuSearch'
 
@@ -176,7 +175,6 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-useFocusBack()
 const say = useSay()
 const failWith = useErrorSink()
 const { notify } = useToasts()
