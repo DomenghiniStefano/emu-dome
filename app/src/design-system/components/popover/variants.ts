@@ -24,6 +24,8 @@ export const POPOVER_TITLE = 'm-0 text-(length:--d-heading-fs) leading-(--d-head
 /** The body: one side padding for everything in it, a List's rows included (the List goes edge to
  * edge, list/variants.ts reads `data-slot="ed-popover__body"`). */
 export const POPOVER_BODY = 'flex max-h-popover-body flex-col gap-1 overflow-auto px-4 pt-1 pb-3'
+/** `stretch` (the screens editor): no height of its own, the rest of the panel's, scrolling. */
+export const POPOVER_BODY_STRETCH = 'max-h-none min-h-0 flex-1'
 /** The foot, after a line: one Low action, in line with the text. */
 export const POPOVER_FOOT = 'flex items-center gap-2 border-t border-outline-variant px-4 py-2'
 export const POPOVER_FOOT_ACTION = '-ml-(--d-pad-x-sm)'

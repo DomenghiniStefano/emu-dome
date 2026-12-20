@@ -4,7 +4,15 @@
 // and a live one; on the phone the same content in a sheet (Dialog) with its action Medium, and
 // `full` inside the margins 16 (DS v2.1).
 import { ref } from 'vue'
-import { ArrowDownUp, Bell, CircleCheck, FolderPlus, RefreshCw, Undo2 } from '@lucide/vue'
+import {
+  ArrowDownUp,
+  Bell,
+  ChevronDown,
+  CircleCheck,
+  FolderPlus,
+  RefreshCw,
+  Undo2,
+} from '@lucide/vue'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { Checkbox } from '@/design-system/components/checkbox'
 import { DialogPanel } from '@/design-system/components/dialog'
@@ -102,6 +110,32 @@ const resetActs = [{ ...reset, emphasis: ButtonEmphasis.Medium }]
           </PopoverPanel>
         </div>
         <span :class="cap">Le notifiche: il corpo scorre, la testa resta</span>
+      </div>
+      <div :class="ex">
+        <PopoverPanel title="Disposizione degli schermi" stretch class="max-h-popover-body">
+          <template #action>
+            <Button
+              :emphasis="ButtonEmphasis.Low"
+              :size="ButtonSize.Small"
+              :icon="ChevronDown"
+              @click="go"
+              >Riduci</Button
+            >
+          </template>
+          <GroupLabel>Parti da</GroupLabel>
+          <p class="m-0 text-(length:--d-caption-fs) text-ink-muted">
+            Trascina uno schermo per spostarlo, l’angolo per ridimensionarlo.
+          </p>
+          <template #foot>
+            <Button :emphasis="ButtonEmphasis.High" :size="ButtonSize.Small" @click="go"
+              >Salva</Button
+            >
+          </template>
+        </PopoverPanel>
+        <span :class="cap"
+          >`action`: un pulsante in testa; `stretch`: il corpo prende l’altezza che il pannello
+          ha</span
+        >
       </div>
       <div :class="ex">
         <Popover v-model:open="open" title="Ordina e filtra" :action="reset">

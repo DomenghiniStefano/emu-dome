@@ -247,7 +247,9 @@ From `app/`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format`; from the
   choice).
 - `components/menu/`: Menu (anchored on the desktop, a Dialog on the phone and in TV; `note`: why some items
   are missing, under them on the desktop, the Dialog's note in the sheet), MenuPanel, MenuItem,
-  MenuSeparator. `components/popover/`: Popover, PopoverPanel, GroupLabel.
+  MenuSeparator. `components/popover/`: Popover, PopoverPanel (`action`: one button at the head's end;
+  `stretch`: the body takes the height the panel is given and scrolls, for a panel the screen sizes),
+  GroupLabel.
 - `components/snackbar/`: Snackbar and SnackbarHost (one at a time, its queue in `snackbar.ts`).
 - `components/overlay.ts`: what they share (where they open, read at each opening; the first focus).
 

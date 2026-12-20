@@ -9,6 +9,7 @@ import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-gro
 import { Switch } from '@/design-system/components/switch'
 import GroupLabel from './GroupLabel.vue'
 import Popover from './Popover.vue'
+import PopoverPanel from './PopoverPanel.vue'
 
 useNavHarness()
 
@@ -192,5 +193,30 @@ describe('Popover on the phone', () => {
     await settle()
     expect(open.value).toBe(false)
     expect(screenBack).not.toHaveBeenCalled()
+  })
+})
+
+describe('PopoverPanel on its own', () => {
+  it('puts the `action` slot at the head end, after the title', () => {
+    const w = mount(PopoverPanel, {
+      props: { title: 'Disposizione degli schermi' },
+      slots: { action: () => h('button', 'Riduci'), default: () => 'corpo' },
+    })
+    const head = w.find('[data-slot="ed-popover__head"]')
+    expect(head.element.lastElementChild?.textContent).toBe('Riduci')
+    expect(head.find('h2').text()).toBe('Disposizione degli schermi')
+    w.unmount()
+  })
+
+  it('`stretch`: the body has no height of its own and fills the panel; without it the Kit cap', () => {
+    const body = (stretch: boolean) => {
+      const w = mount(PopoverPanel, { props: { stretch }, slots: { default: () => 'corpo' } })
+      const cls = w.find('[data-slot="ed-popover__body"]').classes()
+      w.unmount()
+      return cls
+    }
+    expect(body(true)).toEqual(expect.arrayContaining(['max-h-none', 'min-h-0', 'flex-1']))
+    expect(body(true)).not.toContain('max-h-popover-body')
+    expect(body(false)).toContain('max-h-popover-body')
   })
 })
