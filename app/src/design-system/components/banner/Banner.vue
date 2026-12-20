@@ -9,13 +9,14 @@
 // - Status layout: `meta` slot (the line under the title), `meter` slot (a Progress and its note).
 // - `foot` slot: a text line after the actions (Ridisegno 19: the phone's changes in trial, frame
 //   r06-g07-modifiche-in-prova-p, end with «Salva invece per tutti i giochi …»).
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import type { Component, HTMLAttributes } from 'vue'
 import { CircleX, Info, TriangleAlert, X } from '@lucide/vue'
 import { cn } from '@/design-system/lib/cn'
 import { Surface } from '@/design-system/lib/surface'
 import { useDsTexts } from '@/design-system/lib/texts'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { bannerSay } from './banner'
 import {
   BANNER_CLOSE,
   BANNER_ICON,
@@ -60,14 +61,45 @@ const ICONS = {
 } as const
 const texts = useDsTexts()
 const status = computed(() => props.layout === BannerLayout.Status)
+
+// Read when it appears and when its title or text change, through the page's live region
+// (banner.ts); a status card (a page's section, not a notice) is not, nor a Banner hidden from
+// screen readers (`aria-hidden`: a screen that reads the same words from its own region).
+const root = useTemplateRef<HTMLElement>('root')
+let line: HTMLElement | undefined
+let said = ''
+let watcher: MutationObserver | undefined
+function say() {
+  const words = [
+    ...(root.value?.querySelectorAll(
+      '[data-slot="ed-banner__title"], [data-slot="ed-banner__text"]',
+    ) ?? []),
+  ]
+    .map(e => e.textContent?.trim())
+    .filter(Boolean)
+    .join(' ')
+  if (words === said) return
+  said = words
+  line = bannerSay(words, line)
+}
+onMounted(() => {
+  if (status.value || !root.value || root.value.closest('[aria-hidden="true"]')) return
+  say()
+  watcher = new MutationObserver(say)
+  watcher.observe(root.value, { subtree: true, childList: true, characterData: true })
+})
+onBeforeUnmount(() => {
+  watcher?.disconnect()
+  line?.remove()
+})
 </script>
 
 <template>
   <component
     :is="status ? 'section' : 'div'"
+    ref="root"
     data-slot="ed-banner"
     :data-surface="Surface.Overlay"
-    :role="status ? undefined : 'status'"
     :class="cn(bannerVariants({ tone, layout }), props.class)"
   >
     <span data-slot="ed-banner__icon" :class="bannerIconVariants({ tone })">

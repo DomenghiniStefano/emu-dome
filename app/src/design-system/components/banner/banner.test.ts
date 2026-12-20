@@ -12,8 +12,8 @@ import {
 import { Button } from '@/design-system/components/button'
 import Banner from './Banner.vue'
 import BannerStack from './BannerStack.vue'
-import { stackBanners } from './banner'
-import { BannerTone } from './variants'
+import { bannerRegion, stackBanners } from './banner'
+import { BannerLayout, BannerTone } from './variants'
 
 useNavHarness()
 
@@ -75,6 +75,44 @@ describe('Banner', () => {
     const root = await scope(() => [h(Banner, { tone: W }, () => 'L is already used by L.')])
     const body = root.querySelector('[data-slot="ed-banner__body"]')!
     expect([...body.children].map(c => c.getAttribute('data-slot'))).toEqual(['ed-banner__text'])
+  })
+})
+
+describe('Banner, read by a screen reader', () => {
+  const live = () => document.querySelector('[data-slot="ed-banners__live"]')
+  it('shown with v-if, it is said in the live region that was already there; its change too; gone, its line goes', async () => {
+    // Made when the design system loads (the harness empties the page after each test).
+    bannerRegion()
+    const shown = ref(false)
+    const title = ref('Cartella non raggiungibile')
+    await scope(() => [
+      shown.value
+        ? h(Banner, { title: title.value, tone: W }, () => 'Collega il disco.')
+        : h('span'),
+    ])
+    const region = live()
+    expect(region?.getAttribute('role')).toBe('status')
+    expect(region?.textContent).toBe('')
+    shown.value = true
+    await nextTick()
+    expect(live()).toBe(region)
+    expect(region?.textContent).toBe('Cartella non raggiungibile Collega il disco.')
+    expect(document.querySelector('[data-slot="ed-banner"]')?.getAttribute('role')).toBeNull()
+    title.value = 'Disco scollegato'
+    await nextTick()
+    await nextTick()
+    expect(region?.textContent).toBe('Disco scollegato Collega il disco.')
+    shown.value = false
+    await nextTick()
+    expect(region?.textContent).toBe('')
+  })
+
+  it('a status card and a Banner hidden from screen readers are not said', async () => {
+    await scope(() => [
+      h(Banner, { title: 'Tutto è sincronizzato', layout: BannerLayout.Status }),
+      h(Banner, { title: 'Sostituisce', 'aria-hidden': 'true' }),
+    ])
+    expect(live()?.textContent ?? '').toBe('')
   })
 })
 
