@@ -135,3 +135,56 @@ settingsPageScenarios["setfull-list-p360"] = {
   ...settingsPageScenarios["setfull-overview-p360"],
   steps: [rail],
 };
+
+// Ridisegno 24, the Screens frames r11-t01-* beside the app: `setframe-<frame>-<theme>`, at the
+// frame's own size (desk 1280 × 800, phone 393 × 852 and 852 × 393, TV 1920 × 1080), in the three
+// themes. The steps put the page in the frame's state (a level, a search, an open list, the order
+// sheet, the controller's focus); the mock's values are the catalogue's defaults, not the frame's.
+const FRAME_SIZE = { desk: [1280, 800], phone: [393, 852], side: [852, 393], tv: [1920, 1080] };
+const clickIn = (sel, re) =>
+  `(() => { const b = [...document.querySelectorAll(${JSON.stringify(sel)})].find(b => ${re}.test(b.textContent.trim())); b && b.click(); return !!b })()`;
+const search = (q) =>
+  `(() => { const i = document.querySelector('input[type=search]'); if (!i) return false; i.value = ${JSON.stringify(q)}; i.dispatchEvent(new Event('input', { bubbles: true })); return true })()`;
+const consoleLevel = clickIn('[data-slot^="ed-scope"] button, [data-slot^="ed-scope"] [role=radio]', "/Game Boy Advance|GBA/");
+const openSelect = (key) =>
+  `(() => { const b = document.querySelector('[data-setting-key="${key}"] [role=combobox], [data-setting-key="${key}"] button'); b && b.click(); return !!b })()`;
+const pad = (action) => `(window.__emit('emu://nav', { action: '${action}' }), true)`;
+// The focus on the category shown, as the frame draws it (the keys' bar then names A and Y).
+const focusNav = `(() => { const i = document.querySelector('[data-slot="ed-sidenav__item"][aria-current]'); i && i.focus(); return !!i })()`;
+const FRAMES = {
+  "impostazioni-d-0": ["desk", "overview", []],
+  "impostazioni-p-0": ["phone", null, []],
+  "impostazioni-l-0": ["side", null, []],
+  "impostazioni-t-0": ["tv", "general", [focusNav]],
+  "livelli-d-0": ["desk", "video", [consoleLevel]],
+  "livelli-d-1": ["desk", "video", []],
+  "livelli-p-0": ["phone", "video", [consoleLevel]],
+  "livelli-p-1": ["phone", "video", [consoleLevel, consoleLevel]],
+  "livelli-p-2": ["phone", "video", [clickIn('[role=switch]', '/.*/')]],
+  "livelli-p-3": ["phone", "video", []],
+  "livelli-t-0": ["tv", "video", [pad("down"), pad("right")]],
+  "ricerca-d-0": ["desk", null, [search("sync")]],
+  "ricerca-p-0": ["phone", null, [search("sync")]],
+  "ricerca-p-1": ["phone", null, [search("zzzz")]],
+  "controlli-di-riga-d-0": ["desk", "video", [openSelect("video.aspect")]],
+  "controlli-di-riga-d-1": ["desk", "a11y", [openSelect("a11y.cblind")]],
+  "controlli-di-riga-p-0": ["phone", "video", [openSelect("video.aspect")]],
+  "controlli-di-riga-p-1": ["phone", "a11y", [openSelect("a11y.cblind")]],
+  "controlli-di-riga-t-0": ["tv", "a11y", [pad("right"), pad("down")]],
+  "righe-che-aprono-gli-editor-d-0": ["desk", "screens", []],
+  "righe-che-aprono-gli-editor-p-0": ["phone", "touch", []],
+  "righe-che-aprono-gli-editor-p-1": ["phone", "screens", []],
+};
+for (const [frame, [kind, page, steps]] of Object.entries(FRAMES))
+  for (const theme of ["dark", "light", "black"]) {
+    const phone = kind === "phone" || kind === "side";
+    const s = add(`frame-${frame}-${theme}`, page ?? "overview", FRAME_SIZE[kind], phone ? "phone" : kind, theme);
+    s.steps = [
+      ...(kind === "tv" ? [toTv] : []),
+      rail,
+      ...(page && (phone || page !== "overview") ? [openPage(page)] : []),
+      ...steps,
+    ];
+    delete settingsPageScenarios[`setfull-frame-${frame}-${theme}`];
+    settingsPageScenarios[`setframe-${frame}-${theme}`] = s;
+  }
