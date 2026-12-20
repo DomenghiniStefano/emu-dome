@@ -30,7 +30,7 @@
 // on the focused element) resets a row that can be reset. Up and down always change row (nav.ts).
 // shortcut: choice cards (ChoiceGroup) own no arrow, so in TV ◀ ▶ move between them and A chooses;
 // the screen can step them through its section's `own` (cards 24 / 25).
-import { computed, nextTick, onMounted, onUpdated, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useId, watch } from 'vue'
 import { Lock, Undo2 } from '@lucide/vue'
 import { Badge } from '@/design-system/components/badge'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
@@ -171,24 +171,42 @@ function keys(e: KeyboardEvent) {
 function more(e: MouseEvent) {
   if (!inTv() || !resettable.value || e.button === 2) return
   e.preventDefault()
-  void reset()
+  reset()
 }
 
 // After a reset the focus goes to the row's control (its chosen choice), when it was on the way
 // back that is now gone; if the row itself is gone («Solo le modificate»), to the next row's
-// (the previous one's at the end).
-async function reset() {
-  const fromRow = !!row.value?.contains(document.activeElement)
-  const near = row.value?.nextElementSibling ?? row.value?.previousElementSibling ?? null
+// (the previous one's at the end). The caller's reset may land ticks later (the backend, then the
+// page read again): the row waits for `modified` to turn false, or for its own unmount.
+let resetPending = false
+function reset() {
+  // A game's summary (`value`) leaves the focus to its screen (DetailsSettings).
+  resetPending = !summary.value && !!row.value?.contains(document.activeElement)
   emit('reset')
-  await nextTick()
-  if (!fromRow) return
-  if (!row.value?.isConnected) {
-    if (near?.isConnected) focusTarget(near)?.focus()
-    return
-  }
-  if (!control.value?.contains(document.activeElement)) focusTarget(control.value)?.focus()
 }
+/** The focus went nowhere (the way back gone with it) or is still in this row. */
+const focusHere = () => {
+  const a = document.activeElement
+  return !a || a === document.body || !!row.value?.contains(a)
+}
+watch(
+  () => props.modified,
+  m => {
+    if (m || !resetPending) return
+    resetPending = false
+    if (focusHere() && !control.value?.contains(document.activeElement))
+      focusTarget(control.value)?.focus()
+  },
+  { flush: 'post' },
+)
+onBeforeUnmount(() => {
+  if (!resetPending || !row.value?.contains(document.activeElement)) return
+  const near = row.value.nextElementSibling ?? row.value.previousElementSibling
+  // The row leaves the DOM after this hook: its neighbour takes the focus once it has.
+  void nextTick(() => {
+    if (near?.isConnected && focusHere()) focusTarget(near)?.focus()
+  })
+})
 /** Where the focus goes in `el`: its chosen choice, else its first control. */
 function focusTarget(el: Element | null): HTMLElement | null {
   return (

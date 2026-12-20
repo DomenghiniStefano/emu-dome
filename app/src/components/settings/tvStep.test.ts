@@ -53,6 +53,15 @@ describe('tvStep', () => {
       tvStep(entry({ type: 'slider', min: 0, max: 10, step: 1, unit: 'percent' }), 5, 1),
     ).toBeNull()
   })
+  it("skips an option the console's games cannot use, as the list disables it", () => {
+    const e = entry(list(3), {
+      unavailableOptions: [{ option: 'o1', consoles: ['3ds'] }],
+    })
+    expect(tvStep(e, 'o0', 1, '3ds')).toBe('o2')
+    expect(tvStep(e, 'o2', -1, '3ds')).toBe('o0')
+    // At «Tutti i giochi» (no console) the option is fine.
+    expect(tvStep(e, 'o0', 1)).toBe('o1')
+  })
   it('counts only the options this device offers', () => {
     const e = entry(list(MAX_IN_PLACE + 1), { hiddenOptions: ['o0'] })
     expect(tvStep(e, 'o1', -1)).toBe('o5')

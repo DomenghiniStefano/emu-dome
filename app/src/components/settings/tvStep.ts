@@ -3,8 +3,9 @@
 // Slider steps by itself (nav.ts); this is the rest, which the host's section takes (`own`): a
 // switch flips, a short list (a Select of at most MAX_IN_PLACE options that does not grow at run
 // time) goes to the option before or after, round the ends. Pure: from the schema's kinds.
-import type { SettingEntry, SettingValue } from '@/emu'
-import { offeredOptions } from './settingRowModel'
+import type { ConsoleId, SettingEntry, SettingValue } from '@/emu'
+import { optionNotYet } from '@/lib/settingsModel'
+import { offeredOptions, optionUnavailable } from './settingRowModel'
 
 /** A list with more options than this keeps its popup list: ◀ ▶ do not run along it. */
 export const MAX_IN_PLACE = 5
@@ -38,15 +39,25 @@ export function stepOption(options: StepOption[], current: string, dir: -1 | 1):
 /** The value a toggle switches to. */
 export const toggled = (value: SettingValue | null): boolean => value !== true
 
-/** The value ◀ ▶ give a row the host steps (a switch, a short list), or null: the key goes on. */
-export function tvStep(entry: SettingEntry, value: SettingValue | null, dir: -1 | 1) {
+/** The value ◀ ▶ give a row the host steps (a switch, a short list), or null: the key goes on.
+ * An option not wired yet, or one `console`'s games cannot use, is skipped: the list shows it
+ * disabled. */
+export function tvStep(
+  entry: SettingEntry,
+  value: SettingValue | null,
+  dir: -1 | 1,
+  console: ConsoleId | null = null,
+) {
   const kind = entry.kind
   if (kind.type === 'toggle') return toggled(value)
   if (kind.type !== 'choice' || kind.style !== 'list' || kind.moreAtRuntime) return null
   const options = offeredOptions(entry)
   if (options.length > MAX_IN_PLACE) return null
   return stepOption(
-    options.map(id => ({ id, notYet: false })),
+    options.map(id => ({
+      id,
+      notYet: optionNotYet(entry, id) || optionUnavailable(entry, id, console),
+    })),
     String(value ?? ''),
     dir,
   )

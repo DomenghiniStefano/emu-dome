@@ -13,7 +13,6 @@ import {
   rowValue,
   runtimeOptions,
   swatchKey,
-  toggleChosen,
 } from './settingRowModel'
 
 // The bridge reads Tauri's globals when it loads; these functions never call it.
@@ -129,18 +128,6 @@ describe('row values', () => {
     expect(chosenList(['a', 'b'])).toEqual(['a', 'b'])
     expect(chosenList('a')).toEqual([])
     expect(chosenList(null)).toEqual([])
-  })
-})
-
-describe('toggleChosen', () => {
-  const options = ['protan', 'deutan', 'tritan']
-
-  it('removes a chosen option', () => {
-    expect(toggleChosen(['deutan', 'protan'], options, 'deutan')).toEqual(['protan'])
-  })
-
-  it('adds an option in the options’ order', () => {
-    expect(toggleChosen(['tritan'], options, 'protan')).toEqual(['protan', 'tritan'])
   })
 })
 

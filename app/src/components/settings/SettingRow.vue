@@ -10,8 +10,9 @@
 // accent circles, SettingOrder, choice cards); folders and file / action rows keep their own parts
 // (Ridisegno 25). The state is settingRowModel.ts's, the words useSettingRow's. The quick menu and
 // the Controls and Cloud sections render rows too: these props and events are theirs as well.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import { Badge } from '@/design-system/components/badge'
 import { Button, ButtonSize } from '@/design-system/components/button'
 import { DateTimeField } from '@/design-system/components/date-time-field'
 import { Input } from '@/design-system/components/input'
@@ -26,7 +27,8 @@ import {
 } from '@/design-system/components/setting-row'
 import { Slider } from '@/design-system/components/slider'
 import { Switch } from '@/design-system/components/switch'
-import { ACCENT_IDS } from '@/design-system/lib/accent'
+import { ACCENT_IDS, accentId } from '@/design-system/lib/accent'
+import { useDsTexts } from '@/design-system/lib/texts'
 import type {
   ConsoleId,
   Preset,
@@ -83,6 +85,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, te, locale } = useI18n()
+const texts = useDsTexts()
 const { key, value, state, name, desc, locked, soon, fileState, buttonText, options, thumb } =
   useSettingRow(props)
 const kind = computed(() => props.entry.kind)
@@ -91,6 +94,10 @@ const actionIcon = computed(() => rowActionIcon(kind.value))
 const disabled = computed(() => state.value.disabled)
 /** The place a `--jump` row leads to (rowJumps.ts). */
 const jump = computed(() => jumpPlace(props.entry))
+/** A row of this device only: «Solo su questo telefono». */
+const badge = computed(() =>
+  onlyHere(props.entry, props.schema) ? t(`settingsUi.onlyHere.${props.schema.device}`) : undefined,
+)
 
 const layout = computed(() => {
   const k = kind.value
@@ -104,6 +111,15 @@ const layout = computed(() => {
 
 function set(v: SettingValue) {
   if (!disabled.value) emit('set', v)
+}
+
+/** A date and time being edited: written once, when the field is left (as before the Kit); shown
+ * until the value read back replaces it. */
+const dateDraft = ref<string | null>(null)
+watch(value, () => (dateDraft.value = null))
+function commitDate(v: string) {
+  if (v !== String(value.value ?? '')) set(v)
+  else dateDraft.value = null
 }
 
 /** The preset a card asked for, while its confirmation is open (`presets.preset`). */
@@ -129,7 +145,8 @@ const selectOptions = computed(() =>
   options.value.map(o => ({ value: o.id, label: o.text, disabled: !!o.why })),
 )
 const orderOptions = computed(() => options.value.map(o => ({ value: o.id, label: o.text })))
-/** The accent circles: the Kit's accent ids for the catalogue's swatches, in the same order. */
+/** The accent circles: the Kit's accent ids for the catalogue's swatches, in the same order. The
+ * one colour row is `general.accent`, whose swatches are the Kit's five accents (accent.ts). */
 const swatches = computed(() => (kind.value.type === 'colour' ? kind.value.swatches : []))
 const swatchOptions = computed(() =>
   swatches.value.flatMap((hex, i) => {
@@ -139,10 +156,7 @@ const swatchOptions = computed(() =>
     return [{ value: id, label: te(k) ? t(k) : hex }]
   }),
 )
-const swatchValue = computed(() => {
-  const i = typeof value.value === 'string' ? swatches.value.indexOf(value.value) : -1
-  return ACCENT_IDS[i < 0 ? 0 : i] ?? ACCENT_IDS[0]
-})
+const swatchValue = computed(() => accentId(value.value))
 function setSwatch(id: string) {
   const hex = swatches.value[ACCENT_IDS.indexOf(id as (typeof ACCENT_IDS)[number])]
   if (hex) set(hex)
@@ -150,16 +164,23 @@ function setSwatch(id: string) {
 </script>
 
 <template>
+  <!-- A jump row (ListItem `--jump`): why it is locked in its sub (the Kit's place for the
+       reason), «Prossimamente» and the device's Badge in its tail. -->
   <ListItem
     v-if="jump"
     :data-setting-key="key"
     :title="name"
-    :sub="sub ?? desc"
+    :sub="locked ?? sub ?? desc"
     :trail="ListItemTrail.Jump"
     :section="t(`shell.${jump}`)"
     :disabled="disabled || compact"
     @click="follow"
-  />
+  >
+    <template v-if="soon || badge" #trail>
+      <Badge v-if="soon">{{ texts.bindSoon }}</Badge>
+      <Badge v-if="badge">{{ badge }}</Badge>
+    </template>
+  </ListItem>
   <SettingRow
     v-else
     v-slot="p"
@@ -177,7 +198,7 @@ function setSwatch(id: string) {
     "
     :locked="locked"
     :soon="soon"
-    :badge="onlyHere(entry, schema) ? t(`settingsUi.onlyHere.${schema.device}`) : undefined"
+    :badge="badge"
     :highlighted="highlighted"
     @reset="emit('reset')"
   >
@@ -227,14 +248,15 @@ function setSwatch(id: string) {
     />
     <DateTimeField
       v-else-if="kind.type === 'dateTime'"
-      :model-value="String(value ?? '')"
+      :model-value="dateDraft ?? String(value ?? '')"
       :min-year="kind.minYear"
       :max-year="kind.maxYear"
       :locale="locale"
       :labelledby="p.labelledby"
       :describedby="p.describedby"
       :disabled="p.disabled"
-      @update:model-value="set"
+      @update:model-value="v => (dateDraft = v)"
+      @commit="commitDate"
     />
     <Input
       v-else-if="kind.type === 'text'"

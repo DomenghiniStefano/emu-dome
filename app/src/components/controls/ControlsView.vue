@@ -99,10 +99,11 @@ const captureDevice = computed(() =>
 const tabs = computed(() => tabsFor(family.value))
 const tab = ref<ControlsTab>(ControlsTab.Remap)
 watch(tabs, list => (tab.value = tabOrRemap(list, tab.value)))
-/** L1 / R1: the previous / next tab. */
-function stepTabs(dir: -1 | 1) {
-  if (empty.value || view.value !== View.Device) return
+/** L1 / R1: the previous / next tab; false on C01 (no tabs), so the step goes on (TV's sections). */
+function stepTabs(dir: -1 | 1): boolean {
+  if (empty.value || view.value !== View.Device) return false
   tab.value = cycle(tabs.value, tab.value, dir)
+  return true
 }
 /** Reka hands the tab chosen with a click, Enter or A. */
 function chooseTab(value: string | number) {

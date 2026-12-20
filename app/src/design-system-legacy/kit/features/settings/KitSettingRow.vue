@@ -17,7 +17,6 @@ const props = withDefaults(
     scoped?: boolean
     consoleId?: ConsoleId | null
     compact?: boolean
-    lockNote?: boolean
   }>(),
   {
     value: undefined,
@@ -26,7 +25,6 @@ const props = withDefaults(
     scoped: false,
     consoleId: null,
     compact: false,
-    lockNote: false,
   },
 )
 
@@ -52,7 +50,6 @@ function reset() {
     :scoped="scoped"
     :console="consoleId"
     :compact="compact"
-    :lock-note="lockNote"
     @set="set"
     @reset="reset"
   />

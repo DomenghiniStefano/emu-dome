@@ -26,7 +26,6 @@ const JUMP_PLACE: Partial<Record<Jump, Place>> = {
   importSave: 'saves',
   remapPad: 'controls',
   remapKeyboard: 'controls',
-  touchEditor: 'settings',
 }
 
 /** The place a row leads to, or null for a row that stays here: a jump row, the Google account

@@ -96,16 +96,6 @@ export function chosenList(value: SettingValue | null): string[] {
   return Array.isArray(value) ? value : []
 }
 
-/**
- * A chip of a multiple choice turned on or off. Turning one on puts it where it is among the
- * options, so the list keeps the options' order.
- */
-export function toggleChosen(chosen: string[], options: string[], id: string): string[] {
-  return chosen.includes(id)
-    ? chosen.filter(x => x !== id)
-    : options.filter(x => x === id || chosen.includes(x))
-}
-
 // The previews of choice cards: the background ones come from surround.ts, the others take a
 // colour from this round of hues (the board's), by position.
 const CARD_PREVIEWS: Record<string, string> = {

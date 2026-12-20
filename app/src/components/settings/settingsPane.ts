@@ -29,6 +29,3 @@ export function settingsPane(
 
 /** Whether the list of pages (or its search field) shows. */
 export const listShown = (p: SettingsPane): boolean => p !== SettingsPane.Page
-
-/** Whether the page (or the search's results) shows. */
-export const pageShown = (p: SettingsPane): boolean => p !== SettingsPane.List

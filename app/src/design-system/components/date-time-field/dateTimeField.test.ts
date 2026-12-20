@@ -52,6 +52,34 @@ describe('DateTimeField with the controller', () => {
     expect(document.activeElement).toBe(box)
   })
 
+  it('commits once, when the field is left, with the last value', async () => {
+    const model = ref('2026-12-10T18:30')
+    const commits: string[] = []
+    const root = await scope(() => [
+      h(DateTimeField, {
+        modelValue: model.value,
+        'onUpdate:modelValue': (v: string) => (model.value = v),
+        onCommit: (v: string) => commits.push(v),
+        minYear: 1980,
+        maxYear: 2099,
+        locale: 'it-IT',
+      }),
+    ])
+    const box = root.querySelector<HTMLElement>('[data-slot="ed-datetime"]')!
+    box.focus()
+    dispatchNav('confirm')
+    await nextTick()
+    await nextTick()
+    dispatchNav('up')
+    await nextTick()
+    dispatchNav('up')
+    await nextTick()
+    expect(commits).toEqual([])
+    dispatchNav('back')
+    await nextTick()
+    expect(commits).toEqual(['2026-12-12T18:30'])
+  })
+
   it('unavailable: never reached', async () => {
     const model = ref('2026-12-10T18:30')
     const root = await scope(() => [

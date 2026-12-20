@@ -191,6 +191,13 @@ function pick(p: string) {
   else if (p !== PAD && props.inControls) emit('leaveControls')
   void nextTick(() => (oneColumn.value ? mainBox.value : pageColumn.value)?.scrollTo({ top: 0 }))
 }
+/** The phone's list: the page opens over it and the focus goes into it (its way back on top), as
+ * the list's row that had it is gone. */
+function pickFromList(p: string) {
+  if (p === SPACE) return choose('saves.space')
+  pick(p)
+  void nextTick(() => pageColumn.value && focusInitial(pageColumn.value))
+}
 /** The phone, from a page: back to the list, on that page's row. */
 function showList() {
   listOpen.value = true
@@ -212,12 +219,18 @@ function openRecent(r: SettingRecent) {
 }
 
 // The shell's place moved to or from «Controller e tastiera» (a jump, the phone bar's back).
+// A new arrival (a jump to C02…) mounts its page again, to read it; a plain pick mounts it once.
 const controlsVisit = ref(0)
+watch(
+  () => props.controlsArrival,
+  a => {
+    if (a) controlsVisit.value++
+  },
+)
 watch(
   () => props.inControls,
   on => {
     if (on) {
-      controlsVisit.value++
       if (page.value !== PAD) pick(PAD)
     } else if (page.value === PAD) {
       if (oneColumn.value) showList()
@@ -235,13 +248,16 @@ const scopeRef = ref<InstanceType<typeof SettingsScope> | null>(null)
 /** TV: ◀ ▶ on a switch or a short list change it in place, as on the TV's rows before (#30). */
 function own(action: string): boolean {
   if (!uiMode.tv || (action !== 'left' && action !== 'right')) return false
+  // Only this section's own rows: a hosted page («Controller e tastiera», «Spazio») writes its rows
+  // itself, at its own level.
+  if (!(searching.value || schemaPage.value || page.value === OVERVIEW)) return false
   const el = document.activeElement?.closest<HTMLElement>('[data-setting-key]')
   const e = el ? byKey.value.get(el.dataset.settingKey as SettingKey) : undefined
   const s = schema.value
   if (!e || !s) return false
   const console = 'console' in scope.value ? scope.value.console : null
   if (lockReason(e, s, effective.value, console) || notYetWired(e)) return false
-  const next = tvStep(e, rowValue(e, values[e.page]?.[e.key]), action === 'left' ? -1 : 1)
+  const next = tvStep(e, rowValue(e, values[e.page]?.[e.key]), action === 'left' ? -1 : 1, console)
   if (next === null) return false
   void store.set(e.key, next)
   return true
@@ -460,7 +476,7 @@ watchEffect(() => {
         :page="page"
         :label="pageLabel"
         :changed-on="changedOn"
-        @pick="pick"
+        @pick="pickFromList"
       />
       <div
         v-else

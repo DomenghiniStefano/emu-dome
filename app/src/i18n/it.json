@@ -19,10 +19,6 @@
       "change": "Cambia",
       "levels": "Cambia livello"
     },
-    "value": {
-      "on": "Attivo",
-      "off": "Disattivo"
-    },
     "ask": {
       "connect": {
         "title": "Passare alla modalità TV?",
@@ -2581,7 +2577,6 @@
     "title": "Impostazioni",
     "searchPlaceholder": "Cerca nelle impostazioni",
     "categories": "Categorie delle impostazioni",
-    "onlyChanged": "Mostra solo le impostazioni modificate",
     "scope": {
       "global": "Tutti i giochi",
       "console": "Giochi {console}",
@@ -2589,10 +2584,7 @@
       "consoleLine": "Cambi solo i giochi {console}.",
       "gameLine": "Cambi solo «{title}»."
     },
-    "changed": "Modificato",
-    "changedSr": "(modificata)",
     "sameAs": "Come in «{level}»",
-    "useValueOf": "Usa il valore di «{level}»",
     "reset": "Ripristina",
     "onlyHere": {
       "desktop": "Solo su questo computer",
@@ -2622,7 +2614,7 @@
     "noResults": "Nessuna impostazione per «{query}»",
     "noResultsText": "Controlla il nome o cancella la ricerca.",
     "resultsTitle": "Risultati per «{query}»",
-    "hint": "Con tastiera e controller: frecce o croce per spostarti, A per confermare, B per tornare indietro, L2 e R2 per cambiare livello.",
+    "hint": "Con tastiera e controller: frecce o croce per spostarti, A per confermare, B per tornare indietro. Con il controller, L2 e R2 cambiano livello.",
     "intro": {
       "bios": "EmuDome funziona senza questi file grazie a sostituti liberi già integrati. Se hai copiato i file dalla tua console, puoi usarli per la massima compatibilità.",
       "advanced": "Per chi vuole andare oltre. Le opzioni dei motori cambiale solo se sai cosa fanno: quelle con «al prossimo avvio» si applicano quando riapri il gioco."
@@ -2636,9 +2628,6 @@
       "hours": "{v} h",
       "minutes": "{v} min"
     },
-    "choose": "Scegli",
-    "none": "Nessuno",
-    "done": "Fatto",
     "levelWord": {
       "global": "«Tutti i giochi»",
       "console": "«Giochi di una console»",

@@ -19,10 +19,6 @@
       "change": "Change",
       "levels": "Switch level"
     },
-    "value": {
-      "on": "On",
-      "off": "Off"
-    },
     "ask": {
       "connect": {
         "title": "Switch to TV mode?",
@@ -2581,7 +2577,6 @@
     "title": "Settings",
     "searchPlaceholder": "Search the settings",
     "categories": "Settings categories",
-    "onlyChanged": "Show only changed settings",
     "scope": {
       "global": "All games",
       "console": "{console} games",
@@ -2589,10 +2584,7 @@
       "consoleLine": "You change only {console} games.",
       "gameLine": "You change only “{title}”."
     },
-    "changed": "Changed",
-    "changedSr": "(changed)",
     "sameAs": "Same as “{level}”",
-    "useValueOf": "Use the value of “{level}”",
     "reset": "Reset",
     "onlyHere": {
       "desktop": "Only on this computer",
@@ -2622,7 +2614,7 @@
     "noResults": "No settings for “{query}”",
     "noResultsText": "Check the name or clear the search.",
     "resultsTitle": "Results for “{query}”",
-    "hint": "With keyboard and controller: arrows or D-pad to move, A to confirm, B to go back, L2 and R2 to change level.",
+    "hint": "With keyboard and controller: arrows or D-pad to move, A to confirm, B to go back. On a controller, L2 and R2 change level.",
     "intro": {
       "bios": "EmuDome works without these files thanks to free replacements already built in. If you copied the files from your console, you can use them for the best compatibility.",
       "advanced": "For those who want to go further. Change the engine options only if you know what they do: the ones marked “at the next start” apply when you reopen the game."
@@ -2636,9 +2628,6 @@
       "hours": "{v} h",
       "minutes": "{v} min"
     },
-    "choose": "Choose",
-    "none": "None",
-    "done": "Done",
     "levelWord": {
       "global": "“All games”",
       "console": "“Games of one console”",
