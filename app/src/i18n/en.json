@@ -2874,7 +2874,8 @@
       "name": "Go back",
       "now": "Now",
       "back": "−{s} s"
-    }
+    },
+    "slowApply": "Apply “{preset}”"
   },
   "controls": {
     "keyboard": "Keyboard",
