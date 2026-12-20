@@ -108,11 +108,23 @@ describe('Banner, read by a screen reader', () => {
   })
 
   it('a status card and a Banner hidden from screen readers are not said', async () => {
+    bannerRegion()
     await scope(() => [
       h(Banner, { title: 'Tutto è sincronizzato', layout: BannerLayout.Status }),
       h(Banner, { title: 'Sostituisce', 'aria-hidden': 'true' }),
+      h(Banner, { title: 'Detto', tone: W }),
     ])
-    expect(live()?.textContent ?? '').toBe('')
+    expect(live()?.textContent).toBe('Detto')
+  })
+
+  it('a Banner given no role (BindingRow’s, read by its focused button) is not said', async () => {
+    bannerRegion()
+    await scope(() => [
+      h(Banner, { tone: W, role: 'none' }, () => 'Il tasto è già usato da Salva.'),
+      h(Banner, { tone: W, role: 'presentation' }, () => 'Anche questo.'),
+      h(Banner, { title: 'Detto', tone: W }),
+    ])
+    expect(live()?.textContent).toBe('Detto')
   })
 })
 

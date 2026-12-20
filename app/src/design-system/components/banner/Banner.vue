@@ -64,7 +64,8 @@ const status = computed(() => props.layout === BannerLayout.Status)
 
 // Read when it appears and when its title or text change, through the page's live region
 // (banner.ts); a status card (a page's section, not a notice) is not, nor a Banner hidden from
-// screen readers (`aria-hidden`: a screen that reads the same words from its own region).
+// screen readers (`aria-hidden`: a screen that reads the same words from its own region), nor one
+// given no role (`role="none"`: BindingRow's, whose words its focused button reads).
 const root = useTemplateRef<HTMLElement>('root')
 let line: HTMLElement | undefined
 let said = ''
@@ -82,8 +83,9 @@ function say() {
   said = words
   line = bannerSay(words, line)
 }
+const SILENT = '[aria-hidden="true"], [role="none"], [role="presentation"]'
 onMounted(() => {
-  if (status.value || !root.value || root.value.closest('[aria-hidden="true"]')) return
+  if (status.value || !root.value || root.value.closest(SILENT)) return
   say()
   watcher = new MutationObserver(say)
   watcher.observe(root.value, { subtree: true, childList: true, characterData: true })
