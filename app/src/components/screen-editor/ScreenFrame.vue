@@ -61,18 +61,22 @@ const handle = computed(() => {
   <div
     v-bind="mark"
     tabindex="0"
-    data-ring
     :aria-label="label"
     :aria-current="selected ? 'true' : undefined"
     class="absolute box-border cursor-grab touch-none border border-solid border-outline select-none"
-    :class="[
-      selected && 'outline-ring outline-offset-ring outline-focus-ring outline-solid',
-      placeholder && 'touch:bg-tonal',
-    ]"
+    :class="placeholder && 'touch:bg-tonal'"
     :style="box"
     @pointerdown="e => emit('press', e, false)"
     @focus="emit('focus')"
   >
+    <!-- The chosen one's ring on a part of its own, the only ring (no `data-ring`: the focus picks
+         the frame, so this is where the focus is): the frame itself has the focus, and with the
+         mouse the shell drops a focused element's outline (styles.css `:root:not([data-nav])`). -->
+    <span
+      v-if="selected"
+      class="pointer-events-none absolute inset-0 outline-ring outline-offset-ring outline-focus-ring outline-solid"
+      aria-hidden="true"
+    ></span>
     <template v-if="placeholder">
       <span
         class="absolute inset-0 hidden place-items-center text-(length:--d-body-fs) leading-(--d-body-lh) text-ink touch:grid"
