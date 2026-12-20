@@ -372,9 +372,14 @@ onMounted(async () => {
 useSettingsChanged(EVERY_SETTING, store.onChanged)
 
 // TV's keys' bar names only the keys that work on the page shown (none of the rows' on «Spazio»).
+/** The focus is in the categories' column: the bar names choosing and the search there. */
+const inNav = ref(false)
+const trackFocus = (e: FocusEvent) =>
+  (inNav.value = e.target instanceof Element && !!e.target.closest('[data-slot="ed-sidenav"]'))
 watchEffect(() => {
   const rowsPage = !aside.value && (searching.value || schemaPage.value)
   tvSettingsKeys.value = {
+    inNav: inNav.value,
     change: rowsPage || (!aside.value && page.value === OVERVIEW),
     reset: rowsPage,
     levels:
@@ -384,7 +389,13 @@ watchEffect(() => {
 </script>
 
 <template>
-  <div v-if="schema" ref="root" class="flex min-h-0 min-w-0 flex-1 flex-col" @focusout="unlight">
+  <div
+    v-if="schema"
+    ref="root"
+    class="flex min-h-0 min-w-0 flex-1 flex-col"
+    @focusout="unlight"
+    @focusin="trackFocus"
+  >
     <!-- Desk and TV: the categories beside the page, each column scrolling by itself (r11
          «Impostazioni» -d, -t). The phone: one column, the list or a page, scrolling as one. -->
     <main

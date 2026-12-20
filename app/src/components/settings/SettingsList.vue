@@ -25,33 +25,36 @@ const texts = useDsTexts()
 </script>
 
 <template>
-  <template v-for="g in groups" :key="g.id ?? ''">
-    <List v-if="g.id === null">
-      <ListItem
-        v-for="p in g.pages"
-        :key="p.id"
-        :title="label(p)"
-        :trail="ListItemTrail.Page"
-        :aria-current="p.id === page ? 'page' : undefined"
-        @click="emit('pick', p.id)"
-      />
-    </List>
-    <LabelledBlock v-else :title="t(msg.group(g.id))">
-      <List>
+  <!-- r11 «Impostazioni» -p / -l: the list and the groups 24 apart (the page's own gap above). -->
+  <div class="flex flex-col gap-6">
+    <template v-for="g in groups" :key="g.id ?? ''">
+      <List v-if="g.id === null">
         <ListItem
           v-for="p in g.pages"
           :key="p.id"
           :title="label(p)"
-          :sub="p.soon ? texts.bindSoon : undefined"
           :trail="ListItemTrail.Page"
           :aria-current="p.id === page ? 'page' : undefined"
           @click="emit('pick', p.id)"
-        >
-          <template v-if="changedOn(p.id) > 0" #trail>
-            <Badge :count="changedOn(p.id)" />
-          </template>
-        </ListItem>
+        />
       </List>
-    </LabelledBlock>
-  </template>
+      <LabelledBlock v-else :title="t(msg.group(g.id))">
+        <List>
+          <ListItem
+            v-for="p in g.pages"
+            :key="p.id"
+            :title="label(p)"
+            :sub="p.soon ? texts.bindSoon : undefined"
+            :trail="ListItemTrail.Page"
+            :aria-current="p.id === page ? 'page' : undefined"
+            @click="emit('pick', p.id)"
+          >
+            <template v-if="changedOn(p.id) > 0" #trail>
+              <Badge :count="changedOn(p.id)" />
+            </template>
+          </ListItem>
+        </List>
+      </LabelledBlock>
+    </template>
+  </div>
 </template>

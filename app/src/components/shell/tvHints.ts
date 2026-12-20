@@ -31,18 +31,20 @@ const LIBRARY: Record<LibraryAt, TvHint[]> = {
 
 /**
  * The hints of `place`: the library's games, following the focus (`at`; no B: the Library is the
- * root); the settings' page (`keys`, settings/tvSettingsKeys.ts: ◀ ▶ change a value in place and
- * X resets one where rows are shown, the level keys where the scope bar has levels; «Spazio» only
- * chooses and goes back); or choosing elsewhere (a game's details too).
+ * root); the settings (`keys`, settings/tvSettingsKeys.ts: in the categories A chooses and Y
+ * searches, r11 «Impostazioni» -t; on the page ◀ ▶ change a value in place and X resets one where
+ * rows are shown, the level keys where the scope bar has levels; «Spazio» only chooses and goes
+ * back); or choosing elsewhere (a game's details too).
  */
 export function tvHints(
   place: Place,
   showingDetails = false,
   at: LibraryAt = 'cover',
-  keys: SettingsKeys = { change: true, reset: true, levels: true },
+  keys: SettingsKeys = { inNav: false, change: true, reset: true, levels: true },
 ): TvHint[] {
   if (place === 'library' && !showingDetails) return LIBRARY[at]
   if (place !== 'settings') return [CHOOSE, BACK]
+  if (keys.inNav) return [CHOOSE, SEARCH]
   const out: TvHint[] = [CHOOSE]
   if (keys.change) out.push({ actions: ['left', 'right'], label: 'tv.hint.change' })
   if (keys.reset) out.push({ actions: ['more'], label: 'settingsUi.reset' })

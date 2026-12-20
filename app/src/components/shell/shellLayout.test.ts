@@ -81,7 +81,16 @@ describe('tvHints', () => {
 
   it('names only the Settings keys that work on the page shown', () => {
     const on = (change: boolean, reset: boolean, levels: boolean) =>
-      tvHints('settings', false, 'cover', { change, reset, levels }).map(h => h.label)
+      tvHints('settings', false, 'cover', { inNav: false, change, reset, levels }).map(h => h.label)
+    // The categories' column (r11 «Impostazioni» -t): «A Scegli · Y Cerca».
+    expect(
+      tvHints('settings', false, 'cover', {
+        inNav: true,
+        change: true,
+        reset: true,
+        levels: true,
+      }).map(h => h.label),
+    ).toEqual(['tv.hint.choose', 'tv.hint.search'])
     // A page with levels: every key.
     expect(on(true, true, true)).toEqual([
       'tv.hint.choose',
