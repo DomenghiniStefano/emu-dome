@@ -79,6 +79,23 @@ describe('tvHints', () => {
     ])
   })
 
+  it('names only the Settings keys that work on the page shown', () => {
+    const on = (change: boolean, reset: boolean, levels: boolean) =>
+      tvHints('settings', false, 'cover', { change, reset, levels }).map(h => h.label)
+    // A page with levels: every key.
+    expect(on(true, true, true)).toEqual([
+      'tv.hint.choose',
+      'tv.hint.change',
+      'settingsUi.reset',
+      'tv.hint.back',
+      'tv.hint.levels',
+    ])
+    // «In primo piano»: its rows change in place, nothing to reset, no level.
+    expect(on(true, false, false)).toEqual(['tv.hint.choose', 'tv.hint.change', 'tv.hint.back'])
+    // «Spazio»: none of the rows' keys.
+    expect(on(false, false, false)).toEqual(['tv.hint.choose', 'tv.hint.back'])
+  })
+
   it('names choose and back elsewhere and in a game’s details', () => {
     const elsewhere = ['tv.hint.choose', 'tv.hint.back']
     expect(tvHints('saves').map(h => h.label)).toEqual(elsewhere)
