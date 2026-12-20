@@ -84,6 +84,15 @@ export function menuTools(more: readonly RowTool[], s: ToolState): RowTool[] {
 /** Whether a tool is disabled: a game screen can only be moved and resized; with nothing picked
  * only the layout's tools act («Ripristina» and «Esci» wait for a save on its way, which the
  * toolbar adds). */
+/** The tools a picked screen cannot use (a screen only moves and resizes). */
+const SCREEN_LOCKED: readonly RowTool[] = ['opacity', 'behaviour', 'remove']
+
+/** The row's tools that are off only because a screen is picked: those the reason under the row
+ * («Gli schermi si possono solo spostare e ridimensionare.») is tied to. None with a control or
+ * nothing picked, or when the row shows none of them (they are in «Altro», whose note says it). */
+export const lockedForScreen = (shown: readonly RowTool[], screenPicked: boolean): RowTool[] =>
+  screenPicked ? shown.filter(tool => SCREEN_LOCKED.includes(tool)) : []
+
 export function toolDisabled(tool: Tool, s: ToolState): boolean {
   switch (tool) {
     case 'undo':

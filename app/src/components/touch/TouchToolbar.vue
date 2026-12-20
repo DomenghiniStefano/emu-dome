@@ -26,9 +26,11 @@ import {
 } from '@lucide/vue'
 import { Button, ButtonEmphasis, ButtonSize, ButtonTone } from '@/design-system/components/button'
 import { Card, CardText, CardTitle } from '@/design-system/components/card'
+import { FieldNote } from '@/design-system/components/field'
 import { Menu, MenuItem, MenuItemTone, MenuSeparator } from '@/design-system/components/menu'
 import {
   fitToolbar,
+  lockedForScreen,
   MENU_ONLY,
   menuTools,
   toolDisabled,
@@ -94,6 +96,10 @@ function disabled(tool: Tool): boolean {
   const waiting = props.busy && (tool === 'reset' || tool === 'discard')
   return waiting || toolDisabled(tool, props)
 }
+/** The row's tools off only because a screen is picked, tied to the reason under the row. */
+const locked = computed(() => lockedForScreen(fit.value.shown, props.screenPicked))
+const reasonId = useId()
+const describedBy = (tool: RowTool) => (locked.value.includes(tool) ? reasonId : undefined)
 /** Why «Aggiungi» is off: nothing was removed. */
 const hint = (tool: Tool) => (tool === 'add' ? t('touch.editor.nothingToAdd') : undefined)
 
@@ -188,6 +194,7 @@ const label = (tool: Tool) => t(`touch.editor.${tool}`)
           :tone="ButtonTone.Danger"
           :icon="ICONS[tool]"
           :disabled="disabled(tool)"
+          :aria-describedby="describedBy(tool)"
           @click="run(tool)"
         >
           {{ label(tool) }}
@@ -199,6 +206,7 @@ const label = (tool: Tool) => t(`touch.editor.${tool}`)
           :label="label(tool)"
           :aria-pressed="PANELS[tool] ? panel === PANELS[tool] : undefined"
           :disabled="disabled(tool)"
+          :aria-describedby="describedBy(tool)"
           @click="run(tool)"
         />
       </template>
@@ -247,6 +255,12 @@ const label = (tool: Tool) => t(`touch.editor.${tool}`)
         {{ t('touch.editor.save') }}
       </Button>
     </div>
+    <!-- Review 20: a picked screen's row tools say why they are off right under them, as the
+         Kit's `ed-unavail` (the reason after the controls, tied by `aria-describedby`); «Altro»
+         keeps its note for the tools it holds. -->
+    <FieldNote v-if="locked.length > 0" :id="reasonId">{{
+      t('touch.editor.screenOnly')
+    }}</FieldNote>
 
     <!-- The copy every button is measured on: never seen, never reached, and in a box of no
          size, so it never widens what scrolls around it. -->

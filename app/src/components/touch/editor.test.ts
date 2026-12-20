@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { canRedo, canUndo, commit, historyOf, redo, undo } from './editorHistory'
 import {
   fitToolbar,
+  lockedForScreen,
   MENU_ONLY,
   menuTools,
   toolDisabled,
@@ -126,6 +127,14 @@ describe("the editor's tools with nothing picked (#140)", () => {
     expect(menuTools(phoneMore, screen)).toEqual(['add', 'size'])
     expect(menuTools(phoneMore, control)).toEqual(['add', 'size', 'opacity', 'behaviour', 'remove'])
     expect(MENU_ONLY).toEqual(['reset', 'discard'])
+  })
+
+  it('ties the reason under the row only to the row tools a picked screen cannot use', () => {
+    const wide: RowTool[] = ['undo', 'redo', 'add', 'size', 'opacity', 'behaviour', 'remove']
+    expect(lockedForScreen(wide, true)).toEqual(['opacity', 'behaviour', 'remove'])
+    expect(lockedForScreen(wide, false)).toEqual([])
+    // The narrow phone's row: those tools are in «Altro», whose note says why.
+    expect(lockedForScreen(['undo', 'redo'], true)).toEqual([])
   })
 
   it('keeps a disabled layout item in its place', () => {
