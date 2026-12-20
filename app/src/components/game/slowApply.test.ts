@@ -36,8 +36,10 @@ const ONE = { kind: 'factor', value: 1 } as const
 let wrapper: ReturnType<typeof mount> | null = null
 let toasts: Toasts
 const overlays = ref<boolean[]>([])
+const menu = ref(true)
 beforeEach(() => {
   overlays.value = []
+  menu.value = true
   i18n.global.locale.value = 'en'
   flow.slow = null
   slowConfirm.value = false
@@ -63,7 +65,7 @@ async function mountHud(banner: boolean) {
           rewinding: false,
           fps: null,
           stats: null,
-          menuOpen: banner,
+          menuOpen: banner && menu.value,
           mode: 'webview',
           inset: NO_INSET,
           gameSize: { w: 240, h: 160 },
@@ -119,5 +121,19 @@ describe('E12’s preset confirmation', () => {
     expect(dialog()).toBeNull()
     expect(overlays.value).toEqual([true, false])
     expect(document.activeElement).toBe(action.element)
+  })
+
+  it('closes when the quick menu closes under it (Home), so the game never runs behind it', async () => {
+    flow.slow = { fps: 40, target: 60 }
+    const w = await mountHud(true)
+    await w.find('[data-slot="ed-banner"] button').trigger('click')
+    await settle()
+    expect(dialog()).not.toBeNull()
+    menu.value = false
+    await settle()
+    await settle()
+    expect(dialog()).toBeNull()
+    expect(slowConfirm.value).toBe(false)
+    expect(overlays.value).toEqual([true, false])
   })
 })

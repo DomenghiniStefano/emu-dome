@@ -99,6 +99,14 @@ const slowText = computed(() => {
 // the preset named in its accessible name and in the confirmation.
 watch(slowConfirm, open => emit('overlay', open))
 const endConfirm = () => (slowConfirm.value = false)
+// The menu closing (Home, which no Dialog takes) closes the confirmation asked from its Banner:
+// the game must not run behind a question the controller cannot reach.
+watch(
+  () => props.menuOpen,
+  open => {
+    if (!open && slowConfirm.value) endConfirm()
+  },
+)
 watch(
   () => flow.slow !== null,
   slow => {
