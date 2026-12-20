@@ -1,9 +1,11 @@
 <script setup lang="ts">
 // One notification of X03 (Ridisegno 27, frame r13-x03: a ListItem of the Popover's List): the
-// game's cover (or the type's icon when it is about no game in this library), the title, its line
-// (the game, the words, when: «GamePad Ultra 2C · Oggi, 11:01»), and under it its action
-// («Riprova», «Scegli», «Aggiorna»…). At its end, while unread, «Segna come letta», then × that
-// removes it. The phone: a drag to the left removes it too (swipe.ts).
+// game's cover with the type's icon on its corner (or the type's icon alone when it is about no
+// game in this library), the icon in the notice's tone; the title, its line (the game, the words,
+// when: «GamePad Ultra 2C · Oggi, 11:01»), and under it its action («Riprova», «Scegli»,
+// «Aggiorna»…) and, while unread, «Da leggere» (the accent's dot and word, as a setting's
+// «Modificato»). At its end, while unread, «Segna come letta», then × that removes it. The phone:
+// a drag to the left removes it too (swipe.ts; the row leaves sideways drags to it, `touch-pan-y`).
 // Controller: the action, «Segna come letta» and × are the list's stops (the row does nothing
 // itself, so its controls are never inside a button).
 import { computed, ref } from 'vue'
@@ -13,12 +15,22 @@ import { useI18n } from '@/i18n/typed'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { CoverSize, GameCover } from '@/design-system/components/game-cover'
 import { ListItem } from '@/design-system/components/list'
+import { ITEM_LEAD_ICON } from '@/design-system/components/list/variants'
+import { SETTING_MARK } from '@/design-system/components/setting'
+import { cn } from '@/design-system/lib/cn'
 import { coverOf } from '@/components/cover/coverOf'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { NOTICE_ACTION_ICON, NOTICE_ICON } from './noticeIcons'
 import type { NoticeAction, NoticeView } from './notifications'
 import { swipeOffset, swipeRemoves } from './swipe'
-import { NOTICE_ACTION } from './variants'
+import {
+  NOTICE_BADGE,
+  NOTICE_BADGE_ICON,
+  NOTICE_BELOW,
+  NOTICE_LEAD,
+  NOTICE_ROW,
+  noticeToneVariants,
+} from './variants'
 
 const props = defineProps<{
   n: Notification
@@ -38,6 +50,8 @@ const sub = computed(() =>
   [props.view.gameTitle, props.view.text, props.when].filter(Boolean).join(' · '),
 )
 const cover = computed(() => (props.cover ? coverOf(props.cover) : null))
+const icon = computed(() => NOTICE_ICON[props.view.icon])
+const tone = computed(() => noticeToneVariants({ tone: props.view.tone }))
 /** Which control the list's first focus lands on: the first one the row has. */
 const initial = computed(() =>
   !props.first ? null : props.action ? 'act' : !props.n.read ? 'read' : 'remove',
@@ -77,19 +91,26 @@ const moved = computed(() =>
     as="div"
     :title="view.title"
     :sub="sub"
-    :icon="cover ? undefined : NOTICE_ICON[view.icon]"
+    :class="NOTICE_ROW"
     :style="moved"
     @pointerdown="down"
     @pointermove="move"
     @pointerup="up"
     @pointercancel="cancel"
   >
-    <template v-if="cover" #lead
-      ><GameCover v-bind="cover" :size="CoverSize.Thumb" aria-hidden="true"
-    /></template>
-    <template v-if="action" #below>
-      <span :class="NOTICE_ACTION">
+    <template #lead>
+      <span v-if="cover" :class="NOTICE_LEAD">
+        <GameCover v-bind="cover" :size="CoverSize.Thumb" aria-hidden="true" />
+        <span :class="NOTICE_BADGE"
+          ><component :is="icon" :class="cn(NOTICE_BADGE_ICON, tone)" aria-hidden="true"
+        /></span>
+      </span>
+      <component :is="icon" v-else :class="cn(ITEM_LEAD_ICON, tone)" aria-hidden="true" />
+    </template>
+    <template v-if="action || !n.read" #below>
+      <span :class="NOTICE_BELOW">
         <Button
+          v-if="action"
           :size="ButtonSize.Small"
           :icon="NOTICE_ACTION_ICON[action]"
           :busy="busy"
@@ -97,6 +118,7 @@ const moved = computed(() =>
           @click="emit('act', action)"
           >{{ t(`notifications.action.${action}`) }}</Button
         >
+        <span v-if="!n.read" :class="SETTING_MARK">{{ t('notifications.unread') }}</span>
       </span>
     </template>
     <template #trail>

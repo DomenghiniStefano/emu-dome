@@ -34,6 +34,7 @@ const markAll = computed<PopoverAction | undefined>(() =>
         label: t('notifications.markAll'),
         icon: CheckCheck,
         disabled: unread.value === 0,
+        note: t('notifications.allRead'),
         run: () => void rows.markAllRead(),
       },
 )

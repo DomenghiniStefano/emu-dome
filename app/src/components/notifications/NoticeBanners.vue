@@ -2,11 +2,12 @@
 // X03's arriving notifications (#386; Ridisegno 27, composed as X06's floating Banner, frame
 // r13-x06): a notification that arrives while the app runs shows for a moment, like a message. A
 // Kit Banner, on a computer top right under the bar, on the phone at the top, in TV top right in
-// the safe area: the title, the game and the words, its action and «Più tardi» (6 s). The pointer
-// on it stops the time; «Più tardi» puts it away (it stays in the bell's list). At most two at
-// once, then «+N nel centro notifiche» (banners.ts). In game the Kit's Snackbar over the game (one
-// line, no actions, 3 s, at the top centre, never over the game's middle); none over a game in
-// streamer mode.
+// the safe area: the type's icon and the Banner's tone from the notice's (noticeIcons.ts), the
+// title, the game and the words, its action and «Più tardi», then «ora» and a bar counting its
+// time down (6 s). The pointer on it stops the time; «Più tardi» puts it away (it stays in the
+// bell's list). At most two at once, then «+N nel centro notifiche» (banners.ts). In game one line
+// handed to the app's Snackbars (useToasts, ToastStack: the one host over the game, so a notice and
+// a toast never draw on each other; no action, 3 s, top centre; none in streamer mode).
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Clock } from '@lucide/vue'
 import { emu, type Notification } from '@/emu'
@@ -15,14 +16,13 @@ import { ignore, report } from '@/lib/errors'
 import { systemNotice } from './systemNotice'
 import { useI18n } from '@/i18n/typed'
 import { streamerMode } from '@/lib/streamerMode'
-import { cn } from '@/design-system/lib/cn'
+import { useToasts } from '@/composables/useToasts'
 import { Banner } from '@/design-system/components/banner'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
-import { Snackbar, SnackbarHostForm } from '@/design-system/components/snackbar'
-import { snackbarHostVariants } from '@/design-system/components/snackbar/variants'
+import { Progress } from '@/design-system/components/progress'
 import { arrive, bannerMs, dismiss, shownBanners, type BannerState } from './banners'
-import { NOTICE_ACTION_ICON } from './noticeIcons'
-import { NOTICE_BANNERS, NOTICE_GAME_HOST } from './variants'
+import { NOTICE_ACTION_ICON, NOTICE_BANNER_TONE, NOTICE_ICON } from './noticeIcons'
+import { NOTICE_BANNERS, NOTICE_TIMER, NOTICE_TIMER_BAR } from './variants'
 import type { NoticeAction } from './notifications'
 import { useNoticeRows } from './useNoticeRows'
 import { useNotifications } from './useNotifications'
@@ -86,13 +86,20 @@ const banners = computed(() =>
 // Each banner's time, from when it shows; stopped while the pointer is on it.
 const started = new Map<number, number>()
 const held = ref<number | null>(null)
+const now = ref(Date.now())
 function step() {
-  const now = Date.now()
+  now.value = Date.now()
   const ms = bannerMs(!!props.inGame)
   for (const id of shown.value.ids) {
-    if (!started.has(id)) started.set(id, now)
-    if (held.value !== id && now - (started.get(id) ?? now) >= ms) put(id)
+    if (!started.has(id)) started.set(id, now.value)
+    if (held.value !== id && now.value - (started.get(id) ?? now.value) >= ms) put(id)
   }
+}
+/** The share of its time left, for its bar (full while the pointer holds it). */
+const left = (id: number) => {
+  if (held.value === id) return 100
+  const ms = bannerMs(!!props.inGame)
+  return Math.max(0, 100 - ((now.value - (started.get(id) ?? now.value)) / ms) * 100)
 }
 // The clock runs only while a banner shows.
 let tick: number | null = null
@@ -134,29 +141,33 @@ async function act(n: Notification, action: NoticeAction) {
 /** In game, one line: the game (or the title), then the title (or the words). */
 const line = (b: (typeof banners.value)[number]) =>
   b.view.gameTitle ? `${b.view.gameTitle} · ${b.view.title}` : `${b.view.title} · ${b.view.text}`
-const gameHost = cn(snackbarHostVariants({ form: SnackbarHostForm.Game }), NOTICE_GAME_HOST)
+// In game each one that shows is handed once to the app's Snackbars (a system event: Kit
+// «Snackbar», «Durata e coda»); in streamer mode none.
+const toasts = useToasts()
+const told = new Set<number>()
+watch(
+  banners,
+  list => {
+    if (!props.inGame || quiet.value) return
+    for (const b of list) {
+      if (told.has(b.n.id)) continue
+      told.add(b.n.id)
+      toasts.notify(line(b), { system: true })
+    }
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
-  <!-- In game: always there, so a reader hears the first one (the host's `status`), and only the
-       new ones (additions), never the lines already said. -->
-  <div
-    v-if="inGame"
-    data-slot="ed-snackbar-host"
-    role="status"
-    aria-relevant="additions"
-    aria-atomic="false"
-    :class="gameHost"
-  >
-    <template v-if="!quiet">
-      <Snackbar v-for="b in banners" :key="b.n.id" :text="line(b)" :form="SnackbarHostForm.Game" />
-    </template>
-  </div>
-  <div v-else-if="banners.length" :class="NOTICE_BANNERS">
+  <!-- In game nothing of its own: the line goes to the app's Snackbars (ToastStack). -->
+  <div v-if="!inGame && banners.length" :class="NOTICE_BANNERS">
     <Banner
       v-for="b in banners"
       :key="b.n.id"
       :title="b.view.title"
+      :tone="NOTICE_BANNER_TONE[b.view.tone]"
+      :icon="NOTICE_ICON[b.view.icon]"
       @pointerenter="hold(b.n.id)"
       @pointerleave="release(b.n.id)"
     >
@@ -176,6 +187,16 @@ const gameHost = cn(snackbarHostVariants({ form: SnackbarHostForm.Game }), NOTIC
           @click="put(b.n.id)"
           >{{ t('notifications.later') }}</Button
         >
+      </template>
+      <template #foot>
+        <span :class="NOTICE_TIMER">
+          <span>{{ t('notifications.now') }}</span>
+          <Progress
+            :value="left(b.n.id)"
+            :aria-label="t('notifications.timeLeft')"
+            :class="NOTICE_TIMER_BAR"
+          />
+        </span>
       </template>
     </Banner>
     <Banner v-if="shown.more" :title="t('notifications.more', { n: shown.more })" />

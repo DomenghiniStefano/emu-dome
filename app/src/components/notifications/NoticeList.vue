@@ -2,10 +2,11 @@
 // X03's list (Ridisegno 27, frame r13-x03), the body of the bell's Popover (the phone's sheet):
 // the filters Tutte / Da fare / Non lette with their counts, then the sections («Da fare» on top
 // until each matter is settled, then Oggi, Ieri, Prima), each a group label and its rows
-// (NoticeRow, a List), and «Elimina le lette» at the end. A filter with nothing in it says so
+// (NoticeRow, a List) in a `section` named by it, «Da fare» with its count at the end of its
+// label, and «Elimina le lette» at the end. A filter with nothing in it says so
 // (EmptyState compact, r13-x03-p f2).
 // Controller: the Popover's (the sheet's) nav scope; the first row's first control takes the focus.
-import { watch } from 'vue'
+import { nextTick, watch } from 'vue'
 import { Trash2 } from '@lucide/vue'
 import type { Notification } from '@/emu'
 import { useI18n } from '@/i18n/typed'
@@ -18,7 +19,13 @@ import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import NoticeRow from './NoticeRow.vue'
 import type { NoticeAction, NoticeFilter } from './notifications'
 import type { useNoticeRows } from './useNoticeRows'
-import { NOTICE_CLEAR, NOTICE_FILTERS, NOTICE_LIST } from './variants'
+import {
+  NOTICE_CLEAR,
+  NOTICE_FILTERS,
+  NOTICE_LIST,
+  NOTICE_SECTION,
+  NOTICE_SECTION_LABEL,
+} from './variants'
 
 const props = defineProps<{ rows: ReturnType<typeof useNoticeRows> }>()
 const emit = defineEmits<{ away: [] }>()
@@ -64,6 +71,16 @@ function remove(n: Notification) {
   remember()
   void props.rows.remove(n)
 }
+/** «Elimina le lette» goes with the read ones: the focus goes to the nearest control left, the
+ * last row's, else the panel's first (the filters). Read before the change (item 57). */
+async function clearRead() {
+  const box = document.activeElement?.closest('[role="dialog"]')
+  await props.rows.clearRead()
+  await nextTick()
+  if (!box || box.contains(document.activeElement)) return
+  const rows = rowsIn(box)
+  focusAfter(box, rows, rows.length - 1)
+}
 </script>
 
 <template>
@@ -79,8 +96,16 @@ function remove(n: Notification) {
     </Segmented>
   </div>
 
-  <template v-for="(s, si) in rows.sections.value" :key="s.key">
-    <GroupLabel>{{ t(`notifications.section.${s.key}`) }}</GroupLabel>
+  <section
+    v-for="(s, si) in rows.sections.value"
+    :key="s.key"
+    :aria-label="t(`notifications.section.${s.key}`)"
+    :class="NOTICE_SECTION"
+  >
+    <GroupLabel :class="NOTICE_SECTION_LABEL"
+      ><span>{{ t(`notifications.section.${s.key}`) }}</span
+      ><span v-if="s.key === 'todo'">{{ s.rows.length }}</span></GroupLabel
+    >
     <List :class="NOTICE_LIST">
       <NoticeRow
         v-for="(r, ri) in s.rows"
@@ -97,7 +122,7 @@ function remove(n: Notification) {
         @remove="remove(r.n)"
       />
     </List>
-  </template>
+  </section>
   <EmptyState
     v-if="rows.sections.value.length === 0"
     :shape="EmptyStateShape.Compact"
@@ -111,7 +136,7 @@ function remove(n: Notification) {
     :size="ButtonSize.Small"
     :icon="Trash2"
     :class="NOTICE_CLEAR"
-    @click="rows.clearRead"
+    @click="clearRead"
     >{{ t('notifications.clearRead') }}</Button
   >
 </template>

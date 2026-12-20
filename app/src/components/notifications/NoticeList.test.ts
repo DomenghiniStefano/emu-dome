@@ -1,9 +1,11 @@
 // X03's list, mounted (Ridisegno 27): a row removed or marked read takes its focused control away,
 // so the focus goes to the row now at that place, else the one before, else the panel's first
-// control; nothing moves while the focus is still inside (a removal that failed).
+// control; nothing moves while the focus is still inside (a removal that failed). «Elimina le
+// lette» going with the read ones leaves the focus on the last row, else on the filters. Unread
+// rows say so in words; each section is named.
 import { describe, expect, it, vi } from 'vitest'
 import { computed, nextTick, ref } from 'vue'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { i18n } from '@/i18n'
 import type { Notification } from '@/emu'
 import { useNavHarness } from '@/design-system/components/navHarness'
@@ -21,8 +23,8 @@ useNavHarness()
 const notice = (id: number, read = false): Notification =>
   ({ id, at: 0, read, notice: { kind: 'controllerConnected', name: `Pad ${id}` } }) as Notification
 
-function fakeRows(ids: number[]) {
-  const list = ref(ids.map(id => notice(id)))
+function fakeRows(ids: number[], read: number[] = []) {
+  const list = ref(ids.map(id => notice(id, read.includes(id))))
   const row = (n: Notification) => ({
     n,
     view: {
@@ -47,17 +49,20 @@ function fakeRows(ids: number[]) {
     counts: computed(() => ({ all: list.value.length, todo: 0, unread: list.value.length })),
     filter: ref<NoticeFilter>('all'),
     setFilter: vi.fn(),
-    hasRead: computed(() => false),
+    hasRead: computed(() => list.value.some(n => n.read)),
     acting: ref(new Set<number>()),
     open,
     act: vi.fn(async () => false),
     remove,
+    clearRead: vi.fn(async () => {
+      list.value = list.value.filter(n => !n.read)
+    }),
   } as unknown as ReturnType<typeof useNoticeRows>
   return { rows, list, remove, open }
 }
 
-function mountList(ids: number[]) {
-  const made = fakeRows(ids)
+function mountList(ids: number[], read: number[] = []) {
+  const made = fakeRows(ids, read)
   const w = mount(
     {
       components: { NoticeList },
@@ -130,6 +135,46 @@ describe('NoticeList', () => {
     const first = w.find('[data-nav-initial]')
     expect(first.attributes('aria-label')).toBe('Mark as read')
     expect(first.element.closest('[data-slot="ed-item"]')?.textContent).toContain('Title 1')
+    w.unmount()
+  })
+
+  const clearButton = (w: ReturnType<typeof mount>) =>
+    w.findAll('button').find(b => b.text() === 'Delete the read ones')
+
+  it('«Delete the read ones» goes with the read ones: the focus goes to the last row left', async () => {
+    const { w } = mountList([1, 2, 3], [3])
+    const clear = clearButton(w)
+    ;(clear?.element as HTMLElement).focus()
+    await clear?.trigger('click')
+    await flushPromises()
+    expect(clearButton(w)).toBeUndefined()
+    expect(titleOfFocus()).toContain('Title 2')
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Mark as read')
+    w.unmount()
+  })
+
+  it('«Delete the read ones» with every row read: the focus goes to the filters', async () => {
+    const { w } = mountList([1, 2], [1, 2])
+    const clear = clearButton(w)
+    ;(clear?.element as HTMLElement).focus()
+    await clear?.trigger('click')
+    await flushPromises()
+    expect(document.activeElement?.closest('[data-slot="ed-seg"]')).not.toBeNull()
+    expect(document.activeElement?.textContent).toContain('All')
+    w.unmount()
+  })
+
+  it('an unread row says so in words, a read one does not', () => {
+    const { w } = mountList([1, 2], [2])
+    const [unread, read] = w.findAll('[data-slot="ed-item"]')
+    expect(unread?.text()).toContain('Unread')
+    expect(read?.text()).not.toContain('Unread')
+    w.unmount()
+  })
+
+  it('each section is named by its label', () => {
+    const { w } = mountList([1])
+    expect(w.find('section').attributes('aria-label')).toBe('Today')
     w.unmount()
   })
 })
