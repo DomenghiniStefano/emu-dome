@@ -38,9 +38,12 @@ export const DialogSize = {
 export type DialogSize = (typeof DialogSize)[keyof typeof DialogSize]
 
 /** The scrim over the page, holding the dialog: centred, on the phone at the bottom edge (on its
- * side centred again). Blurred `blur-dim`, on the phone `blur-veil`. */
+ * side centred again). Blurred `blur-dim`, on the phone `blur-veil`. One column as wide as the
+ * scrim (`grid-cols-1`, `minmax(0, 1fr)`): an `auto` column grew to the content's longest
+ * unbreakable line, so the sheet's `max-w-full` (bundle.css `.ed-dialog{max-width:100%}`) let it
+ * spill past the screen (#461). */
 export const dialogOverlayVariants = cva(
-  'fixed inset-0 z-dialog grid place-items-center overflow-hidden bg-scrim p-layout-margin backdrop-blur-dim touch:p-0 touch:backdrop-blur-veil',
+  'fixed inset-0 z-dialog grid grid-cols-1 place-items-center overflow-hidden bg-scrim p-layout-margin backdrop-blur-dim touch:p-0 touch:backdrop-blur-veil',
   {
     variants: {
       size: {
