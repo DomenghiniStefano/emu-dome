@@ -1504,6 +1504,8 @@
         : null,
     open_game: scenario.inGame
       ? {
+          // The game's identity, as `GameInfo.id` (the library's game of the same title).
+          id: "gba:01",
           title: "Pocket Quest Advance",
           console: "Game Boy Advance",
           consoleId: "gba",
@@ -1527,6 +1529,7 @@
       ? {
           startup_game: "C:/Games/Pocket Quest Advance.gba",
           open_game: {
+            id: "gba:01",
             title: "Pocket Quest Advance",
             console: "Game Boy Advance",
             consoleId: "gba",
@@ -2093,8 +2096,11 @@
         return next++;
       }
       if (cmd === "list_slots") return listSlots(args.count);
-      // A cheat switched, added or removed: saved as sent.
-      if (cmd === "cheats_set") return args.list;
+      // A cheat switched, added or removed: saved as sent, so the page opened again reads it.
+      if (cmd === "cheats_set") {
+        answers.cheats_get.cheats = JSON.parse(JSON.stringify(args.list));
+        return args.list;
+      }
       // A settings preset (E12's «Prestazioni massime»): it would turn the smoothing off.
       if (cmd === "settings_preset_plan" || cmd === "settings_preset_apply")
         return [{ key: "video.filter", from: "light", to: "none" }];
