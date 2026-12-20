@@ -951,7 +951,7 @@
     "pages": {
       "video": {
         "name": "Video",
-        "summary": "Dimensione dell’immagine, smussatura, finestra, scheda video"
+        "summary": "Come si vede il gioco sullo schermo"
       },
       "fx": {
         "name": "Effetti schermo",
@@ -959,7 +959,7 @@
       },
       "screens": {
         "name": "Schermi di DS e 3DS",
-        "summary": "Disposizione dei due schermi, spazio, rotazione"
+        "summary": "Come si dispongono i due schermi"
       },
       "audio": {
         "name": "Audio",
@@ -979,11 +979,11 @@
       },
       "touch": {
         "name": "Controlli touch",
-        "summary": "Disposizione, opacità, vibrazione"
+        "summary": "Disposizione, aspetto, vibrazione"
       },
       "general": {
         "name": "Generale",
-        "summary": "Lingua, tema, avvio, aggiornamenti"
+        "summary": "Aspetto, lingua, avvio"
       },
       "library": {
         "name": "Libreria",
@@ -995,7 +995,7 @@
       },
       "a11y": {
         "name": "Accessibilità",
-        "summary": "Testo, animazioni, trasparenza, colori"
+        "summary": "Testo, animazioni, colori per il daltonismo"
       },
       "presets": {
         "name": "Preimpostazioni",
@@ -1024,91 +1024,91 @@
     },
     "sections": {
       "video": {
-        "image": "IMMAGINE",
-        "window": "FINESTRA",
-        "gpu": "SCHEDA VIDEO DI QUESTO DISPOSITIVO",
-        "3d": "GIOCHI 3D (NINTENDO DS E 3DS)"
+        "image": "Immagine",
+        "window": "Finestra",
+        "gpu": "Scheda video di questo dispositivo",
+        "3d": "Giochi 3D (Nintendo DS e 3DS)"
       },
       "fx": {
-        "effect": "EFFETTO",
-        "adjust": "REGOLAZIONI DELL’EFFETTO"
+        "effect": "Effetto",
+        "adjust": "Regolazioni dell’effetto"
       },
       "screens": {
-        "layout": "DISPOSIZIONE",
-        "other": "ALTRO"
+        "layout": "Disposizione",
+        "other": "Altro"
       },
       "audio": {
-        "audio": "AUDIO",
-        "device": "QUESTO DISPOSITIVO"
+        "audio": "Audio",
+        "device": "Questo dispositivo"
       },
       "speed": {
-        "speed": "VELOCITÀ",
-        "ff": "AVANTI VELOCE E RALLENTATORE",
-        "rewind": "RIAVVOLGI"
+        "speed": "Velocità",
+        "ff": "Avanti veloce e rallentatore",
+        "rewind": "Riavvolgi"
       },
       "saves": {
-        "quick": "SALVATAGGI RAPIDI",
-        "ingame": "SALVATAGGIO DEL GIOCO",
-        "folder": "CARTELLA E SPAZIO"
+        "quick": "Salvataggi rapidi",
+        "ingame": "Salvataggio del gioco",
+        "folder": "Cartella e spazio"
       },
       "pad": {
-        "devices": "DISPOSITIVI COLLEGATI",
-        "buttons": "PULSANTI",
-        "shortcuts": "SCORCIATOIE",
-        "sticks": "STICK, GRILLETTI E VIBRAZIONE",
-        "menus": "MENU"
+        "devices": "Dispositivi collegati",
+        "buttons": "Pulsanti",
+        "shortcuts": "Scorciatoie",
+        "sticks": "Stick, grilletti e vibrazione",
+        "menus": "Menu"
       },
       "touch": {
-        "layout": "DISPOSIZIONE",
-        "behaviour": "COMPORTAMENTO"
+        "layout": "Disposizione",
+        "behaviour": "Comportamento"
       },
       "general": {
-        "look": "ASPETTO",
-        "behaviour": "COMPORTAMENTO"
+        "look": "Aspetto",
+        "behaviour": "Comportamento"
       },
       "library": {
-        "folders": "CARTELLE DEI GIOCHI",
-        "view": "VISUALIZZAZIONE"
+        "folders": "Cartelle dei giochi",
+        "view": "Visualizzazione"
       },
       "cloud": {
-        "account": "ACCOUNT",
-        "what": "COSA SINCRONIZZARE",
-        "when": "QUANDO"
+        "account": "Account",
+        "what": "Cosa sincronizzare",
+        "when": "Quando"
       },
       "a11y": {
-        "ui": "INTERFACCIA",
-        "game": "GIOCO"
+        "ui": "Interfaccia",
+        "game": "Gioco"
       },
       "presets": {
-        "ready": "PREIMPOSTAZIONI PRONTE",
-        "file": "FILE DI IMPOSTAZIONI"
+        "ready": "Preimpostazioni pronte",
+        "file": "File di impostazioni"
       },
       "bios": {
-        "gb": "GAME BOY E GAME BOY COLOR",
-        "gba": "GAME BOY ADVANCE",
-        "nds": "NINTENDO DS",
-        "3ds": "NINTENDO 3DS"
+        "gb": "Game Boy e Game Boy Color",
+        "gba": "Game Boy Advance",
+        "nds": "Nintendo DS",
+        "3ds": "Nintendo 3DS"
       },
       "consoles": {
-        "gb": "GAME BOY E GAME BOY COLOR",
-        "gba": "GAME BOY ADVANCE",
-        "nds": "NINTENDO DS",
-        "3ds": "NINTENDO 3DS"
+        "gb": "Game Boy e Game Boy Color",
+        "gba": "Game Boy Advance",
+        "nds": "Nintendo DS",
+        "3ds": "Nintendo 3DS"
       },
       "advanced": {
-        "perf": "PRESTAZIONI",
-        "mgba": "MGBA · GAME BOY E GAME BOY ADVANCE",
-        "melonds": "MELONDS DS · NINTENDO DS",
-        "azahar": "AZAHAR · NINTENDO 3DS",
-        "tools": "STRUMENTI AVANZATI"
+        "perf": "Prestazioni",
+        "mgba": "mGBA · Game Boy e Game Boy Advance",
+        "melonds": "melonDS DS · Nintendo DS",
+        "azahar": "Azahar · Nintendo 3DS",
+        "tools": "Strumenti avanzati"
       },
       "online": {
-        "online": "ONLINE"
+        "online": "Online"
       },
       "about": {
-        "app": "EMUDOME",
-        "engines": "MOTORI DI EMULAZIONE",
-        "help": "ASSISTENZA"
+        "app": "EmuDome",
+        "engines": "Motori di emulazione",
+        "help": "Assistenza"
       }
     },
     "video": {
@@ -2573,23 +2573,16 @@
   },
   "settingsUi": {
     "title": "Impostazioni",
-    "search": "Cerca un’impostazione",
     "searchPlaceholder": "Cerca nelle impostazioni",
     "categories": "Categorie delle impostazioni",
-    "scopeTitle": "Stai cambiando le impostazioni di:",
-    "scopeRegion": "A quali giochi si applicano le modifiche",
     "onlyChanged": "Mostra solo le impostazioni modificate",
     "scope": {
       "global": "Tutti i giochi",
-      "globalSub": "Il valore di partenza per ogni gioco",
       "console": "Giochi {console}",
-      "consoleSub": "Solo i giochi {short}. Vince su «Tutti i giochi»",
       "globalLine": "Console e giochi con un valore proprio lo tengono.",
       "consoleLine": "Cambi solo i giochi {console}.",
-      "gameLine": "Cambi solo «{title}».",
-      "consolePick": "Scegli la console"
+      "gameLine": "Cambi solo «{title}»."
     },
-    "appWide": "Queste impostazioni valgono per tutta l’app, non per un singolo gioco.",
     "changed": "Modificato",
     "changedSr": "(modificata)",
     "sameAs": "Come in «{level}»",
@@ -2603,17 +2596,6 @@
     "lockedScoped": "Si imposta per una console o per un gioco: scegli un livello in alto.",
     "lockedForConsole": "Si imposta solo per una console: scegli la console in alto.",
     "lockedForGame": "Si imposta solo per un gioco: scegli «Solo questo gioco» in alto, o apri le impostazioni dalla scheda del gioco.",
-    "lockedNote": "Le voci in grigio valgono per tutti i giochi: per cambiarle scegli «Tutti i giochi».",
-    "lockedNoteConsole": "Le voci «Solo per una console» si impostano per console: scegli una console in alto.",
-    "lockedNoteScoped": "Le voci «Console o gioco» si impostano per console o per gioco: scegli un livello in alto.",
-    "lockedNoteGame": "Le voci «Solo per un gioco» si impostano per un gioco: scegli «Solo questo gioco» in alto.",
-    "lockedNoteOpenGame": "Le voci «Solo per un gioco» si impostano da un gioco: apri un gioco e cambiale dal suo menu rapido.",
-    "lockTag": {
-      "global": "Tutti i giochi",
-      "scoped": "Console o gioco",
-      "forConsole": "Solo per una console",
-      "forGame": "Solo per un gioco"
-    },
     "lockedPhone": "Solo su questo telefono.",
     "lockedDesktop": "Solo su questo computer.",
     "lockedNeedsNative": "Richiede il metodo di visualizzazione Accelerato: sceglilo nel menu rapido, in «Schermi e immagine».",
@@ -2652,7 +2634,6 @@
     "choose": "Scegli",
     "none": "Nessuno",
     "done": "Fatto",
-    "openControls": "Apri Controller e tastiera",
     "levelWord": {
       "global": "«Tutti i giochi»",
       "console": "«Giochi di una console»",

@@ -951,7 +951,7 @@
     "pages": {
       "video": {
         "name": "Video",
-        "summary": "Image size, smoothing, window, graphics card"
+        "summary": "How the game looks on the screen"
       },
       "fx": {
         "name": "Screen effects",
@@ -959,7 +959,7 @@
       },
       "screens": {
         "name": "DS and 3DS screens",
-        "summary": "Layout of the two screens, gap, rotation"
+        "summary": "How the two screens are laid out"
       },
       "audio": {
         "name": "Audio",
@@ -979,11 +979,11 @@
       },
       "touch": {
         "name": "Touch controls",
-        "summary": "Layout, opacity, vibration"
+        "summary": "Layout, look, vibration"
       },
       "general": {
         "name": "General",
-        "summary": "Language, theme, startup, updates"
+        "summary": "Appearance, language, startup"
       },
       "library": {
         "name": "Library",
@@ -995,7 +995,7 @@
       },
       "a11y": {
         "name": "Accessibility",
-        "summary": "Text, animations, transparency, colours"
+        "summary": "Text, animations, colours for colour blindness"
       },
       "presets": {
         "name": "Presets",
@@ -1024,91 +1024,91 @@
     },
     "sections": {
       "video": {
-        "image": "IMAGE",
-        "window": "WINDOW",
-        "gpu": "GRAPHICS CARD OF THIS DEVICE",
-        "3d": "3D GAMES (NINTENDO DS AND 3DS)"
+        "image": "Image",
+        "window": "Window",
+        "gpu": "Graphics card of this device",
+        "3d": "3D games (Nintendo DS and 3DS)"
       },
       "fx": {
-        "effect": "EFFECT",
-        "adjust": "EFFECT ADJUSTMENTS"
+        "effect": "Effect",
+        "adjust": "Effect adjustments"
       },
       "screens": {
-        "layout": "LAYOUT",
-        "other": "OTHER"
+        "layout": "Layout",
+        "other": "Other"
       },
       "audio": {
-        "audio": "AUDIO",
-        "device": "THIS DEVICE"
+        "audio": "Audio",
+        "device": "This device"
       },
       "speed": {
-        "speed": "SPEED",
-        "ff": "FAST FORWARD AND SLOW MOTION",
-        "rewind": "REWIND"
+        "speed": "Speed",
+        "ff": "Fast forward and slow motion",
+        "rewind": "Rewind"
       },
       "saves": {
-        "quick": "QUICK SAVES",
-        "ingame": "IN-GAME SAVE",
-        "folder": "FOLDER AND STORAGE"
+        "quick": "Quick saves",
+        "ingame": "In-game save",
+        "folder": "Folder and storage"
       },
       "pad": {
-        "devices": "CONNECTED DEVICES",
-        "buttons": "BUTTONS",
-        "shortcuts": "SHORTCUTS",
-        "sticks": "STICKS, TRIGGERS AND VIBRATION",
-        "menus": "MENUS"
+        "devices": "Connected devices",
+        "buttons": "Buttons",
+        "shortcuts": "Shortcuts",
+        "sticks": "Sticks, triggers and vibration",
+        "menus": "Menus"
       },
       "touch": {
-        "layout": "LAYOUT",
-        "behaviour": "BEHAVIOUR"
+        "layout": "Layout",
+        "behaviour": "Behaviour"
       },
       "general": {
-        "look": "APPEARANCE",
-        "behaviour": "BEHAVIOUR"
+        "look": "Appearance",
+        "behaviour": "Behaviour"
       },
       "library": {
-        "folders": "GAME FOLDERS",
-        "view": "DISPLAY"
+        "folders": "Game folders",
+        "view": "Display"
       },
       "cloud": {
-        "account": "ACCOUNT",
-        "what": "WHAT TO SYNC",
-        "when": "WHEN"
+        "account": "Account",
+        "what": "What to sync",
+        "when": "When"
       },
       "a11y": {
-        "ui": "INTERFACE",
-        "game": "GAME"
+        "ui": "Interface",
+        "game": "Game"
       },
       "presets": {
-        "ready": "READY-MADE PRESETS",
-        "file": "SETTINGS FILE"
+        "ready": "Ready-made presets",
+        "file": "Settings file"
       },
       "bios": {
-        "gb": "GAME BOY AND GAME BOY COLOR",
-        "gba": "GAME BOY ADVANCE",
-        "nds": "NINTENDO DS",
-        "3ds": "NINTENDO 3DS"
+        "gb": "Game Boy and Game Boy Color",
+        "gba": "Game Boy Advance",
+        "nds": "Nintendo DS",
+        "3ds": "Nintendo 3DS"
       },
       "consoles": {
-        "gb": "GAME BOY AND GAME BOY COLOR",
-        "gba": "GAME BOY ADVANCE",
-        "nds": "NINTENDO DS",
-        "3ds": "NINTENDO 3DS"
+        "gb": "Game Boy and Game Boy Color",
+        "gba": "Game Boy Advance",
+        "nds": "Nintendo DS",
+        "3ds": "Nintendo 3DS"
       },
       "advanced": {
-        "perf": "PERFORMANCE",
-        "mgba": "MGBA · GAME BOY AND GAME BOY ADVANCE",
-        "melonds": "MELONDS DS · NINTENDO DS",
-        "azahar": "AZAHAR · NINTENDO 3DS",
-        "tools": "ADVANCED TOOLS"
+        "perf": "Performance",
+        "mgba": "mGBA · Game Boy and Game Boy Advance",
+        "melonds": "melonDS DS · Nintendo DS",
+        "azahar": "Azahar · Nintendo 3DS",
+        "tools": "Advanced tools"
       },
       "online": {
-        "online": "ONLINE"
+        "online": "Online"
       },
       "about": {
-        "app": "EMUDOME",
-        "engines": "EMULATION ENGINES",
-        "help": "SUPPORT"
+        "app": "EmuDome",
+        "engines": "Emulation engines",
+        "help": "Support"
       }
     },
     "video": {
@@ -2573,23 +2573,16 @@
   },
   "settingsUi": {
     "title": "Settings",
-    "search": "Search for a setting",
     "searchPlaceholder": "Search the settings",
     "categories": "Settings categories",
-    "scopeTitle": "You’re changing settings for:",
-    "scopeRegion": "Which games the changes apply to",
     "onlyChanged": "Show only changed settings",
     "scope": {
       "global": "All games",
-      "globalSub": "The starting value for every game",
       "console": "{console} games",
-      "consoleSub": "Only {short} games. Wins over “All games”",
       "globalLine": "Consoles and games with a value of their own keep it.",
       "consoleLine": "You change only {console} games.",
-      "gameLine": "You change only “{title}”.",
-      "consolePick": "Choose the console"
+      "gameLine": "You change only “{title}”."
     },
-    "appWide": "These settings apply to the whole app, not to a single game.",
     "changed": "Changed",
     "changedSr": "(changed)",
     "sameAs": "Same as “{level}”",
@@ -2603,17 +2596,6 @@
     "lockedScoped": "It is set per console or per game: choose a level at the top.",
     "lockedForConsole": "It is set per console only: choose the console at the top.",
     "lockedForGame": "It is set per game only: choose “This game only” at the top, or open the settings from the game’s details.",
-    "lockedNote": "Greyed-out items apply to all games: to change them, choose “All games”.",
-    "lockedNoteConsole": "“One console only” items are set per console: choose a console at the top.",
-    "lockedNoteScoped": "“Console or game” items are set per console or per game: choose a level at the top.",
-    "lockedNoteGame": "“One game only” items are set for a game: choose “This game only” at the top.",
-    "lockedNoteOpenGame": "“One game only” items are set from a game: open a game and change them from its quick menu.",
-    "lockTag": {
-      "global": "All games",
-      "scoped": "Console or game",
-      "forConsole": "One console only",
-      "forGame": "One game only"
-    },
     "lockedPhone": "Only on this phone.",
     "lockedDesktop": "Only on this computer.",
     "lockedNeedsNative": "Needs the Accelerated display method: choose it in the quick menu, under “Screens and picture”.",
@@ -2652,7 +2634,6 @@
     "choose": "Choose",
     "none": "None",
     "done": "Done",
-    "openControls": "Open Controller and keyboard",
     "levelWord": {
       "global": "“All games”",
       "console": "“Games of one console”",
