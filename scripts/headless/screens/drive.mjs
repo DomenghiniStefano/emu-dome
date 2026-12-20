@@ -1259,6 +1259,41 @@ SCENARIOS["phone-update"] = {
   mock: { lang: "it", update: true, device: "phone" },
   steps: [],
 };
+// Ridisegno 27: every frame of the card (X01, X02, X03, X06) in the three themes, desk and phone:
+// `r27-<screen>-<theme>-<desk|phone>`; TV: `r27-<screen>-tv` (the search opened by Y, its nav
+// action; TV has no bell in its bar).
+const R27 = {
+  results: { mock: { search: true }, steps: [openSearch, typeQuery("schermi")] },
+  none: { mock: { search: true }, steps: [openSearch, typeQuery("qwxz")] },
+  bell: { mock: { notifications: true }, steps: [openBell] },
+  banner: { mock: { notifications: true }, steps: [arriving] },
+  update: { mock: { update: true }, steps: [] },
+};
+for (const [screen, s] of Object.entries(R27)) {
+  for (const theme of THEMES) {
+    SCENARIOS[`r27-${screen}-${theme}-desk`] = {
+      steps: s.steps,
+      mock: { ...s.mock, theme, lang: "it" },
+      width: 1280,
+      height: 800,
+    };
+    SCENARIOS[`r27-${screen}-${theme}-phone`] = {
+      steps: s.steps,
+      mock: { ...s.mock, theme, lang: "it", device: "phone" },
+      touch: true,
+      width: 360,
+      height: 780,
+    };
+  }
+  if (screen === "bell") continue;
+  SCENARIOS[`r27-${screen}-tv`] = {
+    steps: s.steps.map((step) => (step === openSearch ? nav("search") : step)),
+    mock: { ...s.mock, ui: "tv", pads: true, theme: "dark", lang: "it" },
+    tv: true,
+    width: 1920,
+    height: 1080,
+  };
+}
 
 // Google Drive sync (#31, #190): the Cloud section signed out / not configured / signed in (the
 // games «Questo dispositivo» and «Su cloud», filtered), a conflict and G04, offline (E07), G05,
@@ -1504,6 +1539,28 @@ for (const [density, mock, width, height] of [
     mock: { cloud: "in", lang: "it", ...mock },
     steps: [toCloud, ...TABS5.map(walkStep)],
     stepMs: 200,
+    width,
+    height,
+  };
+  // Ridisegno 27: the controller through the search (opened by its nav action, Y; in TV the
+  // on-screen keyboard first) and through the bell's panel (the phone's sheet).
+  const touch = density === "phone" || density === "side";
+  // As walkStep, with the row's title before the control's name (the rows' «×» share one name).
+  const rowStep = (a) =>
+    `(async () => { window.__emit('emu://nav', { action: '${a}' }); await new Promise(r => setTimeout(r, 300)); const e = document.activeElement; const row = e?.closest('[data-slot=ed-item]')?.querySelector('[data-slot=ed-item__title]')?.textContent?.trim().slice(0, 24); (window.__walk ??= []).push('${a}>' + (row ? row + ' / ' : '') + (e?.getAttribute('aria-label') || e?.textContent?.trim().replace(/\\s+/g, ' ').slice(0, 32) || e?.tagName)); })()`;
+  SCENARIOS[`r27-walk-search-${density}`] = {
+    mock: { search: true, lang: "it", ...mock },
+    steps: [nav("search"), ...["down", "down", "right", "confirm", "down", "down", "down", "up", "back", "back"].map(walkStep)],
+    stepMs: 200,
+    touch,
+    width,
+    height,
+  };
+  SCENARIOS[`r27-walk-bell-${density}`] = {
+    mock: { notifications: true, lang: "it", ...mock },
+    steps: [openBell, ...["down", "down", "right", "right", "down", "down", "down", "down", "up", "back"].map(rowStep)],
+    stepMs: 200,
+    touch,
     width,
     height,
   };

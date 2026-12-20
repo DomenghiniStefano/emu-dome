@@ -26,6 +26,7 @@ import { rowVisible, shownOn } from '@/components/settings/settingsPage'
 import { useSettingsValues } from '@/components/settings/useSettingsValues'
 import { useKeyboardKeys } from '@/composables/useKeyboardKeys'
 import { useErrorSink } from '@/composables/useToasts'
+import { uiMode } from '@/composables/useUiMode'
 import { playTimeLabel } from '@/i18n/labels'
 import { useSay, type Message } from '@/i18n/message'
 import { hotkeyName, keyName, posName } from '@/lib/controls'
@@ -37,8 +38,8 @@ import { search, type Candidate, type Results } from './search'
 import { actionReason, gameReason, settingReason, type SearchContext } from './searchContext'
 
 /** An action: its name, its shortcut as keys (frames r06-x01: the keyboard's key where a
- * keyboard is there and has one, «F1», else the controller's combo, «L3» «R»; none when it has
- * neither), and why it cannot run here (null: it can). */
+ * keyboard is there and has one, «F1», else (and always in TV, r06-x01-t) the controller's combo,
+ * «L3» «R»; none when it has neither), and why it cannot run here (null: it can). */
 export interface ActionItem {
   kind: 'action'
   id: KeyAction
@@ -109,7 +110,8 @@ export function useSearchSources(context: () => SearchContext) {
     const here = context()
     const key = (action: KeyAction) => {
       const k = KEYBOARD_SHORTCUTS.find(s => s.action === action && s.status !== 'later')
-      return k && keyboardKeys.value ? [keyName(k.code)] : null
+      // TV: the controller's combo (frame r06-x01-t), the keyboard being out of reach on the sofa.
+      return k && keyboardKeys.value && !uiMode.tv ? [keyName(k.code)] : null
     }
     const fromPad: ActionItem[] = combos.value
       .filter(c => c.status !== 'later')
