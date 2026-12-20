@@ -6,7 +6,7 @@
 // takes the focus. PresetConfirmDialog connects it to Rust; the Kit shows it with made-up rows.
 // `escapeCloses`: outside the game Escape is the safe exit too; in the game Escape keeps its
 // meaning (the quick menu), as FlowDialog says.
-import { computed } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { Check } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import type { Preset } from '@/emu'
@@ -28,6 +28,13 @@ const { t, te } = useI18n()
 const name = computed(() => presetName(props.preset, { t, te }))
 /** Nothing to change: no «Applica», the way out takes the focus. */
 const nothing = computed(() => props.rows !== null && props.rows.length === 0)
+
+// The plan arrives empty after the view opened: «Applica», which held the focus, goes away, so the
+// focus moves to the way out instead of falling out of the dialog (items 13, 53).
+const closeButton = useTemplateRef<{ $el: HTMLElement }>('closeButton')
+watch(nothing, now => {
+  if (now) void nextTick(() => closeButton.value?.$el.focus())
+})
 </script>
 
 <template>
@@ -48,6 +55,7 @@ const nothing = computed(() => props.rows !== null && props.rows.length === 0)
     </template>
     <template #actions>
       <Button
+        ref="closeButton"
         :variant="ButtonVariant.Soft"
         :size="ButtonSize.Medium"
         :disabled="busy"
