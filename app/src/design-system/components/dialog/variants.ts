@@ -2,8 +2,9 @@ import type { VariantProps } from 'class-variance-authority'
 import { cva } from 'class-variance-authority'
 
 // Kit «Dialog» (DS v2, v2.1, v2.2): a question or a notice that stops everything until it is
-// answered. One component, three looks by the density around it, never by a prop: a window on the
-// desktop, a sheet from the bottom on the phone, a centred panel in TV. Opaque (`surface-high`,
+// answered. One component, its look by the density around it, never by a prop: a window on the
+// desktop, a sheet from the bottom on the phone (on its side the 480 landscape window, Dialog.vue),
+// a centred panel in TV. Opaque (`surface-high`,
 // the phone's sheet `surface-sheet`), radius 28, padding 24 (TV 32); its Medium buttons take the
 // overlay's ink veil (`data-surface`, lib/surface.ts) and a List in it is one level higher
 // (`surface-highest`, list/variants.ts reads `data-slot="ed-dialog"`).

@@ -666,7 +666,8 @@ written as clean code. `docs/frontend-conventions.md` is the full reference.
   by component name) takes the arrows along its axis and Enter; a controller step is sent to it as that key; at its
   ends nav.ts moves spatially. Select, Dialog, Popover and DropdownMenu take B while open; a menu item owns Enter
   (its arrows stay nav.ts's, inside the menu's scope); entering a radio group lands on its chosen radio, a row of tabs on its selected tab.
-  Tested in Vitest (`design-system-legacy/components/nav.test.ts`) and in a real browser (`scripts/headless/kit-nav.mjs`).
+  Tested in Vitest (`design-system-legacy/components/nav.test.ts`; the tab rule in
+  `design-system/components/tabs/tabs.test.ts`) and in a real browser (`scripts/headless/kit-nav.mjs`).
 - **Kit page** (`app/src/design-system/kit/`, `#kit`, development only, not in the build): the foundations and every
   component of the new design system in the theme, accent and density chosen at its top, to compare with the Kit's
   cards (`scripts/headless/compare-design.mjs` puts a card or a Screens frame beside it at one size). Each section is

@@ -4,6 +4,8 @@ import { BANNER_LIVE, BannerTone } from './variants'
 // and a live region inserted with its content is not read. So the page has one region, always
 // there (made when the design system loads), and each shown Banner keeps one line in it: its line
 // added when it appears or its words change (read), removed when it goes (#461).
+// Limit: the region is a child of <body>, and a modal Dialog (Reka) hides the rest of <body> from
+// screen readers while it is open: no Banner is read then, inside the Dialog or behind it.
 let live: HTMLElement | null = null
 /** The banners' live region, made again if something took it out of the page (a test's cleanup). */
 export function bannerRegion(): HTMLElement {
