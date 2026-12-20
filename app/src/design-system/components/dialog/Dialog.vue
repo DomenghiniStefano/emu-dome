@@ -16,10 +16,10 @@
 //
 // Ridisegno 17: `overGame`, a Dialog over the game: Esc opens the quick menu there, and a stray
 // press on the scrim never chooses, so neither closes the Dialog (B and the × still do).
-import { ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot } from 'reka-ui'
 import type { NoteTone } from '@/design-system/components/field'
-import { FOCUSABLE, INITIAL_FOCUS } from '@/design-system/components/overlay'
+import { FOCUSABLE, INITIAL_FOCUS, onSide } from '@/design-system/components/overlay'
 import type { DialogAction } from './dialog'
 import { InitialFocus } from './dialog'
 import DialogPanel from './DialogPanel.vue'
@@ -46,6 +46,29 @@ const props = withDefaults(
 const open = defineModel<boolean>('open', { required: true })
 /** `closed`: gone and the focus given back (what a Menu waits for before an item's Dialog). */
 const emit = defineEmits<{ exit: []; closed: [] }>()
+
+// On the phone on its side every Dialog is the landscape window (Kit bundle.css «Foglio del
+// telefono in orizzontale (C3, D9, SPEC §4.3): Dialog da 480 centrato, raggio 28, senza maniglia,
+// azioni in riga»), whatever its size: a sheet there left the body ~118 px (#461). While it is
+// open it follows the phone turning: the sheet upright, the window on its side.
+const sideways = ref(false)
+let turning: MediaQueryList | null = null
+const follow = () => (sideways.value = onSide(document.body))
+function listen(on: boolean) {
+  turning?.removeEventListener('change', follow)
+  turning = on ? window.matchMedia('(orientation: landscape)') : null
+  turning?.addEventListener('change', follow)
+}
+watch(
+  open,
+  now => {
+    if (now) follow()
+    listen(now)
+  },
+  { flush: 'sync', immediate: true },
+)
+onBeforeUnmount(() => listen(false))
+const shown = computed(() => (sideways.value ? DialogSize.Landscape : props.size))
 
 function exit() {
   if (props.locked) return
@@ -95,7 +118,7 @@ function onClose(e: Event) {
 <template>
   <DialogRoot v-model:open="open">
     <DialogPortal>
-      <DialogOverlay data-slot="ed-scrim" :class="dialogOverlayVariants({ size })">
+      <DialogOverlay data-slot="ed-scrim" :class="dialogOverlayVariants({ size: shown })">
         <DialogContent
           as-child
           :role="tone === DialogTone.Neutral ? 'dialog' : 'alertdialog'"
@@ -113,7 +136,7 @@ function onClose(e: Event) {
             :meta
             :tone
             :icon
-            :size
+            :size="shown"
             :locked
             :actions
             :stack
