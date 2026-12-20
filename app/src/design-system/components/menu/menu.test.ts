@@ -220,7 +220,16 @@ describe('Menu on the phone and in TV', () => {
     await settle()
     const panel = document.querySelector('[role="menu"]')!
     expect(panel.lastElementChild?.textContent?.trim()).toBe(why)
-    expect(panel.lastElementChild?.getAttribute('role')).toBe('none')
+    // The menu names the note as its description (a menu's own children are its items).
+    const described = panel.getAttribute('aria-describedby')
+    expect(described && document.getElementById(described)?.textContent?.trim()).toBe(why)
+  })
+
+  it('a menu with no note has no description', async () => {
+    const { trigger } = await screen()
+    trigger.click()
+    await settle()
+    expect(document.querySelector('[role="menu"]')!.hasAttribute('aria-describedby')).toBe(false)
   })
 
   it('a note says why items are missing: on the phone the note of the sheet', async () => {
