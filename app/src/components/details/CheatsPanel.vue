@@ -42,7 +42,7 @@ const toasts = useToasts()
 // quick menu's narrow sheet and side panel they overran the row and the codes broke on every
 // word).
 const { touchDensity } = useDeviceLayout()
-const rowLayout = computed(() => (touchDensity.value ? SettingLayout.Beside : SettingLayout.Keep))
+const rowLayout = computed(() => (touchDensity.value ? SettingLayout.Under : SettingLayout.Keep))
 
 const supported = ref(true)
 const lead = computed(() =>
