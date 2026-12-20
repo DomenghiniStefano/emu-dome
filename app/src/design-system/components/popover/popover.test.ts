@@ -3,7 +3,7 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { RotateCcw } from '@lucide/vue'
 import { dispatchNav, useNavScope } from '@/nav'
-import { place, track, useNavHarness } from '@/design-system/components/navHarness'
+import { nextMillisecond, place, track, useNavHarness } from '@/design-system/components/navHarness'
 import { Button } from '@/design-system/components/button'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
 import { Switch } from '@/design-system/components/switch'
@@ -74,6 +74,9 @@ async function screen(body?: () => unknown) {
     ),
   )
   await settle()
+  // Vue drops the trigger's click when Button's capture guard runs first in the millisecond the
+  // trigger's handler was attached (`e._vts <= invoker.attached`): the panel then never opened.
+  nextMillisecond()
   const trigger = button('Ordina')!
   trigger.focus()
   return { open, reset, screenBack, trigger }

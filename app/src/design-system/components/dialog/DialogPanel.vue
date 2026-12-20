@@ -10,10 +10,10 @@
 // - `note`: tied to every unavailable action with `aria-describedby`.
 // - `thumb` slot: the phone's cover in the head (a Menu's game).
 // The ×, and the handle the phone's sheet is dragged away by, say `exit`.
-// shortcut: the phone's order is read from the density around it at mount; a density changing
-// while a dialog is open keeps the order it had, until it opens again.
+// shortcut: the phone's density around it is read at mount; a density changing while a dialog is
+// open keeps the order it had, until it opens again (the phone turning is followed: `size`).
 import type { HTMLAttributes } from 'vue'
-import { computed, onMounted, ref, useId, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { CircleX, TriangleAlert, X } from '@lucide/vue'
 import { injectDialogRootContext } from 'reka-ui'
 import { useNavScope } from '@/nav'
@@ -90,9 +90,18 @@ const toneIcon = computed(() =>
 
 const root = useTemplateRef<HTMLElement>('root')
 const landscape = computed(() => props.size === DialogSize.Landscape)
-const sheet = ref(false)
+const phone = ref(false)
 onMounted(() => {
-  sheet.value = !landscape.value && onPhone(root.value)
+  phone.value = onPhone(root.value)
+})
+// The sheet's order changes when the phone turns (Dialog follows it): the focused action keeps
+// the focus across the move (a moved element can lose it).
+const sheet = computed(() => !landscape.value && phone.value)
+watch(sheet, () => {
+  const had = document.activeElement
+  void nextTick(() => {
+    if (had instanceof HTMLElement && had.isConnected && document.activeElement !== had) had.focus()
+  })
 })
 const ordered = computed(() => orderActions(props.actions, sheet.value))
 const initial = computed(() => initialAction(props.actions))

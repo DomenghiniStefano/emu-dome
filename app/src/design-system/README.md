@@ -242,13 +242,20 @@ From `app/`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format`; from the
 <!-- Ridisegno 05 -->
 ## Overlays (Trello «Ridisegno 05»)
 
-- `components/dialog/`: Dialog (on Reka; a window, the phone's sheet, the TV panel by the density),
+- `components/dialog/`: Dialog (on Reka; a window, the phone's sheet, the TV panel by the density; on the
+  phone on its side the 480 landscape window, following the phone as it turns while open, #461),
   DialogPanel (its panel, drawn at rest in the Kit), ImagePick / ImagePickOption / ImagePickAdd (the image
   choice).
 - `components/menu/`: Menu (anchored on the desktop, a Dialog on the phone and in TV), MenuPanel, MenuItem,
   MenuSeparator. `components/popover/`: Popover, PopoverPanel, GroupLabel.
 - `components/snackbar/`: Snackbar and SnackbarHost (one at a time, its queue in `snackbar.ts`).
 - `components/overlay.ts`: what they share (where they open, read at each opening; the first focus).
+- `components/banner/` (#461): Banner and BannerStack. A Banner has no live role of its own (one shown with
+  `v-if` would arrive with its words and not be read): the page has one live region, `ed-banners__live`
+  (`banner.ts`, made when the design system loads, `aria-atomic="false"`, additions only), where each Banner
+  shown keeps one line, added when it appears or its words change, removed when it goes. Not read: the Status
+  layout, a Banner under `aria-hidden` or with `role="none"` / `presentation`. Limit: while a modal Dialog is
+  open the region is hidden with the rest of the page, so no Banner is read then.
 
 <!-- Ridisegno 07 -->
 ## Settings components (Trello «Ridisegno 07»)

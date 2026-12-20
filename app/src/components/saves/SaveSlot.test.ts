@@ -45,7 +45,7 @@ const quick = { slot: 2, size: 10, savedAt: 1, thumbUrl: null, outdated: false }
 async function slot() {
   const onDeleted = vi.fn()
   i18n.global.locale.value = 'en'
-  await scope(() => [h(SaveSlot, { game, quick, device: 'desk', landscape: false, onDeleted })])
+  await scope(() => [h(SaveSlot, { game, quick, device: 'desk', onDeleted })])
   const more = document.querySelector<HTMLElement>('button[aria-haspopup="menu"]')!
   return { onDeleted, more }
 }
