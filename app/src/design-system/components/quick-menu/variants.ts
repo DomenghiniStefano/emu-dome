@@ -49,9 +49,11 @@ export const quickMenuVariants = cva(
         // The quick settings and the choice rows four per row (1351, 1357).
         [QuickMenuForm.Bottom]:
           'w-qm-bottom **:data-[slot=ed-qset]:grid-cols-4 **:data-[slot=ed-choicerows]:grid-cols-4',
-        // Ridisegno 19 (E12): no `overflow:hidden` (bundle.css 1906), which cut the pages off under
-        // the foot once the Banner is there; the panel scrolls, as the Kit says (QuickMenu README
-        // «TV»: «I blocchi del pannello non si schiacciano: scorre il pannello»).
+        // Ridisegno 19 (E12): no `overflow:hidden` (bundle.css 1906, `[data-layout="tv"]
+        // .ed-qm--wide{...;overflow:hidden;...}`), which cut the pages off under the foot once the
+        // Banner is there; the panel scrolls, as the Kit also says: bundle.css 1341 «QuickMenu · i
+        // blocchi del pannello non si schiacciano: scorre il pannello» and the QuickMenu README
+        // «TV» line 62 («I blocchi del pannello non si schiacciano: scorre il pannello»).
         [QuickMenuForm.Wide]: 'w-(--d-qm-w) tv:w-qm-wide tv:max-h-full',
       },
     },
