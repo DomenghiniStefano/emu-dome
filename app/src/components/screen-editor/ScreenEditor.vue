@@ -30,6 +30,7 @@ import {
   keepPanelSide,
   other,
   panelSide,
+  percent,
   type EditorScreen,
   type PanelExtent,
   type PanelSide,
@@ -45,7 +46,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ close: [] }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 /** Followed while the editor is open (a phone turned, a window resized): the panel's form. */
 const { touchDensity, phone } = useDeviceLayout()
 const root = ref<HTMLElement | null>(null)
@@ -148,6 +149,12 @@ const scopeName = computed(() =>
   props.scope?.level === 'game' ? t('screenEditor.thisGame') : consoleScope.value,
 )
 const label = computed(() => t('screenEditor.label', { console: t(`console.${props.console}`) }))
+/** The chosen screen's width for the folded row, as the panel's fields write it. */
+const widthText = computed(() =>
+  new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(
+    percent(current.value?.w ?? 0),
+  ),
+)
 /** Where the panel stands: the phone upright the whole width at the top, else down one side. */
 const panelPlace = computed(() =>
   phone.value
@@ -219,6 +226,8 @@ const fade = computed(() => (dragging.value ? 'pointer-events-none opacity-0' : 
         :class="fade"
       >
         <EditorFolded
+          :screen-name="screenName"
+          :width="widthText"
           :busy="busy"
           :can-save="canSave"
           @expand="editor.toggleCollapsed"

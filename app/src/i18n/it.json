@@ -3430,6 +3430,7 @@
     "save": "Salva",
     "collapse": "Riduci",
     "expand": "Mostra le opzioni",
+    "width": "{n}% di larghezza",
     "hint": {
       "pick": "Scegli lo schermo",
       "move": "Sposta",
