@@ -1194,12 +1194,13 @@ async function page() {
 // palette before typing, with results, with none (X02), a setting opened from it (its row lit,
 // animations frozen on the lit frame), the bell's panel; dark at both sizes, light at the small
 // one, and the phone (magnifier, full-width palette).
-const openSearch = `document.querySelector('header button').click()`;
+// Ridisegno 27: the desk's field (Ctrl K) or the phone's lens in the shell's bar.
+const openSearch = `(document.querySelector('[aria-keyshortcuts="Control+K"]') ?? [...document.querySelectorAll('button[aria-haspopup=dialog]')].find(b => /^(Cerca|Search)$/.test(b.getAttribute('aria-label') ?? ''))).click()`;
 const typeQuery = (q) =>
   `(() => { const i = document.querySelector('[role=dialog] input'); if (!i) return false; i.value = ${JSON.stringify(q)}; i.dispatchEvent(new Event('input', { bubbles: true })) })()`;
 // Taken by the field (cancelled), so `dispatchEvent` answers false: the step answers true.
 const enterInQuery = `(document.querySelector('[role=dialog] input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true })), true)`;
-const openBell = `document.querySelector('header button[aria-label*="otifich"]').click()`;
+const openBell = `document.querySelector('button[aria-label*="otifich"]').click()`;
 const SEARCH = {
   topbar: { steps: [] },
   open: { steps: [openSearch] },
@@ -1252,6 +1253,91 @@ SCENARIOS["notice-bell-todo"] = {
 SCENARIOS["notice-phone"] = { ...NOTICE_PHONE, steps: [openBell] };
 SCENARIOS["notice-banner"] = { ...NOTICE_DESK, steps: [arriving] };
 SCENARIOS["notice-banner-phone"] = { ...NOTICE_PHONE, steps: [arriving] };
+// Ridisegno 27: X06 on the phone, its Dialog (the desk's Banner is `desk-update`, TV `tv-update`).
+SCENARIOS["phone-update"] = {
+  ...NOTICE_PHONE,
+  mock: { lang: "it", update: true, device: "phone" },
+  steps: [],
+};
+// Ridisegno 27: the phone's swipe to remove, with a finger's real touch events: the bell's sheet,
+// then the first row dragged 200 px to the left in 20 moves. The mock answers the removal without
+// changing its list: the proof is `notifications_remove` among the calls printed. `-up`: the same
+// drag upwards (a scroll, no removal).
+SCENARIOS["r27-swipe-phone"] = {
+  ...NOTICE_PHONE,
+  steps: [openBell, { swipe: "[role=dialog] [data-slot=ed-item]", dx: -200 }],
+};
+// The control: the same drag with the rows' `touch-pan-y` taken away (the browser takes the drag).
+SCENARIOS["r27-swipe-nopan-phone"] = {
+  ...NOTICE_PHONE,
+  steps: [
+    openBell,
+    `(document.querySelectorAll('[role=dialog] [data-slot=ed-item]').forEach(e => e.classList.remove('touch-pan-y')), true)`,
+    { swipe: "[role=dialog] [data-slot=ed-item]", dx: -200 },
+  ],
+};
+// In game: a notice arriving and a toast (a controller gone) at the same moment: one host, one
+// after the other, never drawn on each other.
+SCENARIOS["r27-game-notice"] = {
+  mock: { game: true, notifications: true, lang: "it" },
+  steps: [arriving, padGone],
+  stepMs: 200,
+};
+SCENARIOS["r27-game-notice-alone"] = {
+  mock: { game: true, notifications: true, lang: "it" },
+  steps: [arriving],
+  stepMs: 200,
+  width: 1280,
+  height: 800,
+};
+// The sheet with a long one-line text (written into the first row's title and line): it stays
+// 360 wide, the texts ellipsed. PROBE the dialog's and the page's widths.
+SCENARIOS["r27-long-phone"] = {
+  ...NOTICE_PHONE,
+  steps: [
+    openBell,
+    `(document.querySelector('[role=dialog] [data-slot=ed-item]').querySelectorAll('span, p').forEach(e => { if (!e.children.length && e.textContent.trim().length > 8) e.textContent = 'Salvataggi non caricati per Pocket Quest Advance Deluxe Edition: Drive non ha risposto in tempo, riprova più tardi da questa schermata' }), true)`,
+  ],
+};
+SCENARIOS["r27-swipe-up-phone"] = {
+  ...NOTICE_PHONE,
+  steps: [openBell, { swipe: "[role=dialog] [data-slot=ed-item]", dy: -200 }],
+};
+// Ridisegno 27: every frame of the card (X01, X02, X03, X06) in the three themes, desk and phone:
+// `r27-<screen>-<theme>-<desk|phone>`; TV: `r27-<screen>-tv` (the search opened by Y, its nav
+// action; TV has no bell in its bar).
+const R27 = {
+  results: { mock: { search: true }, steps: [openSearch, typeQuery("schermi")] },
+  none: { mock: { search: true }, steps: [openSearch, typeQuery("qwxz")] },
+  bell: { mock: { notifications: true }, steps: [openBell] },
+  banner: { mock: { notifications: true }, steps: [arriving] },
+  update: { mock: { update: true }, steps: [] },
+};
+for (const [screen, s] of Object.entries(R27)) {
+  for (const theme of THEMES) {
+    SCENARIOS[`r27-${screen}-${theme}-desk`] = {
+      steps: s.steps,
+      mock: { ...s.mock, theme, lang: "it" },
+      width: 1280,
+      height: 800,
+    };
+    SCENARIOS[`r27-${screen}-${theme}-phone`] = {
+      steps: s.steps,
+      mock: { ...s.mock, theme, lang: "it", device: "phone" },
+      touch: true,
+      width: 360,
+      height: 780,
+    };
+  }
+  if (screen === "bell") continue;
+  SCENARIOS[`r27-${screen}-tv`] = {
+    steps: s.steps.map((step) => (step === openSearch ? nav("search") : step)),
+    mock: { ...s.mock, ui: "tv", pads: true, theme: "dark", lang: "it" },
+    tv: true,
+    width: 1920,
+    height: 1080,
+  };
+}
 
 // Google Drive sync (#31, #190): the Cloud section signed out / not configured / signed in (the
 // games «Questo dispositivo» and «Su cloud», filtered), a conflict and G04, offline (E07), G05,
@@ -1500,6 +1586,29 @@ for (const [density, mock, width, height] of [
     width,
     height,
   };
+  // Ridisegno 27: the controller through the search (opened by its nav action, Y; in TV the
+  // on-screen keyboard first) and through the bell's panel (the phone's sheet).
+  const touch = density === "phone" || density === "side";
+  // As walkStep, with the row's title before the control's name (the rows' «×» share one name).
+  const rowStep = (a) =>
+    `(async () => { window.__emit('emu://nav', { action: '${a}' }); await new Promise(r => setTimeout(r, 300)); const e = document.activeElement; const row = e?.closest('[data-slot=ed-item]')?.querySelector('[data-slot=ed-item__title]')?.textContent?.trim().slice(0, 24); (window.__walk ??= []).push('${a}>' + (row ? row + ' / ' : '') + (e?.getAttribute('aria-label') || e?.textContent?.trim().replace(/\\s+/g, ' ').slice(0, 32) || e?.tagName)); })()`;
+  SCENARIOS[`r27-walk-search-${density}`] = {
+    mock: { search: true, lang: "it", ...mock },
+    steps: [nav("search"), ...["down", "down", "right", "confirm", "down", "down", "down", "up", "back", "back"].map(walkStep)],
+    stepMs: 200,
+    touch,
+    width,
+    height,
+  };
+  // TV has no bell in its bar: no bell walk there.
+  if (density !== "tv") SCENARIOS[`r27-walk-bell-${density}`] = {
+    mock: { notifications: true, lang: "it", ...mock },
+    steps: [openBell, ...["down", "down", "right", "right", "down", "down", "down", "down", "up", "back"].map(rowStep)],
+    stepMs: 200,
+    touch,
+    width,
+    height,
+  };
 }
 // Streamer mode (#243): Cloud, its «Cosa sincronizzare» (the Drive folder) and details › Informazioni,
 // off and on, on the desktop and on the phone (360 × 780). The details' file path and the Drive
@@ -1705,6 +1814,23 @@ for (const [name, s] of Object.entries(PCR2))
   }
 }
 
+// Ridisegno 27, TV: X06's Banner and a Snackbar (a second controller connecting) at the same
+// moment (here, where PCC_TV exists).
+SCENARIOS["r27-update-toast-tv"] = {
+  mock: { ...PCC_TV, update: true },
+  tv: true,
+  steps: [
+    `window.__emit('emu://gamepad-connected', { id: 2, name: '8BitDo Pro 2', family: 'generic', vendor: 11720, product: 24577, battery: null })`,
+  ],
+  stepMs: 300,
+};
+// The desktop's X06 Banner and a Snackbar together.
+SCENARIOS["r27-update-toast-desk"] = {
+  mock: { lang: "it", update: true },
+  steps: [padGone],
+  stepMs: 300,
+};
+
 /** A trusted key press, the pointer moved over an element, or the phone turned (`resize`:
  * [width, height], the way round following it). */
 async function act(p, step) {
@@ -1725,6 +1851,24 @@ async function act(p, step) {
   if (step.move) {
     const [x, y] = step.move;
     await p.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    return;
+  }
+  // Ridisegno 27: a finger's drag over an element (real touch events, many moves), from its
+  // middle by `dx` / `dy` CSS px: the phone's swipe on a notification row.
+  if (step.swipe) {
+    const r = await p.send("Runtime.evaluate", {
+      expression: `(() => { const r = document.querySelector(${JSON.stringify(step.swipe)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })()`,
+      returnByValue: true,
+    });
+    const [x, y] = r.result.result.value;
+    const [dx, dy, moves] = [step.dx ?? 0, step.dy ?? 0, step.moves ?? 20];
+    const at = (i) => [{ x: x + (dx * i) / moves, y: y + (dy * i) / moves, id: 1 }];
+    await p.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0) });
+    for (let i = 1; i <= moves; i++) {
+      await p.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(i) });
+      await sleep(16);
+    }
+    await p.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     return;
   }
   if (step.key) {

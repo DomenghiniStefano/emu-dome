@@ -5,7 +5,7 @@
 // Each sample only at its own density. Fake data. On the desktop a button opens it as the
 // dialog, for the controller's round (scripts/headless/kit-nav.mjs).
 import { ref } from 'vue'
-import { Monitor, Play, Search, Settings, SlidersHorizontal } from '@lucide/vue'
+import { FolderOpen, Monitor, Play, Save, Search, Settings, SlidersHorizontal } from '@lucide/vue'
 import { Button } from '@/design-system/components/button'
 import {
   CommandPalette,
@@ -78,6 +78,44 @@ const q3 = ref('Astro Pilota')
 const go = () => {}
 const open = ref(false)
 const q4 = ref('Pocket')
+// Ridisegno 27: frame r06-x01 (the search over the game) and r13-x02 (nothing found).
+const slot: PaletteItem[] = [
+  {
+    id: 'a1',
+    group: PaletteGroup.Actions,
+    title: 'Carica dallo slot rapido',
+    keys: ['F4'],
+    icon: FolderOpen,
+  },
+  {
+    id: 'a2',
+    group: PaletteGroup.Actions,
+    title: 'Salva nello slot rapido',
+    keys: ['F1'],
+    icon: Save,
+  },
+  {
+    id: 's1',
+    group: PaletteGroup.Settings,
+    title: 'Conferma prima di eliminare',
+    sub: 'A gioco chiuso, in Impostazioni › Generale',
+    value: 'Disattivo',
+    icon: Settings,
+    disabled: true,
+  },
+]
+const near: PaletteItem[] = [
+  {
+    id: 's1',
+    group: PaletteGroup.Suggestions,
+    title: 'Sincronizzazione verticale',
+    sub: 'Impostazioni › Video',
+    value: 'Attivo',
+    icon: Settings,
+  },
+]
+const q5 = ref('slot')
+const q6 = ref('tearing')
 </script>
 
 <template>
@@ -120,6 +158,31 @@ const q4 = ref('Pocket')
           @open-item="open = false"
         />
         <span :class="cap">Aperta (Ctrl K): lo stesso pannello nel Dialog</span>
+      </div>
+      <!-- Ridisegno 27: frames r06-x01 (unavailable here, an action's keys), r13-x02 (near misses). -->
+      <div :class="ex">
+        <div :class="veil" :style="size(680)">
+          <CommandPalettePanel v-model:query="q5" :items="slot" @open="go" @close="go" />
+        </div>
+        <span :class="cap"
+          >Dal menu rapido: un risultato che qui non si sceglie è spento col perché; le azioni
+          mostrano i loro tasti</span
+        >
+      </div>
+      <div :class="ex">
+        <div :class="veil" :style="size(680)">
+          <CommandPalettePanel v-model:query="q6" :items="near" @open="go" @close="go" />
+        </div>
+        <span :class="cap">Nessun risultato, con «Forse cercavi» sotto</span>
+      </div>
+      <!-- Ridisegno 27: the `hint` slot, one more hint at the end of the keys. -->
+      <div :class="ex">
+        <div :class="veil" :style="size(680)">
+          <CommandPalettePanel v-model:query="q1" :items="pocket" @open="go" @close="go">
+            <template #hint><span>Con il controller: Y apre la ricerca</span></template>
+          </CommandPalettePanel>
+        </div>
+        <span :class="cap">Con un suggerimento in più in fondo ai tasti (slot `hint`)</span>
       </div>
     </div>
   </section>

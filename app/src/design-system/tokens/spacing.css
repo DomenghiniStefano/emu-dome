@@ -298,3 +298,10 @@
   --container-library-empty: 560px;
   --grid-template-columns-library-side: 300px minmax(0, 1fr);
 }
+/* Ridisegno 27: X06's Banner on TV stands over the TV Snackbar's line (its bottom, the bar's
+   height and 16), so a Snackbar arriving meanwhile never lands on it. Not a Kit name. */
+@theme inline reference {
+  --spacing-update-tv-bottom: calc(
+    var(--size-snackbar-tv-bottom) + var(--d-snack-h) + var(--spacing-4)
+  );
+}

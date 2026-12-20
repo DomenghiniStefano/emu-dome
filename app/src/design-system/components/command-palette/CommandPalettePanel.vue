@@ -14,6 +14,11 @@
 // - `lead` slot (`{ item }`): for an item without an icon, a game's cover thumbnail.
 // - `keys`: TV's names of the controller's confirm and back keys (A, B by default).
 // - The number of results is said once, when the typing stops, in a hidden `status`.
+// - Ridisegno 27 (frames r13-x02, r06-x01): nothing found says so above the near misses
+//   («Forse cercavi», the `Suggestions` group); a result that cannot be chosen here is
+//   unavailable (its reason in `sub`), never active, skipped by the arrows; an action's shortcut
+//   shows as keys at its end (`keys`). `hint` slot: one more hint at the end of the keys, on the
+//   desktop and in TV (the app's «Con il controller: Y apre la ricerca»).
 import { computed, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import { ArrowLeft } from '@lucide/vue'
 import { injectDialogRootContext } from 'reka-ui'
@@ -23,11 +28,18 @@ import { useDsTexts } from '@/design-system/lib/texts'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { ButtonBar, ButtonBarForm, ButtonHint } from '@/design-system/components/buttonbar'
 import { Input, InputType } from '@/design-system/components/input'
-import { Kbd, KbdShape } from '@/design-system/components/kbd'
+import { Kbd, KbdRow, KbdShape } from '@/design-system/components/kbd'
 import { ListItem } from '@/design-system/components/list'
 import { ShellLayout, useShellLayout } from '@/design-system/components/app-shell/appShell'
 import { textParts } from '@/design-system/components/tester-card/testerCard'
-import { type PaletteItem, drawnOrder, groupResults, markParts } from './commandPalette'
+import {
+  PaletteGroup,
+  type PaletteItem,
+  drawnOrder,
+  groupResults,
+  markParts,
+  nextEnabled,
+} from './commandPalette'
 import {
   PALETTE,
   PALETTE_EMPTY,
@@ -56,6 +68,12 @@ defineSlots<{
   lead?: (p: { item: PaletteItem }) => unknown
   /** CommandPalette's hidden «Cerca» (Reka's DialogTitle, which names the dialog). */
   title?: () => unknown
+  /** TV: the connected controller's confirm / back key, in place of `keys`' letters (Ridisegno
+   * 27: a PlayStation pad's shapes are icons). */
+  'confirm-key'?: () => unknown
+  'back-key'?: () => unknown
+  /** Ridisegno 27: one more hint at the end of the keys (desktop, TV). */
+  hint?: () => unknown
 }>()
 
 // The keyboard's key that closes, the same in every language.
@@ -72,25 +90,34 @@ const touch = computed(() => layout.value === ShellLayout.Touch)
 
 const grouped = computed(() => groupResults(props.items))
 const ordered = computed(() => drawnOrder(props.items))
-const active = ref(0)
+// The first result that can be chosen (Ridisegno 27: one unavailable here is skipped).
+const first = () => Math.max(0, nextEnabled(ordered.value, 0, 1))
+const active = ref(first())
 watch(
   () => props.items,
-  () => (active.value = 0),
+  () => (active.value = first()),
 )
 
 const listId = useId()
 const optionId = (i: number) => `${listId}-${i}`
-const activeId = computed(() =>
-  ordered.value.length > 0 && !touch.value ? optionId(active.value) : undefined,
-)
+// No active result on the phone, nor when none can be chosen.
+const hasActive = computed(() => {
+  const item = ordered.value[active.value]
+  return !!item && !item.disabled && !touch.value
+})
+const activeId = computed(() => (hasActive.value ? optionId(active.value) : undefined))
 const groupName = (group: string) =>
   ({
     games: texts.value.paletteGames,
     actions: texts.value.paletteActions,
     settings: texts.value.paletteSettings,
+    suggestions: texts.value.paletteSuggestions,
   })[group]
 const emptyParts = computed(() => textParts(texts.value.paletteEmpty))
-const empty = computed(() => query.value.trim() !== '' && ordered.value.length === 0)
+// Nothing found; the near misses («Forse cercavi») may still be listed under it.
+const empty = computed(
+  () => query.value.trim() !== '' && ordered.value.every(i => i.group === PaletteGroup.Suggestions),
+)
 
 // TV: the system's keyboard is up while the field has the focus.
 const keyboard = ref(false)
@@ -101,7 +128,7 @@ const panel = useTemplateRef<HTMLElement>('panel')
 // marked away: up goes back to the field (and the keyboard comes up), B closes.
 function keyboardAway() {
   keyboard.value = false
-  active.value = 0
+  active.value = first()
   if (ordered.value.length > 0) results.value?.focus()
   else panel.value?.focus()
 }
@@ -125,8 +152,10 @@ function onEnter(e: KeyboardEvent) {
 
 function openActive() {
   const item = ordered.value[active.value]
-  if (item) emit('open', item)
+  if (item && !item.disabled) emit('open', item)
 }
+// The next result that can be chosen going `step`; -1 at the end.
+const stepTo = (step: 1 | -1) => nextEnabled(ordered.value, active.value + step, step)
 const KEYBOARD_OWNS: readonly NavAction[] = ['up', 'down', 'left', 'right', 'confirm', 'back']
 function own(action: NavAction): boolean {
   if (tv.value && keyboard.value) {
@@ -134,20 +163,24 @@ function own(action: NavAction): boolean {
     return KEYBOARD_OWNS.includes(action)
   }
   switch (action) {
-    case 'up':
+    case 'up': {
+      const to = ordered.value.length > 0 ? stepTo(-1) : -1
       // TV: up from the first result (or from the panel, with none) goes back to the field.
-      if (tv.value && active.value === 0) {
+      if (to < 0 && tv.value) {
         input()?.focus()
         return true
       }
       // At the first result there is nowhere to go: the step goes on (item 36).
-      if (active.value <= 0 || ordered.value.length === 0) return false
-      active.value -= 1
+      if (to < 0) return false
+      active.value = to
       return true
-    case 'down':
-      if (active.value >= ordered.value.length - 1) return false
-      active.value += 1
+    }
+    case 'down': {
+      const to = stepTo(1)
+      if (to < 0) return false
+      active.value = to
       return true
+    }
     case 'confirm':
       openActive()
       return true
@@ -200,6 +233,13 @@ onBeforeUnmount(() => clearTimeout(timer))
           @keydown.enter="onEnter"
         />
       </div>
+      <p v-if="empty" data-slot="ed-palette__empty" :class="PALETTE_EMPTY">
+        <b :class="PALETTE_EMPTY_QUERY"
+          ><template v-for="(part, i) in emptyParts" :key="i">{{
+            'place' in part ? query : part.text
+          }}</template></b
+        >{{ texts.paletteEmptyHint }}
+      </p>
       <div
         :id="listId"
         ref="results"
@@ -231,12 +271,18 @@ onBeforeUnmount(() => clearTimeout(timer))
             :key="item.id"
             as="div"
             role="option"
-            :aria-selected="index === active && !touch ? 'true' : 'false'"
+            :aria-selected="index === active && hasActive ? 'true' : 'false'"
             :icon="item.icon"
             :sub="item.sub"
             :value="item.value"
+            :disabled="item.disabled"
             @click="emit('open', item)"
           >
+            <template v-if="item.keys?.length" #trail
+              ><KbdRow
+                ><Kbd v-for="k in item.keys" :key="k">{{ k }}</Kbd></KbdRow
+              ></template
+            >
             <template v-if="$slots.lead && !item.icon" #lead
               ><slot name="lead" :item="item"
             /></template>
@@ -249,12 +295,6 @@ onBeforeUnmount(() => clearTimeout(timer))
           </ListItem>
         </div>
       </div>
-      <p v-if="empty" data-slot="ed-palette__empty" :class="PALETTE_EMPTY">
-        <template v-for="(part, i) in emptyParts" :key="i">
-          <b v-if="'place' in part" :class="PALETTE_EMPTY_QUERY">{{ query }}</b>
-          <template v-else>{{ part.text }}</template>
-        </template>
-      </p>
       <p role="status" :class="PALETTE_SR">{{ status }}</p>
       <ButtonBar :label="texts.paletteKeys" :form="ButtonBarForm.Row" :class="PALETTE_HINTS">
         <ButtonHint v-if="ordered.length">
@@ -263,6 +303,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         <ButtonHint>
           <Kbd>{{ ESC }}</Kbd><span>{{ texts.close }}</span>
         </ButtonHint>
+        <ButtonHint v-if="$slots.hint"><slot name="hint" /></ButtonHint>
       </ButtonBar>
     </div>
     <ButtonBar
@@ -273,11 +314,16 @@ onBeforeUnmount(() => clearTimeout(timer))
       :class="PALETTE_TV_HINTS"
     >
       <ButtonHint v-if="ordered.length">
-        <Kbd :shape="KbdShape.Face">{{ keys.confirm }}</Kbd><span>{{ texts.paletteOpen }}</span>
+        <slot name="confirm-key"
+          ><Kbd :shape="KbdShape.Face">{{ keys.confirm }}</Kbd></slot
+        ><span>{{ texts.paletteOpen }}</span>
       </ButtonHint>
       <ButtonHint>
-        <Kbd :shape="KbdShape.Face">{{ keys.back }}</Kbd><span>{{ texts.close }}</span>
+        <slot name="back-key"
+          ><Kbd :shape="KbdShape.Face">{{ keys.back }}</Kbd></slot
+        ><span>{{ texts.close }}</span>
       </ButtonHint>
+      <ButtonHint v-if="$slots.hint"><slot name="hint" /></ButtonHint>
     </ButtonBar>
   </div>
 </template>

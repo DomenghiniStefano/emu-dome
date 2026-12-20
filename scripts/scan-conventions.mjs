@@ -212,6 +212,10 @@ export const LEGACY_FREE = new Map([
   ["components/game/SaveBrokenDialog.vue", "E04 (Trello «Ridisegno 17»)"],
   ["components/game/CrashDialog.vue", "E11 (Trello «Ridisegno 17»)"],
   ["components/closing/", "G14, the close strip and its questions (Trello «Ridisegno 17»)"],
+  // Ridisegno 27: the search everywhere, the notification centre and its banners, X06.
+  ["components/search/", "the search everywhere, on CommandPalette (Trello «Ridisegno 27»)"],
+  ["components/notifications/", "the notification centre and the arriving ones (Trello «Ridisegno 27»)"],
+  ["components/updates/", "«Aggiornamento pronto», X06 (Trello «Ridisegno 27»)"],
 ]);
 // The one file of a legacy-free folder that names the old design system on purpose: the interface's
 // Tailwind entry imports the old design system's after the new one's tokens.

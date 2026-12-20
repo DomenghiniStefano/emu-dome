@@ -3271,12 +3271,14 @@
     "title": "Notifications",
     "bell": "Notifications | Notifications: 1 unread | Notifications: {n} unread",
     "markAll": "Mark all as read",
+    "markRead": "Mark as read",
+    "allRead": "They’re all read already.",
+    "unread": "Unread",
     "now": "now",
+    "timeLeft": "Time before it goes",
     "later": "Later",
     "more": "+{n} in the notification centre",
-    "timeLeft": "Time before it goes",
-    "back": "Back",
-    "unread": "Unread",
+    "emptyText": "Saves to upload, updates and connected controllers show up here.",
     "remove": "Delete",
     "clearRead": "Delete the read ones",
     "filters": "Show",
@@ -3360,38 +3362,22 @@
     }
   },
   "search": {
-    "title": "Search",
     "field": "Search games, actions and settings",
-    "groups": {
-      "actions": "Actions",
-      "settings": "Settings",
-      "games": "Games"
-    },
-    "settingWhere": "Settings · {page}",
+    "settingWhere": "Settings › {page}",
     "gameWhere": "{console} · {time}",
     "needsGame": "Open a game to use it",
     "heldInGame": "Hold its shortcut while you play",
     "pausedInMenu": "The game is already paused while the menu is open",
     "twoScreensOnly": "Only for games with two screens",
-    "settingInLibrary": "Open it from Settings in the library",
-    "playingNow": "You’re playing it now",
-    "noResults": "No results for “{query}”",
-    "didYouMean": "Did you mean:",
+    "settingInLibrary": "With the game closed, in Settings › {page}",
     "hint": {
-      "choose": "Choose",
-      "open": "Open",
-      "close": "Close",
       "controller": "With the controller: Y opens the search"
     },
+    "playingNow": "You’re playing it now",
     "key": {
       "ctrl": "Ctrl",
-      "k": "K",
-      "enter": "Enter",
-      "esc": "Esc",
-      "up": "↑",
-      "down": "↓"
-    },
-    "close": "Close search"
+      "k": "K"
+    }
   },
   "screenEditor": {
     "title": "Screen layout",
@@ -3518,13 +3504,13 @@
     }
   },
   "updates": {
-    "title": "Update available",
-    "ready": "EmuDome {version} is here",
-    "note": "EmuDome restarts to update. Your games and saves don’t change.",
+    "ready": "EmuDome {version} is ready",
+    "note": "Your games and saves don’t change.",
     "noteStore": "Google Play opens: tap Update there. Your games and saves don’t change.",
     "later": "Later",
     "close": "Close",
-    "restart": "Update the app",
+    "restart": "Restart and update",
+    "restartStore": "Open Google Play",
     "installing": "Updating…"
   },
   "about": {
@@ -3630,8 +3616,10 @@
       "keys": "Keys",
       "enter": "Enter",
       "open": "Open",
-      "empty": "No results for «{query}». Search for the name of a game, a setting or an action.",
-      "count": "No results | 1 result | {n} results"
+      "empty": "No results for «{query}»",
+      "count": "No results | 1 result | {n} results",
+      "suggestions": "Did you mean",
+      "emptyHint": "Search for the name of a game, a setting or an action."
     },
     "slot": {
       "empty": "Empty"

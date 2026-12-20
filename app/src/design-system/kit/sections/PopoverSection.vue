@@ -4,7 +4,15 @@
 // and a live one; on the phone the same content in a sheet (Dialog) with its action Medium, and
 // `full` inside the margins 16 (DS v2.1).
 import { ref } from 'vue'
-import { ArrowDownUp, Bell, CircleCheck, FolderPlus, RefreshCw, Undo2 } from '@lucide/vue'
+import {
+  ArrowDownUp,
+  Bell,
+  CheckCheck,
+  CircleCheck,
+  FolderPlus,
+  RefreshCw,
+  Undo2,
+} from '@lucide/vue'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { Checkbox } from '@/design-system/components/checkbox'
 import { DialogPanel } from '@/design-system/components/dialog'
@@ -33,6 +41,15 @@ const hidden = ref(false)
 const open = ref(false)
 const reset = { label: 'Ripristina', icon: Undo2, run: go }
 const resetActs = [{ ...reset, emphasis: ButtonEmphasis.Medium }]
+// Ridisegno 27
+const open2 = ref(false)
+const markAll = {
+  label: 'Segna tutte come lette',
+  icon: CheckCheck,
+  disabled: true,
+  note: 'Sono già tutte lette.',
+  run: go,
+}
 </script>
 
 <template>
@@ -117,6 +134,18 @@ const resetActs = [{ ...reset, emphasis: ButtonEmphasis.Medium }]
         <span :class="cap"
           >Dal vivo: si apre sul valore scelto; Esc, B o Tab oltre la fine chiudono</span
         >
+      </div>
+      <!-- Ridisegno 27: the foot's action unavailable (`disabled`: nothing left to read). -->
+      <div :class="ex">
+        <Popover v-model:open="open2" title="Notifiche" :action="markAll">
+          <template #trigger>
+            <Button :emphasis="ButtonEmphasis.Low" :icon="Bell" label="Notifiche" />
+          </template>
+          <List>
+            <ListItem :icon="RefreshCw" title="Sincronizzazione completata" sub="ieri" />
+          </List>
+        </Popover>
+        <span :class="cap">L’azione del piede non disponibile: niente da segnare come letto</span>
       </div>
     </div>
   </section>
