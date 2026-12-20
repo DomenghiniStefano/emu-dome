@@ -232,6 +232,10 @@ export const LEGACY_FREE = new Map([
     "useStartScreens.",
     "useTouchEditor.",
   ].map((f) => [`components/touch/${f}`, "C06, the touch controls editor (Trello «Ridisegno 20»)"]),
+  // Ridisegno 27: the search everywhere, the notification centre and its banners, X06.
+  ["components/search/", "the search everywhere, on CommandPalette (Trello «Ridisegno 27»)"],
+  ["components/notifications/", "the notification centre and the arriving ones (Trello «Ridisegno 27»)"],
+  ["components/updates/", "«Aggiornamento pronto», X06 (Trello «Ridisegno 27»)"],
 ]);
 // The one file of a legacy-free folder that names the old design system on purpose: the interface's
 // Tailwind entry imports the old design system's after the new one's tokens.

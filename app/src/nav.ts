@@ -250,14 +250,22 @@ function nearest(from: HTMLElement, rect: DOMRect, dir: Direction, within: HTMLE
 
 /**
  * Entering a radio group from outside lands on its chosen radio, as Tab does: Reka chooses the
- * radio a keyboard arrow focuses, so landing on the nearest one would change the choice.
+ * radio a keyboard arrow focuses, so landing on the nearest one would change the choice. A row of
+ * tabs the same way, on its selected tab (#461).
  */
+const CHOSEN: Record<string, [group: string, chosen: string]> = {
+  radio: ['[role="radiogroup"]', '[role="radio"][aria-checked="true"]'],
+  tab: ['[role="tablist"]', '[role="tab"][aria-selected="true"]'],
+}
 function entering(to: HTMLElement | null, from: HTMLElement): HTMLElement | null {
-  if (to?.getAttribute('role') !== 'radio') return to
-  const group = to.closest('[role="radiogroup"]')
+  const rule = CHOSEN[to?.getAttribute('role') ?? '']
+  if (!to || !rule) return to
+  const group = to.closest(rule[0])
   if (!group || group.contains(from)) return to
-  const chosen = group.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
-  return chosen && !chosen.matches(':disabled, [data-disabled]') ? chosen : to
+  const chosen = group.querySelector<HTMLElement>(rule[1])
+  return chosen && !chosen.matches(':disabled, [data-disabled], [aria-disabled="true"]')
+    ? chosen
+    : to
 }
 
 function move(root: HTMLElement, dir: Direction) {

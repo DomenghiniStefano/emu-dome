@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import type { GameInfo } from '@/emu'
 import { bottomInset, insetShares } from './inset'
 import { useGameSession } from './useGameSession'
+import { flow } from './gameFlow'
 import type { Toasts } from '@/composables/useToasts'
 
 const bridge = vi.hoisted(() => ({
@@ -10,6 +11,7 @@ const bridge = vi.hoisted(() => ({
   setMenuOpen: vi.fn(),
   setPhone: vi.fn(),
   setVideoInset: vi.fn(),
+  setPaused: vi.fn(),
 }))
 vi.mock('@/emu', () => ({
   AUTO_SLOT: 0,
@@ -17,6 +19,7 @@ vi.mock('@/emu', () => ({
   emu: {
     setMenuOpen: bridge.setMenuOpen,
     setVideoInset: bridge.setVideoInset,
+    setPaused: bridge.setPaused,
     controls: { setSlot: bridge.setSlot },
     screens: { setPhone: bridge.setPhone },
   },
@@ -182,5 +185,29 @@ describe("the phone's placement of the screens (#134)", () => {
     session.setPlacement('layer', moved)
     await sent()
     expect(bridge.setPhone).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('the quick menu over «Riprendere da dove eri?»', () => {
+  beforeEach(() => {
+    bridge.setPaused.mockReset().mockResolvedValue(undefined)
+    bridge.setMenuOpen.mockResolvedValue(undefined)
+  })
+
+  it('does not open while the question is asked, and opens once it is answered', async () => {
+    const { session } = setup()
+    await session.begin(game('gba:01', 1), null)
+    flow.resumeAsk = true
+    try {
+      await session.toggleMenu()
+      await session.setMenu(true)
+      expect(session.menuOpen.value).toBe(false)
+      expect(bridge.setPaused).not.toHaveBeenCalled()
+    } finally {
+      flow.resumeAsk = false
+    }
+    await session.toggleMenu()
+    expect(session.menuOpen.value).toBe(true)
+    expect(bridge.setPaused).toHaveBeenCalledWith(true)
   })
 })

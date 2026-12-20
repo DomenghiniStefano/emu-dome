@@ -1,0 +1,54 @@
+// X03's Lucide icons (Ridisegno 27): one per type of notification and one per action, shared by
+// the bell's rows and the arriving banners, and the tone an arriving one's Banner takes. A new
+// type or action fails the typecheck here.
+import type { Component } from 'vue'
+import {
+  AudioLines,
+  BookOpen,
+  CloudOff,
+  Download,
+  Gamepad2,
+  GitCompareArrows,
+  HardDrive,
+  Library,
+  MonitorX,
+  RefreshCw,
+  Settings,
+  Smartphone,
+  Sparkles,
+} from '@lucide/vue'
+import { BannerTone } from '@/design-system/components/banner'
+import { NoticeTone, type NoticeAction, type NoticeIcon } from './notifications'
+
+export const NOTICE_ICON: Record<NoticeIcon, Component> = {
+  cloudOff: CloudOff,
+  versions: GitCompareArrows,
+  devices: Smartphone,
+  library: Library,
+  sync: RefreshCw,
+  update: Download,
+  news: Sparkles,
+  audio: AudioLines,
+  video: MonitorX,
+  controller: Gamepad2,
+  data: HardDrive,
+}
+
+export const NOTICE_ACTION_ICON: Record<NoticeAction, Component> = {
+  retryPush: RefreshCw,
+  chooseConflict: GitCompareArrows,
+  update: Download,
+  showLibrary: Library,
+  readNews: BookOpen,
+  audioSettings: Settings,
+  videoSettings: Settings,
+}
+
+/** An arriving one's Banner tone: the Kit's Banner has neutral, warning and danger; an offer
+ * (accent) and a fact (faint) are neutral. */
+export const NOTICE_BANNER_TONE: Record<NoticeTone, BannerTone> = {
+  [NoticeTone.Accent]: BannerTone.Neutral,
+  [NoticeTone.Warning]: BannerTone.Warning,
+  [NoticeTone.Danger]: BannerTone.Danger,
+  [NoticeTone.Faint]: BannerTone.Neutral,
+}

@@ -26,7 +26,7 @@ import { List, ListItem } from '@/design-system/components/list'
 import { SlotTiles } from '@/design-system/components/slot-tile'
 import { focusInitial } from '@/nav'
 import { focusNeighbourSlot } from './savesFocus'
-import { coverOf } from './savesModel'
+import { coverOf } from '@/components/cover/coverOf'
 import SaveSlot from './SaveSlot.vue'
 import SavesPanel, { type PanelForm } from './SavesPanel.vue'
 
@@ -126,7 +126,6 @@ watch(
             :game="game"
             :quick="q"
             :device="device"
-            :landscape="form === 'split'"
             @play="slot => emit('play', slot)"
             @deleted="deleted"
           />

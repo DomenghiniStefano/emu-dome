@@ -69,6 +69,7 @@ import ScreenCardView from './ScreenCard.vue'
 import ScreenPicks from './ScreenPicks.vue'
 import ScrubBar from './ScrubBar.vue'
 import ShortcutsPage from './ShortcutsPage.vue'
+import SlowBanner from './SlowBanner.vue'
 import SpeedPage from './SpeedPage.vue'
 import TrialPanel from './TrialPanel.vue'
 import { menuHints } from './hints'
@@ -647,6 +648,9 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         @back="back"
         @resume="emit('resume')"
       />
+
+      <!-- E12 on the first level, above everything (a warning before the trial's neutral Banner). -->
+      <SlowBanner v-if="flow.slow && view === QuickMenuView.Home" :phone="phone" />
 
       <!-- The phone's first level: its changes «in prova» before it, so «Riprendi» stays the
            panel's last child, at the side panel's foot. -->
