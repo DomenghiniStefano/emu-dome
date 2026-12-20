@@ -1779,7 +1779,7 @@
         "desc": "Dove stanno gli schermi del gioco, scelto nell’editor della disposizione."
       },
       "tedit": {
-        "name": "Personalizza i controlli touch",
+        "name": "Modifica la disposizione",
         "desc": "Sposta e ridimensiona i pulsanti nel verso in cui tieni il telefono.",
         "button": "Apri l’editor"
       },

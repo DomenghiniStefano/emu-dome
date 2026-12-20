@@ -1779,7 +1779,7 @@
         "desc": "Where the game screens go, set in the touch layout editor."
       },
       "tedit": {
-        "name": "Customise touch controls",
+        "name": "Edit the layout",
         "desc": "Move and resize the buttons for the way you hold the phone.",
         "button": "Open the editor"
       },
