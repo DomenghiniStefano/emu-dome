@@ -125,7 +125,7 @@ describe('tvHints', () => {
       ['left right', 'tv.hint.change'],
       ['more', 'settingsUi.reset'],
       ['back', 'tv.hint.back'],
-      ['prev next', 'tv.hint.levels'],
+      ['prevLevel nextLevel', 'tv.hint.levels'],
     ])
   })
 })

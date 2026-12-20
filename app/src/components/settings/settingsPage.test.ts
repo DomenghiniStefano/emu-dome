@@ -15,7 +15,6 @@ import {
   scopeConsoles,
   scopeLevels,
   searchSections,
-  stepLevel,
   type PageValues,
 } from './settingsPage'
 
@@ -162,12 +161,6 @@ describe('changedCount', () => {
 })
 
 describe('levels and consoles', () => {
-  it('steps round the levels, and not at all with one', () => {
-    expect(stepLevel(['global', 'console', 'game'], 'game', 1)).toBe('global')
-    expect(stepLevel(['global', 'console'], 'global', -1)).toBe('console')
-    expect(stepLevel(['global'], 'global', 1)).toBeNull()
-  })
-
   const game = (console: LibraryGame['console'], lastPlayed: number | null) =>
     ({ console, lastPlayed }) as LibraryGame
 

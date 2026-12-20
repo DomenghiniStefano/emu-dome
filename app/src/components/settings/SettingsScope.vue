@@ -3,7 +3,7 @@
 // «Tutti i giochi», a console with its Select, and «Questo gioco» when the page was opened for one;
 // under them what changes at this level, and «Solo le modificate». A page with one level shows the
 // bar's own line «Valgono per tutta l'app.». The levels and their names are useSettingsScope's;
-// the bar's `step` is the controller's level keys (the host's `tab`).
+// the bar's `step` is the controller's level keys, L2 / R2 (the host's `level`).
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { ScopeBar, type ScopeLevel } from '@/design-system/components/scope-bar'

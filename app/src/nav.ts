@@ -17,8 +17,8 @@
 //   sections); the focus still moves across the whole screen around it.
 // A long grid can move the focus by row and column itself (`useNavGrid`): a step inside it asks
 // the grid first, and moves spatially only when the grid lets it leave.
-// `back` and `tab` bubble: from the deepest scope up, the first handler that does not return
-// `false` takes the step; they stop at the first scope (a section's parent screen gets what its
+// `back`, `tab` and `level` bubble: from the deepest scope up, the first handler that does not
+// return `false` takes the step; they stop at the first scope (a section's parent screen gets what its
 // section leaves, a screen behind a dialog gets nothing).
 //
 // The focus ring shows only while moving without the mouse: `data-nav` on <html>
@@ -34,8 +34,10 @@ type Handler<A extends unknown[]> = (...args: A) => boolean | void
 interface Scope {
   root: Ref<HTMLElement | null>
   back?: Handler<[]>
-  /** L1 / R1 (`prev` / `next`): the screen's own tabs or levels. */
+  /** L1 / R1 (`prev` / `next`): the screen's own tabs (TV: the shell's sections). */
   tab?: Handler<[dir: -1 | 1]>
+  /** L2 / R2 (`prevLevel` / `nextLevel`): the previous / next level of a scope bar (Settings). */
+  level?: Handler<[dir: -1 | 1]>
   /**
    * Every step, before nav.ts acts on it, for a screen that works by steps of its own (the C09
    * screens editor: the d-pad moves a screen, Select folds its panel, the right stick resizes).
@@ -403,6 +405,12 @@ export function dispatchNav(action: NavAction, opts: { ring?: boolean; repeat?: 
       bubble(path, s => (s.tab ? s.tab(dir) : false))
       return
     }
+    case 'prevLevel':
+    case 'nextLevel': {
+      const dir = action === 'prevLevel' ? -1 : 1
+      bubble(path, s => (s.level ? s.level(dir) : false))
+      return
+    }
     case 'search':
       bubble(path, s => (s.search ? s.search() : false))
       return
@@ -574,6 +582,7 @@ export function useNavScope(
   options: {
     back?: Handler<[]>
     tab?: Handler<[dir: -1 | 1]>
+    level?: Handler<[dir: -1 | 1]>
     own?: Handler<[action: NavAction]>
     search?: Handler<[]>
     autofocus?: boolean
@@ -584,6 +593,7 @@ export function useNavScope(
     root,
     back: options.back,
     tab: options.tab,
+    level: options.level,
     own: options.own,
     search: options.search,
     contain: true,
@@ -603,12 +613,18 @@ export function useNavScope(
  */
 export function useNavSection(
   root: Ref<HTMLElement | null>,
-  options: { back?: Handler<[]>; tab?: Handler<[dir: -1 | 1]>; own?: Handler<[action: NavAction]> },
+  options: {
+    back?: Handler<[]>
+    tab?: Handler<[dir: -1 | 1]>
+    level?: Handler<[dir: -1 | 1]>
+    own?: Handler<[action: NavAction]>
+  },
 ) {
   register({
     root,
     back: options.back,
     tab: options.tab,
+    level: options.level,
     own: options.own,
     contain: false,
     children: [],

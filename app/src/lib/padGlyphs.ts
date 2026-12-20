@@ -9,7 +9,17 @@ import type { PadFamily, Pos } from '@/emu'
 import type { MessageKey } from '@/i18n/typed'
 
 /** What the TV layout names a button for (`left` / `right`: the d-pad's, a TV setting's ◀ ▶). */
-export type PadAction = 'confirm' | 'back' | 'more' | 'search' | 'prev' | 'next' | 'left' | 'right'
+export type PadAction =
+  | 'confirm'
+  | 'back'
+  | 'more'
+  | 'search'
+  | 'prev'
+  | 'next'
+  | 'prevLevel'
+  | 'nextLevel'
+  | 'left'
+  | 'right'
 
 /** `pad.confirm`: the right face button confirms (Nintendo's way) or the bottom one (Xbox's). */
 export type ConfirmSide = 'right' | 'bottom'
@@ -33,6 +43,10 @@ export function actionPos(action: PadAction, confirm: ConfirmSide): Pos {
       return 'l1'
     case 'next':
       return 'r1'
+    case 'prevLevel':
+      return 'l2'
+    case 'nextLevel':
+      return 'r2'
     case 'left':
       return 'left'
     case 'right':

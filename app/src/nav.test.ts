@@ -204,6 +204,25 @@ describe('the scope tree', () => {
     expect(screenTab).toHaveBeenCalledWith(1)
   })
 
+  it('L2 / R2 go to the levels, apart from L1 / R1 (the tabs)', () => {
+    const screenTab = vi.fn()
+    const sectionLevel = vi.fn()
+    const Section = scoped(root => useNavSection(root, { level: sectionLevel }))
+    part(
+      root => useNavScope(root, { tab: screenTab }),
+      () => [h(Section)],
+    )
+    dispatchNav('prevLevel')
+    expect(sectionLevel).toHaveBeenCalledWith(-1)
+    dispatchNav('nextLevel')
+    expect(sectionLevel).toHaveBeenLastCalledWith(1)
+    expect(screenTab).not.toHaveBeenCalled()
+    // The section's levels do not take L1 / R1: they go on to the screen's tabs.
+    dispatchNav('prev')
+    expect(screenTab).toHaveBeenCalledWith(-1)
+    expect(sectionLevel).toHaveBeenCalledTimes(2)
+  })
+
   it('of sections side by side, the one holding the focus receives the steps, not the newest', () => {
     const firstBack = vi.fn()
     const lastBack = vi.fn()

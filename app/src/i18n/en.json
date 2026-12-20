@@ -2617,7 +2617,7 @@
     "noResults": "No settings for “{query}”",
     "noResultsText": "Check the name or clear the search.",
     "resultsTitle": "Results for “{query}”",
-    "hint": "With keyboard and controller: arrows or D-pad to move, A to confirm, B to go back, L1 and R1 to change level.",
+    "hint": "With keyboard and controller: arrows or D-pad to move, A to confirm, B to go back, L2 and R2 to change level.",
     "intro": {
       "bios": "EmuDome works without these files thanks to free replacements already built in. If you copied the files from your console, you can use them for the best compatibility.",
       "advanced": "For those who want to go further. Change the engine options only if you know what they do: the ones marked “at the next start” apply when you reopen the game."

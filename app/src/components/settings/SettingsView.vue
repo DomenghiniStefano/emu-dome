@@ -13,7 +13,8 @@
 // Controls section's page (components/controls, the shell's place `controls`); «Spazio» is
 // storage/StoragePage. The level edited is useSettingsScope's, the values useSettingsValues', the
 // choice of rows settingsPage.ts's, the categories settingsNav.ts's.
-// Controller: the shell's nav scope; L1 / R1 change level (this section's `tab`). In TV the first
+// Controller: the shell's nav scope; L2 / R2 change level (this section's `level`; L1 / R1 stay
+// the shell's, TV's sections). In TV the first
 // page opens instead of «In primo piano», B from the page goes back to its category, and ◀ ▶ change
 // a switch or a short list in place (the Kit's SettingRow steps the radios and resets on X).
 import { computed, nextTick, onMounted, provide, ref, useId, watch, watchEffect } from 'vue'
@@ -244,7 +245,7 @@ function own(action: string): boolean {
   return true
 }
 useNavSection(root, {
-  tab: dir => scopeRef.value?.step(dir) ?? false,
+  level: dir => scopeRef.value?.step(dir) ?? false,
   own,
   back: () => {
     // The phone on a page: back to the list; anywhere else the shell's back.

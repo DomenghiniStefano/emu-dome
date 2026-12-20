@@ -120,6 +120,8 @@ export function useCoverCrop(o: CoverCropOptions, frame: Ref<HTMLElement | null>
         return true
       case 'back':
       case 'search':
+      case 'prevLevel':
+      case 'nextLevel':
       case 'stickUp':
       case 'stickDown':
       case 'stickLeft':

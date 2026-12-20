@@ -10,7 +10,7 @@ import type { PadAction } from '@/lib/padGlyphs'
 import type { Place } from './sections'
 
 export interface TvHint {
-  /** The buttons, drawn side by side (L1 R1). */
+  /** The buttons, drawn side by side (L2 R2). */
   actions: PadAction[]
   /** The message key of what they do. */
   label: MessageKey
@@ -49,7 +49,7 @@ export function tvHints(
   if (keys.change) out.push({ actions: ['left', 'right'], label: 'tv.hint.change' })
   if (keys.reset) out.push({ actions: ['more'], label: 'settingsUi.reset' })
   out.push(BACK)
-  if (keys.levels) out.push({ actions: ['prev', 'next'], label: 'tv.hint.levels' })
+  if (keys.levels) out.push({ actions: ['prevLevel', 'nextLevel'], label: 'tv.hint.levels' })
   return out
 }
 

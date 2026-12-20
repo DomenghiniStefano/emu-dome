@@ -1,5 +1,5 @@
 // The Settings section's decisions as pure functions: which consoles the scope bar offers, which
-// levels a page has, the next level on L1 / R1, and which rows a page or a search shows.
+// levels a page has, and which rows a page or a search shows.
 // Everything comes from the Rust schema: nothing here lists settings.
 import type {
   ConsoleId,
@@ -11,7 +11,6 @@ import type {
   SettingValue,
 } from '@/emu'
 import type { MessageKey } from '@/i18n/typed'
-import { cycle } from '@/lib/cycle'
 import type { GameScope } from '@/lib/gameDetails'
 import { fold, isShown, pageLevels, showIfHolds } from '@/lib/settingsModel'
 
@@ -81,11 +80,6 @@ export function pageConsole(
 ): ConsoleId | null {
   if (chosen && offered.includes(chosen)) return chosen
   return lastPlayedConsole(games, offered) ?? offered[0] ?? null
-}
-
-/** The level `dir` steps away from `current`, round the list (L1 / R1); null with one level. */
-export function stepLevel(levels: EditLevel[], current: EditLevel, dir: -1 | 1): EditLevel | null {
-  return levels.length < 2 ? null : cycle(levels, current, dir)
 }
 
 /** «Solo questo gioco» is offered: the section opened for a game and the page has entries it can
