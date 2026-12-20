@@ -2,7 +2,7 @@
 // phone), in Italian as the mockup: the overlay in game for GB, GBA, DS and 3DS at the card's four
 // sizes (portrait 390 × 844 and 360 × 740, landscape 844 × 390 and 740 × 360), the two styles,
 // the C06 editor (opened from the quick menu's «Controlli»: as it opens, a tool open, «Altro»
-// open, folded into the pill; at 320 px too, the narrowest phone), and E14 (the last controller
+// open, folded into its row; at 320 px too, the narrowest phone), and E14 (the last controller
 // gone: the question, or the toast with «Passa al tocco»). The phone's layouts with a game
 // picture (`frame`, the `touch-frame-*` / `touch-qm-*` / `touch-start-failed-*` scenarios) add
 // 412 × 892 and 892 × 412: where the game sits beside the controls and the quick menu (opened
@@ -83,7 +83,13 @@ add("skin-outline-nds", { mock: { game: "nds", touchRows: { "touch.tskin": "outl
 add("editor-gba", { steps: openEditor });
 add("editor-3ds", { mock: { game: "3ds" }, steps: openEditor });
 add("editor-gba", { steps: openEditor }, ["p320"]);
-add("editor-size", { steps: [...openEditor, click("^(Dimensione)$")] }, ["l844"]);
+// Ridisegno 20: a tool in the editor's row is an icon named by `aria-label` (words only for
+// «Togli»); one the row has no room for is in «Altro» (`[aria-label="Altro"]`), a menu item there.
+const tool = (name) => [
+  `(() => { const b = [...document.querySelectorAll('[role=toolbar] button')].find(b => b.getAttribute('aria-label') === '${name}' || b.textContent.trim() === '${name}') ?? document.querySelector('[aria-label="Altro"]'); b && b.click(); return !!b })()`,
+  `(() => { const m = [...document.querySelectorAll('[role=menuitem]')].find(b => b.textContent.trim().startsWith('${name}')); m && m.click(); return true })()`,
+];
+add("editor-size", { steps: [...openEditor, ...tool("Dimensione")] }, ["l844"]);
 add(
   "editor-more",
   { steps: [...openEditor, `document.querySelector('[aria-label="Altro"]').click()`] },
@@ -91,11 +97,7 @@ add(
 );
 // Android's back with a tool open (#132): the panel closes, the editor stays.
 const systemBack = `window.__emit('emu://nav', { action: 'back', system: true }); true`;
-const sizeTool = [
-  ...openEditor,
-  `(() => { const b = [...document.querySelectorAll('button')].find(b => /^Dimensione$/.test(b.textContent.trim())) ?? document.querySelector('[aria-label="Altro"]'); b && b.click(); return !!b })()`,
-  `(() => { const m = [...document.querySelectorAll('[role=menuitem]')].find(b => /Dimensione/.test(b.textContent)); m && m.click(); return true })()`,
-];
+const sizeTool = [...openEditor, ...tool("Dimensione")];
 add("editor-size-open", { steps: sizeTool }, ["p780", "l780"]);
 add("editor-size-back", { steps: [...sizeTool, systemBack] }, ["p780", "l780"]);
 add("editor-folded", { steps: [...openEditor, click("Riduci$")] }, ["p390", "l740"]);

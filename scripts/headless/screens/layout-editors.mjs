@@ -8,7 +8,8 @@
 // - `touch-chooser` / `screens-chooser`: the row's button there asks for the console;
 // - `touch-<console>`: the console chosen, C06 with the console's screens as placeholder frames on
 //   the theme's flat ground;
-// - `screens-<console>`: the console chosen, C09 with its placeholder screens;
+// - `screens-<console>`: the console chosen, C09 with its placeholder screens (`screens-nds-folded`:
+//   its panel folded);
 // - `touch-console-gba`: the row at the console's scope (Game Boy Advance) opens C06 at once;
 // - `qm-more` / `qm-layout`: the phone quick menu's «Altro» with the new row, and C06 opened by it.
 
@@ -59,6 +60,11 @@ const SCREENS = {
   "screens-3ds-side": {
     mock: {},
     steps: [...screensPage, openScreens, choose("Nintendo 3DS"), click("^Affiancati$")],
+  },
+  // Ridisegno 20: the panel folded by «Riduci» into its row («Mostra le opzioni», «Salva»).
+  "screens-nds-folded": {
+    mock: {},
+    steps: [...screensPage, openScreens, choose("Nintendo DS"), click("Riduci$")],
   },
 };
 const PHONE_GAME = {
