@@ -9,6 +9,8 @@ import { ref } from 'vue'
 export interface SettingsKeys {
   /** The focus is in the categories' column (SideNav). */
   inNav: boolean
+  /** The focus is on the scope bar's console (its Select): A changes the console. */
+  atConsole?: boolean
   /** ◀ ▶ change a setting row's value in place. */
   change: boolean
   /** X resets a row changed at this level. */

@@ -17,7 +17,8 @@
       "keys": "Tasti",
       "choose": "Scegli",
       "change": "Cambia",
-      "levels": "Cambia livello"
+      "levels": "Livello",
+      "console": "Cambia console"
     },
     "ask": {
       "connect": {
@@ -1346,7 +1347,7 @@
       },
       "custom": {
         "name": "Disposizione libera",
-        "desc": "Trascina e ridimensiona i due schermi dove vuoi.",
+        "desc": "Trascina e ridimensiona i due schermi.",
         "button": "Personalizza gli schermi"
       },
       "ratio": {
@@ -1782,7 +1783,7 @@
       },
       "tedit": {
         "name": "Modifica la disposizione",
-        "desc": "Sposta e ridimensiona i pulsanti nel verso in cui tieni il telefono.",
+        "desc": "Posizione e dimensione dei pulsanti.",
         "button": "Apri l’editor"
       },
       "tport": {

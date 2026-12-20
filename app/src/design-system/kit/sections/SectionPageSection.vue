@@ -187,4 +187,20 @@ const scale = ref('integer')
       >
     </div>
   </section>
+
+  <!-- Ridisegno 24: a page that shows its own title on the phone with no way back (r11 «Ricerca
+       nelle impostazioni» -p). -->
+  <section :class="block">
+    <h3 :class="head">Titolo proprio sul telefono · own-title</h3>
+    <div :class="ex">
+      <div :class="stage" :style="size(360)">
+        <SectionPage as="div" title="Risultati per «sync»" own-title>
+          <List>
+            <ListItem title="Sincronizza i salvataggi" />
+          </List>
+        </SectionPage>
+      </div>
+      <span :class="cap">own-title: il titolo resta sul telefono, senza link indietro</span>
+    </div>
+  </section>
 </template>

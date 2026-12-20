@@ -40,13 +40,17 @@ export function rowState(
   const reason = lockReason(entry, schema, level, console)
   const notYet = notYetWired(entry)
   const source = row?.source
+  const fallback = level !== 'global' && entry.levels.includes('global') ? 'global' : null
   return {
     reason,
     notYet,
     disabled: reason !== null || notYet,
     changedHere: reason === null && source === level,
-    inheritedFrom: scoped && source && source !== 'default' && source !== level ? source : null,
-    fallback: level !== 'global' && entry.levels.includes('global') ? 'global' : null,
+    // A default value at a console or game level reads as the level above («Come in «Tutti i
+    // giochi»», r11 «Livelli delle impostazioni»), whether or not that level has its own.
+    inheritedFrom:
+      scoped && source && source !== level ? (source === 'default' ? fallback : source) : null,
+    fallback,
   }
 }
 

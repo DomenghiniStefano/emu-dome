@@ -17,7 +17,8 @@
       "keys": "Keys",
       "choose": "Choose",
       "change": "Change",
-      "levels": "Switch level"
+      "levels": "Level",
+      "console": "Change console"
     },
     "ask": {
       "connect": {
@@ -1346,7 +1347,7 @@
       },
       "custom": {
         "name": "Free layout",
-        "desc": "Drag and resize the two screens wherever you want.",
+        "desc": "Drag and resize the two screens.",
         "button": "Customise the screens"
       },
       "ratio": {
@@ -1782,7 +1783,7 @@
       },
       "tedit": {
         "name": "Edit the layout",
-        "desc": "Move and resize the buttons for the way you hold the phone.",
+        "desc": "Position and size of the buttons.",
         "button": "Open the editor"
       },
       "tport": {

@@ -40,6 +40,9 @@ const props = withDefaults(
     tabTitle?: boolean
     /** The way back's words (the page it goes back to): a page under another one. */
     back?: string
+    /** Ridisegno 24: its own title on the phone too, with no way back (a search's results,
+     * r11 «Ricerca nelle impostazioni» -p: «Risultati per «…»» under the field). */
+    ownTitle?: boolean
     as?: string
     class?: HTMLAttributes['class']
   }>(),
@@ -55,7 +58,7 @@ const headClass = () => {
   const titleOnly = !props.lead && !slots.actions
   return cn(
     PAGE_HEAD,
-    titleOnly && !props.back && PAGE_HEAD_TITLE_ONLY,
+    titleOnly && !props.back && !props.ownTitle && PAGE_HEAD_TITLE_ONLY,
     titleOnly && props.tabTitle && PAGE_HEAD_TAB,
   )
 }
@@ -82,7 +85,7 @@ const headClass = () => {
         <h1
           :id="titleId"
           data-slot="ed-page__title"
-          :class="cn(PAGE_TITLE, back && PAGE_TITLE_SUB, tabTitle && PAGE_TITLE_TAB)"
+          :class="cn(PAGE_TITLE, (back || ownTitle) && PAGE_TITLE_SUB, tabTitle && PAGE_TITLE_TAB)"
         >
           {{ title }}
         </h1>

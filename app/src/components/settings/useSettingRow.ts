@@ -274,6 +274,9 @@ export function useSettingRow(props: SettingRowInput) {
       return cloud.status?.signedIn
         ? t('settings.cloud.acct.value.open')
         : t('settings.cloud.acct.value.signIn')
+    // Both editor rows say «Apri l'editor» (r11 «Righe che aprono gli editor»); the quick menu's
+    // G09 keeps `screens.custom`'s own «Personalizza gli schermi».
+    if (props.entry.kind.type === 'screenLayout') return t('settings.touch.tedit.button')
     const button = backendKey(
       `settings.${k}.buttons.${biosStatus(k) === 'builtin' ? 'use' : 'replace'}`,
     )

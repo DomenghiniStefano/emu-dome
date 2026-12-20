@@ -7,7 +7,8 @@
 //
 // - `layout`: the control beside the name, under it on the phone and in TV (`Beside`); beside in
 //   every density (`Keep`: Switch, Button, a value); under it everywhere (`Under`: choice cards,
-//   lists, an ordered choice).
+//   lists, an ordered choice); beside on the desktop and in TV, under it on the phone (`Action`:
+//   a button that opens an editor, a file's picker, an action).
 // - `as="label"`: the row is its Switch's label (a `Switch` with `labelledby`): a press anywhere on
 //   it changes it, the hover and the ring on the whole row; the Switch takes the slot's `controlId`
 //   (the label's `for`: a «Ripristina» before it in the row must not take the press).

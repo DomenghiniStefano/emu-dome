@@ -103,9 +103,10 @@ const layout = computed(() => {
   const k = kind.value
   if ((k.type === 'choice' && k.style === 'cards') || k.type === 'apply') return SettingLayout.Under
   if (k.type === 'multi' || k.type === 'folders') return SettingLayout.Under
-  if (k.type === 'toggle' || k.type === 'screenLayout' || k.type === 'touchLayout')
-    return SettingLayout.Keep
-  if (k.type === 'file' || k.type === 'action') return SettingLayout.Keep
+  if (k.type === 'toggle') return SettingLayout.Keep
+  // A button: under the name on the phone (r11 «Righe che aprono gli editor» -p).
+  if (k.type === 'screenLayout' || k.type === 'touchLayout') return SettingLayout.Action
+  if (k.type === 'file' || k.type === 'action') return SettingLayout.Action
   return SettingLayout.Beside
 })
 

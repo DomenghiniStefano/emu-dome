@@ -45,11 +45,17 @@ export function tvHints(
   if (place === 'library' && !showingDetails) return LIBRARY[at]
   if (place !== 'settings') return [CHOOSE, BACK]
   if (keys.inNav) return [CHOOSE, SEARCH]
+  const levels: TvHint = { actions: ['prevLevel', 'nextLevel'], label: 'tv.hint.levels' }
+  // On the scope bar's console (r11 «Livelli delle impostazioni» -t): «A Cambia console · B
+  // Indietro · L2 R2 Livello».
+  if (keys.atConsole) return [{ actions: ['confirm'], label: 'tv.hint.console' }, BACK, levels]
+  // The frames' order (Kit ButtonBar: Confirm, actions, Back, then the navigation): «B Indietro ·
+  // ◀▶ Cambia · L2 R2 Livello»; A and X are kept behaviours the frames do not draw.
   const out: TvHint[] = [CHOOSE]
-  if (keys.change) out.push({ actions: ['left', 'right'], label: 'tv.hint.change' })
   if (keys.reset) out.push({ actions: ['more'], label: 'settingsUi.reset' })
   out.push(BACK)
-  if (keys.levels) out.push({ actions: ['prevLevel', 'nextLevel'], label: 'tv.hint.levels' })
+  if (keys.change) out.push({ actions: ['left', 'right'], label: 'tv.hint.change' })
+  if (keys.levels) out.push(levels)
   return out
 }
 

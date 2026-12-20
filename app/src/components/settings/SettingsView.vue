@@ -142,17 +142,21 @@ function pageLabel(p: NavPage): string {
   return t(msg.page(p.id))
 }
 const groups = computed(() => (schema.value ? navGroups(schema.value) : []))
+// TV opens on the first page, and its column starts at «Gioco» (r11 «Impostazioni» -t): no
+// «In primo piano» there.
 const sideGroups = computed<SideNavGroup[]>(() =>
-  groups.value.map(g => ({
-    id: g.id ?? OVERVIEW,
-    label: g.id ? t(msg.group(g.id)) : undefined,
-    items: g.pages.map(p => ({
-      id: p.id,
-      label: pageLabel(p),
-      sub: p.soon ? texts.value.bindSoon : undefined,
-      count: changedOn(p.id) || undefined,
+  groups.value
+    .filter(g => !uiMode.tv || g.id)
+    .map(g => ({
+      id: g.id ?? OVERVIEW,
+      label: g.id ? t(msg.group(g.id)) : undefined,
+      items: g.pages.map(p => ({
+        id: p.id,
+        label: pageLabel(p),
+        sub: p.soon ? texts.value.bindSoon : undefined,
+        count: changedOn(p.id) || undefined,
+      })),
     })),
-  })),
 )
 
 // ---- Layout: one column on the phone, upright and on its side
@@ -405,14 +409,22 @@ useSettingsChanged(EVERY_SETTING, store.onChanged)
 // TV's keys' bar names only the keys that work on the page shown (none of the rows' on «Spazio»).
 /** The focus is in the categories' column: the bar names choosing and the search there. */
 const inNav = ref(false)
-const trackFocus = (e: FocusEvent) =>
-  (inNav.value = e.target instanceof Element && !!e.target.closest('[data-slot="ed-sidenav"]'))
+/** The focus is on the scope bar's console (its Select, in the level's name): A changes it. */
+const atConsole = ref(false)
+function trackFocus(e: FocusEvent) {
+  const el = e.target instanceof Element ? e.target : null
+  inNav.value = !!el?.closest('[data-slot="ed-sidenav"]')
+  atConsole.value = !!el?.closest('[data-slot="ed-scope__name"]')
+}
 watchEffect(() => {
   const rowsPage = !aside.value && (searching.value || schemaPage.value)
+  const overview = !aside.value && !searching.value && page.value === OVERVIEW
   tvSettingsKeys.value = {
     inNav: inNav.value,
-    change: rowsPage || (!aside.value && page.value === OVERVIEW),
-    reset: rowsPage,
+    atConsole: atConsole.value,
+    change: rowsPage || overview,
+    // «In primo piano»: its recent changes at «Tutti i giochi» are full rows, reset with X.
+    reset: rowsPage || (overview && store.recent.value.some(r => r.level === 'global')),
     levels:
       rowsPage && !searching.value && scopeBar.scoped.value && scopeBar.levels.value.length > 1,
   }
@@ -429,146 +441,162 @@ watchEffect(() => {
   >
     <!-- Desk and TV: the categories beside the page, each column scrolling by itself (r11
          «Impostazioni» -d, -t). The phone: one column, the list or a page, scrolling as one. -->
+    <!-- Desk: `ed-page--wide`, the categories and the page capped at 1152 together (bundle.css
+         1153-1154); TV takes the whole width (1156), its top 40 (1420, `--d-shell-top`). -->
     <main
       ref="mainBox"
       :aria-labelledby="oneColumn ? undefined : titleId"
       :class="
         oneColumn
-          ? 'flex min-h-0 flex-1 flex-col gap-(--d-block-gap) overflow-y-auto px-(--d-page-x) pt-(--d-page-top) pb-(--d-page-bottom) *:shrink-0'
-          : 'grid min-h-0 flex-1 grid-cols-sidenav gap-6 overflow-hidden px-(--d-page-x) pt-(--d-page-top) in-shell-main:pt-(--d-shell-top) tv:grid-cols-sidenav-tv tv:gap-12'
+          ? 'flex min-h-0 flex-1 flex-col overflow-y-auto px-(--d-page-x) pt-(--d-page-top) pb-(--d-page-bottom)'
+          : 'flex min-h-0 flex-1 overflow-hidden px-(--d-page-x) pt-(--d-shell-top)'
       "
     >
-      <SideNav
-        v-if="!oneColumn"
-        :groups="sideGroups"
-        :current="searching ? null : page"
-        :label="t('settingsUi.categories')"
-        @pick="pick"
-      >
-        <h1 v-if="uiMode.tv" :id="titleId" class="sr-only">{{ t('settingsUi.title') }}</h1>
-        <template v-else>
-          <h1
-            :id="titleId"
-            class="m-0 text-(length:--d-title-fs) leading-(--d-title-lh) font-semibold tracking-title"
-          >
-            {{ t('settingsUi.title') }}
-          </h1>
-          <Input
-            v-model="query"
-            :type="InputType.Search"
-            :placeholder="t('settingsUi.searchPlaceholder')"
-            :aria-label="t('settingsUi.searchPlaceholder')"
-          />
-        </template>
-      </SideNav>
-      <!-- The phone's search, over the list and over its results: one field, so typing the first
-           letter (the list becomes the results) keeps the focus and the keyboard. -->
-      <Input
-        v-if="oneColumn && listShown(pane)"
-        v-model="query"
-        :type="InputType.Search"
-        :placeholder="t('settingsUi.searchPlaceholder')"
-        :aria-label="t('settingsUi.searchPlaceholder')"
-      />
-      <SettingsList
-        v-if="pane === SettingsPane.List"
-        :groups="groups"
-        :page="page"
-        :label="pageLabel"
-        :changed-on="changedOn"
-        @pick="pickFromList"
-      />
       <div
-        v-else
-        ref="pageColumn"
         :class="
           oneColumn
-            ? 'flex flex-col gap-(--d-block-gap)'
-            : 'flex h-full min-h-0 min-w-0 flex-col overflow-y-auto pb-(--d-page-bottom)'
+            ? 'flex shrink-0 flex-col gap-(--d-block-gap) *:shrink-0'
+            : 'grid h-full min-h-0 w-full max-w-6xl grid-cols-sidenav gap-6 tv:max-w-none tv:grid-cols-sidenav-tv tv:gap-sidenav-gap-tv'
         "
       >
-        <StoragePage v-if="page === SPACE && !searching" @close="closeSpace" />
-        <ControlsView
-          v-else-if="page === PAD && !searching"
-          :key="controlsVisit"
-          :arrival="controlsArrival ?? null"
-        />
-        <LicencesPage v-else-if="aside === 'licences'" @close="closeAside" />
-        <NewsPage v-else-if="aside === 'news'" @close="closeAside" />
-        <SectionPage
-          v-else
-          as="div"
-          grow
-          :title="pageTitle"
-          :lead="pageLead"
-          :back="oneColumn && !searching ? t('settingsUi.title') : undefined"
-          @back="showList"
+        <SideNav
+          v-if="!oneColumn"
+          :groups="sideGroups"
+          :current="searching ? null : page"
+          :label="t('settingsUi.categories')"
+          @pick="pick"
         >
-          <SettingsOverview
-            v-if="page === OVERVIEW && !searching"
-            :schema="schema"
-            :values="values"
-            :recent="store.recent.value"
-            :level-name="levelName"
-            @pick="pick"
-            @open-recent="openRecent"
-            @set="store.set"
-            @reset="store.reset"
-          />
+          <h1 v-if="uiMode.tv" :id="titleId" class="sr-only">{{ t('settingsUi.title') }}</h1>
           <template v-else>
-            <template v-if="!searching">
-              <FieldNote v-if="intro">{{ t(intro) }}</FieldNote>
-              <SettingsScope
-                ref="scopeRef"
-                v-model:only-changed="onlyChanged"
-                :scope-bar="scopeBar"
-                :game-focus="gameFocus"
+            <h1
+              :id="titleId"
+              class="m-0 text-(length:--d-title-fs) leading-(--d-title-lh) font-semibold tracking-title"
+            >
+              {{ t('settingsUi.title') }}
+            </h1>
+            <Input
+              v-model="query"
+              :type="InputType.Search"
+              :placeholder="t('settingsUi.searchPlaceholder')"
+              :aria-label="t('settingsUi.searchPlaceholder')"
+            />
+          </template>
+        </SideNav>
+        <!-- The phone's search, over the list and over its results: one field, so typing the first
+           letter (the list becomes the results) keeps the focus and the keyboard. -->
+        <Input
+          v-if="oneColumn && listShown(pane)"
+          v-model="query"
+          :type="InputType.Search"
+          :placeholder="t('settingsUi.searchPlaceholder')"
+          :aria-label="t('settingsUi.searchPlaceholder')"
+        />
+        <SettingsList
+          v-if="pane === SettingsPane.List"
+          :groups="groups"
+          :page="page"
+          :label="pageLabel"
+          :changed-on="changedOn"
+          @pick="pickFromList"
+        />
+        <div
+          v-else
+          ref="pageColumn"
+          :class="
+            oneColumn
+              ? 'flex flex-col gap-(--d-block-gap)'
+              : 'flex h-full min-h-0 min-w-0 flex-col overflow-y-auto pb-(--d-page-bottom)'
+          "
+        >
+          <StoragePage v-if="page === SPACE && !searching" @close="closeSpace" />
+          <ControlsView
+            v-else-if="page === PAD && !searching"
+            :key="controlsVisit"
+            :arrival="controlsArrival ?? null"
+          />
+          <LicencesPage v-else-if="aside === 'licences'" @close="closeAside" />
+          <NewsPage v-else-if="aside === 'news'" @close="closeAside" />
+          <SectionPage
+            v-else
+            as="div"
+            grow
+            :title="pageTitle"
+            :lead="pageLead"
+            :back="oneColumn && !searching ? t('settingsUi.title') : undefined"
+            :own-title="searching"
+            @back="showList"
+          >
+            <SettingsOverview
+              v-if="page === OVERVIEW && !searching"
+              :schema="schema"
+              :values="values"
+              :recent="store.recent.value"
+              :level-name="levelName"
+              @pick="pick"
+              @open-recent="openRecent"
+              @set="store.set"
+              @reset="store.reset"
+            />
+            <template v-else>
+              <template v-if="!searching">
+                <FieldNote v-if="intro">{{ t(intro) }}</FieldNote>
+                <SettingsScope
+                  ref="scopeRef"
+                  v-model:only-changed="onlyChanged"
+                  :scope-bar="scopeBar"
+                  :game-focus="gameFocus"
+                />
+              </template>
+              <LabelledBlock
+                v-for="sec in sections"
+                :key="`${sec.page}.${sec.id}`"
+                :title="
+                  sec.id === RESULTS ? t(msg.page(sec.page)) : t(msg.section(sec.page, sec.id))
+                "
+              >
+                <List>
+                  <SettingRowView
+                    v-for="e in sec.entries"
+                    :key="e.key"
+                    :entry="e"
+                    :row="values[sec.page]?.[e.key]"
+                    :image-row="
+                      e.key === 'video.surround'
+                        ? values[sec.page]?.['video.surroundImg']
+                        : undefined
+                    "
+                    :schema="schema"
+                    :level="effective"
+                    :level-name="levelName"
+                    :scoped="scopeBar.scoped.value"
+                    :console="'console' in scope ? scope.console : null"
+                    :highlighted="lit === e.key"
+                    @set="v => store.set(e.key, v)"
+                    @reset="store.reset(e.key)"
+                    @open="pick(PAD)"
+                    @open-cloud="emit('openCloud')"
+                    @choose="choose(e.key)"
+                    @edit="editScreens(e.key)"
+                  />
+                </List>
+              </LabelledBlock>
+
+              <EmptyState
+                v-if="searching && sections.length === 0"
+                :shape="EmptyStateShape.Compact"
+                :title="t('settingsUi.noResults', { query: query.trim() })"
+                :text="t('settingsUi.noResultsText')"
+              />
+              <EmptyState
+                v-else-if="onlyChanged && sections.length === 0"
+                :shape="EmptyStateShape.Compact"
+                :title="t('settingsUi.emptyOnly')"
               />
             </template>
-            <LabelledBlock
-              v-for="sec in sections"
-              :key="`${sec.page}.${sec.id}`"
-              :title="sec.id === RESULTS ? t(msg.page(sec.page)) : t(msg.section(sec.page, sec.id))"
-            >
-              <List>
-                <SettingRowView
-                  v-for="e in sec.entries"
-                  :key="e.key"
-                  :entry="e"
-                  :row="values[sec.page]?.[e.key]"
-                  :image-row="
-                    e.key === 'video.surround' ? values[sec.page]?.['video.surroundImg'] : undefined
-                  "
-                  :schema="schema"
-                  :level="effective"
-                  :level-name="levelName"
-                  :scoped="scopeBar.scoped.value"
-                  :console="'console' in scope ? scope.console : null"
-                  :highlighted="lit === e.key"
-                  @set="v => store.set(e.key, v)"
-                  @reset="store.reset(e.key)"
-                  @open="pick(PAD)"
-                  @open-cloud="emit('openCloud')"
-                  @choose="choose(e.key)"
-                  @edit="editScreens(e.key)"
-                />
-              </List>
-            </LabelledBlock>
-
-            <EmptyState
-              v-if="searching && sections.length === 0"
-              :shape="EmptyStateShape.Compact"
-              :title="t('settingsUi.noResults', { query: query.trim() })"
-              :text="t('settingsUi.noResultsText')"
-            />
-            <EmptyState
-              v-else-if="onlyChanged && sections.length === 0"
-              :shape="EmptyStateShape.Compact"
-              :title="t('settingsUi.emptyOnly')"
-            />
+            <!-- The keys' help line, under «In primo piano» too (r11 «Impostazioni» -d). -->
             <FieldNote v-if="navHint">{{ t('settingsUi.hint') }}</FieldNote>
-          </template>
-        </SectionPage>
+          </SectionPage>
+        </div>
       </div>
     </main>
     <!-- The phone's fixed action bar of «Spazio»'s sub-pages, under the page and on the

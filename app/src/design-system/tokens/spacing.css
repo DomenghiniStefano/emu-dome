@@ -305,10 +305,12 @@
   --grid-template-columns-library-side: 300px minmax(0, 1fr);
 }
 /* Ridisegno 24: the Settings' categories beside their page (r11 «Impostazioni», inline there, no
-   Kit name): a SideNav of 240 on the desktop, 480 in TV (inline, so the TV frame's scale holds). */
+   Kit name): a SideNav of 240 on the desktop, 480 in TV (inline, so the TV frame's scale holds),
+   and TV's gap between them, the frame's `spacing-12` drawn for 1080p, scaled the same way. */
 @theme inline reference {
   --grid-template-columns-sidenav: 240px minmax(0, 1fr);
   --grid-template-columns-sidenav-tv: calc(480px * var(--tv-scale)) minmax(0, 1fr);
+  --spacing-sidenav-gap-tv: calc(var(--spacing-12) * var(--tv-scale));
 }
 /* Ridisegno 27: X06's Banner on TV stands over the TV Snackbar's line (its bottom, the bar's
    height and 16), so a Snackbar arriving meanwhile never lands on it. Not a Kit name. */

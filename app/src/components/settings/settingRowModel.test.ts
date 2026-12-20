@@ -78,7 +78,10 @@ describe('rowState', () => {
   it('names the level an inherited value comes from, only with a scope bar', () => {
     expect(rowState(entry(), row('global'), schema, 'console', true).inheritedFrom).toBe('global')
     expect(rowState(entry(), row('global'), schema, 'console', false).inheritedFrom).toBeNull()
-    expect(rowState(entry(), row('default'), schema, 'console', true).inheritedFrom).toBeNull()
+    // A default value at a console or game level is «Come in «Tutti i giochi»» (r11 livelli).
+    expect(rowState(entry(), row('default'), schema, 'console', true).inheritedFrom).toBe('global')
+    expect(rowState(entry(), row('default'), schema, 'game', true).inheritedFrom).toBe('global')
+    expect(rowState(entry(), row('default'), schema, 'global', true).inheritedFrom).toBeNull()
   })
 
   it('locks a row its level does not accept, and never shows it changed', () => {

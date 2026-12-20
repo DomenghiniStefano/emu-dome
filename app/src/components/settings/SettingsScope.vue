@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // The level a settings page changes (Kit «ScopeBar»; Screens r11 «Livelli delle impostazioni»):
 // «Tutti i giochi», a console with its Select, and «Questo gioco» when the page was opened for one;
-// under them what changes at this level, and «Solo le modificate». A page with one level shows the
-// bar's own line «Valgono per tutta l'app.» alone (r11 «Impostazioni» -t, as before). The levels
+// under them what changes at this level, and «Solo le modificate» (on the desk and the phone on
+// every page, app-wide ones included, r11 «Controlli di riga» -d / -p; never in TV, whose frames
+// draw none). A page with one level shows the bar's line «Valgono per tutta l'app.». The levels
 // and their names are useSettingsScope's; the bar's `step` is the controller's level keys, L2 / R2
 // (the host's `level`).
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
+import { uiMode } from '@/composables/useUiMode'
 import { ScopeBar, type ScopeLevel } from '@/design-system/components/scope-bar'
 import type { GameFocus } from '@/lib/gameDetails'
 import type { EditLevel } from './settingsPage'
@@ -88,6 +90,6 @@ defineExpose({ step })
     v-model:changed-only="onlyChanged"
     :levels="levels"
     :note="levels.length ? note : undefined"
-    :filter="levels.length > 0"
+    :filter="!uiMode.tv"
   />
 </template>
