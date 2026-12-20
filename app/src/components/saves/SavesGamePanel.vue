@@ -126,7 +126,6 @@ watch(
             :game="game"
             :quick="q"
             :device="device"
-            :landscape="form === 'split'"
             @play="slot => emit('play', slot)"
             @deleted="deleted"
           />
