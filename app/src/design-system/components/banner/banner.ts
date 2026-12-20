@@ -10,6 +10,9 @@ export function bannerRegion(): HTMLElement {
   if (live?.isConnected) return live
   live = document.createElement('div')
   live.setAttribute('role', 'status')
+  // Only the line added is read: `status` is atomic, which would read every banner again.
+  live.setAttribute('aria-atomic', 'false')
+  live.setAttribute('aria-relevant', 'additions')
   live.dataset.slot = 'ed-banners__live'
   live.className = BANNER_LIVE
   document.body.append(live)

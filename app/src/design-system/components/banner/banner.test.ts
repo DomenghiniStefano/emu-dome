@@ -126,6 +126,12 @@ describe('Banner, read by a screen reader', () => {
     ])
     expect(live()?.textContent).toBe('Detto')
   })
+
+  it('the region reads each new line alone, never all the banners again', () => {
+    const region = bannerRegion()
+    expect(region.getAttribute('aria-atomic')).toBe('false')
+    expect(region.getAttribute('aria-relevant')).toBe('additions')
+  })
 })
 
 describe('BannerStack', () => {
