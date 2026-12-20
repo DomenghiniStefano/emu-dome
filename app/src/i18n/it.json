@@ -3497,13 +3497,13 @@
     }
   },
   "updates": {
-    "title": "Aggiornamento disponibile",
-    "ready": "EmuDome {version} è qui",
-    "note": "EmuDome si riavvia per aggiornarsi. I giochi e i salvataggi non cambiano.",
+    "ready": "EmuDome {version} è pronto",
+    "note": "I giochi e i salvataggi non cambiano.",
     "noteStore": "Si apre Google Play: tocca Aggiorna lì. I giochi e i salvataggi non cambiano.",
     "later": "Più tardi",
     "close": "Chiudi",
-    "restart": "Aggiorna l’app",
+    "restart": "Riavvia e aggiorna",
+    "restartStore": "Apri Google Play",
     "installing": "Aggiornamento…"
   },
   "about": {

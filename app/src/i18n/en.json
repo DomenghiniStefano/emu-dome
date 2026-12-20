@@ -3497,13 +3497,13 @@
     }
   },
   "updates": {
-    "title": "Update available",
-    "ready": "EmuDome {version} is here",
-    "note": "EmuDome restarts to update. Your games and saves don’t change.",
+    "ready": "EmuDome {version} is ready",
+    "note": "Your games and saves don’t change.",
     "noteStore": "Google Play opens: tap Update there. Your games and saves don’t change.",
     "later": "Later",
     "close": "Close",
-    "restart": "Update the app",
+    "restart": "Restart and update",
+    "restartStore": "Open Google Play",
     "installing": "Updating…"
   },
   "about": {

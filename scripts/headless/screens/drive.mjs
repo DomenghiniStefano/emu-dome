@@ -1253,6 +1253,12 @@ SCENARIOS["notice-bell-todo"] = {
 SCENARIOS["notice-phone"] = { ...NOTICE_PHONE, steps: [openBell] };
 SCENARIOS["notice-banner"] = { ...NOTICE_DESK, steps: [arriving] };
 SCENARIOS["notice-banner-phone"] = { ...NOTICE_PHONE, steps: [arriving] };
+// Ridisegno 27: X06 on the phone, its Dialog (the desk's Banner is `desk-update`, TV `tv-update`).
+SCENARIOS["phone-update"] = {
+  ...NOTICE_PHONE,
+  mock: { lang: "it", update: true, device: "phone" },
+  steps: [],
+};
 
 // Google Drive sync (#31, #190): the Cloud section signed out / not configured / signed in (the
 // games «Questo dispositivo» and «Su cloud», filtered), a conflict and G04, offline (E07), G05,

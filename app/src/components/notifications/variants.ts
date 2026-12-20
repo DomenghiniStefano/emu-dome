@@ -16,8 +16,8 @@ export const NOTICE_CLEAR = '-ml-(--d-pad-x-sm) self-start'
 
 /** The arriving ones, placed as X06's floating Banner (frame r13-x06: `container-sm` wide, 12 from
  * the edge, `z-toast`), top right under the desktop's bar; the phone's whole width under the
- * system's bar within the margins; TV in the safe area. Stacked 8 apart. */
+ * system's bar within the margins; TV in the safe area, as wide as the TV-sized words ask up to a Dialog's width. Stacked 8 apart. */
 export const NOTICE_BANNERS =
-  'fixed top-shell-bar right-3 z-toast flex w-sm max-w-full flex-col gap-2 touch:top-safe-top-touch touch:inset-x-layout-margin-touch touch:w-auto tv:top-layout-margin-y-tv tv:right-layout-margin-tv'
+  'fixed top-shell-bar right-3 z-toast flex w-sm max-w-full flex-col gap-2 touch:top-safe-top-touch touch:inset-x-layout-margin-touch touch:w-auto tv:top-layout-margin-y-tv tv:right-layout-margin-tv tv:w-auto tv:max-w-(--d-dialog-w)'
 /** In game, over the game: the Snackbars' host (form Game) fixed to the window, one under another. */
 export const NOTICE_GAME_HOST = 'fixed flex-col items-center gap-2'
