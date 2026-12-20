@@ -222,6 +222,8 @@
     needsNativeVideo: false,
     // `SettingEntry.unsupportedConsoles` (#78): always present in the generated type.
     unsupportedConsoles: [],
+    // `SettingEntry.consoles`: every console unless restricted (Settings' console level reads it).
+    consoles: ["gb", "gbc", "gba", "nds", "3ds"],
     // `wiredSettings` (the TV settings' scenarios, #30): every row has a reader, so the rows show
     // their controls usable; without it the field is absent and the rows show «Arriva…».
     ...(scenario.wiredSettings ? { wired: true } : {}),
@@ -905,7 +907,8 @@
         case "multi":
           return [];
         case "slider":
-          return 50;
+          // The text size is the interface's zoom: 50 would draw every screen at half size.
+          return e.key === "a11y.textsize" ? 100 : 50;
         case "colour":
           return c.swatches[0];
         case "text":
