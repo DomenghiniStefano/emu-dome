@@ -59,6 +59,7 @@ const PAGES = [
   "touch",
   "general",
   "library",
+  "space",
   "cloud",
   "a11y",
   "presets",
@@ -74,29 +75,63 @@ const SIZES = {
   p360: [360, 780],
 };
 
-/** The categories nav is the one holding the section's h1; its buttons: overview, then the pages. */
-const openPage = (index) =>
-  `(() => { const n = [...document.querySelectorAll('nav')].find(n => n.querySelector('h1')); const b = n && n.querySelectorAll('button')[${index}]; b && b.click(); return !!b })()`;
-const rail = `document.querySelector('nav').querySelectorAll('button')[4].click()`;
+/** Ridisegno 24: a category by its Italian name, in the SideNav (desk, TV) or the phone's list
+ * (a page with no row on a device, `touch` on the desk, is not there: the step fails). */
+const it = JSON.parse(
+  fs.readFileSync(path.join(root, "app/src/i18n/it.json"), "utf8"),
+);
+const pageName = (page) =>
+  page === "space"
+    ? it.storage.page.title
+    : page === "overview"
+      ? it.settingsUi.overview.name
+      : it.settings.pages[page].name;
+const openPage = (page) =>
+  `(() => { const b = [...document.querySelectorAll('[data-slot="ed-sidenav__item"], main [data-slot="ed-item"]')].find(b => b.textContent.trim().startsWith(${JSON.stringify(pageName(page))})); b && b.click(); return !!b })()`;
+// The shell's Navigation item «Impostazioni» (its words or its name), at every density.
+const rail = `(() => { const b = [...document.querySelectorAll('nav button, nav a, [role=tab]')].find(b => !b.closest('main') && (b.textContent.trim() === 'Impostazioni' || b.getAttribute('aria-label') === 'Impostazioni')); b && b.click(); return !!b })()`;
+
+const toTv = `(() => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Passa alla modalità TV')); b && b.click(); return !!b })()`;
 
 export const settingsPageScenarios = {};
-const add = (name, index, [width, height], phone) =>
+// Ridisegno 24: `t1920` is TV (1920 × 1080, a controller), `l780` the phone on its side; the
+// themes `-light` / `-black` beside the dark default; the phone opens on its list, so «In primo
+// piano» is picked there too.
+const add = (name, page, [width, height], kind, theme = "dark") =>
   (settingsPageScenarios[`setfull-${name}`] = {
     mock: {
       fullCatalog: true,
-      theme: "dark",
+      theme,
       lang: "it",
       cloud: "in",
-      ...(phone ? { device: "phone", phone: true } : {}),
+      ...(kind === "phone" ? { device: "phone", phone: true } : {}),
+      ...(kind === "tv" ? { ui: "tv", pads: true } : {}),
     },
-    steps: [rail, ...(index > 0 ? [openPage(index)] : [])],
-    ...(phone ? { touch: true } : {}),
+    steps: [
+      // The full catalogue's rows ignore the mock's `ui`: TV is chosen in the question a
+      // controller asks (TvModeDialog).
+      ...(kind === "tv" ? [toTv] : []),
+      rail,
+      ...(page !== "overview" || kind === "phone" ? [openPage(page)] : []),
+    ],
+    ...(kind === "phone" ? { touch: true } : {}),
     width,
     height,
     stepMs: 700,
   });
-["overview", ...PAGES].forEach((page, index) => {
-  for (const [size, wh] of Object.entries(SIZES))
-    add(`${page}-${size}`, index, wh, size === "p360");
-  add(`${page}-tall`, index, [1280, 2600], false);
+const SIZE_KIND = { d1280: "desk", d640: "desk", p360: "phone", l780: "phone", t1920: "tv" };
+SIZES.l780 = [780, 360];
+SIZES.t1920 = [1920, 1080];
+["overview", ...PAGES].forEach((page) => {
+  for (const [size, wh] of Object.entries(SIZES)) {
+    add(`${page}-${size}`, page, wh, SIZE_KIND[size]);
+    for (const theme of ["light", "black"])
+      add(`${page}-${size}-${theme}`, page, wh, SIZE_KIND[size], theme);
+  }
+  add(`${page}-tall`, page, [1280, 2600], "desk");
 });
+// The phone's list itself, before any page.
+settingsPageScenarios["setfull-list-p360"] = {
+  ...settingsPageScenarios["setfull-overview-p360"],
+  steps: [rail],
+};
