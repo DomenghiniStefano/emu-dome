@@ -3,9 +3,10 @@
 // ask, the game paused until the answer. A Dialog over the game: the game and its console as the
 // meta, when the save it resumes from was made (read from the slots when it opens; the automatic
 // save's or the user's own, #197), «Ricomincia dal salvataggio del gioco» (Medium) and «Riprendi»
-// (the High, the first focus). The way out (B, the ×) starts over, as before; Esc keeps opening the
-// quick menu (over the game). A game whose core cannot load states (Trello #93) keeps «Riprendi»
-// unavailable with the reason as the foot's note, and the focus on «Ricomincia».
+// (the High, the first focus). The way out (B, the ×) starts over, as before; the quick menu does
+// not open while it is asked (`setMenu` refuses it: the question holds the game). A game whose
+// core cannot load states (Trello #93) keeps «Riprendi» unavailable with the reason as the foot's
+// note, and the focus on «Ricomincia».
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Play, Save } from '@lucide/vue'

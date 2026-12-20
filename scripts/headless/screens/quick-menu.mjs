@@ -237,10 +237,10 @@ quickMenuScenarios["qm-unsaved-nav-desk"] = {
   width: 1280,
   height: 800,
 };
-// «Riprendere da dove eri?» with the game open: Esc opens the quick menu (item 47), and once the
-// menu closes (Esc again) the focus is back in the question, on «Riprendi» where it was. The Esc is
-// cancelable here, as a real key press: the Dialog cancels it to stay open (a non-cancelable one,
-// `escape` above, closes it, answering «Ricomincia»).
+// «Riprendere da dove eri?» with the game open (#442): the question holds the game, so Esc opens no
+// quick menu under it (`setMenu` refuses it while `flow.resumeAsk`); the question stays with the
+// focus on «Riprendi». The Esc is cancelable here, as a real key press: the Dialog cancels it to
+// stay open (a non-cancelable one, `escape` above, closes it, answering «Ricomincia»).
 const flowSet = (state) =>
   `import('/src/components/game/gameFlow.ts').then(m => { Object.assign(m.flow, ${state}); return true })`;
 const focusOn = (re) => `/${re}/.test(document.activeElement?.textContent?.trim() ?? '')`;
@@ -251,16 +251,14 @@ quickMenuScenarios["qm-resume-esc-desk"] = {
     flowSet(`{ resumeAsk: true }`),
     focusOn("^Riprendi$"),
     realEscape,
-    `!!document.querySelector('[data-slot=ed-qm]') && !!document.querySelector('[role=alertdialog],[role=dialog] [data-slot=ed-dialog__title]')`,
-    realEscape,
-    `!document.querySelector('[data-slot=ed-qm]') && !!document.activeElement?.closest('[role=dialog]')`,
+    `new Promise(r => setTimeout(() => r(!document.querySelector('[data-slot=ed-qm]') && !!document.activeElement?.closest('[role=dialog]')), 300))`,
     focusOn("^Riprendi$"),
   ],
   focus: true,
   width: 1280,
   height: 800,
 };
-// The same with the controller: Home (`emu://menu`) opens the menu, B closes it.
+// The same with the controller: Home (`emu://menu`) opens no menu either.
 quickMenuScenarios["qm-resume-pad-desk"] = {
   ...quickMenuScenarios["qm-resume-esc-desk"],
   mock: { game: "gba", lang: "it", theme: "dark", pads: true },
@@ -268,9 +266,7 @@ quickMenuScenarios["qm-resume-pad-desk"] = {
     flowSet(`{ resumeAsk: true }`),
     focusOn("^Riprendi$"),
     controllerMenu,
-    `!!document.querySelector('[data-slot=ed-qm]')`,
-    `window.__emit('emu://nav', { action: 'back' })`,
-    `!document.querySelector('[data-slot=ed-qm]') && !!document.activeElement?.closest('[role=dialog]')`,
+    `new Promise(r => setTimeout(() => r(!document.querySelector('[data-slot=ed-qm]') && !!document.activeElement?.closest('[role=dialog]')), 300))`,
     focusOn("^Riprendi$"),
   ],
 };

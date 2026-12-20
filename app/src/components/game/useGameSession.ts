@@ -141,8 +141,10 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
   /** Opens or closes the quick menu once the core is paused or running again; a failure leaves
    * the menu as it was and is thrown to the caller. */
   async function setMenu(open: boolean) {
-    // While the game closes (#86) the quick menu does not open.
-    if (!game.value || (open && flow.ending)) return
+    // While the game closes (#86) the quick menu does not open, nor over «Riprendere da dove
+    // eri?»: the question holds the game until its answer (the menu would sit under its modal
+    // Dialog, unreachable, and the answer would run the game under it).
+    if (!game.value || (open && (flow.ending || flow.resumeAsk))) return
     await emu.setPaused(open)
     menuOpen.value = open
     paused.value = false
