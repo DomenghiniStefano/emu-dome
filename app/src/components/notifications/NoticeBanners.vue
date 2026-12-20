@@ -1,25 +1,28 @@
 <script setup lang="ts">
-// X03's arriving notifications (#386, mockup A «notifica in arrivo»): a notification that arrives
-// while the app runs shows for a moment, like a message. On a computer top right under the bar,
-// on the phone at the top; with its game's cover or the type's icon, the title, the game, the
-// words, its action and «Più tardi», and a bar counting its time down (6 s). The pointer on it
-// stops the time; × or «Più tardi» puts it away (it stays in the bell's list). At most two at
-// once, then «+N nel centro notifiche» (banners.ts). In game one line, no actions, 3 s, at the top
-// centre, never over the game's middle; none over a game in streamer mode.
+// X03's arriving notifications (#386; Ridisegno 27, composed as X06's floating Banner, frame
+// r13-x06): a notification that arrives while the app runs shows for a moment, like a message. A
+// Kit Banner, on a computer top right under the bar, on the phone at the top, in TV top right in
+// the safe area: the type's icon and the Banner's tone from the notice's (noticeIcons.ts), the
+// title, the game and the words, its action and «Più tardi», then «ora» and a bar counting its
+// time down (6 s). The pointer on it stops the time; «Più tardi» puts it away (it stays in the
+// bell's list). At most two at once, then «+N nel centro notifiche» (banners.ts). In game one line
+// handed to the app's Snackbars (useToasts, ToastStack: the one host over the game, so a notice and
+// a toast never draw on each other; no action, 3 s, top centre; none in streamer mode).
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { X } from '@lucide/vue'
+import { Clock } from '@lucide/vue'
 import { emu, type Notification } from '@/emu'
 import { useListeners } from '@/composables/useListeners'
 import { ignore, report } from '@/lib/errors'
 import { systemNotice } from './systemNotice'
 import { useI18n } from '@/i18n/typed'
 import { streamerMode } from '@/lib/streamerMode'
-import { cn } from '@/design-system-legacy/lib/cn'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
-import { Progress } from '@/design-system-legacy/components/progress'
-import GameCover from '@/components/cover/GameCover.vue'
-import { CoverSize } from '@/components/cover/variants'
+import { useToasts } from '@/composables/useToasts'
+import { Banner } from '@/design-system/components/banner'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { Progress } from '@/design-system/components/progress'
 import { arrive, bannerMs, dismiss, shownBanners, type BannerState } from './banners'
+import { NOTICE_ACTION_ICON, NOTICE_BANNER_TONE, NOTICE_ICON } from './noticeIcons'
+import { NOTICE_BANNERS, NOTICE_TIMER, NOTICE_TIMER_BAR } from './variants'
 import type { NoticeAction } from './notifications'
 import { useNoticeRows } from './useNoticeRows'
 import { useNotifications } from './useNotifications'
@@ -92,6 +95,12 @@ function step() {
     if (held.value !== id && now.value - (started.get(id) ?? now.value) >= ms) put(id)
   }
 }
+/** The share of its time left, for its bar (full while the pointer holds it). */
+const left = (id: number) => {
+  if (held.value === id) return 100
+  const ms = bannerMs(!!props.inGame)
+  return Math.max(0, 100 - ((now.value - (started.get(id) ?? now.value)) / ms) * 100)
+}
 // The clock runs only while a banner shows.
 let tick: number | null = null
 watch(
@@ -111,11 +120,6 @@ onBeforeUnmount(() => {
   if (tick !== null) window.clearInterval(tick)
 })
 
-const left = (id: number) => {
-  const ms = bannerMs(!!props.inGame)
-  return Math.max(0, 100 - ((now.value - (started.get(id) ?? now.value)) / ms) * 100)
-}
-
 function put(id: number) {
   started.delete(id)
   if (state.value) state.value = dismiss(state.value, id)
@@ -134,92 +138,67 @@ async function act(n: Notification, action: NoticeAction) {
   await rows.act(n, action)
 }
 
-const stackClass = computed(() =>
-  props.inGame
-    ? 'top-legacy-12 left-1/2 -translate-x-1/2 items-center'
-    : 'top-legacy-titlebar right-legacy-12 items-end touch:top-legacy-safe-top touch:right-legacy-0 touch:left-legacy-0 touch:px-legacy-8',
+/** In game, one line: the game (or the title), then the title (or the words). */
+const line = (b: (typeof banners.value)[number]) =>
+  b.view.gameTitle ? `${b.view.gameTitle} · ${b.view.title}` : `${b.view.title} · ${b.view.text}`
+// In game each one that shows is handed once to the app's Snackbars (a system event: Kit
+// «Snackbar», «Durata e coda»); in streamer mode none.
+const toasts = useToasts()
+const told = new Set<number>()
+watch(
+  banners,
+  list => {
+    if (!props.inGame || quiet.value) return
+    for (const b of list) {
+      if (told.has(b.n.id)) continue
+      told.add(b.n.id)
+      toasts.notify(line(b), { system: true })
+    }
+  },
+  { immediate: true },
 )
 </script>
 
 <template>
-  <div
-    v-if="!quiet && banners.length"
-    :class="cn('pointer-events-none fixed z-legacy-toast flex flex-col gap-legacy-8', stackClass)"
-    aria-live="polite"
-  >
-    <template v-if="inGame">
-      <div
-        v-for="b in banners"
-        :key="b.n.id"
-        class="legacy-glass-thick flex max-w-legacy-toast min-h-legacy-control-lg items-center gap-legacy-8 rounded-legacy-card px-legacy-10 text-legacy-caption"
-      >
-        <span class="font-legacy-semibold">{{ b.view.gameTitle ?? b.view.title }}</span>
-        <span class="text-legacy-ink-muted">{{
-          b.view.gameTitle ? b.view.title : b.view.text
-        }}</span>
-      </div>
-    </template>
-    <template v-else>
-      <div
-        v-for="b in banners"
-        :key="b.n.id"
-        class="legacy-glass-thick pointer-events-auto flex w-legacy-notifications max-w-full flex-col gap-legacy-8 rounded-legacy-panel px-legacy-12 pt-legacy-10 pb-legacy-6 touch:w-full"
-        role="status"
-        @pointerenter="hold(b.n.id)"
-        @pointerleave="release(b.n.id)"
-      >
-        <div class="flex gap-legacy-12">
-          <GameCover
-            v-if="b.cover"
-            :game="b.cover"
-            :size="CoverSize.Row"
-            :title="false"
-            class="flex-none"
+  <!-- In game nothing of its own: the line goes to the app's Snackbars (ToastStack). -->
+  <div v-if="!inGame && banners.length" :class="NOTICE_BANNERS">
+    <Banner
+      v-for="b in banners"
+      :key="b.n.id"
+      :title="b.view.title"
+      :tone="NOTICE_BANNER_TONE[b.view.tone]"
+      :icon="NOTICE_ICON[b.view.icon]"
+      @pointerenter="hold(b.n.id)"
+      @pointerleave="release(b.n.id)"
+    >
+      {{ b.view.gameTitle ? `${b.view.gameTitle} · ${b.view.text}` : b.view.text }}
+      <template #actions>
+        <Button
+          v-if="b.action"
+          :size="ButtonSize.Small"
+          :icon="NOTICE_ACTION_ICON[b.action]"
+          @click="act(b.n, b.action)"
+          >{{ t(`notifications.action.${b.action}`) }}</Button
+        >
+        <Button
+          :emphasis="ButtonEmphasis.Low"
+          :size="ButtonSize.Small"
+          :icon="Clock"
+          @click="put(b.n.id)"
+          >{{ t('notifications.later') }}</Button
+        >
+      </template>
+      <template #foot>
+        <span :class="NOTICE_TIMER">
+          <span>{{ t('notifications.now') }}</span>
+          <Progress
+            :value="left(b.n.id)"
+            :aria-label="t('notifications.timeLeft')"
+            :class="NOTICE_TIMER_BAR"
           />
-          <div class="flex min-w-legacy-0 flex-1 flex-col gap-legacy-2">
-            <span class="flex items-baseline gap-legacy-8">
-              <span class="min-w-legacy-0 flex-1 font-legacy-semibold">{{ b.view.title }}</span>
-              <span class="flex-none text-legacy-caption text-legacy-ink-faint">{{
-                t('notifications.now')
-              }}</span>
-            </span>
-            <span
-              v-if="b.view.gameTitle"
-              class="text-legacy-caption font-legacy-semibold text-legacy-ink-muted"
-            >
-              {{ b.view.gameTitle }}
-            </span>
-            <span class="text-legacy-caption text-legacy-ink-muted">{{ b.view.text }}</span>
-          </div>
-          <Button
-            :variant="ButtonVariant.Ghost"
-            :size="ButtonSize.IconSmall"
-            class="flex-none self-start"
-            :icon="X"
-            :label="t('notifications.later')"
-            @click="put(b.n.id)"
-          />
-        </div>
-        <div v-if="b.action" class="flex gap-legacy-8">
-          <Button
-            :variant="ButtonVariant.Soft"
-            :size="ButtonSize.Small"
-            @click="act(b.n, b.action)"
-          >
-            {{ t(`notifications.action.${b.action}`) }}
-          </Button>
-          <Button :variant="ButtonVariant.Ghost" :size="ButtonSize.Small" @click="put(b.n.id)">
-            {{ t('notifications.later') }}
-          </Button>
-        </div>
-        <Progress :value="left(b.n.id)" :label="t('notifications.timeLeft')" />
-      </div>
-      <span
-        v-if="shown.more"
-        class="legacy-glass-thick rounded-legacy-card px-legacy-10 py-legacy-4 text-legacy-caption"
-      >
-        {{ t('notifications.more', { n: shown.more }) }}
-      </span>
-    </template>
+        </span>
+      </template>
+    </Banner>
+    <Banner v-if="shown.more" :title="t('notifications.more', { n: shown.more })" />
   </div>
 </template>

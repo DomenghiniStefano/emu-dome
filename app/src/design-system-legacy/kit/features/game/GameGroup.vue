@@ -2,9 +2,8 @@
 // The feature components of this area on the Kit page, one section file each in this folder
 // (KitSection with group KitGroup.Game), listed here in the order they show: the quick menu's
 // parts, what shows over the game, the TV shell's bars. Controls (Ridisegno 22), the game flow's
-// Dialogs (Ridisegno 17) and the HUD chip (Ridisegno 18) moved to the new design system: their sections
-// went with their old components.
-import NoticeRowSection from './NoticeRowSection.vue'
+// Dialogs (Ridisegno 17), the HUD chip (Ridisegno 18) and the notification rows (Ridisegno 27) moved
+// to the new design system: their sections went with their old components.
 import PageRowSection from './PageRowSection.vue'
 import QuickSavesSection from './QuickSavesSection.vue'
 import SpeedPickerSection from './SpeedPickerSection.vue'
@@ -16,7 +15,6 @@ import TouchPadSection from './TouchPadSection.vue'
     <QuickSavesSection />
     <SpeedPickerSection />
     <PageRowSection />
-    <NoticeRowSection />
     <TouchPadSection />
   </div>
 </template>

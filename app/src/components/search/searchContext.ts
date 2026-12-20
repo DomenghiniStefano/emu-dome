@@ -75,10 +75,11 @@ export function actionReason(id: KeyAction, c: SearchContext): Message | null {
   }
 }
 
-/** Why the setting `key` cannot be opened here, or null when it can. */
-export function settingReason(key: SettingKey, c: SearchContext): Message | null {
+/** Why the setting `key` cannot be opened here, or null when it can; `page`: its page's name
+ * («A gioco chiuso, in Impostazioni › Generale», frame r06-x01). */
+export function settingReason(key: SettingKey, c: SearchContext, page: string): Message | null {
   if (!c.game || c.game.settings.includes(key)) return null
-  return { key: 'search.settingInLibrary' }
+  return { key: 'search.settingInLibrary', params: { page } }
 }
 
 /** Why the library game `id` cannot be chosen here, or null when it can. */

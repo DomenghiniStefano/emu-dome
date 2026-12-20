@@ -108,4 +108,6 @@ export const BANNER_CLOSE = '-mt-1 -mr-1'
 // The stack (`ed-banners`): at most two shown, the most serious on top and between equals the
 // newest; from the third a Low row «N altri avvisi».
 export const BANNER_STACK = 'flex flex-col gap-2'
+/** The page's live region for its banners (banner.ts), for a screen reader only. */
+export const BANNER_LIVE = 'sr-only'
 export const BANNER_STACK_MORE = 'self-start -mt-1'

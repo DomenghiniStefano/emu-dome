@@ -5,7 +5,13 @@ import { Gamepad2, Settings } from '@lucide/vue'
 import { dispatchNav, useNavScope } from '@/nav'
 import { track, useNavHarness } from '@/design-system/components/navHarness'
 import CommandPalette from './CommandPalette.vue'
-import { PaletteGroup, type PaletteItem, drawnOrder, markParts } from './commandPalette'
+import {
+  PaletteGroup,
+  type PaletteItem,
+  drawnOrder,
+  markParts,
+  nextEnabled,
+} from './commandPalette'
 
 // The scopes' options as registered, so a test can read whether a step was taken (`own`'s answer:
 // false lets the step go on, nav.ts item 36).
@@ -53,7 +59,7 @@ describe('commandPalette', () => {
   })
 })
 
-function palette(items: PaletteItem[] = ITEMS) {
+function palette(items: PaletteItem[] = ITEMS, hint?: string) {
   const open = ref(true)
   const query = ref('Pocket')
   const opened = vi.fn()
@@ -67,14 +73,18 @@ function palette(items: PaletteItem[] = ITEMS) {
           return () =>
             h('main', { ref: root }, [
               h('button', 'Page'),
-              h(CommandPalette, {
-                items,
-                open: open.value,
-                'onUpdate:open': (v: boolean) => (open.value = v),
-                query: query.value,
-                'onUpdate:query': (v: string) => (query.value = v),
-                onOpenItem: opened,
-              }),
+              h(
+                CommandPalette,
+                {
+                  items,
+                  open: open.value,
+                  'onUpdate:open': (v: boolean) => (open.value = v),
+                  query: query.value,
+                  'onUpdate:query': (v: string) => (query.value = v),
+                  onOpenItem: opened,
+                },
+                hint ? { hint: () => h('span', hint) } : undefined,
+              ),
             ])
         },
       }),
@@ -136,14 +146,14 @@ describe('CommandPalette', () => {
     expect(screenBack).not.toHaveBeenCalled()
   })
 
-  it('no results: what can be searched, the query in bold, only Esc in the keys', async () => {
+  it('no results: the bold line with the query, what can be searched, only Esc in the keys', async () => {
     palette([])
     await settle()
     const empty = document.querySelector('[data-slot="ed-palette__empty"]')
+    expect(empty?.querySelector('b')?.textContent).toBe('No results for «Pocket»')
     expect(empty?.textContent).toBe(
-      'No results for «Pocket». Search for the name of a game, a setting or an action.',
+      'No results for «Pocket»Search for the name of a game, a setting or an action.',
     )
-    expect(empty?.querySelector('b')?.textContent).toBe('Pocket')
     expect(document.querySelectorAll('[data-slot="ed-hint"]')).toHaveLength(1)
   })
 
@@ -274,6 +284,81 @@ describe('CommandPalette', () => {
     esc()
     await settle()
     expect(open.value).toBe(false)
+  })
+
+  // Ridisegno 27: unavailable results, the near misses, an action's keys.
+  const WITH_OFF: PaletteItem[] = [
+    {
+      id: 'g1',
+      group: PaletteGroup.Games,
+      title: 'Pocket Quest',
+      sub: 'Playing now',
+      disabled: true,
+    },
+    { id: 'g2', group: PaletteGroup.Games, title: 'Pocket Quest DX' },
+    { id: 'a1', group: PaletteGroup.Actions, title: 'Pocket swap', disabled: true },
+    { id: 'a2', group: PaletteGroup.Actions, title: 'Pocket save', keys: ['L3', 'R'] },
+  ]
+
+  it('an unavailable result is never active: the first one that can be chosen is, the arrows skip it', async () => {
+    const { opened } = palette(WITH_OFF)
+    await settle()
+    expect(selected()).toBe('Pocket Quest DX')
+    const own = paletteOwn()
+    expect(own?.('up')).toBe(false)
+    expect(own?.('down')).toBe(true)
+    await settle()
+    expect(selected()).toContain('Pocket save')
+    expect(own?.('down')).toBe(false)
+    expect(own?.('up')).toBe(true)
+    await settle()
+    expect(selected()).toBe('Pocket Quest DX')
+    // A press on an unavailable one opens nothing; it says why in its line.
+    const off = [...document.querySelectorAll<HTMLElement>('[role="option"]')][0]
+    expect(off?.getAttribute('aria-disabled')).toBe('true')
+    off?.click()
+    expect(opened).not.toHaveBeenCalled()
+    expect(off?.textContent).toContain('Playing now')
+  })
+
+  it('the `hint` slot ends the keys’ line', async () => {
+    palette(ITEMS, 'With the controller: Y opens the search')
+    await settle()
+    const hints = [...document.querySelectorAll('[data-slot="ed-hint"]')].map(e => e.textContent)
+    expect(hints.at(-1)).toBe('With the controller: Y opens the search')
+  })
+
+  it('an action’s shortcut shows as keys at its end', async () => {
+    palette(WITH_OFF)
+    await settle()
+    const keys = [...document.querySelectorAll('[role="option"] kbd')].map(k => k.textContent)
+    expect(keys).toEqual(['L3', 'R'])
+  })
+
+  it('nothing found with near misses: the empty text above, then «Did you mean», the first one active', async () => {
+    const { opened } = palette([
+      { id: 's', group: PaletteGroup.Suggestions, title: 'Vertical sync', sub: 'Video' },
+    ])
+    await settle()
+    const empty = document.querySelector('[data-slot="ed-palette__empty"]')
+    expect(empty?.textContent).toContain('No results for «Pocket»')
+    expect(empty?.compareDocumentPosition(document.querySelector('[role="listbox"]') as Node)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    expect(document.querySelector('[data-slot="ed-group-label"]')?.textContent?.trim()).toBe(
+      'Did you mean',
+    )
+    expect(selected()).toContain('Vertical sync')
+    dispatchNav('confirm')
+    await settle()
+    expect(opened).toHaveBeenCalledTimes(1)
+  })
+
+  it('nextEnabled finds the next result that can be chosen, either way', () => {
+    expect(nextEnabled(WITH_OFF, 0, 1)).toBe(1)
+    expect(nextEnabled(WITH_OFF, 2, 1)).toBe(3)
+    expect(nextEnabled(WITH_OFF, 2, -1)).toBe(1)
+    expect(nextEnabled(WITH_OFF, 0, -1)).toBe(-1)
   })
 
   it('desktop: Esc closes at once', async () => {

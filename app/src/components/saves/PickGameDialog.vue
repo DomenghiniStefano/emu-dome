@@ -7,7 +7,7 @@ import type { LibraryGame } from '@/emu'
 import { Dialog } from '@/design-system/components/dialog'
 import { GameRow, GameRowKind } from '@/design-system/components/game-row'
 import { List } from '@/design-system/components/list'
-import { coverOf } from './savesModel'
+import { coverOf } from '@/components/cover/coverOf'
 
 defineProps<{ games: LibraryGame[]; chosen: LibraryGame | null }>()
 const open = defineModel<boolean>('open', { required: true })

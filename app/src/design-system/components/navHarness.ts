@@ -92,7 +92,7 @@ export const TEST_TEXTS: DsTexts = {
   paletteKeys: 'Keys',
   paletteEnter: 'Enter',
   paletteOpen: 'Open',
-  paletteEmpty: 'No results for «{query}». Search for the name of a game, a setting or an action.',
+  paletteEmpty: 'No results for «{query}»',
   paletteCount: (n: number) => (n === 0 ? 'No results' : `${n} results`),
   // Ridisegno 10
   slotEmpty: 'Empty',
@@ -122,6 +122,9 @@ export const TEST_TEXTS: DsTexts = {
   heroFavRemove: 'Remove from favourites',
   heroMore: 'More actions',
   savesSetAside: 'Set aside',
+  // Ridisegno 27
+  paletteSuggestions: 'Did you mean',
+  paletteEmptyHint: 'Search for the name of a game, a setting or an action.',
 }
 
 /** The stubbed layout, the app's keyboard listener, the texts, and the cleanup after each test. */

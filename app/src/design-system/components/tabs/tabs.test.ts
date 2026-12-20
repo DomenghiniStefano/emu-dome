@@ -9,9 +9,10 @@ import { scrollEdges } from './tabs'
 
 useNavHarness()
 
-async function mountTabs(disabled?: string) {
-  const current = ref('saves')
+async function mountTabs(disabled?: string, chosen = 'saves') {
+  const current = ref(chosen)
   const root = await scope(() => [
+    h('button', { 'data-above': '' }, 'above'),
     h(
       Tabs,
       {
@@ -25,10 +26,16 @@ async function mountTabs(disabled?: string) {
           ),
         ),
     ),
+    h('button', { 'data-below': '' }, 'below'),
   ])
   const tabs = [...root.querySelectorAll<HTMLElement>('[role="tab"]')]
-  tabs.forEach((t, i) => place(t, i * 100, 0))
-  return { current, tabs }
+  tabs.forEach((t, i) => place(t, i * 100, 100))
+  // Both buttons over the first tab, so the nearest tab is never the selected one.
+  const above = root.querySelector<HTMLElement>('[data-above]')!
+  const below = root.querySelector<HTMLElement>('[data-below]')!
+  place(above, 0, 0)
+  place(below, 0, 200)
+  return { current, tabs, above, below }
 }
 
 describe('Tabs', () => {
@@ -43,6 +50,27 @@ describe('Tabs', () => {
     await nextTick()
     expect(current.value).toBe('settings')
     expect(tabs[1]?.getAttribute('data-state')).toBe('active')
+  })
+
+  it('entering the row from above or below lands on the selected tab, not the nearest', async () => {
+    const { current, tabs, above, below } = await mountTabs(undefined, 'files')
+    above.focus()
+    dispatchNav('down')
+    expect(document.activeElement).toBe(tabs[2])
+    below.focus()
+    dispatchNav('up')
+    expect(document.activeElement).toBe(tabs[2])
+    expect(current.value).toBe('files')
+  })
+
+  it('a step inside the row still moves to the next tab, and an unavailable selected tab is not landed on', async () => {
+    const { tabs, above } = await mountTabs('files', 'files')
+    above.focus()
+    dispatchNav('down')
+    expect(document.activeElement).toBe(tabs[0])
+    dispatchNav('right')
+    await nextTick()
+    expect(document.activeElement).toBe(tabs[1])
   })
 
   it('unavailable: aria-disabled, never opened by a press or by A', async () => {

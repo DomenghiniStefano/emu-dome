@@ -19,7 +19,7 @@ import {
   PAGE_TITLE_TAB,
 } from '@/design-system/components/section-page/variants'
 import { cn } from '@/design-system/lib/cn'
-import { coverOf } from './savesModel'
+import { coverOf } from '@/components/cover/coverOf'
 
 /** A game of the list with its line: what it has saved, and whether a save was set aside. */
 export interface SavesListRow {
