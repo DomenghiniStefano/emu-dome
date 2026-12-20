@@ -309,6 +309,17 @@ for (const [name, extra, size, open] of [
       `document.activeElement === ${slowAction}`,
     ],
   };
+  // «Applica»: the confirmation closes with the focus back on the action, then E12 ends and the
+  // Banner goes; the focus moves to a control of the menu, never <body> (item 53).
+  quickMenuScenarios[`qm-slow-${name}-applied`] = {
+    ...quickMenuScenarios[`qm-slow-${name}-confirm`],
+    steps: [
+      ...quickMenuScenarios[`qm-slow-${name}-confirm`].steps,
+      `(() => { const a = document.activeElement; const now = Date.now; Date.now = () => now() + 1 + performance.now(); a.click(); Date.now = now; return /^Applica$/.test(a.textContent.trim()) })()`,
+      flowSet(`{ slow: null }`),
+      `new Promise(r => setTimeout(() => r(!document.querySelector('[data-slot=ed-banner] [aria-label*=Prestazioni], [data-slot=ed-banner] button') && !!document.activeElement?.closest('[data-slot=ed-qm]')), 300))`,
+    ],
+  };
 }
 // Nothing unsaved: «Chiudi» closes straight away (G14 «Chiusura»), no question.
 quickMenuScenarios["qm-unsaved-none-desk"] = {

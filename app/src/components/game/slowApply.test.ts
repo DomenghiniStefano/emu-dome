@@ -72,7 +72,13 @@ async function mountHud(banner: boolean) {
           gameId: 'gba:1234',
           onOverlay: (open: boolean) => overlays.value.push(open),
         }),
-        banner ? h(SlowBanner, { phone: false }) : null,
+        // The menu's panel around it, its first focus after it (as QuickMenu: while E12 lasts).
+        banner
+          ? h('div', { 'data-slot': 'ed-qm' }, [
+              flow.slow ? h(SlowBanner, { phone: false }) : null,
+              h('button', { 'data-nav-initial': '' }, 'Resume'),
+            ])
+          : null,
       ]
     },
   })
@@ -121,6 +127,25 @@ describe('E12’s preset confirmation', () => {
     expect(dialog()).toBeNull()
     expect(overlays.value).toEqual([true, false])
     expect(document.activeElement).toBe(action.element)
+  })
+
+  it('E12 ending while it is open: once it closes, the menu’s first focus has the focus', async () => {
+    flow.slow = { fps: 40, target: 60 }
+    const w = await mountHud(true)
+    const action = w.find('[data-slot="ed-banner"] button')
+    ;(action.element as HTMLElement).focus()
+    await action.trigger('click')
+    await settle()
+    await settle()
+    flow.slow = null
+    await settle()
+    expect(document.querySelector('[data-slot="ed-banner"]')).toBeNull()
+    slowConfirm.value = false
+    await settle()
+    await settle()
+    await settle()
+    expect(dialog()).toBeNull()
+    expect(focusedText()).toBe('Resume')
   })
 
   it('closes when the quick menu closes under it (Home), so the game never runs behind it', async () => {
