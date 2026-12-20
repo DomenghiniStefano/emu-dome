@@ -35,11 +35,27 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 // The phone: upright, or on its side (`side`, the window's orientation as matchMedia answers it).
+// `turn(side)` turns it, telling the listeners as the browser does; `listening()`: how many.
 function phone(side = false) {
   document.documentElement.dataset.density = 'touch'
+  const listeners = new Set<() => void>()
   vi.spyOn(window, 'matchMedia').mockImplementation(
-    q => ({ matches: side && q === '(orientation: landscape)' }) as MediaQueryList,
+    q =>
+      ({
+        get matches() {
+          return side && q === '(orientation: landscape)'
+        },
+        addEventListener: (_: string, f: () => void) => listeners.add(f),
+        removeEventListener: (_: string, f: () => void) => listeners.delete(f),
+      }) as unknown as MediaQueryList,
   )
+  return {
+    turn(now: boolean) {
+      side = now
+      for (const f of listeners) f()
+    },
+    listening: () => listeners.size,
+  }
 }
 
 describe('orderActions', () => {
@@ -294,6 +310,31 @@ describe('Dialog', () => {
       'Elimina lo slot',
     ])
     expect(document.activeElement).toBe(button('Annulla'))
+  })
+
+  it('turning the phone while it is open switches between the sheet and the landscape window', async () => {
+    const { turn, listening } = phone(false)
+    const { open } = await screen({ actions: [cancel(), remove()] })
+    const order = () =>
+      [...document.querySelectorAll('[data-slot="ed-dialog__foot"] button')].map(b =>
+        b.textContent?.trim(),
+      )
+    const handle = () => document.querySelector('[data-slot="ed-dialog__handle"]')
+    expect(handle()).not.toBeNull()
+    expect(order()).toEqual(['Elimina lo slot', 'Annulla'])
+    turn(true)
+    await settle()
+    expect(handle()).toBeNull()
+    expect(order()).toEqual(['Annulla', 'Elimina lo slot'])
+    expect(document.activeElement).toBe(button('Annulla'))
+    turn(false)
+    await settle()
+    expect(handle()).not.toBeNull()
+    expect(order()).toEqual(['Elimina lo slot', 'Annulla'])
+    expect(document.activeElement).toBe(button('Annulla'))
+    open.value = false
+    await settle()
+    expect(listening()).toBe(0)
   })
 
   it('a choice in the body takes the first focus on its chosen value', async () => {

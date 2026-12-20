@@ -16,7 +16,7 @@
 //
 // Ridisegno 17: `overGame`, a Dialog over the game: Esc opens the quick menu there, and a stray
 // press on the scrim never chooses, so neither closes the Dialog (B and the × still do).
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot } from 'reka-ui'
 import type { NoteTone } from '@/design-system/components/field'
 import { FOCUSABLE, INITIAL_FOCUS, onSide } from '@/design-system/components/overlay'
@@ -47,14 +47,27 @@ const open = defineModel<boolean>('open', { required: true })
 /** `closed`: gone and the focus given back (what a Menu waits for before an item's Dialog). */
 const emit = defineEmits<{ exit: []; closed: [] }>()
 
-// On the phone on its side every Dialog is the landscape window (Kit DS v2.1: «il foglio diventa
-// un Dialog da 480 centrato»), whatever its size: a sheet there left the body ~118 px (#461).
-// shortcut: read when it opens; the phone turning while it is open keeps the look it had.
+// On the phone on its side every Dialog is the landscape window (Kit bundle.css «Foglio del
+// telefono in orizzontale (C3, D9, SPEC §4.3): Dialog da 480 centrato, raggio 28, senza maniglia,
+// azioni in riga»), whatever its size: a sheet there left the body ~118 px (#461). While it is
+// open it follows the phone turning: the sheet upright, the window on its side.
 const sideways = ref(false)
-watch(open, now => now && (sideways.value = onSide(document.body)), {
-  flush: 'sync',
-  immediate: true,
-})
+let turning: MediaQueryList | null = null
+const follow = () => (sideways.value = onSide(document.body))
+function listen(on: boolean) {
+  turning?.removeEventListener('change', follow)
+  turning = on ? window.matchMedia('(orientation: landscape)') : null
+  turning?.addEventListener('change', follow)
+}
+watch(
+  open,
+  now => {
+    if (now) follow()
+    listen(now)
+  },
+  { flush: 'sync', immediate: true },
+)
+onBeforeUnmount(() => listen(false))
 const shown = computed(() => (sideways.value ? DialogSize.Landscape : props.size))
 
 function exit() {
