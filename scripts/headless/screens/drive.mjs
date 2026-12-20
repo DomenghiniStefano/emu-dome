@@ -1600,7 +1600,8 @@ for (const [density, mock, width, height] of [
     width,
     height,
   };
-  SCENARIOS[`r27-walk-bell-${density}`] = {
+  // TV has no bell in its bar: no bell walk there.
+  if (density !== "tv") SCENARIOS[`r27-walk-bell-${density}`] = {
     mock: { notifications: true, lang: "it", ...mock },
     steps: [openBell, ...["down", "down", "right", "right", "down", "down", "down", "down", "up", "back"].map(rowStep)],
     stepMs: 200,
