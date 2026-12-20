@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // The Settings' categories on the phone, upright and on its side (Screens r11 «Impostazioni» -p,
-// -l): the search, «In primo piano», then a block per group with a row per page (its changed
-// count, the chevron); a row opens its page in the list's place. The desk and TV have the SideNav.
+// -l): «In primo piano», then a block per group with a row per page (its changed count, the
+// chevron); a row opens its page in the list's place. The search field over it is the host's
+// (SettingsView), kept mounted while the list turns into the results. The desk and TV have the
+// SideNav.
 import { useI18n } from '@/i18n/typed'
 import { Badge } from '@/design-system/components/badge'
-import { Input, InputType } from '@/design-system/components/input'
 import { LabelledBlock } from '@/design-system/components/labelled-block'
 import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
 import { useDsTexts } from '@/design-system/lib/texts'
@@ -18,19 +19,12 @@ defineProps<{
   label: (page: NavPage) => string
   changedOn: (page: string) => number
 }>()
-const query = defineModel<string>('query', { required: true })
 const emit = defineEmits<{ pick: [page: string] }>()
 const { t } = useI18n()
 const texts = useDsTexts()
 </script>
 
 <template>
-  <Input
-    v-model="query"
-    :type="InputType.Search"
-    :placeholder="t('settingsUi.searchPlaceholder')"
-    :aria-label="t('settingsUi.searchPlaceholder')"
-  />
   <template v-for="g in groups" :key="g.id ?? ''">
     <List v-if="g.id === null">
       <ListItem

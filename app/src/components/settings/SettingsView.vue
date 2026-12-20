@@ -16,13 +16,14 @@
 // Controller: the shell's nav scope; L1 / R1 change level (this section's `tab`). In TV the first
 // page opens instead of «In primo piano», B from the page goes back to its category, and ◀ ▶ change
 // a switch or a short list in place (the Kit's SettingRow steps the radios and resets on X).
-import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onMounted, provide, ref, useId, watch, watchEffect } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import type { ConsoleId, SettingEntry, SettingKey, SettingRecent, SettingsSchema } from '@/emu'
 import LicencesPage from '@/components/about/LicencesPage.vue'
 import NewsPage from '@/components/about/NewsPage.vue'
 import ControlsView from '@/components/controls/ControlsView.vue'
 import StoragePage from '@/components/storage/StoragePage.vue'
+import { STORAGE_FOOT } from '@/components/storage/storage'
 import ScreenEditor from '@/components/screen-editor/ScreenEditor.vue'
 import TouchEditor from '@/components/touch/TouchEditor.vue'
 import { EVERY_SETTING, useSettingsChanged } from '@/composables/useSettingsChanged'
@@ -64,7 +65,8 @@ import {
   shownOn,
 } from './settingsPage'
 import { rowValue } from './settingRowModel'
-import { settingsPane, SettingsPane } from './settingsPane'
+import { listShown, settingsPane, SettingsPane } from './settingsPane'
+import { tvSettingsKeys } from './tvSettingsKeys'
 import { tvStep } from './tvStep'
 import { useSettingsScope } from './useSettingsScope'
 import { useSettingsValues } from './useSettingsValues'
@@ -162,6 +164,8 @@ const navHint = computed(() =>
 const listOpen = ref(!props.inControls)
 const pane = computed(() => settingsPane(oneColumn.value, listOpen.value, searching.value))
 const titleId = useId()
+const footId = useId()
+provide(STORAGE_FOOT, footId)
 
 /** The page's title and lead: the search's, «In primo piano»'s or the schema page's. */
 const pageTitle = computed(() =>
@@ -366,6 +370,17 @@ onMounted(async () => {
   if (!litRow) void nextTick(() => root.value && focusInitial(root.value, { unlessMoved: true }))
 })
 useSettingsChanged(EVERY_SETTING, store.onChanged)
+
+// TV's keys' bar names only the keys that work on the page shown (none of the rows' on «Spazio»).
+watchEffect(() => {
+  const rowsPage = !aside.value && (searching.value || schemaPage.value)
+  tvSettingsKeys.value = {
+    change: rowsPage || (!aside.value && page.value === OVERVIEW),
+    reset: rowsPage,
+    levels:
+      rowsPage && !searching.value && scopeBar.scoped.value && scopeBar.levels.value.length > 1,
+  }
+})
 </script>
 
 <template>
@@ -403,9 +418,17 @@ useSettingsChanged(EVERY_SETTING, store.onChanged)
           />
         </template>
       </SideNav>
+      <!-- The phone's search, over the list and over its results: one field, so typing the first
+           letter (the list becomes the results) keeps the focus and the keyboard. -->
+      <Input
+        v-if="oneColumn && listShown(pane)"
+        v-model="query"
+        :type="InputType.Search"
+        :placeholder="t('settingsUi.searchPlaceholder')"
+        :aria-label="t('settingsUi.searchPlaceholder')"
+      />
       <SettingsList
         v-if="pane === SettingsPane.List"
-        v-model:query="query"
         :groups="groups"
         :page="page"
         :label="pageLabel"
@@ -421,14 +444,6 @@ useSettingsChanged(EVERY_SETTING, store.onChanged)
             : 'flex h-full min-h-0 min-w-0 flex-col overflow-y-auto pb-(--d-page-bottom)'
         "
       >
-        <!-- The phone's search stays above its results. -->
-        <Input
-          v-if="oneColumn && searching"
-          v-model="query"
-          :type="InputType.Search"
-          :placeholder="t('settingsUi.searchPlaceholder')"
-          :aria-label="t('settingsUi.searchPlaceholder')"
-        />
         <StoragePage v-if="page === SPACE && !searching" @close="closeSpace" />
         <ControlsView
           v-else-if="page === PAD && !searching"
@@ -513,6 +528,9 @@ useSettingsChanged(EVERY_SETTING, store.onChanged)
         </SectionPage>
       </div>
     </main>
+    <!-- The phone's fixed action bar of «Spazio»'s sub-pages, under the page and on the
+         Navigation, full width (StorageDeleteBar). Empty elsewhere. -->
+    <div :id="footId" />
 
     <TouchEditor
       v-if="editing?.editor === 'touch'"
