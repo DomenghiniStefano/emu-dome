@@ -10,9 +10,11 @@ import { injectDropdownMenuRootContext } from 'reka-ui'
 import { focusInitial, useNavScope } from '@/nav'
 import { cn } from '@/design-system/lib/cn'
 import { INITIAL_FOCUS } from '@/design-system/components/overlay'
-import { MENU } from './variants'
+import { FieldNote } from '@/design-system/components/field'
+import { MENU, MENU_NOTE } from './variants'
 
-const props = defineProps<{ label: string; class?: HTMLAttributes['class'] }>()
+// `note`: the Menu's line on why some items are missing, under them (Menu.vue).
+const props = defineProps<{ label: string; note?: string; class?: HTMLAttributes['class'] }>()
 
 const root = useTemplateRef<HTMLElement>('root')
 const reka = injectDropdownMenuRootContext(null)
@@ -36,5 +38,8 @@ defineExpose({ focusFirst })
     :class="cn(MENU, props.class)"
   >
     <slot />
+    <div v-if="note" role="none" :class="MENU_NOTE">
+      <FieldNote>{{ note }}</FieldNote>
+    </div>
   </div>
 </template>

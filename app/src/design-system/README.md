@@ -245,7 +245,8 @@ From `app/`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format`; from the
 - `components/dialog/`: Dialog (on Reka; a window, the phone's sheet, the TV panel by the density),
   DialogPanel (its panel, drawn at rest in the Kit), ImagePick / ImagePickOption / ImagePickAdd (the image
   choice).
-- `components/menu/`: Menu (anchored on the desktop, a Dialog on the phone and in TV), MenuPanel, MenuItem,
+- `components/menu/`: Menu (anchored on the desktop, a Dialog on the phone and in TV; `note`: why some items
+  are missing, under them on the desktop, the Dialog's note in the sheet), MenuPanel, MenuItem,
   MenuSeparator. `components/popover/`: Popover, PopoverPanel, GroupLabel.
 - `components/snackbar/`: Snackbar and SnackbarHost (one at a time, its queue in `snackbar.ts`).
 - `components/overlay.ts`: what they share (where they open, read at each opening; the first focus).

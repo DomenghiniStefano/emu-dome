@@ -21,7 +21,10 @@ import { MenuKey } from './menu'
 import MenuPanel from './MenuPanel.vue'
 import { MENU_ANCHOR, MENU_EDGE, MENU_GAP } from './variants'
 
-defineProps<{ label: string; title: string; meta?: string }>()
+// `note` (Ridisegno 20): a line under the items on why some are missing («Gli schermi si possono
+// solo spostare e ridimensionare.»), the Kit's `ed-dialog__note` in the sheet, the panel's last
+// line on the desktop.
+defineProps<{ label: string; title: string; meta?: string; note?: string }>()
 const open = defineModel<boolean>('open', { default: false })
 
 const anchor = useTemplateRef<HTMLElement>('anchor')
@@ -78,7 +81,7 @@ function onPointerDownOutside(e: CustomEvent<{ originalEvent: PointerEvent }>) {
       <slot name="trigger" />
     </Primitive>
     <template v-if="sheet">
-      <Dialog v-model:open="open" :title :meta @closed="closed">
+      <Dialog v-model:open="open" :title :meta :note @closed="closed">
         <template v-if="$slots.thumb" #thumb><slot name="thumb" /></template>
         <MenuPanel :label><slot /></MenuPanel>
       </Dialog>
@@ -97,7 +100,7 @@ function onPointerDownOutside(e: CustomEvent<{ originalEvent: PointerEvent }>) {
           @close-auto-focus="onClose"
           @pointer-down-outside="onPointerDownOutside"
         >
-          <MenuPanel ref="panel" :label><slot /></MenuPanel>
+          <MenuPanel ref="panel" :label :note><slot /></MenuPanel>
         </DropdownMenuContent>
       </DropdownMenuPortal>
     </DropdownMenuRoot>

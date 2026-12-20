@@ -25,7 +25,7 @@ afterEach(() => {
 
 // A screen (its nav scope, `back` spied) with a game's «…» and its Menu: «Scegli la copertina…»,
 // «Esporta i salvataggi» unavailable, then «Elimina i salvataggi…» after the separator.
-async function screen() {
+async function screen(note?: string) {
   const open = ref(false)
   const confirm = ref(false)
   const chosen = vi.fn((what: string) => what === 'delete' && (confirm.value = true))
@@ -44,6 +44,7 @@ async function screen() {
                   label: 'Azioni sul gioco',
                   title: 'Pocket Quest Advance',
                   meta: 'Game Boy Advance',
+                  note,
                   open: open.value,
                   'onUpdate:open': (v: boolean) => (open.value = v),
                 },
@@ -210,6 +211,26 @@ describe('Menu on the phone and in TV', () => {
     await settle()
     expect(chosen).toHaveBeenCalledWith('delete')
     expect(open.value).toBe(false)
+  })
+
+  const why = 'Gli schermi si possono solo spostare e ridimensionare.'
+  it('a note says why items are missing: on the desktop under them', async () => {
+    const { trigger } = await screen(why)
+    trigger.click()
+    await settle()
+    const panel = document.querySelector('[role="menu"]')!
+    expect(panel.lastElementChild?.textContent?.trim()).toBe(why)
+    expect(panel.lastElementChild?.getAttribute('role')).toBe('none')
+  })
+
+  it('a note says why items are missing: on the phone the note of the sheet', async () => {
+    document.documentElement.dataset.density = 'touch'
+    const phone = await screen(why)
+    phone.trigger.click()
+    await settle()
+    const note = document.querySelector('[role="dialog"] [data-slot="ed-dialog__note"]')
+    expect(note?.textContent?.trim()).toBe(why)
+    expect(document.querySelector('[role="dialog"] [role="menu"]')?.textContent).not.toContain(why)
   })
 
   it('in TV the screen opens it (Start); an unavailable item does nothing; B closes it', async () => {
