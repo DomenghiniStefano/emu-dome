@@ -17,7 +17,8 @@
 // - Ridisegno 27 (frames r13-x02, r06-x01): nothing found says so above the near misses
 //   («Forse cercavi», the `Suggestions` group); a result that cannot be chosen here is
 //   unavailable (its reason in `sub`), never active, skipped by the arrows; an action's shortcut
-//   shows as keys at its end (`keys`).
+//   shows as keys at its end (`keys`). `hint` slot: one more hint at the end of the keys, on the
+//   desktop and in TV (the app's «Con il controller: Y apre la ricerca»).
 import { computed, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import { ArrowLeft } from '@lucide/vue'
 import { injectDialogRootContext } from 'reka-ui'
@@ -71,6 +72,8 @@ defineSlots<{
    * 27: a PlayStation pad's shapes are icons). */
   'confirm-key'?: () => unknown
   'back-key'?: () => unknown
+  /** Ridisegno 27: one more hint at the end of the keys (desktop, TV). */
+  hint?: () => unknown
 }>()
 
 // The keyboard's key that closes, the same in every language.
@@ -300,6 +303,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         <ButtonHint>
           <Kbd>{{ ESC }}</Kbd><span>{{ texts.close }}</span>
         </ButtonHint>
+        <ButtonHint v-if="$slots.hint"><slot name="hint" /></ButtonHint>
       </ButtonBar>
     </div>
     <ButtonBar
@@ -319,6 +323,7 @@ onBeforeUnmount(() => clearTimeout(timer))
           ><Kbd :shape="KbdShape.Face">{{ keys.back }}</Kbd></slot
         ><span>{{ texts.close }}</span>
       </ButtonHint>
+      <ButtonHint v-if="$slots.hint"><slot name="hint" /></ButtonHint>
     </ButtonBar>
   </div>
 </template>
