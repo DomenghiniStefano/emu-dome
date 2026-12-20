@@ -691,7 +691,7 @@
       "toast": "Controller scollegato: controlli touch attivi"
     },
     "editor": {
-      "title": "Comandi touch",
+      "label": "Modifica la disposizione: {where}",
       "where": {
         "portrait": "{console}, in verticale",
         "landscape": "{console}, in orizzontale"
@@ -712,20 +712,20 @@
         "zr": "ZR",
         "cStick": "C-stick"
       },
-      "none": "Tocca un comando",
       "screen": {
         "main": "Schermo",
         "top": "Schermo superiore",
         "bottom": "Schermo inferiore"
       },
-      "screenOnly": "Uno schermo si può solo spostare e ridimensionare.",
+      "screenOnly": "Gli schermi si possono solo spostare e ridimensionare.",
       "turnHint": {
         "portrait": "Gira il telefono per sistemare anche la disposizione in verticale.",
         "landscape": "Gira il telefono per sistemare anche la disposizione in orizzontale."
       },
-      "undo": "Annulla",
+      "undo": "Annulla l’ultima modifica",
       "redo": "Ripeti",
       "add": "Aggiungi",
+      "nothingToAdd": "Non hai tolto nessun pulsante.",
       "size": "Dimensione",
       "opacity": "Trasparenza",
       "behaviour": "Comportamento",
@@ -735,12 +735,16 @@
         "turbo": "Turbo"
       },
       "onlyButtons": "Solo i pulsanti si possono tenere premuti o ripetere",
-      "percent": "{n}%",
+      "percent": "{n} %",
       "remove": "Togli",
-      "reset": "Torna alla disposizione predefinita",
+      "reset": "Ripristina la disposizione predefinita",
       "more": "Altro",
+      "moreLabel": "Altri strumenti",
+      "tools": "Strumenti della disposizione",
+      "toolOf": "{tool}: {name}",
+      "closeTool": "Chiudi lo strumento",
       "collapse": "Riduci",
-      "expand": "Mostra gli strumenti",
+      "expand": "Mostra strumenti",
       "discard": "Esci senza salvare",
       "save": "Salva",
       "hint": {

@@ -738,10 +738,16 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          (touchVisibility.ts); TouchEditor C06 over the game (from G10, the phone's
                          «Altro › Modifica la disposizione» and the `touch.tedit` row; the game
                          screens are its elements too, #134: C09's ScreenFrame, placeholders on the
-                         theme's flat ground with no game, the game itself placed live over one
+                         `surface` ground with no game, the game itself placed live over one
                          (`placement` + `inset`), each frame the console's screen it names, swapped
-                         or not (`asShown`); nothing picked at first, «Altro» the layout's tools in
-                         fixed places and then the picked element's; editorScreens.ts their geometry, useStartScreens
+                         or not (`asShown`); teleported to the body, over the shell's section bar;
+                         the tools a Card at the top (TouchToolbar), the open tool a second Card
+                         (TouchToolPanel), folded into a row (TouchEditorFolded); a dragged control
+                         snaps to the others' edges and centres with a line along each
+                         (snapAlign.ts, TouchSnapGuides; every key fills its box, so `rectOf` is
+                         what is drawn); nothing picked at first, «Altro» the layout's tools in
+                         fixed places, then the picked element's, then «Ripristina» and «Esci senza
+                         salvare» after a separator; editorScreens.ts their geometry, useStartScreens
                          where they start (`screens_phone_start`); useTouchEditor the state (a finger on a screen useScreenGesture),
                          editorHistory.ts undo / redo (a pinch or a handle drag is one step), orientationDrafts.ts one draft per orientation
                          (kept across a turn, both saved by one «Salva», the hint to turn the phone),
@@ -767,8 +773,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          not drawn; the panel keeps the side it opened on unless the selected screen
                          would be wholly under it, never moved by «Parti da»; useScreenEditor the state,
                          the live preview at the Session level and the steps; screenEditor.ts the
-                         geometry, pure, tested; the resize handle of both editors, a squared glass grip with the
-                         accent edge and the resize mark outside the picked element's bottom-right corner
+                         geometry, pure, tested; the resize handle of both editors, a touch target outside the
+                         picked element's bottom-right corner with the Kit's 12 px `focus-ring` square on the corner
                          (ResizeHandle, one finger or the mouse; resizeHandle.ts the pure placement `handleAt`,
                          moved to the nearest inner corner at the window's edge, and the size `dragSize`, aspect
                          kept, limits clamped, top-left anchored; shared by C09 and C06, which clamp to their own

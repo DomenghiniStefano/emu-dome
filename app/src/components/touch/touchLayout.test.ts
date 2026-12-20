@@ -19,7 +19,6 @@ import {
   pinchSize,
   resizeFromHandle,
   rectOf,
-  visibleRect,
   remove,
   reservedBottom,
   reservedInset,
@@ -663,7 +662,7 @@ describe('the placement in use', () => {
   })
 })
 
-describe('visibleRect (the alignment lines follow what is drawn)', () => {
+describe('rectOf (the alignment lines follow what is drawn: every key fills its box)', () => {
   const area = { width: 800, height: 400 }
   const at = (id: TouchControlId, x: number, y: number, size = 100) => ({
     id,
@@ -673,43 +672,16 @@ describe('visibleRect (the alignment lines follow what is drawn)', () => {
     opacity: 100,
     behaviour: 'tap' as const,
   })
-  const vis = (c: ReturnType<typeof at>) => visibleRect(c, area, BOX[c.id])
+  const box = (c: ReturnType<typeof at>) => rectOf(c, area, BOX[c.id])
 
-  it('insets each drawn shape inside its touch box, centre unchanged', () => {
-    const cases: [TouchControlId, number, number][] = [
-      ['l', 84, 26],
-      ['r', 84, 26],
-      ['zl', 84, 26],
-      ['start', 60, 20],
-      ['select', 60, 20],
-      ['menu', 30, 26],
-      ['a', 48, 48],
-      ['dpad', 116, 116],
-      ['circlePad', 104, 104],
-    ]
-    for (const [id, w, h] of cases) {
-      const c = at(id, 0.5, 0.5)
-      const r = vis(c)
-      const t = rectOf(c, area, BOX[id])
-      expect([r.right - r.left, r.bottom - r.top]).toEqual([w, h])
-      expect((r.left + r.right) / 2).toBe((t.left + t.right) / 2)
-      expect((r.top + r.bottom) / 2).toBe((t.top + t.bottom) / 2)
-    }
-  })
-
-  it('scales the inset with the size', () => {
-    const r = vis(at('l', 0.5, 0.5, 200))
-    expect(r.bottom - r.top).toBe(52)
-  })
-
-  it('an edge snap puts a shoulder and a face button on the same visible edge', () => {
+  it('an edge snap puts a shoulder and a face button on the same drawn edge', () => {
     const l = at('l', 0.25, 0.5)
     const a = at('a', 0.5, 0.5)
-    // A sits 2 px above where its top meets L's drawn top (L drawn 26 tall, A 48).
-    const held = vis({ ...a, y: (187 + 24 - 2) / 400 })
-    const snap = snapMove(held, [{ id: 'l', rect: vis(l) }], area)
+    // A sits 2 px above where its top meets L's top (L 36 tall, A 48).
+    const held = box({ ...a, y: (182 + 24 - 2) / 400 })
+    const snap = snapMove(held, [{ id: 'l', rect: box(l) }], area)
     expect(snap.dy).toBeCloseTo(2)
     const moved = { ...held, top: held.top + snap.dy }
-    expect(moved.top).toBeCloseTo(vis(l).top) // L's drawn top: 200 - 13
+    expect(moved.top).toBeCloseTo(box(l).top) // L's top: 200 - 18
   })
 })

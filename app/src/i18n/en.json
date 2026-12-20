@@ -691,7 +691,7 @@
       "toast": "Controller disconnected: touch controls on"
     },
     "editor": {
-      "title": "Touch controls",
+      "label": "Edit the layout: {where}",
       "where": {
         "portrait": "{console}, held upright",
         "landscape": "{console}, held sideways"
@@ -712,20 +712,20 @@
         "zr": "ZR",
         "cStick": "C-stick"
       },
-      "none": "Tap a control",
       "screen": {
         "main": "Screen",
         "top": "Top screen",
         "bottom": "Bottom screen"
       },
-      "screenOnly": "A screen can only be moved and resized.",
+      "screenOnly": "Screens can only be moved and resized.",
       "turnHint": {
         "portrait": "Turn the phone to set up the portrait layout too.",
         "landscape": "Turn the phone to set up the landscape layout too."
       },
-      "undo": "Undo",
+      "undo": "Undo the last change",
       "redo": "Redo",
       "add": "Add",
+      "nothingToAdd": "You have not removed any button.",
       "size": "Size",
       "opacity": "Opacity",
       "behaviour": "Behaviour",
@@ -737,10 +737,14 @@
       "onlyButtons": "Only buttons can be held or repeated",
       "percent": "{n}%",
       "remove": "Remove",
-      "reset": "Back to the default layout",
+      "reset": "Restore the default layout",
       "more": "More",
+      "moreLabel": "More tools",
+      "tools": "Layout tools",
+      "toolOf": "{tool}: {name}",
+      "closeTool": "Close the tool",
       "collapse": "Collapse",
-      "expand": "Show the tools",
+      "expand": "Show tools",
       "discard": "Leave without saving",
       "save": "Save",
       "hint": {
