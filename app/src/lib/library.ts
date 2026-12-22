@@ -76,6 +76,19 @@ export function folderLabel(folders: LibraryFolder[], path: string, unnamed: str
   return folders.find(f => f.path === path)?.name ?? unnamed
 }
 
+/** How many games of the library come from the folder `path`. */
+export const gamesIn = (games: readonly Pick<LibraryGame, 'folder'>[], path: string): number =>
+  games.filter(g => g.folder === path).length
+
+/**
+ * A folder removed from row `removed`: the row whose X takes the focus among the `left` rows
+ * drawn after it (the next one, now at the same place, else the previous one), or -1 when none
+ * is left (the add button takes it).
+ */
+export function focusAfterRemoval(removed: number, left: number): number {
+  return left === 0 ? -1 : Math.min(Math.max(removed, 0), left - 1)
+}
+
 /**
  * Why a game that is not available does not start, and the folder it concerns: a picked Android
  * folder Android no longer lets EmuDome read nor pick again (`blocked`: Download), one whose read

@@ -2,9 +2,10 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { createToasts, provideToasts } from '@/composables/useToasts'
-import type { LibraryFolder } from '@/emu'
+import type { LibraryFolder, LibraryGame } from '@/emu'
 import { i18n } from '@/i18n'
 import { library } from '@/lib/library'
+import { streamerMode } from '@/lib/streamerMode'
 import { nextMillisecond, track, useNavHarness } from '@/design-system/components/navHarness'
 import SettingFolders from './SettingFolders.vue'
 
@@ -27,6 +28,8 @@ const xOf = (path: string) =>
   document.querySelector<HTMLElement>(`[aria-label="Remove: ${path}"]`) ?? undefined
 const addButton = () =>
   [...document.querySelectorAll<HTMLElement>('button')].find(b => b.textContent?.trim() === 'Add…')
+const subs = () =>
+  [...document.querySelectorAll('[data-slot="ed-item__sub"]')].map(s => s.textContent)
 async function press(el: HTMLElement | undefined) {
   el?.focus()
   nextMillisecond()
@@ -53,6 +56,9 @@ async function show(paths: string[]) {
 beforeEach(() => {
   i18n.global.locale.value = 'en'
   library.folders = [folder('A'), folder('B'), folder('C')]
+  library.games = []
+  library.scanning = false
+  streamerMode.value = false
   bridge.removeFolder.mockReset().mockImplementation(async path => {
     folders.value = folders.value.filter(f => f !== path)
   })
@@ -84,6 +90,65 @@ describe('SettingFolders', () => {
     expect(bridge.removeFolder).toHaveBeenCalledTimes(2)
   })
 
+  it('the list changes after the command resolves, another folder gone meanwhile: the focus still follows', async () => {
+    bridge.removeFolder.mockResolvedValue(undefined)
+    await show(['A', 'B', 'C'])
+    await press(xOf('B'))
+    // Another change first: B is still there, its X keeps the focus.
+    folders.value = ['A', 'B', 'C', 'D']
+    await flushPromises()
+    expect(document.activeElement).toBe(xOf('B'))
+    folders.value = ['A', 'C', 'D']
+    await flushPromises()
+    expect(document.activeElement).toBe(xOf('C'))
+  })
+
+  it('the command fails but the folder goes: the focus follows', async () => {
+    bridge.removeFolder.mockRejectedValue({
+      code: 'libraryWriteFailed',
+      params: { cause: 'other' },
+    })
+    await show(['A', 'B'])
+    await press(xOf('A'))
+    expect(document.activeElement).toBe(xOf('A'))
+    folders.value = ['B']
+    await flushPromises()
+    expect(document.activeElement).toBe(xOf('B'))
+  })
+
+  it('the focus moved elsewhere before the folder goes stays there', async () => {
+    bridge.removeFolder.mockResolvedValue(undefined)
+    await show(['A', 'B'])
+    await press(xOf('A'))
+    addButton()?.focus()
+    folders.value = ['B']
+    await flushPromises()
+    expect(document.activeElement).toBe(addButton())
+  })
+
+  it('while the library scans, a folder with no games yet says so, not «0 games»', async () => {
+    library.scanning = true
+    library.games = [{ folder: 'A' }] as LibraryGame[]
+    await show(['A', 'B'])
+    expect(subs()).toEqual([
+      i18n.global.t('firstRun.games.count', { n: 1 }, 1),
+      i18n.global.t('library.scan.title'),
+    ])
+    library.scanning = false
+    await flushPromises()
+    expect(subs()[1]).toBe(i18n.global.t('firstRun.games.count', { n: 0 }, 0))
+  })
+
+  it('in streamer mode no path is shown, named or in a tooltip', async () => {
+    streamerMode.value = true
+    library.folders = [folder('D:/Private/Roms'), folder('D:/Private/Old', 'unreachable')]
+    await show(['D:/Private/Roms', 'D:/Private/Old'])
+    expect(document.querySelectorAll('[data-slot="ed-item"]')).toHaveLength(2)
+    // The whole markup: the titles, the subs, every `aria-label` and `title`.
+    expect(document.body.innerHTML).not.toContain('Private')
+    expect(document.body.textContent).toContain(i18n.global.t('library.folderUnnamed'))
+  })
+
   it('one removal and one picker at a time', async () => {
     bridge.removeFolder.mockReturnValue(new Promise(() => {}))
     bridge.chooseFolder.mockReturnValue(new Promise(() => {}))
@@ -99,10 +164,7 @@ describe('SettingFolders', () => {
   it('a folder that cannot be read says why instead of its games', async () => {
     library.folders = [folder('A'), folder('B', 'unreachable')]
     await show(['A', 'B'])
-    const subs = [...document.querySelectorAll('[data-slot="ed-item__sub"]')].map(
-      s => s.textContent,
-    )
-    expect(subs).toEqual([
+    expect(subs()).toEqual([
       i18n.global.t('firstRun.games.count', { n: 0 }, 0),
       i18n.global.t('settings.library.folders.value.unreachable'),
     ])

@@ -3,17 +3,17 @@
 // why it cannot be read now (what to do about it is in the library's banner, E01), and «Togli»;
 // then «Aggiungi una cartella…». Changed through the library, which rescans and updates the
 // setting. A path is never cut: two folders may differ only at its end.
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { useStreamerMode } from '@/composables/useStreamerMode'
 import { Folder, FolderPlus, X } from '@lucide/vue'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-state'
 import { List, ListItem } from '@/design-system/components/list'
-import { focusAfterRemoval, gamesIn } from '@/components/first-run/library'
 import { emu, type LibraryFolder } from '@/emu'
+import { useFolderRemoval } from '@/composables/useFolderRemoval'
 import { useErrorSink } from '@/composables/useToasts'
-import { folderLabel, library } from '@/lib/library'
+import { folderLabel, gamesIn, library } from '@/lib/library'
 
 const props = defineProps<{
   folders: string[]
@@ -27,18 +27,17 @@ const streamer = useStreamerMode()
 const failWith = useErrorSink()
 /** The folder picker is open: «Aggiungi una cartella…» turns. */
 const adding = ref(false)
-/** The folder being removed: its button turns. */
-const removing = ref<string | null>(null)
-/** The removed row's place, until the list without it is drawn: its X held the focus. */
-const refocus = ref<number | null>(null)
 const list = ref<{ $el: HTMLElement } | null>(null)
 const addButton = ref<{ $el: HTMLElement } | null>(null)
+const { removing, remove } = useFolderRemoval(() => props.folders, list, addButton)
 
-/** Its games, or why it cannot be read; nothing until the library has listed it. */
+/** Its games, or why it cannot be read; nothing until the library has listed it. A folder just
+ * added is listed before its games are found: «0 giochi» only once the scan ended. */
 function folderSub(folder: LibraryFolder | undefined): string | undefined {
   if (!folder) return undefined
   if (folder.access !== 'reachable') return t(`settings.library.folders.value.${folder.access}`)
   const n = gamesIn(library.games, folder.path)
+  if (n === 0 && library.scanning) return t('library.scan.title')
   return t('firstRun.games.count', { n }, n)
 }
 const rows = computed(() =>
@@ -49,19 +48,6 @@ const rows = computed(() =>
   })),
 )
 
-async function remove(path: string) {
-  if (removing.value !== null) return
-  removing.value = path
-  refocus.value = props.folders.indexOf(path)
-  try {
-    await emu.library.removeFolder(path)
-  } catch (e) {
-    refocus.value = null
-    failWith(e)
-  } finally {
-    removing.value = null
-  }
-}
 async function add() {
   if (adding.value) return
   adding.value = true
@@ -73,26 +59,11 @@ async function add() {
     adding.value = false
   }
 }
-
-// The row goes with its focused X: the focus moves to the next row's X, else the previous one's,
-// else «Aggiungi una cartella…», unless it was moved elsewhere meanwhile.
-watch(
-  () => props.folders.length,
-  () => {
-    const removed = refocus.value
-    refocus.value = null
-    if (removed === null || document.activeElement !== document.body) return
-    const xs = [...(list.value?.$el.querySelectorAll<HTMLElement>('[data-slot="ed-btn"]') ?? [])]
-    const at = focusAfterRemoval(removed, xs.length)
-    ;(at < 0 ? addButton.value?.$el : xs[at])?.focus()
-  },
-  { flush: 'post' },
-)
 </script>
 
 <template>
   <div class="flex w-full flex-col items-start gap-2">
-    <List v-if="rows.length" ref="list" class="w-full" :aria-labelledby="labelledby">
+    <List v-if="rows.length" ref="list" class="w-full" role="group" :aria-labelledby="labelledby">
       <ListItem
         v-for="f in rows"
         :key="f.path"
