@@ -191,6 +191,7 @@ function setSwatch(id: string) {
     :title="name"
     :desc="sub ?? (desc || undefined)"
     :modified="state.changedHere && !compact"
+    :no-reset="state.noReset"
     :reset-to="state.fallback ? levelName(state.fallback) : undefined"
     :inherited="
       state.inheritedFrom && !state.changedHere && !compact

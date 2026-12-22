@@ -66,7 +66,7 @@ import {
   searchSections,
   shownOn,
 } from './settingsPage'
-import { rowValue } from './settingRowModel'
+import { neverReset, rowValue } from './settingRowModel'
 import { listShown, settingsPane, SettingsPane } from './settingsPane'
 import { tvSettingsKeys } from './tvSettingsKeys'
 import { tvStep } from './tvStep'
@@ -412,10 +412,14 @@ useSettingsChanged(EVERY_SETTING, store.onChanged)
 const inNav = ref(false)
 /** The focus is on the scope bar's console (its Select, in the level's name): A changes it. */
 const atConsole = ref(false)
+/** The focus is on a row X does not reset (the game folders): the bar does not name X there. */
+const atNeverReset = ref(false)
 function trackFocus(e: FocusEvent) {
   const el = e.target instanceof Element ? e.target : null
   inNav.value = !!el?.closest('[data-slot="ed-sidenav"]')
   atConsole.value = !!el?.closest('[data-slot="ed-scope__name"]')
+  const key = el?.closest<HTMLElement>('[data-setting-key]')?.dataset.settingKey
+  atNeverReset.value = !!schema.value?.entries.some(e => e.key === key && neverReset(e))
 }
 watchEffect(() => {
   const rowsPage = !aside.value && (searching.value || schemaPage.value)
@@ -425,7 +429,9 @@ watchEffect(() => {
     atConsole: atConsole.value,
     change: rowsPage || overview,
     // «In primo piano»: its recent changes at «Tutti i giochi» are full rows, reset with X.
-    reset: rowsPage || (overview && store.recent.value.some(r => r.level === 'global')),
+    reset:
+      !atNeverReset.value &&
+      (rowsPage || (overview && store.recent.value.some(r => r.level === 'global'))),
     levels:
       rowsPage && !searching.value && scopeBar.scoped.value && scopeBar.levels.value.length > 1,
   }

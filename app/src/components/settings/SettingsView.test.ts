@@ -9,6 +9,7 @@ import { DS_TEXTS } from '@/design-system/lib/texts'
 import { dispatchNav } from '@/nav'
 import { useNavHarness } from '@/design-system/components/navHarness'
 import SettingsView from './SettingsView.vue'
+import { tvSettingsKeys } from './tvSettingsKeys'
 
 useNavHarness()
 
@@ -34,27 +35,43 @@ const entry = (key: string, page: string): SettingEntry =>
 const SCHEMA = {
   device: 'phone',
   currentPhase: 1,
-  pages: ['video', 'audio'],
-  groups: [{ id: 'game', pages: ['video', 'audio'] }],
+  pages: ['video', 'audio', 'library'],
+  groups: [{ id: 'game', pages: ['video', 'audio', 'library'] }],
   sections: [
     { page: 'video', id: 'image', keys: ['video.fps'] },
     { page: 'audio', id: 'audio', keys: ['audio.ff'] },
+    { page: 'library', id: 'folders', keys: ['library.folders', 'library.watch'] },
   ],
-  entries: [entry('video.fps', 'video'), entry('audio.ff', 'audio')],
+  entries: [
+    entry('video.fps', 'video'),
+    entry('audio.ff', 'audio'),
+    { ...entry('library.folders', 'library'), kind: { type: 'folders' }, default: [] },
+    entry('library.watch', 'library'),
+  ],
 } as unknown as SettingsSchema
 
-const bridge = vi.hoisted(() => ({ set: vi.fn(() => Promise.resolve()) }))
+const bridge = vi.hoisted(() => ({
+  set: vi.fn(() => Promise.resolve()),
+  reset: vi.fn(() => Promise.resolve()),
+  /** The stored rows of «Libreria». */
+  rows: [] as { key: string; value: unknown; source: string; changed: boolean }[],
+  changed: [] as ((e: { key: string }) => void)[],
+}))
 vi.mock('@/emu', () => ({
   emu: {
     settings: {
       schema: () => Promise.resolve(SCHEMA),
-      page: () => Promise.resolve([]),
+      page: (page: string) => Promise.resolve(page === 'library' ? bridge.rows : []),
       recent: () => Promise.resolve([]),
       set: bridge.set,
-      reset: () => Promise.resolve(),
+      reset: bridge.reset,
       gameScope: () => Promise.resolve(null),
-      onChanged: () => Promise.resolve(() => {}),
+      onChanged: (cb: (e: { key: string }) => void) => {
+        bridge.changed.push(cb)
+        return Promise.resolve(() => {})
+      },
     },
+    library: {},
   },
 }))
 // The device and the TV layout, as each test sets them before it mounts the view.
@@ -107,8 +124,15 @@ beforeEach(() => {
   layout.phone = true
   layout.tv = false
   bridge.set.mockClear()
+  bridge.reset.mockClear()
+  bridge.changed.length = 0
+  bridge.rows = [
+    { key: 'library.folders', value: ['C:/Games'], source: 'global', changed: true },
+    { key: 'library.watch', value: true, source: 'global', changed: true },
+  ]
 })
 afterEach(() => {
+  delete document.documentElement.dataset.layout
   document.body.innerHTML = ''
 })
 
@@ -152,6 +176,63 @@ describe('SettingsView', () => {
     dispatchNav('right')
     await flushPromises()
     expect(bridge.set).toHaveBeenCalledTimes(1)
+    w.unmount()
+  })
+
+  // The game folders and a switch, both changed: only the switch can be put back.
+  const WAY_BACK = '[data-slot="ed-setting__origin"] button'
+  async function showLibrary(density: { phone: boolean; tv: boolean }) {
+    Object.assign(layout, density)
+    if (density.tv) document.documentElement.dataset.layout = 'tv'
+    const w = show({ row: 'library.folders' })
+    await flushPromises()
+    await nextTick()
+    const row = (key: string) => document.querySelector<HTMLElement>(`[data-setting-key="${key}"]`)!
+    return { w, folders: row('library.folders'), other: row('library.watch') }
+  }
+
+  it.each([
+    ['desk', { phone: false, tv: false }],
+    ['phone', { phone: true, tv: false }],
+    ['TV', { phone: false, tv: true }],
+  ])('%s: the game folders offer no reset, another changed row does', async (_, density) => {
+    const { w, folders, other } = await showLibrary(density)
+    expect(folders.textContent).toContain(i18n.global.t('ds.setting.modified'))
+    expect(folders.querySelector(WAY_BACK)).toBeNull()
+    expect(other.querySelector(WAY_BACK)).not.toBeNull()
+    // X, from every control of the row.
+    for (const el of folders.querySelectorAll<HTMLElement>('button')) {
+      el.focus()
+      dispatchNav('more')
+    }
+    await flushPromises()
+    expect(bridge.reset).not.toHaveBeenCalled()
+    if (density.tv) {
+      expect(tvSettingsKeys.value.reset).toBe(false)
+      other.querySelector<HTMLElement>('input')!.focus()
+      await nextTick()
+      expect(tvSettingsKeys.value.reset).toBe(true)
+      dispatchNav('more')
+      expect(bridge.reset).toHaveBeenCalledExactlyOnceWith('library.watch', expect.anything())
+    }
+    w.unmount()
+  })
+
+  it('the last folder removed with «Changed only» on: the focus goes to a control still there', async () => {
+    const { w, folders } = await showLibrary({ phone: false, tv: false })
+    bridge.rows = [bridge.rows[0]!]
+    bridge.changed.forEach(cb => cb({ key: 'library.watch' }))
+    await flushPromises()
+    const only = document.querySelector<HTMLElement>('[data-slot="ed-page"] input')!
+    only.click()
+    await flushPromises()
+    expect(document.querySelectorAll('[data-setting-key]')).toHaveLength(1)
+    folders.querySelector<HTMLElement>('[data-slot="ed-item"] button')!.focus()
+    bridge.rows = []
+    bridge.changed.forEach(cb => cb({ key: 'library.folders' }))
+    await flushPromises()
+    expect(document.querySelectorAll('[data-setting-key]')).toHaveLength(0)
+    expect(document.activeElement).toBe(only)
     w.unmount()
   })
 })
