@@ -1006,7 +1006,7 @@
       },
       "bios": {
         "name": "BIOS and firmware",
-        "summary": "Optional: the built-in replacements are already active"
+        "summary": "System files of the consoles"
       },
       "consoles": {
         "name": "Console options",

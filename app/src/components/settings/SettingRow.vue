@@ -295,6 +295,7 @@ function setSwatch(id: string) {
       :not-yet="state.notYet"
       :disabled="disabled"
       :loading="choosing"
+      :describedby="[p.labelledby, p.describedby].filter(Boolean).join(' ')"
       @choose="choose"
     />
     <SettingOrder

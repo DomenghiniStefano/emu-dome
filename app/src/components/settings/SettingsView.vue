@@ -31,6 +31,7 @@ import { EVERY_SETTING, useSettingsChanged } from '@/composables/useSettingsChan
 import { uiMode } from '@/composables/useUiMode'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useErrorSink } from '@/composables/useToasts'
+import { Banner } from '@/design-system/components/banner'
 import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-state'
 import { FieldNote } from '@/design-system/components/field'
 import { Input, InputType } from '@/design-system/components/input'
@@ -539,13 +540,14 @@ watchEffect(() => {
             />
             <template v-else>
               <template v-if="!searching">
-                <FieldNote v-if="intro">{{ t(intro) }}</FieldNote>
                 <SettingsScope
                   ref="scopeRef"
                   v-model:only-changed="onlyChanged"
                   :scope-bar="scopeBar"
                   :game-focus="gameFocus"
                 />
+                <!-- r11 «BIOS e firmware»: the page's explanation, under the level. -->
+                <Banner v-if="intro">{{ t(intro) }}</Banner>
               </template>
               <LabelledBlock
                 v-for="sec in sections"

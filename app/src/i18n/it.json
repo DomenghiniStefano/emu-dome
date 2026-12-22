@@ -1006,7 +1006,7 @@
       },
       "bios": {
         "name": "BIOS e firmware",
-        "summary": "Facoltativi: i sostituti integrati sono già attivi"
+        "summary": "File di sistema delle console"
       },
       "consoles": {
         "name": "Opzioni per console",
