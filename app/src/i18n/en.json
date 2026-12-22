@@ -2126,7 +2126,7 @@
         },
         "optionDesc": {
           "faithful": "Whole pixels, no smoothing, LCD screen effect",
-          "performance": "Skips frames, no effects",
+          "performance": "No effects, no rewind, skips frames when needed",
           "quality": "High 3D resolution, LCD screen effect",
           "battery": "No effects, no rewind, V-Sync on"
         }

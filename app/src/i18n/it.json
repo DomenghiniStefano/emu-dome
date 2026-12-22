@@ -2126,7 +2126,7 @@
         },
         "optionDesc": {
           "faithful": "Pixel interi, nessuna smussatura, effetto schermo LCD",
-          "performance": "Salta fotogrammi, niente effetti",
+          "performance": "Niente effetti, niente riavvolgimento, salta fotogrammi se serve",
           "quality": "Risoluzione 3D alta, effetto schermo LCD",
           "battery": "Niente effetti, niente riavvolgimento, V-Sync attiva"
         }

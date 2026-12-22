@@ -73,13 +73,15 @@ watch(nothing, now => {
 </script>
 
 <template>
+  <!-- Nothing closes it while the preset is applied: it would look cancelled. Held here, not
+       `locked`, which would take the × and the handle away mid-press (as CloudConflictDialog). -->
   <Dialog
     :open="true"
     :title="t('presets.title', { name })"
     :text="text"
     :actions="actions"
     :over-game="!escapeCloses"
-    @update:open="open => !open && emit('close')"
+    @update:open="open => !open && !busy && emit('close')"
   >
     <template v-if="rows?.length" #default>
       <List role="list">

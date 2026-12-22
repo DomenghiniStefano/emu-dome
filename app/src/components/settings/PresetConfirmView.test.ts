@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { place, useNavHarness } from '@/design-system/components/navHarness'
 import { DS_TEXTS } from '@/design-system/lib/texts'
 import { i18n } from '@/i18n'
 import { dsTexts } from '@/i18n/dsTexts'
@@ -10,6 +11,8 @@ import type { ChangeRow } from './presetChanges'
 vi.mock('@/emu', () => ({
   emu: { settings: { onChanged: () => Promise.resolve(() => {}) } },
 }))
+
+useNavHarness()
 
 let wrapper: ReturnType<typeof mount> | null = null
 beforeEach(() => {
@@ -72,9 +75,19 @@ describe('PresetConfirmView', () => {
 
   it('lets the focus into the list, so the controller reads one longer than the screen', async () => {
     await open({ rows })
-    const items = [...document.querySelectorAll<HTMLElement>('[role="listitem"]')]
-    items.at(-1)!.focus()
-    expect(document.activeElement).toBe(items.at(-1))
+    const [first, last] = document.querySelectorAll('[role="listitem"]')
+    place(document.querySelector('[data-slot="ed-dialog__close"]')!, 300, 0)
+    place(first!, 100, 50)
+    place(last!, 100, 100)
+    place(button('Cancel'), 0, 150)
+    place(button('Apply'), 100, 150)
+    dispatchNav('up')
+    expect(document.activeElement).toBe(last)
+    dispatchNav('up')
+    expect(document.activeElement).toBe(first)
+    dispatchNav('down')
+    dispatchNav('down')
+    expect(document.activeElement).toBe(button('Apply'))
   })
 
   it('says nothing changes and offers only the way out, holding the focus', async () => {
@@ -110,6 +123,22 @@ describe('PresetConfirmView', () => {
     button('Cancel').click()
     expect(wrapper?.emitted('apply')).toBeUndefined()
     expect(wrapper?.emitted('close')).toBeUndefined()
+  })
+
+  it('nothing closes it while the preset is applied; a refused apply frees it again', async () => {
+    await open({ rows, busy: true, escapeCloses: true })
+    const close = document.querySelector<HTMLElement>('[data-slot="ed-dialog__close"]')!
+    dispatchNav('back')
+    escape()
+    close.click()
+    await new Promise(r => setTimeout(r, 10))
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    await settle()
+    expect(wrapper?.emitted('close')).toBeUndefined()
+    expect(button('Apply')).toBeDefined()
+    await wrapper?.setProps({ busy: false })
+    dispatchNav('back')
+    expect(wrapper?.emitted('close')).toHaveLength(1)
   })
 
   it('answers apply and close', async () => {
