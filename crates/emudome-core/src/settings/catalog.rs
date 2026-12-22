@@ -913,11 +913,11 @@ pub static ENTRIES: &[Entry] = &[
     // and out (SettingRow, TvSettingRow); the space row shows the sync's last measure (#31).
     act("cloud.acct", G).device().carried_out(),
     action("cloud.space", ActionStyle::Storage, G).carried_out(),
+    link("cloud.sgames", G).carried_out(),
     // Read by the Drive sync (`app/src-tauri/src/cloud.rs`, `emudome_sync::service::Prefs`).
     sw("cloud.ssaves", true, G),
     seg("cloud.squick", &["all", "last", "none"], "all", GC),
     sw("cloud.ssettings", true, G),
-    link("cloud.sgames", G).carried_out(),
     // When the saves move by themselves, one row per moment (in place of `cloud.sauto`, read as
     // these by the settings files' layout 3, `store.rs`); all off = only «Sincronizza ora».
     sw("cloud.spull", true, G),
@@ -1065,12 +1065,12 @@ pub static ENTRIES: &[Entry] = &[
     // ---- Informazioni (about) ----
     // The app's version, as Tauri reports it (useSettingRow, `emu.appVersion`).
     info("about.ver", G).carried_out(),
-    // «Novità» (Trello #209): every version's notes from `release-notes.json`, a page in the
-    // page's place like the licences.
-    link("about.news", G).carried_out(),
     // «Controlla ora»: one check whatever `general.updates` says (Trello #44; Android through
     // Google Play, #209).
     act("about.upd", G).carried_out(),
+    // «Novità» (Trello #209): every version's notes from `release-notes.json`, a page in the
+    // page's place like the licences.
+    link("about.news", G).carried_out(),
     info("about.emgba", G).carried_out(),
     info("about.emds", G).phase(2).carried_out(),
     info("about.emaz", G).phase(3).carried_out(),
