@@ -34,18 +34,28 @@ const entry = (key: string, page: string): SettingEntry =>
 const SCHEMA = {
   device: 'phone',
   currentPhase: 1,
-  pages: ['video', 'audio'],
-  groups: [{ id: 'game', pages: ['video', 'audio'] }],
+  pages: ['video', 'audio', 'about'],
+  groups: [{ id: 'game', pages: ['video', 'audio', 'about'] }],
   sections: [
     { page: 'video', id: 'image', keys: ['video.fps'] },
     { page: 'audio', id: 'audio', keys: ['audio.ff'] },
+    { page: 'about', id: 'about', keys: ['about.news', 'about.lic'] },
   ],
-  entries: [entry('video.fps', 'video'), entry('audio.ff', 'audio')],
+  entries: [
+    entry('video.fps', 'video'),
+    entry('audio.ff', 'audio'),
+    ...['about.news', 'about.lic'].map(key => ({
+      ...entry(key, 'about'),
+      kind: { type: 'action', style: 'link' },
+    })),
+  ],
 } as unknown as SettingsSchema
 
 const bridge = vi.hoisted(() => ({ set: vi.fn(() => Promise.resolve()) }))
 vi.mock('@/emu', () => ({
   emu: {
+    about: { licences: () => Promise.resolve([]), news: () => Promise.resolve([]) },
+    appVersion: () => Promise.resolve('0.0.1'),
     settings: {
       schema: () => Promise.resolve(SCHEMA),
       page: () => Promise.resolve([]),
@@ -125,6 +135,29 @@ describe('SettingsView', () => {
     await nextTick()
     expect(document.activeElement?.getAttribute('data-slot')).toBe('ed-hero__back')
     expect(document.activeElement?.textContent).toContain(i18n.global.t('settingsUi.title'))
+    w.unmount()
+  })
+
+  it('«Informazioni»: one block with no title drawn; B from what a row opens goes back to it', async () => {
+    const w = show()
+    await flushPromises()
+    const about = i18n.global.t('settings.pages.about.name')
+    ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')]
+      .find(el => el.textContent?.includes(about))!
+      .click()
+    await flushPromises()
+    expect([...document.querySelectorAll('h2')].map(el => el.textContent?.trim())).toEqual([about])
+    expect(document.querySelector('[data-slot="ed-block__head"]')).toBeNull()
+    for (const key of ['about.lic', 'about.news']) {
+      const button = () =>
+        document.querySelector<HTMLElement>(`[data-setting-key="${key}"] button`)!
+      button().click()
+      await flushPromises()
+      expect(document.querySelector('[data-setting-key]')).toBeNull()
+      dispatchNav('back')
+      await flushPromises()
+      expect(document.activeElement).toBe(button())
+    }
     w.unmount()
   })
 

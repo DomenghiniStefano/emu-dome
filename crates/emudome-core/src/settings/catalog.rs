@@ -1514,18 +1514,17 @@ pub static SECTIONS: &[Section] = &[
     },
     Section {
         page: "about",
-        id: "app",
-        keys: &["about.ver", "about.news", "about.upd"],
-    },
-    Section {
-        page: "about",
-        id: "engines",
-        keys: &["about.emgba", "about.emds", "about.emaz"],
-    },
-    Section {
-        page: "about",
-        id: "help",
-        keys: &["about.lic", "about.log"],
+        id: "about",
+        keys: &[
+            "about.ver",
+            "about.upd",
+            "about.news",
+            "about.emgba",
+            "about.emds",
+            "about.emaz",
+            "about.lic",
+            "about.log",
+        ],
     },
 ];
 

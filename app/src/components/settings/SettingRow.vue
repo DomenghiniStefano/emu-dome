@@ -27,6 +27,7 @@ import {
 } from '@/design-system/components/setting-row'
 import { Slider } from '@/design-system/components/slider'
 import { Switch } from '@/design-system/components/switch'
+import { Text } from '@/design-system/components/text'
 import { ACCENT_IDS, accentId } from '@/design-system/lib/accent'
 import { useDsTexts } from '@/design-system/lib/texts'
 import type {
@@ -89,8 +90,10 @@ const texts = useDsTexts()
 const { key, value, state, name, desc, locked, soon, fileState, buttonText, options, thumb } =
   useSettingRow(props)
 const kind = computed(() => props.entry.kind)
-/** The icon on the row's own button, by its kind (#104). */
-const actionIcon = computed(() => rowActionIcon(kind.value))
+/** The icon on the row's own button (rowActionIcon.ts, #104). */
+const actionIcon = computed(() => rowActionIcon(kind.value, key.value))
+/** r11 «Informazioni»: the version stands in the control's place, not under the name. */
+const version = computed(() => (key.value === 'about.ver' ? desc.value : undefined))
 const disabled = computed(() => state.value.disabled)
 /** The place a `--jump` row leads to (rowJumps.ts). */
 const jump = computed(() => jumpPlace(props.entry))
@@ -103,7 +106,8 @@ const layout = computed(() => {
   const k = kind.value
   if ((k.type === 'choice' && k.style === 'cards') || k.type === 'apply') return SettingLayout.Under
   if (k.type === 'multi' || k.type === 'folders') return SettingLayout.Under
-  if (k.type === 'toggle') return SettingLayout.Keep
+  // «Informazioni» (r11): the value and the buttons beside the name on the phone too.
+  if (k.type === 'toggle' || props.entry.page === 'about') return SettingLayout.Keep
   // A button: under the name on the phone (r11 «Righe che aprono gli editor» -p).
   if (k.type === 'screenLayout' || k.type === 'touchLayout') return SettingLayout.Action
   if (k.type === 'file' || k.type === 'action') return SettingLayout.Action
@@ -190,7 +194,7 @@ function setSwatch(id: string) {
     :as="kind.type === 'toggle' ? 'label' : 'div'"
     :layout="layout"
     :title="name"
-    :desc="sub ?? (desc || undefined)"
+    :desc="sub ?? (version ? undefined : desc || undefined)"
     :modified="state.changedHere && !compact"
     :reset-to="state.fallback ? levelName(state.fallback) : undefined"
     :inherited="
@@ -204,8 +208,9 @@ function setSwatch(id: string) {
     :highlighted="highlighted"
     @reset="emit('reset')"
   >
+    <Text v-if="version" as="span" data-slot="ed-setting__value">{{ version }}</Text>
     <Switch
-      v-if="kind.type === 'toggle'"
+      v-else-if="kind.type === 'toggle'"
       :id="p.controlId"
       :model-value="value === true"
       :labelledby="p.labelledby"

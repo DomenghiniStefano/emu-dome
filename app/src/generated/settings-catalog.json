@@ -3723,15 +3723,7 @@
       "page": "online"
     },
     {
-      "id": "app",
-      "page": "about"
-    },
-    {
-      "id": "engines",
-      "page": "about"
-    },
-    {
-      "id": "help",
+      "id": "about",
       "page": "about"
     }
   ]

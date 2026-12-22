@@ -1022,7 +1022,7 @@
       },
       "about": {
         "name": "Informazioni",
-        "summary": "Versione, motori, licenze, registro"
+        "summary": "Versione, aggiornamenti, licenze, registro"
       }
     },
     "sections": {
@@ -1109,9 +1109,7 @@
         "online": "Online"
       },
       "about": {
-        "app": "EmuDome",
-        "engines": "Motori di emulazione",
-        "help": "Assistenza"
+        "about": "Informazioni"
       }
     },
     "video": {
@@ -3493,6 +3491,8 @@
     "installing": "Aggiornamento…"
   },
   "about": {
+    "reading": "Lettura in corso…",
+    "noNews": "Non ci sono novità da mostrare",
     "licences": {
       "title": "Licenze open source",
       "intro": "EmuDome è software libero con licenza GNU GPL, versione 3 o successiva. I motori di emulazione e gli altri componenti hanno ciascuno la propria licenza.",

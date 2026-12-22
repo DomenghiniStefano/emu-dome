@@ -1,6 +1,14 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { Licence } from '@/emu'
-import { licenceLine, licenceName, paragraphs, reflowParagraph } from './licences'
+import { licenceLine, licenceName, licenceText, paragraphs, reflowParagraph } from './licences'
+
+/** The repository's own texts, as packaged (Vitest runs in app/). */
+const repo = (file: string) => readFileSync(resolve(process.cwd(), '..', file), 'utf8')
+const LICENCE = repo('LICENSE')
+const THIRD_PARTY = repo('THIRD_PARTY.md')
+const AZAHAR = repo('patches/azahar/azahar-bundled-LICENSES.txt')
 
 const row = (over: Partial<Licence>): Licence => ({
   id: 'emudome',
@@ -44,6 +52,34 @@ describe('licences page', () => {
   it('cuts a text at its blank lines, none empty, Windows line ends too', () => {
     expect(paragraphs('one\nline\n\n  \ntwo\r\n\r\nthree\n')).toEqual(['one\nline', 'two', 'three'])
     expect(paragraphs('\n\n')).toEqual([])
+  })
+
+  it('cuts a text in steps that fit a small window, every word kept in order', () => {
+    const table = Array.from({ length: 60 }, (_, i) => `| crate-${i} | MIT OR Apache-2.0 |`)
+    const sentence = 'This licence grants you a right you may use. '
+    const url = `https://example.org/${'a'.repeat(900)}`
+    const text = `short\n\n${table.join('\n')}\n\n${sentence.repeat(40)}\n\n${url}`
+    const out = licenceText(text)
+    expect(out).toHaveLength(4)
+    expect(out[0]).toEqual(['short'])
+    for (const step of [...(out[1] ?? []), ...(out[2] ?? [])]) {
+      expect(step.length).toBeLessThanOrEqual(400)
+      expect(step.split('\n').length).toBeLessThanOrEqual(8)
+    }
+    // A long line is cut after a sentence; a word with no space in it is never cut.
+    expect(out[2]?.every(step => step.trimEnd().endsWith('.'))).toBe(true)
+    expect(out[3]).toEqual([url])
+    expect(out.flat().join('\n').split(/\s+/).filter(Boolean)).toEqual(
+      text.split(/\s+/).filter(Boolean),
+    )
+  })
+
+  it('keeps every word of the licences EmuDome ships', () => {
+    const words = (s: string) => s.split(/\s+/).filter(Boolean)
+    for (const text of [LICENCE, THIRD_PARTY, AZAHAR]) {
+      expect(words(text).length).toBeGreaterThan(1000)
+      expect(words(licenceText(text).flat().join('\n'))).toEqual(words(text))
+    }
   })
 
   it('joins the hard-wrapped lines of a paragraph, words untouched', () => {

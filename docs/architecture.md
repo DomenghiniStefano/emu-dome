@@ -841,8 +841,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          NoticeBanners: one arriving while the app runs shows as a banner (computer top
                          right, phone at the top, 6 s with a bar, the pointer stops it, at most 2 + «+N»;
                          in game one line, no actions, 3 s; none over a game in streamer mode; banners.ts
-                         pure, tested), in AppShell and, in game, in App.vue), about (`about.lic`'s licences page, a functional
-                         placeholder; NewsPage `about.news`, «Novità», #209: every version's notes, the
+                         pure, tested), in AppShell and, in game, in App.vue), about (`about.lic`'s licences page, its
+                         texts cut in steps the d-pad can read, licences.ts pure, tested; NewsPage `about.news`, «Novità», #209: every version's notes, the
                          installed one marked, news.ts pure, tested), updates (X06, the update card in the shell on the desktop and TV,
                          UpdateReadyDialog the popup on the phone; the bell keeps one update notice,
                          the latest version's, with «Aggiorna l’app» on the phone's page); the shared status in

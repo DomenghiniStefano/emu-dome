@@ -1,21 +1,24 @@
 <script setup lang="ts">
-// `about.lic` (Trello #44), a functional placeholder until the owner designs it: the Settings
-// page's place shows EmuDome, the cores this build ships and the other components, each with its
-// licence and version; choosing one shows its licence files' text. Built from existing primitives
-// only (the page's heading, a list card of LinkRow, a card of text).
-// Controller: the shell's nav scope; B goes back from a text to the list, then to «Informazioni»
-// (this part's own `back`, nav.ts `useNavSection`).
+// `about.lic` (Trello #44), in the Settings page's place: EmuDome, the cores this build ships and
+// the other components, each with its licence and version; choosing one shows its licence files'
+// whole text and where its source is. No frame draws it: a page under «Informazioni», of the Kit's
+// parts (SectionPage with its way back, List, a Card per file).
+// Controller: the shell's nav scope; every text is focusable, in steps no taller than the window
+// (licences.ts), so all of it can be read with the d-pad. B goes back from a text to the list, on
+// the row it came from, then to «Informazioni» (this part's own `back`, nav.ts `useNavSection`).
 import { nextTick, onMounted, ref } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { ChevronLeft } from '@lucide/vue'
 import type { Licence } from '@/emu'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
-import { Card, CardVariant } from '@/design-system-legacy/components/card'
-import { Heading, HeadingVariant } from '@/design-system-legacy/components/heading'
-import { LinkRow } from '@/design-system-legacy/components/link-row'
+import { Card, CardText, CardTextKind } from '@/design-system/components/card'
+import { FieldNote } from '@/design-system/components/field'
+import { LabelledBlock } from '@/design-system/components/labelled-block'
+import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
+import { SectionPage } from '@/design-system/components/section-page'
+import { Text, TextTone } from '@/design-system/components/text'
 import { useSay } from '@/i18n/message'
 import { focusInitial, useNavSection } from '@/nav'
-import { licenceLine, licenceName, paragraphs, reflowParagraph } from './licences'
+import { licenceLine, licenceName } from './licences'
+import { useColumnNav } from './useColumnNav'
 import { useLicences } from './useLicences'
 
 const emit = defineEmits<{ close: [] }>()
@@ -29,10 +32,16 @@ const name = (l: Licence) => {
 }
 
 const root = ref<HTMLElement | null>(null)
+/** The row last opened: the way back lands on it. */
+const last = ref<string | null>(null)
+async function focusFirst() {
+  await nextTick()
+  if (root.value) focusInitial(root.value)
+}
 function back() {
   if (opened.value) {
     close()
-    void nextTick(() => root.value && focusInitial(root.value))
+    void focusFirst()
   } else emit('close')
 }
 useNavSection(root, {
@@ -41,67 +50,81 @@ useNavSection(root, {
     return true
   },
 })
-async function show(l: Licence) {
-  await open(l)
-  await nextTick()
-  if (root.value) focusInitial(root.value)
+useColumnNav(root)
+/** The row pressed is gone at once: the focus goes to the text's page before its files are read. */
+function show(l: Licence) {
+  last.value = l.id
+  void open(l)
+  void focusFirst()
 }
-onMounted(() => root.value && focusInitial(root.value))
+onMounted(focusFirst)
 </script>
 
 <template>
-  <div ref="root" class="flex flex-col gap-legacy-8">
-    <Button
-      :variant="ButtonVariant.Text"
-      :size="ButtonSize.Bare"
-      class="self-start"
-      :data-nav-initial="opened ? '' : undefined"
-      @click="back"
+  <div ref="root" class="flex min-w-0 flex-col">
+    <SectionPage
+      v-if="!opened"
+      as="div"
+      grow
+      :title="t('about.licences.title')"
+      :back="t('settings.pages.about.name')"
+      @back="back"
     >
-      <ChevronLeft :size="16" :stroke-width="1.75" aria-hidden="true" />
-      {{ opened ? t('about.licences.title') : t('settings.pages.about.name') }}
-    </Button>
-
-    <template v-if="!opened">
-      <div class="flex flex-col gap-legacy-4">
-        <Heading>{{ t('about.licences.title') }}</Heading>
-        <div class="text-legacy-ink-muted">{{ t('about.licences.intro') }}</div>
-        <div class="text-legacy-ink-muted">{{ t('about.licences.games') }}</div>
-        <div class="text-legacy-ink-muted">{{ t('about.licences.trademarks') }}</div>
+      <div class="flex flex-col gap-(--d-block-in)">
+        <Text :tone="TextTone.Muted" tabindex="0" data-ring>{{ t('about.licences.intro') }}</Text>
+        <Text :tone="TextTone.Muted" tabindex="0" data-ring>{{ t('about.licences.games') }}</Text>
+        <Text :tone="TextTone.Muted" tabindex="0" data-ring>{{
+          t('about.licences.trademarks')
+        }}</Text>
       </div>
-      <Card :variant="CardVariant.List">
-        <LinkRow
-          v-for="(l, i) in rows"
+      <List>
+        <ListItem
+          v-for="l in rows"
           :key="l.id"
-          :data-nav-initial="i === 0 ? '' : undefined"
-          :name="name(l)"
-          :sub="say(licenceLine(l))"
+          :data-nav-initial="l.id === last ? '' : undefined"
+          :title="name(l)"
+          :trail="ListItemTrail.Page"
           @click="show(l)"
-        />
-      </Card>
-    </template>
-
-    <template v-else>
-      <div class="flex flex-col gap-legacy-4">
-        <Heading>{{ name(opened) }}</Heading>
-        <div class="text-legacy-ink-muted">{{ say(licenceLine(opened)) }}</div>
-        <div class="text-legacy-caption break-all text-legacy-ink-muted">
-          {{ t('about.licences.source', { url: opened.source }) }}
-        </div>
-      </div>
-      <Card v-for="x in texts" :key="x.file" class="gap-legacy-8">
-        <Heading :variant="HeadingVariant.Overline" as="h3">{{ x.file }}</Heading>
-        <!-- One focusable block per paragraph: the d-pad steps through a long text, which
-             scrolls with the focus. -->
-        <p
-          v-for="(para, i) in paragraphs(x.text)"
-          :key="i"
-          tabindex="0"
-          class="m-legacy-0 font-legacy-mono text-legacy-caption break-words whitespace-pre-wrap"
         >
-          {{ reflowParagraph(para) }}
-        </p>
-      </Card>
-    </template>
+          <!-- Not the row's `sub`, which is cut to one line: a licence is read whole. -->
+          <template #below>
+            <CardText as="span">{{ say(licenceLine(l)) }}</CardText>
+          </template>
+        </ListItem>
+      </List>
+    </SectionPage>
+
+    <SectionPage
+      v-else
+      as="div"
+      grow
+      :title="name(opened)"
+      :lead="say(licenceLine(opened))"
+      :back="t('about.licences.title')"
+      @back="back"
+    >
+      <CardText :kind="CardTextKind.Path" tabindex="0" data-ring>
+        {{ t('about.licences.source', { url: opened.source }) }}
+      </CardText>
+      <FieldNote v-if="!texts">{{ t('about.reading') }}</FieldNote>
+      <LabelledBlock v-for="x in texts ?? []" :key="x.file" :title="x.file">
+        <Card>
+          <p
+            v-for="(para, i) in x.paragraphs"
+            :key="i"
+            class="m-0 font-mono text-(length:--d-caption-fs) leading-(--d-caption-lh) wrap-anywhere whitespace-pre-wrap"
+          >
+            <span
+              v-for="(step, j) in para"
+              :key="j"
+              tabindex="0"
+              data-ring
+              class="block"
+              v-text="step"
+            />
+          </p>
+        </Card>
+      </LabelledBlock>
+    </SectionPage>
   </div>
 </template>
