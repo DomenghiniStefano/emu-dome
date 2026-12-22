@@ -89,15 +89,17 @@
 }
 /* Ridisegno 08: in TV a BindingRow is the focus' unit: the ring goes on the whole row
    (binding-row/variants.ts), and its CaptureField draws none, listening included
-   (bundle.css `[data-layout="tv"] .ed-setting .ed-setting__control :is(*, .is-focus)`). */
+   (bundle.css `[data-layout="tv"] .ed-setting .ed-setting__control :is(*, .is-focus)`).
+   But a ChoiceCard keeps its ring there, not in the Kit: a row holds several, and the row's own
+   ring alone does not say which one A chooses. */
 [data-layout='tv'] [data-slot='ed-setting__control'] [data-slot='ed-capture'],
 :root[data-nav]
   [data-layout='tv']
   [data-slot='ed-setting__control']
-  [data-ring]:is(:focus, [data-nav-focus]),
+  [data-ring]:not([data-card='choice']):is(:focus, [data-nav-focus]),
 :root[data-nav][data-layout='tv']
   [data-slot='ed-setting__control']
-  [data-ring]:is(:focus, [data-nav-focus]) {
+  [data-ring]:not([data-card='choice']):is(:focus, [data-nav-focus]) {
   outline: none;
 }
 /* Ridisegno 07: in TV a SettingRow is the focus' unit too (setting-row/variants.ts): the rings a
