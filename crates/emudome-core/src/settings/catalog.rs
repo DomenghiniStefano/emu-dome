@@ -972,7 +972,7 @@ pub static ENTRIES: &[Entry] = &[
     seg("consoles.gbacc", &["off", "gba", "auto"], "auto", CG),
     sel("consoles.gbablend", &["off", "auto", "on"], "off", CG),
     pct("consoles.solar", 50, GM),
-    seg(
+    sel(
         "consoles.gbmodel",
         &["auto", "gb", "gbc", "sgb"],
         "auto",
