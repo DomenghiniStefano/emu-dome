@@ -2383,11 +2383,11 @@
     "cores": {
       "mgbabios": {
         "name": "Usa il BIOS se presente",
-        "desc": "Al prossimo avvio. Altrimenti usa il sostituto integrato."
+        "desc": "Altrimenti usa il sostituto integrato. Si applica quando riapri il gioco."
       },
       "mgbaskip": {
         "name": "Salta l’animazione di avvio",
-        "desc": "Al prossimo avvio."
+        "desc": "Si applica quando riapri il gioco."
       },
       "mgbalp": {
         "name": "Filtro passa-basso dell’audio",
@@ -2415,7 +2415,7 @@
       },
       "mdsboot": {
         "name": "Avvio",
-        "desc": "Diretto salta il menu della console.",
+        "desc": "Diretto salta il menu della console. Si applica quando riapri il gioco.",
         "option": {
           "direct": "Diretto",
           "menu": "Dal menu del DS"
@@ -2431,7 +2431,7 @@
       },
       "azaudio": {
         "name": "Emulazione dell’audio",
-        "desc": "Precisa è più fedele ma più pesante.",
+        "desc": "Precisa è più fedele ma più pesante. Si applica quando riapri il gioco.",
         "option": {
           "hle": "Veloce (HLE)",
           "lle": "Precisa (LLE)"
@@ -2461,15 +2461,15 @@
       },
       "jit": {
         "name": "Compilazione veloce (JIT)",
-        "desc": "Molto più veloce; spegnila solo se un gioco si blocca."
+        "desc": "Molto più veloce; spegnila solo se un gioco si blocca. Si applica quando riapri il gioco."
       },
       "shcache": {
         "name": "Conserva gli shader compilati",
-        "desc": "Riduce gli scatti nei giochi 3DS dopo la prima volta."
+        "desc": "Riduce gli scatti nei giochi 3DS dopo la prima volta. Si applica quando riapri il gioco."
       },
       "cpuclock": {
         "name": "Velocità del processore emulato",
-        "desc": "Più alta toglie i rallentamenti di alcuni giochi, ma pesa di più."
+        "desc": "Più alta toglie i rallentamenti di alcuni giochi, ma pesa di più. Si applica quando riapri il gioco."
       }
     },
     "online": {

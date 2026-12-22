@@ -2383,11 +2383,11 @@
     "cores": {
       "mgbabios": {
         "name": "Use the BIOS if present",
-        "desc": "At the next start. Otherwise the built-in replacement is used."
+        "desc": "Otherwise the built-in replacement is used. It applies when you reopen the game."
       },
       "mgbaskip": {
         "name": "Skip the start-up animation",
-        "desc": "At the next start."
+        "desc": "It applies when you reopen the game."
       },
       "mgbalp": {
         "name": "Audio low-pass filter",
@@ -2415,7 +2415,7 @@
       },
       "mdsboot": {
         "name": "Start",
-        "desc": "Direct skips the console menu.",
+        "desc": "Direct skips the console menu. It applies when you reopen the game.",
         "option": {
           "direct": "Direct",
           "menu": "From the DS menu"
@@ -2431,7 +2431,7 @@
       },
       "azaudio": {
         "name": "Audio emulation",
-        "desc": "Accurate is more faithful but heavier.",
+        "desc": "Accurate is more faithful but heavier. It applies when you reopen the game.",
         "option": {
           "hle": "Fast (HLE)",
           "lle": "Accurate (LLE)"
@@ -2461,15 +2461,15 @@
       },
       "jit": {
         "name": "Fast compilation (JIT)",
-        "desc": "Much faster; turn it off only if a game freezes."
+        "desc": "Much faster; turn it off only if a game freezes. It applies when you reopen the game."
       },
       "shcache": {
         "name": "Keep compiled shaders",
-        "desc": "Reduces stutter in 3DS games after the first time."
+        "desc": "Reduces stutter in 3DS games after the first time. It applies when you reopen the game."
       },
       "cpuclock": {
         "name": "Emulated processor speed",
-        "desc": "Higher removes slowdowns in some games, but costs more."
+        "desc": "Higher removes slowdowns in some games, but costs more. It applies when you reopen the game."
       }
     },
     "online": {
