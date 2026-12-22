@@ -1,18 +1,22 @@
 <script setup lang="ts">
-// The confirmation before a settings preset is applied (`presets.preset`), as it is drawn: the
-// list of what changes, «<setting name>: <old> → <new>», and «Applica» (the accent, the focus) /
-// «Annulla» (the quiet way out, B too). `rows` is null while the changes are asked for (the
+// The confirmation before a settings preset is applied (`presets.preset`), as it is drawn, on the
+// Kit's Dialog: the list of what changes, «<setting name>: <old> → <new>», and «Applica» (the High,
+// the focus) / «Annulla» (B and the × too). `rows` is null while the changes are asked for (the
 // apply button turns); with nothing to change it says so and offers only the way out, which
 // takes the focus. PresetConfirmDialog connects it to Rust; the Kit shows it with made-up rows.
-// `escapeCloses`: outside the game Escape is the safe exit too; in the game Escape keeps its
-// meaning (the quick menu), as FlowDialog says.
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+// `escapeCloses`: outside the game Esc and a press on the scrim are the way out too; over the game
+// the Dialog leaves both alone (Dialog's `overGame`).
+// Each change is a focus stop, whole on as many lines as it takes: that is how the controller
+// scrolls a list longer than the screen (as the quick menu's ShortcutsPage).
+import { computed, nextTick, watch } from 'vue'
 import { Check } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
+import { activeScopeRoot } from '@/nav'
 import type { Preset } from '@/emu'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
-import { DialogFooterLayout } from '@/design-system-legacy/components/dialog'
-import FlowDialog from '@/components/game/FlowDialog.vue'
+import { ButtonEmphasis } from '@/design-system/components/button'
+import { Dialog, type DialogAction } from '@/design-system/components/dialog'
+import { List, ListItem } from '@/design-system/components/list'
+import { Text } from '@/design-system/components/text'
 import { presetName, type ChangeRow } from './presetChanges'
 
 const props = defineProps<{
@@ -28,53 +32,68 @@ const { t, te } = useI18n()
 const name = computed(() => presetName(props.preset, { t, te }))
 /** Nothing to change: no «Applica», the way out takes the focus. */
 const nothing = computed(() => props.rows !== null && props.rows.length === 0)
+const text = computed(() => {
+  if (props.rows === null) return undefined
+  return nothing.value ? t('presets.none') : t('presets.intro')
+})
+
+const actions = computed<DialogAction[]>(() =>
+  nothing.value
+    ? [
+        {
+          label: t('presets.close'),
+          emphasis: ButtonEmphasis.Medium,
+          run: () => emit('close'),
+        },
+      ]
+    : [
+        {
+          label: t('presets.cancel'),
+          emphasis: ButtonEmphasis.Medium,
+          disabled: props.busy,
+          run: () => emit('close'),
+        },
+        {
+          label: t('presets.apply'),
+          icon: Check,
+          emphasis: ButtonEmphasis.High,
+          busy: props.busy || props.rows === null,
+          run: () => emit('apply'),
+        },
+      ],
+)
 
 // The plan arrives empty after the view opened: «Applica», which held the focus, goes away, so the
-// focus moves to the way out instead of falling out of the dialog (items 13, 53).
-const closeButton = useTemplateRef<{ $el: HTMLElement }>('closeButton')
+// focus moves to the way out instead of falling out of the dialog (items 13, 53). The Dialog marks
+// the action that has the first focus.
 watch(nothing, now => {
-  if (now) void nextTick(() => closeButton.value?.$el.focus())
+  const dialog = activeScopeRoot()
+  if (now) void nextTick(() => dialog?.querySelector<HTMLElement>('[data-dialog-initial]')?.focus())
 })
 </script>
 
 <template>
-  <FlowDialog
+  <Dialog
+    :open="true"
     :title="t('presets.title', { name })"
-    :footer="DialogFooterLayout.Stack"
-    :escape-closes="escapeCloses"
-    @back="emit('close')"
+    :text="text"
+    :actions="actions"
+    :over-game="!escapeCloses"
+    @update:open="open => !open && emit('close')"
   >
-    <p v-if="nothing" class="m-legacy-0">{{ t('presets.none') }}</p>
-    <template v-else-if="rows">
-      <p class="m-legacy-0">{{ t('presets.intro') }}</p>
-      <ul class="m-legacy-0 flex list-none flex-col gap-legacy-4 p-legacy-0">
-        <li v-for="row in rows" :key="row.key" class="font-legacy-medium text-legacy-ink">
-          {{ row.text }}
-        </li>
-      </ul>
+    <template v-if="rows?.length" #default>
+      <List role="list">
+        <ListItem
+          v-for="row in rows"
+          :key="row.key"
+          as="div"
+          role="listitem"
+          tabindex="0"
+          data-ring="inset"
+        >
+          <Text as="span">{{ row.text }}</Text>
+        </ListItem>
+      </List>
     </template>
-    <template #actions>
-      <Button
-        ref="closeButton"
-        :variant="ButtonVariant.Soft"
-        :size="ButtonSize.Medium"
-        :disabled="busy"
-        :data-nav-initial="nothing ? '' : undefined"
-        @click="emit('close')"
-      >
-        {{ nothing ? t('presets.close') : t('presets.cancel') }}
-      </Button>
-      <Button
-        v-if="!nothing"
-        :variant="ButtonVariant.Primary"
-        :size="ButtonSize.Medium"
-        :icon="Check"
-        :loading="busy || rows === null"
-        data-nav-initial
-        @click="emit('apply')"
-      >
-        {{ t('presets.apply') }}
-      </Button>
-    </template>
-  </FlowDialog>
+  </Dialog>
 </template>

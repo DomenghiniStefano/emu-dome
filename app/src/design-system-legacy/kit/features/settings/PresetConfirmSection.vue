@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The confirmation before a settings preset is applied (PresetConfirmView, FlowDialog): the list
+// The confirmation before a settings preset is applied (PresetConfirmView): the list
 // of changes, none to change, and the changes still being read. Each opens from its button; any
 // answer closes it. The real dialog (PresetConfirmDialog) asks Rust for the changes, which the
 // Kit has no backend for.

@@ -1,6 +1,9 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DS_TEXTS } from '@/design-system/lib/texts'
 import { i18n } from '@/i18n'
+import { dsTexts } from '@/i18n/dsTexts'
+import { dispatchNav } from '@/nav'
 import PresetConfirmView from './PresetConfirmView.vue'
 import type { ChangeRow } from './presetChanges'
 
@@ -21,35 +24,57 @@ const rows: ChangeRow[] = [
   { key: 'video.filter', text: 'Pixel smoothing: Light → None' },
   { key: 'speed.rew', text: 'Rewind while held: On → Off' },
 ]
+const settle = () => new Promise(r => setTimeout(r, 0))
+const focused = () => document.activeElement?.textContent?.trim()
+const button = (words: string) =>
+  [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find(
+    b => b.textContent?.trim() === words,
+  )!
 
-async function open(props: { rows: ChangeRow[] | null; busy?: boolean }) {
+async function open(props: { rows: ChangeRow[] | null; busy?: boolean; escapeCloses?: boolean }) {
   wrapper = mount(PresetConfirmView, {
     props: { preset: 'performance', busy: false, ...props },
-    global: { plugins: [i18n] },
+    global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
     attachTo: document.body,
   })
-  await new Promise(r => setTimeout(r, 0))
-  const dialog = document.querySelector('[role="alertdialog"]')
-  const buttons = [...(dialog?.querySelectorAll('button') ?? [])]
+  await settle()
+  const dialog = document.querySelector('[role="dialog"]')
+  const buttons = [...(dialog?.querySelectorAll('[data-slot="ed-dialog__foot"] button') ?? [])]
   return {
     title: dialog?.querySelector('h2')?.textContent?.trim(),
-    items: [...(dialog?.querySelectorAll('li') ?? [])].map(li => li.textContent?.trim()),
+    items: [...(dialog?.querySelectorAll('[role="listitem"]') ?? [])].map(li =>
+      li.textContent?.trim(),
+    ),
     text: dialog?.textContent ?? '',
     buttons: buttons.map(b => b.textContent?.trim()),
-    initial: buttons
-      .filter(b => b.hasAttribute('data-nav-initial'))
-      .map(b => b.textContent?.trim()),
     busyButtons: buttons.filter(b => b.getAttribute('aria-busy') === 'true').length,
   }
 }
+const escape = () =>
+  document.activeElement?.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'Escape',
+      code: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    }),
+  )
 
 describe('PresetConfirmView', () => {
   it('names the preset and lists each change, Apply holding the focus', async () => {
     const d = await open({ rows })
     expect(d.title).toBe('Apply “Maximum performance”?')
+    expect(d.text).toContain('These settings change for all games:')
     expect(d.items).toEqual(['Pixel smoothing: Light → None', 'Rewind while held: On → Off'])
     expect(d.buttons).toEqual(['Cancel', 'Apply'])
-    expect(d.initial).toEqual(['Apply'])
+    expect(focused()).toBe('Apply')
+  })
+
+  it('lets the focus into the list, so the controller reads one longer than the screen', async () => {
+    await open({ rows })
+    const items = [...document.querySelectorAll<HTMLElement>('[role="listitem"]')]
+    items.at(-1)!.focus()
+    expect(document.activeElement).toBe(items.at(-1))
   })
 
   it('says nothing changes and offers only the way out, holding the focus', async () => {
@@ -57,33 +82,55 @@ describe('PresetConfirmView', () => {
     expect(d.text).toContain('Nothing changes')
     expect(d.items).toEqual([])
     expect(d.buttons).toEqual(['Close'])
-    expect(d.initial).toEqual(['Close'])
-    expect(document.activeElement?.textContent?.trim()).toBe('Close')
+    expect(focused()).toBe('Close')
   })
 
   it('puts the focus on Close when the plan read turns out empty (items 13, 53)', async () => {
     await open({ rows: null })
-    const focused = () => document.activeElement?.textContent?.trim()
     expect(focused()).toBe('Apply')
     await wrapper?.setProps({ rows: [] })
-    await new Promise(r => setTimeout(r, 0))
-    expect(document.activeElement).not.toBe(document.body)
-    expect(focused()).toBe('Close')
+    await settle()
+    expect(document.activeElement).toBe(button('Close'))
   })
 
-  it('turns Apply while the changes are read or the apply runs', async () => {
+  it('keeps the focus on Apply when the plan read has changes', async () => {
+    await open({ rows: null })
+    await wrapper?.setProps({ rows })
+    await settle()
+    expect(document.activeElement).toBe(button('Apply'))
+  })
+
+  it('turns Apply while the changes are read or the apply runs, a press dropped', async () => {
     expect((await open({ rows: null })).busyButtons).toBe(1)
+    button('Apply').click()
+    expect(wrapper?.emitted('apply')).toBeUndefined()
     wrapper?.unmount()
     expect((await open({ rows, busy: true })).busyButtons).toBe(1)
+    button('Apply').click()
+    button('Cancel').click()
+    expect(wrapper?.emitted('apply')).toBeUndefined()
+    expect(wrapper?.emitted('close')).toBeUndefined()
   })
 
   it('answers apply and close', async () => {
     await open({ rows })
-    const buttons = [...document.querySelectorAll('[role="alertdialog"] button')] as HTMLElement[]
-    buttons.find(b => b.textContent?.includes('Apply'))?.click()
-    buttons.find(b => b.textContent?.includes('Cancel'))?.click()
+    button('Apply').click()
+    button('Cancel').click()
     expect(wrapper?.emitted('apply')).toHaveLength(1)
     expect(wrapper?.emitted('close')).toHaveLength(1)
+  })
+
+  it('B closes it; Esc too outside the game, never by itself over the game', async () => {
+    await open({ rows, escapeCloses: true })
+    escape()
+    expect(wrapper?.emitted('close')).toHaveLength(1)
+    wrapper?.unmount()
+    await open({ rows })
+    escape()
+    expect(wrapper?.emitted('close')).toBeUndefined()
+    dispatchNav('back')
+    expect(wrapper?.emitted('close')).toHaveLength(1)
+    expect(wrapper?.emitted('apply')).toBeUndefined()
   })
 
   it('is in Italian too', async () => {
