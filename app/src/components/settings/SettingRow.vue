@@ -43,7 +43,7 @@ import SettingFileAction from './SettingFileAction.vue'
 import PresetConfirmDialog from './PresetConfirmDialog.vue'
 import SettingFolders from './SettingFolders.vue'
 import { rowActionIcon } from './rowActionIcon'
-import { jumpPlace } from './rowJumps'
+import { jumpPlace, opensCloud } from './rowJumps'
 import { chosenList, onlyHere, swatchKey } from './settingRowModel'
 import { useRowChoose } from './useRowChoose'
 import { useSettingRow } from './useSettingRow'
@@ -80,7 +80,7 @@ const emit = defineEmits<{
   /** A screen layout (`screens.custom`): open the C09 screens editor at the page's scope; the
    * touch controls (`touch.tedit`): the C06 editor for the page's console. */
   edit: []
-  /** The Google account (`cloud.acct`, #31): open the Cloud section, where it is signed in / out. */
+  /** The Google account and its space (#31): open the Cloud section, where it is signed in / out. */
   openCloud: []
 }>()
 
@@ -179,7 +179,8 @@ function setSwatch(id: string) {
   >
     <template v-if="soon || badge" #trail>
       <Badge v-if="soon">{{ texts.bindSoon }}</Badge>
-      <Badge v-if="badge">{{ badge }}</Badge>
+      <!-- r11 «Cloud» -p: none on the phone, where it would cut the row's name. -->
+      <Badge v-if="badge" :class="opensCloud(key) ? 'touch:hidden' : undefined">{{ badge }}</Badge>
     </template>
   </ListItem>
   <SettingRow

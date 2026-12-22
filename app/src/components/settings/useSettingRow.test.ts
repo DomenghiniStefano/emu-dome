@@ -160,16 +160,18 @@ describe('useSettingRow', () => {
     }
     cloud.status = status
     const acct = setup(entry('cloud.acct')).row
-    expect(acct.desc.value).toBe(t('settings.cloud.acct.desc', { name: 'Ada' }))
+    expect(acct.desc.value).toBe(t('settings.cloud.acct.desc'))
+    // Whose account it is stays in the Cloud section (streamer mode has nothing to hide here).
+    expect(acct.desc.value).not.toContain('Ada')
     expect(acct.buttonText.value).toBe(t('settings.cloud.acct.value.open'))
     expect(setup(entry('cloud.space')).row.desc.value).toBe(
       // The space before the unit does not break (lib/formats.ts).
       t('settings.cloud.space.desc', {
-        used: '1 GB',
         free: '9 GB',
         total: '15 GB',
       }),
     )
+    expect(setup(entry('cloud.sgames')).row.desc.value).toBe('')
     cloud.status = { ...status, signedIn: false, configured: false }
     expect(setup(entry('cloud.acct')).row.desc.value).toBe(t('errors.cloudNotConfigured'))
     cloud.status = null

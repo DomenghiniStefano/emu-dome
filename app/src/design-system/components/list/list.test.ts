@@ -59,11 +59,16 @@ describe('ListItem', () => {
 
   it('a jump names the section it leads to inside the row, with the arrow that leaves', async () => {
     const root = await scope(() => [
-      h(ListItem, { title: 'Cosa sincronizzare', trail: ListItemTrail.Jump, section: 'Cloud' }),
+      h(
+        ListItem,
+        { title: 'Cosa sincronizzare', trail: ListItemTrail.Jump, section: 'Cloud' },
+        { trail: () => 'Solo qui' },
+      ),
       h(ListItem, { title: 'Account Google', trail: ListItemTrail.Page }),
     ])
     const [jump, page] = [...root.querySelectorAll<HTMLElement>('[data-slot="ed-item"]')]
-    expect(jump?.textContent).toBe('Cosa sincronizzareCloud')
+    // A badge stands before the section's name (r11 «Cloud» -d).
+    expect(jump?.textContent).toBe('Cosa sincronizzareSolo quiCloud')
     expect(jump?.querySelector('.lucide-arrow-up-right')).not.toBeNull()
     expect(page?.querySelector('.lucide-chevron-right')).not.toBeNull()
   })

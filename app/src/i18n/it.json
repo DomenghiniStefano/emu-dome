@@ -1074,7 +1074,7 @@
         "view": "Visualizzazione"
       },
       "cloud": {
-        "account": "Account",
+        "account": "Google Drive",
         "what": "Cosa sincronizzare",
         "when": "Quando"
       },
@@ -2008,7 +2008,7 @@
     "cloud": {
       "acct": {
         "name": "Account Google",
-        "desc": "{name} · EmuDome vede solo i file che carica lui su Google Drive.",
+        "desc": "Collegato",
         "button": "Esci",
         "value": {
           "signedOut": "Non hai ancora effettuato l’accesso",
@@ -2018,7 +2018,7 @@
       },
       "space": {
         "name": "Spazio su Google Drive",
-        "desc": "EmuDome usa {used}. Liberi: {free} di {total}."
+        "desc": "{free} liberi di {total}"
       },
       "ssaves": {
         "name": "Salvataggi del gioco",

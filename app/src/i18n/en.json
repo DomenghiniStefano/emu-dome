@@ -1074,7 +1074,7 @@
         "view": "Display"
       },
       "cloud": {
-        "account": "Account",
+        "account": "Google Drive",
         "what": "What to sync",
         "when": "When"
       },
@@ -2008,7 +2008,7 @@
     "cloud": {
       "acct": {
         "name": "Google account",
-        "desc": "{name} · EmuDome only sees the files it uploads to Google Drive.",
+        "desc": "Connected",
         "button": "Sign out",
         "value": {
           "signedOut": "You are not signed in",
@@ -2018,7 +2018,7 @@
       },
       "space": {
         "name": "Google Drive space",
-        "desc": "EmuDome uses {used}. Free: {free} of {total}."
+        "desc": "{free} free of {total}"
       },
       "ssaves": {
         "name": "In-game saves",

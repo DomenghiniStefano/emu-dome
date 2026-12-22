@@ -1373,17 +1373,12 @@ pub static SECTIONS: &[Section] = &[
     Section {
         page: "cloud",
         id: "account",
-        keys: &["cloud.acct", "cloud.space"],
+        keys: &["cloud.acct", "cloud.space", "cloud.sgames"],
     },
     Section {
         page: "cloud",
         id: "what",
-        keys: &[
-            "cloud.ssaves",
-            "cloud.squick",
-            "cloud.ssettings",
-            "cloud.sgames",
-        ],
+        keys: &["cloud.ssaves", "cloud.squick", "cloud.ssettings"],
     },
     Section {
         page: "cloud",
