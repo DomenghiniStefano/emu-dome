@@ -1014,11 +1014,11 @@
       },
       "advanced": {
         "name": "Avanzate",
-        "summary": "Prestazioni, motori di emulazione, speedrun"
+        "summary": "Salto dei fotogrammi e opzioni dei motori"
       },
       "online": {
         "name": "Online e integrazioni",
-        "summary": "Wi-Fi del DS, RetroAchievements, Discord"
+        "summary": "Gioco online con i giochi DS"
       },
       "about": {
         "name": "Informazioni",
@@ -2398,10 +2398,10 @@
         "desc": "Sinistra e destra insieme: alcuni giochi si bloccano."
       },
       "mgbaall": {
-        "name": "Tutte le opzioni di mGBA",
-        "desc": "Le opzioni del motore, raggruppate come nel motore.",
+        "name": "Tutte le opzioni",
+        "desc": "Le opzioni di mGBA, raggruppate come nel motore.",
         "value": {
-          "count": "{n} opzione, raggruppata come nel motore. | {n} opzioni, raggruppate come nel motore."
+          "count": "{n} opzione di mGBA, raggruppata come nel motore. | {n} opzioni di mGBA, raggruppate come nel motore."
         },
         "button": "Mostra"
       },
@@ -2422,10 +2422,10 @@
         }
       },
       "mdsall": {
-        "name": "Tutte le opzioni di melonDS DS",
-        "desc": "Le opzioni del motore.",
+        "name": "Tutte le opzioni",
+        "desc": "Le opzioni di melonDS DS.",
         "value": {
-          "count": "{n} opzione. | {n} opzioni."
+          "count": "{n} opzione di melonDS DS. | {n} opzioni di melonDS DS."
         },
         "button": "Mostra"
       },
@@ -2438,10 +2438,10 @@
         }
       },
       "azall": {
-        "name": "Tutte le opzioni di Azahar",
-        "desc": "Le opzioni del motore.",
+        "name": "Tutte le opzioni",
+        "desc": "Le opzioni di Azahar.",
         "value": {
-          "count": "{n} opzione. | {n} opzioni."
+          "count": "{n} opzione di Azahar. | {n} opzioni di Azahar."
         },
         "button": "Mostra"
       }
@@ -2613,8 +2613,7 @@
     "resultsTitle": "Risultati per «{query}»",
     "hint": "Con tastiera e controller: frecce o croce per spostarti, A per confermare, B per tornare indietro. Con il controller, L2 e R2 cambiano livello.",
     "intro": {
-      "bios": "EmuDome funziona senza questi file grazie a sostituti liberi già integrati. Se hai copiato i file dalla tua console, puoi usarli per la massima compatibilità.",
-      "advanced": "Per chi vuole andare oltre. Le opzioni dei motori cambiale solo se sai cosa fanno: quelle con «al prossimo avvio» si applicano quando riapri il gioco."
+      "bios": "EmuDome funziona senza questi file grazie a sostituti liberi già integrati. Se hai copiato i file dalla tua console, puoi usarli per la massima compatibilità."
     },
     "unit": {
       "percent": "{v} %",

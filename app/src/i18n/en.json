@@ -1014,11 +1014,11 @@
       },
       "advanced": {
         "name": "Advanced",
-        "summary": "Performance, emulation engines, speedruns"
+        "summary": "Frame skip and engine options"
       },
       "online": {
         "name": "Online and integrations",
-        "summary": "DS Wi-Fi, RetroAchievements, Discord"
+        "summary": "Online play with DS games"
       },
       "about": {
         "name": "About",
@@ -2398,10 +2398,10 @@
         "desc": "Left and right together: some games freeze."
       },
       "mgbaall": {
-        "name": "All mGBA options",
-        "desc": "The engine’s options, grouped as in the engine.",
+        "name": "All options",
+        "desc": "mGBA’s options, grouped as in the engine.",
         "value": {
-          "count": "{n} option, grouped as in the engine. | {n} options, grouped as in the engine."
+          "count": "{n} mGBA option, grouped as in the engine. | {n} mGBA options, grouped as in the engine."
         },
         "button": "Show"
       },
@@ -2422,10 +2422,10 @@
         }
       },
       "mdsall": {
-        "name": "All melonDS DS options",
-        "desc": "The engine’s options.",
+        "name": "All options",
+        "desc": "melonDS DS’s options.",
         "value": {
-          "count": "{n} option. | {n} options."
+          "count": "{n} melonDS DS option. | {n} melonDS DS options."
         },
         "button": "Show"
       },
@@ -2438,10 +2438,10 @@
         }
       },
       "azall": {
-        "name": "All Azahar options",
-        "desc": "The engine’s options.",
+        "name": "All options",
+        "desc": "Azahar’s options.",
         "value": {
-          "count": "{n} option. | {n} options."
+          "count": "{n} Azahar option. | {n} Azahar options."
         },
         "button": "Show"
       }
@@ -2613,8 +2613,7 @@
     "resultsTitle": "Results for “{query}”",
     "hint": "With keyboard and controller: arrows or D-pad to move, A to confirm, B to go back. On a controller, L2 and R2 change level.",
     "intro": {
-      "bios": "EmuDome works without these files thanks to free replacements already built in. If you copied the files from your console, you can use them for the best compatibility.",
-      "advanced": "For those who want to go further. Change the engine options only if you know what they do: the ones marked “at the next start” apply when you reopen the game."
+      "bios": "EmuDome works without these files thanks to free replacements already built in. If you copied the files from your console, you can use them for the best compatibility."
     },
     "unit": {
       "percent": "{v}%",
