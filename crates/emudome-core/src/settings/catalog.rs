@@ -635,13 +635,13 @@ pub static ENTRIES: &[Entry] = &[
     // The rows carried out elsewhere lead to where the feature lives (#112, the interface's
     // `ROW_JUMPS`): Saves › import, Controls › C02, the library's hidden games, Cloud › its games.
     act("saves.import", GM).carried_out(),
-    seg("saves.slots", &["3", "5", "10"], "10", G),
+    sel("saves.slots", &["3", "5", "10"], "10", G),
     seg("saves.autoq", &["1min", "5min", "never"], "5min", ALL).most_used(),
     // The automatic saves kept in turn (#197): a backup to go back to, never written by a close
     // unless `saves.autoexit` asks.
     slider("saves.autokeep", 3, (1, 5, 1), Unit::Copies, ALL),
     sw("saves.autoexit", false, ALL),
-    seg("saves.resume", &["ask", "always", "ingame"], "always", ALL),
+    sel("saves.resume", &["ask", "always", "ingame"], "always", ALL),
     sw("saves.undo", true, G),
     act("saves.savedir", G).device(),
     // «Gestisci lo spazio» (#29): the page of what EmuDome's files weigh, in the page's place.
