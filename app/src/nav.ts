@@ -256,7 +256,7 @@ function nearest(from: HTMLElement, rect: DOMRect, dir: Direction, within: HTMLE
   scored.sort((a, b) => a.s - b.s)
   const live = scored.filter(c => shown(c.el))
   if (dir === 'up' || dir === 'down') {
-    const line = nearerLine(rect, live, dir)
+    const line = nearerLine(from, rect, live, dir)
     if (line) return line
   }
   return live[0]?.el ?? null
@@ -266,10 +266,18 @@ function nearest(from: HTMLElement, rect: DOMRect, dir: Direction, within: HTMLE
  * ↑ / ↓: the best element in line (no sideways gap) loses to one lying entirely before it along
  * the direction, the nearest of those (Android FocusFinder's `beamBeats`). A settings row keeps
  * its control on the right and its text on the left: ↓ from the left column reaches the next
- * line's control before the next left-aligned element further down.
+ * line's control before the next left-aligned element further down. From a row, the same with
+ * nothing in line: the best on score may be two rows away and less to the side.
  */
-function nearerLine(from: DOMRect, live: Scored[], dir: 'up' | 'down'): HTMLElement | null {
-  const inLine = live.find(c => gap(from.left, from.right, c.to.left, c.to.right) === 0)
+function nearerLine(
+  el: HTMLElement,
+  from: DOMRect,
+  live: Scored[],
+  dir: 'up' | 'down',
+): HTMLElement | null {
+  const inLine =
+    live.find(c => gap(from.left, from.right, c.to.left, c.to.right) === 0) ??
+    (el.closest(NAV_ROW) ? live[0] : undefined)
   if (!inLine) return null
   const along = (c: Scored) => (dir === 'down' ? c.to.top - from.bottom : from.top - c.to.bottom)
   const side = (c: Scored) => gap(from.left, from.right, c.to.left, c.to.right)

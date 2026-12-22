@@ -581,6 +581,19 @@ describe('where a step lands', () => {
     dispatchNav('up')
     expect(document.activeElement).toBe(control2)
   })
+
+  it('↑ takes the next line even with nothing in line above (Game Boy «Modello»)', async () => {
+    const { control1, control2, jump, reset1, reset2 } = await settingRows()
+    // From a wide control's left end: the first row's is less to the side, the second one's nearer.
+    rects.set(control1, new DOMRect(877, 353, 70, 24))
+    rects.set(control2, new DOMRect(977, 407, 240, 32))
+    rects.set(reset2, new DOMRect(746, 629, 123, 24))
+    rects.set(reset1, new DOMRect(0, 700, 80, 18))
+    rects.set(jump, new DOMRect(0, 740, 1000, 40))
+    reset2.focus()
+    dispatchNav('up')
+    expect(document.activeElement).toBe(control2)
+  })
 })
 
 describe('a held direction (repeat)', () => {
