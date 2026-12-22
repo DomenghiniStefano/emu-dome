@@ -312,6 +312,7 @@ function setSwatch(id: string) {
       :folders="chosenList(value)"
       :add-text="buttonText"
       :disabled="disabled"
+      :labelledby="p.labelledby"
     />
     <SettingCards
       v-else-if="(kind.type === 'choice' && kind.style === 'cards') || kind.type === 'apply'"
