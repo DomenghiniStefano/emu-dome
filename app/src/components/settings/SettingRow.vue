@@ -90,7 +90,7 @@ const { key, value, state, name, desc, locked, soon, fileState, buttonText, opti
   useSettingRow(props)
 const kind = computed(() => props.entry.kind)
 /** The icon on the row's own button, by its kind (#104). */
-const actionIcon = computed(() => rowActionIcon(kind.value))
+const actionIcon = computed(() => rowActionIcon(kind.value, key.value))
 const disabled = computed(() => state.value.disabled)
 /** The place a `--jump` row leads to (rowJumps.ts). */
 const jump = computed(() => jumpPlace(props.entry))
@@ -106,6 +106,8 @@ const layout = computed(() => {
   if (k.type === 'toggle') return SettingLayout.Keep
   // A button: under the name on the phone (r11 «Righe che aprono gli editor» -p).
   if (k.type === 'screenLayout' || k.type === 'touchLayout') return SettingLayout.Action
+  // «Esporta…» stays beside its name on the phone too (r11 «Preimpostazioni» -p).
+  if (k.type === 'action' && props.entry.page === 'presets') return SettingLayout.Keep
   if (k.type === 'file' || k.type === 'action') return SettingLayout.Action
   return SettingLayout.Beside
 })

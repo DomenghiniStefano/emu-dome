@@ -1002,7 +1002,7 @@
       },
       "presets": {
         "name": "Preimpostazioni",
-        "summary": "Configurazioni pronte, esporta e importa"
+        "summary": "Configurazioni pronte e file di impostazioni"
       },
       "bios": {
         "name": "BIOS e firmware",
@@ -2117,7 +2117,7 @@
     "presets": {
       "preset": {
         "name": "Applica una preimpostazione",
-        "desc": "Cambia più impostazioni insieme. Puoi sempre modificarle dopo o ripristinarle.",
+        "desc": "Cambia più impostazioni insieme.",
         "option": {
           "faithful": "Fedele all’originale",
           "performance": "Prestazioni massime",
@@ -2126,14 +2126,14 @@
         },
         "optionDesc": {
           "faithful": "Pixel interi, nessuna smussatura, effetto schermo LCD",
-          "performance": "Niente effetti, niente smussatura, niente riavvolgimento",
-          "quality": "Smussatura leggera, effetto schermo LCD, nessun fotogramma saltato, risoluzione 3D 3×",
+          "performance": "Salta fotogrammi, niente effetti",
+          "quality": "Risoluzione 3D alta, effetto schermo LCD",
           "battery": "Niente effetti, niente riavvolgimento, V-Sync attiva"
         }
       },
       "export": {
         "name": "Esporta le impostazioni",
-        "desc": "Un file da tenere come copia o da condividere.",
+        "desc": "Un file da tenere da parte o da condividere.",
         "button": "Esporta…"
       },
       "importset": {

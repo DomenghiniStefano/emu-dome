@@ -149,6 +149,13 @@ describe('card previews and swatches', () => {
     )
   })
 
+  it('draws each preset in the cover’s colours, no two alike', () => {
+    const ids = ['faithful', 'performance', 'quality', 'battery']
+    const drawn = ids.map((id, i) => cardPreview('presets.preset', id, i))
+    expect(drawn.every(bg => bg.includes('var(--cover-'))).toBe(true)
+    expect(new Set(drawn).size).toBe(ids.length)
+  })
+
   it('gives other cards a hue by position, round the list', () => {
     expect(cardPreview('fx.fxpick', 'crt', 0)).toBe(cardPreview('fx.fxpick', 'lcd', 6))
     expect(cardPreview('fx.fxpick', 'crt', 0)).not.toBe(cardPreview('fx.fxpick', 'crt', 1))
