@@ -1041,13 +1041,10 @@
         "other": "Other"
       },
       "audio": {
-        "audio": "Audio",
-        "device": "This device"
+        "audio": "Audio"
       },
       "speed": {
-        "speed": "Speed",
-        "ff": "Fast forward and slow motion",
-        "rewind": "Rewind"
+        "speed": "Game speed"
       },
       "saves": {
         "quick": "Quick saves",
@@ -1079,8 +1076,7 @@
         "when": "When"
       },
       "a11y": {
-        "ui": "Interface",
-        "game": "Game"
+        "a11y": "Accessibility"
       },
       "presets": {
         "ready": "Ready-made presets",
@@ -1093,16 +1089,16 @@
         "3ds": "Nintendo 3DS"
       },
       "consoles": {
-        "gb": "Game Boy and Game Boy Color",
         "gba": "Game Boy Advance",
+        "gb": "Game Boy",
         "nds": "Nintendo DS",
         "3ds": "Nintendo 3DS"
       },
       "advanced": {
+        "mgba": "mGBA",
         "perf": "Performance",
-        "mgba": "mGBA · Game Boy and Game Boy Advance",
-        "melonds": "melonDS DS · Nintendo DS",
-        "azahar": "Azahar · Nintendo 3DS",
+        "melonds": "melonDS DS",
+        "azahar": "Azahar",
         "tools": "Advanced tools"
       },
       "online": {
@@ -1855,7 +1851,7 @@
     "general": {
       "lang": {
         "name": "Language",
-        "desc": "EmuDome’s language. Games keep their own language.",
+        "desc": "Games keep their own language.",
         "option": {
           "system": "Same as the system ({language})",
           "it": "Italiano",
@@ -1874,7 +1870,7 @@
       },
       "accent": {
         "name": "Accent colour",
-        "desc": "The colour of main buttons and of the selection.",
+        "desc": "The colour of “Play” and “Resume” and of the marks that show where you are.",
         "option": {
           "violet": "Violet",
           "blue": "Blue",
@@ -1892,7 +1888,7 @@
       },
       "ui": {
         "name": "Interface",
-        "desc": "TV mode uses large text and is driven with the controller. Automatic asks when you connect a controller.",
+        "desc": "TV mode has larger menus, to use with the controller. Automatic asks when you connect a controller.",
         "option": {
           "auto": "Automatic",
           "desktop": "Desktop mode",
@@ -1922,7 +1918,7 @@
         "desc": "The game stops if you switch to another window or app."
       },
       "confirmdel": {
-        "name": "Ask before deleting",
+        "name": "Confirm before deleting",
         "desc": "For saves, slots and games on Google Drive."
       },
       "updates": {
@@ -2101,7 +2097,7 @@
       },
       "toggle": {
         "name": "Toggle instead of hold",
-        "desc": "For fast forward, rewind and repeated press."
+        "desc": "For rewind: press once to start it, once more to stop it."
       },
       "cblind": {
         "name": "Colour-blind filter on the game",

@@ -64,6 +64,7 @@ import {
   pageSections,
   searchSections,
   shownOn,
+  type ShownSection,
 } from './settingsPage'
 import { rowValue } from './settingRowModel'
 import { listShown, settingsPane, SettingsPane } from './settingsPane'
@@ -183,6 +184,10 @@ const pageTitle = computed(() =>
 const pageLead = computed(() =>
   !searching.value && schemaPage.value ? t(msg.summary(page.value)) : undefined,
 )
+/** A block's title: the results' is their page's name. One that only repeats the page's title is
+ * not drawn (r11 «Audio», «Velocità di gioco», «Accessibilità»). */
+const blockTitle = (sec: ShownSection) =>
+  sec.id === RESULTS ? t(msg.page(sec.page)) : t(msg.section(sec.page, sec.id))
 
 function pick(p: string) {
   page.value = p
@@ -550,9 +555,8 @@ watchEffect(() => {
               <LabelledBlock
                 v-for="sec in sections"
                 :key="`${sec.page}.${sec.id}`"
-                :title="
-                  sec.id === RESULTS ? t(msg.page(sec.page)) : t(msg.section(sec.page, sec.id))
-                "
+                :title="blockTitle(sec)"
+                :hide-title="blockTitle(sec) === pageTitle"
               >
                 <List>
                   <SettingRowView

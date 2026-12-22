@@ -1041,13 +1041,10 @@
         "other": "Altro"
       },
       "audio": {
-        "audio": "Audio",
-        "device": "Questo dispositivo"
+        "audio": "Audio"
       },
       "speed": {
-        "speed": "Velocità",
-        "ff": "Avanti veloce e rallentatore",
-        "rewind": "Riavvolgi"
+        "speed": "Velocità di gioco"
       },
       "saves": {
         "quick": "Salvataggi rapidi",
@@ -1079,8 +1076,7 @@
         "when": "Quando"
       },
       "a11y": {
-        "ui": "Interfaccia",
-        "game": "Gioco"
+        "a11y": "Accessibilità"
       },
       "presets": {
         "ready": "Preimpostazioni pronte",
@@ -1093,16 +1089,16 @@
         "3ds": "Nintendo 3DS"
       },
       "consoles": {
-        "gb": "Game Boy e Game Boy Color",
         "gba": "Game Boy Advance",
+        "gb": "Game Boy",
         "nds": "Nintendo DS",
         "3ds": "Nintendo 3DS"
       },
       "advanced": {
+        "mgba": "mGBA",
         "perf": "Prestazioni",
-        "mgba": "mGBA · Game Boy e Game Boy Advance",
-        "melonds": "melonDS DS · Nintendo DS",
-        "azahar": "Azahar · Nintendo 3DS",
+        "melonds": "melonDS DS",
+        "azahar": "Azahar",
         "tools": "Strumenti avanzati"
       },
       "online": {
@@ -1855,7 +1851,7 @@
     "general": {
       "lang": {
         "name": "Lingua",
-        "desc": "La lingua di EmuDome. I giochi restano nella loro lingua.",
+        "desc": "I giochi restano nella loro lingua.",
         "option": {
           "system": "Come il sistema ({language})",
           "it": "Italiano",
@@ -1874,7 +1870,7 @@
       },
       "accent": {
         "name": "Colore d’accento",
-        "desc": "Il colore dei pulsanti principali e della selezione.",
+        "desc": "Il colore di «Gioca» e «Riprendi» e dei segni di dove sei.",
         "option": {
           "violet": "Viola",
           "blue": "Blu",
@@ -1892,7 +1888,7 @@
       },
       "ui": {
         "name": "Interfaccia",
-        "desc": "Modalità TV usa testo grande e si guida con il controller. Automatica te lo chiede quando colleghi un controller.",
+        "desc": "Modalità TV ha menu più grandi, da usare con il controller. Automatica te lo chiede quando colleghi un controller.",
         "option": {
           "auto": "Automatica",
           "desktop": "Modalità desktop",
@@ -1922,7 +1918,7 @@
         "desc": "Il gioco si ferma se passi a un’altra finestra o app."
       },
       "confirmdel": {
-        "name": "Chiedi conferma prima di eliminare",
+        "name": "Conferma prima di eliminare",
         "desc": "Per salvataggi, slot e giochi su Google Drive."
       },
       "updates": {
@@ -2101,7 +2097,7 @@
       },
       "toggle": {
         "name": "Attiva e disattiva invece di tenere premuto",
-        "desc": "Per avanti veloce, riavvolgi e pressione ripetuta."
+        "desc": "Per il riavvolgimento: premi una volta per avviarlo, un’altra per fermarlo."
       },
       "cblind": {
         "name": "Filtro per il daltonismo sul gioco",
