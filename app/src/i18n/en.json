@@ -966,11 +966,11 @@
       },
       "audio": {
         "name": "Audio",
-        "summary": "Volume, output, latency, microphone"
+        "summary": "What you hear and with what delay"
       },
       "speed": {
         "name": "Game speed",
-        "summary": "Fast forward, slow motion, rewind"
+        "summary": "Fast, Slow and rewind"
       },
       "saves": {
         "name": "Saves",
@@ -1010,7 +1010,7 @@
       },
       "consoles": {
         "name": "Console options",
-        "summary": "Models, colours, DS user"
+        "summary": "Game Boy, Game Boy Advance, DS and 3DS"
       },
       "advanced": {
         "name": "Advanced",
@@ -1391,10 +1391,10 @@
     "audio": {
       "vol": {
         "name": "Volume",
-        "desc": "Game volume, separate from the system volume."
+        "desc": "Separate from the system volume."
       },
       "ff": {
-        "name": "Sound in fast forward",
+        "name": "Sound in “Fast”",
         "desc": "What you hear while the game runs faster.",
         "option": {
           "mute": "Muted",
@@ -1421,7 +1421,7 @@
         "name": "Audio output",
         "desc": "Where the game sound plays.",
         "option": {
-          "system": "System default"
+          "system": "Same as the system"
         }
       },
       "lat": {
@@ -1445,8 +1445,8 @@
         }
       },
       "ffmode": {
-        "name": "Fast forward on the keyboard",
-        "desc": "How the Tab key works.",
+        "name": "Fast on the keyboard",
+        "desc": "How the Tab key, fast forward, works.",
         "keys": {
           "controller": "On the controller: hold L3 + R2, or L3 + up to turn it on and off."
         },
@@ -1456,7 +1456,7 @@
         }
       },
       "ffval": {
-        "name": "Fast-forward speed",
+        "name": "Fast",
         "desc": "“Maximum” goes as fast as the device can.",
         "option": {
           "2": "2×",
@@ -1466,8 +1466,8 @@
         }
       },
       "slow": {
-        "name": "Slow motion",
-        "desc": "Speed when slow motion is on.",
+        "name": "Slow",
+        "desc": "The game’s speed in slow motion.",
         "option": {
           "0_25": "0.25×",
           "0_5": "0.5×",

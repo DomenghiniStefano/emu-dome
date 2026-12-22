@@ -966,11 +966,11 @@
       },
       "audio": {
         "name": "Audio",
-        "summary": "Volume, uscita, latenza, microfono"
+        "summary": "Cosa senti e con che ritardo"
       },
       "speed": {
         "name": "Velocità di gioco",
-        "summary": "Avanti veloce, rallentatore, riavvolgi"
+        "summary": "Veloce, Lento e riavvolgimento"
       },
       "saves": {
         "name": "Salvataggi",
@@ -1010,7 +1010,7 @@
       },
       "consoles": {
         "name": "Opzioni per console",
-        "summary": "Modelli, colori, utente del DS"
+        "summary": "Game Boy, Game Boy Advance, DS e 3DS"
       },
       "advanced": {
         "name": "Avanzate",
@@ -1391,10 +1391,10 @@
     "audio": {
       "vol": {
         "name": "Volume",
-        "desc": "Volume dei giochi, indipendente dal volume del sistema."
+        "desc": "Indipendente dal volume del sistema."
       },
       "ff": {
-        "name": "Audio in avanti veloce",
+        "name": "Audio in «Veloce»",
         "desc": "Cosa senti mentre il gioco va più veloce.",
         "option": {
           "mute": "Muto",
@@ -1421,7 +1421,7 @@
         "name": "Uscita audio",
         "desc": "Dove esce il suono dei giochi.",
         "option": {
-          "system": "Predefinita del sistema"
+          "system": "Come il sistema"
         }
       },
       "lat": {
@@ -1445,8 +1445,8 @@
         }
       },
       "ffmode": {
-        "name": "Avanti veloce con la tastiera",
-        "desc": "Come funziona il tasto Tab.",
+        "name": "Veloce con la tastiera",
+        "desc": "Come funziona il tasto Tab, l’avanti veloce.",
         "keys": {
           "controller": "Sul controller: tieni premuto L3 + R2, oppure L3 + su per attivarlo e disattivarlo."
         },
@@ -1456,7 +1456,7 @@
         }
       },
       "ffval": {
-        "name": "Velocità di avanti veloce",
+        "name": "Veloce",
         "desc": "«Massima» va veloce quanto il dispositivo riesce.",
         "option": {
           "2": "2×",
@@ -1466,8 +1466,8 @@
         }
       },
       "slow": {
-        "name": "Rallentatore",
-        "desc": "Velocità quando attivi il rallentatore.",
+        "name": "Lento",
+        "desc": "La velocità del gioco con il rallentatore.",
         "option": {
           "0_25": "0,25×",
           "0_5": "0,5×",
