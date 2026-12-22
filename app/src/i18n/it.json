@@ -3337,6 +3337,7 @@
   "search": {
     "field": "Cerca giochi, azioni e impostazioni",
     "settingWhere": "Impostazioni › {page}",
+    "settingBlock": "{page} › {block}",
     "gameWhere": "{console} · {time}",
     "needsGame": "Apri un gioco per usarla",
     "heldInGame": "Tieni premuta la sua scorciatoia mentre giochi",

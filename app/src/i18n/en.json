@@ -3337,6 +3337,7 @@
   "search": {
     "field": "Search games, actions and settings",
     "settingWhere": "Settings › {page}",
+    "settingBlock": "{page} › {block}",
     "gameWhere": "{console} · {time}",
     "needsGame": "Open a game to use it",
     "heldInGame": "Hold its shortcut while you play",
