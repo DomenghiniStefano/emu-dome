@@ -261,16 +261,23 @@ const scopeRef = ref<InstanceType<typeof SettingsScope> | null>(null)
 
 /** TV: ◀ ▶ on a switch or a short list change it in place, as on the TV's rows before (#30). */
 function own(action: string): boolean {
-  // ▶ from a category enters the page, its row nearest that way: on a short page the shell's
-  // search above scores nearer than rows far up the column («Online e integrazioni»).
+  // ▶ from a category enters the page at its first row that takes the focus (a hosted page with no
+  // setting rows, at its first control): never the shell's search above, never a row far down the
+  // page because the category sits low.
   const active = document.activeElement
   if (
     action === 'right' &&
     active instanceof HTMLElement &&
     active.closest('[data-slot="ed-sidenav"]') &&
     pageColumn.value
-  )
-    return focusToward(active, 'right', pageColumn.value)
+  ) {
+    for (const row of pageColumn.value.querySelectorAll<HTMLElement>('[data-setting-key]')) {
+      focusInitial(row)
+      if (row.contains(document.activeElement)) return true
+    }
+    focusInitial(pageColumn.value)
+    return pageColumn.value.contains(document.activeElement)
+  }
   // ↓ in the page stays in the page: from a row in a box of its own (the presets' cards) the
   // nearest below could be a category of the SideNav; at the page's end it stays there.
   if (action === 'down' && active instanceof HTMLElement && pageColumn.value?.contains(active)) {

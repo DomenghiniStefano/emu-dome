@@ -397,6 +397,45 @@ describe('SettingsView', () => {
     outside.remove()
   })
 
+  // Ridisegno 25f (PM's decision): ▶ enters at the page's first row, not the row nearest a low
+  // category.
+  it('desk: ▶ from a low category enters the page at its first row', async () => {
+    layout.phone = false
+    const w = show()
+    await flushPromises()
+    await nextTick()
+    const online = [
+      ...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]'),
+    ].find(el => el.textContent?.includes(i18n.global.t('settings.pages.online.name')))!
+    online.click()
+    await flushPromises()
+    online.focus()
+    const rect = (x: number, y: number) =>
+      ({
+        left: x,
+        right: x + 40,
+        top: y,
+        bottom: y + 20,
+        width: 40,
+        height: 20,
+        x,
+        y,
+        toJSON: () => ({}),
+      }) as DOMRect
+    // The category low on the left; the page's last row level with it, its first far up.
+    online.getBoundingClientRect = () => rect(100, 700)
+    for (const el of document.querySelectorAll<HTMLElement>('main *'))
+      if (!el.closest('[data-slot="ed-sidenav"]'))
+        el.getBoundingClientRect = () =>
+          el.closest('[data-setting-key="online.discord"]') ? rect(600, 700) : rect(600, 100)
+    dispatchNav('right')
+    await nextTick()
+    const first = document.querySelector('[data-setting-key]')!
+    expect(first.getAttribute('data-setting-key')).toBe('online.wfc')
+    expect(first.contains(document.activeElement)).toBe(true)
+    w.unmount()
+  })
+
   // Ridisegno 25f: the controller's walk down «Audio» went on from its last row into the SideNav.
   it('desk: ↓ at the end of a page stays on its last row', async () => {
     layout.phone = false
