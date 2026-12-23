@@ -156,6 +156,9 @@ const segmentsFit = useSegmentsFit(
   () => options.value.map(o => o.text).join('\n'),
 )
 
+/** A list on the phone opens the sheet of its options (Kit Select «Telefono»); the quick menu
+ * keeps its list (its frames draw no sheet). */
+const sheet = computed(() => props.schema.device === 'phone' && !props.compact)
 const selectOptions = computed(() =>
   options.value.map(o => ({ value: o.id, label: o.text, disabled: !!o.why })),
 )
@@ -260,6 +263,8 @@ function setSwatch(id: string) {
       v-else-if="kind.type === 'choice' && kind.style === 'list'"
       :model-value="String(value ?? '')"
       :options="selectOptions"
+      :sheet="sheet"
+      :title="name"
       :labelledby="p.labelledby"
       :aria-describedby="p.describedby"
       :disabled="p.disabled"

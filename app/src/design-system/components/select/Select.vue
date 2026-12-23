@@ -5,12 +5,13 @@
 // arrow while open; A chooses and closes, B closes it without choosing (SelectNavScope), the focus
 // back on the field. `form`: a field of its own (`Field`, named by its Field's label through
 // `labelledby`) or a choice inside a sentence or a title (`Inline`).
-// shortcut: on the phone the Kit opens a sheet of radios; this is the same popup list on every
-// density until the sheet component exists (Ridisegno «Sheet»).
+// `sheet` (Ridisegno 25g, Kit Select «Telefono»): the field opens the phone's sheet of radios
+// (SelectSheet, named by `title`) instead of the list; the caller says where (the Settings rows on
+// the phone). Unavailable, it does not open.
 // A long name is cut in the field and whole in its title. Attributes (`id`, `aria-describedby`)
 // go to the field.
 import type { HTMLAttributes } from 'vue'
-import { computed, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { Check, ChevronDown } from '@lucide/vue'
 import {
   SelectContent,
@@ -25,6 +26,7 @@ import {
 import { cn } from '@/design-system/lib/cn'
 import { zoomedBoundary, zoomedReference } from '@/design-system/lib/zoomed'
 import SelectNavScope from './SelectNavScope.vue'
+import SelectSheet from './SelectSheet.vue'
 import type { SelectOption } from './select'
 import {
   SELECT_CHEVRON,
@@ -52,6 +54,10 @@ const props = withDefaults(
     /** The id of the label that names it (Field's `labelId`). */
     labelledby?: string
     disabled?: boolean
+    /** Open the phone's sheet of radios, not the list. */
+    sheet?: boolean
+    /** The sheet's title (the row's name). */
+    title?: string
     class?: HTMLAttributes['class']
   }>(),
   { form: SelectForm.Field },
@@ -67,10 +73,41 @@ const chosen = computed(() => chosenOption.value?.label ?? '')
 const boundary = zoomedBoundary()
 const trigger = useTemplateRef<{ $el: HTMLElement }>('trigger')
 const reference = computed(() => (trigger.value ? zoomedReference(trigger.value.$el) : undefined))
+
+const sheetOpen = ref(false)
+// Unavailable: a press stops here, before any listener of the caller's (Button's guard).
+function openSheet(e: MouseEvent) {
+  if (props.disabled) {
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    return
+  }
+  sheetOpen.value = true
+}
 </script>
 
 <template>
-  <SelectRoot v-model="model" :disabled="disabled">
+  <template v-if="sheet">
+    <button
+      v-bind="$attrs"
+      type="button"
+      data-slot="ed-select"
+      data-ring
+      aria-haspopup="dialog"
+      :aria-expanded="sheetOpen"
+      :aria-labelledby="labelledby"
+      :aria-disabled="disabled ? 'true' : undefined"
+      :data-disabled="disabled ? '' : undefined"
+      :title="chosen"
+      :class="cn(selectVariants({ form }), props.class)"
+      @click.capture="openSheet"
+    >
+      <span :class="SELECT_VALUE">{{ chosen }}</span>
+      <ChevronDown :class="SELECT_CHEVRON" aria-hidden="true" />
+    </button>
+    <SelectSheet v-model="model" v-model:open="sheetOpen" :title="title ?? ''" :options />
+  </template>
+  <SelectRoot v-else v-model="model" :disabled="disabled">
     <SelectTrigger
       ref="trigger"
       v-bind="$attrs"

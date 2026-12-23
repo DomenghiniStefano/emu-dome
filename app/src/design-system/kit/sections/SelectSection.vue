@@ -79,7 +79,19 @@ const v = reactive({ lang: 'it', out: 'realtek', console: 'nds' })
         <Field v-slot="f" label="Lingua" :style="w(326)">
           <Select v-model="v.lang" :options="languages" :labelledby="f.labelId" />
         </Field>
-        <span :class="cap">Per ora lo stesso elenco: il foglio con le scelte arriva con Sheet</span>
+        <span :class="cap">L’elenco</span>
+      </div>
+      <div :class="ex">
+        <Field v-slot="f" label="Lingua" :style="w(326)">
+          <Select
+            v-model="v.lang"
+            :options="languages"
+            :labelledby="f.labelId"
+            sheet
+            title="Lingua"
+          />
+        </Field>
+        <span :class="cap">sheet: il foglio dal basso con le scelte (Impostazioni)</span>
       </div>
     </div>
   </section>
