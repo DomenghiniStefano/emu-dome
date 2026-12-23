@@ -114,7 +114,8 @@
       "text": "La cartella {path} non è raggiungibile: forse il disco è scollegato. | La cartella {path} non è raggiungibile: forse il disco è scollegato. Il gioco che contiene non si avvia. | La cartella {path} non è raggiungibile: forse il disco è scollegato. I {count} giochi che contiene non si avviano.",
       "textPhone": "La cartella {path} non è raggiungibile: forse la scheda SD è stata tolta. | La cartella {path} non è raggiungibile: forse la scheda SD è stata tolta. Il gioco che contiene non si avvia. | La cartella {path} non è raggiungibile: forse la scheda SD è stata tolta. I {count} giochi che contiene non si avviano.",
       "choose": "Scegli un’altra cartella…",
-      "hint": "Ricollega il disco e la libreria si aggiorna da sola."
+      "hint": "Ricollega il disco e la libreria si aggiorna da sola.",
+      "hintPhone": "Rimetti la scheda SD e riapri EmuDome."
     },
     "permissionLost": {
       "text": "EmuDome non ha più il permesso di leggere la cartella {path}. Sceglila di nuovo: giochi e salvataggi restano come sono.",
@@ -3422,6 +3423,7 @@
       },
       "games": "Giochi, dal più pesante",
       "gameLine": "{console} · {where}",
+      "gameLineSize": "{console} · {where} · {size}",
       "onDrive": "Su Drive",
       "inFolder": "In {folder}",
       "inYourFolder": "In una tua cartella",

@@ -90,6 +90,7 @@ function more(e: MouseEvent) {
       :color
       :src
       :icon
+      :console="props.console"
       :missing="missing !== undefined"
       :remote="remote !== undefined"
       :class="stack ? TILE_COVER.stack : TILE_COVER.plain"
@@ -123,7 +124,7 @@ function more(e: MouseEvent) {
             :label="named(texts.orderMore, { name: title })"
           />
         </template>
-        <template #thumb><GameCover :title :color :src :icon /></template>
+        <template #thumb><GameCover :title :color :src :icon :console="props.console" /></template>
         <slot name="menu" />
       </Menu>
     </div>

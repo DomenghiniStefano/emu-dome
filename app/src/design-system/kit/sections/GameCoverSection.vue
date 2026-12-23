@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Kit «GameCover» (project/components/GameCover/preview.html): the three sources of a cover, the
 // sizes, the generated cover at 32 · 48 · 112 · 172, a game only on Google Drive, one that cannot be
-// reached, the name on a cover that has none beside it, a state badge; in TV `--hero` 280 and
+// reached, the name on an icon's cover, a state badge beside the console's; in TV `--hero` 280 and
 // `--hero-compact` 200. Fake games, pictures drawn in code; each sample only at its own density.
 import { Badge, BadgeTone } from '@/design-system/components/badge'
 import { CoverSize, GameCover } from '@/design-system/components/game-cover'
@@ -33,8 +33,10 @@ const sizes = [
     <h3 :class="head">Le tre fonti della copertina</h3>
     <div :class="row">
       <div :class="ex">
-        <div :style="w(150)"><GameCover :title="pocket!.title" :color="pocket!.color" /></div>
-        <span :class="cap">Generata: il colore del gioco a luce fissa e il segno</span>
+        <div :style="w(150)">
+          <GameCover :title="pocket!.title" :color="pocket!.color" :console="pocket!.short" />
+        </div>
+        <span :class="cap">Generata: il colore e il nome del gioco, il badge della console</span>
       </div>
       <div :class="ex">
         <div :style="w(150)">
@@ -61,7 +63,12 @@ const sizes = [
     <h3 :class="head">Misure ({{ kit.density }})</h3>
     <div :class="line">
       <div v-for="s in sizes" :key="s.name" :class="ex">
-        <GameCover :title="pocket!.title" :color="pocket!.color" :size="s.size" />
+        <GameCover
+          :title="pocket!.title"
+          :color="pocket!.color"
+          :console="pocket!.short"
+          :size="s.size"
+        />
         <span :class="cap">{{ s.name }}</span>
       </div>
     </div>
@@ -71,13 +78,13 @@ const sizes = [
     <h3 :class="head">Copertina generata</h3>
     <div v-for="px in [32, 48, 112, 172]" :key="px" :class="line">
       <div v-for="m in MARKS" :key="m.title" :style="w(px)">
-        <GameCover :title="m.title" :color="m.color" />
+        <GameCover :title="m.title" :color="m.color" console="GBA" />
       </div>
       <span :class="cap">{{ px }} px</span>
     </div>
     <span :class="cap"
-      >4:5, campo del colore del gioco a luce fissa. Geist Pixel solo a cella intera: due iniziali
-      da 140 px, una lettera da 45 a 139 px, niente segno sotto.</span
+      >4:5, campo del colore del gioco a luce fissa. Da 80 px il nome e il badge della console; da
+      45 a 79 px l’iniziale in Geist Pixel a cella intera; niente segno sotto.</span
     >
   </section>
 
@@ -98,13 +105,13 @@ const sizes = [
       </div>
       <div :class="ex">
         <div :style="w(150)">
-          <GameCover :title="pocket!.title" :color="pocket!.color" named />
+          <GameCover :title="mountain!.title" :color="mountain!.color" :icon="pixelIcon" named />
         </div>
-        <span :class="cap">Il nome, dove non è accanto</span>
+        <span :class="cap">Il nome sull’icona, dove non è accanto</span>
       </div>
       <div :class="ex">
         <div :style="w(150)">
-          <GameCover :title="dual!.title" :color="dual!.color">
+          <GameCover :title="dual!.title" :color="dual!.color" :console="dual!.short">
             <template #badges><Badge :tone="BadgeTone.Cover">Nuovo</Badge></template>
           </GameCover>
         </div>

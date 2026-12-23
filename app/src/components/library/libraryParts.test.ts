@@ -100,11 +100,11 @@ describe('LibraryBanners', () => {
     count: 2,
     access,
   })
-  const mountBanners = (folders: UnreachableFolder[]) => {
+  const mountBanners = (folders: UnreachableFolder[], phone = false) => {
     i18n.global.locale.value = 'en'
     return track(
       mount(LibraryBanners, {
-        props: { folders, phone: false },
+        props: { folders, phone },
         global: { plugins: [i18n] },
         attachTo: document.body,
       }),
@@ -116,6 +116,13 @@ describe('LibraryBanners', () => {
     const w = mountBanners([folder('unreachable')])
     await settle()
     expect(w.text()).toContain(hint())
+  })
+
+  it('on the phone, asks to put the SD card back and open EmuDome again', async () => {
+    const w = mountBanners([folder('unreachable')], true)
+    await settle()
+    expect(w.text()).toContain(i18n.global.t('library.unreachable.hintPhone'))
+    expect(w.text()).not.toContain(hint())
   })
 
   it('not for a folder whose permission was taken back', async () => {

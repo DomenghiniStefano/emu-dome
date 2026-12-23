@@ -8,8 +8,10 @@
 //   the compact EmptyState. «Ripristina tutte» stays under the rows (not in the frame), asked
 //   first (Dialog, danger).
 // - «Controlli»: «Rimappa i pulsanti» (a row that jumps to Settings, C02 at «Solo questo gioco»;
-//   under it «Come in «{console}»», or the game's own when it has one) and «Pressione ripetuta
-//   (turbo)», not there yet («Prossimamente»).
+//   under it «Come in «{console}»», or the game's own when it has one), for a DS or 3DS game
+//   «Tocco sullo schermo inferiore» with the value it gets (UX item 48, as L06 / L07 draw it; a
+//   game with a value of its own has it in the list above instead, shown once), and
+//   «Pressione ripetuta (turbo)», not there yet («Prossimamente»).
 //
 // Controller / keyboard: the shell's nav scope; the Dialog has its own while open (B cancels).
 // A row reset goes once the settings are read again: the focus then goes to the next row's
@@ -29,7 +31,12 @@ import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
 import { SettingRow } from '@/design-system/components/setting-row'
 import type { OverrideRow } from './gameOverrides'
 
-const props = defineProps<{ game: LibraryGame; rows: OverrideRow[] }>()
+const props = defineProps<{
+  game: LibraryGame
+  rows: OverrideRow[]
+  /** A DS / 3DS game's pointer row (`pointerRow`): its name and the value it gets. */
+  pointer?: { name: string; value: string } | null
+}>()
 const emit = defineEmits<{
   /** One row's «Usa il valore di «…»». */
   reset: [key: SettingKey]
@@ -149,6 +156,7 @@ const askActions = computed(() => [
           :section="t('shell.settings')"
           @click="emit('remap')"
         />
+        <SettingRow v-if="pointer" :title="pointer.name" :value="pointer.value" />
         <SettingRow :title="t('details.controls.turbo')" soon />
       </List>
     </LabelledBlock>

@@ -263,9 +263,10 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          with no mapping, and the `Notice`s sent as `pads://mapping-*` events; unit-tested with a
                          fake pad source)
                          cover.rs (#85: a cover from the user's image or a screenshot: PNG / JPEG / WebP at
-                         most 16 MiB and 8192 px a side, EXIF orientation applied, the 2:3 `CoverView` the
-                         interface chose, the spare space the image blurred and dimmed, 600 × 900, JPEG 90,
-                         no metadata; pure, unit-tested)
+                         most 16 MiB and 8192 px a side, EXIF orientation applied, the 4:5 `CoverView` the
+                         interface chose, the spare space the image blurred and dimmed, 720 × 900, JPEG 90,
+                         no metadata; covers written before at 600 × 900 stay as they are on disk, shown
+                         centre-cropped to 4:5; pure, unit-tested)
                          data_move.rs (the one-time copy of the old identifier's data folders to the new
                          ones, #90: copy + fsync + size/MD5 check per file, the old folders only read, a stamp
                          per new folder until `migration-90/done`, a new folder with data of its own never

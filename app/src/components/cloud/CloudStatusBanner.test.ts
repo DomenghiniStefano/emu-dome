@@ -11,6 +11,8 @@ import CloudAccount from './CloudAccount.vue'
 import CloudStatusBanner from './CloudStatusBanner.vue'
 
 vi.mock('@/emu', () => ({ emu: {} }))
+const ui = vi.hoisted(() => ({ tv: false }))
+vi.mock('@/composables/useUiMode', () => ({ uiMode: ui }))
 
 useNavHarness()
 
@@ -51,6 +53,7 @@ const syncNow = (w: ReturnType<typeof banner>) =>
 
 afterEach(() => {
   streamerMode.value = false
+  ui.tv = false
 })
 
 describe('CloudStatusBanner', () => {
@@ -104,6 +107,16 @@ describe('CloudAccount', () => {
     const w = line()
     expect(w.text()).not.toContain('Ada')
     expect(w.text()).not.toContain('ada@example.com')
+    w.unmount()
+  })
+
+  it('keeps the frame words only in TV, with the sign-out', () => {
+    ui.tv = true
+    const w = line()
+    expect(w.text()).toContain('Google account connected')
+    expect(w.text()).not.toContain('Ada')
+    expect(w.text()).not.toContain('ada@example.com')
+    expect(w.findAll('button').some(b => b.text() === 'Sign out')).toBe(true)
     w.unmount()
   })
 })

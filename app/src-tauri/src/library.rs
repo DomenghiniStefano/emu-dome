@@ -11,7 +11,7 @@
 //!
 //! Files, all in `<app local data>` because paths are per device: `library/library.json` and
 //! `covers/` (ROM icons as PNG; the user's covers, `<console>-<hex>.user-<rev>.jpg`, each the
-//! normalized 600 × 900 copy `emudome_core::cover` makes from the user's image or a screenshot,
+//! normalized 720 × 900 copy `emudome_core::cover` makes from the user's image or a screenshot,
 //! Trello #85).
 
 use std::collections::HashMap;
@@ -1637,7 +1637,7 @@ fn pick_cover_image(app: &AppHandle) -> Result<Option<PickedDto>, ErrorCode> {
 }
 
 /// «Usa questa copertina» (Trello #85): the cover made from `source` showing `view` (decoded,
-/// cropped, resized to 600 × 900, written as a JPEG with `write_atomic`) becomes the game's user
+/// cropped, resized to 720 × 900, written as a JPEG with `write_atomic`) becomes the game's user
 /// cover. Off the event loop (decoding and resizing take a while).
 #[tauri::command]
 pub async fn library_set_cover_image(

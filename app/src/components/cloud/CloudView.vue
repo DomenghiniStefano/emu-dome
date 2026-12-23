@@ -188,7 +188,9 @@ onMounted(async () => {
           :class="[TABS, place === 'side' && PAGE_SIDE_RIGHT]"
           @update:model-value="pick"
         >
-          <div :class="place === 'tv' && TABS_ROW">
+          <!-- In TV «Esci» sits at the end of the tabs' line: ▶ from the last tab reaches it before the
+               console chips below, which are nearer on the score (`data-nav-row`, nav.ts). -->
+          <div :class="place === 'tv' && TABS_ROW" :data-nav-row="place === 'tv' ? '' : undefined">
             <TabsList
               :aria-label="t('shell.cloud')"
               :overflow="touchDensity || place === 'tv' ? TabsOverflow.Scroll : TabsOverflow.Fit"

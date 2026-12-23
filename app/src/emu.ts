@@ -524,7 +524,7 @@ export const emu = {
     /** L12 «Immagine tua»: the native image picker; the image is kept for «Adatta la copertina».
      * null = cancelled. */
     pickCoverImage: () => invoke<PickedImage | null>('library_pick_cover_image'),
-    /** «Usa questa copertina»: the cover made from `source` showing `view` (600 × 900, in Rust). */
+    /** «Usa questa copertina»: the cover made from `source` showing `view` (720 × 900, in Rust). */
     setCoverImage: (id: GameId, source: CoverSource, view: CoverView) =>
       invoke<void>('library_set_cover_image', { id, source, view }),
     /** The game's screenshots, newest first (L12 «Da uno screenshot»). */

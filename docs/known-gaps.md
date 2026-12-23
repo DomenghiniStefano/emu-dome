@@ -190,13 +190,18 @@ before working on any area listed here, and update it in the same commit as a ch
   floors the scale there too. A cycle already saved by the user (a
   Console or Game value of `screens.cycle`) keeps its own first layout. The C09 editor's «Parti da» has no
   «Automatica» start (it starts from the four fixed layouts, composed at the device's `video.scale`).
-- TV mode (#30): Saves, Controls, Cloud and a game's details keep the desk's layout scaled up in TV. Settings in TV
+- TV mode (#30): Saves, Controls, Cloud and a game's details are the desk's screens drawn at the TV sizes (the
+  density's `--d-*` values), not a layout of their own. Settings in TV
   has no «In primo piano» (T01), no search field (Y opens the search everywhere) and no «Mostra solo le impostazioni
   modificate»; a text and the game folders keep the desk's row scaled up; on a row that changes in place ◀ ▶ are
   the row's, so the pages are reached with B (or left from a row that does not take them). A section's own L1 / R1
   (the settings levels, the controls tabs) comes before the section switch; a settings page with one level lets
   it through. The
-  library's banners (unreachable folders, the scan, «N giochi aggiunti») are not shown over the shelves.
+  library's banners (unreachable folders, the scan, «N giochi aggiunti») are not shown over the shelves. The
+  search (Y) has no on-screen keyboard: the Kit gives the d-pad and A to one, EmuDome has none of its own and
+  Windows shows none, so in TV the query is typed on a physical keyboard (an in-app keyboard is a card of its
+  own). The TV head has no notification bell (no TV frame draws one): the notification centre is not reachable
+  in TV, only the arriving banners are shown.
 - The phone (#29, the shell's half): the tab bar upright, the rail as a column on the camera's edge on its side
   (`screen.orientation`), Settings in one column upright (`settings/settingsPane.ts`; its scope card scrolls with
   the page instead of sticking, upright and on its side), Saves in one column upright and on its side (the

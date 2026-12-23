@@ -4,7 +4,10 @@
 // action is a position, and each position is drawn as the controller of that family prints it:
 // a letter or a name (Xbox «A», Nintendo «X», «LB»), PlayStation's four shapes as icons. A
 // generic controller and none at all get the positions' Nintendo letters, the app's own names.
-// Pure: the component turns a message key into text and an icon name into a Lucide icon.
+// Pure: the component turns a message key into text and a shape into its Lucide icon
+// (`PAD_SHAPE_ICONS`).
+import type { Component } from 'vue'
+import { ChevronLeft, ChevronRight, Circle, Square, Triangle, X } from '@lucide/vue'
 import type { PadFamily, Pos } from '@/emu'
 import type { MessageKey } from '@/i18n/typed'
 
@@ -56,6 +59,16 @@ export function actionPos(action: PadAction, confirm: ConfirmSide): Pos {
 
 /** PlayStation's face shapes, and the d-pad's arrows every family draws alike. */
 export type PadShape = 'cross' | 'circle' | 'square' | 'triangle' | 'left' | 'right'
+
+/** Each shape's Lucide icon: the one map TvGlyph and the controls' TesterCard draw them from. */
+export const PAD_SHAPE_ICONS: Record<PadShape, Component> = {
+  cross: X,
+  circle: Circle,
+  square: Square,
+  triangle: Triangle,
+  left: ChevronLeft,
+  right: ChevronRight,
+}
 
 /** A glyph: a message key for a letter or a name, or a shape drawn as an icon. */
 export type PadGlyph = { key: MessageKey } | { shape: PadShape }

@@ -47,6 +47,7 @@ const HeroMenu = () => [
           :title="pocket!.title"
           :color="pocket!.color"
           :console-name="pocket!.console"
+          :console="pocket!.short"
           meta="14 h 20 min di gioco · ultima partita: Oggi, 18:18"
           resume
           :favourite
@@ -74,6 +75,7 @@ const HeroMenu = () => [
             :title="mountain!.title"
             :color="mountain!.color"
             :console-name="mountain!.console"
+            :console="mountain!.short"
             meta="3 h di gioco · ultima partita: 13 nov, 18:18"
             resume
             favourite
@@ -89,6 +91,7 @@ const HeroMenu = () => [
             :title="pixel!.title"
             :color="pixel!.color"
             :console-name="pixel!.console"
+            :console="pixel!.short"
             meta="Mai giocato"
             :style="haze('#2f6a4a', '#3a5a3a', '#2a6a6a')"
             ><template #menu><HeroMenu /></template
@@ -102,6 +105,7 @@ const HeroMenu = () => [
             :title="colour!.title"
             :color="colour!.color"
             :console-name="colour!.console"
+            :console="colour!.short"
             meta="25 min di gioco · ultima partita: 14 ott, 19:18"
             resume
             missing
@@ -123,6 +127,7 @@ const HeroMenu = () => [
             :title="pocket!.title"
             :color="pocket!.color"
             :console-name="pocket!.console"
+            :console="pocket!.short"
             meta="14 h 20 min di gioco · ultima partita: Oggi, 18:18"
             resume
             ><template #menu><HeroMenu /></template
@@ -138,6 +143,7 @@ const HeroMenu = () => [
             :title="pocket!.title"
             color="#2f5d8a"
             :console-name="pocket!.console"
+            :console="pocket!.short"
             meta="3 h di gioco · ultima partita: ieri, 12:06"
             resume
             favourite
@@ -160,6 +166,7 @@ const HeroMenu = () => [
           :title="pocket!.title"
           :color="pocket!.color"
           :console-name="pocket!.console"
+          :console="pocket!.short"
           meta="14 h 20 min di gioco · ultima partita: Oggi, 18:18"
           resume
           :style="haze('#2f5d8a', '#3d4a8c', '#2c6e78')"
@@ -174,6 +181,7 @@ const HeroMenu = () => [
           :title="mountain!.title"
           :color="mountain!.color"
           :console-name="mountain!.console"
+          :console="mountain!.short"
           meta="3 h di gioco"
           compact
           resume
@@ -193,6 +201,7 @@ const HeroMenu = () => [
           :title="pocket!.title"
           :color="pocket!.color"
           :console-name="pocket!.console"
+          :console="pocket!.short"
           meta="Avvio in corso"
           :form="HeroForm.Center"
           :style="haze('#2f5d8a', '#3d4a8c', '#2c6e78')"

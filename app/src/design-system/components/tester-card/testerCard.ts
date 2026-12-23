@@ -2,12 +2,15 @@ import type { Component } from 'vue'
 import type { KbdShape } from '@/design-system/components/kbd'
 
 /** One key of the tester: its id (what `held` names), its name as the connected controller prints
- * it, its shape, and a glyph in place of the name (the d-pad's arrows; `label` then names it). */
+ * it, its shape, and a glyph in place of the name (the d-pad's arrows; `label` then names it), or
+ * a short text in place of a name too wide for the cell (`short`, UX decision 68: a generic pad's
+ * face letters; `label` stays the full name the status line says). */
 export interface TesterKey {
   id: string
   label: string
   shape: KbdShape
   icon?: Component
+  short?: string
 }
 
 /** The last press: the key's name and what it does in the game (none: «niente»). */
