@@ -379,19 +379,40 @@ function leaveOnClose(): boolean {
 const lit = ref<SettingKey | null>(null)
 const litRow = props.row ?? null
 const editRow = props.editRow ?? false
-async function lightRow() {
+/** False when the row is not drawn here (a computer's row on the phone): the page's first focus
+ * then. */
+async function lightRow(): Promise<boolean> {
   const e = litRow ? byKey.value.get(litRow) : undefined
-  if (!e) return
+  if (!e) return false
   pick(e.page)
   await nextTick()
   const el = root.value?.querySelector<HTMLElement>(`[data-setting-key="${e.key}"]`)
-  if (!el) return
+  if (!el) return false
   lit.value = e.key
   el.scrollIntoView({ block: 'center' })
-  el.querySelector<HTMLElement>('button, input, [tabindex]:not([tabindex="-1"])')?.focus({
-    preventScroll: true,
-  })
-  ;(el.matches('button') ? el : null)?.focus({ preventScroll: true })
+  const control = el.matches('button')
+    ? el
+    : el.querySelector<HTMLElement>('button, input, [tabindex]:not([tabindex="-1"])')
+  if (control) control.focus({ preventScroll: true })
+  else focusOwnRow(el)
+  return true
+}
+/** A row with nothing to press («Prossimamente» alone) takes the focus itself, named by its title
+ * and described by the rest of its text (the Badge, the description). */
+function focusOwnRow(el: HTMLElement) {
+  const ids = (sel: string) =>
+    [...el.querySelectorAll(sel)]
+      .map(n => n.id)
+      .filter(Boolean)
+      .join(' ')
+  el.tabIndex = -1
+  el.setAttribute('role', 'group')
+  el.setAttribute('aria-labelledby', ids('[data-slot="ed-setting__title"]'))
+  el.setAttribute(
+    'aria-describedby',
+    ids('[data-slot="ed-setting__text"] [id]:not([data-slot="ed-setting__title"])'),
+  )
+  el.focus({ preventScroll: true })
 }
 function unlight(e: FocusEvent) {
   if (!lit.value || !(e.target instanceof Element)) return
@@ -403,7 +424,7 @@ onMounted(async () => {
   schema.value = await loadSchema()
   await scopeBar.findContextConsole()
   await store.loadAll()
-  await lightRow()
+  const lighted = await lightRow()
   // E13's «Gestisci lo spazio» (#29) arrives as `saves.space` with `edit`: its page opens.
   if (litRow && editRow) {
     openedFromElsewhere = true
@@ -415,7 +436,9 @@ onMounted(async () => {
     if (first) pick(first)
   }
   await store.loadRecent()
-  if (!litRow) void nextTick(() => root.value && focusInitial(root.value, { unlessMoved: true }))
+  // An editor or page opened for the row (`editRow`) takes the focus itself.
+  if (!lighted && !(litRow && editRow))
+    void nextTick(() => root.value && focusInitial(root.value, { unlessMoved: true }))
 })
 useSettingsChanged(EVERY_SETTING, store.onChanged)
 
