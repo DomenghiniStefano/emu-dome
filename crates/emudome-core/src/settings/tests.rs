@@ -1887,6 +1887,8 @@ fn synonyms_point_at_entries_and_reach_the_schema() {
     }
     assert!(super::synonyms("bios.bds7").contains(&"firmware"));
     assert!(super::synonyms("video.vsync").contains(&"tearing"));
+    // Its name lost «(V-Sync)» (Ridisegno 25b): the search still finds it by that word.
+    assert!(super::synonyms("video.vsync").contains(&"vsync"));
     assert!(super::synonyms("video.fps").is_empty());
     let schema = super::schema(Device::Desktop);
     let vsync = schema.entries.iter().find(|e| e.key == "video.vsync");

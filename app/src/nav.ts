@@ -203,7 +203,12 @@ function uncover(el: HTMLElement) {
   const box = bar && scrollBox(bar, document.body)
   if (!bar || !box) return
   const over = bar.getBoundingClientRect()
-  const under = over.bottom - (el.closest(NAV_ROW) ?? el).getBoundingClientRect().top
+  // The whole line when it fits under the bar; a taller one (choice cards on several lines) only
+  // up to `el`, or bringing out its top would push `el` out at the bottom.
+  const row = el.closest<HTMLElement>(NAV_ROW)
+  const room = box.getBoundingClientRect().bottom - over.bottom
+  const line = row && row.getBoundingClientRect().height <= room ? row : el
+  const under = over.bottom - line.getBoundingClientRect().top
   if (under < 1) return
   const was = box.scrollTop
   // The rectangles are on screen, `scrollTop` in the box's own pixels: apart by the page's zoom.

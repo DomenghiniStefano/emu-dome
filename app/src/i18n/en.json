@@ -958,7 +958,7 @@
       },
       "fx": {
         "name": "Screen effects",
-        "summary": "LCD screen, CRT TV, adjustments"
+        "summary": "Built in or from a file, and how strong"
       },
       "screens": {
         "name": "DS and 3DS screens",
@@ -1060,6 +1060,7 @@
       },
       "touch": {
         "layout": "Layout",
+        "response": "Touch feedback",
         "behaviour": "Behaviour"
       },
       "general": {
@@ -1113,9 +1114,9 @@
         "name": "Image size",
         "desc": "Whole pixels keeps every pixel the same size and leaves borders at the sides.",
         "option": {
-          "fit": "Fit to screen",
+          "fit": "Fit",
           "integer": "Whole pixels",
-          "fill": "Fill the screen"
+          "fill": "Fill"
         }
       },
       "aspect": {
@@ -1144,14 +1145,10 @@
           "cover": "Cover colour",
           "blur": "Blurred game",
           "builtin": "Built-in background",
-          "image": "Select image"
+          "image": "Your image"
         },
         "optionDesc": {
-          "black": "No distractions",
-          "cover": "A gradient taken from the cover",
-          "blur": "The game enlarged and blurred. Computer only",
-          "builtin": "EmuDome gradients and patterns",
-          "image": "A photo or picture from your files"
+          "builtin": "EmuDome gradients and patterns"
         }
       },
       "surroundSet": {
@@ -1246,7 +1243,7 @@
         }
       },
       "vsync": {
-        "name": "Vertical sync (V-Sync)",
+        "name": "Vertical sync",
         "desc": "Removes tearing lines from the image. May add a little input delay."
       },
       "api": {
@@ -1299,7 +1296,6 @@
           "file": "Effect from a file"
         },
         "optionDesc": {
-          "none": "The original image",
           "lcd": "Thin lines like on the Game Boy Advance",
           "lcd_grid": "Every pixel apart, as seen up close",
           "crt": "Scan lines and warm colours",
@@ -1318,7 +1314,7 @@
       },
       "fxfile": {
         "name": "Add an effect from a file",
-        "desc": "Effects in RetroArch format (.slangp) that you downloaded yourself.",
+        "desc": "RetroArch format (.slangp).",
         "button": "Choose a file…",
         "value": {
           "none": "No file chosen"
@@ -1810,10 +1806,10 @@
       },
       "tvib": {
         "name": "Vibration",
-        "desc": "The phone vibrates a little when you press a touch button."
+        "desc": "When you press the touch controls."
       },
       "thapt": {
-        "name": "Vibration strength",
+        "name": "Strength",
         "desc": "How strongly it vibrates on every press."
       },
       "thide": {

@@ -451,6 +451,8 @@ pub static ENTRIES: &[Entry] = &[
     seg("video.winsize", &["1x", "2x", "3x", "4x", "free"], "3x", GC)
         .device()
         .pc(),
+    // The native surface's present mode; the webview's canvas is presented by the webview.
+    sw("video.vsync", true, ALL).device().native_video(),
     seg("video.portrait", &["center", "top"], "top", ALL)
         .phone()
         .phase(4)
@@ -469,8 +471,6 @@ pub static ENTRIES: &[Entry] = &[
         G,
     )
     .device(),
-    // The native surface's present mode; the webview's canvas is presented by the webview.
-    sw("video.vsync", true, ALL).device().native_video(),
     sel(
         "video.api",
         &["auto", "vulkan", "d3d12", "opengl"],
@@ -507,10 +507,10 @@ pub static ENTRIES: &[Entry] = &[
     )
     .most_used()
     .native_video(),
-    pct("fx.fxint", 60, ALL).native_video(),
-    slider("fx.fxbright", 110, (80, 150, 5), Unit::Percent, ALL).native_video(),
     // The path of the user's `.slangp` (empty: none), used by the «file» option of `fx.fxpick`.
     file("fx.fxfile", G).native_video(),
+    pct("fx.fxint", 60, ALL).native_video(),
+    slider("fx.fxbright", 110, (80, 150, 5), Unit::Percent, ALL).native_video(),
     // ---- Schermi di DS e 3DS (screens) ----
     // `custom`: the user's own layout (`screens.custom`), stepped to only once one is saved.
     // On a phone a game opens on `auto` (owner, 2026-11-22: the screens apart and large, stacked
@@ -798,7 +798,7 @@ pub static ENTRIES: &[Entry] = &[
     // Imported skins (`.deltaskin`, RetroArch overlays) are Phase 5. Phase 1 (owner, 2026-11-22:
     // the style is picked in Settings now), shown before phase 4 like `touch.tedit`.
     // The controls' look is per device like their layout (Trello #196).
-    seg("touch.tskin", &["smoke", "outline"], "smoke", G)
+    cards("touch.tskin", &["smoke", "outline"], "smoke", G)
         .device()
         .phone(),
     // Multiplies the style's own fade (each style draws the controls at about 60 %): at 100 they
@@ -1094,7 +1094,7 @@ pub static ENTRIES: &[Entry] = &[
 /// description: `(key, words)`, where a key `<page>.*` covers every entry of the page
 /// (design, Trello #41). Matched without case and accents, like the names.
 pub static SYNONYMS: &[(&str, &[&str])] = &[
-    ("video.vsync", &["tearing", "strappo"]),
+    ("video.vsync", &["tearing", "strappo", "vsync", "v-sync"]),
     ("touch.tvib", &["haptic", "aptico", "vibra"]),
     ("touch.tfree", &["touchpad", "trackpad", "stick", "d-pad"]),
     (
@@ -1168,7 +1168,6 @@ pub static SECTIONS: &[Section] = &[
             "video.surroundImg",
             "video.surroundDim",
             "video.surroundAnim",
-            "video.fps",
         ],
     },
     Section {
@@ -1176,8 +1175,10 @@ pub static SECTIONS: &[Section] = &[
         page: "video",
         id: "window",
         keys: &[
+            "video.fps",
             "video.window",
             "video.winsize",
+            "video.vsync",
             "video.portrait",
             "video.orient",
         ],
@@ -1186,7 +1187,7 @@ pub static SECTIONS: &[Section] = &[
         untitled: false,
         page: "video",
         id: "gpu",
-        keys: &["video.path", "video.vsync", "video.api"],
+        keys: &["video.path", "video.api"],
     },
     Section {
         untitled: false,
@@ -1198,13 +1199,13 @@ pub static SECTIONS: &[Section] = &[
         untitled: false,
         page: "fx",
         id: "effect",
-        keys: &["fx.fxpick"],
+        keys: &["fx.fxpick", "fx.fxfile"],
     },
     Section {
         untitled: false,
         page: "fx",
         id: "adjust",
-        keys: &["fx.fxint", "fx.fxbright", "fx.fxfile"],
+        keys: &["fx.fxint", "fx.fxbright"],
     },
     Section {
         untitled: false,
@@ -1342,16 +1343,20 @@ pub static SECTIONS: &[Section] = &[
             "touch.tport",
             "touch.tland",
             "touch.tskin",
+            "touch.topac",
         ],
+    },
+    Section {
+        untitled: false,
+        page: "touch",
+        id: "response",
+        keys: &["touch.tvib", "touch.thapt"],
     },
     Section {
         untitled: false,
         page: "touch",
         id: "behaviour",
         keys: &[
-            "touch.topac",
-            "touch.tvib",
-            "touch.thapt",
             "touch.thide",
             "touch.tpad",
             "touch.tfree",

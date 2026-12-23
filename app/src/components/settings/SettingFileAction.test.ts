@@ -18,7 +18,9 @@ beforeEach(() => {
 
 const base = { icon: FileIcon, fileState: '', notYet: false, disabled: false }
 /** A button above, then the action: the controller's step down goes from one to the other. */
-async function show(props: Partial<typeof base> & { text?: string; loading?: boolean } = {}) {
+async function show(
+  props: Partial<typeof base> & { text?: string; loading?: boolean; inButton?: string } = {},
+) {
   const choose = vi.fn()
   const el = await scope(() => [
     h('button', { id: 'above' }),
@@ -66,5 +68,16 @@ describe('SettingFileAction', () => {
     expect(el.textContent).toContain('crt.slangp')
     expect(button!.textContent).not.toContain('crt.slangp')
     expect((await show({ fileState: 'crt.slangp', text: '' })).button).toBeNull()
+  })
+
+  // Ridisegno 25b: the effect file and the background image keep their button beside the name.
+  it('in the button: the chosen name in place of the words, whole on hover, no line before', async () => {
+    const chosen = await show({ fileState: 'crt.slangp', inButton: 'crt.slangp' })
+    expect(chosen.el.textContent!.match(/crt\.slangp/g)).toHaveLength(1)
+    expect(chosen.button!.querySelector('.truncate')!.textContent).toBe('crt.slangp')
+    expect(chosen.button!.title).toBe('crt.slangp')
+    const none = await show({ fileState: 'No file chosen', inButton: '' })
+    expect(none.el.textContent).not.toContain('No file chosen')
+    expect(none.button!.textContent).toContain('Choose a file…')
   })
 })

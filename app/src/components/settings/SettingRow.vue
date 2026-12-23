@@ -91,8 +91,20 @@ const emit = defineEmits<{
 
 const { t, te, locale } = useI18n()
 const texts = useDsTexts()
-const { key, value, state, name, desc, locked, soon, fileState, buttonText, options, thumb } =
-  useSettingRow(props)
+const {
+  key,
+  value,
+  state,
+  name,
+  desc,
+  locked,
+  soon,
+  fileState,
+  noFile,
+  buttonText,
+  options,
+  thumb,
+} = useSettingRow(props)
 const kind = computed(() => props.entry.kind)
 /** The icon on the row's own button (rowActionIcon.ts, #104). */
 const actionIcon = computed(() => rowActionIcon(kind.value, key.value))
@@ -106,6 +118,7 @@ const badge = computed(() =>
   onlyHere(props.entry, props.schema) ? t(`settingsUi.onlyHere.${props.schema.device}`) : undefined,
 )
 
+const KEEP_FILES: ReadonlySet<string> = new Set(['fx.fxfile', 'video.surroundImg'])
 const layout = computed(() => {
   const k = kind.value
   if ((k.type === 'choice' && k.style === 'cards') || k.type === 'apply') return SettingLayout.Under
@@ -116,6 +129,8 @@ const layout = computed(() => {
   if (k.type === 'screenLayout' || k.type === 'touchLayout') return SettingLayout.Action
   // «Esporta…» stays beside its name on the phone too (r11 «Preimpostazioni» -p).
   if (k.type === 'action' && props.entry.page === 'presets') return SettingLayout.Keep
+  // The effect file and the background image too (r11 «Effetti schermo» -p, «Video» -d).
+  if (KEEP_FILES.has(props.entry.key)) return SettingLayout.Keep
   if (k.type === 'file' || k.type === 'action') return SettingLayout.Action
   return SettingLayout.Beside
 })
@@ -394,6 +409,7 @@ function setSwatch(id: string) {
       :text="buttonText"
       :icon="actionIcon"
       :file-state="fileState"
+      :in-button="KEEP_FILES.has(key) ? (fileState === noFile ? '' : fileState) : undefined"
       :not-yet="state.notYet"
       :disabled="disabled"
       :loading="choosing"

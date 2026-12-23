@@ -467,7 +467,7 @@ watchEffect(() => {
       :aria-labelledby="oneColumn ? undefined : titleId"
       :class="
         oneColumn
-          ? 'flex min-h-0 flex-1 flex-col overflow-y-auto px-(--d-page-x) pt-(--d-page-top) pb-(--d-page-bottom)'
+          ? 'flex min-h-0 flex-1 flex-col overflow-y-auto scroll-pt-(--d-page-scroll-t) scroll-pb-(--d-page-scroll-b) px-(--d-page-x) pt-(--d-page-top) pb-(--d-page-bottom)'
           : 'flex min-h-0 flex-1 overflow-hidden px-(--d-page-x) pt-(--d-shell-top)'
       "
     >
@@ -524,7 +524,7 @@ watchEffect(() => {
           :class="
             oneColumn
               ? 'flex flex-col gap-(--d-block-gap)'
-              : 'flex h-full min-h-0 min-w-0 flex-col overflow-y-auto pb-(--d-page-bottom)'
+              : 'flex h-full min-h-0 min-w-0 flex-col overflow-y-auto scroll-pt-(--d-page-scroll-t) scroll-pb-(--d-page-scroll-b) pb-(--d-page-bottom)'
           "
         >
           <StoragePage v-if="page === SPACE && !searching" @close="closeSpace" />

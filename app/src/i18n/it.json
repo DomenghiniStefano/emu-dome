@@ -958,7 +958,7 @@
       },
       "fx": {
         "name": "Effetti schermo",
-        "summary": "Schermo LCD, TV a tubo catodico, regolazioni"
+        "summary": "Pronti o da file, e quanto si vedono"
       },
       "screens": {
         "name": "Schermi di DS e 3DS",
@@ -1060,6 +1060,7 @@
       },
       "touch": {
         "layout": "Disposizione",
+        "response": "Risposta al tocco",
         "behaviour": "Comportamento"
       },
       "general": {
@@ -1113,9 +1114,9 @@
         "name": "Dimensione dell’immagine",
         "desc": "Pixel interi mantiene tutti i pixel della stessa grandezza e lascia bordi ai lati.",
         "option": {
-          "fit": "Adatta allo schermo",
+          "fit": "Adatta",
           "integer": "Pixel interi",
-          "fill": "Riempi lo schermo"
+          "fill": "Riempi"
         }
       },
       "aspect": {
@@ -1144,14 +1145,10 @@
           "cover": "Colore della copertina",
           "blur": "Gioco sfocato",
           "builtin": "Sfondo pronto",
-          "image": "Seleziona immagine"
+          "image": "La tua immagine"
         },
         "optionDesc": {
-          "black": "Niente distrazioni",
-          "cover": "Una sfumatura presa dalla copertina",
-          "blur": "Il gioco ingrandito e sfocato. Solo sul computer",
-          "builtin": "Sfumature e motivi di EmuDome",
-          "image": "Una foto o un disegno dai tuoi file"
+          "builtin": "Sfumature e motivi di EmuDome"
         }
       },
       "surroundSet": {
@@ -1246,7 +1243,7 @@
         }
       },
       "vsync": {
-        "name": "Sincronizzazione verticale (V-Sync)",
+        "name": "Sincronizzazione verticale",
         "desc": "Elimina le righe di strappo nell’immagine. Può aggiungere un piccolo ritardo ai controlli."
       },
       "api": {
@@ -1299,7 +1296,6 @@
           "file": "Effetto da file"
         },
         "optionDesc": {
-          "none": "L’immagine originale",
           "lcd": "Righe sottili come sul Game Boy Advance",
           "lcd_grid": "Ogni pixel separato, come da vicino",
           "crt": "Linee orizzontali e colori caldi",
@@ -1318,7 +1314,7 @@
       },
       "fxfile": {
         "name": "Aggiungi un effetto da file",
-        "desc": "Effetti nel formato di RetroArch (.slangp) che hai scaricato tu.",
+        "desc": "Formato di RetroArch (.slangp).",
         "button": "Scegli un file…",
         "value": {
           "none": "Nessun file scelto"
@@ -1810,10 +1806,10 @@
       },
       "tvib": {
         "name": "Vibrazione",
-        "desc": "Il telefono vibra un poco quando premi un pulsante touch."
+        "desc": "Quando premi i controlli touch."
       },
       "thapt": {
-        "name": "Intensità della vibrazione",
+        "name": "Intensità",
         "desc": "Quanto vibra a ogni pressione."
       },
       "thide": {
