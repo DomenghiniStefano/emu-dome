@@ -7,8 +7,9 @@
 // a search's arrival. A row that leads to another place (a binding list, a jump, the Google
 // account) is a ListItem `--jump` instead (rowJumps.ts).
 // Each kind's control is the Kit's (Switch, Segmented or, where its options do not fit on the
-// phone, RadioGroup, Select, Slider, DateTimeField, Input, the accent circles, SettingOrder, choice
-// cards); folders and file / action rows keep their own parts
+// phone, RadioGroup, Select (the sheet on the phone), Slider (with marks for the speeds),
+// DateTimeField, Input, the accent circles, SettingOrder, choice cards); folders and file / action
+// rows keep their own parts
 // (Ridisegno 25). The state is settingRowModel.ts's, the words useSettingRow's. The quick menu and
 // the Controls and Cloud sections render rows too: these props and events are theirs as well.
 import { computed, ref, watch } from 'vue'
@@ -147,8 +148,27 @@ function follow() {
   else void choose()
 }
 
+/** Ordered options (the speeds) on a slider with a mark each, the value the option's id; the
+ * quick menu draws them as segments (its frames, r06 «G16 · Velocità»). */
+const marks = computed(
+  () => kind.value.type === 'choice' && kind.value.style === 'marks' && !props.compact,
+)
+const markAt = computed(() =>
+  Math.max(
+    0,
+    options.value.findIndex(o => o.id === value.value),
+  ),
+)
+function setMark(i: number) {
+  const o = options.value[i]
+  if (o) set(o.id)
+}
 /** A short choice: side by side, or one per line where the phone has no room (useSegmentsFit). */
-const segments = computed(() => kind.value.type === 'choice' && kind.value.style === 'segments')
+const segments = computed(
+  () =>
+    kind.value.type === 'choice' &&
+    (kind.value.style === 'segments' || (kind.value.style === 'marks' && !!props.compact)),
+)
 const dsRow = ref<{ $el: HTMLElement } | null>(null)
 const segmentsFit = useSegmentsFit(
   dsRow,
@@ -280,6 +300,18 @@ function setSwatch(id: string) {
       :labelledby="p.labelledby"
       :disabled="p.disabled"
       @commit="set"
+    />
+    <Slider
+      v-else-if="marks"
+      :model-value="markAt"
+      :min="0"
+      :max="Math.max(0, options.length - 1)"
+      :step="1"
+      marks
+      :value-text="options[markAt]?.text ?? ''"
+      :labelledby="p.labelledby"
+      :disabled="p.disabled"
+      @commit="setMark"
     />
     <DateTimeField
       v-else-if="kind.type === 'dateTime'"

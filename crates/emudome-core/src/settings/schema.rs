@@ -122,7 +122,7 @@ impl Platform {
     }
 }
 
-/// How a single choice is shown (design kinds `seg`, `sel`, `cards`).
+/// How a single choice is shown (design kinds `seg`, `sel`, `cards`, `marks`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum ChoiceStyle {
@@ -132,6 +132,9 @@ pub enum ChoiceStyle {
     List,
     /// Cards with previews.
     Cards,
+    /// Ordered options on a slider with a mark for each (the speeds, Screens r11 «Velocità di
+    /// gioco»); the value stays the option's id. The quick menu draws them as segments.
+    Marks,
 }
 
 /// How an entry without a value is shown (design kinds `act`, `link`, `info`, `storage`).

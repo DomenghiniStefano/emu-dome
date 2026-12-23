@@ -124,6 +124,16 @@ const fn cards(
     choice(key, ChoiceStyle::Cards, options, default, levels)
 }
 
+/// Single choice of ordered options shown as a slider with marks (`marks`).
+const fn marks(
+    key: &'static str,
+    options: &'static [&'static str],
+    default: &'static str,
+    levels: Levels,
+) -> Entry {
+    choice(key, ChoiceStyle::Marks, options, default, levels)
+}
+
 /// Single choice shown as a list (`sel`).
 const fn sel(
     key: &'static str,
@@ -590,8 +600,8 @@ pub static ENTRIES: &[Entry] = &[
     seg("speed.spstart", &["0.5", "1", "2"], "1", GG),
     // The keyboard's Tab (`keyboard::KeyRouter`): not on a phone's schema (#118).
     seg("speed.ffmode", &["hold", "toggle"], "hold", G).keyboard(),
-    seg("speed.ffval", &["2", "3", "4", "max"], "4", GG).most_used(),
-    seg("speed.slow", &["0.25", "0.5", "0.75"], "0.5", G),
+    marks("speed.ffval", &["2", "3", "4", "max"], "4", GG).most_used(),
+    marks("speed.slow", &["0.25", "0.5", "0.75"], "0.5", G),
     // On by default for GB, GBC, GBA and NDS on a computer; off on a phone (memory, battery) and
     // for 3DS (states of tens of MB). Owner, 2026-11-21 (Trello #89).
     sw("speed.rew", true, ALL).defaults(&[
@@ -853,7 +863,7 @@ pub static ENTRIES: &[Entry] = &[
         DefaultValue::Text("#faa40f"),
         G,
     ),
-    seg("general.ui", &["auto", "desktop", "tv"], "auto", G)
+    cards("general.ui", &["auto", "desktop", "tv"], "auto", G)
         .device()
         .pc(),
     // How large the interface is drawn on a computer (Trello #240): Automatica grows it with the
