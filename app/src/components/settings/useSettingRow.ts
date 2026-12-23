@@ -19,7 +19,7 @@ import { spaceBar } from '@/components/cloud/cloud'
 import { cloud } from '@/components/cloud/cloudState'
 import { useUpdates } from '@/composables/useUpdates'
 import { biosStatus, refreshBiosStatus } from '@/lib/biosStatus'
-import { report } from '@/lib/errors'
+import { ignore, report } from '@/lib/errors'
 import { descWithKeys, FILE_PICKERS, KEY_INPUTS, msg, optionNotYet } from '@/lib/settingsModel'
 import { useKeysShown } from '@/composables/useKeysShown'
 import { UPDATE_ROWS, updateLine } from '@/lib/updates'
@@ -116,18 +116,27 @@ export function useSettingRow(props: SettingRowInput) {
   const found = ref<string[]>([])
   let poll: ReturnType<typeof setInterval> | undefined
   let asking = false
+  let failed = false
   const ask = () => {
     if (asking) return
     asking = true
     const asked = key.value
-    report(
-      emu.settings
-        .runtimeOptions(asked)
-        .then(list => {
-          if (key.value === asked && list.join('\n') !== found.value.join('\n')) found.value = list
-        })
-        .finally(() => (asking = false)),
-    )
+    const answer = emu.settings
+      .runtimeOptions(asked)
+      .then(list => {
+        if (key.value === asked && list.join('\n') !== found.value.join('\n')) found.value = list
+      })
+      .finally(() => (asking = false))
+    // A poll that keeps failing would toast every few seconds: the first failure is shown, the
+    // repeats only logged.
+    if (failed) ignore(answer, 'run-time options: failed again, already reported')
+    else
+      report(
+        answer.catch((e: unknown) => {
+          failed = true
+          throw e
+        }),
+      )
   }
   onMounted(() => {
     if (!hasRuntimeOptions(props.entry)) return

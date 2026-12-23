@@ -5,6 +5,7 @@ import type { SettingEntry, SettingKey, SettingRow, SettingsSchema } from '@/emu
 import { i18n } from '@/i18n'
 import { refreshBiosStatus } from '@/lib/biosStatus'
 import { cloud } from '@/components/cloud/cloudState'
+import { setErrorSink } from '@/lib/errors'
 import { RUNTIME_OPTIONS_POLL_MS, useSettingRow, type SettingRowInput } from './useSettingRow'
 
 const bridge = vi.hoisted(() => ({
@@ -417,6 +418,32 @@ describe('useSettingRow', () => {
       await vi.advanceTimersByTimeAsync(RUNTIME_OPTIONS_POLL_MS * 3)
       expect(bridge.runtimeOptions.mock.calls.length).toBe(asked)
     } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('shows a failing poll once, not at every poll', async () => {
+    vi.useFakeTimers()
+    const shown = vi.fn()
+    setErrorSink(shown)
+    const quiet = [
+      vi.spyOn(console, 'error').mockImplementation(() => {}),
+      vi.spyOn(console, 'warn').mockImplementation(() => {}),
+    ]
+    try {
+      const out = entry('audio.out', {
+        kind: { type: 'choice', style: 'list', options: ['system'], moreAtRuntime: true },
+        default: 'system',
+      })
+      bridge.runtimeOptions.mockRejectedValue(new Error('no devices'))
+      const { wrapper } = setup(out)
+      await vi.advanceTimersByTimeAsync(RUNTIME_OPTIONS_POLL_MS * 3)
+      expect(bridge.runtimeOptions.mock.calls.length).toBeGreaterThan(1)
+      expect(shown).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    } finally {
+      setErrorSink(null)
+      quiet.forEach(s => s.mockRestore())
       vi.useRealTimers()
     }
   })
