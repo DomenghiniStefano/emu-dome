@@ -184,7 +184,8 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          matter kept, settled by `resolve` / `settle` once it is over), `remove` /
                          `clear_read` / `clear_all` (an update notice removed keeps its version from being
                          offered again, `dismissedUpdate`), `report_problem` (a part reported and not
-                         recovered since is not recorded again, `reportedProblems`), an unread «controller
+                         recovered since is not recorded again, `reportedProblems`, a part a newer build
+                         knows kept as it is), an unread «controller
                          connected» or «sync done» replaced by a newer one; `Notifications` newest
                          first, at most 100, a newer kind kept unlisted; `Store` on
                          `<app local data>/notifications.json`, `$schema` 1, write_atomic, unreadable
@@ -833,7 +834,9 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          game's cover with the type's icon, or the type's tile; unread on a lighter ground
                          with a dot; the cover's colours smeared behind, `notice-smear`; its action in the
                          row; × removes it, a swipe left on the phone, swipe.ts), «Elimina le lette», «Elimina tutte»
-                         (asked first with storage/StorageConfirm; a Dialog opened from a Popover keeps it open);
+                         (asked first with storage/StorageConfirm; a Dialog opened from inside a Popover marks itself
+                         `data-over-popover`, OVER_POPOVER, and keeps the desktop panel open; any other Dialog
+                         taking the focus closes it);
                          useNoticeRows the actions (Riprova `retryPush`, Scegli G04, Aggiorna the update
                          offered, Mostra / Leggi / the settings through the shell's jump);
                          notifications.ts the words, icons, sections and filters, pure, tested;
