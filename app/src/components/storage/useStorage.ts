@@ -1,4 +1,4 @@
-// «Gestisci lo spazio» (Trello #29): the screen's state. The sizes come first (`storage_breakdown`,
+// «Spazio» (Trello #29): the screen's state. The sizes come first (`storage_breakdown`,
 // Rust walks the folders off the event loop); which games Drive has comes from the Cloud
 // section's shared list (cloudState.ts, #190: the last one read while fresh, else read once, a
 // network call the screen never waits for: until it answers no game offers «Togli dal

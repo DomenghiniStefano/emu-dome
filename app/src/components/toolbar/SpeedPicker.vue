@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Speed on the main screen (G07): Normale, Avanti veloce, Rallentatore, each with the factor its
+// Speed on the main screen (G07): Normale, Veloce, Lento, each with the factor its
 // setting gives; «Imposta le velocità» opens G16.
 import { computed } from 'vue'
 import { useI18n, type MessageKey } from '@/i18n/typed'

@@ -249,7 +249,7 @@ export function slotDateLabel(ms: number): string {
   return format(ms, { dateStyle: 'short', timeStyle: 'short' })
 }
 
-/** The quick slot's time on the phone's «Carica rapido» tile (owner, 2026-11-22: «Slot 1 ·
+/** The quick slot's time on the phone's «Carica dallo slot rapido» tile (owner, 2026-11-22: «Slot 1 ·
  * 21:39»): the time alone today, else the short date, so it fits a third of the sheet. */
 export function slotTimeLabel(ms: number, now = Date.now()): string {
   return daysBefore(ms, dateContext(now)) === 0

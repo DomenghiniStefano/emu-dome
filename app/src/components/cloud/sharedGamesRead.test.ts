@@ -1,5 +1,5 @@
 // The games list is ONE read of Drive for every screen (#190): the Cloud section, the game
-// details' «Sul cloud» row and «Gestisci lo spazio» all go through `ensureGames`, so opening them
+// details' «Su Google Drive» row and «Spazio» all go through `ensureGames`, so opening them
 // together (or one after the other while the list is fresh) costs one `cloud_games` call, never
 // one per screen and never one per row. A second test keeps the call to Drive in cloudState.ts.
 import { mount } from '@vue/test-utils'

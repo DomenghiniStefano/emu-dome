@@ -368,7 +368,7 @@ useSavedSnackbar({
 /** The phone's first level draws the changes «in prova» itself, below its tools (PhoneMain's slot:
  * the side panel keeps «Riprendi», its last child, at the foot). */
 const trialInMain = computed(() => phone.value && view.value === QuickMenuView.Home)
-/** The quick slot: Rust's current slot, the controller shortcuts' («Salva / Carica rapido»). */
+/** The quick slot: Rust's current slot, the controller shortcuts' («Salva nello / Carica dallo slot rapido»). */
 const quickInfo = computed(() => slots.value.find(s => s.slot === props.currentSlot))
 const strip = computed(() =>
   stripButtons({

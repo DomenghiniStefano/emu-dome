@@ -186,7 +186,7 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
   const save = (slot: number) => emu.saveState(slot)
 
   /** The phone quick menu's «Rendi rapido»: `slot` becomes the game's quick slot (the one the
-   * shortcuts and «Salva / Carica rapido» use), recorded for this game by Rust (#110), like the
+   * shortcuts and «Salva nello / Carica dallo slot rapido» use), recorded for this game by Rust (#110), like the
    * slot steps (L3 + ← →, F2 / F3). */
   async function setQuickSlot(slot: number) {
     try {
@@ -255,7 +255,7 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     state.showFps.value = !state.showFps.value
   }
 
-  /** F12, L3 + B (in Rust) and quick menu › Strumenti: G13 «Schermata salvata» on `screenshotSaved`. */
+  /** F12, L3 + B (in Rust) and quick menu › Strumenti: G13 «Screenshot salvato» on `screenshotSaved`. */
   async function screenshot() {
     try {
       await emu.screenshot()

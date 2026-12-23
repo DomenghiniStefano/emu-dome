@@ -82,7 +82,7 @@ const props = defineProps<{
   /** X01, the search everywhere: the setting whose page opens with its row lit (read on mount). */
   row?: SettingKey | null
   /** With `row`: its layout editor or page opened at once (C01's «Controlli touch» →
-   * `touch.tedit`, #112; E13's «Gestisci lo spazio» → `saves.space`), as its button would. */
+   * `touch.tedit`, #112; E13's «Libera spazio» → `saves.space`), as its button would. */
   editRow?: boolean
   /** The shell's place is «Controller e tastiera» (`controls`): its page is shown. */
   inControls?: boolean
@@ -425,7 +425,7 @@ onMounted(async () => {
   await scopeBar.findContextConsole()
   await store.loadAll()
   const lighted = await lightRow()
-  // E13's «Gestisci lo spazio» (#29) arrives as `saves.space` with `edit`: its page opens.
+  // E13's «Libera spazio» (#29) arrives as `saves.space` with `edit`: its page opens.
   if (litRow && editRow) {
     openedFromElsewhere = true
     if (litRow === 'saves.space' || ASIDE_ROWS[litRow]) choose(litRow)

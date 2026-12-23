@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One tool (Kit «ToolTiles», `ed-tool`): a <button>, so nav.ts reaches it and clicks it on
 // `confirm`. A switch (Muto, A schermo intero, Scambia gli schermi, Chiudi il coperchio) gives
-// `pressed`, and when on takes `selected` with the status dot; an action (Cattura schermata, Riavvia
+// `pressed`, and when on takes `selected` with the status dot; an action (Screenshot, Riavvia
 // il gioco) gives none. `disabled`: `aria-disabled`, faded, a press stops here before the caller's
 // listeners, nav.ts skips it; described by the ToolTiles' `note`.
 import type { Component } from 'vue'

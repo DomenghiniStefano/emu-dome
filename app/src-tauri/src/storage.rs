@@ -3,7 +3,7 @@
 //! startup, when the shell shows again after a game, and when the library changes (a game
 //! downloaded); it shows the warning on the phone only, but the answer is the same everywhere.
 //!
-//! «Gestisci lo spazio» (Trello #29, S1–S3): what EmuDome's files weigh (`storage_breakdown`:
+//! «Spazio» (Trello #29, S1–S3): what EmuDome's files weigh (`storage_breakdown`:
 //! the disk's room, the games from the heaviest with where each one is, the quick saves, the
 //! screenshots, the temporary files) and the deletions the screen offers, each one confirmed by
 //! the interface first and carried out by `emudome_core::storage`, which never touches an
@@ -33,7 +33,7 @@ use ts_rs::TS;
 
 use crate::{cloud, library, AppState};
 
-/// The sizes «Gestisci lo spazio» walked, kept for `files::SIZE_CACHE_TTL`; every deletion below
+/// The sizes «Spazio» walked, kept for `files::SIZE_CACHE_TTL`; every deletion below
 /// forgets the entries it touched before it answers.
 static SIZES: LazyLock<files::SizeCache> = LazyLock::new(files::SizeCache::new);
 
@@ -90,7 +90,7 @@ pub fn storage_status(app: AppHandle) -> Option<StorageStatus> {
     }
 }
 
-// ---- «Gestisci lo spazio» ----
+// ---- «Spazio» ----
 
 /// Where a game's file is. TypeScript: `StorageGameLocation` (generated).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -376,7 +376,7 @@ fn breakdown(app: &AppHandle) -> Result<Breakdown, ErrorCode> {
     })
 }
 
-/// «Gestisci lo spazio»: the disk's room and what EmuDome's files weigh. Whether a game is on
+/// «Spazio»: the disk's room and what EmuDome's files weigh. Whether a game is on
 /// Drive is not asked here (no network wait): the interface asks `cloud_games` after.
 #[tauri::command]
 pub async fn storage_breakdown(app: AppHandle) -> Result<Breakdown, ErrorCode> {

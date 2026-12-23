@@ -34,7 +34,7 @@ export type Arrival =
   /**
    * The Settings section at «Solo questo gioco» (L06, `game`), or on one setting's page with its
    * row lit (`row`: the search everywhere, X01); `edit`: the row's layout editor or page opened at
-   * once (C01's «Controlli touch», #112; E13's «Gestisci lo spazio», #29).
+   * once (C01's «Controlli touch», #112; E13's «Libera spazio», #29).
    */
   | { section: 'settings'; game: GameFocus | null; row: SettingKey | null; edit?: boolean }
   /**
@@ -181,7 +181,7 @@ export type Jump =
   | 'remapKeyboard'
   /** Settings › Controlli touch with the C06 editor opened (its console chosen first). */
   | 'touchEditor'
-  /** Settings › Salvataggi with «Gestisci lo spazio» opened (E13's button, #29). */
+  /** Settings › Salvataggi with «Spazio» opened (E13's button, #29). */
   | 'manageSpace'
   /** Settings › Cloud, its first sync row lit (the Cloud section's «Impostazioni di
    * sincronizzazione»: what and when). */

@@ -3,7 +3,7 @@
 // the panel's grid, the quick one marked «Rapido»; «Rendi rapido» for the chosen slot; where the
 // in-game save's backups are; the two undos, always here, unavailable while there is nothing to
 // undo; then Carica · Salva for the chosen slot in the action bar at the foot (with the automatic
-// slot only «Carica dallo slot automatico»). Carica loads and resumes, like «Carica rapido».
+// slot only «Carica dallo slot automatico»). Carica loads and resumes, like «Carica dallo slot rapido».
 import { computed } from 'vue'
 import { History, Save, Undo2, Zap } from '@lucide/vue'
 import type { SlotInfo, StateLoadBlock } from '@/emu'

@@ -45,7 +45,7 @@ export function useQuickSlots(o: QuickSlotsOptions) {
     chosen.value = slot
     savedSlot.value = null
   }
-  /** Saves to the chosen slot, or to `slot` (the phone's «Salva rapido»: the quick slot). */
+  /** Saves to the chosen slot, or to `slot` (the phone's «Salva nello slot rapido»: the quick slot). */
   function save(slot: number = chosen.value) {
     // A second press while the first save is not written yet is ignored.
     if (savingSlot.value !== null) return

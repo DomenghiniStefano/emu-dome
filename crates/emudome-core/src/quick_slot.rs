@@ -1,5 +1,5 @@
 //! The quick slot of each game (Trello #110): the slot the quick save and quick load shortcuts
-//! (L3 + R1 / L1, F1 / F4) and the phone quick menu's «Salva rapido» / «Carica rapido» use,
+//! (L3 + R1 / L1, F1 / F4) and the phone quick menu's «Salva nello slot rapido» / «Carica dallo slot rapido» use,
 //! chosen by L3 + d-pad left / right, F2 / F3 and «Rendi rapido».
 //!
 //! Any numbered slot can be the quick one, 1 to [`LAST`] (the most `saves.slots` offers, #149):

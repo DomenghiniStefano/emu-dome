@@ -6,7 +6,7 @@
 // Drive), else «Altre azioni» (a Menu: «Scegli la versione» while its saves have two, «Rimuovi dal
 // cloud»). While its game file moves, a bar under the line shows how far and «Annulla» stops it
 // (nothing left half copied); both follow the file's own progress (`cloud.transfers`). Until the
-// file starts moving, and for «Rimuovi dal cloud», the pressed button turns. A game only on Drive
+// file starts moving, and for «Rimuovi da Google Drive», the pressed button turns. A game only on Drive
 // names, after its size, the other devices that have it.
 import { computed, ref, type Component } from 'vue'
 import { useI18n } from '@/i18n/typed'
@@ -63,7 +63,7 @@ const ACTION_ICON: Record<'upload' | 'download', Component> = {
   upload: CloudUpload,
   download: CloudDownload,
 }
-/** The row's own button: up or down; «Rimuovi dal cloud» is in the menu. */
+/** The row's own button: up or down; «Rimuovi da Google Drive» is in the menu. */
 const action = computed(() => {
   const a = rowAction(props.game)
   return a === 'upload' || a === 'download' ? a : null

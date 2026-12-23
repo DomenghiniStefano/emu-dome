@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The Cloud section before the sign-in (Trello #31; frames r10-y01): what the sync does in three
-// points and «Accedi con Google» (High) with «EmuDome vede solo i file che crea lui.», a 560 column
+// points and «Accedi con Google» (High) with «EmuDome vede solo i file che crea.», a 560 column
 // in the middle of the desktop's page, at the bottom of the phone's with the button across it. A
 // build without the Google client (`configured` false) or a system that cannot sign in yet
 // (`supported` false) keeps the button unavailable and says why under it (`cloudNotConfigured` /

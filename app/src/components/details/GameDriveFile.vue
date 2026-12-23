@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// The details' «File» › «Sul cloud» (#190; not in the r03 frames, kept: a List of one ListItem): whether the game file is on Drive too, from
+// The details' «File» › «Su Google Drive» (#190; not in the r03 frames, kept: a List of one ListItem): whether the game file is on Drive too, from
 // the games list the Cloud section shares (`ensureGames`: the last read, one running, or a new
 // one when older than 5 minutes), with its action: «Carica», «Scarica» (the file is not on this
-// device any more) or «Rimuovi dal cloud» (useGameFileActions, the same as the Cloud section's:
+// device any more) or «Rimuovi da Google Drive» (useGameFileActions, the same as the Cloud section's:
 // a toast at every end). While its file moves, the same bar and «Annulla» as the Cloud row, from
 // the file's own progress; before that the button turns. While the list is read, its words; when
 // the read failed, the way to Cloud. Shown only while signed in.

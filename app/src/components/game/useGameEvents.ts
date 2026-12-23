@@ -39,7 +39,7 @@ export function useGameEvents(
     gameSize,
   } = state
 
-  /** G13 «Schermata salvata», with «Usa come copertina» for a library game. */
+  /** G13 «Screenshot salvato», with «Usa come copertina» for a library game. */
   function screenshotToast(path: string) {
     const text = t('toast.screenshotSaved')
     const library = state.playingGame.value

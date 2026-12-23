@@ -654,7 +654,7 @@ pub static ENTRIES: &[Entry] = &[
     sel("saves.resume", &["ask", "always", "ingame"], "always", ALL),
     sw("saves.undo", true, G),
     act("saves.savedir", G).device(),
-    // «Gestisci lo spazio» (#29): the page of what EmuDome's files weigh, in the page's place.
+    // «Spazio» (#29): the page of what EmuDome's files weigh, in the page's place.
     link("saves.space", G).carried_out(),
     // ---- Controller e tastiera (pad) ----
     link("pad.dev1", G).carried_out(),

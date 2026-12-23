@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The phone quick menu's second level, «Altro» (frames r06-g07-altro-p / -l): «Tutti gli slot» and
-// «Velocità» with their value, the tools (a DS or 3DS game's tiles; elsewhere «Cattura schermata»
+// «Velocità» with their value, the tools (a DS or 3DS game's tiles; elsewhere «Screenshot»
 // is a row), the pages, then a line and «Riavvia il gioco». The rows are phoneMenu.ts's, the tiles
 // tools.ts's; what each does is QuickMenu.vue's.
 import { computed } from 'vue'

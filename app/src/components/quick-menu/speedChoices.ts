@@ -1,5 +1,5 @@
-// The three speeds of the quick menu (G07): Normale, Avanti veloce (`speed.ffval`) and
-// Rallentatore (`speed.slow`), and the game following G16 when the speed in use changes.
+// The three speeds of the quick menu (G07): Normale, Veloce (`speed.ffval`) and
+// Lento (`speed.slow`), and the game following G16 when the speed in use changes.
 import type { Speed } from '@/emu'
 import type { MessageKey } from '@/i18n/typed'
 import { FF_DEFAULT, NORMAL, SLOW_DEFAULT, sameSpeed, speedFromOption } from '@/lib/speeds'
@@ -59,7 +59,7 @@ export function followedSpeed(
 }
 
 /**
- * «Avanti veloce» / «Rallentatore» as a toggle (the shortcuts', chosen from the search): the mode's
+ * «Veloce» / «Lento» as a toggle (the shortcuts', chosen from the search): the mode's
  * speed, or back to normal when the game already runs at it.
  */
 export function toggledSpeed(current: Speed, mode: Speed): Speed {

@@ -31,7 +31,7 @@ export function needsGamesRead(s: {
   return s.signedIn && !s.loaded && !s.loading && !s.failed
 }
 
-/** A game file's action (the details' «Sul cloud» too): the file up, the file down, or the file
+/** A game file's action (the details' «Su Google Drive» too): the file up, the file down, or the file
  * off Drive (its saves stay). The Cloud's rows show the first two as their button and keep the
  * third behind «Altre azioni» (`rowMenu`). */
 export function rowAction(g: CloudGame): GameAction | null {

@@ -17,7 +17,7 @@ import { BUILTIN_BACKGROUNDS, SURROUND_CARDS } from '@/lib/surround'
 export interface RowState {
   /** i18n key of why the row cannot be changed at this level, or null. */
   reason: MessageKey | null
-  /** The control has no backend yet («Arriva con un prossimo aggiornamento»). */
+  /** The control has no backend yet («Prossimamente»). */
   notYet: boolean
   /** Shown faded, its controls disabled: locked here, or not wired yet. */
   disabled: boolean

@@ -146,7 +146,7 @@ pub fn move_to_background() -> bool {
 /// which no file manager is opened on: «Apri la cartella» is not offered there.
 pub const OPEN_FOLDER: bool = imp::OPEN_FOLDER;
 
-/// Shows `folder` in the system's file manager («Apri la cartella», «Gestisci lo spazio»,
+/// Shows `folder` in the system's file manager («Apri la cartella», «Spazio»,
 /// Trello #29): Explorer on Windows, the desktop's default (`xdg-open`) on Linux. Returns once
 /// the file manager is started; `Unsupported` where [`OPEN_FOLDER`] is false.
 pub fn open_folder(folder: &Path) -> std::io::Result<()> {

@@ -58,7 +58,7 @@ export function gameSettingsFrom(
 ): GameSettings {
   const of = (key: string) => rows.find(r => r.key === key)?.value
   return {
-    // The quick menu's reading of the speed options, the same one its Avanti veloce uses.
+    // The quick menu's reading of the speed options, the same one its «Veloce» uses.
     ffSpeed: modeSpeeds(of('speed.ffval'), of('speed.slow')).ff,
     rewind: of('speed.rew') === true,
     undoAllowed: of('saves.undo') !== false,

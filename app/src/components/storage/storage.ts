@@ -1,4 +1,4 @@
-// «Gestisci lo spazio» (Trello #29, S1–S3), the pure decisions: the space bar's parts, what each
+// «Spazio» (Trello #29, S1–S3), the pure decisions: the space bar's parts, what each
 // game row offers, the quick saves picked. Rust measures and deletes (`storage.rs`); here only
 // what the screen shows from its answer.
 import type { InjectionKey } from 'vue'
