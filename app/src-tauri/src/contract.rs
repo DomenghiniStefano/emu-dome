@@ -12,6 +12,7 @@ fn app_owns(path: &str) -> bool {
 fn generate() -> Result<Generated, String> {
     let mut g = Generated::new();
     g.ts::<crate::VideoMode>()?;
+    g.ts::<crate::video::GraphicsApi>()?;
     g.ts::<crate::commands::SlotDto>()?;
     g.ts::<crate::game::GameInfo>()?;
     g.ts::<crate::commands::StatsDto>()?;

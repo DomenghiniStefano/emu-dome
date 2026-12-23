@@ -20,7 +20,7 @@ use emudome_core::keyboard::KeyRouter;
 use emudome_core::{Command, Speed};
 use parking_lot::Mutex;
 use serde::Serialize;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use ts_rs::TS;
 
 use crate::pads::{self, PadsState};
@@ -277,6 +277,10 @@ impl Runner {
             Hotkey::SlowMotionToggle => self.toggle_speed(self.slow_motion),
             Hotkey::FpsOverlay => self.emit(events::HOTKEY, HotkeyEvent::Fps),
             Hotkey::Pause => {
+                // The user decides now, in front or not: coming back must not undo it.
+                if let Some(state) = self.app.try_state::<crate::AppState>() {
+                    state.background.lock().forget();
+                }
                 let paused = !self.paused();
                 if self.send(Command::SetPaused(paused)) {
                     self.emit(events::HOTKEY, HotkeyEvent::Paused { paused });

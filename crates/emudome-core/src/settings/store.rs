@@ -327,13 +327,23 @@ impl DeviceLayers {
 }
 
 impl FileId {
-    fn level(&self) -> Level {
+    pub(super) fn level(&self) -> Level {
         match self {
             FileId::Global => Level::Global,
             FileId::Console(_) => Level::Console,
             FileId::Game(_) => Level::Game,
         }
     }
+}
+
+/// The setting keys whose value differs between two reads of one file (added, changed or
+/// removed); the reserved `$` keys are not settings.
+pub(super) fn changed_keys(old: &Layer, new: &Layer) -> Vec<String> {
+    old.keys()
+        .chain(new.keys().filter(|k| !old.contains_key(*k)))
+        .filter(|key| !key.starts_with('$') && old.get(*key) != new.get(*key))
+        .cloned()
+        .collect()
 }
 
 /// The keys of `layer` the catalogue knows but does not accept at `level` (a hand edit, or a
@@ -377,6 +387,9 @@ pub struct Store {
     device: Option<Cached<DeviceLayers>>,
     /// Files whose last read failed: logged once until they read again.
     unreadable: HashSet<PathBuf>,
+    /// Keys of the synced files read again with another value than the store had (a Drive
+    /// pull, a hand edit), until [`Store::take_outside_changes`].
+    outside: Vec<(FileId, String)>,
 }
 
 impl Store {
@@ -387,7 +400,28 @@ impl Store {
             synced: HashMap::new(),
             device: None,
             unreadable: HashSet::new(),
+            outside: Vec::new(),
         }
+    }
+
+    /// The keys whose value changed in the synced files since the store read them, by file,
+    /// each once: every file already read is looked at again (a file never read has no
+    /// screen showing it). Drained.
+    pub fn take_outside_changes(&mut self) -> Vec<(FileId, String)> {
+        let files: Vec<FileId> = self.synced.keys().cloned().collect();
+        for file in files {
+            // A file that cannot be read is logged by the read and keeps nothing to compare.
+            if self.synced_layer(&file).is_err() {
+                continue;
+            }
+        }
+        let mut out: Vec<(FileId, String)> = Vec::new();
+        for change in std::mem::take(&mut self.outside) {
+            if !out.contains(&change) {
+                out.push(change);
+            }
+        }
+        out
     }
 
     fn synced_path(&self, file: &FileId) -> PathBuf {
@@ -527,6 +561,12 @@ impl Store {
                 Ok(mut layer) => {
                     migrate(&mut layer);
                     warn_refused(&layer, file.level(), &path);
+                    // Changed on disk behind the store's back (a Drive pull, a hand edit).
+                    if let Some(old) = self.synced.get(file) {
+                        for key in changed_keys(&old.value, &layer) {
+                            self.outside.push((file.clone(), key));
+                        }
+                    }
                     layer
                 }
                 Err(e) => {
