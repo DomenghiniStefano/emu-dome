@@ -47,13 +47,16 @@ const schemaOf = (device: 'phone' | 'desktop') =>
 
 const value = ref<SettingValue>('ask')
 const set = vi.fn((v: SettingValue) => (value.value = v))
+const reset = vi.fn()
 async function show(
   device: 'phone' | 'desktop' = 'phone',
   over: Partial<SettingEntry> = {},
   compact = false,
+  start: SettingValue = 'ask',
 ) {
-  value.value = 'ask'
+  value.value = start
   set.mockClear()
+  reset.mockClear()
   track(
     mount(
       defineComponent(() => {
@@ -72,6 +75,7 @@ async function show(
               console: null as ConsoleId | null,
               compact,
               onSet: set,
+              onReset: reset,
             }),
           ])
       }),
@@ -80,7 +84,9 @@ async function show(
   )
   await flushPromises()
   nextMillisecond()
-  const field = document.querySelector<HTMLElement>('[data-slot="ed-select"]')!
+  const field = document.querySelector<HTMLElement>(
+    '[data-slot="ed-select"], [data-slot="ed-select-row"]',
+  )!
   field.focus()
   return field
 }
@@ -123,9 +129,52 @@ describe('a list row on the phone', () => {
     expect(document.activeElement).toBe(field)
   })
 
+  it('the Kit phone row: the name, the chosen option under it, the chevron at the right', async () => {
+    const field = await show()
+    const row = field.closest<HTMLElement>('[data-slot="ed-setting"]')!
+    expect(row.tagName).toBe('LABEL')
+    const chosen = row.querySelector<HTMLElement>('[data-slot="ed-setting__chosen"]')!
+    // The option's words, the ones its radio in the sheet has.
+    expect(chosen.textContent?.trim()).toBe('Ask')
+    // Under the name, before the description.
+    const title = row.querySelector('[data-slot="ed-setting__title"]')!
+    expect(title.compareDocumentPosition(chosen) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(row.querySelector('[data-slot="ed-setting__desc"]')).not.toBeNull()
+    expect(field.textContent).toBe('')
+    expect(field.querySelector('svg')).not.toBeNull()
+    expect(field.getAttribute('aria-describedby')?.split(' ')).toContain(chosen.id)
+    expect(document.getElementById(field.getAttribute('aria-labelledby')!)?.textContent).toBe(
+      name(),
+    )
+  })
+
+  it('a press anywhere on the row opens the sheet; «Reset» only resets', async () => {
+    const field = await show('phone', {}, false, 'always')
+    const row = field.closest<HTMLElement>('[data-slot="ed-setting"]')!
+    row.querySelector<HTMLElement>('[data-slot="ed-setting__title"]')!.click()
+    await flushPromises()
+    expect(dialog()).not.toBeNull()
+    dispatchNav('back')
+    await flushPromises()
+    expect(dialog()).toBeNull()
+    const resetButton = [...row.querySelectorAll('button')].find(b => b !== field)!
+    // A browser does not send a press on a button inside a <label> to the label's control;
+    // happy-dom does: that half is checked headless (Ridisegno 25g report).
+    resetButton.click()
+    await flushPromises()
+    expect(reset).toHaveBeenCalledOnce()
+  })
+
+  it('a value outside the options is shown as it is', async () => {
+    const field = await show('phone', {}, false, 'gone')
+    const row = field.closest<HTMLElement>('[data-slot="ed-setting"]')!
+    expect(row.querySelector('[data-slot="ed-setting__chosen"]')?.textContent?.trim()).toBe('gone')
+  })
+
   it('locked: it does not open, the reason stays on the row', async () => {
     const field = await show('phone', { platform: 'desktop' } as Partial<SettingEntry>)
     field.click()
+    field.closest<HTMLElement>('[data-slot="ed-setting"]')!.click()
     await flushPromises()
     expect(dialog()).toBeNull()
     expect(document.body.textContent).toContain(i18n.global.t('settingsUi.lockedDesktop'))

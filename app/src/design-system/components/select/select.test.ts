@@ -224,4 +224,50 @@ describe('Select with the phone sheet (Ridisegno 25g)', () => {
     await settle()
     expect(dialog()).toBeNull()
   })
+
+  it('the field shows what the list field shows: the short name on the phone, the chevron', () => {
+    const consoles = [{ value: 'nds', label: 'Nintendo DS games', short: 'DS' }]
+    const triggers = [false, true].map(asSheet =>
+      track(
+        mount(Select, {
+          props: asSheet
+            ? { options: consoles, modelValue: 'nds', sheet: true, title: 'Console' }
+            : { options: consoles, modelValue: 'nds' },
+          attachTo: document.body,
+        }),
+      ).find('[data-slot="ed-select"]'),
+    )
+    const [list, sheetField] = triggers.map(t => t.element.innerHTML.replace(/ data-v-\w+=""/g, ''))
+    expect(sheetField).toBe(list)
+    expect(triggers[1]!.text()).toBe('Nintendo DS gamesDS')
+    expect(triggers[1]!.find('svg').exists()).toBe(true)
+  })
+
+  it('the phone row: the chevron alone, the row around it names it', async () => {
+    const w = track(
+      mount(Select, {
+        props: {
+          options,
+          modelValue: 'it',
+          sheet: true,
+          title: 'Language',
+          form: SelectForm.Row,
+        },
+        attachTo: document.body,
+      }),
+    )
+    const row = w.find<HTMLElement>('[data-slot="ed-select-row"]')
+    expect(row.text()).toBe('')
+    expect(row.attributes('data-ring')).toBe('inner')
+    await row.trigger('click')
+    await settle()
+    expect(dialog()).not.toBeNull()
+  })
+
+  it('a sheet needs its title: refused by the type, and in development', () => {
+    expect(() =>
+      // @ts-expect-error: `sheet` without `title`
+      mount(Select, { props: { options, modelValue: 'it', sheet: true } }),
+    ).toThrow('`sheet` needs a `title`')
+  })
 })

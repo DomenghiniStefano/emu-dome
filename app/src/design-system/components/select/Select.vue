@@ -6,16 +6,17 @@
 // back on the field. `form`: a field of its own (`Field`, named by its Field's label through
 // `labelledby`) or a choice inside a sentence or a title (`Inline`).
 // `sheet` (Ridisegno 25g, Kit Select «Telefono»): the field opens the phone's sheet of radios
-// (SelectSheet, named by `title`) instead of the list; the caller says where (the Settings rows on
-// the phone). Unavailable, it does not open.
+// (SelectSheet, named by `title`, required with it) instead of the list; the caller says where
+// (the Settings rows on the phone). Unavailable, it does not open. With `form` `Row` it is the
+// Kit's phone row: the row around it draws the name and the value under it, the Select only the
+// chevron at the right (SettingRow `chosen`, `as="label"`: a press anywhere on the row opens it).
 // A long name is cut in the field and whole in its title. Attributes (`id`, `aria-describedby`)
 // go to the field.
 import type { HTMLAttributes } from 'vue'
-import { computed, ref, useTemplateRef } from 'vue'
-import { Check, ChevronDown } from '@lucide/vue'
+import { computed, ref, useTemplateRef, watchEffect } from 'vue'
+import { Check, ChevronRight } from '@lucide/vue'
 import {
   SelectContent,
-  SelectIcon,
   SelectItem,
   SelectItemText,
   SelectPortal,
@@ -27,19 +28,15 @@ import { cn } from '@/design-system/lib/cn'
 import { zoomedBoundary, zoomedReference } from '@/design-system/lib/zoomed'
 import SelectNavScope from './SelectNavScope.vue'
 import SelectSheet from './SelectSheet.vue'
+import SelectValue from './SelectValue.vue'
 import type { SelectOption } from './select'
 import {
-  SELECT_CHEVRON,
-  SELECT_INLINE_CHEVRON,
-  SELECT_INLINE_VALUE,
-  SELECT_LONG,
-  SELECT_SHORT,
   SELECT_LIST,
   SELECT_MARK,
   SELECT_MARK_GLYPH,
   SELECT_OPTION,
   SELECT_OPTION_TEXT,
-  SELECT_VALUE,
+  SELECT_ROW_CHEVRON,
   SELECT_VIEWPORT,
   SelectForm,
   selectVariants,
@@ -48,23 +45,33 @@ import {
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
-  defineProps<{
-    options: readonly SelectOption[]
-    form?: SelectForm
-    /** The id of the label that names it (Field's `labelId`). */
-    labelledby?: string
-    disabled?: boolean
-    /** Open the phone's sheet of radios, not the list. */
-    sheet?: boolean
-    /** The sheet's title (the row's name). */
-    title?: string
-    class?: HTMLAttributes['class']
-  }>(),
+  defineProps<
+    {
+      options: readonly SelectOption[]
+      form?: SelectForm
+      /** The id of the label that names it (Field's `labelId`). */
+      labelledby?: string
+      disabled?: boolean
+      class?: HTMLAttributes['class']
+    } & (
+      | { sheet?: false; title?: undefined }
+      /** Open the phone's sheet of radios, not the list, named by `title` (the row's name). */
+      | { sheet: true; title: string }
+    )
+  >(),
   { form: SelectForm.Field },
 )
 const model = defineModel<string>({ required: true })
+// The type asks for the title with the sheet; a caller that passes `sheet` as a boolean it
+// computes gets here (a sheet with no name is a nameless dialog and radiogroup).
+watchEffect(() => {
+  if (!import.meta.env.DEV) return
+  if (props.sheet && !props.title) throw new Error('Select: `sheet` needs a `title`')
+  if (props.form === SelectForm.Row && !props.sheet) throw new Error('Select: `Row` is a sheet')
+})
 
 const inline = computed(() => props.form === SelectForm.Inline)
+const row = computed(() => props.form === SelectForm.Row)
 const chosenOption = computed(() => props.options.find(o => o.value === model.value))
 const chosen = computed(() => chosenOption.value?.label ?? '')
 
@@ -91,19 +98,19 @@ function openSheet(e: MouseEvent) {
     <button
       v-bind="$attrs"
       type="button"
-      data-slot="ed-select"
-      data-ring
+      :data-slot="row ? 'ed-select-row' : 'ed-select'"
+      :data-ring="row ? 'inner' : ''"
       aria-haspopup="dialog"
       :aria-expanded="sheetOpen"
       :aria-labelledby="labelledby"
       :aria-disabled="disabled ? 'true' : undefined"
       :data-disabled="disabled ? '' : undefined"
-      :title="chosen"
+      :title="inline || row ? undefined : chosen"
       :class="cn(selectVariants({ form }), props.class)"
       @click.capture="openSheet"
     >
-      <span :class="SELECT_VALUE">{{ chosen }}</span>
-      <ChevronDown :class="SELECT_CHEVRON" aria-hidden="true" />
+      <ChevronRight v-if="row" :class="SELECT_ROW_CHEVRON" aria-hidden="true" />
+      <SelectValue v-else :option="chosenOption" :inline />
     </button>
     <SelectSheet v-model="model" v-model:open="sheetOpen" :title="title ?? ''" :options />
   </template>
@@ -117,15 +124,7 @@ function openSheet(e: MouseEvent) {
       :title="inline ? undefined : chosen"
       :class="cn(selectVariants({ form }), props.class)"
     >
-      <span :class="inline ? SELECT_INLINE_VALUE : SELECT_VALUE"
-        ><template v-if="chosenOption?.short"
-          ><span :class="SELECT_LONG">{{ chosen }}</span
-          ><span :class="SELECT_SHORT">{{ chosenOption.short }}</span></template
-        ><template v-else>{{ chosen }}</template></span
-      >
-      <SelectIcon as-child>
-        <ChevronDown :class="inline ? SELECT_INLINE_CHEVRON : SELECT_CHEVRON" aria-hidden="true" />
-      </SelectIcon>
+      <SelectValue :option="chosenOption" :inline />
     </SelectTrigger>
     <SelectPortal>
       <SelectContent

@@ -21,7 +21,7 @@ import { Input } from '@/design-system/components/input'
 import { ListItem, ListItemTrail } from '@/design-system/components/list'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
-import { Select } from '@/design-system/components/select'
+import { Select, SelectForm } from '@/design-system/components/select'
 import {
   SettingLayout,
   SettingOrder,
@@ -148,6 +148,10 @@ function follow() {
   else void choose()
 }
 
+/** An option's words; a value outside the options (an older catalogue's) is shown as it is. */
+const optionText = (id: SettingValue | null | undefined) =>
+  options.value.find(o => o.id === id)?.text ?? String(id ?? '')
+
 /** Ordered options (the speeds) on a slider with a mark each, the value the option's id; the
  * quick menu draws them as segments (its frames, r06 «G16 · Velocità»). */
 const marks = computed(
@@ -176,9 +180,17 @@ const segmentsFit = useSegmentsFit(
   () => options.value.map(o => o.text).join('\n'),
 )
 
-/** A list on the phone opens the sheet of its options (Kit Select «Telefono»); the quick menu
- * keeps its list (its frames draw no sheet). */
-const sheet = computed(() => props.schema.device === 'phone' && !props.compact)
+/** A list on the phone is the Kit's phone row (Select «Telefono», r11 «Proporzioni» -p): the name,
+ * the chosen option muted under it, the chevron at the right, a press anywhere on the row opens
+ * the sheet of its options; the description and the row's state stay where the row puts them. The
+ * quick menu keeps its list (its frames draw no sheet). */
+const sheet = computed(
+  () =>
+    props.schema.device === 'phone' &&
+    !props.compact &&
+    kind.value.type === 'choice' &&
+    kind.value.style === 'list',
+)
 const selectOptions = computed(() =>
   options.value.map(o => ({ value: o.id, label: o.text, disabled: !!o.why })),
 )
@@ -224,9 +236,10 @@ function setSwatch(id: string) {
     ref="dsRow"
     v-slot="p"
     :data-setting-key="key"
-    :as="kind.type === 'toggle' ? 'label' : 'div'"
-    :layout="layout"
+    :as="kind.type === 'toggle' || sheet ? 'label' : 'div'"
+    :layout="sheet ? SettingLayout.Keep : layout"
     :title="name"
+    :chosen="sheet ? optionText(value) : undefined"
     :desc="sub ?? (desc || undefined)"
     :modified="state.changedHere && !compact"
     :no-reset="state.noReset"
@@ -280,11 +293,22 @@ function setSwatch(id: string) {
       >
     </Segmented>
     <Select
+      v-else-if="sheet"
+      :id="p.controlId"
+      :model-value="String(value ?? '')"
+      :options="selectOptions"
+      :form="SelectForm.Row"
+      sheet
+      :title="name"
+      :labelledby="p.labelledby"
+      :aria-describedby="p.describedby"
+      :disabled="p.disabled"
+      @update:model-value="set"
+    />
+    <Select
       v-else-if="kind.type === 'choice' && kind.style === 'list'"
       :model-value="String(value ?? '')"
       :options="selectOptions"
-      :sheet="sheet"
-      :title="name"
       :labelledby="p.labelledby"
       :aria-describedby="p.describedby"
       :disabled="p.disabled"
