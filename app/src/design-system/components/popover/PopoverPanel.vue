@@ -28,6 +28,8 @@ const props = defineProps<{
   title?: string
   full?: boolean
   stretch?: boolean
+  /** Ridisegno 29: 512 wide (the game toolbar's «Salvataggi»). */
+  wide?: boolean
   class?: HTMLAttributes['class']
 }>()
 
@@ -50,7 +52,7 @@ if (reka) useNavScope(root, { back: () => reka.onOpenChange(false) })
     role="dialog"
     :aria-labelledby="title ? titleId : undefined"
     :data-surface="Surface.Overlay"
-    :class="cn(popoverVariants({ full }), props.class)"
+    :class="cn(popoverVariants({ full, wide }), props.class)"
   >
     <div v-if="title" data-slot="ed-popover__head" :class="POPOVER_HEAD">
       <h2 :id="titleId" data-slot="ed-popover__title" :class="POPOVER_TITLE">{{ title }}</h2>

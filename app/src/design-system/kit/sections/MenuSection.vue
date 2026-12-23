@@ -5,8 +5,21 @@
 // with the «…»; «Elimina i salvataggi…» asks with a Dialog, as the card says.
 // The cursor the card draws (`is-active`) shows with `?nav`.
 import { ref } from 'vue'
-import { Ellipsis, EyeOff, FileDown, Image, Plus, RotateCcw, Star, Trash2 } from '@lucide/vue'
+import {
+  Ellipsis,
+  EyeOff,
+  FileDown,
+  Image,
+  Maximize,
+  Plus,
+  Rewind,
+  RotateCcw,
+  Star,
+  Trash2,
+  VolumeX,
+} from '@lucide/vue'
 import { Button, ButtonEmphasis, ButtonTone } from '@/design-system/components/button'
+import { Kbd } from '@/design-system/components/kbd'
 import { Dialog, DialogPanel, DialogTone } from '@/design-system/components/dialog'
 import {
   Menu,
@@ -110,6 +123,30 @@ function cursorOn(root: unknown) {
         </div>
         <span :class="cap"
           >Una voce lunga va a capo; una voce spenta resta visibile e dice perché</span
+        >
+      </div>
+      <!-- Ridisegno 29: «Altro» of the game toolbar, an item that stays on (`checked`) and the key. -->
+      <div :class="ex">
+        <div :class="anchor">
+          <Button
+            :emphasis="ButtonEmphasis.Low"
+            :icon="Ellipsis"
+            label="Altro"
+            aria-haspopup="menu"
+            aria-expanded="true"
+            @click="go"
+          />
+          <MenuPanel label="Altro">
+            <MenuItem :icon="VolumeX" checked @select="go">Muto</MenuItem>
+            <MenuItem :icon="Maximize" :checked="false" @select="go"
+              >A schermo intero <Kbd>F11</Kbd></MenuItem
+            >
+            <MenuItem :icon="Rewind" @select="go">Riavvolgi <Kbd>Backspace</Kbd></MenuItem>
+          </MenuPanel>
+        </div>
+        <span :class="cap"
+          >`checked` (Ridisegno 29, «Altro» della barra del gioco): la voce che resta accesa ha la
+          spunta in fondo; il tasto come Kbd dopo il nome</span
         >
       </div>
     </div>

@@ -61,6 +61,9 @@ export const MENU_HINT =
 export const MENU_SEPARATOR =
   'm-0 -mx-1 my-1 h-0 border-0 border-t border-outline-variant in-data-[slot=ed-dialog]:mx-0'
 
+/** Ridisegno 29: the tick of an item that is on (`checked`), at its end, on the first line, `ink`. */
+export const MENU_CHECK = 'grid h-(--d-label-lh) flex-none place-items-center text-ink'
+
 /** The note under the items on the desktop, in line with their words. */
 export const MENU_NOTE = 'px-(--d-pad-x-sm) py-(--d-menu-item-y)'
 

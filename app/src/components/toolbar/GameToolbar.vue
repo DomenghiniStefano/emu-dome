@@ -4,29 +4,20 @@
 // icon Button, its name and key in its Tooltip (UX decision 34: the Kit's parts, no frame of its
 // own). At the top or the bottom it is centred and runs across; at the left or the right it runs
 // up and down. Unlocked, a press on its empty part or its grip drags it, and it snaps to the nearest
-// window edge on release (toolbarGeometry.ts). A right-click opens ToolbarMenu. It never takes the
-// focus nor a press meant for the game: its buttons are out of the tab order, a press on it stops
-// here, and the game goes on. A tool that opens a panel (saves, speed) hangs it from its button.
+// window edge on release (toolbarGeometry.ts). A right-click opens its options (ToolbarMenu). It
+// never takes the focus nor a press meant for the game: its buttons are out of the tab order, a
+// press on it stops here, and the game goes on. «Altro» is the Kit's Menu and a tool that opens a
+// panel (saves, speed) hangs a Kit Popover from its button, or from «Altro» when it lives there;
+// none of them gives the focus back to the bar on closing (`opener`).
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useI18n } from '@/i18n/typed'
+import { useI18n, type MessageKey } from '@/i18n/typed'
 import { Ellipsis, GripHorizontal, GripVertical } from '@lucide/vue'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
-// «Altro»'s list, the right-click menu and the panels keep the old parts: the Kit's Menu has no
-// item that holds (rewind) or shows a key.
-import {
-  Button as LegacyButton,
-  ButtonSize as LegacyButtonSize,
-  ButtonVariant,
-} from '@/design-system-legacy/components/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@/design-system-legacy/components/dropdown-menu'
-import { Kbd, KbdSize, KbdVariant } from '@/design-system-legacy/components/kbd'
-import { Popover, PopoverContent } from '@/design-system-legacy/components/popover'
+import { Kbd } from '@/design-system/components/kbd'
+import { Menu, MenuItem } from '@/design-system/components/menu'
+import { Popover } from '@/design-system/components/popover'
 import { isVertical, nearestEdge, type Edge, type Mode } from './toolbarGeometry'
-import type { ToolId } from './toolbarTools'
+import { ToolId } from './toolbarTools'
 import type { ToolView } from './useToolbarTools'
 import ToolbarButton from './ToolbarButton.vue'
 import ToolbarMenu from './ToolbarMenu.vue'
@@ -51,6 +42,8 @@ const emit = defineEmits<{
   hold: [boolean]
   /** A panel is open: the game pauses and the interface has the input, as with the quick menu. */
   overlay: [boolean]
+  /** A panel's foot asks for the quick menu («Altri slot e salvataggi», «Imposta le velocità»). */
+  quickMenu: []
 }>()
 defineSlots<{ panel(props: { id: ToolId; close: () => void }): unknown }>()
 const { t } = useI18n()
@@ -95,7 +88,7 @@ function release(e: PointerEvent) {
   if (done && done !== props.edge) emit('edge', done)
 }
 
-// ---- The right-click menu ----
+// ---- The options (right-click) ----
 const menuAt = ref<{ x: number; y: number } | null>(null)
 function openMenu(e: MouseEvent) {
   menuAt.value = { x: e.clientX, y: e.clientY }
@@ -104,6 +97,10 @@ function openMenu(e: MouseEvent) {
 // ---- «Altro» and the panels ----
 const moreOpen = ref(false)
 const moreButton = ref<HTMLElement | null>(null)
+function toggleMore(e: MouseEvent) {
+  moreButton.value = e.currentTarget as HTMLElement
+  moreOpen.value = !moreOpen.value
+}
 const panel = ref<ToolId | null>(null)
 const panelAnchor = ref<HTMLElement | null>(null)
 function openPanel(id: ToolId, anchor: HTMLElement) {
@@ -114,14 +111,36 @@ function openPanel(id: ToolId, anchor: HTMLElement) {
 function closePanel() {
   panel.value = null
 }
+const panelOpen = computed({
+  get: () => panel.value !== null,
+  set: open => open || closePanel(),
+})
+/** An entry of «Altro» chosen (the Menu has closed): its panel hangs from «Altro», else it acts. */
 function runMore(tool: ToolView) {
   if (tool.panel && moreButton.value) openPanel(tool.id, moreButton.value)
   else tool.run()
 }
-const tip = (tool: ToolView) => (tool.key ? `${tool.name} · ${tool.key}` : tool.name)
+/** The panel's title: the tool's name («Salvataggi», «Velocità»). */
+const panelTitle = computed(() => all.value.find(tool => tool.id === panel.value)?.name ?? '')
+/** The panel's foot: where the quick menu takes it further. */
+const PANEL_MORE: Partial<Record<ToolId, MessageKey>> = {
+  [ToolId.Slots]: 'qm.more',
+  [ToolId.Speed]: 'qm.setSpeeds',
+}
+const panelAction = computed(() => {
+  const key = panel.value ? PANEL_MORE[panel.value] : undefined
+  if (!key) return undefined
+  return {
+    label: t(key),
+    run: () => {
+      closePanel()
+      emit('quickMenu')
+    },
+  }
+})
 
-// A panel, «Altro» or the right-click menu open: the game pauses and the interface has the input, as
-// with the quick menu, so Esc closes them and the keys wait; a drag only keeps the bar up.
+// A panel, «Altro» or the options open: the game pauses and the interface has the input, as with
+// the quick menu, so Esc closes them and the keys wait; a drag only keeps the bar up.
 const overlay = computed(() => panel.value !== null || moreOpen.value || menuAt.value !== null)
 watch(overlay, o => emit('overlay', o))
 watch(
@@ -132,8 +151,8 @@ watch(
 </script>
 
 <template>
-  <!-- The menu hangs from a point of the window: outside the bar, whose transform would become the
-       containing block of that fixed point. -->
+  <!-- The options hang from a point of the window: outside the bar, whose transform would become
+       the containing block of that fixed point. -->
   <ToolbarMenu
     :at="menuAt"
     :edge="edge"
@@ -171,6 +190,7 @@ watch(
       v-for="tool in bar"
       :key="tool.id"
       :tool="tool"
+      :open="panel === tool.id"
       @panel="a => openPanel(tool.id, a)"
     />
 
@@ -184,47 +204,42 @@ watch(
         :aria-expanded="moreOpen"
         data-tool="more"
         tabindex="-1"
-        @click="
-          (e: MouseEvent) => {
-            moreButton = e.currentTarget as HTMLElement
-            moreOpen = !moreOpen
-          }
-        "
+        @click="toggleMore"
       />
-      <DropdownMenu v-if="moreOpen" :open="true" @update:open="o => o || (moreOpen = false)">
-        <DropdownMenuContent :anchor="moreButton" :aria-label="t('toolbar.more')">
-          <DropdownMenuItem
-            v-for="tool in more"
-            :key="tool.id"
-            :disabled="tool.disabled"
-            @select="runMore(tool)"
-          >
-            <LegacyButton
-              :variant="ButtonVariant.Menu"
-              :size="LegacyButtonSize.MenuItem"
-              :icon="tool.icon"
-              :aria-pressed="tool.pressed"
-              :title="tip(tool)"
-              @pointerdown="tool.holds && tool.hold(true)"
-              @pointerup="tool.holds && tool.hold(false)"
-            >
-              {{ tool.name }}
-              <Kbd v-if="tool.key" class="ml-auto" :variant="KbdVariant.Hint" :size="KbdSize.Small">
-                {{ tool.key }}
-              </Kbd>
-              <span v-else-if="tool.why" class="ml-auto text-legacy-caption text-legacy-ink-muted">
-                {{ tool.why }}
-              </span>
-            </LegacyButton>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <Menu
+        v-model:open="moreOpen"
+        :opener="moreButton"
+        :label="t('toolbar.more')"
+        :title="t('toolbar.more')"
+      >
+        <MenuItem
+          v-for="tool in more"
+          :key="tool.id"
+          :icon="tool.icon"
+          :disabled="tool.disabled"
+          :hint="tool.why ?? undefined"
+          :checked="tool.pressed"
+          :data-tool="tool.id"
+          @select="runMore(tool)"
+          @pointerdown="tool.holds && tool.hold(true)"
+          @pointerup="tool.holds && tool.hold(false)"
+          @pointerleave="tool.holds && tool.hold(false)"
+          >{{ tool.name
+          }}<template v-if="tool.key">
+            <Kbd>{{ tool.key }}</Kbd></template
+          ></MenuItem
+        >
+      </Menu>
     </template>
 
-    <Popover :open="panel !== null" @update:open="o => o || closePanel()">
-      <PopoverContent :anchor="panelAnchor">
-        <slot v-if="panel" name="panel" :id="panel" :close="closePanel" />
-      </PopoverContent>
+    <Popover
+      v-model:open="panelOpen"
+      :opener="panelAnchor"
+      :title="panelTitle"
+      :action="panelAction"
+      :wide="panel === ToolId.Slots"
+    >
+      <slot v-if="panel" name="panel" :id="panel" :close="closePanel" />
     </Popover>
   </section>
 </template>

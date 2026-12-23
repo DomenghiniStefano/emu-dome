@@ -9,8 +9,10 @@
 import type { Component } from 'vue'
 import { inject } from 'vue'
 import { DropdownMenuItem, Primitive, injectDropdownMenuRootContext } from 'reka-ui'
+import { Check } from '@lucide/vue'
 import { MenuKey } from './menu'
 import {
+  MENU_CHECK,
   MENU_HINT,
   MENU_ICON,
   MENU_LABEL,
@@ -20,9 +22,17 @@ import {
   menuItemVariants,
 } from './variants'
 
+// Ridisegno 29: `checked`, an item that stays on (the game toolbar's «Altro»: Muto, A schermo
+// intero): `menuitemcheckbox` with `aria-checked`, a tick at its end while on. Absent: a plain action.
 const props = withDefaults(
-  defineProps<{ icon?: Component; tone?: MenuItemTone; disabled?: boolean; hint?: string }>(),
-  { tone: MenuItemTone.Neutral },
+  defineProps<{
+    icon?: Component
+    tone?: MenuItemTone
+    disabled?: boolean
+    hint?: string
+    checked?: boolean
+  }>(),
+  { tone: MenuItemTone.Neutral, checked: undefined },
 )
 const emit = defineEmits<{ select: [] }>()
 
@@ -64,9 +74,10 @@ function enter(e: KeyboardEvent) {
   >
     <button
       type="button"
-      role="menuitem"
+      :role="checked === undefined ? 'menuitem' : 'menuitemcheckbox'"
       data-slot="ed-menu__item"
       data-ring="inset"
+      :aria-checked="checked === undefined ? undefined : checked"
       :aria-disabled="disabled || undefined"
       :class="menuItemVariants({ tone })"
       @click.capture="choose"
@@ -79,6 +90,9 @@ function enter(e: KeyboardEvent) {
         <span :class="MENU_TEXT"><slot /></span>
         <span v-if="disabled && hint" data-slot="ed-menu__hint" :class="MENU_HINT">{{ hint }}</span>
       </span>
+      <span v-if="checked" data-slot="ed-menu__check" :class="MENU_CHECK"
+        ><Check :class="MENU_ICON" aria-hidden="true"
+      /></span>
     </button>
   </component>
 </template>

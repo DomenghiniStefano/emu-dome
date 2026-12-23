@@ -24,7 +24,16 @@ import type { PopoverAction } from './popover'
 import PopoverPanel from './PopoverPanel.vue'
 import { POPOVER_ANCHOR, POPOVER_EDGE, POPOVER_FOOT_ACTION, POPOVER_GAP } from './variants'
 
-const props = defineProps<{ title: string; action?: PopoverAction }>()
+// Ridisegno 29: `opener`, an element elsewhere the panel hangs from, in place of the `trigger` slot
+// (the game's toolbar: one panel for its buttons and «Altro»'s entries, one at the pointer). That
+// opener never had the focus (it stays with the game), so closing gives it back to nobody.
+const props = defineProps<{
+  title: string
+  action?: PopoverAction
+  opener?: HTMLElement | null
+  /** Ridisegno 29: the panel 512 wide on the desktop (PopoverPanel). */
+  wide?: boolean
+}>()
 const open = defineModel<boolean>('open', { default: false })
 
 const anchor = useTemplateRef<HTMLElement>('anchor')
@@ -32,7 +41,7 @@ const sheet = ref(false)
 // `sync`: decided before the open panel is drawn.
 watch(open, now => now && (sheet.value = inSheet(anchor.value)), { flush: 'sync' })
 
-const trigger = () => anchor.value?.firstElementChild
+const trigger = () => (props.opener !== undefined ? props.opener : anchor.value?.firstElementChild)
 const reference = computed(() => {
   const el = open.value ? trigger() : null
   return el instanceof HTMLElement ? zoomedReference(el) : undefined
@@ -77,6 +86,7 @@ function onTab(e: KeyboardEvent) {
 // il focus al bottone»), as Menu.
 function onClose(e: Event) {
   e.preventDefault()
+  if (props.opener !== undefined) return
   const el = trigger()
   if (el instanceof HTMLElement && el.isConnected) el.focus()
 }
@@ -84,7 +94,13 @@ function onClose(e: Event) {
 
 <template>
   <span ref="anchor" :class="POPOVER_ANCHOR">
-    <Primitive as-child aria-haspopup="dialog" :aria-expanded="open" @click="open = !open">
+    <Primitive
+      v-if="opener === undefined"
+      as-child
+      aria-haspopup="dialog"
+      :aria-expanded="open"
+      @click="open = !open"
+    >
       <slot name="trigger" />
     </Primitive>
     <template v-if="sheet">
@@ -107,7 +123,7 @@ function onClose(e: Event) {
           @close-auto-focus="onClose"
           @keydown.capture="onTab"
         >
-          <PopoverPanel :title>
+          <PopoverPanel :title :wide>
             <slot />
             <template v-if="action" #foot>
               <Button
