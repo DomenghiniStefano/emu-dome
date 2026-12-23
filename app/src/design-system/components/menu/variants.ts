@@ -61,6 +61,11 @@ export const MENU_HINT =
 export const MENU_SEPARATOR =
   'm-0 -mx-1 my-1 h-0 border-0 border-t border-outline-variant in-data-[slot=ed-dialog]:mx-0'
 
+/** Ridisegno 29: a panel taller than the room Reka leaves it (the game toolbar's «Altro» on a
+ * short window at interface zoom 150) scrolls inside the window instead of running past its edge;
+ * Reka sets the variable only on the desktop's panel, so the sheet's list is untouched. */
+export const MENU_FIT = 'max-h-(--reka-dropdown-menu-content-available-height) overflow-y-auto'
+
 /** Ridisegno 29: the tick of an item that is on (`checked`), at its end, on the first line, `ink`. */
 export const MENU_CHECK = 'grid h-(--d-label-lh) flex-none place-items-center text-ink'
 

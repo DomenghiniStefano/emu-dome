@@ -2025,11 +2025,12 @@ SCENARIOS["toolbar-menu-gba-1280x800"] = {
   mock: tbMock("gba", { mode: "always" }),
   steps: [rightClick("[data-toolbar]")],
 };
+// Ridisegno 29: the options are one Popover; «Strumenti sulla barra» is its body scrolled down.
 SCENARIOS["toolbar-menu-tools-gba-1280x800"] = {
   mock: tbMock("gba", { mode: "always" }),
   steps: [
     rightClick("[data-toolbar]"),
-    `[...document.querySelectorAll('[role=menuitem]')].at(-1).click()`,
+    `document.querySelector('[data-slot=ed-popover__body]').scrollTop = 9999`,
   ],
 };
 SCENARIOS["toolbar-more-nds-1920x1080"] = {
@@ -2053,6 +2054,60 @@ SCENARIOS["toolbar-hover-before-gba-1280x800"] = {
 SCENARIOS["toolbar-hover-after-gba-1280x800"] = {
   mock: tbMock("gba", { mode: "hover" }),
   steps: [{ move: [640, 300] }, { move: [640, 2] }],
+};
+// Ridisegno 29 (stream A): the toolbar on the new design system, `tb29-<part>-<edge>-<w>x<h>-z<zoom>`
+// at 1280 × 800 and 1920 × 1080 (Automatica) and at interface zoom 125 / 150 on 1280 × 800: the bar,
+// «Altro», the options (right-click), the saves and speed panels, at the top and at the bottom /
+// right edge. PROBE `window.__tbInside()`: every open panel and menu inside the window. The walks
+// (`tb29-walk-*`) play the controller in the options and the saves panel and keep the steps in
+// `window.__walk` (PROBE `JSON.stringify(window.__walk)`).
+const tbOpen = {
+  bar: [],
+  more: [clickTool("more")],
+  options: [rightClick("[data-toolbar]")],
+  saves: [clickTool("slots")],
+  speed: [clickTool("speed")],
+};
+const tbInside = `window.__tbInside = () => JSON.stringify([...document.querySelectorAll('[data-slot=ed-popover], [role=menu]')].map(e => { const r = e.getBoundingClientRect(); return { slot: e.dataset.slot ?? e.getAttribute('role'), inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, r: [r.left, r.top, r.right, r.bottom].map(Math.round) } }))`;
+for (const [part, steps] of Object.entries(tbOpen))
+  for (const edge of ["top", "bottom", "right"])
+    for (const [width, height, zoom] of [
+      [1280, 800, ""],
+      [1920, 1080, ""],
+      [1280, 800, "125"],
+      [1280, 800, "150"],
+    ])
+      SCENARIOS[`tb29-${part}-${edge}-${width}x${height}-z${zoom || "auto"}`] = {
+        mock: {
+          ...tbMock("gba", { mode: "always", edge, tools: part === "more" ? ["pause", "save", "load", "speed", "menu"] : undefined }),
+          lang: "it",
+          ...(zoom ? { uiscale: zoom } : {}),
+        },
+        steps: [...steps, tbInside],
+        width,
+        height,
+      };
+const tbWalk = (a) =>
+  `(async () => { window.__emit('emu://nav', { action: '${a}' }); await new Promise(r => setTimeout(r, 300)); const e = document.activeElement; (window.__walk ??= []).push('${a}>' + (e?.getAttribute('aria-label') || e?.textContent?.trim().replace(/\\s+/g, ' ').slice(0, 32) || e?.tagName)); })()`;
+SCENARIOS["tb29-walk-options-1280x800"] = {
+  mock: { ...tbMock("gba", { mode: "always" }), lang: "it" },
+  steps: [rightClick("[data-toolbar]"), ...["right", "right", "down", "down", "down", "confirm", "down"].map(tbWalk)],
+  focus: true,
+};
+SCENARIOS["tb29-walk-saves-1280x800"] = {
+  mock: { ...tbMock("gba", { mode: "always" }), lang: "it" },
+  steps: [clickTool("slots"), ...["right", "confirm", "down", "right", "down"].map(tbWalk)],
+  focus: true,
+};
+SCENARIOS["tb29-walk-more-1280x800"] = {
+  mock: { ...tbMock("gba", { mode: "always", tools: ["pause", "save", "load", "menu"] }), lang: "it" },
+  steps: [clickTool("more"), ...["down", "down", "down"].map(tbWalk)],
+  focus: true,
+};
+SCENARIOS["tb29-walk-back-1280x800"] = {
+  mock: { ...tbMock("gba", { mode: "always" }), lang: "it" },
+  steps: [clickTool("speed"), tbWalk("back"), `(window.__walk ??= []).push('open:' + !!document.querySelector('[data-slot=ed-popover]') + ' focus:' + document.activeElement?.tagName)`],
+  focus: true,
 };
 
 // Ridisegno 25f, review: the desktop Menus (Menu.vue's reference, 4c574355) at interface zoom

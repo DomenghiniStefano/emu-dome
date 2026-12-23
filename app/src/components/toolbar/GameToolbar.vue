@@ -127,6 +127,8 @@ const PANEL_MORE: Partial<Record<ToolId, MessageKey>> = {
   [ToolId.Slots]: 'qm.more',
   [ToolId.Speed]: 'qm.setSpeeds',
 }
+/** The panels whose row (five slots, three speeds with their factors) the 320 cannot hold. */
+const WIDE: readonly ToolId[] = [ToolId.Slots, ToolId.Speed]
 const panelAction = computed(() => {
   const key = panel.value ? PANEL_MORE[panel.value] : undefined
   if (!key) return undefined
@@ -224,10 +226,7 @@ watch(
           @pointerdown="tool.holds && tool.hold(true)"
           @pointerup="tool.holds && tool.hold(false)"
           @pointerleave="tool.holds && tool.hold(false)"
-          >{{ tool.name
-          }}<template v-if="tool.key">
-            <Kbd>{{ tool.key }}</Kbd></template
-          ></MenuItem
+          >{{ tool.name }} <Kbd v-if="tool.key">{{ tool.key }}</Kbd></MenuItem
         >
       </Menu>
     </template>
@@ -237,7 +236,7 @@ watch(
       :opener="panelAnchor"
       :title="panelTitle"
       :action="panelAction"
-      :wide="panel === ToolId.Slots"
+      :wide="panel !== null && WIDE.includes(panel)"
     >
       <slot v-if="panel" name="panel" :id="panel" :close="closePanel" />
     </Popover>

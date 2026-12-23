@@ -28,7 +28,7 @@ const props = defineProps<{
   title?: string
   full?: boolean
   stretch?: boolean
-  /** Ridisegno 29: 512 wide (the game toolbar's «Salvataggi»). */
+  /** Ridisegno 29: 512 wide (the game toolbar's «Salvataggi» and «Velocità»). */
   wide?: boolean
   class?: HTMLAttributes['class']
 }>()

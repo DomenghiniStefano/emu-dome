@@ -235,6 +235,8 @@ export const LEGACY_FREE = new Map([
   // pages of 25) and «Informazioni» (licences, Novità).
   ["components/settings/", "Settings, every page and row (Trello «Ridisegno 25»)"],
   ["components/about/", "«Informazioni»: licences and Novità (Trello «Ridisegno 25»)"],
+  // Ridisegno 29, stream A: the desktop game toolbar, its «Altro», options and panels.
+  ["components/toolbar/", "the in-game toolbar on the Kit's Menu and Popover (Trello «Ridisegno 29»)"],
 ]);
 // The one file of a legacy-free folder that names the old design system on purpose: the interface's
 // Tailwind entry imports the old design system's after the new one's tokens.
