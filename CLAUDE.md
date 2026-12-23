@@ -658,7 +658,10 @@ written as clean code. `docs/frontend-conventions.md` is the full reference.
   (`design-system/lib/themeKeys.ts`).
 - **Controller**: one generic rule in `nav.ts`. An element that owns its keys (by the attributes Reka renders, never
   by component name) takes the arrows along its axis and Enter; a controller step is sent to it as that key; at its
-  ends nav.ts moves spatially. Select, Dialog, Popover and DropdownMenu take B while open; a menu item owns Enter
+  ends nav.ts moves spatially. The keyboard's up / down on a horizontal slider and on a closed Select are steps as
+  the d-pad's (the components take them from Reka in a capture handler: no value change, no list opening); any
+  other keyboard arrow a control already handled (`defaultPrevented`) is not a step too, except on a roving group's
+  item and in an open menu (Reka stops arrows there that move nothing); the controller's steps are untouched. Select, Dialog, Popover and DropdownMenu take B while open; a menu item owns Enter
   (its arrows stay nav.ts's, inside the menu's scope); entering a radio group lands on its chosen radio, a row of tabs on its selected tab.
   Tested in Vitest (`nav.test.ts`, and each component's test through `design-system/components/navHarness.ts`: the
   tab rule in `tabs/tabs.test.ts`) and in a real browser (`scripts/headless/kit-nav.mjs`).

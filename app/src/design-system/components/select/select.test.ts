@@ -2,7 +2,14 @@ import { mount } from '@vue/test-utils'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { dispatchNav, useNavScope } from '@/nav'
-import { nextMillisecond, place, track, useNavHarness } from '@/design-system/components/navHarness'
+import {
+  key,
+  nextMillisecond,
+  place,
+  scope,
+  track,
+  useNavHarness,
+} from '@/design-system/components/navHarness'
 import Select from './Select.vue'
 import { SelectForm } from './variants'
 
@@ -101,6 +108,28 @@ describe('Select', () => {
     const { screenBack } = await language()
     dispatchNav('back')
     expect(screenBack).toHaveBeenCalledTimes(1)
+  })
+
+  it("closed, the keyboard's down moves on as the d-pad's and does not open it; Enter does (#456)", async () => {
+    const root = await scope(() => [
+      h(Select, { options, modelValue: 'it' }),
+      h('button', { id: 'below' }, 'Below'),
+    ])
+    const field = root.querySelector<HTMLElement>('[data-slot="ed-select"]')!
+    const below = root.querySelector<HTMLElement>('#below')!
+    place(field, 0, 0)
+    place(below, 0, 40)
+    const focused: Element[] = []
+    root.addEventListener('focusin', e => focused.push(e.target as Element))
+    field.focus()
+    key('ArrowDown')
+    await settle()
+    expect(list()).toBeNull()
+    expect(focused).toEqual([below])
+    field.focus()
+    key('Enter')
+    await settle()
+    expect(list()).not.toBeNull()
   })
 
   it('inline: the same choice inside a sentence', async () => {

@@ -8,6 +8,7 @@ import { Teleport, defineComponent, h, nextTick, ref, type Ref, type VNode } fro
 import {
   dispatchNav,
   focusInitial,
+  keyToNav,
   useEscapeBack,
   useNavGrid,
   useNavScope,
@@ -952,5 +953,49 @@ describe('a grid that moves by itself (useNavGrid)', () => {
     dispatchNav('down')
     expect(calls).toEqual([])
     expect(document.activeElement?.id).toBe('a')
+  })
+})
+
+describe('a key the focused control already handled (#456)', () => {
+  /** What the app's window listener reads from `code` on `el`, after the element's own handler. */
+  function keyOn(el: HTMLElement, code: string, handled: boolean) {
+    if (!el.isConnected) document.body.append(el)
+    if (handled) el.addEventListener('keydown', e => e.preventDefault())
+    let step: NavAction | null = null
+    const read = (e: KeyboardEvent) => (step = keyToNav(e))
+    window.addEventListener('keydown', read)
+    el.dispatchEvent(
+      new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true }),
+    )
+    window.removeEventListener('keydown', read)
+    return step
+  }
+  const el = (html: string) => {
+    const box = document.createElement('div')
+    box.innerHTML = html
+    return box.firstElementChild as HTMLElement
+  }
+
+  it('is not a step too; a key it left alone is', () => {
+    expect(keyOn(el('<button>a</button>'), 'ArrowDown', true)).toBeNull()
+    expect(keyOn(el('<button>a</button>'), 'ArrowDown', false)).toBe('down')
+  })
+
+  it('Enter stays a step (a Reka radio stops it, A still chooses)', () => {
+    expect(keyOn(el('<button role="radio">a</button>'), 'Enter', true)).toBe('confirm')
+  })
+
+  it('at the end of a roving group the arrow moves on, though Reka stopped it', () => {
+    const group = el(
+      '<div data-orientation="horizontal"><button data-reka-collection-item data-orientation="horizontal">a</button></div>',
+    )
+    document.body.append(group)
+    expect(keyOn(group.firstElementChild as HTMLElement, 'ArrowRight', true)).toBe('right')
+  })
+
+  it('in an open menu the arrows stay steps, though Reka stopped them', () => {
+    const menu = el('<div role="menu"><div role="menuitem" tabindex="-1">a</div></div>')
+    document.body.append(menu)
+    expect(keyOn(menu.firstElementChild as HTMLElement, 'ArrowDown', true)).toBe('down')
   })
 })

@@ -1437,7 +1437,7 @@ fn add_folders(app: &AppHandle, new: &[String]) -> Result<(), ErrorCode> {
 }
 
 /// Removes a folder from `library.folders`; its games leave the library (their play time and
-/// flags are kept for when it comes back).
+/// flags are kept for when it comes back), but for those another chosen folder still holds.
 #[tauri::command]
 pub fn library_remove_folder(
     app: AppHandle,
@@ -1445,8 +1445,8 @@ pub fn library_remove_folder(
     path: String,
 ) -> Result<(), ErrorCode> {
     let list: Vec<String> = folders(&app).into_iter().filter(|f| *f != path).collect();
-    set_folders(&app, list)?;
-    state.lib.lock().unlist_folder(&path)?;
+    set_folders(&app, list.clone())?;
+    state.lib.lock().unlist_folder(&path, &list)?;
     // A picked document tree (Android): its persisted read permission is given back.
     if emudome_platform::is_content_uri(&path) {
         emudome_platform::release_document_tree(&path);

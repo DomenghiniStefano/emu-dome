@@ -638,6 +638,11 @@ export function dispatchNav(action: NavAction, opts: { ring?: boolean; repeat?: 
 //   nav.ts moves spatially as everywhere else; a slider and an open list have no ends;
 // - Enter on a tab, an option, a select field, a switch or a menu item is the element's:
 //   `confirm` sends it Enter instead of a click.
+// - any other arrow a control already handled (`defaultPrevented`; a slider thumb's and a closed
+//   select's up / down are not among them: Slider.vue and Select.vue take them from Reka first and
+//   send them here as steps) is not a keyboard step too; the app's listeners are
+//   on the window, bubbling, so they read it after the control's. The controller is untouched: its
+//   steps never pass through `keyToNav`. Exceptions: `STOPS_UNMOVED`.
 // An open DropdownMenu's arrows are nav.ts's: its scope holds the focus and the items are moved
 // among spatially (Reka's own arrow handling did not move between our `as-child` items, measured
 // headless 2026-11-21), so a menu item owns Enter only.
@@ -659,6 +664,10 @@ const ENTER_OWNER = [
   `[role="menuitem"]`,
   DATE_SEGMENT,
 ].join(', ')
+
+/** Where Reka stops an arrow that moves nothing: a roving group's item at its end, an open menu (it
+ * does not move between our items). There `ownsArrow` decides, not `defaultPrevented`. */
+const STOPS_UNMOVED = `${ROVING_ITEM}:not([role="slider"]), [role="menu"], [role="menu"] *`
 
 const ARROW_KEY: Record<Direction, string> = {
   up: 'ArrowUp',
@@ -737,6 +746,7 @@ export function keyToNav(e: KeyboardEvent): NavAction | null {
   if (t instanceof Element) {
     const dir = KEY_DIRECTION[e.code]
     if (dir && ownsArrow(t, dir)) return null
+    if (dir && e.defaultPrevented && !t.matches(STOPS_UNMOVED)) return null
     if ((e.code === 'Enter' || e.code === 'NumpadEnter') && ownsEnter(t)) return null
   }
   switch (e.code) {

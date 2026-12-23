@@ -512,7 +512,10 @@ before working on any area listed here, and update it in the same commit as a ch
   Android 11): a library of hundreds of single files can reach the cap, and no screen yet removes a game added on
   its own (or gives its permission back). A folder Android refuses to the picker (`Download`, a volume's root) cannot
   be picked again once its permission is gone: E01 and the game's dialog say to move the games into a subfolder or
-  choose the files, nothing moves them for the user. The multi-file picker and `documentEntry` are not run on a
+  choose the files, nothing moves them for the user. Two picked folders one inside the other (#468): a tree lists
+  the same file under its own URI and document ids are the provider's own, so EmuDome does not know the trees nest
+  (`library::scan::holds`): a game of the inner one is the folder's it was first found in (stable across scans),
+  and removing that folder hides it until the next scan finds it in the other (the desktop's paths do not have this). The multi-file picker and `documentEntry` are not run on a
   device by the checks. Providers that load their listing
   asynchronously (cloud folders, `EXTRA_LOADING`) are listed as they first answer.
 - Key table (G12, #218): on a computer only (not on a touch screen, nor the phone's layout). F10 and the quick menu's

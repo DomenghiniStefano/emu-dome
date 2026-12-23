@@ -149,7 +149,12 @@ await press('ArrowRight')
 check('ds slider: ArrowRight steps once', await js('document.activeElement.getAttribute("aria-valuenow")'), '46')
 await pad('right')
 check('ds slider: a controller step steps once', await js('document.activeElement.getAttribute("aria-valuenow")'), '47')
+// #456: the keyboard's Down leaves it as the d-pad's, the value kept (Slider.vue takes it from Reka).
 await js('window.__thumb = document.activeElement')
+await press('ArrowDown')
+check('ds slider: keyboard ArrowDown leaves it', await js('document.activeElement !== window.__thumb'), true)
+check('ds slider: keyboard ArrowDown keeps the value', await js('window.__thumb.getAttribute("aria-valuenow")'), '47')
+await js('window.__thumb.focus()')
 await pad('down')
 check('ds slider: down leaves it', await js('document.activeElement !== window.__thumb'), true)
 
@@ -169,6 +174,19 @@ check('ds select: the focus goes back', await js(`document.activeElement === doc
 await pad('confirm')
 await pad('back')
 check('ds select: B closes', await js(`document.querySelector('${dsField}').getAttribute('aria-expanded') === 'false' && !document.querySelector('[data-slot=ed-listbox]')`), true)
+// #456: closed, the keyboard's Down moves on as the d-pad's and the list never opens, not even for
+// a moment (Select.vue takes it from Reka); Enter opens it.
+await focus(dsField)
+await js(`(window.__lists = [], window.__seen = e => e.target.closest('[role=listbox]') && window.__lists.push(e.target), document.addEventListener('focusin', window.__seen))`)
+await press('ArrowDown')
+check('ds select: keyboard ArrowDown moves on', await js(`document.activeElement !== document.querySelector('${dsField}')`), true)
+check('ds select: keyboard ArrowDown leaves it closed', await attr(dsField, 'aria-expanded'), 'false')
+check('ds select: the list never took the focus', await js('window.__lists.length'), 0)
+await js(`document.removeEventListener('focusin', window.__seen)`)
+await focus(dsField)
+await press('Enter')
+check('ds select: keyboard Enter opens it', await attr(dsField, 'aria-expanded'), 'true')
+await pad('back')
 
 // DateTimeField: A enters the parts, the arrows change one, B leaves them.
 const dt = '#datetimefield [data-slot="ed-datetime"]'
