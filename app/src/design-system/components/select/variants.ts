@@ -9,6 +9,11 @@ export const SelectForm = {
   // A choice inside a sentence or a title (`.ed-select--inline`): no box, the text and the size of
   // where it sits, the hover veil under the pointer.
   Inline: 'inline',
+  // Ridisegno 25g (not a Kit name): the phone's row (Kit Select «Telefono», `ed-item` with
+  // `ed-item__sub` and the chevron in `ed-item__trail`), with `sheet` only. The row around it
+  // draws the name, the value under it and the ring; the Select is the chevron at the right
+  // (`data-slot="ed-select-row"`: not a field, so a SettingRow does not give it a field's width).
+  Row: 'row',
 } as const
 export type SelectForm = (typeof SelectForm)[keyof typeof SelectForm]
 
@@ -21,6 +26,8 @@ export const selectVariants = cva('cursor-pointer data-disabled:cursor-not-allow
       ],
       [SelectForm.Inline]:
         'relative -mx-1 inline-flex items-center gap-1 rounded-(--d-r-field) border-0 bg-transparent px-1 text-inherit touch-target not-data-disabled:pointer-hover:bg-tonal-hover',
+      [SelectForm.Row]:
+        'grid flex-none place-items-center self-center border-0 bg-transparent p-0 text-ink-muted',
     },
   },
   defaultVariants: { form: SelectForm.Field },
@@ -32,6 +39,8 @@ export const SELECT_INLINE_VALUE = 'whitespace-nowrap'
 export const SELECT_CHEVRON = 'icon size-(--d-icon) text-ink-muted'
 // In a sentence the chevron takes its colour and grows with its text.
 export const SELECT_INLINE_CHEVRON = 'icon size-inline-chevron text-inherit'
+// The phone's row: the trail's chevron (bundle.css `.ed-item__trail > svg`).
+export const SELECT_ROW_CHEVRON = 'icon size-(--d-icon)'
 
 // The open list: a column 2 apart, 4 in, at least 200 and the field wide, 320 at most, on the thick
 // glass at radius 16; it scrolls when the window is short.

@@ -203,6 +203,11 @@ From `app/`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format`; from the
   its reason); `input/`: Input (text and search), InputAction, InputTrigger (the top bar's search);
   `date-time-field/`; `checkbox/`; `radio-group/`; `switch/`; `slider/`; `segmented/`; `chip/`;
   `select/` (`SelectForm` Field / Inline); `capture-field/` (drawn only, the screen listens).
+- Ridisegno 25g: `select/SelectSheet.vue`, the phone's sheet of a list (the Dialog with a RadioGroup;
+  a choice closes it); Select's `sheet` (with its required `title`) opens it from the field, and
+  `SelectForm.Row` is the Kit's phone row (the chevron only, inside a SettingRow `as="label"` with
+  `chosen` under the name: the Settings rows on the phone); `select/SelectValue.vue` is what both
+  triggers show (the name, the short name on the phone, the chevron).
 - Rings beyond the plain `data-ring` (`styles/focus.css`): `field` (the box while its input has the
   focus), `within` (a choice row), `inner` (the input inside them), `inset` (a Segmented option, a
   Select option), `group` (a Segmented whose chosen option has the focus).
@@ -265,7 +270,8 @@ From `app/`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format`; from the
 
 - `components/setting-row/`: SettingRow (a setting's row: name, description, «Modificato», the
   origin line, the control in its slot, beside / under / kept beside by `SettingLayout`; a `label`
-  row for a Switch; locked, «Prossimamente», highlighted, a game's summary; in TV ◀ ▶ choose among
+  row for a Switch or a phone list's Select `Row` (`chosen` under the name); locked, «Prossimamente»,
+  highlighted, a game's summary; in TV ◀ ▶ choose among
   the control's radios and X resets, through a capture keydown on the row (the arrow nav.ts sends a
   roving item, taken only when it chooses) and its `contextmenu` (X)), SettingOrder (an
   ordered choice with its Dialog), Swatches (the accent circles). Drawn only: the screens give the

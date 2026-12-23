@@ -5,11 +5,9 @@
 import { computed, ref } from 'vue'
 import { Folder, Gamepad2, Smartphone } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
-import { Dialog } from '@/design-system/components/dialog'
 import { Field } from '@/design-system/components/field'
 import { List, ListItem, ListItemTrail } from '@/design-system/components/list'
-import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
-import { Select } from '@/design-system/components/select'
+import { Select, SelectSheet } from '@/design-system/components/select'
 
 const props = defineProps<{
   phone: boolean
@@ -27,11 +25,8 @@ const points = [
 const options = computed(() => props.langOptions.map(o => ({ value: o.id, label: o.text })))
 const chosen = computed(() => props.langOptions.find(o => o.id === props.lang)?.text)
 const sheet = ref(false)
-// The choice closes the phone's sheet (Kit Select README: «la scelta chiude il foglio»).
-const choose = (id: string) => {
-  emit('lang', id)
-  sheet.value = false
-}
+// The phone's sheet (SelectSheet) closes itself on the choice.
+const choose = (id: string) => emit('lang', id)
 </script>
 
 <template>
@@ -58,17 +53,13 @@ const choose = (id: string) => {
         @click="sheet = true"
       />
     </List>
-    <Dialog v-model:open="sheet" :title="t('firstRun.welcome.language')">
-      <RadioGroup
-        :model-value="lang"
-        :label="t('firstRun.welcome.language')"
-        @update:model-value="choose"
-      >
-        <RadioGroupItem v-for="o in langOptions" :key="o.id" :value="o.id">{{
-          o.text
-        }}</RadioGroupItem>
-      </RadioGroup>
-    </Dialog>
+    <SelectSheet
+      v-model:open="sheet"
+      :model-value="lang"
+      :title="t('firstRun.welcome.language')"
+      :options="options"
+      @update:model-value="choose"
+    />
   </template>
   <Field
     v-else
