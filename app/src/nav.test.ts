@@ -612,8 +612,8 @@ describe('where a step lands', () => {
     expect(document.activeElement).toBe(reset2)
   })
 
-  /** A column that scrolls: a bar 100 tall marked data-nav-sticky, row 1 scrolled under it (from
-   * 40 to 80), row 2 clear of it. */
+  /** A column 300 tall that scrolls: a bar 100 tall marked data-nav-sticky, row 1 scrolled under
+   * it (from 40 to 80), row 2 clear of it. */
   async function underBar(position: string) {
     part(
       root => useNavScope(root, {}),
@@ -630,6 +630,7 @@ describe('where a step lands', () => {
     await nextTick()
     const el = (id: string) => document.getElementById(id)!
     const at = (id: string, y: number, hh: number) => rects.set(el(id), new DOMRect(0, y, 200, hh))
+    at('box', 0, 300)
     at('bar', 0, 100)
     at('level', 60, 30)
     at('row1', 40, 40)
@@ -666,6 +667,18 @@ describe('where a step lands', () => {
     rects.set(document.getElementById('one')!, new DOMRect(0, 104, 200, 6))
     dispatchNav('up')
     expect(document.activeElement?.id).toBe('level')
+  })
+
+  // Ridisegno 25b: «Effetto schermo» in TV, its cards on two lines, taller than the column.
+  it('a row taller than the room under the bar: only the focused element is brought out', async () => {
+    const box = await underBar('sticky')
+    rects.set(document.getElementById('row1')!, new DOMRect(0, 40, 200, 400))
+    rects.set(document.getElementById('one')!, new DOMRect(0, 150, 200, 20))
+    rects.set(document.getElementById('row2')!, new DOMRect(0, 450, 200, 40))
+    rects.set(document.getElementById('two')!, new DOMRect(0, 454, 200, 20))
+    dispatchNav('up')
+    expect(document.activeElement?.id).toBe('one')
+    expect(box.scrollTop).toBe(200)
   })
 
   it('a bar that scrolls with the page changes nothing', async () => {
