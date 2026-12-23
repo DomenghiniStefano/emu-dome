@@ -47,7 +47,7 @@ describe('focusTabAfterStep', () => {
 })
 
 describe('isTvLaidOut', () => {
-  it('has a TV layout for the library, the settings, the saves, the controls and a game’s details, not for the others', () => {
+  it('has a TV layout for every section, the controls and a game’s details', () => {
     expect(isTvLaidOut('library', false)).toBe(true)
     // Ridisegno 16: the details from any section.
     expect(isTvLaidOut('library', true)).toBe(true)
@@ -55,7 +55,8 @@ describe('isTvLaidOut', () => {
     expect(isTvLaidOut('settings', false)).toBe(true)
     expect(isTvLaidOut('saves', false)).toBe(true)
     expect(isTvLaidOut('controls', false)).toBe(true)
-    expect(isTvLaidOut('cloud', false)).toBe(false)
+    // UX decision 58: Cloud at the TV frame's sizes (r10-y02 -t), no longer the desk's scaled up.
+    expect(isTvLaidOut('cloud', false)).toBe(true)
   })
 })
 

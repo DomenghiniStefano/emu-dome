@@ -194,7 +194,8 @@ before working on any area listed here, and update it in the same commit as a ch
   floors the scale there too. A cycle already saved by the user (a
   Console or Game value of `screens.cycle`) keeps its own first layout. The C09 editor's «Parti da» has no
   «Automatica» start (it starts from the four fixed layouts, composed at the device's `video.scale`).
-- TV mode (#30): Saves, Controls, Cloud and a game's details keep the desk's layout scaled up in TV. Settings in TV
+- TV mode (#30): Saves, Controls, Cloud and a game's details are the desk's screens drawn at the TV sizes (the
+  density's `--d-*` values), not a layout of their own. Settings in TV
   has no «In primo piano» (T01), no search field (Y opens the search everywhere) and no «Mostra solo le impostazioni
   modificate»; a text and the game folders keep the desk's row scaled up; on a row that changes in place ◀ ▶ are
   the row's, so the pages are reached with B (or left from a row that does not take them). A section's own L1 / R1
