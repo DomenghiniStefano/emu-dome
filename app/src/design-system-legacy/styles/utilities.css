@@ -105,7 +105,7 @@
 
 /* Focus inside a frame that draws the ring itself (a cover of the library): the focused control
    drops the global outline (focus-ring-none), or draws a tight 2px ring of its own
-   (focus-ring-tight). !important because the global ring (styles.css, `data-nav`) is unlayered,
+   (focus-ring-tight). !important because the global ring (design-system/styles/focus.css, `data-nav`) is unlayered,
    and an unlayered rule beats every utility whatever its specificity. */
 @utility legacy-focus-ring-none {
   :root[data-nav] &:focus,

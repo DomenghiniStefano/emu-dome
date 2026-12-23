@@ -1,7 +1,8 @@
-/* The document's base: its font and line, the reduced transparency and motion switches, the
-   transparent page over the native game, and the focus ring. The design tokens and their values
-   per theme live in src/design-system/tokens/ (the Kit's, design-system/README.md). Text with no
-   role of its own is the Kit's body. */
+/* The document's base: its font and line, the reduced transparency and motion switches, and the
+   transparent page over the native game. The design tokens and their values per theme live in
+   src/design-system/tokens/ (the Kit's, design-system/README.md), the focus ring in
+   design-system/styles/focus.css. Text with no role of its own is the Kit's body: 400, in TV the
+   book weight 450 (FOUNDATIONS). */
 :root {
   font-family: var(--font-sans);
   font-size: var(--d-body-fs);
@@ -11,6 +12,9 @@
 }
 :root[data-theme='light'] {
   color-scheme: light;
+}
+:root[data-layout='tv'] {
+  font-weight: var(--font-weight-book);
 }
 
 /* «Riduci la trasparenza» (a11y.transp, appearance.ts): glass becomes solid surface and the haze
@@ -73,25 +77,4 @@ html[data-stylus] #app {
     color: inherit;
     cursor: pointer;
   }
-}
-/* Focus ring for controller and keyboard navigation (src/nav.ts sets data-nav on <html>
-   while the user moves without the mouse). The design system's elements (`data-ring`) draw the
-   Kit's ring themselves (design-system/styles/focus.css, with its inset, group and off cases); any
-   other focused element gets the same ring here, so one ring is drawn, never two: `focus-ring` at
-   `ring-width`, set apart by `ring-offset`, in TV 4 and 4. */
-:root[data-nav] :focus:not([data-ring]),
-:root[data-nav] [data-nav-focus]:not([data-ring]) {
-  outline: var(--ring-width) solid var(--focus-ring);
-  outline-offset: var(--ring-offset);
-}
-:root[data-layout='tv'][data-nav] :focus:not([data-ring]),
-:root[data-layout='tv'][data-nav] [data-nav-focus]:not([data-ring]) {
-  outline-width: var(--ring-width-tv);
-  outline-offset: var(--ring-offset-tv);
-}
-/* Without data-nav the user is on the mouse: no browser outline on the element a screen
-   focused by itself (autofocus). Any key press sets data-nav first (App.vue), so Tab still
-   shows the ring above. */
-:root:not([data-nav]) :focus {
-  outline: none;
 }

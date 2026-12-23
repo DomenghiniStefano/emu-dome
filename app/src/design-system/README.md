@@ -45,8 +45,8 @@ design-system/
                      `text-cover-mark`), the haze; `icon` (a Lucide icon's stroke), `touch-target`
                      (the phone's 48 around a control), `glass-thick`, the Button's and the Link's
                      compound looks
-    focus.css        the focus ring on `[data-ring]` while `data-nav` is on <html> (the old design
-                     system's ring in styles.css skips `[data-ring]`)
+    focus.css        the app's one focus ring while `data-nav` is on <html>, at the density's
+                     `--d-ring`; `[data-ring]` moves it inside, around a group or row, or off
     motion.css       a busy spinner three times slower under «reduce motion» (unlayered, to beat the
                      app's own switch in styles.css)
   lib/

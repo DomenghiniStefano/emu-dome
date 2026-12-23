@@ -1117,7 +1117,7 @@ before changing it, and keep it current in the same commit.
   and `back` / `tab` bubble up to the screen when the section returns `false` (or has none), never past a
   scope. A screen that works by steps of its own (the C09 screens editor: the d-pad moves a screen) passes
   `own` to `useNavScope`: it sees every step first while the focus moves in its scope, and returns `false` to
-  leave one to nav.ts. The focus ring (`data-nav` on `<html>`, styles.css) shows only while moving without the
+  leave one to nav.ts. The focus ring (`data-nav` on `<html>`, design-system/styles/focus.css) shows only while moving without the
   mouse.
 - The shell's place is one typed `Route` (`components/shell/route.ts`: section, the game whose details show,
   the arrival a section is opened for), held by App.vue and passed down as props; no module-level «mailbox»
