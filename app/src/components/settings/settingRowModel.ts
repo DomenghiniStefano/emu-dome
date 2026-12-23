@@ -116,6 +116,11 @@ const CARD_PREVIEWS: Record<string, string> = {
   ...Object.fromEntries(
     Object.entries(BUILTIN_BACKGROUNDS).map(([id, bg]) => [`video.surroundSet.${id}`, bg]),
   ),
+  // The presets: two of the cover's colours each (r11 «Preimpostazioni»).
+  'presets.preset.faithful': 'linear-gradient(135deg, var(--cover-1), var(--cover-2))',
+  'presets.preset.performance': 'linear-gradient(135deg, var(--cover-2), var(--cover-3))',
+  'presets.preset.quality': 'linear-gradient(135deg, var(--cover-3), var(--cover-1))',
+  'presets.preset.battery': 'linear-gradient(135deg, var(--cover-1), var(--cover-3))',
 }
 const PREVIEW_HUES = ['#2f5d8a', '#4f6b2e', '#3d6b3a', '#8a3b2f', '#5b3f8c', '#245f7a']
 

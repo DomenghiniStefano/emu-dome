@@ -1002,7 +1002,7 @@
       },
       "presets": {
         "name": "Presets",
-        "summary": "Ready-made setups, export and import"
+        "summary": "Ready-made setups and settings files"
       },
       "bios": {
         "name": "BIOS and firmware",
@@ -2118,7 +2118,7 @@
     "presets": {
       "preset": {
         "name": "Apply a preset",
-        "desc": "Changes several settings at once. You can always change them afterwards or reset them.",
+        "desc": "Changes several settings at once.",
         "option": {
           "faithful": "True to the original",
           "performance": "Maximum performance",
@@ -2127,14 +2127,14 @@
         },
         "optionDesc": {
           "faithful": "Whole pixels, no smoothing, LCD screen effect",
-          "performance": "No effects, no smoothing, no rewind",
-          "quality": "Light smoothing, LCD screen effect, no skipped frames, 3× 3D resolution",
+          "performance": "No effects, no rewind, skips frames when needed",
+          "quality": "High 3D resolution, LCD screen effect",
           "battery": "No effects, no rewind, V-Sync on"
         }
       },
       "export": {
         "name": "Export settings",
-        "desc": "A file to keep as a copy or to share.",
+        "desc": "A file to set aside or to share.",
         "button": "Export…"
       },
       "importset": {

@@ -90,7 +90,7 @@ async function mountHud(banner: boolean) {
   return wrapper
 }
 const settle = () => new Promise(r => setTimeout(r, 0))
-const dialog = () => document.querySelector('[role="alertdialog"]')
+const dialog = () => document.querySelector('[data-slot="ed-dialog"]')
 const focusedText = () => document.activeElement?.textContent?.trim()
 
 describe('E12’s preset confirmation', () => {
