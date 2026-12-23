@@ -53,7 +53,11 @@ const props = defineProps<{
   /** Opened on C02 (the shell's route, read on mount): L07 «Rimappa i pulsanti per questo gioco»
    * for its `game`, or Settings' controller / keyboard rows at «Tutti i giochi» (`keyboard`). */
   arrival: { game: GameFocus | null; keyboard?: boolean } | null
+  /** On the phone, C01's way back to Settings: its words («Impostazioni»); `leave` when used.
+   * There the pages sit in Settings' one scrolling column: they grow, no margins of their own. */
+  settingsBack?: string
 }>()
+const emit = defineEmits<{ leave: [] }>()
 const { t } = useI18n()
 
 const arrival = props.arrival
@@ -133,7 +137,12 @@ useNavSection(root, { tab: stepTabs, back })
 
 <template>
   <div ref="root" class="flex min-h-0 min-w-0 flex-1 flex-col">
-    <NoController v-if="empty" :touch-editable="touchEditable" />
+    <NoController
+      v-if="empty"
+      :touch-editable="touchEditable"
+      :back="props.settingsBack"
+      @back="emit('leave')"
+    />
 
     <ControlsOverview
       v-else-if="view === View.Overview && device"
@@ -142,6 +151,8 @@ useNavSection(root, { tab: stepTabs, back })
       :states="states"
       :global-rows="globalRows"
       :touch-editable="touchEditable"
+      :back="props.settingsBack"
+      @back="emit('leave')"
       @pick="d => (chosen = d)"
       @open="openTab"
     />
@@ -152,6 +163,7 @@ useNavSection(root, { tab: stepTabs, back })
       :width="SectionPageWidth.Wide"
       :title="deviceName(device)"
       :lead="deviceDetail(device)"
+      :grow="props.settingsBack !== undefined"
       :back="t('shell.controls')"
       @back="back"
     >

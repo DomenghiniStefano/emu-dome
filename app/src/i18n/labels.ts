@@ -242,13 +242,6 @@ export function saveOnWhenLabel(ms: number, now = Date.now()): string {
     : t('saves.whenOn.date', { date, time })
 }
 
-/** A quick save slot's date on the quick menu's tiles (G07, G08): short date and time
- * ("11/18/26, 9:30 AM"), as the board's tiles have room for. Saves writes the same save with
- * `saveWhenLabel`: two boards, two formats (still to be brought together (design)). */
-export function slotDateLabel(ms: number): string {
-  return format(ms, { dateStyle: 'short', timeStyle: 'short' })
-}
-
 /** When a setting was last changed, the day alone: «oggi», «ieri», «7 dic». */
 export function changedWhenLabel(ms: number, now = Date.now()): string {
   return dayText(ms, dateContext(now), t)

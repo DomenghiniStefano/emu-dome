@@ -6,12 +6,13 @@
 // (the drop scrim, LibraryDropTarget, covers the page meanwhile); on the phone and in TV the page's
 // shape, nothing to drag. A library that could not be read says so under it.
 import { FilePlus, FolderOpen, Library } from '@lucide/vue'
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { Button, ButtonEmphasis } from '@/design-system/components/button'
 import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-state'
 import { FieldNote, NoteTone } from '@/design-system/components/field'
 import { uiMode } from '@/composables/useUiMode'
+import { tvLibraryAt } from '@/components/library/tv/tvLibraryAt'
 import { EMPTY } from './variants'
 
 const props = defineProps<{
@@ -26,6 +27,9 @@ const emit = defineEmits<{ chooseFolder: []; addFiles: [] }>()
 const { t } = useI18n()
 
 const framed = computed(() => !props.phone && !uiMode.tv)
+// The TV keys' bar names what its buttons do, not a cover's keys (r02 L02 `-t`).
+onMounted(() => (tvLibraryAt.value = 'empty'))
+onBeforeUnmount(() => (tvLibraryAt.value = 'cover'))
 </script>
 
 <template>
