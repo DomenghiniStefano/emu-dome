@@ -338,13 +338,22 @@ impl Library {
         Ok(report)
     }
 
-    /// A folder left `library.folders`: its games leave the library (kept, unlisted), its
-    /// remembered name is forgotten.
-    pub fn unlist_folder(&mut self, folder: &str) -> Result<(), ErrorCode> {
+    /// A folder left `library.folders` (`remaining` is what is left): its games another chosen
+    /// folder still holds move to the deepest of those (#468), the others leave the library
+    /// (kept, unlisted); its remembered name is forgotten.
+    pub fn unlist_folder(&mut self, folder: &str, remaining: &[String]) -> Result<(), ErrorCode> {
         self.ensure_readable()?;
         for game in self.db.games.values_mut() {
             if game.folder.as_deref() == Some(folder) {
-                game.listed = false;
+                // The folders that hold it are nested in one another: the longest is the deepest.
+                let holder = remaining
+                    .iter()
+                    .filter(|f| super::scan::holds(f, &game.path))
+                    .max_by_key(|f| f.len());
+                match holder {
+                    Some(f) => game.folder = Some(f.clone()),
+                    None => game.listed = false,
+                }
             }
         }
         self.db.folder_names.remove(folder);

@@ -229,6 +229,7 @@ pub fn scan_with_documents(
         checked: 0,
         progress,
         documents,
+        roots: &input.folders,
     };
     let mut unreachable = Vec::new();
     let mut reachable = Vec::new();
@@ -308,6 +309,18 @@ pub fn scan_with_documents(
         cache,
         skipped,
         unavailable,
+    }
+}
+
+/// Whether the library folder `folder` (a path or a picked tree) holds the game file `path`.
+/// shortcut: a tree holds only its own documents (`<tree URI>/document/<id>`): a tree picked
+/// inside another lists the same file under another URI, and document ids are the provider's own,
+/// so whether two trees nest is not known; upgrade if a provider-independent way to tell appears.
+pub fn holds(folder: &str, path: &str) -> bool {
+    if folder.starts_with("content://") {
+        in_tree(path, folder)
+    } else {
+        Path::new(path).starts_with(folder)
     }
 }
 
@@ -392,6 +405,8 @@ struct Walker<'a> {
     checked: usize,
     progress: &'a mut dyn FnMut(usize, usize),
     documents: &'a dyn Documents,
+    /// The chosen folders ([`ScanInput::folders`]): one inside another is walked as its own.
+    roots: &'a [PathBuf],
 }
 
 impl Walker<'_> {
@@ -413,6 +428,11 @@ impl Walker<'_> {
             .collect();
         paths.sort();
         for (path, is_dir) in paths {
+            // A chosen folder inside this one is walked as its own: a game belongs to the
+            // deepest chosen folder that holds it (#468).
+            if is_dir && self.roots.contains(&path) {
+                continue;
+            }
             if is_dir {
                 self.walk(&path, root);
             } else {
