@@ -58,7 +58,7 @@ describe('CloseUnsavedDialog', () => {
   })
 
   it('says the progress will not be saved when the saves could not be read', async () => {
-    expect(await bodyFor('unknown')).toBe('Your latest progress will not be saved.')
+    expect(await bodyFor('unknown')).toBe('The progress since your last save is lost.')
   })
 
   it('is in Italian too', async () => {
