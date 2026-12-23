@@ -177,8 +177,8 @@
     "more": "More actions",
     "moreFor": "More actions for {title}",
     "toast": {
-      "separated": "“{title}” is now separate from its group.",
-      "regrouped": "Automatic grouping restored for “{title}”."
+      "separated": "“{title}” is now separate from its group",
+      "regrouped": "Automatic grouping restored for “{title}”"
     },
     "menu": {
       "cover": "Choose the cover…",
@@ -275,7 +275,7 @@
     },
     "controls": {
       "title": "Controls",
-      "turbo": "Repeated press (turbo)"
+      "turbo": "Rapid fire (turbo)"
     },
     "cloud": {
       "synced": "Saves on Google Drive",
@@ -292,14 +292,14 @@
       "send": "Send now",
       "choose": "Choose",
       "openCloud": "Open Cloud",
-      "syncedNow": "The saves of {title} are safe."
+      "syncedNow": "Saves of {title} synced"
     },
     "drive": {
-      "title": "In the cloud",
-      "onDrive": "The game is in the cloud too",
-      "notOnDrive": "The game is not in the cloud",
+      "title": "On Google Drive",
+      "onDrive": "The game is on Google Drive too",
+      "notOnDrive": "The game isn’t on Google Drive",
       "devices": "Also on {devices}",
-      "unknown": "Open Cloud to see whether the game is in the cloud"
+      "unknown": "Open Cloud to see whether the game is on Google Drive"
     },
     "files": {
       "looksTitle": "How it looks",
@@ -356,12 +356,12 @@
     },
     "browser": {
       "done": "You’re signed in. You can close this page and go back to EmuDome.",
-      "failed": "Signing in didn’t work. Go back to EmuDome and try again."
+      "failed": "Signing in failed. Go back to EmuDome and try again."
     },
     "folder": {
       "title": "Choose the Google Drive folder",
       "looking": "Looking for EmuDome’s folders on Google Drive…",
-      "found": "Your Google Drive already has folders of EmuDome. Choose the one to keep your saves in.",
+      "found": "Your Google Drive already has EmuDome folders. Choose the one to keep your saves in.",
       "list": "EmuDome’s folders on Google Drive",
       "devices": "Used by {names}",
       "noDevices": "No device has used it yet",
@@ -372,19 +372,19 @@
       "create": "Create the folder",
       "later": "Later",
       "use": "Use this folder",
-      "label": "Folder on Drive",
+      "label": "Folder on Google Drive",
       "rename": "Rename",
-      "open": "Open in Drive",
+      "open": "Open in Google Drive",
       "renameTitle": "Rename the folder",
       "cancel": "Cancel",
       "renameDo": "Rename",
       "change": "Change",
       "changeTitle": "Change the Google Drive folder",
-      "changeText": "Pick another EmuDome folder or create a new one. Nothing is deleted: the previous folder stays on Drive as it is, and from now on EmuDome syncs with the new one.",
+      "changeText": "Pick another EmuDome folder or create a new one. Nothing is deleted: the previous folder stays on Google Drive as it is, and from now on EmuDome syncs with the new one.",
       "inUse": "In use",
-      "renamed": "The folder is now called “{name}”.",
+      "renamed": "The folder is now called “{name}”",
       "hidden": "hidden",
-      "renamedHidden": "The folder was renamed."
+      "renamedHidden": "Folder renamed"
     },
     "page": {
       "account": "Google account connected"
@@ -459,12 +459,12 @@
       "uploadTo": "Upload to Google Drive",
       "download": "Download",
       "more": "More actions",
-      "remove": "Remove from the cloud",
-      "uploaded": "{title} is on Google Drive.",
-      "downloaded": "{title} is in your library.",
-      "removed": "{title} was taken off Google Drive: it’s in your Drive’s trash.",
+      "remove": "Remove from Google Drive",
+      "uploaded": "{title} is on Google Drive",
+      "downloaded": "{title} is in your library",
+      "removed": "{title} is in your Google Drive trash",
       "loading": "Reading the games on Google Drive…",
-      "failed": "The games on Google Drive couldn’t be read",
+      "failed": "The games on Google Drive can’t be read",
       "place": {
         "both": "On both",
         "here": "Only here",
@@ -472,7 +472,7 @@
         "conflict": "Two versions"
       },
       "refresh": "Refresh",
-      "search": "Search a game",
+      "search": "Search for a game",
       "noMatch": {
         "title": "No game matches",
         "text": "Change the search or turn a console off."
@@ -481,10 +481,10 @@
         "title": "No games yet",
         "text": "Add a folder in the library: the games show up here, and you can upload them to Google Drive."
       },
-      "refreshed": "Games list refreshed.",
+      "refreshed": "Games list refreshed",
       "stopped": {
-        "upload": "Upload of {title} stopped: nothing was left on Google Drive.",
-        "download": "Download of {title} stopped: nothing was left on this device.",
+        "upload": "Upload of {title} stopped: nothing was left on Google Drive",
+        "download": "Download of {title} stopped: nothing was left on this device",
         "remove": "{title} is still on Google Drive. Try again."
       }
     },
@@ -528,8 +528,8 @@
       "cancel": "Cancel",
       "play": "Play anyway",
       "wait": "Wait",
-      "olderTitle": "Drive has older saves",
-      "olderText": "{device} closed the game {when} but could not upload its saves. Open EmuDome on that device with a connection and the saves will arrive."
+      "olderTitle": "Google Drive has older saves",
+      "olderText": "{device} closed the game {when} but couldn’t upload its saves. Open EmuDome on that device with a connection and the saves will arrive."
     },
     "launchWait": {
       "closing": "{device} is uploading the saves. The game starts as soon as they arrive.",
@@ -540,25 +540,25 @@
     "pushBar": {
       "sending": "Sending the saves to Google Drive · you can go on",
       "sendingAmount": "Sending the saves to Google Drive · {done} of {total}",
-      "done": "Saves on Drive",
+      "done": "Saves on Google Drive",
       "doneText": "{title} · you can go on on another device",
       "failed": "Saves not uploaded",
-      "retry": "Retry",
+      "retry": "Try again",
       "reason": {
-        "offline": "No connection. Press Retry once you are back online.",
-        "timedOut": "Google Drive is not answering. Press Retry in a moment.",
-        "quotaFull": "Your Drive is full. Free some space, then press Retry.",
+        "offline": "No connection. Press “Try again” once you’re back online.",
+        "timedOut": "Google Drive isn’t answering. Press “Try again” in a moment.",
+        "quotaFull": "Your Google Drive is full. Free up space, then press “Try again”.",
         "signedOut": "Your Google Drive access expired. Sign in again from the Cloud section."
       }
     },
     "notice": {
       "pushing": "Uploading the saves of {title}",
       "failed": "Saves of {title} not uploaded",
-      "failedOther": "Open EmuDome and press Retry.",
-      "retry": "Retry"
+      "failedOther": "Open EmuDome and press “Try again”.",
+      "retry": "Try again"
     },
     "pull": {
-      "checking": "Checking your saves on Drive…",
+      "checking": "Checking your saves on Google Drive…",
       "text": "Downloading the newest saves",
       "skip": "Play without waiting",
       "skipped": "Starting with this device’s saves…"
@@ -576,15 +576,15 @@
       "pushing": "Sending the saves of {title}",
       "syncing": "Syncing with Google Drive",
       "syncingGame": "Syncing {title}",
-      "uploading": "Uploading {title} to Drive",
+      "uploading": "Uploading {title} to Google Drive",
       "downloading": "Downloading {title}",
       "cancel": "Cancel",
       "step": "{step} of {steps} games",
       "percent": "{percent}%"
     },
     "sync": {
-      "done": "Saves synced with Google Drive.",
-      "stopped": "Sync stopped: what already went through stays, the rest goes next time."
+      "done": "Saves synced with Google Drive",
+      "stopped": "Sync stopped: what already went through stays, the rest goes next time"
     },
     "sheet": {
       "title": "Saves on Google Drive",
@@ -2658,7 +2658,7 @@
       "open": "Open the lid"
     },
     "starting": "Starting",
-    "startFailed": "Can’t start “{title}”",
+    "startFailed": "“{title}” won’t start",
     "untitledGame": "this game",
     "gotIt": "Got it",
     "hintEsc": "Esc",
@@ -2693,7 +2693,7 @@
       "title": "Close without saving?",
       "textResume": "You will resume from your most recent save, made {when}.",
       "textNone": "You have no saves: the game starts from the beginning.",
-      "textUnknown": "Your latest progress will not be saved.",
+      "textUnknown": "The progress since your last save is lost.",
       "save": "Save and close",
       "discard": "Close without saving"
     }
@@ -2992,10 +2992,10 @@
       "load": "Load from the quick slot",
       "next_slot": "Next slot",
       "prev_slot": "Previous slot",
-      "ff_hold": "Fast forward while you hold it",
-      "ff_toggle": "Fast forward: on and off",
-      "slow": "Slow motion: on and off",
-      "fps": "Show frames per second",
+      "ff_hold": "Fast (hold)",
+      "ff_toggle": "Fast: on and off",
+      "slow": "Slow: on and off",
+      "fps": "Show FPS",
       "pause": "Pause without the menu",
       "rewind": "Rewind while you hold it",
       "screenshot": "Take screenshot",
@@ -3009,9 +3009,9 @@
       "save": "Save to the quick slot",
       "load": "Load from the quick slot",
       "slot": "Change slot",
-      "ff_hold": "Fast forward (hold)",
-      "ff_toggle": "Fast forward on/off",
-      "slow": "Slow motion",
+      "ff_hold": "Fast (hold)",
+      "ff_toggle": "Fast (on and off)",
+      "slow": "Slow",
       "rewind": "Rewind (hold)",
       "pause": "Pause",
       "screenshot": "Take screenshot",
@@ -3493,8 +3493,8 @@
   },
   "about": {
     "reading": "Reading…",
-    "noNews": "There is nothing new to show",
-    "newsFailed": "The release notes could not be read",
+    "noNews": "Nothing new",
+    "newsFailed": "The release notes can’t be read",
     "licences": {
       "title": "Open source licences",
       "intro": "EmuDome is free software under the GNU GPL, version 3 or later. The emulation engines and the other components keep their own licences.",
@@ -3630,8 +3630,8 @@
       "versions": "No versions | {n} version | {n} versions",
       "remote": "On Google Drive · {size}",
       "folderMissing": "Folder not reachable",
-      "fileMissing": "The game's file is not there any more. Connect the disk again or add its folder again.",
-      "continueOpen": "{name}: open the game's details",
+      "fileMissing": "The game file is no longer there. Reconnect the drive or add its folder again.",
+      "continueOpen": "{name}: open the details",
       "from": "Resumes from: {from}",
       "back": "Library",
       "favAdd": "Add to favourites",
