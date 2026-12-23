@@ -107,6 +107,10 @@ export const settingDescVariants = cva(
 // The value under the name in a game's summary (`ed-setting__value`): `body`, whole.
 export const SETTING_VALUE =
   'm-0 text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-ink'
+// Ridisegno 25g: the chosen option under the name of a row that opens the phone's sheet (Kit
+// Select «Telefono», `ed-item__sub`): `caption` in `ink-muted`, cut with an ellipsis.
+export const SETTING_CHOSEN =
+  'm-0 truncate text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
 // The lock and why, side by side: the reason wraps beside the icon, never under it.
 export const SETTING_LOCK = 'icon size-(--d-icon) flex-none'
 export const SETTING_REASON = 'min-w-0 flex-1'

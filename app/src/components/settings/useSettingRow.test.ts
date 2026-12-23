@@ -313,25 +313,33 @@ describe('useSettingRow', () => {
       kind: {
         type: 'choice',
         style: 'cards',
-        options: ['black', 'cover', 'blur'],
+        options: ['black', 'cover', 'blur', 'builtin'],
         moreAtRuntime: false,
       },
       default: 'black',
       hiddenOptions: ['cover'],
     })
     const { row } = setup(surround)
+    // An option with no words of its own has an empty description (Screens r11: only «Sfondo
+    // pronto» has one).
     expect(row.options.value).toEqual([
       {
         id: 'black',
         text: t('settings.video.surround.option.black'),
-        desc: t('settings.video.surround.optionDesc.black'),
+        desc: '',
         notYet: false,
       },
       {
         id: 'blur',
         text: t('settings.video.surround.option.blur'),
-        desc: t('settings.video.surround.optionDesc.blur'),
+        desc: '',
         notYet: true,
+      },
+      {
+        id: 'builtin',
+        text: t('settings.video.surround.option.builtin'),
+        desc: t('settings.video.surround.optionDesc.builtin'),
+        notYet: false,
       },
     ])
   })

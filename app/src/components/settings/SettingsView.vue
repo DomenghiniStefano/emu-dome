@@ -460,13 +460,14 @@ watchEffect(() => {
     <!-- Desk and TV: the categories beside the page, each column scrolling by itself (r11
          «Impostazioni» -d, -t). The phone: one column, the list or a page, scrolling as one. -->
     <!-- Desk: `ed-page--wide`, the categories and the page capped at 1152 together (bundle.css
-         1153-1154); TV takes the whole width (1156), its top 40 (1420, `--d-shell-top`). -->
+         1153-1154), centred in a wider window (Ridisegno 25g, the owner's choice); TV takes the
+         whole width (1156), its top 40 (1420, `--d-shell-top`). -->
     <main
       ref="mainBox"
       :aria-labelledby="oneColumn ? undefined : titleId"
       :class="
         oneColumn
-          ? 'flex min-h-0 flex-1 flex-col overflow-y-auto px-(--d-page-x) pt-(--d-page-top) pb-(--d-page-bottom)'
+          ? 'flex min-h-0 flex-1 flex-col overflow-y-auto scroll-pt-(--d-page-scroll-t) scroll-pb-(--d-page-scroll-b) px-(--d-page-x) pt-(--d-page-top) pb-(--d-page-bottom)'
           : 'flex min-h-0 flex-1 overflow-hidden px-(--d-page-x) pt-(--d-shell-top)'
       "
     >
@@ -474,7 +475,7 @@ watchEffect(() => {
         :class="
           oneColumn
             ? 'flex shrink-0 flex-col gap-(--d-block-gap) *:shrink-0'
-            : 'grid h-full min-h-0 w-full max-w-6xl grid-cols-sidenav gap-6 tv:max-w-none tv:grid-cols-sidenav-tv tv:gap-sidenav-gap-tv'
+            : 'mx-auto grid h-full min-h-0 w-full max-w-6xl grid-cols-sidenav gap-6 tv:max-w-none tv:grid-cols-sidenav-tv tv:gap-sidenav-gap-tv'
         "
       >
         <SideNav
@@ -523,7 +524,7 @@ watchEffect(() => {
           :class="
             oneColumn
               ? 'flex flex-col gap-(--d-block-gap)'
-              : 'flex h-full min-h-0 min-w-0 flex-col overflow-y-auto pb-(--d-page-bottom)'
+              : 'flex h-full min-h-0 min-w-0 flex-col overflow-y-auto scroll-pt-(--d-page-scroll-t) scroll-pb-(--d-page-scroll-b) pb-(--d-page-bottom)'
           "
         >
           <StoragePage v-if="page === SPACE && !searching" @close="closeSpace" />

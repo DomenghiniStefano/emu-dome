@@ -33,7 +33,13 @@ const runningIn = (what: FolderImport): ImportAction | null =>
 const emit = defineEmits<{ pick: [what: FolderImport]; import: [what: FolderImport] }>()
 const { t } = useI18n()
 
-const covers = computed(() => readyCovers(library.games).map(g => ({ id: g.id, ...coverOf(g) })))
+const covers = computed(() =>
+  readyCovers(library.games).map(g => ({
+    id: g.id,
+    ...coverOf(g),
+    console: t(`consoleShort.${g.console}`),
+  })),
+)
 const count = computed(() => library.games.length)
 </script>
 
@@ -52,6 +58,7 @@ const count = computed(() => library.games.length)
       :color="c.color"
       :src="c.src"
       :icon="c.icon"
+      :console="c.console"
       :size="CoverSize.Small"
     />
   </div>

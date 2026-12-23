@@ -20,6 +20,10 @@ defineProps<{
   loading?: boolean
   /** The ids that say which row the button is of (several rows have the same words on it). */
   describedby?: string
+  /** A row beside its name on the phone too (Screens r11 «Effetti schermo» -p): the chosen file's
+   * name goes in the button in place of its words, cut to its width, whole on hover; no line
+   * before it. */
+  inButton?: string
 }>()
 const emit = defineEmits<{ choose: [] }>()
 const { t } = useI18n()
@@ -27,7 +31,7 @@ const { t } = useI18n()
 
 <template>
   <span
-    v-if="fileState"
+    v-if="fileState && inButton === undefined"
     class="min-w-0 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal wrap-anywhere text-ink-muted tv:font-medium"
     >{{ fileState }}</span
   >
@@ -37,10 +41,12 @@ const { t } = useI18n()
     :icon="icon"
     :disabled="disabled || notYet"
     :busy="loading"
-    :title="notYet ? t('settingsUi.notYet') : undefined"
+    :title="notYet ? t('settingsUi.notYet') : inButton || undefined"
+    :shrink="inButton !== undefined"
     :aria-describedby="describedby"
     @click="emit('choose')"
   >
-    {{ text }}
+    <span v-if="inButton" class="truncate">{{ inButton }}</span>
+    <template v-else>{{ text }}</template>
   </Button>
 </template>

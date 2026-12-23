@@ -10,7 +10,8 @@
 // - each folder that cannot be reached (E01: gone or disconnected, its read permission taken back,
 //   or a folder Android no longer lets EmuDome read, `blocked`), its games staying listed: «Scegli
 //   un’altra cartella…» (or «Scegli di nuovo la cartella»), and for `blocked` «Scegli i file»; a
-//   folder that may be on a drive (`unreachable`) adds «Ricollega il disco…» (#138).
+//   folder that may be on a drive (`unreachable`) adds «Ricollega il disco…» (#138), on the phone
+//   «Rimetti la scheda SD e riapri EmuDome.» (a picked folder's state changes at a scan, at start).
 // A folder's name follows streamer mode.
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
@@ -135,7 +136,9 @@ const replacing = (f: UnreachableFolder) =>
         >
           {{ folderText(item.folder)
           }}<template v-if="item.folder.access === 'unreachable'"
-            ><br />{{ t('library.unreachable.hint') }}</template
+            ><br />{{
+              t(phone ? 'library.unreachable.hintPhone' : 'library.unreachable.hint')
+            }}</template
           >
           <template #actions>
             <Button

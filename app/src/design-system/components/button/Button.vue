@@ -10,6 +10,7 @@
 //   it: the filters, the unread notifications); `label` then says the number too («Ordina e
 //   filtra: 2 filtri accesi»). Not square: an ordinary button.
 // - `block`: the whole width of its container (the phone's large High).
+// - `shrink`: it may get narrower than its words; a `truncate` span in the slot cuts them.
 // - `busy`: the action it started is running. Width and colour stay, label and icon go transparent
 //   under a turning wheel (the name stays for a screen reader), `aria-busy`; a press is dropped,
 //   never queued, and it stays focused.
@@ -54,6 +55,8 @@ const props = withDefaults(
     count?: number
     /** The whole width of its container. */
     block?: boolean
+    /** Narrower than its words when its container is (a `truncate` span in the slot). */
+    shrink?: boolean
     /** An icon alone: the keys that do the same, in its tooltip (with `aria-keyshortcuts`). */
     shortcut?: string[]
     busy?: boolean
@@ -100,7 +103,7 @@ function guard(e: MouseEvent) {
     :aria-disabled="disabled ? 'true' : undefined"
     :aria-busy="busy ? 'true' : undefined"
     v-bind="bound"
-    :class="cn(buttonVariants({ emphasis, tone, size, iconOnly, block }), props.class)"
+    :class="cn(buttonVariants({ emphasis, tone, size, iconOnly, block, shrink }), props.class)"
     @click.capture="guard"
     v-on="listeners"
   >
@@ -111,7 +114,7 @@ function guard(e: MouseEvent) {
       :class="hidden"
       aria-hidden="true"
     />
-    <span v-if="!labelled" :class="cn(BUTTON_LABEL, hidden)"><slot /></span>
+    <span v-if="!labelled" :class="cn(BUTTON_LABEL, shrink && 'min-w-0', hidden)"><slot /></span>
     <LoaderCircle
       v-if="busy"
       data-spinner

@@ -102,4 +102,14 @@ describe('Button states', () => {
     expect(el.getAttribute('aria-label')).toBe('Notifications: 3 unread')
     expect(el.querySelector('[data-slot="ed-badge"]')?.textContent).toBe('3')
   })
+
+  it('shrink: it may get narrower than its words, and so may its label', () => {
+    const w = track(mount(Button, { props: { shrink: true }, slots: { default: 'crt.slangp' } }))
+    const el = w.get('button').element
+    expect(el.className).toContain('min-w-0')
+    expect(el.className).not.toContain('flex-none')
+    expect(el.firstElementChild!.className).toContain('min-w-0')
+    const plain = track(mount(Button, { slots: { default: 'Save' } })).get('button').element
+    expect(plain.className).toContain('flex-none')
+  })
 })

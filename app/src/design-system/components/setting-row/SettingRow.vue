@@ -18,6 +18,8 @@
 //   the name in `ink-muted`, the control at `opacity-muted`.
 // - `soon`: not there yet: «Prossimamente», name, description and control at `opacity-disabled`.
 // - `badge`: a Badge after the name («Solo su questo dispositivo»).
+// - `chosen`: the chosen option under the name, muted, on the phone's row that opens a list's
+//   sheet (`as="label"`, its control a Select `Row`: the chevron at the right; Kit Select «Telefono»).
 // - `value` (a game's summary): the game's own value under the name, `origin` the level above's
 //   («Per tutti i giochi: Attivo»), and with `resetTo` the icon alone to go back to it.
 // - `highlighted`: the arrival from a search, the ring on the whole row.
@@ -46,6 +48,7 @@ import { cn } from '@/design-system/lib/cn'
 import { useDsTexts } from '@/design-system/lib/texts'
 import { neighbour } from './settingRow'
 import {
+  SETTING_CHOSEN,
   SETTING_LOCK,
   SETTING_REASON,
   SETTING_VALUE,
@@ -76,6 +79,9 @@ const props = withDefaults(
     badge?: string
     /** A game's summary: its own value under the name. */
     value?: string
+    /** Ridisegno 25g: the chosen option under the name, muted, on the phone's row that opens the
+     * sheet of a list (Kit Select «Telefono»: the control is the chevron at the right). */
+    chosen?: string
     /** A summary's line under the value: the level above's value. */
     origin?: string
     highlighted?: boolean
@@ -98,6 +104,7 @@ const id = useId()
 const ids = {
   title: `${id}-title`,
   mark: `${id}-mark`,
+  chosen: `${id}-chosen`,
   soon: `${id}-soon`,
   desc: `${id}-desc`,
   origin: `${id}-origin`,
@@ -132,6 +139,7 @@ const originShown = computed(
 const describedby = computed(
   () =>
     [
+      props.chosen !== undefined && ids.chosen,
       props.modified && !summary.value && ids.mark,
       props.soon && ids.soon,
       props.desc && ids.desc,
@@ -295,6 +303,14 @@ function stepChoice(dir: -1 | 1): boolean {
         <Badge v-if="soon" :id="ids.soon" :class="SETTING_BADGE">{{ texts.bindSoon }}</Badge>
         <Badge v-if="badge" :class="SETTING_BADGE">{{ badge }}</Badge>
       </div>
+      <p
+        v-if="chosen !== undefined"
+        :id="ids.chosen"
+        data-slot="ed-setting__chosen"
+        :class="SETTING_CHOSEN"
+      >
+        {{ chosen }}
+      </p>
       <p v-if="summary" data-slot="ed-setting__value" :class="SETTING_VALUE">{{ value }}</p>
       <p
         v-if="desc"

@@ -84,7 +84,7 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
 /** A row's height for the first track's width, before any row is measured. */
 export type RowEstimate = (track: number) => number
 
-/** A cover tile's: the 2:3 cover and the text under it. */
+/** A cover tile's: the 4:5 cover and the text under it. */
 const coverRowEstimate: RowEstimate = track => track * COVER_ASPECT + TEXT_ESTIMATE
 
 export function useCoverWindow(

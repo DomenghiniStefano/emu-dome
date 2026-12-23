@@ -282,6 +282,62 @@ fn the_slots_and_the_resume_choice_saved_as_segments_are_read_as_a_list() {
     }
 }
 
+/// Ridisegno 25g: the speeds became a slider with marks and «Interfaccia» cards: the form only,
+/// the same options, defaults and stored values.
+#[test]
+fn the_speeds_and_the_interface_keep_their_options_in_their_new_form() {
+    let dir = TestDir::new("speeds-to-marks");
+    dir.write(
+        "synced/global.json",
+        r#"{ "$schema": 5, "speed.ffval": "max", "speed.slow": "0.25" }"#,
+    );
+    let mut s = settings(&dir);
+    s.set("general.ui", &Scope::Global, Value::Text("tv".to_owned()))
+        .unwrap();
+    for (key, stored, style, options, default) in [
+        (
+            "speed.ffval",
+            "max",
+            ChoiceStyle::Marks,
+            &["2", "3", "4", "max"][..],
+            "4",
+        ),
+        (
+            "speed.slow",
+            "0.25",
+            ChoiceStyle::Marks,
+            &["0.25", "0.5", "0.75"][..],
+            "0.5",
+        ),
+        (
+            "general.ui",
+            "tv",
+            ChoiceStyle::Cards,
+            &["auto", "desktop", "tv"][..],
+            "auto",
+        ),
+    ] {
+        assert_eq!(
+            value_of(&mut s, key, &Scope::Global),
+            (Some(Value::Text(stored.to_owned())), Level::Global)
+        );
+        let e = entry(key).unwrap();
+        assert_eq!(
+            e.default_for(Device::Desktop, None),
+            Some(Value::Text(default.to_owned()))
+        );
+        let Kind::Choice {
+            style: shown,
+            options: offered,
+            ..
+        } = e.kind
+        else {
+            panic!("{key} is a choice");
+        };
+        assert_eq!((shown, offered), (style, options));
+    }
+}
+
 #[test]
 fn a_synced_value_set_back_to_its_default_leaves_the_file_with_the_others() {
     let dir = TestDir::new("eq-below-synced");
@@ -1831,6 +1887,8 @@ fn synonyms_point_at_entries_and_reach_the_schema() {
     }
     assert!(super::synonyms("bios.bds7").contains(&"firmware"));
     assert!(super::synonyms("video.vsync").contains(&"tearing"));
+    // Its name lost «(V-Sync)» (Ridisegno 25b): the search still finds it by that word.
+    assert!(super::synonyms("video.vsync").contains(&"vsync"));
     assert!(super::synonyms("video.fps").is_empty());
     let schema = super::schema(Device::Desktop);
     let vsync = schema.entries.iter().find(|e| e.key == "video.vsync");

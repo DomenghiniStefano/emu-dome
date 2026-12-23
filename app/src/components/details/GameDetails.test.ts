@@ -30,7 +30,7 @@ vi.mock('./useResumePoint', () => ({
 }))
 const rows = ref<{ key: string }[]>([])
 vi.mock('./useGameOverrides', () => ({
-  useGameOverrides: () => ({ rows, resetAll: fake.resetAll, reset: vi.fn() }),
+  useGameOverrides: () => ({ rows, pointer: ref(null), resetAll: fake.resetAll, reset: vi.fn() }),
 }))
 
 /** DetailsSettings' stand-in: its «Ripristina tutte» button, which the confirm takes away. */

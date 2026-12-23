@@ -254,6 +254,25 @@
         "nds",
         "3ds"
       ],
+      "key": "video.vsync",
+      "kind": "toggle",
+      "levels": [
+        "global",
+        "console",
+        "game",
+        "session"
+      ],
+      "options": [],
+      "page": "video"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
       "key": "video.portrait",
       "kind": "choice",
       "levels": [
@@ -307,25 +326,6 @@
         "accelerated",
         "compatible"
       ],
-      "page": "video"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "video.vsync",
-      "kind": "toggle",
-      "levels": [
-        "global",
-        "console",
-        "game",
-        "session"
-      ],
-      "options": [],
       "page": "video"
     },
     {
@@ -434,6 +434,22 @@
         "nds",
         "3ds"
       ],
+      "key": "fx.fxfile",
+      "kind": "file",
+      "levels": [
+        "global"
+      ],
+      "options": [],
+      "page": "fx"
+    },
+    {
+      "consoles": [
+        "gb",
+        "gbc",
+        "gba",
+        "nds",
+        "3ds"
+      ],
       "key": "fx.fxint",
       "kind": "slider",
       "levels": [
@@ -460,22 +476,6 @@
         "console",
         "game",
         "session"
-      ],
-      "options": [],
-      "page": "fx"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
-        "gba",
-        "nds",
-        "3ds"
-      ],
-      "key": "fx.fxfile",
-      "kind": "file",
-      "levels": [
-        "global"
       ],
       "options": [],
       "page": "fx"
@@ -3604,6 +3604,10 @@
     },
     {
       "id": "layout",
+      "page": "touch"
+    },
+    {
+      "id": "response",
       "page": "touch"
     },
     {
