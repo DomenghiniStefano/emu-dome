@@ -35,9 +35,10 @@ export const CONTINUE_SHOT_ICON = 'icon size-(--d-icon)'
 /** The body's parts sit in the card's grid. */
 export const CONTINUE_BODY = 'contents'
 /** The name, `subhead` 500 on two lines (the scene's `heading`, the list's `body`; TV `label` on
- * one); its link covers the whole card. */
+ * one); its link covers the whole card. 2 from the top in TV too (bundle.css 1536; 1689 sets the
+ * sides only). */
 export const continueTitleVariants = cva(
-  'col-start-2 row-start-1 m-0 line-clamp-2 pt-0.5 text-(length:--d-subhead-fs) leading-(--d-subhead-lh) font-medium tv:line-clamp-1 tv:px-(--d-continue-x) tv:pt-0 tv:text-(length:--text-label-tv) tv:leading-(--text-label-tv--line-height) in-continue-lead:text-(length:--text-heading) in-continue-lead:leading-(--text-heading--line-height) in-continue-rest:pt-0 in-continue-rest:text-(length:--text-body) in-continue-rest:leading-(--text-body--line-height)',
+  'col-start-2 row-start-1 m-0 line-clamp-2 pt-0.5 text-(length:--d-subhead-fs) leading-(--d-subhead-lh) font-medium tv:line-clamp-1 tv:px-(--d-continue-x) tv:text-(length:--text-label-tv) tv:leading-(--text-label-tv--line-height) in-continue-lead:text-(length:--text-heading) in-continue-lead:leading-(--text-heading--line-height) in-continue-rest:pt-0 in-continue-rest:text-(length:--text-body) in-continue-rest:leading-(--text-body--line-height)',
   {
     variants: { missing: { true: 'text-ink-muted', false: '' } },
     defaultVariants: { missing: false },
