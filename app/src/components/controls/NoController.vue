@@ -14,7 +14,11 @@ import { SectionPage, SectionPageWidth } from '@/design-system/components/sectio
 defineProps<{
   /** The touch controls can be edited on this device: their row under the EmptyState. */
   touchEditable: boolean
+  /** The way back's words on the phone («Impostazioni», r09-e05-nessun-controller-p), where the
+   * page sits in Settings' scrolling column: it grows, no margins of its own. */
+  back?: string
 }>()
+defineEmits<{ back: [] }>()
 const { t } = useI18n()
 const jump = useShellJump()
 </script>
@@ -25,6 +29,9 @@ const jump = useShellJump()
     :width="SectionPageWidth.Wide"
     :title="t('shell.controls')"
     :lead="t('controls.lead.pad')"
+    :grow="back !== undefined"
+    :back="back"
+    @back="$emit('back')"
   >
     <EmptyState
       :shape="EmptyStateShape.Page"

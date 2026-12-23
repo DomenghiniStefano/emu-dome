@@ -53,8 +53,12 @@ const props = defineProps<{
   globalRows: Record<string, SettingRow>
   /** The touch controls can be edited on this device (Settings' `touch.tedit` row is open). */
   touchEditable: boolean
+  /** The way back's words on the phone («Impostazioni», r09-c01-panoramica-del-controller-p),
+   * where the page sits in Settings' scrolling column: it grows, no margins of its own. */
+  back?: string
 }>()
 const emit = defineEmits<{
+  back: []
   pick: [DeviceId]
   /** Go one step down: C02 remap, C03 shortcuts, C04 sticks. */
   open: [ControlsTab]
@@ -135,7 +139,15 @@ const sticksSub = computed(() =>
 </script>
 
 <template>
-  <SectionPage as="div" :width="SectionPageWidth.Wide" :title="t('shell.controls')" :lead="lead">
+  <SectionPage
+    as="div"
+    :width="SectionPageWidth.Wide"
+    :title="t('shell.controls')"
+    :lead="lead"
+    :grow="back !== undefined"
+    :back="back"
+    @back="emit('back')"
+  >
     <ChoiceGroup
       :model-value="chosenValue"
       :aria-label="pads.length > 0 ? t('controls.devices') : t('controls.devicesKeyboard')"

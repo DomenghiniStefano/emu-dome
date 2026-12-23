@@ -198,9 +198,9 @@ watch(
  * the bell's sheet (frame r13-x03-p), no longer a page in the sections' room.
  */
 const lit = computed<Section | null>(() => (searchState.open ? null : sectionOf(section.value)))
-/** The phone's bar: the place's title; on «Controller e tastiera» the way back to Settings. */
-const title = computed(() => t(`shell.${section.value}`))
-const back = computed(() => (section.value === 'controls' ? t('shell.settings') : undefined))
+/** The phone's bar: the section's title. «Controller e tastiera» is a page of Settings: the bar
+ * says «Impostazioni», the page draws its way back and its title (r09-c01-p, r09-c02-p). */
+const title = computed(() => t(`shell.${sectionOf(section.value)}`))
 
 /** A move: the place left goes onto the trail (route.ts `moved`). */
 function go(to: Route) {
@@ -253,11 +253,9 @@ const hints = computed(() =>
       class="min-h-0 flex-1"
       :style="hazeStyle"
       :title="title"
-      :back="back"
       :device="device"
       :rail="rail"
       :game="details !== null"
-      @back="up('settings')"
     >
       <template #nav>
         <Navigation
