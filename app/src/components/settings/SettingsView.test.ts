@@ -34,16 +34,21 @@ const entry = (key: string, page: string): SettingEntry =>
 const SCHEMA = {
   device: 'phone',
   currentPhase: 1,
-  pages: ['video', 'audio', 'about'],
-  groups: [{ id: 'game', pages: ['video', 'audio', 'about'] }],
+  pages: ['video', 'audio', 'speed', 'online', 'about'],
+  groups: [{ id: 'game', pages: ['video', 'audio', 'speed', 'online', 'about'] }],
   sections: [
-    { page: 'video', id: 'image', keys: ['video.fps'] },
-    { page: 'audio', id: 'audio', keys: ['audio.ff'] },
-    { page: 'about', id: 'about', keys: ['about.news', 'about.lic'] },
+    { page: 'video', id: 'image', keys: ['video.fps'], untitled: false },
+    { page: 'audio', id: 'audio', keys: ['audio.ff'], untitled: true },
+    { page: 'speed', id: 'speed', keys: ['speed.spstart'], untitled: true },
+    // Named like its page, and its title drawn: the catalogue's flag decides, not the names.
+    { page: 'online', id: 'online', keys: ['online.wfc'], untitled: false },
+    { page: 'about', id: 'about', keys: ['about.news', 'about.lic'], untitled: true },
   ],
   entries: [
     entry('video.fps', 'video'),
     entry('audio.ff', 'audio'),
+    entry('speed.spstart', 'speed'),
+    entry('online.wfc', 'online'),
     ...['about.news', 'about.lic'].map(key => ({
       ...entry(key, 'about'),
       kind: { type: 'action', style: 'link' },
@@ -138,7 +143,7 @@ describe('SettingsView', () => {
     w.unmount()
   })
 
-  it('a block named like its page draws no head; any other block draws its title', async () => {
+  it('a block the catalogue marks untitled draws no head; any other block draws its title', async () => {
     const w = show()
     await flushPromises()
     const open = async (page: string) => {
@@ -147,14 +152,22 @@ describe('SettingsView', () => {
         .click()
       await flushPromises()
     }
-    await open('video')
-    expect(document.querySelector('[data-slot="ed-block__head"]')?.textContent).toContain(
-      i18n.global.t('settings.sections.video.image'),
-    )
-    dispatchNav('back')
-    await flushPromises()
-    await open('audio')
-    expect(document.querySelector('[data-slot="ed-block__head"]')).toBeNull()
+    const head = () => document.querySelector('[data-slot="ed-block__head"]')
+    for (const [page, section] of [
+      ['video', 'image'],
+      ['online', 'online'],
+    ] as const) {
+      await open(page)
+      expect(head()?.textContent).toContain(i18n.global.t(`settings.sections.${page}.${section}`))
+      dispatchNav('back')
+      await flushPromises()
+    }
+    for (const page of ['audio', 'speed', 'about']) {
+      await open(page)
+      expect(head()).toBeNull()
+      dispatchNav('back')
+      await flushPromises()
+    }
     w.unmount()
   })
 

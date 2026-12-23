@@ -187,9 +187,10 @@ const pageLead = computed(() =>
 /** A block's title: the results' is their page's name. */
 const blockTitle = (sec: ShownSection) =>
   sec.id === RESULTS ? t(msg.page(sec.page)) : t(msg.section(sec.page, sec.id))
-/** A section named like its page (`audio.audio`, `speed.speed`, `about.about`) is the page's own
- * block: its title is kept for screen readers only (r11 «Audio», «Velocità di gioco»). */
-const ownBlock = (sec: ShownSection) => sec.id === sec.page
+/** The page's own block (the catalogue's `untitled`): its title is kept for screen readers only
+ * (r11 «Audio», «Velocità di gioco», «Informazioni»). */
+const ownBlock = (sec: ShownSection) =>
+  !!schema.value?.sections.find(s => s.page === sec.page && s.id === sec.id)?.untitled
 
 function pick(p: string) {
   page.value = p
