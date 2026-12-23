@@ -23,6 +23,7 @@ import { Kbd, KbdShape } from '@/design-system/components/kbd'
 import { Button } from '@/design-system/components/button'
 import { ButtonBar, ButtonBarForm, ButtonHint } from '@/design-system/components/buttonbar'
 import {
+  QM_AFTER_TOOLS,
   QuickMenu as Panel,
   QuickMenuForm,
   QuickMenuLevel,
@@ -667,10 +668,12 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         @resume="emit('resume')"
         @strip="runStrip"
       >
-        <!-- Its changes «in prova» below the tools (frame r06-g07-menu-rapido-p), inside it so
-             «Riprendi» stays the panel's last child, at the side panel's foot. -->
+        <!-- Its changes «in prova» below the tools (frame r06-g07-menu-rapido-p, the tools' order:
+             the panel orders its children on the phone), inside it so «Riprendi» stays the
+             panel's last child, at the side panel's foot. -->
         <TrialPanel
           v-if="trialTitle"
+          :class="QM_AFTER_TOOLS"
           :title="trialTitle"
           :console-name="consoleName"
           phone

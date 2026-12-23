@@ -27,6 +27,11 @@ export type QuickMenuForm = (typeof QuickMenuForm)[keyof typeof QuickMenuForm]
 const CONTEXT =
   '*:data-slots:flex-none *:data-[slot=ed-qset]:flex-none *:data-[slot=ed-choicerows]:flex-none touch:*:data-[slot=ed-tools]:order-1 touch:*:data-tiles:order-2 touch:seg-opts:h-auto touch:seg-opts:min-h-(--d-ctl) touch:seg-opts:flex-col touch:seg-opts:gap-0 touch:seg-opts:py-1 touch:seg-opts:leading-stacked touch:**:data-[slot=ed-choicerows]:grid-cols-2'
 
+/** On the phone, what the first level draws right under its tools (the changes «in prova», UX item
+ * 39): the tools' order, later in the panel than they are. Not every Banner's: on the other pages
+ * a Banner stays at the top. */
+export const QM_AFTER_TOOLS = 'touch:order-1'
+
 // Glass over the game, radius 28, no edge, the topmost shadow (995, 1556); 20 between the sections,
 // 12 on the phone, 24 in TV (995, 1557, 1254). It scrolls; never taller than the window less its
 // margins. On the phone the sheet from the bottom: `surface-high`, radius 28 at the top, the handle
