@@ -3337,9 +3337,6 @@
     "pausedInMenu": "Il gioco è già in pausa mentre il menu è aperto",
     "twoScreensOnly": "Solo per i giochi con due schermi",
     "settingInLibrary": "A gioco chiuso, in Impostazioni › {page}",
-    "hint": {
-      "controller": "Con il controller: Y apre la ricerca"
-    },
     "playingNow": "Ci stai giocando ora",
     "key": {
       "ctrl": "Ctrl",
