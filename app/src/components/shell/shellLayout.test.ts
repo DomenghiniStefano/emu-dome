@@ -46,6 +46,11 @@ describe('tvHints', () => {
     ])
     expect(at('play')[0]).toEqual(['confirm', 'library.hero.play'])
     expect(at('details')[0]).toEqual(['confirm', 'tv.hint.details'])
+    // No game yet (r02 L02 `-t`): «A Scegli · Y Cerca».
+    expect(at('empty')).toEqual([
+      ['confirm', 'tv.hint.choose'],
+      ['search', 'tv.hint.search'],
+    ])
     expect(tvHints('library', true, 'resume').map(h => h.label)).toEqual([
       'tv.hint.choose',
       'tv.hint.search',

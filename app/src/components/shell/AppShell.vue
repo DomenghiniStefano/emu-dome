@@ -312,11 +312,12 @@ const hints = computed(() =>
       <div ref="sectionsArea" class="flex min-h-0 flex-1 flex-col">
         <!-- Keyed by what it shows, so each change mounts it again; `visits`: the place shown,
              picked again, mounts again at its root. Each page keeps its own margins and scrolls
-             by itself; it comes in fading with 4 px of rise (tokens/motion.css `rise-in`). -->
+             by itself; it comes in fading with 4 px of rise (tokens/motion.css `rise-in`). The page
+             takes the whole room (`*:flex-1`), so its empty state sits in the middle (r02 L02). -->
         <main
           ref="main"
           :key="`${details ?? section}:${visits}`"
-          class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden motion-ok:animate-rise-in"
+          class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden motion-ok:animate-rise-in *:flex-1"
         >
           <GameDetails
             v-if="details"

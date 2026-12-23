@@ -4,12 +4,12 @@ import type { MessageKey } from '@/i18n/typed'
 import type { Component } from 'vue'
 import {
   Camera,
+  Ellipsis,
   FastForward,
   Gamepad2,
   Gauge,
   Hand,
   History,
-  LayoutGrid,
   Power,
   RefreshCw,
   Rows2,
@@ -63,7 +63,7 @@ export function stripButtons(c: StripContext): StripButton[] {
     { id: StripId.FastForward, icon: FastForward, label: 'qm.fast', pressed: c.fastForward },
     { id: StripId.Mute, icon: VolumeX, label: 'qm.mute', pressed: c.muted },
     { id: StripId.Close, icon: Power, label: 'qm.verb.close', name: 'qm.close' },
-    { id: StripId.More, icon: LayoutGrid, label: 'qm.moreLabel' },
+    { id: StripId.More, icon: Ellipsis, label: 'qm.moreLabel' },
   ]
 }
 

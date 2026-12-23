@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // The slots to choose one from (Kit «SlotTile» as a choice, SlotTiles): a row of five on the first
 // level, every slot in the panel's grid on «Tutti gli slot». The quick slot carries «Rapido» on the
-// phone (frame r06-g08-tutti-gli-slot-p). The chosen one is the menu's first focus.
+// phone (frame r06-g08-tutti-gli-slot-p). The chosen one is the menu's first focus. A slot's time
+// as the Saves board writes it, «Oggi, 11:04» (r06-g07).
 import { computed } from 'vue'
 import { RadioGroupItem } from 'reka-ui'
 import type { SlotInfo } from '@/emu'
 import { useI18n } from '@/i18n/typed'
-import { slotDateLabel } from '@/i18n/labels'
+import { whenLabel } from '@/i18n/labels'
 import { useSay } from '@/i18n/message'
 import { Badge, BadgeTone } from '@/design-system/components/badge'
 import { ChoiceGroup } from '@/design-system/components/card'
@@ -54,7 +55,7 @@ const chosenMarks = { [FocusMark.ChosenSlot]: '', [FocusMark.SubInitial]: '' }
         <SlotTile
           :use="SlotTileUse.Choice"
           :name="say(slotName(s.slot))"
-          :when="s.savedAt === null ? undefined : slotDateLabel(s.savedAt)"
+          :when="s.savedAt === null ? undefined : whenLabel(s.savedAt)"
           :empty="s.savedAt === null"
         >
           <template v-if="s.thumbUrl" #shot><img :src="s.thumbUrl" alt="" /></template>
