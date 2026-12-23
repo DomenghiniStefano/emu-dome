@@ -20,6 +20,10 @@ const button = (text: string) =>
     .filter(b => b.textContent?.trim() === text)
     .at(-1)
 
+// The sheet the action is in: the sheet of the test before (unavailable, with its note) can still
+// be in the body while it closes, so a note is looked for in this one only.
+const sheetOf = (el: HTMLElement | undefined) => el?.closest('[data-slot="ed-dialog"]') ?? null
+
 afterEach(() => {
   delete document.documentElement.dataset.density
 })
@@ -86,7 +90,7 @@ describe('Popover action unavailable', () => {
     expect(action?.getAttribute('aria-disabled')).toBe('true')
     action?.click()
     expect(run).not.toHaveBeenCalled()
-    const note = document.querySelector('[data-slot="ed-dialog__note"]')
+    const note = sheetOf(action)?.querySelector('[data-slot="ed-dialog__note"]')
     expect(note?.textContent?.trim()).toBe('Sono già tutte lette.')
     const described = action?.getAttribute('aria-describedby') ?? ''
     expect(document.getElementById(described)?.textContent?.trim()).toBe('Sono già tutte lette.')
@@ -95,6 +99,14 @@ describe('Popover action unavailable', () => {
   it('phone sheet: available, no note', async () => {
     document.documentElement.dataset.density = 'touch'
     await opened(false)
-    expect(document.querySelector('[data-slot="ed-dialog__note"]')).toBeNull()
+    // This test's action: available (the one of the sheet before is not).
+    const action = [...document.querySelectorAll<HTMLElement>('button')].find(
+      b =>
+        b.textContent?.trim() === 'Segna tutte come lette' &&
+        b.getAttribute('aria-disabled') !== 'true',
+    )
+    const sheet = sheetOf(action)
+    expect(sheet).not.toBeNull()
+    expect(sheet?.querySelector('[data-slot="ed-dialog__note"]')).toBeNull()
   })
 })
