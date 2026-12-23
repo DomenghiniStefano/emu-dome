@@ -563,6 +563,7 @@ watchEffect(() => {
                   v-model:only-changed="onlyChanged"
                   :scope-bar="scopeBar"
                   :game-focus="gameFocus"
+                  :level-notes="oneColumn"
                 />
                 <!-- r11 «BIOS e firmware»: the page's explanation, under the level. -->
                 <Banner v-if="intro">{{ t(intro) }}</Banner>
