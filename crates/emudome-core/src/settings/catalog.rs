@@ -579,13 +579,13 @@ pub static ENTRIES: &[Entry] = &[
     // ---- Audio (audio) ----
     pct("audio.vol", 80, GG).most_used(),
     seg("audio.ff", &["mute", "pitch_up", "same_pitch"], "mute", GG),
-    // melonDS DS reads it (`melonds_mic_input`); «real» waits for the host microphone capture and
-    // is shown disabled with the reason (`schema::unavailable_options`).
-    sel("audio.mic", &["blow", "real", "silence"], "blow", CG).phase(2),
     sel_more("audio.out", &["system"], "system", G)
         .device()
         .pc(),
     seg("audio.lat", &["low", "balanced", "safe"], "balanced", G).device(),
+    // melonDS DS reads it (`melonds_mic_input`); «real» waits for the host microphone capture and
+    // is shown disabled with the reason (`schema::unavailable_options`).
+    sel("audio.mic", &["blow", "real", "silence"], "blow", CG).phase(2),
     // ---- Velocità di gioco (speed) ----
     seg("speed.spstart", &["0.5", "1", "2"], "1", GG),
     // The keyboard's Tab (`keyboard::KeyRouter`): not on a phone's schema (#118).
@@ -833,7 +833,6 @@ pub static ENTRIES: &[Entry] = &[
         .device()
         .phone(),
     // ---- Generale (general) ----
-    sel("general.lang", &["system", "it", "en"], "system", G),
     seg(
         "general.theme",
         &["system", "dark", "black", "light"],
@@ -863,9 +862,10 @@ pub static ENTRIES: &[Entry] = &[
     seg("general.uiscale", &["auto", "100", "125", "150"], "auto", G)
         .device()
         .pc(),
-    seg("general.start", &["library", "last_game"], "library", G),
+    sel("general.lang", &["system", "it", "en"], "system", G),
     sw("general.bgpause", true, G).device(),
     sw("general.confirmdel", true, G),
+    seg("general.start", &["library", "last_game"], "library", G),
     // Read by the shell's updater (`emudome_core::updates`, Trello #44): the desktop's own
     // updater, Google Play's in-app updates on Android (#209; there Play asks before any
     // download, so `auto` offers like `ask`).
@@ -938,13 +938,13 @@ pub static ENTRIES: &[Entry] = &[
     slider("a11y.textsize", 100, (80, 150, 10), Unit::Percent, G).device(),
     seg("a11y.motion", &["system", "on", "off"], "system", G),
     seg("a11y.transp", &["system", "on", "off"], "system", G),
-    sw("a11y.toggle", false, G),
     sel(
         "a11y.cblind",
         &["none", "protan", "deutan", "tritan"],
         "none",
         GG,
     ),
+    sw("a11y.toggle", false, G),
     // ---- Preimpostazioni (presets) ----
     // An action, not a value: applying one changes the settings it bundles (`presets.rs`), after
     // the interface lists the changes and the user confirms.
@@ -969,7 +969,10 @@ pub static ENTRIES: &[Entry] = &[
     file("bios.bdsi", G).device().phase(2),
     file("bios.b3ds", G).device().phase(3).not_wired(),
     // ---- Opzioni per console (consoles) ----
-    seg(
+    seg("consoles.gbacc", &["off", "gba", "auto"], "auto", CG),
+    sel("consoles.gbablend", &["off", "auto", "on"], "off", CG),
+    pct("consoles.solar", 50, GM),
+    sel(
         "consoles.gbmodel",
         &["auto", "gb", "gbc", "sgb"],
         "auto",
@@ -982,9 +985,6 @@ pub static ENTRIES: &[Entry] = &[
         CG,
     ),
     sw("consoles.sgb", true, CG),
-    seg("consoles.gbacc", &["off", "gba", "auto"], "auto", CG),
-    sel("consoles.gbablend", &["off", "auto", "on"], "off", CG),
-    pct("consoles.solar", 50, GM),
     seg("consoles.dsmode", &["auto", "ds", "dsi"], "auto", GM).phase(2),
     // Empty = the OS user name, resolved when the DS core arrives.
     e("consoles.dsname", Kind::Text, DefaultValue::Text(""), C).phase(2),
@@ -1010,7 +1010,7 @@ pub static ENTRIES: &[Entry] = &[
         CG,
     )
     .phase(3),
-    // ---- Avanzate (advanced, T14): Prestazioni, motori, Strumenti avanzati ----
+    // ---- Avanzate (advanced, T14): mGBA, Prestazioni, the other engines, Strumenti avanzati ----
     // The keys keep their `perf.` / `cores.` / `adv.` prefix (files, i18n); the page is `advanced`.
     seg(
         "perf.frameskip",
@@ -1020,17 +1020,17 @@ pub static ENTRIES: &[Entry] = &[
     )
     .device()
     .on_page(ADV),
+    sw("cores.mgbabios", true, CG).on_page(ADV),
+    sw("cores.mgbaskip", false, CG).on_page(ADV),
+    sw("cores.mgbalp", false, CG).on_page(ADV),
+    sw("cores.mgbaopp", false, CG).on_page(ADV),
+    link("cores.mgbaall", CG).on_page(ADV),
     sw("perf.jit", true, ALL).phase(2).on_page(ADV),
     sw("perf.shcache", true, C).device().phase(3).on_page(ADV),
     // 3DS only (Azahar); the other cores list it as unsupported.
     slider("perf.cpuclock", 100, (50, 400, 25), Unit::Percent, GM)
         .phase(3)
         .on_page(ADV),
-    sw("cores.mgbabios", true, CG).on_page(ADV),
-    sw("cores.mgbaskip", false, CG).on_page(ADV),
-    sw("cores.mgbalp", false, CG).on_page(ADV),
-    sw("cores.mgbaopp", false, CG).on_page(ADV),
-    link("cores.mgbaall", CG).on_page(ADV),
     sel("cores.mdsrender", &["software", "opengl"], "software", CG)
         .phase(2)
         .on_page(ADV),
@@ -1209,27 +1209,26 @@ pub static SECTIONS: &[Section] = &[
     Section {
         page: "audio",
         id: "audio",
-        keys: &["audio.vol", "audio.ff", "audio.mic"],
-    },
-    Section {
-        page: "audio",
-        id: "device",
-        keys: &["audio.out", "audio.lat"],
+        keys: &[
+            "audio.vol",
+            "audio.ff",
+            "audio.out",
+            "audio.lat",
+            "audio.mic",
+        ],
     },
     Section {
         page: "speed",
         id: "speed",
-        keys: &["speed.spstart"],
-    },
-    Section {
-        page: "speed",
-        id: "ff",
-        keys: &["speed.ffmode", "speed.ffval", "speed.slow"],
-    },
-    Section {
-        page: "speed",
-        id: "rewind",
-        keys: &["speed.rew", "speed.rewlen", "speed.runahead"],
+        keys: &[
+            "speed.spstart",
+            "speed.ffmode",
+            "speed.ffval",
+            "speed.slow",
+            "speed.rew",
+            "speed.rewlen",
+            "speed.runahead",
+        ],
     },
     Section {
         page: "saves",
@@ -1334,20 +1333,20 @@ pub static SECTIONS: &[Section] = &[
         page: "general",
         id: "look",
         keys: &[
-            "general.lang",
             "general.theme",
             "general.accent",
             "general.ui",
             "general.uiscale",
+            "general.lang",
         ],
     },
     Section {
         page: "general",
         id: "behaviour",
         keys: &[
-            "general.start",
             "general.bgpause",
             "general.confirmdel",
+            "general.start",
             "general.updates",
             "general.news",
             "general.streamer",
@@ -1399,13 +1398,14 @@ pub static SECTIONS: &[Section] = &[
     },
     Section {
         page: "a11y",
-        id: "ui",
-        keys: &["a11y.textsize", "a11y.motion", "a11y.transp"],
-    },
-    Section {
-        page: "a11y",
-        id: "game",
-        keys: &["a11y.toggle", "a11y.cblind"],
+        id: "a11y",
+        keys: &[
+            "a11y.textsize",
+            "a11y.motion",
+            "a11y.transp",
+            "a11y.cblind",
+            "a11y.toggle",
+        ],
     },
     Section {
         page: "presets",
@@ -1447,13 +1447,13 @@ pub static SECTIONS: &[Section] = &[
     },
     Section {
         page: "consoles",
-        id: "gb",
-        keys: &["consoles.gbmodel", "consoles.gbpal", "consoles.sgb"],
+        id: "gba",
+        keys: &["consoles.gbacc", "consoles.gbablend", "consoles.solar"],
     },
     Section {
         page: "consoles",
-        id: "gba",
-        keys: &["consoles.gbacc", "consoles.gbablend", "consoles.solar"],
+        id: "gb",
+        keys: &["consoles.gbmodel", "consoles.gbpal", "consoles.sgb"],
     },
     Section {
         page: "consoles",
@@ -1472,24 +1472,20 @@ pub static SECTIONS: &[Section] = &[
     },
     Section {
         page: "advanced",
-        id: "perf",
-        keys: &[
-            "perf.frameskip",
-            "perf.jit",
-            "perf.shcache",
-            "perf.cpuclock",
-        ],
-    },
-    Section {
-        page: "advanced",
         id: "mgba",
         keys: &[
+            "perf.frameskip",
             "cores.mgbabios",
             "cores.mgbaskip",
             "cores.mgbalp",
             "cores.mgbaopp",
             "cores.mgbaall",
         ],
+    },
+    Section {
+        page: "advanced",
+        id: "perf",
+        keys: &["perf.jit", "perf.shcache", "perf.cpuclock"],
     },
     Section {
         page: "advanced",

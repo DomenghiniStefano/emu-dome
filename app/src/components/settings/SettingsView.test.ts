@@ -152,6 +152,30 @@ describe('SettingsView', () => {
     w.unmount()
   })
 
+  it('a block that only repeats the page’s title keeps it for a screen reader alone', async () => {
+    layout.phone = false
+    const w = show()
+    await flushPromises()
+    const blockTitles = () =>
+      [...document.querySelectorAll('h2')].map(el => [
+        el.textContent?.trim(),
+        !el.closest('[data-slot="ed-block__head"]'),
+      ])
+    const open = async (name: string) => {
+      ;[...document.querySelectorAll<HTMLElement>('button')]
+        .find(el => el.textContent?.trim().startsWith(name))!
+        .click()
+      await flushPromises()
+      await nextTick()
+    }
+    const audio = i18n.global.t('settings.pages.audio.name')
+    await open(i18n.global.t('settings.pages.video.name'))
+    expect(blockTitles()).toContainEqual([i18n.global.t('settings.sections.video.image'), false])
+    await open(audio)
+    expect(blockTitles()).toContainEqual([audio, true])
+    w.unmount()
+  })
+
   it('in TV, ◀ ▶ on a hosted page’s row are left to that page', async () => {
     layout.phone = false
     layout.tv = true

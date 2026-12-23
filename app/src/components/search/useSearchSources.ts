@@ -19,6 +19,7 @@ import {
   type PadFamily,
   type Pos,
   type SettingEntry,
+  type SettingKey,
   type SettingsSchema,
 } from '@/emu'
 import { settingValueText } from '@/components/details/gameOverrides'
@@ -48,8 +49,9 @@ export interface ActionItem {
   reason: string | null
 }
 
-/** A setting: its name, its page («Impostazioni · Video»), its value at «Tutti i giochi», and
- * why it cannot be opened here (null: it can). */
+/** A setting: its name, its page and block («Impostazioni › Avanzate › mGBA»: the block tells
+ * apart the rows of one page with the same name), its value at «Tutti i giochi», and why it
+ * cannot be opened here (null: it can). */
 export interface SettingItem {
   kind: 'setting'
   entry: SettingEntry
@@ -145,6 +147,12 @@ export function useSearchSources(context: () => SearchContext) {
     return s.pages.flatMap(page => {
       const rows = store.values[page]
       const pageName = t(msg.page(page))
+      // The page and the block, as the page draws it: a title that repeats the page's is not drawn.
+      const place = (key: SettingKey) => {
+        const sec = s.sections.find(x => x.page === page && x.keys.includes(key))
+        const block = sec ? t(msg.section(page, sec.id)) : pageName
+        return block === pageName ? pageName : t('search.settingBlock', { page: pageName, block })
+      }
       return shownOn(s, page)
         .filter(e => rowVisible(e, rows, byKey.value))
         .map(e => {
@@ -153,9 +161,9 @@ export function useSearchSources(context: () => SearchContext) {
             kind: 'setting' as const,
             entry: e,
             name: t(msg.name(e.key)),
-            where: t('search.settingWhere', { page: pageName }),
+            where: t('search.settingWhere', { page: place(e.key) }),
             value: value === null ? '' : settingValueText(e, value, { t, te }),
-            reason: said(settingReason(e.key, here, pageName)),
+            reason: said(settingReason(e.key, here, place(e.key))),
           }
         })
     })

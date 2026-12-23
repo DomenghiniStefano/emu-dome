@@ -77,7 +77,8 @@ defineExpose({ step })
 </script>
 
 <template>
-  <div data-slot="ed-scope" :class="SCOPE">
+  <!-- `data-nav-sticky`: in TV the rows scroll under it, and ↑ still reaches them (nav.ts). -->
+  <div data-slot="ed-scope" data-nav-sticky :class="SCOPE">
     <!-- With no levels the note alone, or beside the filter: one line either way. -->
     <div data-slot="ed-scope__top" data-nav-row :class="SCOPE_TOP">
       <p v-if="none" data-slot="ed-scope__note" :class="SCOPE_NONE_NOTE">

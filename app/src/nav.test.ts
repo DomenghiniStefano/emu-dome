@@ -581,6 +581,82 @@ describe('where a step lands', () => {
     dispatchNav('up')
     expect(document.activeElement).toBe(control2)
   })
+
+  it('↑ takes the next line even with nothing in line above (Game Boy «Modello»)', async () => {
+    const { control1, control2, jump, reset1, reset2 } = await settingRows()
+    // From a wide control's left end: the first row's is less to the side, the second one's nearer.
+    rects.set(control1, new DOMRect(877, 353, 70, 24))
+    rects.set(control2, new DOMRect(977, 407, 240, 32))
+    rects.set(reset2, new DOMRect(746, 629, 123, 24))
+    rects.set(reset1, new DOMRect(0, 700, 80, 18))
+    rects.set(jump, new DOMRect(0, 740, 1000, 40))
+    reset2.focus()
+    dispatchNav('up')
+    expect(document.activeElement).toBe(control2)
+  })
+
+  /** A column that scrolls: a bar 100 tall marked data-nav-sticky, row 1 scrolled under it (from
+   * 40 to 80), row 2 clear of it. */
+  async function underBar(position: string) {
+    part(
+      root => useNavScope(root, {}),
+      () => [
+        h('div', { id: 'box', style: 'overflow-y: auto' }, [
+          h('div', { id: 'bar', 'data-nav-sticky': '', style: `position: ${position}` }, [
+            h('button', { id: 'level' }),
+          ]),
+          h('div', { id: 'row1', 'data-nav-row': '' }, [h('button', { id: 'one' })]),
+          h('div', { id: 'row2', 'data-nav-row': '' }, [h('button', { id: 'two' })]),
+        ]),
+      ],
+    )
+    await nextTick()
+    const el = (id: string) => document.getElementById(id)!
+    const at = (id: string, y: number, hh: number) => rects.set(el(id), new DOMRect(0, y, 200, hh))
+    at('bar', 0, 100)
+    at('level', 60, 30)
+    at('row1', 40, 40)
+    at('one', 44, 20)
+    at('row2', 110, 40)
+    at('two', 114, 20)
+    const box = el('box')
+    Object.defineProperty(box, 'scrollHeight', { value: 900 })
+    Object.defineProperty(box, 'clientHeight', { value: 300 })
+    // The page is drawn at a zoom of 2: 100 on screen are 50 of the box's own pixels.
+    Object.defineProperty(el('bar'), 'offsetHeight', { value: 50 })
+    box.scrollTop = 200
+    el('two').focus()
+    return box
+  }
+
+  it('↑ reaches the row under a sticky bar before the bar, and brings it out', async () => {
+    const box = await underBar('sticky')
+    // Scrolling back moves the row down twice as much on screen, and the bar, pushed out by 20 at
+    // the page's end, comes back over it: one scroll is not enough.
+    document.getElementById('row1')!.getBoundingClientRect = () =>
+      new DOMRect(0, 40 + (200 - box.scrollTop) * 2, 200, 40)
+    document.getElementById('bar')!.getBoundingClientRect = () =>
+      new DOMRect(0, box.scrollTop > 180 ? -20 : 0, 200, 100)
+    dispatchNav('up')
+    expect(document.activeElement?.id).toBe('one')
+    // Row 1 from the bar's end: 60 on screen, 30 of the box's own pixels.
+    expect(box.scrollTop).toBe(170)
+  })
+
+  it('↑ from the first row reaches the sticky bar', async () => {
+    await underBar('sticky')
+    document.getElementById('one')!.focus()
+    rects.set(document.getElementById('one')!, new DOMRect(0, 104, 200, 6))
+    dispatchNav('up')
+    expect(document.activeElement?.id).toBe('level')
+  })
+
+  it('a bar that scrolls with the page changes nothing', async () => {
+    const box = await underBar('static')
+    dispatchNav('up')
+    expect(document.activeElement?.id).toBe('level')
+    expect(box.scrollTop).toBe(200)
+  })
 })
 
 describe('a held direction (repeat)', () => {

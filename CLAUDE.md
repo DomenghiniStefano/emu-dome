@@ -742,10 +742,8 @@ and tone») are the reference: the code ports them 1:1.
   designed; until a design exists, the UI stays a functional placeholder (correct, i18n, controller-usable,
   design-system tokens), not a design proposal.
 
-**Design principles** (the user-level skill `emudome-design-taste` has the reasoning; load it before any mockup or
-interface change): content first and large (game screens edge to edge on the phone); few things on a level, the
-frequent ones one tap away; density over empty bands; nothing that pretends (a handle that does not drag); buttons with
-icons and verbs as labels; the Kit's shapes and sizes per density; the accent only on the Emphasis High, one per decision context. A visual question is asked with a picture
+**The design is ported, not interpreted**: looks, layout, order and words come from the Kit and the Screens artifact,
+never from taste or from what a screen looked like before. A visual question the design leaves open is asked with a picture
 (an artifact page with phone frames at the real size and the app's tokens), numbered options and one recommendation.
 
 After every Phase 0 test, update **`docs/fase0-esito.md`** (create it if missing) in this format, without deleting the earlier entries:

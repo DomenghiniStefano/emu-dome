@@ -966,11 +966,11 @@
       },
       "audio": {
         "name": "Audio",
-        "summary": "Volume, uscita, latenza, microfono"
+        "summary": "Cosa senti e con che ritardo"
       },
       "speed": {
         "name": "Velocità di gioco",
-        "summary": "Avanti veloce, rallentatore, riavvolgi"
+        "summary": "Veloce, Lento e riavvolgimento"
       },
       "saves": {
         "name": "Salvataggi",
@@ -1010,15 +1010,15 @@
       },
       "consoles": {
         "name": "Opzioni per console",
-        "summary": "Modelli, colori, utente del DS"
+        "summary": "Game Boy, Game Boy Advance, DS e 3DS"
       },
       "advanced": {
         "name": "Avanzate",
-        "summary": "Prestazioni, motori di emulazione, speedrun"
+        "summary": "Salto dei fotogrammi e opzioni dei motori"
       },
       "online": {
         "name": "Online e integrazioni",
-        "summary": "Wi-Fi del DS, RetroAchievements, Discord"
+        "summary": "Gioco online con i giochi DS"
       },
       "about": {
         "name": "Informazioni",
@@ -1041,13 +1041,10 @@
         "other": "Altro"
       },
       "audio": {
-        "audio": "Audio",
-        "device": "Questo dispositivo"
+        "audio": "Audio"
       },
       "speed": {
-        "speed": "Velocità",
-        "ff": "Avanti veloce e rallentatore",
-        "rewind": "Riavvolgi"
+        "speed": "Velocità di gioco"
       },
       "saves": {
         "quick": "Salvataggi rapidi",
@@ -1079,8 +1076,7 @@
         "when": "Quando"
       },
       "a11y": {
-        "ui": "Interfaccia",
-        "game": "Gioco"
+        "a11y": "Accessibilità"
       },
       "presets": {
         "ready": "Preimpostazioni pronte",
@@ -1093,16 +1089,16 @@
         "3ds": "Nintendo 3DS"
       },
       "consoles": {
-        "gb": "Game Boy e Game Boy Color",
         "gba": "Game Boy Advance",
+        "gb": "Game Boy",
         "nds": "Nintendo DS",
         "3ds": "Nintendo 3DS"
       },
       "advanced": {
+        "mgba": "mGBA",
         "perf": "Prestazioni",
-        "mgba": "mGBA · Game Boy e Game Boy Advance",
-        "melonds": "melonDS DS · Nintendo DS",
-        "azahar": "Azahar · Nintendo 3DS",
+        "melonds": "melonDS DS",
+        "azahar": "Azahar",
         "tools": "Strumenti avanzati"
       },
       "online": {
@@ -1395,10 +1391,10 @@
     "audio": {
       "vol": {
         "name": "Volume",
-        "desc": "Volume dei giochi, indipendente dal volume del sistema."
+        "desc": "Indipendente dal volume del sistema."
       },
       "ff": {
-        "name": "Audio in avanti veloce",
+        "name": "Audio in «Veloce»",
         "desc": "Cosa senti mentre il gioco va più veloce.",
         "option": {
           "mute": "Muto",
@@ -1425,7 +1421,7 @@
         "name": "Uscita audio",
         "desc": "Dove esce il suono dei giochi.",
         "option": {
-          "system": "Predefinita del sistema"
+          "system": "Come il sistema"
         }
       },
       "lat": {
@@ -1449,8 +1445,8 @@
         }
       },
       "ffmode": {
-        "name": "Avanti veloce con la tastiera",
-        "desc": "Come funziona il tasto Tab.",
+        "name": "Veloce con la tastiera",
+        "desc": "Come funziona il tasto Tab, l’avanti veloce.",
         "keys": {
           "controller": "Sul controller: tieni premuto L3 + R2, oppure L3 + su per attivarlo e disattivarlo."
         },
@@ -1460,7 +1456,7 @@
         }
       },
       "ffval": {
-        "name": "Velocità di avanti veloce",
+        "name": "Veloce",
         "desc": "«Massima» va veloce quanto il dispositivo riesce.",
         "option": {
           "2": "2×",
@@ -1470,8 +1466,8 @@
         }
       },
       "slow": {
-        "name": "Rallentatore",
-        "desc": "Velocità quando attivi il rallentatore.",
+        "name": "Lento",
+        "desc": "La velocità del gioco con il rallentatore.",
         "option": {
           "0_25": "0,25×",
           "0_5": "0,5×",
@@ -1855,7 +1851,7 @@
     "general": {
       "lang": {
         "name": "Lingua",
-        "desc": "La lingua di EmuDome. I giochi restano nella loro lingua.",
+        "desc": "I giochi restano nella loro lingua.",
         "option": {
           "system": "Come il sistema ({language})",
           "it": "Italiano",
@@ -1874,7 +1870,7 @@
       },
       "accent": {
         "name": "Colore d’accento",
-        "desc": "Il colore dei pulsanti principali e della selezione.",
+        "desc": "Il colore di «Gioca» e «Riprendi» e dei segni di dove sei.",
         "option": {
           "violet": "Viola",
           "blue": "Blu",
@@ -1892,7 +1888,7 @@
       },
       "ui": {
         "name": "Interfaccia",
-        "desc": "Modalità TV usa testo grande e si guida con il controller. Automatica te lo chiede quando colleghi un controller.",
+        "desc": "Modalità TV ha menu più grandi, da usare con il controller. Automatica te lo chiede quando colleghi un controller.",
         "option": {
           "auto": "Automatica",
           "desktop": "Modalità desktop",
@@ -1922,7 +1918,7 @@
         "desc": "Il gioco si ferma se passi a un’altra finestra o app."
       },
       "confirmdel": {
-        "name": "Chiedi conferma prima di eliminare",
+        "name": "Conferma prima di eliminare",
         "desc": "Per salvataggi, slot e giochi su Google Drive."
       },
       "updates": {
@@ -2106,7 +2102,7 @@
       },
       "toggle": {
         "name": "Attiva e disattiva invece di tenere premuto",
-        "desc": "Per avanti veloce, riavvolgi e pressione ripetuta."
+        "desc": "Per il riavvolgimento: premi una volta per avviarlo, un’altra per fermarlo."
       },
       "cblind": {
         "name": "Filtro per il daltonismo sul gioco",
@@ -2392,11 +2388,11 @@
     "cores": {
       "mgbabios": {
         "name": "Usa il BIOS se presente",
-        "desc": "Al prossimo avvio. Altrimenti usa il sostituto integrato."
+        "desc": "Altrimenti usa il sostituto integrato. Si applica quando riapri il gioco."
       },
       "mgbaskip": {
         "name": "Salta l’animazione di avvio",
-        "desc": "Al prossimo avvio."
+        "desc": "Si applica quando riapri il gioco."
       },
       "mgbalp": {
         "name": "Filtro passa-basso dell’audio",
@@ -2407,10 +2403,10 @@
         "desc": "Sinistra e destra insieme: alcuni giochi si bloccano."
       },
       "mgbaall": {
-        "name": "Tutte le opzioni di mGBA",
-        "desc": "Le opzioni del motore, raggruppate come nel motore.",
+        "name": "Tutte le opzioni",
+        "desc": "Le opzioni di mGBA, raggruppate come nel motore.",
         "value": {
-          "count": "{n} opzione, raggruppata come nel motore. | {n} opzioni, raggruppate come nel motore."
+          "count": "{n} opzione di mGBA, raggruppata come nel motore. | {n} opzioni di mGBA, raggruppate come nel motore."
         },
         "button": "Mostra"
       },
@@ -2424,33 +2420,33 @@
       },
       "mdsboot": {
         "name": "Avvio",
-        "desc": "Diretto salta il menu della console.",
+        "desc": "Diretto salta il menu della console. Si applica quando riapri il gioco.",
         "option": {
           "direct": "Diretto",
           "menu": "Dal menu del DS"
         }
       },
       "mdsall": {
-        "name": "Tutte le opzioni di melonDS DS",
-        "desc": "Le opzioni del motore.",
+        "name": "Tutte le opzioni",
+        "desc": "Le opzioni di melonDS DS.",
         "value": {
-          "count": "{n} opzione. | {n} opzioni."
+          "count": "{n} opzione di melonDS DS. | {n} opzioni di melonDS DS."
         },
         "button": "Mostra"
       },
       "azaudio": {
         "name": "Emulazione dell’audio",
-        "desc": "Precisa è più fedele ma più pesante.",
+        "desc": "Precisa è più fedele ma più pesante. Si applica quando riapri il gioco.",
         "option": {
           "hle": "Veloce (HLE)",
           "lle": "Precisa (LLE)"
         }
       },
       "azall": {
-        "name": "Tutte le opzioni di Azahar",
-        "desc": "Le opzioni del motore.",
+        "name": "Tutte le opzioni",
+        "desc": "Le opzioni di Azahar.",
         "value": {
-          "count": "{n} opzione. | {n} opzioni."
+          "count": "{n} opzione di Azahar. | {n} opzioni di Azahar."
         },
         "button": "Mostra"
       }
@@ -2470,15 +2466,15 @@
       },
       "jit": {
         "name": "Compilazione veloce (JIT)",
-        "desc": "Molto più veloce; spegnila solo se un gioco si blocca."
+        "desc": "Molto più veloce; spegnila solo se un gioco si blocca. Si applica quando riapri il gioco."
       },
       "shcache": {
         "name": "Conserva gli shader compilati",
-        "desc": "Riduce gli scatti nei giochi 3DS dopo la prima volta."
+        "desc": "Riduce gli scatti nei giochi 3DS dopo la prima volta. Si applica quando riapri il gioco."
       },
       "cpuclock": {
         "name": "Velocità del processore emulato",
-        "desc": "Più alta toglie i rallentamenti di alcuni giochi, ma pesa di più."
+        "desc": "Più alta toglie i rallentamenti di alcuni giochi, ma pesa di più. Si applica quando riapri il gioco."
       }
     },
     "online": {
@@ -2622,8 +2618,7 @@
     "resultsTitle": "Risultati per «{query}»",
     "hint": "Con tastiera e controller: frecce o croce per spostarti, A per confermare, B per tornare indietro. Con il controller, L2 e R2 cambiano livello.",
     "intro": {
-      "bios": "EmuDome funziona senza questi file grazie a sostituti liberi già integrati. Se hai copiato i file dalla tua console, puoi usarli per la massima compatibilità.",
-      "advanced": "Per chi vuole andare oltre. Le opzioni dei motori cambiale solo se sai cosa fanno: quelle con «al prossimo avvio» si applicano quando riapri il gioco."
+      "bios": "EmuDome funziona senza questi file grazie a sostituti liberi già integrati. Se hai copiato i file dalla tua console, puoi usarli per la massima compatibilità."
     },
     "unit": {
       "percent": "{v} %",
@@ -3347,6 +3342,7 @@
   "search": {
     "field": "Cerca giochi, azioni e impostazioni",
     "settingWhere": "Impostazioni › {page}",
+    "settingBlock": "{page} › {block}",
     "gameWhere": "{console} · {time}",
     "needsGame": "Apri un gioco per usarla",
     "heldInGame": "Tieni premuta la sua scorciatoia mentre giochi",
