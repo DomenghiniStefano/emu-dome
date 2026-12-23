@@ -13,7 +13,7 @@
 //   it changes it, the hover and the ring on the whole row; the Switch takes the slot's `controlId`
 //   (the label's `for`: a «Ripristina» before it in the row must not take the press).
 // - `modified`: «Modificato» after the name and, under it, «Ripristina» or, with `resetTo` (the
-//   first level above with a value), «Usa il valore di «…»» (`reset`). `inherited`: the level the
+//   first level above with a value), «Usa il valore di «…»» (`reset`); neither with `noReset`. `inherited`: the level the
 //   value comes from («Come in «Nintendo DS»»). `locked`: why it cannot change here, after a lock;
 //   the name in `ink-muted`, the control at `opacity-muted`.
 // - `soon`: not there yet: «Prossimamente», name, description and control at `opacity-disabled`.
@@ -66,6 +66,8 @@ const props = withDefaults(
     modified?: boolean
     /** The first level above with a value: «Usa il valore di «…»» in place of «Ripristina». */
     resetTo?: string
+    /** `modified` with no way back: «Modificato» alone, X in TV does nothing. */
+    noReset?: boolean
     /** The level an inherited value comes from: «Come in «…»». */
     inherited?: string
     /** Why it cannot change at this level, after the lock. */
@@ -96,6 +98,7 @@ const id = useId()
 const ids = {
   title: `${id}-title`,
   mark: `${id}-mark`,
+  soon: `${id}-soon`,
   desc: `${id}-desc`,
   origin: `${id}-origin`,
   control: `${id}-control`,
@@ -104,7 +107,9 @@ const summary = computed(() => props.value !== undefined)
 // A summary keeps its icon beside the value in every density.
 const shape = computed(() => (summary.value ? SettingLayout.Keep : props.layout))
 const unavailable = computed(() => props.soon || props.locked !== undefined)
-const resettable = computed(() => !!props.modified && !unavailable.value && !summary.value)
+const resettable = computed(
+  () => !!props.modified && !props.noReset && !unavailable.value && !summary.value,
+)
 const levelText = (text: string, level: string) => text.replace('{level}', level)
 const resetText = computed(() =>
   props.resetTo === undefined
@@ -128,6 +133,7 @@ const describedby = computed(
   () =>
     [
       props.modified && !summary.value && ids.mark,
+      props.soon && ids.soon,
       props.desc && ids.desc,
       originShown.value && ids.origin,
     ]
@@ -176,9 +182,8 @@ function more(e: MouseEvent) {
 }
 
 // After a reset the focus goes to the row's control (its chosen choice), when it was on the way
-// back that is now gone; if the row itself is gone («Solo le modificate»), to the next row's
-// (the previous one's at the end). The caller's reset may land ticks later (the backend, then the
-// page read again): the row waits for `modified` to turn false, or for its own unmount.
+// back that is now gone. The caller's reset may land ticks later (the backend, then the page read
+// again): the row waits for `modified` to turn false.
 let resetPending = false
 function reset() {
   // A game's summary (`value`) leaves the focus to its screen (DetailsSettings).
@@ -200,19 +205,35 @@ watch(
   },
   { flush: 'post' },
 )
+// A row that goes while it holds the focus («Solo le modificate»: reset, or its last folder
+// removed) hands it to the next row's control (the previous one's at the end), else to the page's
+// nearest control still there: the first after it, or the last before it.
+const CONTROLS = 'button, [href], input, select, textarea, [tabindex="0"]'
 onBeforeUnmount(() => {
-  if (!resetPending || !row.value?.contains(document.activeElement)) return
-  const near = row.value.nextElementSibling ?? row.value.previousElementSibling
-  // The row leaves the DOM after this hook: its neighbour takes the focus once it has.
+  const gone = row.value
+  if (!gone?.contains(document.activeElement)) return
+  const near = gone.nextElementSibling ?? gone.previousElementSibling
+  const page = [
+    ...(gone.closest('[data-slot="ed-page"]')?.querySelectorAll<HTMLElement>(CONTROLS) ?? []),
+  ].filter(el => !gone.contains(el))
+  const isAfter = (el: HTMLElement) =>
+    !!(gone.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
+  const others = [...page.filter(isAfter), ...page.filter(el => !isAfter(el)).reverse()]
+  // The row leaves the DOM after this hook: the others are asked once it has.
   void nextTick(() => {
-    if (near?.isConnected && focusHere()) focusTarget(near)?.focus()
+    if (!focusHere()) return
+    for (const el of [focusTarget(near), ...others]) {
+      if (!el?.isConnected || el.matches(':disabled')) continue
+      el.focus()
+      if (document.activeElement === el) return
+    }
   })
 })
 /** Where the focus goes in `el`: its chosen choice, else its first control. */
 function focusTarget(el: Element | null): HTMLElement | null {
   return (
     el?.querySelector<HTMLElement>('[aria-checked="true"], input:checked') ??
-    el?.querySelector<HTMLElement>('button, [href], input, select, textarea, [tabindex="0"]') ??
+    el?.querySelector<HTMLElement>(CONTROLS) ??
     null
   )
 }
@@ -271,7 +292,7 @@ function stepChoice(dir: -1 | 1): boolean {
           :class="SETTING_MARK"
           >{{ texts.settingModified }}</span
         >
-        <Badge v-if="soon" :class="SETTING_BADGE">{{ texts.bindSoon }}</Badge>
+        <Badge v-if="soon" :id="ids.soon" :class="SETTING_BADGE">{{ texts.bindSoon }}</Badge>
         <Badge v-if="badge" :class="SETTING_BADGE">{{ badge }}</Badge>
       </div>
       <p v-if="summary" data-slot="ed-setting__value" :class="SETTING_VALUE">{{ value }}</p>

@@ -174,6 +174,42 @@ function focus(el: HTMLElement | null | undefined) {
   if (!el) return
   el.focus({ preventScroll: true })
   el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  uncover(el)
+}
+
+/**
+ * The bar the line of `el` can scroll under (`data-nav-sticky`: the scope bar), or null: in the
+ * same column, before `el`, and sticky in the layout drawn now (TV; elsewhere it scrolls away).
+ */
+function stickyBar(el: HTMLElement): HTMLElement | null {
+  const bars = [...document.querySelectorAll<HTMLElement>('[data-nav-sticky]')]
+  return (
+    bars.find(
+      bar =>
+        !!bar.parentElement?.contains(el) &&
+        follows(bar, el) &&
+        getComputedStyle(bar).position === 'sticky',
+    ) ?? null
+  )
+}
+
+/** Whether `el` comes after `bar` in the page, outside it. */
+const follows = (bar: HTMLElement, el: HTMLElement) =>
+  !bar.contains(el) && !!(bar.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+/** Scrolls the line of `el` out from under its sticky bar: `scrollIntoView` counts it as shown. */
+function uncover(el: HTMLElement) {
+  const bar = stickyBar(el)
+  const box = bar && scrollBox(bar, document.body)
+  if (!bar || !box) return
+  const over = bar.getBoundingClientRect()
+  const under = over.bottom - (el.closest(NAV_ROW) ?? el).getBoundingClientRect().top
+  if (under < 1) return
+  const was = box.scrollTop
+  // The rectangles are on screen, `scrollTop` in the box's own pixels: apart by the page's zoom.
+  box.scrollTop -= under * (bar.offsetHeight / over.height)
+  // Again while it moves: a bar pushed out at the page's end comes back down on the row.
+  if (box.scrollTop < was) uncover(el)
 }
 
 /**
@@ -244,11 +280,17 @@ type Scored = { el: HTMLElement; to: DOMRect; s: number }
  * line (marked by attribute, never by component): a setting's row, the scope bar's lines. */
 const NAV_ROW = '[data-nav-row]'
 
-/** The nearest element of `within` in `dir` from `from`, or null. */
-function nearest(from: HTMLElement, rect: DOMRect, dir: Direction, within: HTMLElement) {
+/** The nearest element of `within` in `dir` from `from` (only those after `bar`, given one), or null. */
+function nearest(
+  from: HTMLElement,
+  rect: DOMRect,
+  dir: Direction,
+  within: HTMLElement,
+  bar: HTMLElement | null = null,
+) {
   const scored: Scored[] = []
   for (const el of candidates(within)) {
-    if (el === from) continue
+    if (el === from || (bar && !follows(bar, el))) continue
     const to = el.getBoundingClientRect()
     const s = score(rect, to, dir)
     if (s !== null) scored.push({ el, to, s })
@@ -256,7 +298,7 @@ function nearest(from: HTMLElement, rect: DOMRect, dir: Direction, within: HTMLE
   scored.sort((a, b) => a.s - b.s)
   const live = scored.filter(c => shown(c.el))
   if (dir === 'up' || dir === 'down') {
-    const line = nearerLine(rect, live, dir)
+    const line = nearerLine(from, rect, live, dir)
     if (line) return line
   }
   return live[0]?.el ?? null
@@ -266,10 +308,18 @@ function nearest(from: HTMLElement, rect: DOMRect, dir: Direction, within: HTMLE
  * ↑ / ↓: the best element in line (no sideways gap) loses to one lying entirely before it along
  * the direction, the nearest of those (Android FocusFinder's `beamBeats`). A settings row keeps
  * its control on the right and its text on the left: ↓ from the left column reaches the next
- * line's control before the next left-aligned element further down.
+ * line's control before the next left-aligned element further down. From a row, the same with
+ * nothing in line: the best on score may be two rows away and less to the side.
  */
-function nearerLine(from: DOMRect, live: Scored[], dir: 'up' | 'down'): HTMLElement | null {
-  const inLine = live.find(c => gap(from.left, from.right, c.to.left, c.to.right) === 0)
+function nearerLine(
+  el: HTMLElement,
+  from: DOMRect,
+  live: Scored[],
+  dir: 'up' | 'down',
+): HTMLElement | null {
+  const inLine =
+    live.find(c => gap(from.left, from.right, c.to.left, c.to.right) === 0) ??
+    (el.closest(NAV_ROW) ? live[0] : undefined)
   if (!inLine) return null
   const along = (c: Scored) => (dir === 'down' ? c.to.top - from.bottom : from.top - c.to.bottom)
   const side = (c: Scored) => gap(from.left, from.right, c.to.left, c.to.right)
@@ -315,8 +365,11 @@ function move(root: HTMLElement, dir: Direction) {
   // sits under its name and its control at the top right), then in its scroll box, then anywhere.
   const line = dir === 'left' || dir === 'right' ? from.closest<HTMLElement>(NAV_ROW) : null
   const box = scrollBox(from, root)
+  // ↑ under a sticky bar: the rows scrolled beneath it come before the bar itself.
+  const bar = dir === 'up' && box ? stickyBar(from) : null
   const to =
     (line && root.contains(line) && nearest(from, rect, dir, line)) ||
+    (bar?.parentElement && nearest(from, rect, dir, bar.parentElement, bar)) ||
     (box && nearest(from, rect, dir, box)) ||
     nearest(from, rect, dir, root)
   focus(entering(to, from))

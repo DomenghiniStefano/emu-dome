@@ -23,11 +23,17 @@ export interface RowState {
   disabled: boolean
   /** Changed at this level (not merely different from the default): dot, «Modificato», reset. */
   changedHere: boolean
+  /** The row offers no way back: `neverReset`. */
+  noReset: boolean
   /** The level the value comes from when it is inherited and the page has a scope bar. */
   inheritedFrom: SettingLevel | null
   /** The level a reset falls back to, when it is not the default: «Usa il valore di …». */
   fallback: SettingLevel | null
 }
+
+/** A list of folders is never reset («Ripristina», X in TV): its default is empty, so one press
+ * would take every folder away. They go one at a time, with their X. */
+export const neverReset = (entry: SettingEntry): boolean => entry.kind.type === 'folders'
 
 export function rowState(
   entry: SettingEntry,
@@ -46,6 +52,7 @@ export function rowState(
     notYet,
     disabled: reason !== null || notYet,
     changedHere: reason === null && source === level,
+    noReset: neverReset(entry),
     // A default value at a console or game level reads as the level above («Come in «Tutti i
     // giochi»», r11 «Livelli delle impostazioni»), whether or not that level has its own.
     inheritedFrom:
@@ -109,6 +116,11 @@ const CARD_PREVIEWS: Record<string, string> = {
   ...Object.fromEntries(
     Object.entries(BUILTIN_BACKGROUNDS).map(([id, bg]) => [`video.surroundSet.${id}`, bg]),
   ),
+  // The presets: two of the cover's colours each (r11 «Preimpostazioni»).
+  'presets.preset.faithful': 'linear-gradient(135deg, var(--cover-1), var(--cover-2))',
+  'presets.preset.performance': 'linear-gradient(135deg, var(--cover-2), var(--cover-3))',
+  'presets.preset.quality': 'linear-gradient(135deg, var(--cover-3), var(--cover-1))',
+  'presets.preset.battery': 'linear-gradient(135deg, var(--cover-1), var(--cover-3))',
 }
 const PREVIEW_HUES = ['#2f5d8a', '#4f6b2e', '#3d6b3a', '#8a3b2f', '#5b3f8c', '#245f7a']
 

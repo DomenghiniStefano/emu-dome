@@ -31,6 +31,7 @@ import { EVERY_SETTING, useSettingsChanged } from '@/composables/useSettingsChan
 import { uiMode } from '@/composables/useUiMode'
 import { useDeviceLayout } from '@/composables/useDeviceLayout'
 import { useErrorSink } from '@/composables/useToasts'
+import { Banner } from '@/design-system/components/banner'
 import { EmptyState, EmptyStateShape } from '@/design-system/components/empty-state'
 import { FieldNote } from '@/design-system/components/field'
 import { Input, InputType } from '@/design-system/components/input'
@@ -66,7 +67,7 @@ import {
   shownOn,
   type ShownSection,
 } from './settingsPage'
-import { rowValue } from './settingRowModel'
+import { neverReset, rowValue } from './settingRowModel'
 import { listShown, settingsPane, SettingsPane } from './settingsPane'
 import { tvSettingsKeys } from './tvSettingsKeys'
 import { tvStep } from './tvStep'
@@ -188,7 +189,7 @@ const pageLead = computed(() =>
 const blockTitle = (sec: ShownSection) =>
   sec.id === RESULTS ? t(msg.page(sec.page)) : t(msg.section(sec.page, sec.id))
 /** The page's own block (the catalogue's `untitled`): its title is kept for screen readers only
- * (r11 «Audio», «Velocità di gioco», «Informazioni»). */
+ * (r11 «Audio», «Velocità di gioco», «Accessibilità», «Informazioni»). */
 const ownBlock = (sec: ShownSection) =>
   !!schema.value?.sections.find(s => s.page === sec.page && s.id === sec.id)?.untitled
 
@@ -422,10 +423,14 @@ useSettingsChanged(EVERY_SETTING, store.onChanged)
 const inNav = ref(false)
 /** The focus is on the scope bar's console (its Select, in the level's name): A changes it. */
 const atConsole = ref(false)
+/** The focus is on a row X does not reset (the game folders): the bar does not name X there. */
+const atNeverReset = ref(false)
 function trackFocus(e: FocusEvent) {
   const el = e.target instanceof Element ? e.target : null
   inNav.value = !!el?.closest('[data-slot="ed-sidenav"]')
   atConsole.value = !!el?.closest('[data-slot="ed-scope__name"]')
+  const key = el?.closest<HTMLElement>('[data-setting-key]')?.dataset.settingKey
+  atNeverReset.value = !!schema.value?.entries.some(e => e.key === key && neverReset(e))
 }
 watchEffect(() => {
   const rowsPage = !aside.value && (searching.value || schemaPage.value)
@@ -435,7 +440,9 @@ watchEffect(() => {
     atConsole: atConsole.value,
     change: rowsPage || overview,
     // «In primo piano»: its recent changes at «Tutti i giochi» are full rows, reset with X.
-    reset: rowsPage || (overview && store.recent.value.some(r => r.level === 'global')),
+    reset:
+      !atNeverReset.value &&
+      (rowsPage || (overview && store.recent.value.some(r => r.level === 'global'))),
     levels:
       rowsPage && !searching.value && scopeBar.scoped.value && scopeBar.levels.value.length > 1,
   }
@@ -550,13 +557,14 @@ watchEffect(() => {
             />
             <template v-else>
               <template v-if="!searching">
-                <FieldNote v-if="intro">{{ t(intro) }}</FieldNote>
                 <SettingsScope
                   ref="scopeRef"
                   v-model:only-changed="onlyChanged"
                   :scope-bar="scopeBar"
                   :game-focus="gameFocus"
                 />
+                <!-- r11 «BIOS e firmware»: the page's explanation, under the level. -->
+                <Banner v-if="intro">{{ t(intro) }}</Banner>
               </template>
               <LabelledBlock
                 v-for="sec in sections"

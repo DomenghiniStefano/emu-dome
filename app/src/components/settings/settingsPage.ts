@@ -24,10 +24,7 @@ export const CONSOLES: ConsoleId[] = ['gb', 'gbc', 'gba', 'nds', '3ds']
 export const OVERVIEW = 'overview'
 
 /** Pages that open with an explanation of their own (`settingsUi.intro.<page>`). */
-export const INTROS: ReadonlyMap<string, MessageKey> = new Map([
-  ['bios', 'settingsUi.intro.bios'],
-  ['advanced', 'settingsUi.intro.advanced'],
-])
+export const INTROS: ReadonlyMap<string, MessageKey> = new Map([['bios', 'settingsUi.intro.bios']])
 
 /** The values of a page at the level edited, by key. */
 export type PageValues = Record<string, SettingRow>

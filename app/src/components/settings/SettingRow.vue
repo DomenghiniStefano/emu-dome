@@ -6,8 +6,9 @@
 // why it cannot change here, «Prossimamente», a Badge for a row of one device only, the ring of
 // a search's arrival. A row that leads to another place (a binding list, a jump, the Google
 // account) is a ListItem `--jump` instead (rowJumps.ts).
-// Each kind's control is the Kit's (Switch, Segmented, Select, Slider, DateTimeField, Input, the
-// accent circles, SettingOrder, choice cards); folders and file / action rows keep their own parts
+// Each kind's control is the Kit's (Switch, Segmented or, where its options do not fit on the
+// phone, RadioGroup, Select, Slider, DateTimeField, Input, the accent circles, SettingOrder, choice
+// cards); folders and file / action rows keep their own parts
 // (Ridisegno 25). The state is settingRowModel.ts's, the words useSettingRow's. The quick menu and
 // the Controls and Cloud sections render rows too: these props and events are theirs as well.
 import { computed, ref, watch } from 'vue'
@@ -17,6 +18,7 @@ import { Button, ButtonSize } from '@/design-system/components/button'
 import { DateTimeField } from '@/design-system/components/date-time-field'
 import { Input } from '@/design-system/components/input'
 import { ListItem, ListItemTrail } from '@/design-system/components/list'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import { Select } from '@/design-system/components/select'
 import {
@@ -47,6 +49,7 @@ import { rowActionIcon } from './rowActionIcon'
 import { jumpPlace, opensCloud } from './rowJumps'
 import { chosenList, onlyHere, swatchKey } from './settingRowModel'
 import { useRowChoose } from './useRowChoose'
+import { useSegmentsFit } from './useSegmentsFit'
 import { useSettingRow } from './useSettingRow'
 
 const props = defineProps<{
@@ -110,6 +113,8 @@ const layout = computed(() => {
   if (k.type === 'toggle' || props.entry.page === 'about') return SettingLayout.Keep
   // A button: under the name on the phone (r11 «Righe che aprono gli editor» -p).
   if (k.type === 'screenLayout' || k.type === 'touchLayout') return SettingLayout.Action
+  // «Esporta…» stays beside its name on the phone too (r11 «Preimpostazioni» -p).
+  if (k.type === 'action' && props.entry.page === 'presets') return SettingLayout.Keep
   if (k.type === 'file' || k.type === 'action') return SettingLayout.Action
   return SettingLayout.Beside
 })
@@ -145,6 +150,15 @@ function follow() {
   if (kind.value.type === 'bindings') emit('open')
   else void choose()
 }
+
+/** A short choice: side by side, or one per line where the phone has no room (useSegmentsFit). */
+const segments = computed(() => kind.value.type === 'choice' && kind.value.style === 'segments')
+const dsRow = ref<{ $el: HTMLElement } | null>(null)
+const segmentsFit = useSegmentsFit(
+  dsRow,
+  () => segments.value && props.schema.device === 'phone',
+  () => options.value.map(o => o.text).join('\n'),
+)
 
 const selectOptions = computed(() =>
   options.value.map(o => ({ value: o.id, label: o.text, disabled: !!o.why })),
@@ -189,6 +203,7 @@ function setSwatch(id: string) {
   </ListItem>
   <SettingRow
     v-else
+    ref="dsRow"
     v-slot="p"
     :data-setting-key="key"
     :as="kind.type === 'toggle' ? 'label' : 'div'"
@@ -196,6 +211,7 @@ function setSwatch(id: string) {
     :title="name"
     :desc="sub ?? (version ? undefined : desc || undefined)"
     :modified="state.changedHere && !compact"
+    :no-reset="state.noReset"
     :reset-to="state.fallback ? levelName(state.fallback) : undefined"
     :inherited="
       state.inheritedFrom && !state.changedHere && !compact
@@ -218,8 +234,21 @@ function setSwatch(id: string) {
       :disabled="p.disabled"
       @update:model-value="set"
     />
+    <RadioGroup
+      v-else-if="segments && !segmentsFit"
+      class="w-full"
+      :model-value="String(value ?? '')"
+      :label="name"
+      :aria-describedby="p.describedby"
+      :disabled="p.disabled"
+      @update:model-value="set"
+    >
+      <RadioGroupItem v-for="o in options" :key="o.id" :value="o.id" :disabled="!!o.why">{{
+        o.text
+      }}</RadioGroupItem>
+    </RadioGroup>
     <Segmented
-      v-else-if="kind.type === 'choice' && kind.style === 'segments'"
+      v-else-if="segments"
       :model-value="String(value ?? '')"
       :label="name"
       :aria-describedby="p.describedby"
@@ -301,6 +330,7 @@ function setSwatch(id: string) {
       :not-yet="state.notYet"
       :disabled="disabled"
       :loading="choosing"
+      :describedby="[p.labelledby, p.describedby].filter(Boolean).join(' ')"
       @choose="choose"
     />
     <SettingOrder
@@ -317,6 +347,7 @@ function setSwatch(id: string) {
       :folders="chosenList(value)"
       :add-text="buttonText"
       :disabled="disabled"
+      :labelledby="p.labelledby"
     />
     <SettingCards
       v-else-if="(kind.type === 'choice' && kind.style === 'cards') || kind.type === 'apply'"

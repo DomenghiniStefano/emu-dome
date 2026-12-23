@@ -305,7 +305,7 @@ for (const [name, extra, size, open] of [
     steps: [
       ...quickMenuScenarios[`qm-slow-${name}-confirm`].steps,
       `window.__emit('emu://nav', { action: 'back' })`,
-      `!document.querySelector('[role=alertdialog]') && !!document.querySelector('[data-slot=ed-qm]')`,
+      `!document.querySelector('[data-slot=ed-dialog]') && !!document.querySelector('[data-slot=ed-qm]')`,
       `document.activeElement === ${slowAction}`,
     ],
   };
