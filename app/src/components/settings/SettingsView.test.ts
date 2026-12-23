@@ -397,6 +397,41 @@ describe('SettingsView', () => {
     outside.remove()
   })
 
+  // Ridisegno 25f: the controller's walk down «Audio» went on from its last row into the SideNav.
+  it('desk: ↓ at the end of a page stays on its last row', async () => {
+    layout.phone = false
+    const w = show()
+    await flushPromises()
+    await nextTick()
+    ;[...document.querySelectorAll<HTMLElement>('[data-slot="ed-sidenav__item"]')]
+      .find(el => el.textContent?.includes(i18n.global.t('settings.pages.online.name')))!
+      .click()
+    await flushPromises()
+    const control = document.querySelector<HTMLElement>('[data-setting-key="online.wfc"] input')!
+    const rect = (x: number, y: number) =>
+      ({
+        left: x,
+        right: x + 40,
+        top: y,
+        bottom: y + 20,
+        width: 40,
+        height: 20,
+        x,
+        y,
+        toJSON: () => ({}),
+      }) as DOMRect
+    // Every element of the page above the last row's control, the SideNav's categories below it.
+    for (const el of document.querySelectorAll<HTMLElement>('main *'))
+      el.getBoundingClientRect = () =>
+        el.closest('[data-slot="ed-sidenav"]') ? rect(100, 900) : rect(600, 100)
+    control.getBoundingClientRect = () => rect(600, 500)
+    control.focus()
+    dispatchNav('down')
+    await nextTick()
+    expect(document.activeElement).toBe(control)
+    w.unmount()
+  })
+
   // The game folders and a switch, both changed: only the switch can be put back.
   const WAY_BACK = '[data-slot="ed-setting__origin"] button'
   async function showLibrary(density: { phone: boolean; tv: boolean }) {
