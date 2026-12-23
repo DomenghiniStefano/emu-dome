@@ -18,9 +18,10 @@ const forwarded = useForwardPropsEmits(props, emits)
 const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
 function arrows(e: KeyboardEvent) {
   if (!ARROWS.includes(e.code)) return
+  // Read before preventDefault: keyToNav drops an arrow a control already handled.
+  const action = keyToNav(e)
   e.preventDefault()
   e.stopPropagation()
-  const action = keyToNav(e)
   if (action) dispatchNav(action)
 }
 </script>
