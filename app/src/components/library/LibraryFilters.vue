@@ -3,15 +3,16 @@
 // on the desktop, the sheet on the phone, the TV panel): on the phone «Vista» (Lista / Griglia, this
 // device's `library.view`), then «Ordina per» (the `library.sort` setting) as a RadioGroup and the
 // view's own «Mostra» switches as Checkboxes. Each choice is worth at once; the Popover's
-// «Ripristina» puts them back.
-import { computed } from 'vue'
+// «Ripristina» puts them back. Off the phone the two groups side by side (r02-l03-ordina-e-filtra-d).
+import { computed, type FunctionalComponent } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Checkbox } from '@/design-system/components/checkbox'
+import { Checkbox, CheckboxGroup } from '@/design-system/components/checkbox'
 import { GroupLabel } from '@/design-system/components/popover'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import { GAMES_VIEWS, isGamesView, type GamesView } from './libraryView'
 import { SHOW_KEYS, SORTS, isSort, showLabelKey, type ShowKey, type Sort } from './librarySort'
+import { FILTERS_SIDE, FILTERS_SIDE_COLUMN } from './variants'
 
 const props = defineProps<{
   sort: Sort
@@ -23,6 +24,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ sort: [Sort]; toggle: [ShowKey]; view: [GamesView] }>()
 const { t } = useI18n()
+/** No box: what it holds is its parent's children. */
+const Flat: FunctionalComponent = (_, { slots }) => slots.default?.()
 
 const sortModel = computed({
   get: () => props.sort,
@@ -43,18 +46,28 @@ const viewModel = computed({
       }}</SegmentedItem>
     </Segmented>
   </template>
-  <GroupLabel>{{ t('library.filters.sortBy') }}</GroupLabel>
-  <RadioGroup v-model="sortModel" :label="t('library.filters.sortBy')">
-    <RadioGroupItem v-for="s in SORTS" :key="s" :value="s">{{
-      t(`library.sort.${s}`)
-    }}</RadioGroupItem>
-  </RadioGroup>
-  <GroupLabel>{{ t('library.filters.show') }}</GroupLabel>
-  <Checkbox
-    v-for="k in SHOW_KEYS"
-    :key="k"
-    :model-value="show[k]"
-    @update:model-value="emit('toggle', k)"
-    >{{ t(showLabelKey(k, phone)) }}</Checkbox
-  >
+  <!-- The phone's sheet lays its body's children one under the other: the groups stay its
+  children there; elsewhere each group is a column. -->
+  <component :is="phone ? Flat : 'div'" :class="phone ? undefined : FILTERS_SIDE">
+    <component :is="phone ? Flat : 'div'" :class="phone ? undefined : FILTERS_SIDE_COLUMN">
+      <GroupLabel>{{ t('library.filters.sortBy') }}</GroupLabel>
+      <RadioGroup v-model="sortModel" :label="t('library.filters.sortBy')">
+        <RadioGroupItem v-for="s in SORTS" :key="s" :value="s">{{
+          t(`library.sort.${s}`)
+        }}</RadioGroupItem>
+      </RadioGroup>
+    </component>
+    <component :is="phone ? Flat : 'div'" :class="phone ? undefined : FILTERS_SIDE_COLUMN">
+      <GroupLabel>{{ t('library.filters.show') }}</GroupLabel>
+      <CheckboxGroup :label="t('library.filters.show')">
+        <Checkbox
+          v-for="k in SHOW_KEYS"
+          :key="k"
+          :model-value="show[k]"
+          @update:model-value="emit('toggle', k)"
+          >{{ t(showLabelKey(k, phone)) }}</Checkbox
+        >
+      </CheckboxGroup>
+    </component>
+  </component>
 </template>

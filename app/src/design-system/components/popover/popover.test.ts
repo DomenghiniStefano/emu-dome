@@ -254,16 +254,16 @@ describe('Popover hung from an opener', () => {
 })
 
 describe('Popover on the phone', () => {
-  it('opens as a Dialog with the same body, its action Medium; B closes it', async () => {
+  it('opens as a Dialog with the same body, its action Low; B closes it', async () => {
     document.documentElement.dataset.density = 'touch'
     const { open, screenBack } = await screen()
     button('Ordina')!.click()
     await settle()
     const dialog = document.querySelector('[role="dialog"][data-slot="ed-dialog"]')!
     expect(dialog.textContent).toContain('Ordina per')
-    expect(dialog.querySelector('[data-slot="ed-dialog__foot"]')?.textContent).toContain(
-      'Ripristina',
-    )
+    const foot = dialog.querySelector('[data-slot="ed-dialog__foot"]')!
+    expect(foot.textContent).toContain('Ripristina')
+    expect(foot.querySelector('[data-slot="ed-btn"]')?.getAttribute('data-emphasis')).toBe('low')
     expect((document.activeElement as HTMLInputElement).value).toBe('name')
     dispatchNav('back')
     await settle()

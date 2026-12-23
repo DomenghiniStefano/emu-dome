@@ -20,7 +20,7 @@
 //   shows as keys at its end (`keys`). `hint` slot: one more hint at the end of the keys, on the
 //   desktop and in TV (the app's «Con il controller: Y apre la ricerca»).
 import { computed, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
-import { ArrowLeft } from '@lucide/vue'
+import { ChevronLeft } from '@lucide/vue'
 import { injectDialogRootContext } from 'reka-ui'
 import type { NavAction } from '@/generated/NavAction'
 import { useNavScope } from '@/nav'
@@ -215,7 +215,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         <Button
           v-if="touch"
           :emphasis="ButtonEmphasis.Low"
-          :icon="ArrowLeft"
+          :icon="ChevronLeft"
           :label="texts.paletteCloseSearch"
           @click="emit('close')"
         />

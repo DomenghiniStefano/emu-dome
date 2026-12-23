@@ -119,7 +119,7 @@ const notices = [
       <Banner :tone="BannerTone.Warning" title="Una cartella dei giochi non è raggiungibile">
         Ricollega il disco o scegli un’altra cartella dalle Impostazioni.
       </Banner>
-      <span :class="cap">Padding 32</span>
+      <span :class="cap">Padding 24</span>
     </div>
   </section>
 

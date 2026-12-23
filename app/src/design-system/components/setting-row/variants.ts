@@ -167,5 +167,6 @@ export const SWATCH =
   'group/swatch relative box-border inline-grid size-(--d-ctl) flex-none cursor-pointer place-items-center rounded-full border-0 bg-accent p-0 text-on-accent inset-ring inset-ring-swatch-edge forced-color-adjust-none not-aria-checked:not-aria-disabled:pointer-hover:scale-(--scale-swatch-hover) not-aria-disabled:active:scale-(--scale-press) aria-disabled:cursor-not-allowed motion-ok:transition-transform motion-ok:duration-fast motion-ok:ease-out'
 export const SWATCH_TICK =
   'icon size-(--d-swatch-glyph) stroke-3 invisible group-aria-checked/swatch:visible'
+// 400 in TV too: bundle.css 1227 sets no weight, not in the TV 500 list (1640).
 export const SWATCH_NAME =
-  'min-w-swatch-name text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal tv:font-medium text-ink-muted'
+  'min-w-swatch-name text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted'

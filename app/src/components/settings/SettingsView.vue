@@ -593,6 +593,8 @@ watchEffect(() => {
             v-else-if="page === PAD && !searching"
             :key="controlsVisit"
             :arrival="controlsArrival ?? null"
+            :settings-back="oneColumn ? t('settingsUi.title') : undefined"
+            @leave="emit('leaveControls')"
           />
           <LicencesPage v-else-if="aside === 'licences'" @close="closeAside" />
           <NewsPage v-else-if="aside === 'news'" @close="closeAside" />

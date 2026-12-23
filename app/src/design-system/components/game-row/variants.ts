@@ -40,5 +40,9 @@ export const GAMEROW_PLAY = 'text-ink-muted tv:text-ink-muted'
  * `accent-text`, `--d-mark` wide, 24 tall, on the left edge. */
 export const GAMEROW_SAVES =
   'aria-[current=true]:after:absolute aria-[current=true]:after:top-1/2 aria-[current=true]:after:left-0 aria-[current=true]:after:h-6 aria-[current=true]:after:w-(--d-mark) aria-[current=true]:after:-translate-y-1/2 aria-[current=true]:after:rounded-r-full aria-[current=true]:after:bg-accent-text'
+/** «Messo da parte» (frames r08-v01): on the desktop at the row's end; on the phone and in TV
+ * under the sub line, 4 · 8 below it. One copy per place, the other not laid out. */
+export const GAMEROW_ASIDE_END = 'flex touch:hidden tv:hidden'
+export const GAMEROW_ASIDE_UNDER = 'hidden touch:flex touch:mt-1 tv:flex tv:mt-2'
 /** The phone's chevron of a Saves row (it opens a page there). */
 export const GAMEROW_CHEVRON = 'icon hidden size-(--d-icon) touch:block'

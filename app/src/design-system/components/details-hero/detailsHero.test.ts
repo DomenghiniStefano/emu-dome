@@ -111,6 +111,20 @@ describe('DetailsHero', () => {
     expect(scene!.textContent).toContain('Loading')
   })
 
+  it('is never shrunk by a column that scrolls, in every form', async () => {
+    const root = await scope(() =>
+      Object.values(HeroForm).map(form => h(DetailsHero, { ...game, form })),
+    )
+    const heroes = [...root.querySelectorAll('[data-slot="ed-hero"]')]
+    expect(heroes).toHaveLength(Object.values(HeroForm).length)
+    for (const hero of heroes) expect(hero.classList).toContain('shrink-0')
+  })
+
+  it("its way back is not underlined, as the Kit's `ed-hero__back`", async () => {
+    const root = await scope(() => [h(DetailsHero, { ...game, onBack: vi.fn() })])
+    expect(root.querySelector('[data-slot="ed-hero__back"]')!.classList).toContain('no-underline')
+  })
+
   it('the Game form focuses and opens the copy that is laid out, one per density', async () => {
     const menu = ref(false)
     const root = await scope(() => [
