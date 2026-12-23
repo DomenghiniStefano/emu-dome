@@ -122,9 +122,9 @@ export const QM_HINT =
   'ml-1 font-inherit font-normal tabular-nums touch:ml-0 in-aria-checked:opacity-hint'
 
 // What just happened, with its way back (1015-1017, 1000): the success icon, the words, a Low that
-// undoes it; in the foot, in its middle (1252).
+// undoes it; in the foot, in its middle (1252). Empty (kept mounted, no words yet) it takes no room.
 export const QM_STATUS =
-  'm-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal *:data-[slot=ed-btn]:ml-(--d-qm-status-pull) *:data-[slot=ed-btn]:text-(length:--d-caption-fs) *:data-[slot=ed-btn]:text-ink in-qm-foot:flex-1 in-qm-foot:justify-center in-qm-foot:text-center'
+  'empty:sr-only m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal *:data-[slot=ed-btn]:ml-(--d-qm-status-pull) *:data-[slot=ed-btn]:text-(length:--d-caption-fs) *:data-[slot=ed-btn]:text-ink in-qm-foot:flex-1 in-qm-foot:justify-center in-qm-foot:text-center'
 export const QM_STATUS_ICON = 'icon size-icon-sm text-success'
 
 // The pages: rows on the ink veil, radius 8, as tall as a large control, two per row (one on the

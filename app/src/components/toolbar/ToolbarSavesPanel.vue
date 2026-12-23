@@ -80,7 +80,8 @@ onMounted(async () => {
     @load="loadChosen"
     @save="save()"
   />
-  <QuickMenuStatus v-if="savedSlot !== null" :text="t('qm.saved', { slot: savedSlot })">
+  <!-- Always mounted (a live region heard when its words arrive); empty until a save. -->
+  <QuickMenuStatus :text="savedSlot === null ? undefined : t('qm.saved', { slot: savedSlot })">
     <Button
       :emphasis="ButtonEmphasis.Low"
       :size="ButtonSize.Small"
