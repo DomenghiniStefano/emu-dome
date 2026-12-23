@@ -803,3 +803,12 @@
   --d-bullets-indent: calc(20px * var(--tv-scale));
   --d-bullets-line-y: calc(4px * var(--tv-scale));
 }
+/* Ridisegno 25f: a Dialog body's room at its sides (not a Kit name: bundle.css 507 keeps the ring's
+   room only, and its own choice rows hang `--d-gap` out of their column, 220, so their ring is cut
+   at the body's left edge): the ring's room plus that hang, 10 · 12 · 20, inside the Dialog's
+   padding (24 · 24 · 32). Computed per density, as `--d-ring-room`. */
+:root,
+[data-density],
+[data-layout] {
+  --d-dialog-room: calc(var(--d-ring-room) + var(--d-gap));
+}
