@@ -11,6 +11,8 @@ import {
   openPage,
   rail as toSettings,
   settingsPageScenarios,
+  shellSection,
+  toControls,
 } from "./settings-pages.mjs";
 import { storageScenarios } from "./storage.mjs";
 import { startFailedStep, touchScenarios } from "./touch.mjs";
@@ -22,9 +24,10 @@ const here = path.dirname(
 const mockSource = fs.readFileSync(path.join(here, "mock.js"), "utf8");
 fs.mkdirSync(outDir, { recursive: true });
 
-// The shell's rail is the first <nav> of the page (no class: it survives the migration).
-const rail = (n) =>
-  `document.querySelector('nav').querySelectorAll('button')[${n}].click()`;
+// The shell's sections by their words (settings-pages.mjs), never by position: Controls left the
+// rail for Settings › «Controller e tastiera» (toControls).
+const toLibrary = shellSection("library");
+const toSaves = shellSection("saves");
 // Settings › Salvataggi: the SideNav's category, by its words in English or Italian (Ridisegno 25f).
 const openSaves = openPage("saves");
 
@@ -151,7 +154,7 @@ const LIBRARY = {
     mock: { screenshots: true },
     steps: [...openCoverPicker, coverRadio(2), coverPrimary],
   },
-  placeholder: { mock: {}, steps: [rail(3)] },
+  placeholder: { mock: {}, steps: [toSettings] },
   // A library of thousands (Trello #91: the grid renders only the rows near the screen).
   "lib-many": { mock: { manyGames: 3000 }, steps: [] },
   "lib-many-focus": {
@@ -177,9 +180,9 @@ const SCENARIOS = {
   "library-light": { mock: { theme: "light" }, steps: [] },
   "library-black": { mock: { theme: "black" }, steps: [] },
   "library-empty": { mock: { emptyLibrary: true }, steps: [] },
-  saves: { mock: {}, steps: [rail(1)] },
-  controls: { mock: {}, steps: [rail(2)] },
-  cloud: { mock: {}, steps: [rail(3)] },
+  saves: { mock: {}, steps: [toSaves] },
+  controls: { mock: { fullCatalog: true }, steps: toControls },
+  cloud: { mock: {}, steps: [shellSection("cloud")] },
   settings: { mock: {}, steps: [toSettings] },
   "settings-page": {
     mock: {},
@@ -312,7 +315,7 @@ const T = {
   // A slot's «…» (Ridisegno 21): named «Altre azioni: <slot>», found by that start (`pressMore`).
   more: ["More actions: ", "Altre azioni: "],
   // The list's button, and the empty screen's.
-  import: ["Import…", "Importa…", "Import saves…", "Importa salvataggi…"],
+  import: ["Import a save…", "Importa un salvataggio…"],
   delete: ["Delete the slot…", "Elimina lo slot…"],
   pick: ["Choose a file…", "Scegli un file…"],
   other: ["Choose another game…", "Scegli un altro gioco…"],
@@ -325,41 +328,42 @@ const pressMore = (nth = 0) =>
   `[...document.querySelectorAll('button')].filter(b => ${JSON.stringify(T.more)}.some(t => b.getAttribute('aria-label')?.startsWith(t)))[${nth}].click()`;
 const slotMore = T.more.map((t) => `[aria-label^="${t}"]`).join(", ");
 const SAVES_STATES = {
-  empty: { mock: { saves: false }, steps: [rail(1)] },
-  filled: { steps: [rail(1)] },
+  empty: { mock: { saves: false }, steps: [toSaves] },
+  filled: { steps: [toSaves] },
   "search-none": {
     steps: [
-      rail(1),
+      toSaves,
       `(() => { const i = document.querySelector('input[type=search]'); i.value = 'zzz'; i.dispatchEvent(new Event('input')) })()`,
     ],
   },
-  "focus-slot": { steps: [rail(1), focusOn(slotMore)], focus: true },
+  "focus-slot": { steps: [toSaves, focusOn(slotMore)], focus: true },
   "focus-game": {
     // The chosen game of the list (no `aside` since Ridisegno 21).
-    steps: [rail(1), focusOn("main button[aria-current]")],
+    steps: [toSaves, focusOn("main button[aria-current]")],
     focus: true,
   },
-  quick: { steps: [rail(1), pressMore()] },
+  quick: { steps: [toSaves, pressMore()] },
   // Ridisegno 25f: Slot 1's «…», a Menu (the Automatico slot's opens a Dialog), under its trigger.
   "slot-menu": {
     steps: [
       `(window.addEventListener('unhandledrejection', (e) => (window.__rejected ??= []).push(String(e.reason?.stack ?? e.reason))), true)`,
-      rail(1),
+      toSaves,
       pressMore(1),
     ],
   },
   "quick-delete": {
-    // Slot 1: the Automatico slot (the first) cannot be deleted.
-    steps: [rail(1), pressMore(1), press(T.delete)],
+    // Slot 1: the Automatico slot (the first) cannot be deleted. X04 asks first.
+    mock: { confirmDelete: true },
+    steps: [toSaves, pressMore(1), press(T.delete)],
   },
-  import: { steps: [rail(1), press(T.import)] },
+  import: { steps: [toSaves, press(T.import)] },
   "import-picked": {
-    steps: [rail(1), press(T.import), press(T.pick)],
+    steps: [toSaves, press(T.import), press(T.pick)],
   },
   "import-choose": {
-    steps: [rail(1), press(T.import), press(T.pick), press(T.other)],
+    steps: [toSaves, press(T.import), press(T.pick), press(T.other)],
   },
-  conflict: { steps: [rail(1)], hash: "#conflict" },
+  conflict: { steps: [toSaves], hash: "#conflict" },
   details: { steps: [`document.querySelector('[data-game] button').click()`] },
   // The in-game save's backups list (#228: «Ripristina» keeps its words).
   "details-backups": {
@@ -573,14 +577,11 @@ const tab = (n) =>
   pointerPress(`document.querySelectorAll('[role=tab]')[${n}]`);
 const padState = (held, axes = [0, 0, 0, 0, 0, 0]) =>
   `__mockEmit('emu://gamepad-state',{ pads: [{ id: 1, held: ${JSON.stringify(held)}, axes: ${JSON.stringify(axes)} }] })`;
-const remapChip = (n) =>
-  pointerPress(
-    `document.querySelectorAll('[aria-label*="Press to change it"]')[${n}]`,
-  );
-const shortcutChange = (n) =>
-  pointerPress(
-    `document.querySelectorAll('[aria-label^="Change the shortcut"]')[${n}]`,
-  );
+// The Kit's capture field (`ed-capture`): a remap row's, or a shortcut's on «Scorciatoie».
+const capture = (n) =>
+  pointerPress(`document.querySelectorAll('main [data-slot="ed-capture"]')[${n}]`);
+const remapChip = capture;
+const shortcutChange = capture;
 const keyboard = pointerPress(button("Keyboard"));
 const CONTROLS = {
   e05: { pads: false, steps: [] },
@@ -602,7 +603,7 @@ const CONTROLS = {
     steps: [pointerPress(button("Remap buttons")), padState(["west", "l2"])],
   },
   "remap-keyboard": {
-    steps: [keyboard, pointerPress(button("Remap buttons"))],
+    steps: [keyboard, pointerPress(button("Remap keys"))],
   },
   shortcuts: { steps: [pointerPress(button("Edit shortcuts"))] },
   "shortcuts-capture": {
@@ -620,13 +621,13 @@ const CONTROLS = {
   },
   sticks: {
     steps: [
-      pointerPress(button("Sticks, triggers")),
+      pointerPress(button("Sticks and triggers")),
       padState([], [16000, -8000, 0, 0, 0, 0]),
     ],
   },
   "sticks-live": {
     steps: [
-      pointerPress(button("Sticks, triggers")),
+      pointerPress(button("Sticks and triggers")),
       padState([], [-32767, 32767, 0, 0, 0, 0]),
       `document.querySelectorAll('main').forEach(m => (m.scrollTop = 99999))`,
     ],
@@ -639,8 +640,15 @@ for (const [view, c] of Object.entries(CONTROLS)) {
       SCENARIOS[`controls-${view}-${theme}-${size}`] = {
         // The desktop's layout fixed: with a controller connected, Automatica would ask the TV
         // question (#30) over the section.
-        mock: { theme, pads: c.pads ?? true, lang: "en", ui: "desktop" },
-        steps: [rail(2), ...c.steps],
+        // The real catalogue: the mock's own schema has no «Controller e tastiera» page.
+        mock: {
+          theme,
+          pads: c.pads ?? true,
+          lang: "en",
+          ui: "desktop",
+          fullCatalog: true,
+        },
+        steps: [...toControls, ...c.steps],
         width,
         height,
       };
@@ -821,7 +829,7 @@ SCENARIOS["details-rules-saves-empty-w1280"] = {
 };
 SCENARIOS["details-rules-saves-page-w1280"] = {
   mock: { saves: true },
-  steps: [rail(1)],
+  steps: [toSaves],
   width: 1280,
   height: 800,
 };
@@ -864,11 +872,11 @@ const SETTINGS_HELPERS = `(() => {
   return true;
 })()`;
 const page_ = (name) => `__clickText('nav button', ${JSON.stringify(name)})`;
-const consoleLevel = `(() => { const r = document.querySelectorAll('[role=region] [role=radio]')[1]; r && r.click(); return !!r })()`;
+const consoleLevel = `(() => { const r = document.querySelectorAll('[data-slot="ed-scope__hit"]')[1]; r && r.click(); return !!r })()`;
 // «Solo questo gioco»: back to the library, a game's details, «…» › «Impostazioni solo per questo
 // gioco» (#120).
 const gameLevel = [
-  rail(0),
+  toLibrary,
   `(() => { const b = document.querySelector('[aria-label^="Apri i dettagli di"]'); b && b.click(); return !!b })()`,
   `(() => { const b = document.querySelector('main [aria-haspopup=menu]'); b?.click(); return !!b })()`,
   `__clickText('[role=menuitem] button, [role=menuitem]', "Impostazioni solo per questo gioco")`,
@@ -930,7 +938,7 @@ for (const theme of ["dark", "black", "light"])
 // the quick menu's speeds (G16) and the first run's language.
 // A controller connected, then the overview's way into that tab.
 const padTab = (button) => [
-  rail(2),
+  ...toControls,
   `__clickText('button', ${JSON.stringify(button)})`,
 ];
 const esc = `window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }))`;
@@ -939,9 +947,15 @@ const ROW_HOSTS = {
   "ctl-shortcuts": {
     pad: true,
     ui: "desktop",
+    fullCatalog: true,
     steps: padTab("Modifica le scorciatoie"),
   },
-  "ctl-sticks": { pad: true, ui: "desktop", steps: padTab("Stick, grilletti") },
+  "ctl-sticks": {
+    pad: true,
+    ui: "desktop",
+    fullCatalog: true,
+    steps: padTab("Stick e grilletti"),
+  },
   "qm-home": { inGame: true, steps: [esc] },
   "qm-speed": {
     inGame: true,
@@ -1116,11 +1130,43 @@ SCENARIOS["uiscale-library-phone-360x780"] = {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function page() {
-  const res = await fetch(`http://127.0.0.1:${cdpPort}/json/new?about:blank`, {
-    method: "PUT",
+// `visible`: a page in a window of its own (headless: no window on screen, no focus taken). A tab
+// opened by /json/new is a background one, hidden: it draws no frame, so a real touch event
+// (`Input.dispatchTouchEvent`, which waits for the next frame) never comes back (the swipe steps).
+async function newTarget(visible) {
+  if (!visible) {
+    const res = await fetch(`http://127.0.0.1:${cdpPort}/json/new?about:blank`, {
+      method: "PUT",
+    });
+    return res.json();
+  }
+  const version = await (
+    await fetch(`http://127.0.0.1:${cdpPort}/json/version`)
+  ).json();
+  const browser = new WebSocket(version.webSocketDebuggerUrl);
+  await new Promise((ok, ko) => {
+    browser.onopen = ok;
+    browser.onerror = ko;
   });
-  const target = await res.json();
+  const created = await new Promise((ok) => {
+    browser.onmessage = (m) => ok(JSON.parse(m.data).result);
+    browser.send(
+      JSON.stringify({
+        id: 1,
+        method: "Target.createTarget",
+        params: { url: "about:blank", newWindow: true },
+      }),
+    );
+  });
+  browser.close();
+  const list = await (
+    await fetch(`http://127.0.0.1:${cdpPort}/json/list`)
+  ).json();
+  return list.find((t) => t.id === created.targetId);
+}
+
+async function page(visible = false) {
+  const target = await newTarget(visible);
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((ok, ko) => {
     ws.onopen = ok;
@@ -1323,7 +1369,7 @@ for (const [screen, s] of Object.entries(R27)) {
 // «Annulla», «Gestisci» and «Cambia cartella», «Come funziona», Settings › Cloud; at the smallest
 // and the largest window, a light one and the phone. The mock's `cloud` option sets the status.
 // Ridisegno 23: the rail by its words (Controlli left it, so the Cloud's place moved).
-const toCloud = `[...document.querySelector('nav').querySelectorAll('button')].find(b => /^\\s*Cloud\\s*$/.test(b.textContent)).click()`;
+const toCloud = shellSection("cloud");
 const MIN = 60000;
 const clickText = (re) =>
   `[...document.querySelectorAll('main button')].find(b => ${re}.test(b.textContent)).click()`;
@@ -1690,10 +1736,13 @@ const PCC = {
     steps: [firstRunNext, firstRunNext, firstRunNext],
   },
   "controls-pad": {
-    mock: { pads: true, lang: "it", ui: "desktop" },
-    steps: [rail(2)],
+    mock: { pads: true, lang: "it", ui: "desktop", fullCatalog: true },
+    steps: toControls,
   },
-  "controls-nopad": { mock: { lang: "it" }, steps: [rail(2)] },
+  "controls-nopad": {
+    mock: { lang: "it", fullCatalog: true },
+    steps: toControls,
+  },
 };
 for (const [name, s] of Object.entries(PCC))
   for (const [size, [width, height]] of Object.entries(PCC_SIZES))
@@ -1711,13 +1760,13 @@ const PCR2 = {
     only: "1280",
   },
   "tv-controls": {
-    mock: PCC_TV,
-    steps: [nav("next"), nav("next")],
+    mock: { ...PCC_TV, fullCatalog: true },
+    steps: toControls,
     only: "1920",
   },
   "tv-saves": {
     mock: { ...PCC_TV, saves: true },
-    steps: [nav("next")],
+    steps: [toSaves],
     only: "1920",
   },
   "tv-lib": { mock: PCC_TV, steps: [], only: "1920" },
@@ -2080,7 +2129,7 @@ const menuOpen = (sel, nth = 0) =>
   `(() => { const t = [...document.querySelectorAll(${JSON.stringify(sel)})].filter(e => e.getClientRects().length)[${nth}]; if (!t) return false; let p = t.parentElement; while (p && !(/(auto|scroll)/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight)) p = p.parentElement; window.__menuBox = p; window.__menuTrigger = t; t.scrollIntoView({ block: 'center' }); t.click(); return true })()`;
 const menuMeasure = `(async () => { const m = () => { const t = window.__menuTrigger.getBoundingClientRect(); const c = document.querySelector('[role=menu]'); if (!c) return 'no menu'; const r = c.getBoundingClientRect(); const w = c.closest('[data-reka-popper-content-wrapper]'); const below = r.top >= t.bottom - 1; return { gap: Math.round(below ? r.top - t.bottom : t.top - r.bottom), side: below ? 'below' : 'above', dx: Math.round(r.right - t.right), inWin: r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1, parked: /-200%/.test(w?.style.transform ?? '') } }; await new Promise(r => setTimeout(r, 400)); const before = m(); const box = window.__menuBox; if (box) box.scrollTop += 30; else scrollBy(0, 30); await new Promise(r => setTimeout(r, 1000)); const after = m(); await new Promise(r => setTimeout(r, 2000)); const late = m(); window.__menuGap = () => JSON.stringify({ before, after, late, box: box?.dataset.slot ?? box?.tagName ?? 'window' }); return true })()`;
 const MENUZ = {
-  saves: { mock: { saves: true }, steps: [rail(1)], sel: "main [aria-haspopup=menu]" },
+  saves: { mock: { saves: true }, steps: [toSaves], sel: "main [aria-haspopup=menu]" },
   cloud: { mock: { cloud: "in" }, steps: [toCloud], sel: "main [aria-haspopup=menu]" },
   // «Aggiungi giochi»: the library's first Menu (named by its words, no aria-label).
   addgames: { steps: [], sel: "[aria-haspopup=menu]" },
@@ -2148,7 +2197,7 @@ for (const [name, s] of Object.entries(SCENARIOS)) {
         .join(".*")}$`,
     ).test(name);
   if (only.length && !only.some(wanted)) continue;
-  const p = await page();
+  const p = await page(s.steps.some((x) => typeof x === "object" && x.swipe));
   await p.send("Page.enable");
   await p.send("Runtime.enable");
   await p.send("Emulation.setDeviceMetricsOverride", {

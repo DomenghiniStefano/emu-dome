@@ -12,15 +12,14 @@
 // - `quick`: «Salvataggi rapidi › Scegli…», one game picked;
 // - `shots`: «Screenshot › Apri», one shot picked.
 
+import { rail as toSettings } from "./settings-pages.mjs";
+
 const click = (re, sel = "button") =>
   `(() => { const b = [...document.querySelectorAll('${sel}')].find(b => /${re}/.test((b.textContent + ' ' + (b.getAttribute('aria-label') ?? '')).trim())); b && b.click(); return !!b })()`;
-/** The desktop's rail or the phone's tab bar: the n-th section. */
-const section = (n) =>
-  `(() => { const b = document.querySelectorAll('nav')[0].querySelectorAll('button')[${n}]; b && b.click(); return !!b })()`;
 const fromE13 = click("^Libera spazio");
 // Settings › Salvataggi by its category in the page (the rail has a «Salvataggi» too), its row.
 const fromSettings = [
-  section(3),
+  toSettings,
   click("^Salvataggi", "main button"),
   click("^Apri$"),
 ];
@@ -36,7 +35,8 @@ const SCREENS = {
   quick: (phone) => [
     ...open(phone),
     click("^Scegli…$"),
-    click("^Dual Screen Tales"),
+    // The game's row, its cover's monogram before the title.
+    click("Dual Screen Tales"),
   ],
   shots: (phone) => [
     ...open(phone),
