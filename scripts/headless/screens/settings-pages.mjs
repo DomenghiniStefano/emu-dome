@@ -198,8 +198,9 @@ const FRAMES = {
   "ricerca-p-1": ["phone", null, [search("zzzz")]],
   "controlli-di-riga-d-0": ["desk", "video", [openSelect("video.aspect")]],
   "controlli-di-riga-d-1": ["desk", "a11y", [openSelect("a11y.cblind")]],
-  "controlli-di-riga-p-0": ["phone", "video", [openSelect("video.aspect")]],
-  "controlli-di-riga-p-1": ["phone", "a11y", [openSelect("a11y.cblind")]],
+  // The phone draws these choices inline as radios (no sheet to open): the page as it is.
+  "controlli-di-riga-p-0": ["phone", "video", []],
+  "controlli-di-riga-p-1": ["phone", "a11y", []],
   "controlli-di-riga-t-0": ["tv", "a11y", [pad("right"), pad("down")]],
   "righe-che-aprono-gli-editor-d-0": ["desk", "screens", []],
   "righe-che-aprono-gli-editor-p-0": ["phone", "touch", []],
