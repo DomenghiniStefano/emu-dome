@@ -181,7 +181,12 @@ if (reka) useNavScope(root, { back: () => void (props.locked || emit('exit')) })
     >
       <!-- The Kit's `ed-dialog__note` is `ed-field__help`'s look (bundle.css: caption, ink-muted,
            no margin), and a warning note `ed-field__warning`: FieldNote draws both. -->
-      <div v-if="note" data-slot="ed-dialog__note" :class="DIALOG_NOTE">
+      <div
+        v-if="note"
+        data-slot="ed-dialog__note"
+        :role="noteTone === NoteTone.Error ? 'alert' : undefined"
+        :class="DIALOG_NOTE"
+      >
         <FieldNote :id="ids.note" :tone="noteTone">{{ note }}</FieldNote>
       </div>
       <Button

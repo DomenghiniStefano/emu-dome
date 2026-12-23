@@ -15,7 +15,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ close: []; applied: [] }>()
 
-const { rows, busy, apply } = usePresetConfirm(() => props.preset, {
+const { rows, busy, error, apply } = usePresetConfirm(() => props.preset, {
   applied: () => emit('applied'),
   failed: () => emit('close'),
 })
@@ -26,6 +26,7 @@ const { rows, busy, apply } = usePresetConfirm(() => props.preset, {
     :preset="preset"
     :rows="rows"
     :busy="busy"
+    :error="error"
     :escape-closes="escapeCloses"
     @apply="apply"
     @close="emit('close')"

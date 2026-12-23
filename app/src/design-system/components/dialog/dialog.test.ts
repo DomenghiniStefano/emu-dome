@@ -9,6 +9,7 @@ import ImagePick from './ImagePick.vue'
 import ImagePickAdd from './ImagePickAdd.vue'
 import ImagePickOption from './ImagePickOption.vue'
 import { type DialogAction, initialAction, orderActions } from './dialog'
+import { NoteTone } from '@/design-system/components/field'
 import { DialogTone } from './variants'
 
 useNavHarness()
@@ -288,6 +289,13 @@ describe('Dialog', () => {
     expect(busy.getAttribute('aria-busy')).toBe('true')
     busy.click()
     expect(r.run).not.toHaveBeenCalled()
+  })
+
+  it('an error note is an alert', async () => {
+    await screen({ note: 'Non riuscito.', noteTone: NoteTone.Error })
+    expect(document.querySelector('[data-slot="ed-dialog__note"]')?.getAttribute('role')).toBe(
+      'alert',
+    )
   })
 
   it('an unavailable action is aria-disabled, tied to the note, and does nothing', async () => {

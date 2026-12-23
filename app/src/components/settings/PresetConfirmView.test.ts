@@ -141,6 +141,15 @@ describe('PresetConfirmView', () => {
     expect(wrapper?.emitted('close')).toHaveLength(1)
   })
 
+  it("a refused apply shows its reason as the dialog's error note", async () => {
+    await open({ rows })
+    expect(document.querySelector('[data-slot="ed-dialog__note"]')).toBeNull()
+    await wrapper?.setProps({ error: 'Could not save.' })
+    const note = document.querySelector('[data-slot="ed-dialog__note"]')
+    expect(note?.getAttribute('role')).toBe('alert')
+    expect(note?.textContent).toContain('Could not save.')
+  })
+
   it('answers apply and close', async () => {
     await open({ rows })
     button('Apply').click()

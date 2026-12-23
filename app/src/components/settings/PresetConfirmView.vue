@@ -14,6 +14,7 @@ import { useI18n } from '@/i18n/typed'
 import { activeScopeRoot } from '@/nav'
 import type { Preset } from '@/emu'
 import { ButtonEmphasis } from '@/design-system/components/button'
+import { NoteTone } from '@/design-system/components/field'
 import { Dialog, type DialogAction } from '@/design-system/components/dialog'
 import { List, ListItem } from '@/design-system/components/list'
 import { Text } from '@/design-system/components/text'
@@ -24,6 +25,8 @@ const props = defineProps<{
   rows: ChangeRow[] | null
   /** The apply is running. */
   busy: boolean
+  /** Why the apply was refused: the dialog's error note. */
+  error?: string | null
   escapeCloses?: boolean
 }>()
 const emit = defineEmits<{ apply: []; close: [] }>()
@@ -80,6 +83,8 @@ watch(nothing, now => {
     :title="t('presets.title', { name })"
     :text="text"
     :actions="actions"
+    :note="error ?? undefined"
+    :note-tone="NoteTone.Error"
     :over-game="!escapeCloses"
     @update:open="open => !open && !busy && emit('close')"
   >
@@ -92,6 +97,7 @@ watch(nothing, now => {
           role="listitem"
           tabindex="0"
           data-ring="inset"
+          class="tv:nav-focus:bg-surface-bright"
         >
           <Text as="span">{{ row.text }}</Text>
         </ListItem>
