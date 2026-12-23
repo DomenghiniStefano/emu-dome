@@ -650,7 +650,7 @@ export const emu = {
   /** E13 (#29): the room left where the saves are written; null when the system does not say. */
   storage: {
     status: () => invoke<StorageStatus | null>('storage_status'),
-    /** «Gestisci lo spazio»: the disk's room and what EmuDome's files weigh (no Drive check). */
+    /** «Spazio»: the disk's room and what EmuDome's files weigh (no Drive check). */
     breakdown: () => invoke<StorageBreakdown>('storage_breakdown'),
     /** «Salvataggi rapidi › Scegli»: every game's quick saves. */
     quickSaves: () => invoke<StorageQuickGame[]>('storage_quick_saves'),

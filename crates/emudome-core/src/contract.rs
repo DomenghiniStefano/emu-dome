@@ -210,7 +210,7 @@ enum EventShape {
     SaveUndone {
         slot: u8,
     },
-    /// G13 «Schermata salvata»: `path` is the PNG written next to the saves.
+    /// G13 «Screenshot salvato»: `path` is the PNG written next to the saves.
     ScreenshotSaved {
         path: String,
     },

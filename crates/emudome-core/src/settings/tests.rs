@@ -1522,7 +1522,7 @@ fn the_catalogue_has_the_entries_of_the_design_and_the_bios_rows() {
     // the game clock's offset and date rows (Trello #102), and `library.versions` in place of
     // `library.region` (owner, 2026-11-22, #102), plus «Se il controller si scollega»
     // (`touch.tlost`, E14, owner 2026-11-22, #29), plus the library's Lista / Griglia
-    // (`library.view`, owner 2026-11-22, #29), plus «Gestisci lo spazio» (`saves.space`, #29),
+    // (`library.view`, owner 2026-11-22, #29), plus «Libera spazio» (`saves.space`, #29),
     // plus «Quando» of the Drive sync as five rows in place of `cloud.sauto`, plus
     // «Dimensione dell’interfaccia» (`general.uiscale`, #240), plus «Modalità streamer»
     // (`general.streamer`, #243), plus the input display's switch and place (`pad.inputdisp`,
@@ -1748,7 +1748,7 @@ fn option_platforms_name_real_options_and_spare_the_default() {
 
 #[test]
 fn keyboard_rows_are_left_out_of_the_phones_schema() {
-    // «Avanti veloce con la tastiera» (#118): the keyboard's Tab, nothing on a phone. A «solo
+    // «Veloce con la tastiera» (#118): the keyboard's Tab, nothing on a phone. A «solo
     // PC» row stays in the phone's schema (shown disabled with the reason); a keyboard row does
     // not reach it at all.
     let keyboard: Vec<&str> = ENTRIES

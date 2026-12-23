@@ -170,7 +170,7 @@ pub enum Event {
     SaveUndone {
         slot: u8,
     },
-    /// G13 «Schermata salvata»: `path` is the PNG written.
+    /// G13 «Screenshot salvato»: `path` is the PNG written.
     ScreenshotSaved {
         path: String,
     },

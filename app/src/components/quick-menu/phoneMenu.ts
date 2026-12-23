@@ -70,7 +70,7 @@ export function stripButtons(c: StripContext): StripButton[] {
 export const MoreId = {
   Saves: 'saves',
   Speed: 'speed',
-  /** «Cattura schermata» as a row, where it is the only tool (GB, GBC, GBA). */
+  /** «Screenshot» as a row, where it is the only tool (GB, GBC, GBA). */
   Screenshot: 'shot',
   Screens: 'screens',
   Controls: 'controls',

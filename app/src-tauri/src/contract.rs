@@ -41,7 +41,7 @@ fn generate() -> Result<Generated, String> {
     g.ts::<crate::pads::ControlsBindings>()?;
     g.ts::<crate::about::Licence>()?;
     g.ts::<crate::storage::StorageStatus>()?;
-    // «Gestisci lo spazio» (#29).
+    // «Spazio» (#29).
     g.ts::<crate::storage::Breakdown>()?;
     g.ts::<crate::storage::QuickGame>()?;
     g.ts::<crate::storage::QuickPick>()?;

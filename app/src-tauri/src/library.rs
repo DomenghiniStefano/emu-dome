@@ -1205,7 +1205,7 @@ pub fn records(app: &AppHandle) -> Vec<library::GameRecord> {
         .unwrap_or_default()
 }
 
-/// The name a library folder shows («In <cartella>», «Gestisci lo spazio»): a picked document
+/// The name a library folder shows («In <cartella>», «Spazio»): a picked document
 /// tree's display name as the last scan saw it (Android), else the folder's last part.
 pub fn folder_name(app: &AppHandle, folder: &str) -> Option<String> {
     if emudome_platform::is_content_uri(folder) {

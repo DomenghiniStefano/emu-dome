@@ -2,7 +2,7 @@
 // `CloudStatus` (kept up to date by `cloud://status`), the transfer running (`cloud://progress`),
 // the games on Drive and here, the G04 questions waiting, and the G05 question asked before a
 // game opens. App.vue starts it once (useCloudEvents); the Cloud section, the game flow, the
-// game's details and «Gestisci lo spazio» read `cloud`.
+// game's details and «Spazio» read `cloud`.
 //
 // After a game closed (#195): the bar of its saves going up (`cloud://push`, pushBar.ts), and
 // before a game opens the wait for another device that still has it or is still pushing its saves

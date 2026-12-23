@@ -1,6 +1,6 @@
 // A game file's three Drive actions, one implementation for every place that offers them (the
-// Cloud section's rows, the details' «Sul cloud»): «Carica» sends the game file to Drive,
-// «Scarica» brings it into this device's library, «Rimuovi dal cloud» moves Drive's copy to its
+// Cloud section's rows, the details' «Su Google Drive»): «Carica» sends the game file to Drive,
+// «Scarica» brings it into this device's library, «Rimuovi da Google Drive» moves Drive's copy to its
 // trash (the saves stay). One action per game at a time, wherever it was started (a second press
 // is ignored, never queued); the games acting are kept here, not in a screen, so a row leaving
 // and coming back still shows its file moving. Each answer is the game's row as the backend has

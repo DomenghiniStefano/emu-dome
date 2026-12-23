@@ -19,7 +19,7 @@ export interface PushBar {
 
 /** A push shorter than this never shows: the bar appears only for one that lasts. */
 export const PUSH_BAR_DELAY_MS = 2000
-/** How long «Salvataggi su Drive» stays. */
+/** How long «Salvataggi su Google Drive» stays. */
 export const PUSH_DONE_VISIBLE_MS = 3000
 
 /** `bars` after `e` (at `now`): a game's bar replaced by its newer state, the newest last. */

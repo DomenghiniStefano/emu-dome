@@ -7,7 +7,7 @@
 //   wheel, «Invio dei salvataggi a Google Drive · puoi continuare», then how much went up
 //   («· 3,2 MB di 19 MB») once its first byte did; after «Riprova» its button turns and the ×
 //   stays;
-// - done: «Salvataggi su Drive · {title} · puoi continuare su un altro dispositivo», for a moment;
+// - done: «Salvataggi su Google Drive · {title} · puoi continuare su un altro dispositivo», for a moment;
 // - failed: an error, «Salvataggi non caricati · why», «Riprova» (the push again) and its ×; it
 //   stays until closed or a later push of that game went through.
 // Controller: inside the shell's nav scope, its buttons reached by the normal spatial steps, no

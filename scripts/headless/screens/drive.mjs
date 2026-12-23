@@ -1405,7 +1405,7 @@ const CLOUD = {
     mock: { cloud: "in" },
     steps: [toCloud, cloudTab("/Cosa sincronizzare/"), clickText("/^\\s*Cambia\\s*$/")],
   },
-  // A game's «Altre azioni» (in both places, two versions): «Scegli la versione», «Rimuovi dal cloud».
+  // A game's «Altre azioni» (in both places, two versions): «Scegli la versione», «Rimuovi da Google Drive».
   "row-menu": {
     mock: { cloud: "conflict" },
     steps: [toCloud, rowAction("Altre azioni: Dual Screen Tales")],

@@ -267,8 +267,7 @@ export const ROW_ACTIONS: Partial<Record<string, () => Promise<Message | null>>>
 }
 
 /**
- * Rows whose control has no backend yet: shown, disabled, with «Arriva con un prossimo
- * aggiornamento». Which entries nothing reads is the catalogue's `wired` (Rust, its list held by a
+ * Rows whose control has no backend yet: shown, disabled, with «Prossimamente». Which entries nothing reads is the catalogue's `wired` (Rust, its list held by a
  * test); the rest is what only the interface knows: the pickers it has and the video path.
  */
 export function notYetWired(entry: SettingEntry): boolean {

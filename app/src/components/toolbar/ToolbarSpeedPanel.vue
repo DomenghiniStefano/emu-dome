@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// «Velocità» on the toolbar (#245): the quick menu's speed picker (SpeedPicker: Normale, Avanti
-// veloce, Rallentatore with the factors their settings give), over the game, in a popover.
+// «Velocità» on the toolbar (#245): the quick menu's speed picker (SpeedPicker: Normale,
+// Veloce, Lento with the factors their settings give), over the game, in a popover.
 // «Imposta le velocità» opens the quick menu.
 import { computed, onMounted, ref } from 'vue'
 import { emu, type SettingValue, type Speed } from '@/emu'

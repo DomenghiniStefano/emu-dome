@@ -4,7 +4,7 @@
 //   pause                    `session.togglePause`: Rust's pause hotkey, as a command;
 //   save / load              F1 / F4 on the quick slot: `session.save`, `session.loadFromMenu`;
 //   screenshot, mute, fullscreen, menu, restart  the quick menu's tools (the session's methods);
-//   ff                       the quick menu's «Avanti veloce» toggle (`toggledSpeed`);
+//   ff                       the quick menu's «Veloce» toggle (`toggledSpeed`);
 //   rewind, prev / next slot the keys F2 / F3 / Backspace sent to Rust as the page sends any key
 //                            (`emu.key`), which routes them to the hotkey runner;
 //   swap, layout, lid        the screens' commands (useScreenStatus), DS and 3DS only;
