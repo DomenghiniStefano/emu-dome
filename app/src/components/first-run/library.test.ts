@@ -1,24 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { focusAfterRemoval, gamesIn, readyCovers, showsSearch, stepTiles } from './library'
-
-describe('focusAfterRemoval', () => {
-  it('gives the next row, else the previous one, else none', () => {
-    // Three rows, the middle one removed: the third, now second, takes the focus.
-    expect(focusAfterRemoval(1, 2)).toBe(1)
-    // The last of three removed: the one before it.
-    expect(focusAfterRemoval(2, 2)).toBe(1)
-    // The only one removed: the add button.
-    expect(focusAfterRemoval(0, 0)).toBe(-1)
-  })
-})
-
-describe('gamesIn', () => {
-  it('counts the games of one folder only', () => {
-    const games = [{ folder: 'C:/A' }, { folder: 'C:/B' }, { folder: 'C:/A' }, { folder: null }]
-    expect(gamesIn(games, 'C:/A')).toBe(2)
-    expect(gamesIn(games, 'C:/C')).toBe(0)
-  })
-})
+import { readyCovers, showsSearch, stepTiles } from './library'
 
 describe('stepTiles', () => {
   it('has Game Boy and Color first, together, then GBA, DS and 3DS, zeros included', () => {

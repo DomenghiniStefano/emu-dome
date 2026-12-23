@@ -71,6 +71,15 @@ describe('rowState', () => {
     expect(s).toMatchObject({ changedHere: true, inheritedFrom: null, fallback: 'global' })
   })
 
+  it('a list of folders is marked changed but never reset; every other kind can be', () => {
+    const folders = entry({ key: 'library.folders', kind: { type: 'folders' }, default: [] })
+    expect(rowState(folders, row('global', ['A']), schema, 'global', false)).toMatchObject({
+      changedHere: true,
+      noReset: true,
+    })
+    expect(rowState(entry(), row('global'), schema, 'global', false).noReset).toBe(false)
+  })
+
   it('resets to the default at «Tutti i giochi»', () => {
     expect(rowState(entry(), row('global'), schema, 'global', true).fallback).toBeNull()
   })

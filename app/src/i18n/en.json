@@ -974,7 +974,7 @@
       },
       "saves": {
         "name": "Saves",
-        "summary": "Quick saves, backups, import"
+        "summary": "Clock, backups, import, slots"
       },
       "pad": {
         "name": "Controller and keyboard",
@@ -990,7 +990,7 @@
       },
       "library": {
         "name": "Library",
-        "summary": "Game folders, sorting, covers"
+        "summary": "Folders, hidden games, covers"
       },
       "cloud": {
         "name": "Cloud",
@@ -1006,7 +1006,7 @@
       },
       "bios": {
         "name": "BIOS and firmware",
-        "summary": "Optional: the built-in replacements are already active"
+        "summary": "System files of the consoles"
       },
       "consoles": {
         "name": "Console options",
@@ -1499,7 +1499,7 @@
     },
     "saves": {
       "slots": {
-        "name": "Number of quick save slots",
+        "name": "Number of slots",
         "desc": "Any of them can become the quick slot with “Make quick”.",
         "keys": {
           "controller": "Controller shortcuts reach slot 9."
@@ -1511,7 +1511,7 @@
         }
       },
       "autoq": {
-        "name": "Automatic save",
+        "name": "Automatic quick save",
         "desc": "EmuDome saves by itself while you play, this often. Your slots are left alone.",
         "option": {
           "1min": "Every minute",
@@ -1525,16 +1525,16 @@
         "unit": "copies"
       },
       "autoexit": {
-        "name": "Automatic save on close",
+        "name": "Automatic quick save on close",
         "desc": "Off, closing the game saves nothing: the automatic saves stay a backup and you are asked whether to save. On, closing saves into an automatic one."
       },
       "resume": {
         "name": "When a game starts",
-        "desc": "What to do when you open a game you have played before.",
+        "desc": "When you open a game you have played before. “Resume” starts from the latest save, quick or automatic.",
         "option": {
-          "ask": "Ask whether to resume",
-          "always": "Resume from the latest save",
-          "ingame": "Start from the in-game save"
+          "ask": "Ask",
+          "always": "Resume",
+          "ingame": "From the in-game save"
         }
       },
       "undo": {
@@ -1557,7 +1557,7 @@
       },
       "rtcdays": {
         "name": "Shift by days",
-        "desc": "Forward or back from your device’s date. Past 14 days it rounds to 30, 60, 90, 120, 150, 180 or 364."
+        "desc": "From this device’s date and time. Past 14 days it rounds to 30, 60, 90, 120, 150, 180 or 364."
       },
       "rtchours": {
         "name": "Shift by hours",
@@ -1572,7 +1572,7 @@
         "desc": "The game starts at this moment every time you open it."
       },
       "import": {
-        "name": "Import saves from other emulators",
+        "name": "Import from other emulators",
         "desc": "DeSmuME (.dsv), Action Replay backups (.duc) and .sav files.",
         "button": "Import a save…"
       },
@@ -1941,11 +1941,16 @@
     },
     "library": {
       "folders": {
-        "name": "Game folders",
+        "name": "Chosen folders",
         "desc": "EmuDome looks for games in these folders on this device.",
         "button": "Add a folder…",
         "value": {
-          "remove": "Remove"
+          "remove": "Remove: {path}",
+          "none": "No folder chosen",
+          "noneText": "Add the folder where you keep your games.",
+          "unreachable": "Can’t be reached",
+          "permissionLost": "Permission to read it was removed",
+          "blocked": "Android doesn’t let it be read"
         }
       },
       "scanstart": {
@@ -1984,7 +1989,7 @@
       },
       "hidden": {
         "name": "Hidden games",
-        "desc": "Games you removed from the library without deleting them.",
+        "desc": "Removed from the library, not deleted",
         "button": "Show hidden games",
         "value": {
           "count": "{n} game | {n} games",
@@ -1993,7 +1998,7 @@
       },
       "covers": {
         "name": "Generated covers",
-        "desc": "The style used for games without an image of yours.",
+        "desc": "For games without a cover.",
         "option": {
           "color_title": "Colour and title",
           "rom_icon": "Game icon when there is one",

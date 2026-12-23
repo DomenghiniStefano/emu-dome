@@ -974,7 +974,7 @@
       },
       "saves": {
         "name": "Salvataggi",
-        "summary": "Salvataggi rapidi, backup, importazione"
+        "summary": "Orologio, backup, importazione, slot"
       },
       "pad": {
         "name": "Controller e tastiera",
@@ -990,7 +990,7 @@
       },
       "library": {
         "name": "Libreria",
-        "summary": "Cartelle dei giochi, ordinamento, copertine"
+        "summary": "Cartelle, giochi nascosti, copertine"
       },
       "cloud": {
         "name": "Cloud",
@@ -1006,7 +1006,7 @@
       },
       "bios": {
         "name": "BIOS e firmware",
-        "summary": "Facoltativi: i sostituti integrati sono già attivi"
+        "summary": "File di sistema delle console"
       },
       "consoles": {
         "name": "Opzioni per console",
@@ -1499,7 +1499,7 @@
     },
     "saves": {
       "slots": {
-        "name": "Numero di slot per i salvataggi rapidi",
+        "name": "Numero di slot",
         "desc": "Ognuno può diventare lo slot rapido con «Rendi rapido».",
         "keys": {
           "controller": "Le scorciatoie del controller arrivano allo slot 9."
@@ -1511,7 +1511,7 @@
         }
       },
       "autoq": {
-        "name": "Salvataggio automatico",
+        "name": "Salvataggio rapido automatico",
         "desc": "EmuDome salva da solo mentre giochi, a questo intervallo. Non tocca i tuoi slot.",
         "option": {
           "1min": "Ogni minuto",
@@ -1525,16 +1525,16 @@
         "unit": "copie"
       },
       "autoexit": {
-        "name": "Salvataggio automatico alla chiusura",
+        "name": "Salvataggio rapido automatico alla chiusura",
         "desc": "Spento, chiudere il gioco non salva: gli automatici restano un backup e ti chiediamo se salvare. Acceso, la chiusura salva in un automatico."
       },
       "resume": {
         "name": "All’avvio del gioco",
-        "desc": "Cosa fare quando apri un gioco che hai già giocato.",
+        "desc": "Quando apri un gioco già giocato. «Riprendi» parte dall’ultimo salvataggio, rapido o automatico.",
         "option": {
-          "ask": "Chiedi se riprendere",
-          "always": "Riprendi dall’ultimo salvataggio",
-          "ingame": "Ricomincia dal salvataggio del gioco"
+          "ask": "Chiedi",
+          "always": "Riprendi",
+          "ingame": "Dal salvataggio del gioco"
         }
       },
       "undo": {
@@ -1557,7 +1557,7 @@
       },
       "rtcdays": {
         "name": "Sposta di giorni",
-        "desc": "Avanti o indietro rispetto alla data del dispositivo. Oltre i 14 giorni si arrotonda a 30, 60, 90, 120, 150, 180 o 364."
+        "desc": "Rispetto a data e ora di questo dispositivo. Oltre i 14 giorni si arrotonda a 30, 60, 90, 120, 150, 180 o 364."
       },
       "rtchours": {
         "name": "Sposta di ore",
@@ -1572,7 +1572,7 @@
         "desc": "Il gioco parte da questo momento ogni volta che lo apri."
       },
       "import": {
-        "name": "Importa salvataggi da altri emulatori",
+        "name": "Importa da altri emulatori",
         "desc": "DeSmuME (.dsv), backup Action Replay (.duc) e file .sav.",
         "button": "Importa un salvataggio…"
       },
@@ -1941,11 +1941,16 @@
     },
     "library": {
       "folders": {
-        "name": "Cartelle dei giochi",
+        "name": "Cartelle scelte",
         "desc": "EmuDome cerca i giochi in queste cartelle di questo dispositivo.",
         "button": "Aggiungi una cartella…",
         "value": {
-          "remove": "Togli"
+          "remove": "Togli: {path}",
+          "none": "Nessuna cartella scelta",
+          "noneText": "Aggiungi la cartella dove tieni i tuoi giochi.",
+          "unreachable": "Non raggiungibile",
+          "permissionLost": "Permesso di lettura tolto",
+          "blocked": "Android non la fa leggere"
         }
       },
       "scanstart": {
@@ -1963,7 +1968,7 @@
           "last_played": "Ultima partita",
           "name": "Nome",
           "play_time": "Tempo di gioco",
-          "added": "Data di aggiunta"
+          "added": "Aggiunta"
         }
       },
       "view": {
@@ -1984,7 +1989,7 @@
       },
       "hidden": {
         "name": "Giochi nascosti",
-        "desc": "Giochi che hai tolto dalla libreria senza cancellarli.",
+        "desc": "Tolti dalla libreria, non cancellati",
         "button": "Mostra i giochi nascosti",
         "value": {
           "count": "{n} gioco | {n} giochi",
@@ -1993,7 +1998,7 @@
       },
       "covers": {
         "name": "Copertine generate",
-        "desc": "Lo stile usato per i giochi senza un’immagine tua.",
+        "desc": "Per i giochi senza copertina.",
         "option": {
           "color_title": "Colore e titolo",
           "rom_icon": "Icona del gioco, se c’è",

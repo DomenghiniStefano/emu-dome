@@ -103,6 +103,38 @@ describe('SettingRow', () => {
       'Applies to every game.',
     )
     expect(soon!.textContent).toContain('Coming soon')
+    const described = soon!.querySelector('input')!.getAttribute('aria-describedby')!.split(' ')
+    expect(described.map(i => document.getElementById(i)?.textContent?.trim())).toEqual([
+      'Coming soon',
+      'A counter in a corner.',
+    ])
+  })
+
+  it('a row that goes with the focus in it hands it to the next row, else to the page’s nearest control', async () => {
+    const shown = ref(['a', 'b'])
+    const button = (id: string) => h('button', { id, key: id }, id)
+    const root = await scope(() => [
+      h('div', { 'data-slot': 'ed-page' }, [
+        button('filter'),
+        h(
+          'div',
+          { key: 'list' },
+          shown.value.map(id =>
+            h(SettingRow, { key: id, title: id }, { default: () => button(`in-${id}`) }),
+          ),
+        ),
+      ]),
+      button('outside'),
+    ])
+    root.querySelector<HTMLElement>('#in-a')!.focus()
+    shown.value = ['b']
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement?.id).toBe('in-b')
+    shown.value = []
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement?.id).toBe('filter')
   })
 
   it('«Reset» names the setting; after it the focus goes to the control, the way back being gone', async () => {
