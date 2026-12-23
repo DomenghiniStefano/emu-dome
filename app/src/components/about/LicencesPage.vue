@@ -6,7 +6,7 @@
 // Controller: the shell's nav scope; every text is focusable, in steps no taller than the window
 // (licences.ts), so all of it can be read with the d-pad. B goes back from a text to the list, on
 // the row it came from, then to «Informazioni» (this part's own `back`, nav.ts `useNavSection`).
-import { nextTick, onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import type { Licence } from '@/emu'
 import { Card, CardText, CardTextKind } from '@/design-system/components/card'
@@ -32,7 +32,7 @@ const name = (l: Licence) => {
 }
 
 const root = ref<HTMLElement | null>(null)
-/** The row last opened: the way back lands on it. */
+/** The row last opened: the way back lands on it; the first row before any is opened. */
 const last = ref<string | null>(null)
 async function focusFirst() {
   await nextTick()
@@ -57,7 +57,17 @@ function show(l: Licence) {
   void open(l)
   void focusFirst()
 }
-onMounted(focusFirst)
+/** Where the page put the focus when it opened: the rows, read a moment later, take it from there,
+ * not from wherever the user has moved it meanwhile. */
+let openedOn: Element | null = null
+onMounted(async () => {
+  await nextTick()
+  if (root.value) focusInitial(root.value)
+  openedOn = document.activeElement
+})
+watch(rows, () => {
+  if (!opened.value && document.activeElement === openedOn) void focusFirst()
+})
 </script>
 
 <template>
@@ -81,7 +91,7 @@ onMounted(focusFirst)
         <ListItem
           v-for="l in rows"
           :key="l.id"
-          :data-nav-initial="l.id === last ? '' : undefined"
+          :data-nav-initial="l.id === (last ?? rows[0]?.id) ? '' : undefined"
           :title="name(l)"
           :trail="ListItemTrail.Page"
           @click="show(l)"

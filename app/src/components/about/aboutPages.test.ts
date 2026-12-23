@@ -39,8 +39,12 @@ const t = i18n.global.t
 const show = (page: typeof LicencesPage | typeof NewsPage) =>
   track(mount(page, { attachTo: document.body, global: { plugins: [i18n] } }))
 const focused = () => document.activeElement?.textContent?.trim()
-const press = (words: string) =>
-  [...document.querySelectorAll('button')].find(b => b.textContent?.includes(words))?.click()
+/** A click a few ms after the row was drawn: ListItem has a capture and a bubble listener, and Vue
+ * drops the second for an event stamped no later than the listener was attached. */
+async function press(words: string) {
+  await new Promise(ok => setTimeout(ok, 2))
+  ;[...document.querySelectorAll('button')].find(b => b.textContent?.includes(words))?.click()
+}
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -60,14 +64,14 @@ describe('LicencesPage', () => {
     await flushPromises()
     for (const key of ['intro', 'games', 'trademarks'] as const)
       expect(w.text()).toContain(t(`about.licences.${key}`))
-    press('Beta')
+    await press('Beta')
     await flushPromises()
     expect(w.text()).toContain('https://example.org/b')
     expect(w.text()).toContain('The end of L.txt')
     dispatchNav('back')
     await flushPromises()
     expect(focused()).toContain('Beta')
-    press('Alpha')
+    await press('Alpha')
     await flushPromises()
     expect(w.text()).toContain('a L.txt')
     expect(w.text()).toContain('The end of N.txt')
@@ -78,12 +82,34 @@ describe('LicencesPage', () => {
     expect(w.emitted('close')).toHaveLength(1)
   })
 
+  it('opens on the first licence row; up reaches the texts above it', async () => {
+    show(LicencesPage)
+    await flushPromises()
+    expect(focused()).toContain('Alpha')
+    dispatchNav('up')
+    expect(focused()).toBe(t('about.licences.trademarks'))
+  })
+
+  it('rows read late take the focus only if it has not moved since the page opened', async () => {
+    let answer: (rows: Licence[]) => void = () => {}
+    bridge.licences.mockImplementation(() => new Promise<Licence[]>(ok => (answer = ok)))
+    show(LicencesPage)
+    await flushPromises()
+    const intro = [...document.querySelectorAll<HTMLElement>('[tabindex="0"]')].find(
+      el => el.textContent?.trim() === t('about.licences.intro'),
+    )!
+    intro.focus()
+    answer([row('a', 'Alpha', ['L.txt'])])
+    await flushPromises()
+    expect(document.activeElement).toBe(intro)
+  })
+
   it('takes the focus at once and says it is reading; a text closed meanwhile is dropped', async () => {
     let answer: (text: string) => void = () => {}
     bridge.licenceText.mockImplementation(() => new Promise<string>(ok => (answer = ok)))
     const w = show(LicencesPage)
     await flushPromises()
-    press('Beta')
+    await press('Beta')
     await flushPromises()
     expect(w.text()).toContain(t('about.reading'))
     expect(focused()).toBe(t('about.licences.title'))
@@ -99,7 +125,7 @@ describe('LicencesPage', () => {
     bridge.licenceText.mockRejectedValue('unreadable')
     const w = show(LicencesPage)
     await flushPromises()
-    press('Beta')
+    await press('Beta')
     await flushPromises()
     expect(bridge.failWith).toHaveBeenCalledExactlyOnceWith('unreadable')
     expect(w.text()).not.toContain(t('about.reading'))
