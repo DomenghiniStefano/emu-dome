@@ -182,7 +182,10 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          versions of a game's saves, played on another device, games found, sync done, update ready,
                          news, a part not working `ProblemPart`), an open matter (`Matter`: one per
                          matter kept, settled by `resolve` / `settle` once it is over), `remove` /
-                         `clear_read`; `Notifications` newest
+                         `clear_read` / `clear_all` (an update notice removed keeps its version from being
+                         offered again, `dismissedUpdate`), `report_problem` (a part reported and not
+                         recovered since is not recorded again, `reportedProblems`), an unread «controller
+                         connected» or «sync done» replaced by a newer one; `Notifications` newest
                          first, at most 100, a newer kind kept unlisted; `Store` on
                          `<app local data>/notifications.json`, `$schema` 1, write_atomic, unreadable
                          never written over; unit-tested)
@@ -575,8 +578,8 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          `storage_delete_*` / `storage_clear_temp` / `storage_remove_game` deletions,
                          `storage_open_folder`)
                          notifications.rs (X03: the store of emudome_core::notifications, the
-                         notifications_* commands (`_remove`, `_clear_read` too), notifications://changed;
-                         `record`, `resolve`, `settle` and `offer_update` run one at a time, in order, on
+                         notifications_* commands (`_remove`, `_clear_read`, `_clear_all` too), notifications://changed;
+                         `record`, `resolve`, `settle`, `offer_update` and `report_problem` run one at a time, in order, on
                          the `emudome-notices` thread (`Serial`: a record never swaps with its resolve),
                          `record_now` on the caller's (news.rs); the store is managed before the health,
                          which records into it from the start;
@@ -584,7 +587,8 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          no longer lists them), library.rs (games a scan EmuDome started added, never the
                          user's own scans, `by_user`; added up in the unread one, its id kept; a game played on a device
                          already known for a minute or more, `played_more`), health.rs (a part not
-                         working, settled when it works), updates.rs, news.rs; a controller connected is
+                         working, settled when it works; not recorded again while an earlier run's report
+                         has not recovered; an earlier run's settled 10 s after start, `START_SETTLE`), updates.rs, news.rs; a controller connected is
                          a toast only, #386)
                          news.rs (#209: `news_list`, every version's notes; at each start, off the setup's
                          thread, `Notice::News` for a new version as emudome_core::news decides, then
@@ -663,7 +667,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          components/<feature>/ one folder per feature: shell (AppShell: the design system's
                          AppShell and Navigation over four sections (Libreria, Salvataggi, Cloud,
                          Impostazioni; «Controller e tastiera» a page of Settings, `sections.ts` `Place`),
-                         the top bar with the search field and the bell, outside the game; the Navigation
+                         the top bar with the search field and the bell (in TV the bell at the head's end), outside the game; the Navigation
                          at the bottom on the phone upright, a rail on the left on its side, lib/phoneLayout.ts
                          decides, #29; in TV in the head, L / R step it; TvButtonBar, TvGlyph), toasts
                          (ToastStack: the design system's SnackbarHost, one at a time, `toasts.ts`
@@ -828,7 +832,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          (open matters and the update) on top, then Oggi / Ieri / Prima, NoticeRow (the
                          game's cover with the type's icon, or the type's tile; unread on a lighter ground
                          with a dot; the cover's colours smeared behind, `notice-smear`; its action in the
-                         row; × removes it, a swipe left on the phone, swipe.ts), «Elimina le lette»;
+                         row; × removes it, a swipe left on the phone, swipe.ts), «Elimina le lette», «Elimina tutte»
+                         (asked first with storage/StorageConfirm; a Dialog opened from a Popover keeps it open);
                          useNoticeRows the actions (Riprova `retryPush`, Scegli G04, Aggiorna the update
                          offered, Mostra / Leggi / the settings through the shell's jump);
                          notifications.ts the words, icons, sections and filters, pure, tested;

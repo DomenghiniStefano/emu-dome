@@ -200,8 +200,7 @@ before working on any area listed here, and update it in the same commit as a ch
   library's banners (unreachable folders, the scan, «N giochi aggiunti») are not shown over the shelves. The
   search (Y) has no on-screen keyboard: the Kit gives the d-pad and A to one, EmuDome has none of its own and
   Windows shows none, so in TV the query is typed on a physical keyboard (an in-app keyboard is a card of its
-  own). The TV head has no notification bell (no TV frame draws one): the notification centre is not reachable
-  in TV, only the arriving banners are shown.
+  own).
 - The phone (#29, the shell's half): the tab bar upright, the rail as a column on the camera's edge on its side
   (`screen.orientation`), Settings in one column upright (`settings/settingsPane.ts`; its scope card scrolls with
   the page instead of sticking, upright and on its side), Saves in one column upright and on its side (the
