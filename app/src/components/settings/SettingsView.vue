@@ -43,7 +43,7 @@ import { useDsTexts } from '@/design-system/lib/texts'
 import type { GameFocus } from '@/lib/gameDetails'
 import { keyboardSeen, showNavKeys } from '@/lib/inputMode'
 import { keyWords, loadSchema, lockReason, msg, notYetWired } from '@/lib/settingsModel'
-import { focusInitial, focusToward, useNavSection } from '@/nav'
+import { focusInitial, focusToward, ownsArrow, useNavSection } from '@/nav'
 import LayoutConsoleChooser from './LayoutConsoleChooser.vue'
 import {
   chosenTarget,
@@ -278,10 +278,19 @@ function own(action: string): boolean {
     focusInitial(pageColumn.value)
     return pageColumn.value.contains(document.activeElement)
   }
-  // ↓ in the page stays in the page: from a row in a box of its own (the presets' cards) the
-  // nearest below could be a category of the SideNav; at the page's end it stays there.
-  if (action === 'down' && active instanceof HTMLElement && pageColumn.value?.contains(active)) {
-    focusToward(active, 'down', pageColumn.value)
+  // ↓ in the page never lands in the SideNav: from a row in a box of its own (the presets' cards)
+  // the nearest below could be one of its categories; at the page's end it stays there. The rest
+  // of Settings stays in reach (a page's foot moved out of the column, «Elimina N» of «Spazio» on
+  // the phone). A grid moving its own focus (Licenze, Novità) and an element owning ↓ keep the step.
+  if (
+    action === 'down' &&
+    active instanceof HTMLElement &&
+    pageColumn.value?.contains(active) &&
+    root.value &&
+    !active.closest('[data-nav-grid]') &&
+    !ownsArrow(active, 'down')
+  ) {
+    focusToward(active, 'down', root.value, root.value.querySelector('[data-slot="ed-sidenav"]'))
     return true
   }
   if (!uiMode.tv || (action !== 'left' && action !== 'right')) return false

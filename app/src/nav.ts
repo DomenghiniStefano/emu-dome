@@ -324,10 +324,12 @@ function nearest(
   within: HTMLElement,
   bar: HTMLElement | null = null,
   foot: HTMLElement | null = null,
+  skip: Element | null = null,
 ) {
   const scored: Scored[] = []
   for (const el of candidates(within)) {
     if (el === from || (bar && !follows(bar, el)) || (foot && !follows(el, foot))) continue
+    if (skip?.contains(el)) continue
     const to = el.getBoundingClientRect()
     const s = score(rect, to, dir)
     if (s !== null) scored.push({ el, to, s })
@@ -482,11 +484,15 @@ export function focusBelow(from: HTMLElement, within: HTMLElement) {
 /**
  * Focuses the nearest element of `within` a step towards `dir` from `from`, as a step would if
  * `within` were all there is; false when `within` has none that way (the step is left to nav.ts).
- * For a column beside a page whose rows may lie far above or below (Settings' SideNav: ▶ enters the
- * page, never the shell's bar above it).
+ * `skip`: a part of `within` left out (Settings' page: ↓ never lands in the SideNav beside it).
  */
-export function focusToward(from: HTMLElement, dir: Direction, within: HTMLElement): boolean {
-  const to = nearest(from, from.getBoundingClientRect(), dir, within)
+export function focusToward(
+  from: HTMLElement,
+  dir: Direction,
+  within: HTMLElement,
+  skip: Element | null = null,
+): boolean {
+  const to = nearest(from, from.getBoundingClientRect(), dir, within, null, null, skip)
   if (!to) return false
   focus(entering(to, from))
   return true
