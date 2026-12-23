@@ -203,6 +203,8 @@ From `app/`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format`; from the
   its reason); `input/`: Input (text and search), InputAction, InputTrigger (the top bar's search);
   `date-time-field/`; `checkbox/`; `radio-group/`; `switch/`; `slider/`; `segmented/`; `chip/`;
   `select/` (`SelectForm` Field / Inline); `capture-field/` (drawn only, the screen listens).
+- Ridisegno 25g: `select/SelectSheet.vue`, the phone's sheet of a list (the Dialog with a RadioGroup;
+  a choice closes it); Select's `sheet` opens it from the field (the Settings rows on the phone).
 - Rings beyond the plain `data-ring` (`styles/focus.css`): `field` (the box while its input has the
   focus), `within` (a choice row), `inner` (the input inside them), `inset` (a Segmented option, a
   Select option), `group` (a Segmented whose chosen option has the focus).
