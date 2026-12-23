@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { i18n } from '@/i18n'
+import { KbdShape } from '@/design-system/components/kbd'
 import KeyTable from './KeyTable.vue'
 import type { KeyGroup } from './keyTableRows'
 
@@ -21,9 +22,24 @@ beforeAll(() => {
   Object.assign(window, { innerWidth: 1280, innerHeight: 720 })
 })
 
+const key = (id: string, shape: KbdShape = KbdShape.Key) => ({ id, label: id, shape })
 const groups: KeyGroup[] = [
-  { id: 'game', title: 'Game', rows: [{ id: 'a', name: 'A', chip: 'X' }] },
-  { id: 'shortcuts', title: 'Shortcuts', rows: [{ id: 'save', name: 'Quick save', chip: 'F1' }] },
+  {
+    id: 'game',
+    title: 'Game',
+    rows: [
+      { id: 'a', name: 'A', keys: [[key('X')]] },
+      { id: 'select', name: 'Select', keys: [] },
+    ],
+  },
+  {
+    id: 'shortcuts',
+    title: 'Shortcuts',
+    rows: [
+      { id: 'save', name: 'Quick save', keys: [[key('F1')]] },
+      { id: 'load', name: 'Quick load', keys: [[key('L3', KbdShape.Shoulder), key('RB')]] },
+    ],
+  },
 ]
 const placement = { x: 0.1, y: 0.1, w: 0.5, h: 0.5, collapsed: false }
 
@@ -49,6 +65,23 @@ describe('KeyTable', () => {
     expect(w.text()).toContain('Quick save')
     expect(w.text()).toContain('F1')
     expect(w.find('.grid-cols-2').exists()).toBe(true)
+    w.unmount()
+  })
+
+  it('draws a combination as keys pressed together, no «+», and «None» for a button with no key', () => {
+    const w = mount(KeyTable, {
+      props: { title: 'Keyboard keys', groups, placement },
+      global: { plugins: [i18n] },
+    })
+    const rows = w.findAll('[data-key-table] section > div')
+    const load = rows.find(r => r.text().startsWith('Quick load'))!
+    const together = load.findAll('[data-slot="ed-kbd-row"]')
+    expect(together).toHaveLength(1)
+    expect(together[0]!.findAll('kbd').map(k => k.text())).toEqual(['L3', 'RB'])
+    expect(load.text()).not.toContain('+')
+    const select = rows.find(r => r.text().startsWith('Select'))!
+    expect(select.find('kbd').exists()).toBe(false)
+    expect(select.text()).toContain('None')
     w.unmount()
   })
 

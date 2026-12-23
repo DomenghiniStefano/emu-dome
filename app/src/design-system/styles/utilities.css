@@ -328,3 +328,8 @@
     linear-gradient(90deg, var(--line) 1px, transparent 1px);
   background-size: calc(100% / 32) calc(100% / 32);
 }
+/* Ridisegno 29: a game's picture drawn with whole pixels (a save's last screen, SaveThumb), the
+   cover icon's `image-rendering` alone. Name not in the Kit. */
+@utility pixelated {
+  image-rendering: pixelated;
+}

@@ -110,3 +110,16 @@
     }
   }
 }
+
+/* Ridisegno 29: a section's page coming in (the shell's `<main>`, mounted again at each change)
+   fades in rising `rise-enter`, in `duration-fast` (FOUNDATIONS «Movimento»: what appears fades
+   with 4 px of rise). Callers put it under `motion-ok:`. Name not in the Kit. */
+@theme static {
+  --animate-rise-in: rise-in var(--duration-fast) var(--ease-out);
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      translate: 0 var(--rise-enter);
+    }
+  }
+}

@@ -25,6 +25,25 @@ export function posKey(family: PadFamily, pos: Pos): TesterKey {
   return { id: pos, label: posName(family, pos, false), shape, icon }
 }
 
+/** A controller shortcut as Kbds pressed together: the shortcut button, then the ones pressed with
+ * it (L3 RB; Kit «Kbd»: no «+» between them). */
+export const comboKeys = (family: PadFamily, modifier: Pos, ...pos: Pos[]): TesterKey[] => [
+  posKey(family, modifier),
+  ...pos.map(p => posKey(family, p)),
+]
+
+/** The previous / next slot pair: one row with the d-pad's two sides (L3 ← →), other buttons one
+ * row each (alternatives). */
+export function slotPairKeys(
+  family: PadFamily,
+  modifier: Pos,
+  prev: Pos | null,
+  next: Pos | null,
+): TesterKey[][] {
+  if (prev === 'left' && next === 'right') return [comboKeys(family, modifier, 'left', 'right')]
+  return [prev, next].filter((p): p is Pos => p !== null).map(p => comboKeys(family, modifier, p))
+}
+
 /** A keyboard key (its `KeyboardEvent.code`) as a Kbd. */
 export const codeKey = (code: string): TesterKey => ({
   id: code,

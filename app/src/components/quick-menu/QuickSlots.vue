@@ -11,7 +11,7 @@ import { useI18n } from '@/i18n/typed'
 import { stateLoadBlockText } from '@/i18n/labels'
 import { Button } from '@/design-system/components/button'
 import { FieldNote, Unavailable } from '@/design-system/components/field'
-import { Kbd } from '@/design-system/components/kbd'
+import ShortcutKeys from '@/components/controls/ShortcutKeys.vue'
 import {
   QuickMenuActions,
   QuickMenuSaves,
@@ -57,12 +57,12 @@ const loadReason = computed(() => (props.loadBlock ? stateLoadBlockText(props.lo
       </Unavailable>
       <Button v-else :icon="History" :disabled="chosenEmpty" :busy="loading" @click="emit('load')"
         >{{ t('qm.load') }}<QuickMenuShort> {{ loadTail }}</QuickMenuShort
-        ><Kbd v-if="hints?.load">{{ hints.load }}</Kbd></Button
-      >
+        ><ShortcutKeys v-if="hints?.load" :keys="hints.load"
+      /></Button>
       <Button v-if="!autoChosen" :icon="Save" :busy="saving" @click="emit('save')"
         >{{ t('qm.save') }}<QuickMenuShort> {{ t('qm.saveTail', { slot: chosen }) }}</QuickMenuShort
-        ><Kbd v-if="hints?.save">{{ hints.save }}</Kbd></Button
-      >
+        ><ShortcutKeys v-if="hints?.save" :keys="hints.save"
+      /></Button>
       <FieldNote v-else>{{ t('qm.autoNote') }}</FieldNote>
     </QuickMenuActions>
   </QuickMenuSaves>

@@ -154,7 +154,6 @@ describe('shortcuts to remember', () => {
       combo('load', null),
     ])
     expect(lines.map(l => l.key)).toEqual(['menu', 'save', 'slot'])
-    expect(lines[1]!.chip).toBe('L3 + RB')
     // As Kbds: the modifier and the button together, the slots' arrows on one row.
     const labels = (k: (typeof lines)[number]['keys']) => k.map(alt => alt.map(x => x.label))
     expect(labels(lines[1]!.keys)).toEqual([['L3', 'RB']])
@@ -164,8 +163,9 @@ describe('shortcuts to remember', () => {
 
   it('lists every key of the keyboard table', () => {
     const lines = keyboardRememberLines()
-    expect(lines.find(l => l.key === 'save')?.chip).toBe('F1')
-    expect(lines.find(l => l.key === 'slot')?.chip).toBe('F2 / F3')
+    expect(lines.find(l => l.key === 'save')?.keys.map(alt => alt.map(k => k.label))).toEqual([
+      ['F1'],
+    ])
     // Alternatives, not keys pressed together: one Kbd row each.
     expect(lines.find(l => l.key === 'slot')?.keys.map(alt => alt.map(k => k.label))).toEqual([
       ['F2'],
