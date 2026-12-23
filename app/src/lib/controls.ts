@@ -76,30 +76,6 @@ export const shortName = (a: KeyAction | 'slot') =>
     ? t(`controls.hotkey.${a}`)
     : t(`controls.short.${a}`)
 
-/** «L3 + RB»: a shortcut as the user presses it. */
-export function comboText(family: PadFamily, modifier: Pos, pos: Pos | null): string {
-  if (!pos) return t('controls.none')
-  return t('controls.combo', {
-    modifier: posName(family, modifier, false),
-    button: posName(family, pos, false),
-  })
-}
-
-/** «L3 + ← →»: the previous / next slot pair on one line (C01); other buttons «L3 + X / L3 + Y». */
-export function slotPairText(
-  family: PadFamily,
-  modifier: Pos,
-  prev: Pos | null,
-  next: Pos | null,
-): string {
-  if (prev === 'left' && next === 'right')
-    return t('controls.comboArrows', { modifier: posName(family, modifier, false) })
-  return [prev, next]
-    .filter((p): p is Pos => p !== null)
-    .map(p => comboText(family, modifier, p))
-    .join(' / ')
-}
-
 /**
  * The `pad.remap` list after giving `changes` (button → source, null for nothing) to `family`.
  * Items of other families and of untouched buttons stay; a source equal to the default is

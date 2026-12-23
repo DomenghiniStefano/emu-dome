@@ -2887,8 +2887,6 @@
     "turbo": "Pressione ripetuta (turbo)…",
     "none": "Nessuno",
     "withSide": "{name} ({side})",
-    "combo": "{modifier} + {button}",
-    "comboArrows": "{modifier} + ← →",
     "side": {
       "south": "basso",
       "east": "destra",

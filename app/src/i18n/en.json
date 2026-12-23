@@ -2887,8 +2887,6 @@
     },
     "none": "None",
     "withSide": "{name} ({side})",
-    "combo": "{modifier} + {button}",
-    "comboArrows": "{modifier} + ← →",
     "side": {
       "south": "bottom",
       "east": "right",
