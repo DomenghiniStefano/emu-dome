@@ -219,6 +219,15 @@ pub fn scan_with_documents(
     documents: &dyn Documents,
     progress: &mut dyn FnMut(usize, usize),
 ) -> ScanOutcome {
+    let mut unreachable = Vec::new();
+    let mut reachable = Vec::new();
+    for folder in &input.folders {
+        if fs::read_dir(folder).is_err() {
+            unreachable.push(folder.to_string_lossy().into_owned());
+        } else {
+            reachable.push(folder.clone());
+        }
+    }
     let mut walker = Walker {
         old: input.cache,
         cache: HashCache::new(),
@@ -229,18 +238,10 @@ pub fn scan_with_documents(
         checked: 0,
         progress,
         documents,
-        roots: &input.folders,
+        roots: &reachable,
     };
-    let mut unreachable = Vec::new();
-    let mut reachable = Vec::new();
-    for folder in &input.folders {
-        let name = folder.to_string_lossy().into_owned();
-        if fs::read_dir(folder).is_err() {
-            unreachable.push(name);
-            continue;
-        }
-        walker.walk(folder, &name);
-        reachable.push(folder.clone());
+    for folder in &reachable {
+        walker.walk(folder, &folder.to_string_lossy());
     }
     let mut reachable_trees = Vec::new();
     for tree in &input.trees {
@@ -405,7 +406,7 @@ struct Walker<'a> {
     checked: usize,
     progress: &'a mut dyn FnMut(usize, usize),
     documents: &'a dyn Documents,
-    /// The chosen folders ([`ScanInput::folders`]): one inside another is walked as its own.
+    /// The reachable chosen folders: one inside another is walked as its own.
     roots: &'a [PathBuf],
 }
 
