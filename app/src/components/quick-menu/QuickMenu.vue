@@ -363,9 +363,9 @@ useSavedSnackbar({
 })
 
 // ---- The phone's first level and «Altro» ----
-/** The phone's first level draws the changes «in prova» above its tools (the side panel keeps
- * «Riprendi», its last child, at the foot). */
-const trialFirst = computed(() => phone.value && view.value === QuickMenuView.Home)
+/** The phone's first level draws the changes «in prova» itself, below its tools (PhoneMain's slot:
+ * the side panel keeps «Riprendi», its last child, at the foot). */
+const trialInMain = computed(() => phone.value && view.value === QuickMenuView.Home)
 /** The quick slot: Rust's current slot, the controller shortcuts' («Salva / Carica rapido»). */
 const quickInfo = computed(() => slots.value.find(s => s.slot === props.currentSlot))
 const strip = computed(() =>
@@ -652,17 +652,6 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
       <!-- E12 on the first level, above everything (a warning before the trial's neutral Banner). -->
       <SlowBanner v-if="flow.slow && view === QuickMenuView.Home" :phone="phone" />
 
-      <!-- The phone's first level: its changes «in prova» before it, so «Riprendi» stays the
-           panel's last child, at the side panel's foot. -->
-      <TrialPanel
-        v-if="trialTitle && trialFirst"
-        :title="trialTitle"
-        :console-name="consoleName"
-        phone
-        :tv="false"
-        @discard="discard"
-        @commit="commit"
-      />
       <PhoneMain
         v-if="phone && view === QuickMenuView.Home"
         :side="!sheet"
@@ -676,7 +665,19 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         @quick-load="emit('load', currentSlot)"
         @resume="emit('resume')"
         @strip="runStrip"
-      />
+      >
+        <!-- Its changes «in prova» below the tools (frame r06-g07-menu-rapido-p), inside it so
+             «Riprendi» stays the panel's last child, at the side panel's foot. -->
+        <TrialPanel
+          v-if="trialTitle"
+          :title="trialTitle"
+          :console-name="consoleName"
+          phone
+          :tv="false"
+          @discard="discard"
+          @commit="commit"
+        />
+      </PhoneMain>
 
       <!-- The desktop's and the TV's first level. -->
       <MainLevel
@@ -846,7 +847,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
 
       <!-- Changes «in prova» (G16, G10, G09). -->
       <TrialPanel
-        v-if="trialTitle && !trialFirst"
+        v-if="trialTitle && !trialInMain"
         :title="trialTitle"
         :console-name="consoleName"
         :phone="phone"
