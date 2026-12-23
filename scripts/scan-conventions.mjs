@@ -196,7 +196,6 @@ export const LEGACY_FREE = new Map([
     "touch/TouchControl.",
     "touch/TouchDpad.vue",
     "touch/TouchStick.vue",
-    "touch/TouchpadLayer.",
     "touch/ControllerLostDialog.",
     "touch/skins.ts",
     "touch/stick.",
