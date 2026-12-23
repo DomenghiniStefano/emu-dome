@@ -2788,7 +2788,7 @@
     },
     "restartTitle": "Riavviare il gioco?",
     "restartText": "Il gioco riparte dall’inizio. I salvataggi restano, i progressi dall’ultimo salvataggio si perdono.",
-    "restartConfirm": "Riavvia",
+    "restartAfterLoad": "Un caricamento è in corso. Riavvia quando ha finito.",
     "restarting": "Il gioco riparte…",
     "cancel": "Annulla",
     "autoUpdates": "Lo slot automatico si aggiorna da solo",
@@ -2833,6 +2833,7 @@
   "controls": {
     "keyboard": "Tastiera",
     "keyboardDetail": "Sempre disponibile",
+    "or": "o",
     "connected": "Collegato",
     "devices": "Controller da usare",
     "devicesKeyboard": "Dispositivo da usare",

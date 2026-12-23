@@ -6,7 +6,6 @@
 import type { Button, ComboRow, ConsoleId, PadFamily, Pos } from '@/emu'
 import consoleButtons from '@/generated/console-buttons.json'
 import { t } from '@/i18n'
-import { KbdShape } from '@/design-system/components/kbd'
 import type { TesterKey } from '@/design-system/components/tester-card'
 import { keyboardRememberLines, padRememberLines } from '@/components/controls/shortcutLines'
 import { codeKey } from '@/components/controls/testerKeys'
@@ -20,6 +19,8 @@ export interface KeyRow {
   /** What to press as Kbds: each alternative a row of keys pressed together (X; F2, F3; L3 RB).
    * None: the table says «Nessuno». */
   keys: TesterKey[][]
+  /** What moves it, in words in place of keys (a 3DS's stick: «Levetta sinistra»), not a key. */
+  text?: string
 }
 
 export interface KeyGroup {
@@ -51,17 +52,13 @@ export function gameRows(console: ConsoleId, keymap: Readonly<Record<string, But
   }))
 }
 
-/** A stick named as a Kbd (a pill, like the shoulder and system buttons). */
-const stickKey = (id: string, label: string): TesterKey[][] => [
-  [{ id, label, shape: KbdShape.Shoulder }],
-]
-
-/** A 3DS's two sticks, the Circle Pad and the C-stick: what moves them from the caller. */
-function stickRows(console: ConsoleId, keys: readonly [TesterKey[][], TesterKey[][]]): KeyRow[] {
+/** A 3DS's two sticks, the Circle Pad and the C-stick: the controller's sticks that move them, in
+ * words (a stick is not a key to press); none from the keyboard. */
+function stickRows(console: ConsoleId, driven?: readonly [string, string]): KeyRow[] {
   if (console !== '3ds') return []
   return [
-    { id: 'circlePad', name: t('touch.circlePad'), keys: keys[0] },
-    { id: 'cStick', name: t('touch.cStick'), keys: keys[1] },
+    { id: 'circlePad', name: t('touch.circlePad'), keys: [], text: driven?.[0] },
+    { id: 'cStick', name: t('touch.cStick'), keys: [], text: driven?.[1] },
   ]
 }
 
@@ -75,7 +72,7 @@ export function keyboardGroups(
     {
       id: 'game',
       title: t('keyTable.game'),
-      rows: [...gameRows(console, keymap), ...stickRows(console, [[], []])],
+      rows: [...gameRows(console, keymap), ...stickRows(console)],
     },
     {
       id: 'shortcuts',
@@ -104,10 +101,7 @@ export function padGroups(
   }))
   const hint = t('qm.shortcutsHint', { modifier: posName(family, modifier, false) })
   const sticks = console
-    ? stickRows(console, [
-        stickKey('leftStick', t('keyTable.leftStick')),
-        stickKey('rightStick', t('keyTable.rightStick')),
-      ])
+    ? stickRows(console, [t('keyTable.leftStick'), t('keyTable.rightStick')])
     : []
   const shortcuts: KeyGroup = { id: 'pad', title: t('qm.shortcuts'), hint, rows }
   if (sticks.length === 0) return [shortcuts]

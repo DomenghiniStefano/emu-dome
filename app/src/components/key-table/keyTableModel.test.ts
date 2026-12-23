@@ -252,12 +252,12 @@ describe('keyTableRows', () => {
     }
   })
 
-  it('a controller on a 3DS shows which stick drives each, and none on other consoles', () => {
+  it('a controller on a 3DS says which stick drives each in words (no key), and none on other consoles', () => {
     const sticks = padGroups('xbox', 'l3', [], '3ds')
     expect(sticks.map(g => g.id)).toEqual(['sticks', 'pad'])
-    expect(sticks[0]!.rows.map(r => [r.name, pressed(r)])).toEqual([
-      ['Circle Pad', 'Left stick'],
-      ['C-stick', 'Right stick'],
+    expect(sticks[0]!.rows.map(r => [r.name, r.text, r.keys])).toEqual([
+      ['Circle Pad', 'Left stick', []],
+      ['C-stick', 'Right stick', []],
     ])
     expect(padGroups('xbox', 'l3', [], 'nds').map(g => g.id)).toEqual(['pad'])
     expect(padGroups('xbox', 'l3', []).map(g => g.id)).toEqual(['pad'])

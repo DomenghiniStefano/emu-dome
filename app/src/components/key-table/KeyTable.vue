@@ -7,12 +7,14 @@
 // game: its buttons are out of the tab order, a press on it stops here, and the game goes on.
 //
 // No frame draws it (UX decision 35): the Tooltip's thick glass and edge with the Popover's radius,
-// Low icon Buttons, the keys as Kbds pressed together (Kit «Kbd»: no «+»), the List's row texts.
+// Low icon Buttons, the groups' headings the Kit's GroupLabel, the keys as Kbds pressed together
+// (Kit «Kbd»: no «+»), the List's row texts.
 import { computed, ref } from 'vue'
 import { ChevronDown, ChevronUp, GripHorizontal, X } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import type { KeyTablePlacement } from '@/generated/KeyTablePlacement'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
+import { GroupLabel } from '@/design-system/components/popover'
 import ShortcutKeys from '@/components/controls/ShortcutKeys.vue'
 import { columnsFor } from './keyTableGeometry'
 import type { KeyGroup } from './keyTableRows'
@@ -97,12 +99,7 @@ const toggleLabel = computed(() =>
         :class="columns === 2 ? 'grid-cols-2' : 'grid-cols-1'"
       >
         <section v-for="g in groups" :key="g.id" class="flex min-w-0 flex-col">
-          <h3
-            v-if="headings"
-            class="m-0 py-0.5 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-medium text-ink-muted"
-          >
-            {{ g.title }}
-          </h3>
+          <GroupLabel v-if="headings" role="heading" aria-level="3">{{ g.title }}</GroupLabel>
           <p
             v-if="g.hint"
             class="m-0 py-0.5 text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted tv:font-medium"
@@ -119,6 +116,11 @@ const toggleLabel = computed(() =>
               >{{ r.name }}</span
             >
             <ShortcutKeys v-if="r.keys.length" class="flex-none justify-end" :keys="r.keys" />
+            <span
+              v-else-if="r.text"
+              class="flex-none text-(length:--d-body-fs) leading-(--d-body-lh) font-normal text-ink-muted tv:font-book"
+              >{{ r.text }}</span
+            >
             <span
               v-else
               class="flex-none text-(length:--d-caption-fs) leading-(--d-caption-lh) font-normal text-ink-muted tv:font-medium"
