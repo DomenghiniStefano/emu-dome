@@ -1,4 +1,5 @@
 // What the overlays (Dialog, Menu, Popover) share: where they open, and what takes the first focus.
+import type { InjectionKey } from 'vue'
 
 /** Where an overlay opens, by the density around `el`: anchored to its button on the desktop, in
  * the phone's sheet or the TV panel (a Dialog) where there is no pointer (Kit «Menu», «Popover»). */
@@ -22,3 +23,8 @@ export const INITIAL_FOCUS =
 /** What can take the focus in an overlay's body (the first control when nothing is chosen). */
 export const FOCUSABLE =
   'button:not([aria-disabled="true"]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
+
+/** Given by a Popover to what it holds: a Dialog opened from inside the panel marks its content
+ * `data-over-popover`, and the desktop panel stays open while the focus is in it. A Dialog
+ * mounted elsewhere (the TV question, the close question) takes the focus away and closes it. */
+export const OVER_POPOVER: InjectionKey<true> = Symbol('overPopover')
