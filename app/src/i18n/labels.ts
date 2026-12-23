@@ -216,7 +216,16 @@ export function saveOfWhenLabel(ms: number, now = Date.now()): string {
   const days = daysBefore(ms, ctx)
   if (days <= 0) return t('saves.whenOf.today', { time })
   if (days === 1) return t('saves.whenOf.yesterday', { time })
-  return t('saves.whenOf.date', { date: shortDateText(ms, ctx), time })
+  const date = shortDateText(ms, ctx)
+  return elided(date)
+    ? t('saves.whenOf.dateElided', { date, time })
+    : t('saves.whenOf.date', { date, time })
+}
+
+/** A date read as a word starting with a vowel in Italian (the 1st, 8th, 11th: «l’8», «dell’11»):
+ * the article elides. The other languages give the same text for both keys. */
+function elided(date: string): boolean {
+  return /^(1|8|11)(?!\d)/.test(date)
 }
 
 /** When a save was written, after a verb («fatto {when}», «ha chiuso il gioco {when}»): «oggi alle
@@ -227,7 +236,10 @@ export function saveOnWhenLabel(ms: number, now = Date.now()): string {
   const days = daysBefore(ms, ctx)
   if (days <= 0) return t('saves.when.today', { time })
   if (days === 1) return t('saves.when.yesterday', { time })
-  return t('saves.whenOn.date', { date: shortDateText(ms, ctx), time })
+  const date = shortDateText(ms, ctx)
+  return elided(date)
+    ? t('saves.whenOn.dateElided', { date, time })
+    : t('saves.whenOn.date', { date, time })
 }
 
 /** A quick save slot's date on the quick menu's tiles (G07, G08): short date and time

@@ -80,6 +80,27 @@ describe('saveOnWhenLabel', () => {
   })
 })
 
+describe('the article before a date, in Italian', () => {
+  it('elides on the 1st, 8th and 11th, and only there', () => {
+    i18n.global.locale.value = 'it'
+    const on = (day: number) => at(2026, 11, day, 19, 2)
+    expect(saveOfWhenLabel(on(1), NOW)).toBe('dell’1 nov alle 19:02')
+    expect(saveOfWhenLabel(on(8), NOW)).toBe('dell’8 nov alle 19:02')
+    expect(saveOfWhenLabel(on(11), NOW)).toBe('dell’11 nov alle 19:02')
+    expect(saveOfWhenLabel(on(10), NOW)).toBe('del 10 nov alle 19:02')
+    expect(saveOfWhenLabel(on(16), NOW)).toBe('del 16 nov alle 19:02')
+    expect(saveOnWhenLabel(on(1), NOW)).toBe('l’1 nov alle 19:02')
+    expect(saveOnWhenLabel(on(8), NOW)).toBe('l’8 nov alle 19:02')
+    expect(saveOnWhenLabel(on(11), NOW)).toBe('l’11 nov alle 19:02')
+    expect(saveOnWhenLabel(on(16), NOW)).toBe('il 16 nov alle 19:02')
+  })
+
+  it('leaves English as it is', () => {
+    expect(saveOfWhenLabel(at(2026, 11, 8, 19, 2), NOW)).toMatch(/^from Nov 8 at /)
+    expect(saveOnWhenLabel(at(2026, 11, 11, 19, 2), NOW)).toMatch(/^on Nov 11 at /)
+  })
+})
+
 describe('whenLabel', () => {
   it('says today and yesterday with the time, then the day', () => {
     i18n.global.locale.value = 'it'

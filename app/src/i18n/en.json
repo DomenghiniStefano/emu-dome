@@ -3083,10 +3083,12 @@
     "whenOf": {
       "today": "from today at {time}",
       "yesterday": "from yesterday at {time}",
-      "date": "from {date} at {time}"
+      "date": "from {date} at {time}",
+      "dateElided": "from {date} at {time}"
     },
     "whenOn": {
-      "date": "on {date} at {time}"
+      "date": "on {date} at {time}",
+      "dateElided": "on {date} at {time}"
     },
     "quick": {
       "load": "Play from here",

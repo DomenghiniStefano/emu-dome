@@ -3083,10 +3083,12 @@
     "whenOf": {
       "today": "di oggi alle {time}",
       "yesterday": "di ieri alle {time}",
-      "date": "del {date} alle {time}"
+      "date": "del {date} alle {time}",
+      "dateElided": "dell’{date} alle {time}"
     },
     "whenOn": {
-      "date": "il {date} alle {time}"
+      "date": "il {date} alle {time}",
+      "dateElided": "l’{date} alle {time}"
     },
     "quick": {
       "load": "Gioca da qui",
