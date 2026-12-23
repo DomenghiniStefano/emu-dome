@@ -3278,6 +3278,7 @@
       "showLibrary": "Mostra",
       "readNews": "Leggi",
       "audioSettings": "Scegli l’uscita",
+      "audioLatency": "Apri le impostazioni audio",
       "videoSettings": "Impostazioni"
     },
     "kind": {
@@ -3317,7 +3318,8 @@
       "problem": {
         "audio": {
           "title": "Audio non disponibile",
-          "text": "Nessuna uscita audio trovata. Collega le cuffie o scegline un’altra."
+          "text": "Nessuna uscita audio trovata. Collega le cuffie o scegline un’altra.",
+          "textPhone": "Nessuna uscita audio trovata. Collega le cuffie o controlla le impostazioni audio."
         },
         "video": {
           "title": "Problema con il video",

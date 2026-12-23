@@ -41,6 +41,7 @@ export const NOTICE_ACTION_ICON: Record<NoticeAction, Component> = {
   showLibrary: Library,
   readNews: BookOpen,
   audioSettings: Settings,
+  audioLatency: Settings,
   videoSettings: Settings,
 }
 

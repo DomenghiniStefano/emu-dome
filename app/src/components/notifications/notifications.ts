@@ -1,7 +1,7 @@
 // X03, the notification centre (#386): what each notification says (its code and values from
 // Rust, `Notice`, turned into words here), its icon, tone and action, the «Da fare» / Oggi / Ieri
 // / Prima sections, the filters, when it happened, and the bell's count. Pure.
-import type { GameId, Notification } from '@/emu'
+import type { GameId, Notification, SettingDevice } from '@/emu'
 import type { useI18n } from '@/i18n/typed'
 
 /** The colour of a notification's type icon. */
@@ -25,6 +25,8 @@ export type NoticeAction =
   | 'showLibrary'
   | 'readNews'
   | 'audioSettings'
+  /** The phone's way to the audio settings: it has no output to choose, its latency row opens. */
+  | 'audioLatency'
   | 'videoSettings'
 
 /** The type's icon (the component maps it to a Lucide icon). */
@@ -79,7 +81,13 @@ function syncDoneText(uploaded: number, downloaded: number, t: Words['t']): stri
   return t('notifications.kind.syncDone.downloaded', { n: downloaded }, downloaded)
 }
 
-export function noticeView(n: Notification, { t }: Words): NoticeView {
+/** `device`: the schema's; on a phone the no-audio notice says what its button does there (no
+ * output to choose: the audio settings open on the latency). */
+export function noticeView(
+  n: Notification,
+  { t }: Words,
+  device: SettingDevice | null = null,
+): NoticeView {
   const none = { game: null, gameTitle: null, action: null }
   const notice = n.notice
   switch (notice.kind) {
@@ -152,6 +160,15 @@ export function noticeView(n: Notification, { t }: Words): NoticeView {
         action: 'readNews',
       }
     case 'problem':
+      if (notice.part === 'audio' && device === 'phone')
+        return {
+          ...none,
+          title: t('notifications.kind.problem.audio.title'),
+          text: t('notifications.kind.problem.audio.textPhone'),
+          icon: PROBLEM_ICON.audio,
+          tone: NoticeTone.Danger,
+          action: 'audioLatency',
+        }
       return {
         ...none,
         title: t(`notifications.kind.problem.${notice.part}.title`),
