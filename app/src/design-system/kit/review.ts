@@ -1,4 +1,4 @@
-// The Kit page as a review board (as the old Kit page's, `#kit-legacy`): every
+// The Kit page as a review board: every
 // section registers itself with the issues written under it (KitIssue.vue), so the index can list
 // the sections by the Kit's groups, count what is still open and show only the sections with
 // something to decide. Development only, like the whole kit/ folder.

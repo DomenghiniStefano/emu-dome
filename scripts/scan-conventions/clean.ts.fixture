@@ -4,6 +4,8 @@ const el = document.querySelector('div')!
 const list: string[] = []
 const first = list[0]!
 export const ok = !el || first !== 'x'
+// vue-i18n's own option, not a name of the old design system.
+export const i18nOptions = { legacy: false }
 export const classes = [
   'grid-cols-[minmax(0,1fr)_auto_var(--spacing-shortcut-col)]',
   'top-[calc(100%+var(--spacing-6))] max-h-[50vh] top-[38%]',

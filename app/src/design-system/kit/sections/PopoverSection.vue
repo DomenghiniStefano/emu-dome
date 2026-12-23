@@ -215,7 +215,7 @@ function openFrom(e: MouseEvent) {
           @click="(e: MouseEvent) => openFrom(e)"
           >Velocità</Button
         >
-        <Popover v-model:open="open3" :opener="opener" title="Velocità">
+        <Popover v-model:open="open3" :opener="opener" title="Velocità" side="right" align="start">
           <RadioGroup v-model="speed" label="Velocità">
             <RadioGroupItem value="normal">Normale</RadioGroupItem>
             <RadioGroupItem value="fast">Veloce</RadioGroupItem>
@@ -223,7 +223,8 @@ function openFrom(e: MouseEvent) {
         </Popover>
         <span :class="cap"
           >`opener` (Ridisegno 29): appeso a un bottone che non prende il focus (la barra del
-          gioco); chiuso, il focus non torna al bottone</span
+          gioco); chiuso, il focus non torna al bottone. `side` / `align` (la barra su un bordo
+          laterale): si apre accanto al bottone, qui a destra</span
         >
       </div>
     </div>

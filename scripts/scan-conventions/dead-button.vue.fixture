@@ -4,14 +4,10 @@
     <Button :icon="Save" :disabled="busy">{{ t('touch.editor.save') }}</Button>
   </div>
   <section>
-    <LinkRow :name="t('controls.overview.touch')" :sub="t('controls.overview.touchSub')" />
-    <Card as="button" :variant="CardVariant.ListRow">x</Card>
-    <DropdownMenuItem>
-      <Button :variant="ButtonVariant.Menu">x</Button>
-    </DropdownMenuItem>
+    <Card as="button">x</Card>
     <Link :placement="LinkPlacement.Standalone">{{ t('help.games') }}</Link>
     <Button :emphasis="ButtonEmphasis.High" :busy="saving">x</Button>
-    <!-- Ridisegno 05: the new Menu's item with no select -->
+    <!-- a Menu's item with no select -->
     <MenuItem :icon="Image">x</MenuItem>
   </section>
 </template>

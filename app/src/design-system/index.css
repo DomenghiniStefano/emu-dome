@@ -1,6 +1,4 @@
-/* The interface's one Tailwind entry (main.ts): the new design system's tokens and looks, and, until
-   every screen has moved (Trello «Ridisegno 29»), the old one's (design-system-legacy/index.css),
-   whose tokens are all named `legacy-…` so the two never share a name.
+/* The interface's one Tailwind entry (main.ts): the design system's tokens and looks.
 
    Tailwind v4 without its preflight: only the theme and the utilities layers are imported. The
    document's own base stays in styles.css, unlayered, loaded after this file (main.ts).
@@ -11,21 +9,17 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 
-/* Where Tailwind looks for classes: this folder; the old design system and the screens are listed
-   in design-system-legacy/index.css. A screen that moves to the new design system keeps its
-   `@source` line, and its folder joins LEGACY_FREE (scripts/scan-conventions.mjs). */
-@source './components';
-@source './kit';
+/* Where Tailwind looks for classes: the whole of app/src, so a new folder needs no line here; the
+   message files and the generated contract hold no classes. */
+@source '..';
+@source not '../i18n';
+@source not '../generated';
 
 /* The densities (FOUNDATIONS «Densità»): the container decides, never a prop. `touch:` while the
    interface is laid out for a finger (`data-density="touch"` on <html>, the phone upright or on its
    side), `tv:` for the sofa (`data-layout="tv"` on <html>, composables/useUiMode.ts). Any ancestor
    carrying the attribute counts, so the Kit page shows a density inside its own frame. `:where`
    keeps the plain utility's specificity: the variant wins by coming later. */
-/* The old design system's `short:` (a window lower than its `--breakpoint-short-window`), declared before
-   `touch:` as it always was, so the touch look wins where both set one property. It goes with the old
-   design system. */
-@custom-variant short (@media (height < theme(--breakpoint-short-window)));
 @custom-variant touch (&:where([data-density='touch'], [data-density='touch'] *));
 @custom-variant tv (&:where([data-layout='tv'], [data-layout='tv'] *));
 /* `nav-focus:` the element has the focus ring (styles/focus.css): moving with the keyboard or the
@@ -59,8 +53,7 @@
 }
 
 /* The tokens first: each family resets its Tailwind namespace (`--…-*: initial`), so a value that
-   is not a token generates no class; the old design system's `legacy-…` tokens come after and add
-   to the same namespaces. */
+   is not a token generates no class. */
 @import './tokens/colors.css';
 @import './tokens/typography.css';
 @import './tokens/spacing.css';
@@ -75,7 +68,6 @@
 @import './styles/utilities.css';
 @import './styles/focus.css';
 @import './styles/motion.css';
-@import '../design-system-legacy/index.css';
 
 /* Ridisegno 04: `has-nav-focus:` something inside has the focus ring (the `nav-focus:` rule one
    level up): a list row in TV whose own control has the focus is lit as the focus' unit. */

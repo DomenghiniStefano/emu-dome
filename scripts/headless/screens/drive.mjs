@@ -285,50 +285,14 @@ const SCENARIOS = {
     height: 640,
   },
   "first-run": { mock: { firstRun: true }, steps: [] },
-  "kit-dark": { mock: {}, steps: [], hash: "#kit-legacy", height: 1500 },
-  "kit-black": {
-    mock: {},
-    steps: [
-      `document.querySelectorAll('[data-slot=segmented-item]')[6].click()`,
-    ],
-    hash: "#kit-legacy",
-    height: 1500,
-  },
-  "kit-light": {
-    mock: {},
-    steps: [
-      `document.querySelectorAll('[data-slot=segmented-item]')[7].click()`,
-    ],
-    hash: "#kit-legacy",
-    height: 1500,
-  },
-  "kit-select-open": {
-    mock: {},
-    steps: [
-      `(() => { const t = document.querySelector('[data-slot=select-trigger]'); t.focus(); t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) })()`,
-    ],
-    hash: "#kit-legacy",
-    height: 1500,
-  },
+  // The Kit page (`#kit`) in each theme, and one other accent; the page reads them from the query.
+  "kit-dark": { mock: {}, steps: [], hash: "#kit", height: 1500 },
+  "kit-black": { mock: {}, steps: [], hash: "?theme=black#kit", height: 1500 },
+  "kit-light": { mock: {}, steps: [], hash: "?theme=light#kit", height: 1500 },
   "kit-light-accent": {
     mock: {},
-    steps: [
-      `document.querySelectorAll('[data-slot=segmented-item]')[7].click()`,
-      `document.querySelectorAll('[data-slot=segmented-item]')[3].click()`,
-    ],
-    hash: "#kit-legacy",
-    height: 1500,
-  },
-  "kit-datetime-open": {
-    mock: {},
-    steps: [`document.querySelector('[data-slot=date-time-field]').click()`],
-    hash: "#kit-legacy",
-    height: 1500,
-  },
-  "kit-dialog-open": {
-    mock: {},
-    steps: [`document.querySelector('[data-slot=dialog-trigger]').click()`],
-    hash: "#kit-legacy",
+    steps: [],
+    hash: "?theme=light&accent=cobalt#kit",
     height: 1500,
   },
   ...quickMenuScenarios,
@@ -2079,6 +2043,17 @@ for (const [part, steps, edge, width, height, zoom] of [
     width,
     height,
   };
+// Ridisegno 29 (stream C): «Altro» and the speed panel on each edge, one shot each
+// (`tb29-edge-<more|speed>-<edge>`): on the left and the right edge they open beside the bar, toward
+// the window's centre. PROBE `window.__tbBeside()`: each open panel and menu, its side and whether
+// it covers the bar.
+const tbBeside = `window.__tbBeside = () => { const b = document.querySelector('[data-toolbar]').getBoundingClientRect(); return JSON.stringify([...document.querySelectorAll('[data-side]')].map(e => { const r = e.getBoundingClientRect(); return { side: e.dataset.side, overBar: r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top } })) }`;
+for (const edge of ["top", "bottom", "left", "right"])
+  for (const [part, tool] of [["more", "more"], ["speed", "speed"]])
+    SCENARIOS[`tb29-edge-${part}-${edge}`] = {
+      mock: { ...tbMock("gba", { mode: "always", edge }), lang: "it" },
+      steps: [clickTool(tool), tbBeside],
+    };
 const tbWalk = (a) =>
   `(async () => { window.__emit('emu://nav', { action: '${a}' }); await new Promise(r => setTimeout(r, 300)); const e = document.activeElement; (window.__walk ??= []).push('${a}>' + (e?.getAttribute('aria-label') || e?.textContent?.trim().replace(/\\s+/g, ' ').slice(0, 32) || e?.tagName)); })()`;
 SCENARIOS["tb29-walk-options-1280x800"] = {

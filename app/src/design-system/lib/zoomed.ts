@@ -3,8 +3,7 @@
 // zoom included) and then writes that position as CSS px inside the zoomed page, where it is
 // zoomed once more: at 110% a list opened 10% too far right and down, and 10% too wide (measured
 // 2026-11-18). The anchor handed to it is the trigger in CSS px instead; at 100% it is the
-// trigger's own rectangle. Both design systems' poppers use it (the old one's Select, Popover,
-// DropdownMenu and Tooltip; the new one's Tooltip).
+// trigger's own rectangle. The poppers use it: Menu, Popover, Select and Tooltip.
 
 /** The page's zoom on <html> (1 when none). */
 export function pageZoom(): number {
