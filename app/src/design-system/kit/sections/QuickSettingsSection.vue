@@ -6,7 +6,7 @@
 import { Save, Undo2 } from '@lucide/vue'
 import { reactive } from 'vue'
 import { Banner, BannerLayout } from '@/design-system/components/banner'
-import { Button, ButtonSize } from '@/design-system/components/button'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { Link, LinkPlacement } from '@/design-system/components/link'
 import { QuickMenu, QuickMenuForm, QuickMenuSection } from '@/design-system/components/quick-menu'
 import { QuickSetting, QuickSettings } from '@/design-system/components/quick-settings'
@@ -103,7 +103,9 @@ const locked = 'Su questo sistema il metodo Accelerato non è disponibile.'
         <Banner title="1 modifica in prova: Morbida">
           Le vedi già nel gioco. Se chiudi il gioco senza salvarle, tornano come prima.
           <template #actions>
-            <Button :size="ButtonSize.Small" :icon="Undo2">Annulla le modifiche</Button>
+            <Button :emphasis="ButtonEmphasis.Low" :size="ButtonSize.Small" :icon="Undo2"
+              >Annulla le modifiche</Button
+            >
             <Button :size="ButtonSize.Small" :icon="Save">Salva per questo gioco</Button>
           </template>
           <template #foot>
@@ -121,7 +123,9 @@ const locked = 'Su questo sistema il metodo Accelerato non è disponibile.'
         <Banner title="3 modifiche in prova: Riempi lo schermo, Morbida, TV curva">
           Le vedi già nel gioco. Se chiudi il gioco senza salvarle, tornano come prima.
           <template #actions>
-            <Button :size="ButtonSize.Small" :icon="Undo2">Annulla le modifiche</Button>
+            <Button :emphasis="ButtonEmphasis.Low" :size="ButtonSize.Small" :icon="Undo2"
+              >Annulla le modifiche</Button
+            >
             <Button :size="ButtonSize.Small" :icon="Save">Salva per questo gioco</Button>
           </template>
           <template #foot>
@@ -135,7 +139,9 @@ const locked = 'Su questo sistema il metodo Accelerato non è disponibile.'
       <div v-if="!is(KitDensity.Touch)" :class="ex" :style="w(720)">
         <Banner title="1 modifica in prova: Morbida" :layout="BannerLayout.Inline">
           <template #actions>
-            <Button :size="ButtonSize.Small" :icon="Undo2">Annulla le modifiche</Button>
+            <Button :emphasis="ButtonEmphasis.Low" :size="ButtonSize.Small" :icon="Undo2"
+              >Annulla le modifiche</Button
+            >
             <Button :size="ButtonSize.Small" :icon="Save">Salva per questo gioco</Button>
           </template>
         </Banner>
