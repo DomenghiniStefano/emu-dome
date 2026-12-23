@@ -7,8 +7,9 @@
 // a search's arrival. A row that leads to another place (a binding list, a jump, the Google
 // account) is a ListItem `--jump` instead (rowJumps.ts).
 // Each kind's control is the Kit's (Switch, Segmented or, where its options do not fit on the
-// phone, RadioGroup, Select, Slider, DateTimeField, Input, the accent circles, SettingOrder, choice
-// cards); folders and file / action rows keep their own parts
+// phone, RadioGroup, Select (the sheet on the phone), Slider (with marks for the speeds),
+// DateTimeField, Input, the accent circles, SettingOrder, choice cards); folders and file / action
+// rows keep their own parts
 // (Ridisegno 25). The state is settingRowModel.ts's, the words useSettingRow's. The quick menu and
 // the Controls and Cloud sections render rows too: these props and events are theirs as well.
 import { computed, ref, watch } from 'vue'
@@ -20,7 +21,7 @@ import { Input } from '@/design-system/components/input'
 import { ListItem, ListItemTrail } from '@/design-system/components/list'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
-import { Select } from '@/design-system/components/select'
+import { Select, SelectForm } from '@/design-system/components/select'
 import {
   SettingLayout,
   SettingOrder,
@@ -29,6 +30,7 @@ import {
 } from '@/design-system/components/setting-row'
 import { Slider } from '@/design-system/components/slider'
 import { Switch } from '@/design-system/components/switch'
+import { Text } from '@/design-system/components/text'
 import { ACCENT_IDS, accentId } from '@/design-system/lib/accent'
 import { useDsTexts } from '@/design-system/lib/texts'
 import type {
@@ -45,7 +47,7 @@ import SettingFileAction from './SettingFileAction.vue'
 import PresetConfirmDialog from './PresetConfirmDialog.vue'
 import SettingFolders from './SettingFolders.vue'
 import { rowActionIcon } from './rowActionIcon'
-import { jumpPlace } from './rowJumps'
+import { jumpPlace, opensCloud } from './rowJumps'
 import { chosenList, onlyHere, swatchKey } from './settingRowModel'
 import { useRowChoose } from './useRowChoose'
 import { useSegmentsFit } from './useSegmentsFit'
@@ -83,17 +85,31 @@ const emit = defineEmits<{
   /** A screen layout (`screens.custom`): open the C09 screens editor at the page's scope; the
    * touch controls (`touch.tedit`): the C06 editor for the page's console. */
   edit: []
-  /** The Google account (`cloud.acct`, #31): open the Cloud section, where it is signed in / out. */
+  /** The Google account and its space (#31): open the Cloud section, where it is signed in / out. */
   openCloud: []
 }>()
 
 const { t, te, locale } = useI18n()
 const texts = useDsTexts()
-const { key, value, state, name, desc, locked, soon, fileState, buttonText, options, thumb } =
-  useSettingRow(props)
+const {
+  key,
+  value,
+  state,
+  name,
+  desc,
+  locked,
+  soon,
+  fileState,
+  noFile,
+  buttonText,
+  options,
+  thumb,
+} = useSettingRow(props)
 const kind = computed(() => props.entry.kind)
-/** The icon on the row's own button, by its kind (#104). */
+/** The icon on the row's own button (rowActionIcon.ts, #104). */
 const actionIcon = computed(() => rowActionIcon(kind.value, key.value))
+/** r11 «Informazioni»: the version stands in the control's place, not under the name. */
+const version = computed(() => (key.value === 'about.ver' ? desc.value : undefined))
 const disabled = computed(() => state.value.disabled)
 /** The place a `--jump` row leads to (rowJumps.ts). */
 const jump = computed(() => jumpPlace(props.entry))
@@ -102,15 +118,19 @@ const badge = computed(() =>
   onlyHere(props.entry, props.schema) ? t(`settingsUi.onlyHere.${props.schema.device}`) : undefined,
 )
 
+const KEEP_FILES: ReadonlySet<string> = new Set(['fx.fxfile', 'video.surroundImg'])
 const layout = computed(() => {
   const k = kind.value
   if ((k.type === 'choice' && k.style === 'cards') || k.type === 'apply') return SettingLayout.Under
   if (k.type === 'multi' || k.type === 'folders') return SettingLayout.Under
-  if (k.type === 'toggle') return SettingLayout.Keep
+  // «Informazioni» (r11): the value and the buttons beside the name on the phone too.
+  if (k.type === 'toggle' || props.entry.page === 'about') return SettingLayout.Keep
   // A button: under the name on the phone (r11 «Righe che aprono gli editor» -p).
   if (k.type === 'screenLayout' || k.type === 'touchLayout') return SettingLayout.Action
   // «Esporta…» stays beside its name on the phone too (r11 «Preimpostazioni» -p).
   if (k.type === 'action' && props.entry.page === 'presets') return SettingLayout.Keep
+  // The effect file and the background image too (r11 «Effetti schermo» -p, «Video» -d).
+  if (KEEP_FILES.has(props.entry.key)) return SettingLayout.Keep
   if (k.type === 'file' || k.type === 'action') return SettingLayout.Action
   return SettingLayout.Beside
 })
@@ -147,8 +167,36 @@ function follow() {
   else void choose()
 }
 
+/** An option's words; a value outside the options (an older catalogue's) is shown as it is. */
+const optionText = (id: SettingValue | null | undefined) =>
+  options.value.find(o => o.id === id)?.text ?? String(id ?? '')
+
+/** Ordered options (the speeds) on a slider with a mark each, the value the option's id; the
+ * quick menu draws them as segments (its frames, r06 «G16 · Velocità»). */
+const marks = computed(
+  () => kind.value.type === 'choice' && kind.value.style === 'marks' && !props.compact,
+)
+const storedMark = computed(() => options.value.findIndex(o => o.id === value.value))
+/** The mark under the thumb while it is dragged, until the change ends; then the stored value's,
+ * so a refused change goes back to it, as a Switch does. */
+const markDraft = ref<number | null>(null)
+const markAt = computed(() => markDraft.value ?? Math.max(0, storedMark.value))
+/** The words beside it: the mark's option, the stored value's own (a value outside the options
+ * shown as it is) while nothing is dragged. */
+const markText = computed(() =>
+  markDraft.value === null ? optionText(value.value) : (options.value[markDraft.value]?.text ?? ''),
+)
+function setMark(i: number) {
+  markDraft.value = null
+  const o = options.value[i]
+  if (o && o.id !== value.value) set(o.id)
+}
 /** A short choice: side by side, or one per line where the phone has no room (useSegmentsFit). */
-const segments = computed(() => kind.value.type === 'choice' && kind.value.style === 'segments')
+const segments = computed(
+  () =>
+    kind.value.type === 'choice' &&
+    (kind.value.style === 'segments' || (kind.value.style === 'marks' && !!props.compact)),
+)
 const dsRow = ref<{ $el: HTMLElement } | null>(null)
 const segmentsFit = useSegmentsFit(
   dsRow,
@@ -156,6 +204,17 @@ const segmentsFit = useSegmentsFit(
   () => options.value.map(o => o.text).join('\n'),
 )
 
+/** A list on the phone is the Kit's phone row (Select «Telefono», r11 «Proporzioni» -p): the name,
+ * the chosen option muted under it, the chevron at the right, a press anywhere on the row opens
+ * the sheet of its options; the description and the row's state stay where the row puts them. The
+ * quick menu keeps its list (its frames draw no sheet). */
+const sheet = computed(
+  () =>
+    props.schema.device === 'phone' &&
+    !props.compact &&
+    kind.value.type === 'choice' &&
+    kind.value.style === 'list',
+)
 const selectOptions = computed(() =>
   options.value.map(o => ({ value: o.id, label: o.text, disabled: !!o.why })),
 )
@@ -193,7 +252,8 @@ function setSwatch(id: string) {
   >
     <template v-if="soon || badge" #trail>
       <Badge v-if="soon">{{ texts.bindSoon }}</Badge>
-      <Badge v-if="badge">{{ badge }}</Badge>
+      <!-- r11 «Cloud» -p: none on the phone, where it would cut the row's name. -->
+      <Badge v-if="badge" :class="opensCloud(key) ? 'touch:hidden' : undefined">{{ badge }}</Badge>
     </template>
   </ListItem>
   <SettingRow
@@ -201,10 +261,11 @@ function setSwatch(id: string) {
     ref="dsRow"
     v-slot="p"
     :data-setting-key="key"
-    :as="kind.type === 'toggle' ? 'label' : 'div'"
-    :layout="layout"
+    :as="kind.type === 'toggle' || sheet ? 'label' : 'div'"
+    :layout="sheet ? SettingLayout.Keep : layout"
     :title="name"
-    :desc="sub ?? (desc || undefined)"
+    :chosen="sheet ? optionText(value) : undefined"
+    :desc="sub ?? (version ? undefined : desc || undefined)"
     :modified="state.changedHere && !compact"
     :no-reset="state.noReset"
     :reset-to="state.fallback ? levelName(state.fallback) : undefined"
@@ -219,8 +280,9 @@ function setSwatch(id: string) {
     :highlighted="highlighted"
     @reset="emit('reset')"
   >
+    <Text v-if="version" as="span" data-slot="ed-setting__value">{{ version }}</Text>
     <Switch
-      v-if="kind.type === 'toggle'"
+      v-else-if="kind.type === 'toggle'"
       :id="p.controlId"
       :model-value="value === true"
       :labelledby="p.labelledby"
@@ -257,6 +319,19 @@ function setSwatch(id: string) {
       >
     </Segmented>
     <Select
+      v-else-if="sheet"
+      :id="p.controlId"
+      :model-value="String(value ?? '')"
+      :options="selectOptions"
+      :form="SelectForm.Row"
+      sheet
+      :title="name"
+      :labelledby="p.labelledby"
+      :aria-describedby="p.describedby"
+      :disabled="p.disabled"
+      @update:model-value="set"
+    />
+    <Select
       v-else-if="kind.type === 'choice' && kind.style === 'list'"
       :model-value="String(value ?? '')"
       :options="selectOptions"
@@ -275,6 +350,19 @@ function setSwatch(id: string) {
       :labelledby="p.labelledby"
       :disabled="p.disabled"
       @commit="set"
+    />
+    <Slider
+      v-else-if="marks"
+      :model-value="markAt"
+      :min="0"
+      :max="Math.max(0, options.length - 1)"
+      :step="1"
+      marks
+      :value-text="markText"
+      :labelledby="p.labelledby"
+      :disabled="p.disabled"
+      @update:model-value="(i: number) => (markDraft = i)"
+      @commit="setMark"
     />
     <DateTimeField
       v-else-if="kind.type === 'dateTime'"
@@ -321,6 +409,7 @@ function setSwatch(id: string) {
       :text="buttonText"
       :icon="actionIcon"
       :file-state="fileState"
+      :in-button="KEEP_FILES.has(key) ? (fileState === noFile ? '' : fileState) : undefined"
       :not-yet="state.notYet"
       :disabled="disabled"
       :loading="choosing"

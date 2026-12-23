@@ -185,10 +185,13 @@ const pageTitle = computed(() =>
 const pageLead = computed(() =>
   !searching.value && schemaPage.value ? t(msg.summary(page.value)) : undefined,
 )
-/** A block's title: the results' is their page's name. One that only repeats the page's title is
- * not drawn (r11 «Audio», «Velocità di gioco», «Accessibilità»). */
+/** A block's title: the results' is their page's name. */
 const blockTitle = (sec: ShownSection) =>
   sec.id === RESULTS ? t(msg.page(sec.page)) : t(msg.section(sec.page, sec.id))
+/** The page's own block (the catalogue's `untitled`): its title is kept for screen readers only
+ * (r11 «Audio», «Velocità di gioco», «Accessibilità», «Informazioni»). */
+const ownBlock = (sec: ShownSection) =>
+  !!schema.value?.sections.find(s => s.page === sec.page && s.id === sec.id)?.untitled
 
 function pick(p: string) {
   page.value = p
@@ -324,7 +327,8 @@ const ASIDE_ROWS: Partial<Record<SettingKey, AsidePage>> = {
   'about.news': 'news',
 }
 const aside = ref<AsidePage | null>(null)
-let asideOpener: HTMLElement | null = null
+/** The row that opened it: its button is drawn again with the page, so it is found by its key. */
+let asideRow: SettingKey | null = null
 function choose(key: SettingKey) {
   if (key === 'saves.space') {
     pick(SPACE)
@@ -341,13 +345,15 @@ function choose(key: SettingKey) {
   }
   const to = ASIDE_ROWS[key]
   if (!to) return store.chooseBackground()
-  asideOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  asideRow = key
   aside.value = to
 }
 function closeAside() {
   aside.value = null
   if (leaveOnClose()) return
-  void nextTick(() => asideOpener?.focus())
+  void nextTick(() =>
+    root.value?.querySelector<HTMLElement>(`[data-setting-key="${asideRow}"] button`)?.focus(),
+  )
 }
 /** «Spazio» closed (B at its root): back to its category, or to where it was opened from. */
 function closeSpace() {
@@ -454,13 +460,14 @@ watchEffect(() => {
     <!-- Desk and TV: the categories beside the page, each column scrolling by itself (r11
          «Impostazioni» -d, -t). The phone: one column, the list or a page, scrolling as one. -->
     <!-- Desk: `ed-page--wide`, the categories and the page capped at 1152 together (bundle.css
-         1153-1154); TV takes the whole width (1156), its top 40 (1420, `--d-shell-top`). -->
+         1153-1154), centred in a wider window (Ridisegno 25g, the owner's choice); TV takes the
+         whole width (1156), its top 40 (1420, `--d-shell-top`). -->
     <main
       ref="mainBox"
       :aria-labelledby="oneColumn ? undefined : titleId"
       :class="
         oneColumn
-          ? 'flex min-h-0 flex-1 flex-col overflow-y-auto px-(--d-page-x) pt-(--d-page-top) pb-(--d-page-bottom)'
+          ? 'flex min-h-0 flex-1 flex-col overflow-y-auto scroll-pt-(--d-page-scroll-t) scroll-pb-(--d-page-scroll-b) px-(--d-page-x) pt-(--d-page-top) pb-(--d-page-bottom)'
           : 'flex min-h-0 flex-1 overflow-hidden px-(--d-page-x) pt-(--d-shell-top)'
       "
     >
@@ -468,7 +475,7 @@ watchEffect(() => {
         :class="
           oneColumn
             ? 'flex shrink-0 flex-col gap-(--d-block-gap) *:shrink-0'
-            : 'grid h-full min-h-0 w-full max-w-6xl grid-cols-sidenav gap-6 tv:max-w-none tv:grid-cols-sidenav-tv tv:gap-sidenav-gap-tv'
+            : 'mx-auto grid h-full min-h-0 w-full max-w-6xl grid-cols-sidenav gap-6 tv:max-w-none tv:grid-cols-sidenav-tv tv:gap-sidenav-gap-tv'
         "
       >
         <SideNav
@@ -517,7 +524,7 @@ watchEffect(() => {
           :class="
             oneColumn
               ? 'flex flex-col gap-(--d-block-gap)'
-              : 'flex h-full min-h-0 min-w-0 flex-col overflow-y-auto pb-(--d-page-bottom)'
+              : 'flex h-full min-h-0 min-w-0 flex-col overflow-y-auto scroll-pt-(--d-page-scroll-t) scroll-pb-(--d-page-scroll-b) pb-(--d-page-bottom)'
           "
         >
           <StoragePage v-if="page === SPACE && !searching" @close="closeSpace" />
@@ -564,7 +571,7 @@ watchEffect(() => {
                 v-for="sec in sections"
                 :key="`${sec.page}.${sec.id}`"
                 :title="blockTitle(sec)"
-                :hide-title="blockTitle(sec) === pageTitle"
+                :hide-title="ownBlock(sec)"
               >
                 <List>
                   <SettingRowView

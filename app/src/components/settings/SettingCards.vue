@@ -2,8 +2,9 @@
 // Choice cards with a preview (Kit «Card», choice; Screens r11 «Sfondo ai lati del gioco»): a
 // single choice (`choice`, style `cards`, a ChoiceGroup: the d-pad moves the focus, A chooses), or
 // presets that each apply a bundle and are never chosen (`apply`: a card asks for its preset, the
-// row opens the confirmation). One column per option on the desk and in TV, two on the phone. An
-// option not available yet is faded and says so.
+// row opens the confirmation). A choice has five columns on the desk and in TV (more options wrap,
+// Screens r11 «Effetto schermo»), presets one column each; two on the phone. An option not
+// available yet is faded and says so.
 import { RadioGroupItem } from 'reka-ui'
 import { useI18n } from '@/i18n/typed'
 import { ChoiceCard, ChoiceGroup } from '@/design-system/components/card'
@@ -34,8 +35,8 @@ function cardDesc(o: RowOption): string | undefined {
 </script>
 
 <template>
-  <!-- One column per option on the desk and in TV (the frame's `repeat(5, 1fr)`), two on the
-       phone (`repeat(2, 1fr)`). -->
+  <!-- Presets: one column per option on the desk and in TV; a choice: the frame's
+       `repeat(5, 1fr)`. Two on the phone (`repeat(2, 1fr)`). -->
   <div
     v-if="apply"
     role="group"
@@ -66,7 +67,7 @@ function cardDesc(o: RowOption): string | undefined {
     :model-value="value"
     :aria-labelledby="labelledby"
     :aria-describedby="describedby"
-    class="grid w-full auto-cols-fr grid-flow-col gap-3 touch:grid-flow-row touch:grid-cols-2"
+    class="grid w-full grid-cols-5 gap-3 touch:grid-cols-2"
     @update:model-value="v => typeof v === 'string' && emit('set', v)"
   >
     <RadioGroupItem

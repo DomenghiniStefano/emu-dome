@@ -790,3 +790,16 @@
   --closing-left: calc(var(--spacing-4) + var(--safe-l));
   --closing-right: calc(var(--spacing-4) + var(--safe-r));
 }
+/* Ridisegno 25e: «Novità»'s bulleted lines (not Kit names: no Kit part draws a bulleted list), the
+   bullets' indent 20 and a line's padding 4 above and below, drawn for TV at 1920 × 1080 and
+   scaled by `--tv-scale` there. */
+:root,
+[data-density],
+[data-layout] {
+  --d-bullets-indent: var(--spacing-5);
+  --d-bullets-line-y: var(--spacing-1);
+}
+[data-layout='tv'] {
+  --d-bullets-indent: calc(20px * var(--tv-scale));
+  --d-bullets-line-y: calc(4px * var(--tv-scale));
+}

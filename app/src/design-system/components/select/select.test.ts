@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { dispatchNav, useNavScope } from '@/nav'
-import { track, useNavHarness } from '@/design-system/components/navHarness'
+import { nextMillisecond, place, track, useNavHarness } from '@/design-system/components/navHarness'
 import Select from './Select.vue'
 import { SelectForm } from './variants'
 
@@ -107,5 +107,167 @@ describe('Select', () => {
     const { field } = await language(SelectForm.Inline)
     expect(field.getAttribute('role')).toBe('combobox')
     expect(field.textContent).toBe('Italiano')
+  })
+})
+
+describe('Select with the phone sheet (Ridisegno 25g)', () => {
+  /** A screen holding a Select that opens the sheet. */
+  async function sheet(disabled = false) {
+    const value = ref('it')
+    const screenBack = vi.fn()
+    track(
+      mount(
+        defineComponent({
+          setup() {
+            const root = ref<HTMLElement | null>(null)
+            useNavScope(root, { autofocus: true, back: screenBack })
+            return () =>
+              h('div', { ref: root }, [
+                h('span', { id: 'lang' }, 'Language'),
+                h(Select, {
+                  options,
+                  sheet: true,
+                  title: 'Language',
+                  disabled,
+                  labelledby: 'lang',
+                  modelValue: value.value,
+                  'onUpdate:modelValue': (v: string) => (value.value = v),
+                }),
+              ])
+          },
+        }),
+        { attachTo: document.body },
+      ),
+    )
+    await settle()
+    const field = document.querySelector<HTMLElement>('[data-slot="ed-select"]')!
+    field.focus()
+    return { value, screenBack, field }
+  }
+  const dialog = () => document.querySelector('[role="dialog"]')
+  const radio = (v: string) =>
+    document.querySelector<HTMLInputElement>(`[role="dialog"] input[type="radio"][value="${v}"]`)!
+  const press = async () => {
+    nextMillisecond()
+    dispatchNav('confirm')
+    await settle()
+  }
+
+  it('A opens the sheet on the chosen option, named by the title', async () => {
+    const { field } = await sheet()
+    expect(field.getAttribute('aria-haspopup')).toBe('dialog')
+    expect(field.textContent).toBe('Italiano')
+    await press()
+    expect(dialog()?.getAttribute('aria-labelledby')).toBeTruthy()
+    expect(document.querySelector('[role="radiogroup"]')?.getAttribute('aria-label')).toBe(
+      'Language',
+    )
+    expect(document.activeElement).toBe(radio('it'))
+    expect(radio('de').disabled).toBe(true)
+    expect(field.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('the d-pad moves without choosing; A chooses, closes and gives the focus back', async () => {
+    const { value, field } = await sheet()
+    await press()
+    document
+      .querySelectorAll('[role="dialog"] input[type="radio"]')
+      .forEach((r, i) => place(r, 0, i * 20))
+    dispatchNav('down')
+    await settle()
+    expect(document.activeElement).toBe(radio('en'))
+    expect(value.value).toBe('it')
+    await press()
+    expect(value.value).toBe('en')
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(field)
+  })
+
+  it('A on the option already chosen closes it, nothing changed', async () => {
+    const { value, field } = await sheet()
+    await press()
+    await press()
+    expect(value.value).toBe('it')
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(field)
+  })
+
+  it('B and Esc close it without choosing and do not reach the screen', async () => {
+    const { value, field, screenBack } = await sheet()
+    await press()
+    dispatchNav('down')
+    dispatchNav('back')
+    await settle()
+    expect(dialog()).toBeNull()
+    expect(value.value).toBe('it')
+    expect(screenBack).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(field)
+    await press()
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        code: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await settle()
+    expect(dialog()).toBeNull()
+    expect(value.value).toBe('it')
+    expect(document.activeElement).toBe(field)
+  })
+
+  it('unavailable: a press does not open it', async () => {
+    const { field } = await sheet(true)
+    expect(field.getAttribute('aria-disabled')).toBe('true')
+    field.click()
+    await settle()
+    expect(dialog()).toBeNull()
+  })
+
+  it('the field shows what the list field shows: the short name on the phone, the chevron', () => {
+    const consoles = [{ value: 'nds', label: 'Nintendo DS games', short: 'DS' }]
+    const triggers = [false, true].map(asSheet =>
+      track(
+        mount(Select, {
+          props: asSheet
+            ? { options: consoles, modelValue: 'nds', sheet: true, title: 'Console' }
+            : { options: consoles, modelValue: 'nds' },
+          attachTo: document.body,
+        }),
+      ).find('[data-slot="ed-select"]'),
+    )
+    const [list, sheetField] = triggers.map(t => t.element.innerHTML.replace(/ data-v-\w+=""/g, ''))
+    expect(sheetField).toBe(list)
+    expect(triggers[1]!.text()).toBe('Nintendo DS gamesDS')
+    expect(triggers[1]!.find('svg').exists()).toBe(true)
+  })
+
+  it('the phone row: the chevron alone, the row around it names it', async () => {
+    const w = track(
+      mount(Select, {
+        props: {
+          options,
+          modelValue: 'it',
+          sheet: true,
+          title: 'Language',
+          form: SelectForm.Row,
+        },
+        attachTo: document.body,
+      }),
+    )
+    const row = w.find<HTMLElement>('[data-slot="ed-select-row"]')
+    expect(row.text()).toBe('')
+    expect(row.attributes('data-ring')).toBe('inner')
+    await row.trigger('click')
+    await settle()
+    expect(dialog()).not.toBeNull()
+  })
+
+  it('a sheet needs its title: refused by the type, and in development', () => {
+    expect(() =>
+      // @ts-expect-error: `sheet` without `title`
+      mount(Select, { props: { options, modelValue: 'it', sheet: true } }),
+    ).toThrow('`sheet` needs a `title`')
   })
 })

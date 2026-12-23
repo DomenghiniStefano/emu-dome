@@ -28,12 +28,16 @@ const JUMP_PLACE: Partial<Record<Jump, Place>> = {
   remapKeyboard: 'controls',
 }
 
+/** The Google account and its space (r11 «Cloud»): they open the Cloud section (`openCloud`). */
+export const opensCloud = (key: SettingKey): boolean =>
+  key === 'cloud.acct' || key === 'cloud.space'
+
 /** The place a row leads to, or null for a row that stays here: a jump row, the Google account
- * (the Cloud section) or a binding list («Controller e tastiera»). */
+ * and its space (the Cloud section) or a binding list («Controller e tastiera»). */
 export function jumpPlace(entry: SettingEntry): Place | null {
   const jump = ROW_JUMPS[entry.key]
   if (jump) return JUMP_PLACE[jump] ?? null
-  if (entry.key === 'cloud.acct') return 'cloud'
+  if (opensCloud(entry.key)) return 'cloud'
   if (entry.kind.type === 'bindings') return 'controls'
   return null
 }

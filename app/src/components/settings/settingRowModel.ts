@@ -121,6 +121,10 @@ const CARD_PREVIEWS: Record<string, string> = {
   'presets.preset.performance': 'linear-gradient(135deg, var(--cover-2), var(--cover-3))',
   'presets.preset.quality': 'linear-gradient(135deg, var(--cover-3), var(--cover-1))',
   'presets.preset.battery': 'linear-gradient(135deg, var(--cover-1), var(--cover-3))',
+  // «Interfaccia» (r11 «Generale» -d).
+  'general.ui.auto': 'linear-gradient(135deg, var(--cover-1), var(--cover-2))',
+  'general.ui.desktop': 'linear-gradient(135deg, var(--cover-2), var(--cover-3))',
+  'general.ui.tv': 'linear-gradient(135deg, var(--cover-3), var(--cover-1))',
 }
 const PREVIEW_HUES = ['#2f5d8a', '#4f6b2e', '#3d6b3a', '#8a3b2f', '#5b3f8c', '#245f7a']
 

@@ -124,6 +124,16 @@ const fn cards(
     choice(key, ChoiceStyle::Cards, options, default, levels)
 }
 
+/// Single choice of ordered options shown as a slider with marks (`marks`).
+const fn marks(
+    key: &'static str,
+    options: &'static [&'static str],
+    default: &'static str,
+    levels: Levels,
+) -> Entry {
+    choice(key, ChoiceStyle::Marks, options, default, levels)
+}
+
 /// Single choice shown as a list (`sel`).
 const fn sel(
     key: &'static str,
@@ -441,6 +451,8 @@ pub static ENTRIES: &[Entry] = &[
     seg("video.winsize", &["1x", "2x", "3x", "4x", "free"], "3x", GC)
         .device()
         .pc(),
+    // The native surface's present mode; the webview's canvas is presented by the webview.
+    sw("video.vsync", true, ALL).device().native_video(),
     seg("video.portrait", &["center", "top"], "top", ALL)
         .phone()
         .phase(4)
@@ -459,8 +471,6 @@ pub static ENTRIES: &[Entry] = &[
         G,
     )
     .device(),
-    // The native surface's present mode; the webview's canvas is presented by the webview.
-    sw("video.vsync", true, ALL).device().native_video(),
     sel(
         "video.api",
         &["auto", "vulkan", "d3d12", "opengl"],
@@ -497,10 +507,10 @@ pub static ENTRIES: &[Entry] = &[
     )
     .most_used()
     .native_video(),
-    pct("fx.fxint", 60, ALL).native_video(),
-    slider("fx.fxbright", 110, (80, 150, 5), Unit::Percent, ALL).native_video(),
     // The path of the user's `.slangp` (empty: none), used by the «file» option of `fx.fxpick`.
     file("fx.fxfile", G).native_video(),
+    pct("fx.fxint", 60, ALL).native_video(),
+    slider("fx.fxbright", 110, (80, 150, 5), Unit::Percent, ALL).native_video(),
     // ---- Schermi di DS e 3DS (screens) ----
     // `custom`: the user's own layout (`screens.custom`), stepped to only once one is saved.
     // On a phone a game opens on `auto` (owner, 2026-11-22: the screens apart and large, stacked
@@ -590,8 +600,8 @@ pub static ENTRIES: &[Entry] = &[
     seg("speed.spstart", &["0.5", "1", "2"], "1", GG),
     // The keyboard's Tab (`keyboard::KeyRouter`): not on a phone's schema (#118).
     seg("speed.ffmode", &["hold", "toggle"], "hold", G).keyboard(),
-    seg("speed.ffval", &["2", "3", "4", "max"], "4", GG).most_used(),
-    seg("speed.slow", &["0.25", "0.5", "0.75"], "0.5", G),
+    marks("speed.ffval", &["2", "3", "4", "max"], "4", GG).most_used(),
+    marks("speed.slow", &["0.25", "0.5", "0.75"], "0.5", G),
     // On by default for GB, GBC, GBA and NDS on a computer; off on a phone (memory, battery) and
     // for 3DS (states of tens of MB). Owner, 2026-11-21 (Trello #89).
     sw("speed.rew", true, ALL).defaults(&[
@@ -788,7 +798,7 @@ pub static ENTRIES: &[Entry] = &[
     // Imported skins (`.deltaskin`, RetroArch overlays) are Phase 5. Phase 1 (owner, 2026-11-22:
     // the style is picked in Settings now), shown before phase 4 like `touch.tedit`.
     // The controls' look is per device like their layout (Trello #196).
-    seg("touch.tskin", &["smoke", "outline"], "smoke", G)
+    cards("touch.tskin", &["smoke", "outline"], "smoke", G)
         .device()
         .phone(),
     // Multiplies the style's own fade (each style draws the controls at about 60 %): at 100 they
@@ -853,7 +863,7 @@ pub static ENTRIES: &[Entry] = &[
         DefaultValue::Text("#faa40f"),
         G,
     ),
-    seg("general.ui", &["auto", "desktop", "tv"], "auto", G)
+    cards("general.ui", &["auto", "desktop", "tv"], "auto", G)
         .device()
         .pc(),
     // How large the interface is drawn on a computer (Trello #240): Automatica grows it with the
@@ -913,11 +923,11 @@ pub static ENTRIES: &[Entry] = &[
     // and out (SettingRow, TvSettingRow); the space row shows the sync's last measure (#31).
     act("cloud.acct", G).device().carried_out(),
     action("cloud.space", ActionStyle::Storage, G).carried_out(),
+    link("cloud.sgames", G).carried_out(),
     // Read by the Drive sync (`app/src-tauri/src/cloud.rs`, `emudome_sync::service::Prefs`).
     sw("cloud.ssaves", true, G),
     seg("cloud.squick", &["all", "last", "none"], "all", GC),
     sw("cloud.ssettings", true, G),
-    link("cloud.sgames", G).carried_out(),
     // When the saves move by themselves, one row per moment (in place of `cloud.sauto`, read as
     // these by the settings files' layout 3, `store.rs`); all off = only «Sincronizza ora».
     sw("cloud.spull", true, G),
@@ -1065,12 +1075,12 @@ pub static ENTRIES: &[Entry] = &[
     // ---- Informazioni (about) ----
     // The app's version, as Tauri reports it (useSettingRow, `emu.appVersion`).
     info("about.ver", G).carried_out(),
-    // «Novità» (Trello #209): every version's notes from `release-notes.json`, a page in the
-    // page's place like the licences.
-    link("about.news", G).carried_out(),
     // «Controlla ora»: one check whatever `general.updates` says (Trello #44; Android through
     // Google Play, #209).
     act("about.upd", G).carried_out(),
+    // «Novità» (Trello #209): every version's notes from `release-notes.json`, a page in the
+    // page's place like the licences.
+    link("about.news", G).carried_out(),
     info("about.emgba", G).carried_out(),
     info("about.emds", G).phase(2).carried_out(),
     info("about.emaz", G).phase(3).carried_out(),
@@ -1084,7 +1094,7 @@ pub static ENTRIES: &[Entry] = &[
 /// description: `(key, words)`, where a key `<page>.*` covers every entry of the page
 /// (design, Trello #41). Matched without case and accents, like the names.
 pub static SYNONYMS: &[(&str, &[&str])] = &[
-    ("video.vsync", &["tearing", "strappo"]),
+    ("video.vsync", &["tearing", "strappo", "vsync", "v-sync"]),
     ("touch.tvib", &["haptic", "aptico", "vibra"]),
     ("touch.tfree", &["touchpad", "trackpad", "stick", "d-pad"]),
     (
@@ -1146,6 +1156,7 @@ pub static SYNONYMS: &[(&str, &[&str])] = &[
 /// its page (tested).
 pub static SECTIONS: &[Section] = &[
     Section {
+        untitled: false,
         page: "video",
         id: "image",
         keys: &[
@@ -1157,40 +1168,47 @@ pub static SECTIONS: &[Section] = &[
             "video.surroundImg",
             "video.surroundDim",
             "video.surroundAnim",
-            "video.fps",
         ],
     },
     Section {
+        untitled: false,
         page: "video",
         id: "window",
         keys: &[
+            "video.fps",
             "video.window",
             "video.winsize",
+            "video.vsync",
             "video.portrait",
             "video.orient",
         ],
     },
     Section {
+        untitled: false,
         page: "video",
         id: "gpu",
-        keys: &["video.path", "video.vsync", "video.api"],
+        keys: &["video.path", "video.api"],
     },
     Section {
+        untitled: false,
         page: "video",
         id: "3d",
         keys: &["video.res3d", "video.texf"],
     },
     Section {
+        untitled: false,
         page: "fx",
         id: "effect",
-        keys: &["fx.fxpick"],
+        keys: &["fx.fxpick", "fx.fxfile"],
     },
     Section {
+        untitled: false,
         page: "fx",
         id: "adjust",
-        keys: &["fx.fxint", "fx.fxbright", "fx.fxfile"],
+        keys: &["fx.fxint", "fx.fxbright"],
     },
     Section {
+        untitled: false,
         page: "screens",
         id: "layout",
         keys: &[
@@ -1202,6 +1220,7 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "screens",
         id: "other",
         keys: &["screens.swap", "screens.second", "screens.stereo"],
@@ -1216,6 +1235,7 @@ pub static SECTIONS: &[Section] = &[
             "audio.lat",
             "audio.mic",
         ],
+        untitled: true,
     },
     Section {
         page: "speed",
@@ -1229,8 +1249,10 @@ pub static SECTIONS: &[Section] = &[
             "speed.rewlen",
             "speed.runahead",
         ],
+        untitled: true,
     },
     Section {
+        untitled: false,
         page: "saves",
         id: "ingame",
         keys: &[
@@ -1244,6 +1266,7 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "saves",
         id: "quick",
         keys: &[
@@ -1256,21 +1279,25 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "saves",
         id: "folder",
         keys: &["saves.savedir", "saves.space"],
     },
     Section {
+        untitled: false,
         page: "pad",
         id: "devices",
         keys: &["pad.dev1", "pad.dev2"],
     },
     Section {
+        untitled: false,
         page: "pad",
         id: "buttons",
         keys: &["pad.ab", "pad.remap", "pad.turbo"],
     },
     Section {
+        untitled: false,
         page: "pad",
         id: "shortcuts",
         keys: &[
@@ -1288,6 +1315,7 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "pad",
         id: "sticks",
         keys: &[
@@ -1300,11 +1328,13 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "pad",
         id: "menus",
         keys: &["pad.confirm", "pad.repeat"],
     },
     Section {
+        untitled: false,
         page: "touch",
         id: "layout",
         keys: &[
@@ -1313,15 +1343,20 @@ pub static SECTIONS: &[Section] = &[
             "touch.tport",
             "touch.tland",
             "touch.tskin",
+            "touch.topac",
         ],
     },
     Section {
+        untitled: false,
+        page: "touch",
+        id: "response",
+        keys: &["touch.tvib", "touch.thapt"],
+    },
+    Section {
+        untitled: false,
         page: "touch",
         id: "behaviour",
         keys: &[
-            "touch.topac",
-            "touch.tvib",
-            "touch.thapt",
             "touch.thide",
             "touch.tpad",
             "touch.tfree",
@@ -1330,6 +1365,7 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "general",
         id: "look",
         keys: &[
@@ -1341,6 +1377,7 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "general",
         id: "behaviour",
         keys: &[
@@ -1353,11 +1390,13 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "library",
         id: "folders",
         keys: &["library.folders", "library.scanstart", "library.watch"],
     },
     Section {
+        untitled: false,
         page: "library",
         id: "view",
         keys: &[
@@ -1370,21 +1409,19 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "cloud",
         id: "account",
-        keys: &["cloud.acct", "cloud.space"],
+        keys: &["cloud.acct", "cloud.space", "cloud.sgames"],
     },
     Section {
+        untitled: false,
         page: "cloud",
         id: "what",
-        keys: &[
-            "cloud.ssaves",
-            "cloud.squick",
-            "cloud.ssettings",
-            "cloud.sgames",
-        ],
+        keys: &["cloud.ssaves", "cloud.squick", "cloud.ssettings"],
     },
     Section {
+        untitled: false,
         page: "cloud",
         id: "when",
         keys: &[
@@ -1406,28 +1443,34 @@ pub static SECTIONS: &[Section] = &[
             "a11y.cblind",
             "a11y.toggle",
         ],
+        untitled: true,
     },
     Section {
+        untitled: false,
         page: "presets",
         id: "ready",
         keys: &["presets.preset"],
     },
     Section {
+        untitled: false,
         page: "presets",
         id: "file",
         keys: &["presets.export", "presets.importset"],
     },
     Section {
+        untitled: false,
         page: "bios",
         id: "gb",
         keys: &["bios.bgb", "bios.bgbc"],
     },
     Section {
+        untitled: false,
         page: "bios",
         id: "gba",
         keys: &["bios.bgba"],
     },
     Section {
+        untitled: false,
         page: "bios",
         id: "nds",
         keys: &[
@@ -1441,21 +1484,25 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "bios",
         id: "3ds",
         keys: &["bios.b3ds"],
     },
     Section {
+        untitled: false,
         page: "consoles",
         id: "gba",
         keys: &["consoles.gbacc", "consoles.gbablend", "consoles.solar"],
     },
     Section {
+        untitled: false,
         page: "consoles",
         id: "gb",
         keys: &["consoles.gbmodel", "consoles.gbpal", "consoles.sgb"],
     },
     Section {
+        untitled: false,
         page: "consoles",
         id: "nds",
         keys: &[
@@ -1466,11 +1513,13 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "consoles",
         id: "3ds",
         keys: &["consoles.n3dsmodel", "consoles.n3dsreg"],
     },
     Section {
+        untitled: false,
         page: "advanced",
         id: "mgba",
         keys: &[
@@ -1483,21 +1532,25 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "advanced",
         id: "perf",
         keys: &["perf.jit", "perf.shcache", "perf.cpuclock"],
     },
     Section {
+        untitled: false,
         page: "advanced",
         id: "melonds",
         keys: &["cores.mdsrender", "cores.mdsboot", "cores.mdsall"],
     },
     Section {
+        untitled: false,
         page: "advanced",
         id: "azahar",
         keys: &["cores.azaudio", "cores.azall"],
     },
     Section {
+        untitled: false,
         page: "advanced",
         id: "tools",
         keys: &[
@@ -1509,24 +1562,25 @@ pub static SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        untitled: false,
         page: "online",
         id: "online",
         keys: &["online.wfc", "online.ra", "online.discord"],
     },
     Section {
         page: "about",
-        id: "app",
-        keys: &["about.ver", "about.news", "about.upd"],
-    },
-    Section {
-        page: "about",
-        id: "engines",
-        keys: &["about.emgba", "about.emds", "about.emaz"],
-    },
-    Section {
-        page: "about",
-        id: "help",
-        keys: &["about.lic", "about.log"],
+        id: "about",
+        keys: &[
+            "about.ver",
+            "about.upd",
+            "about.news",
+            "about.emgba",
+            "about.emds",
+            "about.emaz",
+            "about.lic",
+            "about.log",
+        ],
+        untitled: true,
     },
 ];
 

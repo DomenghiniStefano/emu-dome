@@ -842,8 +842,8 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          NoticeBanners: one arriving while the app runs shows as a banner (computer top
                          right, phone at the top, 6 s with a bar, the pointer stops it, at most 2 + «+N»;
                          in game one line, no actions, 3 s; none over a game in streamer mode; banners.ts
-                         pure, tested), in AppShell and, in game, in App.vue), about (`about.lic`'s licences page, a functional
-                         placeholder; NewsPage `about.news`, «Novità», #209: every version's notes, the
+                         pure, tested), in AppShell and, in game, in App.vue), about (`about.lic`'s licences page, its
+                         texts cut in steps the d-pad can read, licences.ts pure, tested; NewsPage `about.news`, «Novità», #209: every version's notes, the
                          installed one marked, news.ts pure, tested), updates (X06, the update card in the shell on the desktop and TV,
                          UpdateReadyDialog the popup on the phone; the bell keeps one update notice,
                          the latest version's, with «Aggiorna l’app» on the phone's page); the shared status in
@@ -1133,7 +1133,7 @@ before changing it, and keep it current in the same commit.
 - Streamer mode (`general.streamer`, a per-device switch on the Generale page, off by default): `App.vue` calls
   `startStreamerMode` (`composables/useStreamerMode.ts`), which reads the setting into `lib/streamerMode.ts`; a screen
   that shows a path, a folder or the Drive account takes its text from `useStreamerMode()` (`path`: the file name only;
-  `folder`: «Cartella scelta»; `account`: «Account Google»), never from its own check, and `errorText` hides the
+  `folder`: «Cartella scelta»; the account hidden while `on`), never from its own check, and `errorText` hides the
   `path` / `folder` parameters of an error. Over a game `ToastStack` shows no notice (`visibleToasts`: errors stay);
   the notification centre keeps what Rust recorded. Settings pages still show their values.
 - **Settings engine** (`emudome_core::settings`): one static schema (`catalog.rs`, 187 entries on 18 pages: key
