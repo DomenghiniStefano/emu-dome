@@ -157,11 +157,21 @@ pub fn resolve(app: &AppHandle, matter: Matter) {
 /// Settles every open matter `open` says is over (`Notifications::settle`), on a blocking
 /// thread; the interface is told when a notification went.
 pub fn settle(app: &AppHandle, open: impl Fn(&Matter) -> bool + Send + 'static) {
+    settle_with(app, move || open);
+}
+
+/// As [`settle`], `open` made in the job itself: from a state read in order with the records
+/// before it (health.rs's start: a part failing just before is not settled by a stale reading).
+pub fn settle_with<F: Fn(&Matter) -> bool>(
+    app: &AppHandle,
+    make: impl FnOnce() -> F + Send + 'static,
+) {
     let app = app.clone();
     in_order(move || {
         let Some(state) = app.try_state::<Notifications>().map(|s| s.inner().clone()) else {
             return;
         };
+        let open = make();
         match state.with(false, |s| s.settle(&open)) {
             Ok(true) => changed(&app, &state),
             Ok(false) => {}

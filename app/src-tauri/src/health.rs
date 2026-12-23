@@ -138,19 +138,25 @@ impl Health {
             .name("emudome-health-start".into())
             .spawn(move || {
                 std::thread::sleep(START_SETTLE);
-                let Some(health) = settle_app.try_state::<SharedHealth>() else {
+                let Some(health) = settle_app
+                    .try_state::<SharedHealth>()
+                    .map(|s| s.inner().clone())
+                else {
                     return;
                 };
-                let failing: BTreeSet<ProblemPart> = health
-                    .issues
-                    .lock()
-                    .keys()
-                    .copied()
-                    .map(Part::problem)
-                    .collect();
-                crate::notifications::settle(&settle_app, move |m| match m {
-                    Matter::Problem(part) => failing.contains(part),
-                    Matter::SavesNotUploaded(_) | Matter::SavesConflict(_) => true,
+                // Read in the notifications' job, after every record already queued.
+                crate::notifications::settle_with(&settle_app, move || {
+                    let failing: BTreeSet<ProblemPart> = health
+                        .issues
+                        .lock()
+                        .keys()
+                        .copied()
+                        .map(Part::problem)
+                        .collect();
+                    move |m: &Matter| match m {
+                        Matter::Problem(part) => failing.contains(part),
+                        Matter::SavesNotUploaded(_) | Matter::SavesConflict(_) => true,
+                    }
                 });
             });
         if let Err(e) = spawned {
