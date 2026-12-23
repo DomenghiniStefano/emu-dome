@@ -39,7 +39,10 @@ export function fullCatalog() {
       .split("pub static SECTIONS")[1]
       .matchAll(/page: "(\w+)",\s*id: "(\w+)",\s*keys: &\[([^\]]*)\],(\s*untitled: true)?/g),
   ].map((m) => ({ page: m[1], id: m[2], keys: strings(m[3]), untitled: !!m[4] }));
+  // Ridisegno 25f: the choices drawn as cards (`cards(...)` in catalog.rs; the fixture has no style).
+  const cards = [...rs.matchAll(/\bcards\(\s*"([\w.]+)"/g)].map((m) => m[1]);
   return {
+    cards,
     entries: fixture.entries,
     pages: fixture.pages,
     groups,
@@ -193,6 +196,46 @@ for (const [frame, [kind, page, steps]] of Object.entries(FRAMES))
       ...(page && (phone || page !== "overview") ? [openPage(page)] : []),
       ...steps,
     ];
+    // Ridisegno 25f: TV is played with the controller; without focus emulation headless Chrome moves
+    // the focus but sends no focus event, and the keys' bar (which follows `focusin`) stays on the
+    // page's keys while the ring is on a category.
+    if (kind === "tv") s.focus = true;
     delete settingsPageScenarios[`setfull-frame-${frame}-${theme}`];
     settingsPageScenarios[`setframe-${frame}-${theme}`] = s;
   }
+
+// Ridisegno 25f: the controller's walk over a page, `setwalk-<page>-<size>[-<n>]`. The focus is put
+// on the page's category, then each action is sent and where the focus lands is recorded with
+// the TV keys' bar's words: `PROBE='JSON.stringify(window.__walk)'` prints the path; the shot is the
+// last step. `-<n>`: the walk cut after its n-th action (a shot of each place on the way).
+const walkStep = (a) =>
+  `(async () => { window.__emit('emu://nav', { action: '${a}' }); await new Promise(r => setTimeout(r, 350)); const e = document.activeElement; const key = e?.closest('[data-setting-key]')?.dataset.settingKey; const bar = document.querySelector('[data-slot="ed-hints"]')?.textContent?.replace(/\\s+/g, ' ').trim(); (window.__walk ??= []).push('${a}>' + (key ? key + ' / ' : '') + (e?.getAttribute('aria-label') || e?.textContent?.trim().replace(/\\s+/g, ' ').slice(0, 32) || e?.tagName) + (bar ? ' [' + bar + ']' : '')); return true })()`;
+export const walkScenario = (page, size, actions, theme = "dark") => {
+  const s = add(`walk-${page}-${size}`, page, SIZES[size], SIZE_KIND[size], theme);
+  delete settingsPageScenarios[`setfull-walk-${page}-${size}`];
+  s.steps = [...s.steps, settle(1200), focusNav, ...actions.map(walkStep)];
+  // Off TV no controller is listed (a connected one asks the TV question first): `emu://nav` still
+  // plays its steps.
+  s.focus = true;
+  s.stepMs = 300;
+  return s;
+};
+const WALKS = {
+  // Point 7: ▶ from «Online e integrazioni» goes to the page's rows.
+  "online-d1280": ["right"],
+  // Point 3: the bar in the categories, then on the page.
+  "general-t1920": ["down", "up", "right"],
+  // Point 4: the last choice cards of a page («Modalità dell'interfaccia», the presets).
+  "general-t1920b": ["right", ...Array(16).fill("down")],
+  "presets-t1920": ["right", "down", "down", "down", "down"],
+  // Points 4 and 5: down the choice cards of «Effetti schermo» to the bottom of the page.
+  "fx-t1920": ["right", "down", "down", "down", "right", "down", "down"],
+  "video-t1920": ["right", ...Array(14).fill("down")],
+};
+for (const [name, actions] of Object.entries(WALKS)) {
+  const [page, sized] = name.split("-");
+  const size = sized.replace(/[a-z]$/, "");
+  settingsPageScenarios[`setwalk-${name}`] = walkScenario(page, size, actions);
+  for (let n = 1; n < actions.length; n++)
+    settingsPageScenarios[`setwalk-${name}-${n}`] = walkScenario(page, size, actions.slice(0, n));
+}

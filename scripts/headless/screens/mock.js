@@ -879,6 +879,8 @@
     const kindOf = (e) => {
       switch (e.kind) {
         case "choice":
+          // Ridisegno 25f: the catalogue's cards as cards (`c.cards`, read from catalog.rs).
+          if (c.cards?.includes(e.key)) return choice("cards", e.options);
           return choice(e.options.length <= 4 ? "segments" : "list", e.options);
         case "multi":
           return { type: "multi", options: e.options };
@@ -1573,6 +1575,14 @@
         : [],
     },
     library_get: library,
+    // «Licenze» and the engines rows of «Informazioni» (Ridisegno 25f): Rust always answers a list
+    // (`about_licences`), EmuDome, the cores this build ships and the other components.
+    about_licences: [
+      { id: "emudome", kind: "app", name: "EmuDome", consoles: "", spdx: "GPL-3.0-or-later", version: "0.0.34", source: "https://github.com/", files: ["LICENSE"] },
+      { id: "mgba", kind: "core", name: "mGBA", consoles: "GB, GBC, GBA", spdx: "MPL-2.0", version: "0.11-212-7a12d6d", source: "https://github.com/libretro/mgba", files: ["LICENSE"] },
+      { id: "melondsds", kind: "core", name: "melonDS DS", consoles: "NDS", spdx: "GPL-3.0-or-later", version: "1.2.0", source: "https://github.com/JesseTG/melonds-ds", files: ["LICENSE"] },
+      { id: "components", kind: "components", name: "", consoles: "", spdx: "", version: "", source: "", files: ["THIRD_PARTY.md"] },
+    ],
     notifications_list: notifications,
     notifications_remove: null,
     notifications_clear_read: null,
