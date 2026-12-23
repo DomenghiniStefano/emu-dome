@@ -18,7 +18,8 @@
 // This component wires the state (quick-menu/use*.ts) to the parts (quick-menu/*.vue).
 import { computed, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from '@/i18n/typed'
-import { Rows2 } from '@lucide/vue'
+import { MoveHorizontal, Rows2 } from '@lucide/vue'
+import { Kbd, KbdShape } from '@/design-system/components/kbd'
 import { Button } from '@/design-system/components/button'
 import { ButtonBar, ButtonBarForm, ButtonHint } from '@/design-system/components/buttonbar'
 import {
@@ -872,9 +873,11 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
         ><TvGlyph action="back" /><span>{{ t('tv.hint.back') }}</span></ButtonHint
       >
       <ButtonHint
-        ><TvGlyph action="left" /><TvGlyph action="right" /><span>{{
-          t('tv.hint.change')
-        }}</span></ButtonHint
+        ><Kbd
+          :shape="KbdShape.Dpad"
+          :icon="MoveHorizontal"
+          :label="t('tv.hint.dpadSides')"
+        /><span>{{ t('tv.hint.change') }}</span></ButtonHint
       >
     </ButtonBar>
   </div>
