@@ -2,7 +2,7 @@
 
 /**
  * What closing the game saves besides the in-game save (`.sav`), which is written whatever this
- * says: an automatic save only as `saves.autoexit` says, the game's quick slot only for «Salva e
- * chiudi»; nothing else.
+ * says but for [`ExitSave::Nothing`]: an automatic save only as `saves.autoexit` says, the game's
+ * quick slot only for «Salva e chiudi»; nothing else.
  */
-export type ExitSave = "setting" | "quickSlot" | "skip";
+export type ExitSave = "setting" | "quickSlot" | "skip" | "nothing";

@@ -13,7 +13,7 @@ import CloudPull from '@/components/cloud/CloudPull.vue'
 import type { CloseAnswer } from './closeAsk'
 import { progressOf } from '@/components/cloud/cloud'
 import { cloud } from '@/components/cloud/cloudState'
-import { flow } from './gameFlow'
+import { flow, type ResumeAnswer } from './gameFlow'
 import CloseUnsavedDialog from './CloseUnsavedDialog.vue'
 import CrashDialog from './CrashDialog.vue'
 import GameScene from './GameScene.vue'
@@ -29,7 +29,7 @@ defineProps<{
 }>()
 const emit = defineEmits<{
   startErrorClose: []
-  resume: [boolean]
+  resume: [ResumeAnswer]
   crashCopy: []
   crashLibrary: []
   crashResume: []
@@ -49,6 +49,8 @@ const wait = computed(() => cloud.launchWait)
 // step while it runs, so the bar names them all.
 const closeSteps = computed(() => {
   const saved = flow.closing?.saved ?? null
+  // «Torna alla libreria» from the resume question writes nothing: no step to name.
+  if (saved === 'nothing') return ''
   const first =
     saved === 'auto' ? [t('flow.stepAuto')] : saved === 'quick' ? [t('flow.stepQuick')] : []
   return [...first, t('flow.stepInGame')].join(' · ')
@@ -56,7 +58,9 @@ const closeSteps = computed(() => {
 // The scenes' live region (item 45: always in the page, so the first message is read).
 const sceneStatus = computed(() =>
   flow.closing
-    ? `${t('flow.closing', { title: flow.closing.title })} · ${closeSteps.value}`
+    ? [t('flow.closing', { title: flow.closing.title }), closeSteps.value]
+        .filter(Boolean)
+        .join(' · ')
     : flow.launching
       ? `${flow.launching.title} · ${t('flow.starting')}`
       : '',

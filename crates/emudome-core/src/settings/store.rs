@@ -27,11 +27,12 @@
 //! per-device entries. A reset records its time too (the value went back to the weaker level).
 //! Older versions see `$changed` as an unknown key and keep it.
 //!
-//! Every file says its layout's version under [`SCHEMA_KEY`] (`"$schema": 5`, written on each
+//! Every file says its layout's version under [`SCHEMA_KEY`] (`"$schema": 6`, written on each
 //! save; a file without it is version 0). A file read with an older version goes through
 //! [`migrate`] in memory before use (0 → 1 changes nothing: version 1 only adds the number;
 //! 1 → 2 renames the touch controls' styles; 2 → 3 turns `cloud.sauto` into the sync's moments;
-//! 3 → 4 changes nothing within one file; 4 → 5 moves `general.accent` to the Kit's swatches); a file from a newer version is used as it is, its
+//! 3 → 4 changes nothing within one file; 4 → 5 moves `general.accent` to the Kit's swatches;
+//! 5 → 6 drops the touchpad's keys, [`DROPPED_AT_6`], from every layer); a file from a newer version is used as it is, its
 //! unknown keys kept and its number never lowered.
 //!
 //! Layout 4 is the device file's: the keys of [`DEVICE_KEYS_AT_4`] were synced up to layout 3
@@ -71,7 +72,7 @@ pub const CHANGED_KEY: &str = "$changed";
 pub const SCHEMA_KEY: &str = "$schema";
 
 /// The layout this version writes.
-pub const SCHEMA_VERSION: u64 = 5;
+pub const SCHEMA_VERSION: u64 = 6;
 
 /// The device file's layout from which the keys of [`DEVICE_KEYS_AT_4`] live in it.
 const DEVICE_KEYS_LAYOUT: u64 = 4;
@@ -107,6 +108,7 @@ const MIGRATIONS: [fn(&mut Layer); SCHEMA_VERSION as usize] = [
     layout_2_to_3,
     layout_3_to_4,
     layout_4_to_5,
+    layout_5_to_6,
 ];
 
 /// 0 → 1: the same layout; version 1 only adds `$schema`, written on the next save.
@@ -171,6 +173,42 @@ fn layout_3_to_4(_top: &mut Layer) {}
 /// [`kit_accent`], which every read also applies.
 fn layout_4_to_5(top: &mut Layer) {
     kit_accent(top);
+}
+
+/// The layout from which the keys of [`DROPPED_AT_6`] are gone.
+const DROPPED_LAYOUT: u64 = 6;
+
+/// The touchpad's keys (Trello #244), gone from the catalogue at layout 6 (the redesign dropped
+/// the touchpad). Both were per device, so they live in the device file's layers.
+const DROPPED_AT_6: [&str; 2] = ["touch.tfree", "touch.tbpad"];
+
+/// 5 → 6: the keys of [`DROPPED_AT_6`] go, with their change times. In a synced file they can
+/// only come from a hand edit; the device file's layers are handled by [`drop_from_device`].
+fn layout_5_to_6(top: &mut Layer) {
+    drop_keys(top);
+}
+
+/// Removes the keys of [`DROPPED_AT_6`] and their change times from one layer.
+fn drop_keys(layer: &mut Layer) {
+    for key in DROPPED_AT_6 {
+        layer.remove(key);
+        if let Some(Json::Object(changed)) = layer.get_mut(CHANGED_KEY) {
+            changed.remove(key);
+        }
+    }
+}
+
+/// The device file's values live one level down (`global`, `console.<id>`, `game.<stem>`), out of
+/// [`migrate`]'s reach: a device file below layout 6 loses the keys of [`DROPPED_AT_6`] in each.
+/// In memory only; the file changes on its next save, like every migration.
+fn drop_from_device(layers: &mut DeviceLayers) {
+    if schema_of(&layers.other) >= DROPPED_LAYOUT {
+        return;
+    }
+    drop_keys(&mut layers.global);
+    for layer in layers.console.values_mut().chain(layers.game.values_mut()) {
+        drop_keys(layer);
+    }
 }
 
 /// Each earlier `general.accent` swatch read as the Kit's accent that took its place (violet,
@@ -523,6 +561,7 @@ impl Store {
             let mut now = now;
             let layers = match self.read::<DeviceLayers>(&path) {
                 Ok(mut layers) => {
+                    drop_from_device(&mut layers);
                     migrate(&mut layers.other);
                     warn_refused(&layers.global, Level::Global, &path);
                     for layer in layers.console.values() {
@@ -1089,6 +1128,66 @@ mod tests {
             s.get(&FileId::Global, false, "cloud.spush"),
             Some(json!(false))
         );
+    }
+
+    #[test]
+    fn layout_5_drops_the_touchpad_keys_and_keeps_every_other_value() {
+        // The touchpad (`touch.tfree`, `touch.tbpad`) left the catalogue at layout 6: a file of
+        // layout 5 that holds them loads, keeps its other values and change times, and loses them
+        // only on its next save (the atomic write), never by being read.
+        let dir = TestDir::new("store-touchpad-gone");
+        let game = FileId::Game(GameKey::parse("nds:7e57").unwrap());
+        let device = json!({
+            "$schema": 5,
+            "global": {
+                "touch.tfree": false, "touch.topac": 40,
+                "$changed": { "touch.tfree": 1, "touch.topac": 2 }
+            },
+            "console": { "gba": { "touch.tfree": true, "video.scale": "fill" } },
+            "game": { "nds-7e57": { "touch.tbpad": true, "touch.tskin": "outline" } },
+            "future.thing": 1
+        });
+        dir.write("local/device.json", &device.to_string());
+        dir.write(
+            "synced/global.json",
+            r#"{ "$schema": 5, "touch.tfree": false, "audio.vol": 40 }"#,
+        );
+        let before = dir.read("local/device.json");
+        let mut s = store(&dir);
+        let gba = FileId::Console(ConsoleId::Gba);
+        assert_eq!(s.get(&FileId::Global, true, "touch.tfree"), None);
+        assert_eq!(s.get(&FileId::Global, false, "touch.tfree"), None);
+        assert_eq!(s.get(&gba, true, "touch.tfree"), None);
+        assert_eq!(s.get(&game, true, "touch.tbpad"), None);
+        assert_eq!(s.get(&FileId::Global, true, "touch.topac"), Some(json!(40)));
+        assert_eq!(s.get(&gba, true, "video.scale"), Some(json!("fill")));
+        assert_eq!(s.get(&game, true, "touch.tskin"), Some(json!("outline")));
+        assert_eq!(s.get(&FileId::Global, false, "audio.vol"), Some(json!(40)));
+        assert_eq!(dir.read("local/device.json"), before);
+        s.apply(&FileId::Global, &[set("touch.thide", true, json!("5s"))])
+            .unwrap();
+        s.apply(&FileId::Global, &[set("audio.vol", false, json!(50))])
+            .unwrap();
+        let saved = json_of(&dir, "local/device.json");
+        assert_eq!(saved["$schema"], json!(SCHEMA_VERSION));
+        assert_eq!(
+            saved["global"],
+            json!({
+                "touch.topac": 40, "touch.thide": "5s",
+                "$changed": saved["global"]["$changed"].clone()
+            })
+        );
+        assert_eq!(saved["global"]["$changed"].get("touch.tfree"), None);
+        assert_eq!(saved["global"]["$changed"]["touch.topac"], json!(2));
+        assert_eq!(saved["console"]["gba"], json!({ "video.scale": "fill" }));
+        assert_eq!(
+            saved["game"]["nds-7e57"],
+            json!({ "touch.tskin": "outline" })
+        );
+        assert_eq!(saved["future.thing"], json!(1));
+        let synced = json_of(&dir, "synced/global.json");
+        assert_eq!(synced.get("touch.tfree"), None);
+        assert_eq!(synced["$schema"], json!(SCHEMA_VERSION));
     }
 
     #[test]

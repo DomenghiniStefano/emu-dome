@@ -21,12 +21,25 @@ vi.mock('@/emu', () => ({
   },
 }))
 
+const mode = vi.hoisted(() => ({ tv: false }))
+vi.mock('@/composables/useUiMode', () => ({
+  uiMode: {
+    get tv() {
+      return mode.tv
+    },
+    pad: null,
+    ask: null,
+    confirm: 'right',
+  },
+}))
+
 // The game flow's Dialogs (Ridisegno 17): over the game Esc is the quick menu's, so it never
 // closes them; B (the controller's back) is their way out, unless the Dialog is locked.
 
 let wrapper: ReturnType<typeof mount> | null = null
 beforeEach(() => {
   i18n.global.locale.value = 'en'
+  mode.tv = false
 })
 afterEach(() => {
   wrapper?.unmount()
@@ -114,10 +127,12 @@ describe('the game flow’s Dialogs', () => {
     expect(wrapper?.emitted('closeAnyway')).toEqual([[]])
   })
 
-  it('the resume question: Esc and a scrim press leave it, B starts over, once', async () => {
-    await open(ResumeDialog, {
-      game: { title: 'Pocket Quest', consoleId: 'gba', newestSave: 0, stateLoadBlock: null },
-    })
+  const pocketQuest = {
+    game: { title: 'Pocket Quest', consoleId: 'gba', newestSave: 0, stateLoadBlock: null },
+  }
+
+  it('the resume question: Esc and a scrim press leave it, B goes back to the library, once', async () => {
+    await open(ResumeDialog, pocketQuest)
     expect(focused()).toBe('Resume')
     await esc()
     await scrim()
@@ -125,7 +140,28 @@ describe('the game flow’s Dialogs', () => {
     expect(wrapper?.emitted('answer')).toBeUndefined()
     await back()
     closeX()
-    expect(wrapper?.emitted('answer')).toEqual([[false]])
+    expect(wrapper?.emitted('answer')).toEqual([['library']])
+  })
+
+  it('the resume question: each button gives its own answer', async () => {
+    await open(ResumeDialog, pocketQuest)
+    press('Resume')
+    expect(wrapper?.emitted('answer')).toEqual([['resume']])
+    wrapper?.unmount()
+    await open(ResumeDialog, pocketQuest)
+    press('Start from the beginning')
+    expect(wrapper?.emitted('answer')).toEqual([['gameSave']])
+  })
+
+  it('the resume question names its keys in TV only: A chooses, B goes back to the library', async () => {
+    await open(ResumeDialog, pocketQuest)
+    expect(document.querySelector('[data-slot="ed-hints"]')).toBeNull()
+    wrapper?.unmount()
+    mode.tv = true
+    await open(ResumeDialog, pocketQuest)
+    const bar = document.querySelector('[data-slot="ed-hints"]')
+    expect(bar?.textContent).toContain('Choose')
+    expect(bar?.textContent).toContain('Back to the library')
   })
 
   it('E11 with a save: Esc leaves it, two presses resume once, then B does nothing more', async () => {

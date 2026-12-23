@@ -48,6 +48,11 @@ const name = computed(() => slotName(props.quick.slot))
 const auto = computed(() => isAutoSlot(props.quick.slot))
 const empty = computed(() => props.quick.savedAt === null)
 const when = computed(() => (props.quick.savedAt !== null ? whenLabel(props.quick.savedAt) : ''))
+/** Why the slot might not load, as the note of its «…» (item 36): on the phone and in TV the
+ * triangle has no Tooltip, so this is where every device reads it. */
+const outdatedNote = computed(() =>
+  props.quick.outdated && !empty.value ? t('saves.quick.mightNotLoadWhy') : undefined,
+)
 
 const menu = ref(false)
 const details = ref(false)
@@ -164,6 +169,7 @@ const deleteActions = computed(() => [
         :label="t('saves.slot.menu', { name })"
         :title="name"
         :meta="t('saves.slot.menuMeta', { game: game.title, when })"
+        :note="outdatedNote"
       >
         <template #trigger>
           <!-- no-action: the Menu's trigger, it opens the Menu on its click -->
@@ -194,6 +200,7 @@ const deleteActions = computed(() => [
     :title="name"
     :meta="t('saves.slot.meta', { when, size: sizeLabel(quick.size) })"
     :text="t('saves.slot.autoText')"
+    :note="outdatedNote"
     :actions="detailActions"
   >
     <SlotShot :src="quick.thumbUrl" />

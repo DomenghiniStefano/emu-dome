@@ -17,6 +17,7 @@
       "keys": "Keys",
       "choose": "Choose",
       "change": "Change",
+      "dpadSides": "D-pad left and right",
       "levels": "Level",
       "console": "Change console"
     },
@@ -746,8 +747,7 @@
       "discard": "Leave without saving",
       "save": "Save",
       "hint": {
-        "pick": "Choose the control",
-        "fold": "Collapse or show the tools"
+        "pick": "Choose the control"
       },
       "none": "Tap a control"
     }
@@ -1529,7 +1529,7 @@
         "option": {
           "ask": "Ask",
           "always": "Resume",
-          "ingame": "From the in-game save"
+          "ingame": "Start from the beginning"
         }
       },
       "undo": {
@@ -1825,14 +1825,6 @@
       "tpad": {
         "name": "Hide when a controller is connected",
         "desc": "The buttons come back if you disconnect the controller."
-      },
-      "tfree": {
-        "name": "Free space as touchpad",
-        "desc": "Drag in the room above or below the game to move, like the d-pad. Only with the phone held upright."
-      },
-      "tbpad": {
-        "name": "Bottom screen as touchpad",
-        "desc": "Drag on the bottom screen to move, like the d-pad. The stylus stops working in this game."
       },
       "tlost": {
         "name": "If the controller disconnects",
@@ -2677,30 +2669,30 @@
     "stepInGame": "In-game save",
     "resumeTitle": "Resume where you left off?",
     "resumeMeta": "{title} · {console}",
-    "resumeWhenAuto": "The automatic save is from {when}.",
-    "resumeWhenLatest": "The latest save is from {when}.",
+    "resumeWhenAuto": "The automatic save is {when}.",
+    "resumeWhenLatest": "The latest save is {when}.",
     "resume": "Resume",
-    "restart": "Start from the in-game save",
+    "restart": "Start from the beginning",
     "loadBlock": {
       "vulkanNoTitleId": "Loading is off for this game: with Vulkan, the 3DS emulator crashes when it loads a homebrew state. You can still save."
     },
     "crashTitle": "The game stopped",
     "crashText": "The {console} emulator stopped responding.",
-    "crashSaved": "The automatic save from {when} is safe.",
+    "crashSaved": "The automatic save {when} is safe.",
     "crashNoSave": "This game has no automatic save yet.",
     "copyDetails": "Copy the details for a report",
     "detailsCopied": "Details copied",
     "backToLibrary": "Back to the library",
     "resumeAuto": "Resume from the automatic save",
     "brokenTitle": "The save of “{title}” can’t be read",
-    "brokenText": "It was set aside. The latest backup is from {date}.",
+    "brokenText": "It was set aside. The latest backup is {date}.",
     "brokenNoBackup": "It was set aside. Without a save the game starts from the beginning.",
     "brokenUse": "Use the backup",
     "brokenPlay": "Play without a save",
     "unsaved": {
       "title": "Close without saving?",
       "textResume": "You will resume from your most recent save, made {when}.",
-      "textNone": "You have no saves: you will resume from the game’s own save.",
+      "textNone": "You have no saves: the game starts from the beginning.",
       "textUnknown": "Your latest progress will not be saved.",
       "save": "Save and close",
       "discard": "Close without saving"
@@ -3088,6 +3080,16 @@
       "yesterday": "yesterday at {time}",
       "date": "{date} at {time}"
     },
+    "whenOf": {
+      "today": "from today at {time}",
+      "yesterday": "from yesterday at {time}",
+      "date": "from {date} at {time}",
+      "dateElided": "from {date} at {time}"
+    },
+    "whenOn": {
+      "date": "on {date} at {time}",
+      "dateElided": "on {date} at {time}"
+    },
     "quick": {
       "load": "Play from here",
       "overwriteHint": "To overwrite it, open the game and save from the quick menu.",
@@ -3097,7 +3099,8 @@
       "deleteText": "It can’t be recovered; the game save stays.",
       "deleteConfirm": "Delete slot {slot}",
       "cancel": "Cancel",
-      "mightNotLoad": "Might not load"
+      "mightNotLoad": "Might not load",
+      "mightNotLoadWhy": "Made with an older version of the emulator: it might not load."
     },
     "empty": {
       "title": "No saves yet",
@@ -3392,7 +3395,6 @@
     "width": "{n}% wide",
     "hint": {
       "pick": "Choose the screen",
-      "fold": "Collapse or show the options",
       "move": "Move",
       "resize": "Resize",
       "save": "Save",

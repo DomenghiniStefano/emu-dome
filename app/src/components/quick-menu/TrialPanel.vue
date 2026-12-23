@@ -4,6 +4,7 @@
 // and the third, «Salva invece per tutti i giochi …», as a Link. The desktop: the bar in one line
 // and the Link under it; the phone: the Banner with its line on closing the game and the Link at
 // its end; TV: the bar with the Link as its line.
+import type { HTMLAttributes } from 'vue'
 import { Save, Undo2 } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import { Banner, BannerLayout } from '@/design-system/components/banner'
@@ -11,11 +12,13 @@ import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/b
 import { FieldNote } from '@/design-system/components/field'
 import { Link, LinkPlacement } from '@/design-system/components/link'
 
-defineProps<{
+// `class`: the Banner's place in the panel (two roots: it is not passed through by itself).
+const props = defineProps<{
   title: string
   consoleName: string
   phone: boolean
   tv: boolean
+  class?: HTMLAttributes['class']
 }>()
 const emit = defineEmits<{ discard: []; commit: ['game' | 'console'] }>()
 
@@ -23,7 +26,11 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <Banner :title="title" :layout="phone ? BannerLayout.Block : BannerLayout.Inline">
+  <Banner
+    :title="title"
+    :layout="phone ? BannerLayout.Block : BannerLayout.Inline"
+    :class="props.class"
+  >
     <template v-if="phone" #default>{{ t('qm.trialHint') }}</template>
     <template v-else-if="tv" #default>
       <Link :placement="LinkPlacement.Standalone" @click="emit('commit', 'console')">{{

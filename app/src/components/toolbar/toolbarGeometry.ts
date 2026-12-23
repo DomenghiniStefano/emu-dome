@@ -1,8 +1,7 @@
 // The in-game toolbar (#245): the pure decisions. Which window edge it sits on and the one nearest a
-// drag, the thin strip along an edge that brings it up, when it shows in each mode, and whether its
-// tools have room for their words. Pointer positions are the window's own px (what `clientX` and
-// `innerWidth` give, the zoom of the page left out); the toolbar's CSS places it by edge, so no
-// geometry here is in the zoomed page's px.
+// drag, the thin strip along an edge that brings it up, and when it shows in each mode. Pointer
+// positions are the window's own px (what `clientX` and `innerWidth` give, the zoom of the page
+// left out); the toolbar's CSS places it by edge, so no geometry here is in the zoomed page's px.
 
 export const EDGES = ['top', 'bottom', 'left', 'right'] as const
 export type Edge = (typeof EDGES)[number]
@@ -18,8 +17,6 @@ export const HOVER_STRIP_PX = 6
 export const HIDE_AFTER_MS = 2000
 /** And is shown this long when a game starts, so the user learns it is there. */
 export const SHOW_AT_START_MS = 2000
-/** What a tool with its words and its key needs, on average, along a horizontal bar. */
-export const WORDS_TOOL_PX = 100
 
 export interface Size {
   width: number
@@ -77,10 +74,4 @@ export type Reveal = 'show' | 'hide-later' | 'keep'
 export function revealStep(near: boolean, overBar: boolean, held: boolean): Reveal {
   if (near || overBar) return 'show'
   return held ? 'keep' : 'hide-later'
-}
-
-/** The tools have room for their words (else the icons alone, with their words in a tooltip). */
-export function wordsFit(edge: Edge, window: Size, tools: number): boolean {
-  if (isVertical(edge)) return false
-  return tools * WORDS_TOOL_PX <= window.width
 }

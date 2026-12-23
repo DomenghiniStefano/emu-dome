@@ -45,7 +45,7 @@ describe('viewArea', () => {
 })
 
 describe('stylusActive', () => {
-  const open = { game: true, screens: { dualScreen: true }, menuOpen: false, padOff: false }
+  const open = { game: true, screens: { dualScreen: true }, menuOpen: false }
 
   it('is on for any open game Rust says has two screens (NDS and 3DS alike)', () => {
     expect(stylusActive(open)).toBe(true)
@@ -57,9 +57,8 @@ describe('stylusActive', () => {
     expect(stylusActive({ ...open, screens: null })).toBe(false)
   })
 
-  it('is off while a menu has the input or the bottom screen is the touchpad', () => {
+  it('is off while a menu has the input', () => {
     expect(stylusActive({ ...open, menuOpen: true })).toBe(false)
-    expect(stylusActive({ ...open, padOff: true })).toBe(false)
   })
 })
 

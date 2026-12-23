@@ -4,7 +4,7 @@
 // the desktop: on the phone and in TV the name is elsewhere (its `aria-label`, the button bar). A
 // press hides it and the focus that follows a press does not bring it back; a touch never shows it.
 // Esc hides it first, in the capture phase, so the dialog or the screen behind still gets that Esc.
-import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
 
 /** How long the mouse rests on the element before its tooltip shows, in ms. */
 export const TOOLTIP_DELAY_MS = 500
@@ -12,6 +12,28 @@ export const TOOLTIP_DELAY_MS = 500
 /** Whether `el` is laid out for the desktop: neither the phone's density nor TV mode around it. */
 export const tooltipDensity = (el: Element): boolean =>
   el.closest('[data-density="touch"], [data-layout="tv"]') === null
+
+/** Whether `target` is laid out for the desktop ({@link tooltipDensity}), kept current when the phone's
+ * density or TV mode comes or goes on <html>: an element whose only job is its Tooltip is a focus
+ * stop there and nowhere else. */
+export function useTooltipDensity(target: Readonly<Ref<HTMLElement | null | undefined>>) {
+  const desk = ref(true)
+  const read = () => {
+    if (target.value) desk.value = tooltipDensity(target.value)
+  }
+  let watcher: MutationObserver | undefined
+  onMounted(() => {
+    read()
+    watcher = new MutationObserver(read)
+    watcher.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-density', 'data-layout'],
+    })
+  })
+  watch(target, read)
+  onBeforeUnmount(() => watcher?.disconnect())
+  return desk
+}
 
 /** Whether a focus that landed on `el` came from the controller or the keyboard. */
 export function focusShowsTooltip(el: Element): boolean {

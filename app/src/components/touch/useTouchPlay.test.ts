@@ -17,53 +17,32 @@ function sent(): string[] {
   return calls
 }
 
-describe('the touchpad beside the drawn d-pad', () => {
+describe('the drawn d-pad and sticks playing', () => {
   beforeEach(() => {
     bridge.input.mockClear()
     bridge.haptic.mockClear()
     bridge.stick.mockClear()
   })
 
-  it('presses and lets go of the directions the touchpad gives, with no vibration', () => {
+  it('presses the new directions, lets go of the old ones, and feels only a new press', () => {
     const play = useTouchPlay(() => 40)
-    play.setPadDirs(['right', 'down'])
+    play.setDirs(['right', 'down'])
     expect(sent()).toEqual(['right:true', 'down:true'])
-    play.setPadDirs(['down'])
-    expect(sent()).toEqual(['right:false'])
-    play.setPadDirs([])
-    expect(sent()).toEqual(['down:false'])
-    expect(bridge.haptic).not.toHaveBeenCalled()
-  })
-
-  it('keeps a direction the other finger still holds', () => {
-    const play = useTouchPlay(() => 0)
-    play.setDirs(['up'])
-    play.setPadDirs(['up', 'left'])
-    // `up` is already pressed by the d-pad: only `left` is new.
-    expect(sent()).toEqual(['up:true', 'left:true'])
-    play.setDirs([])
-    expect(sent()).toEqual([])
-    play.setPadDirs([])
-    expect(sent().sort()).toEqual(['left:false', 'up:false'])
-  })
-
-  it('feels a d-pad press but not one the touchpad already holds', () => {
-    const play = useTouchPlay(() => 40)
-    play.setPadDirs(['up'])
-    play.setDirs(['up'])
-    expect(bridge.haptic).not.toHaveBeenCalled()
-    play.setDirs(['up', 'right'])
     expect(bridge.haptic).toHaveBeenCalledTimes(1)
+    play.setDirs(['down'])
+    expect(sent()).toEqual(['right:false'])
+    expect(bridge.haptic).toHaveBeenCalledTimes(1)
+    play.setDirs([])
+    expect(sent()).toEqual(['down:false'])
   })
 
-  it('lets go of both when the controls go away', () => {
+  it('lets go of the directions when the controls go away', () => {
     const play = useTouchPlay(() => 0)
-    play.setDirs(['up'])
-    play.setPadDirs(['left'])
+    play.setDirs(['up', 'left'])
     sent()
     play.releaseAll()
     expect(sent().sort()).toEqual(['left:false', 'up:false'])
-    play.setPadDirs(['left'])
+    play.setDirs(['left'])
     expect(sent()).toEqual(['left:true'])
   })
 

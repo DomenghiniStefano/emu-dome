@@ -7,7 +7,6 @@ import {
   isVertical,
   nearestEdge,
   revealStep,
-  wordsFit,
 } from './toolbarGeometry'
 
 const WINDOW = { width: 1280, height: 800 }
@@ -66,10 +65,5 @@ describe('layout', () => {
     expect(isVertical('top') || isVertical('bottom')).toBe(false)
     expect(isEdge('top')).toBe(true)
     expect(isEdge('middle')).toBe(false)
-  })
-  it('gives words to a wide window, icons to a narrow one and to a vertical bar', () => {
-    expect(wordsFit('top', { width: 1920, height: 1080 }, 12)).toBe(true)
-    expect(wordsFit('top', WINDOW, 13)).toBe(false)
-    expect(wordsFit('left', { width: 1920, height: 1080 }, 2)).toBe(false)
   })
 })

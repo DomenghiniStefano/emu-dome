@@ -17,6 +17,7 @@
       "keys": "Tasti",
       "choose": "Scegli",
       "change": "Cambia",
+      "dpadSides": "Croce sinistra e destra",
       "levels": "Livello",
       "console": "Cambia console"
     },
@@ -746,8 +747,7 @@
       "discard": "Esci senza salvare",
       "save": "Salva",
       "hint": {
-        "pick": "Scegli il comando",
-        "fold": "Riduci o mostra gli strumenti"
+        "pick": "Scegli il comando"
       },
       "none": "Tocca un comando"
     }
@@ -1529,7 +1529,7 @@
         "option": {
           "ask": "Chiedi",
           "always": "Riprendi",
-          "ingame": "Dal salvataggio del gioco"
+          "ingame": "Avvia dall’inizio"
         }
       },
       "undo": {
@@ -1825,14 +1825,6 @@
       "tpad": {
         "name": "Nascondi con un controller collegato",
         "desc": "I pulsanti tornano se scolleghi il controller."
-      },
-      "tfree": {
-        "name": "Spazio libero come touchpad",
-        "desc": "Trascina nello spazio sopra o sotto il gioco per muoverti, come con la croce direzionale. Solo con il telefono in verticale."
-      },
-      "tbpad": {
-        "name": "Schermo sotto come touchpad",
-        "desc": "Trascina sullo schermo sotto per muoverti, come con la croce direzionale. In questo gioco il pennino smette di funzionare."
       },
       "tlost": {
         "name": "Se il controller si scollega",
@@ -2677,30 +2669,30 @@
     "stepInGame": "Salvataggio del gioco",
     "resumeTitle": "Riprendere da dove eri?",
     "resumeMeta": "{title} · {console}",
-    "resumeWhenAuto": "Il salvataggio automatico è di {when}.",
-    "resumeWhenLatest": "L’ultimo salvataggio è di {when}.",
+    "resumeWhenAuto": "Il salvataggio automatico è {when}.",
+    "resumeWhenLatest": "L’ultimo salvataggio è {when}.",
     "resume": "Riprendi",
-    "restart": "Ricomincia dal salvataggio del gioco",
+    "restart": "Avvia dall’inizio",
     "loadBlock": {
       "vulkanNoTitleId": "Il caricamento è disattivato per questo gioco: con Vulkan l’emulatore 3DS si blocca quando carica lo stato di un homebrew. Puoi comunque salvare."
     },
     "crashTitle": "Il gioco si è fermato",
     "crashText": "L’emulatore del {console} ha smesso di rispondere.",
-    "crashSaved": "Il salvataggio automatico di {when} è al sicuro.",
+    "crashSaved": "Il salvataggio automatico {when} è al sicuro.",
     "crashNoSave": "Questa partita non ha ancora un salvataggio automatico.",
     "copyDetails": "Copia i dettagli per una segnalazione",
     "detailsCopied": "Dettagli copiati",
     "backToLibrary": "Torna alla libreria",
     "resumeAuto": "Riprendi dal salvataggio automatico",
     "brokenTitle": "Il salvataggio di «{title}» non si legge",
-    "brokenText": "È stato messo da parte. L’ultimo backup è di {date}.",
+    "brokenText": "È stato messo da parte. L’ultimo backup è {date}.",
     "brokenNoBackup": "È stato messo da parte. Senza un salvataggio il gioco riparte da capo.",
     "brokenUse": "Usa il backup",
     "brokenPlay": "Gioca senza salvataggio",
     "unsaved": {
       "title": "Chiudere senza salvare?",
       "textResume": "Riprenderai dal salvataggio più recente, fatto {when}.",
-      "textNone": "Non hai salvataggi: riprenderai dal salvataggio del gioco.",
+      "textNone": "Non hai salvataggi: il gioco si avvia dall’inizio.",
       "textUnknown": "Gli ultimi progressi non verranno salvati.",
       "save": "Salva e chiudi",
       "discard": "Chiudi senza salvare"
@@ -3088,6 +3080,16 @@
       "yesterday": "ieri alle {time}",
       "date": "{date} alle {time}"
     },
+    "whenOf": {
+      "today": "di oggi alle {time}",
+      "yesterday": "di ieri alle {time}",
+      "date": "del {date} alle {time}",
+      "dateElided": "dell’{date} alle {time}"
+    },
+    "whenOn": {
+      "date": "il {date} alle {time}",
+      "dateElided": "l’{date} alle {time}"
+    },
     "quick": {
       "load": "Gioca da qui",
       "overwriteHint": "Per sovrascriverlo, apri il gioco e salva dal menu rapido.",
@@ -3097,7 +3099,8 @@
       "deleteText": "Non si può recuperare; il salvataggio del gioco resta.",
       "deleteConfirm": "Elimina lo slot {slot}",
       "cancel": "Annulla",
-      "mightNotLoad": "Potrebbe non caricarsi"
+      "mightNotLoad": "Potrebbe non caricarsi",
+      "mightNotLoadWhy": "Fatto con una versione precedente dell’emulatore: potrebbe non caricarsi."
     },
     "empty": {
       "title": "Ancora nessun salvataggio",
@@ -3392,7 +3395,6 @@
     "width": "{n}% di larghezza",
     "hint": {
       "pick": "Scegli lo schermo",
-      "fold": "Riduci o mostra le opzioni",
       "move": "Sposta",
       "resize": "Ridimensiona",
       "save": "Salva",

@@ -1795,34 +1795,6 @@
       "consoles": [
         "gb",
         "gbc",
-        "gba"
-      ],
-      "key": "touch.tfree",
-      "kind": "toggle",
-      "levels": [
-        "global"
-      ],
-      "options": [],
-      "page": "touch"
-    },
-    {
-      "consoles": [
-        "nds",
-        "3ds"
-      ],
-      "key": "touch.tbpad",
-      "kind": "toggle",
-      "levels": [
-        "game",
-        "session"
-      ],
-      "options": [],
-      "page": "touch"
-    },
-    {
-      "consoles": [
-        "gb",
-        "gbc",
         "gba",
         "nds",
         "3ds"

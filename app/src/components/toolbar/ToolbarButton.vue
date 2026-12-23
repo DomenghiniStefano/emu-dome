@@ -1,19 +1,21 @@
 <script setup lang="ts">
-// One tool on the toolbar's bar (#245): its icon, its words and its key (a Kbd), or the icon alone
-// with the words and the key in its tooltip when the bar is narrow or vertical. A tool that stays on
-// looks selected, never amber. Out of the tab order: it never takes the focus from the game. A
-// press that holds (rewind) runs while the pointer is down and ends when it is let go, wherever.
+// One tool on the toolbar's bar (#245; UX decision 34: Kit parts, a Low icon Button): the icon
+// alone, its name (and why it cannot be used, when it cannot) its accessible name and Tooltip, its
+// key in the Tooltip. A tool that stays on takes the pressed fill, never amber. Out of the tab
+// order: it never takes the focus from the game. A press that holds (rewind) runs while the
+// pointer is down and ends when it is let go, wherever.
 import { computed } from 'vue'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
-import { Kbd, KbdSize, KbdVariant } from '@/design-system-legacy/components/kbd'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import type { ToolView } from './useToolbarTools'
 
-const props = defineProps<{ tool: ToolView; words: boolean }>()
+const props = defineProps<{ tool: ToolView }>()
 /** A panel tool was pressed: its button, where the panel hangs from. */
 const emit = defineEmits<{ panel: [anchor: HTMLElement] }>()
 
-const tip = computed(() =>
-  props.tool.key ? `${props.tool.name} · ${props.tool.key}` : props.tool.name,
+const label = computed(() =>
+  props.tool.disabled && props.tool.why
+    ? `${props.tool.name} · ${props.tool.why}`
+    : props.tool.name,
 )
 
 function click(e: MouseEvent) {
@@ -21,7 +23,7 @@ function click(e: MouseEvent) {
   else if (!props.tool.holds) props.tool.run()
 }
 function down(e: PointerEvent) {
-  if (!props.tool.holds || e.button !== 0) return
+  if (!props.tool.holds || props.tool.disabled || e.button !== 0) return
   ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   props.tool.hold(true)
 }
@@ -32,21 +34,18 @@ function up() {
 
 <template>
   <Button
-    :variant="ButtonVariant.Toolbar"
-    :size="words ? ButtonSize.Small : ButtonSize.IconSmall"
+    :emphasis="ButtonEmphasis.Low"
+    :size="ButtonSize.Small"
     :icon="tool.icon"
-    :label="words ? undefined : tip"
+    :label="label"
+    :shortcut="tool.key ? [tool.key] : undefined"
     :aria-pressed="tool.pressed"
     :disabled="tool.disabled"
-    :title="words && tool.why ? tool.why : undefined"
     :data-tool="tool.id"
     tabindex="-1"
     @click="click"
     @pointerdown="down"
     @pointerup="up"
     @pointercancel="up"
-  >
-    {{ tool.name }}
-    <Kbd v-if="tool.key" :variant="KbdVariant.Hint" :size="KbdSize.Small">{{ tool.key }}</Kbd>
-  </Button>
+  />
 </template>
