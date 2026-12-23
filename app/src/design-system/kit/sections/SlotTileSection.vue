@@ -148,9 +148,11 @@ const all: typeof strip = [
                 </ChoiceGroup>
                 <QuickMenuActions>
                   <Button :icon="History"
-                    >Carica<QuickMenuShort> dallo slot 2</QuickMenuShort></Button
+                    ><span>Carica <QuickMenuShort>dallo slot 2</QuickMenuShort></span></Button
                   >
-                  <Button :icon="Save">Salva<QuickMenuShort> nello slot 2</QuickMenuShort></Button>
+                  <Button :icon="Save"
+                    ><span>Salva <QuickMenuShort>nello slot 2</QuickMenuShort></span></Button
+                  >
                 </QuickMenuActions>
                 <QuickMenuStatus text="Salvato nello slot 2">
                   <Button :emphasis="ButtonEmphasis.Low" :size="ButtonSize.Small" :icon="Undo2"

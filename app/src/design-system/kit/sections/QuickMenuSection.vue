@@ -117,10 +117,12 @@ const speed = ref('fast')
               </ChoiceGroup>
               <QuickMenuActions>
                 <Button :icon="History"
-                  >Carica<QuickMenuShort> dallo slot 2</QuickMenuShort><Kbd>F4</Kbd></Button
+                  ><span>Carica <QuickMenuShort>dallo slot 2</QuickMenuShort></span
+                  ><Kbd>F4</Kbd></Button
                 >
                 <Button :icon="Save"
-                  >Salva<QuickMenuShort> nello slot 2</QuickMenuShort><Kbd>F1</Kbd></Button
+                  ><span>Salva <QuickMenuShort>nello slot 2</QuickMenuShort></span
+                  ><Kbd>F1</Kbd></Button
                 >
               </QuickMenuActions>
               <template #link
