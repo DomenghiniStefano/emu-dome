@@ -2,9 +2,11 @@
 // A value in a range, when the place matters more than the exact number (Kit «Slider»): the volume,
 // a stick's dead zone. One shape (the old Default and EdgeFill are gone): the track, the part up to
 // the value in `ink`, the thumb, and the value at the right, always in view (`valueText`, with its
-// unit: «45 %»). On Reka's Slider: `role="slider"` with `aria-valuetext`; the arrows step it, Page
+// unit: «45 %»). On Reka's Slider: `role="slider"` with `aria-valuetext`; left / right step it, Page
 // up / down by ten, Home and End to the ends; the controller's left / right step it (nav.ts hands
-// them to the thumb), up / down leave it. `marks`: a mark on every step, the thumb stops only there.
+// them to the thumb), up / down leave it, and so do the keyboard's (taken here before Reka, which
+// would step on them, and sent to nav.ts as the d-pad's). `marks`: a mark on every step, the thumb
+// stops only there.
 // `v-model` is a number; `commit` fires when a change ends (a release, a key).
 // `disabled`: the thumb out of reach and `aria-disabled`, the whole at `opacity-disabled`; the
 // reason beside it (Unavailable).
@@ -12,6 +14,7 @@ import type { HTMLAttributes } from 'vue'
 import { computed } from 'vue'
 import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from 'reka-ui'
 import { cn } from '@/design-system/lib/cn'
+import { dispatchNav, keyToNav } from '@/nav'
 import {
   SLIDER,
   SLIDER_DISABLED,
@@ -48,6 +51,14 @@ const values = computed({
     if (v?.[0] !== undefined) model.value = v[0]
   },
 })
+// The keyboard's up / down: a step of nav.ts, as the d-pad's (keyToNav read before preventDefault).
+function upDown(e: KeyboardEvent) {
+  if (e.code !== 'ArrowUp' && e.code !== 'ArrowDown') return
+  const action = keyToNav(e)
+  e.preventDefault()
+  e.stopPropagation()
+  if (action) dispatchNav(action)
+}
 const ticks = computed(() =>
   props.marks ? Math.floor((props.max - props.min) / props.step) + 1 : 0,
 )
@@ -63,6 +74,7 @@ const ticks = computed(() =>
       :disabled="disabled"
       thumb-alignment="overflow"
       :class="SLIDER_ROOT"
+      @keydown.capture="upDown"
       @value-commit="(v: number[]) => v[0] !== undefined && emit('commit', v[0])"
     >
       <SliderTrack data-slot="ed-slider__track" :class="SLIDER_TRACK">

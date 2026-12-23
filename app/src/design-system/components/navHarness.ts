@@ -177,7 +177,7 @@ export async function scope(render: () => ReturnType<typeof h>[]): Promise<HTMLE
 /** A key pressed on the focused element, as the keyboard sends it. */
 export const key = (code: string) =>
   document.activeElement?.dispatchEvent(
-    new KeyboardEvent('keydown', { code, key: code, bubbles: true }),
+    new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true }),
   )
 
 // Fix bindrow: the same wait as `scope`'s, for a part mounted again after the scope (a Banner
