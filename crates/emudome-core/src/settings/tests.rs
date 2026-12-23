@@ -1820,7 +1820,7 @@ fn avanzate_holds_performance_engines_and_tools_with_their_keys() {
         .filter(|s| s.page == "advanced")
         .map(|s| s.id)
         .collect();
-    assert_eq!(sections, ["perf", "mgba", "melonds", "azahar", "tools"]);
+    assert_eq!(sections, ["mgba", "perf", "melonds", "azahar", "tools"]);
     let system = GROUPS.iter().find(|g| g.id == "system").map(|g| g.pages);
     assert_eq!(
         system,
