@@ -49,8 +49,10 @@ export const quickMenuVariants = cva(
         // Ridisegno 19: it scrolls on the phone and in TV (bundle.css has `overflow:hidden`, which
         // leaves a long level out of reach by touch or wheel; the Kit README's TV rule says the panel
         // scrolls).
+        // Ridisegno 25f: in TV the foot's ground goes on down to the panel's end (the ButtonBar's
+        // room), so what scrolls under the foot never shows below it, behind the keys.
         [QuickMenuForm.Side]:
-          'h-full max-h-none w-(--d-qm-side-w) touch:absolute touch:inset-y-0 touch:right-0 touch:z-overlay touch:h-auto touch:overflow-y-auto touch:touch-pan-y touch:overscroll-contain touch:pt-4 touch:*:last:order-3 touch:*:last:mt-auto touch:**:data-[slot=ed-choicerows]:grid-cols-1 tv:absolute tv:inset-y-0 tv:right-0 tv:z-overlay tv:h-auto tv:overflow-y-auto tv:pb-qm-side-tv tv:**:data-[slot=ed-choicerows]:grid-cols-2',
+          'h-full max-h-none w-(--d-qm-side-w) touch:absolute touch:inset-y-0 touch:right-0 touch:z-overlay touch:h-auto touch:overflow-y-auto touch:touch-pan-y touch:overscroll-contain touch:pt-4 touch:*:last:order-3 touch:*:last:mt-auto touch:**:data-[slot=ed-choicerows]:grid-cols-1 tv:absolute tv:inset-y-0 tv:right-0 tv:z-overlay tv:h-auto tv:overflow-y-auto tv:pb-qm-side-tv tv:**:data-[slot=ed-choicerows]:grid-cols-2 tv:qm-foot:after:absolute tv:qm-foot:after:inset-x-0 tv:qm-foot:after:top-full tv:qm-foot:after:h-(--d-qm-foot-ground) tv:qm-foot:after:bg-inherit',
         // The quick settings and the choice rows four per row (1351, 1357).
         [QuickMenuForm.Bottom]:
           'w-qm-bottom **:data-[slot=ed-qset]:grid-cols-4 **:data-[slot=ed-choicerows]:grid-cols-4',

@@ -175,6 +175,7 @@ function focus(el: HTMLElement | null | undefined) {
   el.focus({ preventScroll: true })
   el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   uncover(el)
+  uncoverFoot(el)
 }
 
 /**
@@ -196,6 +197,36 @@ function stickyBar(el: HTMLElement): HTMLElement | null {
 /** Whether `el` comes after `bar` in the page, outside it. */
 const follows = (bar: HTMLElement, el: HTMLElement) =>
   !bar.contains(el) && !!(bar.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+/**
+ * Ridisegno 25f: the foot the line of `el` can scroll under (`data-nav-sticky-foot`: the quick
+ * menu's foot, sticky at the bottom), or null: in the same column, after `el`, sticky now.
+ */
+function stickyFoot(el: HTMLElement): HTMLElement | null {
+  const feet = [...document.querySelectorAll<HTMLElement>('[data-nav-sticky-foot]')]
+  return (
+    feet.find(
+      foot =>
+        !!foot.parentElement?.contains(el) &&
+        follows(el, foot) &&
+        getComputedStyle(foot).position === 'sticky',
+    ) ?? null
+  )
+}
+
+/** Scrolls the line of `el` up from under its sticky foot (the mirror of `uncover`). */
+function uncoverFoot(el: HTMLElement) {
+  const foot = stickyFoot(el)
+  const box = foot && scrollBox(foot, document.body)
+  if (!foot || !box) return
+  const over = foot.getBoundingClientRect()
+  const row = el.closest<HTMLElement>(NAV_ROW)
+  const room = over.top - box.getBoundingClientRect().top
+  const line = row && row.getBoundingClientRect().height <= room ? row : el
+  const under = line.getBoundingClientRect().bottom - over.top
+  if (under < 1) return
+  box.scrollTop += under * (foot.offsetHeight / over.height)
+}
 
 /** Scrolls the line of `el` out from under its sticky bar: `scrollIntoView` counts it as shown. */
 function uncover(el: HTMLElement) {
@@ -292,10 +323,11 @@ function nearest(
   dir: Direction,
   within: HTMLElement,
   bar: HTMLElement | null = null,
+  foot: HTMLElement | null = null,
 ) {
   const scored: Scored[] = []
   for (const el of candidates(within)) {
-    if (el === from || (bar && !follows(bar, el))) continue
+    if (el === from || (bar && !follows(bar, el)) || (foot && !follows(el, foot))) continue
     const to = el.getBoundingClientRect()
     const s = score(rect, to, dir)
     if (s !== null) scored.push({ el, to, s })
@@ -372,11 +404,19 @@ function move(root: HTMLElement, dir: Direction) {
   const box = scrollBox(from, root)
   // ↑ under a sticky bar: the rows scrolled beneath it come before the bar itself.
   const bar = dir === 'up' && box ? stickyBar(from) : null
+  // ↓ over a sticky foot: the rows scrolled beneath it come before the foot itself (Ridisegno 25f).
+  // Its box may be the scope's root itself (the quick menu's panel), which `box` never is.
+  const foot = dir === 'down' ? stickyFoot(from) : null
   const to =
     (line && root.contains(line) && nearest(from, rect, dir, line)) ||
     (bar?.parentElement && nearest(from, rect, dir, bar.parentElement, bar)) ||
+    (foot?.parentElement && nearest(from, rect, dir, foot.parentElement, null, foot)) ||
     (box && nearest(from, rect, dir, box)) ||
     nearest(from, rect, dir, root)
+  // Into the foot from the rows: what is left beneath it (rows with nothing to focus, a disabled
+  // one's reason) is scrolled out, the box's end.
+  const footBox = foot && to && foot.contains(to) ? scrollBox(foot, document.body) : null
+  if (footBox) footBox.scrollTop = footBox.scrollHeight
   focus(entering(to, from))
 }
 
