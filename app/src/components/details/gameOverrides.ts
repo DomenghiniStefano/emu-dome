@@ -91,6 +91,22 @@ function withoutValue(e: SettingEntry, o: GameOverride, i18n: Translator): strin
   return settingValueText(e, o.without, i18n)
 }
 
+/** The DS pointer setting: its row is always in a DS game's «Controlli» (UX item 48). */
+export const POINTER_KEY: SettingKey = 'pad.pointer'
+
+/** That row, named, with the game's value (`value`, null before the page answered: the schema's
+ * default); null where the schema does not show the setting. */
+export function pointerRow(
+  value: SettingValue | null,
+  schema: SettingsSchema | null,
+  i18n: Translator,
+): { name: string; value: string } | null {
+  const e = schema?.entries.find(x => x.key === POINTER_KEY)
+  const v = value ?? e?.default ?? null
+  if (!schema || !e || !isShown(e, schema) || v === null) return null
+  return { name: i18n.t(msg.name(POINTER_KEY)), value: settingValueText(e, v, i18n) }
+}
+
 /** The overrides the schema knows and shows now, in their order. */
 export function overrideRows(
   overrides: GameOverride[],

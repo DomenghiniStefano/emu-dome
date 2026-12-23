@@ -169,6 +169,7 @@ function closed() {
                   :busy="store.busy.value"
                   :opening="store.opening.value === g.id"
                   :remove-label="removeLabel"
+                  :touch="touchDensity"
                   @remove="askRemove(g)"
                   @open-folder="store.openFolder(g)"
                 />

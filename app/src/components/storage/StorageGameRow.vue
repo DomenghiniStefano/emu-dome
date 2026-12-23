@@ -5,7 +5,9 @@
 // «Togli dal telefono» / «… da questo computer» (Low·Danger, its words: it takes something away)
 // or «Apri la cartella» (Low, the icon alone, its words as name and tooltip), each named with the
 // game. EmuDome never deletes a user's file. On the desktop the sizes and the actions keep one
-// column each down the list (`--d-storage-trail`, the frame's 72 · 236).
+// column each down the list (`--d-storage-trail`, the frame's 72 · 236). On the phone a game with
+// «Togli dal telefono» has its size at the end of the line under its title, so the words of the
+// button leave the title its room (UX item 64).
 import { computed } from 'vue'
 import { useI18n } from '@/i18n/typed'
 import { useStreamerMode } from '@/composables/useStreamerMode'
@@ -27,6 +29,8 @@ const props = defineProps<{
   opening?: boolean
   /** «Togli dal telefono», or «… da questo computer» off the phone. */
   removeLabel: string
+  /** The phone's touch density: «Togli dal telefono» puts the size under the title. */
+  touch?: boolean
 }>()
 const emit = defineEmits<{ remove: []; openFolder: [] }>()
 const { t } = useI18n()
@@ -45,11 +49,15 @@ const where = computed(() => {
     : t('storage.page.inYourFolder')
 })
 const consoleName = computed(() => t(`consoleShort.${props.game.console}`))
-const sub = computed(() =>
-  where.value
-    ? t('storage.page.gameLine', { console: consoleName.value, where: where.value })
-    : consoleName.value,
-)
+// On the phone «Togli dal telefono» keeps its words, so the size goes under the title (UX item 64).
+const sizeInLine = computed(() => props.touch && props.action === 'remove')
+const sub = computed(() => {
+  const line = { console: consoleName.value, where: where.value }
+  if (!line.where) return line.console
+  return sizeInLine.value
+    ? t('storage.page.gameLineSize', { ...line, size: sizeLabel(props.game.size) })
+    : t('storage.page.gameLine', line)
+})
 const named = (action: string) => t('storage.page.named', { action, title: props.game.title })
 </script>
 
@@ -60,9 +68,12 @@ const named = (action: string) => t('storage.page.named', { action, title: props
     </template>
     <template #trail>
       <span class="grid grid-cols-(--d-storage-trail) items-center justify-items-end gap-4">
-        <ListItemTitle class="tabular-nums">{{ sizeLabel(game.size) }}</ListItemTitle>
+        <ListItemTitle v-if="!sizeInLine" class="tabular-nums">{{
+          sizeLabel(game.size)
+        }}</ListItemTitle>
         <Button
           v-if="action === 'remove'"
+          :class="sizeInLine && 'col-span-2'"
           :emphasis="ButtonEmphasis.Low"
           :tone="ButtonTone.Danger"
           :size="ButtonSize.Small"

@@ -7,7 +7,7 @@ import type {
   SettingsSchema,
   SettingValue,
 } from '@/emu'
-import { overrideRows, settingValueText } from './gameOverrides'
+import { overrideRows, pointerRow, settingValueText } from './gameOverrides'
 import type { Translator } from '@/i18n/message'
 
 // The bridge talks to Tauri as it loads; these functions never call it.
@@ -170,5 +170,41 @@ describe('overrideRows', () => {
     expect(
       overrideRows([override('video.filter', 'x', 'smooth', 'default')], null, i18n, 'GBA'),
     ).toEqual([])
+  })
+})
+
+describe('pointerRow', () => {
+  const pointer = {
+    ...entry('pad.pointer', {
+      type: 'choice',
+      style: 'list',
+      options: ['mouse', 'right_stick'],
+      moreAtRuntime: false,
+    }),
+    default: 'mouse',
+  }
+  const words: Translator = { ...i18n, te: () => true }
+  const schemaWith = (entries: SettingEntry[], currentPhase = 1): SettingsSchema => ({
+    device: 'desktop',
+    currentPhase,
+    pages: [],
+    groups: [],
+    sections: [],
+    entries,
+  })
+
+  it('names the game’s value, else the default before the page answers', () => {
+    const schema = schemaWith([pointer])
+    expect(pointerRow('right_stick', schema, words)).toEqual({
+      name: 'settings.pad.pointer.name',
+      value: 'settings.pad.pointer.option.right_stick',
+    })
+    expect(pointerRow(null, schema, words)?.value).toBe('settings.pad.pointer.option.mouse')
+  })
+
+  it('is not there where the schema does not show the setting', () => {
+    expect(pointerRow('mouse', null, words)).toBeNull()
+    expect(pointerRow('mouse', schemaWith([filter]), words)).toBeNull()
+    expect(pointerRow('mouse', schemaWith([{ ...pointer, phase: 2 }]), words)).toBeNull()
   })
 })

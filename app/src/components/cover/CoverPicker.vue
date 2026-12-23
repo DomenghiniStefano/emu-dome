@@ -182,12 +182,12 @@ const actions = computed(() => [
         :caption="caption(c)"
         :detail="detail(c)"
       >
-        <!-- Every option is the game's cover (Kit: 4:5): the generated one with the name on it, a
-             screenshot as its picture. The icon's picture is known only while the game shows it;
-             else the generated one stands in. -->
+        <!-- Every option is the game's cover (Kit: 4:5): the generated one with the name and the
+             console on it, a screenshot as its picture. The icon's picture is known only while the
+             game shows it; else the generated one stands in. -->
         <GameCover
           v-bind="shotOf(c) ? { ...generated, src: shotOf(c)?.url } : previewOf(c)"
-          :named="c === 'generated'"
+          :console="t(`consoleShort.${game.console}`)"
         />
       </ImagePickOption>
       <template #add>

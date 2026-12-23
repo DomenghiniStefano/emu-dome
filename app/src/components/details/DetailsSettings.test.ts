@@ -60,6 +60,20 @@ describe('DetailsSettings', () => {
     w.unmount()
   })
 
+  it('shows the DS pointer row in «Controls» whenever it is given, with no override', async () => {
+    const w = mount(DetailsSettings, {
+      props: { game, rows: [], pointer: { name: 'Touch the lower screen', value: 'Mouse' } },
+      attachTo: document.body,
+      global: { plugins: [i18n], provide: { [DS_TEXTS as symbol]: dsTexts } },
+    })
+    await flushPromises()
+    expect(document.body.textContent).toContain('Touch the lower screen')
+    expect(document.body.textContent).toContain('Mouse')
+    await w.setProps({ pointer: null })
+    expect(document.body.textContent).not.toContain('Touch the lower screen')
+    w.unmount()
+  })
+
   it('the last row reset: the focus goes to «Open all the settings»', async () => {
     const w = show([rows[0]!])
     await flushPromises()

@@ -90,6 +90,7 @@ function more(e: MouseEvent) {
       :color
       :src
       :icon
+      :console="props.console"
       :missing="missing !== undefined"
       :remote="remote !== undefined"
       :class="stack ? TILE_COVER.stack : TILE_COVER.plain"
