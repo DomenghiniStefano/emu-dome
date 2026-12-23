@@ -147,12 +147,13 @@ before working on any area listed here, and update it in the same commit as a ch
   (use «Separa dal gruppo»), and a game whose title differs between releases is not grouped. The details'
   «Codice del gioco» shows that code. On a TV shelf the
   focused cover's ring hides most of the deck behind it.
-- Window, video and audio settings (Trello #100): `video.winsize` «free» remembers the size the window had at its
-  last close or quit only (a crash keeps the one before; the position is not kept); `video.api` applies at the next
+- Window, video and audio settings (Trello #100): `video.winsize` «free» remembers the size the window had at the
+  first close or quit request of the run only (a close the user cancels still counts, so a resize after it is not kept;
+  a crash keeps the one before; the position is not kept); `video.api` applies at the next
   start and nothing says a restart is waiting (no general restart notice; `emu://core-restart` is for core
   options), and its «Automatic ({api})» names the API only once the GPU is in use (`video_graphics_api`: plain
   «Automatic» on the webview path before a game renders on the GPU); `audio.out`'s row asks for the devices every 3 s
-  while it is shown (cpal has no notice of a device coming or going).
+  while it is shown, on every platform, Android included (cpal has no notice of a device coming or going).
 - 3DS touch screen: a 3DS game's touch screen reaches Azahar as `RETRO_DEVICE_POINTER` (the same stylus path as the
   DS, gated on the screen status's `dualScreen`; the mapping is tested against Azahar's `mouse_tracker.cpp`, read in
   2126.2, not against the running core: no 3DS game has touched it on a device yet). The touchpad of Trello #244 (the
@@ -423,7 +424,8 @@ before working on any area listed here, and update it in the same commit as a ch
   (Azahar's `Azahar/shaders/`: specific to the GPU and driver; files an older build already put on Drive are put in Drive's trash by the game's next sync, only
   those paths; a game with nothing local and nothing but a cache on Drive keeps it until it is synced). Pulled
   settings reach the open screens as `settings://changed` only for the files the settings store had read (a file no
-  screen showed yet is read fresh when asked). Not yet: a game file going up reports its progress at each 8 MiB chunk (none inside a small multipart one); a game file's
+  screen showed yet is read fresh when asked), and only after the whole sync, saves included: settings pulled at the start
+  of a long «Sincronizza ora» reach the open screens when it ends. Not yet: a game file going up reports its progress at each 8 MiB chunk (none inside a small multipart one); a game file's
   resumable upload goes on after a restart (#332: its session is kept in `sync/state.json` as `uploads`, asked where it stands, resumed if the file is the same size and MD5 and the request the same; a session older than 6 days, a file changed, a 404 / 410 or any odd answer begins again; the X gives it up), but a big save or state file (a `Content::File` pushed by the `Syncer`) does not keep its session yet, only resumes within its call; the
   download compares the file's size plus 64 MiB with the room on the games folder's disk before it starts (`cloudDownloadNoRoom`, #331;
   a disk the system cannot read goes on unchecked, logged; the room is only measured once, not held while the file arrives); G04's `thumb` is always null; `games()` lists every app file

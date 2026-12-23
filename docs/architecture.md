@@ -533,7 +533,8 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          window.rs (the app's names for emudome_platform::create_window, and
                          `video.window` / `video.winsize` carried out: the mode at startup and on change,
                          the size only for an open game, `size_target` / `inner_size` pure and tested;
-                         «Free»'s size remembered at the window's close or a quit in
+                         «Free»'s size remembered at the first close or quit request of the run (not when
+                         maximized, minimized, fullscreen or under the smallest size: `size_to_store`) in
                          `local-settings/window.json`, logical px, taken back at startup fitted to the
                          monitor, `remembered_size`),
                          background_pause.rs (`general.bgpause`: the page's blur / focus through
@@ -1004,7 +1005,7 @@ before changing it, and keep it current in the same commit.
   (`emudome_core::audio::volume_gain`: 5 % about -52 dB, 80 % -4 dB), read by every callback from an atomic and ramped
   over one callback. The device is
   `audio.out` (the system's default, followed every 2 s, or a device by name: missing, the default plays until it
-  is back; the names come from `settings_runtime_options`, asked again every 3 s while the row is shown, since cpal
+  is back; the names come from `settings_runtime_options`, asked again every 3 s while the row is shown, on every platform (a failure toasted once), since cpal
   tells nothing when a device comes or goes: `useSettingRow.ts`). A ring that runs dry (a stall: a 3DS quick save takes ~0.25 s, #98;
   a pause; a game's start) fades out and stays silent until it holds the queue target again, then fades back in
   (`Resampler` in `app/src-tauri/src/audio.rs`). Off 1× `audio.ff` decides (`speed_audio.rs`, on the emulation thread,
