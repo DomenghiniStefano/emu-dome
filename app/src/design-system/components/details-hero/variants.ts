@@ -19,8 +19,10 @@ export const HeroForm = {
 } as const
 export type HeroForm = (typeof HeroForm)[keyof typeof HeroForm]
 
+// Never shrunk by a column that scrolls (the TV Library: a shelf made the page scroll and the head
+// fell to 108, cutting the cover and hiding the name).
 export const heroVariants = cva(
-  'relative isolate flex flex-col overflow-hidden bg-bg px-layout-margin pt-3 pb-6 font-sans text-ink touch:px-layout-margin-touch tv:px-layout-margin-tv tv:pt-layout-margin-y-tv tv:pb-(--d-hero-pb)',
+  'relative isolate flex shrink-0 flex-col overflow-hidden bg-bg px-layout-margin pt-3 pb-6 font-sans text-ink touch:px-layout-margin-touch tv:px-layout-margin-tv tv:pt-layout-margin-y-tv tv:pb-(--d-hero-pb)',
   {
     // cva does not merge: a property a form changes is written in each form, never in the base
     // (two classes of one variant and one property both apply, the stylesheet's order decides).
