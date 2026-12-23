@@ -48,7 +48,9 @@ crates/emudome-core      libretro host: LoadedCore (libloading), Session (emulat
                          again every 500 ms while it lasts (the device's duration is 1 s), a stop at once; pure,
                          unit-tested),
                          settings/ (settings engine: schema.rs types, catalog.rs the 187 entries,
-                         mod.rs levels / resolve / session, store.rs files,
+                         mod.rs levels / resolve / session, store.rs files (a synced file read again
+                         with other values than the store had, a Drive pull or a hand edit, records the
+                         keys that changed: `take_outside_changes`),
                          keys.rs the keys the Rust code reads, typed and checked against the catalogue when
                          compiled, and `Reader` (a value or the catalogue's default),
                          core_values.rs settings → core options, one table per core in core_values/<core>.rs;
@@ -530,14 +532,19 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          `screens_placements`), tuning.rs (developer / bench knobs from the environment),
                          window.rs (the app's names for emudome_platform::create_window, and
                          `video.window` / `video.winsize` carried out: the mode at startup and on change,
-                         the size only for an open game, `size_target` / `inner_size` pure and tested),
+                         the size only for an open game, `size_target` / `inner_size` pure and tested;
+                         «Free»'s size remembered at the window's close or a quit in
+                         `local-settings/window.json`, logical px, taken back at startup fitted to the
+                         monitor, `remembered_size`),
                          background_pause.rs (`general.bgpause`: the page's blur / focus through
-                         `window_focus`, Android's suspend / resume; pauses and resumes only its own pause),
+                         `window_focus`, Android's suspend / resume; pauses and resumes only its own pause:
+                         `set_paused` and the pause shortcut make the pause the user's),
                          startup.rs (`startup_game`, and `startup_last_game` for `general.start`; `game_arrived`:
                          a game that reaches the running app, `emu://open-game`),
                          video.rs (wgpu; `GpuService`, one per app, opened on `video.api`'s backend at
-                         startup (`GraphicsApi`; none there: wgpu's choice and `graphicsApiUnavailable`),
-                         owns instance / adapter / device for
+                         startup (`GraphicsApi`; none there: wgpu's choice and `graphicsApiUnavailable`;
+                         `api_in_use`, the backend its device runs on, answered by `video_graphics_api` for
+                         the row's «Automatica (Vulkan)»), owns instance / adapter / device for
                          the whole run: surfaces attach and detach on it, a 3DS game leases the device
                          (`VulkanLease`) and the device is never remade under it; every submit and present
                          holds its queue lock), gpu_interop.rs (the one module under wgpu: wgpu-hal / ash,
@@ -556,7 +563,9 @@ app/src-tauri            Tauri shell: lib.rs (wiring only: modules, `AppState`, 
                          `pad_mapping_*` commands queue (`pads::Pads::mapping`, run on this thread, 5 s wait,
                          `padMappingUnsupported` on Android, `controllersUnavailable` without the thread), nothing
                          playing or navigating while a setup runs), commands,
-                         settings.rs (settings commands, file locations, settings://changed; `settings_preset_plan` /
+                         settings.rs (settings commands, file locations, settings://changed, also for the
+                         settings a Drive sync pulled: `outside_changed` after the sync at start and
+                         «Sincronizza ora»; `settings_preset_plan` /
                          `settings_preset_apply`: the preset's changes for the confirmation, then written in one go),
                          effects.rs (screen effects: built-in .slangp presets from effects/, fx.* → renderer,
                          emu://effect-error), video.rs runs them through librashader (native path only)
@@ -995,7 +1004,8 @@ before changing it, and keep it current in the same commit.
   (`emudome_core::audio::volume_gain`: 5 % about -52 dB, 80 % -4 dB), read by every callback from an atomic and ramped
   over one callback. The device is
   `audio.out` (the system's default, followed every 2 s, or a device by name: missing, the default plays until it
-  is back; the names come from `settings_runtime_options`). A ring that runs dry (a stall: a 3DS quick save takes ~0.25 s, #98;
+  is back; the names come from `settings_runtime_options`, asked again every 3 s while the row is shown, since cpal
+  tells nothing when a device comes or goes: `useSettingRow.ts`). A ring that runs dry (a stall: a 3DS quick save takes ~0.25 s, #98;
   a pause; a game's start) fades out and stays silent until it holds the queue target again, then fades back in
   (`Resampler` in `app/src-tauri/src/audio.rs`). Off 1× `audio.ff` decides (`speed_audio.rs`, on the emulation thread,
   before the push): muted, resampled by the speed (pitch moves), or time-stretched (pitch kept); either way about
