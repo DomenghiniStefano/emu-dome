@@ -2055,6 +2055,72 @@ SCENARIOS["toolbar-hover-after-gba-1280x800"] = {
   steps: [{ move: [640, 300] }, { move: [640, 2] }],
 };
 
+// Ridisegno 25f, review: the desktop Menus (Menu.vue's reference, 4c574355) at interface zoom
+// 100 / 125 / 150 (`menuz-<where>-<zoom>`): the «…» brought in its scroll box, its Menu opened,
+// then the box scrolled 30 more. PROBE `window.__menuGap()`: the panel against its «…» before and
+// after that scroll (the same gap and side = it followed), inside the window, never parked at
+// -200%.
+const menuOpen = (sel, nth = 0) =>
+  `(() => { const t = [...document.querySelectorAll(${JSON.stringify(sel)})].filter(e => e.getClientRects().length)[${nth}]; if (!t) return false; let p = t.parentElement; while (p && !(/(auto|scroll)/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight)) p = p.parentElement; window.__menuBox = p; window.__menuTrigger = t; t.scrollIntoView({ block: 'center' }); t.click(); return true })()`;
+const menuMeasure = `(async () => { const m = () => { const t = window.__menuTrigger.getBoundingClientRect(); const c = document.querySelector('[role=menu]'); if (!c) return 'no menu'; const r = c.getBoundingClientRect(); const w = c.closest('[data-reka-popper-content-wrapper]'); const below = r.top >= t.bottom - 1; return { gap: Math.round(below ? r.top - t.bottom : t.top - r.bottom), side: below ? 'below' : 'above', dx: Math.round(r.right - t.right), inWin: r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1, parked: /-200%/.test(w?.style.transform ?? '') } }; await new Promise(r => setTimeout(r, 400)); const before = m(); const box = window.__menuBox; if (box) box.scrollTop += 30; else scrollBy(0, 30); await new Promise(r => setTimeout(r, 1000)); const after = m(); await new Promise(r => setTimeout(r, 2000)); const late = m(); window.__menuGap = () => JSON.stringify({ before, after, late, box: box?.dataset.slot ?? box?.tagName ?? 'window' }); return true })()`;
+const MENUZ = {
+  saves: { mock: { saves: true }, steps: [rail(1)], sel: "main [aria-haspopup=menu]" },
+  cloud: { mock: { cloud: "in" }, steps: [toCloud], sel: "main [aria-haspopup=menu]" },
+  // «Aggiungi giochi»: the library's first Menu (named by its words, no aria-label).
+  addgames: { steps: [], sel: "[aria-haspopup=menu]" },
+  cover: { steps: [], sel: "[data-game] [aria-haspopup=menu]", nth: 4 },
+  hero: {
+    steps: [`document.querySelector('[data-game] button').click()`],
+    sel: "main [aria-haspopup=menu]",
+  },
+  order: {
+    mock: { fullCatalog: true },
+    steps: [
+      toSettings,
+      openPage("screens"),
+      // At the console's level (the list is set per console), its list opened for editing.
+      `(() => { const h = document.querySelectorAll('[data-slot="ed-scope__hit"]')[1]; h?.click(); return !!h })()`,
+      `(() => { const b = [...document.querySelectorAll('[data-setting-key="screens.cycle"] button')].find(b => /^(Modifica l’elenco|Edit the list)/.test(b.textContent.trim())); b?.click(); return !!b })()`,
+    ],
+    // The list is edited in a Dialog: the «…» of its second line.
+    sel: "[role=dialog] [aria-haspopup=menu]",
+    nth: 1,
+  },
+};
+// The touch controls editor on the desktop (Settings › Controlli touch › its editor): «Altri
+// strumenti» of its toolbar (its «…», named «Altro»).
+MENUZ.touch = {
+  mock: { fullCatalog: true },
+  steps: [
+    toSettings,
+    openPage("touch"),
+    `(() => { const b = [...document.querySelectorAll('main button')].find(b => /^(Apri l’editor|Open the editor)/.test(b.textContent.trim())); b?.click(); return !!b })()`,
+    // «Scegli la console»: Game Boy Advance.
+    `(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find(b => b.textContent.trim() === 'Game Boy Advance'); b?.click(); return !!b })()`,
+  ],
+  sel: '[aria-haspopup=menu][aria-label="Altro"]',
+};
+// A Dialog at the TV density (review of 25f, `--d-dialog-room`): a saves slot's «…», a sheet in TV.
+SCENARIOS["dlg-tv-slot-1920"] = {
+  mock: { ...PCC_TV, saves: true },
+  steps: [nav("next"), pressMore(1)],
+  width: 1920,
+  height: 1080,
+};
+for (const [where, m] of Object.entries(MENUZ))
+  for (const zoom of ["100", "125", "150"])
+    SCENARIOS[`menuz-${where}-${zoom}`] = {
+      mock: { lang: "it", uiscale: zoom, ...m.mock },
+      steps: [
+        "new Promise((r) => setTimeout(r, 1200)).then(() => true)",
+        ...m.steps,
+        menuOpen(m.sel, m.nth ?? 0),
+        menuMeasure,
+      ],
+      width: 1280,
+      height: 800,
+    };
+
 for (const [name, s] of Object.entries(SCENARIOS)) {
   // A `*` stands for any text: `saves-*` takes every scenario starting with `saves-`,
   // `saves-*-dark-s` one theme and size of each.

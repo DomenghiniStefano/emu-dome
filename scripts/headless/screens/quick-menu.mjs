@@ -211,6 +211,35 @@ for (const game of ["gba", "nds"])
       width: 1920,
       height: 1080,
     };
+// Ridisegno 25f, review: the foot's ground in the three themes, scrolled to the end
+// (`qm-g09-nds-end-tv-<theme>`).
+for (const theme of ["dark", "black", "light"])
+  quickMenuScenarios[`qm-g09-nds-end-tv-${theme}`] = {
+    ...quickMenuScenarios["qm-g09-nds-end-tv"],
+    mock: { ...quickMenuScenarios["qm-g09-nds-end-tv"].mock, theme },
+  };
+// Ridisegno 25f, review: the sticky foot's ↓ in the desktop's forms, the centre one (home) and
+// the bottom one («Schermi e immagine»), in a short window: `qm-foot-desk-<form>`. The trail
+// (`window.__trail`) has each step's focus with `!` when its line ends under the foot.
+const footTrail = `(() => { const e = document.activeElement; const foot = document.querySelector('[data-slot="ed-qm__foot"]'); const line = e.closest('[data-nav-row]') ?? e; const under = foot && !foot.contains(e) && line.getBoundingClientRect().bottom > foot.getBoundingClientRect().top + 1; (window.__trail ??= []).push((e.getAttribute('aria-label') ?? e.textContent).trim().slice(0, 18) + (foot?.contains(e) ? '[foot]' : '') + (under ? '!' : '')); return true })()`;
+for (const [form, steps] of [
+  ["centre", []],
+  ["bottom", [page("^(Screens and picture|Schermi e immagine)")]],
+])
+  quickMenuScenarios[`qm-foot-desk-${form}`] = {
+    mock: { game: "nds", lang: "it", theme: "dark", ui: "desktop", pads: true },
+    steps: [
+      controllerMenu,
+      ...steps,
+      ...Array(18)
+        .fill([`(window.__emit('emu://nav', { action: 'down' }), true)`, footTrail])
+        .flat(),
+    ],
+    focus: true,
+    stepMs: 250,
+    width: 1280,
+    height: 600,
+  };
 quickMenuScenarios["qm-s23-gba-home-en-p780"] = {
   mock: { game: "gba", phone: true, frame: true, lang: "en", slots: "some", rewind: true },
   steps: [escape],

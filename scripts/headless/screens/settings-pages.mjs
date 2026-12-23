@@ -299,3 +299,21 @@ for (const size of ["p360", "l780"])
     s.focus = true;
     settingsPageScenarios[`setsheet-${size}-${theme}`] = s;
   }
+// Ridisegno 25f, review: the same list's sheet in TV (`setsheet-t1920-<theme>`), the Dialog at
+// the TV density.
+for (const theme of ["dark", "light", "black"]) {
+  const s = add(`sheet-t1920-${theme}`, "video", SIZES.t1920, "tv", theme);
+  delete settingsPageScenarios[`setfull-sheet-t1920-${theme}`];
+  // Opened as the controller does: its control focused, A.
+  s.steps = [
+    ...s.steps,
+    settle(800),
+    `(() => { document.documentElement.setAttribute('data-nav', ''); const c = document.querySelector('[data-setting-key="video.texf"] [role=combobox]'); c?.focus(); return !!c })()`,
+    pad("confirm"),
+    settle(600),
+    pad("down"),
+    pad("down"),
+  ];
+  s.focus = true;
+  settingsPageScenarios[`setsheet-t1920-${theme}`] = s;
+}
