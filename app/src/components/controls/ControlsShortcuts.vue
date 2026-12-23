@@ -28,7 +28,7 @@ import { useErrorSink } from '@/composables/useToasts'
 import { combosList, dsAlone, hotkeyName, keyName, posName, useCapture } from '@/lib/controls'
 import type { CaptureDevice } from '@/lib/controls'
 import { KEYBOARD_SHORTCUTS } from '@/lib/keyboard'
-import { GLOBAL } from '@/lib/settingsModel'
+import { GLOBAL, isShown } from '@/lib/settingsModel'
 import {
   BindingGroup,
   BindingHead,
@@ -73,6 +73,11 @@ async function load() {
 }
 
 const modEntry = computed(() => props.schema.entries.find(e => e.key === 'pad.mod'))
+/** `pad.lid`, shown only where the catalogue shows it (two-screen consoles, its phase). */
+const lidEntry = computed(() => {
+  const e = props.schema.entries.find(e => e.key === 'pad.lid')
+  return e && isShown(e, props.schema) ? e : undefined
+})
 /** «Mostra i tasti all'avvio del gioco»: the key table's switch, on the keyboard's tab. */
 const keyTableEntry = computed(() => props.schema.entries.find(e => e.key === 'pad.keytable'))
 /** «Mostra i tasti a schermo all'avvio del gioco» (#242): the input display's, beside it. */
@@ -159,6 +164,19 @@ useSettingsChanged(['pad.combos', 'pad.mod'], () => void load())
         :scoped="false"
         @set="v => settings.set('pad.mod', v)"
         @reset="settings.reset('pad.mod')"
+      />
+      <!-- Ridisegno 25f: «Chiudi e apri il coperchio» (DS, 3DS), a row of the Settings page
+           «Controller e tastiera» before the redesign, lost when the page became these tabs. -->
+      <SettingRowView
+        v-if="lidEntry"
+        :entry="lidEntry"
+        :row="globalRows['pad.lid']"
+        :schema="schema"
+        level="global"
+        :level-name="() => t('settingsUi.scope.global')"
+        :scoped="false"
+        @set="v => settings.set('pad.lid', v)"
+        @reset="settings.reset('pad.lid')"
       />
     </List>
     <div class="mt-3">
