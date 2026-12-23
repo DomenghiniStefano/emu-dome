@@ -57,8 +57,8 @@ impl Speed {
 }
 
 /// What closing the game saves besides the in-game save (`.sav`), which is written whatever this
-/// says: an automatic save only as `saves.autoexit` says, the game's quick slot only for «Salva e
-/// chiudi»; nothing else.
+/// says but for [`ExitSave::Nothing`]: an automatic save only as `saves.autoexit` says, the game's
+/// quick slot only for «Salva e chiudi»; nothing else.
 #[derive(
     Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize, ts_rs::TS,
 )]
@@ -74,6 +74,10 @@ pub enum ExitSave {
     /// No state at all, `saves.autoexit` on included: «Chiudi senza salvare». The next open
     /// resumes from the newest save there is.
     Skip,
+    /// Nothing at all, not the in-game save either, `saves.autoexit` on included: «Riprendere da
+    /// dove eri?» answered with «Torna alla libreria», before anything was played, so the files
+    /// stay as they were.
+    Nothing,
 }
 
 impl ExitSave {
@@ -81,7 +85,7 @@ impl ExitSave {
     pub fn writes_auto(self, autoexit: bool) -> bool {
         match self {
             ExitSave::Setting => autoexit,
-            ExitSave::QuickSlot | ExitSave::Skip => false,
+            ExitSave::QuickSlot | ExitSave::Skip | ExitSave::Nothing => false,
         }
     }
 }

@@ -6,6 +6,17 @@ import type { ConsoleId, Stats } from '@/emu'
 import type { ResumePoint } from './closeAsk'
 import type { StartProblem } from './launch'
 
+/** The answers of «Riprendere da dove eri?» (ResumeDialog). */
+export const ResumeAnswer = {
+  /** «Riprendi»: the newest save loads, then the game plays. */
+  Resume: 'resume',
+  /** «Parti dal salvataggio del gioco»: the game plays from its own save, nothing loads. */
+  GameSave: 'gameSave',
+  /** B or the ×, «Torna alla libreria»: the game closes writing nothing at all. */
+  Library: 'library',
+} as const
+export type ResumeAnswer = (typeof ResumeAnswer)[keyof typeof ResumeAnswer]
+
 /** E12: this long under 90 % of the target FPS at 1× → slow (the HUD's indicator, a Snackbar
  * with a lighter preset); this long back at speed → recovered, so the indicator does not blink. */
 export const SLOW_MS = 10_000
@@ -35,8 +46,8 @@ export const flow = reactive({
   /** «Riprendi» asked at start (`saves.resume` = ask, an auto quick save exists). */
   resumeAsk: false,
   /** G14: closing (the state the close writes: an automatic save, the quick slot or none; the
-   * in-game save). */
-  closing: null as null | { title: string; saved: 'auto' | 'quick' | null },
+   * in-game save, unless `nothing`: the files are left as they were). */
+  closing: null as null | { title: string; saved: 'auto' | 'quick' | 'nothing' | null },
   /** «Chiudere senza salvare?» (closeAsk.ts): `resume` = the auto quick save the next open
    * resumes from, which the text names. */
   closeAsk: null as null | { resume: ResumePoint },

@@ -875,6 +875,8 @@ impl<C: Core> EmuLoop<C> {
     /// for: closing and [`Command::Flush`] only.
     fn exit_writes(&self, exit: ExitSave) -> ExitWrites {
         let slot = match exit {
+            // Nothing was played: no file is touched, the in-game save included.
+            ExitSave::Nothing => return Ok(()),
             ExitSave::QuickSlot => Some(self.quick_slot),
             ExitSave::Setting | ExitSave::Skip => {
                 (exit.writes_auto(self.autosave_on_exit) && !self.stalled()).then(|| {
@@ -2045,6 +2047,34 @@ mod tests {
     }
 
     #[test]
+    fn closing_with_nothing_leaves_every_file_as_it_was_autoexit_on_included() {
+        // `saves.autoexit` is on in the rig: «Torna alla libreria» from the resume question beats it.
+        let mut r = rig("loop-exit-nothing");
+        r.frames(3);
+        r.cmd(Command::Flush(None));
+        assert_eq!(r.on_disk(&r.files.slot(AUTO_SLOT)), Some(3));
+        r.frames(4);
+        let before = folder(&r.files);
+        let (files, _dir) = stop_as(r, ExitSave::Nothing);
+        // The in-game save too: byte for byte what it was, no automatic save, no slot.
+        assert_eq!(folder(&files), before);
+        assert_eq!(
+            FakeCore::counter(&std::fs::read(&files.sram).unwrap()),
+            Some(3)
+        );
+    }
+
+    #[test]
+    fn closing_with_nothing_writes_no_file_where_there_was_none() {
+        let mut r = rig("loop-exit-nothing-none");
+        r.frames(5);
+        let (files, _dir) = stop_as(r, ExitSave::Nothing);
+        assert!(!files.sram.exists());
+        assert!(!files.slot(AUTO_SLOT).exists());
+        assert!(!files.thumb(AUTO_SLOT).exists());
+    }
+
+    #[test]
     fn a_plain_stop_follows_saves_autoexit() {
         let mut r = rig_with("loop-exit-setting-off", |opts, _| {
             opts.autosave_on_exit = false;
@@ -2079,6 +2109,8 @@ mod tests {
         assert!(!ExitSave::QuickSlot.writes_auto(false));
         assert!(!ExitSave::Skip.writes_auto(true));
         assert!(!ExitSave::Skip.writes_auto(false));
+        assert!(!ExitSave::Nothing.writes_auto(true));
+        assert!(!ExitSave::Nothing.writes_auto(false));
         assert_eq!(ExitSave::default(), ExitSave::Setting);
     }
 
@@ -2088,6 +2120,7 @@ mod tests {
             (ExitSave::Setting, "setting"),
             (ExitSave::QuickSlot, "quickSlot"),
             (ExitSave::Skip, "skip"),
+            (ExitSave::Nothing, "nothing"),
         ] {
             assert_eq!(serde_json::to_value(exit).unwrap(), word);
             assert_eq!(
