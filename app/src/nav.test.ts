@@ -687,6 +687,102 @@ describe('where a step lands', () => {
     expect(document.activeElement?.id).toBe('level')
     expect(box.scrollTop).toBe(200)
   })
+
+  /** Ridisegno 25f, the quick menu's foot: a column 300 tall that scrolls, a foot 100 tall at its
+   * bottom marked data-nav-sticky-foot, row 1 clear of it, row 2 scrolled under it (230 to 270). */
+  async function overFoot() {
+    part(
+      root => useNavScope(root, {}),
+      () => [
+        h('div', { id: 'box', style: 'overflow-y: auto' }, [
+          h('div', { id: 'row1', 'data-nav-row': '' }, [h('button', { id: 'one' })]),
+          h('div', { id: 'row2', 'data-nav-row': '' }, [h('button', { id: 'two' })]),
+          h('div', { id: 'foot', 'data-nav-sticky-foot': '', style: 'position: sticky' }, [
+            h('button', { id: 'close' }),
+          ]),
+        ]),
+      ],
+    )
+    await nextTick()
+    const el = (id: string) => document.getElementById(id)!
+    const at = (id: string, y: number, hh: number) => rects.set(el(id), new DOMRect(0, y, 200, hh))
+    at('box', 0, 300)
+    at('row1', 150, 40)
+    at('one', 154, 20)
+    at('row2', 230, 40)
+    at('two', 234, 20)
+    at('foot', 200, 100)
+    at('close', 220, 30)
+    const box = el('box')
+    Object.defineProperty(box, 'scrollHeight', { value: 900 })
+    Object.defineProperty(box, 'clientHeight', { value: 300 })
+    // Zoom 2: 100 on screen are 50 of the box's own pixels.
+    Object.defineProperty(el('foot'), 'offsetHeight', { value: 50 })
+    box.scrollTop = 100
+    el('one').focus()
+    return box
+  }
+
+  it('↓ reaches the row under a sticky foot before the foot, and brings it out', async () => {
+    const box = await overFoot()
+    dispatchNav('down')
+    expect(document.activeElement?.id).toBe('two')
+    // Row 2's end 70 under the foot's top: 35 of the box's own pixels.
+    expect(box.scrollTop).toBe(135)
+  })
+
+  it('↓ from the last row into the foot scrolls the rest out, to the end', async () => {
+    const box = await overFoot()
+    document.getElementById('two')!.focus()
+    rects.set(document.getElementById('row2')!, new DOMRect(0, 150, 200, 40))
+    rects.set(document.getElementById('two')!, new DOMRect(0, 154, 200, 20))
+    dispatchNav('down')
+    expect(document.activeElement?.id).toBe('close')
+    expect(box.scrollTop).toBe(900)
+  })
+})
+
+describe('a tall element (Ridisegno 25f)', () => {
+  /** A box 300 tall (zoom 2: 150 of its own pixels) that scrolls, `a` focused, `card` under it
+   * from `top` (on screen), `height` tall. */
+  async function tall(top: number, height: number) {
+    part(
+      root => useNavScope(root, {}),
+      () => [
+        h('div', { id: 'box', style: 'overflow-y: auto' }, [
+          h('button', { id: 'a' }),
+          h('button', { id: 'card' }),
+        ]),
+      ],
+    )
+    await nextTick()
+    const el = (id: string) => document.getElementById(id)!
+    rects.set(el('box'), new DOMRect(0, 60, 200, 300))
+    rects.set(el('a'), new DOMRect(0, 70, 200, 20))
+    rects.set(el('card'), new DOMRect(0, top, 200, height))
+    const box = el('box')
+    Object.defineProperty(box, 'scrollHeight', { value: 900 })
+    Object.defineProperty(box, 'clientHeight', { value: 150 })
+    box.scrollTop = 100
+    el('a').focus()
+    return box
+  }
+
+  it('↓ onto a card that fits the box brings its end in', async () => {
+    // Its end 20 past the box's, as `scrollIntoView` leaves it under a scroll padding.
+    const box = await tall(120, 260)
+    dispatchNav('down')
+    expect(document.activeElement?.id).toBe('card')
+    // 20 on screen, 10 of the box's own pixels.
+    expect(box.scrollTop).toBe(110)
+  })
+
+  it('↓ onto one taller than the box leaves it at its top', async () => {
+    const box = await tall(100, 320)
+    dispatchNav('down')
+    expect(document.activeElement?.id).toBe('card')
+    expect(box.scrollTop).toBe(100)
+  })
 })
 
 describe('a held direction (repeat)', () => {

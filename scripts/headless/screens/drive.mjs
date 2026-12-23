@@ -6,7 +6,12 @@ import path from "node:path";
 import { layoutEditorScenarios } from "./layout-editors.mjs";
 import { phoneShellScenarios } from "./phone-shell.mjs";
 import { quickMenuScenarios } from "./quick-menu.mjs";
-import { fullCatalog, settingsPageScenarios } from "./settings-pages.mjs";
+import {
+  fullCatalog,
+  openPage,
+  rail as toSettings,
+  settingsPageScenarios,
+} from "./settings-pages.mjs";
 import { storageScenarios } from "./storage.mjs";
 import { startFailedStep, touchScenarios } from "./touch.mjs";
 
@@ -20,8 +25,8 @@ fs.mkdirSync(outDir, { recursive: true });
 // The shell's rail is the first <nav> of the page (no class: it survives the migration).
 const rail = (n) =>
   `document.querySelector('nav').querySelectorAll('button')[${n}].click()`;
-// Settings › Salvataggi, by its category's text in English or Italian.
-const openSaves = `(() => { const b = [...document.querySelectorAll('main button')].find(b => /^\\s*(Saves|Salvataggi)/i.test(b.textContent)); b && b.click(); return !!b })()`;
+// Settings › Salvataggi: the SideNav's category, by its words in English or Italian (Ridisegno 25f).
+const openSaves = openPage("saves");
 
 // Library and shell (stream A of #62): every state in the three themes, at the smallest and the
 // largest window. A step is a script, `{ key }` (a trusted key press, so nav.ts shows its focus
@@ -175,28 +180,25 @@ const SCENARIOS = {
   saves: { mock: {}, steps: [rail(1)] },
   controls: { mock: {}, steps: [rail(2)] },
   cloud: { mock: {}, steps: [rail(3)] },
-  settings: { mock: {}, steps: [rail(4)] },
+  settings: { mock: {}, steps: [toSettings] },
   "settings-page": {
     mock: {},
-    steps: [
-      rail(4),
-      `(() => { const b = [...document.querySelectorAll('button')].find(b => /Appearance|General|Generale/i.test(b.textContent)); b && b.click(); return !!b })()`,
-    ],
+    steps: [toSettings, openPage("general")],
   },
-  "settings-light": { mock: { theme: "light" }, steps: [rail(4)] },
+  "settings-light": { mock: { theme: "light" }, steps: [toSettings] },
   // The game clock's rows (#102): «Shifted» with its sliders, «Fixed» with its date and time,
   // the date field opened by the keyboard (Enter), in light too, and at the small window. The
   // mock's fixed clock stops Vue's second handler of one event (its timestamp check), so a key
   // that two handlers share (Reka's left / right between segments) does not move here.
   "settings-rtc-offset": {
     mock: { rtc: "offset" },
-    steps: [rail(4), openSaves],
+    steps: [toSettings, openSaves],
   },
-  "settings-rtc-fixed": { mock: { rtc: "fixed" }, steps: [rail(4), openSaves] },
+  "settings-rtc-fixed": { mock: { rtc: "fixed" }, steps: [toSettings, openSaves] },
   "settings-rtc-fixed-open": {
     mock: { rtc: "fixed" },
     steps: [
-      rail(4),
+      toSettings,
       openSaves,
       `document.querySelector('[data-slot=date-time-field]').focus()`,
       { key: "Enter" },
@@ -206,14 +208,14 @@ const SCENARIOS = {
   "settings-rtc-fixed-open-light": {
     mock: { rtc: "fixed", theme: "light" },
     steps: [
-      rail(4),
+      toSettings,
       openSaves,
       `document.querySelector('[data-slot=date-time-field]').click()`,
     ],
   },
   "settings-rtc-fixed-small": {
     mock: { rtc: "fixed" },
-    steps: [rail(4), openSaves],
+    steps: [toSettings, openSaves],
     width: 1024,
     height: 640,
   },
@@ -374,6 +376,14 @@ const SAVES_STATES = {
     focus: true,
   },
   quick: { steps: [rail(1), pressMore()] },
+  // Ridisegno 25f: Slot 1's «…», a Menu (the Automatico slot's opens a Dialog), under its trigger.
+  "slot-menu": {
+    steps: [
+      `(window.addEventListener('unhandledrejection', (e) => (window.__rejected ??= []).push(String(e.reason?.stack ?? e.reason))), true)`,
+      rail(1),
+      pressMore(1),
+    ],
+  },
   "quick-delete": {
     // Slot 1: the Automatico slot (the first) cannot be deleted.
     steps: [rail(1), pressMore(1), press(T.delete)],
@@ -936,7 +946,7 @@ const SETTINGS_SCENES = {
 for (const scene of ["video-select-open", "scope-select-open", "a11y"])
   SCENARIOS[`set-${scene}-zoom110`] = {
     mock: { richSettings: true, textsize: 110 },
-    steps: [SETTINGS_HELPERS, rail(4), ...SETTINGS_SCENES[scene]],
+    steps: [SETTINGS_HELPERS, toSettings, ...SETTINGS_SCENES[scene]],
     width: 1280,
     height: 800,
     stepMs: 600,
@@ -947,7 +957,7 @@ for (const theme of ["dark", "black", "light"])
     for (const [scene, steps] of Object.entries(SETTINGS_SCENES))
       SCENARIOS[`set-${scene}-${theme}-${size}`] = {
         mock: { theme, richSettings: true },
-        steps: [SETTINGS_HELPERS, rail(4), ...steps],
+        steps: [SETTINGS_HELPERS, toSettings, ...steps],
         width,
         height,
         stepMs: 600,
@@ -1102,7 +1112,7 @@ for (const [name, s] of Object.entries(TV))
 // card names, then a fixed 150 % in the smallest, and the phone, which keeps its own density.
 const UISCALE = {
   library: { mock: {}, steps: [] },
-  settings: { mock: {}, steps: [rail(4)] },
+  settings: { mock: {}, steps: [toSettings] },
   details: {
     mock: {},
     steps: [`document.querySelector('[data-game] button').click()`],
@@ -2044,6 +2054,72 @@ SCENARIOS["toolbar-hover-after-gba-1280x800"] = {
   mock: tbMock("gba", { mode: "hover" }),
   steps: [{ move: [640, 300] }, { move: [640, 2] }],
 };
+
+// Ridisegno 25f, review: the desktop Menus (Menu.vue's reference, 4c574355) at interface zoom
+// 100 / 125 / 150 (`menuz-<where>-<zoom>`): the «…» brought in its scroll box, its Menu opened,
+// then the box scrolled 30 more. PROBE `window.__menuGap()`: the panel against its «…» before and
+// after that scroll (the same gap and side = it followed), inside the window, never parked at
+// -200%.
+const menuOpen = (sel, nth = 0) =>
+  `(() => { const t = [...document.querySelectorAll(${JSON.stringify(sel)})].filter(e => e.getClientRects().length)[${nth}]; if (!t) return false; let p = t.parentElement; while (p && !(/(auto|scroll)/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight)) p = p.parentElement; window.__menuBox = p; window.__menuTrigger = t; t.scrollIntoView({ block: 'center' }); t.click(); return true })()`;
+const menuMeasure = `(async () => { const m = () => { const t = window.__menuTrigger.getBoundingClientRect(); const c = document.querySelector('[role=menu]'); if (!c) return 'no menu'; const r = c.getBoundingClientRect(); const w = c.closest('[data-reka-popper-content-wrapper]'); const below = r.top >= t.bottom - 1; return { gap: Math.round(below ? r.top - t.bottom : t.top - r.bottom), side: below ? 'below' : 'above', dx: Math.round(r.right - t.right), inWin: r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1, parked: /-200%/.test(w?.style.transform ?? '') } }; await new Promise(r => setTimeout(r, 400)); const before = m(); const box = window.__menuBox; if (box) box.scrollTop += 30; else scrollBy(0, 30); await new Promise(r => setTimeout(r, 1000)); const after = m(); await new Promise(r => setTimeout(r, 2000)); const late = m(); window.__menuGap = () => JSON.stringify({ before, after, late, box: box?.dataset.slot ?? box?.tagName ?? 'window' }); return true })()`;
+const MENUZ = {
+  saves: { mock: { saves: true }, steps: [rail(1)], sel: "main [aria-haspopup=menu]" },
+  cloud: { mock: { cloud: "in" }, steps: [toCloud], sel: "main [aria-haspopup=menu]" },
+  // «Aggiungi giochi»: the library's first Menu (named by its words, no aria-label).
+  addgames: { steps: [], sel: "[aria-haspopup=menu]" },
+  cover: { steps: [], sel: "[data-game] [aria-haspopup=menu]", nth: 4 },
+  hero: {
+    steps: [`document.querySelector('[data-game] button').click()`],
+    sel: "main [aria-haspopup=menu]",
+  },
+  order: {
+    mock: { fullCatalog: true },
+    steps: [
+      toSettings,
+      openPage("screens"),
+      // At the console's level (the list is set per console), its list opened for editing.
+      `(() => { const h = document.querySelectorAll('[data-slot="ed-scope__hit"]')[1]; h?.click(); return !!h })()`,
+      `(() => { const b = [...document.querySelectorAll('[data-setting-key="screens.cycle"] button')].find(b => /^(Modifica l’elenco|Edit the list)/.test(b.textContent.trim())); b?.click(); return !!b })()`,
+    ],
+    // The list is edited in a Dialog: the «…» of its second line.
+    sel: "[role=dialog] [aria-haspopup=menu]",
+    nth: 1,
+  },
+};
+// The touch controls editor on the desktop (Settings › Controlli touch › its editor): «Altri
+// strumenti» of its toolbar (its «…», named «Altro»).
+MENUZ.touch = {
+  mock: { fullCatalog: true },
+  steps: [
+    toSettings,
+    openPage("touch"),
+    `(() => { const b = [...document.querySelectorAll('main button')].find(b => /^(Apri l’editor|Open the editor)/.test(b.textContent.trim())); b?.click(); return !!b })()`,
+    // «Scegli la console»: Game Boy Advance.
+    `(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find(b => b.textContent.trim() === 'Game Boy Advance'); b?.click(); return !!b })()`,
+  ],
+  sel: '[aria-haspopup=menu][aria-label="Altro"]',
+};
+// A Dialog at the TV density (review of 25f, `--d-dialog-room`): a saves slot's «…», a sheet in TV.
+SCENARIOS["dlg-tv-slot-1920"] = {
+  mock: { ...PCC_TV, saves: true },
+  steps: [nav("next"), pressMore(1)],
+  width: 1920,
+  height: 1080,
+};
+for (const [where, m] of Object.entries(MENUZ))
+  for (const zoom of ["100", "125", "150"])
+    SCENARIOS[`menuz-${where}-${zoom}`] = {
+      mock: { lang: "it", uiscale: zoom, ...m.mock },
+      steps: [
+        "new Promise((r) => setTimeout(r, 1200)).then(() => true)",
+        ...m.steps,
+        menuOpen(m.sel, m.nth ?? 0),
+        menuMeasure,
+      ],
+      width: 1280,
+      height: 800,
+    };
 
 for (const [name, s] of Object.entries(SCENARIOS)) {
   // A `*` stands for any text: `saves-*` takes every scenario starting with `saves-`,

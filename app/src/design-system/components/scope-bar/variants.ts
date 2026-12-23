@@ -8,7 +8,9 @@ export const SCOPE =
 
 // The label and the «Solo le modificate» filter on one line; on the phone they come apart: the
 // label above the levels, the filter at the bottom with its switch at the right edge.
-export const SCOPE_TOP = 'flex items-center justify-between gap-4 touch:contents'
+// Ridisegno 25f: room on the right for the filter's focus ring, which a page column with no
+// scrollbar would cut at its edge.
+export const SCOPE_TOP = 'flex items-center justify-between gap-4 pr-(--d-ring-room) touch:contents'
 export const SCOPE_LABEL =
   'm-0 text-(length:--d-label-fs) leading-(--d-label-lh) font-medium touch:-order-1 touch:text-(length:--d-caption-fs) touch:leading-(--d-caption-lh) touch:font-normal touch:text-ink-muted'
 export const SCOPE_FILTER =

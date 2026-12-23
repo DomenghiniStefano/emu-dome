@@ -123,6 +123,19 @@ function placeItems() {
 }
 
 describe('Menu on the desktop', () => {
+  // Ridisegno 25f: the panel opened unplaced (Reka's `translate(0, -200%)`, above the window): the
+  // «…» given as Floating UI's anchor only on opening never got past Reka's MenuContent.
+  it('opens placed at its «…»', async () => {
+    const { open } = await screen()
+    open.value = true
+    await settle()
+    await vi.waitFor(() => {
+      const wrapper = document.querySelector<HTMLElement>('[data-reka-popper-content-wrapper]')
+      expect(wrapper).not.toBeNull()
+      expect(wrapper!.style.transform).not.toContain('-200%')
+    })
+  })
+
   it('opens on A with the cursor on the first item; the «…» stays lit; A chooses and the focus goes back', async () => {
     const { open, chosen, trigger } = await screen()
     expect(trigger.getAttribute('aria-haspopup')).toBe('menu')

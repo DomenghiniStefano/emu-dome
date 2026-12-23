@@ -3281,6 +3281,7 @@
       "showLibrary": "Show",
       "readNews": "Read",
       "audioSettings": "Choose the output",
+      "audioLatency": "Open audio settings",
       "videoSettings": "Settings"
     },
     "kind": {
@@ -3320,7 +3321,8 @@
       "problem": {
         "audio": {
           "title": "No audio",
-          "text": "No audio output found. Plug in headphones or choose another one."
+          "text": "No audio output found. Plug in headphones or choose another one.",
+          "textPhone": "No audio output found. Plug in headphones or check the audio settings."
         },
         "video": {
           "title": "A problem with the video",

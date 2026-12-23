@@ -109,10 +109,11 @@ export const DIALOG_FILE = `${DIALOG_TEXT} wrap-anywhere`
 export const DIALOG_THUMB = 'aspect-4/5 w-(--d-ctl) flex-none overflow-hidden rounded-xs shadow-sm'
 /** The ×: desktop only, pulled into the padding's corner. */
 export const DIALOG_CLOSE = '-mr-1 touch:hidden tv:hidden'
-/** The body scrolls; it keeps room for the focus ring of what is at its edges. In the phone's
+/** The body scrolls; it keeps room for the focus ring of what is at its edges, at its sides that of
+ * a choice row too, which hangs out of the column (`--d-dialog-room`, Ridisegno 25f). In the phone's
  * landscape window it grows to its content instead: the scroller around the head scrolls it. */
 export const dialogBodyVariants = cva(
-  '-m-(--d-ring-room) flex min-h-0 flex-col gap-(--d-gap-lg) overflow-auto p-(--d-ring-room)',
+  '-mx-(--d-dialog-room) -my-(--d-ring-room) flex min-h-0 flex-col gap-(--d-gap-lg) overflow-auto px-(--d-dialog-room) py-(--d-ring-room)',
   {
     variants: {
       landscape: { true: 'touch:shrink-0 touch:overflow-visible', false: '' },
@@ -128,7 +129,7 @@ export const dialogBodyVariants = cva(
 export const dialogScrollVariants = cva('contents', {
   variants: {
     landscape: {
-      true: 'touch:-m-(--d-ring-room) touch:flex touch:min-h-0 touch:flex-col touch:gap-(--d-gap-lg) touch:overflow-x-hidden touch:overflow-y-auto touch:overscroll-contain touch:p-(--d-ring-room) touch:touch-pan-y',
+      true: 'touch:-mx-(--d-dialog-room) touch:-my-(--d-ring-room) touch:flex touch:min-h-0 touch:flex-col touch:gap-(--d-gap-lg) touch:overflow-x-hidden touch:overflow-y-auto touch:overscroll-contain touch:px-(--d-dialog-room) touch:py-(--d-ring-room) touch:touch-pan-y',
       false: '',
     },
   },

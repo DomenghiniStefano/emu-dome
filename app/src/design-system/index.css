@@ -104,6 +104,9 @@
 @custom-variant seg-opts (& [data-slot='ed-seg__opt']);
 @custom-variant qm-actions (& > [data-slot='ed-qm__actions']);
 @custom-variant in-qm-foot ([data-slot='ed-qm__foot'] &);
+/* Ridisegno 25f: `qm-foot:` the quick menu's foot right inside (TV's side panel carries its ground
+   down to the panel's end). */
+@custom-variant qm-foot (& > [data-slot='ed-qm__foot']);
 
 /* Ridisegno 09: the games' components (game-cover/, cover-tile/, game-row/, continue-card/,
    details-hero/). A cover tile's open button is a sibling of its cover, a game row's and a continue

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SettingEntry, SettingKind } from '@/emu'
-import { MAX_IN_PLACE, stepOption, toggled, tvStep } from './tvStep'
+import { MAX_IN_PLACE, stepOption, stepsInPlace, toggled, tvStep } from './tvStep'
 
 // The bridge reads Tauri's globals when it loads; these functions never call it.
 vi.mock('@/emu', () => ({ emu: {} }))
@@ -87,5 +87,31 @@ describe('stepOption', () => {
   it('toggled', () => {
     expect(toggled(true)).toBe(false)
     expect(toggled(null)).toBe(true)
+  })
+})
+
+describe('stepsInPlace', () => {
+  const styled = (style: 'segments' | 'cards'): SettingKind => ({
+    type: 'choice',
+    style,
+    options: ['a', 'b', 'c'],
+    moreAtRuntime: false,
+  })
+  it('a switch, a slider, the colours, segments and a short list change with ◀ ▶', () => {
+    expect(stepsInPlace(entry({ type: 'toggle' }))).toBe(true)
+    expect(
+      stepsInPlace(entry({ type: 'slider', min: 0, max: 100, step: 5, unit: 'percent' })),
+    ).toBe(true)
+    expect(stepsInPlace(entry({ type: 'colour', swatches: ['#fff'] }))).toBe(true)
+    expect(stepsInPlace(entry(styled('segments')))).toBe(true)
+    expect(stepsInPlace(entry(list(3)))).toBe(true)
+  })
+  it('choice cards, presets, buttons, files and long lists only move', () => {
+    expect(stepsInPlace(entry(styled('cards')))).toBe(false)
+    expect(stepsInPlace(entry({ type: 'apply', options: ['a'] }))).toBe(false)
+    expect(stepsInPlace(entry({ type: 'action', style: 'button' }))).toBe(false)
+    expect(stepsInPlace(entry({ type: 'file' }))).toBe(false)
+    expect(stepsInPlace(entry(list(MAX_IN_PLACE + 1)))).toBe(false)
+    expect(stepsInPlace(entry(list(3, true)))).toBe(false)
   })
 })
