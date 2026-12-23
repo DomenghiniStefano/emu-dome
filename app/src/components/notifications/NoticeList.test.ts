@@ -9,6 +9,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { i18n } from '@/i18n'
 import type { Notification } from '@/emu'
 import { useNavHarness } from '@/design-system/components/navHarness'
+import { Popover } from '@/design-system/components/popover'
 import NoticeList from './NoticeList.vue'
 import { NoticeTone, type NoticeFilter } from './notifications'
 import type { useNoticeRows } from './useNoticeRows'
@@ -217,5 +218,68 @@ describe('NoticeList', () => {
     const { w } = mountList([1])
     expect(w.find('section').attributes('aria-label')).toBe('Today')
     w.unmount()
+  })
+})
+
+// #470: in the desktop Popover (as the bell opens it), «Elimina tutte»'s question takes the focus
+// over the panel: the panel stays; confirmed, the list empties and the focus goes to the filters;
+// cancelled, back on «Delete all».
+describe('NoticeList in the bell’s Popover', () => {
+  async function inPopover(ids: number[]) {
+    const made = fakeRows(ids)
+    const open = ref(true)
+    const w = mount(
+      {
+        components: { NoticeList, Popover },
+        setup: () => ({ ...made, open }),
+        template:
+          '<Popover v-model:open="open" title="Notifiche"><template #trigger><button>Bell</button></template><NoticeList :rows="rows" /></Popover>',
+      },
+      { global: { plugins: [i18n] }, attachTo: document.body },
+    )
+    for (let i = 0; i < 6; i++) await nextTick()
+    const focused: string[] = []
+    const log = (e: FocusEvent) =>
+      focused.push((e.target as HTMLElement).textContent?.trim().slice(0, 20) ?? '')
+    document.addEventListener('focusin', log)
+    const done = () => {
+      document.removeEventListener('focusin', log)
+      w.unmount()
+    }
+    return { ...made, open, focused, done }
+  }
+  const press = async (text: string, at: 'first' | 'last' = 'first') => {
+    const all = [...document.querySelectorAll<HTMLElement>('button')].filter(
+      b => b.textContent?.trim() === text,
+    )
+    const b = at === 'first' ? all[0] : all.at(-1)
+    b?.focus()
+    b?.click()
+    await flushPromises()
+    for (let i = 0; i < 6; i++) await nextTick()
+  }
+
+  it('confirmed: the panel stays, the list empties, the focus goes to the filters', async () => {
+    const { open, clearAll, focused, done } = await inPopover([1, 2])
+    await press('Delete all')
+    expect(document.querySelector('[role=alertdialog]')).not.toBeNull()
+    expect(focused).toContain('Cancel')
+    expect(open.value).toBe(true)
+    await press('Delete all', 'last')
+    expect(clearAll).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('[role=alertdialog]')).toBeNull()
+    expect(open.value).toBe(true)
+    expect(document.activeElement?.closest('[data-slot="ed-seg"]')).not.toBeNull()
+    done()
+  })
+
+  it('cancelled: the panel stays and «Delete all» has the focus again', async () => {
+    const { open, clearAll, focused, done } = await inPopover([1])
+    await press('Delete all')
+    await press('Cancel', 'last')
+    expect(clearAll).not.toHaveBeenCalled()
+    expect(open.value).toBe(true)
+    expect(focused.at(-1)).toBe('Delete all')
+    done()
   })
 })
