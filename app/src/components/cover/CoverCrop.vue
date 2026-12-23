@@ -1,11 +1,11 @@
 <script setup lang="ts">
-// «Adatta la copertina» (Trello #85; Screens r03 L12): the image in the library's 2:3 frame as the
+// «Adatta la copertina» (Trello #85; Screens r03 L12): the image in the library's 4:5 frame as the
 // cover will be, by default whole with the spare space filled by the same image enlarged, blurred
 // and dimmed; «Intera / Riempi», the zoom, and the image moved by dragging it. No title on the
 // cover. Its own Dialog (fit on the desktop, the sheet on the phone): «Indietro» and «Usa questa
 // copertina». For a screenshot and for the user's own image, from CoverPicker or alone
 // (CoverCropDialog, the game's screenshot toast). The state and the keys are useCoverCrop's, the
-// geometry coverCrop.ts's; Rust makes the 600 × 900 cover from the view.
+// geometry coverCrop.ts's; Rust makes the 720 × 900 cover from the view.
 // Controller: the frame's own nav scope inside the dialog's: the d-pad moves the image, L1 / R1
 // zoom, X switches the mode, A uses the cover (on a button, presses it); B, Esc, the × and
 // «Indietro» go back (`back`). A press on the scrim does nothing (the Dialog's `overGame`: no
@@ -111,7 +111,7 @@ const imageStyle = computed(() =>
         role="img"
         :aria-label="t('library.cover.crop.frame')"
         data-nav-initial
-        class="relative aspect-2/3 w-full cursor-grab touch-none overflow-hidden rounded-sm bg-letterbox select-none active:cursor-grabbing"
+        class="relative aspect-4/5 w-full cursor-grab touch-none overflow-hidden rounded-sm bg-letterbox select-none active:cursor-grabbing"
         @pointerdown="crop.pointerDown"
         @pointermove="crop.pointerMove"
         @pointerup="crop.pointerUp"

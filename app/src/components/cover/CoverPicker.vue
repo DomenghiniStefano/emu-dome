@@ -4,7 +4,7 @@
 // (when it has one), each of this game's screenshots, and «Scegli un'immagine…» (the native
 // picker). «Usa questa copertina»: generated and icon apply at once and close, the image shown is
 // kept, a screenshot or a picked image goes on to «Adatta la copertina» (CoverCrop, its own
-// Dialog; cancelling the picker keeps the choice open). Rust makes the 600 × 900 cover.
+// Dialog; cancelling the picker keeps the choice open). Rust makes the 720 × 900 cover.
 // Every safe exit (B, Esc, the ×, «Annulla») closes from the choice and goes back to it from
 // «Adatta la copertina» (for a screenshot or an image alike). A press on the scrim does nothing
 // (the Dialog's `overGame`, so Esc is this view's `useEscapeBack`): a stray tap never loses the
