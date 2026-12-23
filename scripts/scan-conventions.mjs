@@ -250,6 +250,10 @@ export const LEGACY_FREE = new Map([
   ["components/search/", "the search everywhere, on CommandPalette (Trello «Ridisegno 27»)"],
   ["components/notifications/", "the notification centre and the arriving ones (Trello «Ridisegno 27»)"],
   ["components/updates/", "«Aggiornamento pronto», X06 (Trello «Ridisegno 27»)"],
+  // Ridisegno 25f: the whole Settings folder (the file-by-file entries of 24 and 20 above are inside it)
+  // and «Informazioni» (licences, Novità).
+  ["components/settings/", "Settings, every page and row (Trello «Ridisegno 25»)"],
+  ["components/about/", "«Informazioni»: licences and Novità (Trello «Ridisegno 25»)"],
 ]);
 // The one file of a legacy-free folder that names the old design system on purpose: the interface's
 // Tailwind entry imports the old design system's after the new one's tokens.

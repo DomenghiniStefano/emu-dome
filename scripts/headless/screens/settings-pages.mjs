@@ -77,19 +77,23 @@ const SIZES = {
 
 /** Ridisegno 24: a category by its Italian name, in the SideNav (desk, TV) or the phone's list
  * (a page with no row on a device, `touch` on the desk, is not there: the step fails). */
-const it = JSON.parse(
-  fs.readFileSync(path.join(root, "app/src/i18n/it.json"), "utf8"),
+// Ridisegno 25f: by its words in Italian or English (the scenarios of drive.mjs and phone-shell.mjs
+// run in either language), exported for them.
+const messages = ["it", "en"].map((lang) =>
+  JSON.parse(fs.readFileSync(path.join(root, `app/src/i18n/${lang}.json`), "utf8")),
 );
-const pageName = (page) =>
-  page === "space"
-    ? it.storage.page.title
-    : page === "overview"
-      ? it.settingsUi.overview.name
-      : it.settings.pages[page].name;
-const openPage = (page) =>
-  `(() => { const b = [...document.querySelectorAll('[data-slot="ed-sidenav__item"], main [data-slot="ed-item"]')].find(b => b.textContent.trim().startsWith(${JSON.stringify(pageName(page))})); b && b.click(); return !!b })()`;
+const pageNames = (page) =>
+  messages.map((m) =>
+    page === "space"
+      ? m.storage.page.title
+      : page === "overview"
+        ? m.settingsUi.overview.name
+        : m.settings.pages[page].name,
+  );
+export const openPage = (page) =>
+  `(() => { const names = ${JSON.stringify(pageNames(page))}; const b = [...document.querySelectorAll('[data-slot="ed-sidenav__item"], main [data-slot="ed-item"]')].find(b => names.some(n => b.textContent.trim().startsWith(n))); b && b.click(); return !!b })()`;
 // The shell's Navigation item «Impostazioni» (its words or its name), at every density.
-const rail = `(() => { const b = [...document.querySelectorAll('nav button, nav a, [role=tab]')].find(b => !b.closest('main') && (b.textContent.trim() === 'Impostazioni' || b.getAttribute('aria-label') === 'Impostazioni')); b && b.click(); return !!b })()`;
+export const rail = `(() => { const names = ['Impostazioni', 'Settings']; const b = [...document.querySelectorAll('nav button, nav a, [role=tab]')].find(b => !b.closest('main') && (names.includes(b.textContent.trim()) || names.includes(b.getAttribute('aria-label')))); b && b.click(); return !!b })()`;
 
 const toTv = `(() => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Passa alla modalità TV')); b && b.click(); return !!b })()`;
 

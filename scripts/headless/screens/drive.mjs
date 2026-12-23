@@ -6,7 +6,12 @@ import path from "node:path";
 import { layoutEditorScenarios } from "./layout-editors.mjs";
 import { phoneShellScenarios } from "./phone-shell.mjs";
 import { quickMenuScenarios } from "./quick-menu.mjs";
-import { fullCatalog, settingsPageScenarios } from "./settings-pages.mjs";
+import {
+  fullCatalog,
+  openPage,
+  rail as toSettings,
+  settingsPageScenarios,
+} from "./settings-pages.mjs";
 import { storageScenarios } from "./storage.mjs";
 import { startFailedStep, touchScenarios } from "./touch.mjs";
 
@@ -20,8 +25,8 @@ fs.mkdirSync(outDir, { recursive: true });
 // The shell's rail is the first <nav> of the page (no class: it survives the migration).
 const rail = (n) =>
   `document.querySelector('nav').querySelectorAll('button')[${n}].click()`;
-// Settings › Salvataggi, by its category's text in English or Italian.
-const openSaves = `(() => { const b = [...document.querySelectorAll('main button')].find(b => /^\\s*(Saves|Salvataggi)/i.test(b.textContent)); b && b.click(); return !!b })()`;
+// Settings › Salvataggi: the SideNav's category, by its words in English or Italian (Ridisegno 25f).
+const openSaves = openPage("saves");
 
 // Library and shell (stream A of #62): every state in the three themes, at the smallest and the
 // largest window. A step is a script, `{ key }` (a trusted key press, so nav.ts shows its focus
@@ -175,28 +180,25 @@ const SCENARIOS = {
   saves: { mock: {}, steps: [rail(1)] },
   controls: { mock: {}, steps: [rail(2)] },
   cloud: { mock: {}, steps: [rail(3)] },
-  settings: { mock: {}, steps: [rail(4)] },
+  settings: { mock: {}, steps: [toSettings] },
   "settings-page": {
     mock: {},
-    steps: [
-      rail(4),
-      `(() => { const b = [...document.querySelectorAll('button')].find(b => /Appearance|General|Generale/i.test(b.textContent)); b && b.click(); return !!b })()`,
-    ],
+    steps: [toSettings, openPage("general")],
   },
-  "settings-light": { mock: { theme: "light" }, steps: [rail(4)] },
+  "settings-light": { mock: { theme: "light" }, steps: [toSettings] },
   // The game clock's rows (#102): «Shifted» with its sliders, «Fixed» with its date and time,
   // the date field opened by the keyboard (Enter), in light too, and at the small window. The
   // mock's fixed clock stops Vue's second handler of one event (its timestamp check), so a key
   // that two handlers share (Reka's left / right between segments) does not move here.
   "settings-rtc-offset": {
     mock: { rtc: "offset" },
-    steps: [rail(4), openSaves],
+    steps: [toSettings, openSaves],
   },
-  "settings-rtc-fixed": { mock: { rtc: "fixed" }, steps: [rail(4), openSaves] },
+  "settings-rtc-fixed": { mock: { rtc: "fixed" }, steps: [toSettings, openSaves] },
   "settings-rtc-fixed-open": {
     mock: { rtc: "fixed" },
     steps: [
-      rail(4),
+      toSettings,
       openSaves,
       `document.querySelector('[data-slot=date-time-field]').focus()`,
       { key: "Enter" },
@@ -206,14 +208,14 @@ const SCENARIOS = {
   "settings-rtc-fixed-open-light": {
     mock: { rtc: "fixed", theme: "light" },
     steps: [
-      rail(4),
+      toSettings,
       openSaves,
       `document.querySelector('[data-slot=date-time-field]').click()`,
     ],
   },
   "settings-rtc-fixed-small": {
     mock: { rtc: "fixed" },
-    steps: [rail(4), openSaves],
+    steps: [toSettings, openSaves],
     width: 1024,
     height: 640,
   },
@@ -936,7 +938,7 @@ const SETTINGS_SCENES = {
 for (const scene of ["video-select-open", "scope-select-open", "a11y"])
   SCENARIOS[`set-${scene}-zoom110`] = {
     mock: { richSettings: true, textsize: 110 },
-    steps: [SETTINGS_HELPERS, rail(4), ...SETTINGS_SCENES[scene]],
+    steps: [SETTINGS_HELPERS, toSettings, ...SETTINGS_SCENES[scene]],
     width: 1280,
     height: 800,
     stepMs: 600,
@@ -947,7 +949,7 @@ for (const theme of ["dark", "black", "light"])
     for (const [scene, steps] of Object.entries(SETTINGS_SCENES))
       SCENARIOS[`set-${scene}-${theme}-${size}`] = {
         mock: { theme, richSettings: true },
-        steps: [SETTINGS_HELPERS, rail(4), ...steps],
+        steps: [SETTINGS_HELPERS, toSettings, ...steps],
         width,
         height,
         stepMs: 600,
@@ -1102,7 +1104,7 @@ for (const [name, s] of Object.entries(TV))
 // card names, then a fixed 150 % in the smallest, and the phone, which keeps its own density.
 const UISCALE = {
   library: { mock: {}, steps: [] },
-  settings: { mock: {}, steps: [rail(4)] },
+  settings: { mock: {}, steps: [toSettings] },
   details: {
     mock: {},
     steps: [`document.querySelector('[data-game] button').click()`],
