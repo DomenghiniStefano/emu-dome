@@ -817,7 +817,9 @@ struct GameTexture {
 /// `video.api`: the graphics API the GPU is opened on (a restart row: read when the app starts).
 /// A 3DS game renders on the GPU only on Vulkan: on another API it runs in software, as on a
 /// system with no Vulkan (`GpuService::vulkan_lease`, `hwRenderFallback`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, ts_rs::TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export_to = "app/")]
 pub enum GraphicsApi {
     #[default]
     Auto,
@@ -843,6 +845,17 @@ impl GraphicsApi {
             GraphicsApi::Vulkan => "vulkan",
             GraphicsApi::D3d12 => "d3d12",
             GraphicsApi::OpenGl => "opengl",
+        }
+    }
+
+    /// The option naming the backend a device runs on; `None` for one the setting does not
+    /// offer (Metal, a browser's WebGPU, no GPU).
+    pub fn of_backend(backend: wgpu::Backend) -> Option<Self> {
+        match backend {
+            wgpu::Backend::Vulkan => Some(GraphicsApi::Vulkan),
+            wgpu::Backend::Dx12 => Some(GraphicsApi::D3d12),
+            wgpu::Backend::Gl => Some(GraphicsApi::OpenGl),
+            wgpu::Backend::Noop | wgpu::Backend::Metal | wgpu::Backend::BrowserWebGpu => None,
         }
     }
 
@@ -942,6 +955,15 @@ impl GpuService {
             games: AtomicUsize::new(0),
         });
         (service, problem)
+    }
+
+    /// The graphics API the GPU device runs on; `None` before a device is made (the webview
+    /// path before a game renders on the GPU) or on a backend `video.api` does not offer.
+    /// Never waits: `None` while the device is being made (`vulkan_lease` holds the lock then),
+    /// since the command asking runs on the interface thread.
+    pub fn api_in_use(&self) -> Option<GraphicsApi> {
+        let slot = self.device.try_lock()?;
+        GraphicsApi::of_backend(slot.as_ref()?.adapter.get_info().backend)
     }
 
     /// The device on `adapter`: on Vulkan, opened with what a 3DS core renders with
@@ -1836,9 +1858,19 @@ mod tests {
         ] {
             let api = GraphicsApi::from_id(id);
             assert_eq!(api.id(), id);
+            assert_eq!(serde_json::to_value(api).unwrap(), id, "the generated type");
             assert_eq!(api.backends(), backends, "{id}");
         }
         assert_eq!(GraphicsApi::from_id("metal"), GraphicsApi::Auto);
+        // The backend a device runs on, back to the option that names it.
+        for (backend, api) in [
+            (wgpu::Backend::Vulkan, Some(GraphicsApi::Vulkan)),
+            (wgpu::Backend::Dx12, Some(GraphicsApi::D3d12)),
+            (wgpu::Backend::Gl, Some(GraphicsApi::OpenGl)),
+            (wgpu::Backend::Metal, None),
+        ] {
+            assert_eq!(GraphicsApi::of_backend(backend), api, "{backend:?}");
+        }
     }
     use emudome_core::screens::{
         compose, Area, Arrangement, Inset, Layout, Rect, Rotation, Scale, ScreenId, Split,

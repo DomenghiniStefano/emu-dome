@@ -449,6 +449,8 @@ pub struct WindowRoom {
     /// The monitor's scale factor (physical pixels per logical one).
     pub scale: f64,
     pub maximized: bool,
+    /// Minimized (its inside may then read 0 x 0).
+    pub minimized: bool,
     /// In the system's fullscreen (`video.window`, or F11).
     pub fullscreen: bool,
 }

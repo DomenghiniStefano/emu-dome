@@ -3446,3 +3446,45 @@ fn the_input_display_is_off_by_default_and_both_its_values_stay_on_this_device()
         (Some(Value::Bool(true)), Level::Global)
     );
 }
+
+#[test]
+fn a_file_changed_behind_the_store_tells_which_settings_changed_once() {
+    let dir = TestDir::new("outside-changes");
+    dir.write("synced/global.json", r#"{ "video.fps": true }"#);
+    let mut s = settings(&dir);
+    assert_eq!(
+        value_of(&mut s, "video.fps", &Scope::Global),
+        (Some(Value::Bool(true)), Level::Global)
+    );
+    // Nothing changed yet.
+    assert!(s.take_outside_changes().is_empty());
+    // A Drive pull: one setting changed, an unknown key and the change records are not settings.
+    dir.write(
+        "synced/global.json",
+        r#"{ "video.fps": false, "nope.key": 1, "$changed": { "video.fps": 5 } }"#,
+    );
+    // A file never read (no screen shows it) is not looked at.
+    dir.write(
+        &format!("synced/game/{}.json", game().file_stem()),
+        r#"{ "video.filter": "sharp" }"#,
+    );
+    assert_eq!(
+        s.take_outside_changes(),
+        vec![(Level::Global, vec!["video.fps"])]
+    );
+    assert!(s.take_outside_changes().is_empty(), "drained");
+    // The store's own writes are not outside changes.
+    s.set("video.fps", &Scope::Global, Value::Bool(true))
+        .unwrap();
+    assert!(s.take_outside_changes().is_empty());
+}
+
+#[test]
+fn changed_keys_lists_added_changed_and_removed_settings() {
+    use super::store::{changed_keys, Layer};
+
+    let layer = |v: serde_json::Value| -> Layer { serde_json::from_value(v).unwrap() };
+    let old = layer(json!({ "a.x": 1, "a.y": 2, "a.z": 3, "$schema": 1 }));
+    let new = layer(json!({ "a.x": 1, "a.y": 5, "a.w": 4, "$schema": 2 }));
+    assert_eq!(changed_keys(&old, &new), vec!["a.y", "a.z", "a.w"]);
+}

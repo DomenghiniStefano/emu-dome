@@ -167,6 +167,24 @@ impl Settings {
         self.store.forget();
     }
 
+    /// The settings whose stored value changed in the synced files behind EmuDome's back (a
+    /// Drive pull, a hand edit) since they were read, by level, each a catalogue key once.
+    pub fn take_outside_changes(&mut self) -> Vec<(Level, Vec<&'static str>)> {
+        let mut out: Vec<(Level, Vec<&'static str>)> = Vec::new();
+        for (file, key) in self.store.take_outside_changes() {
+            let Some(entry) = entry(&key) else {
+                continue;
+            };
+            let level = file.level();
+            match out.iter_mut().find(|(l, _)| *l == level) {
+                Some((_, keys)) if keys.contains(&entry.key) => {}
+                Some((_, keys)) => keys.push(entry.key),
+                None => out.push((level, vec![entry.key])),
+            }
+        }
+        out
+    }
+
     pub fn device(&self) -> Device {
         self.device
     }

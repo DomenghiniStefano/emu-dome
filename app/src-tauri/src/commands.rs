@@ -83,6 +83,16 @@ pub(crate) fn video_mode(state: tauri::State<'_, AppState>) -> (VideoMode, bool)
     (*state.video_mode.lock(), state.renderer.is_some())
 }
 
+/// The graphics API the GPU runs on, as `video.api`'s option id (`vulkan`, `d3d12`, `opengl`),
+/// for «Automatica (Vulkan)»; null before a device is made, while one is being made (never waits:
+/// this runs on the interface thread) or on a backend the setting does not offer.
+#[tauri::command]
+pub(crate) fn video_graphics_api(
+    state: tauri::State<'_, AppState>,
+) -> Option<crate::video::GraphicsApi> {
+    state.gpu.api_in_use()
+}
+
 /// Switches mode live (only where the native renderer exists), to compare the two.
 #[tauri::command]
 pub(crate) fn set_video_mode(

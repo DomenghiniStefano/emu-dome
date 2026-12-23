@@ -1,7 +1,7 @@
 // The words and options of one setting row (SettingRow): its name, its description (the live
 // data some rows show in a neutral form), why it is locked at this level, its button's text and the
 // options this device offers. The state itself is settingRowModel.ts's.
-import { computed, onMounted, ref, watch, type ComputedRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, type ComputedRef } from 'vue'
 import { backendKey, useI18n } from '@/i18n/typed'
 import {
   backgroundThumbUrl,
@@ -19,7 +19,7 @@ import { spaceBar } from '@/components/cloud/cloud'
 import { cloud } from '@/components/cloud/cloudState'
 import { useUpdates } from '@/composables/useUpdates'
 import { biosStatus, refreshBiosStatus } from '@/lib/biosStatus'
-import { report } from '@/lib/errors'
+import { ignore, report } from '@/lib/errors'
 import { descWithKeys, FILE_PICKERS, KEY_INPUTS, msg, optionNotYet } from '@/lib/settingsModel'
 import { useKeysShown } from '@/composables/useKeysShown'
 import { UPDATE_ROWS, updateLine } from '@/lib/updates'
@@ -33,6 +33,9 @@ import {
   runtimeOptions,
   type RowState,
 } from './settingRowModel'
+
+/** How often a shown row with run-time options (`audio.out`) asks for them again. */
+export const RUNTIME_OPTIONS_POLL_MS = 3000
 
 /** One option of a choice, as the controls show it. */
 export interface RowOption {
@@ -107,17 +110,61 @@ export function useSettingRow(props: SettingRowInput) {
     )
   })
 
-  /** The options this device adds at run time (`audio.out`: the outputs it lists now). */
+  /** The options this device adds at run time (`audio.out`: the outputs it lists now), asked
+   * again every RUNTIME_OPTIONS_POLL_MS while the row is shown: the audio library (cpal) tells
+   * nothing when a device is plugged in or out. */
   const found = ref<string[]>([])
+  let poll: ReturnType<typeof setInterval> | undefined
+  let asking = false
+  let failed = false
+  const ask = () => {
+    if (asking) return
+    asking = true
+    const asked = key.value
+    const answer = emu.settings
+      .runtimeOptions(asked)
+      .then(list => {
+        if (key.value === asked && list.join('\n') !== found.value.join('\n')) found.value = list
+      })
+      .finally(() => (asking = false))
+    // A poll that keeps failing would toast every few seconds: the first failure is shown, the
+    // repeats only logged.
+    if (failed) ignore(answer, 'run-time options: failed again, already reported')
+    else
+      report(
+        answer.catch((e: unknown) => {
+          failed = true
+          throw e
+        }),
+      )
+  }
   onMounted(() => {
     if (!hasRuntimeOptions(props.entry)) return
-    const asked = key.value
+    ask()
+    poll = setInterval(ask, RUNTIME_OPTIONS_POLL_MS)
+  })
+  onBeforeUnmount(() => clearInterval(poll))
+
+  /** `video.api`: the API the GPU runs on, so «Automatica» reads «Automatica (Vulkan)»; null
+   * before the GPU is in use. */
+  const apiInUse = ref<string | null>(null)
+  onMounted(() => {
+    if (key.value !== 'video.api') return
     report(
-      emu.settings.runtimeOptions(asked).then(list => {
-        if (key.value === asked) found.value = list
+      emu.graphicsApi().then(api => {
+        if (key.value === 'video.api') apiInUse.value = api
       }),
     )
   })
+  const optionText = (id: string) => {
+    const api = apiInUse.value
+    if (key.value === 'video.api' && id === 'auto' && api && te(msg.option(key.value, api)))
+      return t('settings.video.api.value.autoWith', { api: t(msg.option(key.value, api)) })
+    // `{language}`: «Come il sistema (Italiano)» of `general.lang`; other options ignore it.
+    return t(msg.option(key.value, id), {
+      language: t(`settings.general.lang.option.${LOCALE}`),
+    })
+  }
 
   const name = computed(() => t(msg.name(key.value)))
   // A description that names keys (#148: `speed.rew`, `video.fps`…): the parts of the inputs
@@ -291,10 +338,7 @@ export function useSettingRow(props: SettingRowInput) {
     return [
       ...fixed.map(id => ({
         id,
-        // `{language}`: «Come il sistema (Italiano)» of `general.lang`; other options ignore it.
-        text: t(msg.option(key.value, id), {
-          language: t(`settings.general.lang.option.${LOCALE}`),
-        }),
+        text: optionText(id),
         desc: te(msg.optionDesc(key.value, id)) ? t(msg.optionDesc(key.value, id)) : '',
         notYet: optionNotYet(props.entry, id),
         why: optionUnavailable(props.entry, id, props.console ?? null)

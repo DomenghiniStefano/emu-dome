@@ -9,8 +9,9 @@
 //! child webview takes the keyboard focus and may not fire while it has it; Android's
 //! `Suspended` / `Resumed` (`emudome_platform::is_suspend` / `is_resume`).
 //!
-//! Blind spot: a pause toggled with the controller's shortcut (L3 + Start) while EmuDome is in
-//! the background is not seen; coming back then resumes the game.
+//! Every pause the user decides makes the pause theirs ([`BackgroundPause::forget`]): the
+//! interface's (`set_paused`) and the pause shortcut's, from the keyboard or a controller
+//! (L3 + A, `hotkeys.rs`), which works while EmuDome is in the background too.
 
 use emudome_core::settings::{keys, Scope};
 use emudome_core::Command;
@@ -176,6 +177,33 @@ mod tests {
         // Ours, then the menu opened before EmuDome came back: the menu keeps it.
         assert_eq!(bg.lost(true, PLAYING), Step::Pause);
         assert_eq!(bg.back(menu), Step::Nothing);
+    }
+
+    #[test]
+    fn a_pause_decided_in_the_background_is_never_undone_by_coming_back() {
+        let paused = GameNow {
+            paused: true,
+            ..PLAYING
+        };
+        // The user pauses (L3 + A) while EmuDome is in the background with the setting off.
+        let mut bg = BackgroundPause::default();
+        assert_eq!(bg.lost(false, PLAYING), Step::Nothing);
+        bg.forget();
+        assert_eq!(bg.back(paused), Step::Nothing);
+        // Background pause, then the user's shortcut resumes and pauses again: theirs.
+        let mut bg = BackgroundPause::default();
+        assert_eq!(bg.lost(true, PLAYING), Step::Pause);
+        bg.forget();
+        bg.forget();
+        assert_eq!(bg.back(paused), Step::Nothing);
+        // The user paused first, then EmuDome went to the background: nothing to resume.
+        let mut bg = BackgroundPause::default();
+        bg.forget();
+        assert_eq!(bg.lost(true, paused), Step::Nothing);
+        assert_eq!(bg.back(paused), Step::Nothing);
+        // A later background pause is ours again.
+        assert_eq!(bg.lost(true, PLAYING), Step::Pause);
+        assert_eq!(bg.back(paused), Step::Resume);
     }
 
     #[test]
