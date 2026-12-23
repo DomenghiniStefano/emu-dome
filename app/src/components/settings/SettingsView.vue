@@ -185,10 +185,13 @@ const pageTitle = computed(() =>
 const pageLead = computed(() =>
   !searching.value && schemaPage.value ? t(msg.summary(page.value)) : undefined,
 )
-/** A block's title: the results' is their page's name. One that only repeats the page's title is
- * not drawn (r11 «Audio», «Velocità di gioco», «Accessibilità»). */
+/** A block's title: the results' is their page's name. */
 const blockTitle = (sec: ShownSection) =>
   sec.id === RESULTS ? t(msg.page(sec.page)) : t(msg.section(sec.page, sec.id))
+/** The page's own block (the catalogue's `untitled`): its title is kept for screen readers only
+ * (r11 «Audio», «Velocità di gioco», «Accessibilità», «Informazioni»). */
+const ownBlock = (sec: ShownSection) =>
+  !!schema.value?.sections.find(s => s.page === sec.page && s.id === sec.id)?.untitled
 
 function pick(p: string) {
   page.value = p
@@ -324,7 +327,8 @@ const ASIDE_ROWS: Partial<Record<SettingKey, AsidePage>> = {
   'about.news': 'news',
 }
 const aside = ref<AsidePage | null>(null)
-let asideOpener: HTMLElement | null = null
+/** The row that opened it: its button is drawn again with the page, so it is found by its key. */
+let asideRow: SettingKey | null = null
 function choose(key: SettingKey) {
   if (key === 'saves.space') {
     pick(SPACE)
@@ -341,13 +345,15 @@ function choose(key: SettingKey) {
   }
   const to = ASIDE_ROWS[key]
   if (!to) return store.chooseBackground()
-  asideOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  asideRow = key
   aside.value = to
 }
 function closeAside() {
   aside.value = null
   if (leaveOnClose()) return
-  void nextTick(() => asideOpener?.focus())
+  void nextTick(() =>
+    root.value?.querySelector<HTMLElement>(`[data-setting-key="${asideRow}"] button`)?.focus(),
+  )
 }
 /** «Spazio» closed (B at its root): back to its category, or to where it was opened from. */
 function closeSpace() {
@@ -564,7 +570,7 @@ watchEffect(() => {
                 v-for="sec in sections"
                 :key="`${sec.page}.${sec.id}`"
                 :title="blockTitle(sec)"
-                :hide-title="blockTitle(sec) === pageTitle"
+                :hide-title="ownBlock(sec)"
               >
                 <List>
                   <SettingRowView
