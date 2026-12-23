@@ -259,8 +259,7 @@ for (const page of PAGES)
       ...s.steps.flatMap((step) => [step, settle(700)]),
       settle(800),
       focusNav,
-      // Off the phone the walk starts on the page's first row (▶ from a category lands on the row
-      // nearest it, which can be far down: `setwalk-online-d1280` proves ▶).
+      // Off the phone the walk starts on the page's first row (where ▶ from its category enters).
       ...(kind === "phone" ? [] : [firstRow]),
       ...Array(40).fill(gwalkStep),
     ];
@@ -268,6 +267,12 @@ for (const page of PAGES)
     s.stepMs = 50;
     settingsPageScenarios[`setpwalk-${page}-${size}`] = s;
   }
+// Ridisegno 25f, group 4: the phone on its side, the walk's first steps only (`setpstep-<page>-l780`),
+// to see where the first card lands.
+for (const page of ["fx", "presets"]) {
+  const w = settingsPageScenarios[`setpwalk-${page}-l780`];
+  settingsPageScenarios[`setpstep-${page}-l780`] = { ...w, steps: w.steps.slice(0, -40).concat(Array(3).fill(gwalkStep)) };
+}
 // Ridisegno 25f, group 4: the controller rows the Controls tabs left out, found by the search
 // (`setsearch-<word>-d1280`): «Giroscopio», «coperchio», «turbo».
 for (const q of ["Giroscopio", "coperchio", "turbo"]) {
