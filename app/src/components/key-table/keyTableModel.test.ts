@@ -19,7 +19,7 @@ import {
   toRect,
   type Area,
 } from './keyTableGeometry'
-import { gameRows, keyboardGroups, padGroups } from './keyTableRows'
+import { gameRows, keyboardGroups, padGroups, type KeyRow } from './keyTableRows'
 
 // emu.ts (through i18n) builds its protocol URLs from Tauri's bridge when it loads: a stand-in.
 vi.hoisted(() => {
@@ -176,8 +176,10 @@ describe('keyTableGeometry', () => {
 
 describe('keyTableRows', () => {
   const keymap: Record<string, Button> = { KeyX: 'a', KeyZ: 'b', Enter: 'start', ArrowUp: 'up' }
+  /** A row's keys read out: keys pressed together by a space, alternatives by « / »; none empty. */
+  const pressed = (r?: KeyRow) => r?.keys.map(alt => alt.map(k => k.label).join(' ')).join(' / ')
 
-  it('lists the console’s buttons with the user’s keys, «None» for a button with no key', () => {
+  it('lists the console’s buttons with the user’s keys, none for a button with no key', () => {
     const rows = gameRows('gba', keymap)
     expect(rows.map(r => r.id)).toEqual([
       'a',
@@ -191,12 +193,16 @@ describe('keyTableRows', () => {
       'left',
       'right',
     ])
-    expect(rows.find(r => r.id === 'a')?.chip).toBe('X')
-    expect(rows.find(r => r.id === 'select')?.chip).toBe('None')
+    expect(pressed(rows.find(r => r.id === 'a'))).toBe('X')
+    expect(rows.find(r => r.id === 'select')?.keys).toEqual([])
   })
 
   it('a remap shows: the keys come from the map, never from a default', () => {
-    expect(gameRows('gba', { KeyQ: 'a' }).find(r => r.id === 'a')?.chip).toBe('Q')
+    expect(pressed(gameRows('gba', { KeyQ: 'a' }).find(r => r.id === 'a'))).toBe('Q')
+  })
+
+  it('a button with two keys lists them as alternatives, not pressed together', () => {
+    expect(pressed(gameRows('gba', { KeyX: 'a', KeyQ: 'a' }).find(r => r.id === 'a'))).toBe('X / Q')
   })
 
   it('a Game Boy has no L and R, a DS has X and Y', () => {
@@ -207,8 +213,10 @@ describe('keyTableRows', () => {
 
   it('a 3DS game lists ZL and ZR plain, without the remap page’s «(3DS only)»', () => {
     const rows = gameRows('3ds', { Digit1: 'l2', Digit2: 'r2' })
-    expect(rows.find(r => r.id === 'l2')).toMatchObject({ name: 'ZL', chip: '1' })
-    expect(rows.find(r => r.id === 'r2')).toMatchObject({ name: 'ZR', chip: '2' })
+    expect(rows.find(r => r.id === 'l2')?.name).toBe('ZL')
+    expect(pressed(rows.find(r => r.id === 'l2'))).toBe('1')
+    expect(rows.find(r => r.id === 'r2')?.name).toBe('ZR')
+    expect(pressed(rows.find(r => r.id === 'r2'))).toBe('2')
   })
 
   it('the keyboard has «Game» and «Shortcuts», the shortcuts as C01 lists them', () => {
@@ -218,8 +226,8 @@ describe('keyTableRows', () => {
       ['shortcuts', 'Shortcuts'],
     ])
     const shortcuts = groups[1]!.rows
-    expect(shortcuts.find(r => r.id === 'save')?.chip).toBe('F1')
-    expect(shortcuts.find(r => r.id === 'keytable')?.chip).toBe('F10')
+    expect(pressed(shortcuts.find(r => r.id === 'save'))).toBe('F1')
+    expect(pressed(shortcuts.find(r => r.id === 'keytable'))).toBe('F10')
   })
 
   it('the two-screen keys (swap, layout, lid) are listed for a DS and a 3DS only', () => {
@@ -230,13 +238,13 @@ describe('keyTableRows', () => {
       expect(ids(c)).toEqual(expect.arrayContaining(['swap', 'layout', 'lid']))
     }
     const lid = keyboardGroups('nds', keymap)[1]!.rows.find(r => r.id === 'lid')
-    expect(lid?.chip).toBe('F7')
+    expect(pressed(lid)).toBe('F7')
   })
 
   it('a 3DS lists the Circle Pad and the C-stick; the keyboard has no key for them', () => {
     const game = keyboardGroups('3ds', keymap)[0]!.rows
-    expect(game.find(r => r.id === 'circlePad')).toMatchObject({ name: 'Circle Pad', chip: 'None' })
-    expect(game.find(r => r.id === 'cStick')).toMatchObject({ name: 'C-stick', chip: 'None' })
+    expect(game.find(r => r.id === 'circlePad')).toMatchObject({ name: 'Circle Pad', keys: [] })
+    expect(game.find(r => r.id === 'cStick')).toMatchObject({ name: 'C-stick', keys: [] })
     for (const c of ['gba', 'nds', 'gb'] as const) {
       const ids = keyboardGroups(c, keymap)[0]!.rows.map(r => r.id)
       expect(ids).not.toContain('circlePad')
@@ -244,12 +252,12 @@ describe('keyTableRows', () => {
     }
   })
 
-  it('a controller on a 3DS shows which stick drives each, and none on other consoles', () => {
+  it('a controller on a 3DS says which stick drives each in words (no key), and none on other consoles', () => {
     const sticks = padGroups('xbox', 'l3', [], '3ds')
     expect(sticks.map(g => g.id)).toEqual(['sticks', 'pad'])
-    expect(sticks[0]!.rows.map(r => [r.name, r.chip])).toEqual([
-      ['Circle Pad', 'Left stick'],
-      ['C-stick', 'Right stick'],
+    expect(sticks[0]!.rows.map(r => [r.name, r.text, r.keys])).toEqual([
+      ['Circle Pad', 'Left stick', []],
+      ['C-stick', 'Right stick', []],
     ])
     expect(padGroups('xbox', 'l3', [], 'nds').map(g => g.id)).toEqual(['pad'])
     expect(padGroups('xbox', 'l3', []).map(g => g.id)).toEqual(['pad'])
@@ -263,7 +271,8 @@ describe('keyTableRows', () => {
     const groups = padGroups('xbox', 'l3', combos)
     expect(groups).toHaveLength(1)
     expect(groups[0]!.hint).toBe('Hold L3 and press a button')
-    expect(groups[0]!.rows.find(r => r.id === 'save')?.chip).toBe('L3 + RB')
+    // Pressed together: the shortcut button and the button, no «+» (Kit «Kbd»).
+    expect(pressed(groups[0]!.rows.find(r => r.id === 'save'))).toBe('L3 RB')
     expect(groups[0]!.rows.some(r => r.id === 'fps')).toBe(false)
   })
 })

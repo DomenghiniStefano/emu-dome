@@ -5,7 +5,19 @@
 // with the «…»; «Elimina i salvataggi…» asks with a Dialog, as the card says.
 // The cursor the card draws (`is-active`) shows with `?nav`.
 import { ref } from 'vue'
-import { Ellipsis, EyeOff, FileDown, Image, Plus, RotateCcw, Star, Trash2 } from '@lucide/vue'
+import {
+  Ellipsis,
+  EyeOff,
+  FileDown,
+  Image,
+  Maximize,
+  Plus,
+  Rewind,
+  RotateCcw,
+  Star,
+  Trash2,
+  VolumeX,
+} from '@lucide/vue'
 import { Button, ButtonEmphasis, ButtonTone } from '@/design-system/components/button'
 import { Dialog, DialogPanel, DialogTone } from '@/design-system/components/dialog'
 import {
@@ -112,6 +124,30 @@ function cursorOn(root: unknown) {
           >Una voce lunga va a capo; una voce spenta resta visibile e dice perché</span
         >
       </div>
+      <!-- Ridisegno 29: «Altro» of the game toolbar, an item that stays on (`checked`) and the key. -->
+      <div :class="ex">
+        <div :class="anchor">
+          <Button
+            :emphasis="ButtonEmphasis.Low"
+            :icon="Ellipsis"
+            label="Altro"
+            aria-haspopup="menu"
+            aria-expanded="true"
+            @click="go"
+          />
+          <MenuPanel label="Altro">
+            <MenuItem :icon="VolumeX" checked @select="go">Muto</MenuItem>
+            <MenuItem :icon="Maximize" :checked="false" shortcut="F11" @select="go"
+              >A schermo intero</MenuItem
+            >
+            <MenuItem :icon="Rewind" shortcut="Backspace" @select="go">Riavvolgi</MenuItem>
+          </MenuPanel>
+        </div>
+        <span :class="cap"
+          >`checked` e `shortcut` (Ridisegno 29, «Altro» della barra del gioco): la voce che resta
+          accesa ha il segno di scelta in fondo; il tasto come Kbd in fondo alla riga</span
+        >
+      </div>
     </div>
   </section>
 
@@ -199,6 +235,8 @@ function cursorOn(root: unknown) {
         title="Altro"
         meta="Nintendo DS, in verticale"
         note="Gli schermi si possono solo spostare e ridimensionare."
+        side="right"
+        align="start"
       >
         <template #trigger>
           <Button :emphasis="ButtonEmphasis.Low" :icon="Ellipsis" label="Altro" />
@@ -213,7 +251,8 @@ function cursorOn(root: unknown) {
       </Menu>
       <span :class="cap"
         >`note` (Ridisegno 20, «Altro» dell’editor dei controlli touch): perché mancano delle voci,
-        sotto di esse; nel Dialog la nota del Dialog</span
+        sotto di esse; nel Dialog la nota del Dialog. `side` / `align` (la barra del gioco su un
+        bordo laterale): sul desktop si apre accanto al «…», qui a destra</span
       >
     </div>
   </section>

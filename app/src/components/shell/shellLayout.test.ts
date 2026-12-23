@@ -1,23 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { focusInitial } from '@/nav'
-import { focusTabAfterStep, isFlush, isTvLaidOut } from './shellLayout'
+import { focusTabAfterStep } from './shellLayout'
 import { tvAskHints, tvHints } from './tvHints'
 import { hazeStyle } from './useCoverHaze'
-
-describe('isFlush', () => {
-  it('is flush for the Library, Settings, Controls, Saves and Cloud: each page scrolls itself', () => {
-    expect(isFlush('library', false)).toBe(true)
-    expect(isFlush('settings', false)).toBe(true)
-    expect(isFlush('controls', false)).toBe(true)
-    expect(isFlush('saves', false)).toBe(true)
-    expect(isFlush('cloud', false)).toBe(true)
-  })
-
-  it('is flush while a game’s details are shown', () => {
-    expect(isFlush('library', true)).toBe(true)
-  })
-})
 
 describe('focusTabAfterStep', () => {
   it('at an end (no section change) the focus stays where it was, on the page or the tabs', () => {
@@ -43,20 +29,6 @@ describe('focusTabAfterStep', () => {
     focusInitial(page, { unlessMoved: true })
     expect(document.activeElement?.textContent).toBe('Accedi con Google')
     document.body.innerHTML = ''
-  })
-})
-
-describe('isTvLaidOut', () => {
-  it('has a TV layout for every section, the controls and a game’s details', () => {
-    expect(isTvLaidOut('library', false)).toBe(true)
-    // Ridisegno 16: the details from any section.
-    expect(isTvLaidOut('library', true)).toBe(true)
-    expect(isTvLaidOut('cloud', true)).toBe(true)
-    expect(isTvLaidOut('settings', false)).toBe(true)
-    expect(isTvLaidOut('saves', false)).toBe(true)
-    expect(isTvLaidOut('controls', false)).toBe(true)
-    // UX decision 58: Cloud at the TV frame's sizes (r10-y02 -t), no longer the desk's scaled up.
-    expect(isTvLaidOut('cloud', false)).toBe(true)
   })
 })
 

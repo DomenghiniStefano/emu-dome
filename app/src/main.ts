@@ -18,13 +18,10 @@ startTheme()
 startAppearance()
 startLanguage()
 
-// The Kit pages (the design system's `#kit`, the old one's `#kit-legacy`) exist only in development:
-// behind import.meta.env.DEV the production build drops the dynamic imports, and both kit/ folders with them.
+// The Kit page (`#kit`) exists only in development: behind import.meta.env.DEV the production build
+// drops the dynamic import, and the kit/ folder with it.
 const kitPages: Record<string, () => Promise<{ default: Component }>> = import.meta.env.DEV
-  ? {
-      [DevRoute.Kit]: () => import('@/design-system/kit/KitPage.vue'),
-      [DevRoute.KitLegacy]: () => import('@/design-system-legacy/kit/KitPage.vue'),
-    }
+  ? { [DevRoute.Kit]: () => import('@/design-system/kit/KitPage.vue') }
   : {}
 const kitPage = kitPages[window.location.hash]
 if (kitPage) {

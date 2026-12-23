@@ -7,16 +7,13 @@
 // scripts/scan-conventions/ and fails if a rule does not fire there: each rule is seen failing on
 // every run, not once. Exit 0 = nothing found, 1 = findings, 2 = usage error.
 //
-// Every rule blocks, in every .vue and .ts file of app/src. Cycle 1 brought the rules with a LEGACY
-// list of screens that were only counted; cycle 2 (Trello #62) migrated them all and cycle 3
-// (Trello #63) removed the list, and with it the rule that guarded the legacy screens' scoped CSS
-// from utilities of the same name (utility-collision): no screen has scoped CSS any more.
+// Every rule blocks, in every .vue and .ts file of app/src (legacy-free in its .css files too).
 //
 // The rules (heuristics on the source text, as the other gates; what each cannot see is beside it).
 // The class rules read the whole file, not only class attributes: a comment in app/src that quotes
 // a forbidden class fires too, so a comment names the rule instead of writing the class.
 //   literal-colour    a colour written into a class: `bg-[#fff]`, `text-[rgb(…)]`, `[color-mix(…)]`.
-//                     Colours are tokens (src/design-system-legacy/tokens/colors.css). Cannot see a colour put
+//                     Colours are tokens (src/design-system/tokens/colors.css). Cannot see a colour put
 //                     together at run time, one in a `style` binding, or a named one (`bg-[red]`).
 //   alpha-modifier    a colour utility with an opacity: `bg-ink/50`. The alpha lives in a token
 //                     (`scrim`, `accent-soft`), never in a class.
@@ -24,13 +21,13 @@
 //                     tokens; Tailwind's built-in `dark:` follows the OS instead.
 //   literal-variant   a static `variant="…"` / `size="…"` on a component (a capitalised tag):
 //                     variants are the `as const` constants of the primitive's variants.ts
-//                     (`:variant="ButtonVariant.Primary"`). Cannot see a string passed through a
+//                     (`:emphasis="ButtonEmphasis.High"`). Cannot see a string passed through a
 //                     variable, or other props (`orientation`, `side`) that take closed sets.
-//   raw-control       a raw <button> or <input> outside src/design-system-legacy/components: use the primitive.
+//   raw-control       a raw <button> or <input> outside src/design-system/components: use the component.
 //                     Cannot see one rendered by a render function or `<component :is="'button'">`.
 //   style-block       a <style> block in any .vue file, the primitives' and the Kit page's too:
 //                     styling is utilities over the tokens, compound looks are named utilities
-//                     (src/design-system-legacy/styles/utilities.css).
+//                     (src/design-system/styles/utilities.css).
 //   arbitrary-length  a length in px / rem / em inside a class's brackets: `w-[13px]`,
 //                     `text-[0.9rem]`, `shadow-[0_1px_2px_…]`, `top-[calc(100%+4px)]`, an arbitrary
 //                     variant `[@media(max-width:900px)]:…`. Sizes are tokens (spacing.css,
@@ -56,7 +53,7 @@
 //                     `aspect-3/2`, `line-clamp-2`, `order-1`, `rotate-90`. The rest of Tailwind's
 //                     default palette and scales (`text-red-500`, `p-13`, `rounded-lg`,
 //                     `shadow-md`, `text-sm`, `md:`) is reset in the theme (`--…-*: initial` in
-//                     src/design-system-legacy/tokens/*.css) and generates no class at all: no rule needed.
+//                     src/design-system/tokens/*.css) and generates no class at all: no rule needed.
 //   important         a `!` override in a class: `w-48!` (Tailwind 4) or `!w-48` (Tailwind 3), with
 //                     or without variants. A missing look is a variant; the few unlayered rules a
 //                     look must beat are named utilities with `!important` inside (utilities.css).
@@ -69,45 +66,38 @@
 //                     read in <script> (a computed that only returns classes counts as a real
 //                     use), one passed down to a child that uses it only for looks, a prop of
 //                     another name, or props declared without the `defineProps<{ … }>` form.
-//   hand-role         a widget role written by hand outside src/design-system-legacy/components: `role="dialog"`,
+//   hand-role         a widget role written by hand outside src/design-system/components: `role="dialog"`,
 //                     `alertdialog`, `radio`, `radiogroup`, `checkbox`, `menu`, `menuitem`,
 //                     `listbox`, `option`, `switch`, `tab`, `tablist`, static or in a `:role`
-//                     binding. Those widgets are Reka primitives (Dialog, RadioGroup, Checkbox,
-//                     DropdownMenu, Popover, Select, Switch, Tabs), which bring the focus trap,
-//                     `aria-modal`, the arrow roving and the keys. Files still written by hand
-//                     are in HAND_ROLES_PENDING with the reason, until they move (Trello #82).
-//                     Cannot see a role set from a script (`setAttribute`), one in a render
-//                     function, or a `:role` built from a variable.
-//   button-name       a <Button> (the new design system's or the old one's: both are imported as
-//                     `Button`) outside the two `components` folders named twice, with an `aria-label` and a
-//                     `title` (static or bound): an icon alone takes Button's `label` (Trello #104),
+//                     binding. Those widgets are the design system's components on Reka (Dialog,
+//                     RadioGroup, Checkbox, Menu, Popover, Select, Switch, Tabs), which bring the focus
+//                     trap, `aria-modal`, the arrow roving and the keys. Cannot see a role set from a
+//                     script (`setAttribute`), one in a render function, or a `:role` built from a
+//                     variable.
+//   button-name       a <Button> outside src/design-system/components named twice, with an `aria-label`
+//                     and a `title` (static or bound): an icon alone takes Button's `label` (Trello #104),
 //                     which is its accessible name and the app's tooltip (shown on the controller's
 //                     and the keyboard's focus too, which `title` never is). A `title` beside
-//                     `label` stays allowed: the old Button's tooltip shows it (a short word for a
-//                     long accessible name), the new one drops it and shows `label`. Cannot see a
+//                     `label` stays allowed (the Button's tooltip shows `label`). Cannot see a
 //                     Button rendered by a render function or `<component :is>`, nor attributes
 //                     passed in a `v-bind="{…}"` object.
-//   dead-button       a control with no action (Trello #112): a <Button> (either design system's), a
-//                     <Link> (the new one's), <ListItem> (and the old <LinkRow> while it exists), <DropdownMenuItem> or a <Card> rendered as a
-//                     button (`as="button"`) outside the `components` folders and the Kit pages with
+//   dead-button       a control with no action (Trello #112): a <Button>, a <Link>, <ListItem>,
+//                     <MenuItem> or a <Card> rendered as a button (`as="button"`) outside
+//                     src/design-system/components and the Kit page with
 //                     none of `@click` / `@select` / `@pointerdown` / `v-on`, `to`,
 //                     `type="submit"`, `as-child`, `v-bind="…"` or a static `disabled` (a bound
 //                     `:disabled` is live whenever it is false). Allowed without one: the only child
-//                     of a tag that gives it its action (RadioGroupItem, Checkbox, DropdownMenuItem,
+//                     of a tag that gives it its action (RadioGroupItem, Checkbox,
 //                     a `…Trigger` / `…Close`, anything `as-child`), the component's root element
 //                     (its caller's listeners fall through), `as` another element (`as="div"`: not
-//                     a control), and a control after `<!-- no-action: why -->`. Ridisegno 05: the
-//                     new Menu's <MenuItem> too (the old <DropdownMenuItem> while it exists). Cannot see a
+//                     a control), and a control after `<!-- no-action: why -->`. Cannot see a
 //                     handler that does nothing, an event emitted that no parent listens to, a
 //                     root element whose callers pass no listener, a `v-bind` object without one,
 //                     controls in a render function or `<component :is>`, nor the Kit page.
-//   legacy-free       in a folder of LEGACY_FREE (the new design system, and each screen moved onto it),
-//                     its .css files included (but design-system/index.css, which imports the old one):
-//                     any `design-system-legacy` (an import, a path) and any `legacy-` token
-//                     (`p-legacy-12`, `text-legacy-ink`, `var(--legacy-ink)`, `legacy-glass`). The old design
-//                     system lives on, with every token renamed `legacy-…`, only until the last screen has
-//                     moved (Trello «Ridisegno 29»). Cannot see a name put together at run time, nor an old
-//                     primitive reached through another module that is not legacy-free.
+//   legacy-free       anywhere in app/src, its .css files included: the old design system, gone
+//                     (Trello «Ridisegno 29»), coming back: `design-system-legacy` (an import, a path)
+//                     or a `legacy-` name (`p-legacy-12`, `text-legacy-ink`, `var(--legacy-ink)`,
+//                     `legacy-glass`). Cannot see a name put together at run time.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 
@@ -120,171 +110,8 @@ const FIXTURES = join(ROOT, "scripts", "scan-conventions");
 // utility (typography.css).
 const ALLOWED_LENGTHS = new Map([]);
 
-// legacy-free: the folders (under app/src, with the trailing slash) that use only the new design system.
-// Each screen moved onto it adds its folder here, with its card. It only grows, until the old design
-// system goes.
-export const LEGACY_FREE = new Map([
-  ["design-system/", "the new design system itself, its Kit page included (Trello «Ridisegno 01»)"],
-  // Ridisegno 13: the shell, its Snackbar host and the TV question.
-  ["components/shell/", "the app's frame (Trello «Ridisegno 13»)"],
-  ["components/toasts/", "the Snackbar host (Trello «Ridisegno 13»)"],
-  ["components/tv-mode/", "the TV question (Trello «Ridisegno 13»)"],
-  ["App.vue", "the interface's root (Trello «Ridisegno 13»)"],
-  // Ridisegno 15: the Library and the cover the other screens draw through.
-  ["components/library/", "the Library (Trello «Ridisegno 15»)"],
-  ["components/cover/GameCover.vue", "the game's cover, on the design system's (Trello «Ridisegno 15»)"],
-  // Ridisegno 21: the Saves section, file by file (SaveThumb.vue stays old for the library and the
-  // quick menu; ConflictTwoUp / ConflictSide / conflict.ts move with «Ridisegno 23»).
-  ...[
-    "SavesView.vue",
-    "SavesGameList.vue",
-    "SavesGamePanel.vue",
-    "SavesPanel.vue",
-    "SaveSlot.vue",
-    "SlotShot.vue",
-    "SavesImport.vue",
-    "SavesEmpty.vue",
-    "PickGameDialog.vue",
-    "savesModel.",
-    "useSavesOverview.",
-    "useSaveImport.",
-    "useSaveShortcut.ts",
-    "useSavesSettings.ts",
-    "useFocusWhenLoaded.ts",
-    "askBeforeDelete.",
-    "useSlotName.ts",
-  ].map((f) => [`components/saves/${f}`, "the Saves section (Trello «Ridisegno 21»)"]),
-  // Ridisegno 14: the first run.
-  ["components/first-run/", "the first run, moved as the Scene (Trello «Ridisegno 14»)"],
-  // Ridisegno 19: the quick menu and its close question (the desk's toolbar has no design yet).
-  ["components/quick-menu/", "the quick menu (Trello «Ridisegno 19»)"],
-  ["components/game/CloseUnsavedDialog.vue", "«Chiudere senza salvare?» (Trello «Ridisegno 19»)"],
-  ["components/game/closeAsk.ts", "the close question's rule (Trello «Ridisegno 19»)"],
-  // Ridisegno 26: the storage page and its low-room warning.
-  ["components/storage/", "«Spazio», moved onto the Kit (Trello «Ridisegno 26»)"],
-  // Ridisegno 23 and 17: the whole Cloud folder (the Cloud section, G04, the folder question, the sync sign,
-  // and «Ridisegno 17»'s G03 / G05 / launch wait / push bars). CloudWhat.vue still draws the settings'
-  // SettingRow (components/settings, «Ridisegno 24»'s), which this rule does not follow.
-  ["components/cloud/", "the Cloud section and the game flow's cloud parts (Trello «Ridisegno 23», «Ridisegno 17»)"],
-  // Ridisegno 16: the game's details and the cover dialogs (GameCover.vue is Ridisegno 15's above;
-  // coverOf.ts and variants.ts are the library cover's own modules, not moved by this card).
-  ["components/details/", "the game's details (Trello «Ridisegno 16»)"],
-  ...[
-    "CoverPicker.vue",
-    "CoverCrop.vue",
-    "CoverCropDialog.vue",
-    "CropHints.vue",
-    "GameRenameDialog.vue",
-    "coverChoice.",
-    "coverCrop.",
-    "coverMenu.",
-    "rename.",
-    "useCoverCrop.ts",
-    "useCoverRequest.ts",
-  ].map((f) => [`components/cover/${f}`, "the cover dialogs (Trello «Ridisegno 16»)"]),
-  // Ridisegno 18: in game, file by file (the touch editor is «Ridisegno 20», the start and the
-  // close «Ridisegno 17»).
-  ...[
-    "game/GameHud.",
-    "game/useGameRect.",
-    "game/quickMenuHint.",
-    "game/LidClosedDialog.",
-    "game/GameSurround.",
-    "game/GameCanvas.vue",
-    "game/StickCursorRing.vue",
-    "touch/TouchLayer.vue",
-    "touch/TouchControl.",
-    "touch/TouchDpad.vue",
-    "touch/TouchStick.vue",
-    "touch/ControllerLostDialog.",
-    "touch/skins.ts",
-    "touch/stick.",
-  ].map((f) => [`components/${f}`, "in game: indicators, touch controls (Trello «Ridisegno 18»)"]),
-  // Ridisegno 22: «Controller e tastiera» (C01–C04, E05).
-  ["components/controls/", "«Controller e tastiera», moved onto the Kit (Trello «Ridisegno 22»)"],
-  // Ridisegno 17: game start and close (FlowDialog.vue stays legacy: other areas still use it).
-  ["components/game/GameScene.vue", "the starting and closing scene (Trello «Ridisegno 17»)"],
-  ["components/game/scene.ts", "the scene's looks (Trello «Ridisegno 17»)"],
-  ["components/game/GameFlowOverlays.vue", "the game flow's layers (Trello «Ridisegno 17»)"],
-  ["components/game/ResumeDialog.vue", "«Riprendere da dove eri?» (Trello «Ridisegno 17»)"],
-  ["components/game/StartFailedDialog.vue", "G02 (Trello «Ridisegno 17»)"],
-  ["components/game/SaveBrokenDialog.vue", "E04 (Trello «Ridisegno 17»)"],
-  ["components/game/CrashDialog.vue", "E11 (Trello «Ridisegno 17»)"],
-  ["components/closing/", "G14, the close strip and its questions (Trello «Ridisegno 17»)"],
-  // Ridisegno 20: the layout editors (C06 touch controls, C09 screens; «Scegli la console» is in
-  // components/settings/, below).
-  ["components/screen-editor/", "C09 and the editors' shared parts (Trello «Ridisegno 20»)"],
-  ...[
-    "editor",
-    "orientationDrafts.",
-    "snapAlign.",
-    "TouchEditor",
-    "touchLayout.",
-    "TouchSnapGuides.vue",
-    "TouchToolbar.",
-    "TouchToolPanel.vue",
-    "useScreenGesture.ts",
-    "useStartScreens.",
-    "useTouchEditor.",
-  ].map((f) => [`components/touch/${f}`, "C06, the touch controls editor (Trello «Ridisegno 20»)"]),
-  // Ridisegno 27: the search everywhere, the notification centre and its banners, X06.
-  ["components/search/", "the search everywhere, on CommandPalette (Trello «Ridisegno 27»)"],
-  ["components/notifications/", "the notification centre and the arriving ones (Trello «Ridisegno 27»)"],
-  ["components/updates/", "«Aggiornamento pronto», X06 (Trello «Ridisegno 27»)"],
-  // Ridisegno 25f: the whole Settings folder (rows and host of 24, «Scegli la console» of 20, the
-  // pages of 25) and «Informazioni» (licences, Novità).
-  ["components/settings/", "Settings, every page and row (Trello «Ridisegno 25»)"],
-  ["components/about/", "«Informazioni»: licences and Novità (Trello «Ridisegno 25»)"],
-]);
-// The one file of a legacy-free folder that names the old design system on purpose: the interface's
-// Tailwind entry imports the old design system's after the new one's tokens.
-const LEGACY_FREE_EXCEPT = new Set(["design-system/index.css"]);
+// legacy-free: the old design system's folder and its `legacy-` names, anywhere in app/src.
 const LEGACY = /design-system-legacy|(?<![\w])legacy-[a-z0-9][\w.-]*/g;
-
-// hand-role: the files (under app/src) that still write a widget role by hand, each with why it
-// has not moved to a primitive yet. A temporary list: it only shrinks.
-const HAND_ROLES_PENDING = new Map([
-  [
-    "components/closing/ClosingAsk.vue",
-    "the closing question sits in the closing overlay's layout (ClosingOverlay), not as a centred dialog",
-  ],
-  [
-    "components/first-run/ControllerStep.vue",
-    "the A/B layout choice: next to move onto RadioGroup",
-  ],
-  [
-    "components/toolbar/QuickSaves.vue",
-    "the toolbar's quick-save slots as a radio group (Ridisegno 19 moved it out of the quick menu): moves with the toolbar",
-  ],
-  [
-    "components/toolbar/QuickSlotTile.vue",
-    "one quick-save slot as a radio: moves with QuickSaves",
-  ],
-  [
-    "components/settings/SettingCards.vue",
-    "a setting's choice cards, a plain group in `apply` mode: next to move onto RadioGroup",
-  ],
-  [
-    "components/settings/SettingChips.vue",
-    "a setting's multi-choice chips as checkboxes: next to move onto Checkbox",
-  ],
-  [
-    "components/settings/SettingSwatches.vue",
-    "a setting's colour swatches as a radio group: next to move onto RadioGroup",
-  ],
-  [
-    "design-system-legacy/kit/sections/ButtonSection.vue",
-    "the Kit page shows the accent swatches as written today",
-  ],
-  [
-    "design-system-legacy/kit/sections/CardSection.vue",
-    "the Kit page shows the choice cards as the screens above write them today",
-  ],
-  [
-    "design-system-legacy/kit/sections/ChipSection.vue",
-    "the Kit page shows the chips as SettingChips writes them today",
-  ],
-]);
 
 const WIDGET_ROLE =
   /(?<![\w:-])(?::role|v-bind:role|role)="[^"]*\b(?:alertdialog|dialog|radiogroup|radio|checkbox|menuitem|menu|listbox|option|switch|tablist|tab)\b[^"]*"/g;
@@ -335,12 +162,12 @@ const ACTION_BINDING =
   /(?<![\w-])(?:@|v-on:)(?:click|select|pointerdown)\b|(?<![\w-])v-on=|(?<![\w-])v-bind=|(?<![\w:-])(?::|v-bind:)?to=|(?<![\w:-])type="submit"|(?<![\w:-])as-child(?![\w-])|(?<![\w:-])disabled(?=[\s/>])/;
 // The tags that give their only child its action (Reka's `as-child` wrappers of ours).
 const ACTION_WRAPPER =
-  /^<(?:RadioGroupItem|Checkbox|DropdownMenuItem|[A-Z]\w*Trigger|[A-Z]\w*Close)(?![\w-])|(?<![\w:-])as-child(?![\w-])/;
+  /^<(?:RadioGroupItem|Checkbox|[A-Z]\w*Trigger|[A-Z]\w*Close)(?![\w-])|(?<![\w:-])as-child(?![\w-])/;
 // `<!-- no-action: <why> -->` right before a control: it takes no action by design.
 const NO_ACTION = /<!--\s*no-action:[^>]*-->\s*$/;
 
-/** dead-button: the controls of a template with no action: a <Button>, <ListItem>, <LinkRow>,
- * <DropdownMenuItem> or a <Card> rendered as a button, with no handler, link, submit, `as-child`
+/** dead-button: the controls of a template with no action: a <Button>, <Link>, <ListItem>,
+ * <MenuItem> or a <Card> rendered as a button, with no handler, link, submit, `as-child`
  * or static `disabled`, not wrapped by a tag that gives it one, not the component's root (whose
  * caller's listeners fall through), and with no `no-action` comment before it. */
 function deadControls(tpl) {
@@ -349,12 +176,11 @@ function deadControls(tpl) {
   const open = tpl.search(/<template[\s>]/);
   const inside = tpl.indexOf(">", open) + 1;
   const firstTag = open < 0 ? -1 : inside + tpl.slice(inside).search(/<[A-Za-z]/);
-  // Ridisegno 05: the new Menu's item; the old DropdownMenuItem stays while it exists.
-  for (const name of ["Button", "Link", "ListItem", "LinkRow", "DropdownMenuItem", "Card", "MenuItem"]) {
+  for (const name of ["Button", "Link", "ListItem", "Card", "MenuItem"]) {
     for (const tag of openTags(tpl, name)) {
       const t = tag.text;
       if (name === "Card" && !/(?<![\w:-])as="button"|(?<![\w-]):as="[^"]*'button'/.test(t)) continue;
-      if ((name === "Button" || name === "ListItem" || name === "LinkRow") && /(?<![\w:-])as="(?!button")[^"]*"/.test(t)) continue;
+      if ((name === "Button" || name === "ListItem") && /(?<![\w:-])as="(?!button")[^"]*"/.test(t)) continue;
       if (ACTION_BINDING.test(t)) continue;
       if (tag.index === firstTag) continue;
       const before = tpl.slice(0, tag.index);
@@ -470,12 +296,7 @@ function lookOnlyProps(source, tpl) {
 export function scanSource(
   source,
   kind,
-  {
-    insideUi = false,
-    handRolesAllowed = false,
-    insideKit = false,
-    legacyFree = false,
-  } = {},
+  { insideUi = false, insideKit = false } = {},
 ) {
   const found = [];
   const lineOf = (offset) => source.slice(0, offset).split("\n").length;
@@ -485,10 +306,8 @@ export function scanSource(
     for (const m of text.matchAll(re)) add(rule, m.index, m[0]);
   };
 
-  if (kind === "css") {
-    if (legacyFree) each("legacy-free", LEGACY);
-    return found;
-  }
+  each("legacy-free", LEGACY);
+  if (kind === "css") return found;
   each(
     "literal-colour",
     /-\[(?:#|rgba?\(|hsla?\(|oklch\(|oklab\(|lab\(|lch\(|color-mix\()[^\]]*\]/g,
@@ -511,7 +330,6 @@ export function scanSource(
   );
   each("numeric-scale", NUMERIC_SCALE);
   each("important", IMPORTANT);
-  if (legacyFree) each("legacy-free", LEGACY);
 
   if (kind === "vue") {
     const tpl = template(source);
@@ -536,7 +354,7 @@ export function scanSource(
       tpl,
     );
     if (!insideUi) each("raw-control", /<(?:button|input)\b/g, tpl);
-    if (!insideUi && !handRolesAllowed) each("hand-role", WIDGET_ROLE, tpl);
+    if (!insideUi) each("hand-role", WIDGET_ROLE, tpl);
     if (!insideUi) {
       for (const tag of openTags(tpl, "Button")) {
         if (ATTR("aria-label").test(tag.text) && ATTR("title").test(tag.text))
@@ -577,16 +395,8 @@ function scanRepo() {
     const source = readFileSync(join(SRC, file), "utf8");
     const kind = file.endsWith(".vue") ? "vue" : file.endsWith(".css") ? "css" : "ts";
     const found = scanSource(source, kind, {
-      insideUi:
-        file.startsWith("design-system/components/") ||
-        file.startsWith("design-system-legacy/components/"),
-      handRolesAllowed: HAND_ROLES_PENDING.has(file),
-      insideKit:
-        file.startsWith("design-system/kit/") ||
-        file.startsWith("design-system-legacy/kit/"),
-      legacyFree:
-        !LEGACY_FREE_EXCEPT.has(file) &&
-        [...LEGACY_FREE.keys()].some((dir) => file.startsWith(dir)),
+      insideUi: file.startsWith("design-system/components/"),
+      insideKit: file.startsWith("design-system/kit/"),
     });
     findings.push(
       ...found.map((f) => `app/src/${file}:${f.line}: ${f.rule}: ${f.text}`),
@@ -615,11 +425,7 @@ function selfTest() {
     if (mine.length === 0)
       failures.push(`${rule}: no fixture in scripts/scan-conventions/`);
     for (const f of mine) {
-      const found = scanSource(
-        readFileSync(join(FIXTURES, f), "utf8"),
-        kindOf(f),
-        { legacyFree: rule === "legacy-free" },
-      );
+      const found = scanSource(readFileSync(join(FIXTURES, f), "utf8"), kindOf(f));
       if (!found.some((x) => x.rule === rule))
         failures.push(`${rule}: did not fire on ${f}`);
     }

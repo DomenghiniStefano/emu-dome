@@ -9,8 +9,15 @@
 import type { Component } from 'vue'
 import { inject } from 'vue'
 import { DropdownMenuItem, Primitive, injectDropdownMenuRootContext } from 'reka-ui'
+import { Check } from '@lucide/vue'
+import { cn } from '@/design-system/lib/cn'
+import { Kbd } from '@/design-system/components/kbd'
+import { SELECT_MARK, SELECT_MARK_GLYPH } from '@/design-system/components/select/variants'
+import { TOOLTIP_KBD } from '@/design-system/components/tooltip'
 import { MenuKey } from './menu'
 import {
+  MENU_CHECK,
+  MENU_END,
   MENU_HINT,
   MENU_ICON,
   MENU_LABEL,
@@ -20,9 +27,19 @@ import {
   menuItemVariants,
 } from './variants'
 
+// Ridisegno 29: `checked`, an item that stays on (the game toolbar's «Altro»: Muto, A schermo
+// intero): `menuitemcheckbox` with `aria-checked`, the Kit's chosen mark at its end while on. Absent: a plain action.
+// `shortcut`: the key that does the same, a Kbd pushed to the row's end.
 const props = withDefaults(
-  defineProps<{ icon?: Component; tone?: MenuItemTone; disabled?: boolean; hint?: string }>(),
-  { tone: MenuItemTone.Neutral },
+  defineProps<{
+    icon?: Component
+    tone?: MenuItemTone
+    disabled?: boolean
+    hint?: string
+    checked?: boolean
+    shortcut?: string
+  }>(),
+  { tone: MenuItemTone.Neutral, checked: undefined },
 )
 const emit = defineEmits<{ select: [] }>()
 
@@ -64,9 +81,10 @@ function enter(e: KeyboardEvent) {
   >
     <button
       type="button"
-      role="menuitem"
+      :role="checked === undefined ? 'menuitem' : 'menuitemcheckbox'"
       data-slot="ed-menu__item"
       data-ring="inset"
+      :aria-checked="checked === undefined ? undefined : checked"
       :aria-disabled="disabled || undefined"
       :class="menuItemVariants({ tone })"
       @click.capture="choose"
@@ -79,6 +97,13 @@ function enter(e: KeyboardEvent) {
         <span :class="MENU_TEXT"><slot /></span>
         <span v-if="disabled && hint" data-slot="ed-menu__hint" :class="MENU_HINT">{{ hint }}</span>
       </span>
+      <span v-if="shortcut" :class="MENU_END"
+        ><Kbd :class="TOOLTIP_KBD">{{ shortcut }}</Kbd></span
+      >
+      <span v-if="checked" data-slot="ed-menu__check" :class="MENU_END"
+        ><span :class="cn(SELECT_MARK, MENU_CHECK)"
+          ><Check :class="SELECT_MARK_GLYPH" aria-hidden="true" /></span
+      ></span>
     </button>
   </component>
 </template>

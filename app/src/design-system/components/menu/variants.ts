@@ -61,6 +61,17 @@ export const MENU_HINT =
 export const MENU_SEPARATOR =
   'm-0 -mx-1 my-1 h-0 border-0 border-t border-outline-variant in-data-[slot=ed-dialog]:mx-0'
 
+/** Ridisegno 29: a panel taller than the room Reka leaves it (the game toolbar's «Altro» on a
+ * short window at interface zoom 150) scrolls inside the window instead of running past its edge.
+ * The desktop's panel only (Menu.vue): the phone's and TV's sheet keeps its own scroll. */
+export const MENU_FIT = 'max-h-(--reka-dropdown-menu-content-available-height) overflow-y-auto'
+
+/** Ridisegno 29: an item's end, on its first line: its key (`shortcut`, a Kbd at the Tooltip's
+ * inline size, TOOLTIP_KBD) and, for an item that is on (`checked`), the Kit's chosen mark, the
+ * Select's (SELECT_MARK, SELECT_MARK_GLYPH), shown: it is hidden there until its option is chosen. */
+export const MENU_END = 'grid h-(--d-label-lh) flex-none place-items-center'
+export const MENU_CHECK = 'visible'
+
 /** The note under the items on the desktop, in line with their words. */
 export const MENU_NOTE = 'px-(--d-pad-x-sm) py-(--d-menu-item-y)'
 

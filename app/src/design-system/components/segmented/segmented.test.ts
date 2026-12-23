@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 import { LayoutGrid, List } from '@lucide/vue'
 import { dispatchNav } from '@/nav'
 import { place, scope, useNavHarness } from '@/design-system/components/navHarness'
+import { TOOLTIP_DELAY_MS } from '@/design-system/components/tooltip/useTooltip'
 import Segmented from './Segmented.vue'
 import SegmentedItem from './SegmentedItem.vue'
 
@@ -87,7 +88,7 @@ describe('Segmented', () => {
     expect(value.value).toBe('1')
   })
 
-  it('an icon alone is named by its label', async () => {
+  it('an icon alone is named by its label, its Tooltip for the keyboard and the controller', async () => {
     const root = await scope(() => [
       h(Segmented, { label: 'View', modelValue: 'list' }, () => [
         h(SegmentedItem, { value: 'list', icon: List, label: 'List' }),
@@ -96,6 +97,20 @@ describe('Segmented', () => {
     ])
     const items = root.querySelectorAll('[role="radio"]')
     expect(items[1]!.getAttribute('aria-label')).toBe('Grid')
-    expect(items[1]!.getAttribute('title')).toBe('Grid')
+    expect(items[1]!.hasAttribute('title')).toBe(false)
+    vi.useFakeTimers()
+    try {
+      document.documentElement.dataset.nav = ''
+      ;(items[1] as HTMLElement).focus()
+      vi.advanceTimersByTime(TOOLTIP_DELAY_MS)
+      await nextTick()
+      expect(document.querySelector('[data-slot="ed-tooltip"]')?.textContent).toContain('Grid')
+      ;(items[1] as HTMLElement).blur()
+      await nextTick()
+      expect(document.querySelector('[data-slot="ed-tooltip"]')).toBeNull()
+    } finally {
+      delete document.documentElement.dataset.nav
+      vi.useRealTimers()
+    }
   })
 })

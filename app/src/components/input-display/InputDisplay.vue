@@ -12,7 +12,7 @@ import { X } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
 import type { ConsoleId, InputDisplayState } from '@/emu'
 import type { KeyTablePlacement } from '@/generated/KeyTablePlacement'
-import { Button, ButtonSize, ButtonVariant } from '@/design-system-legacy/components/button'
+import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import ResizeCorners from '@/components/key-table/ResizeCorners.vue'
 import { useKeyTableBox } from '@/components/key-table/useKeyTableBox'
 import {
@@ -55,13 +55,13 @@ const isHeld = (button: string) => held.value.has(button)
 
 /** The colours of a shape and of its letter, held or not (the touch controls' «Fumé», tokens). */
 const SHAPE = {
-  rest: 'fill-legacy-pad-smoke stroke-legacy-pad-smoke-edge',
-  held: 'fill-legacy-pad-ink stroke-legacy-pad-ink',
+  rest: 'fill-pad-smoke stroke-pad-smoke-edge',
+  held: 'fill-pad-ink stroke-pad-ink',
 }
-const LETTER = { rest: 'fill-legacy-pad-ink', held: 'fill-legacy-pad-smoke' }
+const LETTER = { rest: 'fill-pad-ink', held: 'fill-pad-smoke' }
 const KNOB = {
-  rest: 'fill-legacy-pad-smoke-held stroke-legacy-pad-smoke-edge',
-  held: 'fill-legacy-pad-ink stroke-legacy-pad-ink',
+  rest: 'fill-pad-smoke-held stroke-pad-smoke-edge',
+  held: 'fill-pad-ink stroke-pad-ink',
 }
 const look = (on: boolean) => (on ? 'held' : 'rest')
 
@@ -80,7 +80,7 @@ const stickState = (which: 'left' | 'right') => props.state[which]
   <section
     data-input-display
     :aria-label="t('inputDisplay.label')"
-    class="group legacy-glass-thick fixed z-legacy-overlay flex cursor-grab touch-none flex-col overflow-hidden p-legacy-card-pad select-none active:cursor-grabbing"
+    class="group fixed z-overlay flex cursor-grab touch-none flex-col overflow-hidden rounded-lg border border-outline-variant p-2.5 glass-thick select-none active:cursor-grabbing"
     :style="box.style.value"
     @pointerdown.stop="e => box.press('move', e)"
     @pointermove.stop="box.move"
@@ -89,7 +89,7 @@ const stickState = (which: 'left' | 'right') => props.state[which]
     @mousedown.prevent
   >
     <svg
-      class="block min-h-legacy-0 w-full flex-1"
+      class="block min-h-0 w-full flex-1"
       :viewBox="`0 0 ${layout.width} ${layout.height}`"
       aria-hidden="true"
     >
@@ -108,7 +108,7 @@ const stickState = (which: 'left' | 'right') => props.state[which]
             text-anchor="middle"
             dominant-baseline="central"
             :font-size="LETTER_SIZE.face"
-            class="font-legacy-semibold select-none"
+            class="font-medium select-none"
             :class="LETTER[look(isHeld(part.button))]"
           >
             {{ t(part.label) }}
@@ -133,7 +133,7 @@ const stickState = (which: 'left' | 'right') => props.state[which]
             text-anchor="middle"
             dominant-baseline="central"
             :font-size="LETTER_SIZE.shoulder"
-            class="font-legacy-semibold select-none"
+            class="font-medium select-none"
             :class="LETTER[look(isHeld(part.button))]"
           >
             {{ t(part.label) }}
@@ -160,7 +160,7 @@ const stickState = (which: 'left' | 'right') => props.state[which]
             text-anchor="middle"
             dominant-baseline="central"
             :font-size="LETTER_SIZE.pill"
-            class="font-legacy-semibold select-none"
+            class="font-medium select-none"
             :class="LETTER[look(isHeld(part.button))]"
           >
             {{ t(part.label) }}
@@ -175,14 +175,14 @@ const stickState = (which: 'left' | 'right') => props.state[which]
           <defs>
             <clipPath :id="clipId"><path :d="DPAD_CROSS" /></clipPath>
           </defs>
-          <path :d="DPAD_CROSS" class="fill-legacy-pad-smoke" stroke="none" />
+          <path :d="DPAD_CROSS" class="fill-pad-smoke" stroke="none" />
           <g :clip-path="`url(#${clipId})`" stroke="none">
             <template v-for="arm in DPAD_ARMS" :key="arm.dir">
               <rect
                 v-if="isHeld(arm.dir)"
                 v-bind="arm.lit"
                 :data-button="arm.dir"
-                class="fill-legacy-pad-ink"
+                class="fill-pad-ink"
               />
             </template>
           </g>
@@ -191,14 +191,14 @@ const stickState = (which: 'left' | 'right') => props.state[which]
             fill="none"
             :stroke-width="DPAD_EDGE / dpadScale(part.size)"
             stroke-linejoin="round"
-            class="stroke-legacy-pad-smoke-edge"
+            class="stroke-pad-smoke-edge"
           />
           <g stroke="none">
             <polygon
               v-for="arm in DPAD_ARMS"
               :key="arm.dir"
               :points="arm.arrow"
-              :class="isHeld(arm.dir) ? 'fill-legacy-pad-smoke' : 'fill-legacy-pad-ink'"
+              :class="isHeld(arm.dir) ? 'fill-pad-smoke' : 'fill-pad-ink'"
             />
           </g>
         </g>
@@ -209,7 +209,7 @@ const stickState = (which: 'left' | 'right') => props.state[which]
             :cy="part.y"
             :r="STICK_RADIUS - EDGE / 2"
             :stroke-width="EDGE"
-            class="fill-legacy-pad-smoke stroke-legacy-pad-smoke-edge"
+            class="fill-pad-smoke stroke-pad-smoke-edge"
           />
           <circle
             :cx="part.x + knobOffset(stickState(part.stick))[0]"
@@ -224,9 +224,9 @@ const stickState = (which: 'left' | 'right') => props.state[which]
 
     <!-- The ×: only while the pointer is over the box, over the drawing's top-right corner. -->
     <Button
-      class="invisible absolute top-legacy-2 right-legacy-2 group-hover:visible"
-      :variant="ButtonVariant.Ghost"
-      :size="ButtonSize.IconSmall"
+      class="invisible absolute top-0.5 right-0.5 group-hover:visible"
+      :emphasis="ButtonEmphasis.Low"
+      :size="ButtonSize.Small"
       :icon="X"
       :label="t('inputDisplay.hide')"
       tabindex="-1"

@@ -180,6 +180,79 @@ describe('Popover, focus', () => {
   })
 })
 
+// Ridisegno 29: the game toolbar's panels hang from a button that never takes the focus from the
+// game (`opener`), or from a point of the window (its options at the pointer).
+describe('Popover hung from an opener', () => {
+  async function toolbar() {
+    const open = ref(false)
+    const speed = ref('normal')
+    const opener = ref<HTMLElement | null>(null)
+    track(
+      mount(
+        defineComponent({
+          setup() {
+            return () =>
+              h('section', [
+                h('button', { ref: opener, tabindex: -1 }, 'Velocità'),
+                h(
+                  Popover,
+                  {
+                    title: 'Velocità',
+                    opener: opener.value,
+                    open: open.value,
+                    'onUpdate:open': (v: boolean) => (open.value = v),
+                  },
+                  () =>
+                    h(
+                      RadioGroup,
+                      {
+                        label: 'Velocità',
+                        modelValue: speed.value,
+                        'onUpdate:modelValue': (v: string) => (speed.value = v),
+                      },
+                      () => [
+                        h(RadioGroupItem, { value: 'normal' }, () => 'Normale'),
+                        h(RadioGroupItem, { value: 'fast' }, () => 'Veloce'),
+                      ],
+                    ),
+                ),
+              ])
+          },
+        }),
+        { attachTo: document.body },
+      ),
+    )
+    await settle()
+    return { open, opener }
+  }
+
+  it('opens placed at its opener with the focus on the chosen value; B closes it and gives the focus to nobody', async () => {
+    const { open } = await toolbar()
+    expect(document.querySelector('[aria-haspopup="dialog"]')).toBeNull()
+    open.value = true
+    await settle()
+    await vi.waitFor(() => {
+      const wrapper = document.querySelector<HTMLElement>('[data-reka-popper-content-wrapper]')
+      expect(wrapper?.style.transform).not.toContain('-200%')
+    })
+    expect((document.activeElement as HTMLInputElement).value).toBe('normal')
+    dispatchNav('back')
+    await settle()
+    expect(open.value).toBe(false)
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('a press on its opener is not «outside»: the opener decides', async () => {
+    const { open, opener } = await toolbar()
+    open.value = true
+    await settle()
+    await new Promise(r => setTimeout(r, 20))
+    opener.value!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    await settle()
+    expect(open.value).toBe(true)
+  })
+})
+
 describe('Popover on the phone', () => {
   it('opens as a Dialog with the same body, its action Medium; B closes it', async () => {
     document.documentElement.dataset.density = 'touch'

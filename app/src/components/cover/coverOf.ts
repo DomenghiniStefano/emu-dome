@@ -1,4 +1,4 @@
-// A library game's picture as the new design system's GameCover takes it. Pure.
+// A library game's picture as the design system's GameCover takes it. Pure.
 import type { LibraryGame } from '@/emu'
 
 /** A library game's picture as the new GameCover takes it: the user's image (`src`), the ROM's

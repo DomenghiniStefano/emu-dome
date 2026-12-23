@@ -4,8 +4,8 @@
    an ease-in); `ease-spring` only for the cover flying into a game's details. What appears rises
    `rise-enter` while it fades, or starts from `scale-enter`; a pressed button goes to `scale-press`;
    in TV what has the focus grows to `scale-focus-tv`. «Riduci le animazioni» keeps only short fades
-   (styles.css). Tailwind's own default duration and curve are left to the legacy tokens until they
-   go (Trello «Ridisegno 29»). */
+   (styles.css). A bare `transition` class takes `duration-fast` and `ease-out`, the Kit's pair for
+   every transition (bundle.css). */
 :root {
   --duration-fast: 150ms;
   /* A press scaling down and back (bundle.css, a button's transform). */
@@ -28,6 +28,8 @@
   --ease-*: initial;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-spring: cubic-bezier(0.34, 1.28, 0.64, 1);
+  --default-transition-duration: var(--duration-fast);
+  --default-transition-timing-function: var(--ease-out);
   --animate-*: initial;
   /* A Button's wheel while it waits (bundle.css `ed-spin`). */
   --animate-spin: spin 700ms linear infinite;
@@ -107,6 +109,19 @@
     }
     to {
       transform: translate(6%, 4%) rotate(8deg);
+    }
+  }
+}
+
+/* Ridisegno 29: a section's page coming in (the shell's `<main>`, mounted again at each change)
+   fades in rising `rise-enter`, in `duration-fast` (FOUNDATIONS «Movimento»: what appears fades
+   with 4 px of rise). Callers put it under `motion-ok:`. Name not in the Kit. */
+@theme static {
+  --animate-rise-in: rise-in var(--duration-fast) var(--ease-out);
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      translate: 0 var(--rise-enter);
     }
   }
 }

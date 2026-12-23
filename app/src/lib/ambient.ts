@@ -1,7 +1,7 @@
 // The ambient haze's colours (design system «Colore dinamico»): three colours of the cover in the
 // foreground, OKLCH lightness at most 0.72, as `--cover-1/2/3`. The library says which game is
 // in the foreground (`ambientGame`: the one under the pointer or the focus, else the first
-// «Continua a giocare»); the shell's haze fades to its colours over `duration-legacy-ambient`.
+// «Continua a giocare»); the shell's haze fades to its colours over `duration-ambient`.
 //
 // A cover image (the user's, or the icon in the ROM) is sampled in a small canvas (the
 // `emu://cover` responses allow it: Access-Control-Allow-Origin); a generated cover is one colour,

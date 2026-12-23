@@ -270,3 +270,86 @@ describe('Menu on the phone and in TV', () => {
     expect(screenBack).not.toHaveBeenCalled()
   })
 })
+
+// Ridisegno 29: the game toolbar's «Altro», a button that never takes the focus from the game: its
+// Menu gives the focus back to nobody (`returnFocus` false); «Muto» stays on (`checked`).
+describe('Menu that gives no focus back', () => {
+  async function toolbar() {
+    const open = ref(false)
+    const chosen = vi.fn()
+    const closed = vi.fn()
+    track(
+      mount(
+        defineComponent({
+          setup() {
+            return () =>
+              h('section', [
+                h(
+                  Menu,
+                  {
+                    label: 'Altro',
+                    title: 'Altro',
+                    returnFocus: false,
+                    open: open.value,
+                    'onUpdate:open': (v: boolean) => (open.value = v),
+                    onClosed: closed,
+                  },
+                  {
+                    trigger: () => h('button', { tabindex: -1 }, 'Altro'),
+                    default: () => [
+                      h(MenuItem, { checked: true, onSelect: () => chosen('mute') }, () => 'Muto'),
+                      h(
+                        MenuItem,
+                        { checked: false, onSelect: () => chosen('full') },
+                        () => 'Intero',
+                      ),
+                      h(MenuItem, { onSelect: () => chosen('shot') }, () => 'Screenshot'),
+                    ],
+                  },
+                ),
+              ])
+          },
+        }),
+        { attachTo: document.body },
+      ),
+    )
+    await settle()
+    return { open, chosen, closed }
+  }
+  const all = () => [
+    ...document.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemcheckbox"]'),
+  ]
+
+  it('opens placed at its «…» with the cursor on the first item, an item that stays on says so', async () => {
+    const { open } = await toolbar()
+    open.value = true
+    await settle()
+    await vi.waitFor(() => {
+      const wrapper = document.querySelector<HTMLElement>('[data-reka-popper-content-wrapper]')
+      expect(wrapper?.style.transform).not.toContain('-200%')
+    })
+    const [mute, full, shot] = all()
+    expect(document.activeElement).toBe(mute)
+    expect(mute?.getAttribute('role')).toBe('menuitemcheckbox')
+    expect(mute?.getAttribute('aria-checked')).toBe('true')
+    expect(mute?.querySelector('[data-slot="ed-menu__check"]')).not.toBeNull()
+    expect(full?.getAttribute('aria-checked')).toBe('false')
+    expect(full?.querySelector('[data-slot="ed-menu__check"]')).toBeNull()
+    expect(shot?.getAttribute('role')).toBe('menuitem')
+    expect(shot?.hasAttribute('aria-checked')).toBe(false)
+  })
+
+  it('A chooses: the Menu closes, the item runs, and `closed` comes after it, and the focus is not given to the «…»', async () => {
+    const { open, chosen, closed } = await toolbar()
+    open.value = true
+    await settle()
+    expect(document.activeElement).toBe(all()[0])
+    dispatchNav('confirm')
+    await settle()
+    expect(open.value).toBe(false)
+    expect(chosen).toHaveBeenCalledWith('mute')
+    expect(closed).toHaveBeenCalledOnce()
+    expect(chosen.mock.invocationCallOrder[0]).toBeLessThan(closed.mock.invocationCallOrder[0]!)
+    expect(document.activeElement).toBe(document.body)
+  })
+})

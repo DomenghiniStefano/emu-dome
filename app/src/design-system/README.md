@@ -1,15 +1,11 @@
 # EmuDome Design System
 
 The Kit's design system (EmuDome Design System v2.1, https://claude.ai/artifact/X8dmuhRq3kQuCNE4wuafck)
-in the code: its tokens, its named looks, and, as the redesign's cards add them, its components on Reka UI
-and the Kit page that shows them. The Kit is the source: its `tokens.json` and its `docs/FOUNDATIONS.md`
+in the code, the interface's only design system: its tokens, its named looks, its components on Reka UI and
+the Kit page that shows them. The Kit is the source: its `tokens.json` and its `docs/FOUNDATIONS.md`
 (when to use each token) and `docs/PATTERNS.md` (the rules between components, the texts). The code
 follows it 1:1; a doubt about the design does not change the port, it goes to the Trello card «Dubbi UX
 sul nuovo design».
-
-The old design system is in `../design-system-legacy/` (its map in its README): the screens not moved yet
-use it, with every token renamed `legacy-…` so the two never share a name. It goes when the last screen
-has moved (Trello «Ridisegno 29»).
 
 The look in words (Kit README, FOUNDATIONS): a handheld console's **shell** holding a **screen**. The
 interface is the shell: warm graphite, levels told apart by tone, not by lines; the colour and the light
@@ -25,7 +21,7 @@ on content cards. Lucide icons at 1.75 stroke, no emoji. Geist, with Geist Pixel
 design-system/
   README.md          this map
   index.css          the interface's one Tailwind entry: Tailwind (no preflight), the `touch:` and `tv:`
-                     variants, the tokens, the named looks, then the old design system's index.css
+                     variants, the tokens, the named looks; `@source` is the whole of app/src
   tokens/            one file per family, the Kit's values under the Kit's names
     colors.css         primitives; semantics per theme (`[data-theme]`: dark, black, light); the five
                        accents (`[data-accent]`: dome, iris, cobalt, lagoon, berry) and their roles
@@ -45,19 +41,17 @@ design-system/
                      `text-cover-mark`), the haze; `icon` (a Lucide icon's stroke), `touch-target`
                      (the phone's 48 around a control), `glass-thick`, the Button's and the Link's
                      compound looks
-    focus.css        the focus ring on `[data-ring]` while `data-nav` is on <html> (the old design
-                     system's ring in styles.css skips `[data-ring]`)
+    focus.css        the app's one focus ring while `data-nav` is on <html>, at the density's
+                     `--d-ring`; `[data-ring]` moves it inside, around a group or row, or off
     motion.css       a busy spinner three times slower under «reduce motion» (unlayered, to beat the
                      app's own switch in styles.css)
   lib/
     cn.ts            merges class lists, knowing the token names (read from tokens/ by themeKeys.ts)
     themeKeys.ts     the token names each Tailwind namespace declares, read from the CSS itself
     accent.ts        `general.accent`'s swatch → its `data-accent` (dome, iris, cobalt, lagoon, berry)
-    zoomed.ts        Reka's floating content placed right at any interface zoom (both design
-                     systems' poppers)
+    zoomed.ts        Reka's floating content placed right at any interface zoom (the poppers)
     surface.ts       `Surface`: the context a container gives the controls in it (`data-surface`)
-    colour.ts        colour arithmetic: OKLCH, WCAG contrast (both design systems, the cover haze
-                     and the game's surround; moved from the old one, Ridisegno 18)
+    colour.ts        colour arithmetic: OKLCH, WCAG contrast (the cover haze and the game's surround)
   kit/               the Kit page, `#kit` (development only, never in the build)
     KitPage.vue        index; theme, accent and density switches
     sections/          one `<Name>Section.vue` per section, found by file name (import.meta.glob):
@@ -69,9 +63,10 @@ design-system/
                        counts); a new section also adds its name to review.ts's groups;
                        features/<Name>Feature.vue: screens composed with fake data;
                        coverage.test.ts: a component folder without its section fails
-  components/        the primitives, one folder each, on Reka UI (from Trello «Ridisegno 02» on):
-                     button, link, kbd, badge, tooltip; `tag.ts` what Badge and Kbd share;
+  components/        the components, one folder each, on Reka UI (button, link, kbd, badge, tooltip,
+                     dialog, menu, select… every Kit card); `tag.ts` what Badge and Kbd share;
                      `navHarness.ts` the tests' stubbed layout, keyboard and nav scope
+  brand/             the app's mark (SVG; the startup splash in index.html shows it)
 ```
 
 ## A component: the pattern
@@ -102,8 +97,7 @@ Every card of the redesign (Trello «Ridisegno 02» on) adds its components the 
   the Kit's, letter for letter. A modifier that names a component of its own is an attribute named after
   the block, beside the block's slot (`ed-card--choice` → `data-slot="ed-card" data-card="choice"`,
   `ed-pad--outline` → `data-pad="outline"`). A part the Kit has no class for gets one in its style
-  (`ed-nav__pill`, `ed-choicegroup`, `ed-radio-group`). The old design system's slots are hyphenated
-  words without `ed-` (`button`, `tooltip-content`, `dialog-overlay`): the two never meet.
+  (`ed-nav__pill`, `ed-choicegroup`, `ed-radio-group`).
 - **Focus**: a focusable root carries `data-ring` (styles/focus.css draws the Kit's ring, TV 4 + 4); a look
   that goes with the ring uses the `nav-focus:` variant. Unavailable is `aria-disabled`, never `disabled`:
   it keeps its place in the Tab order and a screen reader finds it (nav.ts skips both alike), and a
@@ -151,7 +145,7 @@ The primitives (`graphite-*`, `dome-*`, the other ramps) and the Kit's v1 names 
 ```
 cd app
 pnpm install
-pnpm dev            then open http://localhost:5173/#kit (the old one: #kit-legacy)
+pnpm dev            then open http://localhost:5173/#kit
 ```
 
 No Rust, no cores, no Tauri: in a plain browser `emu.ts` stands in for the backend. The switches at the
@@ -183,11 +177,8 @@ the chosen density. To put a Kit card or a Screens frame beside the app at one s
 
 ## The boundary
 
-This folder imports nothing of the app except `@/nav` and `@/generated/…`, and never the old design
-system: ESLint (`app/eslint.config.js`, tested in `src/lib/lintRules.lint.test.ts`). `kit/` may import
-the app's feature components, never `design-system-legacy`. `scripts/scan-conventions.mjs`'s `legacy-free`
-rule refuses, in the folders listed in its `LEGACY_FREE` (this one first; each screen that moves adds
-its own), any import of `design-system-legacy` and any `legacy-` token.
+This folder imports nothing of the app except `@/nav` and `@/generated/…`: ESLint (`app/eslint.config.js`,
+tested in `src/lib/lintRules.lint.test.ts`). `kit/` may import the app's feature components.
 
 ## Checks
 

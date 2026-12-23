@@ -17,6 +17,7 @@ import { emu } from '@/emu'
 import { report } from '@/lib/errors'
 import { keyName } from '@/lib/controls'
 import { sameSpeed } from '@/lib/speeds'
+import { flow } from '@/components/game/gameFlow'
 import type { GameSession } from '@/components/game/useGameSession'
 import type { ScreenStatusState } from '@/components/game/useScreenStatus'
 import type { InputDisplay } from '@/components/input-display/useInputDisplay'
@@ -139,8 +140,16 @@ export function useToolbarTools(
       case ToolId.PrevSlot:
       case ToolId.NextSlot:
         return { ...base, run: () => code && tap(code) }
-      case ToolId.Restart:
-        return { ...base, run: askRestart }
+      case ToolId.Restart: {
+        // The session refuses a restart while a load runs: the tool waits, saying why.
+        const loading = flow.menuAction !== null && flow.menuAction !== 'restart'
+        return {
+          ...base,
+          disabled: loading,
+          why: loading ? t('qm.restartAfterLoad') : null,
+          run: askRestart,
+        }
+      }
       case ToolId.SwapScreens:
         return {
           ...base,

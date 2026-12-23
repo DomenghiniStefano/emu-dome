@@ -8,7 +8,9 @@ import { computed } from 'vue'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import type { ToolView } from './useToolbarTools'
 
-const props = defineProps<{ tool: ToolView }>()
+// `open`: its panel is open (a panel tool says it opens one, and stays lit while it is: Kit
+// «Popover», `aria-expanded`).
+const props = defineProps<{ tool: ToolView; open?: boolean }>()
 /** A panel tool was pressed: its button, where the panel hangs from. */
 const emit = defineEmits<{ panel: [anchor: HTMLElement] }>()
 
@@ -40,6 +42,8 @@ function up() {
     :label="label"
     :shortcut="tool.key ? [tool.key] : undefined"
     :aria-pressed="tool.pressed"
+    :aria-haspopup="tool.panel ? 'dialog' : undefined"
+    :aria-expanded="tool.panel ? open : undefined"
     :disabled="tool.disabled"
     :data-tool="tool.id"
     tabindex="-1"

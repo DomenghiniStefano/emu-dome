@@ -2,7 +2,8 @@
 // controller, none on touch; the same for the search's keys.
 import type { ComboRow, HotkeyId, Pos } from '@/emu'
 import type { MessageKey } from '@/i18n/typed'
-import { comboText, keyName, slotPairText } from '@/lib/controls'
+import type { TesterKey } from '@/design-system/components/tester-card'
+import { codeKey, comboKeys, slotPairKeys } from '@/components/controls/testerKeys'
 import type { InputMode } from '@/lib/inputMode'
 import { KEYBOARD_SHORTCUTS, type KeyAction } from '@/lib/keyboard'
 
@@ -32,8 +33,9 @@ export function searchKeyLabels(mode: InputMode): MessageKey[] {
 
 /** The entries of the desktop's main screen that have a shortcut (G12, mockup C). */
 export type MenuHint = 'save' | 'load' | 'slots' | 'ff' | 'shot' | 'full' | 'keys'
-/** The text of each one's key, with the input in use; an entry with none is left out. */
-export type MenuHints = Partial<Record<MenuHint, string>>
+/** Each one's keys as Kbds with the input in use (alternatives, each a row of keys pressed
+ * together); an entry with none is left out. */
+export type MenuHints = Partial<Record<MenuHint, TesterKey[][]>>
 
 /** The shortcuts each entry stands for (the slot pair is one entry). */
 const ACTIONS: Record<MenuHint, KeyAction[]> = {
@@ -55,36 +57,33 @@ const ACTIONS: Record<MenuHint, KeyAction[]> = {
 export function menuHints(mode: InputMode, combos: readonly ComboRow[], modifier: Pos): MenuHints {
   const hints: MenuHints = {}
   for (const [hint, actions] of Object.entries(ACTIONS) as [MenuHint, KeyAction[]][]) {
-    const text =
+    const keys =
       mode === 'keyboard'
         ? keysOf(actions)
         : mode === 'controller'
           ? comboOf(actions, combos, modifier)
-          : null
-    if (text) hints[hint] = text
+          : []
+    if (keys.length) hints[hint] = keys
   }
   return hints
 }
 
-function keysOf(actions: KeyAction[]): string | null {
-  const keys = actions.flatMap(a =>
-    KEYBOARD_SHORTCUTS.filter(k => k.action === a && k.status !== 'later').map(k =>
-      keyName(k.code),
-    ),
+function keysOf(actions: KeyAction[]): TesterKey[][] {
+  return actions.flatMap(a =>
+    KEYBOARD_SHORTCUTS.filter(k => k.action === a && k.status !== 'later').map(k => [
+      codeKey(k.code),
+    ]),
   )
-  return keys.length ? keys.join(' · ') : null
 }
 
-function comboOf(actions: KeyAction[], combos: readonly ComboRow[], modifier: Pos): string | null {
+function comboOf(actions: KeyAction[], combos: readonly ComboRow[], modifier: Pos): TesterKey[][] {
   const pos = (a: KeyAction) => combos.find(c => c.hotkey === a)?.pos ?? null
   const hotkeys = actions.filter(
     (a): a is HotkeyId => a !== 'fullscreen' && a !== 'keytable' && a !== 'inputdisplay',
   )
-  if (hotkeys.length !== actions.length) return null
-  if (hotkeys.length === 2) {
-    const [prev, next] = [pos(hotkeys[0]!), pos(hotkeys[1]!)]
-    return prev || next ? slotPairText('generic', modifier, prev, next) : null
-  }
+  if (hotkeys.length !== actions.length) return []
+  if (hotkeys.length === 2)
+    return slotPairKeys('generic', modifier, pos(hotkeys[0]!), pos(hotkeys[1]!))
   const only = pos(hotkeys[0]!)
-  return only ? comboText('generic', modifier, only) : null
+  return only ? [comboKeys('generic', modifier, only)] : []
 }

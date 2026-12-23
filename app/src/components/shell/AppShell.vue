@@ -29,9 +29,6 @@
 // (search/useSearch.ts; the palette is App.vue's). The top bar's field (the phone's lens), Ctrl K,
 // or Y on the controller open it; a setting chosen there opens its page with the row lit, a game
 // its details (Ctrl + Enter starts it), and of the actions only fullscreen runs.
-//
-// The old screens keep the frame they were drawn for (old-screens/OldScreen.vue) until
-// their own cards redo them.
 import { computed, nextTick, ref, watch } from 'vue'
 import { Search } from '@lucide/vue'
 import { useI18n } from '@/i18n/typed'
@@ -50,7 +47,6 @@ import CloudPushBars from '@/components/cloud/CloudPushBars.vue'
 import CloudSyncSign from '@/components/cloud/CloudSyncSign.vue'
 import CloudView from '@/components/cloud/CloudView.vue'
 import GameDetails from '@/components/details/GameDetails.vue'
-import OldScreen from '@/components/old-screens/OldScreen.vue'
 import GameUnavailableDialog from '@/components/library/GameUnavailableDialog.vue'
 import LibraryView from '@/components/library/LibraryView.vue'
 import NoticeBanners from '@/components/notifications/NoticeBanners.vue'
@@ -88,7 +84,7 @@ import {
   type Route,
 } from './route'
 import { SECTION_ICONS, SECTIONS, sectionOf, type Section } from './sections'
-import { focusTabAfterStep, isFlush, isTvLaidOut } from './shellLayout'
+import { focusTabAfterStep } from './shellLayout'
 import { useCoverHaze } from './useCoverHaze'
 import { useShellAreaReport } from './useShellArea'
 import { providePageAction } from './usePageAction'
@@ -315,61 +311,56 @@ const hints = computed(() =>
       <StorageWarning v-if="touch" />
       <div ref="sectionsArea" class="flex min-h-0 flex-1 flex-col">
         <!-- Keyed by what it shows, so each change mounts it again; `visits`: the place shown,
-             picked again, mounts again at its root. -->
+             picked again, mounts again at its root. Each page keeps its own margins and scrolls
+             by itself; it comes in fading with 4 px of rise (tokens/motion.css `rise-in`). -->
         <main
           ref="main"
           :key="`${details ?? section}:${visits}`"
-          class="flex min-h-0 min-w-0 flex-1 flex-col"
+          class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden motion-ok:animate-rise-in"
         >
-          <OldScreen
-            :flush="isFlush(section, details !== null)"
-            :tv-zoom="!isTvLaidOut(section, details !== null)"
-            :tv-edge="!isTvLaidOut(section, details !== null) && details === null"
-          >
-            <GameDetails
-              v-if="details"
-              :id="details"
-              :key="details"
-              @back="go(closeDetails(route))"
-              @play="(g, slot) => emit('openGame', g, slot)"
-              @backups="g => go(savesFor(route, g.id))"
-              @import="g => go(savesFor(route, g.id, true))"
-              @settings="g => go(settingsFor(route, g))"
-              @remap="g => go(remapFor(route, g))"
-              @version="g => go(openDetails(route, g.id))"
-              @cloud="go(openSection(route, 'cloud'))"
-            />
-            <LibraryView
-              v-else-if="section === 'library'"
-              :return-to="arrivalFor(route, 'library')?.cover ?? null"
-              :show-hidden="arrivalFor(route, 'library')?.hidden ?? false"
-              @open="(g, slot) => emit('openGame', g, slot)"
-              @open-saves="g => go(savesFor(route, g.id))"
-              @details="g => go(openDetails(route, g.id))"
-            />
-            <SavesView
-              v-else-if="section === 'saves'"
-              :arrival="arrivalFor(route, 'saves')"
-              @open-game="(g, slot) => emit('openGame', g, slot)"
-              @open-details="g => go(openDetails(route, g.id))"
-              @open-library="go(openSection(route, 'library'))"
-            />
-            <!-- «Controller e tastiera» is a page of Settings (Ridisegno 24): the same host. -->
-            <SettingsView
-              v-else-if="section === 'settings' || section === 'controls'"
-              :key="settingsVisit"
-              :game="arrivalFor(route, 'settings')?.game ?? null"
-              :row="arrivalFor(route, 'settings')?.row ?? null"
-              :edit-row="arrivalFor(route, 'settings')?.edit ?? false"
-              :in-controls="section === 'controls'"
-              :controls-arrival="arrivalFor(route, 'controls')"
-              @open-controls="go(openSection(route, 'controls'))"
-              @leave-controls="up('settings')"
-              @open-cloud="go(openSection(route, 'cloud'))"
-              @leave="backToOpener"
-            />
-            <CloudView v-else />
-          </OldScreen>
+          <GameDetails
+            v-if="details"
+            :id="details"
+            :key="details"
+            @back="go(closeDetails(route))"
+            @play="(g, slot) => emit('openGame', g, slot)"
+            @backups="g => go(savesFor(route, g.id))"
+            @import="g => go(savesFor(route, g.id, true))"
+            @settings="g => go(settingsFor(route, g))"
+            @remap="g => go(remapFor(route, g))"
+            @version="g => go(openDetails(route, g.id))"
+            @cloud="go(openSection(route, 'cloud'))"
+          />
+          <LibraryView
+            v-else-if="section === 'library'"
+            :return-to="arrivalFor(route, 'library')?.cover ?? null"
+            :show-hidden="arrivalFor(route, 'library')?.hidden ?? false"
+            @open="(g, slot) => emit('openGame', g, slot)"
+            @open-saves="g => go(savesFor(route, g.id))"
+            @details="g => go(openDetails(route, g.id))"
+          />
+          <SavesView
+            v-else-if="section === 'saves'"
+            :arrival="arrivalFor(route, 'saves')"
+            @open-game="(g, slot) => emit('openGame', g, slot)"
+            @open-details="g => go(openDetails(route, g.id))"
+            @open-library="go(openSection(route, 'library'))"
+          />
+          <!-- «Controller e tastiera» is a page of Settings (Ridisegno 24): the same host. -->
+          <SettingsView
+            v-else-if="section === 'settings' || section === 'controls'"
+            :key="settingsVisit"
+            :game="arrivalFor(route, 'settings')?.game ?? null"
+            :row="arrivalFor(route, 'settings')?.row ?? null"
+            :edit-row="arrivalFor(route, 'settings')?.edit ?? false"
+            :in-controls="section === 'controls'"
+            :controls-arrival="arrivalFor(route, 'controls')"
+            @open-controls="go(openSection(route, 'controls'))"
+            @leave-controls="up('settings')"
+            @open-cloud="go(openSection(route, 'cloud'))"
+            @leave="backToOpener"
+          />
+          <CloudView v-else />
         </main>
       </div>
 

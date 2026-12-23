@@ -11,6 +11,7 @@ import {
   ChevronDown,
   CircleCheck,
   FolderPlus,
+  Gauge,
   RefreshCw,
   Undo2,
 } from '@lucide/vue'
@@ -20,6 +21,7 @@ import { DialogPanel } from '@/design-system/components/dialog'
 import { List, ListItem } from '@/design-system/components/list'
 import { GroupLabel, Popover, PopoverPanel } from '@/design-system/components/popover'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
+import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import { KitDensity, useKit } from '@/design-system/kit/kitState'
 
 const kit = useKit()
@@ -50,6 +52,15 @@ const markAll = {
   disabled: true,
   note: 'Sono già tutte lette.',
   run: go,
+}
+// Ridisegno 29
+const slot = ref('1')
+const open3 = ref(false)
+const speed = ref('normal')
+const opener = ref<HTMLElement | null>(null)
+function openFrom(e: MouseEvent) {
+  opener.value = e.currentTarget as HTMLElement
+  open3.value = !open3.value
 }
 </script>
 
@@ -173,6 +184,48 @@ const markAll = {
           </List>
         </Popover>
         <span :class="cap">L’azione del piede non disponibile: niente da segnare come letto</span>
+      </div>
+      <!-- Ridisegno 29: the game toolbar's panels: `wide` (512) and hung from an `opener`. -->
+      <div :class="ex">
+        <PopoverPanel title="Salvataggi" wide>
+          <Segmented v-model="slot" label="Slot">
+            <SegmentedItem v-for="n in 5" :key="n" :value="String(n)">Slot {{ n }}</SegmentedItem>
+          </Segmented>
+          <template #foot>
+            <Button
+              :emphasis="ButtonEmphasis.Low"
+              :size="ButtonSize.Small"
+              class="-ml-(--d-pad-x-sm)"
+              @click="go"
+              >Altri slot e salvataggi</Button
+            >
+          </template>
+        </PopoverPanel>
+        <span :class="cap"
+          >`wide` (Ridisegno 29, «Salvataggi» della barra del gioco): largo 512 per la fila dei
+          cinque slot</span
+        >
+      </div>
+      <div :class="ex">
+        <Button
+          :size="ButtonSize.Small"
+          :icon="Gauge"
+          tabindex="-1"
+          @mousedown.prevent
+          @click="(e: MouseEvent) => openFrom(e)"
+          >Velocità</Button
+        >
+        <Popover v-model:open="open3" :opener="opener" title="Velocità" side="right" align="start">
+          <RadioGroup v-model="speed" label="Velocità">
+            <RadioGroupItem value="normal">Normale</RadioGroupItem>
+            <RadioGroupItem value="fast">Veloce</RadioGroupItem>
+          </RadioGroup>
+        </Popover>
+        <span :class="cap"
+          >`opener` (Ridisegno 29): appeso a un bottone che non prende il focus (la barra del
+          gioco); chiuso, il focus non torna al bottone. `side` / `align` (la barra su un bordo
+          laterale): si apre accanto al bottone, qui a destra</span
+        >
       </div>
     </div>
   </section>

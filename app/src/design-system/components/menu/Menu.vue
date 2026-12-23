@@ -14,17 +14,36 @@
 // a screen that stays mounted while TV mode comes on opens the TV form.
 import { provide, ref, useTemplateRef, watch } from 'vue'
 import { DropdownMenuContent, DropdownMenuPortal, DropdownMenuRoot, Primitive } from 'reka-ui'
+import type { DropdownMenuContentProps } from 'reka-ui'
 import { tokenPx, zoomedBoundary, zoomedReference } from '@/design-system/lib/zoomed'
 import { Dialog } from '@/design-system/components/dialog'
 import { inSheet } from '@/design-system/components/overlay'
 import { MenuKey } from './menu'
 import MenuPanel from './MenuPanel.vue'
-import { MENU_ANCHOR, MENU_EDGE, MENU_GAP } from './variants'
+import { MENU_ANCHOR, MENU_EDGE, MENU_FIT, MENU_GAP } from './variants'
 
 // `note` (Ridisegno 20): a line under the items on why some are missing («Gli schermi si possono
 // solo spostare e ridimensionare.»), the Kit's `ed-dialog__note` in the sheet, the panel's last
 // line on the desktop.
-defineProps<{ label: string; title: string; meta?: string; note?: string }>()
+// Ridisegno 29: `returnFocus` false, closing gives the focus back to nobody (the game's toolbar,
+// whose «Altro» never takes the focus from the game). `closed` once the menu has closed and the
+// chosen item's `select` has run: a screen that pauses the game while the menu is open holds it
+// until then, so an item that opens a panel or asks first never lets the game run in between.
+// `side` / `align`: where the desktop panel opens from the «…» (under it, right edges together,
+// unless said otherwise: a toolbar on a side edge opens it beside the bar).
+const props = withDefaults(
+  defineProps<{
+    label: string
+    title: string
+    meta?: string
+    note?: string
+    returnFocus?: boolean
+    side?: DropdownMenuContentProps['side']
+    align?: DropdownMenuContentProps['align']
+  }>(),
+  { returnFocus: true, side: 'bottom', align: 'end' },
+)
+const emit = defineEmits<{ closed: [] }>()
 const open = defineModel<boolean>('open', { default: false })
 
 const anchor = useTemplateRef<HTMLElement>('anchor')
@@ -46,6 +65,7 @@ function closed() {
   const run = chosen
   chosen = null
   run?.()
+  emit('closed')
 }
 
 const trigger = () => anchor.value?.firstElementChild
@@ -76,7 +96,7 @@ function onOpen(e: Event) {
 function onClose(e: Event) {
   e.preventDefault()
   const el = trigger()
-  if (el instanceof HTMLElement && el.isConnected) el.focus()
+  if (props.returnFocus && el instanceof HTMLElement && el.isConnected) el.focus()
   closed()
 }
 function onPointerDownOutside(e: CustomEvent<{ originalEvent: PointerEvent }>) {
@@ -100,8 +120,8 @@ function onPointerDownOutside(e: CustomEvent<{ originalEvent: PointerEvent }>) {
       <DropdownMenuPortal>
         <DropdownMenuContent
           as-child
-          side="bottom"
-          align="end"
+          :side
+          :align
           :side-offset="tokenPx(MENU_GAP)"
           :collision-padding="tokenPx(MENU_EDGE)"
           :collision-boundary="boundary"
@@ -110,7 +130,7 @@ function onPointerDownOutside(e: CustomEvent<{ originalEvent: PointerEvent }>) {
           @close-auto-focus="onClose"
           @pointer-down-outside="onPointerDownOutside"
         >
-          <MenuPanel ref="panel" :label :note><slot /></MenuPanel>
+          <MenuPanel ref="panel" :label :note :class="MENU_FIT"><slot /></MenuPanel>
         </DropdownMenuContent>
       </DropdownMenuPortal>
     </DropdownMenuRoot>

@@ -2712,7 +2712,6 @@
     "loadAuto": "Load from the automatic slot",
     "loadSlot": "Load from slot {slot}",
     "saveSlot": "Save to slot {slot}",
-    "speedTitle": "SPEED",
     "noNative": "The Accelerated method isn’t available on this system.",
     "controller": "Controller in use",
     "noController": "No controller connected.",
@@ -2740,14 +2739,9 @@
     "resume": "Resume the game",
     "notYet": "Coming soon",
     "undoLoad": "Undo load",
-    "savesTitle": "QUICK SAVES",
-    "slotsLabel": "Slots",
     "more": "More slots and saves",
-    "moreShort": "More slots",
     "moreLabel": "More",
     "emptySlot": "Slot {slot} is empty",
-    "ff": "Fast",
-    "slow": "Slow",
     "row": {
       "screens": {
         "name": "Screens and picture"
@@ -2794,7 +2788,7 @@
     },
     "restartTitle": "Restart the game?",
     "restartText": "The game starts over. Your saves stay, progress since your last save is lost.",
-    "restartConfirm": "Restart",
+    "restartAfterLoad": "A load is still running. Restart once it’s done.",
     "restarting": "The game is starting over…",
     "cancel": "Cancel",
     "autoUpdates": "The automatic slot updates by itself",
@@ -2839,6 +2833,7 @@
   "controls": {
     "keyboard": "Keyboard",
     "keyboardDetail": "Always available",
+    "or": "or",
     "connected": "Connected",
     "devices": "Controller to use",
     "devicesKeyboard": "Device to use",
@@ -2887,8 +2882,6 @@
     },
     "none": "None",
     "withSide": "{name} ({side})",
-    "combo": "{modifier} + {button}",
-    "comboArrows": "{modifier} + ← →",
     "side": {
       "south": "bottom",
       "east": "right",

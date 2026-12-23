@@ -1,17 +1,17 @@
-/* The Kit's focus ring (FOUNDATIONS «Bordi, opacità»): `focus-ring` at `ring-width`, set apart by
-   `ring-offset`; in TV 4 and 4. It shows while the user moves with the keyboard or the controller
-   (`data-nav` on <html>, nav.ts), on every element of this design system that carries `data-ring`.
-   The old design system's ring in styles.css (accent outline with a glow) skips `data-ring`, so no
-   shadow of a component is reset here. Unlayered like that one: it goes with the old design system
-   (Trello «Ridisegno 29»), and this rule can then become a variant. */
-:root[data-nav] [data-ring]:is(:focus, [data-nav-focus]) {
-  outline: var(--ring-width) solid var(--focus-ring);
-  outline-offset: var(--ring-offset);
+/* The Kit's focus ring (FOUNDATIONS «Bordi, opacità»), the app's only one: `focus-ring` at the
+   density's `--d-ring`, set apart by `--d-ring-off` (2 and 2, in TV 4 and 4: density.css sets them on
+   :root and on a `data-layout="tv"` subtree, so one rule serves both). It shows while the user moves
+   with the keyboard or the controller (`data-nav` on <html>, nav.ts), on any focused element; the
+   design system's own (`data-ring`) move it inside, around their group or row, or off, below.
+   Unlayered, so the components' utilities never reset it. */
+:root[data-nav] :is(:focus, [data-nav-focus]) {
+  outline: var(--d-ring) solid var(--focus-ring);
+  outline-offset: var(--d-ring-off);
 }
-:root[data-nav] [data-layout='tv'] [data-ring]:is(:focus, [data-nav-focus]),
-:root[data-nav][data-layout='tv'] [data-ring]:is(:focus, [data-nav-focus]) {
-  outline-width: var(--ring-width-tv);
-  outline-offset: var(--ring-offset-tv);
+/* Without data-nav the user is on the mouse: no browser outline on the element a screen focused by
+   itself (autofocus). Any key press sets data-nav first (App.vue), so Tab still shows the ring. */
+:root:not([data-nav]) :focus {
+  outline: none;
 }
 
 /* Ridisegno 06: the ring drawn inside the element, where items touch: `data-ring="inset"` always (a
@@ -19,11 +19,7 @@
 :root[data-nav] [data-ring='inset']:is(:focus, [data-nav-focus]),
 :root[data-nav] [data-density='touch'] [data-ring='inset-touch']:is(:focus, [data-nav-focus]),
 :root[data-nav][data-density='touch'] [data-ring='inset-touch']:is(:focus, [data-nav-focus]) {
-  outline-offset: var(--ring-offset-inset);
-}
-:root[data-nav] [data-layout='tv'] [data-ring='inset']:is(:focus, [data-nav-focus]),
-:root[data-nav][data-layout='tv'] [data-ring='inset']:is(:focus, [data-nav-focus]) {
-  outline-offset: calc(var(--ring-width-tv) * -1);
+  outline-offset: calc(var(--d-ring) * -1);
 }
 /* Ridisegno 03: two more places for the same ring.
    `data-ring="field"`: a field (Input) draws it while its input has the focus, however it got there,
@@ -33,18 +29,11 @@
    (`.ed-choice:has(input:focus-visible)`). */
 [data-ring='field']:is(:has(input:is(:focus, [data-nav-focus])), [data-nav-focus]),
 :root[data-nav] [data-ring='within']:is(:has(:focus), [data-nav-focus]) {
-  outline: var(--ring-width) solid var(--focus-ring);
-  outline-offset: var(--ring-offset);
-}
-[data-layout='tv']
-  [data-ring='field']:is(:has(input:is(:focus, [data-nav-focus])), [data-nav-focus]),
-:root[data-nav] [data-layout='tv'] [data-ring='within']:is(:has(:focus), [data-nav-focus]),
-:root[data-nav][data-layout='tv'] [data-ring='within']:is(:has(:focus), [data-nav-focus]) {
-  outline-width: var(--ring-width-tv);
-  outline-offset: var(--ring-offset-tv);
+  outline: var(--d-ring) solid var(--focus-ring);
+  outline-offset: var(--d-ring-off);
 }
 /* `data-ring="inner"`: the input inside such a field or row, whose container draws the ring; it
-   carries `data-ring` only so the old design system's ring in styles.css skips it. */
+   draws none. */
 :root[data-nav] [data-ring='inner']:is(:focus, [data-nav-focus]) {
   outline: none;
 }
@@ -55,16 +44,8 @@
   outline: none;
 }
 :root[data-nav] [data-ring='group']:has(> [aria-checked='true']:is(:focus, [data-nav-focus])) {
-  outline: var(--ring-width) solid var(--focus-ring);
-  outline-offset: var(--ring-offset);
-}
-:root[data-nav]
-  [data-layout='tv']
-  [data-ring='group']:has(> [aria-checked='true']:is(:focus, [data-nav-focus])),
-:root[data-nav][data-layout='tv']
-  [data-ring='group']:has(> [aria-checked='true']:is(:focus, [data-nav-focus])) {
-  outline-width: var(--ring-width-tv);
-  outline-offset: var(--ring-offset-tv);
+  outline: var(--d-ring) solid var(--focus-ring);
+  outline-offset: var(--d-ring-off);
 }
 /* Ridisegno 05: `data-ring="cover"`: an image choice (Dialog's ImagePickOption) draws the ring on its
    cover (`data-ring-target`), not around the caption, and in TV the cover grows from its foot with
@@ -134,8 +115,8 @@
 }
 :root[data-nav] [data-layout='tv'] [data-slot='ed-qset__item']:has(:focus, [data-nav-focus]),
 :root[data-nav][data-layout='tv'] [data-slot='ed-qset__item']:has(:focus, [data-nav-focus]) {
-  outline: var(--ring-width-tv) solid var(--focus-ring);
-  outline-offset: calc(var(--ring-width-tv) * -1);
+  outline: var(--d-ring) solid var(--focus-ring);
+  outline-offset: calc(var(--d-ring) * -1);
 }
 :root[data-nav] [data-layout='tv'] [data-slot='ed-stepper'][data-ring='within']:has(:focus),
 :root[data-nav][data-layout='tv'] [data-slot='ed-stepper'][data-ring='within']:has(:focus) {
@@ -143,7 +124,7 @@
 }
 /* Ridisegno 15: an element that holds the focus only for something off screen (the Library's grid
    or list while its focused tile is scrolled out of the DOM, #91): no ring, it is not what the user
-   sees. `data-ring="off"` also keeps the old design system's ring away (styles.css). */
+   sees. */
 :root[data-nav] [data-ring='off']:is(:focus, [data-nav-focus]) {
   outline: none;
 }

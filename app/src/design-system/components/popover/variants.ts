@@ -13,8 +13,12 @@ export const popoverVariants = cva(
       // The whole useful width on the phone (`ed-popover--full`): the container the screen places
       // inside the margins 16 (the screens editor), instead of the fixed width.
       full: { true: 'touch:w-full touch:max-w-none touch:shadow-lg', false: '' },
+      // Ridisegno 29: `container-lg` 512 wide, for a body the 320 cannot hold (the game toolbar's
+      // panels: the quick menu's row of five slots, its three speeds with their factors). The
+      // base's `w-xs` goes through `cn()`.
+      wide: { true: 'w-lg', false: '' },
     },
-    defaultVariants: { full: false },
+    defaultVariants: { full: false, wide: false },
   },
 )
 export type PopoverVariants = VariantProps<typeof popoverVariants>

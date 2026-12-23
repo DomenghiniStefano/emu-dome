@@ -2712,7 +2712,6 @@
     "loadAuto": "Carica dallo slot automatico",
     "loadSlot": "Carica dallo slot {slot}",
     "saveSlot": "Salva nello slot {slot}",
-    "speedTitle": "VELOCITÀ",
     "noNative": "Su questo sistema il metodo Accelerato non è disponibile.",
     "controller": "Controller in uso",
     "noController": "Nessun controller collegato.",
@@ -2740,14 +2739,9 @@
     "resume": "Riprendi il gioco",
     "notYet": "Prossimamente",
     "undoLoad": "Annulla il caricamento",
-    "savesTitle": "SALVATAGGI RAPIDI",
-    "slotsLabel": "Slot",
     "more": "Altri slot e salvataggi",
-    "moreShort": "Altri slot",
     "moreLabel": "Altro",
     "emptySlot": "Slot {slot} vuoto",
-    "ff": "Veloce",
-    "slow": "Lento",
     "row": {
       "screens": {
         "name": "Schermi e immagine"
@@ -2794,7 +2788,7 @@
     },
     "restartTitle": "Riavviare il gioco?",
     "restartText": "Il gioco riparte dall’inizio. I salvataggi restano, i progressi dall’ultimo salvataggio si perdono.",
-    "restartConfirm": "Riavvia",
+    "restartAfterLoad": "Un caricamento è in corso. Riavvia quando ha finito.",
     "restarting": "Il gioco riparte…",
     "cancel": "Annulla",
     "autoUpdates": "Lo slot automatico si aggiorna da solo",
@@ -2839,6 +2833,7 @@
   "controls": {
     "keyboard": "Tastiera",
     "keyboardDetail": "Sempre disponibile",
+    "or": "o",
     "connected": "Collegato",
     "devices": "Controller da usare",
     "devicesKeyboard": "Dispositivo da usare",
@@ -2887,8 +2882,6 @@
     "turbo": "Pressione ripetuta (turbo)…",
     "none": "Nessuno",
     "withSide": "{name} ({side})",
-    "combo": "{modifier} + {button}",
-    "comboArrows": "{modifier} + ← →",
     "side": {
       "south": "basso",
       "east": "destra",

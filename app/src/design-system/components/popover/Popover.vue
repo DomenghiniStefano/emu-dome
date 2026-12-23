@@ -16,6 +16,7 @@
 // each time it opens, as Menu's.
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { PopoverContent, PopoverPortal, PopoverRoot, Primitive } from 'reka-ui'
+import type { PopoverContentProps } from 'reka-ui'
 import { tokenPx, zoomedBoundary, zoomedReference } from '@/design-system/lib/zoomed'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
 import { Dialog } from '@/design-system/components/dialog'
@@ -24,7 +25,23 @@ import type { PopoverAction } from './popover'
 import PopoverPanel from './PopoverPanel.vue'
 import { POPOVER_ANCHOR, POPOVER_EDGE, POPOVER_FOOT_ACTION, POPOVER_GAP } from './variants'
 
-const props = defineProps<{ title: string; action?: PopoverAction }>()
+// Ridisegno 29: `opener`, an element elsewhere the panel hangs from, in place of the `trigger` slot
+// (the game's toolbar: one panel for its buttons and «Altro»'s entries, one at the pointer). That
+// opener never had the focus (it stays with the game), so closing gives it back to nobody.
+// `side` / `align`: where the desktop panel opens from its button (under it, right edges together,
+// unless said otherwise: a toolbar on a side edge opens it beside the bar).
+const props = withDefaults(
+  defineProps<{
+    title: string
+    action?: PopoverAction
+    opener?: HTMLElement | null
+    /** Ridisegno 29: the panel 512 wide on the desktop (PopoverPanel). */
+    wide?: boolean
+    side?: PopoverContentProps['side']
+    align?: PopoverContentProps['align']
+  }>(),
+  { side: 'bottom', align: 'end' },
+)
 const open = defineModel<boolean>('open', { default: false })
 
 const anchor = useTemplateRef<HTMLElement>('anchor')
@@ -32,7 +49,7 @@ const sheet = ref(false)
 // `sync`: decided before the open panel is drawn.
 watch(open, now => now && (sheet.value = inSheet(anchor.value)), { flush: 'sync' })
 
-const trigger = () => anchor.value?.firstElementChild
+const trigger = () => (props.opener !== undefined ? props.opener : anchor.value?.firstElementChild)
 const reference = computed(() => {
   const el = open.value ? trigger() : null
   return el instanceof HTMLElement ? zoomedReference(el) : undefined
@@ -77,6 +94,7 @@ function onTab(e: KeyboardEvent) {
 // il focus al bottone»), as Menu.
 function onClose(e: Event) {
   e.preventDefault()
+  if (props.opener !== undefined) return
   const el = trigger()
   if (el instanceof HTMLElement && el.isConnected) el.focus()
 }
@@ -84,7 +102,13 @@ function onClose(e: Event) {
 
 <template>
   <span ref="anchor" :class="POPOVER_ANCHOR">
-    <Primitive as-child aria-haspopup="dialog" :aria-expanded="open" @click="open = !open">
+    <Primitive
+      v-if="opener === undefined"
+      as-child
+      aria-haspopup="dialog"
+      :aria-expanded="open"
+      @click="open = !open"
+    >
       <slot name="trigger" />
     </Primitive>
     <template v-if="sheet">
@@ -96,8 +120,8 @@ function onClose(e: Event) {
       <PopoverPortal>
         <PopoverContent
           as-child
-          side="bottom"
-          align="end"
+          :side
+          :align
           :side-offset="tokenPx(POPOVER_GAP)"
           :collision-padding="tokenPx(POPOVER_EDGE)"
           :collision-boundary="boundary"
@@ -107,7 +131,7 @@ function onClose(e: Event) {
           @close-auto-focus="onClose"
           @keydown.capture="onTab"
         >
-          <PopoverPanel :title>
+          <PopoverPanel :title :wide>
             <slot />
             <template v-if="action" #foot>
               <Button

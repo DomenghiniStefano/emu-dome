@@ -249,14 +249,6 @@ export function slotDateLabel(ms: number): string {
   return format(ms, { dateStyle: 'short', timeStyle: 'short' })
 }
 
-/** The quick slot's time on the phone's «Carica dallo slot rapido» tile (owner, 2026-11-22: «Slot 1 ·
- * 21:39»): the time alone today, else the short date, so it fits a third of the sheet. */
-export function slotTimeLabel(ms: number, now = Date.now()): string {
-  return daysBefore(ms, dateContext(now)) === 0
-    ? format(ms, { hour: '2-digit', minute: '2-digit' })
-    : format(ms, { dateStyle: 'short' })
-}
-
 /** When a setting was last changed, the day alone: «oggi», «ieri», «7 dic». */
 export function changedWhenLabel(ms: number, now = Date.now()): string {
   return dayText(ms, dateContext(now), t)

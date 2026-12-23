@@ -661,8 +661,7 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          Impostazioni; «Controller e tastiera» a page of Settings, `sections.ts` `Place`),
                          the top bar with the search field and the bell, outside the game; the Navigation
                          at the bottom on the phone upright, a rail on the left on its side, lib/phoneLayout.ts
-                         decides, #29; in TV in the head, L / R step it; TvButtonBar, TvGlyph; the old
-                         screens inside old-screens/OldScreen.vue until their cards redo them), toasts
+                         decides, #29; in TV in the head, L / R step it; TvButtonBar, TvGlyph), toasts
                          (ToastStack: the design system's SnackbarHost, one at a time, `toasts.ts`
                          `snackbarOf`), tv-mode (TvModeDialog on the design system's Dialog), storage (E13's
                          StorageWarning, phone only; StoragePage «Gestisci lo spazio», its
@@ -710,8 +709,9 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          toolbar (#245: ToolbarLayer, per game on a computer: GameToolbar, a slim glass bar over the
                          game (`glass-bar`) with one toggle per overlay panel (key table, input display) and the game's
                          tools, each a Low icon Button whose Tooltip says its name and its key read from
-                         `KEYBOARD_SHORTCUTS`, «Altro» holding what is not pinned (its list, the right-click menu and
-                         the panels still on the legacy parts); the list
+                         `KEYBOARD_SHORTCUTS`, «Altro» holding what is not pinned (the design system's Menu; the
+                         right-click options and the panels its Popover; on the left or the right edge «Altro» and
+                         the panels open beside the bar, toward the window's centre); the list
                          is `toolbarTools.ts` (its ids are `pad.tbtools`' options, held by a test); a tool calls what
                          its shortcut or the quick menu's entry calls (useToolbarTools: the session's methods, the
                          screens' commands, F2 / F3 / Backspace sent with `emu.key`), «Salvataggi» and «Velocità» hang
@@ -838,17 +838,14 @@ app/src                  Vue interface, placed as «Interface structure» says: 
                          the latest version's, with «Aggiorna l’app» on the phone's page); the shared status in
                          composables/useUpdates.ts, the offer and its press in useUpdateOffer.ts);
                          design-system/ (the Kit's design system v2.1, its map in design-system/README.md:
-                         index.css the interface's one Tailwind entry (it imports the old one's after its
-                         own), tokens/ the Kit's tokens.json per family (themes on [data-theme], accents
-                         on [data-accent]), styles/utilities.css the named looks (glass, the game's colour
-                         with oklch(from …), the haze), lib/ cn / themeKeys / accent (general.accent →
-                         data-accent), kit/ the Kit page #kit (sections found by file name), components/
-                         the primitives as the redesign adds them; imports nothing of the app but nav.ts
-                         and generated/, never design-system-legacy/),
-                         design-system-legacy/ (the old design system the screens not moved yet use, every
-                         token renamed legacy-…; its map in its README: tokens/, styles/, components/ the old
-                         primitives, lib/ cn / themeKeys / colour / accent (the old accent tokens, still
-                         written by lib/appearance.ts), brand/ EmuDome's mark, kit/ #kit-legacy),
+                         index.css the interface's one Tailwind entry (its @source the whole of app/src),
+                         tokens/ the Kit's tokens.json per family (themes on [data-theme], accents
+                         on [data-accent]) and density.css (the Kit's --d-* per density), styles/ the named
+                         looks (glass, the game's colour with oklch(from …), the haze), the focus ring and
+                         the motion, lib/ cn / themeKeys / accent (general.accent → data-accent) / colour /
+                         zoomed / surface / texts, kit/ the Kit page #kit (sections found by file name),
+                         components/ the components, one folder per Kit card, brand/ EmuDome's mark; imports
+                         nothing of the app but nav.ts and generated/; the only design system),
                          composables/ and lib/ (shared by 2+ features: lib/theme.ts data-theme on <html>,
                          lib/settingsModel.ts),
                          i18n/ (index.ts vue-i18n setup and locale choice, en.json, it.json, labels.ts codes → text);
@@ -1117,7 +1114,7 @@ before changing it, and keep it current in the same commit.
   and `back` / `tab` bubble up to the screen when the section returns `false` (or has none), never past a
   scope. A screen that works by steps of its own (the C09 screens editor: the d-pad moves a screen) passes
   `own` to `useNavScope`: it sees every step first while the focus moves in its scope, and returns `false` to
-  leave one to nav.ts. The focus ring (`data-nav` on `<html>`, styles.css) shows only while moving without the
+  leave one to nav.ts. The focus ring (`data-nav` on `<html>`, design-system/styles/focus.css) shows only while moving without the
   mouse.
 - The shell's place is one typed `Route` (`components/shell/route.ts`: section, the game whose details show,
   the arrival a section is opened for), held by App.vue and passed down as props; no module-level «mailbox»
@@ -1178,7 +1175,7 @@ before changing it, and keep it current in the same commit.
   `SettingKey` (the catalogue's keys), `HotkeyId` and `Button` from Rust lists, and the fixtures
   `error-codes.json` / `settings-catalog.json` (each entry's levels and consoles, which the settings tests hold
   the scope bar and the lock reasons against; its `colours`: a colour entry's swatches and default, read by
-  `design-system/lib/accent.ts` and `design-system-legacy/lib/accent.ts`) / `keyboard-shortcuts.json` (read by `lib/keyboard.ts`) / `console-buttons.json` (the buttons each console's games use,
+  `design-system/lib/accent.ts`) / `keyboard-shortcuts.json` (read by `lib/keyboard.ts`) / `console-buttons.json` (the buttons each console's games use,
   `bindings::console_buttons`, read by the key table). `emu.ts` only re-exports them. The files are committed; the contract
   test of each crate (`cargo test -p emudome-core contract`, `cargo test -p emudome contract`) fails when they are
   stale, and `EMUDOME_BLESS=1` writes them again. `app/src/i18n/parity.test.ts` holds the fixtures against the

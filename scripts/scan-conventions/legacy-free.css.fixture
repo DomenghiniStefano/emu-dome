@@ -1,4 +1,4 @@
-/* Fixture of scripts/scan-conventions.mjs: the old design system's tokens in a CSS file of LEGACY_FREE. */
+/* Fixture of scripts/scan-conventions.mjs: the old design system's tokens in a CSS file. */
 @utility glass {
   background-color: var(--legacy-glass);
 }

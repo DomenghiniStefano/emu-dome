@@ -285,50 +285,14 @@ const SCENARIOS = {
     height: 640,
   },
   "first-run": { mock: { firstRun: true }, steps: [] },
-  "kit-dark": { mock: {}, steps: [], hash: "#kit-legacy", height: 1500 },
-  "kit-black": {
-    mock: {},
-    steps: [
-      `document.querySelectorAll('[data-slot=segmented-item]')[6].click()`,
-    ],
-    hash: "#kit-legacy",
-    height: 1500,
-  },
-  "kit-light": {
-    mock: {},
-    steps: [
-      `document.querySelectorAll('[data-slot=segmented-item]')[7].click()`,
-    ],
-    hash: "#kit-legacy",
-    height: 1500,
-  },
-  "kit-select-open": {
-    mock: {},
-    steps: [
-      `(() => { const t = document.querySelector('[data-slot=select-trigger]'); t.focus(); t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) })()`,
-    ],
-    hash: "#kit-legacy",
-    height: 1500,
-  },
+  // The Kit page (`#kit`) in each theme, and one other accent; the page reads them from the query.
+  "kit-dark": { mock: {}, steps: [], hash: "#kit", height: 1500 },
+  "kit-black": { mock: {}, steps: [], hash: "?theme=black#kit", height: 1500 },
+  "kit-light": { mock: {}, steps: [], hash: "?theme=light#kit", height: 1500 },
   "kit-light-accent": {
     mock: {},
-    steps: [
-      `document.querySelectorAll('[data-slot=segmented-item]')[7].click()`,
-      `document.querySelectorAll('[data-slot=segmented-item]')[3].click()`,
-    ],
-    hash: "#kit-legacy",
-    height: 1500,
-  },
-  "kit-datetime-open": {
-    mock: {},
-    steps: [`document.querySelector('[data-slot=date-time-field]').click()`],
-    hash: "#kit-legacy",
-    height: 1500,
-  },
-  "kit-dialog-open": {
-    mock: {},
-    steps: [`document.querySelector('[data-slot=dialog-trigger]').click()`],
-    hash: "#kit-legacy",
+    steps: [],
+    hash: "?theme=light&accent=cobalt#kit",
     height: 1500,
   },
   ...quickMenuScenarios,
@@ -2025,11 +1989,12 @@ SCENARIOS["toolbar-menu-gba-1280x800"] = {
   mock: tbMock("gba", { mode: "always" }),
   steps: [rightClick("[data-toolbar]")],
 };
+// Ridisegno 29: the options are one Popover; «Strumenti sulla barra» is its body scrolled down.
 SCENARIOS["toolbar-menu-tools-gba-1280x800"] = {
   mock: tbMock("gba", { mode: "always" }),
   steps: [
     rightClick("[data-toolbar]"),
-    `[...document.querySelectorAll('[role=menuitem]')].at(-1).click()`,
+    `document.querySelector('[data-slot=ed-popover__body]').scrollTop = 9999`,
   ],
 };
 SCENARIOS["toolbar-more-nds-1920x1080"] = {
@@ -2054,7 +2019,58 @@ SCENARIOS["toolbar-hover-after-gba-1280x800"] = {
   mock: tbMock("gba", { mode: "hover" }),
   steps: [{ move: [640, 300] }, { move: [640, 2] }],
 };
-
+// Ridisegno 29 (stream A): the toolbar on the new design system, a small regression set, one shot
+// per part where it once went wrong (`tb29-<part>-<edge>-<w>x<h>-z<zoom>`): the bar, «Altro» at the
+// right edge at interface zoom 150 (it ran above the window) with «Muto» on (its mark), the options (right-click), the saves
+// panel at zoom 150, the speed panel at 1920. PROBE `window.__tbInside()`: every open panel and menu
+// inside the window. The walks (`tb29-walk-*`) play the controller in the options, the saves panel
+// and «Altro» and keep the steps in `window.__walk` (PROBE `JSON.stringify(window.__walk)`).
+const tbInside = `window.__tbInside = () => JSON.stringify([...document.querySelectorAll('[data-slot=ed-popover], [role=menu]')].map(e => { const r = e.getBoundingClientRect(); return { slot: e.dataset.slot ?? e.getAttribute('role'), inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, r: [r.left, r.top, r.right, r.bottom].map(Math.round) } }))`;
+for (const [part, steps, edge, width, height, zoom] of [
+  ["bar", [], "bottom", 1280, 800, ""],
+  ["more", [clickTool("more"), clickTool("mute"), clickTool("more")], "right", 1280, 800, "150"],
+  ["options", [rightClick("[data-toolbar]")], "bottom", 1280, 800, ""],
+  ["saves", [clickTool("slots")], "bottom", 1280, 800, "150"],
+  ["speed", [clickTool("speed")], "top", 1920, 1080, ""],
+])
+  SCENARIOS[`tb29-${part}-${edge}-${width}x${height}-z${zoom || "auto"}`] = {
+    mock: {
+      ...tbMock("gba", { mode: "always", edge, tools: part === "more" ? ["pause", "save", "load", "speed", "menu"] : undefined }),
+      lang: "it",
+      ...(zoom ? { uiscale: zoom } : {}),
+    },
+    steps: [...steps, tbInside],
+    width,
+    height,
+  };
+// Ridisegno 29 (stream C): «Altro» and the speed panel on each edge, one shot each
+// (`tb29-edge-<more|speed>-<edge>`): on the left and the right edge they open beside the bar, toward
+// the window's centre. PROBE `window.__tbBeside()`: each open panel and menu, its side and whether
+// it covers the bar.
+const tbBeside = `window.__tbBeside = () => { const b = document.querySelector('[data-toolbar]').getBoundingClientRect(); return JSON.stringify([...document.querySelectorAll('[data-side]')].map(e => { const r = e.getBoundingClientRect(); return { side: e.dataset.side, overBar: r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top } })) }`;
+for (const edge of ["top", "bottom", "left", "right"])
+  for (const [part, tool] of [["more", "more"], ["speed", "speed"]])
+    SCENARIOS[`tb29-edge-${part}-${edge}`] = {
+      mock: { ...tbMock("gba", { mode: "always", edge }), lang: "it" },
+      steps: [clickTool(tool), tbBeside],
+    };
+const tbWalk = (a) =>
+  `(async () => { window.__emit('emu://nav', { action: '${a}' }); await new Promise(r => setTimeout(r, 300)); const e = document.activeElement; (window.__walk ??= []).push('${a}>' + (e?.getAttribute('aria-label') || e?.textContent?.trim().replace(/\\s+/g, ' ').slice(0, 32) || e?.tagName)); })()`;
+SCENARIOS["tb29-walk-options-1280x800"] = {
+  mock: { ...tbMock("gba", { mode: "always" }), lang: "it" },
+  steps: [rightClick("[data-toolbar]"), ...["right", "right", "down", "down", "down", "confirm", "down"].map(tbWalk)],
+  focus: true,
+};
+SCENARIOS["tb29-walk-saves-1280x800"] = {
+  mock: { ...tbMock("gba", { mode: "always" }), lang: "it" },
+  steps: [clickTool("slots"), ...["right", "confirm", "down", "right", "down"].map(tbWalk)],
+  focus: true,
+};
+SCENARIOS["tb29-walk-more-1280x800"] = {
+  mock: { ...tbMock("gba", { mode: "always", tools: ["pause", "save", "load", "menu"] }), lang: "it" },
+  steps: [clickTool("more"), ...["down", "down", "down"].map(tbWalk)],
+  focus: true,
+};
 // Ridisegno 25f, review: the desktop Menus (Menu.vue's reference, 4c574355) at interface zoom
 // 100 / 125 / 150 (`menuz-<where>-<zoom>`): the «…» brought in its scroll box, its Menu opened,
 // then the box scrolled 30 more. PROBE `window.__menuGap()`: the panel against its «…» before and

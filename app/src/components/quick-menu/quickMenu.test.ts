@@ -12,7 +12,7 @@ import {
   videoPathCard,
 } from './screenCards'
 import { ScreenPickId, pickChanges, screenPicks } from './screenPicks'
-import { isEmptySlot, loadLabel, loadedLine, mainSlotCount, slotName } from './slots'
+import { isEmptySlot, loadedLine, mainSlotCount, slotName } from './slots'
 import { chosenSpeed, followedSpeed, modeSpeeds, speedChoices } from './speedChoices'
 import { ToolId, quickTools, toolReasons, toolsNotYet } from './tools'
 import { trialNames, trialTitle } from './trial'
@@ -74,10 +74,7 @@ describe('quick saves', () => {
     expect(slotName(0)).toEqual({ key: 'qm.auto' })
     expect(slotName(3)).toEqual({ key: 'qm.slot', params: { slot: 3 } })
   })
-  it('labels Carica by the chosen slot and whether it is empty', () => {
-    expect(loadLabel(0, true)).toEqual({ key: 'qm.loadAuto' })
-    expect(loadLabel(2, true)).toEqual({ key: 'qm.emptySlot', params: { slot: 2 } })
-    expect(loadLabel(2, false)).toEqual({ key: 'qm.loadSlot', params: { slot: 2 } })
+  it('says the line of a load', () => {
     expect(loadedLine(0)).toEqual({ key: 'toast.autoLoaded' })
     expect(loadedLine(4)).toEqual({ key: 'toast.stateLoaded', params: { slot: 4 } })
     // The start's resume (#411) says it resumed.
