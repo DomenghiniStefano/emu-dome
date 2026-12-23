@@ -9,9 +9,10 @@
 //!   window's smallest size; applied when a game opens and when the setting changes while one
 //!   is open ([`size_target`]). With no game the window keeps its size (the library's: the
 //!   default at startup, or what the user gave it). «Free» keeps the size the user gave the
-//!   window (nothing is stored: a new start opens at the default size). A maximized window is
-//!   left as it is, except when the setting itself changes. F11 keeps toggling the system's
-//!   fullscreen.
+//!   window, and a new start opens at the size it had when the window was last closed or the app
+//!   quit with «Free» (logical px, this device only: `<app local data>/local-settings/window.json`,
+//!   not a setting; fitted to the monitor, [`remembered_size`]). A maximized window is left as it
+//!   is, except when the setting itself changes. F11 keeps toggling the system's fullscreen.
 
 use emudome_core::screens::Split;
 use emudome_core::settings::{keys, ConsoleId, Scope};
@@ -101,6 +102,8 @@ pub enum SizeTarget {
     Game(ConsoleId, u32),
     /// The default size (back from borderless, which covered the monitor).
     Default,
+    /// The size «Free» left at the last close, if one is stored (startup).
+    Remembered,
 }
 
 /// The size decision. `video.winsize` sizes the window for a GAME only (owner's PM, 2026-11-22:
@@ -121,7 +124,87 @@ pub fn size_target(
             SizeTarget::Game(console, n)
         }
         (SizeChoice::Times(_) | SizeChoice::Free, _) if from_borderless => SizeTarget::Default,
+        (SizeChoice::Free, _) if why == Why::Startup => SizeTarget::Remembered,
         (SizeChoice::Times(_) | SizeChoice::Free, _) => SizeTarget::Leave,
+    }
+}
+
+/// The window's inside for a remembered `logical` size: in physical px at `scale`, within
+/// `max` (the monitor it opens on may be smaller than the one it was closed on), at least `min`.
+pub fn remembered_size(
+    logical: (f64, f64),
+    scale: f64,
+    max: (u32, u32),
+    min: (u32, u32),
+) -> (u32, u32) {
+    let fit = |v: f64, max: u32, min: u32| ((v * scale).round().max(0.0) as u32).min(max).max(min);
+    (fit(logical.0, max.0, min.0), fit(logical.1, max.1, min.1))
+}
+
+/// The size «Free» leaves, in logical px (`local-settings/window.json`).
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
+struct Remembered {
+    width: f64,
+    height: f64,
+}
+
+fn remembered_file(app: &AppHandle) -> Option<std::path::PathBuf> {
+    crate::dirs::local_or_log(app, "window size")
+        .map(|dir| dir.join("local-settings").join("window.json"))
+}
+
+fn read_remembered(app: &AppHandle) -> Option<Remembered> {
+    let path = remembered_file(app)?;
+    let bytes = match std::fs::read(&path) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+        Err(e) => {
+            log::warn!("window size not read ({}): {e}", path.display());
+            return None;
+        }
+    };
+    serde_json::from_slice(&bytes)
+        .inspect_err(|e| log::warn!("window size not read ({}): {e}", path.display()))
+        .ok()
+}
+
+/// The window is closing or the app quitting: with «Free» (for the open game's scope) and a
+/// plain window (not maximized nor fullscreen), its inside is remembered for the next start.
+/// A failure is logged only: the next start opens at the default size.
+pub fn remember_size(app: &AppHandle) {
+    let Some(window) = app.get_window("main") else {
+        return;
+    };
+    let (_, scope) = scope_now(app);
+    let settings = keys::Reader::new(crate::settings::resolver(app, &scope));
+    if size_from_id(&settings.text(keys::VIDEO_WINDOW_SIZE)) != SizeChoice::Free
+        || mode_from_id(&settings.text(keys::VIDEO_WINDOW)) != WindowMode::Windowed
+    {
+        return;
+    }
+    let Some(room) = emudome_platform::window_room(&window) else {
+        return;
+    };
+    if room.maximized || room.fullscreen {
+        return;
+    }
+    let (Ok(size), Some(path)) = (window.inner_size(), remembered_file(app)) else {
+        return;
+    };
+    let logical = Remembered {
+        width: f64::from(size.width) / room.scale,
+        height: f64::from(size.height) / room.scale,
+    };
+    let written = serde_json::to_vec(&logical)
+        .map_err(std::io::Error::other)
+        .and_then(|bytes| {
+            if let Some(dir) = path.parent() {
+                std::fs::create_dir_all(dir)?;
+            }
+            emudome_core::write_atomic(&path, &bytes)
+        });
+    if let Err(e) = written {
+        log::warn!("window size not written ({}): {e}", path.display());
     }
 }
 
@@ -221,6 +304,14 @@ pub fn apply(app: &AppHandle, why: Why) {
             let physical = |v: f64, max: u32| ((v * room.scale).round() as u32).min(max);
             Some((physical(w, room.max_inner.0), physical(h, room.max_inner.1)))
         }
+        SizeTarget::Remembered => read_remembered(app).map(|r| {
+            remembered_size(
+                (r.width, r.height),
+                room.scale,
+                room.max_inner,
+                room.min_inner,
+            )
+        }),
     };
     if let Some(size) = target {
         log::info!("window: {size:?} ({why:?}, {mode:?}, {:?})", console);
@@ -233,8 +324,8 @@ pub fn apply(app: &AppHandle, why: Why) {
 #[cfg(test)]
 mod tests {
     use super::{
-        console_frame, inner_size, mode_from_id, size_from_id, size_target, SizeChoice, SizeTarget,
-        Why,
+        console_frame, inner_size, mode_from_id, remembered_size, size_from_id, size_target,
+        SizeChoice, SizeTarget, Why,
     };
     use emudome_core::settings::ConsoleId;
     use emudome_platform::WindowMode;
@@ -282,6 +373,35 @@ mod tests {
         assert_eq!(
             size_target(three, None, Why::Setting, false, true),
             SizeTarget::Default
+        );
+        // At startup «Free» takes back the size it left; the multiples keep the default.
+        assert_eq!(
+            size_target(SizeChoice::Free, None, Why::Startup, false, false),
+            SizeTarget::Remembered
+        );
+        assert_eq!(
+            size_target(three, None, Why::Startup, false, false),
+            SizeTarget::Leave
+        );
+    }
+
+    #[test]
+    fn a_remembered_size_fits_the_monitor_it_opens_on() {
+        let min = (640, 480);
+        // Logical px at the monitor's scale.
+        assert_eq!(
+            remembered_size((1000.0, 700.0), 1.5, (3000, 2000), min),
+            (1500, 1050)
+        );
+        // Closed on a bigger monitor: no larger than this one's work area.
+        assert_eq!(
+            remembered_size((2400.0, 1300.0), 1.0, (1920, 1040), min),
+            (1920, 1040)
+        );
+        // Never under the window's smallest size.
+        assert_eq!(
+            remembered_size((100.0, 50.0), 1.0, (1920, 1040), min),
+            (640, 480)
         );
     }
 

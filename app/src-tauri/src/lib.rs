@@ -295,6 +295,7 @@ fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
     // itself two seconds in; the log says which of these it went through).
     if let tauri::RunEvent::ExitRequested { code, api, .. } = event {
         log::info!("exit requested (code {code:?})");
+        window::remember_size(app);
         if !closing::request_quit(app, &state, *code) {
             api.prevent_exit();
         }
@@ -306,6 +307,7 @@ fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
     } = event
     {
         log::info!("window close requested");
+        window::remember_size(app);
         if !closing::request_quit(app, &state, None) {
             api.prevent_close();
         }
