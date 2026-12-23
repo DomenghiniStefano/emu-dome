@@ -271,34 +271,41 @@ describe('Menu on the phone and in TV', () => {
   })
 })
 
-// Ridisegno 29: the game toolbar's «Altro», a button that never takes the focus from the game, opens
-// a Menu hung from it (`opener`); «Muto» stays on (`checked`).
-describe('Menu hung from an opener', () => {
+// Ridisegno 29: the game toolbar's «Altro», a button that never takes the focus from the game: its
+// Menu gives the focus back to nobody (`returnFocus` false); «Muto» stays on (`checked`).
+describe('Menu that gives no focus back', () => {
   async function toolbar() {
     const open = ref(false)
     const chosen = vi.fn()
-    const opener = ref<HTMLElement | null>(null)
+    const closed = vi.fn()
     track(
       mount(
         defineComponent({
           setup() {
             return () =>
               h('section', [
-                h('button', { ref: opener, tabindex: -1 }, 'Altro'),
                 h(
                   Menu,
                   {
                     label: 'Altro',
                     title: 'Altro',
-                    opener: opener.value,
+                    returnFocus: false,
                     open: open.value,
                     'onUpdate:open': (v: boolean) => (open.value = v),
+                    onClosed: closed,
                   },
-                  () => [
-                    h(MenuItem, { checked: true, onSelect: () => chosen('mute') }, () => 'Muto'),
-                    h(MenuItem, { checked: false, onSelect: () => chosen('full') }, () => 'Intero'),
-                    h(MenuItem, { onSelect: () => chosen('shot') }, () => 'Screenshot'),
-                  ],
+                  {
+                    trigger: () => h('button', { tabindex: -1 }, 'Altro'),
+                    default: () => [
+                      h(MenuItem, { checked: true, onSelect: () => chosen('mute') }, () => 'Muto'),
+                      h(
+                        MenuItem,
+                        { checked: false, onSelect: () => chosen('full') },
+                        () => 'Intero',
+                      ),
+                      h(MenuItem, { onSelect: () => chosen('shot') }, () => 'Screenshot'),
+                    ],
+                  },
                 ),
               ])
           },
@@ -307,15 +314,14 @@ describe('Menu hung from an opener', () => {
       ),
     )
     await settle()
-    return { open, chosen }
+    return { open, chosen, closed }
   }
   const all = () => [
     ...document.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemcheckbox"]'),
   ]
 
-  it('opens placed at its opener with the cursor on the first item, an item that stays on says so', async () => {
+  it('opens placed at its «…» with the cursor on the first item, an item that stays on says so', async () => {
     const { open } = await toolbar()
-    expect(document.querySelector('[aria-haspopup="menu"]')).toBeNull()
     open.value = true
     await settle()
     await vi.waitFor(() => {
@@ -333,8 +339,8 @@ describe('Menu hung from an opener', () => {
     expect(shot?.hasAttribute('aria-checked')).toBe(false)
   })
 
-  it('A chooses: the Menu closes, the item runs, and the focus is not given to the opener', async () => {
-    const { open, chosen } = await toolbar()
+  it('A chooses: the Menu closes, the item runs, and `closed` comes after it, and the focus is not given to the «…»', async () => {
+    const { open, chosen, closed } = await toolbar()
     open.value = true
     await settle()
     expect(document.activeElement).toBe(all()[0])
@@ -342,6 +348,8 @@ describe('Menu hung from an opener', () => {
     await settle()
     expect(open.value).toBe(false)
     expect(chosen).toHaveBeenCalledWith('mute')
+    expect(closed).toHaveBeenCalledOnce()
+    expect(chosen.mock.invocationCallOrder[0]).toBeLessThan(closed.mock.invocationCallOrder[0]!)
     expect(document.activeElement).toBe(document.body)
   })
 })

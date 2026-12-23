@@ -8,12 +8,11 @@
 // never takes the focus nor a press meant for the game: its buttons are out of the tab order, a
 // press on it stops here, and the game goes on. «Altro» is the Kit's Menu and a tool that opens a
 // panel (saves, speed) hangs a Kit Popover from its button, or from «Altro» when it lives there;
-// none of them gives the focus back to the bar on closing (`opener`).
+// none of them gives the focus back to the bar on closing (Menu `returnFocus`, Popover `opener`).
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n, type MessageKey } from '@/i18n/typed'
 import { Ellipsis, GripHorizontal, GripVertical } from '@lucide/vue'
 import { Button, ButtonEmphasis, ButtonSize } from '@/design-system/components/button'
-import { Kbd } from '@/design-system/components/kbd'
 import { Menu, MenuItem } from '@/design-system/components/menu'
 import { Popover } from '@/design-system/components/popover'
 import { isVertical, nearestEdge, type Edge, type Mode } from './toolbarGeometry'
@@ -97,10 +96,10 @@ function openMenu(e: MouseEvent) {
 // ---- «Altro» and the panels ----
 const moreOpen = ref(false)
 const moreButton = ref<HTMLElement | null>(null)
-function toggleMore(e: MouseEvent) {
-  moreButton.value = e.currentTarget as HTMLElement
-  moreOpen.value = !moreOpen.value
-}
+/** «Altro» holds the game from opening until it has closed and its chosen entry has run
+ * (the Menu's `closed`): the panel or the question that entry opens takes over with no gap. */
+const moreHeld = ref(false)
+watch(moreOpen, open => open && (moreHeld.value = true), { flush: 'sync' })
 const panel = ref<ToolId | null>(null)
 const panelAnchor = ref<HTMLElement | null>(null)
 function openPanel(id: ToolId, anchor: HTMLElement) {
@@ -143,7 +142,7 @@ const panelAction = computed(() => {
 
 // A panel, «Altro» or the options open: the game pauses and the interface has the input, as with
 // the quick menu, so Esc closes them and the keys wait; a drag only keeps the bar up.
-const overlay = computed(() => panel.value !== null || moreOpen.value || menuAt.value !== null)
+const overlay = computed(() => panel.value !== null || moreHeld.value || menuAt.value !== null)
 watch(overlay, o => emit('overlay', o))
 watch(
   () => overlay.value || dragEdge.value !== null,
@@ -197,23 +196,24 @@ watch(
     />
 
     <template v-if="more.length">
-      <Button
-        :emphasis="ButtonEmphasis.Low"
-        :size="ButtonSize.Small"
-        :icon="Ellipsis"
-        :label="t('toolbar.more')"
-        aria-haspopup="menu"
-        :aria-expanded="moreOpen"
-        data-tool="more"
-        tabindex="-1"
-        @click="toggleMore"
-      />
       <Menu
         v-model:open="moreOpen"
-        :opener="moreButton"
+        :return-focus="false"
         :label="t('toolbar.more')"
         :title="t('toolbar.more')"
+        @closed="moreHeld = false"
       >
+        <template #trigger>
+          <Button
+            :emphasis="ButtonEmphasis.Low"
+            :size="ButtonSize.Small"
+            :icon="Ellipsis"
+            :label="t('toolbar.more')"
+            data-tool="more"
+            tabindex="-1"
+            @click="(e: MouseEvent) => (moreButton = e.currentTarget as HTMLElement)"
+          />
+        </template>
         <MenuItem
           v-for="tool in more"
           :key="tool.id"
@@ -221,12 +221,13 @@ watch(
           :disabled="tool.disabled"
           :hint="tool.why ?? undefined"
           :checked="tool.pressed"
+          :shortcut="tool.key ?? undefined"
           :data-tool="tool.id"
           @select="runMore(tool)"
           @pointerdown="tool.holds && tool.hold(true)"
           @pointerup="tool.holds && tool.hold(false)"
           @pointerleave="tool.holds && tool.hold(false)"
-          >{{ tool.name }} <Kbd v-if="tool.key">{{ tool.key }}</Kbd></MenuItem
+          >{{ tool.name }}</MenuItem
         >
       </Menu>
     </template>

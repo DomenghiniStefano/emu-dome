@@ -11,7 +11,7 @@ import { focusInitial, useNavScope } from '@/nav'
 import { cn } from '@/design-system/lib/cn'
 import { INITIAL_FOCUS } from '@/design-system/components/overlay'
 import { FieldNote } from '@/design-system/components/field'
-import { MENU, MENU_FIT, MENU_NOTE } from './variants'
+import { MENU, MENU_NOTE } from './variants'
 
 // `note`: the Menu's line on why some items are missing, under them (Menu.vue); inside
 // `role="menu"` a screen reader may skip it, so the menu names it as its description.
@@ -38,7 +38,7 @@ defineExpose({ focusFirst })
     role="menu"
     :aria-label="label"
     :aria-describedby="note ? noteId : undefined"
-    :class="cn(MENU, MENU_FIT, props.class)"
+    :class="cn(MENU, props.class)"
   >
     <slot />
     <div v-if="note" role="none" :class="MENU_NOTE">

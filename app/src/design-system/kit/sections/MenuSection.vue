@@ -19,7 +19,6 @@ import {
   VolumeX,
 } from '@lucide/vue'
 import { Button, ButtonEmphasis, ButtonTone } from '@/design-system/components/button'
-import { Kbd } from '@/design-system/components/kbd'
 import { Dialog, DialogPanel, DialogTone } from '@/design-system/components/dialog'
 import {
   Menu,
@@ -138,15 +137,15 @@ function cursorOn(root: unknown) {
           />
           <MenuPanel label="Altro">
             <MenuItem :icon="VolumeX" checked @select="go">Muto</MenuItem>
-            <MenuItem :icon="Maximize" :checked="false" @select="go"
-              >A schermo intero <Kbd>F11</Kbd></MenuItem
+            <MenuItem :icon="Maximize" :checked="false" shortcut="F11" @select="go"
+              >A schermo intero</MenuItem
             >
-            <MenuItem :icon="Rewind" @select="go">Riavvolgi <Kbd>Backspace</Kbd></MenuItem>
+            <MenuItem :icon="Rewind" shortcut="Backspace" @select="go">Riavvolgi</MenuItem>
           </MenuPanel>
         </div>
         <span :class="cap"
-          >`checked` (Ridisegno 29, «Altro» della barra del gioco): la voce che resta accesa ha la
-          spunta in fondo; il tasto come Kbd dopo il nome</span
+          >`checked` e `shortcut` (Ridisegno 29, «Altro» della barra del gioco): la voce che resta
+          accesa ha il segno di scelta in fondo; il tasto come Kbd in fondo alla riga</span
         >
       </div>
     </div>

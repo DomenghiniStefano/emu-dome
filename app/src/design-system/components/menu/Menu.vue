@@ -19,21 +19,26 @@ import { Dialog } from '@/design-system/components/dialog'
 import { inSheet } from '@/design-system/components/overlay'
 import { MenuKey } from './menu'
 import MenuPanel from './MenuPanel.vue'
-import { MENU_ANCHOR, MENU_EDGE, MENU_GAP } from './variants'
+import { MENU_ANCHOR, MENU_EDGE, MENU_FIT, MENU_GAP } from './variants'
 
 // `note` (Ridisegno 20): a line under the items on why some are missing («Gli schermi si possono
 // solo spostare e ridimensionare.»), the Kit's `ed-dialog__note` in the sheet, the panel's last
 // line on the desktop.
-// Ridisegno 29: `opener`, an element elsewhere the menu hangs from, in place of the `trigger` slot
-// (the game's toolbar, whose «Altro» never takes the focus from the game): it toggles `open`
-// itself, and closing gives the focus back to nobody.
-const props = defineProps<{
-  label: string
-  title: string
-  meta?: string
-  note?: string
-  opener?: HTMLElement | null
-}>()
+// Ridisegno 29: `returnFocus` false, closing gives the focus back to nobody (the game's toolbar,
+// whose «Altro» never takes the focus from the game). `closed` once the menu has closed and the
+// chosen item's `select` has run: a screen that pauses the game while the menu is open holds it
+// until then, so an item that opens a panel or asks first never lets the game run in between.
+const props = withDefaults(
+  defineProps<{
+    label: string
+    title: string
+    meta?: string
+    note?: string
+    returnFocus?: boolean
+  }>(),
+  { returnFocus: true },
+)
+const emit = defineEmits<{ closed: [] }>()
 const open = defineModel<boolean>('open', { default: false })
 
 const anchor = useTemplateRef<HTMLElement>('anchor')
@@ -55,9 +60,10 @@ function closed() {
   const run = chosen
   chosen = null
   run?.()
+  emit('closed')
 }
 
-const trigger = () => (props.opener !== undefined ? props.opener : anchor.value?.firstElementChild)
+const trigger = () => anchor.value?.firstElementChild
 // Ridisegno 25f: the anchor is always set, the «…» read when it is measured. Reka's MenuContent
 // forwards a prop to the panel only if it had a value when it was first drawn (`useForwardProps`
 // lists the keys once, and the content is drawn while the menu is still closed): an anchor that
@@ -85,7 +91,7 @@ function onOpen(e: Event) {
 function onClose(e: Event) {
   e.preventDefault()
   const el = trigger()
-  if (props.opener === undefined && el instanceof HTMLElement && el.isConnected) el.focus()
+  if (props.returnFocus && el instanceof HTMLElement && el.isConnected) el.focus()
   closed()
 }
 function onPointerDownOutside(e: CustomEvent<{ originalEvent: PointerEvent }>) {
@@ -96,13 +102,7 @@ function onPointerDownOutside(e: CustomEvent<{ originalEvent: PointerEvent }>) {
 
 <template>
   <span ref="anchor" :class="MENU_ANCHOR">
-    <Primitive
-      v-if="opener === undefined"
-      as-child
-      aria-haspopup="menu"
-      :aria-expanded="open"
-      @click="open = !open"
-    >
+    <Primitive as-child aria-haspopup="menu" :aria-expanded="open" @click="open = !open">
       <slot name="trigger" />
     </Primitive>
     <template v-if="sheet">
@@ -125,7 +125,7 @@ function onPointerDownOutside(e: CustomEvent<{ originalEvent: PointerEvent }>) {
           @close-auto-focus="onClose"
           @pointer-down-outside="onPointerDownOutside"
         >
-          <MenuPanel ref="panel" :label :note><slot /></MenuPanel>
+          <MenuPanel ref="panel" :label :note :class="MENU_FIT"><slot /></MenuPanel>
         </DropdownMenuContent>
       </DropdownMenuPortal>
     </DropdownMenuRoot>
