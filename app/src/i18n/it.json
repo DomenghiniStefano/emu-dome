@@ -1195,7 +1195,7 @@
         "desc": "Un contatore in un angolo dello schermo.",
         "keys": {
           "keyboard": "Sulla tastiera: F9.",
-          "controller": "Sul controller: L3 + X."
+          "controller": "Sul controller: L3 e X insieme."
         }
       },
       "window": {
@@ -1443,7 +1443,7 @@
         "name": "Veloce con la tastiera",
         "desc": "Come funziona il tasto Tab.",
         "keys": {
-          "controller": "Sul controller: tieni premuto L3 + R2, oppure L3 + su per attivarlo e disattivarlo."
+          "controller": "Sul controller: tieni premuti L3 e R2 insieme, oppure premi L3 e su insieme per attivarlo e disattivarlo."
         },
         "option": {
           "hold": "Tieni premuto",
@@ -1474,7 +1474,7 @@
         "desc": "Sul Nintendo 3DS è sperimentale.",
         "keys": {
           "keyboard": "Sulla tastiera: Backspace.",
-          "controller": "Sul controller: tieni premuto L3 + L2."
+          "controller": "Sul controller: tieni premuti L3 e L2 insieme."
         }
       },
       "rewlen": {
@@ -1636,7 +1636,7 @@
         "name": "Chiudi e apri il coperchio",
         "desc": "Per i giochi Nintendo DS e 3DS che chiedono di chiudere la console.",
         "option": {
-          "l3_select": "L3 + Select",
+          "l3_select": "L3 e Select insieme",
           "menu_only": "Solo dal menu rapido"
         }
       },

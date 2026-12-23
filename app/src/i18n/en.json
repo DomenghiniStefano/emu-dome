@@ -110,9 +110,9 @@
       "unavailable": "No files waiting | 1 file is not on this device yet: open it once from the app that keeps it (for example Google Drive), then search again. | {n} files are not on this device yet: open them once from the app that keeps them (for example Google Drive), then search again."
     },
     "unreachable": {
-      "title": "A games folder can't be reached",
-      "text": "The folder {path} can't be reached: maybe the drive is disconnected. | The folder {path} can't be reached: maybe the drive is disconnected. The game it holds won't start. | The folder {path} can't be reached: maybe the drive is disconnected. The {count} games it holds won't start.",
-      "textPhone": "The folder {path} can't be reached: maybe the SD card was removed. | The folder {path} can't be reached: maybe the SD card was removed. The game it holds won't start. | The folder {path} can't be reached: maybe the SD card was removed. The {count} games it holds won't start.",
+      "title": "A games folder can’t be reached",
+      "text": "The folder {path} can’t be reached: maybe the drive is disconnected. | The folder {path} can’t be reached: maybe the drive is disconnected. The game it holds won’t start. | The folder {path} can’t be reached: maybe the drive is disconnected. The {count} games it holds won’t start.",
+      "textPhone": "The folder {path} can’t be reached: maybe the SD card was removed. | The folder {path} can’t be reached: maybe the SD card was removed. The game it holds won’t start. | The folder {path} can’t be reached: maybe the SD card was removed. The {count} games it holds won’t start.",
       "choose": "Choose another folder…",
       "hint": "Reconnect the drive and the library updates by itself.",
       "hintPhone": "Put the SD card back in and open EmuDome again."
@@ -133,7 +133,7 @@
     "cover": {
       "title": "Cover of “{title}”",
       "generated": "Generated",
-      "generatedDesc": "Title and colour from the game's icon",
+      "generatedDesc": "Title and colour from the game’s icon",
       "icon": "Game icon",
       "iconDesc": "The one inside the game file",
       "user": "Your image",
@@ -422,7 +422,7 @@
       "error": {
         "offline": {
           "title": "Google Drive can’t be reached",
-          "text": "Nothing changed. Your saves go up at the next sync: when you open or close a game, or with «Sync now»."
+          "text": "Nothing changed. Your saves go up at the next sync: when you open or close a game, or with “Sync now”."
         },
         "expired": {
           "title": "Your Google access expired",
@@ -490,7 +490,7 @@
     },
     "how": {
       "folder": "EmuDome keeps everything in an “EmuDome” folder in your Google Drive. It uses no server of its own and doesn’t see your other files.",
-      "when": "When you open a game, EmuDome downloads its newest saves; when you close it, it copies yours to Google Drive. «Sync now» does both for every game and syncs the settings.",
+      "when": "When you open a game, EmuDome downloads its newest saves; when you close it, it copies yours to Google Drive. “Sync now” does both for every game and syncs the settings.",
       "conflict": "If a save changes on two devices before they sync, EmuDome asks which one to continue with. The other version stays as a copy where it was: on Google Drive or on this device.",
       "device": "Settings tied to one device stay on that device.",
       "games": "Game files go to Google Drive only when you upload them, one by one."
@@ -1195,7 +1195,7 @@
         "desc": "A counter in a corner of the screen.",
         "keys": {
           "keyboard": "On the keyboard: F9.",
-          "controller": "On the controller: L3 + X."
+          "controller": "On the controller: L3 and X together."
         }
       },
       "window": {
@@ -1443,7 +1443,7 @@
         "name": "Fast on the keyboard",
         "desc": "How the Tab key works.",
         "keys": {
-          "controller": "On the controller: hold L3 + R2, or L3 + up to turn it on and off."
+          "controller": "On the controller: hold L3 and R2 together, or press L3 and up together to turn it on and off."
         },
         "option": {
           "hold": "Hold",
@@ -1474,7 +1474,7 @@
         "desc": "Experimental on the Nintendo 3DS.",
         "keys": {
           "keyboard": "On the keyboard: Backspace.",
-          "controller": "On the controller: hold L3 + L2."
+          "controller": "On the controller: hold L3 and L2 together."
         }
       },
       "rewlen": {
@@ -1636,7 +1636,7 @@
         "name": "Close and open the lid",
         "desc": "For Nintendo DS and 3DS games that ask you to close the console.",
         "option": {
-          "l3_select": "L3 + Select",
+          "l3_select": "L3 and Select together",
           "menu_only": "Quick menu only"
         }
       },
@@ -1918,7 +1918,7 @@
         }
       },
       "news": {
-        "name": "Tell me what's new",
+        "name": "Tell me what’s new",
         "desc": "A notification when a new version brings something new. The notes stay in About."
       },
       "streamer": {
@@ -2513,7 +2513,7 @@
         "desc": "{version}"
       },
       "news": {
-        "name": "What's new",
+        "name": "What’s new",
         "desc": "What changed in each version.",
         "button": "Show"
       },
@@ -3507,7 +3507,7 @@
       "source": "Source code: {url}"
     },
     "news": {
-      "title": "What's new",
+      "title": "What’s new",
       "version": "Version {version}",
       "installed": "Installed"
     }
@@ -3535,13 +3535,13 @@
       "modified": "Changed",
       "reset": "Reset",
       "resetName": "Reset: {name}",
-      "inherited": "As in «{level}»",
-      "useLevel": "Use the value of «{level}»",
-      "useLevelName": "Use the value of «{level}»: {name}"
+      "inherited": "As in “{level}”",
+      "useLevel": "Use the value of “{level}”",
+      "useLevelName": "Use the value of “{level}”: {name}"
     },
     "order": {
       "edit": "Edit the list",
-      "hint": "They take turns in this order. To move one, use «…».",
+      "hint": "They take turns in this order. To move one, use “…”.",
       "more": "More actions: {name}",
       "up": "Move up",
       "down": "Move down"
@@ -3598,7 +3598,7 @@
       "keys": "Keys",
       "enter": "Enter",
       "open": "Open",
-      "empty": "No results for «{query}»",
+      "empty": "No results for “{query}”",
       "count": "No results | 1 result | {n} results",
       "suggestions": "Did you mean",
       "emptyHint": "Search for the name of a game, a setting or an action."
