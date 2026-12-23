@@ -850,7 +850,7 @@
     "cloudSignInFailed": "L’accesso a Google non è stato completato. {reason}",
     "cloudSignInUnsupported": "L’accesso a Google Drive non è ancora disponibile su questo dispositivo. Arriverà in un prossimo aggiornamento.",
     "cloudAccessExpired": "L’accesso a Google Drive è scaduto o è stato revocato. Accedi di nuovo dalla sezione Cloud.",
-    "cloudOffline": "Google Drive non è raggiungibile. Non è cambiato nulla; EmuDome sincronizza di nuovo quando torni online.",
+    "cloudOffline": "Google Drive non è raggiungibile. Non è cambiato nulla; EmuDome riprova alla prossima sincronizzazione.",
     "cloudQuotaFull": "Il tuo Google Drive è pieno, quindi non è stato caricato nulla. Libera spazio su Drive, poi sincronizza di nuovo.",
     "cloudDownloadNoRoom": "Su questo dispositivo non c’è abbastanza spazio per scaricare il gioco: servono {needed} e ne restano {free}. Libera spazio, poi riprova.",
     "cloudRequestFailed": "Google Drive ha rifiutato la richiesta. Non hai perso nulla; riprova più tardi.",
