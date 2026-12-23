@@ -76,11 +76,13 @@ describe('useRowChoose', () => {
     expect(upd.page.choose).not.toHaveBeenCalled()
   })
 
-  it('opens the Cloud section for the Google account', async () => {
-    const { page, choose } = setup('cloud.acct')
-    await choose()
-    expect(page.openCloud).toHaveBeenCalledOnce()
-    expect(page.choose).not.toHaveBeenCalled()
+  it('opens the Cloud section for the Google account and its space', async () => {
+    for (const key of ['cloud.acct', 'cloud.space'] as const) {
+      const { page, choose } = setup(key)
+      await choose()
+      expect(page.openCloud).toHaveBeenCalledOnce()
+      expect(page.choose).not.toHaveBeenCalled()
+    }
   })
 
   it('leads a row of a feature that lives elsewhere to its section (#112)', async () => {

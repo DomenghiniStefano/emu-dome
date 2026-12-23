@@ -31,7 +31,7 @@ export function licenceLine(l: Licence): Message {
   }
 }
 
-/** A licence text cut at its blank lines, none empty: the page's steps through it. */
+/** A licence text cut at its blank lines, none empty. */
 export function paragraphs(text: string): string[] {
   return text
     .replace(/\r\n/g, '\n')
@@ -39,6 +39,42 @@ export function paragraphs(text: string): string[] {
     .map(p => p.replace(/^\n+|\n+$/g, ''))
     .filter(p => p.trim() !== '')
 }
+
+/** What one step of the controller shows at most, so that it fits the smallest window (a phone on
+ * its side, 780 × 360) with the text's own wrapping: characters, and lines of the text. */
+const STEP_CHARS = 400
+const STEP_LINES = 8
+
+/** A line too long for one step, cut after a sentence, else at a space; one with no space stays. */
+function cutLine(line: string): string[] {
+  if (line.length <= STEP_CHARS) return [line]
+  // Near the middle of what is just over one step, so no word is left alone on the next.
+  const most = Math.min(STEP_CHARS - 1, Math.ceil(line.length * 0.6))
+  const sentence = line.lastIndexOf('. ', most) + 1
+  const at = sentence > most / 3 ? sentence : line.lastIndexOf(' ', most)
+  if (at <= 0 || line.slice(0, at).trim() === '') return [line]
+  return [line.slice(0, at), ...cutLine(line.slice(at).trimStart())]
+}
+
+/** Whether `line` still fits the step `lines` is. */
+const fits = (lines: string[], line: string) =>
+  lines.length < STEP_LINES && lines.join('\n').length + line.length < STEP_CHARS
+
+/** A paragraph in the parts the d-pad steps through: a table or a list of hundreds of lines is
+ * taller than the window, and a focused element is scrolled into view whole. No word changes. */
+function steps(para: string): string[] {
+  const parts: string[][] = []
+  for (const line of para.split('\n').flatMap(cutLine)) {
+    const last = parts.at(-1)
+    if (last && fits(last, line)) last.push(line)
+    else parts.push([line])
+  }
+  return parts.map(lines => lines.join('\n'))
+}
+
+/** A licence text as the page draws it: its paragraphs, flowing, each in its steps. */
+export const licenceText = (text: string): string[][] =>
+  paragraphs(text).map(p => steps(reflowParagraph(p)))
 
 const LIST_MARK = /^\s*(?:[-*\u2022]\s|\(?\d+[.)]\s|\(?[a-zA-Z][.)]\s)/
 const BIG_INDENT = 8

@@ -71,6 +71,15 @@ describe('rowState', () => {
     expect(s).toMatchObject({ changedHere: true, inheritedFrom: null, fallback: 'global' })
   })
 
+  it('a list of folders is marked changed but never reset; every other kind can be', () => {
+    const folders = entry({ key: 'library.folders', kind: { type: 'folders' }, default: [] })
+    expect(rowState(folders, row('global', ['A']), schema, 'global', false)).toMatchObject({
+      changedHere: true,
+      noReset: true,
+    })
+    expect(rowState(entry(), row('global'), schema, 'global', false).noReset).toBe(false)
+  })
+
   it('resets to the default at «Tutti i giochi»', () => {
     expect(rowState(entry(), row('global'), schema, 'global', true).fallback).toBeNull()
   })
@@ -147,6 +156,13 @@ describe('card previews and swatches', () => {
     expect(cardPreview('video.surround', 'black', 0, 'http://emu.localhost/thumb.jpg')).toBe(
       SURROUND_CARDS.black,
     )
+  })
+
+  it('draws each preset in the cover’s colours, no two alike', () => {
+    const ids = ['faithful', 'performance', 'quality', 'battery']
+    const drawn = ids.map((id, i) => cardPreview('presets.preset', id, i))
+    expect(drawn.every(bg => bg.includes('var(--cover-'))).toBe(true)
+    expect(new Set(drawn).size).toBe(ids.length)
   })
 
   it('gives other cards a hue by position, round the list', () => {

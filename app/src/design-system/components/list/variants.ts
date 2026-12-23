@@ -18,7 +18,9 @@ export const listVariants = cva('flex flex-col overflow-hidden font-sans', {
   variants: {
     shape: {
       [ListShape.Grouped]:
-        'rounded-(--d-r-card) bg-surface in-data-[slot=ed-dialog]:bg-surface-highest ' +
+        // In a Dialog it keeps its height and the body scrolls: clipping, it would shrink instead
+        // and cut its last rows (as the quick menu's MenuList).
+        'rounded-(--d-r-card) bg-surface in-data-[slot=ed-dialog]:flex-none in-data-[slot=ed-dialog]:bg-surface-highest ' +
         // Ridisegno 05: in a Popover's body edge to edge, no ground (bundle.css `.ed-popover__body > .ed-list`).
         // `in-popover-body:` lives in index.css: a `__` in a class's brackets never matches (#460).
         'in-popover-body:-mx-4 in-popover-body:rounded-none in-popover-body:bg-transparent',

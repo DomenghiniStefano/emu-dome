@@ -9,6 +9,7 @@ import ImagePick from './ImagePick.vue'
 import ImagePickAdd from './ImagePickAdd.vue'
 import ImagePickOption from './ImagePickOption.vue'
 import { type DialogAction, initialAction, orderActions } from './dialog'
+import { NoteTone } from '@/design-system/components/field'
 import { DialogTone } from './variants'
 
 useNavHarness()
@@ -220,11 +221,25 @@ describe('Dialog', () => {
   })
 
   // A press on the scrim: Reka reads a pointerdown outside the panel.
-  const scrim = async () => {
+  const scrim = async (on: Element = document.body) => {
     await new Promise(r => setTimeout(r, 10))
-    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    on.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
     await settle()
   }
+
+  it('a press on a Snackbar over the scrim leaves it open; one on the scrim still closes it', async () => {
+    const { open, exit } = await screen({ actions: [cancel()] })
+    const host = document.createElement('div')
+    host.dataset.slot = 'ed-snackbar-host'
+    host.innerHTML = '<div data-slot="ed-snackbar"><button>Chiudi</button></div>'
+    document.body.append(host)
+    await scrim(host.querySelector('button')!)
+    expect(exit).not.toHaveBeenCalled()
+    expect(open.value).toBe(true)
+    await scrim()
+    expect(exit).toHaveBeenCalledTimes(1)
+    expect(open.value).toBe(false)
+  })
 
   it('a press on the scrim is the way out of a Dialog away from the game', async () => {
     const { open, exit } = await screen({ actions: [cancel()] })
@@ -274,6 +289,13 @@ describe('Dialog', () => {
     expect(busy.getAttribute('aria-busy')).toBe('true')
     busy.click()
     expect(r.run).not.toHaveBeenCalled()
+  })
+
+  it('an error note is an alert', async () => {
+    await screen({ note: 'Non riuscito.', noteTone: NoteTone.Error })
+    expect(document.querySelector('[data-slot="ed-dialog__note"]')?.getAttribute('role')).toBe(
+      'alert',
+    )
   })
 
   it('an unavailable action is aria-disabled, tied to the note, and does nothing', async () => {

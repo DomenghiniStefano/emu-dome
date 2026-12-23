@@ -80,6 +80,12 @@ function outside(e: Event) {
   e.preventDefault()
   if (!props.overGame) exit()
 }
+// A Snackbar (or the push bars) lies over the scrim: a press on it is not a press on the scrim.
+function pressOutside(e: CustomEvent<{ originalEvent: Event }>) {
+  const at = e.detail.originalEvent.target
+  if (at instanceof Element && at.closest('[data-slot^="ed-snackbar"]')) e.preventDefault()
+  else outside(e)
+}
 
 // With no text the body describes it (DialogPanel gives it the text's id); with neither, Reka's
 // `aria-describedby` would name nothing: taken off.
@@ -127,7 +133,7 @@ function onClose(e: Event) {
           @open-auto-focus="onOpen"
           @close-auto-focus="onClose"
           @escape-key-down="outside"
-          @interact-outside="outside"
+          @interact-outside="pressOutside"
         >
           <DialogPanel
             ref="panel"

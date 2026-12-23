@@ -6,8 +6,9 @@
 // why it cannot change here, «Prossimamente», a Badge for a row of one device only, the ring of
 // a search's arrival. A row that leads to another place (a binding list, a jump, the Google
 // account) is a ListItem `--jump` instead (rowJumps.ts).
-// Each kind's control is the Kit's (Switch, Segmented, Select, Slider, DateTimeField, Input, the
-// accent circles, SettingOrder, choice cards); folders and file / action rows keep their own parts
+// Each kind's control is the Kit's (Switch, Segmented or, where its options do not fit on the
+// phone, RadioGroup, Select, Slider, DateTimeField, Input, the accent circles, SettingOrder, choice
+// cards); folders and file / action rows keep their own parts
 // (Ridisegno 25). The state is settingRowModel.ts's, the words useSettingRow's. The quick menu and
 // the Controls and Cloud sections render rows too: these props and events are theirs as well.
 import { computed, ref, watch } from 'vue'
@@ -17,6 +18,7 @@ import { Button, ButtonSize } from '@/design-system/components/button'
 import { DateTimeField } from '@/design-system/components/date-time-field'
 import { Input } from '@/design-system/components/input'
 import { ListItem, ListItemTrail } from '@/design-system/components/list'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/radio-group'
 import { Segmented, SegmentedItem } from '@/design-system/components/segmented'
 import { Select } from '@/design-system/components/select'
 import {
@@ -27,6 +29,7 @@ import {
 } from '@/design-system/components/setting-row'
 import { Slider } from '@/design-system/components/slider'
 import { Switch } from '@/design-system/components/switch'
+import { Text } from '@/design-system/components/text'
 import { ACCENT_IDS, accentId } from '@/design-system/lib/accent'
 import { useDsTexts } from '@/design-system/lib/texts'
 import type {
@@ -43,9 +46,10 @@ import SettingFileAction from './SettingFileAction.vue'
 import PresetConfirmDialog from './PresetConfirmDialog.vue'
 import SettingFolders from './SettingFolders.vue'
 import { rowActionIcon } from './rowActionIcon'
-import { jumpPlace } from './rowJumps'
+import { jumpPlace, opensCloud } from './rowJumps'
 import { chosenList, onlyHere, swatchKey } from './settingRowModel'
 import { useRowChoose } from './useRowChoose'
+import { useSegmentsFit } from './useSegmentsFit'
 import { useSettingRow } from './useSettingRow'
 
 const props = defineProps<{
@@ -80,7 +84,7 @@ const emit = defineEmits<{
   /** A screen layout (`screens.custom`): open the C09 screens editor at the page's scope; the
    * touch controls (`touch.tedit`): the C06 editor for the page's console. */
   edit: []
-  /** The Google account (`cloud.acct`, #31): open the Cloud section, where it is signed in / out. */
+  /** The Google account and its space (#31): open the Cloud section, where it is signed in / out. */
   openCloud: []
 }>()
 
@@ -89,8 +93,10 @@ const texts = useDsTexts()
 const { key, value, state, name, desc, locked, soon, fileState, buttonText, options, thumb } =
   useSettingRow(props)
 const kind = computed(() => props.entry.kind)
-/** The icon on the row's own button, by its kind (#104). */
-const actionIcon = computed(() => rowActionIcon(kind.value))
+/** The icon on the row's own button (rowActionIcon.ts, #104). */
+const actionIcon = computed(() => rowActionIcon(kind.value, key.value))
+/** r11 «Informazioni»: the version stands in the control's place, not under the name. */
+const version = computed(() => (key.value === 'about.ver' ? desc.value : undefined))
 const disabled = computed(() => state.value.disabled)
 /** The place a `--jump` row leads to (rowJumps.ts). */
 const jump = computed(() => jumpPlace(props.entry))
@@ -103,9 +109,12 @@ const layout = computed(() => {
   const k = kind.value
   if ((k.type === 'choice' && k.style === 'cards') || k.type === 'apply') return SettingLayout.Under
   if (k.type === 'multi' || k.type === 'folders') return SettingLayout.Under
-  if (k.type === 'toggle') return SettingLayout.Keep
+  // «Informazioni» (r11): the value and the buttons beside the name on the phone too.
+  if (k.type === 'toggle' || props.entry.page === 'about') return SettingLayout.Keep
   // A button: under the name on the phone (r11 «Righe che aprono gli editor» -p).
   if (k.type === 'screenLayout' || k.type === 'touchLayout') return SettingLayout.Action
+  // «Esporta…» stays beside its name on the phone too (r11 «Preimpostazioni» -p).
+  if (k.type === 'action' && props.entry.page === 'presets') return SettingLayout.Keep
   if (k.type === 'file' || k.type === 'action') return SettingLayout.Action
   return SettingLayout.Beside
 })
@@ -141,6 +150,15 @@ function follow() {
   if (kind.value.type === 'bindings') emit('open')
   else void choose()
 }
+
+/** A short choice: side by side, or one per line where the phone has no room (useSegmentsFit). */
+const segments = computed(() => kind.value.type === 'choice' && kind.value.style === 'segments')
+const dsRow = ref<{ $el: HTMLElement } | null>(null)
+const segmentsFit = useSegmentsFit(
+  dsRow,
+  () => segments.value && props.schema.device === 'phone',
+  () => options.value.map(o => o.text).join('\n'),
+)
 
 const selectOptions = computed(() =>
   options.value.map(o => ({ value: o.id, label: o.text, disabled: !!o.why })),
@@ -179,18 +197,21 @@ function setSwatch(id: string) {
   >
     <template v-if="soon || badge" #trail>
       <Badge v-if="soon">{{ texts.bindSoon }}</Badge>
-      <Badge v-if="badge">{{ badge }}</Badge>
+      <!-- r11 «Cloud» -p: none on the phone, where it would cut the row's name. -->
+      <Badge v-if="badge" :class="opensCloud(key) ? 'touch:hidden' : undefined">{{ badge }}</Badge>
     </template>
   </ListItem>
   <SettingRow
     v-else
+    ref="dsRow"
     v-slot="p"
     :data-setting-key="key"
     :as="kind.type === 'toggle' ? 'label' : 'div'"
     :layout="layout"
     :title="name"
-    :desc="sub ?? (desc || undefined)"
+    :desc="sub ?? (version ? undefined : desc || undefined)"
     :modified="state.changedHere && !compact"
+    :no-reset="state.noReset"
     :reset-to="state.fallback ? levelName(state.fallback) : undefined"
     :inherited="
       state.inheritedFrom && !state.changedHere && !compact
@@ -203,8 +224,9 @@ function setSwatch(id: string) {
     :highlighted="highlighted"
     @reset="emit('reset')"
   >
+    <Text v-if="version" as="span" data-slot="ed-setting__value">{{ version }}</Text>
     <Switch
-      v-if="kind.type === 'toggle'"
+      v-else-if="kind.type === 'toggle'"
       :id="p.controlId"
       :model-value="value === true"
       :labelledby="p.labelledby"
@@ -212,8 +234,21 @@ function setSwatch(id: string) {
       :disabled="p.disabled"
       @update:model-value="set"
     />
+    <RadioGroup
+      v-else-if="segments && !segmentsFit"
+      class="w-full"
+      :model-value="String(value ?? '')"
+      :label="name"
+      :aria-describedby="p.describedby"
+      :disabled="p.disabled"
+      @update:model-value="set"
+    >
+      <RadioGroupItem v-for="o in options" :key="o.id" :value="o.id" :disabled="!!o.why">{{
+        o.text
+      }}</RadioGroupItem>
+    </RadioGroup>
     <Segmented
-      v-else-if="kind.type === 'choice' && kind.style === 'segments'"
+      v-else-if="segments"
       :model-value="String(value ?? '')"
       :label="name"
       :aria-describedby="p.describedby"
@@ -295,6 +330,7 @@ function setSwatch(id: string) {
       :not-yet="state.notYet"
       :disabled="disabled"
       :loading="choosing"
+      :describedby="[p.labelledby, p.describedby].filter(Boolean).join(' ')"
       @choose="choose"
     />
     <SettingOrder
@@ -311,6 +347,7 @@ function setSwatch(id: string) {
       :folders="chosenList(value)"
       :add-text="buttonText"
       :disabled="disabled"
+      :labelledby="p.labelledby"
     />
     <SettingCards
       v-else-if="(kind.type === 'choice' && kind.style === 'cards') || kind.type === 'apply'"
