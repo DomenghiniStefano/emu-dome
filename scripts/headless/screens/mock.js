@@ -707,22 +707,6 @@
   // `touch.tlost`, `touch.tland`…), each a row of the page.
   for (const [key, value] of Object.entries(scenario.touchRows ?? {}))
     entries.push(entry(key, "touch", { type: "text" }, value, { phase: 4 }));
-  // `bottomPadRow: "on" | "off"` (#244): the DS game's «Schermo sotto come touchpad» row of the
-  // quick menu's Controlli, a Game level row on a phone, with the open game's scope answered.
-  if (scenario.bottomPadRow) {
-    entries.push(
-      entry("touch.tbpad", "touch", { type: "toggle" }, false, {
-        levels: ["default", "game"],
-        perDevice: true,
-        platform: "phone",
-        phase: 1,
-        wired: true,
-        mostUsed: false,
-        consoles: ["nds"],
-      }),
-    );
-    values["touch.tbpad"] = scenario.bottomPadRow === "on";
-  }
   // `volumeRow: <percent>` (#379): the game's «Volume» row of the quick menu (the main screen on a
   // computer, «Altro» on the phone), a Game level row, with the open game's scope answered.
   if (scenario.volumeRow !== undefined) {
@@ -1612,9 +1596,8 @@
     settings_schema: rich ? rich.schema : schema,
     settings_recent: rich ? rich.recent : [],
     settings_game_overrides: [],
-    settings_game_scope: scenario.bottomPadRow
-      ? { level: "game", console: "nds", game: "nds:0" }
-      : scenario.volumeRow !== undefined
+    settings_game_scope:
+      scenario.volumeRow !== undefined
         ? {
             level: "game",
             console: scenario.game ?? "gba",
