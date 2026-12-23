@@ -334,6 +334,18 @@ describe('Dialog', () => {
     expect(document.activeElement).toBe(button('Annulla'))
   })
 
+  it('on its side the title, the text and the body scroll together, the actions stay out of it (UX 57)', async () => {
+    phone(true)
+    await screen({ actions: [cancel(), remove()] }, { default: () => [h('p', 'Corpo')] })
+    const scroll = document.querySelector('[data-slot="ed-dialog__scroll"]')!
+    expect(scroll.querySelector('[data-slot="ed-dialog__title"]')).not.toBeNull()
+    expect(scroll.querySelector('[data-slot="ed-dialog__body"]')?.textContent).toBe('Corpo')
+    expect(scroll.querySelector('[data-slot="ed-dialog__foot"]')).toBeNull()
+    expect(document.querySelector('[data-slot="ed-dialog__foot"]')).not.toBeNull()
+    // The first focus still lands on the safe action in the fixed foot.
+    expect(document.activeElement).toBe(button('Annulla'))
+  })
+
   it('turning the phone while it is open switches between the sheet and the landscape window', async () => {
     const { turn, listening } = phone(false)
     const { open } = await screen({ actions: [cancel(), remove()] })

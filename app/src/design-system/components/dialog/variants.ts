@@ -108,9 +108,31 @@ export const DIALOG_FILE = `${DIALOG_TEXT} wrap-anywhere`
 export const DIALOG_THUMB = 'aspect-2/3 w-(--d-ctl) flex-none overflow-hidden rounded-xs shadow-sm'
 /** The ×: desktop only, pulled into the padding's corner. */
 export const DIALOG_CLOSE = '-mr-1 touch:hidden tv:hidden'
-/** The body scrolls; it keeps room for the focus ring of what is at its edges. */
-export const DIALOG_BODY =
-  '-m-(--d-ring-room) flex min-h-0 flex-col gap-(--d-gap-lg) overflow-auto p-(--d-ring-room)'
+/** The body scrolls; it keeps room for the focus ring of what is at its edges. In the phone's
+ * landscape window it grows to its content instead: the scroller around the head scrolls it. */
+export const dialogBodyVariants = cva(
+  '-m-(--d-ring-room) flex min-h-0 flex-col gap-(--d-gap-lg) overflow-auto p-(--d-ring-room)',
+  {
+    variants: {
+      landscape: { true: 'touch:shrink-0 touch:overflow-visible', false: '' },
+    },
+    defaultVariants: { landscape: false },
+  },
+)
+
+/** UX decision 57 (name not in the Kit, `ed-dialog__scroll`): around the head and the body. No box
+ * of its own (`contents`) except in the phone's landscape window, where the 360 px height left the
+ * body a sliver: there the title, the text and the body scroll together and only the actions stay
+ * fixed. It keeps the ring's room like the body. */
+export const dialogScrollVariants = cva('contents', {
+  variants: {
+    landscape: {
+      true: 'touch:-m-(--d-ring-room) touch:flex touch:min-h-0 touch:flex-col touch:gap-(--d-gap-lg) touch:overflow-y-auto touch:overscroll-contain touch:p-(--d-ring-room) touch:touch-pan-y',
+      false: '',
+    },
+  },
+  defaultVariants: { landscape: false },
+})
 
 // The actions: on the right, the High last; on the phone one under the other, full width; in TV on
 // the left. Stacked (`ed-dialog__foot--stack`, two labels too long for one row): one column as wide

@@ -37,6 +37,9 @@ const stage =
 const scrim = 'absolute inset-0 grid place-items-center bg-scrim p-6 backdrop-blur-dim'
 const sheet = 'absolute inset-0 flex items-end bg-scrim backdrop-blur-veil'
 const sheetCentre = 'absolute inset-0 grid place-items-center bg-scrim p-4 backdrop-blur-veil'
+/** UX 57: the phone on its side, the panel held to the stage's height (the app's is the window's). */
+const sideFit = `${sheetCentre} grid-rows-1`
+const fitStage = 'max-h-full'
 const cover = 'flex size-full items-end bg-tonal p-1.5 text-caption text-ink'
 const size = (w: number, h?: number) => ({ width: `${w}px`, height: h ? `${h}px` : undefined })
 
@@ -420,6 +423,29 @@ function focusOn(root: unknown, selector: string) {
           </div>
           <span :class="cap"
             >ed-dialog--landscape: 480 centrato, raggio 28, senza maniglia, azioni in riga</span
+          >
+        </div>
+        <div :class="ex">
+          <div :class="stage" :style="size(780, 360)">
+            <div :class="sideFit">
+              <DialogPanel
+                title="Due versioni del salvataggio"
+                text="Questo telefono e Google Drive hanno due salvataggi diversi di Pocket Quest Advance. Scegli quale tenere: l’altro resta nei backup."
+                :size="DialogSize.Landscape"
+                :actions="backup"
+                :class="fitStage"
+                @exit="go"
+              >
+                <List>
+                  <ListItem title="Questo telefono" sub="Oggi, 10:12" />
+                  <ListItem title="Google Drive" sub="Ieri, 21:04 · da PC di casa" />
+                </List>
+              </DialogPanel>
+            </div>
+          </div>
+          <span :class="cap"
+            >UX 57: in orizzontale titolo, testo e corpo scorrono insieme, le azioni restano
+            ferme</span
           >
         </div>
         <div v-if="upright(kit)" :class="ex">

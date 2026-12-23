@@ -9,6 +9,8 @@
 // - `locked`: no safe exit, so no × and no handle.
 // - `note`: tied to every unavailable action with `aria-describedby`.
 // - `thumb` slot: the phone's cover in the head (a Menu's game).
+// - In the phone's landscape window the head and the body scroll together and only the foot stays
+//   (`ed-dialog__scroll`, UX decision 57); elsewhere that wrapper has no box and the body scrolls.
 // The ×, and the handle the phone's sheet is dragged away by, say `exit`.
 // shortcut: the phone's density around it is read at mount; a density changing while a dialog is
 // open keeps the order it had, until it opens again (the phone turning is followed: `size`).
@@ -27,7 +29,6 @@ import { type DialogAction, initialAction, orderActions } from './dialog'
 import { useSheetDrag } from './useSheetDrag'
 import {
   DIALOG_ACTION_SHEET,
-  DIALOG_BODY,
   DIALOG_CLOSE,
   DIALOG_HANDLE,
   DIALOG_HANDLE_BAR,
@@ -41,8 +42,10 @@ import {
   DIALOG_TITLES,
   DialogSize,
   DialogTone,
+  dialogBodyVariants,
   dialogFootVariants,
   dialogIconVariants,
+  dialogScrollVariants,
   dialogVariants,
 } from './variants'
 
@@ -131,48 +134,50 @@ if (reka) useNavScope(root, { back: () => void (props.locked || emit('exit')) })
     >
       <span :class="DIALOG_HANDLE_BAR" />
     </span>
-    <div data-slot="ed-dialog__head" :class="DIALOG_HEAD">
-      <span v-if="$slots.thumb" data-slot="ed-dialog__thumb" :class="DIALOG_THUMB"
-        ><slot name="thumb"
-      /></span>
-      <span v-if="toneIcon" data-slot="ed-dialog__icon" :class="dialogIconVariants({ tone })">
-        <component :is="toneIcon" :class="DIALOG_ICON" aria-hidden="true" />
-      </span>
-      <div data-slot="ed-dialog__titles" :class="DIALOG_TITLES">
-        <h2 :id="ids.title" data-slot="ed-dialog__title" :class="DIALOG_TITLE">{{ title }}</h2>
-        <p v-if="meta" data-slot="ed-dialog__meta" :class="DIALOG_META">{{ meta }}</p>
-        <p v-if="text" :id="ids.text" data-slot="ed-dialog__text" :class="DIALOG_TEXT">
-          {{ text }}
-        </p>
-        <!-- Ridisegno 17: several texts and a meta after them (G02: the file, why, the path), in
+    <div data-slot="ed-dialog__scroll" :class="dialogScrollVariants({ landscape })">
+      <div data-slot="ed-dialog__head" :class="DIALOG_HEAD">
+        <span v-if="$slots.thumb" data-slot="ed-dialog__thumb" :class="DIALOG_THUMB"
+          ><slot name="thumb"
+        /></span>
+        <span v-if="toneIcon" data-slot="ed-dialog__icon" :class="dialogIconVariants({ tone })">
+          <component :is="toneIcon" :class="DIALOG_ICON" aria-hidden="true" />
+        </span>
+        <div data-slot="ed-dialog__titles" :class="DIALOG_TITLES">
+          <h2 :id="ids.title" data-slot="ed-dialog__title" :class="DIALOG_TITLE">{{ title }}</h2>
+          <p v-if="meta" data-slot="ed-dialog__meta" :class="DIALOG_META">{{ meta }}</p>
+          <p v-if="text" :id="ids.text" data-slot="ed-dialog__text" :class="DIALOG_TEXT">
+            {{ text }}
+          </p>
+          <!-- Ridisegno 17: several texts and a meta after them (G02: the file, why, the path), in
              the titles' column; they describe the Dialog. -->
-        <div
-          v-if="$slots.texts"
-          :id="text ? undefined : ids.text"
-          data-slot="ed-dialog__texts"
-          :class="DIALOG_TITLES"
-        >
-          <slot name="texts" />
+          <div
+            v-if="$slots.texts"
+            :id="text ? undefined : ids.text"
+            data-slot="ed-dialog__texts"
+            :class="DIALOG_TITLES"
+          >
+            <slot name="texts" />
+          </div>
         </div>
+        <Button
+          v-if="!locked"
+          :emphasis="ButtonEmphasis.Low"
+          :size="ButtonSize.Small"
+          :icon="X"
+          :label="texts.close"
+          data-slot="ed-dialog__close"
+          :class="DIALOG_CLOSE"
+          @click="emit('exit')"
+        />
       </div>
-      <Button
-        v-if="!locked"
-        :emphasis="ButtonEmphasis.Low"
-        :size="ButtonSize.Small"
-        :icon="X"
-        :label="texts.close"
-        data-slot="ed-dialog__close"
-        :class="DIALOG_CLOSE"
-        @click="emit('exit')"
-      />
-    </div>
-    <div
-      v-if="$slots.default"
-      :id="text || $slots.texts ? undefined : ids.text"
-      data-slot="ed-dialog__body"
-      :class="DIALOG_BODY"
-    >
-      <slot />
+      <div
+        v-if="$slots.default"
+        :id="text || $slots.texts ? undefined : ids.text"
+        data-slot="ed-dialog__body"
+        :class="dialogBodyVariants({ landscape })"
+      >
+        <slot />
+      </div>
     </div>
     <div
       v-if="ordered.length || note"
