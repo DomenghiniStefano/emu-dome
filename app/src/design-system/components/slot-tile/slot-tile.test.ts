@@ -99,6 +99,46 @@ describe('SlotTile', () => {
     expect(inCard.element.previousElementSibling?.getAttribute('data-slot')).toBe('ed-slot__when')
   })
 
+  it('on the phone and in TV a card’s warning is no stop and no tap: no Tooltip shows there', async () => {
+    const props = { name: 'Slot 2', warning: 'Potrebbe non caricarsi' }
+    const html = document.documentElement
+    for (const [attr, value] of [
+      ['density', 'touch'],
+      ['layout', 'tv'],
+    ] as const) {
+      html.dataset[attr] = value
+      try {
+        const card = track(mount(SlotTile, { props, attachTo: document.body }))
+        await nextTick()
+        const warning = card.get('[data-slot="ed-slot__warning"]')
+        expect(warning.attributes('tabindex')).toBeUndefined()
+        expect(warning.attributes('data-ring')).toBeUndefined()
+        // Still named for a screen reader.
+        expect(warning.text()).toBe('Potrebbe non caricarsi')
+      } finally {
+        delete html.dataset[attr]
+      }
+    }
+  })
+
+  it('a card’s warning becomes a stop again when the desktop comes back', async () => {
+    const html = document.documentElement
+    html.dataset.layout = 'tv'
+    const card = track(
+      mount(SlotTile, {
+        props: { name: 'Slot 2', warning: 'Potrebbe non caricarsi' },
+        attachTo: document.body,
+      }),
+    )
+    await nextTick()
+    expect(card.get('[data-slot="ed-slot__warning"]').attributes('tabindex')).toBeUndefined()
+    delete html.dataset.layout
+    // The observer answers in a microtask.
+    await new Promise(r => setTimeout(r, 0))
+    await nextTick()
+    expect(card.get('[data-slot="ed-slot__warning"]').attributes('tabindex')).toBe('0')
+  })
+
   it('a card’s warning shows its Tooltip to the keyboard and the controller, hides it on blur', async () => {
     vi.useFakeTimers()
     try {

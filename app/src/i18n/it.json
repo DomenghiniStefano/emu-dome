@@ -3099,7 +3099,8 @@
       "deleteText": "Non si può recuperare; il salvataggio del gioco resta.",
       "deleteConfirm": "Elimina lo slot {slot}",
       "cancel": "Annulla",
-      "mightNotLoad": "Potrebbe non caricarsi"
+      "mightNotLoad": "Potrebbe non caricarsi",
+      "mightNotLoadWhy": "Fatto con una versione precedente dell’emulatore: potrebbe non caricarsi."
     },
     "empty": {
       "title": "Ancora nessun salvataggio",

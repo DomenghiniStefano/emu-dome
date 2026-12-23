@@ -11,13 +11,15 @@
 // - `when`: already written for the language («Oggi, 18:32»). `empty`: the slot holds nothing: the
 //   well with `plus`, and «Vuoto» in place of `when`.
 // - `warning`: «Potrebbe non caricarsi»: the triangle after `when`, the text its name and Tooltip
-//   (UX decision 36: three lines in a 100 px slot were unreadable). A card's triangle takes the
-//   focus, so the keyboard and the controller reach the Tooltip; inside a choice (a <button>) it
-//   is no stop of its own and the text is part of the button's name.
+//   (UX decision 36: three lines in a 100 px slot were unreadable). On the desktop a card's
+//   triangle takes the focus, so the keyboard and the controller reach the Tooltip; on the phone
+//   and in TV, where no Tooltip shows, it is no stop and no tap (the caller says why elsewhere:
+//   the slot's «…» menu note). Inside a choice (a <button>) it is never a stop of its own and the
+//   text is part of the button's name.
 import type { HTMLAttributes } from 'vue'
-import { computed, useSlots } from 'vue'
+import { computed, useSlots, useTemplateRef } from 'vue'
 import { Check, Plus, Save, TriangleAlert } from '@lucide/vue'
-import { Tooltip, useTooltip } from '@/design-system/components/tooltip'
+import { Tooltip, useTooltip, useTooltipDensity } from '@/design-system/components/tooltip'
 import { cn } from '@/design-system/lib/cn'
 import { useDsTexts } from '@/design-system/lib/texts'
 import {
@@ -57,11 +59,16 @@ const look = computed(() => (props.empty ? 'empty' : slots.shot ? 'picture' : 'n
 const tip = useTooltip()
 const tipOpen = tip.open
 const tipAnchor = tip.anchor
+const root = useTemplateRef<HTMLElement>('root')
+const desk = useTooltipDensity(root)
+/** The triangle is a stop of its own: in a card, on the desktop. */
+const warningStop = computed(() => !choice.value && desk.value)
 </script>
 
 <template>
   <component
     :is="choice ? 'button' : 'article'"
+    ref="root"
     :type="choice ? 'button' : undefined"
     data-slot="ed-slot"
     :data-ring="choice ? '' : undefined"
@@ -86,10 +93,10 @@ const tipAnchor = tip.anchor
       <span
         v-if="warning"
         data-slot="ed-slot__warning"
-        :tabindex="choice ? undefined : 0"
-        :data-ring="choice ? undefined : ''"
+        :tabindex="warningStop ? 0 : undefined"
+        :data-ring="warningStop ? '' : undefined"
         :class="SLOT_WARNING"
-        v-on="tip.on"
+        v-on="warningStop ? tip.on : {}"
       >
         <TriangleAlert :class="SLOT_WARNING_ICON" aria-hidden="true" />
         <span :class="SLOT_WARNING_NAME">{{ warning }}</span>

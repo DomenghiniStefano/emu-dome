@@ -42,10 +42,12 @@ const settle = async () => {
 const game = { id: 'gba:aa', title: 'Pocket Quest', colour: '#123456' } as LibraryGame
 const quick = { slot: 2, size: 10, savedAt: 1, thumbUrl: null, outdated: false }
 
-async function slot() {
+async function slot(outdated = false) {
   const onDeleted = vi.fn()
   i18n.global.locale.value = 'en'
-  await scope(() => [h(SaveSlot, { game, quick, device: 'desk', onDeleted })])
+  await scope(() => [
+    h(SaveSlot, { game, quick: { ...quick, outdated }, device: 'desk', onDeleted }),
+  ])
   const more = document.querySelector<HTMLElement>('button[aria-haspopup="menu"]')!
   return { onDeleted, more }
 }
@@ -89,5 +91,25 @@ describe('SaveSlot', () => {
     await settle()
     expect(more.getAttribute('aria-busy')).toBeNull()
     expect(bridge.notify).toHaveBeenCalled()
+  })
+
+  it('a slot an older core made says why in its «…» menu, the note every device reads', async () => {
+    const { more } = await slot(true)
+    more.focus()
+    dispatchNav('confirm')
+    await settle()
+    const menu = document.querySelector<HTMLElement>('[role="menu"]')!
+    const note = document.getElementById(menu.getAttribute('aria-describedby')!)
+    expect(note?.textContent?.trim()).toBe(
+      'Made with an older version of the emulator: it might not load.',
+    )
+  })
+
+  it('a slot that loads has no note in its menu', async () => {
+    const { more } = await slot()
+    more.focus()
+    dispatchNav('confirm')
+    await settle()
+    expect(document.querySelector('[role="menu"]')?.hasAttribute('aria-describedby')).toBe(false)
   })
 })

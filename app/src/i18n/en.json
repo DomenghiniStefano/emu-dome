@@ -3099,7 +3099,8 @@
       "deleteText": "It can’t be recovered; the game save stays.",
       "deleteConfirm": "Delete slot {slot}",
       "cancel": "Cancel",
-      "mightNotLoad": "Might not load"
+      "mightNotLoad": "Might not load",
+      "mightNotLoadWhy": "Made with an older version of the emulator: it might not load."
     },
     "empty": {
       "title": "No saves yet",
