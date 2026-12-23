@@ -228,6 +228,8 @@ const WALKS = {
   // Point 4: the last choice cards of a page («Modalità dell'interfaccia», the presets).
   "general-t1920b": ["right", ...Array(16).fill("down")],
   "presets-t1920": ["right", "down", "down", "down", "down"],
+  // Group 4: ↓ from the presets' cards at the desk went into the SideNav.
+  "presets-d1280": ["right", "down", "down", "down", "down"],
   // Points 4 and 5: down the choice cards of «Effetti schermo» to the bottom of the page.
   "fx-t1920": ["right", "down", "down", "down", "right", "down", "down"],
   "video-t1920": ["right", ...Array(14).fill("down")],
@@ -239,6 +241,33 @@ for (const [name, actions] of Object.entries(WALKS)) {
   for (let n = 1; n < actions.length; n++)
     settingsPageScenarios[`setwalk-${name}-${n}`] = walkScenario(page, size, actions.slice(0, n));
 }
+// Ridisegno 25f, group 4: the controller down every page, at the desk, the phone upright and on its
+// side, and TV (`setpwalk-<page>-<size>`): ▶ into the page off the phone, then 40 × ↓. Each step
+// adds `inView` (the focused element inside the window) to `window.__walk`; PROBE
+// `window.__walkSummary()` gives the keys reached and the steps out of view.
+const gwalkStep = `(async () => { const note = () => { const e = document.activeElement; const r = e?.getBoundingClientRect(); const key = e?.closest('[data-setting-key]')?.dataset.settingKey ?? (e?.getAttribute('aria-label') || e?.textContent?.trim().slice(0, 24) || e?.tagName); (window.__gwalk ??= []).push({ key, inView: !!r && r.top >= 0 && r.bottom <= innerHeight + 1, body: e === document.body }) }; if (!window.__gwalk) note(); window.__emit('emu://nav', { action: 'down' }); await new Promise(r => setTimeout(r, 250)); note(); window.__walkSummary = () => { const w = window.__gwalk; const keys = [...new Set(w.map(s => s.key))]; const rows = [...new Set([...document.querySelectorAll('[data-setting-key]')].filter(el => [...el.querySelectorAll('button, input, [tabindex="0"], [role=slider]')].some(c => !c.matches(':disabled, [aria-disabled="true"]') && !c.closest('[inert]') && c.getClientRects().length)).map(el => el.dataset.settingKey))]; const missed = rows.filter(k => !keys.includes(k)); const out = w.filter(s => !s.inView).map(s => s.key); return keys.length + ' reached: ' + keys.join(', ') + ' | missed: ' + (missed.join(', ') || 'none') + ' | out of view: ' + (out.join(', ') || 'none') + ' | body: ' + w.filter(s => s.body).length }; return true })()`;
+const firstRow = `(() => { document.documentElement.setAttribute('data-nav', ''); const c = [...document.querySelectorAll('main [data-setting-key] :is(button, input, [tabindex="0"], [role=slider])')].find(c => !c.matches(':disabled, [aria-disabled="true"]') && c.getClientRects().length); c?.focus(); return !!c })()`;
+for (const page of PAGES)
+  for (const size of ["d1280", "p360", "l780", "t1920"]) {
+    const kind = SIZE_KIND[size];
+    const s = add(`pwalk-${page}-${size}`, page, SIZES[size], kind);
+    delete settingsPageScenarios[`setfull-pwalk-${page}-${size}`];
+    // The page's own steps at their usual pace (a pause after each), the walk's steps quick (each
+    // waits for its own step).
+    s.steps = [
+      settle(1500),
+      ...s.steps.flatMap((step) => [step, settle(700)]),
+      settle(800),
+      focusNav,
+      // Off the phone the walk starts on the page's first row (▶ from a category lands on the row
+      // nearest it, which can be far down: `setwalk-online-d1280` proves ▶).
+      ...(kind === "phone" ? [] : [firstRow]),
+      ...Array(40).fill(gwalkStep),
+    ];
+    s.focus = true;
+    s.stepMs = 50;
+    settingsPageScenarios[`setpwalk-${page}-${size}`] = s;
+  }
 // Point 6: the phone's sheet of a list («Filtro delle texture», six options), opened by its row,
 // the controller's focus one option down (the ring of a choice row inside the sheet's body).
 for (const size of ["p360", "l780"])
