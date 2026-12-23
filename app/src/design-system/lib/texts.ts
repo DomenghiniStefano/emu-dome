@@ -46,7 +46,7 @@ export interface DsTexts {
   bindMove: string
   bindSwap: string
   bindCancel: string
-  /** A row not there yet («Prossimamente»), one for the Nintendo DS only («Solo Nintendo DS»). */
+  /** A row not there yet («Prossimamente»), one for DS and 3DS only («Solo DS e 3DS»). */
   bindSoon: string
   bindDsOnly: string
   /** A key the keyboard alone has, read and never changed: «solo da tastiera». */

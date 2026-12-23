@@ -13,7 +13,7 @@
 // - `resolve`: the key just pressed is another row's. A Banner under the row says so and takes the
 //   focus on «Sposta qui»; `move`, `swap`, `cancel`, and the focus goes back to the field.
 // - `soon`: not there yet («Prossimamente», the row faded, the field unavailable); `dsOnly`: it
-//   works on the Nintendo DS only («Solo Nintendo DS»).
+//   works on the two-screen consoles only («Solo DS e 3DS»).
 // - `fixed`: a keyboard-only key, read and never changed («F11 solo da tastiera»); not in TV.
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { Undo2 } from '@lucide/vue'

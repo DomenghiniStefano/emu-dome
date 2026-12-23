@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Kit «BindingRow» (project/components/BindingRow/preview.html): the game's keys and the shortcuts,
-// changed, in conflict, listening, the key already used with its Banner, «Solo Nintendo DS»,
+// changed, in conflict, listening, the key already used with its Banner, «Solo DS e 3DS»,
 // «Prossimamente», the keyboard-only key, per density, and the Shortcuts on the phone with the key
 // under the name. Each sample only at its own density, the one chosen at the top of the page. The
 // first «Start» listens for real: a press starts it, Esc stops it.
@@ -121,7 +121,7 @@ const reopen = () => (resolve.value = 'L lo usa già L.')
           <BindingRow title="A schermo intero" fixed="F11" />
         </BindingGroup>
         <span :class="cap"
-          >Combinazioni senza «+». «Solo Nintendo DS» dove vale, «Prossimamente» per ciò che non c’è
+          >Combinazioni senza «+». «Solo DS e 3DS» dove vale, «Prossimamente» per ciò che non c’è
           ancora; il tasto fisso della tastiera si legge e non si cambia</span
         >
       </div>
