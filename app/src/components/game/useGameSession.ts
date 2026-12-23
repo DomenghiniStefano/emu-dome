@@ -208,9 +208,11 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     }
   }
 
-  /** G11 «Riavvia»: the game starts over and resumes. */
-  async function restart() {
-    if (flow.menuAction !== null) return
+  /** G11 «Riavvia»: the game starts over and resumes. Refused (false) while a load or another
+   * restart is running: the callers keep «Riavvia il gioco» waiting meanwhile, with the reason
+   * (RestartConfirm `waiting`, the toolbar's tool), so nothing ends in silence. */
+  async function restart(): Promise<boolean> {
+    if (flow.menuAction !== null) return false
     flow.menuAction = 'restart'
     try {
       await emu.reset()
@@ -220,6 +222,7 @@ export function useGameSession(toasts: Toasts, useAsCover?: (r: CoverRequest) =>
     } finally {
       flow.menuAction = null
     }
+    return true
   }
 
   async function setMuted(on: boolean) {

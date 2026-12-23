@@ -29,7 +29,8 @@ const { session } = props
 const toolbar = useToolbar(() => !session.menuOpen.value)
 
 // «Riavvia il gioco» asks first, as the quick menu does; the game waits for the answer. While the
-// core starts over the question stays, both its buttons waiting (RestartConfirm), then it goes.
+// core starts over the question stays, both its buttons waiting (RestartConfirm), then it goes;
+// while a load runs «Riavvia il gioco» waits with the reason, and a refused restart keeps it up.
 const restartAsk = ref(false)
 function askRestart() {
   restartAsk.value = true
@@ -41,7 +42,8 @@ function cancelRestart() {
 }
 function confirmRestart() {
   report(
-    session.restart().then(() => {
+    session.restart().then(done => {
+      if (!done) return
       restartAsk.value = false
       return session.setOverlay(false)
     }),
@@ -114,6 +116,7 @@ function loadSlot(slot: number, close: () => void) {
   <RestartConfirm
     v-if="restartAsk"
     :restarting="flow.menuAction === 'restart'"
+    :waiting="flow.menuAction !== null && flow.menuAction !== 'restart'"
     @cancel="cancelRestart"
     @confirm="confirmRestart"
   />

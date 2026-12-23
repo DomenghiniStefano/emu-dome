@@ -636,6 +636,7 @@ onBeforeUnmount(() => emit('inset', NO_INSET))
   <RestartConfirm
     v-else-if="view === QuickMenuView.Restart"
     :restarting="menuAction === 'restart'"
+    :waiting="menuAction !== null && menuAction !== 'restart'"
     @cancel="back"
     @confirm="restart"
   />
