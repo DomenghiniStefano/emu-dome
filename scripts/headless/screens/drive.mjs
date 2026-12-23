@@ -286,14 +286,6 @@ const SCENARIOS = {
   },
   "first-run": { mock: { firstRun: true }, steps: [] },
   "kit-dark": { mock: {}, steps: [], hash: "#kit-legacy", height: 1500 },
-  // Ridisegno 25f: the Kit's first Menu, opened by its button (where the Menu is placed).
-  "kit-menu": {
-    mock: {},
-    steps: [
-      `(() => { const b = document.querySelector('[aria-haspopup=menu]'); b?.scrollIntoView({ block: 'center' }); b?.click(); return !!b })()`,
-    ],
-    hash: "#kit",
-  },
   "kit-black": {
     mock: {},
     steps: [

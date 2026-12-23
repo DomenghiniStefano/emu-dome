@@ -268,6 +268,22 @@ for (const page of PAGES)
     s.stepMs = 50;
     settingsPageScenarios[`setpwalk-${page}-${size}`] = s;
   }
+// Ridisegno 25f, group 4: the controller rows the Controls tabs left out, found by the search
+// (`setsearch-<word>-d1280`): «Giroscopio», «coperchio», «turbo».
+for (const q of ["Giroscopio", "coperchio", "turbo"]) {
+  const s = add(`search-${q}-d1280`, "overview", SIZES.d1280, "desk");
+  delete settingsPageScenarios[`setfull-search-${q}-d1280`];
+  s.steps = [...s.steps, search(q), settle(600)];
+  settingsPageScenarios[`setsearch-${q}-d1280`] = s;
+}
+// Ridisegno 25f, group 4: «Scorciatoie» of «Controller e tastiera», where «Chiudi e apri il
+// coperchio» (`pad.lid`) is back as a row (`setshortcuts-d1280`, `-t1920`).
+for (const size of ["d1280", "t1920"]) {
+  const s = add(`shortcuts-${size}`, "pad", SIZES[size], SIZE_KIND[size]);
+  delete settingsPageScenarios[`setfull-shortcuts-${size}`];
+  s.steps = [...s.steps, settle(800), clickIn("button", "/^Modifica le scorciatoie$/"), settle(800)];
+  settingsPageScenarios[`setshortcuts-${size}`] = s;
+}
 // Point 6: the phone's sheet of a list («Filtro delle texture», six options), opened by its row,
 // the controller's focus one option down (the ring of a choice row inside the sheet's body).
 for (const size of ["p360", "l780"])
