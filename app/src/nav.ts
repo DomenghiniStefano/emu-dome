@@ -492,12 +492,6 @@ export function focusToward(from: HTMLElement, dir: Direction, within: HTMLEleme
   return true
 }
 
-/** Whether `within` has an element `dir` of `from` (a step that would stay inside it). Ridisegno
- * 25f: Settings' page column keeps ↓ at its end instead of letting it fall into the SideNav. */
-export function hasToward(from: HTMLElement, dir: Direction, within: HTMLElement): boolean {
-  return nearest(from, from.getBoundingClientRect(), dir, within) !== null
-}
-
 /** Root the focus moves in now: the deepest scope receiving the steps (not a section). */
 export function activeScopeRoot(): HTMLElement | null {
   return movementScope(activePath())?.root.value ?? null

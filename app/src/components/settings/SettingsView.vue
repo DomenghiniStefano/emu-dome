@@ -43,7 +43,7 @@ import { useDsTexts } from '@/design-system/lib/texts'
 import type { GameFocus } from '@/lib/gameDetails'
 import { keyboardSeen, showNavKeys } from '@/lib/inputMode'
 import { keyWords, loadSchema, lockReason, msg, notYetWired } from '@/lib/settingsModel'
-import { focusInitial, focusToward, hasToward, useNavSection } from '@/nav'
+import { focusInitial, focusToward, useNavSection } from '@/nav'
 import LayoutConsoleChooser from './LayoutConsoleChooser.vue'
 import {
   chosenTarget,
@@ -271,14 +271,12 @@ function own(action: string): boolean {
     pageColumn.value
   )
     return focusToward(active, 'right', pageColumn.value)
-  // ↓ at the page's end stays there: the nearest below would be a category of the SideNav.
-  if (
-    action === 'down' &&
-    active instanceof HTMLElement &&
-    pageColumn.value?.contains(active) &&
-    !hasToward(active, 'down', pageColumn.value)
-  )
+  // ↓ in the page stays in the page: from a row in a box of its own (the presets' cards) the
+  // nearest below could be a category of the SideNav; at the page's end it stays there.
+  if (action === 'down' && active instanceof HTMLElement && pageColumn.value?.contains(active)) {
+    focusToward(active, 'down', pageColumn.value)
     return true
+  }
   if (!uiMode.tv || (action !== 'left' && action !== 'right')) return false
   // Only this section's own rows: a hosted page («Controller e tastiera», «Spazio») writes its rows
   // itself, at its own level.
